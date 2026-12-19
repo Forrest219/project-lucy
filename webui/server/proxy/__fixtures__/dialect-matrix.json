@@ -1,0 +1,377 @@
+{
+  "version": "1.1",
+  "spec": "REQ-0137",
+  "dialects": ["mysql", "postgres", "hive", "doris", "starrocks"],
+  "functions": {
+    "SUM": {
+      "group": "A",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "COUNT": {
+      "group": "A",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "allowStar": true,
+      "allowDistinctSingleColumn": true,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "AVG": {
+      "group": "A",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "MIN": {
+      "group": "A",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "MAX": {
+      "group": "A",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "NULLIF": {
+      "group": "A",
+      "category": "conditional",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "COALESCE": {
+      "group": "A",
+      "category": "conditional",
+      "minArgs": 2,
+      "maxArgs": 8,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "ABS": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "ROUND": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "CEIL": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "CEILING": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "FLOOR": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "GREATEST": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 8,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "LEAST": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 8,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "LOWER": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "UPPER": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "TRIM": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "LTRIM": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "RTRIM": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "LENGTH": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "SUBSTR": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 3,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "SUBSTRING": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 3,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "LEFT": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "RIGHT": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "CONCAT": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 8,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "CONCAT_WS": {
+      "group": "A",
+      "category": "scalar",
+      "minArgs": 2,
+      "maxArgs": 8,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "IF": {
+      "group": "B",
+      "category": "conditional",
+      "minArgs": 3,
+      "maxArgs": 3,
+      "dialects": { "mysql": "supported", "postgres": "unsupported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "IFNULL": {
+      "group": "B",
+      "category": "conditional",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "unsupported", "hive": "unsupported", "doris": "supported", "starrocks": "supported" }
+    },
+    "NVL": {
+      "group": "B",
+      "category": "conditional",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "unsupported", "postgres": "unsupported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "CHAR_LENGTH": {
+      "group": "B",
+      "category": "scalar",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "unproven", "doris": "supported", "starrocks": "supported" }
+    },
+    "APPROX_COUNT_DISTINCT": {
+      "group": "B",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unsupported", "hive": "supported", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "NDV": {
+      "group": "B",
+      "category": "aggregate",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unsupported", "hive": "unsupported", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "DATE_FORMAT": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "unsupported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "DATEDIFF": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "supported", "postgres": "unsupported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "DATE_DIFF": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 2,
+      "maxArgs": 3,
+      "dialects": { "mysql": "unproven", "postgres": "unsupported", "hive": "unproven", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "DATE_TRUNC": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "unsupported", "doris": "supported", "starrocks": "supported" }
+    },
+    "TO_DATE": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 2,
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "DATE": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "YEAR": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unproven", "hive": "unproven", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "MONTH": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unproven", "hive": "unproven", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "DAY": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unproven", "hive": "unproven", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "QUARTER": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unproven", "hive": "unproven", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "WEEK": {
+      "group": "B",
+      "category": "date",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "dialects": { "mysql": "unproven", "postgres": "unproven", "hive": "unproven", "doris": "unproven", "starrocks": "unproven" }
+    }
+  },
+  "castTypes": {
+    "DECIMAL": {
+      "group": "A",
+      "supportsParams": "precision_scale",
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "DATE": {
+      "group": "A",
+      "supportsParams": "none",
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "INT": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "INTEGER": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "BIGINT": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "SIGNED": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "supported", "postgres": "unsupported", "hive": "unsupported", "doris": "supported", "starrocks": "supported" }
+    },
+    "FLOAT": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unproven", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "DOUBLE": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unproven", "postgres": "unsupported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "VARCHAR": {
+      "group": "B",
+      "supportsParams": "length",
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "CHAR": {
+      "group": "B",
+      "supportsParams": "length",
+      "dialects": { "mysql": "supported", "postgres": "supported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "STRING": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unsupported", "postgres": "unsupported", "hive": "supported", "doris": "supported", "starrocks": "supported" }
+    },
+    "TIMESTAMP": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "unsupported", "postgres": "supported", "hive": "supported", "doris": "unproven", "starrocks": "unproven" }
+    },
+    "DATETIME": {
+      "group": "B",
+      "supportsParams": "none",
+      "dialects": { "mysql": "supported", "postgres": "unsupported", "hive": "unsupported", "doris": "supported", "starrocks": "supported" }
+    }
+  }
+}

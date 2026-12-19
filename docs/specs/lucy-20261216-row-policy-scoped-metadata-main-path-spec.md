@@ -260,3 +260,4 @@ New terms: none
 | v0.3-draft | 2026-12-16 | 按 Codex CLI R2 审阅（`inbox/req-0278-codex-review-r2.md`）全量闭合修订：§4.2 冻结递归类型化白名单与单一安全对象重建双载体（B1-R2）；§4.1/SC-03 明确 `acl.ts:5874` 前置全库门禁与 `acl.ts:6094` 纵深防御边界（M1-R2）；§4.3/SC-05 改为冻结 `InquiryFeedback` 真实字段 `feedback.category` + `feedback.userAction`（M2-R2）；§4.4/SC-06 补齐可判定门禁集合与字段暴露/语义异常负控（M3-R2）；SC-04 显式要求 `jdbcInvokeCount > 0` fail-closed 与 KTX/Hive 零业务行查询计数证据（M4-R2）；§5 精确限定 P1 样本值比较基线与不可分组维度说明（M6-R2）；补齐「本条功能合同收口不表示可上线」、`lean` 夹具档与 MIP 分级声明（N1）。 |
 | v0.2-draft | 2026-12-16 | 按 Codex CLI R1 审阅修订多载体安全投影、Hive/KTX 全出口、拒绝码分类、Spec 99/100 锚点与 4 画像判定。 |
 | v0.1-draft | 2026-12-16 | 初稿。基于 `REQ-0247` 隔离对照实验一手证据起草；定义 `REQ-0278` 纳入 `v0.43.0` 核心能力的功能合同。终稿未确权，未获开发授权。 |
+| v1.0（REQ-0137 协同注记） | 2026-12-19 | `REQ-0137` 受控分析查询形态（默认关闭）复用本文定义的受限源可见列权威边界，不在 `measures[].expr`、`filters` 或 `lucy_explain_query` 中泄露任何隐藏列存在性。 |

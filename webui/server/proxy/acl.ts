@@ -1,5 +1,14 @@
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
+  CANONICAL_CONTEXT_TOOLS,
+  CANONICAL_CONTROL_PLANE_TOOLS,
+  CANONICAL_DATA_PLANE_TOOLS,
+  CANONICAL_META_TOOLS,
+  CANONICAL_TABLE_TOUCHING_TOOLS,
+  expandCanonicalGrantToLegacy,
+  resolveToolOrAlias
+} from "../mcp/tool-registry.js";
+import {
   hasCertifiedMetricsForMcp,
   isMetricsMcpEnabled,
   METRIC_READ_ALIAS,
@@ -42,17 +51,20 @@ import {
 import type { Identity, PermissionModelVersion } from "./identity.js";
 import {
   buildForcedFiltersPayload,
+  buildMultiSourceForcedFiltersPayload,
   compileScopedRowGrant,
   formatRowPolicyAttribution,
   mergeRowGrants,
   rowGrantArmsDigest,
   rowGrantDigest,
   rowGrantSourceScopeKey,
-  validateProtectedLucyQueryArgs,
+  validateAndPrepareProtectedLucyQueryArgs,
+  validateControlledMultiSourceJoin,
   type ForcedFiltersPayload,
   type RowGrant,
   type ResolvedRowPolicyPredicate
 } from "./row-policy.js";
+import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
 import {
   compileAgentConstraints,
   compileFinalRowsBySource,
@@ -140,6 +152,12 @@ export interface AclDecision {
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
   forcedFilters?: ForcedFiltersPayload;
   /**
+   * REQ-0137 — set when a controlled analytical shape switch normalized `measures[].expr`
+   * or `filters` into AST-rebuilt SQL / CanonicalFilterTree so Proxy forwards the
+   * normalized payload instead of raw user strings.
+   */
+  normalizedArgs?: Record<string, unknown>;
+  /**
    * REQ-0278 §4.1 — set when lucy_read_source is allowed against a protected (scoped)
    * source (`FinalRows ≠ TRUE`), signaling the Proxy downlink & Hive diversion exits
    * to apply recursive typed-whitelist metadata projection (`projectScopedReadSourcePayload`).
@@ -168,19 +186,20 @@ export const ABSOLUTE_DENY_TOOLS = [
   "memory_ingest_status"
 ] as const;
 
-/** Spec 98 §4.2 DataPlane */
-export const DATA_PLANE_TOOLS = [
+/** Spec 98 §4.2 DataPlane + REQ-0252 canonical DataPlane tools */
+export const DATA_PLANE_TOOLS = Array.from(new Set([
   "lucy_fetch_detail",
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
   "lucy_freshness",
   "entity_details",
-  "sl_validate"
-] as const;
+  "sl_validate",
+  ...CANONICAL_DATA_PLANE_TOOLS
+]));
 
-/** Spec 98 §4.2 Meta (incl. sensitive Meta) */
-export const META_TOOLS = [
+/** Spec 98 §4.2 Meta (incl. sensitive Meta) + REQ-0252 canonical Meta tools */
+export const META_TOOLS = Array.from(new Set([
   "dictionary_search",
   "discover_data",
   "lucy_catalog",
@@ -198,8 +217,9 @@ export const META_TOOLS = [
   "lucy_metric_read",
   // Spec 162 §7.8 — certified route / template run through lucy_query's ACL.
   "lucy_certified_route",
-  "lucy_report_template"
-] as const;
+  "lucy_report_template",
+  ...CANONICAL_META_TOOLS
+]));
 
 const METRIC_SIDECAR_TOOL_SET = new Set<string>([
   ...METRIC_SIDECAR_TOOLS,
@@ -218,23 +238,54 @@ function metricToolDenyNames(toolName: string): string[] {
 function isMetricToolDenied(policy: AclPolicy, toolName: string): boolean {
   return [toolName, ...metricToolDenyNames(toolName)].some((name) => policy.denyTools.has(name));
 }
+
+/** REQ-0252 §5.1 — canonical/legacy dual-track tool grant matcher (no sibling-alias expansion). */
+function toolGrantMatches(grantedTools: readonly string[] | undefined, toolName: string): boolean {
+  if (!grantedTools || grantedTools.length === 0) return false;
+  if (grantedTools.includes("*") || grantedTools.includes(toolName)) return true;
+  const resolved = resolveToolOrAlias(toolName);
+  if (!resolved) return false;
+  if (grantedTools.includes(resolved.entry.canonicalName)) return true;
+  if (resolved.matchedAs === "canonical") {
+    return expandCanonicalGrantToLegacy(resolved.entry.canonicalName).some((legacy) => grantedTools.includes(legacy));
+  }
+  return false;
+}
+
+/** REQ-0252 §5.1 — canonical/legacy dual-track control-plane grant matcher (no sibling-alias expansion). */
+function opsToolGrantMatches(opsTools: readonly string[] | undefined, toolName: string): boolean {
+  if (!opsTools || opsTools.length === 0) return false;
+  if (opsTools.includes(toolName)) return true;
+  const resolved = resolveToolOrAlias(toolName);
+  if (!resolved || resolved.entry.toolClass !== "ControlPlane") return false;
+  if (opsTools.includes(resolved.entry.canonicalName)) return true;
+  if (resolved.matchedAs === "canonical") {
+    return expandCanonicalGrantToLegacy(resolved.entry.canonicalName).some((legacy) => opsTools.includes(legacy));
+  }
+  return false;
+}
+
 const ABSOLUTE_DENY_TOOL_SET = new Set<string>(ABSOLUTE_DENY_TOOLS);
 const DATA_PLANE_TOOL_SET = new Set<string>(DATA_PLANE_TOOLS);
 const META_TOOL_SET = new Set<string>(META_TOOLS);
-/** L25-16 — 控制面工具集合（与 `ops/control-plane.ts` 的登记表同源）。 */
-const CONTROL_PLANE_TOOL_SET = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
+/** L25-16 + REQ-0252 — 控制面工具集合（与 `ops/control-plane.ts` + `tool-registry.ts` 同源）。 */
+const CONTROL_PLANE_TOOL_SET = new Set<string>([
+  ...CONTROL_PLANE_TOOL_NAMES,
+  ...CANONICAL_CONTROL_PLANE_TOOLS
+]);
 
 /**
  * Business context tools (Wiki / Skill discover + read channels). Spec §4.2: a channel is
  * granted only by the formal Role that lists the tool; object ACL is decided separately
  * (`context-acl.ts`). No Agent receives these implicitly.
  */
-export const CONTEXT_TOOLS = [
+export const CONTEXT_TOOLS = Array.from(new Set([
   "wiki_search",
   "wiki_read",
   "lucy_skill_search",
-  "lucy_skill_read"
-] as const;
+  "lucy_skill_read",
+  ...CANONICAL_CONTEXT_TOOLS
+]));
 const CONTEXT_TOOL_SET = new Set<string>(CONTEXT_TOOLS);
 
 export function classifyTool(toolName: string): ToolClass {
@@ -266,16 +317,17 @@ const DEFAULT_DENY_TOOLS = [
   "sl_read_source"
 ] as const;
 
-export const DEFAULT_KNOWN_TOOLS = [
+export const DEFAULT_KNOWN_TOOLS = Array.from(new Set([
   ...ABSOLUTE_DENY_TOOLS,
   ...DATA_PLANE_TOOLS,
   ...META_TOOLS,
-  // L25-16 — 控制面工具同样是「已登记工具」，必须在 known_tools 里，
+  // L25-16 + REQ-0252 — 控制面工具同样是「已登记工具」，必须在 known_tools 里，
   // 否则 `allowedToolNames` 的 `policy.knownTools.has(tool)` 会把它们全部藏掉。
-  ...CONTROL_PLANE_TOOL_NAMES
-] as const;
+  ...CONTROL_PLANE_TOOL_NAMES,
+  ...CANONICAL_CONTROL_PLANE_TOOLS
+]));
 
-const DEFAULT_TABLE_TOUCHING_TOOLS = [
+const DEFAULT_TABLE_TOUCHING_TOOLS = Array.from(new Set([
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
@@ -284,8 +336,9 @@ const DEFAULT_TABLE_TOUCHING_TOOLS = [
   "sl_validate",
   // historical extractors retained for deny-path argument diagnostics
   "sl_query",
-  "sl_read_source"
-] as const;
+  "sl_read_source",
+  ...CANONICAL_TABLE_TOUCHING_TOOLS
+]));
 const DEFAULT_SENSITIVE_METADATA_TOOLS = ["dictionary_search", "discover_data"] as const;
 const BUILT_IN_TABLE_EXTRACTORS = new Set([
   "sl_query",
@@ -295,7 +348,8 @@ const BUILT_IN_TABLE_EXTRACTORS = new Set([
   "lucy_query",
   "lucy_read_source",
   "lucy_explain_query",
-  "lucy_freshness"
+  "lucy_freshness",
+  ...CANONICAL_TABLE_TOUCHING_TOOLS
 ]);
 const MAX_ENTITY_REF_DEPTH = 5;
 
@@ -970,6 +1024,8 @@ function extractConnectionRefs(toolName: string, args: unknown): string[] {
     case "sl_query":
     case "lucy_query":
     case "lucy_explain_query":
+    case "data_query_run":
+    case "data_query_explain":
       for (const key of ["connectionId", "connection_id", "connection", "database"]) {
         addConnectionRef(a[key], connections);
       }
@@ -982,6 +1038,9 @@ function extractConnectionRefs(toolName: string, args: unknown): string[] {
     case "lucy_freshness":
     case "sl_validate":
     case "entity_details":
+    case "data_schema_get":
+    case "data_detail_fetch":
+    case "data_template_run":
       for (const key of ["connectionId", "connection_id", "connection", "database"]) {
         addConnectionRef(a[key], connections);
       }
@@ -1046,11 +1105,16 @@ function structuredExtractionMethod(toolName: string): string {
     case "lucy_read_source":
     case "lucy_freshness":
     case "sl_validate":
+    case "data_schema_get":
       return "args_source_name";
     case "sl_query":
     case "lucy_query":
     case "lucy_explain_query":
     case "entity_details":
+    case "data_query_run":
+    case "data_query_explain":
+    case "data_detail_fetch":
+    case "data_template_run":
       return "field_ref";
     default:
       return "unknown";
@@ -3176,7 +3240,9 @@ export async function extractTables(
   switch (toolName) {
     case "sl_query":
     case "lucy_query":
-    case "lucy_explain_query": {
+    case "lucy_explain_query":
+    case "data_query_run":
+    case "data_query_explain": {
       const sourceName = (a.sourceName ?? a.source_name ?? a.source ?? a.table) as string | undefined;
       if (sourceName) tables.add(sourceNameToTable(sourceName, state, connectionId));
       collectMetricRefs(a.measures, tables, state, connectionId);
@@ -3194,10 +3260,18 @@ export async function extractTables(
     }
     case "sl_read_source":
     case "lucy_read_source":
-    case "lucy_freshness": {
+    case "lucy_freshness":
+    case "data_schema_get": {
       // Accept the same alias set as mcp-proxy validateLucyToolArgs / upstream rewrite.
       const sourceName = (a.sourceName ?? a.source_name ?? a.source ?? a.table) as string | undefined;
       if (sourceName) tables.add(sourceNameToTable(sourceName, state, connectionId));
+      if (Array.isArray(a.sources)) {
+        for (const item of a.sources) {
+          if (typeof item === "string" && item.trim()) {
+            tables.add(sourceNameToTable(item, state, connectionId));
+          }
+        }
+      }
       break;
     }
     case "sl_validate": {
@@ -3295,7 +3369,13 @@ function collectUnresolvedDottedRefs(
   args: unknown,
   state: SourceMapState
 ): string[] {
-  if (toolName !== "lucy_query" && toolName !== "lucy_explain_query" && toolName !== "sl_query") {
+  if (
+    toolName !== "lucy_query" &&
+    toolName !== "lucy_explain_query" &&
+    toolName !== "sl_query" &&
+    toolName !== "data_query_run" &&
+    toolName !== "data_query_explain"
+  ) {
     return [];
   }
   const a = args && typeof args === "object" && !Array.isArray(args)
@@ -4385,7 +4465,8 @@ export async function hasFullInventoryAccessForIdentity(identity: Identity): Pro
 
 const METRIC_QA_META_TOOLS = new Set([
   "lucy_catalog", "kx_catalog", "wiki_search", "wiki_read",
-  "lucy_skill_search", "lucy_skill_read", "lucy_certified_route", "lucy_report_template"
+  "lucy_skill_search", "lucy_skill_read", "lucy_certified_route", "lucy_report_template",
+  "data_catalog_list", "wiki_get", "skill_search", "skill_get", "data_template_run"
 ]);
 
 /** Metric discovery requires a QA surface; Ops grants never imply that grant. */
@@ -4516,7 +4597,8 @@ const DEGRADED_META_DATA_TOOLS = new Set([
   "kx_catalog",
   "dictionary_search",
   "discover_data",
-  "connection_list"
+  "connection_list",
+  "data_catalog_list"
 ]);
 
 export function computeAccessConfigDigest(config: AccessConfig): string {
@@ -5863,7 +5945,7 @@ export async function authorizeAndRewrite(
   const refs: AuthorizationRef[] = [];
   const allow = (
     forcedFilters?: ForcedFiltersPayload,
-    extra?: { rowPolicyScopedReadSource?: boolean }
+    extra?: { rowPolicyScopedReadSource?: boolean; normalizedArgs?: Record<string, unknown> }
   ): AclDecision => {
     recordAuthorization?.(refs.length ? refs : [{
       subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
@@ -5871,6 +5953,7 @@ export async function authorizeAndRewrite(
     return {
       allowed: true,
       ...(forcedFilters ? { forcedFilters } : {}),
+      ...(extra?.normalizedArgs ? { normalizedArgs: extra.normalizedArgs } : {}),
       ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {})
     };
   };
@@ -5943,10 +6026,13 @@ export async function authorizeAndRewrite(
   if (CONTROL_PLANE_TOOL_SET.has(toolName)) {
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const opsTools = resolved.permissions.opsTools ?? [];
-    if (!opsTools.includes(toolName)) {
+    if (!opsToolGrantMatches(opsTools, toolName)) {
       // REQ-0228 A1.0：探针「工具已列入 grant 但域未覆盖」与「无工具授权」分码（Spec §2.1 L1）。
-      const listedInGrant = getOpsToolSpec(toolName)?.probe === true &&
-        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(toolName));
+      const legacyProbeNames = expandCanonicalGrantToLegacy(toolName);
+      const listedInGrant = legacyProbeNames.some((candidate) =>
+        getOpsToolSpec(candidate)?.probe === true &&
+        (resolved.permissions.opsGrants ?? []).some((grant: { tools: string[] }) => grant.tools.includes(candidate))
+      );
       return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
     }
     return allow();
@@ -5972,7 +6058,7 @@ export async function authorizeAndRewrite(
     if (!resolved.ok) return { allowed: false, reason: resolved.reason };
     const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
     if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
-    const granted = roleIds.some((roleId) => roleMetaTools?.[roleId]?.includes(toolName));
+    const granted = roleIds.some((roleId: string) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
     return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
   if (!resolved.ok) {
@@ -5981,7 +6067,7 @@ export async function authorizeAndRewrite(
   const { tools: allowedTools, tables: allowedTables, connections } = resolved.permissions;
 
   // 2. Tool-level check
-  if (allowedTools && !allowedTools.includes("*") && !allowedTools.includes(toolName)) {
+  if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, toolName)) {
     // REQ-0218 D2 / Q-13 — 只有「角色工具授予未含该工具」这一步带结构化阶段；
     // 查无 Agent 返回同码但不带字段；通配授权下的未知工具由更早的分类门禁
     // 返回 `tool_unclassified`。
@@ -6195,8 +6281,9 @@ export async function authorizeAndRewrite(
         if (reason) return { allowed: false, reason };
       }
 
-      // Spec 99 §5 / Spec 100 §5 — FinalRows (EffectiveRowGrant AND Constraints) / forced_filters.
-      const protectedSources: Array<{ sourceName: string; grant: Extract<RowGrant, { kind: "scoped" }> }> = [];
+      // Spec 99 §5 / Spec 100 §5 / REQ-0137 — FinalRows (EffectiveRowGrant AND Constraints) / forced_filters.
+      const protectedSources: Array<{ sourceName: string; connectionId: string; grant: Extract<RowGrant, { kind: "scoped" }> }> = [];
+      const allResolvedSources: Array<{ sourceName: string; connectionId: string; isProtected: boolean }> = [];
       for (const table of requested) {
         const capability = resolveCapabilityForTable(
           toolName,
@@ -6218,8 +6305,18 @@ export async function authorizeAndRewrite(
           sourceKey: canonicalSourceKeyDisplay(capability),
           rowGrantRef: finalRows.kind === "all" ? "all" : finalRows.digest
         });
-        if (finalRows.kind === "scoped") {
-          protectedSources.push({ sourceName: capability.sourceName, grant: finalRows });
+        const isProtected = finalRows.kind === "scoped";
+        allResolvedSources.push({
+          sourceName: capability.sourceName,
+          connectionId: capability.connectionId,
+          isProtected
+        });
+        if (isProtected) {
+          protectedSources.push({
+            sourceName: capability.sourceName,
+            connectionId: capability.connectionId,
+            grant: finalRows
+          });
         }
       }
       if (protectedSources.length > 0) {
@@ -6232,19 +6329,43 @@ export async function authorizeAndRewrite(
           return allow(undefined, { rowPolicyScopedReadSource: true });
         }
         if (toolName === "lucy_query") {
-          // BY-02…05 / BY-12…16 — shape fail-closed before mandatory predicate injection.
-          const shapeDeny = validateProtectedLucyQueryArgs(args);
-          if (shapeDeny) return { allowed: false, reason: shapeDeny };
-          if (protectedSources.length > 1) {
-            return { allowed: false, reason: "row_policy_query_shape_forbidden" };
+          const flags = resolveRlsAnalyticalFlags();
+          // Priority #1 & #2 & #4-#10 — shape fail-closed & AST/CanonicalFilterTree normalization.
+          const prepared = validateAndPrepareProtectedLucyQueryArgs(args, {
+            flags,
+            ...(allResolvedSources.length === 1 ? { defaultSource: allResolvedSources[0]!.sourceName } : {})
+          });
+          if (!prepared.ok) return { allowed: false, reason: prepared.reason };
+          // Priority #3 — controlled multi-source JOIN validation (Mode A / Mode B).
+          // Preserve v0.43.0 BY-11 parity: 1 protected + 1 unprotected on same connection
+          // with distinct sources remains allowed when join switch is off; 2 protected sources
+          // (Mode B), 3 total sources (Mode A), cross-connection, or self-join require Mode A/B gate.
+          if (protectedSources.length > 1 || allResolvedSources.length > 1) {
+            const isLegacyBy11Pair =
+              protectedSources.length === 1 &&
+              allResolvedSources.length === 2 &&
+              new Set(allResolvedSources.map((s) => s.connectionId)).size === 1 &&
+              new Set(allResolvedSources.map((s) => s.sourceName.trim().toLowerCase())).size === 2;
+            if (!isLegacyBy11Pair) {
+              const joinCheck = validateControlledMultiSourceJoin({
+                protectedSources,
+                allSources: allResolvedSources,
+                flags
+              });
+              if (!joinCheck.ok) {
+                return { allowed: false, reason: joinCheck.reason };
+              }
+            }
           }
-          const primary = protectedSources[0]!;
-          const forcedFilters = buildForcedFiltersPayload(primary.grant, primary.sourceName);
+          const forcedFilters = buildMultiSourceForcedFiltersPayload(protectedSources);
           // Spec 100 §7 / Spec 99 — FinalRows≠TRUE must inject; empty payload is fail-closed.
           if (!forcedFilters) {
             return { allowed: false, reason: "row_policy_forced_filters_empty" };
           }
-          return allow(forcedFilters);
+          return allow(
+            forcedFilters,
+            prepared.shapeMode ? { normalizedArgs: prepared.normalizedArgs } : undefined
+          );
         }
         // lucy_explain_query / lucy_freshness: allow locally without forcedFilters injection.
       }
@@ -6255,4 +6376,159 @@ export async function authorizeAndRewrite(
 }
 
 /** Backward-compatible alias for the canonical gate (Spec 98 §4.6). */
+export interface ToolChannelCheckOptions extends Pick<AuthorizeSnapshotOptions, "exposureSnapshot" | "resolution"> {
+  /** REQ-0200 D2: explicit static action/view/section value (already validated as non-empty string). */
+  staticActionOrView?: string;
+  /** REQ-0200 D2: maps each static action/view/section to its required legacy/canonical tool channel name. */
+  staticSubActionMap?: Record<string, string>;
+  /** REQ-0200 D2: for aggregated read-only probes called with empty filter args, candidate sub-channel tool names. */
+  aggregatedProbeSubChannels?: readonly string[];
+}
+
+export interface ToolChannelDecision extends AclDecision {
+  grantedSubChannels?: string[];
+  omittedSubChannels?: string[];
+}
+
+/**
+ * REQ-0200 D1/D2 — Pure tool-level & static sub-action channel check WITHOUT any
+ * target/object lookup or sourceMap loading. Reuses the exact same authority
+ * runtime and precedence as `authorizeAndRewrite` so there is never a second ACL.
+ */
+export async function checkToolChannelOnly(
+  identity: Identity,
+  toolName: string,
+  options?: ToolChannelCheckOptions
+): Promise<ToolChannelDecision> {
+  if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
+    return { allowed: false, reason: "policy_degraded_deny" };
+  }
+  const exposureSnapshot = options?.exposureSnapshot ?? await loadServingGeneration();
+  const runtimeOrPreparing = await acquirePolicyRuntimeForQuery();
+  if (runtimeOrPreparing === "policy_runtime_preparing") {
+    return { allowed: false, reason: "policy_runtime_preparing" };
+  }
+  const runtime = runtimeOrPreparing;
+  const config = runtime.config;
+  const policy = aclPolicy(config);
+  if (!policy.sensitiveMetadataTools.has(toolName) && !UNSCOPED_METADATA_GATE_TOOLS.has(toolName)) {
+    const admission = admitToolsCallEntry(toolName, exposureSnapshot);
+    if (!admission.allow) {
+      return { allowed: false, reason: admission.reason };
+    }
+  }
+
+  const user = runtime.agentIndex.get(identity.userId)?.user;
+  if (!user) return { allowed: false, reason: "tool_forbidden" };
+  if (user.enabled === false) {
+    return { allowed: false, reason: "agent_disabled" };
+  }
+
+  // AbsoluteDeny / unclassified (code baseline; YAML cannot remove)
+  const absoluteOrUnclassified = absoluteDenyOrUnclassifiedReason(toolName);
+  if (absoluteOrUnclassified) {
+    return { allowed: false, reason: absoluteOrUnclassified };
+  }
+
+  if (runtime.degradedGlobal && isDegradedBlockedTool(toolName)) {
+    return { allowed: false, reason: "policy_degraded_deny" };
+  }
+
+  if (isMetricToolDenied(policy, toolName)) {
+    return { allowed: false, reason: "tool_forbidden_global" };
+  }
+
+  let resolved = options?.resolution ?? runtime.byUserId.get(identity.userId);
+  if (!resolved && isAgentLazyPending(identity.userId) && !runtime.degradedGlobal) {
+    const compiled = await ensureAgentCompiled(identity.userId);
+    if (!compiled) {
+      return { allowed: false, reason: "policy_lazy_compiling" };
+    }
+    resolved = runtime.byUserId.get(identity.userId);
+  }
+  resolved ??= await resolvePinnedAgent(runtime, identity);
+
+  // REQ-0200 D2: aggregated read-only probe with empty filter args (fail-closed on unreadable or empty granted set)
+  if (options?.aggregatedProbeSubChannels && options.aggregatedProbeSubChannels.length > 0) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const opsTools = new Set(resolved.permissions.opsTools ?? []);
+    const grantedSubChannels = options.aggregatedProbeSubChannels.filter((sub) => opsTools.has(sub));
+    const omittedSubChannels = options.aggregatedProbeSubChannels.filter((sub) => !opsTools.has(sub));
+    if (grantedSubChannels.length === 0) {
+      return { allowed: false, reason: `ops_not_granted:${toolName}` };
+    }
+    return { allowed: true, grantedSubChannels, omittedSubChannels };
+  }
+
+  // REQ-0200 D2: explicit static sub-action/view/section channel check before required-arg validation
+  if (options?.staticActionOrView && options.staticSubActionMap) {
+    const requiredChannel = options.staticSubActionMap[options.staticActionOrView];
+    if (requiredChannel) {
+      if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+      if (CONTROL_PLANE_TOOL_SET.has(requiredChannel)) {
+        const opsTools = resolved.permissions.opsTools ?? [];
+        if (!opsToolGrantMatches(opsTools, requiredChannel)) {
+          const legacyProbeNames = expandCanonicalGrantToLegacy(requiredChannel);
+          const listedInGrant = legacyProbeNames.some((candidate) =>
+            getOpsToolSpec(candidate)?.probe === true &&
+            (resolved.permissions.opsGrants ?? []).some((grant: { tools: string[] }) => grant.tools.includes(candidate))
+          );
+          return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
+        }
+        return { allowed: true };
+      }
+      const allowedTools = resolved.permissions.tools;
+      if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, requiredChannel)) {
+        return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+      }
+      return { allowed: true };
+    }
+  }
+
+  if (CONTROL_PLANE_TOOL_SET.has(toolName)) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const opsTools = resolved.permissions.opsTools ?? [];
+    if (!opsToolGrantMatches(opsTools, toolName)) {
+      const legacyProbeNames = expandCanonicalGrantToLegacy(toolName);
+      const listedInGrant = legacyProbeNames.some((candidate) =>
+        getOpsToolSpec(candidate)?.probe === true &&
+        (resolved.permissions.opsGrants ?? []).some((grant) => grant.tools.includes(candidate))
+      );
+      return { allowed: false, reason: `${listedInGrant ? "ops_grant_unmatched" : "ops_not_granted"}:${toolName}` };
+    }
+    return { allowed: true };
+  }
+
+  if (METRIC_SIDECAR_TOOL_SET.has(toolName)) {
+    if (!isMetricsMcpEnabled()) return { allowed: false, reason: "tool_forbidden" };
+    if (runtime.degradedGlobal) return { allowed: false, reason: "policy_degraded" };
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (isMetricToolDenied(policy, toolName)) return { allowed: false, reason: "tool_forbidden" };
+    if (!(await hasCertifiedMetricsForMcp())) return { allowed: false, reason: "tool_forbidden" };
+    return hasMetricQaSurface(resolved.permissions)
+      ? { allowed: true }
+      : { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+
+  if (CONTEXT_TOOL_SET.has(toolName)) {
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    const { roleIds, roleMetaTools, legacyAllow } = resolved.permissions;
+    if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
+    const granted = roleIds.some((roleId) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
+    return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
+  }
+
+  if (!resolved.ok) {
+    return { allowed: false, reason: resolved.reason };
+  }
+  const { tools: allowedTools } = resolved.permissions;
+  if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, toolName)) {
+    return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+  }
+  if (allowedTools.includes("*") && !policy.knownTools.has(toolName)) {
+    return { allowed: false, reason: "tool_forbidden" };
+  }
+  return { allowed: true };
+}
+
 export const check = authorizeAndRewrite;
