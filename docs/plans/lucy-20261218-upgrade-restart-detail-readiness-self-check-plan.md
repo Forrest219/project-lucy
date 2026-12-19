@@ -2,15 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.1-draft |
-| 日期 | 2026-12-18 |
+| 文档类型 / 版本 | Plan / v1.0 |
+| 日期 | 2026-12-18（2026-12-19 S2 终稿确权） |
 | 稳定 ID | REQ-0286 |
-| 目标版本 | v0.44.0（2026-12-18 委托人裁定 D2/D3 挂入 v0.44.0，现推进至 S1） |
+| 目标版本 | v0.44.0（2026-12-18 挂入 v0.44.0；2026-12-19 完成 S2 确权并推进至 S3） |
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P0（主路径可用性缺口；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S1｜配对 Spec v0.1-draft（待对抗评审与终稿确权 S2）；未获运行代码开发授权，未执行 UAT |
-| 授权边界 | 仅获 Spec／Plan／测试台文档起草授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
+| 状态 | S3｜配对 Spec v1.0，开发授权已获得（2026-12-19 完成 S2 对抗评审 [评审记录](../reviews/2026-12-19-req0286-s2-adversarial-review.md) 并获委托人运行代码开发授权，含后端与 WebUI，目标完成 CR，不重建 Docker）；未执行 UAT |
+| 授权边界 | 2026-12-19 已获终稿确权（S2）与运行代码开发授权（S3）；本轮目标完成 CR（不重建 Docker）；UAT 保持 NOT RUN，≠ 可上线 |
 | 验收 | [Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07；全部未执行 |
 | 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（NOT RUN） |
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "../../components/PageHeader";
+import { DetailReadinessSelfCheckCard } from "../../components/semantic-assets/DetailReadinessSelfCheckCard";
 import { RestoreReleaseDrawer } from "../../components/semantic-assets/RestoreReleaseDrawer";
 import {
   DataGridShell,
@@ -229,6 +230,32 @@ function ScopeNames({ names }: { names: string[] }) {
 }
 
 function ChangeScopeCell({ record }: ChangeScopeProps) {
+  if (record.reconfirmationMode === "generation_reconfirmed_no_content_change") {
+    const summary =
+      record.summaryMessage ??
+      (record.previousGeneration !== undefined && record.newGeneration !== undefined
+        ? `已重新确认代次（代次 ${record.previousGeneration} → ${record.newGeneration}）；无内容变更`
+        : "已重新确认代次；无内容变更");
+    const countsText =
+      record.updatedCount !== undefined || record.deletedCount !== undefined
+        ? `updated=${record.updatedCount ?? 0}, deleted=${record.deletedCount ?? 0}`
+        : null;
+    return (
+      <div className="pl-publish-history-scope" data-testid="publish-history-scope">
+        <div
+          className="pl-publish-history-scope-primary"
+          data-testid="publish-history-d1-reconfirmation"
+        >
+          {summary}
+        </div>
+        {countsText ? (
+          <div className="pl-publish-history-scope-secondary font-mono text-xs text-fg-muted">
+            {countsText}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   if (isEmptyManualReindex(record)) {
     return (
       <span className="pl-publish-history-scope-empty" data-testid="publish-history-scope">
@@ -505,6 +532,13 @@ export function PublishHistory() {
             导出 CSV
           </ApiDownloadLink>
         }
+      />
+
+      <DetailReadinessSelfCheckCard
+        surface="publish-history"
+        onReconfirmed={() => {
+          void releasesQuery.refetch();
+        }}
       />
 
       <div className="pl-admin-filterbar" data-testid="publish-history-filterbar">
