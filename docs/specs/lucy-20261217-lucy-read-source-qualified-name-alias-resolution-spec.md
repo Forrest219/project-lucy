@@ -18,7 +18,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S5 |
-| 状态 | S5｜v1.2 功能合同已收口（2026-12-18）。SC-01–SC-08 定向单测 17/17＋回归全绿＋隔离 Docker `lean` 纯 MCP 16/16 PASS（[跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-17-req0282-lean/report.md)）；SC-09 与 `REQ-0278` 联合安全回归 PASS（[联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）：KTX＋Hive 两出口名称解析与隐藏列投影一致、零行/样本泄露、并发零混代、未授权强拒。SC-01–SC-09 全部通过。 |
+| 状态 | S5｜v1.2 功能合同已收口（2026-12-18）。SC-01–SC-08 定向单测 17/17＋回归全绿＋隔离 Docker `lean` 纯 MCP 16/16 PASS（[跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-17-req0282-lean/report.md)）；SC-09 与 `REQ-0278` 联合安全回归 PASS（[联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）：KTX＋Hive 两出口名称解析与隐藏列投影一致、零行/样本泄露、并发零混代、未授权强拒。SC-01–SC-09 全部通过；保留与证据见 [S5 收口记录](../reviews/2026-12-18-req0282-s5-closure-record.md)。 |
 | 关联需求 | [REQ-0282](../backlog/entries/REQ-0282-lucy-read-source-qualified-name-alias-resolution.md) |
 | 关联范围单 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md) |
 | 关联 Plan | [配对 Plan](../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.2，S5 已同步） |
@@ -31,7 +31,7 @@
 
 - 层级：功能合同
 - 本条承诺：在维持现有公开 MCP `lucy_read_source` 必填参数合同（`connectionId` 与 `sourceName` 均必填，新增向后兼容的可选钉选字段 `nameKind?: "source" | "table"`）与现行架构身份模型（连接内语义源唯一身份 `(connectionId, sourceName)`、表级 ACL 能力与行策略粒度 `(connectionId, physicalTable)`、同连接重复 `sourceName` 沿用全局 `source_map_compile_failed` 编译阻断并脱敏公开提示）的前提下，当合法调用方（含纯 MCP 客户端）在指定 `connectionId`（及可选 `schema`、`nameKind`）下传入物理表名（含两段 `schema.table` 与 SQL Server 三段 `database.schema.table`）、标准语义名或 `connectionId.sourceName` 时，Proxy 在普通入口与语义恢复重验入口先完成不依赖来源名的身份与工具准入，再基于**经构建期前后一致性围栏证明的五组件同代不可变快照束（`CoherentReadSourceBundle`：解析目录、ACL `SourceMap`、本地权威语义 YAML、字段暴露快照、`ktx.yaml` 生效 `queryGuard` 配置，完整无吞错）**进行候选收集，并在裁决唯一/歧义/拒绝前对**每个候选基于真实 ACL 编译快照执行完整目标鉴权**（未通过完整目标鉴权的候选一律视为隐藏候选直接丢弃，不得影响公开结果）；唯一已授权规范目标以净化后的白名单执行参数（零冗余别名键、零 `nameKind` 透传）贯穿 KTX `sl_read_source`、Hive 分流与同代下行安全投影（零跨代重读）；多已授权候选返回仅含已授权候选且为每个候选给出 **`{ connectionId, sourceName, nameKind: "source" }` 必达唯一逃生参数**的 `ambiguous_source`；隐藏存在无权与完全不存在返回**完全不可区分**的 `source_not_found`（零存在性侧信道）；任一依赖快照部分读取失败、构建期混读、代次不一致、全局 `SourceMap` 编译失败、权限快照不可用或非法参数/别名键冲突均 fail-closed。**本条功能合同收口不表示可上线。**
-- 本条出口：SC-01 至 SC-08 定向单测与代理集成测试 ＋ 既有回归全绿 ＋ 本机隔离 Docker（`lean` 档＋多连接/多 Schema/Hive/KTX/`scoped` 专属夹具）纯 MCP 端到端对照 PASS ＋ **受影响场景 MIP 验收 PASS**（开工前与合入前按实际 `git diff` 独立复核）＋ **SC-09（与 `REQ-0278` 联合安全回归）PASS**。若本条先于 `REQ-0278` 合入 `main`，在 `REQ-0278` 合入并由后合入方实跑通过 SC-09 前，本条仅可登记为 **`S4.1`（等待 SC-09 联合验收）**，不得宣称 9 项全通过、不得收口 `S5`，且 SC-09 阻断 `v0.43.0` 发布。
+- 本条出口：SC-01 至 SC-08 定向单测与代理集成测试 ＋ 既有回归全绿 ＋ 本机隔离 Docker（`lean` 档＋多连接/多 Schema/Hive/KTX/`scoped` 专属夹具）纯 MCP 端到端对照 PASS ＋ **受影响场景 MIP 验收 PASS**（开工前与合入前按实际 `git diff` 独立复核）＋ **SC-09（与 `REQ-0278` 联合安全回归）PASS**。若本条先于 `REQ-0278` 合入 `main`，在 `REQ-0278` 合入并由后合入方实跑通过 SC-09 前，本条仅可登记为 **`S4.1`（等待 SC-09 联合验收）**，不得宣称 9 项全通过、不得收口 `S5`，且 SC-09 阻断 `v0.43.0` 发布。（该条件式已随 2026-12-18 SC-09 联合跑次 PASS 失效，不得当作现值；见 `S5` 收口与 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）
 - 不在本条出口：扩展 `lucy_read_source` 公开 MCP 合同以允许省略 `connectionId`、重构现行 ACL 模型使同物理表下多个语义源拥有彼此独立的物理表行策略/能力、放宽 `acl.ts:526` 对同连接重复 `sourceName` 的全局 `SourceMap` 编译阻断、修改全局 `normalizeSourceRef` 规则以剥离方括号 `[]`、修改 KTX 上游 `sl_read_source` 源码、变更 `lucy_query` 字段消歧逻辑、变更 WebUI 页面或导航 IA、客户现场交付出包。
 
 ### 夹具档与 MIP 分级声明
@@ -141,7 +141,7 @@
    - **Hive 分流出口**（`mcp-proxy.ts:4811-4821, 12011`）：**修订 `mcp-proxy.ts:4815`**——当 `input.toolName === "lucy_read_source"` 时，传给 `resolveAndMaybeServeHiveTool` 的 `args` **必须使用 `chosen.execArgs`**（严禁使用 `input.argsBeforeRewrite` 覆盖；`input.argsBeforeRewrite` 仅用于超时诊断指纹与受控内部审计），下行投影同样直接消费 `bundle`。
 3. **与 `REQ-0278` 协同与收口门槛**：
    - 当 `row_access: scoped` 身份调用 `lucy_read_source` 时，无论传入标准语义名、物理表名、`conn.source` 或带 `nameKind`，KTX 与 Hive 两出口均基于 `chosen.execArgs` 与 `bundle`（`semanticYamlSnapshot`、`fieldExposureSnapshot`、`queryGuardSnapshot`）执行 `trimDiscoveryPayload` 与 `REQ-0278` 递归白名单安全投影（隐藏列/样本零泄露、零业务行查询）。
-   - **收口时点冻结**：若 `REQ-0282` 先于 `REQ-0278` 合入 `main`，在 `REQ-0278` 合入并完成 **SC-09** 联合实测前，`REQ-0282` 仅可标记为 **`S4.1`（SC-01–SC-08 已通过，等待 SC-09 联合验收）**，不得宣称 9 项全通过或收口 `S5`；由后合入方负责在同一候选镜像上实跑 SC-09，SC-09 阻断 `v0.43.0` 发布。
+   - **收口时点冻结**：若 `REQ-0282` 先于 `REQ-0278` 合入 `main`，在 `REQ-0278` 合入并完成 **SC-09** 联合实测前，`REQ-0282` 仅可标记为 **`S4.1`（SC-01–SC-08 已通过，等待 SC-09 联合验收）**，不得宣称 9 项全通过或收口 `S5`；由后合入方负责在同一候选镜像上实跑 SC-09，SC-09 阻断 `v0.43.0` 发布。（该条件式已随 2026-12-18 SC-09 联合跑次 PASS 失效，不得当作现值；见 `S5` 收口与 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）
 
 ### 3.5 契约 5：存在性不可区分拒绝、`REQ-0259` 失败反馈、脱敏与审计边界
 
