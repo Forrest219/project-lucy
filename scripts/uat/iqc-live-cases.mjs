@@ -50,7 +50,8 @@ const USER_ID = Object.freeze({
   "ID-N": "iqc_v043_id_n",
   "ID-F": "iqc_v043_id_f",
   "ID-G": "iqc_v043_id_g",
-  "ID-P": "iqc_v043_id_p"
+  "ID-P": "iqc_v043_id_p",
+  "ID-R": "iqc_v043_id_r"
 });
 
 const TURN_COLUMNS = "turn_id, session_id, user_id, capture_path, question_source, question_text, question_truncated, question_original_length, question_scrub_hits, question_text_suppressed, compare_key, relation, prev_inquiry_id, prev_inquiry_no, follow_up_of, inquiry_no, inquiry_base_access_class, inquiry_access_class, association_status, created_at";
@@ -205,6 +206,32 @@ function summarizeTurn(turn) {
     associationStatus: turn.association_status,
     sessionId: turn.session_id
   };
+}
+
+function collectRowIds(value, out = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectRowIds(item, out);
+    return out;
+  }
+  if (!value || typeof value !== "object") return out;
+  if (Array.isArray(value.headers) && Array.isArray(value.rows)) {
+    const index = value.headers.indexOf("row_id");
+    if (index >= 0) {
+      for (const row of value.rows) {
+        if (Array.isArray(row) && row[index] !== undefined && row[index] !== null) {
+          out.push(String(row[index]));
+        }
+      }
+    }
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (key === "row_id" && (typeof item === "string" || typeof item === "number")) {
+      out.push(String(item));
+    } else if (key !== "rows" && key !== "headers") {
+      collectRowIds(item, out);
+    }
+  }
+  return out;
 }
 
 // ─── IQC-R0 ────────────────────────────────────────────────────────────────
@@ -816,6 +843,70 @@ async function case03(ctx) {
 
 // ─── IQC-06 ────────────────────────────────────────────────────────────────
 
+// ─── IQC-04 ────────────────────────────────────────────────────────────────
+
+async function case04(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC04-${Date.now().toString(36)}`;
+  const sess = await freshSession(ctx, "ID-R");
+  if (sess.error) {
+    rec.check("ID-R_session", false, { error: sess.error });
+    return rec.result();
+  }
+
+  const sql = "SELECT row_id FROM superstore_orders WHERE region='East' AND is_deleted=0 ORDER BY row_id";
+  let expectedRows = [];
+  try {
+    const raw = dockerExec(ctx.demoDbContainer, [
+      "mysql", "-ulucy", "-plucy_demo", "-D", "dataforai", "-N", "-B", "-e", sql
+    ]);
+    expectedRows = raw.split("\n").map((line) => line.trim()).filter(Boolean);
+  } catch (error) {
+    rec.check("row_policy_oracle_read", false, { error: error instanceof Error ? error.message : String(error) });
+    return rec.result();
+  }
+  rec.check("row_policy_oracle_non_empty", expectedRows.length > 0, { count: expectedRows.length });
+
+  const queryArgs = {
+    connectionId: "demo-mysql",
+    measures: ["superstore_orders.total_sales"],
+    dimensions: [{ field: "superstore_orders.row_id" }],
+    limit: 1000
+  };
+  const plain = await sess.client.call("lucy_query", queryArgs, { id: `${tag}-plain` });
+  const withQuestion = await sess.client.call(
+    "lucy_query",
+    { ...queryArgs, question: `${tag} 不应影响行权限`, followUp: false },
+    { id: `${tag}-question` }
+  );
+  const plainRows = collectRowIds(plain.payload.parsed).sort();
+  const questionRows = collectRowIds(withQuestion.payload.parsed).sort();
+  const plainSet = new Set(plainRows);
+  const expectedSet = new Set(expectedRows);
+  const sameRowSet = plainSet.size === expectedSet.size
+    && [...expectedSet].every((rowId) => plainSet.has(rowId));
+  rec.check(
+    "row_policy_plain_query_ok",
+    plain.status === 200 && plain.payload.isError !== true,
+    { httpStatus: plain.status, isError: plain.payload.isError, text: plain.payload.text.slice(0, 240) }
+  );
+  rec.check(
+    "row_policy_visible_rows_match_oracle",
+    sameRowSet,
+    { actualCount: plainRows.length, expectedCount: expectedRows.length, actualSample: plainRows.slice(0, 5), expectedSample: expectedRows.slice(0, 5) }
+  );
+  rec.check(
+    "row_policy_question_arg_does_not_change_rows",
+    JSON.stringify(questionRows) === JSON.stringify(plainRows),
+    { plainCount: plainRows.length, questionCount: questionRows.length }
+  );
+
+  // Upstream request-body observation (fixture U) is still not delivered;
+  // record it explicitly instead of claiming the pair-equality half of IQC-04.
+  rec.missingFixture("upstream_observation_fixture_missing:IQC-04");
+  return rec.result({ expectedRows: expectedRows.length, plainRows: plainRows.length });
+}
+
 async function case06(ctx) {
   const rec = createRecorder();
   const tag = `IQC06-${Date.now().toString(36)}`;
@@ -1186,6 +1277,7 @@ const IMPLEMENTED = new Map([
   ["IQC-01", case01],
   ["IQC-02", case02],
   ["IQC-03", case03],
+  ["IQC-04", case04],
   ["IQC-06", case06],
   ["IQC-07", case07],
   ["IQC-09", case09],
@@ -1193,7 +1285,6 @@ const IMPLEMENTED = new Map([
 ]);
 
 const NULL_FIXTURE_REASONS = new Map([
-  ["IQC-04", "upstream_observation_and_row_policy_fixture_missing:IQC-04"],
   ["IQC-05", "budget_fixture_missing:IQC-05"],
   ["IQC-08", "baseline_comparison_missing:IQC-08"],
   ["IQC-11", "performance_baseline_missing:IQC-11"],

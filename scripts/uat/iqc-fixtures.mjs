@@ -84,7 +84,8 @@ export const IQC_IDENTITY_PROVISION = Object.freeze([
   },
   { label: "ID-F", userId: "iqc_v043_id_f", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-G", userId: "iqc_v043_id_g", role: "iqc_v043_full", workloadClass: "integration" },
-  { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true }
+  { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true },
+  { label: "ID-R", userId: "iqc_v043_id_r", role: "iqc_v043_row_policy", workloadClass: "interactive" }
 ]);
 
 const IQC_FULL_ROLE_TOOLS = Object.freeze([
@@ -103,6 +104,27 @@ const IQC_FULL_ROLE_TOOLS = Object.freeze([
 ]);
 
 function iqcRoleYaml(roleId) {
+  if (roleId === "iqc_v043_row_policy") {
+    return {
+      description: "IQC-v043 row-policy fixture (East region only)",
+      permission_model_version: 2,
+      allow: {
+        connections: ["demo-mysql"],
+        tableSelectors: [
+          {
+            connection: "demo-mysql",
+            schema: "dataforai",
+            names: ["superstore_orders"],
+            row_access: "scoped",
+            row_policy: {
+              predicates: [{ field: "region", op: "eq", value: "East" }]
+            }
+          }
+        ],
+        tools: [...IQC_FULL_ROLE_TOOLS]
+      }
+    };
+  }
   return {
     description: "IQC-v043 UAT ask-identity role (isolated fixture, not for production)",
     allow: {
@@ -160,7 +182,7 @@ export async function provisionLiveSeed(manifest, tokens) {
   for (const staleRoleId of ["iqc_v043_browse", "iqc_v043_empty", "iqc_v043_unknown_role"]) {
     delete config.roles[staleRoleId];
   }
-  for (const roleId of ["iqc_v043_full"]) {
+  for (const roleId of ["iqc_v043_full", "iqc_v043_row_policy"]) {
     config.roles[roleId] = iqcRoleYaml(roleId);
   }
   const existingUsers = config.users.filter((u) => !String(u?.id ?? "").startsWith("iqc_v043_"));
