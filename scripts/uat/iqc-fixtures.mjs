@@ -63,11 +63,24 @@ export const IQC_FORBIDDEN_FUTURE_CASES = Object.freeze(["SC-13", "SC-14", "SC-1
 export const IQC_IDENTITY_PROVISION = Object.freeze([
   { label: "ID-A", userId: "iqc_v043_id_a", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-I", userId: "iqc_v043_id_i", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_unknown_role", workloadClass: "interactive", expectUnknown: true },
-  { label: "ID-B", userId: "iqc_v043_id_b", role: "iqc_v043_browse", workloadClass: "interactive" },
+  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_full", workloadClass: "interactive", unknownParticipation: true },
+  {
+    label: "ID-B",
+    userId: "iqc_v043_id_b",
+    role: null,
+    legacyAllow: { tables: ["*"], tools: ["lucy_catalog", "wiki_search"] },
+    workloadClass: "interactive"
+  },
   { label: "ID-D", userId: "iqc_v043_id_d", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-AD", userId: "iqc_v043_id_ad", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-N", userId: "iqc_v043_id_n", role: null, workloadClass: "interactive", expectUnbound: true },
+  {
+    label: "ID-N",
+    userId: "iqc_v043_id_n",
+    role: null,
+    legacyAllow: { tables: [], tools: ["wiki_search"] },
+    workloadClass: "interactive",
+    expectUnbound: true
+  },
   { label: "ID-F", userId: "iqc_v043_id_f", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-G", userId: "iqc_v043_id_g", role: "iqc_v043_full", workloadClass: "integration" },
   { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true }
@@ -88,29 +101,19 @@ const IQC_FULL_ROLE_TOOLS = Object.freeze([
   "lucy_skill_search"
 ]);
 
-const IQC_BROWSE_ROLE_TOOLS = Object.freeze(["lucy_catalog", "wiki_search"]);
-
 function iqcRoleYaml(roleId) {
-  const tools = roleId === "iqc_v043_browse" ? IQC_BROWSE_ROLE_TOOLS : IQC_FULL_ROLE_TOOLS;
   return {
-    description: roleId === "iqc_v043_browse"
-      ? "IQC-v043 UAT browse-only identity (lucy_catalog + wiki_search only)"
-      : "IQC-v043 UAT ask-identity role (isolated fixture, not for production)",
+    description: "IQC-v043 UAT ask-identity role (isolated fixture, not for production)",
     allow: {
       connections: ["demo-mysql"],
       tableSelectors: [
         {
           connection: "demo-mysql",
           schema: "dataforai",
-          // Browse-only must still satisfy the product's `wildcardTables ||
-          // capabilities` visibility gate for `lucy_catalog`; the role's
-          // `tools` list keeps the identity from gaining any query tool.
-          names: roleId === "iqc_v043_browse"
-            ? ["*"]
-            : ["superstore_orders", "superstore_returns", "superstore_people"]
+          names: ["superstore_orders", "superstore_returns", "superstore_people"]
         }
       ],
-      tools: [...tools]
+      tools: [...IQC_FULL_ROLE_TOOLS]
     }
   };
 }
@@ -152,7 +155,10 @@ export async function provisionLiveSeed(manifest, tokens) {
   const config = parseYaml(originalText) ?? {};
   if (!config.roles || typeof config.roles !== "object") config.roles = {};
   if (!Array.isArray(config.users)) config.users = [];
-  for (const roleId of ["iqc_v043_full", "iqc_v043_browse"]) {
+  for (const staleRoleId of ["iqc_v043_browse", "iqc_v043_empty", "iqc_v043_unknown_role"]) {
+    delete config.roles[staleRoleId];
+  }
+  for (const roleId of ["iqc_v043_full"]) {
     config.roles[roleId] = iqcRoleYaml(roleId);
   }
   const existingUsers = config.users.filter((u) => !String(u?.id ?? "").startsWith("iqc_v043_"));
@@ -172,8 +178,9 @@ export async function provisionLiveSeed(manifest, tokens) {
       tokens: [tokenRecord]
     };
     if (entry.role) user.role = entry.role;
-    if (entry.expectUnbound) user.note = "IQC-v043 valid token with no Agent role binding";
-    if (entry.expectUnknown) user.note = "IQC-v043 participation-unknown identity (missing role fixture)";
+    if (entry.legacyAllow) user.allow = entry.legacyAllow;
+    if (entry.expectUnbound) user.note = "IQC-v043 valid token without a data Agent role (legacy allow block)";
+    if (entry.unknownParticipation) user.note = "IQC-v043 participation-unknown identity (corrupt scope session fixture)";
     if (entry.workloadClass === "integration") user.workloadClass = "integration";
     return user;
   });
@@ -207,8 +214,7 @@ export async function provisionLiveSeed(manifest, tokens) {
       list = await client.listTools();
     }
     const ok = init.status === 200 && list?.status === 200;
-    const expectedBlocked = entry.expectUnbound === true || entry.expectUnknown === true;
-    const accepted = init.status === 200 && (ok || expectedBlocked);
+    const accepted = init.status === 200 && ok === true;
     receipts.push({
       label: entry.label,
       userId: entry.userId,
@@ -218,7 +224,7 @@ export async function provisionLiveSeed(manifest, tokens) {
       tokenLabel: tk.label,
       tokenHashPrefix: tk.hash.slice(0, 19),
       provisioned: accepted,
-      expectedBlocked,
+      expectedBlocked: entry.expectUnbound === true || entry.unknownParticipation === true,
       initStatus: init.status,
       toolsListStatus: list?.status ?? null,
       tools: list?.names ?? [],

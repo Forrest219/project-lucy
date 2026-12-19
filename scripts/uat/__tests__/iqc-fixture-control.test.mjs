@@ -20,11 +20,14 @@ import { IQC_IDENTITY_PROVISION } from "../iqc-fixtures.mjs";
 describe("REQ-0218 IQC-v043 fixture control", () => {
   it("keeps the identity matrix explicit for browse, unbound and unknown fixtures", () => {
     const byLabel = Object.fromEntries(IQC_IDENTITY_PROVISION.map((entry) => [entry.label, entry]));
-    assert.equal(byLabel["ID-B"].role, "iqc_v043_browse");
+    assert.equal(byLabel["ID-B"].role, null);
+    assert.deepEqual(byLabel["ID-B"].legacyAllow.tools, ["lucy_catalog", "wiki_search"]);
+    assert.deepEqual(byLabel["ID-B"].legacyAllow.tables, ["*"]);
     assert.equal(byLabel["ID-N"].role, null);
     assert.equal(byLabel["ID-N"].expectUnbound, true);
-    assert.equal(byLabel["ID-U"].role, "iqc_v043_unknown_role");
-    assert.equal(byLabel["ID-U"].expectUnknown, true);
+    assert.deepEqual(byLabel["ID-N"].legacyAllow.tools, ["wiki_search"]);
+    assert.equal(byLabel["ID-U"].role, "iqc_v043_full");
+    assert.equal(byLabel["ID-U"].unknownParticipation, true);
   });
 
   it("builds stable caliber and journey scope keys and paths", () => {
