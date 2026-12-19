@@ -3,22 +3,22 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | RLS 受保护表高阶分析形态扩展 Spec（`HAVING`、窗口函数与子查询终极边界） |
-| 文档类型 | Spec（独立安全边界变更·`REQ-0137` 后续 Phase 2 草案） |
-| 版本 | v0.4-draft |
-| 本次优化计划版本 | v0.44.x（2026-12-18 委托人确认本部分先不进 `v0.44.0` 主列车，先起草 Spec 草案供 `v0.44.x` 后续评估支持） |
-| 撰写日期 | 2026-12-18 |
-| 撰写人 | Gemini Agent（v0.1）；MiniMax Code Agent（v0.3–v0.4 对抗性评审修订） |
+| 文档类型 | Spec（独立安全边界变更·`REQ-0137` 后续 Phase 2 终稿） |
+| 版本 | v1.0 |
+| 本次优化计划版本 | v0.44.x（2026-12-18 委托人确认本部分先不进 `v0.44.0` 主列车；2026-12-19 委托人正式确权推进至 S2｜v1.0，仍暂不建 Plan，待 `v0.44.x` 评估排期） |
+| 撰写日期 | 2026-12-18（2026-12-19 S2 定稿） |
+| 撰写人 | Gemini Agent（v0.1、v1.0 S2 对齐）；MiniMax Code Agent（v0.3–v0.4 对抗性评审修订） |
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · ADJ-004 |
-| 基于材料 | [REQ-0137 Spec（v0.5-draft）](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)；[REQ-0285 需求正文](../backlog/entries/REQ-0285-rls-having-window-and-subquery-parity.md)；[KTX 强制谓词实证](../access-control/evidence-ktx-forced-filters.md)；[ADR 上游强制谓词契约](../access-control/adr-upstream-forced-predicate.md) |
+| 基于材料 | [REQ-0137 Spec（S2｜v1.1）](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)；[REQ-0285 需求正文](../backlog/entries/REQ-0285-rls-having-window-and-subquery-parity.md)；[KTX 强制谓词实证](../access-control/evidence-ktx-forced-filters.md)；[ADR 上游强制谓词契约](../access-control/adr-upstream-forced-predicate.md) |
 | 适用范围 | MCP Proxy 行权限查询校验层（`webui/server/proxy/row-policy.ts`、`scoped-expr-guard.ts`、`scoped-sql-literal.ts`、`acl.ts`、`mcp-proxy.ts`）、Hive 分流出口（`webui/server/hive/row-policy.ts`、`ast-check.ts`、`compile-bridge.ts`、`proxy-hook.ts`）、`lucy_query` / `lucy_explain_query` Schema 及 RDS（MySQL 8 / PostgreSQL）／Hive／Doris／StarRocks 四类主力引擎（五方言命名见 §3.2.5） |
 | 输出位置 | `docs/specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md` |
 | 台账号 | 无 |
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S1 |
-| 状态 | S1｜v0.4-draft。2026-12-18 按第二轮对抗性复核修订（R2-02 / R2-03 与 Q1–Q8 裁决，详见 §11 修订记录）；v0.3 曾按第一轮对抗性评审（P0 阻断项）修订：① 明确 `having` 入参公开与 `FORBIDDEN_QUERY_SHAPE_KEYS` 解除条件（Phase 0E + 开关双条件、Schema 启动期发布）；② 删除"Proxy 内存后过滤"备选并给出禁止理由（LIMIT 截断后结果不可信 + 行集语义/计数侧信道）；③ 窗口函数改为单次完整 AST 解析并扩展硬性禁止项（`FILTER`/`WITHIN GROUP`/`IGNORE NULLS`/`EXCLUDE`/`GROUPS`/命名窗口/空 `OVER ()`/聚合套窗）；④ 新增 §3.2.5 五方言能力矩阵（含 `RDS-PG` 不支持 `HAVING` 列别名、MySQL 8 不支持 `NULLS FIRST/LAST` 等）；⑤ 强化 Part C 派生表最小安全契约；⑥ 新增 §3.4 Kill-Switch 与 Phase 0 证明标志默认值与生效语义、§3.5 统一错误信封与 `shape_mode` 追加枚举、§3.6 拒绝码优先级整合表；⑦ 补 §8 受影响画像、§9 Terminology Compliance、§10 待审阅项、§11 修订记录；SC 扩至 SC-01–SC-12。终稿未确权；未获安全 Owner 评审签字；未获运行代码开发授权；UAT：NOT RUN。 |
+| 阶段 | S2 |
+| 状态 | S2｜v1.0 终稿已确权（2026-12-19，已对齐 `REQ-0137 S2｜v1.1` 基线）；仍暂不建 Plan；未获安全 Owner 评审签字与 S3 运行代码开发授权；UAT：NOT RUN；≠ 可上线。 |
 | 关联需求 | [REQ-0285](../backlog/entries/REQ-0285-rls-having-window-and-subquery-parity.md) |
 | 前置依赖 | [REQ-0137 Spec](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（`v0.44.0`：受控 `expr`、`OR/AND` 过滤树、受控字符串 `filters` 与语义多表 `JOIN` 底座；本 Spec 直接引用其 §3.0 字面量序列化契约、§3.1.2 权威可见列来源与 §3.5.3 拒绝码冻结表） |
 | 关联合同 | [Spec 99](../../webui/docs/99-access-control-p1-row-policy-spec.md) · [ADR §5.1](../access-control/adr-upstream-forced-predicate.md) · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) |
@@ -30,7 +30,7 @@
 - 本条承诺：在 `REQ-0137`（`v0.44.0`）落地的基础上，针对行受限用户剩余的三项高阶分析能力差距给出分层安全合同与前置实证门禁：① **`v0.44.x` 优先可行（Part A）**：在确认上游支持前提下，通过白名单 AST 校验放行受控 `HAVING` 聚合后过滤；② **`v0.44.x` 条件可行（Part B）**：在四引擎（RDS MySQL 8 / PostgreSQL、Hive、Doris、StarRocks）编译兼容性实证通过前提下，放行受控单表窗口函数（`OVER (PARTITION BY ... ORDER BY ...)`）；③ **架构红线与终极路径（Part C）**：明确重申 Proxy 层严禁直接放开自由子查询，并定义若未来追求 100.0% 无差别（含子查询）时，执行层/KTX 采用 `FROM (SELECT <visible_cols> FROM tbl WHERE <FinalRows>)` 派生表包裹的最小安全契约。
 - 本条出口：Part A / Part B 各自对应前置编译实证通过（Phase 0E / Phase 0F）+ 安全 Owner 独立评审签字 + SC-01–SC-12（含越权对抗用例）与 `REQ-0137` / `UAT-SUITE-ROW-POLICY` 全量回归通过（本次仅草案起草，不执行）。
 - 不在本条出口：在 Proxy 层放开自由子查询（`SELECT ... FROM ...`）；修改未授权的下游 KTX 源码（Part C 仅作为远期架构契约评估，不构成 `v0.44.x` 强耦合交付承诺）；本 Spec 立项 Plan（本轮未获 Plan 建立授权，文件面落点见 §5 修订清单与 §10 待审阅项）。
-- 上线关系：本条为 `v0.44.x` 预研草案，收口不表示可上线。未获终稿确权、安全 Owner 评审与开发授权前，禁止修改任何运行代码。
+- 上线关系：本条为 `v0.44.x` 候选终稿（S2｜v1.0），收口不表示可上线。未获安全 Owner 独立评审签字与 S3 运行代码开发授权前，禁止修改任何运行代码。
 
 ## 1. 背景与定位
 
@@ -44,9 +44,9 @@
 
 本 Spec 旨在为 `v0.44.x` 阶段安全解锁 Part A（`HAVING`）与 Part B（受控窗口函数）提供完整设计蓝图，并为 Part C（子查询 / 100.0% 无差别）划定清晰的架构前提。
 
-## 2. 安全不变量（继承 `REQ-0137` v0.5-draft）
+## 2. 安全不变量（继承 `REQ-0137` S2｜v1.1）
 
-本 Spec 完整继承 `REQ-0137` v0.5-draft 的七条安全不变量：INV-01 行集上界、INV-02 列级可见性（权威可见列与声明 measure 来源见 `REQ-0137` §3.1.2）、INV-03 严格 Fail-Closed、INV-04 强制谓词不可旁路、INV-05 审计与脱敏一致性、INV-06 字面量安全序列化（`REQ-0137` §3.0）、INV-07 源枚举与权威闭环，并追加以下三条高阶形态不变量：
+本 Spec 完整继承 `REQ-0137`（S2｜v1.1）的七条安全不变量：INV-01 行集上界、INV-02 列级可见性（权威可见列与声明 measure 来源见 `REQ-0137` §3.1.2）、INV-03 严格 Fail-Closed、INV-04 强制谓词不可旁路、INV-05 审计与脱敏一致性、INV-06 字面量安全序列化（`REQ-0137` §3.0）、INV-07 源枚举与权威闭环，并追加以下三条高阶形态不变量：
 
 - **INV-08 后置算子作用域封闭不变量**：所有放行的 `HAVING` 谓词与窗口函数子句（`PARTITION BY`、`ORDER BY`、窗口帧），其引用集合必须严格封闭在当前查询已授权源的**可见非隐藏列**、**已通过校验的 `measures` / `dimensions`** 及字面量内，严禁引入任何新表引用、子查询、隐藏列或第二受保护源。
 - **INV-09 禁止客户端原文透传不变量（新增）**：`having` 入参与含窗口调用的 `measures[].expr` 在出站前必须由本地白名单 AST **重新规范序列化**（字面量一律经 `REQ-0137` §3.0 定义的 `sqlLiteralForDialect` / `compileFilterTreeToSql` 单一序列化器），禁止把客户端原始字符串拼接或透传给上游。
@@ -58,6 +58,7 @@
 
 - 字面量安全序列化：一切字面量（`having` 数值、窗口帧偏移、`expr` 字符串字面量）必须经 `webui/server/proxy/scoped-sql-literal.ts` 的 `sqlLiteralForDialect` 编码；输入字符集限制与禁用"无方言裸双写"的规则同 `REQ-0137` §3.0。
 - 权威可见列与声明 measure：`having` 与窗口子句引用的列/度量必须通过 `REQ-0137` §3.1.2 的权威可见列解析（本地语义层 + schema 扣除 `field-exposure` 的 `trimmed/excluded`）；`field_exposure_unavailable` 时一律 fail-closed；隐藏列与未知列必须返回**同一拒绝码与同一文案**（含 `lucy_explain_query`）。
+- 单源推断防污染与 `REQ-0137` §3.1.1 v1.1 基线对齐：`webui/server/proxy/mcp-proxy.ts` 的 `inferSingleSourceQueryArgs` **禁止**对 `having.expr` 或 `measures[].expr` 使用正则 `qualifySqlExpr` 改写，单源列前缀限定统一在 AST 列绑定阶段完成；`having.expr` 与窗口参数表达式同步遵守 `REQ-0137` §3.1.1（v1.1）红线——`CAST` 禁止直接包裹用户可控字符串字面量（防 Doris `2.0.14` 静默返回 `NULL`），禁词表包含 `ILIKE`/`TRY_CAST`/`PIVOT`/`ARRAY_AGG`/`STRUCT`/`VARIANT`，`v0.44.0` 仅放行单列 `COUNT(DISTINCT x)` 且不含 `GROUP_CONCAT`。
 - 多源与 `JOIN`：本 Spec 的两个 Part 均**不叠加** `REQ-0137` 的 Mode A/B 多表关联（见 §3.1.3、§3.2.3 的零 `JOIN` 限定）。
 - 拒绝码基线：`REQ-0137` §3.5.3 冻结表 1–12 行继续有效；本 Spec 仅在其上做 §3.6 明确的插入/扩展，不重排既有行。
 
@@ -150,6 +151,7 @@
 #### 3.2.5 五方言能力矩阵（Normative；未证明项一律拒绝）
 
 > 命名：**RDS-MySQL**（MySQL 8.0+）／**RDS-PG**（PostgreSQL）／**Hive**／**Doris**／**StarRocks**。本表在执行前以 Phase 0E / Phase 0F 实证结论回填；标注"未证明"的项在 Phase 0 实证完成前保持 `window_expr_function_unsupported_on_dialect`（`HAVING` 侧为 `having_unsafe_on_scoped`）。
+> 部署形态适用边界（对齐 `REQ-0137` §3.4.0，2026-12-18 MJ 环境基线）：**形态 A（`Doris-catalog`，MJ 基线 `selectdb-doris-2.0.14-acfc2d45ad`）** 按 Doris 2.0.14 列编译与验收（Hive 列不适用）；**形态 B（`HS2 直连`，`webui/server/hive/`）** 按 HiveQL 列编译与验收（Doris 列不适用）。
 > 机器可校验单一事实源（v0.4，Q4 裁决）：本表须与 `REQ-0137` §3.4.1 合并落为同一矩阵 fixture（建议 `webui/server/proxy/__fixtures__/dialect-matrix.json`），单测由 fixture 驱动「支持 → 放行 / 未证明 → 方言不支持码」双向断言；Phase 0F 按 引擎 × 能力 逐格回填并记 SQL 文本；未回填格一律保持未证明，禁止实现侧默认 `true`；`NULLS FIRST/LAST`、`NTILE`、`FIRST_VALUE`/`LAST_VALUE`、`ROWS` 数值偏移帧在三引擎未回填前均按未证明处理。
 
 | 能力 | RDS-MySQL | RDS-PG | Hive | Doris | StarRocks | 规范默认 |
@@ -226,7 +228,7 @@
 
 ### 3.5 统一错误信封与审计标签
 
-- **`InquiryFeedback` 登记**（`webui/server/proxy/inquiry-feedback.ts`，对齐 `REQ-0284` 统一错误信封）：本 Spec 新增 3 个拒绝码必须逐行登记，未登记不得上线：`invalid_arguments:lucy_query:having_unsafe_on_scoped`、`invalid_arguments:lucy_query:window_expr_unsafe_on_scoped`、`invalid_arguments:lucy_query:window_expr_function_unsupported_on_dialect`。三者均为 `failureDimension = input` / `feedback.category = invalid_arguments` / `feedback.userAction =` 修正入参形态（不得输出 `retry_same_request`，不得输出同源替换提示）；公开 `data.reason` 统一折为 `invalid_arguments`。
+- **`InquiryFeedback` 登记**（`webui/server/proxy/inquiry-feedback.ts`，对齐 `REQ-0284` 统一错误信封与 `ADJ-004`）：本 Spec 新增 3 个拒绝码必须逐行登记，未登记不得上线：`invalid_arguments:lucy_query:having_unsafe_on_scoped`、`invalid_arguments:lucy_query:window_expr_unsafe_on_scoped`、`invalid_arguments:lucy_query:window_expr_function_unsupported_on_dialect`。三者均为 `failureDimension = input` / `feedback.category = invalid_arguments` / `feedback.userAction =` 修正入参形态（不得输出 `retry_same_request`，不得输出同源替换提示；恢复建议中的工具名须按 `ADJ-004` 依会话 Profile 派生——`canonical` 为 `data_query_run`／`data_query_explain`，`legacy` 为 `lucy_query`／`lucy_explain_query`，而内部审计拒绝码 `invalid_arguments:lucy_query:*` 保持稳定）；公开 `data.reason` 统一折为 `invalid_arguments`。
 - **`shape_mode` 追加枚举**（须与 `REQ-0137` §3.5.5 同步扩展，同一 commit 落盘，不得跨 Spec 漂移）：放行类 `having_structured`、`window_expr`；拒绝类 `deny:having`、`deny:window_unsafe`、`deny:window_dialect`。（v0.4，N-04：`REQ-0137` §3.5.5 的既有枚举**不改名**，本条只追加上述枚举值。）
 - **脱敏**：审计与 `lucy_explain_query` 不记录 `having` 明文、`measures[].expr` 原文、策略字面值或隐藏列名；仅记录 `shape_mode`、拒绝码与脱敏摘要；隐藏列与未知列在审计摘要中同样不可区分。
 - **`lucy_explain_query` 返回体（v0.4，Q8 裁决）**：不新增 `havingSummary` 等对外字段；沿用既有 `forcedPredicateAst` / `executionPath.{wouldDeny, denyReason}` 结构，仅追加机器字段 `shape_mode`；`HAVING`/窗口诊断以脱敏摘要（度量计数、AST 节点计数、方言标签）进审计与既有结构邻近字段，不扩大 `REQ-0284` 公开信封契约面。
@@ -345,7 +347,7 @@ function validateAdvancedScopedShapes(args, ctx: ScopedQueryAuthContext): DenyRe
 | `docs/specs/lucy-20261216-row-policy-scoped-metadata-main-path-spec.md` §4.3/SC-05 | 拒绝码冻结表与 `InquiryFeedback` 文案新增本 Spec 三码（保留旧码在开关关闭时逐字节一致） |
 | `docs/specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md` §3.5.5 | 同步扩展 `shape_mode` 枚举（`having_structured`、`window_expr`、`deny:having`、`deny:window_unsafe`、`deny:window_dialect`；既有枚举不改名，仅追加） |
 | `docs/specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md` 闭口层级 / §2 INV-04 / §3.3.4 / §3.5.3 第 2 行 / §4 / SC-11 | **v0.4 已完成（R2-03 方案 A）**：`REQ-0137` 六处已为 `having` 加统一例外括注（本条双条件成立时由本条 §3.1 接管），`having` 已改写为 `FORBIDDEN_QUERY_SHAPE_KEYS` 的条件键；终稿确权时双向复核命名（`LUCY_RLS_PHASE0_E_PROVEN` / `_F_PROVEN`、`having_unsafe_on_scoped`） |
-| `docs/qa/uat/suites/...` 与 `docs/releases/v0.44.x-scope.md` | 新增 `UAT-SUITE-RLS-HAVING-WINDOW-PARITY` 套件与 SC-01–SC-12 用例；需求池条目版本号同步 v0.4-draft |
+| `docs/qa/uat/suites/...` 与 `docs/releases/v0.44.x-scope.md` | 新增 `UAT-SUITE-RLS-HAVING-WINDOW-PARITY` 套件与 SC-01–SC-12 用例；需求池条目版本号同步 v1.0（已完成与 `REQ-0137 S2｜v1.1` 双向复核） |
 
 ## 6. 验收场景与越权对抗矩阵（设计期，本次不执行）
 
@@ -403,13 +405,14 @@ New terms: none（不新增产品概念、WebUI 导航菜单项或对外术语�
 | Q4 | `Hive`/`Doris`/`StarRocks` 对 `NULLS FIRST/LAST`、`NTILE`、`FIRST_VALUE`/`LAST_VALUE`、`ROWS` 数值偏移帧的支持性（v0.4 已裁决·未证明即拒绝 + 矩阵单一事实源） | 矩阵保持标"Phase 0F 实证"；矩阵须落为机器可校验 fixture（建议 `webui/server/proxy/__fixtures__/dialect-matrix.json`），单测由 fixture 驱动双向断言；Phase 0F 逐格回填 SQL 文本；未回填格一律未证明，禁止实现侧默认 `true` |
 | Q5 | 同一请求同时使用 `HAVING` 与窗口函数是否留到后续版本（v0.4 已裁决·禁止并冻结码） | 禁止，冻结拒绝码 `invalid_arguments:lucy_query:having_unsafe_on_scoped`（第 3.5 步先行返回，早于第 9 行窗口分支）；已删 §3.2.4 混用条目与 §4 `hasHaving` 不可达分支，SC-04 该条并入 SC-02 |
 | Q6 | Part C 派生表架构是否单独立项（建议 `v0.45+`）（v0.4 已裁决·仅契约） | 仅文档契约、单独立项 `v0.45+`、不设本条合入门禁；立项前置见 §3.3.3（全量回归基线冻结 + KTX 侧执行层/物理表解析改造可行性评估）；未满足前不授权任何 KTX 改动 |
-| Q7 | 是否为 `REQ-0285` 建立独立 Plan（当前未获 Plan 建立授权）（v0.4 已裁决·维持暂不建） | 维持 S1 暂不建 Plan；触发条件：① 🔴 清零并升 v1.0 / S2；② Phase 0E/0F 预研证据落地（可与 `REQ-0137` Phase 0A–0D 合并实测）；届时复用 `REQ-0137` Plan 骨架（Non-negotiable boundaries / Context for Developer / Codex Direct Prompt / Phase 0 门禁 / 文件面 / Task / Verification / Reviewer Checklist） |
+| Q7 | 是否为 `REQ-0285` 建立独立 Plan（当前未获 Plan 建立授权）（v1.0 已裁决·S2 后仍维持暂不建） | 已升 v1.0 / S2，仍维持暂不建 Plan；触发条件：Phase 0E/0F 预研证据落地（可与 `REQ-0137` Phase 0A–0D 合并实测）且 `v0.44.x` 排期启动时再建 Plan，届时复用 `REQ-0137` Plan 骨架（Non-negotiable boundaries / Context for Developer / Codex Direct Prompt / Phase 0 门禁 / 文件面 / Task / Verification / Reviewer Checklist） |
 | Q8 | `HAVING` 与窗口在 `lucy_explain_query` 的返回体字段命名（`shape_mode` 之外是否需 `havingSummary`）（v0.4 已裁决·不新增） | 不新增 `havingSummary` 等对外字段；沿用 `forcedPredicateAst` / `executionPath.{wouldDeny, denyReason}`，仅追加机器字段 `shape_mode`；诊断以脱敏摘要（度量计数 / AST 节点计数 / 方言标签）进审计与邻近字段，不扩大 `REQ-0284` 公开信封契约面 |
 
 ## 11. 修订记录
 
 | 版本 | 日期 | 修订内容 |
 |---|---|---|
+| v1.0 | 2026-12-19 | 委托人正式确权推进至 S2｜v1.0，并与 `REQ-0137`（S2｜v1.1，2026-12-19）基线对齐：① 同步元数据与 §2 继承基线至 `REQ-0137 S2｜v1.1`；② §3.0 补充 `inferSingleSourceQueryArgs` 防正则污染约束（禁止正则 `qualifySqlExpr` 改写 `having.expr` / `measures[].expr`）及 `REQ-0137` §3.1.1 v1.1（`CAST` 防污染、`ILIKE`/`TRY_CAST`/`PIVOT`/`ARRAY_AGG`/`STRUCT`/`VARIANT` 禁词、单列 `COUNT(DISTINCT)`）；③ §3.2.5 补充部署形态 A（`Doris-catalog`，MJ 2.0.14）与形态 B（`HS2 直连`）适用边界；④ §3.5 明确 `InquiryFeedback` 恢复工具名按 `ADJ-004` 依会话 Profile 派生；⑤ §5/§10 Q7 更新为 S2｜v1.0（仍暂不建 Plan，未获安全签字与 S3 授权）。 |
 | v0.4-draft | 2026-12-18 | 按第二轮对抗性复核（R2-02 / R2-03 与 Q1–Q8 裁决）修订：① R2-02：删除 §3.2.4「与 `having` 同请求混用」条目与 §4 伪代码 `hasHaving` 不可达分支，冻结该情形由第 3.5 步先行返回 `having_unsafe_on_scoped`（不依赖窗口开关状态），§3.2.3/§3.6 同步说明，SC-04 该条并入 SC-02；② Q1：全文 `Gate A` / `Gate B` 改称 `Phase 0E` / `Phase 0F`（原 Gate A/B 括注保留于 §3.1.1/§3.2.1 标题），证明标志改为 `LUCY_RLS_PHASE0_E_PROVEN` / `LUCY_RLS_PHASE0_F_PROVEN`，`_GATE_A_`/`_GATE_B_` 作废，伪代码变量同步为 `phase0EProven`/`phase0FProven`；③ Q2：§3.1.1 第 2 条冻结字符串 wire 的三项证据与否则永久 fail-closed；④ Q3：维持禁止窗口与 Mode A 叠加并列明未来放开的四项前置；⑤ Q4：§3.2.5 增列机器可校验矩阵 fixture 与双向断言要求；⑥ Q6：§3.3.3 补立项前置（回归基线冻结 + KTX 可行性评估）；⑦ Q7/Q8：§10 Q 表全部标注 v0.4 裁决结论，§3.5 补 `lucy_explain_query` 返回体口径（仅追加 `shape_mode`）；⑧ N-03（§1 第 1 条表述）、N-04（既有 `shape_mode` 枚举不改名）修正；⑨ §5 修订清单补 `REQ-0137` 六处 `having` 例外已完成的跨 Spec 行与版本号；§2/元数据/基于材料同步 `REQ-0137` v0.4-draft 与自身 v0.4-draft。 |
 | v0.3-draft | 2026-12-18 | 按对抗性评审（P0 阻断项）修订：① 明确 `having` 入参 Schema 条件发布与 `FORBIDDEN_QUERY_SHAPE_KEYS` 条件解除（§3.1.2）；② 删除"Proxy 内存后过滤"备选并新增 INV-10 禁止内存后过滤（§3.1.1 第 4 条、SC-11）；③ 窗口改为单次完整 AST 解析、一等 `OVER` 节点、AST 规范重写序列化（INV-09、§3.2.2）；④ 扩充窗口硬性禁止项（`FILTER`/`WITHIN GROUP`/`IGNORE NULLS`/`RESPECT NULLS`/`EXCLUDE`/`GROUPS`/命名窗口/空 `OVER ()`/聚合套窗/DISTINCT 窗口聚合，§3.2.3、§3.2.4）；⑤ 新增五方言能力矩阵与 `HAVING` 别名编译规范（§3.2.5、§3.1.3）；⑥ 强化 Part C 派生表最小安全契约 11 条（§3.3.2）；⑦ 新增 Kill-Switch 与 Phase 0 证明标志表（§3.4）、错误信封与 `shape_mode` 追加枚举（§3.5）、拒绝码优先级整合表（§3.6）；⑧ 补 §8 受影响画像、§9 Terminology Compliance、§10 待审阅项 Q1–Q8、§11 修订记录；SC 扩至 SC-01–SC-12。 |
 | v0.1-draft | 2026-12-18 | 初稿（Part A 受控 `HAVING`、Part B 受控单表窗口函数、Part C 子查询红线与派生表远期契约）。 |

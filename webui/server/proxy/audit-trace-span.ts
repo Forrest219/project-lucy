@@ -161,7 +161,17 @@ const ACL_EXTRA_REASONS = new Set([
   "row_policy_requires_wrapped_tool", "row_policy_upstream_unproven", "access_config_unreadable"
 ]);
 const ACL_EXTRA_PREFIXES = ["ops_not_granted:", "ops_grant_unmatched:", "role_resolution_failed", "source_map_compile_failed:", "row_policy_"];
-const GATE_REASONS = new Set(["source_ambiguity_gate", "caliber_binding_unresolved", "caliber_binding_violation", "semantic_execution_stale"]);
+const GATE_REASONS = new Set([
+  "source_ambiguity_gate",
+  "caliber_binding_unresolved",
+  "caliber_binding_violation",
+  "semantic_execution_stale",
+  // REQ-0212: publish-sync detail subcodes
+  "index_not_synced",
+  "recovery_pending",
+  "execution_unconfirmed",
+  "generation_mismatch"
+]);
 const AUDIT_UNAVAILABLE_REASONS = new Set(["audit_unavailable", "security_store_unavailable"]);
 const EXECUTION_UNAVAILABLE_REASONS = new Set([
   "execution_runtime_unavailable", "execution_config_stale", "execution_canary_blocked",

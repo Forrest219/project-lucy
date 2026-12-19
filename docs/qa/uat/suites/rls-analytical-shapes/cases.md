@@ -81,8 +81,8 @@
 - **通过标准**：全部零下游转发拒绝；`having` 未成立 `REQ-0285` 双条件时按 `row_policy_query_shape_forbidden` 拒绝。
 
 ### `RAS-12`（`SC-12`）— 五方言与裁剪回归
-- **动作**：在 RDS-MySQL、RDS-PG、Hive、Doris、StarRocks 代表性连接上验证反引号/双引号/大小写绑定、强制谓词外层括号化（编译 SQL 文本断言）、分区裁剪不退化（SQL 形状对比）与方言矩阵不支持项返回方言不支持码。
-- **通过标准**：五方言逐项有证据；KTX 出口与 Hive 分流出口均覆盖；缺失方言连接时该方言记 `BLOCKED`。
+- **动作**：在 RDS-MySQL、RDS-PG、Hive、Doris、StarRocks 代表性连接上验证反引号/双引号/大小写绑定、强制谓词外层括号化（编译 SQL 文本断言）、分区裁剪不退化（SQL 形状对比）与方言矩阵不支持项返回方言不支持码；客户 MJ 按 Spec §3.4.0 **形态 A（Doris-catalog，内核 `selectdb-doris-2.0.14-acfc2d45ad`）** 执行，Hive 列不参与该形态验收。
+- **通过标准**：五方言逐项有证据；KTX 出口与 Hive 分流出口均覆盖；缺失方言连接时该方言记 `BLOCKED`；形态 A 下以 Doris 2.0.14 语义为准，多列 `COUNT(DISTINCT)`／`GROUP_CONCAT` 与 `CAST` 非法值 `NULL` 负控按 Spec §3.1.1 断言。
 
 ### `RAS-13`（`SC-13`）— `explain`、错误信封、拒绝码优先级与 Kill-Switch
 - **动作**：`lucy_explain_query` 复用同一校验链；§3.5.3 冻结表逐行断言（含隐藏列/未知列同码、首命中顺序）；四组 `LUCY_RLS_CONTROLLED_*_ENABLED` 与四个 `LUCY_RLS_PHASE0_A/B/C/D_PROVEN` 默认 `false`；关闭开关后逐用例执行。

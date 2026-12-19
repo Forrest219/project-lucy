@@ -27,6 +27,7 @@
 - 层级：功能合同
 - 本条承诺：已登记但当前身份没有相应工具通道的 MCP 调用，在对象查找和业务参数诊断前按既有工具授权合同拒绝；合法通道的参数错误与既有安全裁决不变。
 - 本条出口：SC-01–SC-09 的顺序、无对象访问、正反合法路径及真实进程局部故障检查；本次仅设计，不执行。
+- 串行集成顺序（对齐 `v0.44.0-scope.md`）：本条与 `REQ-0205` 属第一波先行合入（在 `mcp-proxy.ts` 中将工具及静态子动作通道判定前置至 `validateLucyToolArgs` 之前），随后依次推进 `REQ-0252` Step A 与 Step B。
 - 不在本条出口：工具改名／合并、全注册表改造、扩大权限、变更全局错误信封或整候选发布取证。
 - 上线关系：本条收口不表示可上线。
 
@@ -61,7 +62,7 @@
 
 **多态合并工具的静态子动作鉴权前置不变量（对齐 `REQ-0252` 与 `ADJ-005`）**：对于合并了多个独立授权子动作／子视图的工具（如 `gov_concept_binding_apply` 的 `set_canonical` vs `reject`、`obs_status_get` 的 `runtime`/`publish`/`connection`、`obs_inventory_list` 的 `semantic`/`skill`、`data_catalog_list` 的 `connections` vs `sources`）：
 - 若调用者显式传入了某个合法枚举子动作／section，必须在校验该子动作专属必填目标参数前，**先执行该身份对该静态子动作的通道权限判定**——无该子动作通道权时立即返回 `ops_not_granted` 或 `tool_forbidden`，严禁先报该未授子动作的 `invalid_arguments`（防止通过合并外壳重新引入参数诊断侧信道）；
-- 若调用的是聚合只读探针（`obs_status_get`、`obs_inventory_list`）且**未传筛选参数（空参）**，只要调用者持有至少一个子视图的合法 `allow.ops` grant，即按 ADR-03 仅返回已获授子视图并在 ODC `coverage_status` 标注 `ungranted_omitted`，不误报整批 403 或缺参错误。
+- 若调用的是聚合只读探针（`obs_status_get`、`obs_inventory_list`）且**未传筛选参数（空参）**，仅当权威策略可读且调用者持有至少一个子视图的合法 `allow.ops` grant 时，按 ADR-03 仅返回已获授子视图并在 ODC `coverage_status` 标注 `ungranted_omitted`，不误报整批 403 或缺参错误；若权威策略处于不可读／降级态，必须沿原可重试权威错误 fail-closed；若有效已授子视图集合为空（0 个子视图），必须直接返回 `ops_not_granted`，**严禁返回空结果加 `ungranted_omitted`**。
 
 随后按该 `action` 的实际目标执行既有完整授权（数据能力元组、个人行限制、字段暴露、知识对象 ACL、同角色通道与完整 `ops` grant 等）；不会把工具可见误当任意对象可读写。参数有缺项导致无法定位目标时，已获合法工具及对应静态子动作通道的调用仍返回原 `invalid_arguments:<called_tool>:…`（回执与恢复指引内引用的工具名与当前会话 `canonical`/`legacy` profile 保持同源一致），不伪装为缺工具权。可解析的越权对象沿原对象拒绝合同，不改成对象不存在或伪造 0。
 
@@ -92,7 +93,9 @@ if static action/view enum invalid or conflicts with alias locked action: return
 if explicit static action/section requested and caller lacks static sub-action channel:
   return original typed tool/ops denial (before target required-arg check); audit refusal; stop
 if aggregated read probe with empty filter args:
-  narrow effective sections to caller's granted sub-channels (ODC coverage_status = ungranted_omitted)
+  granted = resolve caller's granted sub-channels (authority unreadable -> return original retryable authority error)
+  if granted is empty: return original typed ops_not_granted denial; audit refusal; stop
+  narrow effective sections to granted (ODC coverage_status = ungranted_omitted)
 if required target argument missing: return profile-aware invalid_arguments; stop
 apply existing complete action/object/row/context/ops authorization and validation
 before actual output/commit: recheck authority and original replay rules
@@ -110,7 +113,7 @@ execute through original budget/capacity/handler path; settle as original contra
 | SC-03 | AbsoluteDeny、未登记工具、全局禁用、停用身份及权威不可用分别保持原原因／载体；不误包成同一种工具拒绝，错误不含敏感目标、SQL、路径或凭据 |
 | SC-04 | 有效工具通道缺 connection／source 等必填仍得对应 invalid_arguments；按回执补正确参数后同身份纯 MCP 合法成交，不需 WebUI 账号 |
 | SC-05 | 工具通道合法而目标越权仍按原对象／行／字段／知识合同拒绝；授权目标返回独立真值，空数据不与失败混同 |
-| SC-06 | `action`-only 授权（如仅持 `set_canonical` 或仅持 `publish` 状态探针）显式请求未获授子动作／section 且故意缺必填目标参数时，必须先返回工具／ops 权限拒绝而非未授子动作的 `invalid_arguments`；固定 `action` 旧别名不可被参数覆盖；聚合只读探针空参调用按已授裁剪返回并标 `ungranted_omitted`；最小解析后的完整 grant 与提交／输出前撤权复核均不可绕过 |
+| SC-06 | `action`-only 授权（如仅持 `set_canonical` 或仅持 `publish` 状态探针）显式请求未获授子动作／section 且故意缺必填目标参数时，必须先返回工具／ops 权限拒绝而非未授子动作的 `invalid_arguments`；固定 `action` 旧别名不可被参数覆盖；聚合只读探针空参调用仅在策略可读且至少有一个已授子视图时按已授裁剪返回并标 `ungranted_omitted`（已授集为空直接报 `ops_not_granted`，策略不可读报原可重试权威错误，绝不返回空体）；最小解析后的完整 grant 与提交／输出前撤权复核均不可绕过 |
 | SC-07 | 数据与 ops 分轴、通配规则、合法兼岗及显式额外获授 Explorer 不因站点名称被误拦；REQ-0218 可登记例外、正常 begin／续查主路径按原合同可达 |
 | SC-08 | 目标查询／校验 helper 局部注入故障时，无工具权调用仍在前置拒绝且不触发故障点；合法身份暴露真实可重试内部故障，恢复后原请求成交；不能靠 catch 全部改码通过 |
 | SC-09 | 同候选记录拒绝及合法对照的真实 MCP 载体、层级与全尝试；预算／执行池不改变、拒绝不获取重票、合法一次计费、错误／取消按原租约结算；仅 HTTP smoke 或单测设计不得记产品 UAT PASS |
@@ -147,6 +150,8 @@ New terms: None（工具授权、参数错误、Agent、Token、完整 grant 沿
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v1.0 | 2026-12-19 | 委托人批准正式终稿确权（**S2**）；经 R1/R2 两轮源码对照对抗性评审清零全部缺口，回链评审与确权记录；UAT 仍为 `NOT RUN` |
+| v0.5-draft | 2026-12-19 | 闭环阶梯 2 对抗性评审 R1：在 D2、核心流程伪代码及 SC-06 补齐聚合只读探针在权威策略不可读或有效已授子视图为空时的 fail-closed 护栏（绝不返回空体加 `ungranted_omitted`），并在闭口层级明示与 `REQ-0205`／`REQ-0252` Step A／Step B 的三波串行合入顺序；维持 S1 草案 |
 | v0.4-draft | 2026-12-18 | 同步 `REQ-0284 v0.6-draft` §2.1.2 阶段 1 工具通道前置顺序（严格先于别名／参数诊断且零目录与对象读取）及 `REQ-0212 v0.3-draft`／`REQ-0286 v0.1-draft` 明细引导前置依赖，补齐头部 `测试台` 链接；维持 S1 草案 |
 | v0.3-draft | 2026-12-17 | 按委托人确认的架构审阅裁决（`ADJ-004`／`ADJ-005`）补齐合并多态工具的「静态子动作通道鉴权先于子动作参数校验」与聚合只读探针空参按已授裁剪规则（D2／SC-06），补齐头部「架构对齐」字段与标准六列四画像子面判定；维持 S1 草案，无实现或 UAT 授权 |
 | v0.2-draft | 2026-12-17 | 按委托人确认将目标版本与优化计划标签自 `v0.45.0` 统一调整至 `v0.44.0`；维持 S1 草案，无实现或 UAT 授权 |

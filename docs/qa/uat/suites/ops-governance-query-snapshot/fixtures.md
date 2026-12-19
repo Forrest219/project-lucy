@@ -38,12 +38,17 @@
 | 负控 | 构造 | 期望 |
 |---|---|---|
 | 字面值误判 | `filters` 字符串、`measures[].expr`、`segments`、`order_by` 中放入 `ops_agents.agent_count` 等点号字面量 | 不得据此推导来源；合法请求仍按正式字段成交，形状不支持时返回既有 `invalid_arguments` |
+| 字符串 `OR`/`AND` 注入与括号负控 | `filters: ["ops_agents.status = 'active' OR 1=1"]`、布尔分组括号、子查询括号或注释 | 严格单谓词解析拒绝，返回 `invalid_arguments`（`category="input"`）与结构化筛选重试示例；不得透传绕过快照合取 |
+| 合法单谓词与结构化算子正控 | 显式源未限定 `"status = 'active'"`、字符串 `"ops_agents.agent_id in ('a','b')"`、`"ops_agents.role_id is not null"` 及结构化对象 `{field, op:"contains", value}` | 正控保留支持并正常绑定单代快照成交 |
 | 非正式载体 | 构造 `where`／`filter`、`joins`／`join`、`having`、`groupBy`／`group_by`、`sort`／`sorts` | 治理解析忽略；既有形状门禁拒绝时保持原错误码，不得改写成 `ops_governance_*` |
-| 连接别名冲突 | `connectionId=business` 与 `connection=lucy-ops` 等组合，含空白／类型非法 | 按既有 `invalid_arguments` 拒绝；不得 first-alias 进入错误连接 |
-| 来源别名冲突 | 四个 source 别名互相冲突，或与字段引用冲突 | `ops_governance_source_conflict`；给出本身份可读的最小重试示例 |
+| 连接别名冲突与省略 | `connectionId=business` 与 `connection=lucy-ops` 等组合、空白／类型非法，或完全省略连接仅带 `ops_agents.agent_count` | 冲突按 `invalid_arguments`（`category="input"`）拒绝；省略走既有缺连接校验，不得隐式推断 `lucy-ops` |
+| 来源别名冲突 | 四个 source 别名互相冲突，或与字段引用冲突 | `ops_governance_source_conflict`（`category="input"`）；按当前会话 profile 动态派生（`data_query_run`／`data_schema_get` 或 `lucy_query`／`lucy_read_source`）最小重试示例 |
+| 单源角色禁兜底猜源 | 仅授予 1 个治理源的身份在 `lucy-ops` 上发无 `sourceName` 且无限定前缀请求 | `ops_governance_source_unresolved`（`category="input"`）；禁止 `inferSingleSourceQueryArgs` 兜底 |
 | 跨连接同名源 | 另一连接定义同名治理源，请求 `connectionId=lucy-ops` 且 scoped miss | 严格 `(connectionId, sourceName)` 解析；不得全局唯一回退或物化 |
-| 内部 snapshot_id | 在 measures／dimensions／filters／segments／order_by 任一位引用，含未限定与当前 ID | `ops_governance_snapshot_filter_forbidden`；错误与结果不回显内部 ID |
-| 注入／断言失败 | 绑定成功后让注入或顶层合取断言失败 | `OPS_EVIDENCE_GOVERNANCE_UNREADY`；绑定释放；后续合法请求成交 |
+| 未授权防探测与零物化 | 无 `lucy-ops` 权限身份分别查已知治理源与未知源；有连接权无目标源权身份查治理源 | 前者由 Pre-parse ACL 拦截且两类返回完全相同 ACL 错误（不含源名与 `ops_governance_*`）；后者在物化前拦截，SQLite 无新物化行、无 `readerBindings` 副作用 |
+| 并发同 `requestId` 绑定 | 两个并发请求复用相同 JSON-RPC `requestId`（如 `1`）命中同一代 | 使用 `${traceId}:${randomUUID()}` 唯一绑定键，先结束请求不得误删在途请求绑定 |
+| 读源与内部 `snapshot_id` | 调用 `data_schema_get`／`lucy_read_source` 检查治理源结构；在 measures／dimensions／filters（含字符串）／segments／order_by 任一位引用 `snapshot_id` | 读源不将 `snapshot_id` 暴露为可筛字段；查询引用返回 `ops_governance_snapshot_filter_forbidden`（`category="input"`）且不回显内部 ID |
+| 注入／最终断言失败 | 绑定成功后让注入或出站改写后的顶层合取断言失败 | `OPS_EVIDENCE_GOVERNANCE_UNREADY`（`category="governance"`）；绑定释放；后续合法请求成交 |
 | 受控失败 vs 真实空 | 物化失败与合法空夹具各一组 | 失败为错误、空为成功 0；`isError`、原因码与审计分类不同 |
 
 ## 独立 oracle 规则

@@ -4,16 +4,16 @@
 |---|---|
 | Suite ID | `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT` |
 | 总账 | **REQ-0230** |
-| 合同版本 | Spec／Plan `v0.2-draft`；开发台阶段以 Spec 为准 |
-| 起草登记 | `S1`｜v0.2-draft 草案；已按 2026-12-18 评审修订；后续阶段以 Spec 头部为准 |
-| 关联 | [Spec](../../../../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [Plan](../../../../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [需求正文](../../../../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [评审记录](../../../../reviews/2026-12-18-req0230-spec-suite-review.md) |
-| 环境 | 本机隔离 Docker compose，显式项目名；最低充分档 **lean**；真实纯 MCP 代理入口；Owner API 仅搭建授权夹具；无 WebUI 必做臂 |
+| 合同版本 | Spec／Plan `v1.0`（S2）；开发台阶段以 Spec 为准 |
+| 起草登记 | `S2`｜v1.0 终稿已确权；设计冻结，未获开发授权；后续阶段以 Spec 头部为准 |
+| 关联 | [Spec](../../../../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [Plan](../../../../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [需求正文](../../../../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [首轮评审记录](../../../../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../../../../reviews/2026-12-18-req0230-s2-adversarial-review.md) |
+| 环境 | 本机隔离 Docker compose，显式项目名；最低充分档 **lean**；真实纯 MCP 代理入口（按 `ADJ-004`/`ADJ-005` 覆盖 `canonical` 与 `legacy` profile）；Owner API 仅搭建授权夹具；无 WebUI 必做臂 |
 | 验收面 | `faces=[mcp]`、`tier=strict`；`mip local`（见下节）；登记不代表执行 |
-| 结果 | **NOT RUN**；v0.2-draft 已按评审修订，未获运行代码开发授权，本套件尚无跑次 |
+| 结果 | **NOT RUN**；Spec／Plan 已于 2026-12-19 确权推进至 S2（`v1.0`），未获运行代码开发授权，本套件尚无跑次 |
 
 ## 合同边界
 
-本套件验证 `lucy_query` 对治理投影源的源识别、单代快照绑定与失败语义，包含省略源名的合法调用仍能在纯 MCP 成交。所有数字先与独立夹具真值比较，再比较显式／省略源名两种写法；两种产品输出相等不能单独证明正确。
+本套件验证数据查询工具（按 `ADJ-004` 覆盖规范名 `data_query_run` 与兼容别名 `lucy_query`）对治理投影源的源识别、物理鉴权前置、单代快照绑定与失败语义，包含省略源名的合法调用仍能在纯 MCP 成交。所有数字先与独立夹具真值比较，再比较显式／省略源名两种写法；两种产品输出相等不能单独证明正确。
 
 本套件只将真实 MCP 直连、局部故障注入和并发绑定不变量纳入功能合同。真实 Agent 的 O1／O2／O9 重复问答与完整 `ops-askable` 回归属于候选版本发布取证建议，不能作为本套件收口硬出口，也不能用它们替代以下直连断言。
 

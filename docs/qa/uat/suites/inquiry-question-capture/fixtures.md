@@ -8,6 +8,37 @@
 | 授权 | 本次仅补齐 Spec 套件；原运行开发授权保留，拟新增隔离测试基建按下表登记后取得对应实施/运行授权，不用原通过推定新增基建已获授权 |
 | 最低充分档 | 默认 lean，小批量专属身份/来源；复用既有 Docker named volume 的独立克隆；性能采用主 Plan 同档 A/B，不替代规模合同。选型唯一引用 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale) |
 
+## 2026-12-19 夹具控制层补充
+
+`scripts/uat/iqc-fixture-control.mjs` 新增 host-side 夹具控制层，只操作 manifest 指定的隔离栈：
+
+- 访问配置：角色／用户 upsert、`defaults.deny_tools` 切换、启用／角色／workloadClass／eval_mark 变更；切换后统一走 `restartLucy` 并等待 health ready。
+- 口径会话：按 `cb:<userId>|<tokenHashPrefix>:<sessionId>` 构造 committed／inactive 会话文件，覆盖 ID-A active、ID-F active→inactive 翻转与 K 的 `x-lucy-session-id` 作用域。
+- 旅程文件：按 `sag:<identityKey>:<sessionId>` 读写 `journey-*.json`，供 IQC-02 校验 begin 原文落盘。
+- 审计夹具：时间列回填与 legacy NULL base 行插入（best-effort；失败由 IQC-10 记为未证）。
+
+seed 已补 ID-B／ID-N 的 legacy `allow` 直配（ID-B：`tables:["*"]`、`tools:[lucy_catalog,wiki_search]`；ID-N：无数据面工具）、ID-U 的损坏作用域会话；live cases 已补 ID-B／ID-N／ID-U／ID-A／ID-F／ID-D／ID-AD／K（`x-lucy-session-id`）与 J（begin 旅程）断言。真实发布 binding 采用 case 内一次性 `publishCaliberBindingAndRestart`／`removeCaliberBindingAndRestart`，避免全局 published 状态污染 ID-I inactive 矩阵。
+
+2026-12-19 隔离栈 smoke：`IQC-R0`／`IQC-03` PASS；`IQC-01` BLOCKED（仅 ID-B 的 `wiki_search` 被产品 `legacyAllow` 隐藏，`lucy_catalog` 与真实 `activeBindingId` 已通过）、`IQC-02` BLOCKED（仅 privacy off／闸门 oracle 未交付）；其余用例仍按各自缺失夹具 BLOCKED，无 FAIL。该 smoke 不改变 `IQC-v043` 的 BLOCKED 判定。
+
+### 2026-12-19 phase smoke
+
+新增 `scripts/uat/iqc-phase-smoke.mjs`：停主栈 → 同 project／volume／ports 以单环境覆盖启 phase 栈 → 跑目标 begin 断言 → 停 phase 栈并恢复主栈。已实测：
+
+- `privacy-off`（`LUCY_STORE_QUESTION_PREVIEW=false`）：PASS，`question_text=null`、`question_text_suppressed=1`、原始码点数正确。
+- `budget-off`（`LUCY_QUESTION_BUDGET=off`）：PASS，仅登记 begin 成功且原文落库。
+- `legacy`（`LUCY_QUESTION_BUDGET_SCOPE=legacy`）：PASS，begin 成功且原文落库。
+- `budget-threshold`（stable，预置 `calls=57` + 固定 `x-lucy-turn-id`）：BLOCKED。首个查询仍把 `calls` 重置为 1（generation 2），说明预算轮次按查询执行 turn 重建；需产品侧 test hook 或 begin 后同窗查询夹具，不得据此记 PASS。
+
+仍未交付、对应 case 继续 BLOCKED：ID-B 的 `wiki_search` 可见性（产品 `legacyAllow` 限制）、ID-F 的 Base 停止提示 oracle、K 的预算读取失败／active begin 插入失败（冻结镜像无专用故障点）、J 的闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算阈值/续查凭证、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
+
+### 2026-12-19 IQC-04／08／11 补充
+
+- IQC-04 行权限：新增 `ID-R` + `iqc_v043_row_policy`（`permission_model_version: 2`，`region='East'` scoped predicate）。`lucy_query` 可见行集合与直连 MySQL `superstore_orders WHERE region='East' AND is_deleted=0` 的 371 行完全一致；带 `question` 参数不改变行集。上游请求体观测（U）仍未交付，IQC-04 整体 BLOCKED。
+- IQC-08 Base 对照：新增 `scripts/uat/iqc-base-compare.mjs`，启动冻结 Base 镜像（`project-lucy:uat-baseline-iqc-arm64-0.41.0-20261218-954e7d14`）于独立 project／端口，复制候选 `access.yaml` 后对比查询结果集。候选与 Base 均 4 行且完全一致，PASS。
+- IQC-11 性能：同脚本各跑 100 次查询，候选 p95 `286.998917 ms`，Base p95 `288.733458 ms`，候选相对 Base `-0.60%`，满足“不劣于改前 5%”，PASS。
+- IQC-12 真实宿主：已修复宿主驱动（禁止 `tool_search`／`bash` 替身、显式使用 `mcp__lucy__*` tool ref、`--max-steps 8`、进程组超时结算、stdout/stderr 文件重定向、`mcp_invoke` 解包）。候选与 Base 两臂均 PASS：候选 q1／q2 各 1 次工具调用，Base q1／q2 分别 3／2 次调用；证据见 `/private/tmp/lucy-uat-20261219/iqc/host-candidate-13/result.json` 与 `/private/tmp/lucy-uat-20261219/iqc/host-base/result.json`。
+
 ## 待交付文件与命令
 
 以下是开发验收要求，文件尚未实现时命令必须在就绪检查中失败，不能把本节视为可直接运行的现有工具。

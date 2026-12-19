@@ -2,16 +2,16 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能设计草案 / **v0.2-draft** |
-| 日期 / 目标版本 | 2026-11-07 / 产品线 `0.30.0`（分支 `lucy-v0.30`） |
+| 文档类型 / 版本 | 功能设计草案 / **v0.3-draft** |
+| 日期 / 目标版本 | 2026-11-07（2026-12-19 冲突条款对齐） / 产品线 `0.30.0`（分支 `lucy-v0.30`） |
 | 台账号 | 无。`0.30` 台账尚未建立；本条待 PM 指派台账号后再登记 |
 | 需求池条目 | REQ-030-013（编译门禁）＋ REQ-030-016（拒绝码统一），来源 [0.30 需求池](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md) |
 | 阶段 | S1 |
-| 状态 | **S1｜v0.2-draft，待严格评审／验收；冻结落地；未授权实现**（2026-11-07 开 Spec 与 Plan）。已并入 0.30 批次第 1 轮评审（形式合规 ＋ 事实性）并已修订；待 0.30 批次第 2 轮对抗式评审。本条只登记设计与验收口径，不表示任何功能已获授权实现，也不表示可上线 |
+| 状态 | **S1｜v0.3-draft，待第 2 轮对抗式评审；冻结落地；未授权实现**（2026-12-19 已按已落地的 `REQ-0278`（S5｜v1.0）及已确权的 `REQ-0137`（S2｜v1.1）、`REQ-0284` 对齐三项冲突条款并刷新代码符号锚点）。本条只登记设计与验收口径，不表示任何功能已获授权实现，也不表示可上线 |
 | 授权边界 | 本文件**不授权改代码**。实施须先取得本条的开工授权 |
 | 配套 Plan | [lucy-20261107-row-policy-compile-gate-deny-code-plan.md](../plans/lucy-20261107-row-policy-compile-gate-deny-code-plan.md) |
 | 评审记录 | [第 1 轮评审记录](../reviews/2026-11-07-lucy-0-30-spec-plan-review-round1.md)（第 1 轮：形式合规 ＋ 事实性核验，13 块分块；**评审通过并另获开发授权后方可改代码**） |
-| 上位合同 | [`webui/docs/99-access-control-p1-row-policy-spec.md`](../../webui/docs/99-access-control-p1-row-policy-spec.md)、[`webui/docs/100-access-control-p15-agent-constraints-spec.md`](../../webui/docs/100-access-control-p15-agent-constraints-spec.md)、[`docs/access-control/adr-upstream-forced-predicate.md`](../../docs/access-control/adr-upstream-forced-predicate.md)、[`docs/specs/lucy-20261022-v2p5-row-permission-management-spec.md`](lucy-20261022-v2p5-row-permission-management-spec.md) **§14.2–§14.4**（该 Spec 的 §3.5／§5.5 已被 §14 整体替代，不得脱离 §14 单独作为实现或验收依据） |
+| 上位合同 | [`webui/docs/99-access-control-p1-row-policy-spec.md`](../../webui/docs/99-access-control-p1-row-policy-spec.md)、[`webui/docs/100-access-control-p15-agent-constraints-spec.md`](../../webui/docs/100-access-control-p15-agent-constraints-spec.md)、[`docs/access-control/adr-upstream-forced-predicate.md`](../../docs/access-control/adr-upstream-forced-predicate.md)、[`docs/specs/lucy-20261022-v2p5-row-permission-management-spec.md`](lucy-20261022-v2p5-row-permission-management-spec.md) **§14.2–§14.4**（该 Spec 的 §3.5／§5.5 已被 §14 整体替代，不得脱离 §14 单独作为实现或验收依据）；**后续对齐基线（v0.3-draft）**：[`REQ-0278`（S5｜v1.0，2026-12-17）](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)、[`REQ-0137`（S2｜v1.1，2026-12-19）](lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)、[`REQ-0284`](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) |
 
 ---
 
@@ -42,17 +42,17 @@
 
 同一实跑的 BY-06／BY-17 记录：同一类「受保护 source 上调用非取数工具」的拒绝，在各 MCP 工具面实测为 `tool_forbidden`，而**单元合同期望**（`webui/server/__tests__/row-policy-ac-p1.test.ts` 的 BY-06/07/17 用例）与 **e2e harness 断言**（`scripts/e2e/security/row-policy-cases.mjs:627`、`:629`、`:839`）均为 `row_policy_requires_wrapped_tool`。**浏览器面**：ROW25-V17 只是 e2e 合同定义处（`webui/tests/real-e2e/access-v025.mjs:287-297`），其 localCoverage 内无该码断言，**浏览器面实跑证据未核实**——本条不以浏览器面为口径依据，改以「服务端同一处 `AclDecision.reason`」为准（见 SC-09）。
 
-### 1.2 代码事实
+### 1.2 代码事实（v0.3-draft 已刷新为符号锚点）
 
-| 编号 | 事实 | 位置 |
+| 编号 | 事实 | 位置（符号锚点） |
 |---|---|---|
-| F1 | `validateProtectedLucyQueryArgs` 是受保护 source 上 `lucy_query` 的**形状门禁**：禁 raw SQL／query、禁形状键、`filters` 禁字符串与禁用树键、`measures[].expr` 禁止。**它不校验 `filters[].field` 是否可作谓词** | `webui/server/proxy/row-policy.ts:407-455` |
-| F2 | 服务端**行策略自身**的字段绑定有 measure 分支：`catalog.measures.has(field)` → `row_policy_field_unresolved:measure`；否则 `catalog.columns.has(field)` 才放行 | `webui/server/proxy/row-policy.ts:196-204` |
-| F3 | 客户端 `filters[].field` 走的是 F1 的形状门禁，**不经过 F2 的字段绑定** | `webui/server/proxy/acl.ts:3197-3200`（`lucy_query` 分支只调 `validateProtectedLucyQueryArgs`） |
-| F4 | 受保护 source + unwrapped 工具 → `row_policy_requires_wrapped_tool` | `webui/server/proxy/acl.ts:3193-3196` |
-| F5 | **工具级判定先于行策略判定**：工具未授予时先返回 `tool_forbidden` | `webui/server/proxy/acl.ts:3098-3103`（在 `3193-3196` 之前） |
-| F6 | 行策略目录的 `columns` = 物理列 ∪ 已证明行级 overlay 派生列（`addProvenOverlayFields` 把证明为行级的 overlay 表达式并入 `columns`） | `webui/server/proxy/row-policy-catalog.ts:50-53`、`129-147` |
-| F7 | 目录接口只暴露 `columns` 与 `measures` 两个集合，**不区分物理列与派生列** | `webui/server/proxy/row-policy-catalog.ts:50-53` |
+| F1 | `validateProtectedLucyQueryArgs` 是受保护 source 上 `lucy_query` 的**形状门禁**；在 `REQ-0137`（S2｜v1.1）落地后，`measures[].expr` 白名单 AST 列绑定与 `field_exposure_unavailable` fail-closed 归 `REQ-0137` §3.1/§3.1.2，但针对客户端 `filters`（含 `CanonicalFilterTree` 叶子）拒绝度量／派生列并保证零上游执行的字段级门禁仍归本条 | `webui/server/proxy/row-policy.ts::validateProtectedLucyQueryArgs` |
+| F2 | 服务端**行策略自身**的字段绑定有 measure 分支：`catalog.measures.has(field)` → `row_policy_field_unresolved:measure`；否则 `catalog.columns.has(field)` 才放行 | `webui/server/proxy/row-policy.ts`（策略字段绑定分支） |
+| F3 | 客户端 `filters` 走的是 F1 的形状门禁，**不经过 F2 的字段绑定** | `webui/server/proxy/acl.ts::authorizeAndRewrite`（`protectedSources` 下 `lucy_query` 分支） |
+| F4 | `REQ-0278`（S5｜v1.0，2026-12-17）已将 `lucy_read_source`／`lucy_freshness` 移出 `ROW_POLICY_UNWRAPPED_TOOLS` 并纳入白名单裁剪放行；当前 `ROW_POLICY_UNWRAPPED_TOOLS = new Set(["entity_details", "sl_validate"])`（及未来新增 unwrapped 上游工具），命中受保护 source 内层分支返回 `row_policy_requires_wrapped_tool` | `webui/server/proxy/acl.ts::ROW_POLICY_UNWRAPPED_TOOLS`、`authorizeAndRewrite` |
+| F5 | `REQ-0278` §4.1 冻结了门禁先后顺序：真实受限身份调用 `entity_details`／`sl_validate` 先命中 `UNSCOPED_METADATA_GATE_TOOLS` 返回 `unscoped_metadata_requires_full_inventory`；未命中外层元数据门禁但进入工具级未授予分支时，先返回 `tool_forbidden` 而未与内层 `row_policy_requires_wrapped_tool` 归一 | `webui/server/proxy/acl.ts::UNSCOPED_METADATA_GATE_TOOLS`、`authorizeAndRewrite` |
+| F6 | 行策略目录的 `columns` = 物理列 ∪ 已证明行级 overlay 派生列（`addProvenOverlayFields` 把证明为行级的 overlay 表达式并入 `columns`） | `webui/server/proxy/row-policy-catalog.ts::loadSourceFieldCatalogWithProvenance`、`addProvenOverlayFields` |
+| F7 | 目录接口只暴露 `columns` 与 `measures` 两个集合，**不区分物理列与派生列** | `webui/server/proxy/row-policy-catalog.ts::SourceFieldCatalog` |
 
 ### 1.3 根因
 
@@ -67,8 +67,8 @@
 |---|---|---|
 | D1 | 字段级门禁落在 **Lucy MCP Proxy**（`acl.ts` / `row-policy.ts`），不落在 KTX 上游 | KTX 是上游依赖，本仓库不改其源码；闸门必须在本机、请求上行之前生效，才能兑现「零上游执行」 |
 | D2 | 字段级门禁**只对受行权限保护的 source 生效**（`FinalRows ≠ TRUE`） | 不受保护的 source 上引入新的拒绝码会改变现有语义面，超出本条范围 |
-| D3 | 对外只返回**一个** reason code：`row_policy_predicate_field_not_allowed`；**不区分**「是度量 / 是派生列 / 不存在」 | 区分会造成语义层字段枚举面。内部归因（measure／derived／unknown）只进审计回执，不随拒绝原因返回 |
-| D4 | **行权限约束优先于工具授予**：受保护 source + unwrapped 工具 → 一律 `row_policy_requires_wrapped_tool` | 这是本产品线对受保护源的强承诺；工具未授予在别的路径仍以 `tool_forbidden` 呈现，不丢信息 |
+| D3 | 对外只返回**一个** reason code：`row_policy_predicate_field_not_allowed`；**不区分**「是度量 / 是派生列 / 不存在」；同步登记 `webui/server/proxy/inquiry-feedback.ts`（`LOCAL_REASON_CATEGORY`／`KNOWN_PUBLIC_CODES`／`mapReasonCode`，`category = "input"`，不输出 `retry_same_request` 与同源替换提示，对齐 `REQ-0284` 统一错误信封与 `ADJ-004` Profile 派生） | 区分会造成语义层字段枚举面。内部归因（measure／derived／unknown）只进审计回执，不随拒绝原因返回 |
+| D4 | **纵深防御内层归一（对齐 `REQ-0278` §4.1）**：在保持 `UNSCOPED_METADATA_GATE_TOOLS`（`unscoped_metadata_requires_full_inventory`）首命中优先级不变的前提下，受保护 source + `ROW_POLICY_UNWRAPPED_TOOLS`（`entity_details`／`sl_validate` 及未来新增 unwrapped 上游工具；不含已由 `REQ-0278` 放行的 `lucy_read_source`／`lucy_freshness`）在工具级未授予分支与内层行策略分支统一返回 `row_policy_requires_wrapped_tool` | `REQ-0278` 已确立外层元数据门禁优先；本条只负责内层纵深防御守卫的码归一，工具未授予在其余路径仍返回 `tool_forbidden` |
 | D5 | **不动**冻结的 catalog 合同字面量：可绑定字段集合、状态语义、R5 归因码均不改 | 需求池 REQ-030-013 明列「不改冻结 catalog 合同字面量」。目录只**增**可读拆分（物理列／派生列），不改变「哪些字段可绑定」 |
 | D6 | 服务端行策略谓词绑定**已证明行级 overlay 派生列**的路径不改口径，登记为已知残余 | 该路径属 `docs/specs/lucy-20261022-v2p5-row-permission-management-spec.md` **§14.4** 的现行合同（其 §3.5／§5.5 已被 §14 整体替代，仅作历史追溯）；改它等于改冻结合同 |
 | D7 | 拒绝码统一在**同一处服务端判定**产生，浏览器面与 MCP 工具面共用同一 `AclDecision.reason` | 两面若各自映射，就不存在「同一码」可验证 |
@@ -109,11 +109,14 @@ function authorizeLucyQuery(args, identity):
             return deny("row_policy_predicate_field_not_allowed")
 
     # 2) 既有行策略注入流程不变（FinalRows / forcedFilters / upstream proven）
-    ...  # 现行 acl.ts:3197-3213 逻辑不动
+    ...  # authorizeAndRewrite 中既有行策略注入逻辑不动
+    # 边界说明（v0.3-draft 对齐 REQ-0137 S2｜v1.1）：measures[].expr 的白名单 AST 列绑定与
+    # field_exposure_unavailable fail-closed 归 REQ-0137 §3.1/§3.1.2；本条聚焦客户端 filters 谓词字段门禁。
 
 function validatePredicateFieldsAgainstCatalog(args, protectedSources):
-    for each filter in normalizeFilters(args.filters):
-        field = normalizeRef(filter.field)
+    # 遍历全部过滤器叶子：兼容扁平 filters[] 以及 REQ-0137 CanonicalFilterTree（and/or 树与归一化字符串 filters）
+    for each leaf in collectCanonicalFilterLeaves(args.filters):
+        field = normalizeRef(leaf.field)
         for each src in protectedSources:
             catalog = loadSourceFieldCatalogWithProvenance(src.connectionId, src.sourceName, src.schema)
             #   复用既有 R5 目录装载；状态语义不改（D5）
@@ -143,18 +146,23 @@ interface SourceFieldCatalog:
     derivedColumns: Set<string>    # 新增：已证明行级 overlay 派生列
 ```
 
-### 3.2 流程 2：拒绝码归一——行权限语义优先（REQ-030-016）
+### 3.2 流程 2：拒绝码归一——纵深防御内层守卫（REQ-030-016，对齐 `REQ-0278` §4.1）
 
 ```text
-# 位置：webui/server/proxy/acl.ts 授权主流程
-# 目标：同一拒绝语义在 MCP 工具面与浏览器面得到同一个 reason code
+# 位置：webui/server/proxy/acl.ts::authorizeAndRewrite 授权主流程
+# 目标：同一内层拒绝语义在 MCP 工具面与浏览器面得到同一个 reason code，且不破坏 REQ-0278 外层门禁优先级
+# 集合定义（REQ-0278 S5｜v1.0）：ROW_POLICY_UNWRAPPED_TOOLS = new Set(["entity_details", "sl_validate"])（含未来新增 unwrapped 上游工具；不含 lucy_read_source / lucy_freshness）
 
-function authorizeAndRewrite(toolName, args, identity):     # 唯一授权入口 acl.ts:3045-3221
+function authorizeAndRewrite(toolName, args, identity):
     resolved = resolveEffectivePermissions(identity, config, policy, {sourceMap})
     if not resolved.ok:
         return deny(resolved.reason)
 
-    # 【新增·只读计算】复用现行 3163 门控语义：仅当 !allowedTables.includes("*") && sourceMap
+    # 0) REQ-0278 §4.1 外层元数据门禁优先级冻结（不可前移覆盖）：
+    #    真实受限身份命中 UNSCOPED_METADATA_GATE_TOOLS 时先返回 unscoped_metadata_requires_full_inventory
+    ...  # UNSCOPED_METADATA_GATE_TOOLS 既有逻辑不动
+
+    # 【新增·只读计算】复用现行门控语义：仅当 !allowedTables.includes("*") && sourceMap
     #   时该 Agent 才受行策略约束。tables:["*"] 的 Agent 不受约束 → 不参与归一，行为不变。
     rowPolicyApplies = (not allowedTables.includes("*")) and (sourceMap != null)
     protectedSources = []
@@ -162,26 +170,28 @@ function authorizeAndRewrite(toolName, args, identity):     # 唯一授权入口
         requested = extractTables(toolName, args, {sourceMap: runtime.sourceMap})
         protectedSources = collectProtectedSources(toolName, requested, resolved, runtime.sourceMap)
 
-    # 既有工具级判定（位置不变 acl.ts:3098-3103）：仅在「受行策略约束 + unwrapped 工具」时改码
+    # 既有工具级判定（位置不变）：仅在未命中外层元数据门禁且「受行策略约束 + ROW_POLICY_UNWRAPPED_TOOLS」时改码
     if allowedTools and not allowedTools.includes("*") and not allowedTools.includes(toolName):
         if rowPolicyApplies and protectedSources is not empty and ROW_POLICY_UNWRAPPED_TOOLS.contains(toolName):
-            return deny("row_policy_requires_wrapped_tool")   # 归一后的唯一码（D4）
+            return deny("row_policy_requires_wrapped_tool")   # 纵深防御内层归一码（D4）
         return deny("tool_forbidden")          # 其余场景原样：工具未授予
     if allowedTools.includes("*") and not policy.knownTools.has(toolName):
         return deny("tool_forbidden")
-    ...  # 3110-3169 的六类专门码顺序与码全部不变；3193 的行权限判定仍作为「已授予工具」的兜底
+    ...  # 六类专门码顺序与码全部不变；protectedSources 内层分支的 row_policy_requires_wrapped_tool 仍作为兜底
 ```
 
-**顺序不变式**：本条**不移动任何既有判定**。归一不靠「前移」，靠在工具级判定处按「该 Agent 是否受行策略约束」换一个码；六类专门码与行权限注入分支的相对位置不变。
+**顺序不变式**：本条**不移动任何既有判定**，且**严禁**前移至 `UNSCOPED_METADATA_GATE_TOOLS` 之前。归一靠在工具级未授予判定处按「该 Agent 是否受行策略约束 + 工具在 `ROW_POLICY_UNWRAPPED_TOOLS` 内」换码；外层元数据门禁、六类专门码与行权限注入分支的相对位置不变。
 
-**流程 1 与流程 2 的关系**：两者同属 `authorizeAndRewrite` 单一入口。流程 1（字段级门禁）落在**行权限注入分支之前**（即 3192 与 3193 之间），流程 2（拒绝码归一）落在**工具级判定处**（3098）。最终行序＝工具级判定（含归一）→ 六类专门码 → 字段级门禁 → 行权限注入。
+**流程 1 与流程 2 的关系**：两者同属 `authorizeAndRewrite` 单一入口。最终行序＝`UNSCOPED_METADATA_GATE_TOOLS`（`REQ-0278` 外层门禁）→ 工具级判定（含内层纵深防御归一）→ 六类专门码 → 字段级门禁 → 行权限注入。
 
 **判定优先级表**（同一场景唯一出口）：
 
 | 场景 | 工具是否显式授予 | source 是否受保护 | 唯一 reason code |
 |---|---|---|---|
-| 受保护 source 调 unwrapped 工具 | 是 | 是（该 Agent 受行策略约束） | `row_policy_requires_wrapped_tool` |
-| 受保护 source 调 unwrapped 工具 | 否 | 是（该 Agent 受行策略约束） | `row_policy_requires_wrapped_tool`（本条归一的唯一场景） |
+| 真实受限身份命中 `UNSCOPED_METADATA_GATE_TOOLS`（`REQ-0278` §4.1） | 任意 | 是 | `unscoped_metadata_requires_full_inventory`（外层优先，本条不覆盖） |
+| 受保护 source 调 `ROW_POLICY_UNWRAPPED_TOOLS`（未命中外层门禁时） | 是 | 是（该 Agent 受行策略约束） | `row_policy_requires_wrapped_tool` |
+| 受保护 source 调 `ROW_POLICY_UNWRAPPED_TOOLS`（未命中外层门禁时） | 否 | 是（该 Agent 受行策略约束） | `row_policy_requires_wrapped_tool`（本条纵深防御归一场景） |
+| 受保护 source 调 `lucy_read_source`／`lucy_freshness` | 是 | 是 | 按 `REQ-0278`（S5｜v1.0）白名单裁剪／`metadata_only` 放行，不归本条拦截 |
 | 受保护 source 调 unwrapped 工具 | 任意 | **否**（`tables:["*"]` 的 Agent 不受行策略约束） | `tool_forbidden`（现状不变，本条不介入） |
 | 非受保护 source 调未授予工具 | 否 | 否 | `tool_forbidden` |
 | 受保护 source 调 wrapped 工具（`lucy_query`）但未授予 | 否 | 是 | `tool_forbidden`（工具未授予，仍是更一般的 ACL 事实） |
@@ -224,11 +234,11 @@ case BY_19:
 
 | 编号 | 验收项 | 判定方式 |
 |---|---|---|
-| SC-07 | 受保护 source 上调用 `entity_details`／`sl_validate`／`lucy_freshness`／`lucy_read_source`，**无论 Agent 是否被显式授予该工具**，各面 reason code 均为 `row_policy_requires_wrapped_tool` | 进程内自动化（BY-06／BY-17 复跑）＋ 单元 |
+| SC-07 | 受保护 source 上调用 `ROW_POLICY_UNWRAPPED_TOOLS`（如 `entity_details`／`sl_validate` 及未来新增 unwrapped 上游工具；不含已由 `REQ-0278` 放行的 `lucy_read_source`／`lucy_freshness`），先命中 `UNSCOPED_METADATA_GATE_TOOLS` 时保持 `unscoped_metadata_requires_full_inventory` 优先级不变；进入纵深防御内层路径时**无论 Agent 是否被显式授予该工具**，各面 reason code 均为 `row_policy_requires_wrapped_tool` | 进程内自动化 ＋ 单元 |
 | SC-08 | 非受保护 source 上未授予工具 → 仍为 `tool_forbidden` | 单元 |
 | SC-09 | 浏览器面（行权限视图／预览路径）与 MCP 工具面在同一场景返回同一 reason code，且二者来自同一处服务端判定 | 单元（两侧读同一 `AclDecision.reason`） |
-| SC-10 | 既有单元合同测试（`row-policy-ac-p1.test.ts` BY-06/07/17）与 e2e harness（BY-06/17）在改动后断言**同一码**，无需按场景分叉 | 既有测试全绿＋harness 断言改写 |
-| SC-11 | `tables:["*"]` 的 Agent（不受行策略约束，`acl.ts:3163` 门控）在受保护 source 上调 unwrapped 工具时，**拒绝码仍为 `tool_forbidden`**（现状不变，本条不介入归一） | 单元（`tables:["*"]` 角色组合断言） |
+| SC-10 | 针对 `ROW_POLICY_UNWRAPPED_TOOLS`，既有单元合同测试与 e2e harness 在改动后断言**同一码**，无需按场景分叉（注：BY-06／BY-17 中涉及 `lucy_read_source`／`lucy_freshness` 的旧用例已由 `REQ-0278` S5｜v1.0 取代） | 既有测试全绿＋harness 对齐 |
+| SC-11 | `tables:["*"]` 的 Agent（不受行策略约束，`authorizeAndRewrite` 行策略门控）在受保护 source 上调 unwrapped 工具时，**拒绝码仍为 `tool_forbidden`**（现状不变，本条不介入归一） | 单元（`tables:["*"]` 角色组合断言） |
 
 ### 4.3 出口与不在出口
 
@@ -244,9 +254,9 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 
 New terms:
 
-- `row_policy_predicate_field_not_allowed` — 机器 reason code（行权限 `row_policy_*` 命名空间）。对应既有「Row Policy」族的用户可见语义「行权限拦截」，**不新造用户可见译名**。须在 `webui/docs/00-product-terminology-standard.md` 的 reason code 表登记后方可实现。
+- `row_policy_predicate_field_not_allowed` — 机器 reason code（行权限 `row_policy_*` 命名空间）。对应既有「Row Policy」族的用户可见语义「行权限拦截」，**不新造用户可见译名**。须在 `webui/docs/00-product-terminology-standard.md` 的 reason code 表以及 `webui/server/proxy/inquiry-feedback.ts`（`LOCAL_REASON_CATEGORY`／`KNOWN_PUBLIC_CODES`／`mapReasonCode`，`category = "input"`，不输出 `retry_same_request` 与同源替换提示，对齐 `REQ-0284` 统一错误信封与 `ADJ-004` Profile 派生）同步登记后方可实现。
 
-本条不新增产品概念、不新增 WebUI 文案；`row_policy_requires_wrapped_tool` 是既有码，本条只改其触发时机使其各面一致，其登记信息不变。
+本条不新增产品概念、不新增 WebUI 文案；`row_policy_requires_wrapped_tool` 是既有码，本条只改其内层触发时机使其各面一致，其登记信息不变。
 
 ---
 
@@ -256,10 +266,11 @@ New terms:
 
 - `webui/docs/design-system/README.md`（Governance：状态与错误码呈现规则）
 - `webui/docs/00-product-terminology-standard.md`（reason code → 用户可见文案映射）
+- `webui/server/proxy/inquiry-feedback.ts`（`REQ-0284` 统一错误信封与 `ADJ-004` Profile 派生）
 
 ### What This Change Follows
 
-- 本条不新增视觉模式、不新增组件、不改布局、不改交互。拒绝码到用户可见文案的映射沿用既有 reason code 表；新增一个 reason code 走既有登记流程，不新造文案。
+- 本条不新增视觉模式、不新增组件、不改布局、不改交互。拒绝码到用户可见文案的映射沿用既有 reason code 表与 `inquiry-feedback.ts` 统一错误信封；新增一个 reason code 走既有登记流程，不新造文案。
 - 本条不涉及浏览器窄屏或移动端表现。
 
 ### Exceptions (If Any)
@@ -268,7 +279,7 @@ New terms:
 
 ### Follow-up Needed
 
-- 新增 reason code 需登记进 `webui/docs/00-product-terminology-standard.md`（Plan S1 前置项）。
+- 新增 reason code 需登记进 `webui/docs/00-product-terminology-standard.md` 与 `webui/server/proxy/inquiry-feedback.ts`（Plan S0/S1 前置项）。
 
 ---
 
@@ -302,3 +313,10 @@ New terms:
 - 实跑证据：`inbox/e2e/final-rds-20261105/evidence/phase-on/security.json`（case `SEC-11-BY19`）
 - harness 用例：[`scripts/e2e/security/row-policy-cases.mjs`](../../scripts/e2e/security/row-policy-cases.mjs)
 - 上位合同：[`webui/docs/99-access-control-p1-row-policy-spec.md`](../../webui/docs/99-access-control-p1-row-policy-spec.md)、[`docs/access-control/adr-upstream-forced-predicate.md`](../../docs/access-control/adr-upstream-forced-predicate.md)
+
+## 11. 修订记录
+
+| 版本 | 日期 | 修订内容 |
+|---|---|---|
+| v0.3-draft | 2026-12-19 | 维持 S1（待第 2 轮对抗式评审），完成三项跨 Spec 冲突条款对齐：① 对齐已落地的 `REQ-0278`（S5｜v1.0）：从 `ROW_POLICY_UNWRAPPED_TOOLS` 与 SC-07 移除已放行的 `lucy_read_source`／`lucy_freshness`，明确保留 `UNSCOPED_METADATA_GATE_TOOLS`（`unscoped_metadata_requires_full_inventory`）外层优先级，将 `row_policy_requires_wrapped_tool` 定位为纵深防御内层守卫，并标注 BY-06／BY-17 旧用例替代关系；② 对齐 `REQ-0137`（S2｜v1.1）：§1.2/§3.1/§3.2 过时行号全部刷新为符号锚点，`validatePredicateFieldsAgainstCatalog` 扩展为遍历 `CanonicalFilterTree` 全部叶子，并划清与 `REQ-0137`（`measures[].expr` 列绑定与 `field_exposure_unavailable`）的职责边界；③ 对齐 `REQ-0284`／`ADJ-004`：D3、§5、§6 补充 `row_policy_predicate_field_not_allowed` 在 `webui/server/proxy/inquiry-feedback.ts` 的登记要求。 |
+| v0.2-draft | 2026-11-07 | 并入 0.30 批次第 1 轮评审（形式合规 ＋ 事实性）并修订。 |
