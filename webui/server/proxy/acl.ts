@@ -4483,14 +4483,29 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   if (!resolved.ok) return [];
   const policy = aclPolicy(runtime.config);
 
+  // REQ-0252 — canonical role grants (e.g. `data_query_run`) must also expose their
+  // internal legacy handler names so `tools/list` filtering and proxy helpers match
+  // before `projectToolsListForProfile` projects the wire surface.
+  const expandCanonicalGrants = (list: readonly string[]): string[] => {
+    const expanded: string[] = [];
+    for (const item of list) {
+      expanded.push(item);
+      const resolvedEntry = resolveToolOrAlias(item);
+      if (resolvedEntry?.matchedAs === "canonical") {
+        expanded.push(...expandCanonicalGrantToLegacy(resolvedEntry.entry.canonicalName));
+      }
+    }
+    return expanded;
+  };
+
   const tools = resolved.permissions.tools.includes("*")
     ? [...policy.knownTools]
-    : resolved.permissions.tools;
+    : expandCanonicalGrants(resolved.permissions.tools);
 
   // L25-16 — 控制面授予独立于数据面：可见性只看 `allow.ops`，不要求任何数据面能力。
-  const opsTools = resolved.permissions.opsTools ?? [];
+  const opsTools = expandCanonicalGrants(resolved.permissions.opsTools ?? []);
 
-  const capabilityTools = new Set(resolved.permissions.capabilities.map((capability) => capability.tool));
+  const capabilityTools = new Set(expandCanonicalGrants(resolved.permissions.capabilities.map((capability) => capability.tool)));
   const fullInventory = await hasFullInventoryAccess(resolved.permissions, runtime);
 
   const listed = uniqueSorted([...tools, ...opsTools].filter((tool) => {
@@ -4511,12 +4526,12 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     // P-GATE-03: DataPlane visible iff ≥1 capability — except legacy tables:* (capability list empty by design).
     if (DATA_PLANE_TOOL_SET.has(tool)) return wildcardTables || capabilityTools.has(tool);
     if (CONTEXT_TOOL_SET.has(tool)) return resolved.permissions.roleIds.length > 0 && !resolved.permissions.legacyAllow;
-    if (tool.startsWith("lucy_") || tool === "kx_catalog") {
+    if (tool.startsWith("lucy_") || tool === "kx_catalog" || tool === "data_catalog_list") {
       return wildcardTables || resolved.permissions.capabilities.length > 0;
     }
     return true;
   }));
-  if (frozenDetailConfigured() && listed.includes("lucy_query") && !policy.denyTools.has("lucy_fetch_detail")) {
+  if (frozenDetailConfigured() && (listed.includes("lucy_query") || listed.includes("data_query_run")) && !policy.denyTools.has("lucy_fetch_detail")) {
     listed.push("lucy_fetch_detail");
   }
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
@@ -5794,7 +5809,7 @@ function capabilityDenyReason(
   const key = sourceIndexKey(resolvedConnection, normalizedTable);
 
   if (permissions.capabilities.some((capability) =>
-    capability.tool === toolName && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
+    toolGrantMatches([capability.tool], toolName) && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
   )) {
     return undefined;
   }
@@ -5835,7 +5850,7 @@ function resolveCapabilityForTable(
   const resolvedConnection = entry?.connectionId ?? normalizeRef(connectionId ?? "");
   const key = sourceIndexKey(resolvedConnection, normalizedTable);
   return permissions.capabilities.find((capability) =>
-    capability.tool === toolName && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
+    toolGrantMatches([capability.tool], toolName) && sourceIndexKey(capability.connectionId, capability.physicalTable) === key
   );
 }
 
@@ -6522,7 +6537,12 @@ export async function checkToolChannelOnly(
     return { allowed: false, reason: resolved.reason };
   }
   const { tools: allowedTools } = resolved.permissions;
-  if (allowedTools && !allowedTools.includes("*") && !toolGrantMatches(allowedTools, toolName)) {
+  const implicitFrozenDetailAllowed =
+    (toolName === "lucy_fetch_detail" || toolName === "data_detail_fetch") &&
+    frozenDetailConfigured() &&
+    !policy.denyTools.has("lucy_fetch_detail") &&
+    (allowedTools.includes("*") || toolGrantMatches(allowedTools, "lucy_query"));
+  if (allowedTools && !allowedTools.includes("*") && !implicitFrozenDetailAllowed && !toolGrantMatches(allowedTools, toolName)) {
     return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
   }
   if (allowedTools.includes("*") && !policy.knownTools.has(toolName)) {

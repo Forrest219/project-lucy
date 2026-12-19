@@ -7,12 +7,12 @@
 | 版本 | v1.0 |
 | 日期 | 2026-12-19 |
 | 目标版本 | v0.44.0 |
-| 状态 | S2｜配对 Spec 终稿确权（2026-12-19 委托人批准定稿）；UAT：NOT RUN |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人确认；[收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；≠ 可上线；≠ 发布取证） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
-| 授权边界 | 委托人批准套件优化与 v0.44.0 架构审阅裁决（ADJ-004／005）；本次仅修订文档，不实现、不启动环境、不执行UAT。下列施工与验证均是另获开发授权后的计划 |
-| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（NOT RUN） |
-| 验收 | [Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) SC-01–SC-12；全部未执行 |
+| 授权边界 | 委托人批准终稿与开发落地至 S5，并于 2026-12-19 明示确认 S5 收口 |
+| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（PASS WITH FINDINGS） |
+| 验收 | [Spec](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) SC-01–SC-12；见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) |
 
 ## 目标
 

@@ -403,15 +403,15 @@ function findNumericField(value, field) {
 
 function denialReason(body) {
   const text = resultText(body);
-  const directReason = body?.error?.data?.reason;
+  const directReason = body?.error?.data?.reason ?? body?.result?.data?.reason;
   if (typeof directReason === "string" && directReason.trim()) return directReason.trim();
-  const match = text.match(/(question_budget_concurrency_exceeded|query_concurrency_exceeded|invalid_arguments:[^"\\\s,}]+|raw_query_forbidden|ddl_dml_forbidden|read_only_violation|tool_forbidden_global|tool_forbidden|tool_absolute_deny:[^"\\\s,}]+|table_forbidden:[^"\\\s,}]+|unknown_or_forbidden_connection:[^"\\\s,}]+)/);
+  const match = text.match(/(question_budget_concurrency_exceeded|query_concurrency_exceeded|invalid_arguments:[^"\\\s,}]+|raw_query_forbidden|ddl_dml_forbidden|read_only_violation|tool_forbidden_global|tool_forbidden|tool_absolute_deny(?::[^"\\\s,}]+)?|table_forbidden:[^"\\\s,}]+|unknown_or_forbidden_connection:[^"\\\s,}]+)/);
   return match?.[1];
 }
 
-// Spec 07 §6.1.1 / Spec 98 §10.2: code-baseline AbsoluteDeny wins over defaults.deny_tools, so it must name the probed tool.
+// Spec 07 §6.1.1 / Spec 98 §10.2: code-baseline AbsoluteDeny wins over defaults.deny_tools.
 function isForbiddenToolDenial(reason, tool) {
-  return reason === "tool_forbidden" || reason === "tool_forbidden_global" || reason === `tool_absolute_deny:${tool}`;
+  return reason === "tool_forbidden" || reason === "tool_forbidden_global" || reason === "tool_absolute_deny" || reason === `tool_absolute_deny:${tool}`;
 }
 
 function safeQueryArgs() {

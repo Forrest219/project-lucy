@@ -352,9 +352,14 @@ async function verifyProxyAgentPath(baseline) {
     throw new Error(`proxy tools/list failed: HTTP ${list.res.status} ${JSON.stringify(list.body?.error ?? list.body)}`);
   }
   const names = (list.body?.result?.tools ?? []).map((tool) => tool.name).sort();
-  const required = ["lucy_catalog", "lucy_query", "lucy_read_source", "wiki_search"];
-  const missing = required.filter((name) => !names.includes(name));
-  if (missing.length) throw new Error(`proxy tools/list missing: ${missing.join(", ")}`);
+  const required = [
+    ["lucy_catalog", "data_catalog_list"],
+    ["lucy_query", "data_query_run"],
+    ["lucy_read_source", "data_schema_get"],
+    ["wiki_search"]
+  ];
+  const missing = required.filter((aliases) => !aliases.some((name) => names.includes(name)));
+  if (missing.length) throw new Error(`proxy tools/list missing: ${missing.map((aliases) => aliases[0]).join(", ")}`);
   if (names.includes("sql_execution")) throw new Error("proxy tools/list exposed denied sql_execution tool");
   console.log(`[p0-demo-smoke] proxy tools: ${names.join(", ")}`);
 

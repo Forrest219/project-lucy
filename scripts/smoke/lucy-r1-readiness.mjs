@@ -247,7 +247,12 @@ function checkAdminContract() {
   ]) {
     if (!requireFile(file, `${file}.exists`)) continue;
     const text = read(file);
-    add(includesAll(text, R1_TOOLS) ? "pass" : "fail", `${file}.tools`, `${file} includes Lucy R1 tool surface`);
+    const derivedFromRegistry =
+      file === "webui/server/admin/mcp-tools.ts" &&
+      text.includes("TOOL_REGISTRY") &&
+      existsSync(path.join(ROOT, "webui/server/mcp/tool-registry.ts")) &&
+      includesAll(read("webui/server/mcp/tool-registry.ts"), R1_TOOLS);
+    add(includesAll(text, R1_TOOLS) || derivedFromRegistry ? "pass" : "fail", `${file}.tools`, `${file} includes Lucy R1 tool surface`);
   }
   const roleTemplates = read("webui/server/admin/role-templates.ts");
   add(roleTemplates.includes(R1_EXACT_ROLE_ID) ? "pass" : "fail", "role_templates.r1_exact_role", `role templates include ${R1_EXACT_ROLE_ID}`);
