@@ -7,11 +7,15 @@
  * evidence. The module deliberately keeps the on-disk shapes small and
  * explicit so the fixture is reviewable independently of the product code.
  */
-import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { chmod, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   dockerExec,
   readAccessYaml,
+  resolveSecretsDir,
   restartLucy,
   writeAccessYaml
 } from "./iqc-driver-lib.mjs";
@@ -22,6 +26,10 @@ export const IQC_JOURNEY_DIR = `${IQC_PROJECT_ROOT}/.ktx-ui/source-ambiguity/jou
 
 export function sha256Short(value) {
   return createHash("sha256").update(String(value), "utf8").digest("hex").slice(0, 32);
+}
+
+export function sha256Hex(value) {
+  return createHash("sha256").update(String(value), "utf8").digest("hex");
 }
 
 export function caliberScopeKey(userId, sessionId) {
@@ -60,6 +68,17 @@ export function containerWriteText(container, file, text) {
 
 export function containerRemove(container, file) {
   dockerExec(container, ["rm", "-f", file]);
+}
+
+export function containerChown(container, target, owner = "10001:10001") {
+  try {
+    execFileSync("docker", ["exec", "-u", "0", container, "chown", "-R", owner, target], {
+      stdio: "ignore"
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function containerList(container, dir) {
@@ -229,6 +248,148 @@ export function removeJourney(container, scopeKey) {
   containerRemove(container, journeyPath(scopeKey));
 }
 
+export async function ensureAdminSession(webuiUrl, {
+  adminId = "iqc_admin",
+  displayName = "IQC Admin"
+} = {}) {
+  const secretsDir = resolveSecretsDir();
+  let password = process.env.IQC_ADMIN_PASSWORD?.trim() || "";
+  if (!password && secretsDir) {
+    try {
+      password = (await readFile(path.join(secretsDir, "iqc-admin-password"), "utf8")).trim();
+    } catch {
+      // Generate a private admin password on first use.
+    }
+    if (!password) {
+      password = randomBytes(24).toString("hex");
+      await writeFile(path.join(secretsDir, "iqc-admin-password"), `${password}\n`, { encoding: "utf8", mode: 0o600 });
+      await chmod(path.join(secretsDir, "iqc-admin-password"), 0o600);
+    }
+  }
+  if (!password) return { ok: false, error: "admin_password_unavailable" };
+  const base = String(webuiUrl).replace(/\/$/, "");
+  const login = async () => {
+    const res = await fetch(`${base}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ adminId, password }),
+      signal: AbortSignal.timeout(10_000)
+    });
+    const cookie = res.headers.get("set-cookie");
+    return res.ok && cookie ? { ok: true, cookie: cookie.split(";")[0] } : { ok: false, status: res.status };
+  };
+  const first = await login().catch((error) => ({ ok: false, error: String(error) }));
+  if (first.ok) return first;
+  if (!secretsDir) return { ok: false, error: "secrets_dir_missing" };
+  let bootstrapToken;
+  try {
+    bootstrapToken = (await readFile(path.join(secretsDir, "webui-bootstrap-token"), "utf8")).trim();
+  } catch {
+    return { ok: false, error: "bootstrap_token_unreadable" };
+  }
+  const boot = await fetch(`${base}/api/auth/bootstrap`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-lucy-bootstrap-token": bootstrapToken
+    },
+    body: JSON.stringify({ adminId, displayName, password }),
+    signal: AbortSignal.timeout(10_000)
+  }).catch((error) => ({ ok: false, status: 0, headers: new Headers(), error: String(error) }));
+  const bootCookie = typeof boot.headers?.get === "function" ? boot.headers.get("set-cookie") : null;
+  if (boot.ok && bootCookie) return { ok: true, cookie: bootCookie.split(";")[0], bootstrapped: true };
+  const retry = await login().catch((error) => ({ ok: false, error: String(error) }));
+  return retry.ok ? { ...retry, bootstrapped: true } : retry;
+}
+
+export async function getPolicyRuntime(webuiUrl, cookie) {
+  const res = await fetch(`${String(webuiUrl).replace(/\/$/, "")}/api/admin/policy-runtime`, {
+    headers: cookie ? { cookie } : {},
+    signal: AbortSignal.timeout(10_000)
+  });
+  return { status: res.status, json: await res.json().catch(() => null) };
+}
+
+export function writePublishedCaliberBinding(container, {
+  sourceMapVersion,
+  bindingId = "iqc_v043_binding",
+  triggers = ["IQC-v043-fixture", "IQC01", "IQC02"],
+  connectionId = "demo-mysql",
+  source = "superstore_orders",
+  measures = [`${source}.total_sales`],
+  dimensions = [`${source}.order_year`]
+} = {}) {
+  if (!sourceMapVersion) throw new Error("sourceMapVersion_required");
+  const dir = `${IQC_PROJECT_ROOT}/config/caliber-bindings`;
+  const filename = `${bindingId}.yaml`;
+  containerChown(container, dir);
+  const yaml = [
+    `bindingId: ${bindingId}`,
+    "title: IQC v043 fixture",
+    "status: published",
+    "triggers:",
+    ...triggers.map((trigger) => `  - ${trigger}`),
+    `connectionId: ${connectionId}`,
+    `source: ${source}`,
+    "caliber:",
+    "  measures:",
+    ...measures.map((value) => `    - ${value}`),
+    "  dimensions:",
+    ...dimensions.map((value) => `    - ${value}`),
+    "  segments: []",
+    "  filterFields: []",
+    "  requireMeasures:",
+    ...measures.map((value) => `    - ${value}`),
+    ""
+  ].join("\n");
+  containerWriteText(container, `${dir}/${filename}`, yaml);
+  const files = containerList(container, dir).filter((name) => /\.ya?ml$/i.test(name)).sort();
+  const digest = sha256Hex(
+    files.map((name) => `${name}:${sha256Hex(containerReadText(container, `${dir}/${name}`))}`).join("\n")
+  );
+  const now = new Date().toISOString();
+  const credential = {
+    phase: "committed",
+    generation: 1,
+    releaseId: "iqc-v043-fixture",
+    attemptId: "iqc-v043-fixture-attempt",
+    digest,
+    sourceMapVersion,
+    fileCount: files.length,
+    receipts: [{ consumer: "iqc-v043-fixture", digest, fileCount: files.length }],
+    preparedAt: now,
+    committedAt: now
+  };
+  containerWriteText(container, `${dir}/.caliber-binding/active-generation.json`, `${JSON.stringify(credential, null, 2)}\n`);
+  return { bindingId, filename, digest, sourceMapVersion, fileCount: files.length, credential };
+}
+
+export async function publishCaliberBindingAndRestart(container, webuiUrl) {
+  const admin = await ensureAdminSession(webuiUrl);
+  if (!admin.ok) throw new Error(admin.error ?? `admin_login_${admin.status}`);
+  const policy = await getPolicyRuntime(webuiUrl, admin.cookie);
+  const sourceMapVersion = policy.json?.data?.sourceMapVersion;
+  if (!sourceMapVersion) throw new Error(`source_map_version_missing:${policy.status}`);
+  const binding = writePublishedCaliberBinding(container, { sourceMapVersion });
+  const restart = await restartLucy(container, webuiUrl, { timeoutMs: 240_000 });
+  if (!restart.ok) throw new Error("caliber_binding_restart_not_ready");
+  return binding;
+}
+
+export function removePublishedCaliberBinding(container, bindingId = "iqc_v043_binding") {
+  const dir = `${IQC_PROJECT_ROOT}/config/caliber-bindings`;
+  const existed = containerList(container, dir).includes(`${bindingId}.yaml`);
+  containerRemove(container, `${dir}/${bindingId}.yaml`);
+  containerRemove(container, `${dir}/.caliber-binding/active-generation.json`);
+  return existed;
+}
+
+export async function removeCaliberBindingAndRestart(container, webuiUrl, bindingId = "iqc_v043_binding") {
+  removePublishedCaliberBinding(container, bindingId);
+  const restart = await restartLucy(container, webuiUrl, { timeoutMs: 240_000 });
+  if (!restart.ok) throw new Error("caliber_binding_removal_restart_not_ready");
+}
+
 export async function setGlobalDenyToolsAndRestart(container, webuiUrl, tools) {
   const config = readAccessConfig(container);
   setGlobalDenyTools(config, tools);
@@ -256,7 +417,7 @@ export function insertLegacyTurnWithoutBaseClass(container, {
   dockerExec(container, [
     "node",
     "-e",
-    `const D=require("/app/node_modules/better-sqlite3");const db=new D("/data/lucy/.ktx-ui/audit.sqlite");db.prepare("INSERT INTO conversation_turns (turn_id, session_id, user_id, capture_path, question_source, question_text, question_truncated, question_original_length, question_scrub_hits, relation, inquiry_no, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(process.argv[1],process.argv[2],process.argv[3],"param","reported",process.argv[4],0,process.argv[4].length,0,"new",0,process.argv[5]);db.close();`,
+    `const D=require("/app/node_modules/better-sqlite3");const db=new D("/data/lucy/.ktx-ui/audit.sqlite");db.prepare("INSERT OR REPLACE INTO conversation_turns (turn_id, session_id, user_id, capture_path, question_source, question_text, question_truncated, question_original_length, question_scrub_hits, relation, inquiry_no, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)").run(process.argv[1],process.argv[2],process.argv[3],"param","reported",process.argv[4],0,process.argv[4].length,0,"new",0,process.argv[5]);db.close();`,
     turnId,
     sessionId,
     userId,

@@ -33,7 +33,8 @@ import {
   writeAccessYaml
 } from "./iqc-driver-lib.mjs";
 import {
-  insertLegacyTurnWithoutBaseClass
+  insertLegacyTurnWithoutBaseClass,
+  removePublishedCaliberBinding
 } from "./iqc-fixture-control.mjs";
 
 export const IQC_PROFILE = "v043";
@@ -151,6 +152,7 @@ export async function provisionLiveSeed(manifest, tokens) {
   if (!dockerExists(container)) {
     return { ok: false, error: `isolated_container_not_found:${container}` };
   }
+  const bindingRemoved = removePublishedCaliberBinding(container);
   const originalText = readAccessYaml(container);
   const config = parseYaml(originalText) ?? {};
   if (!config.roles || typeof config.roles !== "object") config.roles = {};
@@ -191,7 +193,7 @@ export async function provisionLiveSeed(manifest, tokens) {
 
   const webuiUrl = manifest.environment.webuiUrl;
   let restarted = false;
-  if (changed) {
+  if (changed || bindingRemoved) {
     if (!webuiUrl) return { ok: false, error: "webuiUrl_required_for_live_seed" };
     const restart = await restartLucy(container, webuiUrl, { timeoutMs: 240_000 });
     restarted = true;
@@ -200,7 +202,7 @@ export async function provisionLiveSeed(manifest, tokens) {
     }
   }
   const health = webuiUrl ? await healthJson(webuiUrl).catch(() => null) : null;
-  const policyVersion = health?.json?.data?.policy?.policyVersion ?? null;
+  let policyVersion = health?.json?.data?.policy?.policyVersion ?? null;
   const mcpUrl = manifest.environment.mcpUrl;
   if (!mcpUrl) return { ok: false, error: "mcpUrl_required_for_live_seed" };
 
@@ -1214,6 +1216,8 @@ export async function runIqcFixturesCli(argv) {
       restarted: liveResult?.restarted ?? false,
       policyVersion: liveResult?.policyVersion ?? null,
       configDigest: liveResult?.configDigest ?? null,
+      caliberBinding: liveResult?.caliberBinding ?? null,
+      caliberBindingError: liveResult?.caliberBindingError ?? null,
       tokenFile,
       identityReceipts: liveResult?.receipts ?? [],
       createdAt: new Date().toISOString()
@@ -1230,7 +1234,9 @@ export async function runIqcFixturesCli(argv) {
       prepareSha256: seedMeta.prepareSha256,
       live: seedMeta.live,
       identitiesProvisioned: seedMeta.identityReceipts.filter((entry) => entry.provisioned).length,
-      policyVersion: seedMeta.policyVersion
+      policyVersion: seedMeta.policyVersion,
+      caliberBindingId: seedMeta.caliberBinding?.bindingId ?? null,
+      caliberBindingError: seedMeta.caliberBindingError
     }));
     return 0;
   }

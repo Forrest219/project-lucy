@@ -12,8 +12,10 @@ import {
   setUserEvalMark,
   setUserRole,
   setUserWorkloadClass,
+  sha256Hex,
   upsertRole,
-  upsertUser
+  upsertUser,
+  writePublishedCaliberBinding
 } from "../iqc-fixture-control.mjs";
 import { IQC_IDENTITY_PROVISION } from "../iqc-fixtures.mjs";
 
@@ -90,5 +92,10 @@ describe("REQ-0218 IQC-v043 fixture control", () => {
     assert.equal(inactive.current.bindingId, null);
     assert.equal(inactive.current.boundKey, null);
     assert.equal(inactive.current.caliberSnapshot, null);
+  });
+
+  it("requires an explicit source map version before writing a published binding", () => {
+    assert.throws(() => writePublishedCaliberBinding({}, {}), /sourceMapVersion_required/);
+    assert.equal(sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 });

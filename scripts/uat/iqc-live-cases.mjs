@@ -26,7 +26,9 @@ import {
   containerWriteText,
   inactiveCaliberSession,
   journeyScopeKey,
+  publishCaliberBindingAndRestart,
   readJourney,
+  removeCaliberBindingAndRestart,
   setGlobalDenyToolsAndRestart,
   writeCaliberSession
 } from "./iqc-fixture-control.mjs";
@@ -416,73 +418,92 @@ async function case01(ctx) {
     );
   }
 
-  // ID-A: committed binding session makes participation active. Begin stays
-  // listed but is refused as already active; no new row is created.
-  const sessA = await freshSession(ctx, "ID-A");
-  if (sessA.error) {
-    rec.check("ID-A_session", false, { error: sessA.error });
-  } else {
-    writeCaliberSession(
-      ctx.lucyContainer,
-      committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessA.sid), turnId: `${tag}-fixture-a` })
-    );
-    const beforeA = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-A"]])[0].n;
-    const listA = await sessA.client.listTools();
-    const beginA = await sessA.client.call("lucy_begin_question", { intentSummary: `${tag} 已开题`, question: `${tag} 已开题` }, { id: `${tag}-begin-a` });
-    const afterA = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-A"]])[0].n;
-    rec.check("ID-A_tools_list_lists_begin", listA.status === 200 && listA.names.includes("lucy_begin_question"), { tools: listA.names });
-    rec.check(
-      "ID-A_active_begin_allowed",
-      beginA.status === 200 && beginA.payload.isError !== true,
-      { isError: beginA.payload.isError, reason: beginA.payload.text.slice(0, 240) }
-    );
-    rec.check("ID-A_active_begin_adds_row", afterA === beforeA + 1, { before: beforeA, after: afterA });
-    if (!beginA.payload.parsed?.activeBindingId) {
-      rec.missingFixture("active_binding_registry_fixture_missing:ID-A(activeBindingId)");
+  // Active binding phase: publish the real binding asset and committed
+  // credential, then restore the inactive registry in finally.
+  let bindingPublished = false;
+  try {
+    await publishCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+    bindingPublished = true;
+
+    // ID-A: a committed scope plus the published binding produces a real
+    // activeBindingId.
+    const sessA = await freshSession(ctx, "ID-A");
+    if (sessA.error) {
+      rec.check("ID-A_session", false, { error: sessA.error });
+    } else {
+      writeCaliberSession(
+        ctx.lucyContainer,
+        committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessA.sid), turnId: `${tag}-fixture-a` })
+      );
+      const beforeA = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-A"]])[0].n;
+      const listA = await sessA.client.listTools();
+      const beginA = await sessA.client.call("lucy_begin_question", { intentSummary: `${tag} 已开题`, question: `${tag} 已开题` }, { id: `${tag}-begin-a` });
+      const afterA = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-A"]])[0].n;
+      rec.check("ID-A_tools_list_lists_begin", listA.status === 200 && listA.names.includes("lucy_begin_question"), { tools: listA.names });
+      rec.check(
+        "ID-A_active_begin_allowed",
+        beginA.status === 200 && beginA.payload.isError !== true,
+        { isError: beginA.payload.isError, reason: beginA.payload.text.slice(0, 240) }
+      );
+      rec.check("ID-A_active_begin_adds_row", afterA === beforeA + 1, { before: beforeA, after: afterA });
+      rec.check(
+        "ID-A_active_begin_binding_id",
+        beginA.payload.parsed?.activeBindingId === "iqc_v043_binding",
+        { activeBindingId: beginA.payload.parsed?.activeBindingId ?? null }
+      );
     }
-  }
 
-  // ID-F: active -> inactive participation flip. The active scope refuses
-  // begin; after the session is rewritten as inactive, the same identity is
-  // allowed to register the next inquiry.
-  const sessF = await freshSession(ctx, "ID-F");
-  if (sessF.error) {
-    rec.check("ID-F_session", false, { error: sessF.error });
-  } else {
-    const scopeF = caliberScope(ctx, "ID-F", sessF.sid);
-    writeCaliberSession(ctx.lucyContainer, committedCaliberSession({ scopeKey: scopeF, turnId: `${tag}-fixture-f` }));
-    const activeF = await sessF.client.call("lucy_begin_question", { intentSummary: `${tag} 翻转前`, question: `${tag} 翻转前` }, { id: `${tag}-begin-f-active` });
-    rec.check("ID-F_active_begin_allowed", activeF.payload.isError !== true, { isError: activeF.payload.isError, reason: activeF.payload.text.slice(0, 200) });
-    writeCaliberSession(ctx.lucyContainer, inactiveCaliberSession({ scopeKey: scopeF, turnId: `${tag}-fixture-f2` }));
-    const inactiveF = await sessF.client.call("lucy_begin_question", { intentSummary: `${tag} 翻转后`, question: `${tag} 翻转后` }, { id: `${tag}-begin-f-inactive` });
-    const turnF = latestTurnForSession(ctx, sessF.sid);
-    rec.check(
-      "ID-F_inactive_begin_attempt_recorded",
-      inactiveF.status === 200,
-      { isError: inactiveF.payload.isError, reason: inactiveF.payload.text.slice(0, 200), turn: summarizeTurn(turnF) }
-    );
-    rec.missingFixture("participation_flip_oracle_missing:ID-F(activeBindingId,BaseBeginStopPrompt)");
-  }
+    // ID-F: active -> inactive participation flip.
+    const sessF = await freshSession(ctx, "ID-F");
+    if (sessF.error) {
+      rec.check("ID-F_session", false, { error: sessF.error });
+    } else {
+      const scopeF = caliberScope(ctx, "ID-F", sessF.sid);
+      writeCaliberSession(ctx.lucyContainer, committedCaliberSession({ scopeKey: scopeF, turnId: `${tag}-fixture-f` }));
+      const activeF = await sessF.client.call("lucy_begin_question", { intentSummary: `${tag} 翻转前`, question: `${tag} 翻转前` }, { id: `${tag}-begin-f-active` });
+      rec.check(
+        "ID-F_active_begin_allowed",
+        activeF.payload.isError !== true && activeF.payload.parsed?.activeBindingId === "iqc_v043_binding",
+        { isError: activeF.payload.isError, activeBindingId: activeF.payload.parsed?.activeBindingId ?? null }
+      );
+      writeCaliberSession(ctx.lucyContainer, inactiveCaliberSession({ scopeKey: scopeF, turnId: `${tag}-fixture-f2` }));
+      const inactiveF = await sessF.client.call("lucy_begin_question", { intentSummary: `${tag} 翻转后`, question: `${tag} 翻转后` }, { id: `${tag}-begin-f-inactive` });
+      const turnF = latestTurnForSession(ctx, sessF.sid);
+      rec.check(
+        "ID-F_inactive_begin_attempt_recorded",
+        inactiveF.status === 200,
+        { isError: inactiveF.payload.isError, reason: inactiveF.payload.text.slice(0, 200), turn: summarizeTurn(turnF) }
+      );
+      rec.missingFixture("participation_flip_base_stop_prompt_missing:ID-F");
+    }
 
-  // K: x-lucy-session-id scope with no mcp-session-id header. A committed
-  // session for that scope must still classify as active.
-  const sessK = await freshSession(ctx, "ID-A");
-  if (!sessK.error) {
-    writeCaliberSession(
-      ctx.lucyContainer,
-      committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessK.sid), turnId: `${tag}-fixture-k` })
-    );
-    const beginK = await sessK.client.call(
-      "lucy_begin_question",
-      { intentSummary: `${tag} 作用域`, question: `${tag} 作用域` },
-      { id: `${tag}-begin-k`, headers: { "mcp-session-id": "" } }
-    );
-    rec.check(
-      "K_x_lucy_session_scope_begin_allowed",
-      beginK.status === 200 && beginK.payload.isError !== true,
-      { isError: beginK.payload.isError, reason: beginK.payload.text.slice(0, 240) }
-    );
-    rec.missingFixture("x_lucy_session_scope_binding_fixture_missing:K(activeBindingId)");
+    // K: x-lucy-session-id scope with no mcp-session-id header.
+    const sessK = await freshSession(ctx, "ID-A");
+    if (!sessK.error) {
+      writeCaliberSession(
+        ctx.lucyContainer,
+        committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessK.sid), turnId: `${tag}-fixture-k` })
+      );
+      const beginK = await sessK.client.call(
+        "lucy_begin_question",
+        { intentSummary: `${tag} 作用域`, question: `${tag} 作用域` },
+        { id: `${tag}-begin-k`, headers: { "mcp-session-id": "" } }
+      );
+      rec.check(
+        "K_x_lucy_session_scope_binding_id",
+        beginK.status === 200 && beginK.payload.isError !== true && beginK.payload.parsed?.activeBindingId === "iqc_v043_binding",
+        { isError: beginK.payload.isError, activeBindingId: beginK.payload.parsed?.activeBindingId ?? null, reason: beginK.payload.text.slice(0, 240) }
+      );
+    }
+  } finally {
+    if (bindingPublished) {
+      try {
+        await removeCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+        rec.check("caliber_binding_removed", true, null);
+      } catch (error) {
+        rec.check("caliber_binding_removed", false, { error: error instanceof Error ? error.message : String(error) });
+      }
+    }
   }
 
   // ID-D / ID-AD: global deny_tools. This is a separate configuration phase;
@@ -620,30 +641,44 @@ async function case02(ctx) {
   // J: begin-path journey file. Only the active binding path writes the
   // journey, so use a committed active scope and assert the stored value.
   const journeyText = `${marker} 旅程原文\n  第二行`;
-  const sessJourney = await freshSession(ctx, "ID-A");
-  if (sessJourney.error) {
-    rec.check("J_journey_session", false, { error: sessJourney.error });
-  } else {
-    writeCaliberSession(
-      ctx.lucyContainer,
-      committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessJourney.sid), turnId: `${tag}-fixture-journey` })
-    );
-    const beginJourney = await sessJourney.client.call(
-      "lucy_begin_question",
-      { intentSummary: `${tag} 旅程`, question: journeyText },
-      { id: `${tag}-begin-journey` }
-    );
-    const journey = readJourney(ctx.lucyContainer, journeyScope(ctx, "ID-A", sessJourney.sid));
-    rec.check(
-      "J_begin_writes_journey_question",
-      beginJourney.status === 200 && Boolean(journey?.questionWrittenAt) && journey?.question === journeyText,
-      { httpStatus: beginJourney.status, isError: beginJourney.payload.isError, journey: journey ? { question: journey.question, questionWrittenAt: journey.questionWrittenAt } : null }
-    );
-    rec.check(
-      "J_journey_question_is_stored_value",
-      typeof journey?.question === "string" && journey.question === journeyText && journey.question.length <= 500,
-      { questionLength: journey?.question?.length ?? null }
-    );
+  let jBindingPublished = false;
+  try {
+    await publishCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+    jBindingPublished = true;
+    const sessJourney = await freshSession(ctx, "ID-A");
+    if (sessJourney.error) {
+      rec.check("J_journey_session", false, { error: sessJourney.error });
+    } else {
+      writeCaliberSession(
+        ctx.lucyContainer,
+        committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessJourney.sid), turnId: `${tag}-fixture-journey` })
+      );
+      const beginJourney = await sessJourney.client.call(
+        "lucy_begin_question",
+        { intentSummary: `${tag} 旅程`, question: journeyText },
+        { id: `${tag}-begin-journey` }
+      );
+      const journey = readJourney(ctx.lucyContainer, journeyScope(ctx, "ID-A", sessJourney.sid));
+      rec.check(
+        "J_begin_writes_journey_question",
+        beginJourney.status === 200 && Boolean(journey?.questionWrittenAt) && journey?.question === journeyText,
+        { httpStatus: beginJourney.status, isError: beginJourney.payload.isError, journey: journey ? { question: journey.question, questionWrittenAt: journey.questionWrittenAt } : null }
+      );
+      rec.check(
+        "J_journey_question_is_stored_value",
+        typeof journey?.question === "string" && journey.question === journeyText && journey.question.length <= 500,
+        { questionLength: journey?.question?.length ?? null }
+      );
+    }
+  } finally {
+    if (jBindingPublished) {
+      try {
+        await removeCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+        rec.check("J_caliber_binding_removed", true, null);
+      } catch (error) {
+        rec.check("J_caliber_binding_removed", false, { error: error instanceof Error ? error.message : String(error) });
+      }
+    }
   }
   rec.missingFixture("journey_privacy_off_and_gate_fixture_missing:J(privacy_off_instance,gate_oracle)");
   rec.missingFixture("active_begin_fault_and_d9_fixture_missing:K(persist_failed),D9_two_active_begins");
