@@ -8,6 +8,19 @@
 | 授权 | 本次仅补齐 Spec 套件；原运行开发授权保留，拟新增隔离测试基建按下表登记后取得对应实施/运行授权，不用原通过推定新增基建已获授权 |
 | 最低充分档 | 默认 lean，小批量专属身份/来源；复用既有 Docker named volume 的独立克隆；性能采用主 Plan 同档 A/B，不替代规模合同。选型唯一引用 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale) |
 
+## 2026-12-19 夹具控制层补充
+
+`scripts/uat/iqc-fixture-control.mjs` 新增 host-side 夹具控制层，只操作 manifest 指定的隔离栈：
+
+- 访问配置：角色／用户 upsert、`defaults.deny_tools` 切换、启用／角色／workloadClass／eval_mark 变更；切换后统一走 `restartLucy` 并等待 health ready。
+- 口径会话：按 `cb:<userId>|<tokenHashPrefix>:<sessionId>` 构造 committed／inactive 会话文件，覆盖 ID-A active、ID-F active→inactive 翻转与 K 的 `x-lucy-session-id` 作用域。
+- 旅程文件：按 `sag:<identityKey>:<sessionId>` 读写 `journey-*.json`，供 IQC-02 校验 begin 原文落盘。
+- 审计夹具：时间列回填与 legacy NULL base 行插入（best-effort；失败由 IQC-10 记为未证）。
+
+seed 已补 ID-B browse-only 的 `wildcardTables` 可见性、ID-N 无角色令牌、ID-U 缺失角色；live cases 已补 ID-B／ID-N／ID-U／ID-A／ID-F／ID-D／ID-AD／K（`x-lucy-session-id`）与 J（begin 旅程）断言。
+
+仍未交付、对应 case 继续 BLOCKED：K 的 legacy／budget off／预算读取失败／active begin 插入失败，J 的 privacy off／闸门 oracle，以及 IQC-04 上游观测与行权限、IQC-05 预算、IQC-08 Base 对照、IQC-11 性能、IQC-12 真实宿主。不得以本补充宣称 IQC-v043 PASS。
+
 ## 待交付文件与命令
 
 以下是开发验收要求，文件尚未实现时命令必须在就绪检查中失败，不能把本节视为可直接运行的现有工具。
