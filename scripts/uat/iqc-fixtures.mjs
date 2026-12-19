@@ -32,6 +32,9 @@ import {
   waitHealthReady,
   writeAccessYaml
 } from "./iqc-driver-lib.mjs";
+import {
+  insertLegacyTurnWithoutBaseClass
+} from "./iqc-fixture-control.mjs";
 
 export const IQC_PROFILE = "v043";
 export const IQC_RESULT_SLOT = "IQC-v043";
@@ -60,11 +63,11 @@ export const IQC_FORBIDDEN_FUTURE_CASES = Object.freeze(["SC-13", "SC-14", "SC-1
 export const IQC_IDENTITY_PROVISION = Object.freeze([
   { label: "ID-A", userId: "iqc_v043_id_a", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-I", userId: "iqc_v043_id_i", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-U", userId: "iqc_v043_id_u", role: "iqc_v043_unknown_role", workloadClass: "interactive", expectUnknown: true },
   { label: "ID-B", userId: "iqc_v043_id_b", role: "iqc_v043_browse", workloadClass: "interactive" },
   { label: "ID-D", userId: "iqc_v043_id_d", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-AD", userId: "iqc_v043_id_ad", role: "iqc_v043_full", workloadClass: "interactive" },
-  { label: "ID-N", userId: "iqc_v043_id_n", role: "iqc_v043_full", workloadClass: "interactive" },
+  { label: "ID-N", userId: "iqc_v043_id_n", role: null, workloadClass: "interactive", expectUnbound: true },
   { label: "ID-F", userId: "iqc_v043_id_f", role: "iqc_v043_full", workloadClass: "interactive" },
   { label: "ID-G", userId: "iqc_v043_id_g", role: "iqc_v043_full", workloadClass: "integration" },
   { label: "ID-P", userId: "iqc_v043_id_p", role: "iqc_v043_full", workloadClass: "interactive", evalMark: true }
@@ -99,7 +102,12 @@ function iqcRoleYaml(roleId) {
         {
           connection: "demo-mysql",
           schema: "dataforai",
-          names: ["superstore_orders", "superstore_returns", "superstore_people"]
+          // Browse-only must still satisfy the product's `wildcardTables ||
+          // capabilities` visibility gate for `lucy_catalog`; the role's
+          // `tools` list keeps the identity from gaining any query tool.
+          names: roleId === "iqc_v043_browse"
+            ? ["*"]
+            : ["superstore_orders", "superstore_returns", "superstore_people"]
         }
       ],
       tools: [...tools]
@@ -161,9 +169,11 @@ export async function provisionLiveSeed(manifest, tokens) {
       name: `IQC v043 ${entry.label}`,
       enabled: true,
       note: "IQC-v043 isolated UAT identity fixture; token plaintext only in private file",
-      role: entry.role,
       tokens: [tokenRecord]
     };
+    if (entry.role) user.role = entry.role;
+    if (entry.expectUnbound) user.note = "IQC-v043 valid token with no Agent role binding";
+    if (entry.expectUnknown) user.note = "IQC-v043 participation-unknown identity (missing role fixture)";
     if (entry.workloadClass === "integration") user.workloadClass = "integration";
     return user;
   });
@@ -197,6 +207,8 @@ export async function provisionLiveSeed(manifest, tokens) {
       list = await client.listTools();
     }
     const ok = init.status === 200 && list?.status === 200;
+    const expectedBlocked = entry.expectUnbound === true || entry.expectUnknown === true;
+    const accepted = init.status === 200 && (ok || expectedBlocked);
     receipts.push({
       label: entry.label,
       userId: entry.userId,
@@ -205,19 +217,32 @@ export async function provisionLiveSeed(manifest, tokens) {
       evalMark: entry.evalMark === true,
       tokenLabel: tk.label,
       tokenHashPrefix: tk.hash.slice(0, 19),
-      provisioned: ok,
+      provisioned: accepted,
+      expectedBlocked,
       initStatus: init.status,
       toolsListStatus: list?.status ?? null,
       tools: list?.names ?? [],
-      error: ok ? null : (init.error ?? list?.error ?? null)
+      error: accepted ? null : (init.error ?? list?.error ?? null)
     });
-    if (!ok) {
+    if (!accepted) {
       return {
         ok: false,
         error: `identity_token_verification_failed:${entry.label}`,
         receipts
       };
     }
+  }
+  const legacyTurnId = "iqc_v043_legacy_null_base";
+  try {
+    insertLegacyTurnWithoutBaseClass(container, {
+      turnId: legacyTurnId,
+      sessionId: "iqc-v043-legacy-session",
+      userId: "iqc_v043_id_i",
+      questionText: "legacy null base fixture",
+      createdAt: new Date(Date.now() - 400 * 24 * 60 * 60 * 1000).toISOString()
+    });
+  } catch {
+    // The legacy row is a best-effort fixture; IQC-10 records its absence.
   }
   return {
     ok: true,
@@ -226,6 +251,7 @@ export async function provisionLiveSeed(manifest, tokens) {
     container,
     configDigest: sha256Hex(nextText),
     policyVersion,
+    legacyFixtureTurnId: legacyTurnId,
     receipts
   };
 }
