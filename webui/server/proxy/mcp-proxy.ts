@@ -225,6 +225,12 @@ import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
 import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { extractOutputSummaryFields, extractOutputSummaryFromBody } from "../audit/output-summary.js";
 import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
+import {
+  collectDeclaredOrderByAliasKeys,
+  collectOrderByDeclarations,
+  decideOrderByBindings,
+  revalidateBoundOrderBy
+} from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
 import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
@@ -2373,22 +2379,63 @@ export function inferSingleSourceQueryArgs(
   const existingSourceName = firstStringValue(args, ["sourceName", "source_name", "source", "table"]);
   const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
   const sources = (permissions.sources ?? []).filter((source) => !connectionId || source.connectionId === connectionId);
-  const unique = new Map(sources.map((source) => [source.sourceName, source]));
-  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.keys()][0] : undefined);
+  const unique = new Map(
+    sources.map((source) => [`${source.connectionId}::${source.schema}::${source.sourceName}`, source])
+  );
+  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.values()][0].sourceName : undefined);
   if (!sourceName) return { args, normalizedCount: 0 };
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
   const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
-  const qualifyFields = (list: unknown) => {
+  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
+  const QUALIFIED_DOTTED_KEY = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
+  const knownConnectionIds = new Set<string>(
+    [connectionId, ...sources.map((source) => source.connectionId)].filter(
+      (id): id is string => typeof id === "string" && id.trim().length > 0
+    )
+  );
+  const isAlreadyQualifiedMeasureKey = (value: string): boolean => {
+    const trimmed = value.trim();
+    if (QUALIFIED_DOTTED_KEY.test(trimmed)) return true;
+    for (const connId of knownConnectionIds) {
+      if (trimmed.startsWith(`${connId}.`)) {
+        const rest = trimmed.slice(connId.length + 1);
+        if (/^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$/.test(rest)) return true;
+      }
+    }
+    return false;
+  };
+  const outputAliases = collectDeclaredOrderByAliasKeys(args);
+  if (Array.isArray(args.measures)) {
+    for (const measure of args.measures) {
+      if (typeof measure === "string") {
+        const inlineAlias = /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(measure.trim());
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+        continue;
+      }
+      if (measure && typeof measure === "object" && !Array.isArray(measure)) {
+        const record = measure as Record<string, unknown>;
+        const name = typeof record.name === "string" ? record.name.trim() : "";
+        if (name && !SEMANTIC_KEY.test(name)) outputAliases.add(name);
+        const expr = typeof record.expr === "string" ? record.expr.trim() : "";
+        const inlineAlias = expr ? /(?:^|[\s)])as\s+([A-Za-z_][A-Za-z0-9_]*)\s*$/i.exec(expr) : null;
+        if (inlineAlias) outputAliases.add(inlineAlias[1]);
+      }
+    }
+  }
+  const qualifyFieldList = (list: unknown, allowAliases: boolean) => {
     if (!Array.isArray(list)) return list;
     return list.map((item) => {
       if (typeof item === "string") {
-        normalizedCount += 1;
-        return qualify(item);
+        if (allowAliases && outputAliases.has(item)) return item;
+        const value = qualify(item);
+        if (value !== item) normalizedCount += 1;
+        return value;
       }
       if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
         const field = (item as { field: string }).field;
         if (!field.includes(".")) {
+          if (allowAliases && outputAliases.has(field)) return item;
           normalizedCount += 1;
           return { ...(item as Record<string, unknown>), field: qualify(field) };
         }
@@ -2400,18 +2447,79 @@ export function inferSingleSourceQueryArgs(
     "count", "sum", "avg", "min", "max", "distinct", "case", "when", "then", "else", "end",
     "and", "or", "not", "null", "is", "in", "like", "between", "cast", "as", "date", "format",
     "coalesce", "ifnull", "round", "floor", "ceil", "abs", "lower", "upper", "trim", "substring",
-    "concat", "interval", "day", "month", "year"
+    "concat", "interval", "day", "month", "year",
+    "true", "false", "now", "current_date", "current_timestamp", "date_format", "str_to_date",
+    "unix_timestamp", "datediff", "timestampdiff", "extract", "substring_index", "instr",
+    "replace", "mod", "div", "xor", "regexp", "rlike", "asc", "desc", "limit", "offset",
+    "group", "by", "order", "having", "select", "from", "where", "union", "exists", "any",
+    "some", "all"
   ]);
-  const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
-  const qualifySqlExpr = (expr: string) => String(expr)
-    .split(/(\s*'(?:[^']|'')*'\s*)/)
-    .map((part, index) => (index % 2 === 1 ? part : part.replace(
-      /(?<![\w.])([A-Za-z_][A-Za-z0-9_]*)(?![\w.])/g,
-      (match) => (SQL_WORDS.has(match.toLowerCase()) ? match : `${sourceName}.${match}`)
-    )))
-    .join("");
+  // REQ-030-113 §合同2 — qualify only bindable column nodes; quoted literals,
+  // function calls, `as` aliases, qualifier-adjacent identifiers and SQL
+  // keywords are preserved so unknown expressions reach the original validation
+  // path unchanged.
+  const qualifySqlExpr = (expr: string): string => {
+    const tokens = String(expr).match(/'(?:[^']|'')*'|[A-Za-z_][A-Za-z0-9_]*|\s+|[^\s]/g) ?? [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token) || SQL_WORDS.has(token.toLowerCase())) continue;
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      if (nextSignificant === "(") return String(expr);
+    }
+    let changed = false;
+    let previousSignificant = "";
+    const out: string[] = [];
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index];
+      if (/^\s+$/.test(token)) {
+        out.push(token);
+        continue;
+      }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(token)) {
+        previousSignificant = token;
+        out.push(token);
+        continue;
+      }
+      let nextSignificant = "";
+      for (let ahead = index + 1; ahead < tokens.length; ahead += 1) {
+        if (!/^\s+$/.test(tokens[ahead])) {
+          nextSignificant = tokens[ahead];
+          break;
+        }
+      }
+      const shouldQualify = !SQL_WORDS.has(token.toLowerCase())
+        && previousSignificant.toLowerCase() !== "as"
+        && previousSignificant !== "."
+        && nextSignificant !== "."
+        && nextSignificant !== "(";
+      if (shouldQualify) {
+        out.push(`${sourceName}.${token}`);
+        changed = true;
+      } else {
+        out.push(token);
+      }
+      previousSignificant = token;
+    }
+    return changed ? out.join("") : String(expr);
+  };
   const normalizeMeasure = (measure: unknown): unknown => {
     if (typeof measure === "string") {
+      // REQ-030-113 §合同2 — string measures are semantic keys OR ad-hoc SQL
+      // expressions; already-qualified keys (including connectionId.source.measure
+      // with hyphenated connection IDs) stay untouched instead of entering the
+      // SQL tokenizer.
+      if (isAlreadyQualifiedMeasureKey(measure)) return measure;
+      if (!SEMANTIC_KEY.test(measure.trim()) && /[A-Za-z_]/.test(measure)) {
+        const tokenized = qualifySqlExpr(measure);
+        if (tokenized !== measure) normalizedCount += 1;
+        return tokenized;
+      }
       const value = qualify(measure);
       if (value !== measure) normalizedCount += 1;
       return value;
@@ -2442,14 +2550,15 @@ export function inferSingleSourceQueryArgs(
     return measure;
   };
   next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
-  next.dimensions = qualifyFields(args.dimensions);
-  next.order_by = qualifyFields(args.order_by);
-  next.orderBy = qualifyFields(args.orderBy);
+  next.dimensions = qualifyFieldList(args.dimensions, false);
+  next.order_by = qualifyFieldList(args.order_by, true);
+  next.orderBy = qualifyFieldList(args.orderBy, true);
   next.segments = Array.isArray(args.segments)
     ? args.segments.map((segment) => {
         if (typeof segment !== "string") return segment;
-        normalizedCount += 1;
-        return qualify(segment);
+        const value = qualify(segment);
+        if (value !== segment) normalizedCount += 1;
+        return value;
       })
     : args.segments;
   // Structured filters only; free-form strings keep the existing repair path.
