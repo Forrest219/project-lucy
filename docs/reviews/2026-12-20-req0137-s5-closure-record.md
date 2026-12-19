@@ -75,3 +75,25 @@
 - UAT 夹具凭据在提交前改为无字面量形式（`connections.fixture.yaml` 用 `password: env:LUCY_UAT_DB_PASSWORD`，compose 用 `${LUCY_REQ0137_*:-…}` 插值，`provision.mjs` owner 口令可由 env 覆盖），以满足 `scripts/gates/evidence-redaction-gate.mjs` 的固定凭据扫描（`fixed-credential`）；同值同语义，改用第 3 次镜像复验 `mysql-uat` `lucy_query` 仍返回 `East=650 / Northeast=600 / Southwest=900` 后再次 `down`，未重建镜像。
 - 镜像重建预算 3/3 用满，未再重建；证据冻结于 `docs/qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/`（`run-legacy.json`／`run-partial.json`／`run-enabled.json`／`provision.json`／`report.md`），7.4 MB `audit.sqlite` 未入库。
 - 4 把 Kill-Switch 与 4 把 Phase 0 标志默认保持 `false`；本轮收口为**功能合同 S5**，≠ 可上线、≠ 发布取证。
+
+## 6. 复核跟进（2026-12-20 PR #165 CI、核查单勾选与在途 PR 合并顺序）
+
+### 6.1 CI 失败根因与修复
+
+| 轮次 | 失败作业 | 根因 | 修复 |
+|---|---|---|---|
+| run `50519308234`（`f917ef36`） | `vitest (1)`、`vitest (2)`、`spec-and-webui`、`ci-required` | REQ-0137 给受保护源允许决策新增了 `shapeMode`／`rowPolicyProtectedSource`／`rlsDialect` 字段，并给 `lucy_read_source` 误加了无消费方的 `rowPolicyProtectedSource`，导致 3 条既有精确形状断言失败（`agent-constraints-ac-p15` SC-P15-05/06、`ac-security-eval` AC-SEC-CONSTRAINT） | `ad40d22d`：移除 `lucy_read_source` 多余的 `rowPolicyProtectedSource`（恢复 v0.43.0 形状）；更新 `agent-constraints-ac-p15` 对受保护 `lucy_query`／`lucy_explain_query` 的可加字段期望 |
+| run `50553337298`（`81d909b0`） | `vitest (2)`、`spec-and-webui`、`ci-required` | 同源残留：本分支此前在 `row-policy-ac-p1.test.ts` 中为 `lucy_read_source` 加入了 `rowPolicyProtectedSource` 期望（2 处） | `52411df3`：对齐 `row-policy-ac-p1` BY-06/07/17 与 SC-P1 explain 相邻断言；本地 `row-policy-ac-p1` 25/25 PASS |
+| run `50554516419`（`52411df3`） | 仅 `vitest (2)` 中 1 条超时 | `mcp-proxy-smoke.test.ts` P1-82 在 5s 内超时（CI 负载下计时波动；本地连续 3 次全 PASS，4/33 用例通过、7.2s 总时长；与本次 diff 无关） | 无需改码；重跑作业判定 |
+
+### 6.2 核查单勾选（2026-12-20）
+
+- [Security Owner 核查单](../reviews/2026-12-19-req0137-security-owner-signoff-checklist.md) §3：Phase 0A–0D 依据[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md) 与[证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md) 勾选；头部版本同步为 `S5｜v1.2` / `PASS WITH FINDINGS`。
+- [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md) §3：同上勾选并保留原签字结论与附加条件（四个 `LUCY_RLS_PHASE0_*_PROVEN` 默认仍 `false`）。
+- Plan 完成定义与 Final Verification Checklist：已按实证结果勾选单测／类型检查／文档门禁／KTX 锁；**未勾**「既有三套行权限 UAT 全 PASS」（F-06）、「审计不含明文与字面值单独断言」（留待评审），以及 ci-required（待最新 CI run 全绿后回填）。
+
+### 6.3 在途 PR 合并顺序与冲突面
+
+- 在途 PR：**#161**（创建于 13:46Z，早于本 PR 17:46Z，含 `docs/{backlog/README,e2e-ledger,qa/uat/INDEX,releases/v0.44.0-scope}.md` 与 `webui/server/proxy/{acl,mcp-proxy}.ts` 改动）、**#151**（早于本 PR，`BEHIND`）。**#149** 自身 `CONFLICTING`，与本 PR 无关。
+- `git merge-tree --write-tree` 实测：本分支 HEAD 与 #161（head `ddb57b0f`）、#151（head `b7d1c4bd`）均**无文本冲突**；#161 与 `origin/main` 亦无冲突。即先合 #161 再合本 PR（或相反顺序）均不需手工解冲突；若 #161 先合入，本 PR 需再合并一次 `main` 并复跑 CI。
+- 语义交叉提示（非冲突）：#161 在 `acl.ts` 引入 canonical 工具名别名匹配（`data_query_run` 等）；本 PR 的 REQ-0137 守卫仍以内部工具名 `lucy_query`／`lucy_explain_query` 判定，双方 hunk 区域不重叠。建议 #161 合入后复核 canonical 名称调用是否仍命中 REQ-0137 受控形态校验（已在本 PR 描述中登记为后续核对项）。
