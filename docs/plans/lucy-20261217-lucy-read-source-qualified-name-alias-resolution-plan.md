@@ -6,7 +6,7 @@
 | 日期 | 2026-12-17 |
 | 稳定 ID | REQ-0282 |
 | 目标版本 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md)（发版阻断项） |
-| 状态 | S5｜v1.2 功能合同已收口（2026-12-18，SC-01–SC-09 全部通过；SC-09 与 `REQ-0278` 联合安全回归见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)） |
+| 状态 | S5｜v1.2 功能合同已收口（2026-12-18，SC-01–SC-09 全部通过；SC-09 与 `REQ-0278` 联合安全回归见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md) · [S5 收口记录](../reviews/2026-12-18-req0282-s5-closure-record.md)） |
 | 授权边界 | 委托人 2026-12-17 已明示运行代码开发授权（`S3`）；SC-09 联合验收已完成，功能合同已收口 `S5` |
 | 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
 | 验收 | [Spec v1.2](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) SC-01 至 SC-09（全部 PASS；SC-09 见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)） |

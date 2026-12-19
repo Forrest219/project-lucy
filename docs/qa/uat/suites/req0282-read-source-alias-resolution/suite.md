@@ -29,7 +29,7 @@
 
 ## 当前判定
 
-2026-12-18 `2026-12-18-req0282-sc09-joint`：**SC-09 联合安全回归 PASS**（与 `REQ-0278` 联合，候选源码 `93c5a3c8`／`gitDirty=false`；KTX＋Hive 两出口 `row_access: scoped` 下语义名／物理名／`conn.source`／`nameKind` 两向五种写法一致、隐藏列与样本零泄露、并发零混代、未授权强拒；四臂 42/42 PASS，[报告](runs/2026-12-18-req0282-sc09-joint/report.md)）。SC-01–SC-09 全部通过，功能合同已收口 `S5`（2026-12-18）。
+2026-12-18 `2026-12-18-req0282-sc09-joint`：**SC-09 联合安全回归 PASS**（与 `REQ-0278` 联合，候选源码 `93c5a3c8`／`gitDirty=false`；KTX＋Hive 两出口 `row_access: scoped` 下语义名／物理名／`conn.source`／`nameKind` 两向五种写法一致、隐藏列与样本零泄露、并发零混代、未授权强拒；四臂 42/42 PASS，[报告](runs/2026-12-18-req0282-sc09-joint/report.md)）。SC-01–SC-09 全部通过，功能合同已收口 `S5`（2026-12-18）；见[S5 收口记录](../../../../reviews/2026-12-18-req0282-s5-closure-record.md)。
 
 2026-12-17 `2026-12-17-req0282-lean`：**PASS**（SC-01–SC-08 纯 MCP 面；`gitSha=2062db43`，`gitDirty=false` 镜像构建；16/16 用例 PASS）。
 
