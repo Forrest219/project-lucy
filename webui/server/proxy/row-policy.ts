@@ -13,7 +13,18 @@ import {
   type SourceFieldCatalog
 } from "./row-policy-catalog.js";
 import { yieldToEventLoop } from "../admin/yield-slices.js";
-import { sqlLiteralForDialect, type NormalizedSqlDialect } from "./scoped-sql-literal.js";
+import {
+  compileFilterTreeToSql,
+  isCanonicalFilterTree,
+  resolveRlsAnalyticalFlags,
+  sqlLiteralForDialect,
+  type CanonicalFilterNode,
+  type CanonicalFilterTree,
+  type NormalizedSqlDialect,
+  type RlsAnalyticalFlags
+} from "./scoped-sql-literal.js";
+import { validateScopedMeasureExprs } from "./scoped-expr-guard.js";
+import { validateAndNormalizeScopedFilters } from "./scoped-filter-guard.js";
 
 /**
  * The field-catalog concern (Schema Manifest loading, overlay proving, catalog
@@ -807,71 +818,189 @@ export function rowGrantIsAll(grant: RowGrant | true | undefined): boolean {
   return grant.kind === "all";
 }
 
-const FORBIDDEN_QUERY_SHAPE_KEYS = [
+const UNCONDITIONAL_FORBIDDEN_QUERY_SHAPE_KEYS = [
   "joins",
   "join",
   "leftJoin",
   "left_join",
   "subquery",
   "subqueries",
-  "having",
   "from"
 ] as const;
 
-const FORBIDDEN_FILTER_TREE_KEYS = new Set(["or", "and", "not", "expr", "sql"]);
+export type RlsAnalyticalShapeMode =
+  | "legacy_denied"
+  | "expr_ast"
+  | "filters_tree"
+  | "filters_string_normalized"
+  | "join_mode_a"
+  | "join_mode_b"
+  | "deny:expr_unsafe"
+  | "deny:expr_dialect_unsupported"
+  | "deny:filters_tree"
+  | "deny:filters_string"
+  | "deny:filters_literal"
+  | "deny:join_shape";
+
+export interface ValidateProtectedLucyQueryOptions {
+  flags?: RlsAnalyticalFlags;
+  env?: NodeJS.ProcessEnv;
+  dialect?: NormalizedSqlDialect;
+  visibleColumnsBySource?: ReadonlyMap<string, ReadonlySet<string>>;
+  defaultSource?: string;
+}
+
+export type ValidateAndPrepareProtectedResult =
+  | {
+      ok: true;
+      normalizedArgs: Record<string, unknown>;
+      shapeMode?: RlsAnalyticalShapeMode;
+      referencedSources: string[];
+    }
+  | {
+      ok: false;
+      reason: string;
+      shapeMode: RlsAnalyticalShapeMode;
+    };
+
+function rejectCodeToShapeMode(reason: string): RlsAnalyticalShapeMode {
+  switch (reason) {
+    case "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped":
+      return "deny:expr_unsafe";
+    case "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect":
+      return "deny:expr_dialect_unsupported";
+    case "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped":
+      return "deny:filters_tree";
+    case "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped":
+      return "deny:filters_string";
+    case "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped":
+      return "deny:filters_literal";
+    default:
+      return "legacy_denied";
+  }
+}
+
+/**
+ * Spec 99 / ADR §5.1 / REQ-0137 §3.5.3 — authoritative fail-closed shape check &
+ * AST/CanonicalFilterTree normalizer for lucy_query on FinalRows-scoped sources.
+ * Enforces exact Priority #1-#10 order; when all Kill-Switches are false,
+ * behavior is byte-for-byte identical to v0.43.0.
+ */
+export function validateAndPrepareProtectedLucyQueryArgs(
+  args: unknown,
+  options: ValidateProtectedLucyQueryOptions = {}
+): ValidateAndPrepareProtectedResult {
+  if (!args || typeof args !== "object" || Array.isArray(args)) {
+    return { ok: true, normalizedArgs: {}, referencedSources: [] };
+  }
+  const record = { ...(args as Record<string, unknown>) };
+  const flags = options.flags ?? resolveRlsAnalyticalFlags(options.env);
+  const dialect = options.dialect ?? "mysql";
+  const referencedSources = new Set<string>();
+
+  // Priority #1: Non-empty query/sql -> raw_query_forbidden
+  for (const key of ["query", "sql"] as const) {
+    if (typeof record[key] === "string" && String(record[key]).trim().length > 0) {
+      return { ok: false, reason: "raw_query_forbidden", shapeMode: "legacy_denied" };
+    }
+  }
+
+  // Priority #2: Unconditional forbidden query shape keys + conditional having
+  for (const key of UNCONDITIONAL_FORBIDDEN_QUERY_SHAPE_KEYS) {
+    if (record[key] !== undefined && record[key] !== null) {
+      return { ok: false, reason: "row_policy_query_shape_forbidden", shapeMode: "legacy_denied" };
+    }
+  }
+  if (record.having !== undefined && record.having !== null) {
+    if (!(flags.havingEnabled && flags.phase0EProven)) {
+      return { ok: false, reason: "row_policy_query_shape_forbidden", shapeMode: "legacy_denied" };
+    }
+  }
+
+  // Priorities #2 (filter keys), #4, #5, #6, #7: filters validation & normalization
+  let shapeMode: RlsAnalyticalShapeMode | undefined;
+  if (record.filters !== undefined && record.filters !== null) {
+    const filterRes = validateAndNormalizeScopedFilters(record.filters, {
+      flags,
+      dialect,
+      visibleColumnsBySource: options.visibleColumnsBySource,
+      defaultSource: options.defaultSource
+    });
+    if (!filterRes.ok) {
+      return {
+        ok: false,
+        reason: filterRes.code,
+        shapeMode: rejectCodeToShapeMode(filterRes.code)
+      };
+    }
+    for (const s of filterRes.referencedSources) referencedSources.add(s);
+    if (filterRes.usedFilterString) {
+      shapeMode = "filters_string_normalized";
+      record.filters = filterRes.trees;
+    } else if (filterRes.usedFilterTree) {
+      shapeMode = "filters_tree";
+      record.filters = filterRes.trees;
+    } else if (flags.filterTreeEnabled || flags.filterStringEnabled) {
+      record.filters = filterRes.trees;
+    }
+  }
+
+  // Priorities #8, #9, #10: measures[].expr validation & canonical AST rewriting
+  if (Array.isArray(record.measures)) {
+    const hasExpr = record.measures.some(
+      (m) =>
+        m &&
+        typeof m === "object" &&
+        !Array.isArray(m) &&
+        Object.prototype.hasOwnProperty.call(m, "expr") &&
+        (m as { expr?: unknown }).expr !== undefined &&
+        (m as { expr?: unknown }).expr !== null
+    );
+    if (hasExpr) {
+      if (!flags.exprEnabled) {
+        return {
+          ok: false,
+          reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
+          shapeMode: "legacy_denied"
+        };
+      }
+      const exprRes = validateScopedMeasureExprs(record.measures, {
+        dialect,
+        visibleColumnsBySource: options.visibleColumnsBySource ?? new Map(),
+        defaultSource: options.defaultSource,
+        phase0BProven: flags.phase0BProven
+      });
+      if (!exprRes.ok) {
+        return {
+          ok: false,
+          reason: exprRes.code,
+          shapeMode: rejectCodeToShapeMode(exprRes.code)
+        };
+      }
+      for (const s of exprRes.referencedSources) referencedSources.add(s);
+      record.measures = exprRes.normalizedMeasures;
+      if (!shapeMode) shapeMode = "expr_ast";
+    }
+  }
+
+  return {
+    ok: true,
+    normalizedArgs: record,
+    shapeMode,
+    referencedSources: [...referencedSources]
+  };
+}
 
 /**
  * Spec 99 / ADR §5.1 — fail-closed shape checks for lucy_query on FinalRows-scoped sources.
  * Returns a deny reason, or undefined when args are acceptable for Proxy injection.
  */
-export function validateProtectedLucyQueryArgs(args: unknown): string | undefined {
-  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
-  const record = args as Record<string, unknown>;
-
-  // Belt: raw SQL/query args (also denied earlier in authorizeAndRewrite).
-  for (const key of ["query", "sql"] as const) {
-    if (typeof record[key] === "string" && String(record[key]).trim().length > 0) {
-      return "raw_query_forbidden";
-    }
-  }
-
-  for (const key of FORBIDDEN_QUERY_SHAPE_KEYS) {
-    if (record[key] !== undefined && record[key] !== null) {
-      return "row_policy_query_shape_forbidden";
-    }
-  }
-
-  if (record.filters !== undefined) {
-    const items = Array.isArray(record.filters) ? record.filters : [record.filters];
-    for (const item of items) {
-      if (typeof item === "string") {
-        return "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped";
-      }
-      if (item && typeof item === "object" && !Array.isArray(item)) {
-        const keys = Object.keys(item as Record<string, unknown>);
-        if (keys.some((key) => FORBIDDEN_FILTER_TREE_KEYS.has(key))) {
-          return "row_policy_query_shape_forbidden";
-        }
-      }
-    }
-  }
-
-  if (Array.isArray(record.measures)) {
-    for (const measure of record.measures) {
-      if (
-        measure
-        && typeof measure === "object"
-        && !Array.isArray(measure)
-        && Object.prototype.hasOwnProperty.call(measure, "expr")
-        && (measure as { expr?: unknown }).expr !== undefined
-        && (measure as { expr?: unknown }).expr !== null
-      ) {
-        return "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped";
-      }
-    }
-  }
-
-  return undefined;
+export function validateProtectedLucyQueryArgs(
+  args: unknown,
+  options: ValidateProtectedLucyQueryOptions = {}
+): string | undefined {
+  const res = validateAndPrepareProtectedLucyQueryArgs(args, options);
+  return res.ok ? undefined : res.reason;
 }
 
 /**
@@ -1167,18 +1296,45 @@ function extractUserEqInConstraints(filters: unknown): Map<string, Set<string>> 
  * collation-ambiguous string pairs (differing only by case/trailing space) do
  * not trigger early pruning (REQ-0273 §2/§5).
  */
-export function isScopeIntersectionEmpty(
-  userArgs: unknown,
-  forcedFilters: ForcedFiltersPayload | undefined
-): boolean {
-  if (!forcedFilters?.or?.length) return false;
-  const record = userArgs && typeof userArgs === "object" && !Array.isArray(userArgs)
-    ? (userArgs as Record<string, unknown>)
-    : {};
-  const userConstraints = extractUserEqInConstraints(record.filters);
-  if (userConstraints.size === 0) return false;
+function extractConstraintsFromCanonicalNode(
+  node: CanonicalFilterNode,
+  out: Map<string, Set<string>>
+): void {
+  if (node.kind === "group") {
+    if (node.op === "and") {
+      for (const child of node.children) extractConstraintsFromCanonicalNode(child, out);
+    }
+    return;
+  }
+  if (node.op === "=" && node.value !== undefined) {
+    const set = new Set([normalizeConstraintValue(node.value)]);
+    const prev = out.get(node.field);
+    out.set(node.field, prev ? conservativePositiveIntersect(prev, set) : set);
+  } else if (node.op === "in" && node.values && node.values.length > 0) {
+    const set = new Set(node.values.map((v) => normalizeConstraintValue(v)));
+    const prev = out.get(node.field);
+    out.set(node.field, prev ? conservativePositiveIntersect(prev, set) : set);
+  }
+}
 
-  // Empty if every OR arm conflicts with at least one user constraint.
+function nodeContradictsForced(
+  node: CanonicalFilterNode,
+  forcedFilters: ForcedFiltersPayload
+): boolean {
+  if (node.kind === "group" && node.op === "or") {
+    // An OR group contradicts forcedFilters only if EVERY branch contradicts.
+    return node.children.length > 0 && node.children.every((c) => nodeContradictsForced(c, forcedFilters));
+  }
+  const constraints = new Map<string, Set<string>>();
+  extractConstraintsFromCanonicalNode(node, constraints);
+  if (constraints.size === 0) return false;
+  return constraintsContradictForced(constraints, forcedFilters);
+}
+
+function constraintsContradictForced(
+  userConstraints: Map<string, Set<string>>,
+  forcedFilters: ForcedFiltersPayload
+): boolean {
   return forcedFilters.or.every((arm) => {
     const byField = new Map<string, { positive: Set<string> | null; excluded: Set<string> }>();
     for (const leaf of arm.and ?? []) {
@@ -1216,17 +1372,47 @@ export function isScopeIntersectionEmpty(
   });
 }
 
+export function isScopeIntersectionEmpty(
+  userArgs: unknown,
+  forcedFilters: ForcedFiltersPayload | undefined
+): boolean {
+  if (!forcedFilters?.or?.length) return false;
+  const record = userArgs && typeof userArgs === "object" && !Array.isArray(userArgs)
+    ? (userArgs as Record<string, unknown>)
+    : {};
+  const rawItems = Array.isArray(record.filters)
+    ? record.filters
+    : record.filters !== undefined
+      ? [record.filters]
+      : [];
+
+  // Check CanonicalFilterTree items (including OR groups where all branches contradict).
+  const canonicalTrees = rawItems.filter(isCanonicalFilterTree) as CanonicalFilterTree[];
+  for (const tree of canonicalTrees) {
+    if (nodeContradictsForced(tree.root, forcedFilters)) return true;
+  }
+
+  const userConstraints = extractUserEqInConstraints(record.filters);
+  for (const tree of canonicalTrees) {
+    extractConstraintsFromCanonicalNode(tree.root, userConstraints);
+  }
+  if (userConstraints.size === 0) return false;
+
+  return constraintsContradictForced(userConstraints, forcedFilters);
+}
+
 /**
  * Spec 99 §6 / BY-05 — strip user-forged forced_* fields, inject Proxy payload.
  *
  * Lucy owns the carrier for bundled KTX `@kaelio/ktx@0.16.0` (Kaelio upstream is
  * out of scope): keep `forced_filters` for audit/forward-compat, and prepend the
- * compiled forced predicate into `filters[]` so stock KTX applies it via AND
- * (Proxy shape gates forbid user OR/string filters on protected sources).
+ * compiled forced predicate into `filters[]` so stock KTX applies it via AND.
+ * Any CanonicalFilterTree entries are compiled into outer-parenthesized SQL strings.
  */
 export function applyLucyQueryForcedFilters(
   args: unknown,
-  forcedFilters: ForcedFiltersPayload | undefined
+  forcedFilters: ForcedFiltersPayload | undefined,
+  options: { dialect?: NormalizedSqlDialect; phase0BProven?: boolean } = {}
 ): Record<string, unknown> {
   const record = args && typeof args === "object" && !Array.isArray(args)
     ? { ...(args as Record<string, unknown>) }
@@ -1235,13 +1421,20 @@ export function applyLucyQueryForcedFilters(
   delete record.forcedFilters;
   if (forcedFilters) {
     record.forced_filters = forcedFilters;
-    const forcedExprs = compileForcedFiltersToUpstreamFilterExprs(forcedFilters);
+    const forcedExprs = compileForcedFiltersToUpstreamFilterExprs(forcedFilters, options);
     if (forcedExprs.length === 0) throw new Error("row_policy_forced_filters_empty");
-    const existing = Array.isArray(record.filters)
+    const existingRaw = Array.isArray(record.filters)
       ? [...record.filters]
       : record.filters === undefined
         ? []
         : [record.filters];
+    const existing = existingRaw.map((item) =>
+      isCanonicalFilterTree(item)
+        ? compileFilterTreeToSql(item, options.dialect ?? "mysql", {
+            phase0BProven: options.phase0BProven
+          })
+        : item
+    );
     record.filters = [...forcedExprs, ...existing];
   }
   return record;

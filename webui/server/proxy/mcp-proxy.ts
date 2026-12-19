@@ -33,7 +33,14 @@ import {
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
 import { probeArgsFeature } from "./usage-classification.js";
-import { sqlLikeLiteralForDialect, sqlLiteralForDialect } from "./scoped-sql-literal.js";
+import {
+  compileFilterTreeToSql,
+  isCanonicalFilterTree,
+  resolveRlsAnalyticalFlags,
+  sqlLikeLiteralForDialect,
+  sqlLiteralForDialect,
+  type NormalizedSqlDialect
+} from "./scoped-sql-literal.js";
 import {
   numericLimitForWorkload,
   resolveQueryLimitPolicy,
@@ -1952,9 +1959,10 @@ function semanticQueryInputProperties(maxLimit: number) {
           field: { type: "string", minLength: 1 },
           op: { type: "string" },
           value: {},
-          values: { type: "array" }
+          values: { type: "array" },
+          and: { type: "array" },
+          or: { type: "array" }
         },
-        required: ["field"],
         additionalProperties: true
       }
     ]
@@ -2621,7 +2629,7 @@ function sqlLiteral(value: unknown): string {
   return sqlLiteralForDialect(value, "mysql", { isForcedFilter: true });
 }
 
-type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
+type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "not_in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
 
 function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
   const raw = op === undefined ? "=" : String(op).trim().toLowerCase().replaceAll("-", "_").replaceAll(" ", "_");
@@ -2657,6 +2665,10 @@ function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
       return "<=";
     case "in":
       return "in";
+    case "not_in":
+    case "notin":
+    case "nin":
+      return "not_in";
     case "contains":
     case "include":
     case "includes":
@@ -2690,7 +2702,15 @@ function sqlLikeLiteral(value: unknown, mode: "contains" | "like" | "starts_with
   return sqlLikeLiteralForDialect(value, mode, "mysql", { isForcedFilter: true });
 }
 
-function normalizeLucyFilterForUpstream(item: unknown): unknown {
+function normalizeLucyFilterForUpstream(
+  item: unknown,
+  options: { dialect?: NormalizedSqlDialect; phase0BProven?: boolean } = {}
+): unknown {
+  if (isCanonicalFilterTree(item)) {
+    return compileFilterTreeToSql(item, options.dialect ?? "mysql", {
+      phase0BProven: options.phase0BProven ?? resolveRlsAnalyticalFlags().phase0BProven
+    });
+  }
   if (hasNonEmptyStringValue(item)) return item;
   if (!isPlainRecord(item) || !isSafeSemanticFieldRef(item.field)) return item;
 
@@ -2703,6 +2723,10 @@ function normalizeLucyFilterForUpstream(item: unknown): unknown {
   if (op === "in") {
     const rawValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
     return `${field} IN (${rawValues.map(sqlLiteral).join(", ")})`;
+  }
+  if (op === "not_in") {
+    const rawValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
+    return `NOT (${field} IN (${rawValues.map(sqlLiteral).join(", ")}))`;
   }
   if (op === "contains" || op === "like" || op === "starts_with" || op === "ends_with") {
     const value = Object.prototype.hasOwnProperty.call(item, "value") ? item.value : Array.isArray(item.values) ? item.values[0] : "";
@@ -2911,9 +2935,19 @@ function invalidFilterFieldReason(toolName: string, record: Record<string, unkno
   const value = record.filters;
   if (value === undefined) return undefined;
   const items = Array.isArray(value) ? value : [value];
-  for (const item of items) {
-    if (hasNonEmptyStringValue(item)) continue;
+  const checkItem = (item: unknown, depth: number): string | undefined => {
+    if (isCanonicalFilterTree(item)) return undefined;
+    if (hasNonEmptyStringValue(item)) return undefined;
     if (isPlainRecord(item)) {
+      if (Array.isArray(item.and) || Array.isArray(item.or)) {
+        if (depth > 4) return `invalid_arguments:${toolName}:filters_tree_unsafe_on_scoped`;
+        const children = Array.isArray(item.and) ? item.and : (item.or as unknown[]);
+        for (const child of children) {
+          const err = checkItem(child, depth + 1);
+          if (err) return err;
+        }
+        return undefined;
+      }
       if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
       if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
       const op = normalizeLucyFilterOp(item.op);
@@ -2924,18 +2958,23 @@ function invalidFilterFieldReason(toolName: string, record: Record<string, unkno
         if (item.value != null || item.values != null) {
           return `invalid_arguments:${toolName}:filters_value_not_allowed`;
         }
-        continue;
+        return undefined;
       }
-      if (op === "in") {
+      if (op === "in" || op === "not_in") {
         const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
         if (inValues.length === 0) return `invalid_arguments:${toolName}:filters_values_required`;
+        return undefined;
       }
-      if (op !== "in" && !Object.prototype.hasOwnProperty.call(item, "value") && !Object.prototype.hasOwnProperty.call(item, "values")) {
+      if (!Object.prototype.hasOwnProperty.call(item, "value") && !Object.prototype.hasOwnProperty.call(item, "values")) {
         return `invalid_arguments:${toolName}:filters_value_required`;
       }
-      continue;
+      return undefined;
     }
     return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+  };
+  for (const item of items) {
+    const err = checkItem(item, 1);
+    if (err) return err;
   }
   return undefined;
 }
