@@ -6,7 +6,7 @@
  * Enforces Spec v1.1 §3.2 and §3.5.3 Priority #9 (unsafe) > Priority #10 (dialect unsupported).
  */
 
-import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import {
   assertSafeLiteralInput,
   isSafeNumericToken,
@@ -41,9 +41,8 @@ export interface DialectMatrix {
   castTypes: Record<string, DialectCastTypeSpec>;
 }
 
-export const DIALECT_MATRIX: DialectMatrix = JSON.parse(
-  readFileSync(new URL("./__fixtures__/dialect-matrix.json", import.meta.url), "utf8")
-) as DialectMatrix;
+const require = createRequire(import.meta.url);
+export const DIALECT_MATRIX: DialectMatrix = require("./__fixtures__/dialect-matrix.json") as DialectMatrix;
 
 export const MAX_SCOPED_MEASURE_EXPR_LENGTH = 512;
 export const MAX_SCOPED_MEASURE_EXPR_TOKENS = 128;

@@ -12,7 +12,7 @@
       "tier": "strict",
       "mip": {
         "status": "local",
-        "reason": "REQ-0264 为纯 MCP 控制面读单表语义与单表 create-only 追加；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（OSM-03/07），并记录 reloadCatalog 局部耗时；若实际 diff 触及共享授权屏障、全局响应提交或问询热路径，按 DEVELOPMENT.md 升级 mip linked。"
+        "reason": "REQ-0264 为纯 MCP 控制面读单表语义与单表 create-only 追加；保留同身份同数据改前/候选真实 MCP 耗时、调用次数、错误与恢复对照（OSM-03/07/10），并记录 reloadCatalog 局部耗时；可打假红线为对照组错误率 0%、p50/p95 退化 ≤ 20%（基线 < 500ms 时绝对增量 ≤ 150ms），基线缺失判 BLOCKED；若实际 diff 触及共享授权屏障、全局响应提交或问询热路径，按 DEVELOPMENT.md 升级 mip linked。"
       }
     },
     "UAT-SUITE-RLS-ANALYTICAL-SHAPES": {
@@ -1599,13 +1599,13 @@
     "UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS": {
       "dir": "upgrade-restart-detail-readiness",
       "faces": [
-        "api",
-        "mcp"
+        "mcp",
+        "webui"
       ],
       "tier": "strict",
       "mip": {
-        "status": "exempt",
-        "reason": "REQ-0286 为升级/重启后明细主路径只读就绪自检与零变更重索引代次确认，不改问询执行算法；不主张问询热路径性能，性能归 UAT-MIP。"
+        "status": "local",
+        "reason": "REQ-0286 落地升级重启只读明细就绪自检、D1 零变更代次确认与健康时间戳刷新及 WebUI 引导；复用 REQ-0212 事实源，不修改 MCP 授权热路径。"
       }
     },
     "UAT-SUITE-MCP-TOOL-REGISTRY": {

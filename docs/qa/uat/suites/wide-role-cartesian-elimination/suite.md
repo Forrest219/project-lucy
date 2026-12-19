@@ -5,21 +5,23 @@
 | Suite ID | `UAT-SUITE-WIDE-ROLE-CARTESIAN` |
 | 总账 | REQ-0172（承接 REQ-0157、补充 REQ-0171 `T01B`） |
 | 合同 | [Spec](../../../../specs/lucy-20261202-wide-role-cartesian-elimination-spec.md) · [Plan](../../../../plans/lucy-20261202-wide-role-cartesian-elimination-plan.md) |
-| 合同版本 | v2.0.2；v1 保留条款与 SC2 分列判定 |
+| 合同版本 | v2.0.3；v1 保留条款与 SC2 分列判定 |
 | 用例明细 | [cases.md](cases.md) |
 | 夹具基线 | [fixtures.md](fixtures.md) |
 | 判定 | [测试台](../../INDEX.md) |
 
 ## 本轮修订边界
 
-2026-12-12 前轮为套件文档优化与 CR；后续「实现落地」授权覆盖已确认的锁／计时 bug、观测及本地回归。本轮不做镜像验证或 UAT、不增加 PASS 跑次；S4、测试台既有 FAIL 与历史 runs 保留。WRC2／GOV3 是本 Suite 的用例组，不另建 Suite ID；本地测试和 CR 不构成整套 W2、受保护载体或快确认权威接线的实施完成。
+2026-12-19（v2.0.3）按新主干规范（REQ-0275、Day-0 第一梯队前置与 2026-12-15 MIP 分级验收）对齐套件描述并补充 v1 残余闭环顺序；2026-12-12（v2.0.2）已完成锁／计时 bug 修复、独立 CR 与本地回归。本轮仅文档对齐，不做镜像验证或新 UAT、不增加 PASS 跑次；开发台 `S4`（看板投影 `S4.2` UAT FAIL 返工）、测试台既有 `FAIL` 与历史 runs 均保留。WRC2／GOV3 是本 Suite 的用例组，不另建 Suite ID；本地测试和 CR 不构成整套 W2、受保护载体或快确认权威接线的实施完成。
 
 ## 环境门槛
 
+- **主干分支与容器纪律**：后续验证均基于最新 `origin/main` 独立 worktree 候选镜像；隔离环境统一使用 `docker compose -f ... -p <name>`，会话结束必须执行 `down`（保留 named volume），禁止裸 `docker run`。
+- **Day-0 第一梯队前置**：修复进可跑镜像后，必须先执行 5–10 分钟 Day-0（宽角色案发现场复现＋干净写窗内至少一笔加表或加 MCP 工具确认保存，并确认未打死运行时）；Day-0 全绿前禁止开启 `WRC2-05`/`06` 长周期混压。
 - 将来运行验收分档独立：v1 保留 WRC 用例按 Spec 闭口出口使用 `target-3m`／`2C/2Gi`；SC2 用例默认 `target-3m`／`2C/4Gi`，仅 WRC2-03 及 GOV3 规模升档臂使用 `target-10k`／`2C/4Gi`。既有 `2C/4Gi` WRC 分项只证明原跑次窗口，不能替代 `2C/2Gi` 历史合同。须满足 [规模基线](../../scale-baseline.md) §1.3，并包含宽角色 `uat_role_wide_3k`（至少 200 张表共享同一条行策略谓词，且被 ≥ 20 个 Agent 引用）。
 - 真实前台 Chrome `1920×1080`，浏览器里程碑耗时与接口耗时分列记录；`lean` 或共享表数 `< 33` 的小夹具一律记 `BLOCKED`，不得主张 PASS。
 - 跑次须记录 `gitSha`、`gitDirty`、镜像摘要与改前／改后同负载对照数据。
-- 每个有延迟硬门的条件至少 40 个有效样本，冷暖、快确认与严格复算分别统计。单题／单次冒烟只能作为分项证据。真实 MCP 回归关联 [MCP 问询性能套件](../mcp-inquiry-performance/suite.md) 与 [REQ-0171](../control-data-plane-decoupling/suite.md)。
+- 每个有延迟硬门的条件至少 40 个有效样本，冷暖、快确认与严格复算分别统计。单题／单次冒烟只能作为分项证据。本条直接触及权限编译与鉴权热路径，按 2026-12-15 MIP 分级验收属核心链路高风险档，收口前须执行受影响场景专项 [MCP 问询性能套件](../mcp-inquiry-performance/suite.md)（不可豁免），并关联 [REQ-0171](../control-data-plane-decoupling/suite.md)。
 
 ## v1 保留用例（WRC）
 
@@ -59,7 +61,9 @@
 | 发布夹具 | 生产发布权威读取器返回已激活基线，覆盖 Manifest／Overlay、能力与 WAL 代次 | 缺 baseline 记该臂 BLOCKED；不抹去严格复算的合法成功证据 |
 | 测量接线 | 已修复共同锁起点、活跃重入 lease 及真实首持久写 marker；仍须实际 path 与样本证据 | 合同只用 `timingsMs.lockedVerifyMs`，route 单列 `lockedRouteVerifyMs`；无 marker、重放／拒绝不能冒充 full，旧 verifyMs 不计有效快样本。缺观测为该性能臂 BLOCKED，产品失败仍保留 FAIL |
 | MCP 正例夹具 | 真实字段或已发布具名指标、行策略正反数据、可用 Token | 缺定义／指标记对应臂 BLOCKED；拒绝负控不能替代真实受限行成交 |
-| 连续负载 | 相同脚本、到达节奏、夹具、限额和监督器配置的基线／候选配对 | 已发生 RSS 替换保留为失败／风险证据；不同编排不作因果结论。WRC2-05／06 按自身硬门判定，不能因归因未定而 PASS |
+| 连续负载 | 相同脚本、到达节奏、夹具、限额和监督器配置的基线／候选配对 | 已发生 RSS 替换（653.23 MiB／646.37 MiB）保留为失败／风险证据；不同编排不作因果结论。WRC2-05／06 按自身硬门判定，不能因归因未定而 PASS |
+
+**v1 残余项闭环执行顺序**：① 候选镜像 Day-0 快验（含干净写窗保存）→ ② 同编排对照归因并消除连续负载 2 次 `rss-replace` → ③ `2C/2Gi`＋前台 Chrome 补跑 `WRC-01/02/04/05/06` 与 `WRC-03` 严格复算完整矩阵 → ④ 补齐 `WRC-07` 纯 MCP 正向行集夹具并验通 → ⑤ 专项 MIP 回归（`UAT-SUITE-MCP-INQUIRY-PERF`）；W2 用例组（`WRC2-*`/`GOV3-*`）须待 W1a、附录冻结与 W2 授权后再行启动。
 
 ### 跑次判定纪律
 

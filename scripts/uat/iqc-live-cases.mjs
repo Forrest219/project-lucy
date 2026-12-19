@@ -11,6 +11,7 @@
  * tokens never appear in evidence.
  */
 import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import {
   IqcMcpClient,
   dockerExec,
@@ -20,6 +21,23 @@ import {
   sqliteWrite,
   sha256Hex
 } from "./iqc-driver-lib.mjs";
+import {
+  caliberSessionPath,
+  committedCaliberSession,
+  containerWriteText,
+  inactiveCaliberSession,
+  journeyScopeKey,
+  publishCaliberBindingAndRestart,
+  readJourney,
+  removeCaliberBindingAndRestart,
+  setGlobalDenyToolsAndRestart,
+  writeCaliberSession
+} from "./iqc-fixture-control.mjs";
+import {
+  evaluateBaseCompareArtifact,
+  evaluateHostCaptureArtifacts,
+  evaluatePhaseArtifacts
+} from "./iqc-artifact-cases.mjs";
 
 const QUERY_ARGS = Object.freeze({
   connectionId: "demo-mysql",
@@ -38,7 +56,8 @@ const USER_ID = Object.freeze({
   "ID-N": "iqc_v043_id_n",
   "ID-F": "iqc_v043_id_f",
   "ID-G": "iqc_v043_id_g",
-  "ID-P": "iqc_v043_id_p"
+  "ID-P": "iqc_v043_id_p",
+  "ID-R": "iqc_v043_id_r"
 });
 
 const TURN_COLUMNS = "turn_id, session_id, user_id, capture_path, question_source, question_text, question_truncated, question_original_length, question_scrub_hits, question_text_suppressed, compare_key, relation, prev_inquiry_id, prev_inquiry_no, follow_up_of, inquiry_no, inquiry_base_access_class, inquiry_access_class, association_status, created_at";
@@ -79,6 +98,15 @@ function createRecorder() {
 
 function blocked(reason, evidence = null) {
   return { status: "BLOCKED", reason, evidence };
+}
+
+async function loadArtifact(filePath) {
+  if (typeof filePath !== "string" || filePath.trim().length === 0) return null;
+  try {
+    return JSON.parse(await readFile(filePath, "utf8"));
+  } catch {
+    return null;
+  }
 }
 
 function auditQuery(ctx, sql, params = []) {
@@ -144,6 +172,20 @@ function isoMinutesAgo(minutes) {
   return new Date(Date.now() - minutes * 60 * 1000).toISOString();
 }
 
+function fixtureIdentityKey(ctx, label) {
+  const userId = USER_ID[label];
+  const tokenHash = ctx.tokens?.[label]?.hash ?? "";
+  return `${userId}|${String(tokenHash).slice(0, 19)}`;
+}
+
+function caliberScope(ctx, label, sid) {
+  return `cb:${fixtureIdentityKey(ctx, label)}:${sid || "-"}`;
+}
+
+function journeyScope(ctx, label, sid) {
+  return journeyScopeKey(fixtureIdentityKey(ctx, label), sid || "-");
+}
+
 function backfillSessionActivity(ctx, sid, turnIds, minutesAgo) {
   const ts = isoMinutesAgo(minutesAgo);
   for (const turnId of turnIds) {
@@ -179,6 +221,32 @@ function summarizeTurn(turn) {
     associationStatus: turn.association_status,
     sessionId: turn.session_id
   };
+}
+
+function collectRowIds(value, out = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) collectRowIds(item, out);
+    return out;
+  }
+  if (!value || typeof value !== "object") return out;
+  if (Array.isArray(value.headers) && Array.isArray(value.rows)) {
+    const index = value.headers.indexOf("row_id");
+    if (index >= 0) {
+      for (const row of value.rows) {
+        if (Array.isArray(row) && row[index] !== undefined && row[index] !== null) {
+          out.push(String(row[index]));
+        }
+      }
+    }
+  }
+  for (const [key, item] of Object.entries(value)) {
+    if (key === "row_id" && (typeof item === "string" || typeof item === "number")) {
+      out.push(String(item));
+    } else if (key !== "rows" && key !== "headers") {
+      collectRowIds(item, out);
+    }
+  }
+  return out;
 }
 
 // ─── IQC-R0 ────────────────────────────────────────────────────────────────
@@ -335,22 +403,179 @@ async function case01(ctx) {
   } else {
     const listB = await sessB.client.listTools();
     rec.check("ID-B_tools_list_hides_begin", listB.status === 200 && !listB.names.includes("lucy_begin_question") && !listB.names.includes("lucy_continue_question"), { tools: listB.names });
-    rec.check("ID-B_tools_list_lists_wiki_search", listB.names.includes("wiki_search"), { tools: listB.names });
-    // The browse-only fixture role grants lucy_catalog + wiki_search, but the
-    // current product ACL hides lucy_catalog when a role has no wildcard
-    // tables/capabilities. Recorded as an unproven fixture instead of a
-    // synthetic PASS or a guessed FAIL against an unrun baseline.
-    if (!listB.names.includes("lucy_catalog")) {
-      rec.missingFixture("browse_only_identity_fixture_not_constructible:ID-B(lucy_catalog_hidden_by_allowedToolNames)");
+    rec.check("ID-B_tools_list_lists_lucy_catalog", listB.names.includes("lucy_catalog"), { tools: listB.names });
+    if (!listB.names.includes("wiki_search")) {
+      // Product ACL: a legacy user allow block exposes `lucy_catalog` via
+      // wildcard tables but hides context tools (`wiki_search`) when
+      // `legacyAllow=true`. A role cannot expose `lucy_catalog` without a
+      // data-plane capability. Record the remaining fixture as unproven.
+      rec.missingFixture("browse_only_wiki_search_hidden_by_legacy_allow:ID-B");
     }
     const beginB = await sessB.client.call("lucy_begin_question", { intentSummary: `${tag} 浏览`, question: `${tag} 浏览` }, { id: `${tag}-begin-b` });
     rec.check("ID-B_begin_refused", beginB.status === 200 && beginB.payload.isError === true, { httpStatus: beginB.status, isError: beginB.payload.isError });
   }
 
+  // ID-N: valid token with no Agent role binding. Initialization is allowed;
+  // begin must be refused and must not create an inquiry row.
+  const sessN = await freshSession(ctx, "ID-N");
+  if (sessN.error) {
+    rec.check("ID-N_session", false, { error: sessN.error });
+  } else {
+    const beforeN = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-N"]])[0].n;
+    const listN = await sessN.client.listTools();
+    const beginN = await sessN.client.call("lucy_begin_question", { intentSummary: `${tag} 未绑定`, question: `${tag} 未绑定` }, { id: `${tag}-begin-n` });
+    const afterN = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-N"]])[0].n;
+    rec.check(
+      "ID-N_tools_list_has_no_data_or_begin",
+      listN.status === 200 && !listN.names.includes("lucy_begin_question") && !listN.names.includes("lucy_query"),
+      { status: listN.status, tools: listN.names }
+    );
+    rec.check(
+      "ID-N_begin_refused_without_row",
+      beginN.payload.isError === true && afterN === beforeN,
+      { isError: beginN.payload.isError, reason: beginN.payload.text.slice(0, 200), before: beforeN, after: afterN }
+    );
+  }
+
+  // ID-U: participation unknown via a missing role. It must not be treated as
+  // inactive, and it must not register an inquiry.
+  const sessU = await freshSession(ctx, "ID-U");
+  if (sessU.error) {
+    rec.check("ID-U_session", false, { error: sessU.error });
+  } else {
+    const beforeU = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-U"]])[0].n;
+    containerWriteText(
+      ctx.lucyContainer,
+      caliberSessionPath(caliberScope(ctx, "ID-U", sessU.sid)),
+      "{not-json"
+    );
+    const listU = await sessU.client.listTools();
+    const beginU = await sessU.client.call("lucy_begin_question", { intentSummary: `${tag} 未知`, question: `${tag} 未知` }, { id: `${tag}-begin-u` });
+    const afterU = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-U"]])[0].n;
+    rec.check("ID-U_tools_list_has_no_begin", listU.status === 200 && !listU.names.includes("lucy_begin_question"), { status: listU.status, tools: listU.names });
+    rec.check(
+      "ID-U_begin_refused_without_row",
+      beginU.payload.isError === true && afterU === beforeU,
+      { isError: beginU.payload.isError, reason: beginU.payload.text.slice(0, 200), before: beforeU, after: afterU }
+    );
+  }
+
+  // Active binding phase: publish the real binding asset and committed
+  // credential, then restore the inactive registry in finally.
+  let bindingPublished = false;
+  try {
+    await publishCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+    bindingPublished = true;
+
+    // ID-A: a committed scope plus the published binding produces a real
+    // activeBindingId.
+    const sessA = await freshSession(ctx, "ID-A");
+    if (sessA.error) {
+      rec.check("ID-A_session", false, { error: sessA.error });
+    } else {
+      writeCaliberSession(
+        ctx.lucyContainer,
+        committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessA.sid), turnId: `${tag}-fixture-a` })
+      );
+      const beforeA = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-A"]])[0].n;
+      const listA = await sessA.client.listTools();
+      const beginA = await sessA.client.call("lucy_begin_question", { intentSummary: `${tag} 已开题`, question: `${tag} 已开题` }, { id: `${tag}-begin-a` });
+      const afterA = auditQuery(ctx, "SELECT count(*) AS n FROM conversation_turns WHERE user_id = ?", [USER_ID["ID-A"]])[0].n;
+      rec.check("ID-A_tools_list_lists_begin", listA.status === 200 && listA.names.includes("lucy_begin_question"), { tools: listA.names });
+      rec.check(
+        "ID-A_active_begin_allowed",
+        beginA.status === 200 && beginA.payload.isError !== true,
+        { isError: beginA.payload.isError, reason: beginA.payload.text.slice(0, 240) }
+      );
+      rec.check("ID-A_active_begin_adds_row", afterA === beforeA + 1, { before: beforeA, after: afterA });
+      rec.check(
+        "ID-A_active_begin_binding_id",
+        beginA.payload.parsed?.activeBindingId === "iqc_v043_binding",
+        { activeBindingId: beginA.payload.parsed?.activeBindingId ?? null }
+      );
+    }
+
+    // ID-F: active -> inactive participation flip.
+    const sessF = await freshSession(ctx, "ID-F");
+    if (sessF.error) {
+      rec.check("ID-F_session", false, { error: sessF.error });
+    } else {
+      const scopeF = caliberScope(ctx, "ID-F", sessF.sid);
+      writeCaliberSession(ctx.lucyContainer, committedCaliberSession({ scopeKey: scopeF, turnId: `${tag}-fixture-f` }));
+      const activeF = await sessF.client.call("lucy_begin_question", { intentSummary: `${tag} 翻转前`, question: `${tag} 翻转前` }, { id: `${tag}-begin-f-active` });
+      rec.check(
+        "ID-F_active_begin_allowed",
+        activeF.payload.isError !== true && activeF.payload.parsed?.activeBindingId === "iqc_v043_binding",
+        { isError: activeF.payload.isError, activeBindingId: activeF.payload.parsed?.activeBindingId ?? null }
+      );
+      writeCaliberSession(ctx.lucyContainer, inactiveCaliberSession({ scopeKey: scopeF, turnId: `${tag}-fixture-f2` }));
+      const inactiveF = await sessF.client.call("lucy_begin_question", { intentSummary: `${tag} 翻转后`, question: `${tag} 翻转后` }, { id: `${tag}-begin-f-inactive` });
+      const turnF = latestTurnForSession(ctx, sessF.sid);
+      rec.check(
+        "ID-F_inactive_begin_attempt_recorded",
+        inactiveF.status === 200,
+        { isError: inactiveF.payload.isError, reason: inactiveF.payload.text.slice(0, 200), turn: summarizeTurn(turnF) }
+      );
+      rec.missingFixture("participation_flip_base_stop_prompt_missing:ID-F");
+    }
+
+    // K: x-lucy-session-id scope with no mcp-session-id header.
+    const sessK = await freshSession(ctx, "ID-A");
+    if (!sessK.error) {
+      writeCaliberSession(
+        ctx.lucyContainer,
+        committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessK.sid), turnId: `${tag}-fixture-k` })
+      );
+      const beginK = await sessK.client.call(
+        "lucy_begin_question",
+        { intentSummary: `${tag} 作用域`, question: `${tag} 作用域` },
+        { id: `${tag}-begin-k`, headers: { "mcp-session-id": "" } }
+      );
+      rec.check(
+        "K_x_lucy_session_scope_binding_id",
+        beginK.status === 200 && beginK.payload.isError !== true && beginK.payload.parsed?.activeBindingId === "iqc_v043_binding",
+        { isError: beginK.payload.isError, activeBindingId: beginK.payload.parsed?.activeBindingId ?? null, reason: beginK.payload.text.slice(0, 240) }
+      );
+    }
+  } finally {
+    if (bindingPublished) {
+      try {
+        await removeCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+        rec.check("caliber_binding_removed", true, null);
+      } catch (error) {
+        rec.check("caliber_binding_removed", false, { error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+
+  // ID-D / ID-AD: global deny_tools. This is a separate configuration phase;
+  // clear it in finally so later cases are not contaminated.
+  try {
+    const denyRestart = await setGlobalDenyToolsAndRestart(ctx.lucyContainer, ctx.webuiUrl, ["lucy_begin_question"]);
+    rec.check("ID-D_deny_restart_ready", denyRestart.ok === true, { health: denyRestart.health ?? null });
+    for (const label of ["ID-D", "ID-AD"]) {
+      const sess = await freshSession(ctx, label);
+      if (sess.error) {
+        rec.check(`${label}_deny_session`, false, { error: sess.error });
+        continue;
+      }
+      const list = await sess.client.listTools();
+      const begin = await sess.client.call("lucy_begin_question", { intentSummary: `${tag} 全局禁用`, question: `${tag} 全局禁用` }, { id: `${tag}-begin-${label}-deny` });
+      rec.check(
+        `${label}_begin_hidden_and_refused`,
+        list.status === 200 && !list.names.includes("lucy_begin_question") && begin.payload.isError === true,
+        { tools: list.names, isError: begin.payload.isError, reason: begin.payload.text.slice(0, 200) }
+      );
+    }
+  } finally {
+    const clearRestart = await setGlobalDenyToolsAndRestart(ctx.lucyContainer, ctx.webuiUrl, []);
+    rec.check("deny_tools_cleared", clearRestart.ok === true, { health: clearRestart.health ?? null });
+  }
+
   // Observed tools/list participation matrix across the provisioned identities.
   const matrix = {};
   for (const label of Object.keys(USER_ID)) {
-    if (label === "ID-I" || label === "ID-B") continue;
+    if (["ID-I", "ID-B", "ID-N", "ID-U", "ID-A", "ID-F"].includes(label)) continue;
     const sess = await freshSession(ctx, label);
     if (sess.error) {
       matrix[label] = { ok: false, error: sess.error };
@@ -364,10 +589,9 @@ async function case01(ctx) {
     };
   }
 
-  // Fixtures required for the remaining matrix rows are not provisioned by the
-  // lean seed: these rows stay unproven instead of being guessed.
-  rec.missingFixture("identity_matrix_fixtures_missing:ID-D_deny,ID-AD_deny,ID-U_unknown,ID-A_active_binding_oracle,ID-N_unbound_token,ID-F_participation_flip");
-  rec.missingFixture("scope_and_budget_fixtures_missing:K(x-lucy-session-id_window,legacy,budget_off,budget_read_failure,active_begin_insert_failure)");
+  // Remaining unproven K sub-fixtures: legacy budget scope, budget-off
+  // instance, budget-read failure and active-begin insert failure.
+  rec.missingFixture("scope_and_budget_fixtures_missing:K(legacy,budget_off,budget_read_failure,active_begin_insert_failure)");
   return rec.result({ observedMatrix: matrix, sampledAtTag: tag });
 }
 
@@ -456,8 +680,50 @@ async function case02(ctx) {
   }
   rec.check("hygiene_container_logs_no_marker", logHits === 0, { markerHits: logHits });
 
-  rec.missingFixture("journey_file_fixture_missing:J(permission_on_off_journeys,gate_oracle)");
-  rec.missingFixture("active_begin_binding_and_fault_fixture_missing:ID-A,K(persist_failed),D9_two_active_begins");
+  // J: begin-path journey file. Only the active binding path writes the
+  // journey, so use a committed active scope and assert the stored value.
+  const journeyText = `${marker} 旅程原文\n  第二行`;
+  let jBindingPublished = false;
+  try {
+    await publishCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+    jBindingPublished = true;
+    const sessJourney = await freshSession(ctx, "ID-A");
+    if (sessJourney.error) {
+      rec.check("J_journey_session", false, { error: sessJourney.error });
+    } else {
+      writeCaliberSession(
+        ctx.lucyContainer,
+        committedCaliberSession({ scopeKey: caliberScope(ctx, "ID-A", sessJourney.sid), turnId: `${tag}-fixture-journey` })
+      );
+      const beginJourney = await sessJourney.client.call(
+        "lucy_begin_question",
+        { intentSummary: `${tag} 旅程`, question: journeyText },
+        { id: `${tag}-begin-journey` }
+      );
+      const journey = readJourney(ctx.lucyContainer, journeyScope(ctx, "ID-A", sessJourney.sid));
+      rec.check(
+        "J_begin_writes_journey_question",
+        beginJourney.status === 200 && Boolean(journey?.questionWrittenAt) && journey?.question === journeyText,
+        { httpStatus: beginJourney.status, isError: beginJourney.payload.isError, journey: journey ? { question: journey.question, questionWrittenAt: journey.questionWrittenAt } : null }
+      );
+      rec.check(
+        "J_journey_question_is_stored_value",
+        typeof journey?.question === "string" && journey.question === journeyText && journey.question.length <= 500,
+        { questionLength: journey?.question?.length ?? null }
+      );
+    }
+  } finally {
+    if (jBindingPublished) {
+      try {
+        await removeCaliberBindingAndRestart(ctx.lucyContainer, ctx.webuiUrl);
+        rec.check("J_caliber_binding_removed", true, null);
+      } catch (error) {
+        rec.check("J_caliber_binding_removed", false, { error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+  rec.missingFixture("journey_privacy_off_and_gate_fixture_missing:J(privacy_off_instance,gate_oracle)");
+  rec.missingFixture("active_begin_fault_and_d9_fixture_missing:K(persist_failed),D9_two_active_begins");
   return rec.result({ accessLogTextLength: accessText.length, turn: summarizeTurn(turn) });
 }
 
@@ -591,6 +857,70 @@ async function case03(ctx) {
 }
 
 // ─── IQC-06 ────────────────────────────────────────────────────────────────
+
+// ─── IQC-04 ────────────────────────────────────────────────────────────────
+
+async function case04(ctx) {
+  const rec = createRecorder();
+  const tag = `IQC04-${Date.now().toString(36)}`;
+  const sess = await freshSession(ctx, "ID-R");
+  if (sess.error) {
+    rec.check("ID-R_session", false, { error: sess.error });
+    return rec.result();
+  }
+
+  const sql = "SELECT row_id FROM superstore_orders WHERE region='East' AND is_deleted=0 ORDER BY row_id";
+  let expectedRows = [];
+  try {
+    const raw = dockerExec(ctx.demoDbContainer, [
+      "mysql", "-ulucy", "-plucy_demo", "-D", "dataforai", "-N", "-B", "-e", sql
+    ]);
+    expectedRows = raw.split("\n").map((line) => line.trim()).filter(Boolean);
+  } catch (error) {
+    rec.check("row_policy_oracle_read", false, { error: error instanceof Error ? error.message : String(error) });
+    return rec.result();
+  }
+  rec.check("row_policy_oracle_non_empty", expectedRows.length > 0, { count: expectedRows.length });
+
+  const queryArgs = {
+    connectionId: "demo-mysql",
+    measures: ["superstore_orders.total_sales"],
+    dimensions: [{ field: "superstore_orders.row_id" }],
+    limit: 1000
+  };
+  const plain = await sess.client.call("lucy_query", queryArgs, { id: `${tag}-plain` });
+  const withQuestion = await sess.client.call(
+    "lucy_query",
+    { ...queryArgs, question: `${tag} 不应影响行权限`, followUp: false },
+    { id: `${tag}-question` }
+  );
+  const plainRows = collectRowIds(plain.payload.parsed).sort();
+  const questionRows = collectRowIds(withQuestion.payload.parsed).sort();
+  const plainSet = new Set(plainRows);
+  const expectedSet = new Set(expectedRows);
+  const sameRowSet = plainSet.size === expectedSet.size
+    && [...expectedSet].every((rowId) => plainSet.has(rowId));
+  rec.check(
+    "row_policy_plain_query_ok",
+    plain.status === 200 && plain.payload.isError !== true,
+    { httpStatus: plain.status, isError: plain.payload.isError, text: plain.payload.text.slice(0, 240) }
+  );
+  rec.check(
+    "row_policy_visible_rows_match_oracle",
+    sameRowSet,
+    { actualCount: plainRows.length, expectedCount: expectedRows.length, actualSample: plainRows.slice(0, 5), expectedSample: expectedRows.slice(0, 5) }
+  );
+  rec.check(
+    "row_policy_question_arg_does_not_change_rows",
+    JSON.stringify(questionRows) === JSON.stringify(plainRows),
+    { plainCount: plainRows.length, questionCount: questionRows.length }
+  );
+
+  // Upstream request-body observation (fixture U) is still not delivered;
+  // record it explicitly instead of claiming the pair-equality half of IQC-04.
+  rec.missingFixture("upstream_observation_fixture_missing:IQC-04");
+  return rec.result({ expectedRows: expectedRows.length, plainRows: plainRows.length });
+}
 
 async function case06(ctx) {
   const rec = createRecorder();
@@ -955,6 +1285,65 @@ async function case10(ctx) {
   return rec.result();
 }
 
+// ─── artifact-backed cases ────────────────────────────────────────────────
+
+async function case05(ctx) {
+  const phaseResults = await loadArtifact(ctx.artifacts?.phaseResults);
+  const evaluation = evaluatePhaseArtifacts(phaseResults, ["budget-off", "legacy", "budget-threshold"]);
+  if (evaluation.status === "PASS") {
+    return { status: "PASS", reason: null, evidence: { artifact: "phase-results", phases: phaseResults?.phases ?? [] } };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { phases: phaseResults?.phases ?? [] } };
+  }
+  return blocked(evaluation.reason, { phases: phaseResults?.phases ?? null });
+}
+
+async function case08(ctx) {
+  const result = await loadArtifact(ctx.artifacts?.baseCompare);
+  const evaluation = evaluateBaseCompareArtifact(result, "result_set_equal");
+  if (evaluation.status === "PASS") {
+    return { status: "PASS", reason: null, evidence: { artifact: "base-compare", observed: evaluation.observed } };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { observed: evaluation.observed } };
+  }
+  return blocked(evaluation.reason, { artifact: result ? "base-compare" : null });
+}
+
+async function case11(ctx) {
+  const result = await loadArtifact(ctx.artifacts?.baseCompare);
+  const evaluation = evaluateBaseCompareArtifact(result, "query_p95_within_5pct");
+  if (evaluation.status === "PASS") {
+    return { status: "PASS", reason: null, evidence: { artifact: "base-compare", observed: evaluation.observed } };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { observed: evaluation.observed } };
+  }
+  return blocked(evaluation.reason, { artifact: result ? "base-compare" : null });
+}
+
+async function case12(ctx) {
+  const candidate = await loadArtifact(ctx.artifacts?.hostCandidate);
+  const base = await loadArtifact(ctx.artifacts?.hostBase);
+  const evaluation = evaluateHostCaptureArtifacts(candidate, base);
+  if (evaluation.status === "PASS") {
+    return {
+      status: "PASS",
+      reason: null,
+      evidence: {
+        artifact: "host-capture",
+        candidate: { verdict: candidate?.verdict, questions: candidate?.questions?.length ?? 0 },
+        base: { verdict: base?.verdict, questions: base?.questions?.length ?? 0 }
+      }
+    };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { candidate: candidate?.verdict, base: base?.verdict } };
+  }
+  return blocked(evaluation.reason, { candidate: candidate?.verdict ?? null, base: base?.verdict ?? null });
+}
+
 // ─── dispatch ──────────────────────────────────────────────────────────────
 
 const IMPLEMENTED = new Map([
@@ -962,18 +1351,19 @@ const IMPLEMENTED = new Map([
   ["IQC-01", case01],
   ["IQC-02", case02],
   ["IQC-03", case03],
+  ["IQC-04", case04],
+  ["IQC-05", case05],
   ["IQC-06", case06],
   ["IQC-07", case07],
+  ["IQC-08", case08],
   ["IQC-09", case09],
-  ["IQC-10", case10]
+  ["IQC-10", case10],
+  ["IQC-11", case11],
+  ["IQC-12", case12]
 ]);
 
 const NULL_FIXTURE_REASONS = new Map([
-  ["IQC-04", "upstream_observation_and_row_policy_fixture_missing:IQC-04"],
-  ["IQC-05", "budget_fixture_missing:IQC-05"],
-  ["IQC-08", "baseline_comparison_missing:IQC-08"],
-  ["IQC-11", "performance_baseline_missing:IQC-11"],
-  ["IQC-12", "host_fixture_missing:IQC-12"]
+  ["IQC-04", "upstream_observation_and_row_policy_fixture_missing:IQC-04"]
 ]);
 
 export async function runLiveCase(caseId, ctx) {

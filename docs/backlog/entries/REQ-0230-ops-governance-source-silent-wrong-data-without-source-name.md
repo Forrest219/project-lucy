@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0230` |
 | 类型 | `事故修复`（缺陷候选；由回归门在隔离 lab 发现，非客户现场报告） |
 | 优先级 | `P1`（草稿暂记；**静默返回错误数据且 agent 会自信引用**，建议委托人评估是否升 `P0`；不入既有核心分母） |
-| 阶段 | `S1`（独立 Spec 套件起草审阅；现值见 Spec 头部） |
+| 阶段 | `S2`（终稿已确权；设计冻结，现值见 Spec 头部） |
 | 目标版本 | v0.45.0（本次设计计划；影响版本与回补另行核定） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-09 明示入池做草稿；2026-12-12 委托人授权起草 Spec 套件；2026-12-18 授权直接修订套件至 v0.2-draft。终稿未确权、未获开发授权，禁改运行代码；运行复现与影响版本仍待核 |
+| 授权边界 | **终稿确权 ≠ 开发授权**。2026-12-09 明示入池做草稿；2026-12-12 委托人授权起草 Spec 套件；2026-12-18 修订至 v0.4-draft；2026-12-19 委托人正式确权推进至 S2（`v1.0`），设计冻结。未获 S3 运行代码开发授权，禁改运行代码；运行复现与影响版本仍待核 |
 
 ## 来源与背景
 
@@ -43,7 +43,8 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 发现与复现：[REQ-0223](REQ-0223-data-qa-regression-gate.md)（回归门 `ops-askable` profile 的 `O-nosource:*`、O1／O2／O9）；[Runbook](../../runbooks/data-qa-regression-gate.md) §11。
 - 上游需求：`REQ-0226`／`REQ-0228`（ops 可问面与可观测面；仅以编号引用，其正文由其他会话维护）。
-- 配对 [Spec](../../specs/lucy-20261212-ops-governance-query-snapshot-spec.md)／[Plan](../../plans/lucy-20261212-ops-governance-query-snapshot-plan.md)：2026-12-12 起草，2026-12-18 按评审修订至 v0.2-draft，S1；本次设计计划版本 v0.45.0，P1 暂记未变；影响版本与回补另行核定。静态暴露候选与待核版本矩阵见 Spec §1，不等于逐版实证。
+- 配对 [Spec](../../specs/lucy-20261212-ops-governance-query-snapshot-spec.md)／[Plan](../../plans/lucy-20261212-ops-governance-query-snapshot-plan.md)：2026-12-12 起草，2026-12-18 经首轮评审、S2 对抗性评审与复核校正修订至 v0.4-draft，2026-12-19 正式确权推进至 **S2（`v1.0`）**；本次设计计划版本 v0.45.0，P1 暂记未变；影响版本与回补另行核定。静态暴露候选与待核版本矩阵见 Spec §1，不等于逐版实证。
 - 测试台：[UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT](../../qa/uat/suites/ops-governance-query-snapshot/suite.md)；[INDEX](../../qa/uat/INDEX.md) 为结果真源，本稿未执行跑次。
-- [起草核查记录](../../reviews/2026-12-12-req0230-draft-evidence-review.md)：历史证据／代码事实／待核分列，不构成终稿确权。
-- [评审记录](../../reviews/2026-12-18-req0230-spec-suite-review.md)：v0.1-draft 的 P0／P1 与 v0.2-draft 修订回写；不构成终稿确权。
+- [起草核查记录](../../reviews/2026-12-12-req0230-draft-evidence-review.md)：历史证据／代码事实／待核分列。
+- [首轮评审记录](../../reviews/2026-12-18-req0230-spec-suite-review.md)：v0.1-draft 的 P0／P1 与 v0.2-draft 修订回写。
+- [S2 对抗性评审记录](../../reviews/2026-12-18-req0230-s2-adversarial-review.md)：v0.2-draft 阻塞项、v0.3-draft／v0.4-draft 复核闭环与 2026-12-19 S2 终稿确权登记。
