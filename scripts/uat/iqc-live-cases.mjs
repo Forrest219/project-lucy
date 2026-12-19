@@ -11,6 +11,7 @@
  * tokens never appear in evidence.
  */
 import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import {
   IqcMcpClient,
   dockerExec,
@@ -32,6 +33,11 @@ import {
   setGlobalDenyToolsAndRestart,
   writeCaliberSession
 } from "./iqc-fixture-control.mjs";
+import {
+  evaluateBaseCompareArtifact,
+  evaluateHostCaptureArtifacts,
+  evaluatePhaseArtifacts
+} from "./iqc-artifact-cases.mjs";
 
 const QUERY_ARGS = Object.freeze({
   connectionId: "demo-mysql",
@@ -92,6 +98,15 @@ function createRecorder() {
 
 function blocked(reason, evidence = null) {
   return { status: "BLOCKED", reason, evidence };
+}
+
+async function loadArtifact(filePath) {
+  if (typeof filePath !== "string" || filePath.trim().length === 0) return null;
+  try {
+    return JSON.parse(await readFile(filePath, "utf8"));
+  } catch {
+    return null;
+  }
 }
 
 function auditQuery(ctx, sql, params = []) {
@@ -1270,6 +1285,65 @@ async function case10(ctx) {
   return rec.result();
 }
 
+// ─── artifact-backed cases ────────────────────────────────────────────────
+
+async function case05(ctx) {
+  const phaseResults = await loadArtifact(ctx.artifacts?.phaseResults);
+  const evaluation = evaluatePhaseArtifacts(phaseResults, ["budget-off", "legacy", "budget-threshold"]);
+  if (evaluation.status === "PASS") {
+    return { status: "PASS", reason: null, evidence: { artifact: "phase-results", phases: phaseResults?.phases ?? [] } };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { phases: phaseResults?.phases ?? [] } };
+  }
+  return blocked(evaluation.reason, { phases: phaseResults?.phases ?? null });
+}
+
+async function case08(ctx) {
+  const result = await loadArtifact(ctx.artifacts?.baseCompare);
+  const evaluation = evaluateBaseCompareArtifact(result, "result_set_equal");
+  if (evaluation.status === "PASS") {
+    return { status: "PASS", reason: null, evidence: { artifact: "base-compare", observed: evaluation.observed } };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { observed: evaluation.observed } };
+  }
+  return blocked(evaluation.reason, { artifact: result ? "base-compare" : null });
+}
+
+async function case11(ctx) {
+  const result = await loadArtifact(ctx.artifacts?.baseCompare);
+  const evaluation = evaluateBaseCompareArtifact(result, "query_p95_within_5pct");
+  if (evaluation.status === "PASS") {
+    return { status: "PASS", reason: null, evidence: { artifact: "base-compare", observed: evaluation.observed } };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { observed: evaluation.observed } };
+  }
+  return blocked(evaluation.reason, { artifact: result ? "base-compare" : null });
+}
+
+async function case12(ctx) {
+  const candidate = await loadArtifact(ctx.artifacts?.hostCandidate);
+  const base = await loadArtifact(ctx.artifacts?.hostBase);
+  const evaluation = evaluateHostCaptureArtifacts(candidate, base);
+  if (evaluation.status === "PASS") {
+    return {
+      status: "PASS",
+      reason: null,
+      evidence: {
+        artifact: "host-capture",
+        candidate: { verdict: candidate?.verdict, questions: candidate?.questions?.length ?? 0 },
+        base: { verdict: base?.verdict, questions: base?.questions?.length ?? 0 }
+      }
+    };
+  }
+  if (evaluation.status === "FAIL") {
+    return { status: "FAIL", reason: evaluation.reason, evidence: { candidate: candidate?.verdict, base: base?.verdict } };
+  }
+  return blocked(evaluation.reason, { candidate: candidate?.verdict ?? null, base: base?.verdict ?? null });
+}
+
 // ─── dispatch ──────────────────────────────────────────────────────────────
 
 const IMPLEMENTED = new Map([
@@ -1278,17 +1352,18 @@ const IMPLEMENTED = new Map([
   ["IQC-02", case02],
   ["IQC-03", case03],
   ["IQC-04", case04],
+  ["IQC-05", case05],
   ["IQC-06", case06],
   ["IQC-07", case07],
+  ["IQC-08", case08],
   ["IQC-09", case09],
-  ["IQC-10", case10]
+  ["IQC-10", case10],
+  ["IQC-11", case11],
+  ["IQC-12", case12]
 ]);
 
 const NULL_FIXTURE_REASONS = new Map([
-  ["IQC-05", "budget_fixture_missing:IQC-05"],
-  ["IQC-08", "baseline_comparison_missing:IQC-08"],
-  ["IQC-11", "performance_baseline_missing:IQC-11"],
-  ["IQC-12", "host_fixture_missing:IQC-12"]
+  ["IQC-04", "upstream_observation_and_row_policy_fixture_missing:IQC-04"]
 ]);
 
 export async function runLiveCase(caseId, ctx) {

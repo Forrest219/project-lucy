@@ -253,10 +253,17 @@ export async function runIqcSuite(argv) {
 
   const probe = await probeMcpRuntime(manifest.environment.mcpUrl);
   const tokenInfo = loadIdentityTokens();
+  const artifacts = {
+    phaseResults: typeof flags["phase-results"] === "string" ? flags["phase-results"] : null,
+    baseCompare: typeof flags["base-compare-result"] === "string" ? flags["base-compare-result"] : null,
+    hostCandidate: typeof flags["host-candidate-result"] === "string" ? flags["host-candidate-result"] : null,
+    hostBase: typeof flags["host-base-result"] === "string" ? flags["host-base-result"] : null
+  };
   const liveCtx = tokenInfo.tokens
     ? {
         manifest,
         expected,
+        artifacts,
         tokens: tokenInfo.tokens,
         tokenFilePath: tokenInfo.file,
         mcpUrl: manifest.environment.mcpUrl,

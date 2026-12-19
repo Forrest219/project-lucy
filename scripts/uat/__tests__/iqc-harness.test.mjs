@@ -19,6 +19,11 @@ import {
 import { runIqcFixturesCli } from "../iqc-fixtures.mjs";
 import { parseSelectedCases, runIqcSuite } from "../iqc-suite-runner.mjs";
 import { buildHostArgs, extractToolCallsFromLog, inferHostKind, runIqcHostCapture } from "../iqc-host-capture.mjs";
+import {
+  evaluateBaseCompareArtifact,
+  evaluateHostCaptureArtifacts,
+  evaluatePhaseArtifacts
+} from "../iqc-artifact-cases.mjs";
 
 const tempDirs = [];
 afterEach(async () => {
@@ -353,6 +358,56 @@ describe("REQ-0218 IQC-v043 fixtures & independent oracle", () => {
     const seedMeta = JSON.parse(await readFile(path.join(dir, "seed", "seed-metadata.json"), "utf8"));
     assert.equal(seedMeta.isolatedProject, "lucy-iqc-v043-iso");
     assert.equal(seedMeta.command, "seed");
+  });
+});
+
+describe("REQ-0218 IQC-v043 artifact-backed cases", () => {
+  it("requires every phase artifact to pass", () => {
+    assert.deepEqual(
+      evaluatePhaseArtifacts(null, ["budget-off"]),
+      { status: "BLOCKED", reason: "phase_results_artifact_missing" }
+    );
+    assert.equal(
+      evaluatePhaseArtifacts({ phases: [{ phase: "budget-off", status: "PASS" }] }, ["budget-off", "legacy"]).status,
+      "BLOCKED"
+    );
+    assert.equal(
+      evaluatePhaseArtifacts(
+        {
+          phases: [
+            { phase: "budget-off", status: "PASS" },
+            { phase: "legacy", status: "PASS" },
+            { phase: "budget-threshold", status: "PASS" }
+          ]
+        },
+        ["budget-off", "legacy", "budget-threshold"]
+      ).status,
+      "PASS"
+    );
+  });
+
+  it("evaluates Base comparison checks without turning missing evidence into PASS", () => {
+    assert.equal(evaluateBaseCompareArtifact(null, "result_set_equal").status, "BLOCKED");
+    assert.equal(
+      evaluateBaseCompareArtifact({ checks: [{ name: "result_set_equal", ok: true }] }, "result_set_equal").status,
+      "PASS"
+    );
+    assert.equal(
+      evaluateBaseCompareArtifact({ checks: [{ name: "result_set_equal", ok: false }] }, "result_set_equal").status,
+      "FAIL"
+    );
+  });
+
+  it("requires both host arms to pass", () => {
+    assert.equal(evaluateHostCaptureArtifacts(null, null).status, "BLOCKED");
+    assert.equal(
+      evaluateHostCaptureArtifacts({ verdict: "PASS" }, { verdict: "FAIL" }).status,
+      "FAIL"
+    );
+    assert.equal(
+      evaluateHostCaptureArtifacts({ verdict: "PASS" }, { verdict: "PASS" }).status,
+      "PASS"
+    );
   });
 });
 
