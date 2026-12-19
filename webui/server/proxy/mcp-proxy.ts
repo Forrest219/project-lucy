@@ -91,7 +91,7 @@ import {
   upstreamSessionOwner
 } from "./upstream-session.js";
 import { extractRequestClientMeta, resolveClientIdentity, resolveClientIpEvidence } from "./request-client-meta.js";
-import { formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
+import { canonicalizeToolName, formatToolNameForSession, type ToolProfile } from "../mcp/tool-registry.js";
 import {
   MCP_TOOL_PROFILE_HEADER,
   appendLegacySkillAliasBridge,
@@ -3494,7 +3494,7 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     for (const table of tables) {
       const cap = permissions.permissions.capabilities.find(
         (item) =>
-          (item.tool === "lucy_explain_query" || item.tool === "lucy_query") &&
+          (item.tool === "lucy_explain_query" || item.tool === "lucy_query" || item.tool === "data_query_explain" || item.tool === "data_query_run") &&
           item.physicalTable === table
       );
       if (cap) {
@@ -5059,7 +5059,7 @@ async function hiveQueryAuthority(
   )) ?? []);
   const physicalTables = result.permissions.capabilities
     .filter((entry) => entry.connectionId === connectionId
-      && (entry.tool === tool || (tool === "lucy_explain_query" && entry.tool === "lucy_query"))
+      && (entry.tool === tool || canonicalizeToolName(entry.tool) === canonicalizeToolName(tool) || (tool === "lucy_explain_query" && (entry.tool === "lucy_query" || entry.tool === "data_query_run")))
       && (tool === "lucy_read_source" || entry.rowGrant.kind === "all" || filteredSources.has(entry.sourceName)))
     .map((entry) => entry.physicalTable);
   if (physicalTables.length === 0) return undefined;
