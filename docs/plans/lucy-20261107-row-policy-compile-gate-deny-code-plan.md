@@ -2,10 +2,10 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施计划 / **v0.2-draft** |
-| 日期 / 目标版本 | 2026-11-07 / 产品线 `0.30.0`（分支 `lucy-v0.30`） |
+| 文档类型 / 版本 | 实施计划 / **v0.3-draft** |
+| 日期 / 目标版本 | 2026-11-07（2026-12-19 冲突条款对齐） / 产品线 `0.30.0`（分支 `lucy-v0.30`） |
 | 台账号 | 无。`0.30` 台账尚未建立；待 PM 指派后再登记 |
-| 状态 | **S1｜v0.2-draft，待严格评审／验收；冻结落地；未授权实现**（2026-11-07）。已并入 0.30 批次第 1 轮评审（形式合规 ＋ 事实性）并已修订；待 0.30 批次第 2 轮对抗式评审。S0–S5 全部未开工 |
+| 状态 | **S1｜v0.3-draft，待第 2 轮对抗式评审；冻结落地；未授权实现**（2026-12-19 已按 `REQ-0278`／`REQ-0137`／`REQ-0284` 对齐冲突条款并刷新锚点）。S0–S5 全部未开工 |
 | 授权边界 | **不授权改代码。** 本 Plan 只定义步骤、验收与完成定义；开工须先取得本条的开工授权（PM 评审 Spec 与本 Plan 后明示） |
 | 验收 | S0–S5 各自出口见 §4；本条总出口＝Spec 的 SC-01–SC-11 全部关闭 |
 | 对应 Spec | [lucy-20261107-row-policy-compile-gate-deny-code-spec.md](../specs/lucy-20261107-row-policy-compile-gate-deny-code-spec.md) |
@@ -27,7 +27,7 @@
 开工前必须全部满足，缺一项即停：
 
 1. **开工授权**：PM 评审通过本 Spec 与本 Plan，并明示授权实现。未授权前 S0 之后的任何步骤都不得开始。
-2. **术语登记**：`row_policy_predicate_field_not_allowed` 先登记进 `webui/docs/00-product-terminology-standard.md` 的 reason code 表（新增机器码不先登记就实现，属术语违规）。
+2. **术语与错误信封登记**：`row_policy_predicate_field_not_allowed` 先登记进 `webui/docs/00-product-terminology-standard.md` 的 reason code 表，并在 `webui/server/proxy/inquiry-feedback.ts`（`LOCAL_REASON_CATEGORY`／`KNOWN_PUBLIC_CODES`／`mapReasonCode`，`category = "input"`，不输出 `retry_same_request` 与同源替换提示，对齐 `REQ-0284` 统一错误信封与 `ADJ-004` Profile 派生）同步登记。
 3. **基线取证**：在本机复跑并保存改动前的 BY-19 证据，作为红基线（现状即红：`deny` 失败、`upstream_exec_zero` 失败）。
 4. **目录口径确认**：确认 `row-policy-catalog.ts` 的 `addProvenOverlayFields` 写入 `columns` 的派生列集合与「物理列」可被稳定拆出；拆不出则回到 Spec 评审，不得在实现里猜。
 5. **冻结边界确认**：确认本条不改 `docs/access-control/adr-upstream-forced-predicate.md` 与 `webui/docs/99-access-control-p1-row-policy-spec.md` 的合同字面量；如需改动，另行走 ADR 变更流程。
@@ -38,9 +38,9 @@
 |---|---|---|---|
 | S0 | 取红基线：复跑 BY-19，记录现状（拒绝信封不可识别、上游执行 1 次）。同步登记术语新码 | 红基线证据 ＋ 术语标准更新 | 前置项 |
 | S1 | 目录可读拆分：`SourceFieldCatalog` 增加 `physicalColumns`／`derivedColumns` 两个只读集合；**既有 `columns`／`measures` 的内容与语义不动** | 目录接口扩展 ＋ 单元 | SC-02、SC-05 |
-| S2 | 字段级门禁：在受保护 source 的 `lucy_query` 分支加 `validatePredicateFieldsAgainstCatalog`；对外单一码，内部归因进审计回执 | Proxy 字段级门禁 ＋ 单元 | SC-01、SC-02、SC-03、SC-04、SC-06 |
-| S3 | 拒绝码归一：把「受保护 source + unwrapped 工具」判定前移到工具级判定之前，返回 `row_policy_requires_wrapped_tool`；其余分支顺序与码不变 | 授权主流程改序 ＋ 单元 | SC-07、SC-08、SC-09 |
-| S4 | harness 与既有测试对齐：**只收紧 BY-19**（现行 `row-policy-cases.mjs:918-925` 接受任意可识别 reason → 改为断言具体新码）；**BY-06／BY-17 的 harness 断言不改**（现行 :627／:629／:839 已断言归一后的码），作为回归锁；实跑分叉的根因在服务端返回 `tool_forbidden`，不在 harness | e2e harness 改写（仅 BY-19）＋ 既有测试回归 | SC-01、SC-07、SC-10 |
+| S2 | 字段级门禁：在受保护 source 的 `lucy_query` 分支加 `validatePredicateFieldsAgainstCatalog`（兼容 `REQ-0137` `CanonicalFilterTree` 的 `and`/`or` 树与归一化字符串 `filters` 遍历，不涉 `measures[].expr` 绑定与 `field_exposure_unavailable`）；对外单一码，内部归因进审计回执 | Proxy 字段级门禁 ＋ 单元 | SC-01、SC-02、SC-03、SC-04、SC-06 |
+| S3 | 拒绝码归一：针对 `ROW_POLICY_UNWRAPPED_TOOLS`（`entity_details`／`sl_validate` 及未来新增 unwrapped 上游工具；不含已由 `REQ-0278` 纳入白名单裁剪放行的 `lucy_read_source`／`lucy_freshness`），在保持 `UNSCOPED_METADATA_GATE_TOOLS`（`unscoped_metadata_requires_full_inventory`）首命中优先级不变的前提下，作为纵深防御内层守卫将「受保护 source + unwrapped 工具」统一返回 `row_policy_requires_wrapped_tool`（禁止前移至 `UNSCOPED_METADATA_GATE_TOOLS` 之前） | 授权主流程纵深防御对齐 ＋ 单元 | SC-07、SC-08、SC-09 |
+| S4 | harness 与既有测试对齐：收紧 BY-19 断言具体新码 `row_policy_predicate_field_not_allowed`；**BY-06／BY-17 中涉及 `lucy_read_source`／`lucy_freshness` 的旧用例已由 `REQ-0278`（S5｜v1.0）取代**，仅保留并对齐 `ROW_POLICY_UNWRAPPED_TOOLS` 对应的 unwrapped 回归锁 | e2e harness 改写 ＋ 既有测试回归 | SC-01、SC-07、SC-10 |
 | S5 | 复跑取证：BY-19 转为绿（拒绝码正确且上游执行 = 0），BY-18 既有断言不回归；跑 `lint:spec-docs`／`lint:spec`／`lint:terminology`／`lint:ia-boundary`；写收口记录 | 绿证据 ＋ 收口记录 | SC-01–SC-11 |
 
 **步骤依赖**：S1 → S2；S3 独立于 S1／S2；S4 依赖 S3（码定了才能改断言）；S5 依赖 S2＋S3＋S4。S3 与 S1／S2 可并行，但**同一工作区不并行写同一文件**。

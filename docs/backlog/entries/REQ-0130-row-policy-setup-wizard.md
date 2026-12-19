@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0130` |
 | 类型 | `需求`（WebUI 治理主路径；编排写入） |
 | 优先级 | `P1` |
-| 阶段 | `S3`（终稿已确权：Kimi 三轮 R3＝Approve with nits；开发授权已获得：「开 phase1」；≠ 功能合同收口／UAT／可上线） |
+| 阶段 | `S5.func`（功能合同已收口；见 [2026-11-29 收口记录](../../reviews/2026-11-29-req0130-s5-closure-record.md) 与 2026-12-07 lean 浏览器冒烟；≠ 可上线） |
 | 目标版本 | `v0.40.0`（2026-12-06 与池行同步，见 [0.35 遗留处置单](../../roadmap/lucy-20261206-stalled-intermediate-stage-triage.md)） |
 | 授权边界 | **入池 ≠ 可上线**。本条已获开发授权。**不改**导航 IA；**不改** FinalRows／forced_filters 代数；取值硬存在性仍归 P1-29 |
 
