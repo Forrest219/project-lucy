@@ -7,7 +7,7 @@
 | 版本 | v1.0 |
 | 签字日期 | 2026-12-20（补录） |
 | 签字角色 / 签字人 | Security Owner / xingchen（委托人明示） |
-| 对应核查单 | `docs/reviews/2026-12-19-req0137-security-owner-signoff-checklist.md`（落盘于 PR #162；本记录为其签字结论的正式落盘） |
+| 对应核查单 | [2026-12-19-req0137-security-owner-signoff-checklist.md](2026-12-19-req0137-security-owner-signoff-checklist.md)（已勾选签字；本记录为其签字结论的正式落盘） |
 | 关联 Spec / Plan | [REQ-0137 Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） · [Plan](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） |
 | 关联授权记录 | [S3 开发授权记录](2026-12-20-req0137-s3-development-authorization.md) |
 | 签字结论 | **批准 S3 开发授权（附条件）** |

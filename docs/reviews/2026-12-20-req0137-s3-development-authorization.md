@@ -7,7 +7,7 @@
 | 版本 | v1.0 |
 | 授权日期 | 2026-12-20 |
 | 委托人 | xingchen |
-| 授权对象 | [REQ-0137 Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） · [Plan](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） · `docs/reviews/2026-12-19-req0137-security-owner-signoff-checklist.md`（核查单，落盘于 PR #162） · [Security Owner 签字记录](2026-12-20-req0137-security-owner-signoff-record.md) |
+| 授权对象 | [REQ-0137 Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） · [Plan](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） · [Security Owner 签字核查单](2026-12-19-req0137-security-owner-signoff-checklist.md)（已签字） · [Security Owner 签字记录](2026-12-20-req0137-security-owner-signoff-record.md) |
 | 目标版本 | v0.44.0（主干 `origin/main`） |
 | 当前阶段 | `S4.1｜v1.1`（代码随 PR #160 合入 `main`；UAT NOT RUN） |
 
