@@ -4,14 +4,14 @@
 |---|---|
 | 文档类型 | Plan |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
-| 版本 | v0.4-draft |
-| 日期 | 2026-12-18 |
-| 状态 | S1｜配对Spec草案；2026-12-18 同步 REQ-0284 v0.6-draft SC-08 校验边界并补齐测试台勾连；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人确认；[收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；≠ 可上线；≠ 发布取证） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
-| 授权边界 | 本轮仅创建文档，不改产品／冒烟／readiness／聚合器，不运行产品门禁或UAT；以下均为后续设计 |
-| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（NOT RUN） |
-| 验收 | [Spec](../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) SC-01–SC-10；本轮只逐文件文档严格校验 |
+| 授权边界 | 委托人批准终稿与开发落地至 S5，并于 2026-12-19 明示确认 S5 收口 |
+| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（PASS WITH FINDINGS） |
+| 验收 | [Spec](../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) SC-01–SC-10；见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 
 ## 目标与 Before／After

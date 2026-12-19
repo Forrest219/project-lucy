@@ -7,18 +7,18 @@
 | 文档类型 | 功能 Spec |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.1 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AUTH-12 · AR-02 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0252 |
-| 版本 | v0.5-draft |
-| 日期 | 2026-12-18 |
-| 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-18 同步 REQ-0284 v0.6-draft 错误信封与 `order_by_conflict` 唯一公开映射并补齐测试台勾连，终稿未确权；未获本功能运行开发授权；未执行 UAT |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人批准 S5 结项）；Wave 2 Step A（`9cac3e3a`）、Wave 3 Step B（`29bcfc18`）及 Wave 4 回归与 canonical 角色授予修复（`f823cd9d`、`3ea0ca24`、`ee7fb08f`）均已落地并通过隔离 Docker arm64 实机 HTTP E2E 与全量门禁；≠ 可上线；≠ 发布取证 |
 | 目标版本 | v0.44.0（计划标签） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0（含默认 canonical 无感切换、全响应面同源派生与错误信封层去代号） |
 | 台账号 | 无 |
-| 授权边界 | 委托人 2026-12-12 批准 P0／P1 套件优化；2026-12-17 确认将本条自 v0.45.0 提前至 v0.44.0 并批准审阅裁决（ADJ-004／005），阶段仍为 S1，本次仅修订文档，不做实现、不做 UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
+| 授权边界 | 2026-12-18 委托人批准定稿并依次推进 Wave 1–4 落地至 S5；2026-12-19 委托人确认 Wave 4 UAT 证据并批准 S5 收口（详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)）；`VERSION` 维持 `0.43.0`，不构成发版放行 |
 | 需求正文 | [REQ-0252](../backlog/entries/REQ-0252-mcp-tool-registry-and-compatibility.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（NOT RUN） |
+| 测试台 | [UAT-SUITE-MCP-TOOL-REGISTRY](../qa/uat/suites/mcp-tool-registry-and-compatibility/suite.md)（PASS WITH FINDINGS；详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)） |
 | 总纲与姊妹合同 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [授权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [双 Profile 校验 REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [明细索引引导 REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [非 MCP 系统契约去代号 REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) |
 
 ## 闭口层级

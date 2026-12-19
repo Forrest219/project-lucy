@@ -5,20 +5,20 @@
 | 文档类型 | 功能 Spec（测试契约窄范围修复） |
 | 架构对齐 | MCP §2.2 · MCP §4.4 · MCP §6.3 · MCP ADR-01 · MCP ADR-02 · MCP ADR-03 · MCP ADR-04 · AUTH-06 · AR-04 · AR-05 · ADJ-002 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0205 |
-| 版本 | v0.4-draft |
-| 日期 | 2026-12-18 |
-| 阶段 | S1 |
-| 状态 | S1｜草案；2026-12-18 同步 REQ-0284 v0.6-draft SC-08 校验边界并补齐测试台勾连；终稿未确权；未获本功能运行开发授权；UAT：NOT RUN |
-| 目标版本 | v0.44.0（优化计划，不构成运行授权） |
+| 版本 | v1.0 |
+| 日期 | 2026-12-19 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人批准 S5 结项）；Wave 1 实现（`99ff9d92` / `97d2707d`）及 Wave 4 smoke 结构化拒绝码修复（`ee7fb08f`）均已通过单测与隔离 Docker arm64 实机验证；≠ 可上线；≠ 发布取证 |
+| 目标版本 | v0.44.0（计划标签） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 台账号 | 无 |
-| 授权边界 | 本轮仅修订文档，不修改产品、冒烟／readiness／聚合器或可观测门禁实现，不执行产品门禁或 UAT |
+| 授权边界 | 2026-12-18 委托人批准定稿并依次推进 Wave 1–4 落地至 S5；2026-12-19 委托人确认 Wave 4 UAT 证据并批准 S5 收口（详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)）；`VERSION` 维持 `0.43.0`，不构成发版放行 |
 | 需求正文 | [REQ-0205](../backlog/entries/REQ-0205-r1-smoke-contract-drift.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（NOT RUN） |
+| 测试台 | [UAT-SUITE-MCP-CONTRACT-PROFILE-VALIDATION](../qa/uat/suites/mcp-contract-profile-validation/suite.md)（PASS WITH FINDINGS；详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)） |
 | 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [鉴权顺序 REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) |
-| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；本稿无新跑次，不更改 REQ-0192 等历史判定 |
+| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；2026-12-19 隔离 Docker 实机与 20/20 契约单测验证通过，不更改 REQ-0192 等历史判定 |
 
 ## 闭口层级
 
