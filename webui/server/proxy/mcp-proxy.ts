@@ -2396,7 +2396,8 @@ function pinnedReadSourceAuthority(
  */
 export function inferSingleSourceQueryArgs(
   permissions: EffectivePermissions,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
+  options?: { skipMeasureExprRegexQualify?: boolean }
 ): { args: Record<string, unknown>; inferredSourceName?: string; normalizedCount: number } {
   const existingSourceName = firstStringValue(args, ["sourceName", "source_name", "source", "table"]);
   const connectionId = firstStringValue(args, ["connectionId", "connection_id", "connection"]);
@@ -2560,8 +2561,9 @@ export function inferSingleSourceQueryArgs(
         normalizedCount += 1;
         return name;
       }
-      // Ad-hoc SQL expression: qualify bare columns outside quoted literals.
-      if (expr && /[A-Za-z_]/.test(expr)) {
+      // Ad-hoc SQL expression: on scoped queries, AST guard (scoped-expr-guard.ts)
+      // owns visible-column binding & canonical rewriting instead of regex qualifySqlExpr.
+      if (expr && /[A-Za-z_]/.test(expr) && !options?.skipMeasureExprRegexQualify) {
         const qualifiedExpr = qualifySqlExpr(expr);
         if (qualifiedExpr !== expr) {
           normalizedCount += 1;
