@@ -17,12 +17,12 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜v1.1（2026-12-19 委托人正式确权；同日按 MJ 环境基线回填后重新确权）。2026-12-18 按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2（详见 §10 修订记录）：① 闭合 `inferSingleSourceQueryArgs` 正则改写冲突与 `where` 提前归一顺序；② 修正 §3.4.1 A/B 方言矩阵（将 MySQL 不支持的 `CAST` 目标类型与 Hive 版本差异的 `CHAR_LENGTH` 迁出 A 组；`LEFT`/`RIGHT` 经复核为 Hive 内置函数，保留 A 组）；③ 明确 `validateLucyToolArgs`、`not_in`、`isScopeIntersectionEmpty` 及无行权限树形 `filters` 处理边界；④ 收敛第三套 `hive/row-policy.ts::sqlLiteral` 并补齐 Hive 分流出口传参、`predefinedMeasuresOnly`、`bindHiveQuerySources` 与多源 `buildHiveForcedFilters` 接线；⑤ 封闭 `measures[].expr` 顶层聚合强制约束、`declaredVisibleMeasures` 实证/消歧规则与 `LIKE` `%`/`_` 语义；⑥ 更正 §8 画像子面为官方冻结名（`P2·语义口径面`、`P1·报告面 ＝`），对齐 `ADJ-004` 与 `inquiry-feedback.ts` 真实映射表名。终稿已确权（S2｜v1.1，2026-12-19，MJ 基线回填后重新确权）；未获安全 Owner 评审签字；未获 S3 运行代码开发授权；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.1（开发授权已获得；PR #160 `c4cca01f` 已将 Task 1–8 代码实现、本地单测、类型检查、上位合同同步与 KTX 版本锁 CI 门禁合入 `main`；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`，全关与 `v0.43.0` 逐字节等价；测试台 `UAT-SUITE-RLS-ANALYTICAL-SHAPES` 当前 `NOT RUN`，待 Docker 重建后执行 Phase 0A–0D 实证与 UAT；2026-12-20 补录 [S3 开发授权记录](../reviews/2026-12-20-req0137-s3-development-authorization.md) 与 [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)；≠ 可上线） |
 | 关联需求 | [REQ-0137](../backlog/entries/REQ-0137-rls-controlled-analytical-query-shapes.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） |
-| 关联合同 | [Spec 99](../../webui/docs/99-access-control-p1-row-policy-spec.md)（待同步修订 §5/§6） · [ADR §4.1/§5.1](../access-control/adr-upstream-forced-predicate.md)（待同步修订 D-FP-06、BY-02/03/04/12/13/14） · [REQ-0278](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（受限源只读元数据基线，SC-05 拒绝码冻结表待同步） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一错误信封） · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md)（单来源参数规范化） |
-| 测试台 | 已登记专项套件 [`UAT-SUITE-RLS-ANALYTICAL-SHAPES`](../qa/uat/suites/rls-analytical-shapes/suite.md)（`RAS-R0` + `RAS-01`–`RAS-16`，`lean`，`mip linked`，当前 NOT RUN），并同步升级 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）；已确权 S2；待安全 Owner 评审签字与 S3 开发授权后执行 |
+| 关联合同 | [Spec 99](../../webui/docs/99-access-control-p1-row-policy-spec.md)（已随 PR #160 同步 §5/§6） · [ADR §4.1/§5.1](../access-control/adr-upstream-forced-predicate.md)（已随 PR #160 同步） · [REQ-0278](lucy-20261216-row-policy-scoped-metadata-main-path-spec.md)（已随 PR #160 同步） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一错误信封） · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md)（单来源参数规范化） |
+| 测试台 | 已登记专项套件 [`UAT-SUITE-RLS-ANALYTICAL-SHAPES`](../qa/uat/suites/rls-analytical-shapes/suite.md)（`RAS-R0` + `RAS-01`–`RAS-16`，`lean`，`mip linked`，当前 NOT RUN），并已同步 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）；2026-12-20 获委托人授权执行 Docker 验证 |
 
 ## 闭口层级
 
@@ -30,7 +30,7 @@
 - 本条承诺：在坚持默认 fail-closed 与 0 跨行／0 跨表／0 隐藏列泄露的前提下，围绕 `lucy_query` / `lucy_explain_query` 实际工具面与 RDS（MySQL/PostgreSQL）、Hive、Doris、StarRocks 四类主力引擎，让受行权限保护（`FinalRows ≠ TRUE`）用户可执行 §3 白名单内的分析形态：① 经严格白名单 AST 与可见列校验的受控 `measures[].expr`（基础聚合、近似去重聚合、聚合内受控 `CASE WHEN`/`IF` 条件聚合、安全四则比率及四引擎高频只读日期/字符串/数值/类型转换纯函数）；② 外层强制 `AND` 隔离已证明前提下的受控结构化 `OR/AND` 过滤树，以及受控字符串 `filters` 经 AST 解析归一化为受控过滤树（Proxy 侧单一序列化器编译为括号化 SQL 字符串，绝不透传用户原始字符串）；③ 语义层显式声明的多表关联（模式 A：单受保护事实表 × 至多 2 张无行限维度表 `LEFT/INNER JOIN`；模式 B：至多 2 张受保护表语义层显式 `INNER JOIN`，双重注入各自 canonical `FinalRows`）；④ 所有出站字面量经 §3.0 统一方言安全序列化器编码，覆盖 KTX 出口与 Hive 分流出口。同时提供分能力 Kill-Switch（默认关闭）。能力覆盖口径只以 §6 SC-01–SC-16 与既有行权限套件回归为准，不另设百分比承诺。
 - 本条出口：Phase 0A（外层括号化与真实 wire 形态）＋ Phase 0B（字面量转义矩阵）＋ Phase 0C（语义 join 类型/方向/双源 canonical 前缀）＋ Phase 0D（Hive 出口能力核对）四项实证通过 + SC-01–SC-16（含全量越权对抗矩阵与拒绝码优先级）＋ `UAT-SUITE-RLS-ANALYTICAL-SHAPES` 与 `UAT-SUITE-ROW-POLICY` 回归全绿（本次仅设计期起草，不执行）。
 - 不在本条出口：放开任意 raw SQL（`query`/`sql`）、过滤树内 `expr`/`sql` 键、子查询（`subquery`/`subqueries`）、`HAVING`（除 `REQ-0285` §3.1.2 双条件成立时的受控 `having` 外，本 Spec 不放行，见 §3.5.3 第 2 行）、自定义 `FROM`、窗口函数（`OVER`/`PARTITION BY`）、受保护源自连接、未在语义层声明的临时 `JOIN`、超过 2 张受保护表的联合查询、修改下游 KTX 源码或依赖数据库原生 RLS。
-- 上线关系：本条收口不表示可上线。未获安全 Owner 评审签字与委托人另发开发授权前，禁止修改任何运行代码；四组 Kill-Switch 默认 `false`。
+- 上线关系：本条收口不表示可上线。安全 Owner 评审签字与 S3 开发授权已于 2026-12-20 补录（[S3 开发授权记录](../reviews/2026-12-20-req0137-s3-development-authorization.md) · [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)），此前已随 PR #160（`c4cca01f`）合入的运行代码与后续改动以该授权为追溯依据；四组 Kill-Switch 默认 `false`。
 
 > 安全 Owner 独立评审签字与 S3 开发授权属**开工前置／发布门禁**，不是本功能合同的验收出口；它们证明流程授权，不能替代上面四项实证与 SC 断言。
 
