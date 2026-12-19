@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0137` |
 | 类型 | `需求`（安全边界变更；独立于性能优化） |
 | 优先级 | `P1` |
-| 阶段 | `S2`（2026-12-18 委托人明确放弃 `v0.43.1` 临时放开 `expr` 方案，批准挂入 `v0.44.0` 并按 RDS/Hive/Doris/StarRocks 近全量分析对齐起草独立安全 Spec／Plan；当日经第一至四轮审核清零 6 P0 + 5 P1 + 3 P2 修订至 `v0.6-draft`；2026-12-19 委托人正式确权推进至 `S2｜v1.0`，终稿定稿冻结；未获安全 Owner 评审签字与 S3 运行代码开发授权；UAT NOT RUN） |
+| 阶段 | `S4.1`（2026-12-19 确权推进至 `S2｜v1.1` 后，PR #160 `c4cca01f` 已将 Task 1–8 代码、单测、类型检查、上位合同与 KTX 版本锁 CI 合入 `main`；4 把 Kill-Switch 与 4 把 Phase 0 标志默认 `false`；2026-12-20 委托人批准刷新台账并授权执行 Docker 验证；UAT `NOT RUN`） |
 | 目标版本 | `v0.44.0`（独立安全边界变更；不入既有核心分母） |
-| 授权边界 | **S2 终稿确权 ≠ 安全 Owner 评审签字 ≠ 开发授权（S3）**。未获委托人另发 S3 开发授权与安全 Owner 独立评审签字前禁止改运行代码 |
+| 授权边界 | PR #160 已合入 `main` 且获委托人授权执行 Docker 验证；在 Phase 0A–0D 实机实证、UAT 全绿与 Security Owner 签字收口前，禁止默认开启任何开关 |
 | 关联 Spec / Plan | [Spec](../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） · [Plan](../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） · [0.44 范围单](../../releases/v0.44.0-scope.md) |
 
 ## 来源与背景

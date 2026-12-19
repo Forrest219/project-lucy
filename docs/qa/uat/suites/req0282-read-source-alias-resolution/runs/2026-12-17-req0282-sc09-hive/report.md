@@ -25,6 +25,8 @@
 
 **PASS（仅 SC-09 Hive 臂）**：11/11 用例通过。**SC-09 整体仍未完成**——隐藏列/样本暴露快照与鉴权→投影间并发变更注入未在联合 Docker 跑次覆盖；状态保持 **S4.1**。
 
+> 2026-12-18 注：本跑次为历史记录；其中「SC-09 整体仍 NOT RUN／状态保持 `S4.1`／继续阻断 `v0.43.0` 发布」的判断已作废，不得当作现值——SC-09 已于 [2026-12-18 联合跑次](../2026-12-18-req0282-sc09-joint/report.md) PASS，功能合同已收口 `S5`。
+
 ## 2. 跑次中发现并修复的真实联合缺陷
 
 首次实跑时，scoped 身份下 Hive 出口的 `lucy_read_source` 对**全部**写法 fail-closed（`scoped_metadata_projection_failed`）。以临时诊断打印定位到 `Invalid partitionKey '[object Object]'`：
@@ -58,4 +60,4 @@
 | 隐藏列／样本暴露快照 | demo 无 trimmed `serving-generation.json`；当前隐藏列行为仅由投影单测覆盖（含新增 `partitionKeys` 隐藏列用例） |
 | 鉴权与投影间并发变更注入 | 仅单测臂（`readSourceBundleTestHooks`）；未在联合 Docker 候选上注入发布窗口 |
 
-`SC-09` 完整通过前，`REQ-0282` 保持 `S4.1`，`SC-09` 继续阻断 `v0.43.0` 发布。
+`SC-09` 完整通过前，`REQ-0282` 保持 `S4.1`，`SC-09` 继续阻断 `v0.43.0` 发布。（该判断已作废，不得当作现值；见文首 2026-12-18 注。）

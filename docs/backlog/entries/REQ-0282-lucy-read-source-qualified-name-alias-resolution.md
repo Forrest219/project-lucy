@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0282` |
 | 类型 | `事故修复` |
 | 优先级 | `P0`（第一性原理：主路径可用性优先；2026-12-17 委托人指定立刻纳入 `v0.43.0` 发版范围并起草 Spec 套件） |
-| 阶段 | `S4.1`（Spec v1.1 与配对 Plan v1.1 开发完成：SC-01–SC-08 定向单测 17/17＋全量回归绿＋隔离 Docker lean 纯 MCP 16/16 PASS；SC-09 待 `REQ-0278` 合入联合验收，故不得宣称 `S5`；阶段以 Spec 头部为唯一事实源；≠ 可上线） |
+| 阶段 | `S5`（Spec v1.2 与配对 Plan v1.2 功能合同已收口，2026-12-18：SC-01–SC-08 定向单测 17/17＋全量回归绿＋隔离 Docker lean 纯 MCP 16/16 PASS；SC-09 与 `REQ-0278` 联合安全回归 PASS（[联合跑次](../../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）；阶段以 Spec 头部为唯一事实源） |
 | 目标版本 | `v0.43.0`（发版阻断项） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。当前已完成 Spec / Plan 套件终稿确权（`S2`），进入运行代码实施仍须委托人另发开发授权（`S3`） |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。委托人对 Spec / Plan 套件的终稿确权（`S2`）与运行代码开发授权（`S3`）均已获得，实现已合入 `v0.43.0`（PR #131／#132），2026-12-18 完成 `S5` 功能合同收口 |
 
 ## 来源与背景
 
@@ -38,5 +38,6 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 目标版本范围单：[v0.43.0 发版范围单](../../releases/v0.43.0-scope.md)
-- 配对 Spec：[Spec](../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md)（v1.0，S2 终稿已确权）
-- 配对 Plan：[Plan](../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.0，S2 已同步定稿）
+- 配对 Spec：[Spec](../../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md)（v1.2，S5 功能合同已收口）
+- 配对 Plan：[Plan](../../plans/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-plan.md)（v1.2，S5 已同步）
+- S5 收口记录：[2026-12-18 REQ-0282 S5 功能合同收口记录](../../reviews/2026-12-18-req0282-s5-closure-record.md)
