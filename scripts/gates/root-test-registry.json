@@ -994,6 +994,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/ktx-rls-version-lock.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/gates/ktx-rls-version-lock.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/lucy-ci-workflow.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
@@ -1342,6 +1352,16 @@
       "gate": null,
       "gateCommand": null,
       "reason": "FDE remediation 20261119: registering previously untracked root test (mcp-client-config-guard)."
+    },
+    {
+      "path": "scripts/smoke/mcp-contract-profiles/manifests.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none",
+      "command": "node --test scripts/smoke/mcp-contract-profiles/manifests.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
     },
     {
       "path": "scripts/smoke/p1-agent-e2e-local-hermes.test.mjs",
