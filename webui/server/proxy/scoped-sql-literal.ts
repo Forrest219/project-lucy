@@ -148,6 +148,39 @@ export function normalizeSqlDialect(raw?: string | null): NormalizedSqlDialect {
   return "unknown";
 }
 
+/**
+ * REQ-0137 §3.1.2 — case-insensitive visible-column resolution shared by the
+ * filter-tree guard and the expr AST guard. Source keys and column names match
+ * case-insensitively; the returned column echoes the authoritative spelling.
+ */
+export function lookupVisibleColumnSet(
+  map: ReadonlyMap<string, ReadonlySet<string>> | undefined,
+  sourceName: string
+): ReadonlySet<string> | undefined {
+  if (!map) return undefined;
+  const direct = map.get(sourceName);
+  if (direct) return direct;
+  const lower = sourceName.trim().toLowerCase();
+  for (const [key, value] of map) {
+    if (key.trim().toLowerCase() === lower) return value;
+  }
+  return undefined;
+}
+
+export function findVisibleColumnName(
+  visible: ReadonlySet<string> | undefined,
+  column: string
+): string | undefined {
+  if (!visible) return undefined;
+  if (visible.has(column)) return column;
+  const lower = column.trim().toLowerCase();
+  if (visible.has(lower)) return lower;
+  for (const candidate of visible) {
+    if (candidate.trim().toLowerCase() === lower) return candidate;
+  }
+  return undefined;
+}
+
 // Control characters U+0000..U+001F and U+007F
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/;

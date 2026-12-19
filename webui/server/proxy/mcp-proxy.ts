@@ -224,7 +224,7 @@ import {
 import { getAuditDb as getAdminAuditDb } from "../admin/audit.js";
 import { extractSqlFromToolResult, mergeIncludeSql, observeSqlFields } from "../audit/query-artifact-capture.js";
 import { extractOutputSummaryFields, extractOutputSummaryFromBody } from "../audit/output-summary.js";
-import { canonicalizeLucyQueryArgs } from "./lucy-query-normalization.js";
+import { canonicalizeLucyQueryArgs, normalizeWhereAliasToFilters } from "./lucy-query-normalization.js";
 import {
   collectDeclaredOrderByAliasKeys,
   collectOrderByDeclarations,
@@ -233,7 +233,10 @@ import {
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
-import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, type ForcedFiltersPayload } from "./row-policy.js";
+import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, validateControlledMultiSourceJoin, type ForcedFiltersPayload, type RlsAnalyticalShapeMode, type RowGrant } from "./row-policy.js";
+import { lookupFinalRows } from "./agent-constraints.js";
+import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
+import { buildRlsGuardContext } from "./rls-guard-context.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
@@ -2600,7 +2603,7 @@ function sqlLiteral(value: unknown): string {
   return `'${String(value).replaceAll("'", "''")}'`;
 }
 
-type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
+type LucyFilterOp = "=" | "!=" | ">" | ">=" | "<" | "<=" | "in" | "not_in" | "contains" | "like" | "starts_with" | "ends_with" | "is_null" | "is_not_null";
 
 function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
   const raw = op === undefined ? "=" : String(op).trim().toLowerCase().replaceAll("-", "_").replaceAll(" ", "_");
@@ -2636,6 +2639,10 @@ function normalizeLucyFilterOp(op: unknown): LucyFilterOp | undefined {
       return "<=";
     case "in":
       return "in";
+    case "not_in":
+    case "notin":
+    case "nin":
+      return "not_in";
     case "contains":
     case "include":
     case "includes":
@@ -2673,9 +2680,45 @@ function sqlLikeLiteral(value: unknown, mode: "contains" | "like" | "starts_with
   return `'${text}'`;
 }
 
+/**
+ * REQ-0137 §3.2.2 — compile a structured filter tree ({ and: [...] } / { or: [...] })
+ * into one parenthesized SQL string on the unprotected path. Returns undefined when
+ * the node is not a well-formed logical group.
+ */
+function compileUnprotectedFilterGroup(node: Record<string, unknown>): string | undefined {
+  const hasAnd = Object.prototype.hasOwnProperty.call(node, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(node, "or");
+  if (!hasAnd && !hasOr) return undefined;
+  if (hasAnd && hasOr) return undefined;
+  if (Object.keys(node).length !== 1) return undefined;
+  const key = hasOr ? "or" : "and";
+  const children = node[key];
+  if (!Array.isArray(children) || children.length === 0) return undefined;
+  const rendered: string[] = [];
+  for (const child of children) {
+    if (hasNonEmptyStringValue(child)) {
+      rendered.push(child);
+      continue;
+    }
+    if (!isPlainRecord(child)) return undefined;
+    const nested = compileUnprotectedFilterGroup(child);
+    if (nested !== undefined) {
+      rendered.push(nested);
+      continue;
+    }
+    const leaf = normalizeLucyFilterForUpstream(child);
+    if (typeof leaf !== "string" || !leaf.trim()) return undefined;
+    rendered.push(leaf);
+  }
+  return `(${rendered.join(key === "or" ? " OR " : " AND ")})`;
+}
+
 function normalizeLucyFilterForUpstream(item: unknown): unknown {
   if (hasNonEmptyStringValue(item)) return item;
-  if (!isPlainRecord(item) || !isSafeSemanticFieldRef(item.field)) return item;
+  if (!isPlainRecord(item)) return item;
+  const grouped = compileUnprotectedFilterGroup(item);
+  if (grouped !== undefined) return grouped;
+  if (!isSafeSemanticFieldRef(item.field)) return item;
 
   const field = String(item.field).trim();
   const op = normalizeLucyFilterOp(item.op);
@@ -2683,9 +2726,10 @@ function normalizeLucyFilterForUpstream(item: unknown): unknown {
   if (op === "is_null" || op === "is_not_null") {
     return `${field} ${op === "is_null" ? "IS NULL" : "IS NOT NULL"}`;
   }
-  if (op === "in") {
+  if (op === "in" || op === "not_in") {
     const rawValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
-    return `${field} IN (${rawValues.map(sqlLiteral).join(", ")})`;
+    const rendered = `${field} IN (${rawValues.map(sqlLiteral).join(", ")})`;
+    return op === "not_in" ? `NOT (${rendered})` : rendered;
   }
   if (op === "contains" || op === "like" || op === "starts_with" || op === "ends_with") {
     const value = Object.prototype.hasOwnProperty.call(item, "value") ? item.value : Array.isArray(item.values) ? item.values[0] : "";
@@ -2890,35 +2934,130 @@ function invalidStringArrayFieldReason(toolName: string, record: Record<string, 
   return undefined;
 }
 
+/** REQ-0137 §3.5.3 Priority #2 — unconditional forbidden keys on any filter object. */
+const LUCY_FILTER_FORBIDDEN_KEYS = ["not", "expr", "sql"] as const;
+
+/**
+ * REQ-0137 §3.2.2 — validateLucyToolArgs only enforces FILTER STRUCTURE so that
+ * protected sources get the RLS guard's frozen codes (row_policy_query_shape_forbidden
+ * / filters_tree_unsafe_on_scoped) instead of generic shape errors, and
+ * unprotected sources stay on the legacy semantic codes checked after ACL.
+ *
+ * Structured `{ and: [...] }` / `{ or: [...] }` trees are accepted here (the
+ * `field` requirement applies to leaves only). Objects carrying forbidden keys
+ * are deferred to the ACL guard (protected) or to the post-ACL validator
+ * (unprotected) so they can never be forwarded as a filter object.
+ */
+function invalidFilterItemStructureReason(
+  toolName: string,
+  item: unknown,
+  depth: number
+): string | undefined {
+  if (hasNonEmptyStringValue(item)) return undefined;
+  if (!isPlainRecord(item)) {
+    return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+  }
+  const hasAnd = Object.prototype.hasOwnProperty.call(item, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(item, "or");
+  if (hasAnd || hasOr) {
+    if (depth > 12) return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+    for (const key of ["and", "or"] as const) {
+      if (!Object.prototype.hasOwnProperty.call(item, key)) continue;
+      const children = item[key];
+      if (!Array.isArray(children)) {
+        return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+      }
+      for (const child of children) {
+        const nested = invalidFilterItemStructureReason(toolName, child, depth + 1);
+        if (nested) return nested;
+      }
+    }
+    return undefined;
+  }
+  if (LUCY_FILTER_FORBIDDEN_KEYS.some((key) => Object.prototype.hasOwnProperty.call(item, key))) {
+    return undefined;
+  }
+  if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
+  if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
+  return undefined;
+}
+
 function invalidFilterFieldReason(toolName: string, record: Record<string, unknown>): string | undefined {
   const value = record.filters;
   if (value === undefined) return undefined;
   const items = Array.isArray(value) ? value : [value];
   for (const item of items) {
-    if (hasNonEmptyStringValue(item)) continue;
-    if (isPlainRecord(item)) {
-      if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
-      if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
-      const op = normalizeLucyFilterOp(item.op);
-      if (!op) {
-        return `invalid_arguments:${toolName}:filters_op_unsupported`;
-      }
-      if (op === "is_null" || op === "is_not_null") {
-        if (item.value != null || item.values != null) {
-          return `invalid_arguments:${toolName}:filters_value_not_allowed`;
-        }
-        continue;
-      }
-      if (op === "in") {
-        const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
-        if (inValues.length === 0) return `invalid_arguments:${toolName}:filters_values_required`;
-      }
-      if (op !== "in" && !Object.prototype.hasOwnProperty.call(item, "value") && !Object.prototype.hasOwnProperty.call(item, "values")) {
-        return `invalid_arguments:${toolName}:filters_value_required`;
-      }
-      continue;
+    const reason = invalidFilterItemStructureReason(toolName, item, 1);
+    if (reason) return reason;
+  }
+  return undefined;
+}
+
+/**
+ * REQ-0137 §3.2.2 — legacy filter semantics (op / value / group shape) for the
+ * unprotected path (FinalRows = TRUE). Runs AFTER the ACL decision so protected
+ * queries have already been judged by the RLS guard.
+ */
+function unprotectedFilterSemanticsReason(
+  toolName: string,
+  item: Record<string, unknown>,
+  depth: number
+): string | undefined {
+  if (LUCY_FILTER_FORBIDDEN_KEYS.some((key) => Object.prototype.hasOwnProperty.call(item, key))) {
+    return `invalid_arguments:${toolName}:filters_field_required`;
+  }
+  const hasAnd = Object.prototype.hasOwnProperty.call(item, "and");
+  const hasOr = Object.prototype.hasOwnProperty.call(item, "or");
+  if (hasAnd || hasOr) {
+    if (hasAnd && hasOr) return `invalid_arguments:${toolName}:filters_field_required`;
+    if (Object.keys(item).length !== 1) return `invalid_arguments:${toolName}:filters_field_required`;
+    if (depth > 3) return `invalid_arguments:${toolName}:filters_field_required`;
+    const children = item[hasOr ? "or" : "and"];
+    if (!Array.isArray(children) || children.length === 0) {
+      return `invalid_arguments:${toolName}:filters_field_required`;
     }
-    return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+    for (const child of children) {
+      if (hasNonEmptyStringValue(child)) continue;
+      if (!isPlainRecord(child)) return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+      const nested = unprotectedFilterSemanticsReason(toolName, child, depth + 1);
+      if (nested) return nested;
+    }
+    return undefined;
+  }
+  if (!hasNonEmptyStringValue(item.field)) return `invalid_arguments:${toolName}:filters_field_required`;
+  if (!isSafeSemanticFieldRef(item.field)) return `invalid_arguments:${toolName}:filters_field_unsafe`;
+  const op = normalizeLucyFilterOp(item.op);
+  if (!op) return `invalid_arguments:${toolName}:filters_op_unsupported`;
+  if (op === "is_null" || op === "is_not_null") {
+    if (item.value != null || item.values != null) {
+      return `invalid_arguments:${toolName}:filters_value_not_allowed`;
+    }
+    return undefined;
+  }
+  if (op === "in" || op === "not_in") {
+    const inValues = Array.isArray(item.values) ? item.values : Array.isArray(item.value) ? item.value : [];
+    if (inValues.length === 0 || inValues.length > 32) {
+      return `invalid_arguments:${toolName}:filters_values_required`;
+    }
+    return undefined;
+  }
+  if (!Object.prototype.hasOwnProperty.call(item, "value") && !Object.prototype.hasOwnProperty.call(item, "values")) {
+    return `invalid_arguments:${toolName}:filters_value_required`;
+  }
+  return undefined;
+}
+
+function validateUnprotectedLucyFilterSemantics(toolName: string, args: unknown): string | undefined {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return undefined;
+  const record = args as Record<string, unknown>;
+  const value = record.filters;
+  if (value === undefined) return undefined;
+  const items = Array.isArray(value) ? value : [value];
+  for (const item of items) {
+    if (hasNonEmptyStringValue(item)) continue;
+    if (!isPlainRecord(item)) return `invalid_arguments:${toolName}:filters_items_must_be_strings_or_objects`;
+    const reason = unprotectedFilterSemanticsReason(toolName, item, 1);
+    if (reason) return reason;
   }
   return undefined;
 }
@@ -3427,6 +3566,14 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   }
 
   if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+    // REQ-0137 §3.3.4 / §3.5.3 table note ② — `groupBy`/`group_by` are not part of
+    // the governed query surface and must be rejected at the argument schema
+    // (never silently forwarded and ignored downstream).
+    for (const key of ["groupBy", "group_by"] as const) {
+      if (record[key] !== undefined && record[key] !== null) {
+        return `invalid_arguments:${toolName}:argument_not_supported`;
+      }
+    }
     const hasQueryShape = hasNonEmptyArrayField(record, [
       "measures",
       "dimensions",
@@ -3487,6 +3634,101 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
     requestedSources,
     finalRowsBySource: permissions.ok ? permissions.permissions.finalRowsBySource : undefined
   });
+
+  // REQ-0137 §3.5.1 — explain runs the exact same AST / filter-tree / multi-source
+  // / dialect / visible-column chain as lucy_query on protected sources, locally,
+  // and reports the allowed shape label or the same denial code via wouldDeny.
+  // Zero upstream forwarding; hidden and unknown columns are indistinguishable.
+  let explainShapeMode: RlsAnalyticalShapeMode | undefined;
+  let explainDenyReason: string | undefined;
+  if (rowPolicy.finalRowsNonTrue && permissions.ok) {
+    const allExplainSources: Array<{ sourceName: string; connectionId: string; isProtected: boolean }> = [];
+    const protectedExplainSources: Array<{
+      sourceName: string;
+      connectionId: string;
+      grant: Extract<RowGrant, { kind: "scoped" }>;
+    }> = [];
+    for (const src of requestedSources) {
+      if (typeof src.sourceName !== "string" || typeof src.connectionId !== "string") continue;
+      const wantedName = src.sourceName.trim().toLowerCase();
+      const wantedConn = src.connectionId.trim().toLowerCase();
+      const cap = permissions.permissions.capabilities.find(
+        (item) =>
+          (item.tool === "lucy_query" || item.tool === "lucy_explain_query") &&
+          String(item.sourceName ?? "").trim().toLowerCase() === wantedName &&
+          String(item.connectionId ?? "").trim().toLowerCase() === wantedConn
+      );
+      if (!cap) continue;
+      const finalRows = lookupFinalRows(
+        permissions.permissions.finalRowsBySource,
+        cap.connectionId,
+        cap.sourceName,
+        cap.rowGrant
+      );
+      const isProtected = finalRows.kind === "scoped";
+      allExplainSources.push({
+        sourceName: cap.sourceName,
+        connectionId: cap.connectionId,
+        isProtected
+      });
+      if (isProtected) {
+        protectedExplainSources.push({
+          sourceName: cap.sourceName,
+          connectionId: cap.connectionId,
+          grant: finalRows
+        });
+      }
+    }
+    const flags = resolveRlsAnalyticalFlags();
+    const guardCtx = await buildRlsGuardContext({
+      sources: allExplainSources.map((source) => ({
+        connectionId: source.connectionId,
+        sourceName: source.sourceName
+      }))
+    });
+    if (!guardCtx.ok) {
+      explainDenyReason = guardCtx.reason;
+      explainShapeMode = "legacy_denied";
+    } else {
+      const prepared = validateAndPrepareProtectedLucyQueryArgs(args, {
+        flags,
+        dialect: guardCtx.dialect,
+        visibleColumnsBySource: guardCtx.visibleColumnsBySource,
+        ...(allExplainSources.length === 1 ? { defaultSource: allExplainSources[0]!.sourceName } : {})
+      });
+      if (!prepared.ok) {
+        explainDenyReason = prepared.reason;
+        explainShapeMode = prepared.shapeMode;
+      } else {
+        let joinShapeMode: RlsAnalyticalShapeMode | undefined;
+        if (protectedExplainSources.length > 1 || allExplainSources.length > 1) {
+          const isLegacyBy11Pair =
+            !flags.multiSourceJoinEnabled &&
+            protectedExplainSources.length === 1 &&
+            allExplainSources.length === 2 &&
+            new Set(allExplainSources.map((s) => s.connectionId)).size === 1 &&
+            new Set(allExplainSources.map((s) => s.sourceName.trim().toLowerCase())).size === 2;
+          if (!isLegacyBy11Pair) {
+            const joinCheck = validateControlledMultiSourceJoin({
+              protectedSources: protectedExplainSources,
+              allSources: allExplainSources,
+              flags
+            });
+            if (!joinCheck.ok) {
+              explainDenyReason = joinCheck.reason;
+              explainShapeMode = joinCheck.shapeMode;
+            } else if (joinCheck.mode) {
+              joinShapeMode = joinCheck.mode;
+            }
+          }
+        }
+        if (!explainDenyReason) {
+          explainShapeMode = joinShapeMode ?? prepared.shapeMode ?? "legacy_denied";
+        }
+      }
+    }
+  }
+
   // OQ-3 — 检测同名 standalone per-table 文件遮蔽 Schema Manifest 的冲突（仅冲突时输出加法字段）
   const sourceConflicts = await detectStandaloneOverlayConflicts(requestedSources).catch(() => []);
 
@@ -3550,6 +3792,16 @@ async function lucyExplainQuery(identity: Identity, args: unknown, forcedFilters
 
   return {
     ...rowPolicy,
+    ...(explainDenyReason
+      ? {
+          executionPath: {
+            ...rowPolicy.executionPath,
+            wouldDeny: true,
+            denyReason: explainDenyReason
+          }
+        }
+      : {}),
+    ...(explainShapeMode ? { shape_mode: explainShapeMode } : {}),
     allowed: true,
     ...(explainDetailNotExecutable ? { detailExecutable: false } : {}),
     executionMode: "plan_only",
@@ -5004,11 +5256,28 @@ function noteHiveTargetAttempt(
  * L25-10 execution wave — after Lucy ACL, divert Hive connections away from KTX.
  * Returns true when the response was already written.
  */
+/** REQ-0137 §3.4.3 #3 — does the request carry controlled `measures[].expr`? */
+function hiveArgsContainExprMeasure(args: unknown): boolean {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return false;
+  const measures = (args as { measures?: unknown }).measures;
+  if (!Array.isArray(measures)) return false;
+  return measures.some(
+    (item) =>
+      item &&
+      typeof item === "object" &&
+      !Array.isArray(item) &&
+      Object.prototype.hasOwnProperty.call(item, "expr") &&
+      (item as { expr?: unknown }).expr !== undefined &&
+      (item as { expr?: unknown }).expr !== null
+  );
+}
+
 async function hiveQueryAuthority(
   identity: Identity,
   connectionId: string,
   tool: HiveExecutionTool,
-  forcedFilters?: ForcedFiltersPayload
+  forcedFilters?: ForcedFiltersPayload,
+  hiveArgs?: unknown
 ) {
   const result = await effectivePermissions(identity);
   if (!result.ok) return undefined;
@@ -5021,7 +5290,15 @@ async function hiveQueryAuthority(
       && (tool === "lucy_read_source" || entry.rowGrant.kind === "all" || filteredSources.has(entry.sourceName)))
     .map((entry) => entry.physicalTable);
   if (physicalTables.length === 0) return undefined;
-  return { physicalTables, forcedFilters, predefinedMeasuresOnly: true };
+  // REQ-0137 §3.4.3 #3 — relax `predefinedMeasuresOnly` ONLY when the controlled
+  // expr capability is enabled, Phase 0D is proven, and the request carries
+  // `measures[].expr` that already passed the whitelist AST guard upstream
+  // (normalizeHiveQueryArgs runs before the compiler bridge). Otherwise keep
+  // the v0.43.0 fail-closed default.
+  const flags = resolveRlsAnalyticalFlags();
+  const allowControlledExpr =
+    flags.exprEnabled && flags.phase0DProven && hiveArgsContainExprMeasure(hiveArgs);
+  return { physicalTables, forcedFilters, predefinedMeasuresOnly: !allowControlledExpr };
 }
 
 async function maybeWriteHiveDivertedResponse(input: {
@@ -5091,7 +5368,14 @@ async function maybeWriteHiveDivertedResponse(input: {
       // REQ-0282 §3.4.2 — `lucy_read_source` Hive diversion uses the canonical
       // execution arguments; `argsBeforeRewrite` is diagnostics/audit only.
       args: input.toolName === "lucy_read_source" ? args : (input.argsBeforeRewrite ?? args),
-      authorize: (id) => hiveQueryAuthority(input.identity, id, input.toolName, input.forcedFilters as ForcedFiltersPayload | undefined),
+      authorize: (id) =>
+        hiveQueryAuthority(
+          input.identity,
+          id,
+          input.toolName,
+          input.forcedFilters as ForcedFiltersPayload | undefined,
+          input.toolName === "lucy_read_source" ? args : (input.argsBeforeRewrite ?? args)
+        ),
       beforeExecution: () => (currentBarrierHandle()?.sendAdmission() ?? "allow") === "allow",
       correlationId: typeof input.requestId === "string" ? input.requestId : String(input.requestId),
       maxRows: resolveQueryLimitPolicy(input.identity.workloadClass).maxLimit,
@@ -5222,7 +5506,15 @@ async function maybeWriteHiveDivertedResponse(input: {
   }
 
   const isError = payload.ok === false;
-  const hiveReason = typeof payload.reason === "string" ? publicFailureCode(payload.reason) : "unknown";
+  const rawHiveReason = typeof payload.reason === "string" ? payload.reason : undefined;
+  const hiveReason = rawHiveReason !== undefined ? publicFailureCode(rawHiveReason) : "unknown";
+  // REQ-0137 §3.5.2 — registered `invalid_arguments:lucy_query:*` codes keep their
+  // exact form in the feedback context so `inquiry-feedback` resolves the dedicated
+  // input-category Chinese envelope; the public `reason` stays folded.
+  const hiveFeedbackReason =
+    rawHiveReason !== undefined && rawHiveReason.startsWith("invalid_arguments:lucy_query:")
+      ? rawHiveReason
+      : hiveReason;
   const hiveCategory = ({
     hive_jdbc_timeout: "availability", hive_jdbc_not_configured: "governance",
     hive_connection_id_conflict: "governance", missing_compiled_sql: "governance",
@@ -5242,7 +5534,7 @@ async function maybeWriteHiveDivertedResponse(input: {
   let responseBody = jsonRpcToolResult(input.requestId, JSON.stringify(publicHivePayload, null, 2), {
     isError,
     ...(isError ? { feedback: {
-      origin: "local", reason: hiveReason, category: hiveCategory, traceId: input.traceId,
+      origin: "local", reason: hiveFeedbackReason, category: hiveCategory, traceId: input.traceId,
       ...(payload.upstreamMayHaveExecuted === true ? { recovery: { executionStatus: "unknown" } } : {})
     } } : {})
   });
@@ -8091,6 +8383,12 @@ async function handlePostTraced(
   let parsedRpc: Record<string, unknown> | undefined;
   let initializeClientInfo: { name: string; version?: string } | undefined;
   let queryNormalizationReason: string | undefined;
+  /**
+   * REQ-0137 §3.2.2 — pre-normalization request keys for lucy_query /
+   * lucy_explain_query. `where` is normalized into `filters` before ACL, but
+   * the caliber-binding D12 gate must still judge the keys the Agent sent.
+   */
+  let caliberBindingRawArgs: Record<string, unknown> | undefined;
   /** REQ-0218 T08 — prevents a second body-limit row for the same request. */
   let requestAuditWritten = false;
   // Spec 162 §6.2 / SC-13：在途上游请求句柄。客户端断开时据此取消上游。
@@ -8328,6 +8626,10 @@ async function handlePostTraced(
       inquiryCapture = split.capture;
       if (split.capture && params) params.arguments = split.execArgs;
       if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
+        caliberBindingRawArgs =
+          split.execArgs && typeof split.execArgs === "object" && !Array.isArray(split.execArgs)
+            ? { ...(split.execArgs as Record<string, unknown>) }
+            : undefined;
         const normalized = canonicalizeLucyQueryArgs(split.execArgs, toolName);
         if (normalized.ok) {
           toolArgs = normalized.args;
@@ -8745,6 +9047,22 @@ async function handlePostTraced(
       : undefined;
     await respondInvalidArguments(invalidArgumentsReason, shapeHint);
     return;
+  }
+
+  // REQ-0137 §3.2.2 — `where` compatibility alias → `filters`, normalized AFTER
+  // validateLucyToolArgs and BEFORE the ACL check so the protected-source guard
+  // judges `filters` and `where` is never forwarded as a raw SQL fragment.
+  // (The caliber-binding D12 gate judges `caliberBindingRawArgs` instead.)
+  if (rpcMethod === "tools/call" && (toolName === "lucy_query" || toolName === "lucy_explain_query")) {
+    const aliasResult = normalizeWhereAliasToFilters(toolName, toolArgs);
+    if (!aliasResult.ok) {
+      await respondInvalidArguments(aliasResult.reason);
+      return;
+    }
+    if (aliasResult.args !== toolArgs) {
+      toolArgs = aliasResult.args;
+      setAuditExecArgs(toolArgs);
+    }
   }
 
   // Spec 20261101 §4.1 / D27 — lucy-ops：剥离 gov.*；治理源绑定 snapshot；旧源拒 gov。
@@ -9627,6 +9945,8 @@ async function buildDenialRepairPayload(
       aclSpan.end({ status: "denied", reasonCode: aclMapped.code, reasonParam: aclMapped.param, errorCategory: aclMapped.errorCategory, attrs: { decision: "deny" } });
     }
     if (!decision.allowed) {
+      // REQ-0137 §3.5.5 — record the guard stage that produced the denial.
+      if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
       const errorMsg = decision.reason ?? "denied";
       const compiled = await effectivePermissions(identity).catch(() => null);
       const compilerReason = compiled && !compiled.ok
@@ -9729,6 +10049,21 @@ async function buildDenialRepairPayload(
       return;
     }
     rowPolicyScopedReadSource = Boolean("rowPolicyScopedReadSource" in decision && decision.rowPolicyScopedReadSource === true);
+    if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
+    // REQ-0137 §3.2.2 — on the unprotected path (FinalRows = TRUE) the filter op /
+    // value / group semantics deferred out of validateLucyToolArgs are enforced
+    // here; the protected path was already judged by the RLS guard inside ACL.
+    if (
+      rpcMethod === "tools/call" &&
+      (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
+      decision.rowPolicyProtectedSource !== true
+    ) {
+      const unprotectedFilterReason = validateUnprotectedLucyFilterSemantics(toolName, toolArgs);
+      if (unprotectedFilterReason) {
+        await respondInvalidArguments(unprotectedFilterReason);
+        return;
+      }
+    }
     // ─── P0-1 问题类型口径绑定：注入前门禁 ───
     // 闸序（Spec D6）：**ACL →（若有可解析 Active Binding）口径集合 → 行权限注入／
     // 既有 guardrails**。偏离 → `caliber_binding_violation`，**不转发上游**。
@@ -9769,7 +10104,8 @@ async function buildDenialRepairPayload(
         toolName,
         args: (toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs))
           ? toolArgs as Record<string, unknown>
-          : {}
+          : {},
+        ...(caliberBindingRawArgs ? { rawArgs: caliberBindingRawArgs } : {})
       });
       if (caliberGate.kind === "deny") {
         const denial: CaliberBindingDenial = caliberGate.denial;
@@ -10090,10 +10426,23 @@ async function buildDenialRepairPayload(
           sessionId: requestMeta.lucySessionId
         });
       }
-      originalUserFilters = argsBeforeRewrite.filters ?? argsRecord.filters;
+      // REQ-0137 §3.0(5) / §3.2.3 — forward the guard-normalized args
+      // (AST-rebuilt expr + CanonicalFilterTree compiled to parenthesized SQL),
+      // never the raw user strings.
+      const normalizedArgsRecord =
+        decision.normalizedArgs &&
+        typeof decision.normalizedArgs === "object" &&
+        !Array.isArray(decision.normalizedArgs)
+          ? (decision.normalizedArgs as Record<string, unknown>)
+          : argsRecord;
+      originalUserFilters =
+        argsBeforeRewrite.filters ?? normalizedArgsRecord.filters ?? argsRecord.filters;
       forcedFiltersForAv = decision.forcedFilters;
-      scopeIntersectionEmpty = isScopeIntersectionEmpty(toolArgs, decision.forcedFilters);
-      const record = applyLucyQueryForcedFilters(toolArgs, decision.forcedFilters);
+      scopeIntersectionEmpty = isScopeIntersectionEmpty(normalizedArgsRecord, decision.forcedFilters);
+      const record = applyLucyQueryForcedFilters(normalizedArgsRecord, decision.forcedFilters, {
+        ...(decision.rlsDialect ? { dialect: decision.rlsDialect } : {}),
+        phase0BProven: resolveRlsAnalyticalFlags().phase0BProven
+      });
       toolArgs = record;
       setAuditExecArgs(toolArgs);
       const params = parsedRpc?.params && typeof parsedRpc.params === "object" && !Array.isArray(parsedRpc.params)
@@ -10749,6 +11098,15 @@ async function buildDenialRepairPayload(
       const data = toolName === "lucy_explain_query"
         ? await lucyExplainQuery(identity, toolArgs, decision.forcedFilters)
         : await lucyFreshness(identity, toolArgs);
+      // REQ-0137 §3.5.5 — explain reports its shape label; mirror it into the audit row.
+      if (
+        toolName === "lucy_explain_query" &&
+        data &&
+        typeof data === "object" &&
+        typeof (data as { shape_mode?: unknown }).shape_mode === "string"
+      ) {
+        queryMeta = { ...queryMeta, shapeMode: (data as { shape_mode: string }).shape_mode };
+      }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify(data, null, 2));
       const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
       res.writeHead(200, { "content-type": "application/json" });

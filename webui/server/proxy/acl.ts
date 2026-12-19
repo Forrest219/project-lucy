@@ -58,13 +58,16 @@ import {
   rowGrantArmsDigest,
   rowGrantDigest,
   rowGrantSourceScopeKey,
+  hasForbiddenQueryShapeKey,
   validateAndPrepareProtectedLucyQueryArgs,
   validateControlledMultiSourceJoin,
   type ForcedFiltersPayload,
+  type RlsAnalyticalShapeMode,
   type RowGrant,
   type ResolvedRowPolicyPredicate
 } from "./row-policy.js";
-import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
+import { buildRlsGuardContext } from "./rls-guard-context.js";
+import { resolveRlsAnalyticalFlags, type NormalizedSqlDialect } from "./scoped-sql-literal.js";
 import {
   compileAgentConstraints,
   compileFinalRowsBySource,
@@ -157,6 +160,15 @@ export interface AclDecision {
    * normalized payload instead of raw user strings.
    */
   normalizedArgs?: Record<string, unknown>;
+  /**
+   * REQ-0137 §3.5.5 — audit `shape_mode` label for allowed and denied decisions on
+   * FinalRows-scoped queries (enum: RlsAnalyticalShapeMode).
+   */
+  shapeMode?: RlsAnalyticalShapeMode;
+  /** REQ-0137 — true when at least one requested source resolved to FinalRows ≠ TRUE. */
+  rowPolicyProtectedSource?: boolean;
+  /** REQ-0137 §3.4.1 — SQL dialect of the involved connections (guard + compile). */
+  rlsDialect?: NormalizedSqlDialect;
   /**
    * REQ-0278 §4.1 — set when lucy_read_source is allowed against a protected (scoped)
    * source (`FinalRows ≠ TRUE`), signaling the Proxy downlink & Hive diversion exits
@@ -5929,6 +5941,52 @@ function sourceMapLookup(state: SourceMapState | undefined): SourceMapLookup {
  * snapshot, SourceMap and field-exposure snapshot the request already bound,
  * so a concurrent publish can never mix two generations inside one decision.
  */
+/**
+ * REQ-0137 §3.5.3 rows 6/7/9 — hidden vs unknown columns referenced through
+ * `filters` (tree/string) or `measures[].expr` must be judged by the RLS guard
+ * (identical rejection code and message), not pre-empted by the field-exposure
+ * check (`field_not_exposed`). Strip those RLS-guarded carriers from the view
+ * passed to exposure, while keeping source binding so exposure still fails
+ * closed when the ledger snapshot is unavailable.
+ */
+function exposureArgsForProtectedRequest(
+  args: unknown,
+  protectedSourceNames: string[]
+): unknown {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return args;
+  const record = args as Record<string, unknown>;
+  const out: Record<string, unknown> = { ...record };
+  delete out.filters;
+  delete out.where;
+  if (Array.isArray(out.measures)) {
+    out.measures = out.measures.filter(
+      (item) =>
+        !(
+          item &&
+          typeof item === "object" &&
+          !Array.isArray(item) &&
+          (item as { expr?: unknown }).expr !== undefined &&
+          (item as { expr?: unknown }).expr !== null
+        )
+    );
+  }
+  const hasSourceKey = ["sourceName", "source_name", "source", "table"].some(
+    (key) => typeof out[key] === "string" && String(out[key]).trim().length > 0
+  );
+  const hasOtherCarrier =
+    (Array.isArray(out.dimensions) && out.dimensions.length > 0) ||
+    (Array.isArray(out.order_by) && out.order_by.length > 0) ||
+    (Array.isArray(out.orderBy) && out.orderBy.length > 0) ||
+    (Array.isArray(out.segments) && out.segments.length > 0) ||
+    (Array.isArray(out.measures) &&
+      out.measures.some((item) => typeof item === "string" && item.trim().length > 0));
+  if (!hasSourceKey && !hasOtherCarrier) {
+    const fallback = protectedSourceNames[0];
+    if (fallback) out.sourceName = fallback;
+  }
+  return out;
+}
+
 export type AuthorizeSnapshotOptions = {
   readonly sourceMap?: SourceMapState;
   readonly resolution?: Extract<RoleResolutionResult, { ok: true }>;
@@ -5945,7 +6003,13 @@ export async function authorizeAndRewrite(
   const refs: AuthorizationRef[] = [];
   const allow = (
     forcedFilters?: ForcedFiltersPayload,
-    extra?: { rowPolicyScopedReadSource?: boolean; normalizedArgs?: Record<string, unknown> }
+    extra?: {
+      rowPolicyScopedReadSource?: boolean;
+      normalizedArgs?: Record<string, unknown>;
+      shapeMode?: RlsAnalyticalShapeMode;
+      rowPolicyProtectedSource?: boolean;
+      rlsDialect?: NormalizedSqlDialect;
+    }
   ): AclDecision => {
     recordAuthorization?.(refs.length ? refs : [{
       subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
@@ -5954,7 +6018,10 @@ export async function authorizeAndRewrite(
       allowed: true,
       ...(forcedFilters ? { forcedFilters } : {}),
       ...(extra?.normalizedArgs ? { normalizedArgs: extra.normalizedArgs } : {}),
-      ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {})
+      ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {}),
+      ...(extra?.shapeMode ? { shapeMode: extra.shapeMode } : {}),
+      ...(extra?.rowPolicyProtectedSource ? { rowPolicyProtectedSource: true } : {}),
+      ...(extra?.rlsDialect ? { rlsDialect: extra.rlsDialect } : {})
     };
   };
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
@@ -6151,6 +6218,47 @@ export async function authorizeAndRewrite(
         return { allowed: false, reason: violation };
       }
     }
+    // REQ-0137 §3.5.3 Priority #2 — unconditional forbidden query-shape keys
+    // (un-declared joins / subquery / custom FROM) must be rejected BEFORE
+    // connection-ref extraction turns `join: "x"` into
+    // `unknown_or_forbidden_connection:x`, but only when the request actually
+    // touches a FinalRows-scoped source (unprotected sources keep v0.43.0 codes).
+    if (
+      (toolName === "lucy_query" || toolName === "lucy_explain_query") &&
+      hasForbiddenQueryShapeKey(args)
+    ) {
+      const preRecord = args && typeof args === "object" && !Array.isArray(args)
+        ? (args as Record<string, unknown>)
+        : {};
+      const preConnection = firstString(preRecord, [
+        "connectionId", "connection_id", "connection", "database"
+      ]);
+      const preSourceMap = sourceMap ?? runtime.sourceMap;
+      const preTables = await extractTables(toolName, args, { sourceMap: preSourceMap });
+      for (const table of preTables) {
+        const capability = resolveCapabilityForTable(
+          toolName,
+          table,
+          resolved.permissions,
+          preSourceMap,
+          preConnection
+        );
+        if (!capability) continue;
+        const finalRows = lookupFinalRows(
+          resolved.permissions.finalRowsBySource,
+          capability.connectionId,
+          capability.sourceName,
+          capability.rowGrant
+        );
+        if (finalRows.kind === "scoped") {
+          return {
+            allowed: false,
+            reason: "row_policy_query_shape_forbidden",
+            shapeMode: "legacy_denied"
+          };
+        }
+      }
+    }
     if (connections.length > 0) {
       const requestedConnections = extractConnectionRefs(toolName, args);
       if (requestedConnections.length === 0) {
@@ -6196,7 +6304,39 @@ export async function authorizeAndRewrite(
     // 插入点：行策略 protectedSources 提前 return 之前；禁止全局化 validateProtectedLucyQueryArgs。
     if (toolName === "lucy_query" || toolName === "lucy_explain_query") {
       const lookup = sourceMapLookup(sourceMap);
-      const exposureVerdict = validateQueryFieldsAgainstExposure(args, lookup, exposureSnapshot);
+      // REQ-0137 §3.5.3 rows 6/7/9 — when the request touches a FinalRows-scoped
+      // source, filters / measures[].expr are judged by the RLS guard so hidden
+      // and unknown columns share one rejection code; exposure still runs for
+      // every other carrier and still fails closed when the ledger is unavailable.
+      const exposureRecord = args && typeof args === "object" && !Array.isArray(args)
+        ? (args as Record<string, unknown>)
+        : {};
+      const exposureConnection = firstString(exposureRecord, [
+        "connectionId", "connection_id", "connection", "database"
+      ]);
+      const effectiveSourceMap = sourceMap ?? runtime.sourceMap;
+      const protectedSourceNames: string[] = [];
+      for (const table of requested) {
+        const capability = resolveCapabilityForTable(
+          toolName,
+          table,
+          resolved.permissions,
+          effectiveSourceMap,
+          exposureConnection
+        );
+        if (!capability) continue;
+        const finalRows = lookupFinalRows(
+          resolved.permissions.finalRowsBySource,
+          capability.connectionId,
+          capability.sourceName,
+          capability.rowGrant
+        );
+        if (finalRows.kind === "scoped") protectedSourceNames.push(capability.sourceName);
+      }
+      const exposureArgs = protectedSourceNames.length > 0
+        ? exposureArgsForProtectedRequest(args, protectedSourceNames)
+        : args;
+      const exposureVerdict = validateQueryFieldsAgainstExposure(exposureArgs, lookup, exposureSnapshot);
       if (exposureVerdict.denyReason != null) {
         return { allowed: false, reason: exposureVerdict.denyReason };
       }
@@ -6326,22 +6466,42 @@ export async function authorizeAndRewrite(
         if (toolName === "lucy_read_source") {
           // REQ-0278 §4.1 / §4.2 — allow read-only metadata discovery on scoped sources
           // with mandatory downstream recursive typed-whitelist projection.
-          return allow(undefined, { rowPolicyScopedReadSource: true });
+          return allow(undefined, { rowPolicyScopedReadSource: true, rowPolicyProtectedSource: true });
         }
         if (toolName === "lucy_query") {
           const flags = resolveRlsAnalyticalFlags();
+          // REQ-0137 §3.1.2 / §3.4.1 — guard context comes from local authority only:
+          // dialect of the involved connections + visible columns (semantic layer minus
+          // field-exposure excluded). Exposure unavailable → fail-closed.
+          const guardCtx = await buildRlsGuardContext({
+            sources: allResolvedSources.map((source) => ({
+              connectionId: source.connectionId,
+              sourceName: source.sourceName
+            })),
+            snapshot: exposureSnapshot
+          });
+          if (!guardCtx.ok) {
+            return { allowed: false, reason: guardCtx.reason, shapeMode: "legacy_denied" };
+          }
           // Priority #1 & #2 & #4-#10 — shape fail-closed & AST/CanonicalFilterTree normalization.
           const prepared = validateAndPrepareProtectedLucyQueryArgs(args, {
             flags,
+            dialect: guardCtx.dialect,
+            visibleColumnsBySource: guardCtx.visibleColumnsBySource,
             ...(allResolvedSources.length === 1 ? { defaultSource: allResolvedSources[0]!.sourceName } : {})
           });
-          if (!prepared.ok) return { allowed: false, reason: prepared.reason };
+          if (!prepared.ok) {
+            return { allowed: false, reason: prepared.reason, shapeMode: prepared.shapeMode };
+          }
           // Priority #3 — controlled multi-source JOIN validation (Mode A / Mode B).
-          // Preserve v0.43.0 BY-11 parity: 1 protected + 1 unprotected on same connection
-          // with distinct sources remains allowed when join switch is off; 2 protected sources
-          // (Mode B), 3 total sources (Mode A), cross-connection, or self-join require Mode A/B gate.
+          // Preserve v0.43.0 BY-11 parity only while the join switch is OFF:
+          // 1 protected + 1 unprotected on the same connection with distinct sources
+          // stays allowed. Once the switch is on, Phase 0C gating applies to every
+          // multi-source request (unproven Phase 0C → row_policy_query_shape_forbidden).
+          let joinShapeMode: RlsAnalyticalShapeMode | undefined;
           if (protectedSources.length > 1 || allResolvedSources.length > 1) {
             const isLegacyBy11Pair =
+              !flags.multiSourceJoinEnabled &&
               protectedSources.length === 1 &&
               allResolvedSources.length === 2 &&
               new Set(allResolvedSources.map((s) => s.connectionId)).size === 1 &&
@@ -6353,21 +6513,35 @@ export async function authorizeAndRewrite(
                 flags
               });
               if (!joinCheck.ok) {
-                return { allowed: false, reason: joinCheck.reason };
+                return { allowed: false, reason: joinCheck.reason, shapeMode: joinCheck.shapeMode };
               }
+              if (joinCheck.mode) joinShapeMode = joinCheck.mode;
             }
           }
           const forcedFilters = buildMultiSourceForcedFiltersPayload(protectedSources);
           // Spec 100 §7 / Spec 99 — FinalRows≠TRUE must inject; empty payload is fail-closed.
           if (!forcedFilters) {
-            return { allowed: false, reason: "row_policy_forced_filters_empty" };
+            return {
+              allowed: false,
+              reason: "row_policy_forced_filters_empty",
+              shapeMode: joinShapeMode ?? prepared.shapeMode ?? "legacy_denied"
+            };
           }
-          return allow(
-            forcedFilters,
-            prepared.shapeMode ? { normalizedArgs: prepared.normalizedArgs } : undefined
-          );
+          const shapeMode: RlsAnalyticalShapeMode =
+            joinShapeMode ?? prepared.shapeMode ?? "legacy_denied";
+          return allow(forcedFilters, {
+            ...(prepared.shapeMode ? { normalizedArgs: prepared.normalizedArgs } : {}),
+            shapeMode,
+            rowPolicyProtectedSource: true,
+            rlsDialect: guardCtx.dialect
+          });
         }
-        // lucy_explain_query / lucy_freshness: allow locally without forcedFilters injection.
+        if (toolName === "lucy_explain_query") {
+          // REQ-0137 §3.5.1 — explain runs the same validation chain locally
+          // (mcp-proxy::lucyExplainQuery) and reports wouldDeny + shape_mode.
+          return allow(undefined, { rowPolicyProtectedSource: true });
+        }
+        // lucy_freshness: allow locally without forcedFilters injection.
       }
     }
   }

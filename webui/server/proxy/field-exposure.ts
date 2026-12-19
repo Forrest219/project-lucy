@@ -1110,7 +1110,8 @@ export function applyDiscoveryTrim(
   }
   try {
     const root = payload as Record<string, unknown>;
-    // Common shapes: { columns: [...] } or nested result.content / structuredContent.
+    // Common shapes: { columns: [...] }, { sourceName, yaml } (KTX sl_read_source
+    // semantic-source YAML carrier), or nested result.content / structuredContent.
     const tryTrim = (obj: Record<string, unknown>): boolean => {
       if ("columns" in obj) {
         const trimmed = stripUnexposedColumnsFromArray(obj.columns, decision.excluded);
@@ -1118,40 +1119,75 @@ export function applyDiscoveryTrim(
         obj.columns = trimmed.columns;
         return true;
       }
+      // REQ-0137 — KTX returns the semantic source as `{ sourceName, yaml }`.
+      // Trim the YAML document's `columns` array and write the trimmed YAML back.
+      if (typeof obj.yaml === "string" && obj.yaml.trim().length > 0) {
+        let doc: unknown;
+        try {
+          doc = parseYaml(obj.yaml);
+        } catch {
+          throw new Error("yaml_carrier_invalid");
+        }
+        if (doc && typeof doc === "object" && !Array.isArray(doc)) {
+          const docRecord = doc as Record<string, unknown>;
+          if (Array.isArray(docRecord.columns)) {
+            const trimmed = stripUnexposedColumnsFromArray(docRecord.columns, decision.excluded);
+            if (!trimmed.ok) throw new Error(trimmed.reason);
+            docRecord.columns = trimmed.columns;
+            obj.yaml = stringifyYaml(docRecord);
+            return true;
+          }
+        }
+        return false;
+      }
       return false;
     };
-    if (tryTrim(root)) return { ok: true, payload: root };
-    // MCP tool result envelope
-    const result = root.result;
-    if (result && typeof result === "object" && !Array.isArray(result)) {
-      const r = result as Record<string, unknown>;
-      if (tryTrim(r)) return { ok: true, payload: root };
-      const structured = r.structuredContent;
-      if (structured && typeof structured === "object" && !Array.isArray(structured)) {
-        if (tryTrim(structured as Record<string, unknown>)) return { ok: true, payload: root };
-      }
-      // text content JSON blob
-      if (Array.isArray(r.content)) {
-        for (const item of r.content) {
-          if (!item || typeof item !== "object") continue;
-          const entry = item as Record<string, unknown>;
-          if (entry.type === "text" && typeof entry.text === "string") {
-            try {
-              const inner = JSON.parse(entry.text) as unknown;
-              if (inner && typeof inner === "object" && !Array.isArray(inner)) {
-                const copy = { ...(inner as Record<string, unknown>) };
-                if (tryTrim(copy)) {
-                  entry.text = JSON.stringify(copy);
-                  return { ok: true, payload: root };
-                }
+    const tryTrimContentArray = (content: unknown[]): boolean => {
+      let any = false;
+      for (const item of content) {
+        if (!item || typeof item !== "object") continue;
+        const entry = item as Record<string, unknown>;
+        if (entry.type === "text" && typeof entry.text === "string") {
+          try {
+            const inner = JSON.parse(entry.text) as unknown;
+            if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+              const copy = { ...(inner as Record<string, unknown>) };
+              if (tryTrim(copy)) {
+                entry.text = JSON.stringify(copy);
+                any = true;
               }
-            } catch {
-              // fall through
             }
+          } catch {
+            // fall through
           }
         }
       }
+      return any;
+    };
+    const tryTrimEnvelope = (envelope: Record<string, unknown>): boolean => {
+      let any = false;
+      if (tryTrim(envelope)) any = true;
+      const structured = envelope.structuredContent;
+      if (structured && typeof structured === "object" && !Array.isArray(structured)) {
+        if (tryTrim(structured as Record<string, unknown>)) any = true;
+      }
+      if (Array.isArray(envelope.content)) {
+        if (tryTrimContentArray(envelope.content)) any = true;
+      }
+      return any;
+    };
+    let trimmedAny = false;
+    if (tryTrim(root)) trimmedAny = true;
+    // MCP tool result envelope
+    const result = root.result;
+    if (result && typeof result === "object" && !Array.isArray(result)) {
+      if (tryTrimEnvelope(result as Record<string, unknown>)) trimmedAny = true;
     }
+    // Bare tool payload carrying content/structuredContent without `result` wrapper
+    if (Array.isArray(root.content) || root.structuredContent) {
+      if (tryTrimEnvelope(root)) trimmedAny = true;
+    }
+    if (trimmedAny) return { ok: true, payload: root };
     // Unknown shape with trim required → fail-closed (D22); never pass original.
     void carrierKind;
     return { ok: false, reason: FIELD_EXPOSURE_UNAVAILABLE };

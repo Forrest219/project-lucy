@@ -283,8 +283,11 @@ ${BASE_ROLE_TOOLS}`,
 
     // REQ-0278 §4.1 — `lucy_read_source` (with scoped projection flag) and `lucy_freshness`
     // (local metadata_only) are allowed on scoped sources; unwrapped tools remain denied.
+    // REQ-0137 §3.5.5 — a protected-source decision also carries the
+    // row-policy marker so the proxy can route filter semantics to the RLS guard.
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_read_source", args)).resolves.toEqual({
       allowed: true,
+      rowPolicyProtectedSource: true,
       rowPolicyScopedReadSource: true
     });
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_freshness", args)).resolves.toEqual({
@@ -335,7 +338,7 @@ ${BASE_ROLE_TOOLS}`,
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_explain_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: true, rowPolicyProtectedSource: true });
   });
 
   it("SC-P1-01: OR grants across two roles yield merged scoped grant (or all)", async () => {
@@ -480,7 +483,13 @@ describe("AC-SEC-ROW / BYPASS", () => {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
     });
-    expect(decision).toEqual({ allowed: true, forcedFilters: eastForced });
+    expect(decision).toEqual({
+      allowed: true,
+      forcedFilters: eastForced,
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql",
+      shapeMode: "legacy_denied"
+    });
   });
 
   it("BY-02/13: filter boolean tree {or:[...]} → row_policy_query_shape_forbidden", async () => {
@@ -489,7 +498,11 @@ describe("AC-SEC-ROW / BYPASS", () => {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"],
       filters: [{ or: [{ field: "fin_ledger.region", op: "eq", value: "West" }] }]
-    })).resolves.toEqual({ allowed: false, reason: "row_policy_query_shape_forbidden" });
+    })).resolves.toEqual({
+      allowed: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "legacy_denied"
+    });
   });
 
   it("BY-03: string filters deny on scoped", async () => {
@@ -500,7 +513,8 @@ describe("AC-SEC-ROW / BYPASS", () => {
       filters: ["region = 'West'"]
     })).resolves.toEqual({
       allowed: false,
-      reason: "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped"
+      reason: "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped",
+      shapeMode: "legacy_denied"
     });
   });
 
@@ -512,7 +526,8 @@ describe("AC-SEC-ROW / BYPASS", () => {
       measures: ["fin_ledger.total_sales", { expr: "sum(x)", name: "hack" }]
     })).resolves.toEqual({
       allowed: false,
-      reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped"
+      reason: "invalid_arguments:lucy_query:measures_expr_forbidden_on_scoped",
+      shapeMode: "legacy_denied"
     });
   });
 
@@ -549,8 +564,11 @@ describe("AC-SEC-ROW / BYPASS", () => {
     const args = { connectionId: "warehouse", sourceName: "fin_ledger" };
     // REQ-0278 §4.1 — scoped `lucy_read_source` carries `rowPolicyScopedReadSource: true`
     // for mandatory §4.2 metadata projection; `lucy_freshness` is metadata_only.
+    // REQ-0137 §3.5.5 — a protected-source decision also carries the
+    // row-policy marker so the proxy can route filter semantics to the RLS guard.
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_read_source", args)).resolves.toEqual({
       allowed: true,
+      rowPolicyProtectedSource: true,
       rowPolicyScopedReadSource: true
     });
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_freshness", args)).resolves.toEqual({
@@ -713,19 +731,35 @@ describe("AC-SEC-ROW / BYPASS", () => {
     await expect(authorizeAndRewrite(identity("mixed_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true, forcedFilters: eastForced });
+    })).resolves.toEqual({
+      allowed: true,
+      forcedFilters: eastForced,
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql",
+      shapeMode: "legacy_denied"
+    });
 
     // Both sources, one scoped → allow + inject (scopedSources.length === 1)
     await expect(authorizeAndRewrite(identity("mixed_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales", "fin_budget.budget_amount"]
-    })).resolves.toEqual({ allowed: true, forcedFilters: eastForced });
+    })).resolves.toEqual({
+      allowed: true,
+      forcedFilters: eastForced,
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql",
+      shapeMode: "legacy_denied"
+    });
 
     // Two scoped sources in one query → shape forbidden
     await expect(authorizeAndRewrite(identity("dual_agent"), "lucy_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales", "fin_budget.budget_amount"]
-    })).resolves.toEqual({ allowed: false, reason: "row_policy_query_shape_forbidden" });
+    })).resolves.toEqual({
+      allowed: false,
+      reason: "row_policy_query_shape_forbidden",
+      shapeMode: "legacy_denied"
+    });
   });
 
   it("BY-12/14/15/16: joins / subquery / having → shape forbidden", async () => {
@@ -748,7 +782,11 @@ describe("AC-SEC-ROW / BYPASS", () => {
       await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_query", {
         ...base,
         ...shape
-      })).resolves.toEqual({ allowed: false, reason: "row_policy_query_shape_forbidden" });
+      })).resolves.toEqual({
+        allowed: false,
+        reason: "row_policy_query_shape_forbidden",
+        shapeMode: "legacy_denied"
+      });
     }
   });
 
@@ -765,7 +803,7 @@ describe("AC-SEC-ROW / BYPASS", () => {
     await expect(authorizeAndRewrite(identity("scoped_agent"), "lucy_explain_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: true, rowPolicyProtectedSource: true });
 
     const { effectivePermissions } = await loadAcl();
     const resolved = await effectivePermissions(identity("scoped_agent"));

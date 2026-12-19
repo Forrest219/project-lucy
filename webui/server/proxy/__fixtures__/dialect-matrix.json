@@ -220,7 +220,7 @@
       "category": "aggregate",
       "minArgs": 1,
       "maxArgs": 1,
-      "dialects": { "mysql": "unproven", "postgres": "unsupported", "hive": "supported", "doris": "unproven", "starrocks": "unproven" }
+      "dialects": { "mysql": "unproven", "postgres": "unsupported", "hive": "unsupported", "doris": "unproven", "starrocks": "unproven" }
     },
     "NDV": {
       "group": "B",
