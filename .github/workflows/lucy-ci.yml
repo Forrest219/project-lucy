@@ -100,6 +100,8 @@ jobs:
         run: npm run lint:evidence-redaction:test
       - run: npm run smoke:p0:upgrade-lucy:test
       - run: npm run lint:version
+      - run: npm run lint:ktx-rls-lock
+      - run: npm run lint:ktx-rls-lock:test
       - run: npm run lint:release-ledger
       - run: npm run lint:release-consistency
       - run: npm run lint:yaml-alias
