@@ -8387,7 +8387,7 @@ async function handlePostTraced(
     const current = await aclCheck(identity, toolName, original);
     noteCostDecision("revalidation");
     if (!current.allowed) return { code: current.reason ?? "denied", message: `Access denied: ${current.reason ?? "denied"}` };
-    let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(original, current.forcedFilters) : original;
+    let next = toolName === "lucy_query" ? applyLucyQueryForcedFilters(current.normalizedArgs ?? original, current.forcedFilters) : original;
     if (queryGuardrailsEnabled() && (toolName === "lucy_query" || toolName === "lucy_read_source")) {
       const resolved = await effectivePermissions(identity);
       if (resolved.ok) {
@@ -9915,7 +9915,11 @@ async function buildDenialRepairPayload(
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
         queryPermissionSnapshotHash = inferredPermissions.permissions.snapshotHash;
-        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, preStage4Args);
+        const inferred = inferSingleSourceQueryArgs(
+          inferredPermissions.permissions,
+          preStage4Args,
+          { skipMeasureExprRegexQualify: resolveRlsAnalyticalFlags().exprEnabled }
+        );
         if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
           beforeSourceInference = deepCopyJson(preStage4Args);
           toolArgs = inferred.args;
@@ -10433,7 +10437,7 @@ async function buildDenialRepairPayload(
       originalUserFilters = argsBeforeRewrite.filters ?? argsRecord.filters;
       forcedFiltersForAv = decision.forcedFilters;
       scopeIntersectionEmpty = isScopeIntersectionEmpty(toolArgs, decision.forcedFilters);
-      const record = applyLucyQueryForcedFilters(toolArgs, decision.forcedFilters);
+      const record = applyLucyQueryForcedFilters(decision.normalizedArgs ?? toolArgs, decision.forcedFilters);
       toolArgs = record;
       setAuditExecArgs(toolArgs);
       const params = parsedRpc?.params && typeof parsedRpc.params === "object" && !Array.isArray(parsedRpc.params)
@@ -14304,7 +14308,7 @@ export async function forwardAuthorizedLucyQuery(
   // KTX ignores forced_filters, so forwarding only that field would lose RLS.
   let outbound: Record<string, unknown>;
   try {
-    outbound = applyLucyQueryForcedFilters(args, decision.forcedFilters);
+    outbound = applyLucyQueryForcedFilters(decision.normalizedArgs ?? args, decision.forcedFilters);
   } catch {
     return { ok: false, reason: "row_policy_forced_filters_invalid" };
   }

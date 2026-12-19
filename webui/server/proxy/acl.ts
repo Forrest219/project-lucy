@@ -58,8 +58,8 @@ import {
   rowGrantArmsDigest,
   rowGrantDigest,
   rowGrantSourceScopeKey,
+  validateAndPrepareProtectedLucyQueryArgs,
   validateControlledMultiSourceJoin,
-  validateProtectedLucyQueryArgs,
   type ForcedFiltersPayload,
   type RowGrant,
   type ResolvedRowPolicyPredicate
@@ -151,6 +151,12 @@ export interface AclDecision {
   denialStage?: "tool_grant";
   /** AC-P1 — set when lucy_query is allowed against a protected (scoped) source. */
   forcedFilters?: ForcedFiltersPayload;
+  /**
+   * REQ-0137 — set when a controlled analytical shape switch normalized `measures[].expr`
+   * or `filters` into AST-rebuilt SQL / CanonicalFilterTree so Proxy forwards the
+   * normalized payload instead of raw user strings.
+   */
+  normalizedArgs?: Record<string, unknown>;
   /**
    * REQ-0278 §4.1 — set when lucy_read_source is allowed against a protected (scoped)
    * source (`FinalRows ≠ TRUE`), signaling the Proxy downlink & Hive diversion exits
@@ -5939,7 +5945,7 @@ export async function authorizeAndRewrite(
   const refs: AuthorizationRef[] = [];
   const allow = (
     forcedFilters?: ForcedFiltersPayload,
-    extra?: { rowPolicyScopedReadSource?: boolean }
+    extra?: { rowPolicyScopedReadSource?: boolean; normalizedArgs?: Record<string, unknown> }
   ): AclDecision => {
     recordAuthorization?.(refs.length ? refs : [{
       subjectId: identity.userId, tool: toolName, sourceKey: "*", rowGrantRef: "all"
@@ -5947,6 +5953,7 @@ export async function authorizeAndRewrite(
     return {
       allowed: true,
       ...(forcedFilters ? { forcedFilters } : {}),
+      ...(extra?.normalizedArgs ? { normalizedArgs: extra.normalizedArgs } : {}),
       ...(extra?.rowPolicyScopedReadSource ? { rowPolicyScopedReadSource: true } : {})
     };
   };
@@ -6323,9 +6330,12 @@ export async function authorizeAndRewrite(
         }
         if (toolName === "lucy_query") {
           const flags = resolveRlsAnalyticalFlags();
-          // Priority #1 & #2 & #4-#10 — shape fail-closed before mandatory predicate injection.
-          const shapeDeny = validateProtectedLucyQueryArgs(args, { flags });
-          if (shapeDeny) return { allowed: false, reason: shapeDeny };
+          // Priority #1 & #2 & #4-#10 — shape fail-closed & AST/CanonicalFilterTree normalization.
+          const prepared = validateAndPrepareProtectedLucyQueryArgs(args, {
+            flags,
+            ...(allResolvedSources.length === 1 ? { defaultSource: allResolvedSources[0]!.sourceName } : {})
+          });
+          if (!prepared.ok) return { allowed: false, reason: prepared.reason };
           // Priority #3 — controlled multi-source JOIN validation (Mode A / Mode B).
           // Preserve v0.43.0 BY-11 parity: 1 protected + 1 unprotected on same connection
           // with distinct sources remains allowed when join switch is off; 2 protected sources
@@ -6352,7 +6362,10 @@ export async function authorizeAndRewrite(
           if (!forcedFilters) {
             return { allowed: false, reason: "row_policy_forced_filters_empty" };
           }
-          return allow(forcedFilters);
+          return allow(
+            forcedFilters,
+            prepared.shapeMode ? { normalizedArgs: prepared.normalizedArgs } : undefined
+          );
         }
         // lucy_explain_query / lucy_freshness: allow locally without forcedFilters injection.
       }
