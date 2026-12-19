@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -149,6 +150,55 @@ test("规模种子可重复、覆盖义务表/宽表/长入参且可清理", () 
 
     for (const value of Object.values(after)) assert.equal(value, 0);
     assert.equal(sentinelCount, 1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("清理与宽表插入在读表结构前取得写锁，避免 WAL 快照升级失败", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "lucy-seed-audit-wal-"));
+  const dbPath = path.join(root, "audit.sqlite");
+  const driver = path.join(root, "contended.cjs");
+  const probes = path.join(root, "probes");
+  try {
+    const setup = new Database(dbPath);
+    setup.pragma("journal_mode = WAL");
+    setup.exec(OBLIGATION_DDL);
+    setup.exec("CREATE TABLE rival (n INTEGER)");
+    setup.close();
+
+    // Interleave a second real writer after the schema read, before the first
+    // mutation. A deferred transaction permits its commit and loses its snapshot.
+    writeFileSync(driver, `
+      const Database = require(${JSON.stringify(createRequire(import.meta.url).resolve("better-sqlite3"))});
+      module.exports = class extends Database {
+        prepare(sql) {
+          const phase = sql.startsWith("DELETE FROM access_log_sources") ? "cleanup"
+            : sql.startsWith("PRAGMA table_info(access_log)") ? "wide" : null;
+          if (phase && this.inTransaction && !this[phase]) {
+            this[phase] = true;
+            const rival = new Database(this.name, { timeout: 0 });
+            try {
+              rival.exec("INSERT INTO rival VALUES (1)");
+            } catch (error) {
+              if (error.code !== "SQLITE_BUSY") throw error;
+              require("node:fs").appendFileSync(${JSON.stringify(probes)}, phase + " ");
+            } finally {
+              rival.close();
+            }
+          }
+          return super.prepare(sql);
+        }
+      };
+    `);
+    runSeed(dbPath, { AUDIT_SQLITE_MODULE: driver });
+    assert.equal(readFileSync(probes, "utf8"), "cleanup wide ");
+    const after = new Database(dbPath, { readonly: true });
+    try {
+      assert.equal(after.prepare("SELECT COUNT(*) c FROM access_log WHERE request_id = 'uat-scale-long-input'").get().c, 1);
+    } finally {
+      after.close();
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
