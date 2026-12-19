@@ -3365,10 +3365,27 @@ async function planLucyDetailQuery(
   }
 }
 
-async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason) {
+async function detailFailureData(identity: Identity, args: unknown, reason: LucyDetailGrainDenyReason, traceId?: string) {
   const record = isPlainRecord(args) ? args : {};
   const anchor = firstDetailAnchorField(record);
   const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (isPublishSyncDetailReason(reason)) {
+    const receipt = buildDetailSyncGuidanceReceipt(reason, traceId);
+    return {
+      detail_reason: receipt.detail_reason,
+      message: receipt.message,
+      repair: receipt.repair,
+      retryable: receipt.retryable,
+      ...(traceId ? { trace_id: traceId } : {}),
+      recovery: receipt.recovery,
+      next_step: {
+        action: "contact_governance",
+        calls: [],
+        message: receipt.repair,
+        retryable: true
+      }
+    };
+  }
   const calls: Array<{ tool: string; arguments: Record<string, unknown> }> = [];
   const listed = new Set(await allowedToolNames(identity).catch(() => []));
   if (typeof record.connectionId === "string" && parts) {
@@ -3381,22 +3398,6 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       const decision = await aclCheck(identity, candidate.tool, candidate.arguments).catch(() => null);
       if (decision?.allowed) calls.push(candidate);
     }
-  }
-  if (isPublishSyncDetailReason(reason)) {
-    const receipt = buildDetailSyncGuidanceReceipt(reason);
-    return {
-      detail_reason: receipt.detail_reason,
-      message: receipt.message,
-      repair: receipt.repair,
-      retryable: receipt.retryable,
-      recovery: receipt.recovery,
-      next_step: {
-        action: calls.length ? "diagnose_source" : "contact_governance",
-        calls,
-        message: receipt.message,
-        retryable: true
-      }
-    };
   }
   return {
     detail_reason: reason,
@@ -9043,7 +9044,16 @@ async function handlePostTraced(
     // REQ-0259 —— 既有机器理由码必须留在公开信封里（它本来就在可见文本中），
     // 否则中文文案会把它整体丢掉。
     const publicPayload = { ...(payload ?? {}), reason: ["no_grain", "row_identity_unproven", "definition_invalid"].includes(detailReason ?? "") ? "detail_true_rows_unavailable" : publicFailureCode(invalidArgumentsReason) };
-    const governanceReasons = new Set(["no_grain", "row_identity_unproven", "definition_invalid", "definition_or_generation_unavailable"]);
+    const governanceReasons = new Set([
+      "no_grain",
+      "row_identity_unproven",
+      "definition_invalid",
+      "definition_or_generation_unavailable",
+      "index_not_synced",
+      "recovery_pending",
+      "execution_unconfirmed",
+      "generation_mismatch"
+    ]);
     const authorizationReasons = new Set(["grain_not_exposed", "field_not_exposed", "row_policy", "acl_denied", "authorization"]);
     const denialCategory = recovery?.owner === "governance" || governanceReasons.has(detailReason ?? "")
       ? "governance" : authorizationReasons.has(detailReason ?? "") ? "authorization" : "input";
@@ -13239,7 +13249,7 @@ async function buildDenialRepairPayload(
     });
     if (prepared.denyReason) {
       const data = prepared.detailReason
-        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason)
+        ? await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, prepared.detailReason, traceId)
         : undefined;
       const audit = prepared.detailReason === "detail_grain_internal_error"
         ? { reason: "detail_grain_internal_error", detail: prepared.auditDetail }
