@@ -195,9 +195,9 @@ export type SchemaStructurePreview = {
   namesOnly: boolean;
   mapped: { number: number; string: number; time: number };
   downgraded: SchemaStructureColumn[];
-  /** Batch reads only: tables that could not be read, with a sentence naming the table. */
+  /** Batch/schema-wide reads: tables that could not be read, with a sentence naming the table. */
   rejections?: Array<{ table: string; reason: SchemaColumnRejection["reason"]; message: string }>;
-  /** Batch reads only: tables left unread by the call budget; ask again. */
+  /** Any request size (F03): tables left unread by the call budget; ask again. */
   deferred?: string[];
 };
 
