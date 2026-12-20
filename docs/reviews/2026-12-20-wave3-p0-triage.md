@@ -13,7 +13,7 @@
 |---|---|---|---|
 | **REQ-0292**（`LUCY-031`） | 2026-12-11 现场工单（`Lucy平台问题工单-20261211.md`）：P0-1 两个源 `semantic_execution_stale`，`reload`/`catalog reload`/`canary` 均无法解闸，请求的 `rebuild-ktx` 等路由 404；P0-2 `dwd_cost_gpu_server_price_info_dtl.sn` hidden 12-09 109 次；仓库现状核对（`semantic-execution-settle.ts`、`semantic-manifest-guard.ts`、`admin/mcp-runtime.ts`） | 现场未取 KTX 发出时间/后端查询 ID；未确认底层引擎；30 天外新口径；P0-2 修复后未装载冒烟 | **已排入并完成 Spec v0.1-draft＋Plan v0.1-draft**（见下） |
 | **REQ-0288**（P0，hive-jd `upstream_error`） | `_notes.md`（2026-12-18 16:00）：历史 12-04–17 `upstream_error` 576 次、113 次 33s–<35s、23 次含 Timeout／4 次 Cancelled；12-18 43 次（8 成功/35 失败，12 次 6–9s、23 次 33–43s）；同一用户同轮先失败 6 成功再 13 失败；trace `trace_d3862f68-…` `trace_7f5da242-…`；`证据/版本与健康.json`（0.43.0／KTX 0.16.0／`b6ee54b1`／`reload_required`／8 未知连接）；`检查报告.md` §3.1/§4.3 | **关闭条件先行取证未完成**：失败 12:00:55–12:01:29、成功 14:17:01、失败 14:19:53 三笔的 KTX 发出时间、最终 SQL 指纹、后端查询 ID、错误码、排队／扫描耗时、取消方均缺失；原始报错已脱敏，数据库执行状态 unknown；连接注册 driver/engine/wireProtocol 均 mysql，底层引擎未确认；11:41 `ad-all` 权限变更的查询策略／下推 SQL 未核对。不能判定京东 Hive 故障或升级回归 | **暂不进入实现 Spec 起草**；Wave 3 先由 QA 按 `_notes.md` 关闭条件补取三笔对齐证据与隔离版本/直连对照；证据回来后按 REQ-0219 既有超时自查字段口径起草分类/诊断/可观测 Spec（与 REQ-0284 错误信封同源，不新建采集口径） |
-| **REQ-0289**（P1，现场 P0–01 正式对账） | `证据/对账.json`：24h／168h `asOfProofOk=true`、`missingTotal=0`；168h `seqUpperBound=4978395`、`callsComplete=false`、`totalMatched=104978`、`returned=50`；`检查报告.md` P0–01（12-18 409 未复现但按业务方／助手／表／资产逐项核对未做，不关闭）；12-16 V1.2 报告与现场证据路径存在（`WIP@坚果云/lucy 升级相关/10-升级发布检查/20261216-zhaomin-628a39b3/`）；仓库 `fa2d060c` 已修 409 源码缺陷；关联 Spec `lucy-20261020-v2p5-audit-increment-spec.md`／`lucy-20261024-v0p25-audit-reconciliation-view-spec.md` | 168h 返回上限与 `complete=false` 的成因、覆盖范围与补齐路径未结构化；按业务方／助手／表／资产的明细汇总关单证据包未产出；需区分「分页上限／投影滞后／账本上界缺口」；P0–01 现场逐项对账仍待 QA 执行 | **可排入 Wave 3 Spec 起草**（优先于实现）：以「完整性可解释 + 关单证据包 + 保持 as-of S fail-closed」为最小合同，复用既有对账 API/游标分页；先补现场逐项对账证据，再决定是否立项开发 |
+| **REQ-0289**（P1，现场 P0–01 正式对账） | `证据/对账.json`：24h／168h `asOfProofOk=true`、`missingTotal=0`；168h `seqUpperBound=4978395`、`callsComplete=false`、`totalMatched=104978`、`returned=50`；`检查报告.md` P0–01（12-18 409 未复现但按业务方／助手／表／资产逐项核对未做，不关闭）；12-16 V1.2 报告与现场证据路径存在（`WIP@坚果云/lucy 升级相关/10-升级发布检查/20261216-zhaomin-628a39b3/`）；仓库 `fa2d060c` 已修 409 源码缺陷；关联 Spec `lucy-20261020-v2p5-audit-increment-spec.md`／`lucy-20261024-v0p25-audit-reconciliation-view-spec.md` | 168h 返回上限与 `complete=false` 的成因、覆盖范围与补齐路径未结构化；按业务方／助手／表／资产的明细汇总关单证据包未产出；需区分「分页上限／投影滞后／账本上界缺口」；P0–01 现场逐项对账仍待 QA 执行 | **已排入并完成 Spec/Plan v0.1-draft**（优先于实现）：以「完整性可解释 + 关单证据包 + 保持 as-of S fail-closed」为最小合同，复用既有对账 API/游标分页；先补现场逐项对账证据，再决定是否立项开发（见 §4） |
 
 ## 2. REQ-0292 起草产物
 
@@ -27,3 +27,9 @@
 
 - 本记录仅做证据核对与排期建议；不修改原始现场证据，不构成开发授权，不改变 REQ-0288／REQ-0289 的 `S0` 阶段。
 - REQ-0288 归因未完成前不判定「京东 Hive 故障」或「升级回归」；REQ-0289 不把正式对账与诊断模式混写，不放宽 as-of S 证明。
+
+## 4. REQ-0289 起草产物
+
+- Spec v0.1-draft：[lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md)
+- Plan v0.1-draft：[lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md](../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md)
+- 阶段：`S1`（草案；未获终稿确权与开发授权；不改运行代码）。
