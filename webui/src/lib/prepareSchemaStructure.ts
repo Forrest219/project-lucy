@@ -24,8 +24,9 @@ export type SchemaStructurePreview = {
   opsStepId?: string;
   mapped: { number: number; string: number; time: number };
   downgraded: Array<{ table: string; column: string; rawType: string }>;
-  /** Batch reads only; see `server/schema-structure.ts`. */
+  /** Batch/schema-wide reads; see `server/schema-structure.ts`. */
   rejections?: Array<{ table: string; reason: string; message: string }>;
+  /** Any request size (F03): tables left unread by the call budget; ask again. */
   deferred?: string[];
 };
 
