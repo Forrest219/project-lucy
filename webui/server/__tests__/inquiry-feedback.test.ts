@@ -5,10 +5,12 @@ import {
   INQUIRY_FEEDBACK_VERSION,
   buildInquiryFeedback,
   buildUpstreamInquiryFeedback,
+  classifyLocalReasonCategory,
   inquiryFeedbackByteLength,
   isFailurePayload,
   projectInquiryFeedback,
-  sanitizeInquiryFeedback
+  sanitizeInquiryFeedback,
+  stringifyInquiryResponse
 } from "../proxy/inquiry-feedback";
 
 const FEEDBACK_KEYS = ["version", "category", "userMessage", "impact", "userAction"];
@@ -776,5 +778,148 @@ describe("REQ-0259 inquiry feedback — UTF-8 文本", () => {
     expect(inquiryFeedbackByteLength(JSON.stringify(projected))).toBeGreaterThan(
       JSON.stringify(projected).length
     );
+  });
+});
+
+
+describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知", () => {
+  const INPUT_REASONS: Array<[string, RegExp]> = [
+    ["metric_not_found", /指标/],
+    ["raw_query_forbidden", /原始 SQL/],
+    ["SQLITE_READONLY_VIOLATION", /只读|写操作/],
+    ["SQLSERVER_READONLY_VIOLATION", /只读|写操作/],
+    ["CLICKHOUSE_READONLY_VIOLATION", /只读|写操作/],
+    ["DUCKDB_READONLY_VIOLATION", /只读|写操作/],
+    ["hive_sql_not_readonly", /只读|写操作/],
+    ["invalid_filter_field", /字段/],
+    ["invalid_order_by_field", /排序字段/],
+    ["invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped", /表达式|子查询/],
+    ["invalid_arguments:lucy_query:query_shape_unsupported", /子查询/],
+    ["invalid_arguments:lucy_query:cross_connection_field_reference", /其他连接|跨连接/],
+    ["row_policy_query_shape_forbidden", /子查询/]
+  ];
+
+  it.each(INPUT_REASONS)("maps local %s to input without authorization or unknown copy", (reason, pattern) => {
+    const feedback = buildInquiryFeedback({ origin: "local", reason });
+    expect(feedback.category).toBe("input");
+    expect(feedback.userMessage).toMatch(pattern);
+    expect(feedback.userMessage).not.toContain("当前身份不具备");
+    expect(feedback.userMessage).not.toContain("失败原因尚未确认");
+    expect(feedback.userAction).not.toContain("失败原因尚未确认");
+    expect(feedback.userMessage).toMatch(/[一-鿿]/);
+    expect(feedback.userAction).toMatch(/[一-鿿]/);
+  });
+
+  it("keeps real ACL permission denials as authorization", () => {
+    for (const reason of [
+      "access_denied",
+      "acl_denied",
+      "table_forbidden:secret_table",
+      "unknown_or_forbidden_connection:hidden_conn",
+      "tool_forbidden",
+      "unscoped_metadata_requires_full_inventory",
+      "explicit_table_required:secret_table"
+    ]) {
+      const feedback = buildInquiryFeedback({ origin: "local", reason });
+      expect(feedback.category, reason).toBe("authorization");
+      expect(feedback.userMessage).toContain("访问权限");
+    }
+    expect(buildInquiryFeedback({ origin: "local", reason: "explicit_table_required:<empty>" }).category).toBe("input");
+  });
+
+  it("keeps field_not_exposed authorization copy specific to field visibility", () => {
+    const feedback = buildInquiryFeedback({ origin: "local", reason: "field_not_exposed" });
+    expect(feedback.category).toBe("authorization");
+    expect(feedback.userMessage).toContain("字段");
+    expect(feedback.userMessage).not.toContain("当前身份不具备完成本次问询所需的访问权限。");
+  });
+
+  it("never upgrades untrusted upstream reasons to local input or authorization", () => {
+    for (const reason of [
+      "metric_not_found",
+      "raw_query_forbidden",
+      "SQLITE_READONLY_VIOLATION",
+      "invalid_arguments:lucy_query:cross_connection_field_reference",
+      "upstream_query_error",
+      "access_denied"
+    ]) {
+      const feedback = buildInquiryFeedback({ origin: "upstream", reason });
+      expect(feedback.category, reason).toBe("unknown");
+      expect(feedback.userMessage).not.toContain("访问权限");
+    }
+    expect(buildUpstreamInquiryFeedback({ reason: "metric_not_found", category: "authorization" }).category).toBe("unknown");
+  });
+
+  it("exposes exact-table local classification for callers", () => {
+    expect(classifyLocalReasonCategory("metric_not_found")).toBe("input");
+    expect(classifyLocalReasonCategory("raw_query_forbidden")).toBe("input");
+    expect(classifyLocalReasonCategory("SQLSERVER_READONLY_VIOLATION")).toBe("input");
+    expect(classifyLocalReasonCategory("table_forbidden:x")).toBe("authorization");
+    expect(classifyLocalReasonCategory("explicit_table_required:<empty>")).toBe("input");
+    expect(classifyLocalReasonCategory("arbitrary Column 'x' does not exist text")).toBe("unknown");
+  });
+});
+
+describe("LUCY-037 inquiry feedback — 失败信封裁剪全量连接与 source 清单", () => {
+  it("drops full connections/sources lists but keeps error-relevant repair fields on local projection", () => {
+    const feedback = buildInquiryFeedback({ origin: "local", reason: "raw_query_forbidden" });
+    const projected = projectInquiryFeedback(
+      {
+        jsonrpc: "2.0",
+        id: 7,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: "Access denied: raw_query_forbidden" }],
+          data: {
+            reason: "raw_query_forbidden",
+            failureDimension: "用法与语义",
+            connections: ["conn-a", "conn-b", "conn-c"],
+            sources: ["s1", "s2", "s3"],
+            allowedConnections: ["conn-a"],
+            allowedSources: ["s1"],
+            nextTools: ["lucy_catalog"],
+            usableTargets: ["orders"],
+            requiredFilterColumns: ["region"]
+          }
+        }
+      },
+      feedback,
+      { origin: "local" }
+    ) as {
+      result: { data: Record<string, unknown>; content: Array<{ text: string }> };
+    };
+    expect(projected.result.data.connections).toBeUndefined();
+    expect(projected.result.data.sources).toBeUndefined();
+    expect(projected.result.data.allowedConnections).toBeUndefined();
+    expect(projected.result.data.allowedSources).toBeUndefined();
+    expect(projected.result.data.usableTargets).toEqual(["orders"]);
+    expect(projected.result.data.requiredFilterColumns).toEqual(["region"]);
+    expect(projected.result.data.feedback).toMatchObject({ category: "input" });
+    expect(JSON.stringify(projected)).not.toContain("conn-b");
+    expect(JSON.stringify(projected)).not.toContain("s3");
+  });
+
+  it("stringifyInquiryResponse also omits full lists from local failure envelopes", () => {
+    const text = stringifyInquiryResponse(
+      {
+        jsonrpc: "2.0",
+        id: "crop-1",
+        result: {
+          isError: true,
+          content: [{ type: "text", text: "Access denied: tool_forbidden" }],
+          data: {
+            reason: "tool_forbidden",
+            connections: ["conn-a", "conn-b"],
+            sources: ["source-a", "source-b"],
+            usableTargets: ["source-a"]
+          }
+        }
+      },
+      { origin: "local", reason: "tool_forbidden" }
+    );
+    expect(text).not.toContain("conn-b");
+    expect(text).not.toContain("source-b");
+    expect(text).toContain("usableTargets");
+    expect(text).toContain("authorization");
   });
 });

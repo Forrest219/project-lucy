@@ -27,7 +27,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -255,7 +255,7 @@ import {
 } from "./order-by-alias.js";
 import { recallObservedToolNames, rememberObservedToolNames } from "./observed-tool-names.js";
 import { REPEAT_REJECTION_HINT, computeRejectionFingerprint, repeatRejections } from "./rejection-guard.js";
-import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, validateControlledMultiSourceJoin, type ForcedFiltersPayload, type RlsAnalyticalShapeMode, type RowGrant } from "./row-policy.js";
+import { applyLucyQueryForcedFilters, buildExplainForcedPredicateDiagnostics, compileForcedFiltersToUpstreamFilterExprs, hasForbiddenQueryShapeKey, isScopeIntersectionEmpty, validateAndPrepareProtectedLucyQueryArgs, validateControlledMultiSourceJoin, type ForcedFiltersPayload, type RlsAnalyticalShapeMode, type RowGrant } from "./row-policy.js";
 import { lookupFinalRows } from "./agent-constraints.js";
 import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
 import { buildRlsGuardContext } from "./rls-guard-context.js";
@@ -5005,8 +5005,26 @@ function parseJsonObject(text: string): Record<string, unknown> | undefined {
  *
  * 只搬运两样东西：承载节点的中文可见文本与唯一一份 `feedback` 对象；
  * 其余机器字段一律沿用生产者原值（含反馈白名单之外的已授权修复参数，
- * 例如 ACL 拒绝的 `nextTools` / `sources` / `connections`）。
+ * 例如 ACL 拒绝的 `nextTools`）。失败信封不附带全量连接清单与全量 source 清单，
+ * 以免无关全量列表造成上下文膨胀；与当前错误相关的定位字段（如 `usableTargets`、
+ * `requiredFilterColumns`、`repair`、`examples`）仍保留。
  */
+const FULL_SCOPE_LIST_KEYS: ReadonlySet<string> = new Set([
+  "connections",
+  "sources",
+  "allowedConnections",
+  "allowedSources"
+]);
+
+function stripFullScopeLists(data: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(data)) {
+    if (FULL_SCOPE_LIST_KEYS.has(key)) continue;
+    out[key] = data[key];
+  }
+  return out;
+}
+
 function mergeRenderedFailure(original: unknown, rendered: unknown, visiblePrefix?: string): unknown {
   if (!isPlainRecord(original) || !isPlainRecord(rendered)) return rendered;
   const carrierKey = failureCarrierKey(original);
@@ -5038,7 +5056,7 @@ function mergeRenderedFailure(original: unknown, rendered: unknown, visiblePrefi
   const renderedData = renderedCarrier.data;
   if (isPlainRecord(renderedData) && "feedback" in renderedData) {
     const feedback = renderedData.feedback;
-    if (isPlainRecord(originalData)) mergedCarrier.data = { ...originalData, feedback };
+    if (isPlainRecord(originalData)) mergedCarrier.data = { ...stripFullScopeLists(originalData), feedback };
     else if (originalData === undefined) mergedCarrier.data = { feedback };
     else {
       // `data` 已被非对象占用：原样保留，`feedback` 落在承载节点平级。
@@ -5572,6 +5590,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     rawHiveReason !== undefined && rawHiveReason.startsWith("invalid_arguments:lucy_query:")
       ? rawHiveReason
       : hiveReason;
+  const mappedHiveCategory = classifyLocalReasonCategory(hiveFeedbackReason);
   const hiveCategory = ({
     hive_jdbc_timeout: "availability", hive_jdbc_not_configured: "governance",
     hive_connection_id_conflict: "governance", missing_compiled_sql: "governance",
@@ -5579,7 +5598,7 @@ async function maybeWriteHiveDivertedResponse(input: {
     hive_partition_status_unknown: "governance",
     hive_partition_predicate_required: "input", hive_partition_predicate_skip_level: "input",
     table_forbidden: "authorization", authorization_revoked: "authorization"
-  } as Record<string, string>)[hiveReason] ?? "unknown";
+  } as Record<string, string>)[hiveReason] ?? (mappedHiveCategory !== "unknown" ? mappedHiveCategory : "unknown");
   // The bridge's JDBC detail is external text. Keep only its declared public facts.
   const publicHivePayload = isError ? {
     ok: false, reason: hiveReason,
@@ -9244,7 +9263,12 @@ async function handlePostTraced(
         const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
         const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
         const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
-        const denialCategory: "input" | "governance" | "authorization" = unknownTool ? "input" : "authorization";
+        const mappedDenialCategory = classifyLocalReasonCategory(errorMsg);
+        const denialCategory: "input" | "governance" | "authorization" = unknownTool
+          ? "input"
+          : mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+          ? mappedDenialCategory
+          : "authorization";
         const responseBody = renderFailureBody(
           {
             jsonrpc: "2.0",
@@ -9727,14 +9751,9 @@ async function writeCertifiedRouteResponse(
 
   if (!gate.ok) {
     const failureDimension = gate.decision === "permission_denied" ? "权限拒绝" : "用法与语义";
+    // 拒绝响应只保留错误定位，不附带全量连接/来源清单（避免上下文膨胀）。
     await respond(
-      {
-        error: gate.reason,
-        failureDimension,
-        ...(gate.decision === "permission_denied" && gate.repair
-          ? { allowedConnections: gate.repair.connections, allowedSources: gate.repair.sources }
-          : {})
-      },
+      { error: gate.reason, failureDimension },
       true,
       gate.reason,
       gate.reason
@@ -9972,8 +9991,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "参数形态受限",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -9989,8 +10006,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "权限拒绝",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -10006,8 +10021,6 @@ async function buildDenialRepairPayload(
         payload: {
           reason,
           failureDimension: "权限拒绝",
-          connections: allow.connections,
-          sources: allow.sources,
           nextTools
         }
       };
@@ -10022,8 +10035,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "权限拒绝",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -10045,9 +10056,7 @@ async function buildDenialRepairPayload(
       isSensitiveMetadataDenial
         ? "请勿继续重试敏感元数据搜索工具"
         : "请勿继续调用或重试 discover_data / dictionary_search";
-    if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
     if (allow.sources.length > 0) {
-      parts.push(`可用来源：${allow.sources.join("、")}。`);
       parts.push(
         `${lead}，不影响已授权数据源查询。${retryGuard}`
         + (nextTools.length > 0 ? `，可改用 ${nextTools.join(" → ")} 完成查询。` : "，当前身份暂无可用替代工具，请联系管理员检查配置。")
@@ -10061,8 +10070,6 @@ async function buildDenialRepairPayload(
       payload: {
         reason,
         failureDimension: "权限拒绝",
-        connections: allow.connections,
-        sources: allow.sources,
         nextTools
       }
     };
@@ -10075,14 +10082,9 @@ async function buildDenialRepairPayload(
         )
       : schemaEvidenceAvailable
         ? closure.text
-        : repairHint(
-            { failureDimension: "权限拒绝", suggestedSources: allow.sources },
-            new Set(allow.sources)
-          );
+        : null;
   const parts: string[] = [];
   if (namedTableRequired) parts.push("该资产需管理员逐表授权。");
-  if (allow.connections.length > 0) parts.push(`可用连接：${allow.connections.join("、")}。`);
-  if (allow.sources.length > 0) parts.push(`可用来源：${allow.sources.join("、")}。`);
   if (hint) parts.push(hint);
   const qualifiedTip = qualifiedReferenceTip(reason, allow.sources);
   if (qualifiedTip) parts.push(qualifiedTip);
@@ -10107,8 +10109,6 @@ async function buildDenialRepairPayload(
     payload: {
       reason,
       failureDimension: "权限拒绝",
-      connections: allow.connections,
-      sources: allow.sources,
       ...(examples.length > 0 ? { examples } : {})
     }
   };
@@ -10400,10 +10400,13 @@ async function buildDenialRepairPayload(
         errorMsg === "row_policy_query_shape_forbidden" ||
         errorMsg === "row_policy_source_ambiguous";
       const isRowPolicyGovernanceDenial = errorMsg === "row_policy_forced_filters_empty";
+      const mappedDenialCategory = classifyLocalReasonCategory(errorMsg);
       const denialCategory: "input" | "governance" | "authorization" = unknownTool || isRowPolicyInputDenial
         ? "input"
         : semanticStaleDenial || isRowPolicyGovernanceDenial
         ? "governance"
+        : mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+        ? mappedDenialCategory
         : "authorization";
       const responseBody = renderFailureBody(
         {
@@ -10464,6 +10467,18 @@ async function buildDenialRepairPayload(
     }
     rowPolicyScopedReadSource = Boolean("rowPolicyScopedReadSource" in decision && decision.rowPolicyScopedReadSource === true);
     if (decision.shapeMode) queryMeta = { ...queryMeta, shapeMode: decision.shapeMode };
+    // 未受行权限保护的查询同样不接受子查询 / 未声明 JOIN / 自定义 FROM：
+    // 属于输入形态错误（input），不能落入上游未知或被误报为权限不足。
+    if (
+      (toolName === "lucy_query" || toolName === "lucy_explain_query")
+      && hasForbiddenQueryShapeKey(toolArgs)
+    ) {
+      await respondInvalidArguments(
+        `invalid_arguments:${toolName}:query_shape_unsupported`,
+        "单次查询不支持子查询、未声明 JOIN 或自定义 FROM；请改写为单来源结构化查询后重试。"
+      );
+      return;
+    }
     // REQ-0137 §3.2.2 — on the unprotected path (FinalRows = TRUE) the filter op /
     // value / group semantics deferred out of validateLucyToolArgs are enforced
     // here; the protected path was already judged by the RLS guard inside ACL.
@@ -12796,7 +12811,7 @@ async function buildDenialRepairPayload(
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
-    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" ? "input" : result.error === "metric_not_found" ? "authorization" : "unknown", traceId } });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" || result.error === "metric_not_found" ? "input" : "unknown", traceId } });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
@@ -12893,7 +12908,7 @@ async function buildDenialRepairPayload(
     const payloadText = result.ok
       ? JSON.stringify(result.data, null, 2)
       : JSON.stringify({ error: result.error, message: result.message });
-    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" ? "input" : result.error === "metric_not_found" ? "authorization" : "unknown", traceId } });
+    const responseBody = jsonRpcToolResult(requestId, payloadText, result.ok ? undefined : { isError: true, feedback: { origin: "local", reason: result.error, category: result.error === "invalid_arguments" || result.error === "metric_not_found" ? "input" : "unknown", traceId } });
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
     res.end(responseBody);
     recordRequestAudit({
