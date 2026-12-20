@@ -25,16 +25,30 @@
 
 ## 3. 边界
 
-- 本记录仅做证据核对与排期建议；不修改原始现场证据，不构成开发授权，不改变 REQ-0288／REQ-0289 的 `S0` 阶段。
+- 本记录仅做证据核对与排期建议；不修改原始现场证据，不构成开发授权；REQ-0288／REQ-0289 已随 Spec/Plan 起草由 `S0` 推进至 `S1`（仅文档），未获终稿确权（S2）与开发授权（S3），不改运行代码。
 - REQ-0288 归因未完成前不判定「京东 Hive 故障」或「升级回归」；REQ-0289 不把正式对账与诊断模式混写，不放宽 as-of S 证明。
 
-## 4. REQ-0289 起草产物
+## 4. 统一分支与下一步（2026-12-20）
+
+三份 Wave 3 P0 草案已收拢至独立分支 `docs/wave3-p0-spec-drafts`（未改 `main`，未改运行代码）：REQ-0292 v0.2-draft、REQ-0289 v0.1-draft、REQ-0288 v0.1-draft。
+
+下一步均需**委托人／独立评审的 S2 终稿确权与 S3 开发授权**，当前不能改运行代码：
+
+| 需求 | S2 待确认决策 | S3 前/证据前置 |
+|---|---|---|
+| **REQ-0292** | ① 是否新增 Owner-only 最小受控 `rebuild` 端点（若现有正式发布/手动 reindex 路径无法触发语义快照重建），还是仅采用 SOP；② 是否扩展 `StaleStore` 记录等待 digest/generation（需同步两套读侧）；③ `manifestViolationDetail`／release 重载窗字段披露边界 | 隔离 lean Docker 按 SOP 重放验证；P0-2 `dwd_cost_gpu_server_price_info_dtl.sn`（`dt=2026-12-09`）冒烟需现场授权身份/可达性；三 HTTP 路由补集成测试 |
+| **REQ-0289** | ① 证据包入口采用 `export?pack=closure_v1` 还是独立只读端点；② 业务方／助手／表／资产四维与现有审计字段的映射及脱敏边界；③ 是否维持 WebUI 豁免（本 Spec 仅 API/CSV） | 现场 P0–01 逐项对账证据由 QA 补取；隔离 Docker 构造 168h 分页（`returned=50/totalMatched=104978`）与 409/诊断夹具验证 |
+| **REQ-0288** | ① `upstreamCategory` 枚举与可信映射来源（本地信号／结构化上游码白名单）；② 审计/trace 可披露 SQL 指纹与后端查询 ID 边界；③ `mysql` 协议连接能力披露字段 | **Phase 0 关闭条件取证尚未完成**：QA 需先按 `_notes.md` 对齐三笔查询并补 KTX 发出时间、SQL 指纹、后端查询 ID、错误码、排队/扫描耗时、取消方及隔离版本/直连对照；证据不足保持 `unknown`／BLOCKED |
+
+> 本清单仅为推进下一步的检查表，不构成 S2 确权或开发授权；确权与授权由委托人另行明示。
+
+## 5. REQ-0289 起草产物
 
 - Spec v0.1-draft：[lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md)
 - Plan v0.1-draft：[lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md](../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md)
 - 阶段：`S1`（草案；未获终稿确权与开发授权；不改运行代码）。
 
-## 5. REQ-0288 起草产物
+## 6. REQ-0288 起草产物
 
 - Spec v0.1-draft：[lucy-20261220-req0288-upstream-error-classification-diagnostics-and-attribution-spec.md](../specs/lucy-20261220-req0288-upstream-error-classification-diagnostics-and-attribution-spec.md)
 - Plan v0.1-draft：[lucy-20261220-req0288-upstream-error-classification-diagnostics-and-attribution-plan.md](../plans/lucy-20261220-req0288-upstream-error-classification-diagnostics-and-attribution-plan.md)
