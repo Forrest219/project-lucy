@@ -193,7 +193,7 @@
 
 - [x] Phase 0A（括号化 + wire + KTX 版本）、0B（字面量转义）、0C（语义 join 类型/方向与双源前缀）、0D（Hive 出口能力）证据落盘，且安全 Owner 完成独立评审签字；（2026-12-20：[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md) · [证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md) · [签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)；F-02/F-03 字面差异保留 Finding）
 - [x] Task 1–8 代码、合同文档与 UAT 套件全部落地且无未授权改动（不改 `VERSION`，不改 KTX 源码，不触碰主工作树）；
-- [ ] `npm run lint:spec-suite`、`npm run lint:spec-docs`、`npm run lint:status-vocab`、`npm run lint:version`、`spec-and-webui`、`docker-smoke` 及 `ci-required` 全绿；K8s 门禁仅在明确发布取证/客户交付任务中另行执行，不纳入日常功能完成定义；（本地 lint 与 typecheck 全 exit 0；PR #165 CI 修复 3 条既有精确形状断言后待最新 run 全绿勾选，见[收口记录 §6](../reviews/2026-12-20-req0137-s5-closure-record.md)）
+- [x] `npm run lint:spec-suite`、`npm run lint:spec-docs`、`npm run lint:status-vocab`、`npm run lint:version`、`spec-and-webui`、`docker-smoke` 及 `ci-required` 全绿；K8s 门禁仅在明确发布取证/客户交付任务中另行执行，不纳入日常功能完成定义；（2026-12-20：本地 lint／typecheck 全 exit 0；PR #165 CI run `50555867146` 全绿，见[收口记录 §6](../reviews/2026-12-20-req0137-s5-closure-record.md)）
 - [ ] 隔离 Docker 环境实跑 SC-01–SC-16 与既有三套行权限 UAT 套件全 PASS，零跨行／零跨表／零隐藏列泄露；KTX 与 Hive 双出口均覆盖；（**未全勾**：SC-01–SC-16 与 KTX/Hive 双出口已 PASS；既有三套行权限 UAT 未在本隔离栈端到端重跑，见 Finding F-06）
 - [x] 四组 Kill-Switch 与四个 Phase 0 证明标志（`LUCY_RLS_PHASE0_A/B/C/D_PROVEN`）默认均 `false` 且全部关闭时 SC-13 等价回归通过；命名与 Spec §3.5.4 及 `REQ-0285` 的 `_E`/`_F` 一致；KTX 版本锁 CI 步骤生效；（2026-12-20：legacy 10/10 PASS、`lint:ktx-rls-lock` exit 0）
 - [ ] `lucy_explain_query` 与 `lucy_query` 对隐藏列/未知列返回完全一致响应；审计不含明文与字面值。（隐藏列/未知列同码同文案含 explain 不可区分已由 RAS-04 实测；审计脱敏未在本轮 UAT 单独断言，留待评审复核）

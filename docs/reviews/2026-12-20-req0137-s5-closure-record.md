@@ -84,13 +84,14 @@
 |---|---|---|---|
 | run `50519308234`（`f917ef36`） | `vitest (1)`、`vitest (2)`、`spec-and-webui`、`ci-required` | REQ-0137 给受保护源允许决策新增了 `shapeMode`／`rowPolicyProtectedSource`／`rlsDialect` 字段，并给 `lucy_read_source` 误加了无消费方的 `rowPolicyProtectedSource`，导致 3 条既有精确形状断言失败（`agent-constraints-ac-p15` SC-P15-05/06、`ac-security-eval` AC-SEC-CONSTRAINT） | `ad40d22d`：移除 `lucy_read_source` 多余的 `rowPolicyProtectedSource`（恢复 v0.43.0 形状）；更新 `agent-constraints-ac-p15` 对受保护 `lucy_query`／`lucy_explain_query` 的可加字段期望 |
 | run `50553337298`（`81d909b0`） | `vitest (2)`、`spec-and-webui`、`ci-required` | 同源残留：本分支此前在 `row-policy-ac-p1.test.ts` 中为 `lucy_read_source` 加入了 `rowPolicyProtectedSource` 期望（2 处） | `52411df3`：对齐 `row-policy-ac-p1` BY-06/07/17 与 SC-P1 explain 相邻断言；本地 `row-policy-ac-p1` 25/25 PASS |
-| run `50554516419`（`52411df3`） | 仅 `vitest (2)` 中 1 条超时 | `mcp-proxy-smoke.test.ts` P1-82 在 5s 内超时（CI 负载下计时波动；本地连续 3 次全 PASS，4/33 用例通过、7.2s 总时长；与本次 diff 无关） | 无需改码；重跑作业判定 |
+| run `50554516419`（`52411df3`） | 仅 `vitest (2)` 中 1 条超时 | `mcp-proxy-smoke.test.ts` P1-82 在 5s 内超时（CI 负载下计时波动；本地连续 3 次全 PASS，4/33 用例通过、7.2s 总时长；与本次 diff 无关） | 无需改码 |
+| run `50555867146`（`8bd3e3af`） | 仅 `vitest (1)` 中 1 条前端断言 | `connection-overview.test.tsx:2200` REQ-0191 路径编辑断言在 CI 并发下出现 `data/app.sqlite` vs `data/copy.sqlite` 竞态；本地 74/74 PASS，与本次 diff 无关 | 无需改码；`gh run rerun 50555867146 --failed` 后 **run 全绿**（`conclusion=success`，vitest (1)/(2)/(3)、`spec-and-webui`、`ci-required` 等全部 PASS） |
 
 ### 6.2 核查单勾选（2026-12-20）
 
 - [Security Owner 核查单](../reviews/2026-12-19-req0137-security-owner-signoff-checklist.md) §3：Phase 0A–0D 依据[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md) 与[证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md) 勾选；头部版本同步为 `S5｜v1.2` / `PASS WITH FINDINGS`。
 - [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md) §3：同上勾选并保留原签字结论与附加条件（四个 `LUCY_RLS_PHASE0_*_PROVEN` 默认仍 `false`）。
-- Plan 完成定义与 Final Verification Checklist：已按实证结果勾选单测／类型检查／文档门禁／KTX 锁；**未勾**「既有三套行权限 UAT 全 PASS」（F-06）、「审计不含明文与字面值单独断言」（留待评审），以及 ci-required（待最新 CI run 全绿后回填）。
+- Plan 完成定义与 Final Verification Checklist：已按实证结果勾选单测／类型检查／文档门禁／KTX 锁／**`ci-required`（run `50555867146` 全绿）**；**未勾**「既有三套行权限 UAT 全 PASS」（F-06）与「审计不含明文与字面值单独断言」（留待评审）。
 
 ### 6.3 在途 PR 合并顺序与冲突面
 
