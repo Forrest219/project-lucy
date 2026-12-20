@@ -9,8 +9,8 @@
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（`v0.44.0` 同列车非核心；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · ADJ-004 |
-| 状态 | S1｜配对 Spec 草案 v0.6-draft（已清零 R5 Codex 9 P0 + tl 8 P0 阻断项，待复审确权 S2）；终稿未确权，未获运行代码开发授权，未执行 UAT |
-| 授权边界 | 仅获 Spec／Plan／测试台文档起草与评审修订授权（推进至 S1）；禁止在取得终稿确权（S2）与开发授权（S3）前修改运行时代码或执行 UAT |
+| 状态 | S4.1｜配对 Spec v0.6-draft（2026-12-19 PR #160 `c4cca01f` 已合入 `main`：`order-by-alias.ts`、单测与错误信封代码落地；独立 S2 终审签字记录待补录；UAT：NOT RUN；≠ 可上线） |
+| 授权边界 | 运行代码已随 PR #160（`c4cca01f`）合入 `main`；须补录独立 S2 终审签字并完成 UAT 后方可宣告 S5；≠ 可上线 |
 | 验收 | [Spec](../specs/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) SC-01–SC-10；全部未执行 |
 | 测试台 | [UAT-SUITE-ORDERBY-ALIAS-ERROR-ENVELOPE](../qa/uat/suites/orderby-alias-error-envelope/suite.md) · [cases](../qa/uat/suites/orderby-alias-error-envelope/cases.md) · [fixtures](../qa/uat/suites/orderby-alias-error-envelope/fixtures.md)（NOT RUN） |
 

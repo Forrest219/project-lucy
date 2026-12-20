@@ -19,7 +19,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S4 |
-| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`），待 UAT 验收（测试台 NOT RUN）。2026-12-12 委托人计划迁入 v0.43.0，并授权补齐本次开发交接文档 v1.4；原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`）；测试台 `IQC-v043` 当前 **BLOCKED**（2026-12-19 实跑 [report](../qa/uat/suites/inquiry-question-capture/runs/2026-12-19-lucy-iqc-v043-full-artifacts/report.md)：R0/03/08/11/12 PASS，01/02/04/05/06/07/09/10 BLOCKED，无 FAIL）。2026-12-12 委托人计划迁入 v0.43.0，原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0218](../backlog/entries/REQ-0218-inquiry-question-capture.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-inquiry-question-capture-plan.md) |
 | 测试台 | [UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |

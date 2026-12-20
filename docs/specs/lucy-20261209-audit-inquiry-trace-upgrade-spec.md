@@ -20,7 +20,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S4.1 |
-| 状态 | S4.1｜开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）；后端读模型／水位／facets／时间线与 `Audit.tsx` 主列表增强 UI（接入类别、形态快捷筛选、筛选计数、完整性提示、深链接提示）、`atu-fixtures.mjs`／`atu-suite-runner.mjs` 及前后端单测均已落地；测试台 `ATU-v043` 仍 NOT RUN（须在新镜像上执行完整规模档与前台 Chrome 验收，2026-12-17 Wave 3 `SUBSET_RUN` Checkpoint 存在失败项、不替代正式 UAT）。导航提案仍须另确认；≠ 功能合同收口；≠ 可上线 |
+| 状态 | S4.1｜开发授权已获得（委托人 2026-12-09；交互评审 Q1–Q6 同次通过）；后端读模型／水位／facets／时间线与 `Audit.tsx` 主列表增强 UI（接入类别、形态快捷筛选、筛选计数、完整性提示、深链接提示）、`atu-fixtures.mjs`／`atu-suite-runner.mjs` 及前后端单测均已落地；测试台 `ATU-v043` 当前 **PASS WITH GAP**（2026-12-17 [实跑报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-17-v043-atu-subset-real/report.md)：子集 5/5 PASS，ATU-10/D/E 仍 NOT RUN，须补跑完整规模档与前台 Chrome 验收）。导航提案仍须另确认；≠ 功能合同收口；≠ 可上线 |
 | 关联需求 | [REQ-0220](../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) |
 | 测试台 | [UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE](../qa/uat/suites/audit-inquiry-trace-upgrade/suite.md) |

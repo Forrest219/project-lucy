@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S1 |
-| 状态 | S1｜v0.6-draft（已逐项清零 R5 Codex 9 P0 + tl 8 P0 阻断项，待复审确权 S2）；终稿未确权；未获运行代码开发授权；UAT：NOT RUN。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v0.6-draft（2026-12-19 PR #160 `c4cca01f` 已合入 `main`：`order-by-alias.ts`、单测及错误信封映射代码落地；独立 S2 终审签字记录待补录；UAT：NOT RUN；≠ 可上线）。 |
 | 关联需求 | [REQ-0284](../backlog/entries/REQ-0284-orderby-dimension-alias-and-error-envelope-consistency.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-plan.md) |
 | 关联合同 | [REQ-0259](lucy-20261212-inquiry-failure-feedback-spec.md) · [REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [REQ-030-113](lucy-20261214-query-argument-normalization-spec.md) · [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md) / [REQ-0236](lucy-20261210-hive-partition-detail-recovery-spec.md) · [REQ-0263](lucy-20261213-schema-prefixed-field-reference-spec.md) · [REQ-0205](lucy-20261212-mcp-contract-profile-validation-spec.md) · [REQ-0200](lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) |
