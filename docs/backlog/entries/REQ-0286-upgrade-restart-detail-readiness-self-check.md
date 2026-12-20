@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0286` |
 | 类型 | `事故修复`（主路径可用性缺口；不入既有核心分母） |
 | 优先级 | `P0`（2026-12-18 裁定确认；主路径可用性优先） |
-| 阶段 | `S4.1`（PR #156 `be296f84` + PR #160 `3a048cae` 已合入 `main`：后端、WebUI 及单测落地；待实机 UAT，NOT RUN；≠ 可上线） |
+| 阶段 | `S5`（PR #156 `be296f84` + PR #160 `3a048cae` 已合入 `main`；2026-12-20 Wave 1/2 隔离 Docker lean UAT 全量 PASS（URD-R0/01–07）＋回归单测 99/99；收口记录见 `docs/reviews/2026-12-20-req0286-req0212-s5-closure-record.md`；≠ 可上线） |
 | 目标版本 | `v0.44.0`（2026-12-18 裁定挂入；S3 独立 Spec） |
-| 授权边界 | 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；UAT NOT RUN；≠ 可上线 |
+| 授权边界 | 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-20 D1/D2 方案 A 仅修订文档口径，未改运行代码；S5 功能合同收口（≠ 可上线） |
 
 ## 来源与背景
 
@@ -54,4 +54,4 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)（2026-12-18 入池）
 - 关联需求：REQ-0212（同步索引引导与拒绝回执）、REQ-0225（发布权威可观测与恢复，P1–P8）、REQ-0235（语义执行世代观测与 ops-evidence 就绪态）、REQ-0209（服务级可观测）、REQ-0228（ops 只读探针）、REQ-0259（失败解释与恢复指引）、REQ-0284（MCP 错误信封一致）
 - 现场证据：`证据/明细与汇总.json`、`证据/同步前diff.json`、`证据/同步索引响应.json`、`证据/同步索引后明细.json`、`证据/版本与健康.json`、`证据/已同步Hive明细.json`
-- 配对 Spec / Plan / 测试台：[Spec v1.0](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v1.0](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [S2 评审](../../reviews/2026-12-19-req0286-s2-adversarial-review.md) · [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（NOT RUN）
+- 配对 Spec / Plan / 测试台：[Spec v1.0](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v1.0](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [S2 评审](../../reviews/2026-12-19-req0286-s2-adversarial-review.md) · [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（PASS：[Wave 1](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md) · [Wave 2 复验](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)）

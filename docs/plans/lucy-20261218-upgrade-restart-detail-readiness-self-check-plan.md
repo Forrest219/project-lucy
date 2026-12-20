@@ -9,10 +9,10 @@
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P0（主路径可用性缺口；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S4.1｜配对 Spec v1.0，运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`：后端、WebUI 及单测落地）；待实机 Docker UAT（NOT RUN）；≠ 可上线 |
-| 授权边界 | 后端与 WebUI 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；UAT 保持 NOT RUN，≠ 可上线 |
-| 验收 | [Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07；全部未执行 |
-| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（NOT RUN） |
+| 状态 | S5｜配对 Spec v1.1，功能合同已收口：2026-12-20 Wave 1/2 隔离 Docker lean UAT 全量 PASS（URD-R0/01–07）；回归单测 99/99；保留 F-03／F-04 另案与普通查看者只读角色另案；≠ 可上线 |
+| 授权边界 | 后端与 WebUI 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-20 D1/D2 采用方案 A 仅修订文档口径，未改运行代码；≠ 可上线 |
+| 验收 | [Spec v1.1](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07；2026-12-20 Wave 1/2 隔离 Docker UAT 全部通过（URD-R0/01–07） |
+| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（PASS：本套件 runs 两轮跑次） |
 
 ## 目标
 
@@ -33,7 +33,7 @@
 
 1. **Task 1：统一只读明细就绪自检聚合器与启动期钩子**
    - 位置：`webui/server/publish-authority.ts`、新增只读聚合模块（建议 `webui/server/detail-readiness.ts`）、`webui/server/index.ts`。
-   - 内容：实现 `buildDetailReadinessReport()` 复用 `REQ-0212` 映射与 `detail-grain.ts` 9 个 stage；进程启动完成初始化后异步执行一次只读自检（零写入、零自动 reindex、零下游 SQL）；异常时 fail-closed 返回 `detailReadiness: "degraded_unverified"`；所有字段严格脱敏。
+   - 内容：实现 `buildDetailReadinessReport()` 复用 `REQ-0212` 映射与 `detail-grain.ts` 9 个 stage；进程启动完成初始化后异步执行一次只读自检（零写入、零自动 reindex、零下游 SQL）；发布权威状态不可读时 fail-closed 返回 `detailReadiness: "protected_blocked"`／`recommendedAction: "inspect_integrity_error"`（自检聚合自身异常才返回 `degraded_unverified`）；所有字段严格脱敏（2026-12-20 D1 裁定）。
 2. **Task 2：零变更重索引（`updated=0`）显式代次确认与发布历史记录（D1）**
    - 位置：`webui/server/index.ts`（`POST /api/semantic-assets/reindex`）、发布历史存储模块。
    - 内容：保留 `updated=0 && deleted=0` 推进基线代次语义，响应与发布历史新增 `reconfirmationMode: "generation_reconfirmed_no_content_change"`、`previousGeneration`、`newGeneration` 与中文摘要「已重新确认代次；无内容变更」。
@@ -42,7 +42,7 @@
    - 内容：三端统一消费 `buildDetailReadinessReport()`；`reindex` 确认完成后立即刷新 `selfCheckCheckedAt` 与 `verificationCheckedAt`，未触发真实 reload 时保留 `reloadFinishedAt` 不伪造；存在未知/未加载连接时在 `reloadReasonCode`/`staleReason` 中清晰披露已加载/配置/未知连接数与明细影响边界。
 4. **Task 4：WebUI 管理侧自检状态卡、恢复动作引导与历史展示**
    - 位置：`webui/src/` 发布权威横幅、健康状态视图与发布历史列表（与 `REQ-0212` 共用组件）。
-   - 内容：按 `recommendedAction` 渲染对应动作（`reconfirm_generation_via_reindex` 明确提示待发布文件为 0 将推进代次重新确认；`close_recovery_first` 禁止一键同步按钮；`trigger_execution_reload_verify` 展示连接加载概况）；严格按 `owner｜operator` 角色隔离，普通用户仅只读提示；页面加载零自动 POST。
+   - 内容：按 `recommendedAction` 渲染对应动作（`reconfirm_generation_via_reindex` 明确提示待发布文件为 0 将推进代次重新确认；`close_recovery_first` 禁止一键同步按钮；`trigger_execution_reload_verify` 展示连接加载概况）；按现有 `owner｜operator` 站点角色模型授权恢复动作；未登录/无效会话写请求 401 零写入；页面加载零控制面自动 POST（2026-12-20 D2 裁定，只读 viewer 角色另案）。
 5. **Task 5：单测与隔离 Docker UAT 套件**
    - 单测：覆盖只读自检全状态分支、零变更重索引 `reconfirmationMode`、时间戳刷新与不伪造 `reloadFinishedAt`、脱敏与 fail-closed、角色权限拒绝。
    - UAT：执行 `UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS`（URD-R0、URD-01–URD-07，对应 SC-01–SC-07），含真实 Chrome 前台与网络监控零自动 POST 断言。
