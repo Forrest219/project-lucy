@@ -19,6 +19,7 @@
 | `semantic-layer/*/*.yaml` | 2 个 | `fx_financial_fact`（中文描述的 6 个 measure）、`fx_orders`；供 Wiki `sl_refs` 引用 |
 | `queries.json` | 28 题 | L1 字面 4、L2 同义词 1（只报告）、L3 句式 11（Z12 只测 Skill）、L4 中英混合 3、L5 英文 5、N 噪声 4；期望页／Skill 按夹具内容人工标注 |
 | `probe.mjs` | 1 个 | 度量脚本：Wiki 走真实 `ktx wiki --json`；Skill 用与 `lucy_skill_search` 同谓词的**离线**复现（E1 隔离栈就绪后须以真实 MCP 复跑，二者不得混称） |
+| `fts5-zh-queries.json` | 30 题 | **FTS5 路中文分词/召回评测集**（REQ-0227 / LUCY-029）：L1 11、L3 15、L4 1、L2 只报告 2、N 噪声 4；覆盖 `knowledge_pages_fts`（Wiki）与 `local_sl_sources_fts`（语义源），oracle 按夹具内容人工冻结。评测脚本见 [`scripts/eval/fts5-zh-baseline.mjs`](../../../../../../scripts/eval/fts5-zh-baseline.mjs)，基线见[2026-12-20 跑次](../runs/2026-12-20-fts5-zh-baseline.md) |
 
 ## 度量定义
 
