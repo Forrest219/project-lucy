@@ -6,6 +6,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [Wave 4 执行计划（P0 S2 裁定落地 + 统一校验信封 PR + 交接）](lucy-20261220-wave4-execution-plan.md) | Wave 4 执行 Plan（2026-12-20，待 Claude Code 接手）；记录 `PR #172` 与 `1-3` 推荐裁定、`REQ-0227` 无 embedding 纠偏、`REQ-0291` 合并 PR 路线与 3 项待定；仅文档与台账。 |
+| [统一前置校验与错误信封 PR 设计单（REQ-0291 + REQ-0279 + REQ-0284）](lucy-20261220-req0291-0279-0284-unified-validation-envelope-plan.md) | 合并 PR 设计单（2026-12-20，S1 草案）；统一 `filters[].field` 前置列白名单、segment 误用归因与 `REQ-0284` 错误信封（`retryable=false`）；未改运行代码。 |
 | [Wave 1 沙箱外执行交接计划（Claude Code）](lucy-20261220-wave1-claude-code-handoff-plan.md) | Wave 1 交接执行 Plan（2026-12-20，已完成）；Task A 四个 FDE 回归单测 28/28、Task B 隔离 Docker UAT 报告/证据、Task C 回执落盘；仅文档与验证交付，不改 `main` 与运行代码。 |
 | [Wave 2 P0 收口计划（基于 Wave 1 复核结果）](lucy-20261220-wave2-p0-closure-plan.md) | Wave 2 P0 收口执行 Plan（2026-12-20，已完成）；Track 0 清理台账、Track 1 REQ-0286/0212 S5、Track 2 LUCY-012～015 收口、Track 3 REQ-0292/0289/0288 Spec/Plan 起草；仅文档、台账与隔离验证。 |
 | [问数面 semantic_execution_stale 恢复路径与 ktx.yaml 重建能力 Plan](lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-plan.md) | REQ-0292（`LUCY-031`，P0，待排期），**S1｜v0.2-draft** 草案（待 S2 终稿确权与 S3 开发授权；与 REQ-0149 S5 划清增量边界）；配对 [Spec](../specs/lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-spec.md)、[Wave 3 核对](../reviews/2026-12-20-wave3-p0-triage.md)；未改运行代码；≠ 可上线。 |

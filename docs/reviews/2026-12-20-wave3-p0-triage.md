@@ -42,6 +42,16 @@
 
 > 本清单仅为推进下一步的检查表，不构成 S2 确权或开发授权；确权与授权由委托人另行明示。
 
+### 4.1 委托人 2026-12-20 裁定记录
+
+- **`PR #172`**：Wave 3 文档分支已发 PR，保持独立等待门禁合入 `main`。
+- **REQ-0292 / REQ-0289 / REQ-0288（「1-3 全按推荐」）**：
+  - `REQ-0292`：先验证既有发布/reindex SOP，仅在无法重建 `ktx.yaml` 时补最小 Owner-only `rebuild` 端点；扩展 `StaleStore` 记录等待 `digest/generation`（同步两套读侧）；冻结 `manifestViolationDetail` / 重载窗披露边界。
+  - `REQ-0289`：复用现有导出增加 `export?pack=closure_v1`；完成四维映射与脱敏口径；本 Spec 豁免 WebUI（仅 API/CSV）。
+  - `REQ-0288`：按推荐收敛 `upstreamCategory`、SQL 指纹/查询 ID 披露边界与 `mysql` 能力披露；**Phase 0 三笔对齐现场取证门继续保留**，证据补齐前不改运行代码。
+- **其他同期裁定**：`REQ-0227` 纠偏（Lucy 无内置 embedding 模型，仅聚焦 `sqlite-fts5` 中文分词/召回）；`REQ-0291` 与 `REQ-0279`+`REQ-0284` 合并为统一前置校验 + 错误信封 PR；`REQ-0231`、`REQ-0247`、`LUCY-007`/`008` 暂列 **待定**。
+- 后续执行拆分见 [Wave 4 执行计划](../plans/lucy-20261220-wave4-execution-plan.md)。
+
 ## 5. REQ-0289 起草产物
 
 - Spec v0.1-draft：[lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md)
