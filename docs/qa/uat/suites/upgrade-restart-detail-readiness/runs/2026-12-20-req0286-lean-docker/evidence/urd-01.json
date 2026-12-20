@@ -1,0 +1,408 @@
+{
+  "capturedAt": "2026-12-20T06:30:19.568Z",
+  "injection": {
+    "type": "baseline release semanticExecutionStatus set to unconfirmed (isolated volume)",
+    "baselineReleaseId": "idx_20261220_062614_566_ac9c5513",
+    "originalSemanticExecutionStatus": "confirmed",
+    "injectedSemanticExecutionStatus": "unconfirmed"
+  },
+  "restartAt": "2026-12-20T06:30:08.965Z",
+  "generationBefore": 1,
+  "baselineAfterRestart": {
+    "generation": 1,
+    "releaseId": "idx_20261220_062614_566_ac9c5513",
+    "attemptId": "att_manual_97ce234a-0b73-4173-b049-0a8ff8c98c48"
+  },
+  "healthStartup": {
+    "status": 200,
+    "data": {
+      "status": "ok",
+      "insecureTestProfile": true,
+      "lucyVersion": "0.43.0",
+      "gitSha": "60d2ed73c4b331c4b9a9b35e4a5680a61d0d6ac3",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "ktxRuntime": {
+        "ready": true,
+        "status": "ready",
+        "detail": "status: ready"
+      },
+      "policy": {
+        "policyVersion": "f174ebbff5b20cebcb67d6d556537acc80a7f87849b620a6454670ece853c11a",
+        "degradedGlobal": false,
+        "degradedAgents": [],
+        "healthy": true
+      },
+      "execution": {
+        "status": "unknown",
+        "lastCheckedAt": "2026-12-20T06:30:16.802Z"
+      },
+      "dataQaInstructions": {
+        "source": "missing",
+        "length": 0,
+        "lastError": null,
+        "loadedAt": null
+      },
+      "uptimeS": 2,
+      "eventLoop": {
+        "p99Ms": 46.531,
+        "maxMs": 80.675,
+        "windowSeconds": 60
+      },
+      "displayBusy": {
+        "busy": 0,
+        "graceServes": 0,
+        "staleServes": 0,
+        "pendingServes": 0,
+        "prolongedServes": 0,
+        "reconciliationFailed": 0,
+        "byReason": {},
+        "recent": []
+      },
+      "selfHeal": {
+        "enabled": true,
+        "phase": "normal",
+        "since": null,
+        "failingForMs": 0,
+        "lastProbe": {
+          "display": null,
+          "mcp": null,
+          "at": null
+        },
+        "lastEvent": null,
+        "restartSuppressed": false,
+        "stuckDomain": null
+      },
+      "mcpCapacity": {
+        "limits": {
+          "token": 8,
+          "agent": 16,
+          "connection": 32,
+          "global": 48
+        },
+        "borrowMax": 12,
+        "reserveR": 36,
+        "global": {
+          "active": 0,
+          "peak": 0
+        },
+        "integrationActive": 0,
+        "activeAgents": 0,
+        "activeConnections": 0,
+        "rejectedByScope": {
+          "token": 0,
+          "agent": 0,
+          "connection": 0,
+          "global": 0,
+          "workload": 0
+        },
+        "acquired": 0,
+        "released": 0,
+        "budgetShadowRejected": 0,
+        "upstreamBody": {
+          "caps": {
+            "perResponse": 67108864,
+            "globalBudget": 419430400
+          },
+          "globalInflight": 0,
+          "peakInflight": 0,
+          "tripped": {
+            "perResponse": 0,
+            "globalBudget": 0,
+            "heavyTools": 0,
+            "metaTools": 0
+          }
+        },
+        "agentUsageTopN": [],
+        "misTagProxyTopN": []
+      },
+      "publicEntryHeavyWork": {
+        "mcpUpstreamAttempts": 0,
+        "displayFullBuilds": 0,
+        "heavyAuditScans": 0
+      },
+      "detailReadiness": {
+        "selfCheckCheckedAt": "2026-12-20T06:30:16.809Z",
+        "detailReadiness": "protected_blocked",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": [
+            "execution_unconfirmed"
+          ]
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 1,
+          "servingGeneration": 1,
+          "proofState": "unavailable",
+          "proofReason": "execution_view_unconfirmed",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "unverified",
+          "configuredConnections": 2,
+          "loadedConnections": 0,
+          "unknownConnections": 2,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": null,
+          "reloadFinishedAt": null,
+          "timestampStale": true,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "reconfirm_generation_via_reindex"
+      }
+    }
+  },
+  "publishAuthority": {
+    "status": 200,
+    "data": {
+      "state": "unavailable",
+      "reason": "execution_view_unconfirmed",
+      "observedGeneration": 1,
+      "detailStatus": "execution_unconfirmed",
+      "detailBlocked": true,
+      "servingPreviousRelease": false,
+      "action": "run_sync_index",
+      "hint": "语义发布激活态或执行层确认未闭合，纯明细查询按保护策略暂不可用。请由管理员核对发布状态并在确认后执行「同步索引并生效」。",
+      "globalPendingDigest": "5ca409c5ca1571dd59cd87c8255c5b061105abe44e238f7cf7318ca1232c91ad",
+      "sourcePendingDigest": "sha256:6888e42a3bd56515a6968835c663247087e22f06b4ba42bb6d4114ee1ead4bed",
+      "pendingChanges": [],
+      "totalPendingCount": 0,
+      "affectedSources": [],
+      "detailReadinessReport": {
+        "selfCheckCheckedAt": "2026-12-20T06:30:18.377Z",
+        "detailReadiness": "protected_blocked",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": [
+            "execution_unconfirmed"
+          ]
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 1,
+          "servingGeneration": 1,
+          "proofState": "unavailable",
+          "proofReason": "execution_view_unconfirmed",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "unverified",
+          "configuredConnections": 2,
+          "loadedConnections": 0,
+          "unknownConnections": 2,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": "2026-12-20T06:30:16.802Z",
+          "reloadFinishedAt": null,
+          "timestampStale": false,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "reconfirm_generation_via_reindex"
+      }
+    }
+  },
+  "releasesCount": 1,
+  "logsHadAutoReindexRequest": 0,
+  "logsExcerpt": [],
+  "detailAfterRestart": {
+    "status": 200,
+    "isError": true,
+    "structured": {
+      "detail_reason": "execution_unconfirmed",
+      "message": "Detail query unavailable (execution_unconfirmed): semantic publish authority or index synchronization is not confirmed for row-level queries. This is not a field permission error.",
+      "repair": "当前并非字段权限不足，语义发布激活态或执行层状态尚未确认，请勿反复增减明细列盲试；请联系管理员在 WebUI 核验发布权威状态后再用原请求重试，或改用带 measures 的聚合查询。",
+      "retryable": true,
+      "trace_id": "trace_8389d0c5-6139-420e-8909-704d3aa07321",
+      "recovery": {
+        "owner": "governance",
+        "action": "handoff",
+        "phase": "planning",
+        "executionStatus": "not_executed",
+        "traceId": "trace_8389d0c5-6139-420e-8909-704d3aa07321"
+      },
+      "next_step": {
+        "action": "contact_governance",
+        "calls": [],
+        "message": "当前并非字段权限不足，语义发布激活态或执行层状态尚未确认，请勿反复增减明细列盲试；请联系管理员在 WebUI 核验发布权威状态后再用原请求重试，或改用带 measures 的聚合查询。",
+        "retryable": true
+      },
+      "reason": "field_exposure_unavailable",
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询在执行前被拦截，受影响部分未产生数据结果。",
+        "userAction": "请将追踪编号交给治理负责人，修复后可重试同一请求。（追踪编号：trace_8389d0c5-6139-420e-8909-704d3aa07321）",
+        "traceId": "trace_8389d0c5-6139-420e-8909-704d3aa07321"
+      }
+    },
+    "parsedText": null,
+    "text": "Detail query unavailable (execution_unconfirmed): semantic publish authority or index synchronization is not confirmed for row-level queries. This is not a field permission error. 当前并非字段权限不足，语义发布激活态或执行层状态尚未确认，请勿反复增减明细列盲试；请联系管理员在 WebUI 核验发布权威状态后再用原请求重试，或改用带 measures 的聚合查询。\n本次问询涉及的口径或数据目录配置需要确认。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请将追踪编号交给治理负责人，修复后可重试同一请求。（追踪编号：trace_8389d0c5-6139-420e-8909-704d3aa07321）",
+    "meta": null
+  },
+  "generalLogDuringSelfCheckAndDeniedDetail": [
+    "Query | select @@version_comment limit 1"
+  ],
+  "aggregateControl": {
+    "status": 200,
+    "isError": false,
+    "structured": {
+      "answer_verifiability": {
+        "schema_version": "1",
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "display": "demo-mysql.dataforai.superstore_orders"
+          }
+        ],
+        "caliber": {
+          "measures": [
+            "superstore_orders.total_sales"
+          ],
+          "dimensions": [
+            "superstore_orders.region"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ],
+          "orderBy": [],
+          "userFilters": [],
+          "systemConstraints": [],
+          "caliberBinding": {
+            "status": "none"
+          },
+          "omissions": {}
+        },
+        "cutoff": {
+          "status": "not_checked",
+          "note": "数据截止期未校验"
+        },
+        "rowCap": {
+          "requestedLimit": 10,
+          "effectiveLimit": 10,
+          "maxLimit": 1000,
+          "workloadClass": "interactive",
+          "clamped": false,
+          "returnedRows": 4,
+          "mayHaveMore": false
+        },
+        "carriers": {
+          "structuredContent": "projected"
+        }
+      },
+      "connectionId": "demo-mysql",
+      "dialect": "mysql",
+      "headers": [
+        "region",
+        "total_sales"
+      ],
+      "rows": [
+        [
+          "Central South",
+          "363958.9831"
+        ],
+        [
+          "East",
+          "550670.8159"
+        ],
+        [
+          "Northeast",
+          "302200.0925"
+        ],
+        [
+          "Southwest",
+          "242646.2038"
+        ]
+      ],
+      "totalRows": 4,
+      "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10"
+    },
+    "parsedText": {
+      "answer_verifiability": {
+        "schema_version": "1",
+        "sources": [
+          {
+            "connectionId": "demo-mysql",
+            "schema": "dataforai",
+            "sourceName": "superstore_orders",
+            "table": "dataforai.superstore_orders",
+            "display": "demo-mysql.dataforai.superstore_orders"
+          }
+        ],
+        "caliber": {
+          "measures": [
+            "superstore_orders.total_sales"
+          ],
+          "dimensions": [
+            "superstore_orders.region"
+          ],
+          "segments": [
+            "superstore_orders.active_rows"
+          ],
+          "orderBy": [],
+          "userFilters": [],
+          "systemConstraints": [],
+          "caliberBinding": {
+            "status": "none"
+          },
+          "omissions": {}
+        },
+        "cutoff": {
+          "status": "not_checked",
+          "note": "数据截止期未校验"
+        },
+        "rowCap": {
+          "requestedLimit": 10,
+          "effectiveLimit": 10,
+          "maxLimit": 1000,
+          "workloadClass": "interactive",
+          "clamped": false,
+          "returnedRows": 4,
+          "mayHaveMore": false
+        },
+        "carriers": {
+          "structuredContent": "projected"
+        }
+      },
+      "connectionId": "demo-mysql",
+      "dialect": "mysql",
+      "headers": [
+        "region",
+        "total_sales"
+      ],
+      "rows": [
+        [
+          "Central South",
+          "363958.9831"
+        ],
+        [
+          "East",
+          "550670.8159"
+        ],
+        [
+          "Northeast",
+          "302200.0925"
+        ],
+        [
+          "Southwest",
+          "242646.2038"
+        ]
+      ],
+      "totalRows": 4,
+      "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10"
+    },
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[\"superstore_orders.active_rows\"],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\"not_checked\",\"note\":\"数据截止期未校验\"},\"rowCap\":{\"requestedLimit\":10,\"effectiveLimit\":10,\"maxLimit\":1000,\"workloadClass\":\"interactive\",\"clamped\":false,\"returnedRows\":4,\"mayHaveMore\":false},\"carriers\":{\"structuredContent\":\"projected\"}},\"connectionId\":\"demo-mysql\",\"dialect\":\"mysql\",\"headers\":[\"region\",\"total_sales\"],\"rows\":[[\"Central South\",\"363958.9831\"],[\"East\",\"550670.8159\"],[\"Northeast\",\"302200.0925\"],[\"Southwest\",\"242646.2038\"]],\"totalRows\":4,\"sql\":\"SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10\"}"
+  },
+  "generalLogAfterAggregateCount": 4,
+  "generalLogAfterAggregateSample": [
+    "Query | select @@version_comment limit 1",
+    "Query | SET SESSION max_execution_time = 30000",
+    "Query | select * from (SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 10) as ktx_query_result limit 10",
+    "Query | select @@version_comment limit 1"
+  ]
+}

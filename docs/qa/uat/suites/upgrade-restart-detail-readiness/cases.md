@@ -2,13 +2,13 @@
 
 | 用例 | 合同 SC | 输入／步骤 | 期望（可判定断言） | 证据 |
 |---|---|---|---|---|
-| URD-R0 | 环境 | 隔离 Docker lean 栈启动；记录镜像摘要、完整 SHA、`gitDirty=false`、KTX 版本与初始基线代次；准备 `owner｜operator` 管理员、普通查看者、纯 MCP 业务 Agent | 栈健康可复现；两类角色权限实测符合 | `evidence.json` `URD-R0-*` |
+| URD-R0 | 环境 | 隔离 Docker lean 栈启动；记录镜像摘要、完整 SHA、`gitDirty=false`、KTX 版本与初始基线代次；准备 `owner｜operator` 管理员、纯 MCP 业务 Agent（当前站点无独立 viewer 只读角色） | 栈健康可复现；管理员与纯 MCP 权限实测符合 | `evidence.json` `URD-R0-*` |
 | URD-01 | SC-01 | 构造升级/重启后待发布文件 0 但发布权威未证明/连接未加载状态；重启服务后读取只读自检报告并执行纯明细 `lucy_query` | 启动自动运行一次只读自检，产出 `detailReadiness`/`blockedReasonCodes`/`executionReloadSummary`/`selfCheckCheckedAt`；基线代次未变、零自动 `reindex` POST、零下游 SQL；纯明细仍 fail-closed 拒绝 | `URD-01-*` |
 | URD-02 | SC-02 | 管理员在待发布文件 0 状态下显式调用/点击 `POST /api/semantic-assets/reindex`；检查响应、发布历史与 WebUI；随后重放原纯明细 `lucy_query` 并对照独立 SQL | `updated===0 && deleted===0`，`baselineGeneration` 推进 `N → N+1`；API 响应、发布历史与 WebUI 均含 `reconfirmationMode:"generation_reconfirmed_no_content_change"` 与「已重新确认代次；无内容变更」；原纯明细原样成交且与独立 SQL 真值一致 | `URD-02-*` |
 | URD-03 | SC-03 | 复现陈旧 `verificationCheckedAt`/`reloadFinishedAt` 与 `reload_required` 场景：① 全部连接已加载完成零变更重索引；② 保留部分未知/未加载连接完成零变更重索引 | ① `verificationCheckedAt` 刷新为当前时间、`status==="ready"`，未执行真实 reload 时 `reloadFinishedAt` 保持原值不伪造；② 保持 `status==="reload_required"`，但 `verificationCheckedAt` 刷新且 `reloadReasonCode`/`staleReason` 清晰列出已加载/配置/未知连接数与明细影响边界 | `URD-03-*` |
 | URD-04 | SC-04 | 分别在 `protected_blocked` 与 `recovery_open` 态同时读取 `runtime-status`、`/api/semantic-assets/publish-authority` 与 WebUI 前台页面 | 三端 `detailReadiness`/`recommendedAction`/`blockedReasonCodes` 完全一致；`recovery_open` 时 `recommendedAction==="close_recovery_first"` 且 WebUI 禁止展示一键同步按钮 | `URD-04-*` |
-| URD-05 | SC-05 | 检查所有自检/健康响应字段脱敏；注入发布权威状态文件不可读故障后触发自检 | 响应零本地路径/基线文件名/凭据/未授权对象名；故障态 fail-closed 输出 `detailReadiness:"degraded_unverified"` 且不给盲目同步按钮 | `URD-05-*` |
-| URD-06 | SC-06 | 真实 Chrome 前台（1440×900）分别以 `owner｜operator` 与普通查看者访问管理页并刷新监控网络；普通查看者直接向写接口发 POST | 管理员见对应动作且加载/刷新零自动 POST；普通查看者仅见只读提示无按钮，直接 POST 返回 401/403 且零写入；浏览器与 API 分列计时 + 截图 | `URD-06-*` |
+| URD-05 | SC-05 | 检查自检新增字段、`publish-authority` 响应与 WebUI 提示脱敏；注入发布权威状态文件不可读故障后触发自检 | 自检字段/`publish-authority`/WebUI 提示零本地路径/基线文件名/凭据/未授权对象名（健康/运行状态既有路径字段另案 F-03）；故障态 fail-closed 输出 `detailReadiness:"protected_blocked"`、`recommendedAction:"inspect_integrity_error"`（`proofReason="state_io_error"`）且不给盲目同步按钮 | `URD-05-*` |
+| URD-06 | SC-06 | 真实 Chrome 前台（1440×900）以 `owner｜operator` 管理员访问管理页并刷新监控网络；未登录/无效会话直接向写接口发 POST | 管理员见对应动作且加载/刷新零控制面自动 POST（仅 `ui-usage/page-view` 统计不计）；未登录写请求返回 401/403 且零写入；浏览器与 API 分列计时 + 截图（普通查看者只读站点角色另案立项） | `URD-06-*` |
 | URD-07 | SC-07 | 执行 `REQ-0212`/`REQ-0225`/`REQ-0235` 核心回归臂；撤销临时凭据、恢复测试配置、`docker compose down` 保卷 | 核心回归臂全 PASS；清理证据齐全、无遗留无主容器 | `URD-07-*` |
 
 ## 判定规则

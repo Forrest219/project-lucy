@@ -1,0 +1,356 @@
+{
+  "capturedAt": "2026-12-20T07:28:11.938Z",
+  "revision": "Wave 2 D1=A (2026-12-20): SC-05/URD-05 aligned to protected_blocked + inspect_integrity_error for unreadable authority state; F-03 existing health path fields recorded separately",
+  "injection": {
+    "type": "baseline.json chmod 000 (unreadable) in isolated volume",
+    "originalMode": "384"
+  },
+  "normal": {
+    "selfCheckScopedScans": [
+      {
+        "label": "publish-authority.detailReadinessReport",
+        "length": 735,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "health.data.detailReadiness",
+        "length": 735,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "publish-authority.full",
+        "length": 1194,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "version",
+        "length": 141,
+        "hits": [],
+        "clean": true
+      }
+    ],
+    "fullResponseScans": [
+      {
+        "label": "health.full",
+        "length": 3164,
+        "hits": [
+          {
+            "pattern": "local_abs_path",
+            "sample": "/data/lucy"
+          }
+        ],
+        "clean": false
+      },
+      {
+        "label": "mcp-runtime-status.full",
+        "length": 1362,
+        "hits": [
+          {
+            "pattern": "local_abs_path",
+            "sample": "/data/lucy"
+          }
+        ],
+        "clean": false
+      }
+    ],
+    "knownPreexistingPathFields": {
+      "health": [
+        {
+          "path": "data.contentLayout.contentRoot",
+          "value": "/data/lucy/config"
+        },
+        {
+          "path": "data.contentLayout.authoring.semanticLayer",
+          "value": "/data/lucy/config/semantic-layer"
+        },
+        {
+          "path": "data.contentLayout.authoring.wiki",
+          "value": "/data/lucy/config/wiki"
+        },
+        {
+          "path": "data.contentLayout.authoring.evals",
+          "value": "/data/lucy/config/evals"
+        },
+        {
+          "path": "data.contentLayout.authoring.skills",
+          "value": "/data/lucy/config/skills"
+        },
+        {
+          "path": "data.contentLayout.mirror.semanticLayer",
+          "value": "/data/lucy/semantic-layer"
+        },
+        {
+          "path": "data.contentLayout.mirror.wiki",
+          "value": "/data/lucy/wiki"
+        },
+        {
+          "path": "data.contentLayout.mirror.evals",
+          "value": "/data/lucy/evals"
+        },
+        {
+          "path": "data.contentLayout.mirror.skills",
+          "value": "/data/lucy/skills"
+        }
+      ],
+      "runtimeStatus": [
+        {
+          "path": "data.config.projectRoot",
+          "value": "/data/lucy"
+        }
+      ]
+    }
+  },
+  "failClosed": {
+    "publishAuthorityStatus": 200,
+    "dataExcerpt": {
+      "state": "unavailable",
+      "reason": "state_io_error",
+      "detailStatus": "state_unavailable",
+      "detailBlocked": true,
+      "servingPreviousRelease": false,
+      "action": "check_publish_authority",
+      "hint": "发布权威或待发布快照暂不可读，纯明细查询保持保护性拒绝。请检查发布工作台状态后由管理员处理。",
+      "globalPendingDigest": null,
+      "sourcePendingDigest": null,
+      "pendingChanges": [],
+      "totalPendingCount": 0,
+      "affectedSources": []
+    },
+    "report": {
+      "selfCheckCheckedAt": "2026-12-20T07:28:08.092Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "definition_or_generation_unavailable"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "uninitialized",
+        "baselineGeneration": null,
+        "servingGeneration": null,
+        "proofState": "unavailable",
+        "proofReason": "state_io_error",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T07:27:27.647Z",
+        "reloadFinishedAt": null,
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "inspect_integrity_error"
+    },
+    "healthReport": {
+      "selfCheckCheckedAt": "2026-12-20T07:28:08.092Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "definition_or_generation_unavailable"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "uninitialized",
+        "baselineGeneration": null,
+        "servingGeneration": null,
+        "proofState": "unavailable",
+        "proofReason": "state_io_error",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T07:27:27.647Z",
+        "reloadFinishedAt": null,
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "inspect_integrity_error"
+    },
+    "selfCheckScopedScans": [
+      {
+        "label": "publish-authority-fail.detailReadinessReport",
+        "length": 813,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "health-fail.detailReadiness",
+        "length": 813,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "publish-authority-fail.full",
+        "length": 1201,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "webui-card.text",
+        "length": 293,
+        "hits": [],
+        "clean": true
+      }
+    ],
+    "fullResponseScans": [
+      {
+        "label": "publish-authority-fail.full",
+        "length": 1201,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "health-fail.full",
+        "length": 3240,
+        "hits": [
+          {
+            "pattern": "local_abs_path",
+            "sample": "/data/lucy"
+          }
+        ],
+        "clean": false
+      }
+    ]
+  },
+  "browser": {
+    "route": "/overview",
+    "readyMs": 64,
+    "refreshMs": 52,
+    "card": {
+      "dataReadiness": "protected_blocked",
+      "dataSurface": "overview",
+      "textContent": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：— / —连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T07:28:10.867Z核验时间（verificationCheckedAt）：2026-12-20T07:27:27.647Z上次真实重载（reloadFinishedAt）：—重新只读自检"
+    },
+    "buttons": [
+      {
+        "testid": "detail-readiness-self-check-card",
+        "tag": "SECTION",
+        "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：— / —连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T07:2"
+      },
+      {
+        "testid": "detail-readiness-status-label",
+        "tag": "SPAN",
+        "text": "纯明细查询处于保护性拦截"
+      },
+      {
+        "testid": "detail-readiness-impact-split",
+        "tag": "P",
+        "text": "带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。"
+      },
+      {
+        "testid": "detail-readiness-partial-reload-notice",
+        "tag": "P",
+        "text": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      {
+        "testid": "detail-readiness-metrics",
+        "tag": "DL",
+        "text": "基线/服务代次：— / —连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T07:28:10.867Z核验时间（verificationCheckedAt）：2026-12-20T07:27:27.647Z上次真实重载（reloadFinishedAt）：—"
+      },
+      {
+        "testid": "detail-readiness-recheck-btn",
+        "tag": "BUTTON",
+        "text": "重新只读自检"
+      }
+    ],
+    "screenshotPath": "/Users/forrest/GitHub/project-lucy/inbox/uat-req0286/evidence/wave2-urd05-unreadable-baseline-overview.png",
+    "postRequestsOnLoad": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+        "resourceType": "fetch"
+      }
+    ],
+    "postRequestsOnRefresh": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view"
+      }
+    ],
+    "apiRequestsOnLoad": [
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/auth/status",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/branding",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/project",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/sources",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/diff-summary",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/admin/agents?view=roster&projection=summary",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/eval/runs/summary?days=30",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+        "resourceType": "fetch"
+      }
+    ],
+    "apiResponses": [
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+        "method": "GET"
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+        "method": "GET"
+      }
+    ],
+    "controlPostsOnLoad": [],
+    "controlPostsOnRefresh": []
+  },
+  "assertions": {
+    "selfCheckScopedResponsesClean": true,
+    "detailReadinessIsProtectedBlocked": true,
+    "recommendedActionInspectIntegrityError": true,
+    "proofReasonStateIoError": true,
+    "healthReportMatches": true,
+    "noBlindSyncButton": true,
+    "zeroControlPostOnLoadOrRefresh": true
+  }
+}
