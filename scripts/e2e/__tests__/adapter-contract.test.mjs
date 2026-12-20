@@ -141,6 +141,24 @@ describe("adapter contract (Spec §6.3 / R4 v4)", () => {
     assert.throws(() => assertNoSecretInArgv(["ask", `use ${TOKEN}`], [TOKEN]), /credential on the command line/);
   });
 
+  it("claude-code forwards ANTHROPIC_BASE_URL with the credential and omits it when blank", () => {
+    const work = tmp();
+    const prepared = claudeCode.prepare({ workDir: work, mcpUrl: "http://x/mcp" });
+    const withGateway = claudeCode.buildInvocation({
+      binaryPath: "/bin/claude", question: "q", workDir: work, prepared,
+      env: { ANTHROPIC_API_KEY: "sk-gateway-key", ANTHROPIC_BASE_URL: "https://api.minimaxi.com/anthropic", LUCY_E2E_CLAUDE_MODEL: "MiniMax-M3" },
+      secrets: ["sk-gateway-key"]
+    });
+    assert.equal(withGateway.env.ANTHROPIC_BASE_URL, "https://api.minimaxi.com/anthropic");
+    assert.equal(withGateway.env.ANTHROPIC_API_KEY, "sk-gateway-key");
+    assert.ok(withGateway.args.includes("--model") && withGateway.args.includes("MiniMax-M3"));
+    assert.ok(!withGateway.args.join(" ").includes("sk-gateway-key"));
+    for (const env of [{ ANTHROPIC_API_KEY: "sk-gateway-key" }, { ANTHROPIC_API_KEY: "sk-gateway-key", ANTHROPIC_BASE_URL: "   " }]) {
+      const plain = claudeCode.buildInvocation({ binaryPath: "/bin/claude", question: "q", workDir: work, prepared, env });
+      assert.equal("ANTHROPIC_BASE_URL" in plain.env, false, "blank or absent base URL must not reach the child env");
+    }
+  });
+
   it("parses Codex native result shape", () => {
     const events = [{ type: "thread.started", thread_id: "th_1" }, { type: "item.completed", item: { type: "agent_message", text: "答案是 42" } }].map((e) => JSON.stringify(e)).join("\n");
     assert.deepEqual(codex.parseResult({ stdout: events, exitCode: 0, lastMessage: "" }), { finalAnswer: "答案是 42", model: "", sessionId: "th_1", ok: true });
