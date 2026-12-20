@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0292 | — | 事故修复 | P0（主路径阻塞；不入既有核心分母） | 问数面 `semantic_execution_stale` 门禁恢复路径与 `ktx.yaml` 重建能力 | S0｜ | — | [正文](entries/REQ-0292-semantic-execution-stale-recovery-and-sn-hidden.md)；2026-12-11 现场工单（`LUCY-031`，`P0-1`/`P0-2`）登记入池；已核对 `semantic-execution-settle.ts`、`semantic-manifest-guard.ts` 与 `admin/mcp-runtime.ts` 缺 `rebuild` 路由；未立 Spec，未获开发授权 |
 | REQ-0291 | — | 体验修复 | P1（待排期；不入既有核心分母） | `lucy_query` 过滤字段前置校验与非列过滤误用归因 | S0｜ | — | [正文](entries/REQ-0291-query-filter-field-validation-and-segment-misuse.md)；2026-12-18 由客户实例现场排查（`LUCY-028`，trace `trace_4a856143`）登记入池；未立 Spec，未获开发授权；与 `REQ-0279`／`REQ-0284`／`REQ-0288` 分工待立项裁定 |
 | REQ-0290 | — | 需求 | P1（候选；目标版本待排期；不入既有核心分母） | 角色化首问引导与可执行问数建议 | S3｜ | — | [正文](entries/REQ-0290-role-aware-first-question-guidance.md) · [Spec](../specs/lucy-20261218-role-aware-first-question-guidance-spec.md) v1.0 · [Plan](../plans/lucy-20261218-role-aware-first-question-guidance-plan.md) v1.0 · [UAT](../qa/uat/suites/first-question-guidance/suite.md)（NOT RUN）；2026-12-18 委托人要求先做服务端方向第 1 项（角色化首问引导）并登记入池；同日完成 Kimi Code 评审 R1 修订并获委托人明示终稿确权与开发授权（S2→S3，无需 Codex CLI），§8 开放问题已裁定；按子合同 A／B 两波实施；未执行 UAT；≠ 可上线 |
 | REQ-0289 | — | 需求 | P1（已裁定；现场 P0–01 关闭证据仍按 P0 执行） | 正式对账完整性可解释与关单证据 | S0｜ | — | [正文](entries/REQ-0289-reconciliation-completeness-explainability.md)；2026-12-18 批准入池；未立 Spec，未获开发授权，未执行 UAT |
