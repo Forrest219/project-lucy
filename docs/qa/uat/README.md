@@ -61,7 +61,7 @@ docs/qa/uat/
 | `UAT-SUITE-QUESTION-BUDGET` | P1-12 | 问询预算默认阈值 60／300 |
 | `UAT-SUITE-BUDGET-AUDIT` | P1-14 | 问询预算复盘审计字段 |
 | `UAT-SUITE-ROW-POLICY` | **P1-28** | 行级隔离：十几人 × 一批表 × 不同行范围 |
-| `UAT-SUITE-RLS-ANALYTICAL-SHAPES` | REQ-0137 | RLS 受控分析形态（受控 `expr`／`OR/AND` 树／字符串 `filters`／Mode A·B 多表；`lean`，`mip linked`，NOT RUN） |
+| `UAT-SUITE-RLS-ANALYTICAL-SHAPES` | REQ-0137 | RLS 受控分析形态（受控 `expr`／`OR/AND` 树／字符串 `filters`／Mode A·B 多表；`lean`，`mip linked`；最近判定 **PASS WITH FINDINGS**，见 [`INDEX.md`](INDEX.md)） |
 
 **最近结果与跑次指针以 [`INDEX.md`](INDEX.md) 为准**；本表不复制 PASS／FAIL 句。P1-12／14 等套件判定以 INDEX 当次跑次为准。
 

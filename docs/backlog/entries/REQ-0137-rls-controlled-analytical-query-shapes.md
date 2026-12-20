@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0137` |
 | 类型 | `需求`（安全边界变更；独立于性能优化） |
 | 优先级 | `P1` |
-| 阶段 | `S4.1`（2026-12-19 确权推进至 `S2｜v1.1` 后，PR #160 `c4cca01f` 已将 Task 1–8 代码、单测、类型检查、上位合同与 KTX 版本锁 CI 合入 `main`；4 把 Kill-Switch 与 4 把 Phase 0 标志默认 `false`；2026-12-20 委托人批准刷新台账并授权执行 Docker 验证；UAT `NOT RUN`） |
+| 阶段 | `S5`（功能合同已收口，2026-12-20；隔离 Docker `lean` 五方言栈纯 MCP 实跑 legacy 10／partial 9／enabled 90 全 PASS，判定 **PASS WITH FINDINGS**，见[跑次报告](../../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)与[S5 收口记录](../../reviews/2026-12-20-req0137-s5-closure-record.md)；保留 Finding F-01–F-07；≠ 可上线） |
 | 目标版本 | `v0.44.0`（独立安全边界变更；不入既有核心分母） |
 | 授权边界 | PR #160 已合入 `main` 且获委托人授权执行 Docker 验证；在 Phase 0A–0D 实机实证、UAT 全绿与 Security Owner 签字收口前，禁止默认开启任何开关 |
-| 关联 Spec / Plan | [Spec](../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） · [Plan](../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.1） · [0.44 范围单](../../releases/v0.44.0-scope.md) |
+| 关联 Spec / Plan | [Spec](../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.2） · [Plan](../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.2） · [0.44 范围单](../../releases/v0.44.0-scope.md) |
 
 ## 来源与背景
 

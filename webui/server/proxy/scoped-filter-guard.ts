@@ -8,8 +8,10 @@
 
 import {
   assertSafeLiteralInput,
+  findVisibleColumnName,
   isCanonicalFilterTree,
   isSafeNumericToken,
+  lookupVisibleColumnSet,
   type CanonicalFilterGroup,
   type CanonicalFilterLeaf,
   type CanonicalFilterNode,
@@ -180,12 +182,13 @@ function resolveVisibleField(
   if (!targetSource) {
     throw new FilterRejectError(rejectCode, "column_not_visible");
   }
-  const visible = options.visibleColumnsBySource.get(targetSource);
-  if (!visible || !visible.has(colPart)) {
+  const visible = lookupVisibleColumnSet(options.visibleColumnsBySource, targetSource);
+  const canonicalColumn = findVisibleColumnName(visible, colPart);
+  if (!canonicalColumn) {
     // Hidden column and unknown column MUST produce identical rejection code & reason.
     throw new FilterRejectError(rejectCode, "column_not_visible");
   }
-  return { qualified: `${targetSource}.${colPart}`, source: targetSource };
+  return { qualified: `${targetSource}.${canonicalColumn}`, source: targetSource };
 }
 
 // ── String filter lexer & recursive-descent parser ────────────────────────────

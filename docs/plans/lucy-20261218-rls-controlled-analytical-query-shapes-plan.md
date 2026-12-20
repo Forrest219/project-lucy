@@ -2,16 +2,16 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.1 |
+| 文档类型 / 版本 | Plan / v1.2 |
 | 日期 | 2026-12-18 |
 | 稳定 ID | REQ-0137 |
-| 配对的 Spec | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.1） |
-| 目标版本 | v0.44.0（2026-12-18 委托人选择长期安全方案挂入 `v0.44.0`，并明确目标为在 RDS/Hive/Doris/StarRocks 上实现接近 100% 分析能力对齐；同日按第一轮对抗性评审升级至 v0.3-draft、按第二轮复核修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft；2026-12-19 委托人正式确权推进至 S2｜v1.0；同日按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填部署形态 A、Doris 2.0.14 实测、`CAST` 非法值语义、禁词与多列／`GROUP_CONCAT` 取舍，重新确权至 S2｜v1.1） |
+| 配对的 Spec | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.2） |
+| 目标版本 | v0.44.0（2026-12-18 委托人选择长期安全方案挂入 `v0.44.0`，并明确目标为在 RDS/Hive/Doris/StarRocks 上实现接近 100% 分析能力对齐；同日按第一轮对抗性评审升级至 v0.3-draft、按第二轮复核修订至 v0.4-draft、按第三轮审核修订至 v0.5-draft；同日按第四轮代码实证对抗性评审清零 6 P0 + 5 P1 + 3 P2 修订至 v0.6-draft；2026-12-19 委托人正式确权推进至 S2｜v1.0；同日按 MJ 环境基线（坚果云 WIP `202608-MJ-用户平台/环境基线/README.md` v0.4）回填部署形态 A、Doris 2.0.14 实测、`CAST` 非法值语义、禁词与多列／`GROUP_CONCAT` 取舍，重新确权至 S2｜v1.1；2026-12-20 完成隔离 Docker lean 五方言 UAT 实跑（三模式 109 断言全 PASS）与 Phase 0A–0D 实证，推进至 S5｜v1.2） |
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（独立安全边界变更；不入既有核心分母） |
-| 状态 | S4.1｜v1.1（开发授权已获得；PR #160 `c4cca01f` 已合入 `main`，Task 1–8 代码、单测、类型检查、上位合同同步与 KTX 版本锁 CI 已落地；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`；UAT `NOT RUN`，待 Docker 重建后执行 Phase 0A–0D 实证与 UAT；2026-12-20 补录 [S3 开发授权记录](../reviews/2026-12-20-req0137-s3-development-authorization.md) 与 [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)；≠ 可上线） |
+| 状态 | S5｜v1.2（功能合同已收口，UAT 判定 **PASS WITH FINDINGS**；2026-12-20 隔离 Docker `lean` 五方言栈纯 MCP 实跑 legacy 10/10、partial 9/9、enabled 90/90 全 PASS 并完成 Phase 0A–0D 实证，见[跑次报告](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)与[S5 收口记录](../reviews/2026-12-20-req0137-s5-closure-record.md)；4 把 Kill-Switch 与 4 把 Phase 0 标志默认 `false`；保留 Finding F-01–F-07 待评审裁定；≠ 可上线） |
 | 授权边界 | PR #160（`c4cca01f`）已合入 `main`；2026-12-20 委托人明示补录 [S3 开发授权记录](../reviews/2026-12-20-req0137-s3-development-authorization.md) 与 [Security Owner 签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)，批准刷新三台账并授权执行 Docker 验证；未完成 Phase 0A–0D 实机证明前禁止默认开启任何开关 |
-| 验收 | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md) SC-01–SC-16 ＋ `UAT-SUITE-ROW-POLICY` 回归；本地单测与 `typecheck` PASS（见 `docs/access-control/evidence-scoped-analytical-shapes.md`），Docker 实机 UAT 待执行 |
+| 验收 | [Spec](../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.2）SC-01–SC-16 ＋ `UAT-SUITE-ROW-POLICY` 回归；本地单测 21 文件/215 tests 与 `typecheck` PASS（见 `docs/access-control/evidence-scoped-analytical-shapes.md`）；Docker 实机 UAT legacy 10／partial 9／enabled 90 全 PASS（RAS-14 既有三套行权限 UAT 端到端未重跑，见 F-06） |
 | 关联后续 Spec | [REQ-0285 Spec](../specs/lucy-20261218-rls-having-window-and-subquery-parity-spec.md)（v1.0（S2）；`HAVING`/窗口/子查询，不在本 Plan 范围，本 Plan 仅需保证 `shape_mode` 枚举可被其同 commit 扩展） |
 
 ## 夹具档与 MIP 分级
@@ -191,22 +191,22 @@
 
 ## 完成定义
 
-- [ ] Phase 0A（括号化 + wire + KTX 版本）、0B（字面量转义）、0C（语义 join 类型/方向与双源前缀）、0D（Hive 出口能力）证据落盘，且安全 Owner 完成独立评审签字；
-- [ ] Task 1–8 代码、合同文档与 UAT 套件全部落地且无未授权改动（不改 `VERSION`，不改 KTX 源码，不触碰主工作树）；
-- [ ] `npm run lint:spec-suite`、`npm run lint:spec-docs`、`npm run lint:status-vocab`、`npm run lint:version`、`spec-and-webui`、`docker-smoke` 及 `ci-required` 全绿；K8s 门禁仅在明确发布取证/客户交付任务中另行执行，不纳入日常功能完成定义；
-- [ ] 隔离 Docker 环境实跑 SC-01–SC-16 与既有三套行权限 UAT 套件全 PASS，零跨行／零跨表／零隐藏列泄露；KTX 与 Hive 双出口均覆盖；
-- [ ] 四组 Kill-Switch 与四个 Phase 0 证明标志（`LUCY_RLS_PHASE0_A/B/C/D_PROVEN`）默认均 `false` 且全部关闭时 SC-13 等价回归通过；命名与 Spec §3.5.4 及 `REQ-0285` 的 `_E`/`_F` 一致；KTX 版本锁 CI 步骤生效；
-- [ ] `lucy_explain_query` 与 `lucy_query` 对隐藏列/未知列返回完全一致响应；审计不含明文与字面值。
+- [x] Phase 0A（括号化 + wire + KTX 版本）、0B（字面量转义）、0C（语义 join 类型/方向与双源前缀）、0D（Hive 出口能力）证据落盘，且安全 Owner 完成独立评审签字；（2026-12-20：[跑次报告 §5](../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md) · [证据台账 §3](../access-control/evidence-scoped-analytical-shapes.md) · [签字记录](../reviews/2026-12-20-req0137-security-owner-signoff-record.md)；F-02/F-03 字面差异保留 Finding）
+- [x] Task 1–8 代码、合同文档与 UAT 套件全部落地且无未授权改动（不改 `VERSION`，不改 KTX 源码，不触碰主工作树）；
+- [x] `npm run lint:spec-suite`、`npm run lint:spec-docs`、`npm run lint:status-vocab`、`npm run lint:version`、`spec-and-webui`、`docker-smoke` 及 `ci-required` 全绿；K8s 门禁仅在明确发布取证/客户交付任务中另行执行，不纳入日常功能完成定义；（2026-12-20：本地 lint／typecheck 全 exit 0；PR #165 CI run `50555867146` 全绿，见[收口记录 §6](../reviews/2026-12-20-req0137-s5-closure-record.md)）
+- [ ] 隔离 Docker 环境实跑 SC-01–SC-16 与既有三套行权限 UAT 套件全 PASS，零跨行／零跨表／零隐藏列泄露；KTX 与 Hive 双出口均覆盖；（**未全勾**：SC-01–SC-16 与 KTX/Hive 双出口已 PASS；既有三套行权限 UAT 未在本隔离栈端到端重跑，见 Finding F-06）
+- [x] 四组 Kill-Switch 与四个 Phase 0 证明标志（`LUCY_RLS_PHASE0_A/B/C/D_PROVEN`）默认均 `false` 且全部关闭时 SC-13 等价回归通过；命名与 Spec §3.5.4 及 `REQ-0285` 的 `_E`/`_F` 一致；KTX 版本锁 CI 步骤生效；（2026-12-20：legacy 10/10 PASS、`lint:ktx-rls-lock` exit 0）
+- [ ] `lucy_explain_query` 与 `lucy_query` 对隐藏列/未知列返回完全一致响应；审计不含明文与字面值。（隐藏列/未知列同码同文案含 explain 不可区分已由 RAS-04 实测；审计脱敏未在本轮 UAT 单独断言，留待评审复核）
 
 ## Final Verification Checklist
 
-- [ ] 单测：`cd webui && npx vitest run server/proxy/scoped-sql-literal.test.ts server/proxy/scoped-expr-guard.test.ts server/proxy/scoped-filter-guard.test.ts server/proxy/row-policy*.test.ts server/proxy/acl*.test.ts server/hive/*.test.ts` 全绿；
-- [ ] 类型检查：`cd webui && npm run typecheck` 通过；
-- [ ] 文档门禁：`npm run lint:spec-suite`、`npm run lint:spec-docs`、`npm run lint:status-vocab`、`npm run lint:inventory-stage`、`npm run lint:version` 全绿；
-- [ ] 隔离 Docker：`UAT-SUITE-RLS-ANALYTICAL-SHAPES`（SC-01–SC-16）＋既有三套行权限 UAT 全 PASS，跑次记录落盘 `docs/qa/uat/suites/rls-analytical-shapes/runs/`；
-- [ ] Kill-Switch 与证明标志默认值检查：四组 `LUCY_RLS_CONTROLLED_*_ENABLED` 与四个 `LUCY_RLS_PHASE0_A/B/C/D_PROVEN` 默认均 `false`，全关时与 `v0.43.0` 拒绝码/文案逐字节一致；方言矩阵 fixture（`__fixtures__/dialect-matrix.json`）与 Spec §3.4.1 / `REQ-0285` §3.2.5 双向一致；
-- [ ] KTX 版本锁 CI 步骤存在且与证据文档记录版本一致；
-- [ ] `git status --porcelain` 仅含本任务预期文件，无未跟踪临时产物。
+- [x] 单测：`cd webui && npx vitest run server/proxy/scoped-sql-literal.test.ts server/proxy/scoped-expr-guard.test.ts server/proxy/scoped-filter-guard.test.ts server/proxy/row-policy*.test.ts server/proxy/acl*.test.ts server/hive/*.test.ts` 全绿；（2026-12-20 3 files / 18 tests PASS；另 21 文件 / 215 tests PASS）
+- [x] 类型检查：`cd webui && npm run typecheck` 通过；
+- [x] 文档门禁：`npm run lint:spec-suite`、`npm run lint:spec-docs`、`npm run lint:status-vocab`、`npm run lint:inventory-stage`、`npm run lint:version` 全绿；（2026-12-20 复跑全 exit 0）
+- [ ] 隔离 Docker：`UAT-SUITE-RLS-ANALYTICAL-SHAPES`（SC-01–SC-16）＋既有三套行权限 UAT 全 PASS，跑次记录落盘 `docs/qa/uat/suites/rls-analytical-shapes/runs/`；（**未全勾**：本套件三模式全 PASS 已落盘；既有三套行权限 UAT 未端到端重跑，见 Finding F-06）
+- [x] Kill-Switch 与证明标志默认值检查：四组 `LUCY_RLS_CONTROLLED_*_ENABLED` 与四个 `LUCY_RLS_PHASE0_A/B/C/D_PROVEN` 默认均 `false`，全关时与 `v0.43.0` 拒绝码/文案逐字节一致；方言矩阵 fixture（`__fixtures__/dialect-matrix.json`）与 Spec §3.4.1 / `REQ-0285` §3.2.5 双向一致；（2026-12-20：legacy 10/10、`dialect-matrix.test.ts` 通过）
+- [x] KTX 版本锁 CI 步骤存在且与证据文档记录版本一致；（`lint:ktx-rls-lock` exit 0，`KTX_VERSION=0.16.0`）
+- [x] `git status --porcelain` 仅含本任务预期文件，无未跟踪临时产物。
 
 ## Reviewer Checklist
 

@@ -830,6 +830,20 @@ const UNCONDITIONAL_FORBIDDEN_QUERY_SHAPE_KEYS = [
   "from"
 ] as const;
 
+/**
+ * REQ-0137 §3.5.3 Priority #2 — true when args carry any unconditional forbidden
+ * query-shape key (un-declared joins / subquery / custom FROM). Exported so the
+ * ACL gate can reject these BEFORE connection-reference extraction turns
+ * `join: "x"` into `unknown_or_forbidden_connection:x`.
+ */
+export function hasForbiddenQueryShapeKey(args: unknown): boolean {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return false;
+  const record = args as Record<string, unknown>;
+  return UNCONDITIONAL_FORBIDDEN_QUERY_SHAPE_KEYS.some(
+    (key) => record[key] !== undefined && record[key] !== null
+  );
+}
+
 export type RlsAnalyticalShapeMode =
   | "legacy_denied"
   | "expr_ast"

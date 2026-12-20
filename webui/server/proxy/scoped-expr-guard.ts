@@ -9,7 +9,9 @@
 import { createRequire } from "node:module";
 import {
   assertSafeLiteralInput,
+  findVisibleColumnName,
   isSafeNumericToken,
+  lookupVisibleColumnSet,
   sqlLiteralForDialect,
   type NormalizedSqlDialect,
   type SqlDialect
@@ -680,6 +682,25 @@ export type ScopedExprGuardResult =
       internalReason: string;
     };
 
+/**
+ * DATE_TRUNC canonical form (REQ-0137 §3.1.1 / §3.4.1): the unit must be the
+ * first argument as a whitelisted string literal — `DATE_TRUNC('month', x)`.
+ * The KTX sqlglot compiler transpiles this form; a column-first argument order
+ * (e.g. `DATE_TRUNC(x, 'month')`) silently compiled to `DATE('month')` on
+ * Doris/StarRocks during UAT (2026-12-20) and returned 0, so it is rejected
+ * fail-closed at Priority #9 instead of being forwarded.
+ */
+const DATE_TRUNC_UNITS: ReadonlySet<string> = new Set([
+  "year",
+  "quarter",
+  "month",
+  "week",
+  "day",
+  "hour",
+  "minute",
+  "second"
+]);
+
 function extractIntegerLiteral(node: ExprAst): number | null {
   if (node.kind === "number" && /^\d+$/.test(node.raw)) {
     return Number(node.raw);
@@ -721,13 +742,14 @@ export function validateAndRewriteScopedMeasureExpr(
       if (!targetSource) {
         rejectUnsafe("column_not_visible");
       }
-      const visibleCols = options.visibleColumnsBySource.get(targetSource);
-      if (!visibleCols || !visibleCols.has(column)) {
+      const visibleCols = lookupVisibleColumnSet(options.visibleColumnsBySource, targetSource);
+      const canonicalColumn = findVisibleColumnName(visibleCols, column);
+      if (!canonicalColumn) {
         // Hidden column and unknown column MUST produce identical rejection code & reason.
         rejectUnsafe("column_not_visible");
       }
       referencedSources.add(targetSource);
-      const qualified = `${targetSource}.${column}`;
+      const qualified = `${targetSource}.${canonicalColumn}`;
       referencedColumns.add(qualified);
       return qualified;
     };
@@ -873,6 +895,13 @@ export function validateAndRewriteScopedMeasureExpr(
             const digits = extractIntegerLiteral(node.args[1]!);
             if (digits === null || digits < -6 || digits > 6) {
               rejectUnsafe("round_scale_out_of_range");
+            }
+          }
+          if (node.name === "DATE_TRUNC") {
+            const unitArg = node.args[0];
+            const unit = unitArg && unitArg.kind === "string" ? unitArg.value.trim().toLowerCase() : "";
+            if (!DATE_TRUNC_UNITS.has(unit)) {
+              rejectUnsafe("date_trunc_requires_literal_unit_first");
             }
           }
           if (

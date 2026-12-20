@@ -32,6 +32,30 @@ function serializedJsonCandidate(value: unknown): value is string {
  * and upstream rewriting. Structural validation remains in mcp-proxy so all
  * Lucy tools retain the same stable invalid_arguments contract.
  */
+/**
+ * REQ-0137 §3.2.2 / §3.5.3 table note ② — `where` is a compatibility alias of
+ * `filters`. It must be normalized AFTER `validateLucyToolArgs` and BEFORE the
+ * ACL check so the protected-source guard judges `filters` (and `where` can
+ * never be forwarded upstream as a raw SQL fragment). Callers that also run a
+ * caliber-binding gate must keep the pre-normalization request keys for D12.
+ */
+export function normalizeWhereAliasToFilters(
+  toolName: string,
+  args: unknown
+): CanonicalLucyQueryArgsResult {
+  if (!isPlainRecord(args)) return { ok: true, args };
+  const hasWhere = args.where !== undefined && args.where !== null;
+  if (!hasWhere) return { ok: true, args };
+  const hasFilters = args.filters !== undefined && args.filters !== null;
+  if (hasFilters && !isDeepStrictEqual(args.filters, args.where)) {
+    return { ok: false, reason: `invalid_arguments:${toolName}:where_filters_conflict` };
+  }
+  const out: Record<string, unknown> = { ...args };
+  if (!hasFilters) out.filters = args.where;
+  delete out.where;
+  return { ok: true, args: out };
+}
+
 export function canonicalizeLucyQueryArgs(
   args: unknown,
   toolName = "lucy_query"
