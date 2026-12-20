@@ -529,6 +529,14 @@ describe("MIP PR risk selection", () => {
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
   });
 
+  it("passes the gateway base URL alongside the API key into the nightly formal matrix", () => {
+    const nightly = readWorkflow("lucy-mcp-inquiry-performance.yml").workflow;
+    const step = nightly.jobs["nightly-performance"].steps.find((s) => s.name === "Run the formal MCP and Agent matrix");
+    assert.ok(step, "nightly formal matrix step missing");
+    assert.equal(step.env.ANTHROPIC_BASE_URL, "${{ vars.LUCY_E2E_ANTHROPIC_BASE_URL }}");
+    assert.equal(step.env.ANTHROPIC_API_KEY, "${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}");
+  });
+
   it("selects shared paths in mixed diffs and ignores local fixes, docs and tests", () => {
     const changes = ["docs/specs/sample.md", "webui/server/proxy/plain-mysql-detail-compile.ts",
       "webui/server/proxy/catalog-cache.test.ts", "webui/server/proxy/mcp-proxy.ts"];
