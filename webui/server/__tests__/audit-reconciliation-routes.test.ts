@@ -23,7 +23,7 @@ import {
   configureReconciliationPorts,
   resetReconciliationPortsForTests
 } from "../admin/reconciliation";
-import { createProductionAuditCoveragePort } from "../admin/reconciliation-ports";
+import { createProductionAuditCoveragePort, productionPrimaryStatusPort } from "../admin/reconciliation-ports";
 
 const auditDb = new Database(":memory:");
 
@@ -629,6 +629,289 @@ describe("registerAuditReconciliationRoutes", () => {
       status: "diagnostic_incomplete",
       reason: "as_of_s_unprovable"
     });
+    await app.close();
+  });
+
+  it("REQ-0289 usage 响应区分分页未翻完与证明失败（completenessExplanation）", async () => {
+    const now = Date.now();
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const insert = auditDb.prepare(
+      `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, primary_status, ledger_seq)
+       VALUES (?, ?, 'u1', 'lucy_query', ?, 'ok', ?, 0)`
+    );
+    insert.run(41, new Date(now - 120_000).toISOString(), "req-a", "succeeded");
+    insert.run(42, new Date(now - 60_000).toISOString(), "req-b", "failed");
+    configureReconciliationPorts({ primaryStatus: productionPrimaryStatusPort });
+    try {
+      const app = makeApp();
+      const first = await app.inject({
+        method: "GET",
+        url: "/api/admin/audit/reconciliation/usage?limit=1"
+      });
+      expect(first.statusCode).toBe(200);
+      const firstBody = first.json().data;
+      expect(firstBody.calls).toMatchObject({ complete: false, returned: 1, totalMatched: 2 });
+      expect(firstBody.completenessExplanation).toMatchObject({
+        schemaVersion: "audit-reconciliation-completeness/v1",
+        status: "partial_page",
+        covers: { returned: 1, totalMatched: 2 },
+        missing: [expect.objectContaining({ code: "pagination_more", count: 1, nextAction: "fetch_next_page" })],
+        next: { action: "fetch_next_page", cursor: firstBody.calls.nextCursor }
+      });
+
+      const second = await app.inject({
+        method: "GET",
+        url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(firstBody.calls.nextCursor)}`
+      });
+      expect(second.statusCode).toBe(200);
+      expect(second.json().data.completenessExplanation).toMatchObject({
+        status: "complete",
+        missing: [],
+        next: { action: "none" }
+      });
+      await app.close();
+    } finally {
+      resetReconciliationPortsForTests();
+    }
+  });
+
+  it("REQ-0289 正式 409 error.detail 带 completenessExplanation，诊断模式显式 diagnostic_incomplete", async () => {
+    const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, ledger_seq)
+         VALUES (51, ?, 'u1', 'lucy_query', 'req-unpositioned', 'ok', NULL)`
+      )
+      .run(recent);
+    const app = makeApp();
+    const blocked = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage"
+    });
+    expect(blocked.statusCode).toBe(409);
+    const error = blocked.json().error;
+    expect(error.code).toBe("RECONCILIATION_AS_OF_S_UNPROVABLE");
+    expect(error.detail.completenessExplanation).toMatchObject({
+      status: "fail_closed",
+      next: { action: "use_diagnostic" }
+    });
+    expect(error.detail.completenessExplanation.missing.map((item: { code: string }) => item.code))
+      .toEqual(expect.arrayContaining(["as_of_proof_missing_base_facts", "as_of_proof_missing_aggregates"]));
+
+    const diagnostic = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?mode=diagnostic"
+    });
+    expect(diagnostic.statusCode).toBe(200);
+    expect(diagnostic.json().data.diagnosticIncomplete).not.toBeNull();
+    expect(diagnostic.json().data.completenessExplanation).toMatchObject({
+      status: "diagnostic_incomplete"
+    });
+    expect(diagnostic.json().data.completenessExplanation.missing.map((item: { code: string }) => item.code))
+      .toContain("as_of_proof_missing_base_facts");
+    await app.close();
+  });
+
+  it("REQ-0289 export?pack=closure_v1 输出四维汇总/明细/分页与 manifest", async () => {
+    const now = Date.now();
+    auditDb.exec(`
+      ALTER TABLE access_log ADD COLUMN client TEXT;
+      ALTER TABLE access_log ADD COLUMN actor_id TEXT;
+      ALTER TABLE access_log ADD COLUMN actor_kind TEXT;
+      ALTER TABLE access_log ADD COLUMN tables TEXT;
+      ALTER TABLE access_log ADD COLUMN primary_status TEXT;
+    `);
+    const insertCall = auditDb.prepare(
+      `INSERT INTO access_log (
+         id, ts, user_id, tool, request_id, outcome, lucy_turn_id, attempt_id,
+         client, actor_id, actor_kind, tables, primary_status, ledger_seq
+       ) VALUES (?, ?, ?, ?, ?, 'ok', ?, ?, ?, ?, ?, ?, ?, 0)`
+    );
+    insertCall.run(
+      61,
+      new Date(now - 120_000).toISOString(),
+      "alice",
+      "lucy_query",
+      "req-61",
+      "turn-61",
+      "att-61",
+      "Cursor",
+      "agent-1",
+      "automation",
+      JSON.stringify(["orders", "customers"]),
+      "succeeded"
+    );
+    insertCall.run(
+      62,
+      new Date(now - 90_000).toISOString(),
+      "",
+      "lucy_read_source",
+      "req-62",
+      "turn-62",
+      "att-62",
+      null,
+      null,
+      null,
+      null,
+      "failed"
+    );
+    insertCall.run(
+      63,
+      new Date(now - 60_000).toISOString(),
+      "=evil",
+      "lucy_query",
+      "req-63",
+      "turn-63",
+      "att-63",
+      "Claude",
+      null,
+      null,
+      JSON.stringify(["orders"]),
+      "succeeded"
+    );
+    const insertSource = auditDb.prepare(
+      `INSERT INTO access_log_sources (
+         access_log_id, ts, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, ledger_seq
+       ) VALUES (?, ?, ?, ?, ?, ?, 'explicit', 'high', 0)`
+    );
+    insertSource.run(61, new Date(now - 120_000).toISOString(), "db", "sales", "orders", "sales.orders");
+    insertSource.run(63, new Date(now - 60_000).toISOString(), "db", "sales", "customers", "sales.customers");
+
+    configureReconciliationPorts({ primaryStatus: productionPrimaryStatusPort });
+    try {
+      const app = makeApp();
+      const invalid = await app.inject({
+        method: "GET",
+        url: "/api/admin/audit/reconciliation/export?pack=other"
+      });
+      expect(invalid.statusCode).toBe(400);
+      expect(invalid.json().error.code).toBe("RECONCILIATION_PACK_UNSUPPORTED");
+
+      const first = await app.inject({
+        method: "GET",
+        url: "/api/admin/audit/reconciliation/export?pack=closure_v1&limit=2"
+      });
+      expect(first.statusCode).toBe(200);
+      expect(first.headers["cache-control"]).toBe("private, no-store");
+      const data = first.json().data;
+      expect(data.files.map((file: { name: string }) => file.name)).toEqual([
+        "closure-summary.csv",
+        "closure-business-party.csv",
+        "closure-assistant.csv",
+        "closure-table.csv",
+        "closure-asset.csv"
+      ]);
+      expect(data.manifest).toMatchObject({
+        schemaVersion: "audit-reconciliation-csv-manifest/v1",
+        pack: "closure_v1",
+        page: { limit: 2, returned: 2, totalMatched: 3, complete: false },
+        completenessExplanation: { status: "partial_page" }
+      });
+      expect(Object.keys(data.manifest.dimensionMappings)).toEqual([
+        "business_party",
+        "assistant",
+        "table",
+        "asset"
+      ]);
+      expect(data.manifest.files.every((file: { sha256: string }) => /^[0-9a-f]{64}$/.test(file.sha256))).toBe(true);
+      expect(data.completenessExplanation).toMatchObject({
+        status: "partial_page",
+        missing: [expect.objectContaining({ code: "pagination_more", count: 1 })],
+        next: { action: "fetch_next_page" }
+      });
+      expect(data.page.nextCursor).toBeTruthy();
+
+      const dims = data.closure.dimensions;
+      const bpSummary = dims.business_party.summary as Array<Record<string, unknown>>;
+      expect(bpSummary).toEqual([
+        expect.objectContaining({ groupKey: "=evil", callCount: 1, buckets: expect.objectContaining({ succeeded: 1 }) }),
+        expect.objectContaining({ groupKey: "alice", callCount: 1, buckets: expect.objectContaining({ succeeded: 1 }) }),
+        expect.objectContaining({ groupKey: "unknown", nullReason: "not_collected", callCount: 1, unknownCount: 1, buckets: expect.objectContaining({ failed: 1 }) })
+      ]);
+      for (const summary of bpSummary) {
+        const buckets = summary.buckets as Record<string, number>;
+        expect(Object.values(buckets).reduce((sum, count) => sum + count, 0)).toBe(summary.callCount);
+      }
+      const assistantSummary = dims.assistant.summary as Array<Record<string, unknown>>;
+      expect(assistantSummary.map((row) => row.groupKey)).toEqual(["Claude", "agent-1", "unknown"]);
+      const tableSummary = dims.table.summary as Array<Record<string, unknown>>;
+      expect(tableSummary).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            groupKey: JSON.stringify(["db", "sales", "orders"]),
+            connectionId: "db",
+            schema: "sales",
+            table: "orders",
+            identityComplete: true,
+            callCount: 1
+          }),
+          expect.objectContaining({
+            groupKey: JSON.stringify(["db", "sales", "customers"]),
+            connectionId: "db",
+            schema: "sales",
+            table: "customers",
+            callCount: 1
+          }),
+          expect.objectContaining({ groupKey: "unknown", nullReason: "not_collected", callCount: 1 })
+        ])
+      );
+      const assetSummary = dims.asset.summary as Array<Record<string, unknown>>;
+      expect(assetSummary).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ groupKey: "orders", callCount: 2 }),
+          expect.objectContaining({ groupKey: "customers", callCount: 1 }),
+          expect.objectContaining({ groupKey: "unknown", nullReason: "not_collected", callCount: 1 })
+        ])
+      );
+      // Detail is the current page (2 of 3 calls).
+      expect(new Set(dims.business_party.detail.map((row: { unitId: string }) => row.unitId))).toEqual(new Set(["61", "62"]));
+
+      const summaryCsv = data.files.find((file: { name: string }) => file.name === "closure-summary.csv").csv as string;
+      expect(summaryCsv).toContain("'=evil");
+      expect(summaryCsv).not.toContain(",=evil");
+      expect(summaryCsv).toContain("not_collected");
+
+      const second = await app.inject({
+        method: "GET",
+        url: `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=2&cursor=${encodeURIComponent(data.page.nextCursor)}`
+      });
+      expect(second.statusCode).toBe(200);
+      const secondData = second.json().data;
+      expect(secondData.completenessExplanation).toMatchObject({ status: "complete", missing: [], next: { action: "none" } });
+      expect(secondData.manifest.completeness.complete).toBe(true);
+      expect(new Set(secondData.closure.dimensions.business_party.detail.map((row: { unitId: string }) => row.unitId))).toEqual(new Set(["63"]));
+      await app.close();
+    } finally {
+      resetReconciliationPortsForTests();
+    }
+  });
+
+  it("REQ-0289 closure_v1 正式模式 as-of S 不可证明时 409，诊断模式显式诊断包", async () => {
+    const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, ledger_seq)
+         VALUES (71, ?, 'u1', 'lucy_query', 'req-unpositioned', 'ok', NULL)`
+      )
+      .run(recent);
+    const app = makeApp();
+    const blocked = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/export?pack=closure_v1"
+    });
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().error.detail.completenessExplanation.status).toBe("fail_closed");
+
+    const diagnostic = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/export?pack=closure_v1&mode=diagnostic"
+    });
+    expect(diagnostic.statusCode).toBe(200);
+    const data = diagnostic.json().data;
+    expect(data.diagnosticIncomplete).not.toBeNull();
+    expect(data.completenessExplanation.status).toBe("diagnostic_incomplete");
+    expect(data.manifest.completenessExplanation.status).toBe("diagnostic_incomplete");
+    expect(data.closure.completenessExplanation.status).toBe("diagnostic_incomplete");
     await app.close();
   });
 });
