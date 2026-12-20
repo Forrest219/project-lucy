@@ -1,0 +1,370 @@
+{
+  "phase": "fallback",
+  "base": "http://127.0.0.1:55183",
+  "startedAt": "2026-12-17T17:49:13.237Z",
+  "viewport": "1440x900",
+  "browser": "Google Chrome 159.0.8154.107 headful",
+  "checks": [
+    {
+      "id": "E6.fallbackNotice",
+      "desc": "E6 fallback 端点时告警可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E6Fallback.btn",
+      "desc": "下载按钮文案/aria-label/secondary",
+      "ok": true,
+      "detail": "pl-btn pl-btn--secondary text-sm"
+    },
+    {
+      "id": "E6Fallback.copy",
+      "desc": "复制当前配置与下载按钮并列且同为 secondary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E6Fallback.primary",
+      "desc": "页脚唯一 primary 为「我已保存，关闭」；不以下载作为第二 primary",
+      "ok": true,
+      "detail": "[\"我已保存，关闭\"]"
+    },
+    {
+      "id": "E6Fallback.plaintext",
+      "desc": "Token 明文与一次性告警可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E6Fallback.clientInfo",
+      "desc": "当前客户端说明与配置预览可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E6Fallback.download",
+      "desc": "真实浏览器收到下载文件（非空）",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt / 246 chars"
+    },
+    {
+      "id": "E6Fallback.filename",
+      "desc": "文件名＝{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt",
+      "ok": true,
+      "detail": "got=Lucy-WebUI-token-demo_agent-20261217-080000.txt expected=Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E6Fallback.content",
+      "desc": "下载正文与当前 Tab 预览完全一致",
+      "ok": true,
+      "detail": "download=246 preview=246"
+    },
+    {
+      "id": "E6Fallback.toast",
+      "desc": "成功 Toast 文案准确",
+      "ok": true,
+      "detail": "配置文件已下载，请通过安全渠道发给对方 @86ms"
+    },
+    {
+      "id": "E6Fallback.tabBodyChanged",
+      "desc": "切换 Codex 后正文变化",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E6Fallback.tabFilenameSame",
+      "desc": "同一次签发切换 Tab 后文件名不变",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E6Fallback.tabContent",
+      "desc": "切换 Tab 后正文与当前预览一致",
+      "ok": true,
+      "detail": "chars=207"
+    },
+    {
+      "id": "E6Fallback.copyPath",
+      "desc": "复制当前配置主路径仍可用且写入当前预览正文",
+      "ok": true,
+      "detail": "clipboardChars=207 toast=客户端配置已复制"
+    },
+    {
+      "id": "E6Fallback.noteLabel",
+      "desc": "生成响应用于断言（label）",
+      "ok": true,
+      "detail": "req0283-e6-fallback"
+    },
+    {
+      "id": "E12.fallbackNotice",
+      "desc": "E12 fallback 端点时告警可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12Fallback.btn",
+      "desc": "下载按钮文案/aria-label/secondary",
+      "ok": true,
+      "detail": "pl-btn pl-btn--secondary text-sm"
+    },
+    {
+      "id": "E12Fallback.copy",
+      "desc": "复制当前配置与下载按钮并列且同为 secondary",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12Fallback.primary",
+      "desc": "页脚唯一 primary 为「我已保存，关闭」；不以下载作为第二 primary",
+      "ok": true,
+      "detail": "[\"我已保存，关闭\"]"
+    },
+    {
+      "id": "E12Fallback.plaintext",
+      "desc": "Token 明文与一次性告警可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12Fallback.clientInfo",
+      "desc": "当前客户端说明与配置预览可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12Fallback.download",
+      "desc": "真实浏览器收到下载文件（非空）",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt / 246 chars"
+    },
+    {
+      "id": "E12Fallback.filename",
+      "desc": "文件名＝{productSlug}-token-{agentId}-{yyyyMMdd-HHmmss}.txt",
+      "ok": true,
+      "detail": "got=Lucy-WebUI-token-demo_agent-20261217-080000.txt expected=Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E12Fallback.content",
+      "desc": "下载正文与当前 Tab 预览完全一致",
+      "ok": true,
+      "detail": "download=246 preview=246"
+    },
+    {
+      "id": "E12Fallback.toast",
+      "desc": "成功 Toast 文案准确",
+      "ok": true,
+      "detail": "配置文件已下载，请通过安全渠道发给对方 @85ms"
+    },
+    {
+      "id": "E12Fallback.tabBodyChanged",
+      "desc": "切换 Codex 后正文变化",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12Fallback.tabFilenameSame",
+      "desc": "同一次签发切换 Tab 后文件名不变",
+      "ok": true,
+      "detail": "Lucy-WebUI-token-demo_agent-20261217-080000.txt"
+    },
+    {
+      "id": "E12Fallback.tabContent",
+      "desc": "切换 Tab 后正文与当前预览一致",
+      "ok": true,
+      "detail": "chars=207"
+    },
+    {
+      "id": "E12Fallback.copyPath",
+      "desc": "复制当前配置主路径仍可用且写入当前预览正文",
+      "ok": true,
+      "detail": "clipboardChars=207 toast=客户端配置已复制"
+    },
+    {
+      "id": "E12Fallback.noteLabel",
+      "desc": "生成响应用于断言（label）",
+      "ok": true,
+      "detail": "req0283-e12-fallback"
+    }
+  ],
+  "timings": [
+    {
+      "phase": "fallback",
+      "state": "E6.navToForm",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 120,
+      "apiMs": "/api/auth/status=2ms, /api/branding=4ms, /api/project=4ms",
+      "note": "navigation → form heading visible"
+    },
+    {
+      "phase": "fallback",
+      "state": "E6.generateToReady",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 64,
+      "apiMs": 59,
+      "note": "click 生成 Token → 下载按钮可见；apiMs=click→POST 响应"
+    },
+    {
+      "phase": "fallback",
+      "state": "E6Fallback.downloadToFile",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 36,
+      "apiMs": null,
+      "note": "click → Playwright download event"
+    },
+    {
+      "phase": "fallback",
+      "state": "E6Fallback.downloadToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 86,
+      "apiMs": null,
+      "note": "click → success Toast visible"
+    },
+    {
+      "phase": "fallback",
+      "state": "E6Fallback.copyToToast",
+      "route": "/admin/agents/demo_agent/tokens/new",
+      "browserMs": 100,
+      "apiMs": null,
+      "note": "click → copy Toast visible"
+    },
+    {
+      "phase": "fallback",
+      "state": "E12.navToForm",
+      "route": "/admin/tokens/new",
+      "browserMs": 91,
+      "apiMs": "/api/auth/status=3ms, /api/branding=4ms, /api/project=4ms",
+      "note": "navigation → form heading visible"
+    },
+    {
+      "phase": "fallback",
+      "state": "E12.generateToReady",
+      "route": "/admin/tokens/new",
+      "browserMs": 60,
+      "apiMs": 55,
+      "note": "click 生成 Token → 下载按钮可见；apiMs=click→POST 响应"
+    },
+    {
+      "phase": "fallback",
+      "state": "E12Fallback.downloadToFile",
+      "route": "/admin/tokens/new",
+      "browserMs": 28,
+      "apiMs": null,
+      "note": "click → Playwright download event"
+    },
+    {
+      "phase": "fallback",
+      "state": "E12Fallback.downloadToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 85,
+      "apiMs": null,
+      "note": "click → success Toast visible"
+    },
+    {
+      "phase": "fallback",
+      "state": "E12Fallback.copyToToast",
+      "route": "/admin/tokens/new",
+      "browserMs": 101,
+      "apiMs": null,
+      "note": "click → copy Toast visible"
+    }
+  ],
+  "downloads": [
+    {
+      "state": "E6Fallback",
+      "tab": "Hermes",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 246,
+      "chars": 246,
+      "equalsPreview": true,
+      "toast": "配置文件已下载，请通过安全渠道发给对方",
+      "downloadMs": 36
+    },
+    {
+      "state": "E6Fallback",
+      "tab": "Codex",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 207,
+      "chars": 207,
+      "equalsPreview": true,
+      "filenameSameAsHermes": true
+    },
+    {
+      "state": "E12Fallback",
+      "tab": "Hermes",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 246,
+      "chars": 246,
+      "equalsPreview": true,
+      "toast": "配置文件已下载，请通过安全渠道发给对方",
+      "downloadMs": 28
+    },
+    {
+      "state": "E12Fallback",
+      "tab": "Codex",
+      "filename": "Lucy-WebUI-token-demo_agent-20261217-080000.txt",
+      "bytes": 207,
+      "chars": 207,
+      "equalsPreview": true,
+      "filenameSameAsHermes": true
+    }
+  ],
+  "toasts": [
+    {
+      "phase": "fallback",
+      "state": "E6Fallback",
+      "kind": "download-success",
+      "text": "配置文件已下载，请通过安全渠道发给对方",
+      "ms": 86
+    },
+    {
+      "phase": "fallback",
+      "state": "E6Fallback",
+      "kind": "copy-success",
+      "text": "客户端配置已复制",
+      "ms": 84
+    },
+    {
+      "phase": "fallback",
+      "state": "E12Fallback",
+      "kind": "download-success",
+      "text": "配置文件已下载，请通过安全渠道发给对方",
+      "ms": 85
+    },
+    {
+      "phase": "fallback",
+      "state": "E12Fallback",
+      "kind": "copy-success",
+      "text": "客户端配置已复制",
+      "ms": 84
+    }
+  ],
+  "screenshots": [
+    "inbox/req0283-evidence/fallback-E6Fallback-success.png",
+    "inbox/req0283-evidence/fallback-E12Fallback-success.png"
+  ],
+  "notes": [],
+  "branding": {
+    "productTitle": "Lucy WebUI",
+    "defaultProductTitle": "Lucy WebUI",
+    "productSlug": "Lucy-WebUI"
+  },
+  "health": {
+    "ok": true,
+    "gitSha": "3adb0ae933e08949d0d38055e93defe86e82eba8",
+    "gitDirty": false
+  },
+  "endpoint": {
+    "url": "http://127.0.0.1:7879/mcp",
+    "status": "fallback",
+    "source": "fallback",
+    "configured": false,
+    "diagnostics": [
+      {
+        "code": "MISSING_PUBLIC_MCP_URL",
+        "message": "LUCY_PUBLIC_MCP_URL is not configured; using local development MCP endpoint."
+      }
+    ]
+  },
+  "finishedAt": "2026-12-17T17:49:14.882Z",
+  "ok": true
+}

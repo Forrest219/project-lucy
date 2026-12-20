@@ -6,6 +6,31 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ---
 
+## 0.43.0
+
+Trace 与问询体验升级、元数据主路径修复。发布身份、门禁结果与残余缺口见 `docs/releases/v0.43.0.json`；本版无客户交付包；**≠ 可上线**；**≠ productionReady**。
+
+### Added
+
+- REQ-0218：问询原文与追问采集（覆盖真实宿主与纯 MCP；接入类别、归属与原文／未上报／隐私关闭／截断的诚实标注）。
+- REQ-0219：完整 IO 留痕与超时自查（峰值、Base 实机全文哈希、保留／清理／淘汰一致披露）。
+- REQ-0220：访问日志问询追踪升级（接入类别筛选、有限取值计数、四个结果形态快捷筛选、步骤时间线、深链接直达）。
+
+### Changed
+
+- REQ-0278：行权限受限源只读元数据主路径打通与拒绝文案修正（`lucy_read_source`／`lucy_freshness` 安全投影、递归白名单、`next_tools` 可判定门禁）。
+- REQ-0282：`lucy_read_source` 已授权物理表名别名解析与多候选消歧修复（P0；`nameKind` 纯 MCP 逃生、五组件同代不可变快照束、候选级鉴权、`source_map_compile_failed` 脱敏）。
+- REQ-0267：普通 MySQL 原始明细保留重复行修复（保留原 12 行真值）。
+- REQ-0268：原生 MySQL 实查取证（暂缓，S0；待复现）。
+
+### 同列车非核心
+
+- REQ-0261（Branding v2）、REQ-0259（失败解释与恢复指引）、REQ-0133（清理修复）、REQ-030-057（span 关联回归）、REQ-0257（企业消费采集底座）、REQ-0273（行级策略自定义 SQL 条件）、REQ-0260（代号泄漏快速止血与未公开接口抢救）。
+
+发布身份及验证边界见 `docs/releases/v0.43.0.json`。
+
+---
+
 ## 0.42.2
 
 补丁版本：G8 root 容器清理修复。无客户交付包；**≠ 可上线**；**≠ productionReady**。

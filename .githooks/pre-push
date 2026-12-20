@@ -31,6 +31,7 @@ check_outgoing_commit() {
   local run_uat_tests=0
   local run_ledger_tests=0
   local run_query_bind_contract=0
+  local run_release_consistency=0
 
   while IFS= read -r -d '' f; do
     case "$f" in
@@ -58,6 +59,10 @@ check_outgoing_commit() {
         run_ledger_tests=1 ;;
     esac
     case "$f" in
+      docs/releases/*|CHANGELOG.md|scripts/release/release-consistency*.mjs)
+        run_release_consistency=1 ;;
+    esac
+    case "$f" in
       docs/SYSTEM_HANDBOOK.md|webui/docs/06-navigation-ia.md|VERSION)
         run_handbook_lints=1 ;;
     esac
@@ -70,7 +75,7 @@ check_outgoing_commit() {
     fi
   done < "$HOOK_PATHS"
 
-  if [ "$run_typecheck$run_workflow_contracts$run_skip_tests$run_handbook_lints$run_spec_suite$run_spec_tests$run_uat_tests$run_ledger_tests$run_query_bind_contract" = "000000000" ]; then
+  if [ "$run_typecheck$run_workflow_contracts$run_skip_tests$run_handbook_lints$run_spec_suite$run_spec_tests$run_uat_tests$run_ledger_tests$run_query_bind_contract$run_release_consistency" = "0000000000" ]; then
     return 0
   fi
   hook_make_snapshot "$commit"
@@ -100,6 +105,10 @@ check_outgoing_commit() {
   fi
   if [ "$run_ledger_tests" = "1" ]; then
     hook_in_snapshot node --test scripts/uat/check-e2e-ledger.test.mjs
+  fi
+  if [ "$run_release_consistency" = "1" ]; then
+    echo "[pre-push] running npm run lint:release-consistency..."
+    hook_in_snapshot npm run --silent lint:release-consistency
   fi
   if [ "$run_spec_suite" = "1" ]; then
     hook_run_spec_suite

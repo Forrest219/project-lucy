@@ -35,6 +35,11 @@ roles:
         - lucy_freshness
         - entity_details
         - sl_validate
+        - data_schema_get
+        - data_query_run
+        - data_detail_fetch
+        - data_query_explain
+        - data_template_run
         - dictionary_search
         - discover_data
         - lucy_catalog
@@ -52,6 +57,12 @@ roles:
         - lucy_metric_read
         - lucy_certified_route
         - lucy_report_template
+        - data_catalog_list
+        - data_session_continue
+        - data_session_begin
+        - wiki_get
+        - skill_search
+        - skill_get
 
 users:
   - id: customer_agent

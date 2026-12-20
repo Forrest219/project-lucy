@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { NewToken } from "../pages/admin/NewToken";
+import * as tokenConfigDownload from "../lib/tokenConfigDownload";
 
 function renderNewToken() {
   const client = new QueryClient({
@@ -37,6 +38,7 @@ type FetchOptions = {
   mcpEndpoint?: McpEndpointStub;
   tokenResponse?: { token: string; label: string; expires_at?: string; runtimeAck?: boolean };
   projectError?: boolean;
+  brandingProductTitle?: string;
 };
 
 const DEFAULT_MCP_ENDPOINT: McpEndpointStub = {
@@ -89,7 +91,7 @@ function stubNewTokenFetch(opts: FetchOptions = {}) {
             ok: true,
             data: {
               productName: "Lucy",
-              productTitle: "Lucy WebUI",
+              productTitle: opts.brandingProductTitle ?? "Lucy WebUI",
               tagline: "可信 Agent 数据层",
               brandSlug: "lucy",
               productNameOverride: "",
@@ -228,6 +230,105 @@ describe("NewToken", () => {
     expect(payload).toContain("Bearer lucy_oneshot_token");
     expect(payload).toContain("https://lucy.example.com/mcp");
     expect(payload).not.toContain("http://localhost:7879/mcp");
+  });
+
+  // REQ-0283 SC-01／SC-02：成功页片段工具条的下载按钮与「复制当前配置」并列且同为 secondary；
+  // 文件名取 branding 产品名＋Agent id＋生成时刻，恒为 .txt；正文与当前 Tab 预览一致；
+  // 切换 Tab 后正文变、同一次签发文件名不变。
+  it("REQ-0283: download button uses branding product name, agent id, .txt, and current snippet", async () => {
+    stubNewTokenFetch({ brandingProductTitle: "合众问数" });
+    const successSpy = vi.spyOn(toast, "success").mockImplementation((() => "") as never);
+    const downloadSpy = vi
+      .spyOn(tokenConfigDownload, "downloadTextFile")
+      .mockReturnValue({ ok: true });
+
+    renderNewToken();
+    fireEvent.change(screen.getByLabelText(/Token 标签/), { target: { value: "hermes-laptop" } });
+    fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
+
+    const downloadButton = await screen.findByTestId("snippet-download-button");
+    expect(downloadButton).toHaveTextContent("下载配置文件");
+    expect(downloadButton).toHaveAttribute("aria-label", "下载当前配置文件");
+    expect(downloadButton).toHaveClass("pl-btn", "pl-btn--secondary");
+
+    const copyButton = screen.getByRole("button", { name: /复制当前配置/ });
+    expect(copyButton).toHaveClass("pl-btn", "pl-btn--secondary");
+    expect(downloadButton.parentElement).toBe(copyButton.parentElement);
+
+    const footerButtons = screen
+      .getAllByRole("button")
+      .filter((button) => button.className.includes("pl-btn--primary"));
+    expect(footerButtons).toHaveLength(1);
+    expect(footerButtons[0]).toHaveTextContent("我已保存，关闭");
+
+    const hermesBody = screen.getByTestId("snippet-active").textContent ?? "";
+    fireEvent.click(downloadButton);
+    await vi.waitFor(() => {
+      expect(downloadSpy).toHaveBeenCalledTimes(1);
+      expect(successSpy).toHaveBeenCalledWith("配置文件已下载，请通过安全渠道发给对方");
+    });
+    const firstCall = downloadSpy.mock.calls[0] as [string, string];
+    expect(firstCall[0]).toMatch(/^合众问数-token-zhangsan-\d{8}-\d{6}\.txt$/);
+    expect(firstCall[0].endsWith(".txt")).toBe(true);
+    expect(firstCall[1]).toBe(hermesBody);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Codex" }));
+    const codexBody = screen.getByTestId("snippet-active").textContent ?? "";
+    expect(codexBody).not.toBe(hermesBody);
+    fireEvent.click(screen.getByTestId("snippet-download-button"));
+    await vi.waitFor(() => {
+      expect(downloadSpy).toHaveBeenCalledTimes(2);
+    });
+    const secondCall = downloadSpy.mock.calls[1] as [string, string];
+    expect(secondCall[0]).toBe(firstCall[0]);
+    expect(secondCall[1]).toBe(codexBody);
+  });
+
+  it("REQ-0283: failed download shows a guided error toast instead of failing silently", async () => {
+    stubNewTokenFetch();
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation((() => "") as never);
+    const successSpy = vi.spyOn(toast, "success").mockImplementation((() => "") as never);
+    vi.spyOn(tokenConfigDownload, "downloadTextFile").mockReturnValue({
+      ok: false,
+      message: "blob blocked"
+    });
+
+    renderNewToken();
+    fireEvent.change(screen.getByLabelText(/Token 标签/), { target: { value: "hermes-laptop" } });
+    fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
+    const downloadButton = await screen.findByTestId("snippet-download-button");
+    fireEvent.click(downloadButton);
+
+    await vi.waitFor(() => {
+      expect(errorSpy).toHaveBeenCalled();
+    });
+    const message = String(errorSpy.mock.calls[0]?.[0] ?? "");
+    expect(message).toContain("配置文件下载失败");
+    expect(message).toContain("复制当前配置");
+    expect(successSpy).not.toHaveBeenCalled();
+    // The copy path stays available after a failed download.
+    expect(screen.getByRole("button", { name: /复制当前配置/ })).toHaveClass("pl-btn--secondary");
+  });
+
+  // REQ-0283 SC-03：Endpoint 不可用分支与复制片段区一并缺席，不渲染可点击下载。
+  it("REQ-0283: hides download button when MCP endpoint is unavailable", async () => {
+    stubNewTokenFetch({
+      mcpEndpoint: {
+        url: null,
+        status: "invalid",
+        source: "env",
+        configured: false,
+        diagnostics: [{ code: "MCP_ENDPOINT_UNAVAILABLE", message: "endpoint missing" }]
+      }
+    });
+
+    renderNewToken();
+    fireEvent.change(screen.getByLabelText(/Token 标签/), { target: { value: "hermes-laptop" } });
+    fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
+    expect(await screen.findByTestId("plaintext-token")).toBeInTheDocument();
+    expect(screen.queryByTestId("snippet-download-button")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("snippet-active")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /复制当前配置/ })).not.toBeInTheDocument();
   });
 
   // Spec 189 / Plan M65 — the Clipboard API is `[SecureContext]`-gated, so on

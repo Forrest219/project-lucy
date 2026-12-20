@@ -767,7 +767,13 @@ describe("AC-P1.5 gate + forced predicate reuse (WP-I3)", () => {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
     });
-    expect(decision).toEqual({ allowed: true, forcedFilters: deptForced });
+    expect(decision).toEqual({
+      allowed: true,
+      forcedFilters: deptForced,
+      shapeMode: "legacy_denied",
+      rowPolicyProtectedSource: true,
+      rlsDialect: "mysql"
+    });
   });
 
   it("SC-P15-06: Constraints automatically enforce without an operator flag", async () => {
@@ -778,11 +784,13 @@ describe("AC-P1.5 gate + forced predicate reuse (WP-I3)", () => {
       measures: ["fin_ledger.total_sales"]
     })).resolves.toMatchObject({ allowed: true, forcedFilters: { or: expect.any(Array) } });
 
-    // explain stays local-allow without forcedFilters (Spec 100 §7 / Spec 99)
+    // explain stays local-allow without forcedFilters (Spec 100 §7 / Spec 99);
+    // REQ-0137 adds the additive protection marker so the proxy skips unprotected-only
+    // filter validation on FinalRows-scoped explain requests.
     await expect(authorizeAndRewrite(identity("all_constrained"), "lucy_explain_query", {
       connectionId: "warehouse",
       measures: ["fin_ledger.total_sales"]
-    })).resolves.toEqual({ allowed: true });
+    })).resolves.toEqual({ allowed: true, rowPolicyProtectedSource: true });
   });
 
   it("BY-05 Constraints: applyLucyQueryForcedFilters strips user forged field; Proxy payload wins", async () => {

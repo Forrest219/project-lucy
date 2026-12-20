@@ -1,0 +1,125 @@
+
+> webui@1.0.0 build
+> vite build && tsx scripts/precompress-assets.mts
+
+vite v8.0.16 building client environment for production...
+[2Ktransforming...✓ 2346 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                        0.94 kB │ gzip:   0.39 kB
+dist/assets/metric-import.worker-GN5B0jpC.js         134.55 kB
+dist/assets/index-pbdmAStv.css                       374.80 kB │ gzip:  38.71 kB
+dist/assets/AuditSources-C23KxpIW.js                   0.18 kB │ gzip:   0.17 kB
+dist/assets/opsEvidence-BosoCzj_.js                    0.20 kB │ gzip:   0.17 kB
+dist/assets/trash-2-CDMGz0zT.js                        0.31 kB │ gzip:   0.20 kB
+dist/assets/CapacityBusyNotice-DrSvqEXj.js             0.36 kB │ gzip:   0.32 kB
+dist/assets/clsx-CjueKrWZ.js                           0.36 kB │ gzip:   0.23 kB
+dist/assets/JoinEditor-CXl3EvhC.js                     0.37 kB │ gzip:   0.26 kB
+dist/assets/x-BnTdr1Og.js                              0.41 kB │ gzip:   0.26 kB
+dist/assets/validation-utils-BL9YkldH.js               0.42 kB │ gzip:   0.29 kB
+dist/assets/mcpEndpoint-C7JukjSd.js                    0.44 kB │ gzip:   0.31 kB
+dist/assets/external-link-Bp6y4hu_.js                  0.48 kB │ gzip:   0.31 kB
+dist/assets/DiffViewer-Cp9wkJ3m.js                     0.52 kB │ gzip:   0.35 kB
+dist/assets/chunk-Bh1tDfsg.js                          0.56 kB │ gzip:   0.36 kB
+dist/assets/LucyAdminRoleWarning-q0gXFyOk.js           0.56 kB │ gzip:   0.33 kB
+dist/assets/semantic-assets-q2gcnktj.js                0.60 kB │ gzip:   0.26 kB
+dist/assets/lucyAdminRole-iQGnBwhn.js                  0.68 kB │ gzip:   0.52 kB
+dist/assets/useUrlMirroredField-DxrbDRmC.js            0.89 kB │ gzip:   0.45 kB
+dist/assets/AuthorizationSummary-DzHeNciZ.js           0.93 kB │ gzip:   0.61 kB
+dist/assets/schemas-DYTN3pnG.js                        0.97 kB │ gzip:   0.66 kB
+dist/assets/callMonitorWindow-BkJBGW4l.js              1.00 kB │ gzip:   0.51 kB
+dist/assets/AdminListPagination-C3WZR5x4.js            1.06 kB │ gzip:   0.54 kB
+dist/assets/useRolesAgentDraftGuard-wpPWwAJ_.js        1.06 kB │ gzip:   0.65 kB
+dist/assets/RowPolicyStateBadge-BA5II35r.js            1.49 kB │ gzip:   0.73 kB
+dist/assets/DisplayDegradedNotice-CQyD3xb8.js          1.51 kB │ gzip:   0.87 kB
+dist/assets/clipboard-DPX__ZFN.js                      1.52 kB │ gzip:   0.80 kB
+dist/assets/slashFocusSearch-CLwrlYyb.js               1.60 kB │ gzip:   0.93 kB
+dist/assets/objectDetail-vpVjl8QX.js                   1.68 kB │ gzip:   0.68 kB
+dist/assets/RowMoreMenu-CJXUFTOn.js                    2.04 kB │ gzip:   0.88 kB
+dist/assets/lucyConfigRole-QJpTHwrI.js                 2.15 kB │ gzip:   1.00 kB
+dist/assets/RowPolicyTemplatePicker-CmTiNuNl.js        2.34 kB │ gzip:   1.11 kB
+dist/assets/useMutation-CzWtltWy.js                    2.35 kB │ gzip:   0.98 kB
+dist/assets/connectionId-CmfFvesQ.js                   2.40 kB │ gzip:   1.04 kB
+dist/assets/ApiDownloadLink-B93lCtad.js                2.48 kB │ gzip:   1.41 kB
+dist/assets/opsDashboard-DixTzdeN.js                   2.63 kB │ gzip:   1.41 kB
+dist/assets/ConnectionTest-ZeIHU8Ux.js                 2.65 kB │ gzip:   1.37 kB
+dist/assets/VersionInfo-BNxJDIHH.js                    2.67 kB │ gzip:   1.17 kB
+dist/assets/CatalogAssetValidationPanel-Br7lz5JF.js    2.76 kB │ gzip:   0.93 kB
+dist/assets/DecisionReasonCell-B-3XYYWJ.js             2.76 kB │ gzip:   1.50 kB
+dist/assets/FieldQuestions-B_-iKLQg.js                 2.79 kB │ gzip:   1.30 kB
+dist/assets/RenewTokenDialog-DVSw7j9i.js               2.88 kB │ gzip:   1.38 kB
+dist/assets/configAuditLabels-DZhXCMKY.js              3.02 kB │ gzip:   1.04 kB
+dist/assets/enabled-table-identity-DwiqXk2c.js         3.24 kB │ gzip:   1.35 kB
+dist/assets/MetricCard-Bb9kj1mE.js                     3.29 kB │ gzip:   1.47 kB
+dist/assets/publishHistoryLabels-DhUiIwN5.js           3.38 kB │ gzip:   1.50 kB
+dist/assets/useQueries-62uftKhr.js                     3.54 kB │ gzip:   1.52 kB
+dist/assets/react-dom-DJTmcctD.js                      3.57 kB │ gzip:   1.36 kB
+dist/assets/ObjectAclField-hgHlSNSG.js                 5.38 kB │ gzip:   1.92 kB
+dist/assets/PolicyDegradeBanner-cc9RTfVw.js            5.72 kB │ gzip:   2.49 kB
+dist/assets/SecurityCandidates-BqLVJlyl.js             5.87 kB │ gzip:   2.02 kB
+dist/assets/EndpointConflictPanel-6mKZSL_-.js          6.54 kB │ gzip:   2.41 kB
+dist/assets/setupAssistant-DLzSMHIz.js                 6.58 kB │ gzip:   3.15 kB
+dist/assets/apiClient-BMLnGutP.js                      7.11 kB │ gzip:   3.12 kB
+dist/assets/removable-DmdtJoVB.js                      7.32 kB │ gzip:   2.82 kB
+dist/assets/prepareSchemaStructure-BqGCpQkp.js         7.35 kB │ gzip:   3.06 kB
+dist/assets/RowPolicyDnfPreview-DT4yqgtk.js            7.53 kB │ gzip:   2.49 kB
+dist/assets/HiveConnectionDrawer-DjBjP2s5.js           7.61 kB │ gzip:   2.99 kB
+dist/assets/jsx-runtime-Br8oFsH8.js                    7.88 kB │ gzip:   2.98 kB
+dist/assets/RunList-BYuUg5CN.js                        7.94 kB │ gzip:   2.89 kB
+dist/assets/AddSchemaDrawer-Bjtfeo2P.js                9.34 kB │ gzip:   3.25 kB
+dist/assets/RemoveSchemaDrawer-DW93dhfE.js             9.57 kB │ gzip:   2.64 kB
+dist/assets/OpsSteps-B5LhSMUT.js                       9.86 kB │ gzip:   3.39 kB
+dist/assets/CallMonitor-D0HNYfrq.js                   10.33 kB │ gzip:   3.63 kB
+dist/assets/SchemaStructurePrep-CfjS3vFb.js           10.40 kB │ gzip:   3.88 kB
+dist/assets/AccessWriteRecoveryPanel-BhpkbAvS.js      10.63 kB │ gzip:   3.98 kB
+dist/assets/AgentRoleField-Bi2lENSv.js                10.65 kB │ gzip:   3.41 kB
+dist/assets/RunDetail-CnmEO9hk.js                     11.30 kB │ gzip:   3.53 kB
+dist/assets/ConfigAudit-3tb42pnX.js                   11.75 kB │ gzip:   3.54 kB
+dist/assets/BrandingSettings-DSZUi6W0.js              11.86 kB │ gzip:   3.22 kB
+dist/assets/connections-DvzVvDp1.js                   12.00 kB │ gzip:   4.90 kB
+dist/assets/dist-tSgTnVcQ.js                          12.60 kB │ gzip:   4.49 kB
+dist/assets/EditConnectionDialog-CzcnU8lX.js          12.80 kB │ gzip:   3.83 kB
+dist/assets/AuditReconciliation-CCGmEcYs.js           13.36 kB │ gzip:   4.53 kB
+dist/assets/metric-import-DIC8pFLI.js                 13.52 kB │ gzip:   5.26 kB
+dist/assets/MarkdownPreview-62DQfk_c.js               14.06 kB │ gzip:   5.68 kB
+dist/assets/DeleteConnectionDrawer-BRoSX11H.js        14.07 kB │ gzip:   3.73 kB
+dist/assets/ObjectDetailDrawer-DTZsKB4M.js            14.41 kB │ gzip:   4.16 kB
+dist/assets/RoleList-2Hi2zZG-.js                      14.61 kB │ gzip:   4.95 kB
+dist/assets/AuthorizationSummarySection-CaPYBGL_.js   15.03 kB │ gzip:   4.26 kB
+dist/assets/Tokens-BjXgfgHo.js                        15.17 kB │ gzip:   4.67 kB
+dist/assets/RowPolicyTemplates-Ci4U_XWF.js            15.21 kB │ gzip:   4.08 kB
+dist/assets/CaseList-DVjwbq5t.js                      15.23 kB │ gzip:   4.68 kB
+dist/assets/NewToken-DKxlPGNJ.js                      15.42 kB │ gzip:   4.83 kB
+dist/assets/Onboarding-DtzOuUnv.js                    15.55 kB │ gzip:   4.98 kB
+dist/assets/Monitor-BcI-P_66.js                       15.78 kB │ gzip:   4.98 kB
+dist/assets/useQuery-j7xDPfl0.js                      16.45 kB │ gzip:   5.54 kB
+dist/assets/catalog-Bl4UF2e7.js                       18.21 kB │ gzip:   5.50 kB
+dist/assets/McpPlayground-47aQhEMN.js                 19.86 kB │ gzip:   5.89 kB
+dist/assets/CaseEditor-CfUvs49q.js                    20.01 kB │ gzip:   4.43 kB
+dist/assets/HelpCenter-bYIazApa.js                    20.10 kB │ gzip:   6.01 kB
+dist/assets/PublishHistory-QiZtBNHO.js                21.48 kB │ gzip:   6.74 kB
+dist/assets/CreateConnectionDrawer-C_uL8afA.js        28.18 kB │ gzip:   8.43 kB
+dist/assets/GovernanceOverview-BFt2cfrX.js            28.60 kB │ gzip:   7.91 kB
+dist/assets/AgentList-C70d4jsJ.js                     29.07 kB │ gzip:   9.20 kB
+dist/assets/AdminAccounts-BDVtAySj.js                 29.18 kB │ gzip:   7.47 kB
+dist/assets/RowPolicyView-DF6UaksT.js                 29.93 kB │ gzip:   7.51 kB
+dist/assets/TableWhitelist-DQC2WqQ8.js                30.06 kB │ gzip:   8.42 kB
+dist/assets/SkillList-Cgbi3KI4.js                     31.92 kB │ gzip:   8.87 kB
+dist/assets/metric-xlsx-BKTg_Rsl.js                   40.11 kB │ gzip:  14.06 kB
+dist/assets/AgentDetail-yHQFZW6e.js                   45.34 kB │ gzip:  12.76 kB
+dist/assets/TableEditor-Dqh2pp2v.js                   47.94 kB │ gzip:  13.12 kB
+dist/assets/Catalog-DIf15HtW.js                       48.16 kB │ gzip:  15.90 kB
+dist/assets/AccessMap-BxGlpMxE.js                     49.96 kB │ gzip:  15.29 kB
+dist/assets/ConnectionOverview-D32VZLcl.js            50.16 kB │ gzip:  14.53 kB
+dist/assets/Metrics-C3xApqC4.js                       54.51 kB │ gzip:  15.70 kB
+dist/assets/PublishWorkbench-1gj2DnPI.js              56.08 kB │ gzip:  14.98 kB
+dist/assets/onboarding-8CvnB_jM.js                    68.51 kB │ gzip:  18.54 kB
+dist/assets/schemas-DX_FrApY.js                       85.20 kB │ gzip:  24.29 kB
+dist/assets/browser-CwO9Yb1v.js                       97.29 kB │ gzip:  30.17 kB
+dist/assets/RoleDetail-D0ibB0OL.js                    97.31 kB │ gzip:  26.80 kB
+dist/assets/Audit-CzRtJgA3.js                        111.21 kB │ gzip:  28.32 kB
+dist/assets/WikiEditor-yE79g0QW.js                   122.31 kB │ gzip:  28.94 kB
+dist/assets/index-9pCEN843.js                        411.82 kB │ gzip: 132.75 kB
+
+✓ built in 439ms
+[precompress] 113 JS/CSS assets, 2709273 B raw → 749112 B gzip

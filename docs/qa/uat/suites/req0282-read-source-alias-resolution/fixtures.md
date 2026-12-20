@@ -12,4 +12,4 @@
 
 ## 未覆盖
 
-- 多连接/多 Schema/overlay-only/组合撞名/KTX/Hive/SQL Server 三段名/`row_access: scoped` 的专属合成夹具：SC-01～SC-05 已由定向单测覆盖；SC-09 与 `REQ-0278` 联合回归时另建。
+- 多连接/多 Schema/overlay-only/组合撞名/KTX/Hive/SQL Server 三段名/`row_access: scoped` 的专属合成夹具：SC-01～SC-05 已由定向单测覆盖；SC-09 联合臂另用合成夹具：KTX 栈 `lucy-uat-req0282-s5`（`project-lucy:demo`，`row_access: scoped`）与 Hive 栈 `lucy-hive-demo-s5`（HS2 4.0.0），见 [sc-09-joint.md](sc-09-joint.md)。

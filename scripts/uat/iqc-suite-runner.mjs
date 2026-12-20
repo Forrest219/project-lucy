@@ -30,6 +30,8 @@ import {
   validateExpectedManifest,
   validateResolvedManifest
 } from "./iqc-fixtures.mjs";
+import { loadIdentityTokens } from "./iqc-driver-lib.mjs";
+import { runLiveCase } from "./iqc-live-cases.mjs";
 
 export { IQC_CASE_SET, IQC_PROFILE, IQC_RESULT_SLOT, computeCaseSetDigest };
 
@@ -206,6 +208,8 @@ export async function runIqcSuite(argv) {
     console.error(caseSelection.error);
     return 2;
   }
+  if (typeof flags["secrets-dir"] === "string") process.env.IQC_SECRETS_DIR = flags["secrets-dir"];
+  if (typeof flags["tokens-file"] === "string") process.env.IQC_IDENTITY_TOKENS_FILE = flags["tokens-file"];
   const outErr = await ensureFreshOutDir(flags.out, [flags.manifest, flags.expected]);
   if (outErr) {
     console.error(outErr);
@@ -248,9 +252,41 @@ export async function runIqcSuite(argv) {
   }
 
   const probe = await probeMcpRuntime(manifest.environment.mcpUrl);
+  const tokenInfo = loadIdentityTokens();
+  const artifacts = {
+    phaseResults: typeof flags["phase-results"] === "string" ? flags["phase-results"] : null,
+    baseCompare: typeof flags["base-compare-result"] === "string" ? flags["base-compare-result"] : null,
+    hostCandidate: typeof flags["host-candidate-result"] === "string" ? flags["host-candidate-result"] : null,
+    hostBase: typeof flags["host-base-result"] === "string" ? flags["host-base-result"] : null
+  };
+  const liveCtx = tokenInfo.tokens
+    ? {
+        manifest,
+        expected,
+        artifacts,
+        tokens: tokenInfo.tokens,
+        tokenFilePath: tokenInfo.file,
+        mcpUrl: manifest.environment.mcpUrl,
+        webuiUrl: manifest.environment.webuiUrl,
+        lucyContainer: process.env.IQC_LUCY_CONTAINER || `${manifest.environment.projectName}-lucy-1`,
+        demoDbContainer: process.env.IQC_DEMO_DB_CONTAINER || `${manifest.environment.projectName}-demo-db-1`
+      }
+    : null;
   const caseResults = {};
   const evidenceEntries = [];
   let previousDigest = null;
+
+  const runLive = async (caseId) => {
+    try {
+      const live = await runLiveCase(caseId, liveCtx);
+      return live;
+    } catch (error) {
+      return blockedCase(caseId, `live_driver_exception:${error instanceof Error ? error.message : String(error)}`, {
+        runtimeProbe: probe,
+        liveDriver: "iqc-live-driver-v1"
+      });
+    }
+  };
 
   for (const caseId of caseSelection.selected) {
     let result;
@@ -260,30 +296,41 @@ export async function runIqcSuite(argv) {
         `isolated MCP runtime unreachable at ${manifest.environment.mcpUrl}: ${probe.error ?? "no_response"}`,
         { runtimeProbe: probe }
       );
-    } else if (caseId === "IQC-R0") {
-      if (probe.status !== null && probe.status >= 200 && probe.status < 300) {
-        result = passCase({
-          runtimeProbe: probe,
-          candidate: {
-            commitSha: manifest.candidate.commitSha,
-            imageDigest: manifest.candidate.imageDigest
-          },
-          expectedSha256,
-          caseSetDigest: manifest.caseSetDigest,
-          identities: manifest.identities
-        });
+    } else if (!liveCtx) {
+      // Without a private identity token file only the unauthenticated R0
+      // probe is possible; every live case stays BLOCKED.
+      if (caseId === "IQC-R0") {
+        if (probe.status !== null && probe.status >= 200 && probe.status < 300) {
+          result = passCase({
+            runtimeProbe: probe,
+            candidate: {
+              commitSha: manifest.candidate.commitSha,
+              imageDigest: manifest.candidate.imageDigest
+            },
+            expectedSha256,
+            caseSetDigest: manifest.caseSetDigest,
+            identities: manifest.identities,
+            liveDriver: "identity_tokens_missing"
+          });
+        } else {
+          result = blockedCase(caseId, `mcp runtime returned HTTP ${String(probe.status)} during R0 probe`, { runtimeProbe: probe });
+        }
       } else {
-        result = blockedCase(caseId, `mcp runtime returned HTTP ${String(probe.status)} during R0 probe`, { runtimeProbe: probe });
+        result = blockedCase(caseId, caseBlockedReason(caseId), {
+          runtimeProbe: probe,
+          requiredProfile: IQC_PROFILE,
+          expectedSha256,
+          liveDriver: "identity_tokens_missing"
+        });
       }
+    } else if (caseId === "IQC-R0") {
+      result = await runLive(caseId);
+      if (result.evidence && typeof result.evidence === "object") result.evidence.runtimeProbe = probe;
     } else {
-      // Live drivers for IQC-01..12 require the full isolated fixture set and
-      // baseline evidence. Missing or unproven fixtures are reported BLOCKED,
-      // never converted into a synthetic PASS.
-      result = blockedCase(caseId, caseBlockedReason(caseId), {
-        runtimeProbe: probe,
-        requiredProfile: IQC_PROFILE,
-        expectedSha256
-      });
+      // Live drivers record real checks; any fixture or baseline that is not
+      // delivered keeps the case BLOCKED instead of synthesizing a PASS.
+      result = await runLive(caseId);
+      if (result.evidence && typeof result.evidence === "object") result.evidence.runtimeProbe = probe;
     }
     caseResults[caseId] = result;
     const entry = {

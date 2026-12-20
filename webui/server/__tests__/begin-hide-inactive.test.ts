@@ -282,6 +282,7 @@ function proxyHeaders(
     "content-type": "application/json",
     authorization: `Bearer ${token}`,
     "x-lucy-session-id": SESSION_ID,
+    "x-mcp-tool-profile": "legacy",
     ...extraHeaders
   };
 }
@@ -314,7 +315,7 @@ async function listToolObjects(
 async function getInitializeInstructions(port: number): Promise<string> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}`, "x-mcp-tool-profile": "legacy" },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: "init-1",

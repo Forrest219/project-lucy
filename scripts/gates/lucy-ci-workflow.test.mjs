@@ -517,8 +517,7 @@ describe("MIP PR risk selection", () => {
     const risk = job.steps.findIndex((step) => step.id === "risk");
     assert.ok(risk > 0);
     assert.equal(job.steps[risk].run, "node scripts/gates/mip-pr-risk.mjs");
-    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"],
-      "${{ github.event_name == 'push' && '0' || '2' }}");
+    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"], 0);
     const selected = job.steps.slice(risk + 1);
     assert.equal(selected.length, 5);
     assert.match(selected[1].run, /seed --trigger pr --lite/);
@@ -528,6 +527,14 @@ describe("MIP PR risk selection", () => {
     }
     assert.match(jobRuns(release.workflow.jobs["mcp-inquiry-performance-release"]), /--trigger release/);
     assert.match(readWorkflow("lucy-mcp-inquiry-performance.yml").text, /--trigger nightly/);
+  });
+
+  it("passes the gateway base URL alongside the API key into the nightly formal matrix", () => {
+    const nightly = readWorkflow("lucy-mcp-inquiry-performance.yml").workflow;
+    const step = nightly.jobs["nightly-performance"].steps.find((s) => s.name === "Run the formal MCP and Agent matrix");
+    assert.ok(step, "nightly formal matrix step missing");
+    assert.equal(step.env.ANTHROPIC_BASE_URL, "${{ vars.LUCY_E2E_ANTHROPIC_BASE_URL }}");
+    assert.equal(step.env.ANTHROPIC_API_KEY, "${{ secrets.LUCY_E2E_ANTHROPIC_API_KEY }}");
   });
 
   it("selects shared paths in mixed diffs and ignores local fixes, docs and tests", () => {

@@ -694,7 +694,8 @@ describe("MCP proxy smoke", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${TOKEN}`
+          authorization: `Bearer ${TOKEN}`,
+          "x-mcp-tool-profile": "legacy"
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list", method: "tools/list" })
       });
@@ -820,7 +821,8 @@ describe("MCP proxy smoke", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${EXACT_TOKEN}`
+          authorization: `Bearer ${EXACT_TOKEN}`,
+          "x-mcp-tool-profile": "legacy"
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-exact-r1", method: "tools/list" })
       });
@@ -2046,7 +2048,8 @@ describe("MCP proxy smoke", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          authorization: `Bearer ${TOKEN}`
+          authorization: `Bearer ${TOKEN}`,
+          "x-mcp-tool-profile": "legacy"
         },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-fallback", method: "tools/list" })
       });
@@ -2159,7 +2162,7 @@ describe("MCP proxy smoke", () => {
     try {
       const listRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}`, "x-mcp-tool-profile": "legacy" },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-begin", method: "tools/list" })
       });
       const listBody = await listRes.json() as { result: { tools: Array<{ name: string; description?: string; inputSchema?: { required?: string[] } }> } };
@@ -2811,7 +2814,7 @@ describe("MCP proxy smoke", () => {
     try {
       const listRes = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${RESTRICTED_TOKEN}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${RESTRICTED_TOKEN}`, "x-mcp-tool-profile": "legacy" },
         body: JSON.stringify({ jsonrpc: "2.0", id: "tools-list-restricted", method: "tools/list" })
       });
       const listBody = await listRes.json() as { result: { tools: Array<{ name: string }> } };

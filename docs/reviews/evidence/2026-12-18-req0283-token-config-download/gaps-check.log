@@ -1,0 +1,3 @@
+[pm:gaps:check][FAIL] REQ-0268 在常青需求池目标版本为 v0.43.0，但未纳入 v0.43.0-scope.md（阻断表或同列车非核心跟踪）
+[pm:gaps:check][FAIL] REQ-0267 在常青需求池目标版本为 v0.43.0，但未纳入 v0.43.0-scope.md（阻断表或同列车非核心跟踪）
+[pm:gaps:check] version=v0.43.0 blockers=5 hygieneErrors=2 liveGaps=4R/4Y

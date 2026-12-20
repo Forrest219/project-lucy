@@ -56,7 +56,7 @@ describe("Spec 149 §6.1 — Docker demo 模板", () => {
     expect(opsRole.allow?.tableSelectors?.[0].names).toEqual([...OPS_EVIDENCE_SOURCE_NAMES]);
     expect(opsRole.allow?.tableSelectors?.[0].names).toContain("ops_agents");
     // 四个只读通道工具。
-    for (const tool of ["wiki_search", "wiki_read", "lucy_skill_search", "lucy_skill_read"]) {
+    for (const tool of ["wiki_search", "wiki_get", "skill_search", "skill_get"]) {
       expect(opsRole.allow?.tools, tool).toContain(tool);
     }
 

@@ -4,6 +4,7 @@
 // Both credential names are supported because Claude Code itself accepts either one, and a
 // deployment that authenticates with `ANTHROPIC_AUTH_TOKEN` (a custom / gateway endpoint)
 // must not be reported as "credential missing" by the E2E probe.
+// ANTHROPIC_BASE_URL (optional) points the CLI at an Anthropic-compatible gateway endpoint.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { TOKEN_ENV, assertNoSecretInArgv, locateBinary, probeCli } from "./_contract.mjs";
@@ -102,6 +103,9 @@ export function buildInvocation({
   // accepts are forwarded (whichever the operator provided); an empty value is passed
   // through so the client's own `claude auth status` path stays usable when the run
   // relies on a pre-authenticated home.
+  // A gateway endpoint (e.g. MiniMax's Anthropic-compatible API) needs ANTHROPIC_BASE_URL
+  // next to the credential. Omit it when unset/blank so the CLI keeps its own default.
+  const baseUrl = env.ANTHROPIC_BASE_URL?.trim();
   const credential = credentialOf(env);
   return {
     command: binaryPath,
@@ -110,6 +114,7 @@ export function buildInvocation({
     env: {
       ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? "",
       ANTHROPIC_AUTH_TOKEN: env.ANTHROPIC_AUTH_TOKEN ?? "",
+      ...(baseUrl ? { ANTHROPIC_BASE_URL: baseUrl } : {}),
       ...(credential ? { [credential.name]: credential.value } : {})
     }
   };

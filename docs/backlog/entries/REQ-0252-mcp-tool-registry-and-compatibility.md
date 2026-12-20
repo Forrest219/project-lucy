@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0252` |
 | 类型 | 需求 |
 | 优先级 | P0（MCP 四类核心用户支撑批次；文档优化） |
-| 阶段 | S1 |
+| 阶段 | S5 |
 | 目标版本 | v0.44.0（计划标签） |
-| 关联制品 | [Spec](../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [Plan](../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 授权边界 | 2026-12-12 委托人批准 P0／P1 套件优化并指定计划 v0.45.0；2026-12-17 委托人确认统一自 v0.45.0 调整至 v0.44.0 并批准 P1 问数无感升级裁决（ADJ-004／005），仍维持 S1 草案；仅授权设计与文档修订，不做实现、不做 UAT。新功能终稿未确权，运行开发未授权 |
+| 关联制品 | [Spec](../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) v1.0 · [Plan](../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) · [S5 收口记录](../../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md) |
+| 授权边界 | 2026-12-18 委托人批准定稿并依次推进 Wave 1–4 落地至 S5；2026-12-19 委托人确认 Wave 4 UAT 证据并批准 S5 收口（`9cac3e3a` / `29bcfc18` / `f823cd9d` / `3ea0ca24` / `ee7fb08f`）；≠ 可上线；≠ 发布取证 |
 
 ## 来源与背景
 

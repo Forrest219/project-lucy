@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { inferSingleSourceQueryArgs } from "../proxy/mcp-proxy.js";
 
-const permissions = (sources: Array<{ sourceName: string; connectionId?: string }>) =>
-  ({ sources: sources.map((source) => ({ connectionId: "demo-mysql", ...source })) }) as never;
+const permissions = (sources: Array<{ sourceName: string; connectionId?: string; schema?: string }>) =>
+  ({ sources: sources.map((source) => ({ connectionId: "demo-mysql", schema: "demo", ...source })) }) as never;
 
 describe("REQ-030-113 single-source query normalization", () => {
   it("infers sourceName and qualifies bare measures/dimensions/filters", () => {
@@ -54,5 +54,138 @@ describe("REQ-030-113 single-source query normalization", () => {
       { connectionId: "demo-mysql", measures: [{ expr: "count(distinct order_id)", name: "cnt" }] }
     );
     expect(adhoc.args.measures).toEqual([{ expr: "count(distinct uat_ctx_orders_x.order_id)", name: "cnt" }]);
+  });
+
+  it("injects sourceName even when no field changes (zero-field rewrite)", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "orders_a" }]),
+      { connectionId: "demo-mysql", measures: ["orders_a.effective_order_count"] }
+    );
+    expect(result.inferredSourceName).toBe("orders_a");
+    expect(result.normalizedCount).toBe(0);
+    expect(result.args.sourceName).toBe("orders_a");
+    expect(result.args.measures).toEqual(["orders_a.effective_order_count"]);
+  });
+
+  it("keeps cross-connection same-name sources as two candidates", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([
+        { sourceName: "orders", connectionId: "conn-1" },
+        { sourceName: "orders", connectionId: "conn-2" }
+      ]),
+      { measures: ["order_count"] }
+    );
+    expect(result.inferredSourceName).toBeUndefined();
+    expect(result.normalizedCount).toBe(0);
+    expect(result.args.measures).toEqual(["order_count"]);
+  });
+
+  it("still infers within an explicitly scoped connection", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([
+        { sourceName: "orders", connectionId: "conn-1" },
+        { sourceName: "orders", connectionId: "conn-2" }
+      ]),
+      { connectionId: "conn-1", measures: ["order_count"] }
+    );
+    expect(result.inferredSourceName).toBe("orders");
+    expect(result.args.sourceName).toBe("orders");
+    expect(result.args.measures).toEqual(["orders.order_count"]);
+  });
+
+  it("keeps same-name same-connection different-schema sources distinct", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([
+        { sourceName: "orders", schema: "s1" },
+        { sourceName: "orders", schema: "s2" }
+      ]),
+      { connectionId: "demo-mysql", measures: ["order_count"] }
+    );
+    expect(result.inferredSourceName).toBeUndefined();
+    expect(result.args.measures).toEqual(["order_count"]);
+  });
+
+  it("preserves inline expression aliases and ordering by them", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "orders_a" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: [{ expr: "count(distinct order_id) as cnt" }],
+        order_by: [{ field: "cnt" }]
+      }
+    );
+    expect(result.args.measures).toEqual([{ expr: "count(distinct orders_a.order_id) as cnt" }]);
+    expect(result.args.order_by).toEqual([{ field: "cnt" }]);
+  });
+
+  it("preserves measure-name aliases used for ordering", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "orders_a" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: [{ expr: "count(distinct order_id)", name: "cnt" }],
+        order_by: [{ field: "cnt", direction: "desc" }]
+      }
+    );
+    expect(result.args.measures).toEqual([{ expr: "count(distinct orders_a.order_id)", name: "cnt" }]);
+    expect(result.args.order_by).toEqual([{ field: "cnt", direction: "desc" }]);
+  });
+
+  it("is idempotent: re-normalizing normalized args changes nothing", () => {
+    const first = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "orders_a" }]),
+      {
+        connectionId: "demo-mysql",
+        measures: ["effective_order_count"],
+        dimensions: [{ field: "status" }],
+        filters: [{ field: "region", op: "=", value: "北辰区" }],
+        order_by: [{ field: "order_date" }]
+      }
+    );
+    const second = inferSingleSourceQueryArgs(permissions([{ sourceName: "orders_a" }]), first.args);
+    expect(second.args).toEqual(first.args);
+    expect(second.normalizedCount).toBe(0);
+  });
+
+  it("leaves unknown function expressions to the original validation path", () => {
+    const result = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "orders_a" }]),
+      { connectionId: "demo-mysql", measures: [{ expr: "my_func(order_id)" }] }
+    );
+    expect(result.args.measures).toEqual([{ expr: "my_func(order_id)" }]);
+  });
+
+  it('tokenizes ad-hoc string measures: qualify columns, keep alias, unknown fn untouched', () => {
+    const alias = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: 'orders_a' }]),
+      { connectionId: 'demo-mysql', measures: ['count(distinct order_id) as cnt'] }
+    );
+    expect(alias.args.measures).toEqual(['count(distinct orders_a.order_id) as cnt']);
+    const unknownFn = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: 'orders_a' }]),
+      { connectionId: 'demo-mysql', measures: ['my_func(order_id)'] }
+    );
+    expect(unknownFn.args.measures).toEqual(['my_func(order_id)']);
+    const orderByAlias = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: 'orders_a' }]),
+      { connectionId: 'demo-mysql', measures: ['count(distinct order_id) as cnt'], order_by: [{ field: 'cnt' }] }
+    );
+    expect(orderByAlias.args.order_by).toEqual([{ field: 'cnt' }]);
+  });
+
+  it("preserves already-qualified multi-segment and hyphenated connectionId measure keys", () => {
+    const connQualified = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders", connectionId: "mysql-aliyun" }]),
+      { connectionId: "mysql-aliyun", measures: ["mysql-aliyun.superstore_orders.count"] }
+    );
+    expect(connQualified.args.measures).toEqual(["mysql-aliyun.superstore_orders.count"]);
+    expect(connQualified.normalizedCount).toBe(0);
+
+    const schemaQualified = inferSingleSourceQueryArgs(
+      permissions([{ sourceName: "superstore_orders", connectionId: "mysql-aliyun", schema: "app" }]),
+      { connectionId: "mysql-aliyun", measures: ["app.superstore_orders.count"] }
+    );
+    expect(schemaQualified.args.measures).toEqual(["app.superstore_orders.count"]);
+    expect(schemaQualified.normalizedCount).toBe(0);
   });
 });

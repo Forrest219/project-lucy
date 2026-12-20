@@ -70,8 +70,9 @@ describe("template Wiki ACLs ship with default deny", () => {
       for (const roleId of acl.roles) {
         expect(Object.keys(roles), `${file}: unknown role ${roleId}`).toContain(roleId);
         const tools = roles[roleId]?.allow?.tools ?? [];
-        // Granted roles must hold both Wiki channels, otherwise the grant is unusable.
-        expect(tools).toEqual(expect.arrayContaining(["wiki_search", "wiki_read"]));
+        // Granted roles must hold both Wiki channels (legacy or canonical name), otherwise the grant is unusable.
+        expect(tools).toEqual(expect.arrayContaining(["wiki_search"]));
+        expect(tools.some((tool) => ["wiki_read", "wiki_get"].includes(tool))).toBe(true);
         const asset = { kind: "wiki", id: file, acl } as const;
         expect(authorizeContext({ userId: "t" }, asset, "read", snapshotFor(roleId, tools)).allowed).toBe(true);
       }
@@ -124,7 +125,9 @@ describe("template Skill ACLs", () => {
       if (acl.state === "roles") {
         for (const roleId of acl.roles) {
           expect(Object.keys(roles), `${rel}: unknown role ${roleId}`).toContain(roleId);
-          expect(roles[roleId]?.allow?.tools ?? []).toEqual(expect.arrayContaining(["lucy_skill_search", "lucy_skill_read"]));
+          const tools = roles[roleId]?.allow?.tools ?? [];
+          expect(tools.some((tool) => ["lucy_skill_search", "skill_search"].includes(tool))).toBe(true);
+          expect(tools.some((tool) => ["lucy_skill_read", "skill_get"].includes(tool))).toBe(true);
         }
       }
     }

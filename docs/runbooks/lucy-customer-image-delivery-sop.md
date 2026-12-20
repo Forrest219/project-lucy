@@ -61,3 +61,34 @@ npm run delivery -- verify "$VERSION" "$FULL_SHA" "$REV"
 公开分发须独立授权。公共仓 `Forrest219/lucy-customer-delivery` 的归档和短链两个 Release 都显式使用 `--latest=false`，上传前后核对原 Latest。关闭 Latest 仍然公开可下载。只允许受限访问时不得上传公共仓。禁止直接上传输出目录。私有实例附件按 C01、C05、C20 单独配套，始终与公共软件包隔离。
 
 制品生成后即在 [docs/releases](../releases/) 对应版本记录完整 SHA、镜像 tag 和分层摘要、Chart 版本、包修订、文件大小及 SHA256、已执行门禁与实际链接。未执行或受阻也记录原因。不得把交付记录写成产品正式切版。服务器验证使用同一份制品，出现错误先按已批准预案停止扩量、恢复服务，再决定 Hotfix。
+
+## 4. 环境、制品解耦与引导密钥硬约束
+
+> 日常开发/测试对齐 **Docker**（compose / demo）与功能合同，不以本节为默认上下文；本节仅在明确执行 amd64 出包、K8s 安装升级或客户现场交付任务时适用（原载于 `AGENTS.md`，现统一归口本 SOP 为唯一正文）。
+
+### 开发与客户环境约束
+
+| 环境 | 硬件 / 平台 | 用途 |
+|---|---|---|
+| 开发环境 | Apple Silicon Mac（arm64）+ Docker Desktop | 本地开发、demo、冒烟验证、出客户镜像包 |
+| 客户环境 | amd64（x86_64）服务器；部署方式按客户环境确定 | 最终交付与运行；当前已验证的正式交付形态为 Kubernetes |
+
+- **客户镜像是 linux/amd64 单架构**，在 arm64 Mac 上允许 `lucy-amd64` builder + QEMU 跨架构构建，**必须**完整过 G1–G4 硬门禁（ELF 架构门禁不得以元数据代替），禁止 `FROM --platform=$BUILDPLATFORM`，禁止 `docker buildx create --use`（会污染本机 demo 默认 builder）。口径见 [`lucy-customer-amd64-offline-delivery-spec.md`](../specs/lucy-customer-amd64-offline-delivery-spec.md) v0.3+ 与 [`customer-amd64-image-build-checklist.md`](customer-amd64-image-build-checklist.md)。
+- **本地脚本必须兼容 stock macOS bash 3.2**（`readarray` / `mapfile` / 负数数组下标均不可用），回归门禁见 `scripts/upgrade/upgrade-lucy.test.mjs`。
+- 单机 compose 栈（`deploy/compose/`）是开发/演示与升级验证环境，**不是**已完成客户验收的交付形态；当前正式客户交付以 [`deploy/k8s/helm/lucy/`](../../deploy/k8s/helm/lucy/) Chart + amd64 镜像为准（契约见 [`deploy/k8s/K8S_CONTRACT.md`](../../deploy/k8s/K8S_CONTRACT.md)）。新增 Docker 或其他客户交付形态前，必须另行补齐交付契约及安装、升级、备份恢复、引导密钥和验收门禁。
+
+### 部署方式与版本制品解耦（全局原则）
+
+- **部署方式按客户环境选择，不把 Helm、Docker 或 Kubernetes 绑定为 Lucy 产品本身的统一前置条件。** Kubernetes 技术上也不强制使用 Helm；可以采用纯 Manifest、Kustomize 等方式，但只有经过对应交付验证的路径才能声明为受支持。当前已验证的标准 Kubernetes 交付路径使用 Helm CLI。
+- **产品版本与部署制品版本解耦。** 同一批产品能力无论通过 Docker、Helm Chart、纯 Manifest 或其他方式交付，都使用同一个 Lucy 产品版本；不得按部署渠道分叉产品版本线或让同一代码在不同渠道使用不同产品版本。
+- **各类制品独立编号。** Lucy 产品版本、容器镜像标签、Helm Chart 包版本、交付包修订号和捆绑 KTX 版本互不推导。只修改 Chart 而镜像摘要不变时，可以只递增 Chart 版本，不天然要求产品升版。
+- **同一产品版本可以发布一种或多种交付制品。** 发版台账必须按制品分别记录版本、摘要、支持状态和门禁结果；未发布的制品须说明原因。任何一种部署路径通过验收，都不能推定其他路径已经通过。
+- 新增部署方式属于交付范围扩展，不得夹在无关的产品版本修正中默认完成；必须先明确支持边界并完成对应验证。
+
+### 客户部署包与引导密钥（每次出包强制遵守）
+
+- 面向首次创建管理员的客户生成部署包时，必须在供应方同次出包中同步生成或复用 `webui-bootstrap-token`，配齐实例签发状态、凭据元数据和使用说明；不得把生成、补齐或手工改绑密钥的工作留给部署人员。
+- 同一逻辑实例重出包、版本升级或部署重试复用原密钥；不同实例分别签发；已有管理员不新发密钥、不重开认领。
+- 密钥必须与部署入口实际读取的值一致。私有附件缺失、绑定不符或复用验证未通过，均视为客户部署交付未完成，禁止发出声称可部署的客户包。
+- 通用镜像和公共软件包仍不含密钥；客户私有附件与软件包成套交付，不能把同一密钥随公共包分发给多个客户。私有附件保存在 Git、inbox、构建上下文和公共上传目录之外，目录 0700、文件 0600，不打印密钥内容。
+- 出包前必须执行 [客户升级交付 Checklist](customer-v2-upgrade-release-checklist.md) 的 C01、C05、C20 及其他适用项。自动化尚未覆盖的步骤由供应方在同次出包补齐并验证，不得降级为部署人员补密钥。具体实现见 [出包时配套生成引导密钥](../plans/2026-10-20-build-time-bootstrap-credential-plan.md)。

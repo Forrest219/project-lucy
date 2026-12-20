@@ -117,9 +117,9 @@ const KNOWN_CLIENT_FAMILIES: FamilyPattern[] = [
 ];
 
 /** MCP `clientInfo.name` values that name Lucy itself, not the product in use. */
-const LUCY_SELF_NAMES = new Set(["lucy", "lucy-mcp-proxy"]);
+const LUCY_SELF_NAMES = new Set(["lucy", "lucy-mcp-proxy", "semantic-mcp-gateway"]);
 
-function isLucySelfName(name: string | undefined): boolean {
+export function isLucySelfName(name: string | undefined): boolean {
   return Boolean(name && LUCY_SELF_NAMES.has(name.trim().toLowerCase()));
 }
 
