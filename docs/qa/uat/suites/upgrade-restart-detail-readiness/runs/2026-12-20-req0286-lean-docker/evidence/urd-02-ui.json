@@ -1,0 +1,111 @@
+{
+  "capturedAt": "2026-12-20T06:33:27.307Z",
+  "generationBefore": 6,
+  "generationAfter": 7,
+  "browser": {
+    "cardReadyMs": 76,
+    "confirmFinishedMs": 1312,
+    "beforeNotice": "当前待发布文件为 0，但发布权威尚未闭合；本次操作将推进基线代次以重新确认生效（无内容变更）。",
+    "ctaVisible": true,
+    "modalText": "确认「重新确认代次并同步索引」当前待发布文件为 0，本次操作将推进基线代次以重新确认生效（无内容变更），并刷新验证时间。受阻原因白名单（detail_reason）：execution_unconfirmed取消确认重新确认代次并同步索引",
+    "receiptText": "已重新确认代次；无内容变更（代次 6 → 7）",
+    "historyRow": "已重新确认代次；无内容变更",
+    "historyRowCount": 6,
+    "postsBeforeClick": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/auth/login",
+        "postData": "[REDACTED]"
+      }
+    ],
+    "controlPostsDuringFlow": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/auth/login",
+        "postData": "[REDACTED]"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/semantic-assets/reindex",
+        "postData": "{\"pendingDigest\":\"69617e388bdcd0210e6274cd37bc5674be0c4c611a0200e133f6fd0555af42e8\"}"
+      }
+    ],
+    "allPosts": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/auth/login",
+        "postData": "[REDACTED]"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+        "postData": "{\"pathname\":\"/overview\"}"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+        "postData": "{\"pathname\":\"/publish/history\"}"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/semantic-assets/reindex",
+        "postData": "{\"pendingDigest\":\"69617e388bdcd0210e6274cd37bc5674be0c4c611a0200e133f6fd0555af42e8\"}"
+      }
+    ]
+  },
+  "reindexResponse": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "id": "idx_20261220_063325_735_ca80762d",
+        "force": false,
+        "startedAt": "2026-12-20T06:33:24.654Z",
+        "finishedAt": "2026-12-20T06:33:25.734Z",
+        "reindex": {
+          "ok": true,
+          "exitCode": 0,
+          "stdout": "reindex\tscopes=3\tscanned=16\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=95\n",
+          "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=4\nsl/demo-mysql\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=24\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=61\n"
+        },
+        "pendingDigest": "5c15a3d6b42abe9c8c89ca35e7ee718af90441d4ed54f5083a7b8be800522a7e",
+        "baselineState": "ready",
+        "baselineGeneration": 7,
+        "reconfirmationMode": "generation_reconfirmed_no_content_change",
+        "summaryMessage": "已重新确认代次；无内容变更",
+        "updatedCount": 0,
+        "deletedCount": 0,
+        "previousGeneration": 6,
+        "newGeneration": 7,
+        "readinessReport": {
+          "selfCheckCheckedAt": "2026-12-20T06:33:25.743Z",
+          "detailReadiness": "degraded_unverified",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 7,
+            "servingGeneration": 7,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "unverified",
+            "configuredConnections": 2,
+            "loadedConnections": 0,
+            "unknownConnections": 2,
+            "reloadReasonCode": "unknown_connections_pending_reload",
+            "verificationCheckedAt": "2026-12-20T06:33:25.734Z",
+            "reloadFinishedAt": "2026-12-14T08:28:12Z",
+            "timestampStale": false,
+            "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          "recommendedAction": "trigger_execution_reload_verify"
+        }
+      }
+    }
+  }
+}

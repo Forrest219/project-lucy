@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0212` |
 | 类型 | `事故修复`（主路径可用性缺口，任一引擎） |
 | 优先级 | `P1`（不入既有核心分母） |
-| 阶段 | `S4.1`（PR #155 `8d65fdf4` + PR #160 `5da0a30b` 已合入 `main`：后端、MCP 与 WebUI 及单测落地；待实机 UAT，NOT RUN；≠ 可上线） |
+| 阶段 | `S5`（PR #155 `8d65fdf4` + PR #160 `5da0a30b` 已合入 `main`；2026-12-20 随 REQ-0286 Wave 1/2 隔离 Docker lean UAT 联合跑次收口（共享链路＋回归 99/99；独立 UAT-SUITE-DETAIL-SYNC-GUIDANCE 未单独执行）；收口记录见 `docs/reviews/2026-12-20-req0286-req0212-s5-closure-record.md`；≠ 可上线） |
 | 目标版本 | `v0.44.0`（2026-12-18 委托人批准挂入；主路径可用性缺口；不入既有核心分母） |
-| 授权边界 | 运行代码已合入 `main`（PR #155 `8d65fdf4` + PR #160 `5da0a30b`）；UAT NOT RUN；≠ 可上线 |
+| 授权边界 | 运行代码已合入 `main`（PR #155 `8d65fdf4` + PR #160 `5da0a30b`）；2026-12-20 随 REQ-0286 联合跑次收口 S5（独立 DSG 套件未单独执行）；≠ 可上线 |
 
 ## 来源与背景
 
@@ -54,4 +54,4 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 关联：REQ-0183（明细 grain 与过滤值来源引用诚实）、REQ-0191（r3 Finding 2）
-- 配对 Spec / Plan：[Spec](../../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md)（v0.1-draft） · [Plan](../../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md)（v0.1-draft） · [0.44 范围单](../../releases/v0.44.0-scope.md)
+- 配对 Spec / Plan：[Spec](../../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md)（v1.0） · [Plan](../../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md)（v1.0） · [S5 收口记录](../../reviews/2026-12-20-req0286-req0212-s5-closure-record.md) · [0.44 范围单](../../releases/v0.44.0-scope.md)

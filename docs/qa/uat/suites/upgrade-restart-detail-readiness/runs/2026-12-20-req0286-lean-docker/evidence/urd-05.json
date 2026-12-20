@@ -1,0 +1,263 @@
+{
+  "capturedAt": "2026-12-20T06:32:41.745Z",
+  "injection": {
+    "type": "baseline.json chmod 000 (unreadable) in isolated volume",
+    "originalMode": "420"
+  },
+  "normalScans": [
+    {
+      "label": "health",
+      "length": 3824,
+      "hits": [
+        {
+          "pattern": "local_abs_path",
+          "sample": "/data/lucy"
+        }
+      ],
+      "clean": false
+    },
+    {
+      "label": "publish-authority",
+      "length": 1212,
+      "hits": [],
+      "clean": true
+    },
+    {
+      "label": "mcp-runtime-status",
+      "length": 1684,
+      "hits": [
+        {
+          "pattern": "local_abs_path",
+          "sample": "/data/lucy"
+        }
+      ],
+      "clean": false
+    },
+    {
+      "label": "version",
+      "length": 141,
+      "hits": [],
+      "clean": true
+    }
+  ],
+  "failClosed": {
+    "publishAuthorityStatus": 200,
+    "publishAuthorityDataExcerpt": {
+      "state": "unavailable",
+      "reason": "state_io_error",
+      "detailStatus": "state_unavailable",
+      "detailBlocked": true,
+      "servingPreviousRelease": false,
+      "action": "check_publish_authority",
+      "hint": "发布权威或待发布快照暂不可读，纯明细查询保持保护性拒绝。请检查发布工作台状态后由管理员处理。",
+      "globalPendingDigest": null,
+      "sourcePendingDigest": null,
+      "pendingChanges": [],
+      "totalPendingCount": 0,
+      "affectedSources": []
+    },
+    "report": {
+      "selfCheckCheckedAt": "2026-12-20T06:32:38.816Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "definition_or_generation_unavailable"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "uninitialized",
+        "baselineGeneration": null,
+        "servingGeneration": null,
+        "proofState": "unavailable",
+        "proofReason": "state_io_error",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "inspect_integrity_error"
+    },
+    "healthReport": {
+      "selfCheckCheckedAt": "2026-12-20T06:32:38.816Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "definition_or_generation_unavailable"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "uninitialized",
+        "baselineGeneration": null,
+        "servingGeneration": null,
+        "proofState": "unavailable",
+        "proofReason": "state_io_error",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "inspect_integrity_error"
+    },
+    "scans": [
+      {
+        "label": "publish-authority-fail",
+        "length": 1219,
+        "hits": [],
+        "clean": true
+      },
+      {
+        "label": "health-fail",
+        "length": 3863,
+        "hits": [
+          {
+            "pattern": "local_abs_path",
+            "sample": "/data/lucy"
+          }
+        ],
+        "clean": false
+      }
+    ]
+  },
+  "browser": {
+    "route": "/overview",
+    "readyMs": 54,
+    "refreshMs": 49,
+    "card": {
+      "dataReadiness": "protected_blocked",
+      "dataSurface": "overview",
+      "textContent": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：— / —连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:40.847Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z重新只读自检"
+    },
+    "buttons": [
+      {
+        "testid": "detail-readiness-self-check-card",
+        "tag": "SECTION",
+        "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：— / —连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:3"
+      },
+      {
+        "testid": "detail-readiness-status-label",
+        "tag": "SPAN",
+        "text": "纯明细查询处于保护性拦截"
+      },
+      {
+        "testid": "detail-readiness-impact-split",
+        "tag": "P",
+        "text": "带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。"
+      },
+      {
+        "testid": "detail-readiness-partial-reload-notice",
+        "tag": "P",
+        "text": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      {
+        "testid": "detail-readiness-metrics",
+        "tag": "DL",
+        "text": "基线/服务代次：— / —连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:40.847Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z"
+      },
+      {
+        "testid": "detail-readiness-recheck-btn",
+        "tag": "BUTTON",
+        "text": "重新只读自检"
+      }
+    ],
+    "screenshotPath": "/Users/forrest/GitHub/project-lucy/inbox/uat-req0286/evidence/urd05-unreadable-baseline-overview.png",
+    "postRequestsOnLoad": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+        "resourceType": "fetch"
+      }
+    ],
+    "postRequestsOnRefresh": [
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view"
+      }
+    ],
+    "apiRequestsOnLoad": [
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/auth/status",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/branding",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/project",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/sources",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/diff-summary",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/admin/agents?view=roster&projection=summary",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "GET",
+        "url": "http://127.0.0.1:55186/api/eval/runs/summary?days=30",
+        "resourceType": "fetch"
+      },
+      {
+        "method": "POST",
+        "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+        "resourceType": "fetch"
+      }
+    ],
+    "apiResponses": [
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+        "method": "GET"
+      },
+      {
+        "status": 200,
+        "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+        "method": "GET"
+      }
+    ]
+  },
+  "assertions": {
+    "normalResponsesClean": false,
+    "failResponsesClean": false,
+    "detailReadinessIsDegradedUnverified": false,
+    "actualDetailReadiness": "protected_blocked",
+    "noBlindSyncButton": true
+  }
+}
