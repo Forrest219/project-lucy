@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得。2026-12-19 完成 S2 对抗评审（[评审记录](../reviews/2026-12-19-req0286-s2-adversarial-review.md)）并获委托人终稿确权与运行代码开发授权（含后端与 WebUI，目标完成 CR，不重建 Docker）；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`：后端、WebUI 及单测落地；2026-12-19 完成 S2 对抗评审 [评审记录](../reviews/2026-12-19-req0286-s2-adversarial-review.md)）；待实机 Docker UAT（NOT RUN）；≠ 可上线。 |
 | 关联需求 | [REQ-0286](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) |
 | 关联合同 | [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md)（纯明细 MCP 回执与 WebUI 同步横幅） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)（reload 验证后摘要戳对齐与 D2 内部异常） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一失败信封） · [REQ-0209](lucy-20261207-runtime-status-observability-spec.md)（服务级可观测） |

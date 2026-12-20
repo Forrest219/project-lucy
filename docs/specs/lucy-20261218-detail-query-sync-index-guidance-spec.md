@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得。2026-12-19 完成 S2 对抗评审（[评审记录](../reviews/2026-12-19-req0212-s2-adversarial-review.md)）并获委托人终稿确权与运行代码开发授权（含后端、MCP 与 WebUI，目标完成 CR，不重建 Docker）；UAT：NOT RUN；≠ 可上线。 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 运行代码已合入 `main`（PR #155 `8d65fdf4` + PR #160 `5da0a30b`：后端、MCP 与 WebUI 及单测落地；2026-12-19 完成 S2 对抗评审 [评审记录](../reviews/2026-12-19-req0212-s2-adversarial-review.md)）；待实机 Docker UAT（NOT RUN）；≠ 可上线。 |
 | 关联需求 | [REQ-0212](../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md) |
 | 关联合同 | [REQ-0183](lucy-20261204-mcp-detail-grain-and-filter-ref-honesty-spec.md)（fail-closed 既有契约） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0228](lucy-20261209-ops-observability-control-surface-spec.md)（ops 探针分工） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（公共失败信封载体） · [REQ-0286](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)（升级重启自检与零变更代次确认） |
