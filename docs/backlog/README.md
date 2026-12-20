@@ -252,16 +252,16 @@
 | REQ-030-038 | P1-17 | 需求 | P1 | 访问关系图空桑基修复 | S5.func｜ | — | [Spec](../specs/lucy-20261113-access-map-sankey-empty-fix-spec.md) · [Plan](../plans/lucy-20261113-access-map-sankey-empty-fix-plan.md) |
 | REQ-030-039 | P1-18 | 需求 | P1 | MCP 客户端 Skill 入口镜像（改挂 `/mcp`） | S5.func｜ | — | [Spec](../specs/lucy-20261111-mcp-client-skill-endpoint-fix-spec.md) · [Plan](../plans/lucy-20261111-mcp-client-skill-endpoint-fix-plan.md) |
 | REQ-030-040 | P1-19 | 需求 | P1 | 访问关系图允许词表对齐（`ok`／`allow`） | S5.func｜ | — | [Spec](../specs/lucy-20261113-access-map-outcome-vocabulary-spec.md) |
-| REQ-030-041 | P1-20 | 需求 | P1 | 外部目录单表读字段（直连 DESC／SHOW COLUMNS） | S1｜ | — | [Spec](../specs/lucy-20261113-external-catalog-column-read-spec.md) · [Plan](../plans/lucy-20261113-external-catalog-column-read-plan.md) |
+| REQ-030-041 | P1-20 | 需求 | P1 | 外部目录单表读字段（直连 DESC／SHOW COLUMNS） | S4.1｜ | — | [Spec](../specs/lucy-20261113-external-catalog-column-read-spec.md) · [Plan](../plans/lucy-20261113-external-catalog-column-read-plan.md) |
 | REQ-030-042 | P1-21 | 需求 | P1 | 重读路径与探针减负（访问日志后台重建＋健康探针拆分） | S5.func｜ | — | [Spec](../specs/lucy-20261113-heavy-read-path-and-probe-relief-spec.md) · [Plan](../plans/lucy-20261113-heavy-read-path-and-probe-relief-plan.md) |
 | REQ-030-052 | P1-31 | 需求 | P1 | 全页面事件循环与探针风险排查（P1-21 全局化；逐页＋全 GET 路由） | S5.func｜ | — | [Plan](../plans/lucy-20261115-page-by-page-event-loop-sweep-plan.md) |
 | REQ-030-053 | P1-32 | 需求 | P1 | 审计导出路径规模整改 | S5.func｜ | — | [Spec](../specs/lucy-20261115-audit-export-scale-and-equivalence-guard-spec.md) |
 | REQ-030-054 | P1-33 | 需求 | P1 | 并发压测越线接口整改（F-2／F-3／F-4／F-5／F-7） | S5.func｜ | — | [Spec](../specs/lucy-20261115-audit-export-scale-and-equivalence-guard-spec.md) |
-| REQ-030-055 | P1-34 | 需求 | P1 | 大 Schema 接入（宽表与多表）：顺利接入，而不是超时报错 | S1｜ | — | [Spec](../specs/lucy-20261115-large-schema-ingestion-spec.md) · [Plan](../plans/lucy-20261115-large-schema-ingestion-plan.md) |
+| REQ-030-055 | P1-34 | 需求 | P1 | 大 Schema 接入（宽表与多表）：顺利接入，而不是超时报错 | S4.1｜ | — | [Spec](../specs/lucy-20261115-large-schema-ingestion-spec.md) · [Plan](../plans/lucy-20261115-large-schema-ingestion-plan.md) |
 | REQ-030-056 | P1-35 | 需求 | P1 | 表级歧义门闩：纯 MCP 逃生与拒绝载荷持久修复（P0-3 伴生） | S5.func｜ | — | [Spec](../specs/lucy-20261116-source-ambiguity-mcp-escape-spec.md) · [Plan](../plans/lucy-20261116-source-ambiguity-mcp-escape-plan.md) |
 | REQ-030-057 | P1-36 | 需求 | P1 | 调用流水 trace 级可追溯与存档（span 模型；封存导出与对账） | S5.func｜ | v0.43.0 | [Spec](../specs/lucy-20261116-trace-span-ledger-spec.md) · [Plan](../plans/lucy-20261116-trace-span-ledger-plan.md)；2026-12-12 配套跟踪 span 关联回归及 TRC-07/08/09、complete/F-02 残余复核；不扩大既有 scoped 收口范围 · [0.43 范围](../releases/v0.43.0-scope.md) |
 | REQ-030-058 | P1-37 | 需求 | P1 | MCP 体验韧性：握手长尾、失败信息可操作、会话恢复与限流、拒绝快速返回 | S5.func｜ | — | [Spec](../specs/lucy-20261116-mcp-ux-resilience-spec.md) · [Plan](../plans/lucy-20261116-mcp-ux-resilience-plan.md) |
-| REQ-030-059 | P1-38 | 需求 | P1 | 推断问询补算让出事件循环（分页读取、分片写入） | S1｜ | — | [Spec](../specs/lucy-20261117-inferred-turn-rebuild-yield-spec.md) · [Plan](../plans/lucy-20261117-inferred-turn-rebuild-yield-plan.md) |
+| REQ-030-059 | P1-38 | 需求 | P1 | 推断问询补算让出事件循环（分页读取、分片写入） | S4.1｜ | — | [Spec](../specs/lucy-20261117-inferred-turn-rebuild-yield-spec.md) · [Plan](../plans/lucy-20261117-inferred-turn-rebuild-yield-plan.md) |
 | REQ-030-060 | P1-39 | 需求 | P1 | 客户 K8s 平滑升级：残余 event loop 卡顿导致 readyz 超时／入口 502／503 | S5.func｜ | — | [Spec](../specs/lucy-20261117-cold-start-audit-scan-spec.md) · [Plan](../plans/lucy-20261117-cold-start-audit-scan-plan.md) |
 | REQ-030-061 | P1-40 | 需求 | P1 | 明文 HTTP 复制按钮假成功：共享 helper 谎报「已复制」 | S5.func｜ | — | [Spec](../../webui/docs/192-clipboard-non-secure-context-fallback-spec.md) |
 | REQ-030-062 | P1-41 | 需求 | P1 | 访问关系图桑基还原：线上镜像缺修复；HEAD 在零访问／多 Agent／全未确认下仍退化 | S5.func｜ | — | [Spec](../specs/lucy-20261117-access-map-sankey-restoration-spec.md) |
