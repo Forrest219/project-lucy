@@ -41,6 +41,8 @@
     "pm:gaps:sync": "node scripts/pm/release-gap-radar.mjs --sync",
     "pm:gaps:check": "node scripts/pm/release-gap-radar.mjs --check",
     "pm:gaps:test": "node --test scripts/pm/release-gap-radar.test.mjs",
+    "pm:canvas": "node scripts/pm/export-spec-graph.mjs",
+    "pm:canvas:open": "node scripts/pm/export-spec-graph.mjs --open",
     "verify:host-ktx": "node scripts/verify/verify-host-ktx-version.mjs",
     "onboarding:check": "node scripts/onboarding/check-env.mjs",
     "lint:version": "node scripts/release/lucy-version-governance.mjs",

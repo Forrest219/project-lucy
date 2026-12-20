@@ -1,0 +1,50 @@
+name: Spec PMO Canvas
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'scripts/pm/**'
+      - 'VERSION'
+      - '.github/workflows/spec-pmo-canvas.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spec-pmo-canvas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-canvas:
+    name: Export Spec PMO Canvas (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate Spec PMO Canvas
+        run: |
+          node scripts/pm/export-spec-graph.mjs \
+            --link-mode=github \
+            --repo-url="${{ github.server_url }}/${{ github.repository }}" \
+            --ref="${{ github.ref_name }}"
+
+      - name: Upload Canvas Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spec-pmo-canvas
+          path: |
+            inbox/spec-pmo-canvas.html
+            inbox/spec-pmo-graph.json
+          retention-days: 30
+          if-no-files-found: error
