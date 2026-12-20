@@ -1,5 +1,15 @@
 # Wave 1 沙箱外执行交接计划（Claude Code）
 
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 / 版本 | Plan / v1.0（Wave 1 交接执行计划） |
+| 日期 | 2026-12-20 |
+| 状态 | 已完成（Wave 1 交接计划 Task 0／A／B／C 已执行并落盘；仅文档与验证交付） |
+| 授权边界 | 仅授权宿主机单测、隔离 Docker UAT 与文档／证据落盘；不改 `main`，不改运行代码 |
+| 验收 | Task A 四个 FDE 回归单测 28/28 PASS；Task B 隔离 Docker UAT 报告与证据落盘；Task C 回执落盘 |
+
+
 > 创建日期：2026-12-20（Asia/Shanghai）
 > 仓库路径：`/Users/forrest/GitHub/project-lucy`
 > 基线：`main` @ `c4b60e02e49a599321c2ab157fd7be438f375e6a`（`VERSION: 0.43.0`）
@@ -7,6 +17,28 @@
 > 交接原因：Gemini 侧受 macOS 沙箱限制，无法访问 `/Applications/OrbStack.app`、`docker`、`node`、`npm` 与 `claude`；由 Claude Code 在宿主机执行单测与隔离 Docker UAT，并将结果落盘回交。
 
 ---
+
+## 目标
+
+在宿主机非沙箱环境完成 Wave 1 交接任务：补跑四个 FDE 回归单测、执行 REQ-0286／REQ-0212 隔离 Docker lean UAT，并把逐项结果、改动 commit SHA 与证据落盘回交。
+
+## 验收
+
+- Task A：`audit-export-n26.test.ts`／`external-catalog-ec14-17.test.ts`／`inferred-turn-sc11-16.test.ts`／`large-schema-ls19-24.test.ts` 真实执行并记录通过数、失败数、跳过数、耗时与退出码。
+- Task B：产出隔离 Docker UAT 跑次报告与脱敏证据，逐用例给出 `PASS / FAIL / BLOCKED` 与清理结果。
+- Task C：产出 Wave 1 回执（分支、commit SHA、git status、Task A／B 结果与失败/阻塞原话）。
+
+## 完成定义
+
+- Task A 结果、Task B 报告与证据、Task C 回执均已提交到独立分支（不修改 `main`）；
+- 未通过项与阻塞原因如实登记，不以单测或文档冒充 UAT PASS；
+- 清理证明完整（临时凭据撤回、配置还原、隔离栈 down 保卷）。
+
+## 风险
+
+- 宿主 Node 版本与原生模块 ABI 不一致会导致单测加载失败（本机需使用 Node `v24.14.1`）；
+- Docker 构建网络／代理不可用可能阻塞镜像构建；
+- UAT 的 WebUI 面必须真实前台浏览器与计时证据，缺少则按用例规则记 FAIL／BLOCKED，不得用 API 结果代签。
 
 ## 0. 已完成前置（请勿重复修改）
 

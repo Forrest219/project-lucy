@@ -1,11 +1,52 @@
 # Wave 2 P0 收口计划（基于 Wave 1 复核结果）
 
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 / 版本 | Plan / v1.0（Wave 2 P0 收口执行计划） |
+| 日期 | 2026-12-20 |
+| 状态 | 已完成（Track 0/1/2/3 已按计划推进；仅文档、台账与隔离验证，不改运行代码） |
+| 授权边界 | 仅授权文档修订、台账同步、隔离 Docker 验证与不改变运行代码的收口动作；未替委托人做 D1/D2 裁定（后经委托人确认方案 A），不改 `main` |
+| 验收 | Track 0 死链修复；Track 1 REQ-0286／REQ-0212 经 D1/D2 修订后 URD-05/06 复验 PASS 并收口 S5；Track 2 LUCY-012～015 收口 S5/S5.func；Track 3 REQ-0292／REQ-0289／REQ-0288 Spec/Plan v0.x-draft 起草 |
+
+
 > 创建日期：2026-12-20（Asia/Shanghai）
 > 仓库路径：`/Users/forrest/GitHub/project-lucy`
 > 基线分支：`uat/lucy-wave1-20261220` @ `6c186f44`（`main` 保持干净 @ `c4b60e02`）
 > 前置依据：[Wave 1 交接计划](lucy-20261220-wave1-claude-code-handoff-plan.md) · [Wave 1 跑次报告](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md) · [Wave 1 回执](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/wave1-summary.md)
 
 ---
+
+## 目标
+
+基于 Wave 1 复核结果，推进 Wave 2 P0 收口：清理 Wave 1 遗留死链与台账、依委托人裁定推进 REQ-0286／REQ-0212 至 S5、核对并推进 LUCY-012～015 四个 FDE 合同，以及为 REQ-0292／REQ-0288／REQ-0289 起草 Wave 3 Spec/Plan。
+
+## 开工前置
+
+- Wave 1 报告、回执与证据已落盘（`docs/qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/`）；
+- 宿主运行 vitest 使用 Node `v24.14.1`（避免 `better-sqlite3` ABI 冲突）；
+- 所有改动在独立分支完成，不直接修改 `main`；未授权运行代码不动；
+- D1／D2 需委托人确认方案后再实施（不得替委托人裁定）。
+
+## 验收
+
+- Track 0：Wave 1 报告死链清零、台账同步；
+- Track 1：REQ-0286／REQ-0212 在 D1/D2 方案 A 落地后仅重跑 URD-05／URD-06 全绿并收口 S5，保留 F-03／F-04 等非阻塞边界；
+- Track 2：LUCY-012 收口 S5（G6 延期边界保留），LUCY-013／014／015 收口 S5.func（D5／O3／G6 边界保留）；
+- Track 3：REQ-0292 Spec v0.2-draft＋Plan v0.2-draft、REQ-0289／REQ-0288 Spec v0.1-draft＋Plan v0.1-draft 落盘，并明确 S2／S3 前置与证据缺口。
+
+## 完成定义
+
+- 每项收口均有真实通过证据（单测／隔离 Docker UAT／落盘报告）且未虚标 S5；
+- 三台账（Spec／Backlog／UAT INDEX）及镜像文档一致，门禁通过；
+- 所有提交位于独立分支，清理证明齐全，不改 `main` 与未授权运行代码。
+
+## 风险
+
+- 将单测绿灯或诊断视图冒充 UAT PASS／S5；
+- 未替委托人确认 D1/D2 即改运行代码；
+- 证据不足时误下根因结论（REQ-0288）或误把分页 `complete=false` 当证明失败（REQ-0289）；
+- 测试／构建环境 Node ABI、Docker 代理或镜像构建问题导致验证卡住。
 
 ## 0. Wave 1 当前状态快照
 

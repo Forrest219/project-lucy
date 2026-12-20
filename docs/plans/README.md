@@ -6,6 +6,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [Wave 1 沙箱外执行交接计划（Claude Code）](lucy-20261220-wave1-claude-code-handoff-plan.md) | Wave 1 交接执行 Plan（2026-12-20，已完成）；Task A 四个 FDE 回归单测 28/28、Task B 隔离 Docker UAT 报告/证据、Task C 回执落盘；仅文档与验证交付，不改 `main` 与运行代码。 |
+| [Wave 2 P0 收口计划（基于 Wave 1 复核结果）](lucy-20261220-wave2-p0-closure-plan.md) | Wave 2 P0 收口执行 Plan（2026-12-20，已完成）；Track 0 清理台账、Track 1 REQ-0286/0212 S5、Track 2 LUCY-012～015 收口、Track 3 REQ-0292/0289/0288 Spec/Plan 起草；仅文档、台账与隔离验证。 |
 | [问数面 semantic_execution_stale 恢复路径与 ktx.yaml 重建能力 Plan](lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-plan.md) | REQ-0292（`LUCY-031`，P0，待排期），**S1｜v0.2-draft** 草案（待 S2 终稿确权与 S3 开发授权；与 REQ-0149 S5 划清增量边界）；配对 [Spec](../specs/lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-spec.md)、[Wave 3 核对](../reviews/2026-12-20-wave3-p0-triage.md)；未改运行代码；≠ 可上线。 |
 | [正式对账完整性可解释与关单证据 Plan](lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) | REQ-0289（现场 P0–01／`LUCY-021`，P1 但关单证据按 P0），**S1｜v0.1-draft** 草案（待 S2 终稿确权与 S3 开发授权）；配对 [Spec](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md)、[Wave 3 核对](../reviews/2026-12-20-wave3-p0-triage.md)；未改运行代码；≠ 可上线。 |
 | [上游查询错误分类、诊断与可观测归因 Plan](lucy-20261220-req0288-upstream-error-classification-diagnostics-and-attribution-plan.md) | REQ-0288（`P0`，归因未定，待排期），**S1｜v0.1-draft** 草案（Phase 0 现场取证尚未完成，不判根因；待 S2 终稿确权与 S3 开发授权）；配对 [Spec](../specs/lucy-20261220-req0288-upstream-error-classification-diagnostics-and-attribution-spec.md)、[Wave 3 核对](../reviews/2026-12-20-wave3-p0-triage.md)；未改运行代码；≠ 可上线。 |
