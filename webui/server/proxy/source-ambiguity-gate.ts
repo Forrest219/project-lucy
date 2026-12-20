@@ -14,6 +14,7 @@ import { loadContentPaths } from "../paths.js";
 import {
   canonicalSourceKeyEquals,
   collectCanonicalSourceKeys,
+  stripSqlStringLiterals,
   type EffectivePermissions,
   type EffectiveSource
 } from "./acl.js";
@@ -254,11 +255,12 @@ export function requestAssertsSource(args: Record<string, unknown>): boolean {
   for (const key of top) {
     if (typeof args[key] === "string" && String(args[key]).trim()) return true;
   }
+  const hasDottedRef = (value: string): boolean => {
+    const s = stripSqlStringLiterals(value).trim();
+    return s.includes(".") && /[A-Za-z_\u4e00-\u9fff]/.test(s);
+  };
   const scan = (value: unknown): boolean => {
-    if (typeof value === "string") {
-      const s = value.trim();
-      return s.includes(".") && /[A-Za-z_\u4e00-\u9fff]/.test(s);
-    }
+    if (typeof value === "string") return hasDottedRef(value);
     if (Array.isArray(value)) return value.some(scan);
     if (value && typeof value === "object") {
       const rec = value as Record<string, unknown>;
@@ -268,7 +270,29 @@ export function requestAssertsSource(args: Record<string, unknown>): boolean {
     }
     return false;
   };
-  for (const key of ["measures", "dimensions", "filters", "where", "segments", "order_by", "orderBy", "sort", "having"]) {
+  // LUCY-004：filters／where 的结构化叶子 value／values 是比较字面，不是来源断言；
+  // 字符串过滤表达式中的引号字面量同样由 hasDottedRef 剥离。
+  const scanFilterOrWhere = (value: unknown): boolean => {
+    if (typeof value === "string") return hasDottedRef(value);
+    if (Array.isArray(value)) return value.some(scanFilterOrWhere);
+    if (value && typeof value === "object") {
+      const rec = value as Record<string, unknown>;
+      const hasField = typeof rec.field === "string" || typeof rec.column === "string";
+      const hasLiteral = "value" in rec || "values" in rec;
+      if (hasField) {
+        if (typeof rec.field === "string" && rec.field.includes(".")) return true;
+        if (typeof rec.column === "string" && rec.column.includes(".")) return true;
+      }
+      return Object.entries(rec).some(([key, item]) =>
+        hasField && hasLiteral && (key === "value" || key === "values") ? false : scanFilterOrWhere(item)
+      );
+    }
+    return false;
+  };
+  for (const key of ["filters", "where"]) {
+    if (scanFilterOrWhere(args[key])) return true;
+  }
+  for (const key of ["measures", "dimensions", "segments", "order_by", "orderBy", "sort", "having"]) {
     if (scan(args[key])) return true;
   }
   return false;
