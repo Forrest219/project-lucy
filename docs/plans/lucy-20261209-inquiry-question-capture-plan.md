@@ -16,7 +16,7 @@
 | 输出位置 | `docs/plans/lucy-20261209-inquiry-question-capture-plan.md` |
 | 稳定 ID | REQ-0218 |
 | 状态 | S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 `lucy-v0.41`（`5e1cc4f8`）；测试台 `IQC-v043` 当前 **BLOCKED**（2026-12-19 实跑 [report](../qa/uat/suites/inquiry-question-capture/runs/2026-12-19-lucy-iqc-v043-full-artifacts/report.md)：R0/03/08/11/12 PASS，01/02/04/05/06/07/09/10 BLOCKED，无 FAIL）。2026-12-12 委托人计划迁入 v0.43.0，原授权范围仍为 SC-01–12，P1-B SC-13–15 不在本版出口；≠ 功能合同收口；≠ 可上线 |
-| 授权边界 | 开发授权已获得（2026-12-09，S3），实现已合入 `lucy-v0.41`（`5e1cc4f8`），现处待 UAT 验收（S4）；2026-12-12 委托人计划将目标列车迁为 v0.43.0，原授权保持有效；不改导航 IA；不修改 KTX 上游源码 |
+| 授权边界 | 开发授权已获得（2026-12-09，S3），实现已合入 `lucy-v0.41`（`5e1cc4f8`），现处待 UAT 验收（S4）；2026-12-12 委托人计划将目标列车迁为 v0.43.0，原授权保持有效；2026-12-18 委托人确认 Q3–Q6 裁决：隔离测试基建一次性批量授权、候选统一 v0.43.0 @ f55b9b68 真实镜像 digest `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`（改前 Base `954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`，见[Q5 镜像冻结记录](../reviews/2026-12-18-req0218-req0220-image-freeze.md)）、夹具 lean 档、IQC-12 宿主 mcode cli 0.8.8（同宿主同模型）；该授权不扩大产品运行代码范围；不改导航 IA；不修改 KTX 上游源码 |
 | 验收 | 0.43 原合同 SC-01–SC-12，含创建时类别快照澄清；[UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../qa/uat/suites/inquiry-question-capture/suite.md) |
 
 ## v0.45.0 P1-B 优化设计（2026-12-12）
@@ -133,6 +133,9 @@ lean；复用 Docker named volume，少量身份／会话／普通来源及参�
 | 日期 | 版本 | 说明 |
 |---|---|---|
 | 2026-12-12 | v1.2 迁车登记 | 委托人计划将本条由 v0.45.0 迁入 v0.43.0；保留已合入 lucy-v0.41、S4 待 UAT 与原开发授权；不新增功能／导航授权，不据此推定 0.42 范围。 |
+| 2026-12-18 | 首轮隔离栈执行登记 | IQC-v043 官方 runner verdict=BLOCKED（IQC-R0 与 IQC-01–12 全 13 项 BLOCKED），[首轮报告](../qa/uat/suites/inquiry-question-capture/runs/2026-12-18-lucy-iqc-v043-first-round/report.md)；阶段 S4、原合同与 NOT PASS 边界不变。 |
+| 2026-12-18 | 第二轮隔离栈执行登记 | live seed／live driver 落地；IQC-v043 官方 runner verdict=BLOCKED（IQC-R0／IQC-03 live PASS、其余 11 项 BLOCKED，[第二轮报告](../qa/uat/suites/inquiry-question-capture/runs/2026-12-18-lucy-iqc-v043-second-round/report.md)）；阶段 S4 与 NOT PASS 边界不变。 |
+| 2026-12-18 | v1.4 收口裁决补记 | 按 Q3–Q6 裁决补记执行前置：测试基建一次性批量授权、候选统一 v0.43.0 @ f55b9b68 真实镜像 digest、夹具 lean 档、IQC-12 真实宿主固定 mcode cli 0.8.8（Base／候选同宿主同模型，先适配 host.invocation 与日志解析）；2026-12-18 Q5 镜像冻结：候选 `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`、改前 Base `954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`（见[Q5 镜像冻结记录](../reviews/2026-12-18-req0218-req0220-image-freeze.md)）；阶段 S4、SC-01–12 与 NOT RUN 不变。 |
 
 ### v1.4 开发交接修订
 

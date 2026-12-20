@@ -1,0 +1,12 @@
+$ docker compose -p lucy-iqc-v043-iso-20261218 -f deploy/compose/docker-compose.demo.yml -f <override> down (no -v)
+ Container lucy-iqc-v043-iso-20261218-lucy-1 Stopping 
+ Container lucy-iqc-v043-iso-20261218-lucy-1 Stopped 
+ Container lucy-iqc-v043-iso-20261218-lucy-1 Removing 
+ Container lucy-iqc-v043-iso-20261218-lucy-1 Removed 
+ Container lucy-iqc-v043-iso-20261218-demo-db-1 Stopping 
+ Container lucy-iqc-v043-iso-20261218-demo-db-1 Stopped 
+ Container lucy-iqc-v043-iso-20261218-demo-db-1 Removing 
+ Container lucy-iqc-v043-iso-20261218-demo-db-1 Removed 
+ Network lucy-iqc-v043-iso-20261218_default Removing 
+ Network lucy-iqc-v043-iso-20261218_default Removed 
+exit=0

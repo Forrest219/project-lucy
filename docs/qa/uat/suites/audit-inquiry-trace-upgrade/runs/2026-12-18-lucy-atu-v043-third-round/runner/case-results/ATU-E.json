@@ -1,0 +1,9 @@
+{
+  "caseId": "ATU-E",
+  "status": "BLOCKED",
+  "reason": "incomplete_or_failed_elements_E1_E20",
+  "elementCount": 20,
+  "evidenceRefs": [
+    "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/case-evidence.json"
+  ]
+}

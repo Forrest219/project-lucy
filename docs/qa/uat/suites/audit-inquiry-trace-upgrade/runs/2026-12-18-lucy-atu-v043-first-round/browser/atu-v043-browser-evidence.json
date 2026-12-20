@@ -1,0 +1,48 @@
+{
+  "runAt": "2026-12-18T07:26:39.089Z",
+  "candidate": {
+    "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+    "tag": "v0.43.0",
+    "imageTag": "project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68",
+    "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+    "lucyVersion": "0.43.0",
+    "ktxVersion": "0.16.0"
+  },
+  "browser": {
+    "headed": true,
+    "channel": "chrome",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  "foregroundTimingsMs": {
+    "auditPageLoad": 5796,
+    "turnsAllRender": 3,
+    "turnDrawerOpen": 15338,
+    "callsTabSwitch": 38
+  },
+  "steps": {
+    "initialLoad": {
+      "pass": true,
+      "url": "http://127.0.0.1:56120/admin/audit",
+      "navLinkCount": 29
+    },
+    "turnsAllList": {
+      "pass": true,
+      "rowCount": 1
+    },
+    "turnDrawerAndNoTableFlicker": {
+      "pass": false,
+      "drawerHasTraceContent": false
+    },
+    "callsTab": {
+      "pass": true,
+      "rowCount": 1
+    }
+  },
+  "overallPass": false,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

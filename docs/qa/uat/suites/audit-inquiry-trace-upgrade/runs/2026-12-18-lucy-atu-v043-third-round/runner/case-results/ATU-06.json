@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-06",
+  "status": "BLOCKED",
+  "reason": "no_case_level_browser_assertion: STEP fixtures exist but cross-link from calls-tab row expansion to inquiry drawer was not exercised in foreground Chrome",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

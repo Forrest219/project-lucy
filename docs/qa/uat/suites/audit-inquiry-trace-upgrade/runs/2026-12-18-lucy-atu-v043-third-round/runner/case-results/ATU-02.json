@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-02",
+  "status": "BLOCKED",
+  "reason": "no_Wm_race_execution: watermark race harness (Wm-A/B/G/J/K/L/N) and read-token API probes were not run; expected 25 READ scenarios are indexed in expected.json but no case-level client timing, token invalidation or independent DB action evidence captured; seed gaps G1 (call_access_class NULL on all seeded rows), G2 (delivery/ledger terminal facts absent), G3 (object-bindings all planned), G7 (case-level drivers Wm/Dto/Tr/Browser not implemented) documented in audit/expected-resolved-audit.md",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

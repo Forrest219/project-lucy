@@ -2,9 +2,9 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 批次实施 Plan / v1.2 |
+| 文档类型 / 版本 | 批次实施 Plan / v1.2.1 |
 | 日期 | 2026-12-12 |
-| 状态 | 原五条合同v1.0开发交接已通过独立终审；v1.2将REQ-0257补为企业Agent数据消费报告所需的采集/埋点/轻加工底座，保持S1待CLI终稿评审授权（自动审批拦截，见本轮复核）。本批实现、测试基建与UAT尚未执行，各需求现行阶段以其Spec头部为准 |
+| 状态 | 原五条合同v1.0开发交接已通过独立终审；v1.2将REQ-0257补为企业Agent数据消费报告所需的采集/埋点/轻加工底座，保持S1待CLI终稿评审授权（自动审批拦截，见本轮复核）。本批实现与测试基建部分已按 Q3–Q6 推进，IQC-v043／ATU-v043 2026-12-18 多轮隔离栈执行均为 BLOCKED（IQC 第二轮：IQC-R0／IQC-03 live PASS、其余 11 项 BLOCKED；ATU 第三轮：expected／resolved 已补齐并 46/46 独立审计 AUDIT_PASS≠UAT PASS，但 0.43 必做 15 项 runner exit 2 全 BLOCKED、E1–E20 全 BLOCKED，G1–G11 夹具缺口披露），各需求现行阶段以其Spec头部为准 |
 | 授权边界 | 委托人已授权补齐Spec套件，并明确本期只做数据采集、埋点与轻加工底层支持，不做看板。本轮落实设计合同、登记与复核；原运行授权不变，新增REQ-0257不推定已获运行开发授权。不新增UI/导航、费用换算、镜像构建或UAT执行 |
 | 需求归属 | 原REQ-0218、REQ-0219、REQ-0220、配套REQ-0133/REQ-030-057（P1-36）；新增独立REQ-0257，六条Spec，容量6/5按治理仅软提醒 |
 | 合同入口 | [0.43 范围单](../releases/v0.43.0-scope.md)；[采集](../specs/lucy-20261209-inquiry-question-capture-spec.md)、[留痕](../specs/lucy-20261209-lucy-io-full-record-spec.md)、[呈现](../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) |
@@ -21,9 +21,9 @@
 
 | 需求 | 0.43 必做集合 | 历史/后继边界 | 本版结果槽 |
 |---|---|---|---|
-| REQ-0218 | IQC-R0、IQC-01–12，含旧SC-10的base类别/并发水位子断言 | 保留已继承实现和S4；0.45 P1-B SC-13–15排除 | IQC-v043：NOT RUN |
+| REQ-0218 | IQC-R0、IQC-01–12，含旧SC-10的base类别/并发水位子断言 | 保留已继承实现和S4；0.45 P1-B SC-13–15排除 | IQC-v043：BLOCKED（2026-12-18 第二轮 IQC-R0／IQC-03 live PASS、其余 11 项 BLOCKED；首轮全 13 项 BLOCKED） |
 | REQ-0219 | IOR-R0、IOR-01–22；旧0.41子集作同候选回归；SC-10峰值、SC-11 Base文件体哈希、SC-12/18性能均按原门槛 | 0.41窄范围S5及原跑次保留；0.45 SC-23–26排除 | IOR-v043：NOT RUN |
-| REQ-0220 | ATU-R0、ATU-01–13、ATU-D、ATU-E（E1–E20汇总）；浏览器/API分列计时和并行合法MCP | 阶段仍S3；0.45 SC-14–17与导航提案排除 | ATU-v043：NOT RUN |
+| REQ-0220 | ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E（E1–E20汇总）共15项（2026-12-18 Q1：ATU-10 移出本版延至 v0.44／独立任务）；夹具 scale 档不抬 target-10k；浏览器/API分列计时和并行合法MCP | 阶段 S4.1；0.45 SC-14–17与导航提案排除 | ATU-v043：BLOCKED（2026-12-18 第三轮 expected／resolved 已补齐并 46/46 独立审计 AUDIT_PASS≠UAT PASS；官方 seed 实写 185 行；15 项必做 runner exit 2 全 BLOCKED、E1–E20 全 BLOCKED（G1–G11 夹具缺口，缺 case-level 驱动证据）；第二轮与首轮同样全 BLOCKED；[第三轮报告](../qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/report.md)） |
 | REQ-0133 | G-043-CSCP-C；Phase A原合同证据差集独立归档 | 不重开全部A/B；Phase A本版只复核，不因本批补证伪造原S5全合同证据 | CSCP-v043：NOT RUN |
 | P1-36 | G-043-TRC-REG（变更触发）、PRIVACY、PERF、COMPLETE；原未触及的已验子集仍按套件记录 | 原scoped S5不扩大；本版局部门与整套TRACE-LEDGER结论分开 | TRC-v043：NOT RUN |
 | REQ-0257 | QCF-R0、QCF-01–13；原精确计量/模型port/轻加工/迁移与新增消费者、typed资产、动作、版本和覆盖元数据 | 未来企业数据消费报告基础；不做看板/报告渲染、费用换算、模型路由、外部适配器或完整问答结束采集 | QCF-v043：NOT RUN |
@@ -139,3 +139,4 @@
 - 2026-12-12 v1.0：按委托人授权补齐开发交接文档，冻结原合同与后继边界、DTO/快照、0.43独立验收、执行器与基建差集、配套gate、并行owner、基线与受控快照。实现、镜像和UAT未执行。
 - 2026-12-12 v1.1：委托人明确本期只做采集/埋点/轻加工；新增独立REQ-0257与QCF槽、后端WP-07及增量交接，明确无看板/费用计算/外部宿主接入。六条容量软提醒，原五条合同/SC/阶段与历史证据不改。
 - 2026-12-12 v1.2：按企业内部Agent数据消费报告定位补0257 v0.2，原十SC保留并增11–13，捕获消费者/typed资产/动作/事件时版本与覆盖；共享8KiB、先调用去重再资产关联，维持无看板/路由/费用。最新包替代旧0257草案包，原43文件包冻结。
+- 2026-12-18 v1.2.1：按 Q1–Q6 裁决更新 REQ-0220 0.43 必做集合为 15 项（ATU-10 移出本版，延至 v0.44／独立任务）；REQ-0218 补 Q3–Q6 执行前置（lean 档、候选 v0.43.0 @ f55b9b68、IQC-12 宿主 mcode cli 0.8.8、测试基建批量授权）；其余合同、阶段与 0.45 边界不变。2026-12-18 Q5 镜像冻结：候选 `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`、IQC 改前 Base `954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`、ATU 改前 Base `v0.42.3` @ `cdca3651` `sha256:41db0cccfa936186c7eb18edcdd378fa23716e0be6c7306eaf23ee458aa135d3`（[Q5 镜像冻结记录](../reviews/2026-12-18-req0218-req0220-image-freeze.md)）。

@@ -1,0 +1,20 @@
+{
+  "caseId": "ATU-11",
+  "status": "BLOCKED",
+  "reason": "no_parallel_MCP_or_network_panel_evidence: 8 identity verification access_log rows exist (atu-r3-verify-*) but no concurrent list/filter/drawer/export plus pure MCP query execution and no network-panel no-write capture was performed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json",
+    "environment/identities-verification.json"
+  ]
+}

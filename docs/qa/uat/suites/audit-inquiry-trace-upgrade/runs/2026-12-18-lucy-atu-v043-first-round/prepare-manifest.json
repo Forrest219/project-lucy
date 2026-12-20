@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "phase": "prepare",
+  "slot": "ATU-v043",
+  "profile": "v043",
+  "runId": "atu-v043-20261218-f55b9b68-r1",
+  "executorLabel": "MiniMax Code / mcode cli 0.8.8 (first-round execution)",
+  "candidateSource": {
+    "gitSha": "f55b9b68d73bdbdc9fa166d2360e2c946cb6f05e",
+    "tag": "v0.43.0",
+    "imageRef": "project-lucy:uat-candidate-arm64-0.43.0-20261218-f55b9b68",
+    "imageDigest": "sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42",
+    "lucyVersion": "0.43.0",
+    "ktxVersion": "0.16.0",
+    "imageFreezeRecord": "docs/reviews/2026-12-18-req0218-req0220-image-freeze.md"
+  },
+  "baselineSource": {
+    "imageRef": "project-lucy:uat-baseline-atu-arm64-0.42.3-20261218-cdca3651",
+    "imageDigest": "sha256:41db0cccfa936186c7eb18edcdd378fa23716e0be6c7306eaf23ee458aa135d3",
+    "commitSha": "cdca3651794ff2c2c7f34adbfc78cc33eed8def6",
+    "tag": "v0.42.3",
+    "note": "pre-change Base frozen; Base stack not started in this first round (no Leg/ATU-09 pre-change rows generated)"
+  },
+  "environment": {
+    "composeProject": "lucy-atu-v043-iso-20261218",
+    "composeFiles": [
+      "deploy/compose/docker-compose.demo.yml",
+      "deploy/compose/docker-compose.customer-stability.yml",
+      "/private/tmp/lucy-uat-20261218/atu/docker-compose.image-override.yml"
+    ],
+    "composeFileSha256": {
+      "deploy/compose/docker-compose.demo.yml": "bf49a5ec91e66ad5572f6218efd0c607ccc83501d2ed0933b75910868203af0c",
+      "deploy/compose/docker-compose.customer-stability.yml": "e942ec985b000690ac653bc6a4fe5f0d9c92a3a25f452ea583c58bdabd74a2b4",
+      "/private/tmp/lucy-uat-20261218/atu/docker-compose.image-override.yml": "c31ba20501489876f21a383cdf61ac844bb6787d2d7b593234f6b9153076ecee"
+    },
+    "volumeNamespace": "lucy-atu-v043-iso-20261218",
+    "composeOverrideArchive": "docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-first-round/compose/docker-compose.image-override.yml",
+    "webuiUrl": "http://127.0.0.1:56120",
+    "mcpUrl": "http://127.0.0.1:58120/mcp",
+    "tier": "scale",
+    "ports": {
+      "webui": 56120,
+      "proxy": 58120,
+      "mysql": 54120
+    },
+    "sharedWritableVolume": false,
+    "existingScaleVolumeSource": "lucy-w1a-scale_lucy-demo-data",
+    "scaleVolumeClone": "lucy-atu-v043-iso-20261218_lucy-demo-data"
+  },
+  "identities": {
+    "auditReader": {
+      "label": "first-round-unprovisioned-auditReader",
+      "permissionFingerprint": "not_provisioned_first_round"
+    },
+    "noAuditReader": {
+      "label": "first-round-unprovisioned-noAuditReader",
+      "permissionFingerprint": "not_provisioned_first_round"
+    },
+    "interactiveMcp": {
+      "label": "first-round-unprovisioned-interactiveMcp",
+      "permissionFingerprint": "not_provisioned_first_round"
+    },
+    "integrationMcp": {
+      "label": "first-round-unprovisioned-integrationMcp",
+      "permissionFingerprint": "not_provisioned_first_round"
+    },
+    "probeMcp": {
+      "label": "first-round-unprovisioned-probeMcp",
+      "permissionFingerprint": "not_provisioned_first_round"
+    }
+  },
+  "scenarioPlan": {
+    "seedPrefix": "atu-atu-",
+    "status": "blocked_expected_manifest_not_delivered",
+    "note": "First round: expected.json (Scenario plan truth) and live fixture drivers are not delivered; seed/oracle/resolved not fabricated"
+  },
+  "authorization": {
+    "owner": "xingchen",
+    "window": "2026-12-18",
+    "decisionsRef": "docs/reviews/2026-12-18-req0218-req0220-closure-decisions.md"
+  },
+  "outputSlots": {
+    "caseEvidencePath": "case-evidence.json (planned; not produced in first round)",
+    "browserEvidenceDir": "browser/",
+    "scaleCheckArtifact": "environment/scale-check.txt"
+  }
+}

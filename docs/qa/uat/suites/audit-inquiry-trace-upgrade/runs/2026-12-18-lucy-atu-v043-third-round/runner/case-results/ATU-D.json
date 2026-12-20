@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-D",
+  "status": "BLOCKED",
+  "reason": "no_Dto_contract_or_Wm_execution: Dto contract artifact (shared types/schema, mapper, fixtures, token boundary, four-value evidence_tasks.status, old-client compatibility) is pending implementation per suite fixture table; Wm race/history/floor/budget oracle and independent monotonic clock oracles were not executed. resolved manifest/preflight READY and AUDIT_PASS only establish input integrity, not case PASS",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

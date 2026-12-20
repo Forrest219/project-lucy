@@ -1,0 +1,27 @@
+## containers matching iso projects
+## volumes matching iso projects
+lucy-atu-v043-iso-20261218_lucy-demo-data
+lucy-iqc-v043-iso-20261218_lucy-demo-data
+## shared source/demo volumes still present
+compose_lucy-demo-data
+lucy-atu-v043-iso-20261218_lucy-demo-data
+lucy-hive-demo-s5_lucy-data
+lucy-hive-demo_lucy-data
+lucy-iqc-v043-iso-20261218_lucy-demo-data
+lucy-qan-uat_lucy-demo-data
+lucy-req0260-uat_lucy-demo-data
+lucy-req0267-mip-a_lucy-demo-data
+lucy-req0267-mip-b_lucy-demo-data
+lucy-req0267-suite_lucy-demo-data
+lucy-req0283-lean_lucy-demo-data
+lucy-s5-build2-20261213_lucy-demo-data
+lucy-uat-req0261_lucy-demo-data
+lucy-uat-req0263-0235_lucy-demo-data
+lucy-uat-req0273-inspect_lucy-demo-data
+lucy-uat-req0273_lucy-demo-data
+lucy-uat-req0278_lucy-demo-data
+lucy-uat-req0282-s5_lucy-demo-data
+lucy-uat-req0282_lucy-demo-data
+lucy-upgrade-uat-split_lucy-demo-data
+## running containers
+buildx_buildkit_lucy-amd640 Up 14 hours

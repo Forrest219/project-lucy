@@ -1,0 +1,19 @@
+{
+  "caseId": "ATU-13",
+  "status": "BLOCKED",
+  "reason": "no_case_level_deeplink_execution: DEEPLINK 4 turns/5 access rows seeded (KEY/NO/EVENT/CONFLICT/MISSING expected scenarios) but deep-link browser flows for lucy_/lucy_rec_/inf_/eventId/conflict tab/missing-record copy were not executed",
+  "browserTimingMs": null,
+  "apiTimingMs": null,
+  "evidenceRefs": [
+    "expected.json",
+    "oracle/resolved-manifest.json",
+    "preflight/preflight.json",
+    "audit/expected-resolved-audit.md",
+    "audit/expected-resolved-audit.json",
+    "fixture-output/seed-receipt.json",
+    "fixture-output/object-bindings.json",
+    "environment/identities-verification.json",
+    "environment/scale-check.txt",
+    "browser/atu-v043-browser-evidence.json"
+  ]
+}

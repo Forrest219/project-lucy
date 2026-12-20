@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE` |
 | 总账 | REQ-0220 |
-| 合同版本 | Spec／Plan v1.3.1（原 v1.2 SC-01–SC-13 的0.43开发补件；S4.1、原授权／交互评审不变；0.45后继SC-14–SC-17不纳入） |
-| 关联 | [Spec](../../../../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [正文](../../../../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) · [Wave 3 Checkpoint](runs/2026-12-17-v043-wave3-day0-and-atu-checkpoint/README.md) |
+| 合同版本 | Spec／Plan v1.3.2（原 v1.2 SC-01–SC-13 的0.43开发补件；S4.1、原授权／交互评审不变；0.45后继SC-14–SC-17不纳入；2026-12-18 Q1–Q6 口径裁决：0.43 必做 15 项、ATU-10 移出本版、夹具 scale 档、12-17 记录非验收参考） |
+| 关联 | [Spec](../../../../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261209-audit-inquiry-trace-upgrade-plan.md) · [正文](../../../../backlog/entries/REQ-0220-audit-inquiry-trace-upgrade.md) · [Q1–Q6 裁决记录](../../../../reviews/2026-12-18-req0218-req0220-closure-decisions.md) · [Q5 镜像冻结记录](../../../../reviews/2026-12-18-req0218-req0220-image-freeze.md)（候选 `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`；改前 Base `v0.42.3` @ `cdca3651` `sha256:41db0cccfa936186c7eb18edcdd378fa23716e0be6c7306eaf23ee458aa135d3`） · [Wave 3 Checkpoint（非验收参考）](runs/2026-12-17-v043-wave3-day0-and-atu-checkpoint/README.md) |
 | 环境 | 本机 Docker 规模档（`uat:scale-baseline` 退出 0，且默认 7 天推断问询 ≥ 10,000，与 `UAT-SUITE-ADMIN-AUDIT-TURNS-FIRST-PAGE` 同条件）；故障点只在隔离栈启用；真实前台 Chrome 1920×1080，浏览器耗时与 API 耗时分列；WebUI 与 MCP 地址以本次容器端口为准；元素核对证据落 `docs/reviews/` |
 | 验收面 | `suite-faces.json`：`faces=[webui, mcp, api]`、`tier=strict` |
 | MIP | 显式豁免（[suite-faces](../../suite-faces.json)）：MCP 面只核对页面使用与清理并发期间问数成交，不主张问数性能；如主张性能须另挂 [UAT-MIP](../mcp-inquiry-performance/suite.md) |
-| 结果 | **NOT RUN**（S4.1｜后端读模型／水位／facets、`Audit.tsx` 主列表增强 UI、`atu-fixtures.mjs`/`atu-suite-runner.mjs` 及单测均已落地；待新镜像执行完整规模档与前台 Chrome 验收，2026-12-17 Wave 3 `SUBSET_RUN` Checkpoint 存在失败项、不替代完整 `ATU-v043`） |
+| 结果 | **BLOCKED**（2026-12-18 第三轮隔离栈执行：expected.json（117 场景＝113 必做＋4 非出口 PERF）与 resolved manifest 已补齐并独立审计 46/46 AUDIT_PASS（**AUDIT_PASS≠UAT PASS**；G1–G11 夹具缺口披露）；官方 seed 实写 185 行；15 项必做 runner `--case all --strict` verdict=**BLOCKED**（exit 2：15 项全 BLOCKED、E1–E20 全 BLOCKED，缺 case-level 驱动证据），[第三轮报告](runs/2026-12-18-lucy-atu-v043-third-round/report.md)；scale 档 `uat:scale-baseline` 退出 0、7 天 `inferred_turns`=18,394、未抬 target-10k；第二轮（19,586）与首轮（19,773）同样全 BLOCKED；S4.1｜v1.3.2；0.43 必做 15 项＝ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E；ATU-10 移出本版延至 v0.44／独立任务；夹具为 scale 档、不抬 target-10k；2026-12-17 `v043-atu-subset-real` 与 Wave 3 `SUBSET_RUN` Checkpoint 仅作非验收参考记录、不构成验收证据；不得 PASS，待补齐 case-level 驱动后严格重跑） |
 
 ## 版本列车计划（2026-12-12）
 
@@ -19,7 +19,7 @@
 
 ## 夹具与执行前置
 
-开发授权获得、且 REQ-0218 与 REQ-0219 字段已在本次镜像中落地后构造。标「基建」的夹具需另获测试基建授权（Plan 开工前置第 6 条）。以下均为必做夹具；缺任一项，依赖它的用例记 BLOCKED，整套不得 PASS。夹具脚本在写入前生成期望清单（每条问询的问询 ID、问询级与调用级接入类别、各筛选取值、形态标签、步骤字段期望值），判据只用该清单，不用被测筛选、计数或对账接口作真值。
+开发授权获得、且 REQ-0218 与 REQ-0219 字段已在本次镜像中落地后构造。标「基建」的夹具需隔离测试基建授权；2026-12-18 已按 Q3 一次性批量授权 REQ-0218＋REQ-0220 清单（仅隔离 compose 项目／卷、故障默认关闭并有合法查询正控、结束 `down` 保卷）。以下均为必做夹具；缺任一项，依赖它的用例记 BLOCKED，整套不得 PASS。夹具脚本在写入前生成期望清单（每条问询的问询 ID、问询级与调用级接入类别、各筛选取值、形态标签、步骤字段期望值），判据只用该清单，不用被测筛选、计数或对账接口作真值。
 
 | 代号 | 定义与独立 oracle | 缺失时 |
 |---|---|---|
@@ -34,7 +34,7 @@
 | Em | 空与零匹配：选一个没有任何问询的时间范围；在有记录的范围内用一个夹具清单确认零命中的筛选组合 | E2、E5 BLOCKED |
 | Tr | 翻译正控：页面上一段普通中文说明，用于确认整页翻译已生效 | ATU-12 BLOCKED |
 | Dl | 深链接：两条集成会话问询，一条关联键为 `lucy_`、一条为 `lucy_rec_`，每条各备关联键与数字问询 ID 两种 `turnId` 链接；所属调用的 `eventId` 链接（另有 ID 前缀相同的其他事件）；一条未归属问询调用的 `eventId` 链接；一条 `inf_` 链接；带冲突 `tab` 与不含目标时间范围的链接；指向已删除记录的链接 | ATU-13 BLOCKED |
-| Sc | 规模档（基建：种子扩展）：扩展接入类别分布、形态组合、长原话、宽入参与改造前行；选定「截断交付」形态的测程；改前镜像在同档同夹具上的首屏测程 | ATU-10 BLOCKED |
+| Sc | 规模档（基建：种子扩展）：扩展接入类别分布、形态组合、长原话、宽入参与改造前行；选定「截断交付」形态的测程；改前镜像在同档同夹具上的首屏测程（v1.3.2 起仅 v0.44／独立任务使用） | ATU-10（已移出 0.43 本版） |
 | Wm | 水位竞态夹具（**待实现**）：独立发送清单固定“列表响应→facets请求”屏障；A：向已列出的交互问询追加真实probe；B：追加普通调用／新问询；C：暂停投影后恢复迟到delivered；D：真实受控retention清理命中行；E：修改旧归属／重建inferred关联；F：连续两轮实际成员变更；G：无关联调用immutable base的reported／legacy null；H：同SOP cursor下正常关闭／无终态关闭（含重复close幂等）；I：跨小时末+15m及365天cutoff、wall clock跳变；J：水位后新live／账本事件与签发跨界operation；K：32768关闭历史容量overflow／单调TTL驱逐，长SSE active不被TTL删除；L：同boot单调120s／boot变更；M：当前SOP被较新seq覆盖时恢复旧状态、未投影尾段与reader预算不足；N：默认组合owner adapter正控、adapter缺失503／首读无旧列表／连续409回原列表负控。脚本预记录id／上界／live序号／floor／代次与期待集合，不用facet返回值算期望；隔离栈协调真实写入口，产品GET无写副作用 | ATU-02／03竞态、ATU-D水位部分 BLOCKED |
 | Dto | 契约工件（**待实现**）：共享类型／JSON schema、同源mapper、请求/响应成功与错误fixture、旧客户端与legacy样本、token签名/主体/boot/filter/TTL/2048B边界fixture；四值evidence_tasks.status与结果哨兵；预期API路由来自Spec附录A，现有调用eventId精确读取与turns详情复用，不造第二条步骤路径 | ATU-D；ATU-05／09契约部分 BLOCKED |
 
@@ -52,7 +52,7 @@
 | ATU-07 | SC-07 | Gap 各副本：当前健康提示随故障出现、恢复后 15 分钟内消失；历史漏记在恢复后仍显示，补记后漏记清零、「仅补元数据」显示补记条数；未结算窗口逐段列出时段与原因，提示中的小时起止与清单一致；无淘汰记录的副本不出现淘汰提示；淘汰副本（含启用不足一年即触顶）显示区间与条数；各数值与清单一致 |
 | ATU-08 | SC-08 | Exp：N+1 条时页内点击导出出现提示（条数与清单一致）与下载下一页，下一页只含第 N+1 条；N 条时不提示；提示出现后改变筛选，提示消失；点击后、响应返回前改变筛选，旧响应不出现提示；超过阈值且有后续页时续页提示与「文件较大」同时出现，下一页只含后续行；超过阈值而无后续页时只出现「文件较大」；同一时刻超过 N 条的一组逐页导完、无重无漏；冻结旧行的文件名模式与文件体与改前一致；大文件首次与二次请求之间写入时间早于 `until` 的迟到行，不进入本次文件与续页 |
 | ATU-09 | SC-09 | Leg：缺字段显示「改造前记录，未采集」，接入类别为未分类，无空白、无报错；无孤儿推断问询 |
-| ATU-10 | SC-10 | Sc：同工作量（接入类别选全部）改前／改后首屏与新默认首访各至少 5 次，浏览器进页与 API 分列；筛选计数、抽屉、单步展开各至少 5 次；选定「截断交付」形态的首屏与计数各至少 5 次；均满足 Spec D14 |
+| ATU-10 | SC-10 | 【v1.3.2 起移出 0.43 本版，延至 v0.44／独立任务，不计入 0.43 出口】Sc：同工作量（接入类别选全部）改前／改后首屏与新默认首访各至少 5 次，浏览器进页与 API 分列；筛选计数、抽屉、单步展开各至少 5 次；选定「截断交付」形态的首屏与计数各至少 5 次；均满足 Spec D14 |
 | ATU-11 | SC-11 | 网络面板核对无写请求；列表加载、筛选计数、抽屉展开、导出与 REQ-0219 清理并发时，并行纯 MCP 问数全部成交 |
 | ATU-12 | SC-12 | 先确认 Tr 已被 Chrome 整页翻译译成英文，再核对 SQL、入参 JSON、表名、字段名、工具名、问询 ID、关联键、调用链路 ID 保持原文 |
 | ATU-13 | SC-13 | Dl：每条问询的关联键链接、数字 ID 链接与 `inf_` 链接都切到问询记录并打开抽屉，提示已临时显示全部接入类别；带冲突 `tab` 与不含目标时间范围的链接仍直达，并写明「当前筛选未包含该记录」；`eventId` 链接切到调用流水、按精确 ID 展开目标行（前缀相同的其他事件不展开），可跳到所属问询；未归属事件写明「未归属问询」；已删除目标写明「记录已过期或不存在」 |
@@ -73,15 +73,15 @@
 
 - 只验接口、不开浏览器，不得主张页面通过。
 - ATU-05 哨兵串任一命中即 FAIL。
-- 规模档断言未过或推断问询不足 10,000 时 ATU-10 记 BLOCKED，不得改默认时间范围凑数。
+- 规模档前置：`uat:scale-baseline` 退出 0 且默认 7 天 `inferred_turns ≥ 10,000`（不抬 target-10k）；未过时依赖规模档的用例记 BLOCKED，不得改默认时间范围凑数。ATU-10 已移出本版（v0.44／独立任务）。
 - 基建夹具未获授权或未就绪时，对应用例记 BLOCKED，不得改为可选。
 - Code Review 或单测不得写成 PASS；任一必做 FAIL／BLOCKED 保留，整套不得 PASS／PASS WITH GAP。
-- 原SC-01–SC-13与本次补件的ATU-D为0.43分母；0.45后继SC-14–SC-17不进入本轮，不能借本次文档授权启用职责分授／敏感读。
+- 原SC-01–SC-13与本次补件的ATU-D为0.43分母；0.43 必做 15 项＝ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E；ATU-10 移出本版（v0.44／独立任务）；0.45后继SC-14–SC-17不进入本轮，不能借本次文档授权启用职责分授／敏感读。
 - 200返回混合水位、将unavailable当0、用较新计数补旧列表、自动刷新超过一次、token绕过原鉴权或新增结果值泄露，任一即FAIL；失效可正确409并按有界恢复完成不是功能失败。
 
 ## 开发交付附录：0.43 执行器与夹具（基础层已交付）
 
-下列两个脚本的唯一入口**已实现**：`scripts/uat/atu-fixtures.mjs`（manifest 校验 + 真实写库，见 `scripts/uat/atu-seed.mjs`）、`scripts/uat/atu-suite-runner.mjs`（严格判定），浏览器证据由 `scripts/uat/atu-browser-evidence.mjs` 生成；单测见 `scripts/uat/__tests__/atu-seed.test.mjs`。**真实矩阵执行仍需起隔离 compose 栈并达 target-10k 规模档**，未跑绿前不产生测试授权或 PASS 结论。
+下列两个脚本的唯一入口**已实现**：`scripts/uat/atu-fixtures.mjs`（manifest 校验 + 真实写库，见 `scripts/uat/atu-seed.mjs`）、`scripts/uat/atu-suite-runner.mjs`（严格判定），浏览器证据由 `scripts/uat/atu-browser-evidence.mjs` 生成；单测见 `scripts/uat/__tests__/atu-seed.test.mjs`。**真实矩阵执行仍需起隔离 compose 栈并在 scale 档（`uat:scale-baseline` 退出 0 且默认 7 天 `inferred_turns ≥ 10,000`，不抬 target-10k）上执行**，未跑绿前不产生测试授权或 PASS 结论。执行器已按 v1.3.2 同步为 15 项：ATU-10 列入 `excludedCases`／`deferredCases` 并在 `--case all` 与显式选择中拒绝；PERF-* 场景保留为非出口调试夹具（不计入 0.43 必做 113 项）。
 
 ```bash
 node scripts/uat/atu-fixtures.mjs check --phase prepare --manifest <prepare-manifest.json> --out <prepare-check-dir>
@@ -98,7 +98,7 @@ node scripts/uat/atu-fixtures.mjs cleanup --manifest <resolved-manifest.json> --
 - `check --phase prepare` 只读核实声明输入／namespace／权限与候选、Base来源是否可执行，不要求未来actual材料；`check --phase resolved` 核实实际端口／候选／镜像／schema／DTO／代次、夹具覆盖、Base实际采样附件、浏览器连接与证据槽、可开启且可关闭的隔离故障点和独立oracle。对应阶段文件为空、已应交付材料缺项／样本为0、场景不完整、真实前台浏览器未连接或字段仍是旧DTO，均退出2；成功只记 **READY**，不生成SUITE_PASS／用例PASS，不自动播种、修库或豁免。不得要求resolved预先包含尚未执行的候选性能／用例证据。
 - `oracle` 从预写的场景计划、客户端发送/接收清单、隔离DB原始事实及独立哈希得出／比对期望，输出独立核对件。不得从被测列表／facets／对账API复制真值，不覆盖预写expected来追随实现。
 - `cleanup` 仅清除本runId拥有的合成记录／还原故障点与临时改动，并由manifest的显式compose命令down专属项目、保留named volume；不可用模糊名称停其他列车。对象ID映射不匹配或有未清理写副作用时退出2，保留证据；不默认删卷。
-- runner的 `--profile` 只接受本槽 `v043`；`--manifest/--expected/--out` 必填，manifest必须为resolved，prepare或缺actual字段退出2。`--case all` 精确输出 **ATU-R0、ATU-01…ATU-13、ATU-D、ATU-E** 16个唯一结果。ATU-E是E1–E20元素证据的**派生汇总**，不重复计算为新用户故事，但16项结果和20条元素记录缺一不可。后继SC-14–SC-17不得混入all。
+- runner的 `--profile` 只接受本槽 `v043`；`--manifest/--expected/--out` 必填，manifest必须为resolved，prepare或缺actual字段退出2。0.43 出口 `--case all` 精确输出 **15 个**唯一结果：**ATU-R0、ATU-01–09、ATU-11–13、ATU-D、ATU-E**（ATU-10 已移出本版，延至 v0.44／独立任务）。ATU-E是E1–E20元素证据的**派生汇总**，不重复计算为新用户故事，但15项结果和20条元素记录缺一不可。后继SC-14–SC-17不得混入all。
 - 可用 `--case ATU-02,ATU-03` 作调试子集，但必须标SUBSET、不得输出本槽通过。正式出口固定上例 `--case all --strict`；即使漏传strict，v043也不得把BLOCKED／SKIPPED当成功。任一FAIL退出 **1**；无FAIL但必填项／case／场景／oracle／附件缺失或任一BLOCKED／SKIPPED退出 **2**；仅全部必做通过且附件完整退出 **0**。非法参数、空case集合、未知case、输出目录不可持久化也为2。失败不因cleanup成功而变绿。
 - `<run-dir>` 输出 `result.json`、`report.md`、`case-results/`、`evidence-index.json` 与指纹化manifest／expected副本；结果标记槽 `ATU-v043`，候选与环境指纹和实际执行时序必须相符。真实Chrome **1920×1080前台可视**并保存导航→主要内容／步骤可见的即时计时，API耗时分列；后台标签／只HTTP不能补出浏览器PASS。
 
@@ -114,7 +114,7 @@ prepare必填：`phase=prepare,schema_version=1,slot=ATU-v043,runId,profile=v043
 | `browser` | Chrome版本、1920×1080、foreground=true、实际前台会话引用／即时计时证据槽；静态写true不构成已连接证明 |
 | `identities` | 正常审计读、无审计读、交互／集成／探针MCP身份的非秘密标签与权限夹具指纹；凭据从私有环境／文件读取，不进入JSON |
 | `baseline` | 改前镜像digest、同规模数据快照指纹、首屏浏览器／API原始样本、两种CSV Base文件体哈希与固定导出时间、已接受首屏套件背景跑次引用 |
-| `contract` | 0220 Spec/Plan版本及文件hash、原SC-01–13范围、trace schema_version=1、IOR诊断schema版本、完整16项caseIds、E1–20列表；后继SC清单单列excluded |
+| `contract` | 0220 Spec/Plan版本及文件hash、原SC-01–13范围、trace schema_version=1、IOR诊断schema版本、0.43 必做15项caseIds（ATU-10 单列excluded，v0.44／独立任务）、E1–20列表；后继SC清单单列excluded |
 | `fixtures` | 场景计划路径/hash、seed prefix/runId、预写时间、expected路径/hash、对象ID映射路径/hash、seed/check/oracle回执、夹具就绪与故障开关关闭验证槽 |
 | `preparedArtifacts/outputSlots` | preparedArtifacts引用准备期已完成的seed／oracle、DTO契约测试、Base浏览器/API样本与CSV/hash的路径／sha256；缺失不能伪造。outputSlots只声明未来case证据、候选浏览器/API计时、独立客户端清单、SQL oracle与cleanup回执的输出路径，不预填未来PASS或样本hash；run后只由evidence-index记录actual并引用本resolved哈希 |
 
@@ -135,11 +135,14 @@ expected固定 `schema_version=1,slot=ATU-v043,runId,seedPlanSha256,candidateIma
 | `READ-PROBE/READ-APPEND/READ-LATE-SOP/READ-PURGE/READ-REBIND/READ-REBUILD/READ-TWO-CONFLICTS/READ-BASE/READ-LEGACY-BASE` | Wm各臂：旧水位／刷新水位集合、total／hidden／facets、代次和最多一次自动刷新，→ATU-02／03／D |
 | `READ-CLOSE-NORMAL/READ-CLOSE-NO-TERMINAL/READ-CLOSE-IDEMPOTENT/READ-SETTLE-15M/READ-CUTOFF-365D/READ-FUTURE-LIVE/READ-FUTURE-LEDGER/READ-CROSS-BOUND/READ-HISTORY-OVERFLOW/READ-LONG-SSE/READ-SOP-OLD-STATE/READ-TAIL/READ-BUDGET/READ-ADAPTER-COMBINED/READ-ADAPTER-MISSING/READ-FIRST-FALLBACK` | Wm-H～N：同cursor关闭／跨时间／未来事件、严格L与历史SOP、有界canonical补全、32768容量与active生命周期、adapter正反和首次／连续冲突回原列表；旧水位稳定或明确409，→ATU-02／03／D；原SC分母不变 |
 | `TOKEN-LENGTH/TOKEN-FORGE/TOKEN-EXPIRE/TOKEN-WALL-JUMP/TOKEN-HISTORY-TTL/TOKEN-BOOT/TOKEN-SUBJECT/TOKEN-FILTER/TOKEN-AUTH` | 2048B边界、签名、同boot单调120s期限／wall跳变不延寿、关闭历史单调TTL／floor、boot／主体／过滤／原鉴权；oracle含独立单调及UTC时钟、请求字节数，→ATU-D |
-| `PERF-BASE/PERF-CANDIDATE/PERF-DEFAULT/PERF-SHAPE` | 同档每臂至少5次；浏览器/API分列，→ATU-10 |
+| `PERF-BASE/PERF-CANDIDATE/PERF-DEFAULT/PERF-SHAPE` | 同档每臂至少5次；浏览器/API分列，→ATU-10（v1.3.2 起移出 0.43 出口，仅 v0.44／独立任务参考） |
 | `READONLY-MCP/TRANSLATE-POSITIVE/DEEPLINK-KEY/DEEPLINK-NO/DEEPLINK-EVENT/DEEPLINK-CONFLICT/DEEPLINK-MISSING/EMPTY/ZERO-MATCH/FAULT-LIST/FAULT-FACET/FAULT-STEP` | 合法MCP并发、翻译正控、全部深链接和错误／空态，→ATU-11／12／13及E1–20汇总 |
 
 所有场景计划都必须是将来可实际构造的输入／动作，不是直接写产品输出期待的JSON。`check` 对要求真实入口的场景核实相应真实入口／故障钩子可达；只存在manifest、只把不可达写成“未配置”或静态伪数据，相关case必须BLOCKED／退出2。
 
 ## 跑次
 
-尚无。
+- 2026-12-18 [第三轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-atu-v043-third-round/report.md)：候选 `v0.43.0` @ `f55b9b68`、Q5 冻结镜像与 scale 档隔离栈（`check-uat-scale-baseline` 退出 0、7 天 `inferred_turns`=18,394）；补齐并独立审计 `expected.json`（117 场景＝113 必做＋4 非出口 PERF；15 必做用例）与 resolved manifest（prepare／resolved 均 READY、AUDIT_PASS 46/46≠UAT PASS；G1–G11 夹具缺口披露）；官方 seed 实写 185 行（60 turns／101 access_log／9 spans／9 trace_events／6 maintenance）；15 项必做 runner verdict=BLOCKED（exit 2，15 项与 E1–E20 全 BLOCKED，缺 case-level 驱动证据）；已实际清理 185 行播种记录并 down 保留卷（官方 cleanup CLI 仅写回执，G11 已披露）；不构成验收证据。
+- 2026-12-18 [第二轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-atu-v043-second-round/report.md)：候选 `v0.43.0` @ `f55b9b68` 真实镜像 digest、scale 档隔离栈（`check-uat-scale-baseline` 退出 0、7 天 `inferred_turns`=19,586）与前台 Chrome 实测；执行器已同步 v1.3.2 15 项；官方 prepare 校验 READY，oracle／seed／runner 仍因 `expected.json` 未交付退出 2；0.43 必做 15 项全部 BLOCKED，不构成验收证据。
+- 2026-12-18 [首轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-atu-v043-first-round/report.md)：候选 `v0.43.0` @ `f55b9b68` 真实镜像 digest、scale 档隔离栈（`check-uat-scale-baseline` 退出 0、7 天 `inferred_turns`=19,773）与前台 Chrome 实测；官方 prepare 校验 READY，oracle／seed／runner 因 `expected.json` 未交付退出 2；0.43 必做 15 项全部 BLOCKED，不构成验收证据。
+- 2026-12-17 [功能子集真实跑通记录（非验收参考）](runs/2026-12-17-v043-atu-subset-real/README.md) 与 [Wave 3 Checkpoint（非验收参考）](runs/2026-12-17-v043-wave3-day0-and-atu-checkpoint/README.md)：历史记录，不构成验收证据。

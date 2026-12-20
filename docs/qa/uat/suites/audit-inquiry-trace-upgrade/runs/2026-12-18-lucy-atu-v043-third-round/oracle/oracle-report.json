@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "suiteId": "UAT-SUITE-AUDIT-INQUIRY-TRACE-UPGRADE",
+  "slot": "ATU-v043",
+  "runId": "atu-v043-20261218-f55b9b68-r3",
+  "generatedAt": "2026-12-18T11:44:08.755Z",
+  "prepareManifestSha256": "6e478145aed958d739946104c788fbcbb7b59be6ca7e36cf3b96a9b527a1adba",
+  "expectedSha256": "6f15727e5d73b041102cccb577eff9066a0482597d6707337a77caf5d4c0e66d",
+  "resolvedManifestPath": "/Users/zhangxingchen/Projects/project-lucy/.worktrees/docs-trace-closure-req0218-req0220/docs/qa/uat/suites/audit-inquiry-trace-upgrade/runs/2026-12-18-lucy-atu-v043-third-round/oracle/resolved-manifest.json",
+  "resolvedManifestSha256": "14be635e4037f5e7264864405484f8cd6cd1f51b74b55fe39ce5a832107525c7",
+  "scenarioCount": 117,
+  "caseSetDigest": "3eefefde25d5a45f1ee90916a70261f35b9b1f056d34d642313d6a948112feb2"
+}

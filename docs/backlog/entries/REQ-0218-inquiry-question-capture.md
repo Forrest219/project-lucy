@@ -8,7 +8,7 @@
 | 优先级 | P1（`v0.43.0` 计划：问询追踪） |
 | 阶段 | S4 |
 | 目标版本 | v0.43.0（2026-12-12 委托人计划迁入） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-09 委托人授权起草 Spec 套件，明示确认 v1.0 终稿（S2），并在 v1.1／v1.2 对抗审阅修订后明示定稿；同日明示「授权定稿…进入下个阶段」「计划 0.45 版本进行开发升级」＝**开发授权已获得（S3）**。实现已合入 `lucy-v0.41`（`5e1cc4f8`），现为 S4 待 UAT。2026-12-12 委托人计划迁入 v0.43.0，原授权保持有效；本次登记不新增功能／导航授权，不改阶段或 UAT 结论。不改导航 IA；不修改 KTX 上游源码；UAT `IQC-v043` 当前 **BLOCKED**（2026-12-19 实跑：R0/03/08/11/12 PASS，其余 8 项 BLOCKED，无 FAIL）；≠ 功能合同收口；≠ 可上线 |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-09 委托人授权起草 Spec 套件，明示确认 v1.0 终稿（S2），并在 v1.1／v1.2 对抗审阅修订后明示定稿；同日明示「授权定稿…进入下个阶段」「计划 0.45 版本进行开发升级」＝**开发授权已获得（S3）**。实现已合入 `lucy-v0.41`（`5e1cc4f8`），现为 S4 待 UAT。2026-12-12 委托人计划迁入 v0.43.0，原授权保持有效；2026-12-18 委托人确认 Q3–Q6 裁决：隔离测试基建一次性批量授权、候选统一 v0.43.0 @ f55b9b68 真实镜像 digest、夹具 lean 档、IQC-12 真实宿主固定 mcode cli 0.8.8（同宿主同模型）；2026-12-18 Q5 镜像 digest 已冻结：候选 `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`、IQC 改前 Base `954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`（[冻结记录](../../reviews/2026-12-18-req0218-req0220-image-freeze.md)）；该授权不扩大产品运行代码范围。不改导航 IA；不修改 KTX 上游源码；UAT `IQC-v043` 当前 **BLOCKED**（2026-12-19 实跑：R0/03/08/11/12 PASS，其余 8 项 BLOCKED，无 FAIL）；≠ 功能合同收口；≠ 可上线 |
 
 ## 版本列车计划（2026-12-12）
 
@@ -36,8 +36,8 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 配对 Spec / Plan：[Spec](../../specs/lucy-20261209-inquiry-question-capture-spec.md) · [Plan](../../plans/lucy-20261209-inquiry-question-capture-plan.md)
-- 测试台：[UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../../qa/uat/suites/inquiry-question-capture/suite.md)（NOT RUN）
+- 测试台：[UAT-SUITE-INQUIRY-QUESTION-CAPTURE](../../qa/uat/suites/inquiry-question-capture/suite.md)（第二轮 BLOCKED：IQC-R0／IQC-03 live PASS、其余 11 项 BLOCKED，[报告](../../qa/uat/suites/inquiry-question-capture/runs/2026-12-18-lucy-iqc-v043-second-round/report.md)；首轮全 13 项 BLOCKED，[首轮报告](../../qa/uat/suites/inquiry-question-capture/runs/2026-12-18-lucy-iqc-v043-first-round/report.md)）
 
 ## 0.43 开发交接补件（2026-12-12）
 
-本批文档版 v1.4 已按委托人授权补齐开发交接设计；原合同和后继草案按主 Spec 分列，历史阶段及既有运行授权不变。0.43 独立结果槽 `IQC-v043` 为 NOT RUN，不能用旧通过代填。字段/接口、执行器与夹具差集、Base/候选、owner和配套门见 [统筹Plan](../../plans/lucy-20261212-trace-development-handoff-plan.md)；新增命令均为待交付开发要求，尚未实现或运行。
+本批文档版 v1.4 已按委托人授权补齐开发交接设计；原合同和后继草案按主 Spec 分列，历史阶段及既有运行授权不变。0.43 独立结果槽 `IQC-v043` 第二轮隔离栈执行为 BLOCKED（live driver 已接入：IQC-R0／IQC-03 live PASS，其余 11 项 BLOCKED；首轮全 13 项 BLOCKED），不得 PASS，不能用旧通过代填。字段/接口、执行器与夹具差集、Base/候选、owner和配套门见 [统筹Plan](../../plans/lucy-20261212-trace-development-handoff-plan.md)；新增命令均为待交付开发要求，尚未实现或运行。

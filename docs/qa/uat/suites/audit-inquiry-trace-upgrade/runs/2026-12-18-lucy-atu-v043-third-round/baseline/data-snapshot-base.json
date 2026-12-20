@@ -1,0 +1,145 @@
+{
+  "snapshot": {
+    "offeredAt": "2026-12-18T09:37:05.897Z",
+    "dbIdentity": "lucy-atu-v043-iso-20261218_lucy-demo-data:/data/lucy/.ktx-ui/audit.sqlite",
+    "tableCount": 45,
+    "counts": {
+      "conversation_turns": 368,
+      "access_log": 1011583,
+      "access_trace_span": 38301,
+      "trace_events": 478884,
+      "audit_maintenance_log": 365,
+      "inquiry_serial_meta": 3
+    },
+    "maxIds": {
+      "access_log": 3012597,
+      "trace_events": 718342
+    },
+    "legacy": {
+      "userColumn": "user_id",
+      "accessRows": 7,
+      "turnRows": 3,
+      "accessIds": [
+        3012591,
+        3012592,
+        3012593,
+        3012594,
+        3012595,
+        3012596,
+        3012597
+      ],
+      "turnIds": [
+        "lucy_rec_31633af8-720c-4722-8912-3ea4967b0931",
+        "lucy_rec_bcbda0e5-0a5a-4088-a66f-37e03660ae88",
+        "lucy_rec_0456e7a6-de41-4b7d-8c68-e2ede52ebda8"
+      ]
+    },
+    "schema": {
+      "accessLogHasCallAccessClass": true,
+      "accessLogHasDeliveryStatus": true,
+      "accessLogHasInquiryBaseAccessClass": false,
+      "conversationTurnsHasInquiryBaseAccessClass": true,
+      "accessLogNew0220Columns": [
+        "trace_id",
+        "turn_attribution_mode",
+        "turn_attribution_confidence",
+        "turn_attribution_reason",
+        "delivery_status",
+        "ledger_seq",
+        "call_access_class"
+      ],
+      "conversationTurnsNew0220Columns": [
+        "inquiry_access_class",
+        "inquiry_base_access_class"
+      ]
+    },
+    "meta": [
+      {
+        "key": "high_water",
+        "value": "455839"
+      },
+      {
+        "key": "backfill_complete",
+        "value": "1"
+      },
+      {
+        "key": "trace_read_membership_generation_v1",
+        "value": "24"
+      }
+    ]
+  },
+  "fingerprint": "sha256:1e424d3ef0f4931e1eb2edcf614469e0c59ba8b9d79401ce9126bfb6283522f9",
+  "legacyAccessSamples": [
+    {
+      "id": 3012591,
+      "ts": "2026-12-18T09:36:53.905Z",
+      "tool": "initialize",
+      "user_ref": "atu_base_legacy",
+      "has_call_access_class": "interactive",
+      "delivery_status_present": true
+    },
+    {
+      "id": 3012592,
+      "ts": "2026-12-18T09:36:53.934Z",
+      "tool": "notifications/initialized",
+      "user_ref": "atu_base_legacy",
+      "has_call_access_class": "interactive",
+      "delivery_status_present": true
+    },
+    {
+      "id": 3012593,
+      "ts": "2026-12-18T09:36:55.575Z",
+      "tool": "lucy_query",
+      "user_ref": "atu_base_legacy",
+      "has_call_access_class": "interactive",
+      "delivery_status_present": true
+    },
+    {
+      "id": 3012594,
+      "ts": "2026-12-18T09:36:56.045Z",
+      "tool": "lucy_query",
+      "user_ref": "atu_base_legacy",
+      "has_call_access_class": "interactive",
+      "delivery_status_present": true
+    },
+    {
+      "id": 3012595,
+      "ts": "2026-12-18T09:36:56.067Z",
+      "tool": "initialize",
+      "user_ref": "atu_base_legacy",
+      "has_call_access_class": "interactive",
+      "delivery_status_present": true
+    },
+    {
+      "id": 3012596,
+      "ts": "2026-12-18T09:36:56.084Z",
+      "tool": "notifications/initialized",
+      "user_ref": "atu_base_legacy",
+      "has_call_access_class": "interactive",
+      "delivery_status_present": true
+    }
+  ],
+  "legacyTurns": [
+    {
+      "turn_id": "lucy_rec_31633af8-720c-4722-8912-3ea4967b0931",
+      "user_id": "atu_base_legacy",
+      "session_id": "113d7836-d8d7-4c1d-8386-d5c3aba95b46",
+      "question_text": "ATU 改前基线问询甲（Base v0.42.3 保留卷升级）",
+      "created_at": "2026-12-18T09:36:53.957Z"
+    },
+    {
+      "turn_id": "lucy_rec_bcbda0e5-0a5a-4088-a66f-37e03660ae88",
+      "user_id": "atu_base_legacy",
+      "session_id": "113d7836-d8d7-4c1d-8386-d5c3aba95b46",
+      "question_text": "ATU 改前基线问询甲-追问（Base v0.42.3 保留卷升级）",
+      "created_at": "2026-12-18T09:36:55.571Z"
+    },
+    {
+      "turn_id": "lucy_rec_0456e7a6-de41-4b7d-8c68-e2ede52ebda8",
+      "user_id": "atu_base_legacy",
+      "session_id": "e5d6b287-69a7-4e10-92fb-84e0ec8d6877",
+      "question_text": "ATU 改前基线问询乙（Base v0.42.3 保留卷升级）",
+      "created_at": "2026-12-18T09:36:56.095Z"
+    }
+  ]
+}

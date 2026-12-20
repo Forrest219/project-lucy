@@ -1,0 +1,5 @@
+services:
+  lucy:
+    image: project-lucy:uat-baseline-atu-arm64-0.42.3-20261218-cdca3651
+  lucy-data-init:
+    image: project-lucy:uat-baseline-atu-arm64-0.42.3-20261218-cdca3651
