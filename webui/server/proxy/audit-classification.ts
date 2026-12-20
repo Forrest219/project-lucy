@@ -473,7 +473,10 @@ export const VALIDATION_REASONS = new Set([
   // REQ-0284 §2.5.3 — order_by alias & field validation codes.
   "ambiguous_order_by_alias",
   "unsupported_order_by_alias_granularity",
-  "invalid_order_by_field"
+  "invalid_order_by_field",
+  // REQ-0291 / REQ-0279 — deterministic filter-field validation codes.
+  "invalid_filter_field",
+  "filter_field_is_segment"
 ]);
 
 export const SCHEMA_FAILURE_REASONS = new Set([

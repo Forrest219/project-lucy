@@ -316,7 +316,7 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, FILTER_FIELD_VALIDATION_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
   renderReadSourceFailure,
@@ -9336,7 +9336,7 @@ async function handlePostTraced(
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !FILTER_FIELD_VALIDATION_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
       || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
@@ -13076,6 +13076,24 @@ async function buildDenialRepairPayload(
       }
       // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
     } else if (guard.action === "stop") {
+      if (FILTER_FIELD_VALIDATION_REASONS.has(guard.reason)) {
+        // REQ-0291 / REQ-0279 — deterministic input validation shares the same
+        // envelope as other pre-dispatch argument failures: retryable=false,
+        // not-executed audit evidence, and a stable repair hint.
+        await respondInvalidArguments(
+          guard.reason,
+          guard.repair,
+          {
+            ...(guard.data ?? {}),
+            reason: guard.reason,
+            repair: guard.repair,
+            retryable: false,
+            failureDimension: guard.failureDimension
+          },
+          { reason: guard.reason, detail: guard.repair }
+        );
+        return;
+      }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: guard.reason,
         repair: guard.repair,

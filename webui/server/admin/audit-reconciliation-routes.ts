@@ -72,6 +72,18 @@ import {
   inquirySummaryRowFrom,
   tableListRowsFrom
 } from "./reconciliation-csv.js";
+import {
+  buildCompletenessExplanation,
+  type CompletenessExplanationInput
+} from "./reconciliation-completeness.js";
+import {
+  CLOSURE_DIMENSIONS,
+  buildClosureCsvFiles,
+  buildClosureDetail,
+  buildClosureManifest,
+  buildClosureSummary,
+  type ClosurePageInfo
+} from "./reconciliation-closure-pack.js";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 500;
@@ -86,6 +98,66 @@ function boundedLimit(raw: string | undefined): number {
 
 function readMode(raw: string | undefined): ReconciliationMode {
   return raw === "diagnostic" ? "diagnostic" : "complete";
+}
+
+function readExportPack(raw: string | undefined): "closure_v1" | null | "invalid" {
+  if (raw === undefined || raw.trim() === "") return null;
+  return raw.trim() === "closure_v1" ? "closure_v1" : "invalid";
+}
+
+type ReconciliationErrorWithCompleteness = Error & {
+  code?: string;
+  completenessInput?: Partial<CompletenessExplanationInput>;
+};
+
+function attachCompleteness(
+  error: ReconciliationErrorWithCompleteness,
+  input: Partial<CompletenessExplanationInput>
+): ReconciliationErrorWithCompleteness {
+  error.completenessInput = input;
+  return error;
+}
+
+function reconciliationErrorDetail(
+  error: unknown,
+  mode: ReconciliationMode
+): { completenessExplanation: ReturnType<typeof buildCompletenessExplanation> } | undefined {
+  const completenessInput = (error as ReconciliationErrorWithCompleteness | null)?.completenessInput;
+  if (!completenessInput) return undefined;
+  return {
+    completenessExplanation: buildCompletenessExplanation({ ...completenessInput, mode })
+  };
+}
+
+function logReconciliationCompleteness(
+  request: FastifyRequest,
+  endpoint: string,
+  explanation: ReturnType<typeof buildCompletenessExplanation>
+): void {
+  // REQ-0289 D4 — sanitized enums/counts only, on the existing request log.
+  request.log.info(
+    {
+      endpoint,
+      completenessStatus: explanation.status,
+      reasonCodes: explanation.missing.map((item) => item.code),
+      watermarkSeq: explanation.covers.watermarkSeq
+    },
+    "audit-reconciliation completeness"
+  );
+}
+
+function asOfSUnprovableError(
+  context: ReconciliationContext,
+  coverage: ReconciliationContextBundle["coverage"],
+  asOfProof: unknown
+): ReconciliationErrorWithCompleteness {
+  const error = new Error("as_of_s_unprovable") as ReconciliationErrorWithCompleteness;
+  error.code = "RECONCILIATION_AS_OF_S_UNPROVABLE";
+  return attachCompleteness(error, {
+    context,
+    projectionCoverage: coverage,
+    asOfProof: asOfProof as CompletenessExplanationInput["asOfProof"]
+  });
 }
 
 function appendAsOfBound(
@@ -280,9 +352,15 @@ export async function openReconciliationContext(input: {
   const reasons: string[] = [];
   if (!coverage.covered) reasons.push(`projection_not_covered:${coverage.reason}`);
   if (input.mode === "complete" && !coverage.covered) {
-    const error = new Error("projection_not_covered") as Error & { code?: string };
+    const error = new Error("projection_not_covered") as ReconciliationErrorWithCompleteness;
     error.code = "RECONCILIATION_PROJECTION_NOT_COVERED";
-    throw error;
+    throw attachCompleteness(error, {
+      watermarkSeq: watermark.watermarkSeq,
+      metricUnit: input.metricUnit,
+      timeRange,
+      filter,
+      projectionCoverage: { covered: coverage.covered, reason: coverage.reason }
+    });
   }
 
   const snapshot = withFrozenAuditSnapshot(database, () => {
@@ -309,9 +387,16 @@ export async function openReconciliationContext(input: {
 
   if (!snapshot.hasLedgerSeq) reasons.push("ledger_seq_column_unavailable");
   if (input.mode === "complete" && !snapshot.hasLedgerSeq) {
-    const error = new Error("ledger_seq_column_unavailable") as Error & { code?: string };
+    const error = new Error("ledger_seq_column_unavailable") as ReconciliationErrorWithCompleteness;
     error.code = "RECONCILIATION_LEDGER_SEQ_UNAVAILABLE";
-    throw error;
+    throw attachCompleteness(error, {
+      watermarkSeq: watermark.watermarkSeq,
+      metricUnit: input.metricUnit,
+      timeRange,
+      filter,
+      projectionCoverage: { covered: coverage.covered, reason: coverage.reason },
+      ledgerSeqUnavailable: true
+    });
   }
 
   const completeness = emptyCompleteness(reasons);
@@ -424,6 +509,8 @@ function collectUsageRows(
   appendAsOfBound(conditions, params, info, context);
   const unplaceableRowIds = collectUnplaceableRows(database, filterConditions, params, info);
 
+  // REQ-0289 closure pack needs the verifiable identity / primary-status
+  // columns from the same frozen scope rows; missing columns stay NULL.
   const projection = [
     "id",
     "ts",
@@ -431,7 +518,36 @@ function collectUsageRows(
     "lucy_turn_id",
     "token_hash_prefix",
     "credential_principal_id",
-    "ledger_seq"
+    "ledger_seq",
+    "user_id",
+    "request_id",
+    "outcome",
+    "decision_reason",
+    "error_detail",
+    "duration_ms",
+    "response_row_count",
+    "lucy_session_id",
+    "lucy_platform",
+    "client",
+    "token_label",
+    "attempt_id",
+    "parent_attempt_id",
+    "association_status",
+    "effective_turn_id",
+    "original_turn_id",
+    "event_type",
+    "turn_wall_clock_ms",
+    "primary_status",
+    "authorization_status",
+    "execution_status",
+    "delivery_status",
+    "actor_id",
+    "actor_kind",
+    "matched_role_id",
+    "reported_role",
+    "reported_client",
+    "inferred_client",
+    "tables"
   ]
     .map((column) => (info.has(column) ? column : `NULL AS ${column}`))
     .join(", ");
@@ -628,6 +744,158 @@ function isExpired(expiresAt: string | null): boolean {
   return parsed < Date.now();
 }
 
+type ClosureExportRequest = FastifyRequest<{
+  Querystring: ReconciliationFilterInput & {
+    mode?: string;
+    limit?: string;
+    cursor?: string;
+    pack?: string;
+  };
+}>;
+
+/**
+ * REQ-0289 — closure evidence pack. Builds the four-dimension summary and the
+ * current paged detail from the same frozen as-of-S scope rows as usage/export;
+ * pagination only limits the detail page, while summaries always cover the
+ * full matched set and disclose page progress through completenessExplanation.
+ */
+async function buildClosureExportData(input: {
+  request: ClosureExportRequest;
+  mode: ReconciliationMode;
+  bundle: ReconciliationContextBundle;
+  database: import("better-sqlite3").Database;
+}): Promise<{ ok: true; data: Record<string, unknown> }> {
+  const { request, mode, bundle, database } = input;
+  const limit = boundedLimit(request.query.limit);
+  const cursor = request.query.cursor ?? null;
+  const built = withFrozenAuditSnapshot(database, () => {
+    const usage = collectUsageRows(database, bundle.context);
+    const page = paginateByKey({
+      items: usage.scopeRows,
+      keyOf: (row) => `${row.ts}::${row.id}`,
+      cursor,
+      limit
+    });
+    const sourcesAll = groupSourceRowsByCall(
+      readSourceRowsForCalls(
+        database,
+        usage.scopeRows.map((row) => row.id),
+        bundle.context.watermarkSeq
+      )
+    );
+    const sourcesPage = groupSourceRowsByCall(
+      readSourceRowsForCalls(
+        database,
+        page.items.map((row) => row.id),
+        bundle.context.watermarkSeq
+      )
+    );
+    const asOfProof = proveAsOfSForSelection(
+      database,
+      bundle.context,
+      usage.scopeRows,
+      usage.unplaceableRowIds
+    );
+    const differences =
+      usage.unplaceableRowIds.length > 0
+        ? [
+            {
+              id: "unpositioned_row",
+              detail: "命中筛选但缺少账本序号，无法按 S 定位",
+              affectedCallIds: usage.unplaceableRowIds.map(String)
+            }
+          ]
+        : [];
+    const summary = buildClosureSummary({
+      context: bundle.context,
+      rows: usage.scopeRows,
+      sourcesByCall: sourcesAll,
+      differences
+    });
+    const detail = buildClosureDetail({
+      context: bundle.context,
+      rows: page.items,
+      sourcesByCall: sourcesPage
+    });
+    return { page, asOfProof, summary, detail };
+  });
+
+  if (!built.asOfProof.ok && mode === "complete") {
+    throw asOfSUnprovableError(bundle.context, bundle.coverage, built.asOfProof);
+  }
+  const pageInfo: ClosurePageInfo = {
+    limit,
+    cursor,
+    nextCursor: built.page.nextCursor,
+    returned: built.page.returned,
+    totalMatched: built.page.totalMatched,
+    complete: built.page.complete
+  };
+  const completenessExplanation = buildCompletenessExplanation({
+    mode,
+    context: bundle.context,
+    projectionCoverage: bundle.coverage,
+    asOfProof: built.asOfProof,
+    page: {
+      returned: pageInfo.returned,
+      totalMatched: pageInfo.totalMatched,
+      nextCursor: pageInfo.nextCursor,
+      complete: pageInfo.complete
+    }
+  });
+  logReconciliationCompleteness(request, "export_closure_v1", completenessExplanation);
+  const files = buildClosureCsvFiles({
+    context: bundle.context,
+    summary: built.summary,
+    detail: built.detail
+  });
+  const manifest = buildClosureManifest({
+    context: bundle.context,
+    files,
+    exclusions: [
+      {
+        id: "inquiry_level_csv_not_in_closure_pack",
+        detail: "closure_v1 仅输出四维证据包；既有五类 CSV 请使用不带 pack 的 export"
+      }
+    ],
+    page: pageInfo,
+    completenessExplanation
+  });
+  const dimensions = Object.fromEntries(
+    CLOSURE_DIMENSIONS.map((dimension) => [
+      dimension,
+      {
+        summary: built.summary.filter((row) => row.dimension === dimension),
+        detail: built.detail.filter((row) => row.dimension === dimension)
+      }
+    ])
+  );
+  return {
+    ok: true,
+    data: {
+      reconciliationContext: bundle.context,
+      projectionCoverage: bundle.coverage,
+      asOfProof: built.asOfProof,
+      diagnosticIncomplete: built.asOfProof.ok ? null : buildDiagnosticIncomplete(built.asOfProof),
+      completenessExplanation,
+      page: pageInfo,
+      closure: {
+        pack: "closure_v1",
+        completenessExplanation,
+        page: pageInfo,
+        dimensions
+      },
+      files: files.map((file) => ({
+        name: file.name,
+        rowCount: file.rowCount,
+        sha256: file.sha256,
+        csv: file.csv
+      })),
+      manifest
+    }
+  };
+}
+
 export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
   // ── ① 问询详情 ────────────────────────────────────────────────────────────
   app.get<{
@@ -651,8 +919,8 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       return { ok: false, error: { code: "TURN_ID_REQUIRED" } };
     }
 
+    const mode = readMode(request.query.mode);
     try {
-      const mode = readMode(request.query.mode);
       const database = await getAuditDb();
       let turnId = requestedTurnId;
       if (/^\d+$/.test(requestedTurnId)) {
@@ -676,10 +944,15 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         proveInquiryAsOfS(database, bundle.context, turnId)
       );
       if (!asOfProof.ok && mode === "complete") {
-        const error = new Error("as_of_s_unprovable") as Error & { code?: string };
-        error.code = "RECONCILIATION_AS_OF_S_UNPROVABLE";
-        throw error;
+        throw asOfSUnprovableError(bundle.context, bundle.coverage, asOfProof);
       }
+      const completenessExplanation = buildCompletenessExplanation({
+        mode,
+        context: bundle.context,
+        projectionCoverage: bundle.coverage,
+        asOfProof
+      });
+      logReconciliationCompleteness(request, "inquiries", completenessExplanation);
       return {
         ok: true,
         data: {
@@ -687,18 +960,24 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           projectionCoverage: bundle.coverage,
           asOfProof,
           diagnosticIncomplete: asOfProof.ok ? null : buildDiagnosticIncomplete(asOfProof),
+          completenessExplanation,
           inquiry: detail
         }
       };
     } catch (error) {
       const code = (error as { code?: string }).code;
+      const completenessDetail = reconciliationErrorDetail(error, mode);
+      if (completenessDetail) {
+        logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
+      }
       if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
         reply.code(409);
         return {
           ok: false,
           error: {
             code,
-            message: "投影未追平账本上界 S，正式对账读取失败（不静默换用较新数据）"
+            message: "投影未追平账本上界 S，正式对账读取失败（不静默换用较新数据）",
+            ...(completenessDetail ? { detail: completenessDetail } : {})
           }
         };
       }
@@ -715,7 +994,8 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           ok: false,
           error: {
             code,
-            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败"
+            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
+            ...(completenessDetail ? { detail: completenessDetail } : {})
           }
         };
       }
@@ -743,8 +1023,8 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       };
     }
 
+    const mode = readMode(request.query.mode);
     try {
-      const mode = readMode(request.query.mode);
       const bundle = await openReconciliationContext({
         filter: request.query,
         metricUnit: "tool_call",
@@ -780,9 +1060,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       // F-02：上游不能证明按 S 精确重建时，**正式完整读取失败关闭**；
       // 诊断模式返回显式不完整与实际证据界 / 缺失集合。
       if (!usage.asOfProof.ok && mode === "complete") {
-        const error = new Error("as_of_s_unprovable") as Error & { code?: string };
-        error.code = "RECONCILIATION_AS_OF_S_UNPROVABLE";
-        throw error;
+        throw asOfSUnprovableError(bundle.context, bundle.coverage, usage.asOfProof);
       }
 
       const page = paginateByKey({
@@ -791,6 +1069,19 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         cursor: request.query.cursor ?? null,
         limit: boundedLimit(request.query.limit)
       });
+      const completenessExplanation = buildCompletenessExplanation({
+        mode,
+        context: bundle.context,
+        projectionCoverage: bundle.coverage,
+        asOfProof: usage.asOfProof,
+        page: {
+          returned: page.returned,
+          totalMatched: page.totalMatched,
+          nextCursor: page.nextCursor,
+          complete: page.complete
+        }
+      });
+      logReconciliationCompleteness(request, "usage", completenessExplanation);
 
       return {
         ok: true,
@@ -800,6 +1091,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           // F-02：as-of S 证明结果（正式模式不可证明时不会走到这里）。
           asOfProof: usage.asOfProof,
           diagnosticIncomplete: usage.asOfProof.ok ? null : buildDiagnosticIncomplete(usage.asOfProof),
+          completenessExplanation,
           tokenReconciliation: usage.tokenReconciliation,
           // 完整表排行：连接 / Schema / 表三元组，同名不同连接或 Schema 不合并。
           tables: {
@@ -818,13 +1110,18 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       };
     } catch (error) {
       const code = (error as { code?: string }).code;
+      const completenessDetail = reconciliationErrorDetail(error, mode);
+      if (completenessDetail) {
+        logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
+      }
       if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
         reply.code(409);
         return {
           ok: false,
           error: {
             code,
-            message: "投影未追平账本上界 S，正式对账读取失败（不静默换用较新数据）"
+            message: "投影未追平账本上界 S，正式对账读取失败（不静默换用较新数据）",
+            ...(completenessDetail ? { detail: completenessDetail } : {})
           }
         };
       }
@@ -841,7 +1138,8 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           ok: false,
           error: {
             code,
-            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败"
+            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
+            ...(completenessDetail ? { detail: completenessDetail } : {})
           }
         };
       }
@@ -863,7 +1161,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
 
   // ── ③ CSV / Manifest 导出 ────────────────────────────────────────────────
   app.get<{
-    Querystring: ReconciliationFilterInput & { mode?: string; limit?: string; cursor?: string };
+    Querystring: ReconciliationFilterInput & { mode?: string; limit?: string; cursor?: string; pack?: string };
   }>("/api/admin/audit/reconciliation/export", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
     if (!guard.ok) {
@@ -876,14 +1174,36 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       };
     }
 
+    const mode = readMode(request.query.mode);
+    const pack = readExportPack(request.query.pack);
+    if (pack === "invalid") {
+      reply.code(400);
+      return {
+        ok: false,
+        error: {
+          code: "RECONCILIATION_PACK_UNSUPPORTED",
+          message: "导出 pack 参数仅支持 closure_v1"
+        }
+      };
+    }
     try {
-      const mode = readMode(request.query.mode);
       const bundle = await openReconciliationContext({
         filter: request.query,
         metricUnit: "tool_call",
         mode
       });
       const database = await getAuditDb();
+
+      if (pack === "closure_v1") {
+        const closureData = await buildClosureExportData({
+          request,
+          mode,
+          bundle,
+          database
+        });
+        reply.header("Cache-Control", "private, no-store");
+        return closureData;
+      }
       const configured = await readConfiguredTokenSnapshot();
 
       const built = withFrozenAuditSnapshot(database, () => {
@@ -932,10 +1252,15 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
 
       // F-02：正式完整导出必须失败关闭；诊断模式显式披露不完整与缺失集合。
       if (!built.asOfProof.ok && mode === "complete") {
-        const error = new Error("as_of_s_unprovable") as Error & { code?: string };
-        error.code = "RECONCILIATION_AS_OF_S_UNPROVABLE";
-        throw error;
+        throw asOfSUnprovableError(bundle.context, bundle.coverage, built.asOfProof);
       }
+      const completenessExplanation = buildCompletenessExplanation({
+        mode,
+        context: bundle.context,
+        projectionCoverage: bundle.coverage,
+        asOfProof: built.asOfProof
+      });
+      logReconciliationCompleteness(request, "export", completenessExplanation);
 
       reply.header("Cache-Control", "private, no-store");
       return {
@@ -945,6 +1270,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           projectionCoverage: bundle.coverage,
           asOfProof: built.asOfProof,
           diagnosticIncomplete: built.asOfProof.ok ? null : buildDiagnosticIncomplete(built.asOfProof),
+          completenessExplanation,
           tokenReconciliation: built.tokenReconciliation,
           files: built.bundleFiles.files.map((file) => ({
             name: file.name,
@@ -952,18 +1278,26 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
             sha256: file.sha256,
             csv: file.csv
           })),
-          manifest: built.bundleFiles.manifest
+          manifest: {
+            ...built.bundleFiles.manifest,
+            completenessExplanation
+          }
         }
       };
     } catch (error) {
       const code = (error as { code?: string }).code;
+      const completenessDetail = reconciliationErrorDetail(error, mode);
+      if (completenessDetail) {
+        logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
+      }
       if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
         reply.code(409);
         return {
           ok: false,
           error: {
             code,
-            message: "投影未追平账本上界 S，正式对账导出失败（不静默换用较新数据）"
+            message: "投影未追平账本上界 S，正式对账导出失败（不静默换用较新数据）",
+            ...(completenessDetail ? { detail: completenessDetail } : {})
           }
         };
       }
@@ -980,7 +1314,8 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           ok: false,
           error: {
             code,
-            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败"
+            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
+            ...(completenessDetail ? { detail: completenessDetail } : {})
           }
         };
       }
