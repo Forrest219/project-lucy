@@ -4,7 +4,7 @@
 |---|---|
 | 来源 | 2026-12-15 委托人提出渠道排除与账号例外场景 |
 | 阶段 | S5｜功能合同已收口（2026-12-17 终候选 `33bf71ab` 复验 PASS WITH FINDINGS；≠ 可上线；≠ 发布取证） |
-| 目标版本 | [v0.44.0 范围与主干集成计划](../../releases/v0.44.0-scope.md)，2026-12-15 委托人指定 |
+| 目标版本 | [v0.43.0 范围单](../../releases/v0.43.0-scope.md)，2026-12-15 委托人指定（原排期 v0.44.0，已随 PR #123 提前合入） |
 | 配对文档 | [Spec](../../specs/lucy-20261215-row-policy-sql-conditions-spec.md) · [Plan](../../plans/lucy-20261215-row-policy-sql-conditions-plan.md) · [验收套件](../../qa/uat/suites/row-policy-sql-conditions/suite.md) · [S5 收口记录](../../reviews/2026-12-17-req0273-s5-closure-record.md) |
 | 优先级 | P1（建议） |
 | 需求台 | [常青需求池](../README.md) |

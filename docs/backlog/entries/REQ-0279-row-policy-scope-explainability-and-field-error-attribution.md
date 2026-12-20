@@ -34,5 +34,5 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 一手对照实验证据：[2026-12-16-req0247-rowperm-capability-gap-experiments.md](../../reviews/2026-12-16-req0247-rowperm-capability-gap-experiments.md)
-- 关联条目：[REQ-0247](REQ-0247-ktx-probe-column-compiler-leak-fix.md) · [REQ-0259](REQ-0259-inquiry-failure-explanation-and-recovery.md) · [REQ-0278](REQ-0278-row-policy-scoped-metadata-main-path.md) · [REQ-0280](REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md)
+- 关联条目：[REQ-0247](REQ-0247-ktx-probe-column-compiler-leak-fix.md) · [REQ-0259](REQ-0259-inquiry-failure-explanation-and-recovery.md) · [REQ-0278](REQ-0278-row-policy-scoped-metadata-main-path.md) · [REQ-0280](REQ-0280-admin-row-policy-runtime-verification-and-view-consistency.md) · [REQ-0291](REQ-0291-query-filter-field-validation-and-segment-misuse.md)（过滤字段前置校验与非列过滤误用归因；现场 `trace_4a856143` 证据）
 - 配对 Spec / Plan：待立项

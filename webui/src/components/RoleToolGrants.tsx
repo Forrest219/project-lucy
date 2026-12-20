@@ -14,6 +14,7 @@ import {
 /** 查数与解释 (DataPlane). sl_validate 旁标「建模能力」。 */
 const DATA_PLANE_TOOL_NAMES: readonly string[] = [
   "lucy_query",
+  "lucy_fetch_detail",
   "lucy_read_source",
   "lucy_explain_query",
   "lucy_freshness",
@@ -191,6 +192,11 @@ export function RoleToolGrants({
                     <input type="checkbox" className="mt-0.5" checked={value.includes(tool.name)} onChange={(e) => toggleTool(tool.name, e.target.checked)} disabled={disabled} />
                     <span>
                       <span className="notranslate font-mono text-xs" translate="no">{tool.name}</span>
+                      {tool.canonicalName && tool.canonicalName !== tool.name ? (
+                        <span className="notranslate ml-1.5 font-mono text-[11px] text-fg-muted" translate="no">
+                          ({tool.canonicalName})
+                        </span>
+                      ) : null}
                       {tool.name === "sl_validate" ? <span className="ml-1 text-xs text-fg-muted">建模能力</span> : null}
                     </span>
                   </label>
@@ -206,7 +212,14 @@ export function RoleToolGrants({
                 {metaGroup.map((tool) => (
                   <label key={tool.name} className="flex items-center gap-2 text-sm">
                     <input type="checkbox" className="mt-0.5" checked={value.includes(tool.name)} onChange={(e) => toggleTool(tool.name, e.target.checked)} disabled={disabled} />
-                    <span className="notranslate font-mono text-xs" translate="no">{tool.name}</span>
+                    <span>
+                      <span className="notranslate font-mono text-xs" translate="no">{tool.name}</span>
+                      {tool.canonicalName && tool.canonicalName !== tool.name ? (
+                        <span className="notranslate ml-1.5 font-mono text-[11px] text-fg-muted" translate="no">
+                          ({tool.canonicalName})
+                        </span>
+                      ) : null}
+                    </span>
                   </label>
                 ))}
               </div>
@@ -220,7 +233,14 @@ export function RoleToolGrants({
                 {otherGroup.map((tool) => (
                   <label key={tool.name} className="flex items-center gap-2 text-sm">
                     <input type="checkbox" className="mt-0.5" checked={value.includes(tool.name)} onChange={(e) => toggleTool(tool.name, e.target.checked)} disabled={disabled} />
-                    <span className="notranslate font-mono text-xs" translate="no">{tool.name}</span>
+                    <span>
+                      <span className="notranslate font-mono text-xs" translate="no">{tool.name}</span>
+                      {tool.canonicalName && tool.canonicalName !== tool.name ? (
+                        <span className="notranslate ml-1.5 font-mono text-[11px] text-fg-muted" translate="no">
+                          ({tool.canonicalName})
+                        </span>
+                      ) : null}
+                    </span>
                   </label>
                 ))}
               </div>

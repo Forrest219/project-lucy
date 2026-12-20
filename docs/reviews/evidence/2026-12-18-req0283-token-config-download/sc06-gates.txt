@@ -1,0 +1,47 @@
+# SC-06 final gate run (2026-12-18, branch feat/req0283-token-mcp-config-download, code commit 3adb0ae9)
+=== spec-docs ===
+  docs/plans/lucy-20261212-configurable-system-branding-v2-plan.md [arch-align] 正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记
+  docs/plans/lucy-20261212-ops-governance-query-snapshot-plan.md [arch-align] 正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记
+  docs/plans/o-202608-49-chatbi-semantic-publish-and-100-eval.md [arch-align] 正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记
+  docs/plans/wo-202608-07-customer-amd64-delivery.md [arch-align] 正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记
+  docs/plans/wo-202608-27-customer-k8s-delivery.md [arch-align] 正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记
+  docs/plans/wo-202608-58-spider2-lite-sqlite-stress-harness.md [arch-align] 正文触及总纲管辖面（MCP 协议面／权限授权／治理面），但头部缺少「架构对齐」字段；请按 docs/governance/DEVELOPMENT.md 落盘清单第 24 条登记
+[exit=0]
+
+=== e2e-ledger ===
+[e2e-ledger] 勾连行 177；违规 0
+[exit=0]
+
+=== gaps-check ===
+[pm:gaps:check][FAIL] REQ-0268 在常青需求池目标版本为 v0.43.0，但未纳入 v0.43.0-scope.md（阻断表或同列车非核心跟踪）
+[pm:gaps:check][FAIL] REQ-0267 在常青需求池目标版本为 v0.43.0，但未纳入 v0.43.0-scope.md（阻断表或同列车非核心跟踪）
+[pm:gaps:check] version=v0.43.0 blockers=5 hygieneErrors=2 liveGaps=4R/4Y
+[exit=1]
+
+=== design-system ===
+Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0).
+[exit=0]
+
+=== terminology ===
+Terminology lint passed (1452 files scanned).
+[exit=0]
+
+=== ia-boundary ===
+IA boundary lint passed.
+[exit=0]
+
+=== url-driven-input ===
+URL-driven input lint passed (191 files scanned).
+[exit=0]
+
+=== copy-surfaces ===
+Copy surfaces lint passed (16 files, 18 call sites registered).
+[exit=0]
+
+=== button-feedback ===
+button-feedback baseline: 21 download trigger(s), 4 raw fetch() site(s), 11 writeAccessYaml() call(s)
+PASSED: button-feedback gate
+[exit=0]
+
+=== git diff --check ===
+[exit=0]

@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDetailReadinessReport,
+  buildFailClosedDetailReadinessReport,
+  buildZeroChangeReconfirmationMeta,
+  refreshExecutionHealthTimestamps
+} from "../detail-readiness-self-check.js";
+
+describe("REQ-0286 read-only detail readiness self-check, D1 reconfirmation & timestamp refresh", () => {
+  it("SC-01: reports protected_blocked with reconfirm_generation_via_reindex when upgrade/restart leaves proof unconfirmed", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        proven: false,
+        baselineState: "ready",
+        baselineGeneration: 120,
+        servingGeneration: 119,
+        proofState: "unavailable",
+        proofReason: "serving_generation_mismatch",
+        recoveryOpen: false
+      },
+      executionHealth: {
+        status: "reload_required",
+        configuredConnections: 13,
+        loadedConnections: 5,
+        unknownConnections: 8,
+        verificationCheckedAt: "2026-12-14T08:28:12Z",
+        reloadFinishedAt: "2026-12-14T08:28:12Z"
+      },
+      blockedSourcesCount: 5,
+      now: new Date("2026-12-18T07:00:00Z")
+    });
+
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("reconfirm_generation_via_reindex");
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["generation_mismatch"]);
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(5);
+    expect(report.executionReloadSummary.unknownConnections).toBe(8);
+    expect(report.executionReloadSummary.timestampStale).toBe(true);
+    expect(report.executionReloadSummary.staleReason).toContain("已加载 5 / 配置 13，未知 8");
+  });
+
+  it("SC-02 (D1): marks updated=0 & deleted=0 reindex as generation_reconfirmed_no_content_change", () => {
+    const meta = buildZeroChangeReconfirmationMeta({
+      updatedCount: 0,
+      deletedCount: 0,
+      previousGeneration: 120,
+      newGeneration: 121
+    });
+    expect(meta).toEqual({
+      reconfirmationMode: "generation_reconfirmed_no_content_change",
+      summaryMessage: "已重新确认代次；无内容变更",
+      updatedCount: 0,
+      deletedCount: 0,
+      previousGeneration: 120,
+      newGeneration: 121
+    });
+
+    const updated = buildZeroChangeReconfirmationMeta({
+      updatedCount: 3,
+      deletedCount: 0,
+      previousGeneration: 121,
+      newGeneration: 122
+    });
+    expect(updated.reconfirmationMode).toBe("content_updated");
+  });
+
+  it("SC-03: refreshes verificationCheckedAt without forging reloadFinishedAt on zero-change reconfirmation", () => {
+    const prev = {
+      status: "reload_required" as const,
+      configuredConnections: 13,
+      loadedConnections: 5,
+      unknownConnections: 8,
+      verificationCheckedAt: "2026-12-14T08:28:12Z",
+      reloadFinishedAt: "2026-12-14T08:28:12Z"
+    };
+
+    // Case 1: zero-change reconfirmation with unknown connections still present -> refresh verificationCheckedAt only, keep reloadFinishedAt.
+    const stillPartial = refreshExecutionHealthTimestamps(prev, {
+      checkedAt: "2026-12-18T07:06:00Z",
+      triggeredExecutionReload: false
+    });
+    expect(stillPartial.verificationCheckedAt).toBe("2026-12-18T07:06:00Z");
+    expect(stillPartial.reloadFinishedAt).toBe("2026-12-14T08:28:12Z");
+    expect(stillPartial.status).toBe("reload_required");
+
+    // Case 2: all connections loaded, zero-change reconfirmation -> status becomes ready, reloadFinishedAt still NOT forged.
+    const allLoaded = refreshExecutionHealthTimestamps(
+      { ...prev, loadedConnections: 13, unknownConnections: 0 },
+      {
+        checkedAt: "2026-12-18T07:07:00Z",
+        triggeredExecutionReload: false,
+        allConnectionsLoaded: true
+      }
+    );
+    expect(allLoaded.status).toBe("ready");
+    expect(allLoaded.verificationCheckedAt).toBe("2026-12-18T07:07:00Z");
+    expect(allLoaded.reloadFinishedAt).toBe("2026-12-14T08:28:12Z");
+
+    // Case 3: real execution reload completed -> both verificationCheckedAt and reloadFinishedAt refresh.
+    const reloaded = refreshExecutionHealthTimestamps(
+      { ...prev, loadedConnections: 13, unknownConnections: 0 },
+      {
+        checkedAt: "2026-12-18T07:08:00Z",
+        triggeredExecutionReload: true,
+        allConnectionsLoaded: true
+      }
+    );
+    expect(reloaded.verificationCheckedAt).toBe("2026-12-18T07:08:00Z");
+    expect(reloaded.reloadFinishedAt).toBe("2026-12-18T07:08:00Z");
+  });
+
+  it("SC-04: recovery_open maps to close_recovery_first and never recommends one-click sync", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        proven: false,
+        baselineState: "ready",
+        baselineGeneration: 120,
+        servingGeneration: 120,
+        proofState: "unavailable",
+        proofReason: "recovery_open",
+        recoveryOpen: true
+      },
+      executionHealth: {
+        status: "ready",
+        configuredConnections: 5,
+        loadedConnections: 5,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-18T07:00:00Z",
+        reloadFinishedAt: "2026-12-18T07:00:00Z"
+      },
+      now: new Date("2026-12-18T07:05:00Z")
+    });
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("close_recovery_first");
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["recovery_pending"]);
+  });
+
+  it("SC-05: fails closed on unreadable state without leaking paths or recommending blind sync", () => {
+    const fallback = buildFailClosedDetailReadinessReport("/Users/secret/baseline.json");
+    expect(fallback.detailReadiness).toBe("degraded_unverified");
+    expect(fallback.recommendedAction).toBe("inspect_integrity_error");
+    expect(fallback.executionReloadSummary.reloadReasonCode).toBe("readiness_probe_failed");
+    expect(JSON.stringify(fallback)).not.toContain("/Users/secret");
+  });
+});

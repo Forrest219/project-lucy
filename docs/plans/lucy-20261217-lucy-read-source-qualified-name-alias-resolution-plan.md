@@ -2,24 +2,24 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.1 |
+| 文档类型 / 版本 | Plan / v1.2 |
 | 日期 | 2026-12-17 |
 | 稳定 ID | REQ-0282 |
 | 目标版本 | [v0.43.0 发版范围单](../releases/v0.43.0-scope.md)（发版阻断项） |
-| 状态 | S4.1｜v1.1 开发完成（2026-12-17，委托人明示开发授权后在独立 worktree 实现；SC-01–SC-08 定向单测 17/17＋全量回归绿＋隔离 Docker lean 纯 MCP 16/16 PASS；**SC-09 未跑**（待 `REQ-0278` 合入联合验收），不得宣称 `S5`；≠ 可上线） |
-| 授权边界 | 委托人 2026-12-17 已明示运行代码开发授权（`S3`）；`S5` 收口仍受 SC-09 联合验收阻断 |
+| 状态 | S5｜v1.2 功能合同已收口（2026-12-18，SC-01–SC-09 全部通过；SC-09 与 `REQ-0278` 联合安全回归见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md) · [S5 收口记录](../reviews/2026-12-18-req0282-s5-closure-record.md)） |
+| 授权边界 | 委托人 2026-12-17 已明示运行代码开发授权（`S3`）；SC-09 联合验收已完成，功能合同已收口 `S5` |
 | 架构对齐 | MCP §1.6 · MCP §4.3 · AUTH-02 · AUTH-04 |
-| 验收 | [Spec v1.0](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) SC-01 至 SC-09 |
+| 验收 | [Spec v1.2](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) SC-01 至 SC-09（全部 PASS；SC-09 见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)） |
 
 ## 目标
 
-按定稿 [Spec v1.0](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) 一次性交付 `lucy_read_source` 全链路修复：消除 `isReadableName(requested, grant.names)` 对物理表名、通配 `*` 与 `conn.source` 的短路；提供纯 MCP 可选 `nameKind: "source" | "table"` 必达消歧逃生；建立经构建期前后一致性围栏证明的五组件同代不可变快照束（`catalogIndex`、`sourceMap`、`semanticYamlSnapshot`、`fieldExposureSnapshot`、`queryGuardSnapshot` 来自 `ktx.yaml`）；接通现行 `acl.ts` 全局 `source_map_compile_failed` 阻断并脱敏公开错误；在完整可信 `SourceMap` 上执行真实 ACL 候选级完整目标鉴权；净化白名单执行参数并绑定 KTX 与 Hive 双出口及同代零读盘下行投影；消除存在性侧信道，并与 `REQ-0278` 完成行权限安全投影联合回归。
+按定稿 [Spec v1.2](../specs/lucy-20261217-lucy-read-source-qualified-name-alias-resolution-spec.md) 一次性交付 `lucy_read_source` 全链路修复：消除 `isReadableName(requested, grant.names)` 对物理表名、通配 `*` 与 `conn.source` 的短路；提供纯 MCP 可选 `nameKind: "source" | "table"` 必达消歧逃生；建立经构建期前后一致性围栏证明的五组件同代不可变快照束（`catalogIndex`、`sourceMap`、`semanticYamlSnapshot`、`fieldExposureSnapshot`、`queryGuardSnapshot` 来自 `ktx.yaml`）；接通现行 `acl.ts` 全局 `source_map_compile_failed` 阻断并脱敏公开错误；在完整可信 `SourceMap` 上执行真实 ACL 候选级完整目标鉴权；净化白名单执行参数并绑定 KTX 与 Hive 双出口及同代零读盘下行投影；消除存在性侧信道，并与 `REQ-0278` 完成行权限安全投影联合回归。
 
 ## 开工前置
 
 1. 已完成 Spec v1.0 与本 Plan v1.0 定稿确权（`S2`）；开工前核对已获得委托人运行代码开发授权（`S3`）。
 2. 按[主干规范](../governance/DEVELOPMENT.md#trunk-and-release)先检查 `git worktree list` 与 `origin/main` 最新 SHA，从最新 `origin/main` 创建独立短分支与 worktree（拟 `feat/req0282-read-source-alias-fix`），PR 目标为 `main`；严禁在永久封存分支（`lucy-v0.42` / `lucy-v0.43`）或其他写入任务目录中操作。
-3. **与 `REQ-0278` 合入顺序与收口门槛**：本条与同列车 `REQ-0278` 在 `mcp-proxy.ts`（KTX/Hive 下行投影、`InquiryFeedback`）存在行为交集，约定串行合入。若 `REQ-0282` 先合入 `main`，在 `REQ-0278` 合入并实跑通过 **SC-09** 前，本条仅登记为 **`S4.1`（SC-01–SC-08 已通过，等待 SC-09 联合验收）**，不得宣称 9 项全通过或收口 `S5`；由后合入方在同一候选镜像上实跑 SC-09，且 SC-09 阻断 `v0.43.0` 发布。
+3. **与 `REQ-0278` 合入顺序与收口门槛**：本条与同列车 `REQ-0278` 在 `mcp-proxy.ts`（KTX/Hive 下行投影、`InquiryFeedback`）存在行为交集，约定串行合入。若 `REQ-0282` 先合入 `main`，在 `REQ-0278` 合入并实跑通过 **SC-09** 前，本条仅登记为 **`S4.1`（SC-01–SC-08 已通过，等待 SC-09 联合验收）**，不得宣称 9 项全通过或收口 `S5`；由后合入方在同一候选镜像上实跑 SC-09，且 SC-09 阻断 `v0.43.0` 发布。（该条件式已随 2026-12-18 SC-09 联合跑次 PASS 失效，不得当作现值；见 `S5` 收口与 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）
 4. 开工前与合入前按实际 `git diff` 独立复核 MIP 档位：默认按核心链路调整执行**受影响场景 MIP**；若实际 `git diff` 波及共享缓存失效或 `lucy_query` 热路径，则升级全量受影响场景集。
 
 ## 实施顺序（可直接按步交付）
@@ -49,12 +49,13 @@
 
 ## 完成定义
 
-SC-01 至 SC-08 全部通过且受影响场景 MIP PASS；若 `REQ-0278` 尚未合入则登记 `S4.1` 并由后合入方补跑 **SC-09**，待 SC-01 至 SC-09 全部通过并留存修复前后对比证据（含 `repro.cjs` 前后输出、配对不可区分证据、隔离 Docker KTX/Hive 实测与 MIP 报告）后收口 `S5`（功能合同；≠ 可上线），同步 Spec、Plan、测试台 INDEX、常青需求池与 `v0.43.0` 范围单。
+SC-01 至 SC-09 全部通过且受影响场景 MIP PASS，并留存修复前后对比证据（含 `repro.cjs` 前后输出、配对不可区分证据、隔离 Docker KTX/Hive 实测、SC-09 联合回归与 MIP 报告）后收口 `S5`（功能合同），同步 Spec、Plan、测试台 INDEX、常青需求池与 `v0.43.0` 范围单。2026-12-18 达成：SC-01–SC-08 见 [lean 跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-17-req0282-lean/report.md)，SC-09 见 [联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)。
 
 ## 本版修订
 
 | 版本 | 日期 | 变化 |
 |---|---|---|
+| v1.2 | 2026-12-18 | 收口 `S5`（功能合同）：SC-09 与 `REQ-0278` 联合安全回归 PASS（[联合跑次](../qa/uat/suites/req0282-read-source-alias-resolution/runs/2026-12-18-req0282-sc09-joint/report.md)）；SC-01–SC-09 全部通过；头部状态／验收与本版修订同步。 |
 | v1.0 | 2026-12-17 | 与 Spec v1.0 同步定稿（`S2` 终稿已确权）：闭合 Codex CLI R5 最后 2 项 Blocker——五组件 `CoherentReadSourceBundle` 纳入 `ktx.yaml` `queryGuardSnapshot` 并冻结构建期双路径前后一致性围栏防混读；接通现行 `acl.ts` 全局 `source_map_compile_failed` 阻断并强制公开脱敏，正常目录采用真实 `SourceMap`/ACL 编译执行候选级完整目标鉴权；细化六步可直接交付的工程落点。 |
 | v0.5-draft | 2026-12-17 | 对齐 Spec v0.5-draft 闭合 Codex CLI R4 全部 3 项 Blocker。 |
 | v0.4-draft | 2026-12-17 | 对齐 Spec v0.4-draft 闭合 Codex CLI R3 全部 3 项 Blocker。 |

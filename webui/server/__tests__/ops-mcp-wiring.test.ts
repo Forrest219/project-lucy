@@ -265,13 +265,13 @@ describe("L25-16 控制面工具接入 MCP 调用链", () => {
       };
 
       const opsTools = await listTools(OPS_TOKEN);
-      expect(opsTools).toContain("lucy_ops_connection_tables");
+      expect(opsTools).toContain("gov_connection_tables_apply");
       // 未授予的工具不出现。
-      expect(opsTools).not.toContain("lucy_ops_source_import");
+      expect(opsTools).not.toContain("gov_source_semantic_apply");
 
       const plainTools = await listTools(PLAIN_TOKEN);
-      expect(plainTools).not.toContain("lucy_ops_connection_tables");
-      expect(plainTools).not.toContain("lucy_ops_source_import");
+      expect(plainTools).not.toContain("gov_connection_tables_apply");
+      expect(plainTools).not.toContain("gov_source_semantic_apply");
     } finally {
       await harness.close();
     }

@@ -15,7 +15,7 @@
 | 总资产 | `kx_item_57` | `zo_bs_021` | `bx_BS_045_资产总计` | `ksc_total_assets` |
 | 股东权益 | `kx_item_56` | `zo_bs_044`；归母 `zo_bs_043` | `bx_BS_101_所有者权益_或股东权益_合计`；归母 `bx_BS_242` 前缀 | `ksc_total_equity` / `ksc_parent_equity` |
 
-锚点抽自 `dim_financial_item`（2026-11-01）。执行前用 `lucy_query` 复核该码是否仍在。
+锚点抽自 `dim_financial_item`（2026-11-01）。执行前用 `data_query_run` 复核该码是否仍在。
 
 视图 `joins` 为空，没有 `statement_type`、没有 `company_id`。切片公司用 `company_code`。树、大类、父级要再查 `dim_financial_item`，按 `item_code` 对齐。`statement_type` 只出现在维度或事实表。
 

@@ -9,6 +9,7 @@ import type { Agent, McpEndpointInfo, PendingSummaryResponse } from "../lib/type
 import { buildMcpConfig, clientServerName } from "../lib/mcpEndpoint";
 import { useBranding } from "../lib/useBranding";
 import { PageHeader } from "../components/PageHeader";
+import { DetailReadinessSelfCheckCard } from "../components/semantic-assets/DetailReadinessSelfCheckCard";
 import { AsyncRegion, asyncStatus, type AsyncRegionStatus } from "../components/AsyncRegion";
 import {
   buildActionRequiredItems,
@@ -627,6 +628,8 @@ export function Onboarding() {
           </div>
         }
       />
+
+      <DetailReadinessSelfCheckCard surface="overview" onReconfirmed={refreshStatus} />
 
       <DisplayDegradedNotice
         paths={[DISPLAY_REGION_PATHS.project, DISPLAY_REGION_PATHS.sources, DISPLAY_REGION_PATHS.agents]}

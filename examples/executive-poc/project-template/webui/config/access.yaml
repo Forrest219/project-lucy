@@ -27,14 +27,13 @@ roles:
             - mv_order_quarterly_rollup
             - fct_order_line_daily
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   exec_bp_consumer_readonly:
     description: Executive POC finance BP — Consumer business line channel P&L only
@@ -49,13 +48,12 @@ roles:
             - dim_channel
             - dim_cost_center
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   exec_coo_readonly:
     description: Executive POC COO readonly
@@ -73,14 +71,13 @@ roles:
             - fct_acquisition_monthly
             - fct_fulfillment_order
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   exec_sales_regional:
     description: Executive POC regional sales (South China VIEW only)
@@ -94,13 +91,12 @@ roles:
             - fct_sales_margin_regional
             - dim_sales_team
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   exec_demo_full:
     description: Internal smoke — full executive POC catalog
@@ -141,14 +137,13 @@ roles:
             - fct_ai_token_consumption
             - fct_business_ticket_closed
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
 users:
   - id: exec_demo_full

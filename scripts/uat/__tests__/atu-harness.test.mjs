@@ -112,17 +112,20 @@ function makePrepareManifest(tmpDir, runId = "atu-run-1", artifactPath = "", art
   };
 }
 
-test("parseSelectedCases enforces exact 16-case v043 set and rejects future SC-14..17", () => {
+test("parseSelectedCases enforces exact 15-case v043 set (ATU-10 excluded) and rejects future SC-14..17", () => {
   const all = parseSelectedCases("all");
   assert.equal(all.partial, false);
-  assert.equal(all.selected.length, 16);
+  assert.equal(all.selected.length, 15);
   assert.deepEqual(all.selected, [...ATU_CASE_SET]);
+  assert.ok(!all.selected.includes("ATU-10"));
 
   const subset = parseSelectedCases("ATU-02,ATU-03");
   assert.equal(subset.partial, true);
   assert.deepEqual(subset.selected, ["ATU-02", "ATU-03"]);
 
   assert.match(parseSelectedCases("SC-14").error ?? "", /out-of-profile/);
+  assert.match(parseSelectedCases("ATU-10").error ?? "", /excluded|deferred/);
+  assert.match(parseSelectedCases("ATU-02,ATU-10").error ?? "", /excluded|deferred/);
   assert.match(parseSelectedCases("ATU-99").error ?? "", /unknown/);
   assert.match(parseSelectedCases("").error ?? "", /required/);
 });
@@ -202,7 +205,7 @@ test("two-phase fixtures CLI (prepare -> seed -> oracle -> resolved check -> run
       2
     );
 
-    // 6. runner without runtime evidence reports BLOCKED with all 16 cases (exit 2)
+    // 6. runner without runtime evidence reports BLOCKED with all 15 cases (exit 2)
     const blockedDir = path.join(tmpDir, "run-blocked");
     assert.equal(
       await runSuiteCli([
@@ -218,7 +221,9 @@ test("two-phase fixtures CLI (prepare -> seed -> oracle -> resolved check -> run
     );
     const blockedResult = JSON.parse(await readFile(path.join(blockedDir, "result.json"), "utf8"));
     assert.equal(blockedResult.verdict, "BLOCKED");
-    assert.equal(blockedResult.cases.length, 16);
+    assert.equal(blockedResult.cases.length, 15);
+    assert.equal(blockedResult.deferredCases.length, 1);
+    assert.equal(blockedResult.deferredCases[0], "ATU-10");
     assert.equal(blockedResult.elements.length, 20);
 
     // 7. runner with complete passing evidence exits 0
@@ -242,7 +247,7 @@ test("two-phase fixtures CLI (prepare -> seed -> oracle -> resolved check -> run
     );
     const passResult = JSON.parse(await readFile(path.join(passDir, "result.json"), "utf8"));
     assert.equal(passResult.verdict, "PASS");
-    assert.equal(passResult.cases.length, 16);
+    assert.equal(passResult.cases.length, 15);
 
     // 8. runner with any FAIL exits 1
     completeEvidence.cases["ATU-02"] = { status: "FAIL", reason: "watermark_mismatch" };

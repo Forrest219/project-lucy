@@ -517,8 +517,7 @@ describe("MIP PR risk selection", () => {
     const risk = job.steps.findIndex((step) => step.id === "risk");
     assert.ok(risk > 0);
     assert.equal(job.steps[risk].run, "node scripts/gates/mip-pr-risk.mjs");
-    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"],
-      "${{ github.event_name == 'push' && '0' || '2' }}");
+    assert.equal(job.steps.find((step) => step.uses?.includes("checkout")).with["fetch-depth"], 0);
     const selected = job.steps.slice(risk + 1);
     assert.equal(selected.length, 5);
     assert.match(selected[1].run, /seed --trigger pr --lite/);

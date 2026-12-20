@@ -293,6 +293,25 @@ describe("P1-78 Task 3 — deterministic Public MCP journey", () => {
     assert.ok(initialize.mcpClientRttMs > 0);
   });
 
+  test("REQ-0252: pins the legacy tool-profile header on every request", async () => {
+    const clock = makeClock();
+    const fake = makeFakeMcp({ clock, latencyMs: 5 });
+    const seenProfiles = [];
+    const fetchImpl = async (url, options) => {
+      seenProfiles.push(options?.headers?.["x-mcp-tool-profile"]);
+      return fake.fetchImpl(url, options);
+    };
+    const { journey } = await runJourney({ clock, fetchImpl });
+    assert.equal(journey.outcome, "correct");
+    assert.ok(
+      seenProfiles.length >= 5,
+      "initialize, notification, tools/list and tool calls must all hit the transport"
+    );
+    for (const profile of seenProfiles) {
+      assert.equal(profile, "legacy");
+    }
+  });
+
   test("skips begin — with a reason — when tools/list does not expose it", async () => {
     const clock = makeClock();
     const fake = makeFakeMcp({

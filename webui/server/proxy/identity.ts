@@ -168,8 +168,15 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
     configLoadedAt = 0;
     throw new Error("invalid_access_config_shape");
   }
-  // REQ-0170 SC-05 — refuse mistaken admin_principal_id before caching / compiling.
-  assertNoAdminPrincipalId(parsed);
+  // REQ-0170 SC-05 / REQ-0266 AC-A1 — refuse mistaken admin_principal_id before caching
+  // and clear any prior cache so corrupted/invalid inputs never fall back to stale permissions.
+  try {
+    assertNoAdminPrincipalId(parsed);
+  } catch (err) {
+    configCache = null;
+    configLoadedAt = 0;
+    throw err;
+  }
   configCache = parsed as AccessConfig;
   configCachePath = configPath;
   configLoadedAt = now;

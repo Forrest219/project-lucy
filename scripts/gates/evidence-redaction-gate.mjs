@@ -149,6 +149,9 @@ export function detectContentCategories(text, name = "") {
       if (bare && (source || bare.startsWith("{") || bare.startsWith("["))) continue;
       const value = quoted || single || bare;
       if (isPlaceholderValue(value)) continue;
+      // A bare numeric value is a count or capacity limit (e.g. "token": 8),
+      // never a credential literal. Quoted numeric strings are still checked.
+      if (bare !== undefined && /^\d+(?:\.\d+)?$/.test(bare)) continue;
       if (isDemoSamplePath(name) && value === "demo") continue;
       if (source && /^(?:invalid|missing|expired)_token$/i.test(key)) continue;
       // Keep short mocks in unit tests. Provider patterns, CLI arguments,

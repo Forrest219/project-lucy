@@ -637,3 +637,48 @@ export function registerR1ObservabilityRoutes(app: FastifyInstance) {
     };
   });
 }
+
+
+export interface McpContractProfileIdentityCheck {
+  profile: "r1-frozen-v1" | "current-v1" | string;
+  serverInfoName?: string;
+  originLayer?: string;
+  historicalLegacyReader?: boolean;
+}
+
+export interface McpContractProfileIdentityResult {
+  passed: boolean;
+  expectedServerInfoName: string;
+  expectedOriginLayer: string;
+  errors: string[];
+}
+
+/**
+ * REQ-0205 S2 v1.0 §4.5 (P0-2): Explicitly separates MCP handshake `serverInfo.name`
+ * and error envelope `originLayer` from the historical R1 Hermes report `target` field
+ * (`target === "lucy-mcp-proxy"` above), preventing cross-field regressions.
+ */
+export function verifyMcpContractProfileIdentity(
+  input: McpContractProfileIdentityCheck
+): McpContractProfileIdentityResult {
+  const errors: string[] = [];
+  const expectedServerInfoName = input.historicalLegacyReader
+    ? "lucy-mcp-proxy"
+    : "semantic-mcp-gateway";
+  const expectedOriginLayer = input.historicalLegacyReader
+    ? "lucy_proxy"
+    : "mcp_gateway";
+
+  if (input.serverInfoName !== expectedServerInfoName) {
+    errors.push(`serverInfoName must be "${expectedServerInfoName}"`);
+  }
+  if (input.originLayer !== expectedOriginLayer) {
+    errors.push(`originLayer must be "${expectedOriginLayer}"`);
+  }
+  return {
+    passed: errors.length === 0,
+    expectedServerInfoName,
+    expectedOriginLayer,
+    errors,
+  };
+}

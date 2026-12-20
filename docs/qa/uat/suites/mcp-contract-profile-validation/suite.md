@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0205 · [Spec](../../../../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 当前判定 | **NOT RUN** · v0.3-draft，套件初稿已登记，未执行（未获开发授权） |
+| 当前判定 | **NOT RUN** · v0.4-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
 | 必做面 | MCP · API · strict · Docker lean |
 | 性能 | `mip exempt` · 本套件验证双 Profile 契约校验器、反例检测与三消费者门禁一致性，不主张热路径性能 |
 
@@ -11,7 +11,7 @@
 
 1. **R0 环境与基线冻结**：启动隔离 Docker lean 栈，冻结 `r1-frozen-v1` 与 `current-v*`（8～12 正交代表格）独立 gold 清单及 `codename-freeze-baseline.json`。
 2. **双 Profile 精确集与前置阻断校验（SC-01～SC-05）**：验证 `r1-frozen-v1` 严格原六项精确匹配与前置不符报 BLOCKED/差异；验证 `current-v*` 独立 gold 不随待测 Registry 自改，注入 extra/缺项/重复/别名改名/action 覆盖均被三消费者（冒烟、`readiness`、`release-bundle`）判 FAIL。
-3. **安全反例、身份门禁与证据绑定（SC-06～SC-10）**：验证 Spec09 安全负控与独立安全反例必 FAIL；验证同一组 PASS/FAIL/BLOCKED/missing 证据输入冒烟、`readiness`、`release-bundle` 与 `observability.ts`（`serverInfo.name === "semantic-mcp-gateway"`、`originLayer === "mcp_gateway"`）结论完全一致，且损坏/错配证据被拒绝。
+3. **安全反例、身份门禁与证据绑定（SC-06～SC-10）**：验证 Spec09 安全负控与独立安全反例必 FAIL；验证同一组 PASS/FAIL/BLOCKED/missing 证据输入冒烟、`readiness`、`release-bundle` 与 `observability.ts` 结论完全一致（显式区分 MCP 握手 `serverInfo.name === "semantic-mcp-gateway"`／`originLayer === "mcp_gateway"` 与历史 R1 报告 `target === "lucy-mcp-proxy"`），且损坏/错配证据被拒绝。
 
 ## 用例清单
 
@@ -24,7 +24,7 @@
 | CPV-05 | SC-05 | active/inactive/unknown、`REQ-0218`、预算开关、续查与 integration 组合按合同格精确验证 |
 | CPV-06 | SC-06 | Spec09 安全负控与合法目标同时成立；`REQ-0200` 无工具权与合法缺参区别不被断言吞掉 |
 | CPV-07 | SC-07 | 独立安全反例使禁止项出现在 list 或 call 放行时必 FAIL，假校验器被识别 |
-| CPV-08 | SC-08 | 同组多态证据输入三消费者与 `observability.ts` 门禁结论完全一致，且与 `codename-freeze-baseline.json` 单调收敛一致 |
+| CPV-08 | SC-08 | 同组多态证据输入三消费者与 `observability.ts` 门禁结论完全一致（`serverInfo.name` 与历史 `target` 分轨），且与 `codename-freeze-baseline.json`（`listedTools` 清零＋总并集单调非增）一致 |
 | CPV-09 | SC-09 | 工具面通过但查询失败或预算逃生不可达时整格不能 PASS；历史 `REQ-0192` 结果不被重写 |
 | CPV-10 | SC-10 | 证据绑定 profile/case/manifest 摘要与候选配置身份；损坏、迟到或错配证据被拒绝 |
 

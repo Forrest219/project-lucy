@@ -3,14 +3,14 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0252 · [Spec](../../../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 当前判定 | **NOT RUN** · v0.4-draft，套件初稿已登记，未执行（未获开发授权） |
+| 当前判定 | **NOT RUN** · v0.5-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
 | 必做面 | MCP · WebUI · strict · Docker lean |
 | 性能 | `mip local` · SC-09 对照切换前后代表题往返次数与耗时，完整 MIP 由发版候选统一执行 |
 
 ## 执行顺序
 
 1. **R0 环境与基线冻结**：启动隔离 Docker lean 栈，冻结镜像摘要、Git SHA、存量 v2 `access.yaml`（含 `demo_readonly` 等旧名角色）及品牌配置 `branding.yaml`。
-2. **默认 `canonical` 与 `legacy` 逃生（SC-01～SC-03）**：验证未带自定义头默认进 `canonical`（零 `lucy_*`/`kx_*`/`sl_*`）、`X-MCP-Tool-Profile: legacy` 逃生、存量只读角色最小主能力准入与子视图裁剪，以及协议控制键白名单合一与业务字段零篡改。
+2. **默认 `canonical` 与 `legacy` 逃生（SC-01～SC-03）**：验证未带自定义头默认进 `canonical`（零 `lucy_*`/`kx_*`/`sl_*`）、`X-MCP-Tool-Profile: legacy` 逃生、非法头 `400 INVALID_TOOL_PROFILE_HEADER` 与会话中途换头 `400 TOOL_PROFILE_MISMATCH` fail-closed、存量只读角色最小主能力准入与子视图裁剪（含空已授集 fail-closed），以及协议控制键白名单合一与业务字段零篡改。
 3. **跨别名幂等、预算恒等与安全红线（SC-04～SC-08）**：验证新旧名 `dry_run→commit` 单次认领与崩溃重放、撤权即时生效、预算票据恒等、`AbsoluteDeny` 与 `skill://` 双轨同权，以及 `data_schema_get` 批量读＋`REQ-0278`/`REQ-0282` 零回归。
 4. **全响应面派生、存量规程桥接与 WebUI 双轨保真（SC-09～SC-12）**：验证 `serverInfo.name === "semantic-mcp-gateway"`、`originLayer === "mcp_gateway"`、品牌正交、旧名 Skill/Wiki 映射桥、同 `capability_id` 追踪归因，以及前台浏览器 `/admin/roles/*` 双轨读写与干净写窗（`E1`–`E18`）。
 

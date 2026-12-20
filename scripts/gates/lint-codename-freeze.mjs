@@ -249,6 +249,13 @@ export function extractFromFile(rel, text) {
 
   if (code) {
     const uncommented = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+    if (rel === "webui/server/mcp/tool-registry.ts") {
+      const regAliasRe = /\balias\s*:\s*["'](lucy_[a-z0-9_]+)["']/gi;
+      let regMatch;
+      while ((regMatch = regAliasRe.exec(uncommented))) aliases.add(regMatch[1].toLowerCase());
+      const regCanonicalRe = /\bcanonicalName\s*:\s*["'](lucy_[a-z0-9_]+)["']/gi;
+      while ((regMatch = regCanonicalRe.exec(uncommented))) tools.add(regMatch[1].toLowerCase());
+    }
     if (isToolDeclarationFile(rel)) {
       const nameRe = /\bname\s*:\s*["'](lucy_[a-z0-9_]+)["']/gi;
       let match;
@@ -389,15 +396,30 @@ export function runCodenameFreezeGate({ root, baseRef }) {
   if (lookup.status === "error") {
     errors.push(`R-FREEZE-BASE: failed to read base baseline from ${baseRef}: ${lookup.detail}`);
   } else if (lookup.status === "found") {
+    const baseGroups = {};
     for (const group of BASELINE_GROUPS) {
-      let baseGroup;
       try {
-        baseGroup = normalizeGroup(lookup.data[group] ?? []);
+        baseGroups[group] = normalizeGroup(lookup.data[group] ?? []);
       } catch (error) {
         errors.push(`R-FREEZE-BASE: base ${group} invalid: ${error instanceof Error ? error.message : String(error)}`);
-        continue;
       }
-      const added = setDiff(baseline[group], baseGroup);
+    }
+    // REQ-0252 §5.4: listedTools must never grow, and (listedTools ∪ callOnlyAliases) must be monotonically non-increasing.
+    if (baseGroups.listedTools && baseGroups.callOnlyAliases) {
+      const listedAdded = setDiff(baseline.listedTools, baseGroups.listedTools);
+      if (listedAdded.length > 0) {
+        errors.push(`R-FREEZE-BASE: baseline must be monotonically shrinking; listedTools added ${listedAdded.join(", ")}`);
+      }
+      const baseUnion = [...new Set([...baseGroups.listedTools, ...baseGroups.callOnlyAliases])];
+      const curUnion = [...new Set([...baseline.listedTools, ...baseline.callOnlyAliases])];
+      const unionAdded = setDiff(curUnion, baseUnion);
+      if (unionAdded.length > 0) {
+        errors.push(`R-FREEZE-BASE: baseline must be monotonically shrinking; callOnlyAliases added ${unionAdded.join(", ")}`);
+      }
+    }
+    for (const group of ["headers", "protocolKeys", "uriSchemes"]) {
+      if (!baseGroups[group]) continue;
+      const added = setDiff(baseline[group], baseGroups[group]);
       if (added.length > 0) {
         errors.push(`R-FREEZE-BASE: baseline must be monotonically shrinking; ${group} added ${added.join(", ")}`);
       }

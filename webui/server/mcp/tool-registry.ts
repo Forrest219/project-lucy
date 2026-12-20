@@ -1,0 +1,888 @@
+/**
+ * REQ-0252 — Single Declarative MCP ToolRegistry (Step A foundation).
+ *
+ * Zero runtime dependency on `proxy/acl.ts`, `proxy/mcp-proxy.ts`, or
+ * `ops/control-plane.ts` so every consumer (ACL, control plane, usage
+ * classification, admin mcp-tools, proxy, WebUI) can import this module
+ * without introducing circular dependencies.
+ *
+ * Frozen 24-entry canonical catalog (23 default + 1 conditional `data_session_begin`):
+ *   - 6 allowed canonical prefixes: data_, metric_, wiki_, skill_, gov_, obs_
+ *   - 6 AbsoluteDeny baseline tools (never aliasable, never registerable)
+ */
+
+export const TOOL_REGISTRY_VERSION = "mcp-tool-registry-v1";
+
+export const ALLOWED_CANONICAL_PREFIXES = [
+  "data_",
+  "metric_",
+  "wiki_",
+  "skill_",
+  "gov_",
+  "obs_"
+] as const;
+
+export const ABSOLUTE_DENY_BASELINE_TOOLS = [
+  "sl_query",
+  "sl_read_source",
+  "sql_execution",
+  "sql_dialect_notes",
+  "memory_ingest",
+  "memory_ingest_status"
+] as const;
+
+export type ToolProfile = "canonical" | "legacy";
+export type ToolDomain = "data" | "context" | "governance" | "observe";
+export type ToolRegistryClass = "DataPlane" | "Meta" | "ControlPlane";
+export type BudgetTier = "none" | "metadata" | "query";
+export type ToolAccessGrade = "browse" | "prepare" | "ask" | "query" | "control";
+
+export interface LegacyAliasSpec {
+  readonly alias: string;
+  readonly lockedAction?: string;
+  readonly lockedView?: string;
+  readonly lockedScope?: string;
+  /** True when the alias is accepted on tools/call only and not listed in legacy tools/list. */
+  readonly callOnly?: boolean;
+  readonly description?: string;
+}
+
+export interface ToolRegistryEntry {
+  readonly capabilityId: string;
+  readonly canonicalName: string;
+  readonly title: string;
+  readonly description: string;
+  readonly domain: ToolDomain;
+  readonly toolClass: ToolRegistryClass;
+  /** Minimum legacy grant(s) that authorize this canonical tool. */
+  readonly minLegacyGrant: readonly string[];
+  readonly legacyAliases: readonly LegacyAliasSpec[];
+  readonly budgetTier: BudgetTier;
+  readonly conditional?: "frozen_detail" | "begin_question_flag" | "metrics_flag";
+  readonly connectionScoped?: boolean;
+  readonly ownerOnly?: boolean;
+  readonly write?: boolean;
+  readonly probe?: boolean;
+  readonly managedAssetKinds?: readonly string[];
+  readonly atomicity?: "batch_all_or_nothing" | "group_all_or_nothing";
+  /**
+   * Top-level control-key whitelist mapping: canonical snake_case key →
+   * accepted camelCase / legacy alias keys. Business payload containers
+   * (filters, dimensions, measures, YAML/Markdown bodies) are NEVER listed here
+   * and NEVER recursively rewritten.
+   */
+  readonly paramWhitelistMap?: Readonly<Record<string, readonly string[]>>;
+  /** Shared cross-alias idempotency / operation namespace. */
+  readonly operationNamespaceId: string;
+  readonly accessGrade: ToolAccessGrade;
+  readonly tableTouching?: boolean;
+  readonly sensitiveMetadata?: boolean;
+  readonly unscopedMetadata?: boolean;
+  readonly contextChannel?: boolean;
+}
+
+export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
+  // ─── Data (9 default + 1 conditional) ────────────────────────────────────
+  {
+    capabilityId: "cap.data.catalog.list",
+    canonicalName: "data_catalog_list",
+    title: "数据资产目录列表",
+    description: "列出当前 agent 可访问的连接与数据资产目录（支持范围、连接、关键字筛选与分页）",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["lucy_catalog", "kx_catalog", "connection_list"],
+    legacyAliases: [
+      { alias: "lucy_catalog", description: "列出当前 agent 可访问的数据资产目录" },
+      { alias: "kx_catalog", description: "列出当前 agent 可访问的 KX 财务语义层 source" },
+      { alias: "connection_list", lockedScope: "connections", description: "列出可用数据库连接" },
+      { alias: "discover_data", description: "发现可用数据源" },
+      { alias: "dictionary_search", description: "搜索数据字典" }
+    ],
+    budgetTier: "none",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      scope: ["scope"],
+      query: ["query"],
+      limit: ["limit"],
+      cursor: ["cursor"]
+    },
+    operationNamespaceId: "op.data.catalog.list",
+    accessGrade: "browse"
+  },
+  {
+    capabilityId: "cap.data.schema.get",
+    canonicalName: "data_schema_get",
+    title: "数据语义定义与新鲜度读取",
+    description: "读取当前 agent 已授权 source 的语义定义与新鲜度元数据（支持单源或 1–4 批量读取）",
+    domain: "data",
+    toolClass: "DataPlane",
+    minLegacyGrant: ["lucy_read_source", "lucy_freshness"],
+    legacyAliases: [
+      { alias: "lucy_read_source", description: "读取当前 agent 已授权 source 的语义定义" },
+      { alias: "lucy_freshness", lockedView: "freshness_only", description: "查询当前 agent 已授权 source 的新鲜度元数据" },
+      { alias: "entity_details", description: "查询实体详情" }
+    ],
+    budgetTier: "metadata",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      source: ["sourceName", "source_name", "table"],
+      sources: ["sourceNames", "source_names"],
+      name_kind: ["nameKind"],
+      view: ["view"]
+    },
+    operationNamespaceId: "op.data.schema.get",
+    accessGrade: "prepare",
+    tableTouching: true
+  },
+  {
+    capabilityId: "cap.data.query.run",
+    canonicalName: "data_query_run",
+    title: "受控语义查询",
+    description: "通过 MCP 网关 guardrail 执行受控语义查询",
+    domain: "data",
+    toolClass: "DataPlane",
+    minLegacyGrant: ["lucy_query"],
+    legacyAliases: [
+      { alias: "lucy_query", description: "通过 MCP 网关 guardrail 执行受控语义查询" }
+    ],
+    budgetTier: "query",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      order_by: ["orderBy"],
+      follow_up: ["followUp"],
+      source: ["sourceName", "source_name"]
+    },
+    operationNamespaceId: "op.data.query.run",
+    accessGrade: "query",
+    tableTouching: true
+  },
+  {
+    capabilityId: "cap.data.detail.fetch",
+    canonicalName: "data_detail_fetch",
+    title: "受控明细拉取",
+    description: "按冻结快照与批次游标拉取受控明细数据",
+    domain: "data",
+    toolClass: "DataPlane",
+    minLegacyGrant: ["lucy_fetch_detail", "lucy_query"],
+    legacyAliases: [
+      { alias: "lucy_fetch_detail", description: "按冻结快照与批次游标拉取受控明细数据" }
+    ],
+    budgetTier: "query",
+    conditional: "frozen_detail",
+    paramWhitelistMap: {
+      resume_token: ["resumeToken"],
+      batch_id: ["batchId"],
+      connection_id: ["connectionId"]
+    },
+    operationNamespaceId: "op.data.detail.fetch",
+    accessGrade: "query"
+  },
+  {
+    capabilityId: "cap.data.query.explain",
+    canonicalName: "data_query_explain",
+    title: "查询权限与 Guardrail 解释",
+    description: "解释 MCP 网关对查询的权限与 guardrail 判断（不取数）",
+    domain: "data",
+    toolClass: "DataPlane",
+    minLegacyGrant: ["lucy_explain_query"],
+    legacyAliases: [
+      { alias: "lucy_explain_query", description: "解释 MCP 网关对查询的权限与 guardrail 判断" }
+    ],
+    budgetTier: "metadata",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      order_by: ["orderBy"],
+      follow_up: ["followUp"],
+      source: ["sourceName", "source_name"]
+    },
+    operationNamespaceId: "op.data.query.explain",
+    accessGrade: "query",
+    tableTouching: true
+  },
+  {
+    capabilityId: "cap.data.template.run",
+    canonicalName: "data_template_run",
+    title: "认证路径与报表模板执行",
+    description: "运行已发布的认证路径或报表模板（受 DataPlane 权限约束）",
+    domain: "data",
+    toolClass: "DataPlane",
+    minLegacyGrant: ["lucy_certified_route", "lucy_report_template"],
+    legacyAliases: [
+      { alias: "lucy_certified_route", description: "运行已发布的认证路径" },
+      { alias: "lucy_report_template", lockedView: "template", description: "运行已发布的报表模板" }
+    ],
+    budgetTier: "query",
+    paramWhitelistMap: {
+      template_id: ["templateId"],
+      route_id: ["routeId"],
+      connection_id: ["connectionId"]
+    },
+    operationNamespaceId: "op.data.template.run",
+    accessGrade: "query"
+  },
+  {
+    capabilityId: "cap.data.session.continue",
+    canonicalName: "data_session_continue",
+    title: "续查问询会话",
+    description: "问询预算用尽后继续同一问询，再开一档数据额度",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["lucy_continue_question"],
+    legacyAliases: [
+      { alias: "lucy_continue_question", description: "问询预算用尽后继续同一问询，再开一档数据额度" }
+    ],
+    budgetTier: "none",
+    paramWhitelistMap: {
+      continue_token: ["continueToken"]
+    },
+    operationNamespaceId: "op.data.session.continue",
+    accessGrade: "prepare"
+  },
+  {
+    capabilityId: "cap.data.session.begin",
+    canonicalName: "data_session_begin",
+    title: "开启问询会话",
+    description: "记录一次业务问题，用于审计链路关联",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["lucy_begin_question"],
+    legacyAliases: [
+      { alias: "lucy_begin_question", description: "记录一次业务问题，用于审计链路关联" }
+    ],
+    budgetTier: "none",
+    conditional: "begin_question_flag",
+    paramWhitelistMap: {
+      intent_summary: ["intentSummary"],
+      follow_up: ["followUp"]
+    },
+    operationNamespaceId: "op.data.session.begin",
+    accessGrade: "ask"
+  },
+  {
+    capabilityId: "cap.metric.search",
+    canonicalName: "metric_search",
+    title: "认证指标检索",
+    description: "检索已认证的业务指标定义",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["metric_search", "lucy_metric_search"],
+    legacyAliases: [
+      { alias: "lucy_metric_search", callOnly: true, description: "检索已认证的业务指标定义（旧别名）" }
+    ],
+    budgetTier: "none",
+    conditional: "metrics_flag",
+    operationNamespaceId: "op.metric.search",
+    accessGrade: "browse"
+  },
+  {
+    capabilityId: "cap.metric.get",
+    canonicalName: "metric_get",
+    title: "认证指标详情读取",
+    description: "读取已认证业务指标的完整定义与口径",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["metric_get", "lucy_metric_read"],
+    legacyAliases: [
+      { alias: "lucy_metric_read", callOnly: true, description: "读取已认证业务指标的完整定义与口径（旧别名）" }
+    ],
+    budgetTier: "none",
+    conditional: "metrics_flag",
+    paramWhitelistMap: {
+      metric_id: ["metricId"]
+    },
+    operationNamespaceId: "op.metric.get",
+    accessGrade: "prepare"
+  },
+
+  // ─── Context (4) ─────────────────────────────────────────────────────────
+  {
+    capabilityId: "cap.context.wiki.search",
+    canonicalName: "wiki_search",
+    title: "Wiki 检索",
+    description: "检索 wiki / reference docs",
+    domain: "context",
+    toolClass: "Meta",
+    minLegacyGrant: ["wiki_search"],
+    legacyAliases: [
+      { alias: "wiki_search", description: "检索 wiki / reference docs" }
+    ],
+    budgetTier: "none",
+    operationNamespaceId: "op.context.wiki.search",
+    accessGrade: "prepare",
+    contextChannel: true
+  },
+  {
+    capabilityId: "cap.context.wiki.get",
+    canonicalName: "wiki_get",
+    title: "Wiki 文档读取",
+    description: "读取 wiki 文档",
+    domain: "context",
+    toolClass: "Meta",
+    minLegacyGrant: ["wiki_read"],
+    legacyAliases: [
+      { alias: "wiki_read", description: "读取 wiki 文档" }
+    ],
+    budgetTier: "none",
+    operationNamespaceId: "op.context.wiki.get",
+    accessGrade: "prepare",
+    contextChannel: true
+  },
+  {
+    capabilityId: "cap.context.skill.search",
+    canonicalName: "skill_search",
+    title: "业务 Skill 检索",
+    description: "检索已发布的业务 Skill",
+    domain: "context",
+    toolClass: "Meta",
+    minLegacyGrant: ["lucy_skill_search"],
+    legacyAliases: [
+      { alias: "lucy_skill_search", description: "检索已发布的业务 Skill" }
+    ],
+    budgetTier: "none",
+    operationNamespaceId: "op.context.skill.search",
+    accessGrade: "browse",
+    contextChannel: true
+  },
+  {
+    capabilityId: "cap.context.skill.get",
+    canonicalName: "skill_get",
+    title: "业务 Skill 读取",
+    description: "读取业务 Skill 的操作规范（支持 skill:// 与 lucy-skill:// URI）",
+    domain: "context",
+    toolClass: "Meta",
+    minLegacyGrant: ["lucy_skill_read"],
+    legacyAliases: [
+      { alias: "lucy_skill_read", description: "读取业务 Skill 的操作规范" }
+    ],
+    budgetTier: "none",
+    operationNamespaceId: "op.context.skill.get",
+    accessGrade: "prepare",
+    contextChannel: true
+  },
+
+  // ─── Governance (6) ──────────────────────────────────────────────────────
+  {
+    capabilityId: "cap.gov.semantic.validate",
+    canonicalName: "gov_semantic_validate",
+    title: "语义层定义校验",
+    description: "验证语义层定义（控制面与历史 allow.tools sl_validate 兼容）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["sl_validate"],
+    legacyAliases: [
+      { alias: "sl_validate", description: "验证语义层定义" }
+    ],
+    budgetTier: "metadata",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    managedAssetKinds: ["semantic"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      source: ["sourceName", "source_name"]
+    },
+    operationNamespaceId: "op.gov.semantic.validate",
+    accessGrade: "prepare",
+    tableTouching: true,
+    unscopedMetadata: true
+  },
+  {
+    capabilityId: "cap.gov.connection_tables.apply",
+    canonicalName: "gov_connection_tables_apply",
+    title: "批量维护连接启用表范围",
+    description: "批量维护连接的启用表范围（控制面工具）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_connection_tables"],
+    legacyAliases: [
+      { alias: "lucy_ops_connection_tables", description: "批量维护连接的启用表范围（控制面工具）" }
+    ],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      operation_id: ["operationId"]
+    },
+    operationNamespaceId: "op.gov.connection_tables.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.source_semantic.apply",
+    canonicalName: "gov_source_semantic_apply",
+    title: "批量导入源表语义",
+    description: "批量导入源表语义（控制面工具）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_source_import"],
+    legacyAliases: [
+      { alias: "lucy_ops_source_import", description: "批量导入源表语义（控制面工具）" }
+    ],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["semantic"],
+    atomicity: "group_all_or_nothing",
+    paramWhitelistMap: {
+      connection_id: ["connectionId"],
+      operation_id: ["operationId"]
+    },
+    operationNamespaceId: "op.gov.source_semantic.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.concept.get",
+    canonicalName: "gov_concept_get",
+    title: "概念注册表读取",
+    description: "只读查看概念列表、详情或统计汇总（控制面工具）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_concept_list", "lucy_ops_concept_show", "lucy_ops_concept_summary"],
+    legacyAliases: [
+      { alias: "lucy_ops_concept_list", lockedView: "list", description: "概念注册表列表（控制面工具）" },
+      { alias: "lucy_ops_concept_show", lockedView: "detail", description: "概念详情（控制面工具）" },
+      { alias: "lucy_ops_concept_summary", lockedView: "summary", description: "概念汇总（控制面工具）" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      concept_id: ["conceptId"],
+      view: ["view"]
+    },
+    operationNamespaceId: "op.gov.concept.get",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.concept.scan",
+    canonicalName: "gov_concept_scan",
+    title: "扫描概念候选绑定",
+    description: "扫描概念候选绑定（控制面工具）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_concept_scan"],
+    legacyAliases: [
+      { alias: "lucy_ops_concept_scan", description: "扫描概念候选绑定（控制面工具）" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.concept.scan",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.concept_binding.apply",
+    canonicalName: "gov_concept_binding_apply",
+    title: "概念绑定仲裁写入",
+    description: "设定概念权威绑定或拒绝概念绑定（控制面工具）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_concept_set_canonical", "lucy_ops_concept_reject"],
+    legacyAliases: [
+      { alias: "lucy_ops_concept_set_canonical", lockedAction: "set_canonical", description: "设定概念权威绑定（控制面工具）" },
+      { alias: "lucy_ops_concept_reject", lockedAction: "reject", description: "拒绝概念绑定（控制面工具）" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      concept_id: ["conceptId"],
+      binding_id: ["bindingId"],
+      action: ["action"]
+    },
+    operationNamespaceId: "op.gov.concept_binding.apply",
+    accessGrade: "control"
+  },
+
+  // ─── Observe (4) ─────────────────────────────────────────────────────────
+  {
+    capabilityId: "cap.obs.status.get",
+    canonicalName: "obs_status_get",
+    title: "实例/发布/连接状态探针",
+    description: "只读探针：查看实例运行态、发布态与连接态（按已授权子域聚合返回）",
+    domain: "observe",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_runtime_status", "lucy_ops_publish_status", "lucy_ops_connection_status"],
+    legacyAliases: [
+      { alias: "lucy_ops_runtime_status", lockedScope: "runtime", description: "实例运行状态探针" },
+      { alias: "lucy_ops_publish_status", lockedScope: "publish", description: "发布状态探针" },
+      { alias: "lucy_ops_connection_status", lockedScope: "connections", description: "连接状态探针" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    probe: true,
+    managedAssetKinds: ["governance", "publish"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.obs.status.get",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.obs.inventory.list",
+    canonicalName: "obs_inventory_list",
+    title: "语义层与 Skill 库存探针",
+    description: "只读探针：查看语义层与 Skill 文件计数（按已授权子域聚合返回）",
+    domain: "observe",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_semantic_inventory", "lucy_ops_skill_inventory"],
+    legacyAliases: [
+      { alias: "lucy_ops_semantic_inventory", lockedScope: "semantic", description: "语义层库存探针" },
+      { alias: "lucy_ops_skill_inventory", lockedScope: "skill", description: "Skill 库存探针" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    probe: true,
+    managedAssetKinds: ["semantic", "skill"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.obs.inventory.list",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.obs.wiki_inventory.list",
+    canonicalName: "obs_wiki_inventory_list",
+    title: "Wiki 库存探针",
+    description: "只读探针：查看 Wiki 页面清单（独立 wiki 域授权）",
+    domain: "observe",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_wiki_inventory"],
+    legacyAliases: [
+      { alias: "lucy_ops_wiki_inventory", description: "Wiki 库存探针" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    probe: true,
+    managedAssetKinds: ["wiki"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.obs.wiki_inventory.list",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.obs.diagnose.run",
+    canonicalName: "obs_diagnose_run",
+    title: "因果诊断记录查询",
+    description: "只读探针：按 request_id 或有界 time_window 查询实例因果诊断记录",
+    domain: "observe",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_diagnose"],
+    legacyAliases: [
+      { alias: "lucy_ops_diagnose", description: "因果诊断记录查询" }
+    ],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    probe: true,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      request_id: ["requestId"],
+      time_window: ["timeWindow"]
+    },
+    operationNamespaceId: "op.obs.diagnose.run",
+    accessGrade: "control"
+  }
+] as const;
+
+// ─── Startup / Activation Fail-Closed Validator ──────────────────────────────
+
+export interface ToolRegistryValidationResult {
+  readonly ok: boolean;
+  readonly errors: readonly string[];
+}
+
+export function validateToolRegistry(
+  entries: readonly ToolRegistryEntry[] = TOOL_REGISTRY
+): ToolRegistryValidationResult {
+  const errors: string[] = [];
+  const denySet = new Set<string>(ABSOLUTE_DENY_BASELINE_TOOLS);
+  const seenCanonical = new Set<string>();
+  const seenCapability = new Set<string>();
+  const seenAliases = new Map<string, string>();
+
+  for (const entry of entries) {
+    if (!entry.canonicalName || !entry.canonicalName.trim()) {
+      errors.push("empty_canonical_name");
+      continue;
+    }
+    if (!ALLOWED_CANONICAL_PREFIXES.some((prefix) => entry.canonicalName.startsWith(prefix))) {
+      errors.push(`invalid_canonical_prefix:${entry.canonicalName}`);
+    }
+    if (denySet.has(entry.canonicalName)) {
+      errors.push(`canonical_overlaps_absolute_deny:${entry.canonicalName}`);
+    }
+    if (seenCanonical.has(entry.canonicalName)) {
+      errors.push(`duplicate_canonical_name:${entry.canonicalName}`);
+    }
+    seenCanonical.add(entry.canonicalName);
+
+    if (!entry.capabilityId || seenCapability.has(entry.capabilityId)) {
+      errors.push(`duplicate_or_empty_capability_id:${entry.capabilityId}`);
+    }
+    seenCapability.add(entry.capabilityId);
+
+    if (!entry.operationNamespaceId || !entry.operationNamespaceId.trim()) {
+      errors.push(`empty_operation_namespace:${entry.canonicalName}`);
+    }
+
+    for (const aliasSpec of entry.legacyAliases) {
+      if (denySet.has(aliasSpec.alias)) {
+        errors.push(`alias_overlaps_absolute_deny:${aliasSpec.alias}`);
+      }
+      const existingOwner = seenAliases.get(aliasSpec.alias);
+      if (existingOwner && existingOwner !== entry.canonicalName) {
+        errors.push(`duplicate_legacy_alias:${aliasSpec.alias}:${existingOwner}:${entry.canonicalName}`);
+      }
+      seenAliases.set(aliasSpec.alias, entry.canonicalName);
+    }
+  }
+
+  for (const [alias, owner] of seenAliases.entries()) {
+    if (seenCanonical.has(alias) && alias !== owner) {
+      errors.push(`alias_collides_with_other_canonical:${alias}:${owner}`);
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+// Fail-closed at module load time if built-in registry violates invariants.
+const BUILTIN_VALIDATION = validateToolRegistry(TOOL_REGISTRY);
+if (!BUILTIN_VALIDATION.ok) {
+  throw new Error(`TOOL_REGISTRY validation failed: ${BUILTIN_VALIDATION.errors.join(", ")}`);
+}
+
+// ─── Lookup Indexes ──────────────────────────────────────────────────────────
+
+const BY_CANONICAL = new Map<string, ToolRegistryEntry>();
+const BY_ALIAS = new Map<string, { entry: ToolRegistryEntry; aliasSpec: LegacyAliasSpec }>();
+
+for (const entry of TOOL_REGISTRY) {
+  BY_CANONICAL.set(entry.canonicalName, entry);
+  for (const aliasSpec of entry.legacyAliases) {
+    BY_ALIAS.set(aliasSpec.alias, { entry, aliasSpec });
+  }
+}
+
+export interface ResolvedToolMatch {
+  readonly entry: ToolRegistryEntry;
+  readonly matchedAs: "canonical" | "alias";
+  readonly aliasSpec?: LegacyAliasSpec;
+}
+
+export function resolveToolOrAlias(name: string): ResolvedToolMatch | undefined {
+  if (typeof name !== "string" || name.length === 0) return undefined;
+  const canonical = BY_CANONICAL.get(name);
+  if (canonical) {
+    const sameNameAlias = canonical.legacyAliases.find((a) => a.alias === name);
+    return { entry: canonical, matchedAs: "canonical", ...(sameNameAlias ? { aliasSpec: sameNameAlias } : {}) };
+  }
+  const aliasMatch = BY_ALIAS.get(name);
+  if (aliasMatch) {
+    return { entry: aliasMatch.entry, matchedAs: "alias", aliasSpec: aliasMatch.aliasSpec };
+  }
+  return undefined;
+}
+
+export function canonicalizeToolName(name: string): string {
+  return resolveToolOrAlias(name)?.entry.canonicalName ?? name;
+}
+
+export function operationNamespaceForTool(name: string): string | undefined {
+  return resolveToolOrAlias(name)?.entry.operationNamespaceId;
+}
+
+export function formatToolNameForSession(name: string, profile: ToolProfile): string {
+  const match = resolveToolOrAlias(name);
+  if (!match) return name;
+  if (profile === "canonical") return match.entry.canonicalName;
+  if (match.matchedAs === "alias" && match.aliasSpec) return match.aliasSpec.alias;
+  const preferredLegacy = match.entry.legacyAliases.find((a) => !a.callOnly) ?? match.entry.legacyAliases[0];
+  return preferredLegacy?.alias ?? match.entry.canonicalName;
+}
+
+export function expandCanonicalGrantToLegacy(toolName: string): readonly string[] {
+  const canonical = BY_CANONICAL.get(toolName);
+  if (!canonical) return [toolName];
+  return canonical.minLegacyGrant;
+}
+
+// ─── Derived Sets for Consumers ──────────────────────────────────────────────
+
+export const ALL_REGISTERED_CANONICAL_TOOLS: readonly string[] = TOOL_REGISTRY.map((e) => e.canonicalName);
+
+export const CANONICAL_DATA_PLANE_TOOLS: readonly string[] = TOOL_REGISTRY
+  .filter((e) => e.toolClass === "DataPlane")
+  .map((e) => e.canonicalName);
+
+export const CANONICAL_META_TOOLS: readonly string[] = TOOL_REGISTRY
+  .filter((e) => e.toolClass === "Meta")
+  .map((e) => e.canonicalName);
+
+export const CANONICAL_CONTEXT_TOOLS: readonly string[] = TOOL_REGISTRY
+  .filter((e) => e.contextChannel)
+  .map((e) => e.canonicalName);
+
+export const CANONICAL_CONTROL_PLANE_TOOLS: readonly string[] = TOOL_REGISTRY
+  .filter((e) => e.toolClass === "ControlPlane")
+  .map((e) => e.canonicalName);
+
+export const CANONICAL_TABLE_TOUCHING_TOOLS: readonly string[] = TOOL_REGISTRY
+  .filter((e) => e.tableTouching)
+  .map((e) => e.canonicalName);
+
+export const CANONICAL_OPS_CONTROL_PLANE_TOOLS: readonly string[] = TOOL_REGISTRY
+  .filter((e) => e.toolClass === "ControlPlane" && e.canonicalName !== "gov_semantic_validate")
+  .map((e) => e.canonicalName);
+
+export function canonicalToolsByAccessGrade(grade: ToolAccessGrade): readonly string[] {
+  return TOOL_REGISTRY.filter((e) => e.accessGrade === grade).map((e) => e.canonicalName);
+}
+
+// ─── Top-Level Whitelist Control-Key Normalization (REQ-0252 §4.1) ──────────
+
+function valuesCanonicallyEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (typeof a !== "object") return false;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+export type NormalizeWhitelistedArgsResult =
+  | {
+      readonly ok: true;
+      readonly args: Record<string, unknown>;
+      readonly canonicalTool: string;
+      readonly lockedAction?: string;
+      readonly lockedView?: string;
+      readonly lockedScope?: string;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: "invalid_arguments";
+      readonly auditReasonParam: string;
+      readonly conflictingParam: string;
+    };
+
+/**
+ * Normalizes ONLY top-level keys declared in `entry.paramWhitelistMap` (plus
+ * locked alias action/view/scope). Business payload fields (`filters`,
+ * `dimensions`, `measures`, YAML/Markdown content) are copied by reference
+ * without any recursive key rewriting.
+ */
+export function normalizeWhitelistedToolArgs(
+  toolName: string,
+  rawArgs: unknown
+): NormalizeWhitelistedArgsResult {
+  const match = resolveToolOrAlias(toolName);
+  const input: Record<string, unknown> =
+    rawArgs && typeof rawArgs === "object" && !Array.isArray(rawArgs)
+      ? { ...(rawArgs as Record<string, unknown>) }
+      : {};
+
+  if (!match) {
+    return { ok: true, args: input, canonicalTool: toolName };
+  }
+
+  const { entry, aliasSpec } = match;
+  const whitelist = entry.paramWhitelistMap;
+
+  if (whitelist) {
+    for (const [canonicalKey, aliasKeys] of Object.entries(whitelist)) {
+      const presentEntries: Array<{ key: string; value: unknown }> = [];
+      if (Object.prototype.hasOwnProperty.call(input, canonicalKey) && input[canonicalKey] !== undefined) {
+        presentEntries.push({ key: canonicalKey, value: input[canonicalKey] });
+      }
+      for (const aliasKey of aliasKeys) {
+        if (aliasKey === canonicalKey) continue;
+        if (Object.prototype.hasOwnProperty.call(input, aliasKey) && input[aliasKey] !== undefined) {
+          presentEntries.push({ key: aliasKey, value: input[aliasKey] });
+        }
+      }
+      if (presentEntries.length === 0) continue;
+      const firstValue = presentEntries[0]!.value;
+      for (let i = 1; i < presentEntries.length; i += 1) {
+        if (!valuesCanonicallyEqual(firstValue, presentEntries[i]!.value)) {
+          return {
+            ok: false,
+            reason: "invalid_arguments",
+            auditReasonParam: `invalid_arguments:${entry.canonicalName}:${canonicalKey}_conflict`,
+            conflictingParam: canonicalKey
+          };
+        }
+      }
+      input[canonicalKey] = firstValue;
+      for (const aliasKey of aliasKeys) {
+        if (aliasKey !== canonicalKey) {
+          delete input[aliasKey];
+        }
+      }
+    }
+  }
+
+  // Enforce locked action / view / scope when invoked through a locked legacy alias
+  if (aliasSpec?.lockedAction) {
+    if (input.action !== undefined && input.action !== aliasSpec.lockedAction) {
+      return {
+        ok: false,
+        reason: "invalid_arguments",
+        auditReasonParam: `invalid_arguments:${entry.canonicalName}:action_conflict`,
+        conflictingParam: "action"
+      };
+    }
+    input.action = aliasSpec.lockedAction;
+  }
+  if (aliasSpec?.lockedView) {
+    if (input.view !== undefined && input.view !== aliasSpec.lockedView) {
+      return {
+        ok: false,
+        reason: "invalid_arguments",
+        auditReasonParam: `invalid_arguments:${entry.canonicalName}:view_conflict`,
+        conflictingParam: "view"
+      };
+    }
+    input.view = aliasSpec.lockedView;
+  }
+  if (aliasSpec?.lockedScope) {
+    if (input.scope !== undefined && input.scope !== aliasSpec.lockedScope) {
+      return {
+        ok: false,
+        reason: "invalid_arguments",
+        auditReasonParam: `invalid_arguments:${entry.canonicalName}:scope_conflict`,
+        conflictingParam: "scope"
+      };
+    }
+    input.scope = aliasSpec.lockedScope;
+  }
+
+  return {
+    ok: true,
+    args: input,
+    canonicalTool: entry.canonicalName,
+    ...(aliasSpec?.lockedAction ? { lockedAction: aliasSpec.lockedAction } : {}),
+    ...(aliasSpec?.lockedView ? { lockedView: aliasSpec.lockedView } : {}),
+    ...(aliasSpec?.lockedScope ? { lockedScope: aliasSpec.lockedScope } : {})
+  };
+}

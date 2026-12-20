@@ -9,7 +9,7 @@
 | 环境 | 隔离本机 Docker（独立 compose 项目与卷，不触碰 demo 数据卷）；真实 Public MCP Proxy（以本次容器端口为准）；纯 MCP 脚本＋固定的本机真实宿主；不要求浏览器 |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
 | MIP | 关联（[suite-faces](../../suite-faces.json)）：SC-11 主张工具级 p95；跑次须链接 [UAT-MIP](../mcp-inquiry-performance/suite.md) `optimization-ab` 跑次及其旁登记的产品专项工具测程（改前与候选两侧），口径见 Plan「性能对比口径」 |
-| 结果 | **BLOCKED**（2026-12-18 第二轮隔离栈执行：IQC-R0 与 IQC-03 live PASS，其余 11 项 BLOCKED（缺夹具/基线），[第二轮报告](runs/2026-12-18-lucy-iqc-v043-second-round/report.md)；首轮全 13 项 BLOCKED，[首轮报告](runs/2026-12-18-lucy-iqc-v043-first-round/report.md)；S4｜v1.2 终稿已确权；开发授权已获得；实现已合入 lucy-v0.41（5e1cc4f8），待 UAT。2026-12-12 委托人计划迁入 v0.43.0。2026-12-18 Q3–Q6 裁决：测试基建一次性批量授权、候选统一 v0.43.0 @ f55b9b68 真实镜像 digest `sha256:2d1eb4bc359d84b215c2e4bdfab822889f80b36458feee2c842df94074461d42`（改前 Base `954e7d14` `sha256:e12be06b5c07b7c13b71a05c250e9136946c6842a2aa3feab68c7149a60c9988`，见[Q5 镜像冻结记录](../../../../reviews/2026-12-18-req0218-req0220-image-freeze.md)）、夹具 lean 档、IQC-12 真实宿主固定 mcode cli 0.8.8（同宿主同模型，先适配 host.invocation 与日志解析）。两轮执行均仅得 BLOCKED（第二轮 2 PASS／11 BLOCKED）；≠ 功能合同收口；≠ 可上线） |
+| 结果 | **BLOCKED**（2026-12-19 全量 artifact 复跑：R0／03／08／11／12 PASS；01／02／04／05／06／07／09／10 BLOCKED；无 FAIL。见[跑次](runs/2026-12-19-lucy-iqc-v043-full-artifacts/report.md)。≠ 功能合同收口；≠ 可上线） |
 
 ## 版本列车计划（2026-12-12）
 

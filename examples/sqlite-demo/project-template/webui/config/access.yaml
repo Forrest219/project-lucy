@@ -13,14 +13,13 @@ roles:
             - orders
             - people
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
   sqlite_east:
     description: SQLite demo row-policy agent (region = East only)
@@ -45,11 +44,10 @@ roles:
           names:
             - people
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - connection_list
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
 
   sqlite_none:
     description: SQLite demo overreach probe (no data tables)
@@ -59,8 +57,8 @@ roles:
       tableSelectors: []
       tools:
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
+        - data_catalog_list
 
 users:
   - id: demo_agent

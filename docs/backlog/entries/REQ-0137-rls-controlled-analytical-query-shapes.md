@@ -6,10 +6,10 @@
 | 稳定 ID | `REQ-0137` |
 | 类型 | `需求`（安全边界变更；独立于性能优化） |
 | 优先级 | `P1` |
-| 阶段 | `S1`（2026-12-18 委托人明确放弃 `v0.43.1` 临时放开 `expr` 方案，批准挂入 `v0.44.0` 并按 RDS/Hive/Doris/StarRocks 近全量分析对齐起草独立安全 Spec／Plan；当日按第一轮对抗性评审修订 P0 阻断项、补全拒绝码一览与 Plan 文件面（`v0.3-draft`），随后按第二轮对抗性复核（R2-01–R2-03 + Q1–Q8）修订并升级至 `v0.4-draft` 推进至 S1；终稿未确权；未获安全 Owner 评审与运行代码开发授权） |
+| 阶段 | `S5`（功能合同已收口，2026-12-20；隔离 Docker `lean` 五方言栈纯 MCP 实跑 legacy 10／partial 9／enabled 90 全 PASS，判定 **PASS WITH FINDINGS**，见[跑次报告](../../qa/uat/suites/rls-analytical-shapes/runs/2026-12-20-mavis-req0137-lean-docker/report.md)与[S5 收口记录](../../reviews/2026-12-20-req0137-s5-closure-record.md)；保留 Finding F-01–F-07；≠ 可上线） |
 | 目标版本 | `v0.44.0`（独立安全边界变更；不入既有核心分母） |
-| 授权边界 | **S1 草案 ≠ 终稿确权（S2） ≠ 开发授权（S3）**。未获委托人另发开发授权与安全 Owner 独立评审签字前禁止改运行代码 |
-| 关联 Spec / Plan | [Spec](../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v0.4-draft） · [Plan](../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v0.4-draft） · [0.44 范围单](../../releases/v0.44.0-scope.md) |
+| 授权边界 | PR #160 已合入 `main` 且获委托人授权执行 Docker 验证；在 Phase 0A–0D 实机实证、UAT 全绿与 Security Owner 签字收口前，禁止默认开启任何开关 |
+| 关联 Spec / Plan | [Spec](../../specs/lucy-20261218-rls-controlled-analytical-query-shapes-spec.md)（v1.2） · [Plan](../../plans/lucy-20261218-rls-controlled-analytical-query-shapes-plan.md)（v1.2） · [0.44 范围单](../../releases/v0.44.0-scope.md) |
 
 ## 来源与背景
 
@@ -17,7 +17,7 @@
 - 2026-12-18 核实与路线裁决：确认 `v0.43.0` 已通过 `REQ-0278` / `REQ-0282` 打通受限源 `lucy_read_source` 元数据主路径，但 `measures[].expr` 等查询形态仍按设计 fail-closed 拦截。委托人评估短期（`v0.43.1` 单独放开 `expr`）与长期方案后，明确选择在 `v0.44.0` 通过本条目走独立安全边界长期方案，并要求在 RDS、Hive、Doris、StarRocks 四类主力引擎下尽可能逼近 100% 分析能力对齐（Spec/Plan 升级至 `v0.2-draft`）。
 - 该项为**安全边界变更**而非性能优化，直接影响已收口的 `UAT-SUITE-ROW-POLICY`（`UAT-ROW-04/05`）与 `BY-02/04/12` 断言，须独立治理。
 
-## 期望方向（S1 草案范围）
+## 期望方向（S2 定稿范围）
 
 - 坚持默认 fail-closed 语义与 0 跨行／0 跨表／0 隐藏列泄露不变量，围绕 RDS（MySQL/PG）、Hive、Doris、StarRocks 四引擎对受控分析形态做近全量白名单扩展：
   1. 经严格白名单 AST 解析与可见非隐藏列绑定校验的受控 `measures[].expr`（标准聚合、`APPROX_COUNT_DISTINCT`/`NDV`、聚合内 `CASE WHEN`/`IF`、安全四则比率及四引擎确定性只读日期/字符串/数值/`CAST` 纯函数）；
