@@ -138,7 +138,11 @@ export function recoveryForPlanningDenial(input: {
   if (input.detailReason && HANDOFF_REASONS.has(input.detailReason)) {
     return recovery("governance", "handoff", "planning", "not_executed", input.traceId);
   }
-  if (input.denyReason.startsWith("invalid_arguments:")) {
+  if (
+    input.denyReason.startsWith("invalid_arguments:")
+    || input.denyReason === "invalid_filter_field"
+    || input.denyReason === "filter_field_is_segment"
+  ) {
     return recovery("asker", "fix_input", "not_started", "not_executed", input.traceId);
   }
   return undefined;

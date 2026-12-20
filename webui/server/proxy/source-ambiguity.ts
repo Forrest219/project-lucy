@@ -30,6 +30,8 @@ export type AmbiguityCandidateInput = {
   sourceName: string;
   columns?: ReadonlyArray<{ name?: string } | string>;
   measures?: ReadonlyArray<{ name?: string } | string>;
+  /** REQ-0291 — declared segment names for filter-field misuse detection. */
+  segments?: ReadonlyArray<{ name?: string } | string>;
   /** REQ-0282 §3.2.2 — canonical physical table, when the manifest declares one. */
   physicalTable?: string;
   /** REQ-0282 §3.2.2 — manifest / overlay / merged (both). */
@@ -52,6 +54,7 @@ export type PublishedSourceFact = {
   readonly origin: PublishedSourceOrigin;
   readonly columns: ReadonlyArray<{ name: string }>;
   readonly measures: ReadonlyArray<{ name: string }>;
+  readonly segments: ReadonlyArray<{ name: string }>;
 };
 
 function fieldNameOf(item: { name?: string } | string): string {
@@ -362,7 +365,8 @@ export function buildCatalogFactIndex(facts: {
       ...(source.physicalTable ? { physicalTable: source.physicalTable } : {}),
       origin: source.origin ?? "manifest",
       columns: (source.columns ?? []).map((item) => ({ name: fieldNameOf(item) })).filter((item) => item.name),
-      measures: (source.measures ?? []).map((item) => ({ name: fieldNameOf(item) })).filter((item) => item.name)
+      measures: (source.measures ?? []).map((item) => ({ name: fieldNameOf(item) })).filter((item) => item.name),
+      segments: (source.segments ?? []).map((item) => ({ name: fieldNameOf(item) })).filter((item) => item.name)
     };
     const publishedBucket = publishedBySourceName.get(publishedKey);
     if (publishedBucket) publishedBucket.push(fact);

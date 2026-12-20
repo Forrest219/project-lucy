@@ -207,6 +207,8 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   ambiguous_order_by_alias: "input",
   unsupported_order_by_alias_granularity: "input",
   invalid_order_by_field: "input",
+  invalid_filter_field: "input",
+  filter_field_is_segment: "input",
   upstream_query_error: "unknown",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
   source_not_found: "input",
@@ -1065,6 +1067,16 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "排序字段在当前查询中未被识别为有效的维度或度量。";
       feedback.impact = "本次查询未返回结果，请修正排序字段后重新发起。";
       feedback.userAction = withTrace("请确认 order_by 中的字段为当前查询已声明的维度/度量别名或完整规范字段（source.column）后重试。", traceId);
+    } else if (normReason === "invalid_filter_field") {
+      feedback.category = "input";
+      feedback.userMessage = "filters 中引用了当前来源不存在的字段名，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请先调用 lucy_read_source 或 lucy_catalog 查看该来源的可用列名，修正 filters[].field 后再发起 lucy_query。", traceId);
+    } else if (normReason === "filter_field_is_segment") {
+      feedback.category = "input";
+      feedback.userMessage = "filters 中引用了语义 segment 名称；segment 不能作为过滤字段使用。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请改用 segments 参数（例如 segments: [\"<source>.valid_rows\"]）表达该过滤条件，不要把 segment 名称写进 filters[].field。", traceId);
     }
 
   }

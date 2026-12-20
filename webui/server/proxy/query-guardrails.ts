@@ -100,12 +100,14 @@ type SourceYaml = {
   name?: string;
   columns?: Array<{ name?: string } | string>;
   measures?: Array<{ name?: string; expr?: string } | string>;
+  segments?: Array<{ name?: string; expr?: string } | string>;
 };
 
 type SchemaTableDef = {
   table?: string;
   columns?: SourceYaml["columns"];
   measures?: SourceYaml["measures"];
+  segments?: SourceYaml["segments"];
 };
 
 type SchemaYaml = {
@@ -142,6 +144,7 @@ type PublishedRecord = {
   physicalTable?: string;
   columns: string[];
   measures: string[];
+  segments: string[];
 };
 
 function recordKeyOf(record: Pick<PublishedRecord, "connectionId" | "sourceName">): string {
@@ -154,9 +157,11 @@ function mergePublishedRecords(
 ): AmbiguityCandidateInput {
   const columns = new Set<string>();
   const measures = new Set<string>();
+  const segments = new Set<string>();
   for (const record of records) {
     for (const column of record.columns) columns.add(column);
     for (const measure of record.measures) measures.add(measure);
+    for (const segment of record.segments) segments.add(segment);
   }
   const first = records[0]!;
   const physicalTable = records.map((record) => record.physicalTable).find(Boolean);
@@ -167,7 +172,8 @@ function mergePublishedRecords(
     ...(physicalTable ? { physicalTable } : {}),
     origin,
     columns: [...columns].map((name) => ({ name })),
-    measures: [...measures].map((name) => ({ name }))
+    measures: [...measures].map((name) => ({ name })),
+    segments: [...segments].map((name) => ({ name }))
   };
 }
 
@@ -227,7 +233,8 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
           sourceName,
           ...(physical ? { physicalTable: physical } : {}),
           columns: namesOf(tableDef.columns),
-          measures: namesOf(tableDef.measures)
+          measures: namesOf(tableDef.measures),
+          segments: namesOf(tableDef.segments)
         });
         collectAggregates(sourceName, tableDef.measures);
       }
@@ -241,7 +248,8 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
       schema: "",
       sourceName,
       columns: namesOf(parsed.columns),
-      measures: namesOf(parsed.measures)
+      measures: namesOf(parsed.measures),
+      segments: namesOf(parsed.segments)
     });
     collectAggregates(sourceName, parsed.measures);
   }
@@ -467,6 +475,149 @@ function requestedSource(record: Record<string, unknown>): string | undefined {
   return stringField(record, ["sourceName", "source_name", "source", "table"]);
 }
 
+export const FILTER_FIELD_VALIDATION_REASONS = new Set([
+  "invalid_filter_field",
+  "filter_field_is_segment"
+]);
+
+function collectFilterFieldLeafs(value: unknown, out: string[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectFilterFieldLeafs(item, out);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  const record = value as Record<string, unknown>;
+  if (typeof record.field === "string" && record.field.trim()) out.push(record.field.trim());
+  if (Array.isArray(record.and)) collectFilterFieldLeafs(record.and, out);
+  if (Array.isArray(record.or)) collectFilterFieldLeafs(record.or, out);
+}
+
+function sourceFieldNames(source: AmbiguityCandidateInput): {
+  columns: string[];
+  measures: string[];
+  segments: string[];
+} {
+  const names = (items: AmbiguityCandidateInput["columns"]): string[] =>
+    (items ?? [])
+      .map((item) => (typeof item === "string" ? item.trim() : (item?.name ?? "").trim()))
+      .filter((name) => name.length > 0);
+  return {
+    columns: names(source.columns),
+    measures: names(source.measures),
+    segments: names(source.segments)
+  };
+}
+
+function sourceMatchesRef(source: AmbiguityCandidateInput, normalizedRef: string): boolean {
+  const candidates = [
+    source.sourceName,
+    source.schema ? `${source.schema}.${source.sourceName}` : "",
+    source.physicalTable ?? "",
+    source.connectionId ? `${source.connectionId}.${source.sourceName}` : "",
+    source.connectionId && source.schema
+      ? `${source.connectionId}.${source.schema}.${source.sourceName}`
+      : ""
+  ]
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .map(normalizeSourceRef);
+  return candidates.includes(normalizedRef);
+}
+
+/**
+ * REQ-0291 / REQ-0279 — deterministic filter-field validation before any
+ * upstream dispatch. Only acts when the referenced source is visible in the
+ * caller's grant and the catalog actually declares columns for it (a source
+ * whose columns are unknown is never rejected by guessing).
+ */
+function guardFilterFields(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null
+): Extract<LucyCallGuard, { action: "stop" }> | null {
+  if (!grant) return null;
+  const filters = record.filters;
+  if (!Array.isArray(filters) && (!filters || typeof filters !== "object")) return null;
+  const leafFields: string[] = [];
+  collectFilterFieldLeafs(filters, leafFields);
+  if (leafFields.length === 0) return null;
+  const visibleSources = catalog.sources.filter((source) => sourceVisibleInGrant(source, grant));
+  if (visibleSources.length === 0) return null;
+
+  for (const field of leafFields) {
+    if (field.includes("(") || /\s/.test(field)) continue; // free-form/expression form keeps existing path
+    const lastDot = field.lastIndexOf(".");
+    const column = lastDot >= 0 ? field.slice(lastDot + 1).trim() : field.trim();
+    if (!column) continue;
+    let candidates: AmbiguityCandidateInput[];
+    if (lastDot > 0) {
+      const prefix = field.slice(0, lastDot);
+      candidates = visibleSources.filter((source) => sourceMatchesRef(source, normalizeSourceRef(prefix)));
+    } else {
+      const namedSource = sourceOf(record);
+      if (!namedSource) continue;
+      const normalizedNamed = normalizeSourceRef(namedSource);
+      candidates = visibleSources.filter(
+        (source) => normalizeSourceRef(source.sourceName) === normalizedNamed
+      );
+    }
+    if (candidates.length === 0) continue;
+
+    const declared = candidates.map((source) => {
+      const fields = sourceFieldNames(source);
+      return {
+        sourceName: source.sourceName,
+        columns: fields.columns,
+        measures: fields.measures,
+        segments: fields.segments
+      };
+    });
+    const allColumns = new Set(declared.flatMap((entry) => entry.columns));
+    const allMeasures = new Set(declared.flatMap((entry) => entry.measures));
+    const allSegments = declared.flatMap((entry) =>
+      entry.segments.map((segment) => ({ segment, sourceName: entry.sourceName }))
+    );
+    if (allColumns.has(column) || allMeasures.has(column)) continue;
+
+    const matchedSegment = allSegments.find((entry) => entry.segment === column);
+    if (matchedSegment) {
+      return {
+        action: "stop",
+        reason: "filter_field_is_segment",
+        repair:
+          `字段「${field}」是语义 segment（${matchedSegment.sourceName}.${column}），不是过滤列；` +
+          `请改用 segments: ["${matchedSegment.sourceName}.${column}"] 参数。`,
+        failureDimension: "用法与语义",
+        data: {
+          reason: "filter_field_is_segment",
+          retryable: false,
+          field,
+          sourceName: matchedSegment.sourceName,
+          suggestedParameter: "segments"
+        }
+      };
+    }
+    // Only reject an unknown field when the catalog provides positive column
+    // knowledge for the matched source; otherwise skip instead of guessing.
+    if (allColumns.size === 0) continue;
+    const sourceLabel = declared.map((entry) => entry.sourceName).join(" / ");
+    return {
+      action: "stop",
+      reason: "invalid_filter_field",
+      repair:
+        `字段「${field}」不在来源「${sourceLabel}」的可用列中；` +
+        "请先调用 lucy_read_source 或 lucy_catalog 查询可用列，再修正 filters 中的 field。",
+      failureDimension: "用法与语义",
+      data: {
+        reason: "invalid_filter_field",
+        retryable: false,
+        field,
+        ...(declared.length === 1 ? { sourceName: declared[0]!.sourceName } : {})
+      }
+    };
+  }
+  return null;
+}
+
 export function applyLucyCallGuard(input: {
   toolName: string;
   args: unknown;
@@ -494,6 +645,8 @@ export function applyLucyCallGuard(input: {
   if (input.toolName === "lucy_query") {
     const measureStop = guardMeasures(record, indexForCatalog(input.catalog));
     if (measureStop) return measureStop;
+    const filterStop = guardFilterFields(record, input.catalog, grant);
+    if (filterStop) return filterStop;
     if (grant) {
       const fields = unqualifiedFields(record);
       // 全限定字段不再触发目录扫描：仅对每个未限定字段访问其候选集合。
