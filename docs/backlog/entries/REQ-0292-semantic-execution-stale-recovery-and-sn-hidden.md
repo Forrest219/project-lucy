@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0292` |
 | 类型 | `事故修复`（主路径可用性缺口／运行期恢复路径） |
 | 优先级 | `P0`（现场阻塞受影响源问数主路径；不入既有核心分母） |
-| 阶段 | `S0`（未立独立 Spec；待授权起草 Spec／Plan；未获开发授权） |
+| 阶段 | `S1`（Spec v0.1-draft＋Plan v0.1-draft 已起草，待独立评审 S2 与开发授权 S3；未改运行代码；≠ 可上线） |
 | 目标版本 | `—`（待排期确认） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权 |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-20 完成 Spec v0.1-draft／Plan v0.1-draft 起草（仅文档）；未获终稿确权与开发授权，不改运行代码；进入开发前须完成 S2 终稿确权与 S3 另发开发授权 |
 
 ## 来源与背景
 
@@ -48,4 +48,4 @@
 - 现场工单：`20-现场故障与取证/20261211-ops 问题/Lucy平台问题工单-20261211.md`（台账 `LUCY-031`）
 - 关联代码：`webui/server/semantic-execution-settle.ts` · `webui/server/semantic-manifest-guard.ts` · `webui/server/admin/mcp-runtime.ts`
 - 关联需求：`REQ-0148` · `REQ-0225` · `REQ-0286` · `REQ-0247`（同工单 `P1-1`，定性已纠正）
-- 配对 Spec / Plan：待立项
+- 配对 Spec / Plan：[Spec v0.1-draft](../../specs/lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-spec.md) · [Plan v0.1-draft](../../plans/lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-plan.md) · [Wave 3 排期核对](../../reviews/2026-12-20-wave3-p0-triage.md)
