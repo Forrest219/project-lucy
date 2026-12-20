@@ -9,9 +9,9 @@
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P1（主路径可用性缺口；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 |
-| 状态 | S4.1｜配对 Spec v1.0，运行代码已合入 `main`（PR #155 `8d65fdf4` + PR #160 `5da0a30b`：后端、MCP 与 WebUI 及单测落地）；待实机 Docker UAT（NOT RUN）；≠ 可上线 |
-| 授权边界 | 后端、MCP 与 WebUI 运行代码已合入 `main`（PR #155 `8d65fdf4` + PR #160 `5da0a30b`）；UAT 保持 NOT RUN，≠ 可上线 |
-| 验收 | [Spec](../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md) SC-01–SC-08；全部未执行 |
+| 状态 | S5｜配对 Spec v1.0，功能合同已收口（联合跑次范围）：随 REQ-0286 Wave 1/2 隔离 Docker lean UAT 覆盖共享链路并回归 99/99；独立 UAT-SUITE-DETAIL-SYNC-GUIDANCE 未单独执行；≠ 可上线 |
+| 授权边界 | 后端、MCP 与 WebUI 运行代码已合入 `main`（PR #155 `8d65fdf4` + PR #160 `5da0a30b`）；2026-12-20 随 REQ-0286 联合跑次收口 S5（独立 DSG 套件未单独执行）；≠ 可上线 |
+| 验收 | [Spec](../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md) SC-01–SC-08；2026-12-20 联合 URD 跑次覆盖共享链路＋回归单测 99/99（独立 DSG 套件未单独执行） |
 
 ## 目标
 

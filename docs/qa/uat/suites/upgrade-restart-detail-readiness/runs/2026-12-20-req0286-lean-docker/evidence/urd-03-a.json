@@ -1,0 +1,510 @@
+{
+  "capturedAt": "2026-12-20T06:31:53.912Z",
+  "staleFixture": {
+    "reloadState": {
+      "activation": "current",
+      "activationDigest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+      "reload": {
+        "state": "succeeded",
+        "requestId": "uat-stale-1",
+        "digest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+        "startedAt": "2026-12-14T08:28:00Z",
+        "finishedAt": "2026-12-14T08:28:12Z"
+      },
+      "verification": {
+        "state": "verified",
+        "digest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+        "checkedAt": "2026-12-14T08:28:12Z",
+        "detail": "stale fixture"
+      },
+      "verifiedDigest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664"
+    },
+    "expectedStale": "2026-12-14T08:28:12Z"
+  },
+  "warmQuery": {
+    "demoMysql": {
+      "isError": false,
+      "parsedText": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "dimensions": [
+              "superstore_orders.region"
+            ],
+            "segments": [
+              "superstore_orders.active_rows"
+            ],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 4,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "region",
+          "total_sales"
+        ],
+        "rows": [
+          [
+            "Central South",
+            "363958.9831"
+          ],
+          [
+            "East",
+            "550670.8159"
+          ],
+          [
+            "Northeast",
+            "302200.0925"
+          ],
+          [
+            "Southwest",
+            "242646.2038"
+          ]
+        ],
+        "totalRows": 4,
+        "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+      },
+      "structured": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "demo-mysql",
+              "schema": "dataforai",
+              "sourceName": "superstore_orders",
+              "table": "dataforai.superstore_orders",
+              "display": "demo-mysql.dataforai.superstore_orders"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "superstore_orders.total_sales"
+            ],
+            "dimensions": [
+              "superstore_orders.region"
+            ],
+            "segments": [
+              "superstore_orders.active_rows"
+            ],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 4,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "demo-mysql",
+        "dialect": "mysql",
+        "headers": [
+          "region",
+          "total_sales"
+        ],
+        "rows": [
+          [
+            "Central South",
+            "363958.9831"
+          ],
+          [
+            "East",
+            "550670.8159"
+          ],
+          [
+            "Northeast",
+            "302200.0925"
+          ],
+          [
+            "Southwest",
+            "242646.2038"
+          ]
+        ],
+        "totalRows": 4,
+        "sql": "SELECT superstore_orders.region AS region, SUM(CASE WHEN superstore_orders.is_deleted = 0 THEN superstore_orders.sales END) AS total_sales FROM dataforai.superstore_orders AS superstore_orders GROUP BY superstore_orders.region ORDER BY 1 LIMIT 5"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.superstore_orders\",\"display\":\"demo-mysql.dataforai.superstore_orders\"}],\"caliber\":{\"measures\":[\"superstore_orders.total_sales\"],\"dimensions\":[\"superstore_orders.region\"],\"segments\":[\"superstore_orders.active_rows\"],\"orderBy\":[],\"userFilters\""
+    },
+    "lucyOps": {
+      "isError": false,
+      "parsedText": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "lucy-ops",
+              "schema": "main",
+              "sourceName": "ops_calls",
+              "table": "ops_calls",
+              "display": "lucy-ops.main.ops_calls"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "ops_calls.call_count"
+            ],
+            "dimensions": [
+              "ops_calls.tool"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 2,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "lucy-ops",
+        "dialect": "sqlite",
+        "headers": [
+          "tool",
+          "call_count"
+        ],
+        "rows": [
+          [
+            "lucy_explain_query",
+            4
+          ],
+          [
+            "lucy_query",
+            18
+          ]
+        ],
+        "totalRows": 2,
+        "sql": "SELECT ops_calls.tool AS tool, COUNT(*) AS call_count FROM ops_calls AS ops_calls GROUP BY ops_calls.tool ORDER BY 1 LIMIT 5"
+      },
+      "structured": {
+        "answer_verifiability": {
+          "schema_version": "1",
+          "sources": [
+            {
+              "connectionId": "lucy-ops",
+              "schema": "main",
+              "sourceName": "ops_calls",
+              "table": "ops_calls",
+              "display": "lucy-ops.main.ops_calls"
+            }
+          ],
+          "caliber": {
+            "measures": [
+              "ops_calls.call_count"
+            ],
+            "dimensions": [
+              "ops_calls.tool"
+            ],
+            "segments": [],
+            "orderBy": [],
+            "userFilters": [],
+            "systemConstraints": [],
+            "caliberBinding": {
+              "status": "none"
+            },
+            "omissions": {}
+          },
+          "cutoff": {
+            "status": "not_checked",
+            "note": "数据截止期未校验"
+          },
+          "rowCap": {
+            "requestedLimit": 5,
+            "effectiveLimit": 5,
+            "maxLimit": 1000,
+            "workloadClass": "interactive",
+            "clamped": false,
+            "returnedRows": 2,
+            "mayHaveMore": false
+          },
+          "carriers": {
+            "structuredContent": "projected"
+          }
+        },
+        "connectionId": "lucy-ops",
+        "dialect": "sqlite",
+        "headers": [
+          "tool",
+          "call_count"
+        ],
+        "rows": [
+          [
+            "lucy_explain_query",
+            4
+          ],
+          [
+            "lucy_query",
+            18
+          ]
+        ],
+        "totalRows": 2,
+        "sql": "SELECT ops_calls.tool AS tool, COUNT(*) AS call_count FROM ops_calls AS ops_calls GROUP BY ops_calls.tool ORDER BY 1 LIMIT 5"
+      },
+      "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"lucy-ops\",\"schema\":\"main\",\"sourceName\":\"ops_calls\",\"table\":\"ops_calls\",\"display\":\"lucy-ops.main.ops_calls\"}],\"caliber\":{\"measures\":[\"ops_calls.call_count\"],\"dimensions\":[\"ops_calls.tool\"],\"segments\":[],\"orderBy\":[],\"userFilters\":[],\"systemConstraints\":[],\"caliberBinding\":{\"status\":\"none\"},\"omissions\":{}},\"cutoff\":{\"status\":\""
+    }
+  },
+  "beforeReindex": {
+    "publishAuthority": {
+      "status": 200,
+      "data": {
+        "state": "proven",
+        "generation": 4,
+        "detailStatus": "no_pending_change",
+        "detailBlocked": false,
+        "servingPreviousRelease": false,
+        "action": "none",
+        "hint": "当前发布权威已证明，无待同步的语义变更。",
+        "globalPendingDigest": "9d27793bfdc23eed8f618ed8412b40a3f4e45da0c3ea5239764fe40a8b6aecee",
+        "sourcePendingDigest": "sha256:277f94c9304c1f93f4f08e4010eb45c1095aea8b60ec423829601886be419544",
+        "pendingChanges": [],
+        "totalPendingCount": 0,
+        "affectedSources": [],
+        "detailReadinessReport": {
+          "selfCheckCheckedAt": "2026-12-20T06:31:52.866Z",
+          "detailReadiness": "ready",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 4,
+            "servingGeneration": 4,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "ready",
+            "configuredConnections": 2,
+            "loadedConnections": 2,
+            "unknownConnections": 0,
+            "reloadReasonCode": "connections_verified",
+            "verificationCheckedAt": "2026-12-14T08:28:12Z",
+            "reloadFinishedAt": "2026-12-14T08:28:12Z",
+            "timestampStale": true,
+            "staleReason": "最近验证时间已超过 24 小时，建议刷新执行层核验状态。"
+          },
+          "recommendedAction": "none"
+        }
+      }
+    },
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-20T06:31:52.866Z",
+      "detailReadiness": "ready",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 4,
+        "servingGeneration": 4,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 2,
+        "loadedConnections": 2,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-14T08:28:12Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": true,
+        "staleReason": "最近验证时间已超过 24 小时，建议刷新执行层核验状态。"
+      },
+      "recommendedAction": "none"
+    },
+    "generation": 4
+  },
+  "reindex": {
+    "status": 200,
+    "data": {
+      "id": "idx_20261220_063153_896_6ae68972",
+      "force": false,
+      "startedAt": "2026-12-20T06:31:52.875Z",
+      "finishedAt": "2026-12-20T06:31:53.895Z",
+      "reindex": {
+        "ok": true,
+        "exitCode": 0,
+        "stdout": "reindex\tscopes=3\tscanned=16\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=55\n",
+        "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=1\nsl/demo-mysql\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=17\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=34\n"
+      },
+      "pendingDigest": "01c215d6e4a456a5338c3befec0562257dfb9e345a741408afc50663a9cff2b8",
+      "baselineState": "ready",
+      "baselineGeneration": 5,
+      "reconfirmationMode": "generation_reconfirmed_no_content_change",
+      "summaryMessage": "已重新确认代次；无内容变更",
+      "updatedCount": 0,
+      "deletedCount": 0,
+      "previousGeneration": 4,
+      "newGeneration": 5,
+      "readinessReport": {
+        "selfCheckCheckedAt": "2026-12-20T06:31:53.906Z",
+        "detailReadiness": "ready",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 5,
+          "servingGeneration": 5,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "ready",
+          "configuredConnections": 2,
+          "loadedConnections": 2,
+          "unknownConnections": 0,
+          "reloadReasonCode": "connections_verified",
+          "verificationCheckedAt": "2026-12-20T06:31:53.895Z",
+          "reloadFinishedAt": "2026-12-14T08:28:12Z",
+          "timestampStale": false
+        },
+        "recommendedAction": "none"
+      }
+    }
+  },
+  "afterReindex": {
+    "publishAuthority": {
+      "status": 200,
+      "data": {
+        "state": "proven",
+        "generation": 5,
+        "detailStatus": "no_pending_change",
+        "detailBlocked": false,
+        "servingPreviousRelease": false,
+        "action": "none",
+        "hint": "当前发布权威已证明，无待同步的语义变更。",
+        "globalPendingDigest": "01c215d6e4a456a5338c3befec0562257dfb9e345a741408afc50663a9cff2b8",
+        "sourcePendingDigest": "sha256:1f2d2c9cf86e85bd079dddf9f5ee5f7c738a269e905b2e0337ffbd9204e0fb17",
+        "pendingChanges": [],
+        "totalPendingCount": 0,
+        "affectedSources": [],
+        "detailReadinessReport": {
+          "selfCheckCheckedAt": "2026-12-20T06:31:53.909Z",
+          "detailReadiness": "ready",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 5,
+            "servingGeneration": 5,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "ready",
+            "configuredConnections": 2,
+            "loadedConnections": 2,
+            "unknownConnections": 0,
+            "reloadReasonCode": "connections_verified",
+            "verificationCheckedAt": "2026-12-20T06:31:53.895Z",
+            "reloadFinishedAt": "2026-12-14T08:28:12Z",
+            "timestampStale": false
+          },
+          "recommendedAction": "none"
+        }
+      }
+    },
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-20T06:31:53.909Z",
+      "detailReadiness": "ready",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 2,
+        "loadedConnections": 2,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-20T06:31:53.895Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false
+      },
+      "recommendedAction": "none"
+    }
+  }
+}

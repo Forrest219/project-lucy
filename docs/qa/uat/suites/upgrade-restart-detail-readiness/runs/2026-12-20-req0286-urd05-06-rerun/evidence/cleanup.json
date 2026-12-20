@@ -1,0 +1,44 @@
+{
+  "capturedAt": "2026-12-20T07:28:57.922Z",
+  "cleanup": {
+    "deleteOperator": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": "uat_operator"
+        }
+      }
+    },
+    "deleteViewer2": {
+      "status": 404,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "ADMIN_NOT_FOUND",
+          "message": "管理员 'uat_viewer2' 不存在"
+        }
+      }
+    },
+    "adminsAfter": [
+      {
+        "id": "uat_owner",
+        "role": "owner"
+      }
+    ],
+    "restoredUnconfirmedRecords": 0,
+    "reloadStateRemoved": true,
+    "psBefore": "lucy-uat-req0286-demo-db-1\tUp 2 minutes (healthy)\nlucy-uat-req0286-lucy-1\tUp About a minute (healthy)\n",
+    "downCommand": "docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/uat-req0286/compose-override.yml -p lucy-uat-req0286 down --remove-orphans",
+    "downOutput": "",
+    "psAfter": "",
+    "volumesAfter": "lucy-uat-req0286_lucy-demo-data"
+  },
+  "finalStateBeforeDown": {
+    "publishAuthority": {
+      "state": "proven",
+      "generation": 7,
+      "detailReadiness": "degraded_unverified"
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "capturedAt": "2026-12-20T06:34:23.777Z",
+  "cleanup": {
+    "deleteOperator": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "deleted": "uat_operator"
+        }
+      }
+    },
+    "deleteViewer": {
+      "status": 404,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "ADMIN_NOT_FOUND",
+          "message": "管理员 'uat_viewer' 不存在"
+        }
+      }
+    },
+    "deleteViewer2": {
+      "status": 404,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "ADMIN_NOT_FOUND",
+          "message": "管理员 'uat_viewer2' 不存在"
+        }
+      }
+    },
+    "adminsAfter": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "data": {
+          "mode": "required",
+          "admins": [
+            {
+              "id": "uat_owner",
+              "displayName": "uat_owner",
+              "role": "owner",
+              "enabled": true,
+              "createdAt": "2026-12-20T06:26:12.714Z",
+              "email": null,
+              "loginMethods": [
+                "local"
+              ],
+              "oidcBindings": []
+            }
+          ]
+        }
+      }
+    },
+    "restoredUnconfirmedRecords": 2,
+    "reloadStateRemoved": true,
+    "psBefore": "lucy-uat-req0286-demo-db-1\tUp 8 minutes (healthy)\nlucy-uat-req0286-lucy-1\tUp 2 minutes (healthy)\n",
+    "downCommand": "docker compose -f deploy/compose/docker-compose.demo.yml -f inbox/uat-req0286/compose-override.yml -p lucy-uat-req0286 down --remove-orphans",
+    "downOutput": "",
+    "psAfter": "",
+    "volumesAfter": "lucy-uat-req0286_lucy-demo-data",
+    "imagesAfter": [
+      "project-lucy:uat-req0286-60d2ed73 cf32f0158790",
+      "project-lucy:v0.41-dev 39070b7c321e"
+    ]
+  },
+  "beforeDown": {
+    "publishAuthority": {
+      "status": 200,
+      "data": {
+        "state": "proven",
+        "generation": 7,
+        "detailStatus": "no_pending_change",
+        "detailBlocked": false,
+        "servingPreviousRelease": false,
+        "action": "none",
+        "hint": "当前发布权威已证明，无待同步的语义变更。",
+        "globalPendingDigest": "5c15a3d6b42abe9c8c89ca35e7ee718af90441d4ed54f5083a7b8be800522a7e",
+        "sourcePendingDigest": "sha256:fc437b8aa38bee9500b9c7264e8408b8fb144fc3a7ab1dab60c0036e10c9f8b4",
+        "pendingChanges": [],
+        "totalPendingCount": 0,
+        "affectedSources": [],
+        "detailReadinessReport": {
+          "selfCheckCheckedAt": "2026-12-20T06:34:18.453Z",
+          "detailReadiness": "degraded_unverified",
+          "detailImpact": {
+            "aggregateAvailable": true,
+            "detailBlockedSourcesCount": 0,
+            "blockedReasonCodes": []
+          },
+          "publishAuthoritySummary": {
+            "baselineState": "ready",
+            "baselineGeneration": 7,
+            "servingGeneration": 7,
+            "proofState": "proven",
+            "recoveryOpen": false
+          },
+          "executionReloadSummary": {
+            "status": "unverified",
+            "configuredConnections": 2,
+            "loadedConnections": 0,
+            "unknownConnections": 2,
+            "reloadReasonCode": "unknown_connections_pending_reload",
+            "verificationCheckedAt": "2026-12-20T06:33:25.734Z",
+            "reloadFinishedAt": "2026-12-14T08:28:12Z",
+            "timestampStale": false,
+            "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          "recommendedAction": "trigger_execution_reload_verify"
+        }
+      }
+    },
+    "releases": {
+      "status": 200,
+      "total": 7
+    }
+  }
+}

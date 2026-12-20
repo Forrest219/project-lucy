@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0289` |
 | 类型 | `需求`（审计对账可解释性；不入既有核心分母） |
 | 优先级 | `P1`（2026-12-18 裁定确认；现场 P0–01 的关闭证据仍按 P0 执行优先级处理） |
-| 阶段 | `S0`（2026-12-18 批准入池；未立独立 Spec；待授权起草 Spec／Plan；未获开发授权） |
+| 阶段 | `S1`（2026-12-20 起草 Spec v0.1-draft＋Plan v0.1-draft；待独立评审 S2 与开发授权 S3；未改运行代码；≠ 可上线） |
 | 目标版本 | `—`（2026-12-18 裁定：不挂 `v0.44.0`，待排期） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-18 起草需求正文并获批准入池；未立 Spec，未获运行代码开发授权 |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-18 入池；2026-12-20 完成 Spec/Plan v0.1-draft 起草（仅文档）；未获终稿确权与开发授权，不改运行代码；进入开发前须完成 S2 与 S3 |
 
 ## 来源与背景
 
@@ -40,4 +40,4 @@
 - 关联需求：REQ-0219、REQ-0220、REQ-0136（审计异步写入与分层）、REQ-0209
 - 关联 Spec：`docs/specs/lucy-20261024-v0p25-audit-reconciliation-view-spec.md`、`docs/specs/lucy-20261020-v2p5-audit-increment-spec.md`
 - 现场证据：`证据/对账.json`、12-16 V1.2 报告 §3.1 P0–01 与 `证据/现场.json`/`复核.json`/`交叉.json`
-- 配对 Spec / Plan：待立项
+- 配对 Spec / Plan：[Spec v0.1-draft](../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan v0.1-draft](../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) · [Wave 3 排期核对](../../reviews/2026-12-20-wave3-p0-triage.md)

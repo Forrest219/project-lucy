@@ -1,0 +1,9 @@
+Wave 1 Task A — LUCY-012..015 FDE regression rerun (2026-12-20 Asia/Shanghai)
+Command: cd webui && PATH=/Users/forrest/.local/node-current/bin:$PATH npx vitest run --reporter=json --outputFile=/tmp/wave1-taskA.json <4 files>
+Runtime: Node v24.14.1 (host default node v22.20.0 initially failed 15/28 tests due better-sqlite3 NODE_MODULE_VERSION 137 vs 127 ABI mismatch)
+Exit code: 0
+audit-export-n26.test.ts: status=passed total=9 passed=9 failed=0 skipped=0 durationMs=2677.5
+external-catalog-ec14-17.test.ts: status=passed total=7 passed=7 failed=0 skipped=0 durationMs=13.8
+inferred-turn-sc11-16.test.ts: status=passed total=6 passed=6 failed=0 skipped=0 durationMs=2814.1
+large-schema-ls19-24.test.ts: status=passed total=6 passed=6 failed=0 skipped=0 durationMs=652.7
+TOTAL: files=12 suitesPassed=12 suitesFailed=0 tests=28 passed=28 failed=0 skipped=0
