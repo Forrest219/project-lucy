@@ -12,15 +12,14 @@ roles:
             - superstore_returns
             - superstore_people
       tools:
-        - lucy_catalog
-        - lucy_query
-        - lucy_read_source
-        - lucy_explain_query
-        - lucy_begin_question
-        - lucy_continue_question
+        - data_catalog_list
+        - data_query_run
+        - data_schema_get
+        - data_query_explain
+        - data_session_begin
+        - data_session_continue
         - wiki_search
-        - wiki_read
-        - connection_list
+        - wiki_get
 
 users:
   - id: demo_agent

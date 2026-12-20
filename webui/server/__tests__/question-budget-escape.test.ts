@@ -627,8 +627,8 @@ defaults:
       expect(list.status).toBe(200);
       const listEnvelope = JSON.parse(list.body) as { result?: { tools?: Array<{ name?: string }> } };
       const names = (listEnvelope.result?.tools ?? []).map((tool) => tool.name ?? "");
-      expect(names).toContain("lucy_query");
-      expect(names).toContain("lucy_continue_question");
+      expect(names).toContain("data_query_run");
+      expect(names).toContain("data_session_continue");
 
       // 调用可达（不新增数据权限）：无 begin 生命周期，未触顶 ⇒ not_exhausted
       const result = await call(TOKEN, "tools/call", {

@@ -1,5 +1,6 @@
 {
-  "listedTools": [
+  "listedTools": [],
+  "callOnlyAliases": [
     "lucy_begin_question",
     "lucy_catalog",
     "lucy_certified_route",
@@ -7,6 +8,8 @@
     "lucy_explain_query",
     "lucy_fetch_detail",
     "lucy_freshness",
+    "lucy_metric_read",
+    "lucy_metric_search",
     "lucy_ops_concept_list",
     "lucy_ops_concept_reject",
     "lucy_ops_concept_scan",
@@ -27,10 +30,6 @@
     "lucy_report_template",
     "lucy_skill_read",
     "lucy_skill_search"
-  ],
-  "callOnlyAliases": [
-    "lucy_metric_read",
-    "lucy_metric_search"
   ],
   "headers": [
     "x-lucy-actor",

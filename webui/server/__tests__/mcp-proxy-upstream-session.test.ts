@@ -333,7 +333,7 @@ describe("P1 — the gateway holds the KTX transport session", () => {
       // MCP requires all three; a partial initialize draws the same 400.
       expect(handshakeParams?.protocolVersion).toBeDefined();
       expect(handshakeParams?.capabilities).toBeDefined();
-      expect((handshakeParams?.clientInfo as { name?: string } | undefined)?.name).toBe("lucy-mcp-proxy");
+      expect((handshakeParams?.clientInfo as { name?: string } | undefined)?.name).toBe("semantic-mcp-gateway");
       expect(seen.some((entry) => entry.rpcMethod === "notifications/initialized")).toBe(true);
 
       // Exactly one retry: the refused attempt, then the one on the fresh session.

@@ -9,18 +9,18 @@
 | 稳定 ID | REQ-0200 |
 | 版本 | v1.0 |
 | 日期 | 2026-12-19 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿确权（2026-12-19 经两轮对抗性评审清零并获委托人批准定稿）；UAT：NOT RUN；详见 [R1](../reviews/2026-12-19-tier2-mcp-s2-adversarial-review.md) · [R2](../reviews/2026-12-19-tier2-mcp-s2-reverification-r2.md) · [S2 确权](../reviews/2026-12-19-tier2-mcp-s2-final-confirmation.md) |
-| 目标版本 | v0.44.0（优化计划，不构成运行授权） |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-19 委托人批准 S5 结项）；Wave 1 实现（`68e209a6` / `4716b9f3`）及 Wave 4 隔离 Docker arm64 实机 HTTP E2E 全通；≠ 可上线；≠ 发布取证 |
+| 目标版本 | v0.44.0（计划标签） |
 | 本次优化计划版本 | v0.44.0 |
 | 本次优化批次 | P0 |
 | 台账号 | 无 |
-| 授权边界 | 委托人批准 P0／P1 Spec 套件优化及 2026-12-17 架构审阅裁决；本次只修订文档，不修改产品、配置或运行校验器，不启动环境、不执行 UAT |
+| 授权边界 | 2026-12-18 委托人批准定稿并依次推进 Wave 1–4 落地至 S5；2026-12-19 委托人确认 Wave 4 UAT 证据并批准 S5 收口（详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)）；`VERSION` 维持 `0.43.0`，不构成发版放行 |
 | 需求正文 | [REQ-0200](../backlog/entries/REQ-0200-mcp-tool-auth-guard-order-consistency.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) |
-| 测试台 | [UAT-SUITE-MCP-TOOL-AUTH-GUARD-ORDER](../qa/uat/suites/mcp-tool-auth-guard-order/suite.md)（NOT RUN） |
+| 测试台 | [UAT-SUITE-MCP-TOOL-AUTH-GUARD-ORDER](../qa/uat/suites/mcp-tool-auth-guard-order/suite.md)（PASS；详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)） |
 | 上位设计 | [MCP 能力体系总纲 v0.10](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [单一工具注册表 REQ-0252](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [排序别名与错误信封 REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md) · [明细索引引导 REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md) · [升级重启明细自检 REQ-0286](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) |
-| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；本稿 SC 均未执行，不借既有 LCR 跑次主张通过 |
+| 测试登记 | 已登记于 `docs/qa/uat/INDEX.md`、`suite-faces.json` 与 `e2e-ledger.md`；2026-12-19 隔离 Docker 实机验证 PASS（详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)） |
 
 ## 闭口层级
 
