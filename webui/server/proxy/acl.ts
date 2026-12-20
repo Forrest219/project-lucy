@@ -894,13 +894,48 @@ function isStructuredFilterOrWhereLeaf(obj: Record<string, unknown>): boolean {
 
 type QueryRefVisitMode = "generic" | "filter_or_where";
 
+/**
+ * LUCY-004：过滤／条件表达式中的 SQL 字符串字面量（如 `'other_table.col'`）
+ * 是比较值，不是语法上的来源引用位。扫描来源引用前清空单引号字面量内容，
+ * 仅保留表达式里的标识符部分；支持 `''` 与反斜杠转义，未闭合引号按字面量
+ * 处理到文本末尾。双引号在 SQL 中可能是标识符，保持原样（fail-closed）。
+ */
+export function stripSqlStringLiterals(text: string): string {
+  let out = "";
+  let inSingleQuote = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i]!;
+    if (!inSingleQuote) {
+      if (ch === "'") {
+        inSingleQuote = true;
+        out += " ";
+      } else {
+        out += ch;
+      }
+      continue;
+    }
+    if (ch === "\\" && i + 1 < text.length) {
+      i += 1;
+      continue;
+    }
+    if (ch === "'") {
+      if (text[i + 1] === "'") {
+        i += 1;
+        continue;
+      }
+      inSingleQuote = false;
+    }
+  }
+  return out;
+}
+
 function visitQueryRefContainer(
   value: unknown,
   onString: (text: string) => void,
   mode: QueryRefVisitMode
 ): void {
   if (typeof value === "string") {
-    onString(value);
+    onString(mode === "filter_or_where" ? stripSqlStringLiterals(value) : value);
     return;
   }
   if (Array.isArray(value)) {

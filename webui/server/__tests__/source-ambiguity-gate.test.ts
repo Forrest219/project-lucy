@@ -528,6 +528,11 @@ describe("P0-3 source ambiguity gate", () => {
     expect(requestAssertsSource({ sourceName: "a" })).toBe(true);
     expect(requestAssertsSource({ measures: ["a.b"] })).toBe(true);
     expect(requestAssertsSource({})).toBe(false);
+    // LUCY-004：过滤值里的表名／dotted 字面不是来源断言。
+    expect(requestAssertsSource({ filters: ["region = 'other_table.col'"] })).toBe(false);
+    expect(requestAssertsSource({ filters: [{ field: "region", op: "eq", value: "other_table.col" }] })).toBe(false);
+    expect(requestAssertsSource({ filters: ["orders.region = 'East'"] })).toBe(true);
+    expect(requestAssertsSource({ filters: [{ field: "orders.region", op: "eq", value: "East" }] })).toBe(true);
   });
 
   // ─── SC-10：BindingSession 四态 ──────────────────────────────────────────
