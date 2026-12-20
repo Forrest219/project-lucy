@@ -1,0 +1,430 @@
+{
+  "capturedAt": "2026-12-20T06:32:25.040Z",
+  "injection": {
+    "type": "recovery_open rel_ fixture in isolated volume",
+    "newReleaseId": "rel_20261220_000000_001_e44efe73",
+    "newAttemptId": "att_175917b2-8799-42fb-a900-6cfd47d43898",
+    "oldReleaseId": "idx_20261220_063204_574_c44dc5a1",
+    "oldAttemptId": "att_manual_c9d4392f-5d7d-40a9-a428-32b43801b96e"
+  },
+  "api": {
+    "status": 200,
+    "state": "unavailable",
+    "reason": "recovery_open",
+    "observedGeneration": 6,
+    "report": {
+      "selfCheckCheckedAt": "2026-12-20T06:32:18.232Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "recovery_pending"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 6,
+        "servingGeneration": 6,
+        "proofState": "unavailable",
+        "proofReason": "recovery_open",
+        "recoveryOpen": true
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "close_recovery_first"
+    },
+    "fullDataExcerpt": {
+      "state": "unavailable",
+      "reason": "recovery_open",
+      "observedGeneration": 6,
+      "detailStatus": "recovery_pending",
+      "detailBlocked": true,
+      "servingPreviousRelease": false,
+      "action": "resolve_recovery",
+      "hint": "上一笔语义写入存在未关闭的恢复状态，明细查询按保护策略暂不可用。请先完成或关闭恢复流程，禁止直接执行一键同步索引。",
+      "globalPendingDigest": "69617e388bdcd0210e6274cd37bc5674be0c4c611a0200e133f6fd0555af42e8",
+      "sourcePendingDigest": "sha256:f56186be278161c8595610d22cc01e77f4c347bda39a385049e4b78a98774632",
+      "pendingChanges": [],
+      "totalPendingCount": 0,
+      "affectedSources": []
+    }
+  },
+  "health": {
+    "status": 200,
+    "detailReadiness": {
+      "selfCheckCheckedAt": "2026-12-20T06:32:18.232Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "recovery_pending"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 6,
+        "servingGeneration": 6,
+        "proofState": "unavailable",
+        "proofReason": "recovery_open",
+        "recoveryOpen": true
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 2,
+        "loadedConnections": 0,
+        "unknownConnections": 2,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-20T06:32:04.573Z",
+        "reloadFinishedAt": "2026-12-14T08:28:12Z",
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "close_recovery_first"
+    }
+  },
+  "secondReadStable": true,
+  "threeEndConsistency": {
+    "publishAuthority": {
+      "detailReadiness": "protected_blocked",
+      "recommendedAction": "close_recovery_first",
+      "blockedReasonCodes": [
+        "recovery_pending"
+      ],
+      "recoveryOpen": true
+    },
+    "health": {
+      "detailReadiness": "protected_blocked",
+      "recommendedAction": "close_recovery_first",
+      "blockedReasonCodes": [
+        "recovery_pending"
+      ],
+      "recoveryOpen": true
+    },
+    "pages": {
+      "overview": {
+        "dataReadiness": "protected_blocked",
+        "buttons": [
+          {
+            "testid": "detail-readiness-self-check-card",
+            "tag": "SECTION",
+            "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:3"
+          },
+          {
+            "testid": "detail-readiness-status-label",
+            "tag": "SPAN",
+            "text": "纯明细查询处于保护性拦截"
+          },
+          {
+            "testid": "detail-readiness-impact-split",
+            "tag": "P",
+            "text": "带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。"
+          },
+          {
+            "testid": "detail-readiness-partial-reload-notice",
+            "tag": "P",
+            "text": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          {
+            "testid": "detail-readiness-metrics",
+            "tag": "DL",
+            "text": "基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:22.349Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z"
+          },
+          {
+            "testid": "detail-readiness-recheck-btn",
+            "tag": "BUTTON",
+            "text": "重新只读自检"
+          },
+          {
+            "testid": "detail-readiness-recovery-link",
+            "tag": "A",
+            "text": "前往关闭恢复流程"
+          }
+        ]
+      },
+      "history": {
+        "dataReadiness": "protected_blocked",
+        "buttons": [
+          {
+            "testid": "detail-readiness-self-check-card",
+            "tag": "SECTION",
+            "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:3"
+          },
+          {
+            "testid": "detail-readiness-status-label",
+            "tag": "SPAN",
+            "text": "纯明细查询处于保护性拦截"
+          },
+          {
+            "testid": "detail-readiness-impact-split",
+            "tag": "P",
+            "text": "带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。"
+          },
+          {
+            "testid": "detail-readiness-partial-reload-notice",
+            "tag": "P",
+            "text": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+          },
+          {
+            "testid": "detail-readiness-metrics",
+            "tag": "DL",
+            "text": "基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:23.565Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z"
+          },
+          {
+            "testid": "detail-readiness-recheck-btn",
+            "tag": "BUTTON",
+            "text": "重新只读自检"
+          },
+          {
+            "testid": "detail-readiness-recovery-link",
+            "tag": "A",
+            "text": "前往关闭恢复流程"
+          }
+        ]
+      }
+    },
+    "equal": true
+  },
+  "browser": {
+    "overview": {
+      "route": "/overview",
+      "readyMs": 84,
+      "refreshMs": 47,
+      "card": {
+        "dataReadiness": "protected_blocked",
+        "dataSurface": "overview",
+        "textContent": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:22.349Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z重新只读自检前往关闭恢复流程"
+      },
+      "buttons": [
+        {
+          "testid": "detail-readiness-self-check-card",
+          "tag": "SECTION",
+          "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:3"
+        },
+        {
+          "testid": "detail-readiness-status-label",
+          "tag": "SPAN",
+          "text": "纯明细查询处于保护性拦截"
+        },
+        {
+          "testid": "detail-readiness-impact-split",
+          "tag": "P",
+          "text": "带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。"
+        },
+        {
+          "testid": "detail-readiness-partial-reload-notice",
+          "tag": "P",
+          "text": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        {
+          "testid": "detail-readiness-metrics",
+          "tag": "DL",
+          "text": "基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:22.349Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z"
+        },
+        {
+          "testid": "detail-readiness-recheck-btn",
+          "tag": "BUTTON",
+          "text": "重新只读自检"
+        },
+        {
+          "testid": "detail-readiness-recovery-link",
+          "tag": "A",
+          "text": "前往关闭恢复流程"
+        }
+      ],
+      "screenshotPath": "/Users/forrest/GitHub/project-lucy/inbox/uat-req0286/evidence/urd04-recovery-overview.png",
+      "postRequestsOnLoad": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+          "resourceType": "fetch"
+        }
+      ],
+      "postRequestsOnRefresh": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view"
+        }
+      ],
+      "apiRequestsOnLoad": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/auth/status",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/branding",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/project",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/sources",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/diff-summary",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/admin/agents?view=roster&projection=summary",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/eval/runs/summary?days=30",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+          "resourceType": "fetch"
+        }
+      ],
+      "apiResponses": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+          "method": "GET"
+        }
+      ]
+    },
+    "history": {
+      "route": "/publish/history",
+      "readyMs": 835,
+      "refreshMs": 48,
+      "card": {
+        "dataReadiness": "protected_blocked",
+        "dataSurface": "publish-history",
+        "textContent": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:23.565Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z重新只读自检前往关闭恢复流程"
+      },
+      "buttons": [
+        {
+          "testid": "detail-readiness-self-check-card",
+          "tag": "SECTION",
+          "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:3"
+        },
+        {
+          "testid": "detail-readiness-status-label",
+          "tag": "SPAN",
+          "text": "纯明细查询处于保护性拦截"
+        },
+        {
+          "testid": "detail-readiness-impact-split",
+          "tag": "P",
+          "text": "带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。"
+        },
+        {
+          "testid": "detail-readiness-partial-reload-notice",
+          "tag": "P",
+          "text": "存在未加载/未验证连接（已加载 0 / 配置 2，未知 2），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        {
+          "testid": "detail-readiness-metrics",
+          "tag": "DL",
+          "text": "基线/服务代次：6 / 6连接（已加载/配置/未知）：0/2/2自检时间（selfCheckCheckedAt）：2026-12-20T06:32:23.565Z核验时间（verificationCheckedAt）：2026-12-20T06:32:04.573Z上次真实重载（reloadFinishedAt）：2026-12-14T08:28:12Z"
+        },
+        {
+          "testid": "detail-readiness-recheck-btn",
+          "tag": "BUTTON",
+          "text": "重新只读自检"
+        },
+        {
+          "testid": "detail-readiness-recovery-link",
+          "tag": "A",
+          "text": "前往关闭恢复流程"
+        }
+      ],
+      "screenshotPath": "/Users/forrest/GitHub/project-lucy/inbox/uat-req0286/evidence/urd04-recovery-history.png",
+      "postRequestsOnLoad": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+          "resourceType": "fetch"
+        }
+      ],
+      "postRequestsOnRefresh": [
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view"
+        }
+      ],
+      "apiRequestsOnLoad": [
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/auth/status",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/branding",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/semantic-assets/releases?limit=20&offset=0",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "POST",
+          "url": "http://127.0.0.1:55186/api/admin/ui-usage/page-view",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/semantic-assets/releases?since=2026-12-19T06%3A00%3A00.000Z&until=2026-12-20T06%3A32%3A23.563Z&limit=20&offset=0",
+          "resourceType": "fetch"
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:55186/api/semantic-assets/releases?since=2026-12-19T06%3A00%3A00.000Z&until=2026-12-20T06%3A32%3A23.563Z&limit=20&offset=0",
+          "resourceType": "fetch"
+        }
+      ],
+      "apiResponses": [
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+          "method": "GET"
+        },
+        {
+          "status": 200,
+          "url": "http://127.0.0.1:55186/api/semantic-assets/publish-authority",
+          "method": "GET"
+        }
+      ]
+    }
+  }
+}
