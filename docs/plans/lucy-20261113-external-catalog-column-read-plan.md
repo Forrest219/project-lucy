@@ -4,11 +4,11 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S4.1｜主体 v0.2 及 §8 v0.4 已确权并实现；本轮真实 Doris→Hive 字段读取及 F02／F03 预算回归通过，指定慢语法拒绝按已授权 D5 受控降级并单列边界。2026-12-20 FDE 回归验证：`external-catalog-ec14-17.test.ts` 7/7 通过（0 failed／0 skipped，退出码 0）；仅本机单测、≠ UAT PASS，待实机 Docker UAT（NOT RUN）。原完整范围 FDE 实测 FAIL 保留；委托人已将 G6 正式完整导出延期，本次客户功能测试排除此项，可按限定范围进行；D5边界保留；≠ 可上线。 |
+| 状态 | S5.func｜scoped：功能合同已收口；2026-12-20 回归 `external-catalog-ec14-17.test.ts` 7/7 通过；真实 Doris→Hive 证据见 FDE 修复跑次 FIX-02（受控降级 D5）与 UAT-SUITE-CATALOG-SCAN 2026-11-19 rerun；D5 边界与 G6 延期边界保留；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261113-external-catalog-column-read-spec.md`](../specs/lucy-20261113-external-catalog-column-read-spec.md) **v0.2** |
 | 总账 | **P1-20**／REQ-030-041；**不入核心分母**；事故续作（P1-16 Follow-up） |
 | 授权边界 | 只改外部目录**单表字段**直连读法与直连白名单。不改 KTX、不问数、不改无点号 MySQL 字段 SQL、不改页面组件、不做浏览器测试 |
-| 验收 | Spec EC-01–EC-17；P1-57 本轮仅承接回归，不改变既有语义。 |
+| 验收 | Spec EC-01–EC-17；2026-12-20 回归 `external-catalog-ec14-17.test.ts` 7/7＋既有 FDE FIX-02（D5 受控降级）＋CATALOG-SCAN rerun，2026-12-20 推进 `S5.func`。 |
 
 ## 1. 目标
 

@@ -4,11 +4,11 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 状态 | S4.1｜v0.2.2 主体及 LS-01–18 既有结论保留；§11 v0.5 已由委托人确认并授权实施，R1／R2 修复完成，LS-19–30 本轮本机功能验收通过。真实 MySQL 混合权限按 D5 受控降级，合法字段真实；正常规模套件本跑次通过，历史 SCALE-09 偶发超时未归因记录保留。2026-12-20 FDE 回归验证：`large-schema-ls19-24.test.ts` 6/6 通过（0 failed／0 skipped，退出码 0）；仅本机单测、≠ UAT PASS，待实机 Docker UAT（NOT RUN）。原完整范围 FDE 实测 FAIL 保留；委托人已将 G6 正式完整导出延期，本次客户功能测试排除此项，可按限定范围进行；D5边界保留；≠ 可上线。 |
+| 状态 | S5.func｜scoped 功能合同已收口：LS-19–30 证据齐全（2026-12-20 回归 6/6＋17/17＋2/2＋39/39＋runner 6/6；UAT-SUITE-LARGE-SCHEMA 2026-11-19 PASS；FDE FIX-03／04／06 受控降级 D5）；D5 边界、G6 延期边界、历史 SCALE-09 与 UAT-SCALE-13 BLOCKED 保留；≠ 可上线 |
 | 主 Spec | [`docs/specs/lucy-20261115-large-schema-ingestion-spec.md`](../specs/lucy-20261115-large-schema-ingestion-spec.md) **v0.2** |
 | 总账 | **P1-34**／REQ-030-055；**不入核心分母**；P1-16、P1-20 的续作 |
 | 授权边界 | 只改「准备表结构」的读字段通道：服务端 `schema-structure`／`catalog-show`／`live-discovery` 与前端库层 `prepareSchemaStructure`。不改 KTX、不改问数、不改页面组件、不做浏览器测试、不改写入链路（O3 另议） |
-| 验收 | Spec LS-01–LS-24（LS-25 为测试台承接）；拟增 LS-26–30 待确认；不得用历史测试绿灯代本次出口。 |
+| 验收 | Spec LS-01–LS-24＋LS-26–LS-30；2026-12-20 回归（LS-19–24 6/6、LS-26–29 17/17、HTTP 2/2、batch 39/39、runner 6/6）＋UAT-SUITE-LARGE-SCHEMA PASS＋FDE FIX-03／04／06，2026-12-20 推进 `S5.func`。 |
 
 ## 1. 目标
 
