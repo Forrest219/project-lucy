@@ -513,10 +513,18 @@ export async function publishedPlainDetailCompileSourceDetailed(
       const seen = new Set<string>();
       for (const annotation of overlay.columns) {
         if (!record(annotation) || typeof annotation.name !== "string"
-          || !declaredTypes.has(annotation.name) || seen.has(annotation.name)) {
+          || seen.has(annotation.name)) {
           return { status: "unavailable", reason: "definition_invalid" };
         }
         seen.add(annotation.name);
+        if (!declaredTypes.has(annotation.name)) {
+          // Overlay-only derived columns (e.g. YEAR(order_date)) are valid
+          // semantic definitions but cannot be projected as raw physical rows.
+          // Keep them on the full semantic planner instead of rejecting the
+          // whole source as an invalid definition.
+          if (annotation.expr != null) return { status: "complex" };
+          return { status: "unavailable", reason: "definition_invalid" };
+        }
         const column = columns.find(({ name }) => name === annotation.name);
         if (annotation.expr != null && annotation.expr !== annotation.name
           && annotation.expr !== "`" + annotation.name + "`") return { status: "complex" };

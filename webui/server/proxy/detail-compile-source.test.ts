@@ -143,6 +143,21 @@ describe("REQ-0267 published source compile result (MySQL strict)", () => {
     })).toEqual({ ok: false, cause: "compile_rejected" });
   });
 
+  it("keeps overlay-only derived columns on the full semantic planner", async () => {
+    // Demo template shape: the manifest lists physical columns only, while the
+    // derived `order_year` (YEAR(order_date)) lives exclusively in the overlay.
+    state.files[overlayPath] = {
+      columns: [{ name: "order_year", type: "time", role: "time", expr: "YEAR(order_date)" }]
+    };
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "complex" });
+    expect(await publishedPlainDetailCompileSource(view, undefined, mysqlOptions)).toBeNull();
+
+    state.files[overlayPath] = { columns: [{ name: "ghost" }] };
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
+      .toEqual({ status: "unavailable", reason: "definition_invalid" });
+  });
+
   it("distinguishes complex sources from definition and publication failures", async () => {
     state.files[overlayPath] = { sql: "SELECT * FROM s.t" };
     expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
