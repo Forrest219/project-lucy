@@ -400,3 +400,4 @@ e Lucy 202608 Enterprise Governance & Observability iteration across Admin, Trac
 | [lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-plan.md](lucy-20261201-unhardcode-sensitive-tables-and-unscoped-meta-gate-plan.md) | v1.0 追溯性补录。REQ-0142 当日确权-实现-UAT-S5 收口未单独落盘 Plan，本文件为 lint 配对形态补录，事实源为 Spec v1.3 与收口记录；S5｜功能合同已收口；≠ 可上线。 |
 
 - [无度量明细限定字段引用止血](lucy-20261210-mcp-qualified-detail-field-plan.md)
+- [问数原文采集止血与落地 Plan](lucy-20261214-question-verbatim-capture-fix-plan.md)：REQ-030-115（P0 止血，目标 v0.43.0）＋钩子/ingest 立项建议＋P3 并入 REQ-0218 P1-B；S0 草案，2026-12-14 委托人确认未修复部分落 `lucy-v0.43`，不走 hotfix；≠ 开发授权。
