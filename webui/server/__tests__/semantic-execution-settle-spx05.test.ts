@@ -10,7 +10,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile, access } from "node:fs/promise
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { extractOverlayDefinitions } from "../semantic-execution-defs";
+import { computeSemanticDefinitionsDigest, extractOverlayDefinitions } from "../semantic-execution-defs";
 import {
   SEMANTIC_SETTLE_FAULT_FILE_REL,
   isSemanticExecutionStale,
@@ -98,6 +98,15 @@ describe("REQ-0148 SC-05 independent-source settle failure seam", () => {
     expect(outcome.status).toBe("failed");
     expect(outcome.detail).toMatch(/读回度量定义与发布接受内容不一致/);
     expect(await isSemanticExecutionStale(projectRoot, "uat_t3m_scale", "t_00021")).toBe(true);
+    const gate = JSON.parse(
+      await readFile(path.resolve(projectRoot, ".ktx-ui/semantic-execution-stale.json"), "utf8")
+    ) as { sources: Record<string, { waitingDigest?: string; waitingGeneration?: string }> };
+    expect(gate.sources[SOURCE_KEY]).toMatchObject({
+      releaseId: "rel_spx05_unit_fail",
+      waitingDigest: computeSemanticDefinitionsDigest(acceptedBySource()[SOURCE_KEY]),
+      waitingGeneration: "gen-rel_spx05_unit_fail"
+    });
+    expect(gate.sources[SOURCE_KEY]?.waitingDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
 
     const overlay = await readFile(path.resolve(projectRoot, OVERLAY_REL), "utf8");
     expect(overlay).toContain("uat_spx_headcount");

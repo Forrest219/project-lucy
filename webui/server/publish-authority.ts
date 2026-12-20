@@ -131,6 +131,7 @@ import {
   readAllSemanticAssetReleaseRecords,
   type SemanticAssetReleaseRecord
 } from "./semantic-assets.js";
+import { parseStaleStoreText } from "./semantic-execution-stale-store.js";
 
 /**
  * Fresh-read of the REQ-0148 stale-gate store — never via
@@ -605,15 +606,14 @@ async function readPublishAuthorityChain(
   if (gateRead.state === "invalid") return unavailable("state_file_invalid", generation);
   if (gateRead.state === "io_error") return unavailable("execution_gate_unreadable", generation);
   if (gateRead.state === "ok") {
-    let gate: { sources?: unknown };
-    try {
-      gate = JSON.parse(gateRead.raw) as typeof gate;
-    } catch {
+    // REQ-0292 — share the exact structural rules with semantic-execution-settle:
+    // a malformed entry (including the new waitingDigest/waitingGeneration
+    // fields) fails closed here just like in the diagnostic reader.
+    const parsedGate = parseStaleStoreText(gateRead.raw);
+    if (!parsedGate.ok) {
       return unavailable("execution_gate_unreadable", generation);
     }
-    if (!gate || typeof gate.sources !== "object" || gate.sources === null || Array.isArray(gate.sources)) {
-      return unavailable("execution_gate_unreadable", generation);
-    }
+    const gate = parsedGate.store;
     const scope = options?.executionSource;
     if (scope) {
       if (!scope.connectionId || !scope.sourceName || scope.connectionId.includes("/") || scope.sourceName.includes("/")) {
