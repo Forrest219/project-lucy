@@ -22,6 +22,7 @@ import {
   type McpReloadLease
 } from "./runtime/mcp-process-work.js";
 import {
+  computeSemanticDefinitionsDigest,
   extractReadbackMeasures,
   independentOverlayCoversAccepted,
   readAcceptedDefinitionsFromDisk,
@@ -29,6 +30,11 @@ import {
   readbackCoversAccepted,
   type SemanticMeasureDef
 } from "./semantic-execution-defs.js";
+import {
+  parseStaleStoreText,
+  type StaleStoreData,
+  type StaleStoreSource
+} from "./semantic-execution-stale-store.js";
 
 export type SemanticExecutionStatus = "unconfirmed" | "confirmed" | "failed" | "unknown";
 
@@ -61,10 +67,7 @@ const STALE_FILE_REL = ".ktx-ui/semantic-execution-stale.json";
  */
 export const SEMANTIC_SETTLE_FAULT_FILE_REL = ".ktx-ui/semantic-settle-fault.json";
 
-type StaleStore = {
-  version: 1;
-  sources: Record<string, { releaseId: string; armedAt: string }>;
-};
+type StaleStore = StaleStoreData;
 
 export type SemanticSettleFaultMode = "readback_mismatch" | "readback_null";
 
@@ -101,11 +104,9 @@ async function readStaleStoreUnlocked(projectRoot: string): Promise<StaleStore> 
   if (staleCacheIsCurrent()) return staleCache!;
   try {
     const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
-    const parsed = JSON.parse(text) as StaleStore;
-    staleCache = {
-      version: 1,
-      sources: parsed.sources && typeof parsed.sources === "object" ? parsed.sources : {}
-    };
+    const parsed = parseStaleStoreText(text);
+    if (!parsed.ok) throw new Error("stale store is not valid");
+    staleCache = parsed.store;
     staleRetryAt = 0;
   } catch {
     // Never replace a known non-empty snapshot with an empty one just because
@@ -123,7 +124,7 @@ async function readStaleStore(projectRoot: string): Promise<StaleStore> {
   return withStaleStoreMutex(() => readStaleStoreUnlocked(projectRoot));
 }
 
-export type StaleFileSource = { releaseId: string; armedAt: string };
+export type StaleFileSource = StaleStoreSource;
 export type StaleFileRead = {
   unreadable: boolean;
   sources: Record<string, StaleFileSource>;
@@ -137,10 +138,11 @@ export type StaleFileRead = {
 export async function readStaleFileStrict(projectRoot: string): Promise<StaleFileRead> {
   try {
     const text = await readFile(path.resolve(projectRoot, STALE_FILE_REL), "utf8");
-    const parsed = JSON.parse(text) as StaleStore;
+    const parsed = parseStaleStoreText(text);
+    if (!parsed.ok) throw new Error("stale store is not valid");
     return {
       unreadable: false,
-      sources: parsed.sources && typeof parsed.sources === "object" ? parsed.sources : {},
+      sources: parsed.store.sources,
       hasLastKnownSnapshot: true
     };
   } catch (error) {
@@ -172,17 +174,29 @@ async function writeStaleStore(projectRoot: string, store: StaleStore): Promise<
   staleRetryAt = 0;
 }
 
+export type StaleArmMetadata = {
+  waitingDigest?: string | null;
+  waitingGeneration?: string | null;
+};
+
 export async function armSemanticExecutionStale(
   projectRoot: string,
   releaseId: string,
-  sourceKeys: string[]
+  sourceKeys: string[],
+  metadataBySource?: Record<string, StaleArmMetadata>
 ): Promise<void> {
   if (sourceKeys.length === 0) return;
   await withStaleStoreMutex(async () => {
     const current = await readStaleStoreUnlocked(projectRoot);
     const store: StaleStore = { version: 1, sources: { ...current.sources } };
     const armedAt = new Date().toISOString();
-    for (const key of sourceKeys) store.sources[key] = { releaseId, armedAt };
+    for (const key of sourceKeys) {
+      const metadata = metadataBySource?.[key];
+      const entry: StaleStoreSource = { releaseId, armedAt };
+      if (metadata?.waitingDigest !== undefined) entry.waitingDigest = metadata.waitingDigest;
+      if (metadata?.waitingGeneration !== undefined) entry.waitingGeneration = metadata.waitingGeneration;
+      store.sources[key] = entry;
+    }
     await writeStaleStore(projectRoot, store);
   });
 }
@@ -437,6 +451,8 @@ export async function settleSemanticExecution(
   let windowFinishedAt = "";
   /** 失败时武装 STALE 的源：度量变更 ∪ 接受口径未落在独立源文件的源（SC-07）。 */
   const gateSources = new Set<string>(input.changed);
+  /** REQ-0292 — accepted definitions per source, used to record the waiting digest. */
+  const acceptedForGate: Record<string, SemanticMeasureDef[]> = { ...input.acceptedBySource };
   const skipReload = Boolean(settleTestHooks?.skipReload);
   try {
     if (!skipReload) {
@@ -502,6 +518,9 @@ export async function settleSemanticExecution(
       ...(await readAcceptedDefinitionsFromDisk(projectRoot, missing)),
       ...input.acceptedBySource
     };
+    for (const [key, defs] of Object.entries(accepted)) {
+      if (!(key in acceptedForGate)) acceptedForGate[key] = defs;
+    }
     // Spec：确认证据必须来自独立源文件；只写在 Manifest 的度量不得 confirmed，
     // 并须武装 SEMANTIC_EXECUTION_STALE（即使本轮只进了 described）。
     const overlayBySource = await readOverlayMeasuresFromDisk(projectRoot, settleKeys);
@@ -582,7 +601,27 @@ export async function settleSemanticExecution(
         // 先武装拦截，再落盘 failed：拦截落盘失败只留日志；failed 记录
         // 必须落盘，否则重试被 not_failed 挡成死路。
         try {
-          await armSemanticExecutionStale(projectRoot, releaseId, [...gateSources]);
+          // REQ-0292 — record what the gated sources are waiting for without
+          // changing the fail-closed decision. A source whose definitions
+          // could not be read earlier still gets a per-source digest over the
+          // on-disk accepted definitions (best effort; empty => digest of []).
+          const missingDigestKeys = [...gateSources].filter((key) => !(key in acceptedForGate));
+          if (missingDigestKeys.length > 0) {
+            try {
+              const diskAccepted = await readAcceptedDefinitionsFromDisk(projectRoot, missingDigestKeys);
+              for (const key of missingDigestKeys) acceptedForGate[key] = diskAccepted[key] ?? [];
+            } catch {
+              for (const key of missingDigestKeys) acceptedForGate[key] = [];
+            }
+          }
+          const armMetadata: Record<string, StaleArmMetadata> = {};
+          for (const key of gateSources) {
+            armMetadata[key] = {
+              waitingDigest: computeSemanticDefinitionsDigest(acceptedForGate[key] ?? []),
+              waitingGeneration: `gen-${releaseId}`
+            };
+          }
+          await armSemanticExecutionStale(projectRoot, releaseId, [...gateSources], armMetadata);
         } catch (gateError) {
           console.error(
             `[lucy-semantic] release ${releaseId} failed to persist the semantic execution gate:`,
