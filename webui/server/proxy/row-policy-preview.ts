@@ -330,6 +330,11 @@ export interface RowPolicyPreviewTableOutcome {
   error?: { code: string; message: string; reason: string };
 }
 
+export interface RowPolicyDisabledSkippedAgent {
+  agentId: string;
+  agentName: string;
+}
+
 export interface RowPolicyPreviewOutcome {
   ok: boolean;
   /** REQ-0260 HWS-02 — digest of THIS Role's candidate (not the whole document). */
@@ -351,6 +356,10 @@ export interface RowPolicyPreviewOutcome {
     table: { connection: string; schema: string; name: string };
     error: { code: string; message: string; reason: string };
   };
+  /** Number of disabled Agents skipped from preview impact & traversal (REQ-0294). */
+  disabledSkippedCount: number;
+  /** Disabled Agents skipped from preview impact & traversal, sorted ascending by agentId (REQ-0294). */
+  disabledSkippedAgents: RowPolicyDisabledSkippedAgent[];
   /**
    * The per-table display outcomes, one per affected table. EMPTY when the
    * request opted into `confirmationOnly` (the display structs were not
@@ -383,6 +392,8 @@ export interface CompiledRole {
 export interface RowPolicyImpact {
   tables: RowPolicyConfirmationTable[];
   agentIds: string[];
+  /** Disabled Agents holding granting Roles skipped from impact & traversal (REQ-0294). */
+  disabledSkippedAgents: RowPolicyDisabledSkippedAgent[];
   dependencies?: unknown;
 }
 
@@ -528,11 +539,13 @@ function collectAffectedGrantTables(
     pushGranted(1, roleId);
   }
 
-  // 2) every table the Agents holding a changed Role can reach (before and after)
+  // 2) every table the enabled Agents holding a changed Role can reach (before and after)
+  // REQ-0294 (LUCY-039): skip disabled Agents at the source so their other Roles do not
+  // inflate the affected table set with ghost tables.
   const users = new Map<string, string[]>();
   for (const config of [before, after]) {
     for (const user of config.users ?? []) {
-      if (!user?.id) continue;
+      if (!user?.id || user.enabled === false) continue;
       users.set(user.id, roleIdsOf(user));
     }
   }
@@ -618,16 +631,30 @@ export async function computeCompleteImpact(
       }
     }
   }
+  const disabledSkippedById = new Map<string, RowPolicyDisabledSkippedAgent>();
   let agentTick = 0;
   for (const user of after.users ?? []) {
     if ((agentTick += 1) % 256 === 0) await yieldToEventLoop();
     if (!user?.id) continue;
-    if (roleIdsOf(user).some((id) => grantingRoleIds.has(id))) agentIds.push(user.id);
+    if (!roleIdsOf(user).some((id) => grantingRoleIds.has(id))) continue;
+    // REQ-0294 (LUCY-039): disabled Agents are excluded from effective impact and disclosed separately.
+    if (user.enabled === false) {
+      if (!disabledSkippedById.has(user.id)) {
+        const agentName = typeof user.name === "string" && user.name.trim() ? user.name : user.id;
+        disabledSkippedById.set(user.id, { agentId: user.id, agentName });
+      }
+      continue;
+    }
+    agentIds.push(user.id);
   }
+  const disabledSkippedAgents = [...disabledSkippedById.values()].sort((a, b) =>
+    a.agentId.localeCompare(b.agentId)
+  );
 
   return {
     tables: normalizedTables,
     agentIds: normalizeAffectedAgentIds(agentIds),
+    disabledSkippedAgents,
     dependencies: collectImpactDependencies(after, normalizedTables, agentIds, grantingRoleIds)
   };
 }
@@ -1743,6 +1770,8 @@ async function traverseSessionTables(
     // stays `undefined`. Outputs are and remain value-shaped throughout.
     const inputViewByResolution = new Map<LeanAgentResolution, Record<string, RowGrant> | undefined>();
     for (const { user: agent, index, roleIds: agentRoleIds } of usersWithRoles) {
+      // REQ-0294 (LUCY-039): disabled Agents are skipped before resolveAgentOnce.
+      if (agent.enabled === false) continue;
       if (!agentRoleIds.some((id) => grantingRoleIds.has(id))) continue;
       throwIfPreviewAborted(options?.aborted);
       const resolved = agentResolutions.get(index) ?? await resolveAgentOnce(index, agent);
@@ -2103,6 +2132,8 @@ export async function previewRowPolicyDraft(
     basePolicyVersion: session.basePolicyVersion,
     confirmation,
     ...(failure ? { failure } : {}),
+    disabledSkippedCount: session.impact.disabledSkippedAgents.length,
+    disabledSkippedAgents: session.impact.disabledSkippedAgents,
     tables
   };
 }

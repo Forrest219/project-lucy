@@ -92,9 +92,9 @@ import {
   lookupFinalRows,
   parseAgentConstraintsShape
 } from "../proxy/agent-constraints.js";
-import { createRowPolicyCatalogPhase } from "../proxy/row-policy-catalog.js";
+import { createRowPolicyCatalogPhase, resolveServerCatalogCapability } from "../proxy/row-policy-catalog.js";
 import type { AccessConfig } from "../proxy/identity.js";
-import type { RowGrant, ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
+import { compileScopedRowGrant, type RowGrant, type ResolvedRowPolicyPredicate } from "../proxy/row-policy.js";
 import {
   evaluateAccessGovernanceGate,
   evaluateGovernanceOverride,
@@ -1500,6 +1500,126 @@ async function previewWrittenAgent(user: YamlUser, roleOverrides: YamlAccessConf
   );
 }
 
+export interface AgentReenableFailedTable {
+  tableKey: string;
+  reason: string;
+}
+
+/**
+ * REQ-0294 (LUCY-039, SC-04/SC-05) — validate all row policies for a disabled Agent
+ * being re-enabled (`enabled: false -> true`).
+ *
+ * Fast path: when `previewWrittenAgent` succeeds, returns `{ ok: true, compiled }`.
+ * Failure path: aggregates ALL failing scoped tables across all Roles in the Agent's
+ * Role Set (without first-error short-circuit), deduped and sorted ascending by
+ * `tableKey`. Non-table failures (or constraint-only failures) fall back to
+ * `[{ tableKey: "*", reason }]`.
+ */
+async function validateReenableRowPolicies(
+  config: YamlAccessConfig,
+  updatedUser: YamlUser,
+  shared?: SharedCompileContext
+): Promise<
+  | { ok: true; compiled: Extract<RoleResolutionResult, { ok: true }> }
+  | { ok: false; failedTables: AgentReenableFailedTable[] }
+> {
+  const compiled = await previewWrittenAgent(updatedUser, config.roles, shared);
+  if (compiled.ok) return { ok: true, compiled };
+
+  const failedByTableKey = new Map<string, string>();
+  const resolved = resolveRoleIds(updatedUser);
+  if (resolved.ok && resolved.roleIds.length > 0) {
+    const sourceMap = shared?.sourceMap ?? (await buildSourceMapFromDisk(Date.now())) ?? emptySourceMapState(Date.now(), "source_map_unavailable");
+    const catalogPhase = createRowPolicyCatalogPhase();
+    const templates = (config as YamlAccessConfig & { row_policy_templates?: Record<string, unknown> }).row_policy_templates ?? {};
+    const capabilityCache = new Map<string, Awaited<ReturnType<typeof resolveServerCatalogCapability>>>();
+    const capabilityFor = async (connectionId: string) => {
+      const norm = connectionId.trim().toLowerCase();
+      let cap = capabilityCache.get(norm);
+      if (!cap) {
+        cap = await resolveServerCatalogCapability(connectionId);
+        capabilityCache.set(norm, cap);
+      }
+      return cap;
+    };
+
+    for (const roleId of resolved.roleIds) {
+      const role = config.roles?.[roleId];
+      const selectors = role?.allow?.tableSelectors ?? [];
+      for (const selector of selectors) {
+        const sel = selector as {
+          connection?: string;
+          schema?: string;
+          names?: string[];
+          prefix?: string;
+          row_access?: string;
+          row_policy?: unknown;
+        };
+        if (sel.row_access !== "scoped" && sel.row_policy === undefined) continue;
+        let policyRaw: unknown = sel.row_policy;
+        if (policyRaw && typeof policyRaw === "object" && !Array.isArray(policyRaw) && typeof (policyRaw as { template?: unknown }).template === "string") {
+          const tplName = ((policyRaw as { template: string }).template).trim();
+          policyRaw = templates[tplName];
+        }
+        const targetTables: Array<{ connectionId: string; schema: string; sourceName: string }> = [];
+        const selConn = typeof sel.connection === "string" ? sel.connection.trim().toLowerCase() : "";
+        const selSchema = typeof sel.schema === "string" ? sel.schema.trim().toLowerCase() : "";
+        if (Array.isArray(sel.names)) {
+          for (const rawName of sel.names) {
+            const normName = String(rawName).trim().toLowerCase();
+            let matched: { connectionId: string; schema: string; sourceName: string } | undefined;
+            for (const entry of sourceMap.forward.values()) {
+              if (selConn && entry.connectionId !== selConn) continue;
+              if (selSchema && entry.schema !== selSchema) continue;
+              if (entry.sourceName === normName || entry.physicalTable === normName) {
+                matched = { connectionId: entry.connectionId, schema: entry.schema, sourceName: entry.sourceName };
+                break;
+              }
+            }
+            targetTables.push(
+              matched ?? {
+                connectionId: selConn || (sel.connection ?? ""),
+                schema: selSchema || (sel.schema ?? ""),
+                sourceName: normName
+              }
+            );
+          }
+        }
+        if (typeof sel.prefix === "string" && sel.prefix.trim()) {
+          const prefix = sel.prefix.trim().toLowerCase();
+          for (const entry of sourceMap.forward.values()) {
+            if (selConn && entry.connectionId !== selConn) continue;
+            if (selSchema && entry.schema !== selSchema) continue;
+            if (entry.sourceName.startsWith(prefix)) {
+              targetTables.push({ connectionId: entry.connectionId, schema: entry.schema, sourceName: entry.sourceName });
+            }
+          }
+        }
+        for (const tbl of targetTables) {
+          const adapterCapabilities = await capabilityFor(tbl.connectionId);
+          const res = await compileScopedRowGrant(policyRaw, [tbl], { adapterCapabilities, catalogPhase });
+          if (!res.ok) {
+            const tableKey = tbl.schema
+              ? `${tbl.connectionId}.${tbl.schema}.${tbl.sourceName}`
+              : `${tbl.connectionId}.${tbl.sourceName}`;
+            if (!failedByTableKey.has(tableKey)) {
+              failedByTableKey.set(tableKey, res.reason);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const failedTables: AgentReenableFailedTable[] = [...failedByTableKey.entries()]
+    .map(([tableKey, reason]) => ({ tableKey, reason }))
+    .sort((a, b) => a.tableKey.localeCompare(b.tableKey));
+  if (failedTables.length === 0) {
+    failedTables.push({ tableKey: "*", reason: compiled.reason });
+  }
+  return { ok: false, failedTables };
+}
+
 function roleForInput(config: YamlAccessConfig, role: string | undefined): { id: string; role: YamlRole; source: "yaml" | "template" } | undefined {
   if (!role) return undefined;
   const yamlRole = config.roles?.[role];
@@ -2857,24 +2977,48 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     let proposedEffectivePermissions: ReturnType<typeof effectivePermissionsToPreview> | undefined;
     let precompiledAfter: { sources: string[]; snapshotHash: string | null } | undefined;
     let sharedCompileContext: SharedCompileContext | undefined;
-    if (roleSetTouched || patchHasConstraints || updatedUser.constraints !== undefined) {
-      // REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：仅当角色集或
-      // constraints 变化才构造（note-only PATCH 零额外成本），透传 previewWrittenAgent
-      // 与 buildAgentGateInput，使单请求内 buildSourceMapFromDisk ≤ 1、宽 Role 编译 ≤ 1。
+    if (roleSetTouched || patchHasConstraints || updatedUser.constraints !== undefined || enabling) {
+      // REQ-0172 C1（WRC-01 第二峰收敛）— 请求级共享编译上下文：仅当角色集、
+      // constraints 变化或重新启用（REQ-0294）才构造（note-only PATCH 零额外成本），
+      // 透传 previewWrittenAgent 与 buildAgentGateInput，使单请求内 buildSourceMapFromDisk ≤ 1。
       sharedCompileContext = await buildSharedCompileContext(newConfig);
-      const compiled = await previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext);
-      if (!compiled.ok) {
-        if (patchHasConstraints || updatedUser.constraints !== undefined) {
-          const err = constraintsCompileError(compiled.reason);
-          return reply.status(400).send({ ok: false, error: err });
+      if (enabling) {
+        // REQ-0294 (LUCY-039, SC-04): re-enabling a disabled Agent must re-validate
+        // all row policies and return 409 AGENT_REENABLE_ROW_POLICY_BLOCKED with per-table details.
+        const reenableCheck = await validateReenableRowPolicies(newConfig, updatedUser, sharedCompileContext);
+        if (!reenableCheck.ok) {
+          return reply.status(409).send({
+            ok: false,
+            error: {
+              code: "AGENT_REENABLE_ROW_POLICY_BLOCKED",
+              message: `无法重新启用 Agent '${updatedUser.id}'：存在 ${reenableCheck.failedTables.length} 项行策略校验冲突，请先修复后再启用。`,
+              detail: {
+                agentId: updatedUser.id,
+                failedTables: reenableCheck.failedTables
+              }
+            }
+          });
         }
-        return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: compiled.reason } });
+        proposedEffectivePermissions = effectivePermissionsToPreview(reenableCheck.compiled.permissions);
+        precompiledAfter = {
+          sources: reenableCheck.compiled.permissions.sources.map((source) => source.table),
+          snapshotHash: reenableCheck.compiled.permissions.snapshotHash
+        };
+      } else {
+        const compiled = await previewWrittenAgent(updatedUser, newConfig.roles, sharedCompileContext);
+        if (!compiled.ok) {
+          if (patchHasConstraints || updatedUser.constraints !== undefined) {
+            const err = constraintsCompileError(compiled.reason);
+            return reply.status(400).send({ ok: false, error: err });
+          }
+          return reply.status(400).send({ ok: false, error: { code: "ROLE_RESOLUTION_FAILED", message: compiled.reason } });
+        }
+        proposedEffectivePermissions = effectivePermissionsToPreview(compiled.permissions);
+        precompiledAfter = {
+          sources: compiled.permissions.sources.map((source) => source.table),
+          snapshotHash: compiled.permissions.snapshotHash
+        };
       }
-      proposedEffectivePermissions = effectivePermissionsToPreview(compiled.permissions);
-      precompiledAfter = {
-        sources: compiled.permissions.sources.map((source) => source.table),
-        snapshotHash: compiled.permissions.snapshotHash
-      };
     }
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
@@ -3087,6 +3231,26 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
           && (roleSetHasControlPlaneWriteBinding(firstGrantPrevConfig, commitPreviousRoleIds)
             || roleSetHasControlPlaneWriteBinding(configToWrite, nextRoleIds))
           && !(await requireOwnerForOps(request, reply))) return;
+        // REQ-0294 (LUCY-039, SC-05 TOCTOU): re-validate all row policies inside the publish
+        // window against freshConfig before any audit/write/WAL persistence (both object & legacy).
+        const commitEnabling = patch.enabled === true && freshExisting.enabled === false;
+        if (commitEnabling) {
+          const reenableCommitCheck = await validateReenableRowPolicies(configToWrite, updatedUser);
+          if (!reenableCommitCheck.ok) {
+            releaseRolesAgentInFlightClaim(request.body?.operationId);
+            return reply.status(409).send({
+              ok: false,
+              error: {
+                code: "AGENT_REENABLE_ROW_POLICY_BLOCKED",
+                message: `无法重新启用 Agent '${updatedUser.id}'：存在 ${reenableCommitCheck.failedTables.length} 项行策略校验冲突，请先修复后再启用。`,
+                detail: {
+                  agentId: updatedUser.id,
+                  failedTables: reenableCommitCheck.failedTables
+                }
+              }
+            });
+          }
+        }
         // The WAL writer checks this invariant over the current durable revocations.
         if (!walPort) {
           const firstGrant = await enforceFirstGrantRevocationInvariant({

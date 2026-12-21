@@ -21,6 +21,7 @@ import {
 } from "../lib/rolePermissionDraft";
 import {
   useRowPolicyPreview,
+  type RowPolicyDisabledSkippedAgent,
   type RowPolicyPreviewConfirmation,
   type RowPolicyPreviewEntry,
   type RowPolicyPreviewOperation,
@@ -160,6 +161,55 @@ function predicateExactEqual(left: RowPolicyPredicateDraft, right: RowPolicyPred
 function templateListFromBatchItem(item: RowPolicyTemplateBatchItem | undefined): RowPolicyTemplateListResponse | undefined {
   if (!item || item.status === "error") return undefined;
   return item.summary;
+}
+
+export function DisabledSkippedAgentsBanner({
+  count,
+  agents,
+}: {
+  count: number;
+  agents: RowPolicyDisabledSkippedAgent[];
+}) {
+  const [expanded, setExpanded] = useState(false);
+  if (count <= 0) return null;
+  const visibleAgents = expanded ? agents : agents.slice(0, 3);
+  const hasMore = agents.length > 3;
+  return (
+    <div
+      className="rounded-md border border-info-strong/40 bg-info-soft p-3 text-sm text-fg-default"
+      role="status"
+      data-testid="row-policy-disabled-skipped-banner"
+    >
+      <p className="font-medium">
+        已跳过 {count} 个停用状态的 Agent，本次行级策略预览与保存不受其影响；重新启用这些 Agent 时将自动重新校验行级策略。
+      </p>
+      {visibleAgents.length > 0 ? (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
+          <span>已跳过：</span>
+          {visibleAgents.map((agent) => (
+            <span
+              key={agent.agentId}
+              className="notranslate rounded bg-bg-surface px-1.5 py-0.5 text-fg-default"
+              translate="no"
+              title={agent.agentId}
+            >
+              {agent.agentName}
+            </span>
+          ))}
+          {hasMore ? (
+            <button
+              type="button"
+              className="text-xs text-accent hover:underline"
+              onClick={() => setExpanded((prev) => !prev)}
+              data-testid="row-policy-disabled-skipped-toggle"
+            >
+              {expanded ? "收起" : `展开全部 ${agents.length} 个`}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export function RoleRowPolicyPanel({
@@ -578,9 +628,16 @@ export function RoleRowPolicyPanel({
     );
   }
 
+  const disabledSkippedCount = previewQuery.data?.disabledSkippedCount ?? 0;
+  const disabledSkippedAgents = previewQuery.data?.disabledSkippedAgents ?? [];
+
   return (
     <>
       <div className="grid gap-3" data-testid="role-row-policy-panel">
+        <DisabledSkippedAgentsBanner
+          count={disabledSkippedCount}
+          agents={disabledSkippedAgents}
+        />
         {tables.length === 0 ? (
           <div className="rounded-md border border-border-default bg-bg-subtle p-4 text-sm text-fg-muted">
             请先在“可访问的表”中选择表，再配置行级策略。
