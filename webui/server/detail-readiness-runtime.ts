@@ -3,6 +3,7 @@ import { readPublishAuthority, type PublishAuthorityVerdict } from "./publish-au
 import { readPublishPendingSnapshot, type PublishPendingSnapshot } from "./publish-workbench-state.js";
 import { listExecutionRuntimeObservations, readKtxYamlDigest } from "./mcp-runtime-state.js";
 import { peekExecutionProbe } from "./admin/mcp-runtime.js";
+import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
 import { readReloadState } from "./admin/mcp-runtime-reload.js";
 import {
   buildDetailReadinessReport,
@@ -113,31 +114,36 @@ async function readLocalExecutionHealthReadOnly(
     ? await readReloadState(projectRoot, digest).catch(() => null)
     : null;
 
-  const configuredSet = new Set(configuredConnectionIds);
+  // Mirror `summarizeExecution`: the internal ops-evidence connection is not a
+  // business connection and must not skew the business execution health.
+  const businessConnectionIds = [...new Set(
+    configuredConnectionIds.filter((id) => id !== OPS_EVIDENCE_CONNECTION_ID)
+  )];
+  const configuredSet = new Set(businessConnectionIds);
   const observations = digest
     ? listExecutionRuntimeObservations(digest).filter((o) => configuredSet.has(o.connectionId))
     : [];
   const loadedConnections = observations.filter((o) => o.status === "ok").length;
   const staleConnections = observations.filter((o) => o.status === "stale").length;
   const evidencedCount = loadedConnections + staleConnections;
-  const unknownConnections = Math.max(0, configuredConnectionIds.length - evidencedCount);
+  const unknownConnections = Math.max(0, businessConnectionIds.length - evidencedCount);
 
   let status: ExecutionHealthSnapshotInput["status"] = "unverified";
   if (reloadState?.activation === "reload_required" || staleConnections > 0) {
     status = "reload_required";
   } else if (
-    configuredConnectionIds.length > 0 &&
+    businessConnectionIds.length > 0 &&
     unknownConnections === 0 &&
     (probe?.status === "reachable" || reloadState?.verification?.state === "verified")
   ) {
     status = "ready";
-  } else if (configuredConnectionIds.length === 0 && probe?.status === "reachable") {
+  } else if (businessConnectionIds.length === 0 && probe?.status === "reachable") {
     status = "ready";
   }
 
   return {
     status,
-    configuredConnections: configuredConnectionIds.length,
+    configuredConnections: businessConnectionIds.length,
     loadedConnections,
     unknownConnections,
     verificationCheckedAt: reloadState?.verification?.checkedAt ?? probe?.checkedAt ?? null,
@@ -173,10 +179,13 @@ export async function runDetailReadinessSelfCheck(
             .catch(() => ({ connectionIds: [] as string[] }))
     ]);
 
-    const configuredConnections = projectInfo.connectionIds.length;
+    const businessConnectionIds = projectInfo.connectionIds.filter(
+      (id) => id !== OPS_EVIDENCE_CONNECTION_ID
+    );
+    const configuredConnections = businessConnectionIds.length;
     const probe: Partial<ExecutionHealthSnapshotInput> = deps?.peekExecutionHealth
       ? deps.peekExecutionHealth()
-      : await readLocalExecutionHealthReadOnly(projectRoot, projectInfo.connectionIds);
+      : await readLocalExecutionHealthReadOnly(projectRoot, businessConnectionIds);
 
     const loadedConnections = probe.loadedConnections ?? runtimeState.executionHealth.loadedConnections;
     const unknownConnections =

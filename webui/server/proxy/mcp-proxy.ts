@@ -317,6 +317,7 @@ import {
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
 import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, FILTER_FIELD_VALIDATION_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
+import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
 import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
   renderReadSourceFailure,
@@ -7562,14 +7563,24 @@ async function writeLucySemanticResponse(
     if (contentType.includes("text/event-stream")) {
       const payload = decodeSseMessage(originalBody, requestId);
       if (!payload) throw new Error("missing SSE data frame");
-      const enriched = await enrichWithNextStep(payload);
+      // LUCY-037 C-02 — drop segment conditional-aggregation rows whose every
+      // measure is null before enrichment; AV must project onto the filtered wire.
+      const segmentRows = applySegmentNullMeasureRowFilter({
+        toolName,
+        args: options.argsBeforeRewrite ?? toolArgs,
+        payload
+      });
+      const wireForAnswerVerifiability = segmentRows.disclosure
+        ? JSON.stringify(segmentRows.payload)
+        : originalEnvelopeWire;
+      const enriched = await enrichWithNextStep(segmentRows.payload);
       body = JSON.stringify(enriched);
       forceJson = true;
       // P0-4／SC-21／C2 — SSE 最终写回与 JSON 同一装配合同；缺 raw → B-ASSEMBLE。
       const beforeAnswerVerifiability = body;
       body = applyLucyQueryAnswerVerifiabilityOrFailClosed({
         toolName,
-        originalEnvelopeWire,
+        originalEnvelopeWire: wireForAnswerVerifiability,
         enriched,
         requestId,
         sourceRefs,
@@ -7581,13 +7592,21 @@ async function writeLucySemanticResponse(
         origin: "local", reason: "answer_verifiability_assemble_failed", category: "governance", traceId
       };
     } else if (contentType.includes("application/json")) {
-      const enriched = await enrichWithNextStep(JSON.parse(originalBody));
+      const segmentRows = applySegmentNullMeasureRowFilter({
+        toolName,
+        args: options.argsBeforeRewrite ?? toolArgs,
+        payload: JSON.parse(originalBody)
+      });
+      const wireForAnswerVerifiability = segmentRows.disclosure
+        ? JSON.stringify(segmentRows.payload)
+        : originalEnvelopeWire;
+      const enriched = await enrichWithNextStep(segmentRows.payload);
       body = JSON.stringify(enriched);
       forceJson = true;
       const beforeAnswerVerifiability = body;
       body = applyLucyQueryAnswerVerifiabilityOrFailClosed({
         toolName,
-        originalEnvelopeWire,
+        originalEnvelopeWire: wireForAnswerVerifiability,
         enriched,
         requestId,
         sourceRefs,
