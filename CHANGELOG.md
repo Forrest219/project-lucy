@@ -6,6 +6,37 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ---
 
+## Unreleased — 0.44.0
+
+MCP 协议规范化（老客户端无感兼容）、升级重启明细自检、查询前置护栏与报错诚实归类、对账四维闭环导出、Token 一键配置下载，以及 RLS 受控分析型查询（默认关闭，按需灰度）。`VERSION` 升级与 `docs/releases/v0.44.0.json` 台账随独立版本提交落盘；本版为客户测试验证候选，**≠ 可上线**；**≠ productionReady**。
+
+### Added
+
+- REQ-0252：单一工具注册表与 MCP 协议无感去代号（统一 `data_*`/`metric_*`/`wiki_*`/`skill_*`/`gov_*`/`obs_*` 规范名，默认 `canonical` profile，保留 `tools/call` 旧别名兼容与 `X-MCP-Tool-Profile: legacy` 逃生头，`serverInfo.name` 中性化为 `semantic-mcp-gateway`）。
+- REQ-0200：MCP 工具与多态子动作授权门禁前置一致性（未授权调用统一在参数校验与对象读取前拒绝）。
+- REQ-0205：MCP 冻结 R1（`r1-frozen-v1`）与现行契约（`current-v*`）双 Profile 校验体系。
+- REQ-0283：Token 签发成功页一键下载 MCP 客户端配置文件。
+- REQ-0137：RLS 受保护表分析型查询形态受控扩展（四引擎白名单 AST `measures[].expr`、受控 `OR/AND` 过滤树、受控单向维度与双受保护表显式 `INNER JOIN`；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`，支持管理员按需灰度开启）。
+- REQ-0289（PR #174）：对账冷启动基线回退修复与 `pack=closure_v1` 四维证据包一键导出。
+- REQ-0292（PR #173）：语义执行层卡死观测接口（`waitingDigest`/`waitingGeneration`/`releaseContext`）与标准恢复指引。
+
+### Changed
+
+- REQ-0212 / REQ-0286：升级/重启后纯明细主路径就绪自检、管理端零变更重索引代次确认与非误导性拒绝恢复指引。
+- REQ-0291 / REQ-0284（PR #175）：查询前置过滤护栏（`filter_field_is_segment`、`invalid_filter_field`）与 `orderBy[].field` 维度别名支持。
+- REQ-0266 / REQ-030-113 / REQ-030-114（PR #160）：授权配置缓存失效与宽角色写时延优化、查询参数推断归一化、查询结果附带治理口径与业务规程。
+
+### Fixed
+
+- LUCY-009（Wave 6）：`lucy-ops` 未激活/未知连接状态不再污染整体业务连接健康度汇总。
+- LUCY-037（Wave 6）：修复过滤条件普通字符串被误判跨源、新增年份粒度错配与分组排序全空护栏，清晰区分字段不存在/语法不支持/权限不足三类报错并去除非权限拒绝中的全量连接清单噪声。
+
+### Deferred to 0.45.0
+
+- REQ-0264（Schema Manifest 新增表追加与单表语义只读 MCP）与 REQ-0175（Wiki 正文 MCP）顺延至 `v0.45.0`。
+
+---
+
 ## 0.43.0
 
 Trace 与问询体验升级、元数据主路径修复。发布身份、门禁结果与残余缺口见 `docs/releases/v0.43.0.json`；本版无客户交付包；**≠ 可上线**；**≠ productionReady**。
