@@ -795,8 +795,8 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     ["invalid_order_by_field", /排序字段/],
     ["invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped", /表达式|子查询/],
     ["invalid_arguments:lucy_query:query_shape_unsupported", /子查询/],
-    ["invalid_arguments:lucy_query:cross_connection_field_reference", /其他连接|跨连接/],
-    ["row_policy_query_shape_forbidden", /子查询/]
+    ["row_policy_query_shape_forbidden", /子查询/],
+    ["source_ambiguity_gate", /跨连接|来源/]
   ];
 
   it.each(INPUT_REASONS)("maps local %s to input without authorization or unknown copy", (reason, pattern) => {
@@ -839,7 +839,6 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
       "metric_not_found",
       "raw_query_forbidden",
       "SQLITE_READONLY_VIOLATION",
-      "invalid_arguments:lucy_query:cross_connection_field_reference",
       "upstream_query_error",
       "access_denied"
     ]) {

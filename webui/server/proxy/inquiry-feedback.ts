@@ -1115,11 +1115,6 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持子查询、未声明跨连接/JOIN、自定义 FROM 或跨多源等查询形态。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规单源查询。";
       feedback.userAction = withTrace("请将查询改写为单源结构化 lucy_query（可先用 lucy_read_source 确认目标源字段与指标），移除子查询/JOIN/自定义 FROM 等不受支持形态或使用裸 SQL。", traceId);
-    } else if (rawReason === "invalid_arguments:lucy_query:cross_connection_field_reference") {
-      feedback.category = "input";
-      feedback.userMessage = "本次查询引用的字段属于其他连接，单次查询不能跨连接引用字段。";
-      feedback.impact = "本次查询在执行前被拦截，未下发至下游引擎，不影响已授权数据源的正常查询。";
-      feedback.userAction = withTrace("请将查询按连接拆分为单连接查询，并使用与 connectionId 对应的来源字段（source.column）重新发起 lucy_query。", traceId);
     } else if (
       rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
       rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
@@ -1918,7 +1913,6 @@ function buildFeedbackForEnvelope(
         rawReason === "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped" ||
-        rawReason === "invalid_arguments:lucy_query:cross_connection_field_reference" ||
         rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
         rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
           ? rawReason

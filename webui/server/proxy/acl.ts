@@ -100,7 +100,6 @@ import {
   loadServingGeneration,
   SENSITIVE_META_PASSTHROUGH_TOOLS,
   TABLE_TOUCHING_PASSTHROUGH_TOOLS,
-  collectNamedFieldRefs,
   validateQueryFieldsAgainstExposure,
   type ActivatedSnapshot,
   type SourceMapLookup
@@ -5841,59 +5840,6 @@ async function ensurePolicyRuntime(): Promise<EffectivePolicySnapshot> {
 // ─── ACL check ────────────────────────────────────────────────────────────────
 
 /**
- * 检测显式 connectionId 下的跨连接字段引用（仅当被引用来源所属连接同样对当前身份可见时）。
- * 不泄露不可见连接/来源存在性：不可见连接上的引用继续走既有 ACL 拒绝码。
- */
-function hasVisibleCrossConnectionFieldReference(
-  args: Record<string, unknown>,
-  permissions: EffectivePermissions,
-  state: SourceMapState,
-  requestedConnection: string
-): boolean {
-  const requested = normalizeRef(requestedConnection);
-  if (!requested) return false;
-  const visibleConnectionIds = new Set((permissions.connections ?? []).map(normalizeRef).filter(Boolean));
-  const visibleSourceConnections = new Set(
-    (permissions.sources ?? []).map((source) => normalizeRef(source.connectionId)).filter(Boolean)
-  );
-  for (const ref of collectNamedFieldRefs(args)) {
-    const parts = ref.raw.split(".").map((part) => part.trim()).filter(Boolean);
-    if (parts.length < 2) continue;
-    if (parts.length >= 3) {
-      const prefixConnection = normalizeRef(parts[0]!);
-      const sourceName = normalizeRef(parts[1]!);
-      if (
-        prefixConnection &&
-        prefixConnection !== requested &&
-        visibleConnectionIds.has(prefixConnection) &&
-        visibleSourceConnections.has(prefixConnection) &&
-        sourceMapEntries(state).some((entry) =>
-          normalizeRef(entry.connectionId) === prefixConnection &&
-          (normalizeRef(entry.source) === sourceName ||
-            normalizeRef(entry.physical) === normalizeRef(`${parts[0]}.${parts[1]}`))
-        )
-      ) {
-        return true;
-      }
-    }
-    const candidates = new Set<string>([parts[0]!]);
-    if (parts.length >= 3) candidates.add(`${parts[0]}.${parts[1]}`);
-    for (const candidate of candidates) {
-      const scoped = resolveSourceEntry(candidate, state, requested);
-      if (scoped && normalizeRef(scoped.connectionId) === requested) break;
-      const resolved = scoped ?? resolveSourceEntry(candidate, state, undefined);
-      if (!resolved) continue;
-      const resolvedConnection = normalizeRef(resolved.connectionId);
-      if (!resolvedConnection || resolvedConnection === requested) continue;
-      if (!visibleConnectionIds.has(resolvedConnection)) continue;
-      if (!visibleSourceConnections.has(resolvedConnection)) continue;
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
  * Spec 98 §5.2 — per requested source, require (tool, sourceKey) ∈ EffectiveDataCapabilities.
  * Returns the deny reason, or undefined when the capability exists.
  */
@@ -6401,28 +6347,6 @@ export async function authorizeAndRewrite(
     for (const table of requested) {
       if (isSensitiveTable(table, policy.sensitiveTablePrefixes) && !allowedTables.includes(table)) {
         return { allowed: false, reason: `explicit_table_required:${table}` };
-      }
-    }
-    // 跨连接字段引用属于输入形态错误（按连接拆分查询即可修正），不是权限不足；
-    // 仅在引用目标对当前身份可见时归类，避免成为不可见来源/连接的存在性侧信道。
-    if (
-      (toolName === "lucy_query" || toolName === "lucy_explain_query")
-      && args && typeof args === "object" && !Array.isArray(args)
-    ) {
-      const argsRecord = args as Record<string, unknown>;
-      const explicitConnection = firstString(argsRecord, [
-        "connectionId", "connection_id", "connection", "database"
-      ]);
-      if (
-        explicitConnection
-        && hasVisibleCrossConnectionFieldReference(
-          argsRecord,
-          resolved.permissions,
-          sourceMap ?? runtime.sourceMap,
-          explicitConnection
-        )
-      ) {
-        return { allowed: false, reason: "invalid_arguments:lucy_query:cross_connection_field_reference" };
       }
     }
     // REQ-030-012 / D20／D24 — 对象授权已全部通过后：查数面字段暴露（含 tables:["*"]）。
