@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0292` |
 | 类型 | `事故修复`（主路径可用性缺口／运行期恢复路径） |
 | 优先级 | `P0`（现场阻塞受影响源问数主路径；不入既有核心分母） |
-| 阶段 | `S1`（Spec v0.2-draft＋Plan v0.2-draft 已起草，待独立评审 S2 与开发授权 S3；未改运行代码；≠ 可上线） |
-| 目标版本 | `—`（待排期确认） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-20 完成 Spec v0.2-draft／Plan v0.2-draft 起草（仅文档）；未获终稿确权与开发授权，不改运行代码；进入开发前须完成 S2 终稿确权与 S3 另发开发授权 |
+| 阶段 | `S4`（PR #173 `3ff4e0e6` 已合入 `main`，隔离 lean Docker SOP 验证已落盘；2026-12-22 P0-2 `sn` 本地隔离 SQL Server 补跑 `LOCAL_SQLSERVER_PASS / LIVE_CUSTOMER_NOT_RUN`，现场只读探查 `sn` 仍 `visibility: hidden` 且查询 `field_exposure_unavailable`，维持 `S4` 不虚标 `S5`，待负责人裁决是否接受本地等效验收；≠ 可上线） |
+| 目标版本 | `v0.44.0` |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-20 经 Wave 4 PR #173（`3ff4e0e6` / 功能提交 `39658ceb`）合入诊断字段扩展、HTTP 集成测试与恢复 SOP（[跑次](../../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-20-req0292-cc-uat/report.md)）；2026-12-21 对齐三账，不虚标 S5；2026-12-22 完成 P0-2 本地隔离 SQL Server 补跑（[跑次](../../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-22-req0292-p02-sn-mssql/report.md)），记 `LOCAL_SQLSERVER_PASS / LIVE_CUSTOMER_NOT_RUN`，现场只读探查未通过，维持 `S4` |
 
 ## 来源与背景
 
