@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { readCatalogReloads } from "../catalog-reload.js";
+import { OPS_EVIDENCE_CONNECTION_ID } from "../ops-evidence/contract.js";
 import {
   getExecutionRuntimeObservation,
   listExecutionRuntimeObservations,
@@ -349,7 +350,13 @@ function summarizeExecution(
     });
   }
 
-  const configured = new Set(connectionIds);
+  // The ops-evidence connection (`lucy-ops`) is an internal connection that
+  // business identities cannot see or query. Its lack of evidence must not
+  // hold the business-visible execution status at `unknown`/`stale`.
+  const businessConnectionIds = [...new Set(
+    connectionIds.filter((id) => id !== OPS_EVIDENCE_CONNECTION_ID)
+  )].sort();
+  const configured = new Set(businessConnectionIds);
   const observations = listExecutionRuntimeObservations(configDigest)
     .filter((observation) => configured.has(observation.connectionId));
   const loadedConnectionIds = observations
@@ -361,10 +368,10 @@ function summarizeExecution(
     .map((observation) => observation.connectionId)
     .sort();
   const evidenced = new Set([...loadedConnectionIds, ...missingConnections]);
-  const unknownConnections = connectionIds.filter((id) => !evidenced.has(id)).sort();
+  const unknownConnections = businessConnectionIds.filter((id) => !evidenced.has(id));
   const status: ExecutionRuntimeStatus = missingConnections.length > 0
     ? "stale"
-    : connectionIds.length > 0 && unknownConnections.length === 0
+    : businessConnectionIds.length > 0 && unknownConnections.length === 0
       ? "ok"
       : "unknown";
   const staleDetail = observations.find((observation) => observation.status === "stale")?.detail;
