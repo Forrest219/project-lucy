@@ -209,11 +209,51 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   invalid_order_by_field: "input",
   invalid_filter_field: "input",
   filter_field_is_segment: "input",
+  // 上游不可信正文无法给出可信根因时的保守兜底；不得用于本地已知输入/权限码。
   upstream_query_error: "unknown",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
   source_not_found: "input",
   semantic_catalog_unavailable: "availability",
   authorization_snapshot_unavailable: "availability",
+  // 本地可信的输入/形态/写操作非法拒绝：不是权限不足，也不是未知根因。
+  count_without_source: "input",
+  ambiguous_field: "input",
+  aggregate_of_aggregate: "input",
+  completeness_denominator_required: "input",
+  raw_query_forbidden: "input",
+  sqlite_readonly_violation: "input",
+  sqlserver_readonly_violation: "input",
+  clickhouse_readonly_violation: "input",
+  duckdb_readonly_violation: "input",
+  // Hive 本地编译/解析/边界拒绝（同样不是权限不足）。
+  hive_sql_not_readonly: "input",
+  hive_sql_parse_failed: "input",
+  hive_sql_limit_missing: "input",
+  hive_sql_limit_exceeded: "input",
+  hive_sql_dependency_not_allowed: "input",
+  hive_source_dependency_not_allowed: "input",
+  hive_source_unknown_reference: "input",
+  hive_source_missing_join_target: "input",
+  hive_filter_invalid: "input",
+  hive_filter_op_forbidden: "input",
+  hive_filter_string_forbidden: "input",
+  hive_filter_values_invalid: "input",
+  hive_partition_keys_invalid: "input",
+  // 本地 ACL 真实权限拒绝（仅本地可信生产者可断言）。
+  table_forbidden: "authorization",
+  capability_forbidden: "authorization",
+  unknown_or_forbidden_connection: "authorization",
+  tool_forbidden: "authorization",
+  tool_forbidden_global: "authorization",
+  tool_absolute_deny: "authorization",
+  agent_disabled: "authorization",
+  unscoped_metadata_requires_full_inventory: "authorization",
+  wiki_forbidden: "authorization",
+  policy_degraded_deny: "authorization",
+  ops_not_granted: "authorization",
+  ops_grant_unmatched: "authorization",
+  explicit_table_required: "authorization",
+  field_not_exposed: "authorization",
   // 治理
   role_resolution_failed: "governance",
   catalog_unreliable: "governance",
@@ -274,7 +314,8 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   semantic_recovery_required: "availability",
   semantic_recovery_unreadable: "availability",
   persist_failed: "availability",
-  metric_not_found: "authorization",
+  // 指标不存在与无权限按既有合同统一返回同一错误（无侧信道），因此不能据此声称权限不足。
+  metric_not_found: "input",
   // REQ-0137: 受限行权限源受控分析查询形态新拒绝码（均属 input 类，不建议原样重试）
   "invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped": "input",
   "invalid_arguments:lucy_query:measures_expr_function_unsupported_on_dialect": "input",
@@ -305,8 +346,20 @@ const UPPERCASE_CODE_ALIASES: Record<string, string> = {
   UPSTREAM_UNAVAILABLE: "upstream_unavailable",
   MISSING_REQUIRED_FILTER: "missing_required_filter",
   CATALOG_UNRELIABLE: "catalog_unreliable",
-  UNKNOWN_REASON: "unknown_reason"
+  UNKNOWN_REASON: "unknown_reason",
+  SQLITE_READONLY_VIOLATION: "sqlite_readonly_violation",
+  SQLSERVER_READONLY_VIOLATION: "sqlserver_readonly_violation",
+  CLICKHOUSE_READONLY_VIOLATION: "clickhouse_readonly_violation",
+  DUCKDB_READONLY_VIOLATION: "duckdb_readonly_violation"
 };
+
+/** 只读守卫拒绝码（精确集合）：写操作/非只读语句属于输入/形态问题，不是权限不足。 */
+const READONLY_VIOLATION_REASONS: ReadonlySet<string> = new Set([
+  "sqlite_readonly_violation",
+  "sqlserver_readonly_violation",
+  "clickhouse_readonly_violation",
+  "duckdb_readonly_violation"
+]);
 
 /** 已知公开码集合（小写规范码 + 已知大写别名）。只用于**精确**的公开码提取与保留。 */
 const KNOWN_PUBLIC_CODES: ReadonlySet<string> = new Set<string>([
@@ -918,10 +971,30 @@ function resolveCategory(context: InquiryFeedbackContext): InquiryFailureCategor
   if (isTrustedCategory(context.category)) {
     return context.category;
   }
+  const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
+  if (rawReason === "explicit_table_required:<empty>") return "input";
   const reason = normalizeReason(context.reason);
   if (!reason) return "unknown";
   const mapped = ownProperty(LOCAL_REASON_CATEGORY, reason);
   return typeof mapped === "string" ? (mapped as InquiryFailureCategory) : "unknown";
+}
+
+/**
+ * 本地可信理由码 → 类别（精确查表）。供拒绝响应调用方保持与反馈模板同一分类口径；
+ * 表外一律 `unknown`，绝不做任意文本/子串猜测。
+ */
+export function classifyLocalReasonCategory(reason: unknown): InquiryFailureCategory {
+  try {
+    if (typeof reason !== "string") return "unknown";
+    const rawReason = reason.trim();
+    if (rawReason === "explicit_table_required:<empty>") return "input";
+    const normalized = normalizeReason(reason);
+    if (!normalized) return "unknown";
+    const mapped = ownProperty(LOCAL_REASON_CATEGORY, normalized);
+    return typeof mapped === "string" ? (mapped as InquiryFailureCategory) : "unknown";
+  } catch {
+    return "unknown";
+  }
 }
 
 /**
@@ -1039,9 +1112,51 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userAction = withTrace("请简化 filters 过滤树（嵌套深度不超过 3、叶子总数不超过 20、仅引用 lucy_read_source 返回的可见字段与合法运算符）后重新发起 lucy_query。", traceId);
     } else if (normReason === "row_policy_query_shape_forbidden") {
       feedback.category = "input";
-      feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持跨多源或不受支持的查询形态。";
+      feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持子查询、未声明跨连接/JOIN、自定义 FROM 或跨多源等查询形态。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规单源查询。";
-      feedback.userAction = withTrace("请将查询拆分为单源结构化 lucy_query（可先用 lucy_read_source 确认目标源字段与指标），不要跨多源或使用裸 SQL 形态。", traceId);
+      feedback.userAction = withTrace("请将查询改写为单源结构化 lucy_query（可先用 lucy_read_source 确认目标源字段与指标），移除子查询/JOIN/自定义 FROM 等不受支持形态或使用裸 SQL。", traceId);
+    } else if (
+      rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
+      rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
+    ) {
+      feedback.category = "input";
+      feedback.userMessage = "本次查询使用了子查询、未声明 JOIN 或自定义 FROM 等不受支持的查询形态，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请改写为单来源结构化查询（使用 measures、dimensions、filters 等受支持参数），移除子查询、JOIN 或自定义 FROM 后重试。", traceId);
+    } else if (normReason === "raw_query_forbidden") {
+      feedback.category = "input";
+      feedback.userMessage = "本次查询携带了原始 SQL 参数，当前接口不支持直接执行原始 SQL。";
+      feedback.impact = "本次查询在执行前被拦截，未下发至数据库，数据未发生变化。";
+      feedback.userAction = withTrace("请移除 query/sql 参数，改用 lucy_query 的结构化参数（measures、dimensions、filters 等），或先调用 lucy_read_source 查看可用字段与指标后重新发起。", traceId);
+    } else if (typeof normReason === "string" && READONLY_VIOLATION_REASONS.has(normReason)) {
+      feedback.category = "input";
+      feedback.userMessage = "本次查询包含写操作或非只读语句，已被只读安全守卫拒绝。";
+      feedback.impact = "本次语句未执行，未下发至数据库，数据未发生变化。";
+      feedback.userAction = withTrace("请仅提交只读查询（SELECT），移除 INSERT/UPDATE/DELETE/DDL 等写操作或非只读语句后重新发起 lucy_query。", traceId);
+    } else if (normReason === "hive_sql_not_readonly") {
+      feedback.category = "input";
+      feedback.userMessage = "本次查询包含写操作或非只读 SQL，已被 Hive 只读安全守卫拒绝。";
+      feedback.impact = "本次语句未执行，数据未发生变化。";
+      feedback.userAction = withTrace("请移除写操作或非只读语句，仅使用受支持的只读查询形态后重新发起。", traceId);
+    } else if (normReason === "metric_not_found") {
+      feedback.category = "input";
+      feedback.userMessage = "未找到可见的已认证指标（指标不存在或当前不可见）。";
+      feedback.impact = "本次指标查询未返回结果。";
+      feedback.userAction = withTrace("请先调用 metric_search 查看当前可见的已认证指标名称，确认指标 ID 后再调用 metric_get；不要重复使用同一指标 ID。", traceId);
+    } else if (normReason === "field_not_exposed") {
+      feedback.category = "authorization";
+      feedback.userMessage = "请求引用的字段当前不可见或不在当前来源的可用列中，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请先调用 lucy_read_source 查看当前可见字段，修正字段引用后重新发起 lucy_query；若确需该字段，请向负责人员确认字段访问范围。", traceId);
+    } else if (rawReason === "explicit_table_required:<empty>") {
+      feedback.category = "input";
+      feedback.userMessage = "本次查询未指明要查询的数据来源或字段。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果。";
+      feedback.userAction = withTrace("请指明 connectionId 与 sourceName，或使用 source.field / source.measure 形式的限定引用后重新发起问询。", traceId);
+    } else if (normReason === "source_ambiguity_gate" && feedback.category === "input") {
+      feedback.userMessage = "本次查询的来源无法唯一确定，或引用了跨连接或无法解析的来源，查询在执行前被拦截。";
+      feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
+      feedback.userAction = withTrace("请按返回的 usableTargets 将查询改写为单来源（单连接）结构化查询，或补全 source.field 形式的限定引用后重试。", traceId);
     } else if (normReason === "row_policy_requires_wrapped_tool") {
       feedback.category = "authorization";
       feedback.userMessage = "当前数据源受行权限保护，不允许直接调用未包装的上游元数据工具。";
@@ -1797,7 +1912,9 @@ function buildFeedbackForEnvelope(
         rawReason === "invalid_arguments:lucy_query:filters_string_forbidden_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_string_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped" ||
-        rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped"
+        rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped" ||
+        rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
+        rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
           ? rawReason
           : normalizeReason(base.reason);
       return buildInquiryFeedback({ ...merged, reason: preservedReason });

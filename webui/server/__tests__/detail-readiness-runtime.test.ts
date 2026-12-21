@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   getCachedDetailReadinessReport,
@@ -6,6 +9,11 @@ import {
   resetDetailReadinessRuntimeForTests,
   runDetailReadinessSelfCheck
 } from "../detail-readiness-runtime.js";
+import {
+  readKtxYamlDigest,
+  recordExecutionRuntimeObservation,
+  resetExecutionRuntimeObservationsForTests
+} from "../mcp-runtime-state.js";
 import type { PublishAuthorityVerdict } from "../publish-authority.js";
 import type { PublishPendingSnapshot } from "../publish-workbench-state.js";
 
@@ -25,6 +33,7 @@ function makeSnapshot(overrides: Partial<PublishPendingSnapshot> = {}): PublishP
 describe("REQ-0286 detail-readiness-runtime", () => {
   beforeEach(() => {
     resetDetailReadinessRuntimeForTests();
+    resetExecutionRuntimeObservationsForTests();
   });
 
   it("SC-01: runs pure read-only self-check and caches report for /api/health", async () => {
@@ -77,6 +86,56 @@ describe("REQ-0286 detail-readiness-runtime", () => {
     });
     expect(refreshed.verificationCheckedAt).toBe("2026-12-19T00:16:00Z");
     expect(refreshed.reloadFinishedAt).toBe("2026-12-14T08:28:12Z");
+  });
+
+  it("excludes the internal lucy-ops connection from business execution health", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-detail-readiness-"));
+    try {
+      await mkdir(path.join(dir, ".ktx-ui"), { recursive: true });
+      await writeFile(
+        path.join(dir, "ktx.yaml"),
+        `connections:
+  demo-mysql:
+    schemas: [demo]
+  lucy-ops:
+    driver: sqlite
+    path: .ktx-ui/audit.sqlite
+`,
+        "utf8"
+      );
+      const digest = await readKtxYamlDigest(dir);
+      recordExecutionRuntimeObservation({
+        connectionId: "demo-mysql",
+        configDigest: digest,
+        status: "ok",
+        checkedAt: "2026-12-19T00:00:00.000Z"
+      });
+      await writeFile(
+        path.join(dir, ".ktx-ui", "ktx-reload.state.json"),
+        JSON.stringify({
+          activation: "current",
+          activationDigest: digest,
+          reload: { state: "idle" },
+          verification: { state: "verified", digest, checkedAt: "2026-12-19T00:00:00.000Z" },
+          verifiedDigest: digest
+        }),
+        "utf8"
+      );
+
+      const report = await runDetailReadinessSelfCheck(dir, {
+        readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+        readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+        nowIso: () => "2026-12-19T00:15:00Z"
+      });
+
+      expect(report.executionReloadSummary.configuredConnections).toBe(1);
+      expect(report.executionReloadSummary.loadedConnections).toBe(1);
+      expect(report.executionReloadSummary.unknownConnections).toBe(0);
+      expect(report.executionReloadSummary.status).toBe("ready");
+      expect(report.detailReadiness).toBe("ready");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it("SC-05: fails closed to degraded_unverified when publish authority read throws", async () => {

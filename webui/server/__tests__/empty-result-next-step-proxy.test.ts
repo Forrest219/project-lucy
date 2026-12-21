@@ -842,4 +842,55 @@ describe("empty-result next_step proxy", () => {
       await new Promise<void>((resolve, reject) => upstream.close((err) => (err ? reject(err) : resolve())));
     }
   });
+
+  it("LUCY-037 C-02 segment 升序 Top N 过滤全 null 指标行并保留 answer_verifiability", async () => {
+    for (const mode of ["json", "sse"] as const) {
+      const upstreamData = {
+        headers: ["region", "total_profit"],
+        rows: [
+          ["Central", null],
+          ["East", null],
+          ["West", -12.5],
+          ["North", -30.2]
+        ],
+        totalRows: 4
+      };
+      const text = JSON.stringify(upstreamData);
+      const { parsed } = await withProxyCall({
+        mode,
+        requestId: `c02-segment-null-${mode}`,
+        args: {
+          connectionId: "mysql-aliyun",
+          segments: ["superstore_orders.high_discount"],
+          measures: ["superstore_orders.total_profit"],
+          dimensions: [{ field: "superstore_orders.region" }],
+          order_by: [{ field: "superstore_orders.total_profit", direction: "asc" }],
+          limit: 10
+        },
+        result: {
+          content: [{ type: "text", text }],
+          structuredContent: upstreamData as unknown as Record<string, unknown>
+        }
+      });
+      const finalTextObj = JSON.parse(parsed.result?.content?.[0]?.text ?? "{}") as {
+        rows: unknown[][];
+        totalRows: number;
+        segment_null_row_filter?: { filteredRowCount?: number; reason?: string };
+        answer_verifiability?: unknown;
+      };
+      expect(finalTextObj.rows, mode).toEqual([["West", -12.5], ["North", -30.2]]);
+      expect(finalTextObj.totalRows, mode).toBe(2);
+      expect(finalTextObj.segment_null_row_filter, mode).toMatchObject({
+        filteredRowCount: 2,
+        reason: "segment_conditional_aggregation_null_measure_rows"
+      });
+      expect(finalTextObj.answer_verifiability, mode).toBeTruthy();
+      const structured = parsed.result?.structuredContent as Record<string, unknown> | undefined;
+      expect(structured?.rows, mode).toEqual([["West", -12.5], ["North", -30.2]]);
+      expect(structured?.totalRows, mode).toBe(2);
+      expect(structured?.segment_null_row_filter, mode).toMatchObject({ filteredRowCount: 2 });
+      expect(parsed.result?._meta?.lucy?.result?.rowCount, mode).toBe(2);
+      expect(parsed.result?._meta?.lucy?.answer_verifiability, mode).toBeTruthy();
+    }
+  });
 });
