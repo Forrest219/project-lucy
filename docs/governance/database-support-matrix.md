@@ -93,6 +93,31 @@ KTX 0.16.0 的连接器目录（`dist/connectors/`）比 Lucy 开放范围更大
 | BI 可视化 / 人类 Dashboard | `unsupported` | Lucy 不替代 BI |
 | SaaS 多租户 | `unsupported` | 单租户交付形态 |
 
+### 3.3 视图与物化视图支持矩阵（REQ-0293 对象类型维度）
+
+> 口径以 [`docs/specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md`](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)（v1.4）为准；能力状态严格沿用本文 §2 六级词表（`verified` / `gated` / `experimental` / `planned` / `roadmap` / `unsupported`），**与运行时对象类型正交**。只读接入，不执行任何 DDL / `REFRESH MATERIALIZED VIEW`，无法判定时一律输出 `UNKNOWN` 且不折叠为 `BASE TABLE`。**无隔离环境 B 级活库实测前不得标 `verified`**；若某连接在连续 3 次刷新中非权限原因 `UNKNOWN` 占比 > 20%，按 Spec D11 降级为 `gated` 并由责任人在下一发布窗口复核。2026-12-21 SC-03 `unknown` 分支补充跑次（同一隔离栈）：`permission_denied` 三子路径与 `truncated` 三子路径 B 级 PASS；v1.4 timeout 补测在 PG 驱动取得 B 级证据（`pg_namespace` 排他锁 + `query_timeout_ms:1000` 下真实探针命中 `unknown(timeout)`，1409ms，见 [SC-03 unknown 故障注入报告](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md) §7）；MySQL／外部 Catalog 探针经 `ktx sql` 发 `SHOW CREATE TABLE` 被 KTX 0.16.0 只读守卫拒绝（`SQL contains read/write operation: Show`）→ 恒 `probe_error`，登记 Finding F-1 与 backlog REQ-0298。
+
+#### 第一梯队（REQ-0293 本期出口；PostgreSQL 已于 2026-12-21 T0 隔离 Docker 活库 B 级跑次晋级 `verified`，其余待 T0 活库 B 级证据闭合后晋级）
+
+| 连接类型 | 普通视图 (`VIEW`) | 物化视图 (`MATERIALIZED VIEW`) | 关键约束与降级边界 | 责任人 / 复核时间 |
+|---|---|---|---|---|
+| MySQL | `gated`（代码已落地 `information_schema` `BASE TABLE` / `VIEW` 白名单；待隔离 Docker 活库 B 级实测） | `unsupported`（MySQL 无原生物化视图） | 仅基于确定性存在性探测确认 `missing`；权限不足、未展开 Role 或仅 `GRANT USAGE` 一律 `unknown`；⚠ 2026-12-21 隔离 MySQL 8.0.46 实测：探针经 `ktx sql` 发 `SHOW CREATE TABLE` 被只读守卫拒绝（`SQL contains read/write operation: Show`）→ 恒 `unknown(probe_error)`，登记 Finding F-1／backlog REQ-0298；该 finding 修复前本驱动 `missing` 不可达 | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| PostgreSQL | `verified`（2026-12-21 隔离 Docker 活库 B 级跑次：`pg_class.relkind IN ('r','p','v','m')` 发现、结构读取、启用与确认缺失探测 PASS，见 [T0 PG 活库报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md)） | `verified`（2026-12-21 隔离 Docker 活库 B 级跑次：已填充与 `WITH NO DATA` 物化视图均精确识别为 `MATERIALIZED VIEW`、列可读、类型 sidecar 与启用 PASS；SC-06/07 MCP 取数未纳入本跑次） | `lucy_freshness` 对物化视图显式返回 `freshnessStatus: "unknown"`，不编造刷新时间；无物理主键时需在语义覆盖中声明 `grain` 才允许明细查询；SC-03 `unknown` 分支（权限／截断／超时）2026-12-21 隔离活库补测均不折叠为 `missing`；v1.4 最小探针超时识别修复后在活 PG 锁注入下取得 `unknown(timeout)` B 级证据（见 [SC-03 补充报告](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md) §7） | 连接 Owner（平台接入）/ 下一次发布窗口（T9 浏览器与 SC-06/07 MCP 取数补验后复核） |
+| SQL Server | `gated`（`INFORMATION_SCHEMA` `BASE TABLE` / `VIEW`；待活库存在性探测 B 级实测） | `gated`（Indexed View 在 `INFORMATION_SCHEMA` 归类为 `VIEW`；待活库 B 级实测） | 依赖 `OBJECT_ID` 与 Schema 级 `VIEW DEFINITION` 存在性探测，避免权限不足误判消失 | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| SQLite | `gated`（`pragma_table_list` 优先，回退 `sqlite_master`；本地单测已通，待隔离 Docker 回归 B 级留证） | `unsupported`（SQLite 无原生物化视图） | `virtual` / `shadow` 表归类为 `UNKNOWN`（结构读取显式拒绝为 `type_unsupported`），不折叠为 `BASE TABLE` | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| 外部目录（Doris / SelectDB External Catalog） | `gated`（`SHOW FULL TABLES` 验证门禁，不支持时回退 `SHOW TABLES` 且 `UNKNOWN`；**禁止用 `DESC` 推断类型**；待目标版本 B 级实测） | `gated`（Hive MV 以表/视图出现，类型可能不可判定；不提供原生异步物化视图语义承诺） | 仅按目录返回的实际类型标记；不可解析、超时或截断一律 `UNKNOWN` / `unknown` | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+
+#### 第二梯队（REQ-0293 仅做必要不退化回归；可选类型改造另立 Spec）
+
+| 连接类型 | 当前对象类型状态 | 本期承诺与后续排期 | 责任人 / 复核时间 |
+|---|---|---|---|
+| ClickHouse | `gated`（既有视图行为不退化；`MaterializedView` 类型修正属 `planned`） | SC-10 必要不退化回归；可选类型改造另立 Spec | 连接 Owner（分析型连接）/ 下一规划周期 |
+| DuckDB | `gated`（既有 `('BASE TABLE','VIEW')` 行为不退化） | SC-10 必要不退化回归；可选类型改造另立 Spec | 连接 Owner（分析型连接）/ 下一规划周期 |
+| Oracle | `roadmap` | 按原状态不退化；待协议兼容立项后评估 | 平台接入 / 下一规划周期 |
+| Amazon Athena | `experimental` | 按原状态不退化；无实机证据前不承诺视图支持 | 平台接入 / 下一规划周期 |
+| Hive 直连 | `planned` | 按原状态不退化；待直连正式开放时纳入对象类型模型 | 平台接入 / 下一规划周期 |
+| Doris / StarRocks 原生异步 MV | `planned` | 本期不承诺可直接 `SELECT` 的版本边界与类型识别；另立 Spec | 平台接入 / 下一规划周期 |
+
 ## 4. 已知协议差异与规避
 
 接入新库或排障时先读本节。

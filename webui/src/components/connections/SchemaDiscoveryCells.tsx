@@ -176,18 +176,44 @@ export function LiveTableListCell({
             </span>
           ) : (
             <ul className="pl-schema-live-table-items">
-              {(live?.tables ?? []).map((entry) => (
-                <li key={entry.table} className="pl-schema-live-table-item">
-                  <code className="notranslate" translate="no" dir="ltr">
-                    {entry.table}
-                  </code>
-                  {entry.columnCount > 0 ? (
-                    <span className="pl-schema-live-table-columns notranslate" translate="no">
-                      {entry.columnCount} 列
-                    </span>
-                  ) : null}
-                </li>
-              ))}
+              {(live?.tables ?? []).map((entry) => {
+                const typeBadge =
+                  entry.tableType === "VIEW"
+                    ? "视图"
+                    : entry.tableType === "MATERIALIZED VIEW"
+                      ? "物化视图"
+                      : entry.tableType === "UNKNOWN"
+                        ? "类型未识别"
+                        : null;
+                const evidenceSource = entry.objectTypeEvidence?.source ?? (entry.tableType === "UNKNOWN" ? "unknown" : undefined);
+                const typeBadgeTitle =
+                  entry.tableType === "UNKNOWN"
+                    ? `证据来源：${evidenceSource}${entry.objectTypeEvidence?.detail ? `（${entry.objectTypeEvidence.detail}）` : ""}`
+                    : undefined;
+                return (
+                  <li key={entry.table} className="pl-schema-live-table-item">
+                    <code className="notranslate" translate="no" dir="ltr">
+                      {entry.table}
+                    </code>
+                    {typeBadge ? (
+                      <span
+                        className="pl-schema-live-table-type notranslate"
+                        translate="no"
+                        data-object-type={entry.tableType}
+                        data-evidence-source={evidenceSource}
+                        title={typeBadgeTitle}
+                      >
+                        {typeBadge}
+                      </span>
+                    ) : null}
+                    {entry.columnCount > 0 ? (
+                      <span className="pl-schema-live-table-columns notranslate" translate="no">
+                        {entry.columnCount} 列
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -216,8 +242,9 @@ export function DiscoveryStateCell({
   const diffRow = tableDiff?.schemas?.find((entry) => entry.schema === schema);
   const added = diffRow?.listDiff?.added?.length ?? 0;
   const missing = diffRow?.listDiff?.missing?.length ?? 0;
+  const unknownCount = diffRow?.listDiff?.unknown?.length ?? 0;
   const columnCountChanged = diffRow?.listDiff?.columnCountChanged?.length ?? 0;
-  const hasDiff = added > 0 || missing > 0 || columnCountChanged > 0;
+  const hasDiff = added > 0 || missing > 0 || columnCountChanged > 0 || unknownCount > 0;
 
   const lastCompletedAt = diffRow?.snapshotAt ?? schemaState?.lastCompletedAt ?? null;
   const lastSuccessSuffix = lastCompletedAt ? ` · 上次成功 ${formatClock(lastCompletedAt)}` : "";
@@ -292,6 +319,7 @@ export function DiscoveryStateCell({
           translate="no"
         >
           新增 {added} · 已消失 {missing} · 列数变化 {columnCountChanged}
+          {unknownCount > 0 ? ` · 状态待确认 ${unknownCount}` : ""}
         </span>
       ) : null}
     </td>

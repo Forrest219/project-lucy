@@ -27,6 +27,7 @@ import { resolveContentPaths } from "./paths";
 import { readConnections } from "./project";
 import { runSql, type SqlResult } from "./ktx";
 import type { ConnectionInfo } from "./model";
+import { objectTypeWhitelist } from "./object-types";
 import {
   assertSqliteSchema,
   openSqliteReadonly,
@@ -158,7 +159,16 @@ export type SchemaColumnRow = {
  */
 export type SchemaColumnRejection = {
   table: string;
-  reason: "missing" | "ambiguous" | "unreadable" | "permission" | "timeout" | "too_large" | "too_wide";
+  reason:
+    | "missing"
+    | "ambiguous"
+    | "unreadable"
+    | "permission"
+    | "timeout"
+    | "too_large"
+    | "too_wide"
+    | "type_unsupported"
+    | "unknown";
 };
 
 export type SchemaColumnsRead =
@@ -508,7 +518,7 @@ FROM pg_catalog.pg_attribute a
 JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = '${schema}'
-  AND c.relkind IN ('r', 'p')
+  AND c.relkind IN ${objectTypeWhitelist("postgres").pgRelkindIn}
   AND a.attnum > 0
   AND NOT a.attisdropped
 ORDER BY c.relname, a.attnum
@@ -519,7 +529,7 @@ SELECT c.table_name, c.column_name, c.data_type, c.is_nullable, c.column_key, c.
 FROM information_schema.columns c
 JOIN information_schema.tables t
   ON t.table_schema = c.table_schema AND t.table_name = c.table_name
-WHERE c.table_schema = '${schema}' AND t.table_type = 'BASE TABLE'
+WHERE c.table_schema = '${schema}' AND t.table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn}
 ORDER BY c.table_name, c.ordinal_position
 `.trim().replace(/\s+/g, " ");
 }
@@ -843,11 +853,11 @@ export function sqlStringLiteral(value: string, escapeBackslash = false): string
 }
 
 function mysqlTableNamesSql(schema: string): string {
-  return `SELECT table_name FROM information_schema.tables WHERE table_schema = ${sqlStringLiteral(schema)} AND table_type = 'BASE TABLE' ORDER BY table_name`;
+  return `SELECT table_name FROM information_schema.tables WHERE table_schema = ${sqlStringLiteral(schema)} AND table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn} ORDER BY table_name`;
 }
 
 function mysqlMatchingTablesSql(schema: string, table: string): string {
-  return `SELECT table_name FROM information_schema.tables WHERE table_schema = ${sqlStringLiteral(schema)} AND table_type = 'BASE TABLE' AND LOWER(table_name) = ${sqlStringLiteral(table.toLowerCase())}`;
+  return `SELECT table_name FROM information_schema.tables WHERE table_schema = ${sqlStringLiteral(schema)} AND table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn} AND LOWER(table_name) = ${sqlStringLiteral(table.toLowerCase())}`;
 }
 
 function mysqlOneTableColumnsSql(schema: string, physicalTable: string): string {
@@ -983,6 +993,10 @@ function rejectionMessage(rejection: SchemaColumnRejection): string {
       return `没有权限读取表「${rejection.table}」的字段。`;
     case "timeout":
       return `读取表「${rejection.table}」的字段超时。`;
+    case "type_unsupported":
+      return `对象「${rejection.table}」的类型暂不支持接入。`;
+    case "unknown":
+      return `对象「${rejection.table}」的存在或权限状态暂无法确认，请稍后重试。`;
     default:
       return `表「${rejection.table}」没有读到字段。`;
   }
@@ -1119,9 +1133,15 @@ function classifySchemaReadReturn(
     .find((item): item is SchemaColumnRejection => item !== undefined)
     ?? read.rejections?.[0];
   if (rejection) {
+    const mappedReason: SchemaOpsStepReason =
+      rejection.reason === "too_wide"
+        ? "too_large"
+        : rejection.reason === "type_unsupported" || rejection.reason === "unknown"
+          ? "unreadable"
+          : rejection.reason;
     return {
       ok: false,
-      reasonCode: rejection.reason === "too_wide" ? "too_large" : rejection.reason
+      reasonCode: mappedReason
     };
   }
   if ((read.deferred?.length ?? 0) > 0) return { ok: false, reasonCode: "timeout" };
@@ -1198,16 +1218,22 @@ export async function readSchemaColumns(
         const db = await openSqliteReadonly(projectRoot, connection);
         try {
           const tables = readSqliteTables(db);
-          const known = new Set(tables.map((row) => row.table));
+          const byName = new Map(tables.map((row) => [row.table, row]));
+          const supportedNames = tables.filter((row) => row.tableType !== "UNKNOWN").map((row) => row.table);
           if (resolved.mode === "list-names") {
-            return { status: "ok", columns: [], tables: [...known] };
+            return { status: "ok", columns: [], tables: supportedNames };
           }
-          const targetTables = requested ?? [...known];
+          const targetTables = requested ?? supportedNames;
           const columns: SchemaColumnRow[] = [];
           const rejections: SchemaColumnRejection[] = [];
           for (const table of targetTables) {
-            if (!known.has(table)) {
+            const meta = byName.get(table);
+            if (!meta) {
               rejections.push({ table, reason: "missing" });
+              continue;
+            }
+            if (meta.tableType === "UNKNOWN") {
+              rejections.push({ table, reason: "type_unsupported" });
               continue;
             }
             let tableRows: ReturnType<typeof readSqliteTableColumns>;

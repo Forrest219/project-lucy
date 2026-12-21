@@ -2,10 +2,19 @@
 export type SchemaTableRejection = {
   scope: "table";
   table: string;
-  reason: "permission" | "missing" | "ambiguous" | "timeout" | "too_large" | "too_wide";
+  reason: "permission" | "missing" | "ambiguous" | "timeout" | "too_large" | "too_wide" | "type_unsupported" | "unknown";
 };
 
-const REASONS = new Set(["permission", "missing", "ambiguous", "timeout", "too_large", "too_wide"]);
+const REASONS = new Set([
+  "permission",
+  "missing",
+  "ambiguous",
+  "timeout",
+  "too_large",
+  "too_wide",
+  "type_unsupported",
+  "unknown"
+]);
 
 /** Return a fresh, allowlisted wire value; driver diagnostics must not pass through. */
 export function readSchemaTableRejection(value: unknown): SchemaTableRejection | undefined {
