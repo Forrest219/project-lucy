@@ -1643,6 +1643,18 @@
         "status": "exempt",
         "reason": "REQ-0205 为双 Profile（r1-frozen-v1／current-v*）契约校验器与冻名基线门禁，不改问询执行算法；不主张问询性能。"
       }
+    },
+    "UAT-SUITE-REQ0295-LUCY040-GATE-CLEAR-RELOAD-FALLBACK": {
+      "dir": "req0295-lucy040-gate-clear-reload-fallback",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0295 为 described-only 结算清门禁与 mcp-runtime/reload unsupported 回退的局部正确性修复，不改问询执行算法或全局响应提交；跑次报告以同身份同隔离栈真实 MCP 合法／拒绝／恢复耗时做局部对照，不触发独立 UAT-MIP。"
+      }
     }
   }
 }

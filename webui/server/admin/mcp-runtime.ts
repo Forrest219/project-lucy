@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -12,6 +13,7 @@ import { readProject, resolveProjectRoot } from "../project.js";
 import { effectivePermissions, getPolicyRuntimeStatus, isPolicyRuntimeHealthy } from "../proxy/acl.js";
 import { recordConfigChange, type ConfigAuditActorType } from "./audit.js";
 import {
+  persistReloadState,
   readReloadState,
   reloadExecutionRuntime,
   type McpRuntimeReloadResult
@@ -82,6 +84,8 @@ export type McpRuntimeDependencies = {
   probeExecutionRuntime?: (options?: { force?: boolean }) => Promise<ExecutionProbeResult>;
   /** Test seam: the reload controller talks to the supervisor channel. */
   reloadExecutionRuntime?: typeof import("./mcp-runtime-reload.js").reloadExecutionRuntime;
+  /** Test seam: fallback reload via in-process ktx MCP manager when supervisor channel is unsupported. */
+  reloadKtxMcpExecutionRuntime?: typeof import("../ktx-mcp-reload.js").reloadKtxMcpExecutionRuntime;
 };
 
 /** Default per-probe timeout for the 3-step MCP initialize + tools/list handshake. */
@@ -744,25 +748,151 @@ export function registerMcpRuntimeRoutes(
       const previousActivation = await resolveProjectRoot()
         .then((root) => readReloadState(root).then((state) => state.activation))
         .catch(() => undefined);
+      const projectRoot = await resolveProjectRoot();
       const reloadFn = dependencies.reloadExecutionRuntime ?? reloadExecutionRuntime;
       const result = await reloadFn({
         ...(connectionId ? { connectionId } : {}),
         ...(typeof request.body?.reason === "string" ? { reason: request.body.reason } : {})
       });
+      let effectiveResult = result;
+      if (result.reloadStatus === "unsupported") {
+        const requestId = result.requestId || `cli-${randomUUID()}`;
+        const requestedDigest =
+          result.requestedDigest ||
+          (await readKtxYamlDigest(projectRoot).catch(() => ""));
+        let fallback: { status: "reloaded" | "started" | "skipped" | "failed"; detail: string };
+        try {
+          const fallbackReloadFn =
+            dependencies.reloadKtxMcpExecutionRuntime ??
+            (await import("../ktx-mcp-reload.js")).reloadKtxMcpExecutionRuntime;
+          fallback = await fallbackReloadFn(projectRoot, {
+            ...(connectionId ? { connectionId } : {}),
+            deadlineAt: Date.now() + 60_000
+          });
+        } catch (error) {
+          fallback = {
+            status: "failed",
+            detail: error instanceof Error ? error.message : String(error)
+          };
+        }
+        const finishedAt = new Date().toISOString();
+        const durationMs = Math.max(
+          0,
+          Date.parse(finishedAt) - Date.parse(result.startedAt)
+        );
+        if (fallback.status === "reloaded" || fallback.status === "started") {
+          const actualDigest = await readKtxYamlDigest(projectRoot).catch(
+            () => requestedDigest
+          );
+          const digestMatched = Boolean(requestedDigest && actualDigest === requestedDigest);
+          const configVerification = digestMatched ? "verified" : "unverified";
+          const detail = digestMatched
+            ? fallback.detail
+            : [
+                fallback.detail,
+                requestedDigest && actualDigest
+                  ? `磁盘配置在重载期间发生变化（请求 ${requestedDigest.slice(0, 12)}，实际 ${actualDigest.slice(0, 12)}）`
+                  : "未能读取一致的 ktx.yaml 配置摘要"
+              ]
+                .filter(Boolean)
+                .join("；");
+          await persistReloadState(projectRoot, {
+            activation: digestMatched ? "current" : "reload_required",
+            ...(actualDigest ? { activationDigest: actualDigest } : {}),
+            reload: {
+              state: "succeeded",
+              requestId,
+              ...(actualDigest ? { digest: actualDigest } : {}),
+              startedAt: result.startedAt,
+              finishedAt,
+              ...(detail ? { detail } : {})
+            },
+            verification: {
+              state: configVerification,
+              ...(actualDigest ? { digest: actualDigest } : {}),
+              checkedAt: finishedAt,
+              detail
+            },
+            ...(digestMatched && actualDigest ? { verifiedDigest: actualDigest } : {})
+          }).catch((stateError) => {
+            console.warn(
+              "[mcp-runtime-reload] failed to persist fallback reload state:",
+              stateError instanceof Error ? stateError.message : stateError
+            );
+          });
+          effectiveResult = {
+            ...result,
+            requestId,
+            requestedDigest,
+            reloadStatus: "succeeded",
+            configVerification,
+            mcpReachable: "reachable",
+            actualDigest,
+            detail,
+            finishedAt,
+            durationMs
+          };
+        } else if (fallback.status === "skipped") {
+          effectiveResult = {
+            ...result,
+            requestId,
+            requestedDigest,
+            reloadStatus: "unsupported",
+            detail: fallback.detail,
+            finishedAt,
+            durationMs
+          };
+        } else {
+          await persistReloadState(projectRoot, {
+            activation: "reload_required",
+            ...(requestedDigest ? { activationDigest: requestedDigest } : {}),
+            reload: {
+              state: "failed",
+              requestId,
+              ...(requestedDigest ? { digest: requestedDigest } : {}),
+              startedAt: result.startedAt,
+              finishedAt,
+              detail: fallback.detail
+            },
+            verification: {
+              state: "unverified",
+              ...(requestedDigest ? { digest: requestedDigest } : {}),
+              checkedAt: finishedAt,
+              detail: fallback.detail
+            }
+          }).catch((stateError) => {
+            console.warn(
+              "[mcp-runtime-reload] failed to persist fallback reload failure state:",
+              stateError instanceof Error ? stateError.message : stateError
+            );
+          });
+          effectiveResult = {
+            ...result,
+            requestId,
+            requestedDigest,
+            reloadStatus: "failed",
+            configVerification: "unverified",
+            detail: fallback.detail,
+            finishedAt,
+            durationMs
+          };
+        }
+      }
       await recordReloadAudit(request, {
-        outcome: result.reloadStatus,
-        result,
+        outcome: effectiveResult.reloadStatus,
+        result: effectiveResult,
         ...(previousActivation ? { previousActivation } : {})
       });
-      const projectRoot = await resolveProjectRoot();
       const linkage = await triggerSemanticExecutionLinkage(
         projectRoot,
-        result,
+        effectiveResult,
         trustedActorFromRequest(request).actorId
       ).catch(() => undefined);
       return {
         ok: true,
-        data: linkage ? { ...result, semanticExecutionLinkage: linkage } : result
+        data: linkage
+          ? { ...effectiveResult, semanticExecutionLinkage: linkage }
+          : effectiveResult
       };
     }
   );
