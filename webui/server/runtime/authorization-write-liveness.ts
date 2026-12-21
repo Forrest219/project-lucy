@@ -158,8 +158,7 @@ export function accessWritePreparationTimeoutRefusal(input: {
     statusCode: 504,
     retryAfterSeconds: ACCESS_WRITE_RETRY_AFTER_SECONDS,
     headers: {
-      "Cache-Control": "no-store",
-      "X-Lucy-Error-Code": ACCESS_WRITE_PREPARATION_TIMEOUT_CODE
+      "Cache-Control": "no-store"
     },
     body: {
       ok: false,

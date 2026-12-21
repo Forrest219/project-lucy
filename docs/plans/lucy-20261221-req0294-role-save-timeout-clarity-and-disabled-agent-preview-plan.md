@@ -65,7 +65,7 @@
   - `webui/server/__tests__/roles-agent-access-write.test.ts`
 - **关键改动**：
   1. 在 `authorization-write-liveness.ts` 新增 `ACCESS_WRITE_PREPARATION_TIMEOUT_CODE = "ACCESS_WRITE_PREPARATION_TIMEOUT"` 与可配置的 `PREPARATION_WALL_BUDGET_MS`（默认 `45_000ms`，环境变量 `LUCY_ACCESS_WRITE_PREPARE_BUDGET_MS`，合法区间 `5_000..300_000`，非法值回退默认并打 warn 日志），保留 `LOCK_WAIT_BUDGET_MS = 15_000` 专用于发布锁等待。
-  2. 在 `runRolesAgentMutationRequest` 的 AsyncLocalStorage 编辑预算上下文（覆盖 legacy `PATCH /api/admin/roles/:roleId` 与 `PATCH /api/admin/agents/:userId` 锁外准备全链路）以及 `handleWalRolePatch` 锁外预检阶段，统一按 `PREPARATION_WALL_BUDGET_MS` 计时并透传协作式 `aborted` 探测；超时返回 `504` 标准信封 + `Retry-After` + `Cache-Control: no-store` + `X-Lucy-Error-Code: ACCESS_WRITE_PREPARATION_TIMEOUT`。
+  2. 在 `runRolesAgentMutationRequest` 的 AsyncLocalStorage 编辑预算上下文（覆盖 legacy `PATCH /api/admin/roles/:roleId` 与 `PATCH /api/admin/agents/:userId` 锁外准备全链路）以及 `handleWalRolePatch` 锁外预检阶段，统一按 `PREPARATION_WALL_BUDGET_MS` 计时并透传协作式 `aborted` 探测；超时返回 `504` 标准信封 + `Retry-After` + `Cache-Control: no-store`（不新增 `X-Lucy-*` 自定义头；非 JSON `504` 由 `apiClient.ts` 兜底为 `GATEWAY_TIMEOUT` 并保留 `Retry-After`）。
   3. 并发候选票据严格滞后释放至底层准备 Promise `settled`，防止 504 后立即重试引发在途编译叠加 OOM。
   4. 锁外准备成功后进入 `runRolesAgentPublishWindow` 时，**独立起算** `lockDeadlineAt = performance.now() + LOCK_WAIT_BUDGET_MS` 再进入 `withPublishCoordinator`。
   5. 全路径净化 `409 ACCESS_WRITE_BUSY` 并坚守 `REQ-0143` `PublicBusyHolder` 脱敏边界：

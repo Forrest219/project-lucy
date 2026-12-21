@@ -25,19 +25,18 @@ describe("REQ-0294 Frontend — apiClient 504 fallback & rolesAgentAccessWrite c
     });
   });
 
-  it("SC-10: non-JSON 504 with X-Lucy-Error-Code maps to ACCESS_WRITE_PREPARATION_TIMEOUT", async () => {
+  it("SC-10: non-JSON 504 plain text maps to GATEWAY_TIMEOUT and keeps Retry-After", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("Gateway Timeout", {
         status: 504,
         headers: {
           "content-type": "text/plain",
-          "x-lucy-error-code": "ACCESS_WRITE_PREPARATION_TIMEOUT",
           "retry-after": "5"
         }
       })
     );
     await expect(apiPost("/api/admin/roles/r1", {})).rejects.toMatchObject({
-      code: "ACCESS_WRITE_PREPARATION_TIMEOUT",
+      code: GATEWAY_TIMEOUT,
       httpStatus: 504,
       retryAfterSeconds: 5
     });

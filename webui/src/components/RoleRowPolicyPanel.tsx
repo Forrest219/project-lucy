@@ -180,7 +180,7 @@ export function DisabledSkippedAgentsBanner({
       role="status"
       data-testid="row-policy-disabled-skipped-banner"
     >
-      <p className="font-medium">
+      <p className="font-medium notranslate" translate="no">
         已跳过 {count} 个停用状态的 Agent，本次行级策略预览与保存不受其影响；重新启用这些 Agent 时将自动重新校验行级策略。
       </p>
       {visibleAgents.length > 0 ? (

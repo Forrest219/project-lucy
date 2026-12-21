@@ -74,8 +74,7 @@ describe("REQ-0294 Track B — preparation timeout budget, 504 response, and 409
     expect(result.refusal.statusCode).toBe(504);
     expect(result.refusal.retryAfterSeconds).toBe(5);
     expect(result.refusal.headers).toEqual({
-      "Cache-Control": "no-store",
-      "X-Lucy-Error-Code": ACCESS_WRITE_PREPARATION_TIMEOUT_CODE
+      "Cache-Control": "no-store"
     });
     expect(result.refusal.body.error.code).toBe(ACCESS_WRITE_PREPARATION_TIMEOUT_CODE);
     expect(result.refusal.body.error.detail).toMatchObject({
@@ -254,7 +253,7 @@ describe("REQ-0294 Track B — preparation timeout budget, 504 response, and 409
     }
   });
 
-  it("SC-08: sendAccessWriteRefusal forwards 504 status and Cache-Control/X-Lucy-Error-Code headers", async () => {
+  it("SC-08: sendAccessWriteRefusal forwards 504 status and Cache-Control header", async () => {
     const app = Fastify();
     app.post("/test-504", async (_req, reply) => {
       return sendAccessWriteRefusal(
@@ -266,7 +265,6 @@ describe("REQ-0294 Track B — preparation timeout budget, 504 response, and 409
     expect(res.statusCode).toBe(504);
     expect(res.headers["retry-after"]).toBe("5");
     expect(res.headers["cache-control"]).toBe("no-store");
-    expect(res.headers["x-lucy-error-code"]).toBe(ACCESS_WRITE_PREPARATION_TIMEOUT_CODE);
     const json = res.json();
     expect(json.error.code).toBe(ACCESS_WRITE_PREPARATION_TIMEOUT_CODE);
     expect(json.error.detail).toEqual({
