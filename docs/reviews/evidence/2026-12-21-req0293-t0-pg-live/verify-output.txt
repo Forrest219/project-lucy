@@ -1,0 +1,102 @@
+REQ-0293 T0 — PostgreSQL live-db verification (isolated Docker) — raw run output
+Date: 2026-12-21 (UTC run ~14:57Z–15:05Z)
+Baseline: main @ dfc0c8c41559505a5959de71425580fa3f5de9ed (LUCY_GIT_SHA=dfc0c8c4..., LUCY_GIT_DIRTY=1)
+Compose: deploy/compose/docker-compose.postgres-demo.yml, project lucy-req0293-pg-verify
+lucyVersion: 0.43.0 | bundledKtxVersion: 0.16.0 | /api/health gitSha=dfc0c8c41559505a5959de71425580fa3f5de9ed gitDirty=true
+Command: node scripts/uat/req0293-t0-pg-verify.mjs (earlier script iterations failed on stale assertions; this is the final passing run)
+================================================================
+[req0293-t0] /api/health OK {"ok":true,"version":null}
+[req0293-t0] Postgres fixtures created: VIEW + populated MV + unpopulated MV (WITH NO DATA)
+[req0293-t0] owner session OK (bootstrap or login)
+[req0293-t0] PASS [SC-01] live-schemas dataforai tableCount=6 (3 base + 1 view + 2 MV counted)
+[req0293-t0] live-tables: [{"table":"mv_req0293_region_totals","tableType":"MATERIALIZED VIEW","columnCount":3},{"table":"mv_req0293_unpopulated","tableType":"MATERIALIZED VIEW","columnCount":2},{"table":"superstore_orders","tableType":"BASE TABLE","columnCount":30},{"table":"superstore_people","tableType":"BASE TABLE","columnCount":11},{"table":"superstore_returns","tableType":"BASE TABLE","columnCount":12},{"table":"v_req0293_orders_summary","tableType":"VIEW","columnCount":3}]
+[req0293-t0] PASS [SC-01] live-tables exact types: BASE TABLE=3, VIEW=1, MATERIALIZED VIEW=2 (populated + WITH NO DATA), columnCount 3/3/2
+[req0293-t0] PASS [SC-05] sidecar version=1 entries[demo-postgres][dataforai] generation=1797865111984 evidence.source=catalog mode=600
+[req0293-t0] PASS [SC-05] Schema Manifest on disk has zero objectType/tableType metadata (sidecar-only)
+[req0293-t0] PASS [SC-02] schema-structure batch read VIEW + populated MV + unpopulated MV: tableCount=3 columnCount=8 rejections=0 yaml no type metadata
+[req0293-t0] PASS [SC-04] enabling manifest-less view hard-rejected: status=400 code=TABLE_NOT_SCANNED
+[req0293-t0] PASS [SC-04] schema-manifests append (dryRun:false) succeeded for VIEW + 2 MVs
+[req0293-t0] PASS [SC-04] duplicate append → TABLE_ALREADY_EXISTS (create-only idempotency)
+[req0293-t0] PASS [SC-04] PUT enabled-tables accepted 3 base + VIEW + MV after manifest append
+[req0293-t0] discovery enabled, waiting for first round…
+[req0293-t0] round 1 reconciliation discoveredInLibrary: ["dataforai.mv_req0293_region_totals","dataforai.mv_req0293_unpopulated","dataforai.superstore_orders","dataforai.superstore_people","dataforai.superstore_returns","dataforai.v_req0293_orders_summary"]
+[req0293-t0] PASS [SC-03] discovery round 1 completed; snapshot discoveredInLibrary includes v_req0293_orders_summary (and MVs)
+[req0293-t0] VIEW dropped; waiting for next discovery round (5 min interval)…
+[req0293-t0] table-diff events: [{"connectionId":"demo-postgres","schema":"dataforai","generation":4,"at":"2026-12-21T15:03:55.082Z","kind":"missing","tables":["dataforai.v_req0293_orders_summary"],"provider":"ktx_sql"}]
+[req0293-t0] reconciliation: {"discoveredInLibrary":["dataforai.mv_req0293_region_totals","dataforai.mv_req0293_unpopulated","dataforai.superstore_orders","dataforai.superstore_people","dataforai.superstore_returns"],"missingInManifest":[],"missingInEnabled":["dataforai.mv_req0293_unpopulated"],"notInLibrary":["dataforai.v_req0293_orders_summary"]}
+[req0293-t0] PASS [SC-03] after DROP VIEW: existence probe confirmed missing; change event kind=missing for dataforai.v_req0293_orders_summary (unknown does not emit missing)
+[req0293-t0] PASS [SC-03] PostgreSQL confirmed-missing branch verified live (probe → missing); permission/unknown branches remain unit-tested only
+
+[req0293-t0] ALL CHECKS PASSED:
+  SC-01: live-schemas dataforai tableCount=6 (3 base + 1 view + 2 MV counted)
+  SC-01: live-tables exact types: BASE TABLE=3, VIEW=1, MATERIALIZED VIEW=2 (populated + WITH NO DATA), columnCount 3/3/2
+  SC-05: sidecar version=1 entries[demo-postgres][dataforai] generation=1797865111984 evidence.source=catalog mode=600
+  SC-05: Schema Manifest on disk has zero objectType/tableType metadata (sidecar-only)
+  SC-02: schema-structure batch read VIEW + populated MV + unpopulated MV: tableCount=3 columnCount=8 rejections=0 yaml no type metadata
+  SC-04: enabling manifest-less view hard-rejected: status=400 code=TABLE_NOT_SCANNED
+  SC-04: schema-manifests append (dryRun:false) succeeded for VIEW + 2 MVs
+  SC-04: duplicate append → TABLE_ALREADY_EXISTS (create-only idempotency)
+  SC-04: PUT enabled-tables accepted 3 base + VIEW + MV after manifest append
+  SC-03: discovery round 1 completed; snapshot discoveredInLibrary includes v_req0293_orders_summary (and MVs)
+  SC-03: after DROP VIEW: existence probe confirmed missing; change event kind=missing for dataforai.v_req0293_orders_summary (unknown does not emit missing)
+  SC-03: PostgreSQL confirmed-missing branch verified live (probe → missing); permission/unknown branches remain unit-tested only
+
+
+================================================================
+Sidecar snapshot observed after the last discovery round (view removed from sidecar once dropped):
+{
+  "version": 1,
+  "entries": {
+    "demo-postgres": {
+      "dataforai": {
+        "generation": 1797865435082,
+        "observedAt": "2026-12-21T15:03:55.533Z",
+        "tables": {
+          "mv_req0293_region_totals": {
+            "objectType": "MATERIALIZED VIEW",
+            "evidence": {
+              "source": "catalog",
+              "confidence": "high",
+              "observedAt": "2026-12-21T15:03:55.082Z"
+            }
+          },
+          "mv_req0293_unpopulated": {
+            "objectType": "MATERIALIZED VIEW",
+            "evidence": {
+              "source": "catalog",
+              "confidence": "high",
+              "observedAt": "2026-12-21T15:03:55.082Z"
+            }
+          },
+          "superstore_orders": {
+            "objectType": "BASE TABLE",
+            "evidence": {
+              "source": "catalog",
+              "confidence": "high",
+              "observedAt": "2026-12-21T15:03:55.082Z"
+            }
+          },
+          "superstore_people": {
+            "objectType": "BASE TABLE",
+            "evidence": {
+              "source": "catalog",
+              "confidence": "high",
+              "observedAt": "2026-12-21T15:03:55.082Z"
+            }
+          },
+          "superstore_returns": {
+            "objectType": "BASE TABLE",
+            "evidence": {
+              "source": "catalog",
+              "confidence": "high",
+              "observedAt": "2026-12-21T15:03:55.082Z"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+Sidecar file mode observed: 600; Schema Manifest on-disk grep for objectType|tableType|objectTypeEvidence returned nothing.
+Cleanup: docker compose ... down (named volume lucy-req0293-pg-verify_lucy-postgres-demo-data retained per AGENTS rule).

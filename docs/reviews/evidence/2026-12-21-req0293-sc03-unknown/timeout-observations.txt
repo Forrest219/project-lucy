@@ -1,0 +1,28 @@
+REQ-0293 SC-03 timeout branch — captured observations (isolated fixture; no secrets)
+
+[1] ktx 0.16.0 maps PostgreSQL 57014 (statement_timeout) to a generic deadline message
+command: ktx sql -c req0293-timeout-t --json --max-rows 5 "SELECT pg_sleep(3)"
+        (connection has query_timeout_ms: 1000 -> PG session statement_timeout = 1s)
+output:
+query exceeded 1s
+exit=1
+elapsed=1s
+(probe regex /timed out|statement timeout/i does NOT match this text)
+
+[2] PostgreSQL itself emits "canceling statement due to statement timeout"
+psql session with statement_timeout='1s' blocked by an ACCESS EXCLUSIVE lock on pg_catalog.pg_class:
+SET
+ERROR:  canceling statement due to statement timeout
+
+[3] probe path under real injectable fault (ACCESS EXCLUSIVE lock on pg_catalog.pg_class, 10s window):
+ktx CLI blocks during connection/query wait and is killed by the probe's Node execFile timeout (8000ms);
+stderr: Command failed: ktx sql -c req0293-timeout-t --json --max-rows 50 SELECT count(*) FROM pg_catalog.pg_class
+probeObjectExistence(req0293-timeout-t, dataforai, superstore_orders) => {"state":"unknown","reason":"probe_error"}
+(see harness-timeout.json)
+
+[4] Node child_process execFile timeout error shape (host):
+{"message":"Command failed: sleep 5\n","killed":true,"signal":"SIGTERM","code":null}
+=> runSql error text cannot contain "timed out" or "statement timeout"
+
+Conclusion: under KTX 0.16.0 the probe still returns `unknown` (never `missing`) for real timeout
+conditions, but the reason surfaces as `probe_error`, not `timeout`.

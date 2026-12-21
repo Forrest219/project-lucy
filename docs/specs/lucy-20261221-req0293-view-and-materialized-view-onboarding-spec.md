@@ -3,16 +3,16 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0293 视图与物化视图作为一等可接入源 Spec（第一梯队五类连接） |
-| 文档类型 / 版本 | Spec / v1.1 |
+| 文档类型 / 版本 | Spec / v1.4 |
 | 日期 / 目标版本 | 2026-12-21 / 待排期（不改既有 `v0.44.0`／`v0.45.0` 范围，待委托人裁定） |
 | 功能编号 / 优先级 | **REQ-0293** / **P1**（能力补齐；不入既有核心分母） |
 | 阶段 | S4 |
-| 状态 | S4｜v1.1 代码已合入 `main`（`f014b944`），单测（321/321）与独立 CR PASS；T0 Docker 活库验证 `BLOCKED`，T9 前台浏览器验证未执行，待补验后推进 S5；≠ 可上线 |
+| 状态 | S4｜v1.4 代码已合入 `main`（`f014b944`＋`dfc0c8c4`）；单测（321/321）与独立 CR PASS；**2026-12-21 T0 PostgreSQL 活库 B 级跑次 PASS**（SC-01/02/04/05 与 SC-03 确认缺失分支，见 [T0 PostgreSQL 活库验证报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md)）；**同日 SC-03 `unknown` 分支补充跑次**：`permission_denied` 三子路径与 `truncated` 三子路径 B 级 PASS，HTTP 端到端确认 `unknown` 不写 `missing` 事件；**v1.4 timeout 补测**经委托人授权做最小探针超时识别修复后，在隔离 PG `pg_namespace` 排他锁 + `query_timeout_ms:1000` 下由真实探针命中 `unknown(timeout)`（1409ms，B 级 PASS），MySQL／外部 Catalog 因 `ktx sql` 只读守卫拒 `SHOW CREATE TABLE`（`SQL contains read/write operation: Show`）恒 `probe_error`（Finding F-1，登记 backlog REQ-0298，未改代码）（见 [SC-03 unknown 故障注入报告](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md)）；**SC-09（Doris／SelectDB 外部 Catalog）与其余第一梯队驱动活库证据仍 `BLOCKED`**；SC-06/07 MCP 取数、T9 前台浏览器验证仍未执行；待补验后推进 S5；≠ 可上线 |
 | 撰写日期 | 2026-12-21 |
 | 撰写人 | KSXC |
 | 委托人 | xingchen |
 | 架构对齐 | 治理面 §2 · AUTH-02 · AUTH-06 |
-| 基于材料 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md)；2026-12-21 只读代码调研（`live-tables.ts`／`live-catalog.ts`／`schema-structure.ts`／`schema-structure-batch.ts`／`enabled-tables.ts`／`semantic-layer.ts`／`semantic-manifest-guard.ts`／`proxy/detail-grain.ts`／`proxy/mcp-proxy.ts`／`proxy/detail-sync-guidance.ts`／`live-table-discovery.ts`／`project.ts`／`sqlite-metadata.ts`）；[第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md)；[数据库支持矩阵](../governance/database-support-matrix.md)；[项目概览 §5 语义层现状](../governance/project-overview.md) |
+| 基于材料 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md)；2026-12-21 只读代码调研（`live-tables.ts`／`live-catalog.ts`／`schema-structure.ts`／`schema-structure-batch.ts`／`enabled-tables.ts`／`semantic-layer.ts`／`semantic-manifest-guard.ts`／`proxy/detail-grain.ts`／`proxy/mcp-proxy.ts`／`proxy/detail-sync-guidance.ts`／`live-table-discovery.ts`／`project.ts`／`sqlite-metadata.ts`）；[第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md)；[T0 PostgreSQL 活库验证报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md)；[SC-03 unknown 故障注入补充跑次](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md)；[数据库支持矩阵](../governance/database-support-matrix.md)；[项目概览 §5 语义层现状](../governance/project-overview.md) |
 | 适用范围 | 数据源对象类型发现、存在性探测、库内表清单、结构读取、`enabled_tables` 启用、类型元数据 sidecar、聚合与明细取数一致性、持续感知三态、连接概览表清单的可见结果 |
 | 输出位置 | `docs/specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md` |
 | 台账号 | 无（新建常青需求池条目 `REQ-0293`） |
@@ -60,7 +60,7 @@
 
 ## 1. 事实与证据等级
 
-> 证据等级：**A＝源码已证实**（给出文件与行号）；**B＝隔离环境已实测**（须附跑次）；**C＝未核实**（禁止写成现值）。截至 v1.1，自动化单测与本地 SQLite 集成已通过，但 §1.3 中依赖隔离 Docker 活库的 B 级证据仍为 `BLOCKED`。
+> 证据等级：**A＝源码已证实**（给出文件与行号）；**B＝隔离环境已实测**（须附跑次）；**C＝未核实**（禁止写成现值）。截至 v1.4：自动化单测与本地 SQLite 集成已通过；**2026-12-21 T0 PostgreSQL 补跑已取得 B 级证据**（隔离 Docker 活库：`VIEW`／已填充 `MATERIALIZED VIEW`／`WITH NO DATA` 物化视图的发现、结构读取、启用主路径、类型 sidecar 与确认缺失探测，见 [T0 PostgreSQL 活库验证报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md)）；**同日 SC-03 `unknown` 分支补充跑次取得 B 级证据**：`permission_denied`（无 SELECT／无 schema USAGE／PG 错误文本）与 `truncated`（maxObjects／budgetMs／默认 50 对象 10s 预算）实测 PASS，`unknown` 不写 `missing` 事件经 HTTP 端到端复验；v1.4 timeout 补测在隔离 PG `pg_namespace` 排他锁 + `query_timeout_ms:1000` 下取得 `unknown(timeout)` B 级证据（1409ms；修复：新增 `KTX_QUERY_DEADLINE_RE` 识别 KTX 0.16.0 规范文案 `query exceeded Ns`）；MySQL／外部 Catalog 探针经 `ktx sql` 发 `SHOW CREATE TABLE` 被只读守卫拒绝（`SQL contains read/write operation: Show`）→ 恒 `probe_error`，登记 Finding F-1 与 backlog REQ-0298；其余依赖隔离 Docker 活库的 B 级证据（SC-09 外部 Catalog、SQL Server／SQLite 驱动、MySQL 三态）仍为 `BLOCKED`（见 [SC-03 unknown 故障注入报告](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md)）。
 
 ### 1.1 已发生的手工接入（A）
 
@@ -280,4 +280,7 @@ New terms: 无（沿用「连接」「Schema」「库内表清单」「启用表
 | v0.7-draft | 2026-12-21 | 吸收 Kimi Code CLI 第 6 轮评审 F-01–F-02：① 冻结「无可用对照对象不得判 `missing`」；② MySQL 判 `missing` 收窄为「schema 级权限＋`information_schema` 无对象＋对照成功」，仅对象级授权或无对照对象判 `unknown`；③ T0 增列「权限隐藏对象真实错误码」取证项。 |
 | v0.8-draft | 2026-12-21 | 吸收第 7 轮独立设计评审 G-01–G-07：① 统一全文前端范围为 SC-12 四文件最小 UI 白名单（`EditConnectionDialog.tsx` 保持现状）；② 修正 SQL Server 存在性探测改用 Schema 级 `VIEW DEFINITION` 权限（修复对象级 `HAS_PERMS_BY_NAME` 恒为 `NULL` 的不可能分支）；③ 补齐 PostgreSQL 无 `SELECT` 权限与 `n.oid IS NULL` 分支；④ MySQL `SHOW GRANTS` 补充 `ON *.*`、反引号及 MySQL 8.0 角色授权保守回退；⑤ 明确 `defaultPresenceCheck` 驱动传参／解析与 `diffTableLists` 纯函数边界；⑥ 完成 Q1–Q6 设计态评审并校正修订记录时序与评审链接。 |
 | v1.0 | 2026-12-21 | 委托人确认定稿（S2 终稿确权）并明示授权启动开发（S3）、CR 与 Docker 验证。 |
+| v1.2 | 2026-12-21 | 追加 T0 补跑证据：PostgreSQL 活库 B 级跑次 PASS（SC-01/02/04/05 与 SC-03 确认缺失分支，见 [T0 PostgreSQL 活库验证报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md)）；SC-09 与其余驱动仍 `BLOCKED`；未改任何契约条款。 |
+| v1.3 | 2026-12-21 | 追加 SC-03 `unknown` 分支首轮故障注入补测证据（`permission_denied` 三子路径、`truncated` 三子路径与 HTTP 端到端 PASS；`timeout` 当时仅证不折叠为 `missing`）；未改契约条款。 |
+| v1.4 | 2026-12-21 | 追加 timeout 分支补测（经授权的最小探针超时识别修复 `KTX_QUERY_DEADLINE_RE`；PG 驱动 `unknown(timeout)` B 级 PASS，1409ms）与 Finding F-1（MySQL／外部 Catalog `SHOW CREATE TABLE` 经 `ktx sql` 被只读守卫拒绝，登记 backlog REQ-0298，未改代码）；SC-09 与其余驱动仍 `BLOCKED`；未改契约条款。 |
 | v1.1 | 2026-12-21 | 吸收 `f014b944` 合入后 Spec 套件审阅整改：① 阶段由 `S3` 推进至 `S4`（回链 `cr-and-verify.md`，标注 T0 Docker 活库 `BLOCKED` 与 T9 浏览器未执行）；② 补齐 §7 受影响画像 6 列模板与子面复合判定；③ 对齐 D5 独立写锁与 `startedAt` generation、D8 `objectStates` 字典形态、SC-12 收敛类型筛选至 T10；④ 清理 S1 草案残留措辞。 |
