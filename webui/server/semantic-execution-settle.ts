@@ -589,7 +589,9 @@ export async function settleSemanticExecution(
           }
         });
         try {
-          await clearSemanticExecutionStale(projectRoot, [...gateSources]);
+          await clearSemanticExecutionStale(projectRoot, [
+            ...new Set([...input.changed, ...input.described])
+          ]);
         } catch (gateError) {
           console.error(
             `[lucy-semantic] release ${releaseId} confirmed but failed to clear the semantic execution gate; ` +

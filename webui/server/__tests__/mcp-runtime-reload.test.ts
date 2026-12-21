@@ -689,6 +689,7 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
     admin?: { id: string; role: "owner" | "operator" } | null;
     authMode: "open" | "bootstrap" | "required";
     reload?: unknown;
+    reloadKtxMcpExecutionRuntime?: unknown;
   }) {
     const { registerMcpRuntimeRoutes } = await import("../admin/mcp-runtime");
     const app = Fastify();
@@ -713,7 +714,10 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
         status: "reachable",
         checkedAt: new Date().toISOString()
       }),
-      ...(options.reload ? { reloadExecutionRuntime: options.reload as never } : {})
+      ...(options.reload ? { reloadExecutionRuntime: options.reload as never } : {}),
+      ...(options.reloadKtxMcpExecutionRuntime
+        ? { reloadKtxMcpExecutionRuntime: options.reloadKtxMcpExecutionRuntime as never }
+        : {})
     });
     await app.ready();
     return app;
@@ -881,6 +885,184 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
     expect(execution.activation).toBe("unknown");
     expect(execution.reload.state).toBe("idle");
     expect(execution.verification.state).toBe("unverified");
+    await app.close();
+  });
+
+  it("REQ-0295 P-03: falls back to reloadKtxMcpExecutionRuntime when supervisor channel is unsupported, persists state, and fills digest/requestId", async () => {
+    await setAuthMode("required");
+    const app = await buildApp({
+      admin: { id: "owner-one", role: "owner" },
+      authMode: "required",
+      reload: async () => ({
+        requestId: "",
+        reloadStatus: "unsupported" as const,
+        configVerification: "unverified" as const,
+        mcpReachable: "unknown" as const,
+        requestedDigest: "",
+        actualDigest: "",
+        startedAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        durationMs: 5,
+        detail: "no supervisor channel"
+      }),
+      reloadKtxMcpExecutionRuntime: async () => ({
+        status: "reloaded" as const,
+        detail: "reloaded via in-process ktx manager"
+      })
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload",
+      payload: { reason: "user_confirmed" }
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.ok).toBe(true);
+    expect(body.data.requestId).toMatch(/^cli-/);
+    expect(body.data.reloadStatus).toBe("succeeded");
+    expect(body.data.configVerification).toBe("verified");
+    expect(body.data.mcpReachable).toBe("reachable");
+    expect(body.data.requestedDigest).toBeTruthy();
+    expect(body.data.actualDigest).toBe(body.data.requestedDigest);
+    expect(body.data.detail).toBe("reloaded via in-process ktx manager");
+    const rows = readReloadAuditRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.operation).toBe("succeeded");
+
+    const statusResp = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    expect(statusResp.statusCode).toBe(200);
+    const execution = statusResp.json().data.execution;
+    expect(execution.activation).toBe("current");
+    expect(execution.reload.state).toBe("succeeded");
+    expect(execution.reload.requestId).toBe(body.data.requestId);
+    expect(execution.verification.state).toBe("verified");
+    await app.close();
+  });
+
+  it("REQ-0295 P-03: reports failed and persists failure state when supervisor channel is unsupported and fallback reload fails", async () => {
+    await setAuthMode("required");
+    const app = await buildApp({
+      admin: { id: "owner-one", role: "owner" },
+      authMode: "required",
+      reload: async () => ({
+        requestId: "",
+        reloadStatus: "unsupported" as const,
+        configVerification: "unverified" as const,
+        mcpReachable: "unknown" as const,
+        requestedDigest: "",
+        actualDigest: "",
+        startedAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        durationMs: 5,
+        detail: "no supervisor channel"
+      }),
+      reloadKtxMcpExecutionRuntime: async () => ({
+        status: "failed" as const,
+        detail: "ktx child exited"
+      })
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload",
+      payload: { reason: "user_confirmed" }
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.ok).toBe(true);
+    expect(body.data.requestId).toMatch(/^cli-/);
+    expect(body.data.reloadStatus).toBe("failed");
+    expect(body.data.configVerification).toBe("unverified");
+    expect(body.data.detail).toBe("ktx child exited");
+    const rows = readReloadAuditRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.operation).toBe("failed");
+
+    const statusResp = await app.inject({ method: "GET", url: "/api/admin/mcp-runtime/status" });
+    expect(statusResp.statusCode).toBe(200);
+    const execution = statusResp.json().data.execution;
+    expect(execution.activation).toBe("reload_required");
+    expect(execution.reload.state).toBe("failed");
+    expect(execution.verification.state).toBe("unverified");
+    await app.close();
+  });
+
+  it("REQ-0295 P-03: keeps unsupported when fallback reload is skipped (e.g. LUCY_KTX_MCP_RELOAD=0)", async () => {
+    await setAuthMode("required");
+    const app = await buildApp({
+      admin: { id: "owner-one", role: "owner" },
+      authMode: "required",
+      reload: async () => ({
+        requestId: "",
+        reloadStatus: "unsupported" as const,
+        configVerification: "unverified" as const,
+        mcpReachable: "unknown" as const,
+        requestedDigest: "",
+        actualDigest: "",
+        startedAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        durationMs: 5,
+        detail: "no supervisor channel"
+      }),
+      reloadKtxMcpExecutionRuntime: async () => ({
+        status: "skipped" as const,
+        detail: "LUCY_KTX_MCP_RELOAD=0"
+      })
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload",
+      payload: { reason: "user_confirmed" }
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.ok).toBe(true);
+    expect(body.data.reloadStatus).toBe("unsupported");
+    expect(body.data.detail).toBe("LUCY_KTX_MCP_RELOAD=0");
+    const rows = readReloadAuditRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.operation).toBe("unsupported");
+    await app.close();
+  });
+
+  it("REQ-0295 P-03: converts thrown fallback reload error into audited failed response", async () => {
+    await setAuthMode("required");
+    const app = await buildApp({
+      admin: { id: "owner-one", role: "owner" },
+      authMode: "required",
+      reload: async () => ({
+        requestId: "",
+        reloadStatus: "unsupported" as const,
+        configVerification: "unverified" as const,
+        mcpReachable: "unknown" as const,
+        requestedDigest: "",
+        actualDigest: "",
+        startedAt: new Date().toISOString(),
+        finishedAt: new Date().toISOString(),
+        durationMs: 5,
+        detail: "no supervisor channel"
+      }),
+      reloadKtxMcpExecutionRuntime: async () => {
+        throw new Error("ktx CLI was not found in PATH");
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload",
+      payload: { reason: "user_confirmed" }
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.ok).toBe(true);
+    expect(body.data.reloadStatus).toBe("failed");
+    expect(body.data.configVerification).toBe("unverified");
+    expect(body.data.detail).toContain("ktx CLI was not found in PATH");
+    const rows = readReloadAuditRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.operation).toBe("failed");
     await app.close();
   });
 });
