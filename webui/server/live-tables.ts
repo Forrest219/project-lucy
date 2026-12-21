@@ -781,6 +781,7 @@ export function createSqlLiveTableProvider(
         }
       }
       // REQ-0293 D5 — best-effort awaited sidecar recording (never fails the live-tables response).
+      // Use probe start timestamp (`startedAt`) as monotonic generation so late responses are discarded.
       if (tables.length > 0) {
         await recordObjectTypes(
           projectRoot,
@@ -797,7 +798,7 @@ export function createSqlLiveTableProvider(
                 fetchedAt
               )
           })),
-          0
+          startedAt
         ).catch(() => {});
       }
       return {

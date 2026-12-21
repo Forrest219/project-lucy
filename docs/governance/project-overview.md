@@ -5,7 +5,8 @@
 | 文档名称 | project-lucy 项目概览 |
 | 文档类型 | Overview |
 | P1-60／64合并候选更新 | 2026-11-20：30ec4ae0两套完整Docker各13项、782＋29回归与类型／浏览器取证完成；两项功能终审收口；整包因已纳入模块的版本与合同缺口未放行，现值见§9。 |
-| 版本 | v1.159 |
+| 版本 | v1.160 |
+| v1.160 更新 | 2026-12-21：REQ-0293 Spec/Plan 审阅优化升至 `v1.1` 并推进至 `S4`（代码合入 `f014b944`，单测 321/321 与 CR PASS，Docker 活库 `BLOCKED`、浏览器验证未执行）；同步修正 `database-support-matrix.md` §3.3 为 `gated` 六级词表口径与 §5 对象类型标注。 |
 | v1.159 更新 | 2026-12-21：REQ-0293「视图与物化视图作为一等可接入源（第一梯队五类连接）」Spec/Plan 定稿（v1.0）并进入 S3 开发与验证；同步更新数据库支持矩阵 §3.3 视图与物化视图口径。 |
 | v1.158 更新 | 2026-11-20：P1-60原四项复核通过；77e2ad84完整R＝12 PASS／1 FAIL，预算另行处理；Docker已重建、RC1实际4／100，未推送发布，非用户更新批准；现值见§9。 |
 | v1.150 更新 | 2026-11-19：核对核心可用性已有修复后，新增P1-61／62／63三份独立Spec／Plan及共享模块UAT设计；仅文档，未确权、开发未授权；现值见§9。 |
@@ -227,10 +228,10 @@ project-lucy/
 | `superstore_orders` | 事实表 | grain、派生列、9 measures、3 segments、2 joins | Superstore 主事实源 |
 | `kx_fact_financial_amount` | 事实表 | 表描述、grain、3 measures、多个 statement/amount segments | KX 财报金额主事实源 |
 | `kx_dim_company` | 维表 | manifest 为主 | KX 公司维度 |
-| `kx_dim_financial_item` | 维表 | manifest 为主 | KX 财报项目维度 |
-| `kx_vw_balance_sheet_detail` | 视图 | manifest 为主 | 资产负债表明细 |
-| `kx_vw_cash_flow_statement_detail` | 视图 | manifest 为主 | 现金流量表明细 |
-| `kx_vw_income_statement_detail` | 视图 | manifest 为主 | 利润表明细 |
+| `kx_dim_financial_item` | 维表（`BASE TABLE`） | manifest 为主 | KX 财报项目维度 |
+| `kx_vw_balance_sheet_detail` | 视图（`VIEW`） | manifest 为主 | 资产负债表明细（对象类型落 `.ktx-ui/object-types.json` sidecar） |
+| `kx_vw_cash_flow_statement_detail` | 视图（`VIEW`） | manifest 为主 | 现金流量表明细（对象类型落 `.ktx-ui/object-types.json` sidecar） |
+| `kx_vw_income_statement_detail` | 视图（`VIEW`） | manifest 为主 | 利润表明细（对象类型落 `.ktx-ui/object-types.json` sidecar） |
 
 manifest / overlay 分层规则见 `docs/governance/DEVELOPMENT.md`。人工维护的 grain、measures、segments、joins 应写入 overlay，不手改 `_schema/*.yaml`。
 

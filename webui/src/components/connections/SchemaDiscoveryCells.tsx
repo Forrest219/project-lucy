@@ -183,8 +183,13 @@ export function LiveTableListCell({
                     : entry.tableType === "MATERIALIZED VIEW"
                       ? "物化视图"
                       : entry.tableType === "UNKNOWN"
-                        ? "未知类型"
+                        ? "类型未识别"
                         : null;
+                const evidenceSource = entry.objectTypeEvidence?.source ?? (entry.tableType === "UNKNOWN" ? "unknown" : undefined);
+                const typeBadgeTitle =
+                  entry.tableType === "UNKNOWN"
+                    ? `证据来源：${evidenceSource}${entry.objectTypeEvidence?.detail ? `（${entry.objectTypeEvidence.detail}）` : ""}`
+                    : undefined;
                 return (
                   <li key={entry.table} className="pl-schema-live-table-item">
                     <code className="notranslate" translate="no" dir="ltr">
@@ -195,6 +200,8 @@ export function LiveTableListCell({
                         className="pl-schema-live-table-type notranslate"
                         translate="no"
                         data-object-type={entry.tableType}
+                        data-evidence-source={evidenceSource}
+                        title={typeBadgeTitle}
                       >
                         {typeBadge}
                       </span>

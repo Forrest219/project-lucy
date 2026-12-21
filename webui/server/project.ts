@@ -2412,7 +2412,7 @@ async function defaultPresenceCheck(
     if (candidatesBySchema.size === 0) {
       return { status: "ok", missingEnabledTables: [] };
     }
-    // REQ-0293 D3/SC-05: confirm absent candidates via existence probe before reporting `missing`.
+    // REQ-0293 D3/SC-03/SC-08: confirm absent candidates via existence probe before reporting `missing`.
     const connections = await readConnections(root);
     const connection = connections.find((item) => item.id === connId);
     if (!connection) {
