@@ -1643,6 +1643,19 @@
         "status": "exempt",
         "reason": "REQ-0205 为双 Profile（r1-frozen-v1／current-v*）契约校验器与冻名基线门禁，不改问询执行算法；不主张问询性能。"
       }
+    },
+    "UAT-SUITE-ROLE-SAVE-DISABLED-AGENT-PREVIEW": {
+      "dir": "role-save-disabled-agent-preview",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0294 面向角色行策略保存超时语义澄清、停用 Agent 预览放行与重启用行策略复核，并回归停用 Agent 运行态 fail-closed 403；不改问询执行算法或全局响应提交，按分级验收规则免独立 UAT-MIP，套件内保留纯 MCP 安全回归与 WebUI/API 分列计时。"
+      }
     }
   }
 }
