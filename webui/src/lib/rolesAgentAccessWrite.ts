@@ -1,4 +1,4 @@
-import { ApiError, GATEWAY_UNAVAILABLE } from "./apiClient";
+import { ApiError, GATEWAY_TIMEOUT, GATEWAY_UNAVAILABLE } from "./apiClient";
 import { apiGet } from "./apiClient";
 import type { AccessWriteAck } from "./types";
 
@@ -29,6 +29,8 @@ export type RolesAgentWriteErrorKind =
   | "conflict_target_changed"
   | "preview_input_changed"
   | "publish_busy"
+  | "preparation_timeout"
+  | "agent_reenable_row_policy_blocked"
   | "auth"
   | "rate_limited"
   | "transport_uncertain"
@@ -50,12 +52,30 @@ export const RACS_STATUS_POLL_MAX_MS = 6000;
 
 export const MSG_PUBLISH_BUSY = "有变更正在保存，请稍后重试";
 export const MSG_ACCESS_WRITE_BUSY = "当前有配置正在保存，你的修改已保留。";
+export const MSG_ACCESS_WRITE_PREP_TIMEOUT =
+  "角色权限编译与校验耗时过长，本次未保存。你的修改已保留，可直接重试。";
 export const MSG_OBJECT_CHANGED = "配置已变化：请比较原始值、您的修改与当前值，并重新预览后保存。";
 export const MSG_SAVE_PENDING = "保存结果待确认：提交终态尚未核实，草稿已保留。";
 export const MSG_ACCESS_ACTIVATING = "配置已保存，正在确认 MCP 已应用新权限。";
 export const MSG_ACCESS_ACTIVATION_RECOVERY = "配置已保存，MCP 权限生效仍待确认。请核对操作状态。";
 export const MSG_DRAFT_MATCHES_CURRENT =
   "当前配置与您的草稿一致，不能据此认定本次保存已成功，请继续核对或重新预览。";
+
+export function formatAccessWriteBusyMessage(detail?: Record<string, unknown>): string {
+  const reason = typeof detail?.reason === "string" ? detail.reason : undefined;
+  switch (reason) {
+    case "lock_held":
+      return "当前有其他配置正在保存，你的修改已保留。请稍后重试。";
+    case "connection_fence_busy":
+      return "当前有数据源连接能力正在变更，你的修改已保留。请稍后重试。";
+    case "admission_capacity_exhausted":
+      return "当前并发保存请求较多，你的修改已保留。请稍后重试。";
+    case "candidate_rebuild_exhausted":
+      return "保存期间权限基线多次变化，本次未保存。你的修改已保留，请重新预览后重试。";
+    default:
+      return MSG_ACCESS_WRITE_BUSY;
+  }
+}
 
 /**
  * RACS operationId for Role／Agent formal writes.
@@ -88,7 +108,7 @@ const NETWORK_TYPE_ERROR =
 
 export function isTransportUncertainError(error: unknown): boolean {
   if (error instanceof ApiError) {
-    return error.code === GATEWAY_UNAVAILABLE;
+    return error.code === GATEWAY_UNAVAILABLE || error.code === GATEWAY_TIMEOUT;
   }
   if (error instanceof TypeError) {
     return NETWORK_TYPE_ERROR.test(error.message || "");
@@ -111,6 +131,24 @@ export function classifyRolesAgentWriteError(error: unknown): ClassifiedRolesAge
     if (error.code === "RACS_OPERATION_IN_PROGRESS") {
       return { kind: "transport_uncertain", userMessage: MSG_SAVE_PENDING, code: error.code, requestId: error.requestId };
     }
+    if (error.code === "ACCESS_WRITE_PREPARATION_TIMEOUT") {
+      return {
+        kind: "preparation_timeout",
+        userMessage: error.message?.trim() || MSG_ACCESS_WRITE_PREP_TIMEOUT,
+        code: error.code,
+        detail: error.detail,
+        requestId: error.requestId
+      };
+    }
+    if (error.code === "AGENT_REENABLE_ROW_POLICY_BLOCKED") {
+      return {
+        kind: "agent_reenable_row_policy_blocked",
+        userMessage: error.message?.trim() || "该 Agent 关联的角色行级策略存在冲突，无法重新启用。",
+        code: error.code,
+        detail: error.detail,
+        requestId: error.requestId
+      };
+    }
     if (error.code === "PUBLISH_COORDINATOR_BUSY") {
       return {
         kind: "publish_busy",
@@ -128,7 +166,7 @@ export function classifyRolesAgentWriteError(error: unknown): ClassifiedRolesAge
         kind: "publish_busy",
         userMessage: error.code === "ACCESS_WRITE_PREPARATION_LIMIT"
           ? "本次变更未能受理。请缩小单次变更或检查运行环境。"
-          : MSG_ACCESS_WRITE_BUSY,
+          : formatAccessWriteBusyMessage(detail),
         code: error.code,
         detail: error.detail,
         requestId: error.requestId

@@ -589,6 +589,11 @@ export function AgentDetail() {
       return;
     }
     writeInflightOperationIdRef.current = null;
+    if (classified.kind === "agent_reenable_row_policy_blocked") {
+      setEditEnabled(null);
+      setWriteRecoveryError(classified);
+      return;
+    }
     if (classified.kind === "write_terminal_failure") {
       toast.error(classified.userMessage);
       return;

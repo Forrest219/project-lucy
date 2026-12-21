@@ -69,6 +69,8 @@ function previewOutcomeForRowPolicyReject(
     ...(confirmationOnly
       ? { failure: { table: first, error } }
       : {}),
+    disabledSkippedCount: 0,
+    disabledSkippedAgents: [],
     tables: tableOutcomes
   };
 }
@@ -137,7 +139,9 @@ export async function* serializeRowPolicyPreviewSuccessBody(
        * fully successful previews.
        */
       ...(outcome.failure ? { failure: outcome.failure } : {}),
-      ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {})
+      ...(rowPolicyDiagnostics ? { rowPolicyDiagnostics } : {}),
+      disabledSkippedCount: outcome.disabledSkippedCount,
+      disabledSkippedAgents: outcome.disabledSkippedAgents
     }
   });
   // Strip the closing `}}` of {"ok":true,"data":{...}} so the tables array can
