@@ -94,6 +94,8 @@ const REJECTION_REASON_TEXT: Record<string, string> = {
   timeout: "读取超时",
   too_wide: "字段数超过一次可读取的上限",
   too_large: "字段数超过一次可读取的上限",
+  type_unsupported: "对象类型暂不支持接入",
+  unknown: "对象状态暂无法确认，请稍后重试",
   // P1-34 §11 C6: single-table consecutive deferral
   deferred: "这次没有读完，请稍后重试。"
 };

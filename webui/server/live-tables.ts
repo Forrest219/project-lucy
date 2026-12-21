@@ -21,6 +21,14 @@ import { loadSuccessfulSnapshot, type LiveTableSnapshot } from "./live-table-dis
 import type { ProbePurpose } from "./background-probes";
 import type { ConnectionInfo } from "./model";
 import { openSqliteReadonly, readSqliteTables } from "./sqlite-metadata";
+import {
+  buildObjectTypeEvidence,
+  normalizeObjectType,
+  objectTypeWhitelist,
+  type ObjectType,
+  type ObjectTypeEvidence
+} from "./object-types";
+import { recordObjectTypes } from "./object-types-sidecar";
 
 /** Closed vocabulary — Spec 190 §7.1. Every failure maps to exactly one member. */
 export const LIVE_TABLE_FAILURE_REASONS = [
@@ -46,9 +54,10 @@ export type LiveTableWireProtocol = "mysql" | "postgres" | "sqlserver" | "clickh
 export type LiveTableEntry = {
   /** Physical table name, without the Schema prefix. */
   table: string;
-  tableType: "BASE TABLE" | "VIEW";
+  tableType: ObjectType;
   columnCount: number;
   tableComment?: string;
+  objectTypeEvidence?: ObjectTypeEvidence;
 };
 
 export type LiveTablesResponse = {
@@ -86,18 +95,18 @@ export const LIVE_TABLES_AUTOMATIC_TTL_MS = 60 * 60 * 1000;
 const MYSQL_TABLE_NAME_SQL = `
 SELECT table_name, table_type, COALESCE(table_comment, '')
 FROM information_schema.tables
-WHERE table_schema = '__SCHEMA__' AND table_type = 'BASE TABLE'
+WHERE table_schema = '__SCHEMA__' AND table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn}
 ORDER BY table_name
 `.trim().replace(/\s+/g, " ");
 
 const POSTGRES_TABLE_LIST_SQL = `
-SELECT c.relname, 'BASE TABLE', COALESCE(obj_description(c.oid, 'pg_class'), ''), COUNT(a.attname) AS column_count
+SELECT c.relname, CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'r' THEN 'BASE TABLE' WHEN 'p' THEN 'BASE TABLE' ELSE 'UNKNOWN' END, COALESCE(obj_description(c.oid, 'pg_class'), ''), COUNT(a.attname) AS column_count
 FROM pg_catalog.pg_class c
 JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 LEFT JOIN pg_catalog.pg_attribute a
   ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
-WHERE n.nspname = '__SCHEMA__' AND c.relkind IN ('r', 'p')
-GROUP BY c.relname, c.oid
+WHERE n.nspname = '__SCHEMA__' AND c.relkind IN ${objectTypeWhitelist("postgres").pgRelkindIn}
+GROUP BY c.relname, c.oid, c.relkind
 ORDER BY c.relname
 `.trim().replace(/\s+/g, " ");
 
@@ -398,7 +407,38 @@ function parseShowTableNames(json: unknown): string[] {
   return names;
 }
 
-function parseTableRows(json: unknown): LiveTableEntry[] {
+function parseShowFullTableRows(json: unknown, observedAt: string): LiveTableEntry[] {
+  if (!json || typeof json !== "object") return [];
+  const rows = (json as { rows?: unknown }).rows;
+  if (!Array.isArray(rows)) return [];
+  const out: LiveTableEntry[] = [];
+  for (const row of rows) {
+    if (!Array.isArray(row)) continue;
+    const table = String(row[0] ?? "").trim();
+    if (!table) continue;
+    const hasTypeCol = row.length >= 2 && String(row[1] ?? "").trim() !== "";
+    const tableType: ObjectType = hasTypeCol ? normalizeObjectType(String(row[1])) : "UNKNOWN";
+    const known = tableType !== "UNKNOWN";
+    out.push({
+      table,
+      tableType,
+      columnCount: 0,
+      ...(!known
+        ? {
+            objectTypeEvidence: buildObjectTypeEvidence(
+              "unknown",
+              "low",
+              observedAt,
+              hasTypeCol ? `external_catalog:${String(row[1]).trim()}` : "external_catalog:type_unavailable"
+            )
+          }
+        : {})
+    });
+  }
+  return out;
+}
+
+function parseTableRows(json: unknown, protocol?: string, observedAt?: string): LiveTableEntry[] {
   if (!json || typeof json !== "object") return [];
   const rows = (json as { rows?: unknown }).rows;
   if (!Array.isArray(rows)) return [];
@@ -407,8 +447,8 @@ function parseTableRows(json: unknown): LiveTableEntry[] {
     if (!Array.isArray(row) || row.length < 4) continue;
     const table = String(row[0] ?? "").trim();
     if (!table) continue;
-    const rawType = String(row[1] ?? "").trim().toUpperCase();
-    const tableType: LiveTableEntry["tableType"] = rawType === "VIEW" ? "VIEW" : "BASE TABLE";
+    const rawType = String(row[1] ?? "").trim();
+    const tableType: LiveTableEntry["tableType"] = normalizeObjectType(rawType, protocol);
     const columnCount = Number(row[3]);
     if (!Number.isFinite(columnCount)) continue;
     const comment = String(row[2] ?? "").trim();
@@ -416,13 +456,18 @@ function parseTableRows(json: unknown): LiveTableEntry[] {
       table,
       tableType,
       columnCount: Math.max(0, Math.floor(columnCount)),
-      ...(comment ? { tableComment: comment } : {})
+      ...(comment ? { tableComment: comment } : {}),
+      ...(observedAt && tableType === "UNKNOWN"
+        ? {
+            objectTypeEvidence: buildObjectTypeEvidence("unknown", "low", observedAt)
+          }
+        : {})
     });
   }
   return out;
 }
 
-function parseMysqlNameRows(json: unknown): LiveTableEntry[] {
+function parseMysqlNameRows(json: unknown, protocol?: string, observedAt?: string): LiveTableEntry[] {
   if (!json || typeof json !== "object") return [];
   const rows = (json as { rows?: unknown }).rows;
   if (!Array.isArray(rows)) return [];
@@ -431,13 +476,19 @@ function parseMysqlNameRows(json: unknown): LiveTableEntry[] {
     if (!Array.isArray(row) || row.length < 3) continue;
     const table = String(row[0] ?? "").trim();
     if (!table) continue;
-    const rawType = String(row[1] ?? "").trim().toUpperCase();
+    const rawType = String(row[1] ?? "").trim();
+    const tableType = normalizeObjectType(rawType, protocol);
     const comment = String(row[2] ?? "").trim();
     out.push({
       table,
-      tableType: rawType === "VIEW" ? "VIEW" : "BASE TABLE",
+      tableType,
       columnCount: 0,
-      ...(comment ? { tableComment: comment } : {})
+      ...(comment ? { tableComment: comment } : {}),
+      ...(observedAt && tableType === "UNKNOWN"
+        ? {
+            objectTypeEvidence: buildObjectTypeEvidence("unknown", "low", observedAt)
+          }
+        : {})
     });
   }
   return out;
@@ -623,14 +674,10 @@ export function createSqlLiveTableProvider(
         };
       }
       const tables = catalog
-        ? parseShowTableNames(result.json).map((table) => ({
-            table,
-            tableType: "BASE TABLE" as const,
-            columnCount: 0
-          }))
+        ? parseShowFullTableRows(result.json, fetchedAt)
         : protocol === "mysql" || protocol === "sqlserver" || protocol === "clickhouse"
-          ? parseMysqlNameRows(result.json)
-          : parseTableRows(result.json);
+          ? parseMysqlNameRows(result.json, protocol, fetchedAt)
+          : parseTableRows(result.json, protocol, fetchedAt);
       if (protocol === "sqlserver") {
         tables.sort((a, b) => a.table.localeCompare(b.table));
       }
@@ -732,6 +779,26 @@ export function createSqlLiveTableProvider(
             ...channelTag()
           };
         }
+      }
+      // REQ-0293 D5 — best-effort awaited sidecar recording (never fails the live-tables response).
+      if (tables.length > 0) {
+        await recordObjectTypes(
+          projectRoot,
+          connectionId,
+          schema,
+          tables.map((entry) => ({
+            table: entry.table,
+            objectType: entry.tableType,
+            evidence:
+              entry.objectTypeEvidence ??
+              buildObjectTypeEvidence(
+                entry.tableType === "UNKNOWN" ? "unknown" : "catalog",
+                entry.tableType === "UNKNOWN" ? "low" : "high",
+                fetchedAt
+              )
+          })),
+          0
+        ).catch(() => {});
       }
       return {
         status: "ok",

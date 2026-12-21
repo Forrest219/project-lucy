@@ -322,12 +322,23 @@ export type LiveSchemasResponse = {
   wireProtocol?: "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb" | "unknown";
 };
 
-/** Spec 190 §7.1 — one entry of the Schema-level live table list. */
+/** REQ-0293 D1 — Closed object type union; UNKNOWN never folds into BASE TABLE. */
+export type LiveObjectType = "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN";
+
+export type ObjectTypeEvidence = {
+  source: "catalog" | "ddl" | "runtime_probe" | "unknown";
+  confidence: "high" | "low";
+  observedAt: string;
+  detail?: string;
+};
+
+/** Spec 190 §7.1 / REQ-0293 — one entry of the Schema-level live table list. */
 export type LiveTableEntry = {
   table: string;
-  tableType: "BASE TABLE" | "VIEW";
+  tableType: LiveObjectType;
   columnCount: number;
   tableComment?: string;
+  objectTypeEvidence?: ObjectTypeEvidence;
 };
 
 /** Spec 190 §7.1 — GET /api/connections/:connId/live-tables payload. */
@@ -366,7 +377,7 @@ export type DiscoveryStatusResponse = {
   diffCount: { added: number; missing: number; columnCountChanged: number };
 };
 
-/** Spec 190 §7.3 — GET /api/connections/:connId/table-diff payload. */
+/** Spec 190 §7.3 / REQ-0293 — GET /api/connections/:connId/table-diff payload. */
 export type TableDiffResponse = {
   connectionId: string;
   generation: number;
@@ -378,11 +389,14 @@ export type TableDiffResponse = {
       missingInManifest: string[];
       missingInEnabled: string[];
       notInLibrary: string[];
+      unknownObjects?: Array<{ table: string; reason: string }>;
+      objectStates?: Record<string, { state: "exists" | "missing" | "unknown"; reason?: string }>;
     };
     listDiff: {
       added: string[];
       missing: string[];
       columnCountChanged: Array<{ table: string; before: number; after: number }>;
+      unknown?: string[];
     };
     snapshotAt: string | null;
   }>;
