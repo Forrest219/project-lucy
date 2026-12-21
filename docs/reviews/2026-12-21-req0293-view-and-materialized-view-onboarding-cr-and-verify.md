@@ -3,7 +3,7 @@
 - **需求编号**：REQ-0293（视图与物化视图作为一等可接入源——第一梯队五类连接）
 - **基线版本**：Spec `v1.0` / Plan `v1.0` / Backlog `S3`（2026-12-21 定稿）
 - **评审与验证日期**：2026-12-21
-- **结论**：**代码实现与独立 CR 通过（PASS）**；单元/集成/前端回归测试（**321/321**）、类型检查、前端构建与 6 项仓库门禁全部 **PASS**；**Docker 活库验证为 `BLOCKED`**（镜像已构建并缓存至 Step 47/54，因首次未传 `LUCY_GIT_SHA` 中断，二次补跑触发工具策略拦截 `POLICY_DECISION_DENY`，附一键复现命令）。
+- **结论**：**代码实现与独立 CR 通过（PASS）**；单元/集成/前端回归测试（**321/321**）、类型检查、前端构建与 6 项仓库门禁全部 **PASS**；**Docker 活库验证**：原跑次因未传 `LUCY_GIT_SHA` 中断且二次补跑触发工具策略拦截 `POLICY_DECISION_DENY`，当时记为 `BLOCKED`；**2026-12-21 补跑（`LUCY_GIT_SHA=dfc0c8c4…`，`LUCY_GIT_DIRTY=1`）PostgreSQL 子集 PASS**（SC-01/02/04/05 与 SC-03 确认缺失分支，见 §4 与 [T0 PostgreSQL 活库验证报告](2026-12-21-req0293-t0-pg-live-verification.md)；同日在同一隔离栈补测 SC-03 `unknown` 分支：`permission_denied`／`truncated` B 级 PASS、`unknown` 不写 `missing` 事件 HTTP 端到端 PASS；v1.4 timeout 补测（经授权的最小探针超时识别修复 `KTX_QUERY_DEADLINE_RE`，未提交工作区改动经 `docker cp` 注入隔离容器后实跑）命中 `unknown(timeout)`（PG 驱动 1409ms，B 级 PASS），MySQL／外部 Catalog 因 `ktx sql` 只读守卫拒 `SHOW` 恒 `probe_error`（Finding F-1，登记 backlog REQ-0298 未修），见 [SC-03 unknown 故障注入报告](2026-12-21-req0293-sc03-unknown-fault-injection.md)）；**SC-09（Doris／SelectDB 外部 Catalog）与其余第一梯队驱动仍 `BLOCKED`**。
 
 ---
 
@@ -13,7 +13,7 @@
 - `webui/server/object-types.ts`：统一对象类型枚举（`BASE TABLE` / `VIEW` / `MATERIALIZED VIEW` / `UNKNOWN`）、连接类型白名单 `objectTypeWhitelist(protocol)`、大小写/变体归一与证据构造（绝不将 `UNKNOWN` 折叠为 `BASE TABLE`）。
 - `webui/server/object-existence-probe.ts`：存在性三态探针（`exists` / `missing` / `unknown`），覆盖 PostgreSQL 5 分支、MySQL/MariaDB/Doris/StarRocks（含 `SHOW GRANTS` 显式过滤 `GRANT USAGE ON *.*` 零权限占位符）、SQL Server（`OBJECT_ID` + Schema `VIEW DEFINITION`）、SQLite（`sqlite_master`）及 External Catalog；批量探针受 50 对象上限、并发 1、10s 总预算与单对象 8s/3s 超时约束。
 - `webui/server/object-types-sidecar.ts`：`.ktx-ui/object-types.json` 原子 sidecar（按 `projectRoot` 串行异步锁、`0o600` 临时文件 + `rename` 原子替换、stale-generation 丢弃、24h TTL / 损坏回退 `UNKNOWN`、高 `UNKNOWN` 占比降级判定）。
-- `webui/server/__tests__/req0293-view-and-mv.test.ts`：17 项 REQ-0293 专项测试（覆盖 SC-01–SC-10 及真实 `better-sqlite3` 表 + 视图 + FTS5 虚表库）。
+- `webui/server/__tests__/req0293-view-and-mv.test.ts`：17 项 REQ-0293 专项测试（覆盖 SC-01–SC-10 及真实 `better-sqlite3` 表 + 视图 + FTS5 虚表库）；v1.4 新增 1 条 KTX 超时文案识别用例后共 18 项。
 
 ### 1.2 修改文件（服务端 / 共享 / 前端 / 治理文档）
 - **共享与服务端（9 个）**：
@@ -94,3 +94,20 @@
   ```bash
   LUCY_GIT_SHA=$(git rev-parse HEAD) LUCY_GIT_DIRTY=1 npm run smoke:p0:sqlite-demo
   ```
+
+---
+
+## 4. T0 补跑（2026-12-21）：PostgreSQL 活库 B 级验证
+
+- **代码基线**：`main` @ `dfc0c8c41559505a5959de71425580fa3f5de9ed`（`LUCY_GIT_SHA=dfc0c8c4…`，`LUCY_GIT_DIRTY=1`）；隔离 compose 项目 `lucy-req0293-pg-verify`（`docker-compose.postgres-demo.yml`，端口 `55193/57893/55493`）。
+- **脚本**：`scripts/uat/req0293-t0-pg-verify.mjs`（原 /tmp 脚本的 stale 断言已按当前实现修正）。
+- **夹具**：隔离 PostgreSQL 16 内 ``psql`` 预置 `VIEW`、已填充 `MATERIALIZED VIEW`、`WITH NO DATA` 物化视图各一。
+- **结果**：
+  - SC-01 **PASS**：`live-schemas` `tableCount=6`；`live-tables` 精确返回 `BASE TABLE`×3／`VIEW`×1／`MATERIALIZED VIEW`×2（列数 3/3/2）。
+  - SC-02 **PASS**：批量 `schema-structure` 读取 3 个对象 `tableCount=3 columnCount=8 rejections=0`，未填充 MV 列可读；YAML 无类型元数据泄漏。
+  - SC-03 **PARTIAL（缺失分支 PASS；unknown 分支已补测）**：开启持续感知（5 分钟）后首轮快照含视图与 2 张 MV；`DROP VIEW` 后下一轮 reconcile 发出 `kind=missing` 事件且仅含被删视图。补充跑次（[SC-03 unknown 故障注入报告](2026-12-21-req0293-sc03-unknown-fault-injection.md)）：`permission_denied` 三子路径与 `truncated` 三子路径 B 级 PASS；HTTP 端到端确认 `unknown` 不写 `missing` 事件、恢复权限后真实删除仍发出 `missing`；v1.4 timeout 补测：最小探针超时识别修复（`KTX_QUERY_DEADLINE_RE`，未提交）在隔离 PG `pg_namespace` 排他锁 + `query_timeout_ms:1000` 下命中 `unknown(timeout)`（1409ms），PG 驱动 unknown 三态全部取得 B 级证据；MySQL／外部 Catalog 的 `SHOW CREATE TABLE` 被 `ktx sql` 只读守卫拒绝（`SQL contains read/write operation: Show`）→ 恒 `probe_error`，登记 Finding F-1 与 backlog REQ-0298。
+  - SC-04 **PASS**：未写 Manifest 直接启用 → 400 `TABLE_NOT_SCANNED`；逐对象 preview → `schema-manifests …/tables`（`dryRun:false`）成功；重复 append → `TABLE_ALREADY_EXISTS`；`PUT enabled-tables` 接受 3 基表＋视图＋MV。
+  - SC-05 **PASS**：`.ktx-ui/object-types.json` `version=1`、`entries["demo-postgres"]["dataforai"]` 类型与 `evidence.source=catalog`、`confidence=high` 正确，文件权限 `600`；磁盘 Schema Manifest 零类型元数据。
+  - **SC-09 仍 BLOCKED**：无 Doris／SelectDB 外部 Catalog 夹具（`config_for_agents/hive.txt` 缺失，`docker-compose.doris-hive-uat.yml` 所需 `2.1.7` 镜像未缓存）。
+- **证据**：[T0 PostgreSQL 活库验证报告](2026-12-21-req0293-t0-pg-live-verification.md) · [原始输出](evidence/2026-12-21-req0293-t0-pg-live/verify-output.txt) · [SC-03 unknown 故障注入报告](2026-12-21-req0293-sc03-unknown-fault-injection.md) · [补充跑次原始输出目录](evidence/2026-12-21-req0293-sc03-unknown/) · [timeout 活库 PG 证据](evidence/2026-12-21-req0293-sc03-unknown/timeout-live-pg.json) · [MySQL 守卫证据](evidence/2026-12-21-req0293-sc03-unknown/timeout-live-mysql-guard.json)。
+

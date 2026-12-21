@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0293` |
 | 类型 | `需求`（数据源对象模型能力补齐） |
 | 优先级 | `P1`（能力补齐；不入既有核心分母） |
-| 阶段 | `S4`（Spec v1.1＋Plan v1.1 代码已合入 `main` `f014b944`，单测 321/321 与 CR PASS；T0 Docker 活库验证 `BLOCKED`，T9 前台浏览器验证未执行；≠ 可上线） |
+| 阶段 | `S4`（Spec v1.4＋Plan v1.4 代码已合入 `main` `f014b944`＋`dfc0c8c4`，单测 321/321 与 CR PASS；2026-12-21 T0 PostgreSQL 活库 B 级跑次 PASS（SC-01/02/04/05 与 SC-03 确认缺失分支，见 [T0 报告](../../reviews/2026-12-21-req0293-t0-pg-live-verification.md)）；同日 SC-03 `unknown` 故障注入补充跑次：`permission_denied` 三子路径、`truncated` 三子路径与 HTTP 端到端 PASS，v1.4 timeout 补测经授权做最小探针超时识别修复后取得 PG 驱动 `unknown(timeout)` B 级证据（1409ms），MySQL／外部 Catalog 因 `ktx sql` 只读守卫拒 `SHOW CREATE TABLE` 恒 `probe_error`（Finding F-1，登记 [REQ-0298](REQ-0298-mysql-existence-probe-show-guard.md)，未改代码），见 [故障注入报告](../../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md)；SC-09 与其余第一梯队驱动仍 `BLOCKED`；T9 前台浏览器验证未执行；≠ 可上线） |
 | 目标版本 | `—`（待排期确认） |
 | 授权边界 | 已获委托人明示 **S2 终稿确权** 与 **S3 开发／CR／Docker 验证授权**；严格遵守只读边界与 SC-12 四文件最小 UI 白名单；≠ 可上线 |
 
@@ -55,11 +55,13 @@
 6. `webui/src/lib/types.ts` 迁移后前端构建与 `ConnectionOverview.tsx` 消费端兼容验证（自动化构建已通过，待前台浏览器复核）。
 7. 错误码可达性：`ktx sql` CLI 通道（MySQL／PostgreSQL／SQL Server）stderr 是否稳定输出数字型 vendor 错误码，及外部 Catalog `mysql2` 对 Doris／SelectDB 1044／1142 的映射。
 8. MySQL 权限隐藏对象的真实错误码（仅对象级授权、同 schema 可见对照表时 `SHOW CREATE TABLE` 返回 1146 还是 1142）。
+9. **MySQL／外部 Catalog 存在性探针通道（Finding F-1，2026-12-21 隔离 MySQL 8.0.46 实测）**：探针经 `ktx sql` 发送 `SHOW CREATE TABLE` 被 KTX 0.16.0 只读 SQL 守卫拒绝（`SQL contains read/write operation: Show`），恒返回 `unknown(probe_error)`（不折叠为 `missing`）；该边界见 `docs/specs/lucy-20261111-catalog-scan-read-path-spec.md` 与 `lucy-20261113-external-catalog-column-read-spec.md`（「`SHOW` 不得再交给 `ktx sql`」）。修复建议改走 mysql2 直连，已登记 backlog [REQ-0298](REQ-0298-mysql-existence-probe-show-guard.md)，未改代码；修复前 MySQL 驱动 `missing`／`permission_denied`／`timeout` 均不可经该通道取得。
 
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
-- 配对 Spec / Plan：[Spec v1.1](../../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md) · [Plan v1.1](../../plans/lucy-20261221-req0293-view-and-materialized-view-onboarding-plan.md)
-- 对抗性评审与验证：[第 1 轮](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮（Kimi）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮（Kimi）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮（Kimi）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮（设计评审）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md)
+- 配对 Spec / Plan：[Spec v1.4](../../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md) · [Plan v1.4](../../plans/lucy-20261221-req0293-view-and-materialized-view-onboarding-plan.md)
+- 后继 finding backlog：[REQ-0298 MySQL／外部 Catalog 存在性探针 SHOW 只读守卫阻塞](REQ-0298-mysql-existence-probe-show-guard.md)
+- 对抗性评审与验证：[第 1 轮](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮（Kimi）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮（Kimi）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮（Kimi）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮（设计评审）](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md) · [T0 PostgreSQL 活库验证报告](../../reviews/2026-12-21-req0293-t0-pg-live-verification.md) · [SC-03 unknown 故障注入报告](../../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md)
 - 关联现状文档：[数据库支持矩阵](../../governance/database-support-matrix.md) · [项目概览 §5 语义层现状](../../governance/project-overview.md) · [CIO Demo 华东区域 VIEW 红线豁免记录](../../../inbox/cio-demo-huadong-red-line-exception-2026-06-22.md)
 - 关联代码：`webui/server/live-tables.ts` · `webui/server/live-catalog.ts` · `webui/server/schema-structure.ts` · `webui/server/schema-structure-batch.ts` · `webui/server/enabled-tables.ts` · `webui/server/semantic-layer.ts` · `webui/server/proxy/detail-grain.ts` · `webui/server/proxy/detail-sync-guidance.ts` · `webui/server/live-table-discovery.ts` · `webui/src/lib/types.ts`

@@ -2,17 +2,17 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.1 |
+| 文档类型 / 版本 | Plan / v1.4 |
 | 日期 | 2026-12-21 |
 | 稳定 ID | REQ-0293 |
 | 目标版本 | 待排期（不改既有 `v0.44.0`／`v0.45.0` 范围，待委托人裁定） |
 | 优先级 | P1（能力补齐；不入既有核心分母） |
 | 架构对齐 | 治理面 §2 · AUTH-02 · AUTH-06 |
-| 状态 | S4｜v1.1 代码已合入 `main`（`f014b944`），单测（321/321）与独立 CR PASS；T0 Docker 活库验证 `BLOCKED`，T9 前台浏览器验证未执行，配对 Spec [v1.1](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)；≠ 可上线 |
+| 状态 | S4｜v1.4 代码已合入 `main`（`f014b944`＋`dfc0c8c4`），单测（321/321）与独立 CR PASS；**2026-12-21 T0 PostgreSQL 活库 B 级跑次 PASS**（SC-01/02/04/05 与 SC-03 确认缺失分支，见 [T0 报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md)）；**同日 SC-03 `unknown` 分支补充跑次**：`permission_denied`／`truncated` 取得 B 级证据，`unknown` 不写 `missing` 事件 HTTP 端到端 PASS；**v1.4 timeout 补测**经授权做最小探针超时识别修复后在活 PG 锁注入下命中 `unknown(timeout)`（1409ms，B 级 PASS），MySQL／外部 Catalog 因 `ktx sql` 只读守卫拒 `SHOW` 恒 `probe_error`（Finding F-1，登记 backlog REQ-0298，未改代码）（见 [SC-03 unknown 故障注入报告](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md)）；SC-09 与其余第一梯队驱动仍 `BLOCKED`；T9 前台浏览器验证未执行，配对 Spec [v1.4](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)；≠ 可上线 |
 | 授权边界 | 已获委托人明示 S2 终稿确权与 S3 开发／CR／Docker 验证授权；严格遵守不改 KTX 源码、不改权限／行策略／字段围栏、不新增 WebUI 页面与导航、不执行任何 DDL／DML 与 `REFRESH MATERIALIZED VIEW`；前端改动仅限 SC-12 四文件最小 UI 白名单（`types.ts`、`prepareSchemaStructure.ts`、`SchemaDiscoveryCells.tsx`、`ConnectionOverview.tsx`，不含 `EditConnectionDialog.tsx`）；≠ 可上线 |
 | 验收 | Spec SC-01–SC-12（发现口径、结构可读、存在性三态、启用主路径、类型 sidecar、聚合可查、明细可解释、误报消除、外部 Catalog 条件性、第二梯队不退化、文档一致、前端范围与构建）；S3 后按本 Plan T0–T10 执行 |
 | 主 Spec | [lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md) |
-| 关联 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md) · [第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
+| 关联 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md) · [第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md) · [T0 PostgreSQL 活库验证报告](../reviews/2026-12-21-req0293-t0-pg-live-verification.md) · [SC-03 unknown 故障注入报告](../reviews/2026-12-21-req0293-sc03-unknown-fault-injection.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
 
 ## 目标
 
