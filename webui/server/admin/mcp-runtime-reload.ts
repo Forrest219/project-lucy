@@ -372,7 +372,7 @@ function computeActivation(
   return "unknown";
 }
 
-async function persistReloadState(
+export async function persistReloadState(
   projectRoot: string,
   patch: Partial<PersistedReloadState>
 ): Promise<PersistedReloadState> {

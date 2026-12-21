@@ -1,0 +1,209 @@
+[sc03-http] auth_ok {"status":200}
+[sc03-http] discovery_enabled {"connectionId":"req0293-sc03","enabled":true,"intervalMs":300000,"generation":3,"status":"never_run"}
+[sc03-http] round1_snapshot {"discoveredInLibrary":["req0293_sc03.t_keep","req0293_sc03.t_target_unknown"],"events":[{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:33:14.485Z","kind":"added","tables":["req0293_sc03.t_target_unknown"],"provider":"ktx_sql"}]}
+[sc03-http] force_due "forced due req0293-sc03 req0293_sc03 {\"status\":\"ok\",\"lastCompletedAt\":\"2026-12-21T15:33:15.024Z\",\"lastReason\":null,\"consecutiveFailures\":0,\"nextAttemptAt\":null}"
+[sc03-http] round_done {"label":"round2_revoked","status":"ok","lastReason":null,"lastAttemptAt":"2026-12-21T15:33:44.487Z","lastCompletedAt":"2026-12-21T15:33:44.970Z"}
+[sc03-http] round2_unknown_suppressed {"discoveredInLibrary":["req0293_sc03.t_keep"],"events":[{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:33:14.485Z","kind":"added","tables":["req0293_sc03.t_target_unknown"],"provider":"ktx_sql"}],"listDiffMissing":["req0293_sc03.t_target_unknown"]}
+[sc03-http] force_due "forced due req0293-sc03 req0293_sc03 {\"status\":\"ok\",\"lastCompletedAt\":\"2026-12-21T15:33:44.970Z\",\"lastReason\":null,\"consecutiveFailures\":0,\"nextAttemptAt\":null}"
+[sc03-http] round_done {"label":"round3_restored","status":"ok","lastReason":null,"lastAttemptAt":"2026-12-21T15:34:14.488Z","lastCompletedAt":"2026-12-21T15:34:14.978Z"}
+[sc03-http] round3_snapshot {"discoveredInLibrary":["req0293_sc03.t_keep","req0293_sc03.t_target_missing"],"events":[{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:33:14.485Z","kind":"added","tables":["req0293_sc03.t_target_unknown"],"provider":"ktx_sql"},{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:34:14.490Z","kind":"added","tables":["req0293_sc03.t_target_missing"],"provider":"ktx_sql"}]}
+[sc03-http] force_due "forced due req0293-sc03 req0293_sc03 {\"status\":\"ok\",\"lastCompletedAt\":\"2026-12-21T15:34:14.978Z\",\"lastReason\":null,\"consecutiveFailures\":0,\"nextAttemptAt\":null}"
+[sc03-http] round_done {"label":"round4_missing","status":"ok","lastReason":null,"lastAttemptAt":"2026-12-21T15:34:44.998Z","lastCompletedAt":"2026-12-21T15:34:45.445Z"}
+[sc03-http] round4_missing_emitted {"events":[{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:33:14.485Z","kind":"added","tables":["req0293_sc03.t_target_unknown"],"provider":"ktx_sql"},{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:34:14.490Z","kind":"added","tables":["req0293_sc03.t_target_missing"],"provider":"ktx_sql"},{"connectionId":"req0293-sc03","schema":"req0293_sc03","generation":3,"at":"2026-12-21T15:34:44.998Z","kind":"missing","tables":["req0293_sc03.t_target_missing"],"provider":"ktx_sql"}],"listDiffMissing":["req0293_sc03.t_target_missing"]}
+{
+  "ok": true,
+  "results": [
+    {
+      "at": "2026-12-21T15:33:09.307Z",
+      "kind": "auth_ok",
+      "payload": {
+        "status": 200
+      }
+    },
+    {
+      "at": "2026-12-21T15:33:09.312Z",
+      "kind": "discovery_enabled",
+      "payload": {
+        "connectionId": "req0293-sc03",
+        "enabled": true,
+        "intervalMs": 300000,
+        "generation": 3,
+        "status": "never_run"
+      }
+    },
+    {
+      "at": "2026-12-21T15:33:15.332Z",
+      "kind": "round1_snapshot",
+      "payload": {
+        "discoveredInLibrary": [
+          "req0293_sc03.t_keep",
+          "req0293_sc03.t_target_unknown"
+        ],
+        "events": [
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:33:14.485Z",
+            "kind": "added",
+            "tables": [
+              "req0293_sc03.t_target_unknown"
+            ],
+            "provider": "ktx_sql"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-21T15:33:15.544Z",
+      "kind": "force_due",
+      "payload": "forced due req0293-sc03 req0293_sc03 {\"status\":\"ok\",\"lastCompletedAt\":\"2026-12-21T15:33:15.024Z\",\"lastReason\":null,\"consecutiveFailures\":0,\"nextAttemptAt\":null}"
+    },
+    {
+      "at": "2026-12-21T15:33:46.193Z",
+      "kind": "round_done",
+      "payload": {
+        "label": "round2_revoked",
+        "status": "ok",
+        "lastReason": null,
+        "lastAttemptAt": "2026-12-21T15:33:44.487Z",
+        "lastCompletedAt": "2026-12-21T15:33:44.970Z"
+      }
+    },
+    {
+      "at": "2026-12-21T15:33:46.197Z",
+      "kind": "round2_unknown_suppressed",
+      "payload": {
+        "discoveredInLibrary": [
+          "req0293_sc03.t_keep"
+        ],
+        "events": [
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:33:14.485Z",
+            "kind": "added",
+            "tables": [
+              "req0293_sc03.t_target_unknown"
+            ],
+            "provider": "ktx_sql"
+          }
+        ],
+        "listDiffMissing": [
+          "req0293_sc03.t_target_unknown"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-21T15:33:46.333Z",
+      "kind": "force_due",
+      "payload": "forced due req0293-sc03 req0293_sc03 {\"status\":\"ok\",\"lastCompletedAt\":\"2026-12-21T15:33:44.970Z\",\"lastReason\":null,\"consecutiveFailures\":0,\"nextAttemptAt\":null}"
+    },
+    {
+      "at": "2026-12-21T15:34:15.118Z",
+      "kind": "round_done",
+      "payload": {
+        "label": "round3_restored",
+        "status": "ok",
+        "lastReason": null,
+        "lastAttemptAt": "2026-12-21T15:34:14.488Z",
+        "lastCompletedAt": "2026-12-21T15:34:14.978Z"
+      }
+    },
+    {
+      "at": "2026-12-21T15:34:15.125Z",
+      "kind": "round3_snapshot",
+      "payload": {
+        "discoveredInLibrary": [
+          "req0293_sc03.t_keep",
+          "req0293_sc03.t_target_missing"
+        ],
+        "events": [
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:33:14.485Z",
+            "kind": "added",
+            "tables": [
+              "req0293_sc03.t_target_unknown"
+            ],
+            "provider": "ktx_sql"
+          },
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:34:14.490Z",
+            "kind": "added",
+            "tables": [
+              "req0293_sc03.t_target_missing"
+            ],
+            "provider": "ktx_sql"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-21T15:34:15.205Z",
+      "kind": "force_due",
+      "payload": "forced due req0293-sc03 req0293_sc03 {\"status\":\"ok\",\"lastCompletedAt\":\"2026-12-21T15:34:14.978Z\",\"lastReason\":null,\"consecutiveFailures\":0,\"nextAttemptAt\":null}"
+    },
+    {
+      "at": "2026-12-21T15:34:47.932Z",
+      "kind": "round_done",
+      "payload": {
+        "label": "round4_missing",
+        "status": "ok",
+        "lastReason": null,
+        "lastAttemptAt": "2026-12-21T15:34:44.998Z",
+        "lastCompletedAt": "2026-12-21T15:34:45.445Z"
+      }
+    },
+    {
+      "at": "2026-12-21T15:34:47.937Z",
+      "kind": "round4_missing_emitted",
+      "payload": {
+        "events": [
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:33:14.485Z",
+            "kind": "added",
+            "tables": [
+              "req0293_sc03.t_target_unknown"
+            ],
+            "provider": "ktx_sql"
+          },
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:34:14.490Z",
+            "kind": "added",
+            "tables": [
+              "req0293_sc03.t_target_missing"
+            ],
+            "provider": "ktx_sql"
+          },
+          {
+            "connectionId": "req0293-sc03",
+            "schema": "req0293_sc03",
+            "generation": 3,
+            "at": "2026-12-21T15:34:44.998Z",
+            "kind": "missing",
+            "tables": [
+              "req0293_sc03.t_target_missing"
+            ],
+            "provider": "ktx_sql"
+          }
+        ],
+        "listDiffMissing": [
+          "req0293_sc03.t_target_missing"
+        ]
+      }
+    }
+  ]
+}

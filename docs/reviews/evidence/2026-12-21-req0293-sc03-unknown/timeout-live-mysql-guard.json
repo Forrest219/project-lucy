@@ -1,0 +1,49 @@
+{
+  "round": "v1.4 — SC-03 MySQL existence probe under KTX read-only guard (isolated Docker MySQL sidecar)",
+  "capturedAtUtc": "2026-12-21T16:10Z–16:12:17Z",
+  "environment": {
+    "composeProject": "lucy-req0293-pg-verify",
+    "image": "project-lucy:postgres-demo",
+    "mysql": "MySQL 8.0.46 (temporary mysql:8.0 sidecar, not committed)",
+    "gitHead": "dfc0c8c41559505a5959de71425580fa3f5de9ed",
+    "ktx": "@kaelio/ktx 0.16.0",
+    "connectionId": "req0293-mysql-timeout",
+    "connectionOverrides": "driver=mysql, host=mysql-db, database=dataforai, username=req0293_mysql (mysql_native_password), schemas=[dataforai], enabled_tables=[]; password kept in container secret file only",
+    "probeSourceNote": "Same uncommitted patched probe module as timeout-live-pg.json, imported by the harness inside the running container; the real `ktx sql` CLI is invoked."
+  },
+  "ktxSourceFacts": [
+    "@kaelio/ktx dist/connectors/mysql/connector.js: maps only errno 3024 to the canonical deadline message; sets SESSION max_execution_time before each query",
+    "ktx_daemon/sql_analysis.py (assets/python/kaelio_ktx-0.16.0-py3-none-any.whl): _READ_ONLY_ROOT_TYPES = (exp.Select, exp.Union); exp.Show / exp.Describe in read/write node types; validate_read_only_sql_response reports `SQL contains read/write operation: {type}`"
+  ],
+  "rawKtxObservations": [
+    {
+      "label": "mysql-select-1",
+      "command": "ktx sql -c req0293-mysql-timeout --json --max-rows 50 \"SELECT 1 AS ok\"",
+      "exitCode": 0,
+      "stdout": "{\n  \"connectionId\": \"req0293-mysql-timeout\",\n  \"headers\": [\n    \"ok\"\n  ],\n  \"headerTypes\": [\n    \"3\"\n  ],\n  \"rows\": [\n    [\n      1\n    ]\n  ],\n  \"rowCount\": 1\n}\n",
+      "stderr": "│  Using existing ktx daemon: http://127.0.0.1:44629\n"
+    },
+    {
+      "label": "mysql-show-create-rejected-by-guard",
+      "command": "ktx sql -c req0293-mysql-timeout --json --max-rows 50 \"SHOW CREATE TABLE dataforai.t_keep\"",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "│  Using existing ktx daemon: http://127.0.0.1:44629\nSQL contains read/write operation: Show\n"
+    }
+  ],
+  "probeRun": {
+    "mode": "mysql-guard",
+    "generatedAt": "2026-12-21T16:12:17.480Z",
+    "command": "docker exec lucy-req0293-pg-verify-lucy-1 sh -lc 'cd /app/webui && POSTHOG_DISABLED=1 /app/webui/node_modules/.bin/tsx /tmp/req0293-sc03-timeout-live.mts mysql-guard'",
+    "connectionId": "req0293-mysql-timeout",
+    "schema": "dataforai",
+    "table": "t_keep",
+    "elapsedMs": 419,
+    "result": {
+      "state": "unknown",
+      "reason": "probe_error"
+    },
+    "note": "ktx sql read-only guard rejects SHOW CREATE TABLE before reaching MySQL (finding registration only)"
+  },
+  "conclusion": "The MySQL existence probe sends SHOW CREATE TABLE through `ktx sql`, which KTX 0.16.0 rejects at the read-only SQL guard before reaching MySQL, so the probe always returns unknown(probe_error) on this channel. The state never folds to missing. Registered as finding; fix deferred to backlog REQ-0298."
+}

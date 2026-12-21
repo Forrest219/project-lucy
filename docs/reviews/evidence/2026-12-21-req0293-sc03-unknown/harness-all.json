@@ -1,0 +1,476 @@
+{
+  "mode": "all",
+  "projectRoot": "/data/lucy",
+  "generatedAt": "2026-12-21T15:25:40.190Z",
+  "records": [
+    {
+      "scenario": "control_exists",
+      "connectionId": "demo-postgres",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "result": {
+        "state": "exists"
+      },
+      "expect": "exists"
+    },
+    {
+      "scenario": "control_missing",
+      "connectionId": "demo-postgres",
+      "schema": "dataforai",
+      "table": "req0293_absent_table",
+      "result": {
+        "state": "missing"
+      },
+      "expect": "missing"
+    },
+    {
+      "scenario": "permission_denied_no_select",
+      "connectionId": "req0293-nosel",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "result": {
+        "state": "unknown",
+        "reason": "permission_denied",
+        "detail": "pg:no_select_privilege"
+      },
+      "expect": "unknown(permission_denied, detail=pg:no_select_privilege)"
+    },
+    {
+      "scenario": "permission_denied_no_schema_usage",
+      "connectionId": "req0293-nousage",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "result": {
+        "state": "unknown",
+        "reason": "permission_denied"
+      },
+      "expect": "unknown(permission_denied)"
+    },
+    {
+      "scenario": "permission_denied_error_text",
+      "connectionId": "req0293-noconnect",
+      "schema": "dataforai",
+      "table": "superstore_orders",
+      "result": {
+        "state": "unknown",
+        "reason": "permission_denied"
+      },
+      "expect": "unknown(permission_denied) via pg error text"
+    },
+    {
+      "scenario": "truncated_max_objects_on_branch",
+      "connectionId": "demo-postgres",
+      "schema": "dataforai",
+      "maxObjects": 2,
+      "inputCount": 4,
+      "expect": "index 0..1 probed, index 2..3 unknown(truncated)",
+      "entries": [
+        {
+          "table": "superstore_orders",
+          "result": {
+            "state": "exists"
+          }
+        },
+        {
+          "table": "superstore_people",
+          "result": {
+            "state": "exists"
+          }
+        },
+        {
+          "table": "superstore_returns",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_00",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "truncated_default_bounds_52_candidates",
+      "connectionId": "demo-postgres",
+      "schema": "dataforai",
+      "inputCount": 52,
+      "elapsedMs": 10238,
+      "defaultMaxObjects": 50,
+      "defaultBudgetMs": 10000,
+      "expect": "index 0 exists, probed candidates missing, remaining unknown(truncated)",
+      "entries": [
+        {
+          "table": "superstore_orders",
+          "result": {
+            "state": "exists"
+          }
+        },
+        {
+          "table": "req0293_absent_00",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_01",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_02",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_03",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_04",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_05",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_06",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_07",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_08",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_09",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_10",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_11",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_12",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_13",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_14",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_15",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_16",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_17",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_18",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_19",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_20",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_21",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_22",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_23",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_24",
+          "result": {
+            "state": "missing"
+          }
+        },
+        {
+          "table": "req0293_absent_25",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_26",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_27",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_28",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_29",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_30",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_31",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_32",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_33",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_34",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_35",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_36",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_37",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_38",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_39",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_40",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_41",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_42",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_43",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_44",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_45",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_46",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_47",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_48",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_49",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "req0293_absent_50",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "truncated_budget_ms_on_branch",
+      "connectionId": "demo-postgres",
+      "schema": "dataforai",
+      "budgetMs": 1,
+      "expect": "index 0 probed, rest unknown(truncated)",
+      "entries": [
+        {
+          "table": "superstore_orders",
+          "result": {
+            "state": "exists"
+          }
+        },
+        {
+          "table": "superstore_people",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        },
+        {
+          "table": "superstore_returns",
+          "result": {
+            "state": "unknown",
+            "reason": "truncated"
+          }
+        }
+      ]
+    }
+  ]
+}
