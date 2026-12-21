@@ -1439,7 +1439,7 @@ export function ConnectionOverview() {
                         <tr>
                           <th className="notranslate" translate="no">Schema</th>
                           <th className="notranslate" translate="no">Manifest 状态</th>
-                          <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="物理库中当前账号可见的 BASE TABLE 数量；点击可展开库内表清单">
+                          <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="物理库中当前账号可见的表与视图数量；点击可展开库内表清单">
                             库内表数
                           </th>
                           <th className="pl-schema-asset-table-num-head notranslate" translate="no" title="本地 Schema Manifest 中的表数量">

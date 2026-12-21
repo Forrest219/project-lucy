@@ -93,6 +93,18 @@ KTX 0.16.0 的连接器目录（`dist/connectors/`）比 Lucy 开放范围更大
 | BI 可视化 / 人类 Dashboard | `unsupported` | Lucy 不替代 BI |
 | SaaS 多租户 | `unsupported` | 单租户交付形态 |
 
+### 3.3 视图与物化视图支持矩阵（REQ-0293 第一梯队五类连接）
+
+> 口径以 [`docs/specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md`](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)（v1.0）为准；只读接入，不执行任何 DDL / `REFRESH MATERIALIZED VIEW`，未知对象类型保持 `UNKNOWN` 且不折叠为 `BASE TABLE`。
+
+| 连接类型 | 普通视图 (`VIEW`) | 物化视图 (`MATERIALIZED VIEW`) | 关键约束与降级边界 |
+|---|---|---|---|
+| MySQL | `supported`（`information_schema` 白名单 `BASE TABLE` / `VIEW`） | `unsupported`（MySQL 无原生物化视图） | 仅基于确定性存在性探测确认 `missing`；权限不足、未展开 Role 或 `SHOW GRANTS` 受限一律 `unknown` |
+| PostgreSQL | `supported`（`pg_class.relkind IN ('r','p','v','m')`） | `supported`（只读查询与结构读取） | `lucy_freshness` 对物化视图显式返回 `freshnessStatus: "unknown"`，不编造刷新时间；无物理主键时需在语义覆盖中声明 `grain` 才允许明细查询 |
+| SQL Server | `supported`（`INFORMATION_SCHEMA` `BASE TABLE` / `VIEW`） | `supported`（Indexed View 在 `INFORMATION_SCHEMA` 归类为 `VIEW`） | 依赖 `OBJECT_ID` 与 Schema 级 `VIEW DEFINITION` 存在性探测，避免权限不足误判消失 |
+| SQLite | `supported`（`pragma_table_list` 优先，回退 `sqlite_master`） | `unsupported`（SQLite 无原生物化视图） | `virtual` / `shadow` 表归类为 `UNKNOWN`（读取字段时返回 `type_unsupported`），不折叠为 `BASE TABLE` |
+| 外部目录（Doris / StarRocks External Catalog） | `supported`（`SHOW FULL TABLES` / `DESCRIBE` 探针） | `gated`（未提供原生异步物化视图语义承诺） | 仅按目录返回的实际类型标记；不可解析或探测失败一律 `UNKNOWN` / `unknown` |
+
 ## 4. 已知协议差异与规避
 
 接入新库或排障时先读本节。

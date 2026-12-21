@@ -9,10 +9,17 @@ import Database from "better-sqlite3";
 import type { ConnectionInfo } from "./model";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
 import { resolveSafeSqlitePath } from "./sqlite-path-guard";
+import {
+  buildObjectTypeEvidence,
+  normalizeObjectType,
+  type ObjectType,
+  type ObjectTypeEvidence
+} from "./object-types";
 
 export type SqliteTableEntry = {
   table: string;
-  tableType: "BASE TABLE" | "VIEW";
+  tableType: ObjectType;
+  objectTypeEvidence?: ObjectTypeEvidence;
 };
 
 export class SqliteSchemaNotFoundError extends Error {
@@ -50,17 +57,60 @@ export async function openSqliteReadonly(
   return new Database(absPath, { readonly: true, fileMustExist: true });
 }
 
-/** User tables and views only; `sqlite_%` internals are excluded. */
-export function readSqliteTables(db: Database.Database): SqliteTableEntry[] {
+/**
+ * REQ-0293 D2/D9 — User tables and views; `sqlite_%` internals are excluded.
+ * Prefers `PRAGMA table_list` (SQLite >= 3.37) to distinguish `table`, `view`,
+ * `virtual`, and `shadow`; virtual/shadow/unclassified objects remain `UNKNOWN`
+ * with machine-readable `detail` and NEVER fold into `BASE TABLE`.
+ */
+export function readSqliteTables(db: Database.Database, observedAt = new Date().toISOString()): SqliteTableEntry[] {
+  try {
+    const pragmaRows = db
+      .prepare(
+        "SELECT name, type FROM pragma_table_list WHERE schema = 'main' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name"
+      )
+      .all() as Array<{ name: string; type: string }>;
+    return pragmaRows.map((row) => {
+      const raw = String(row.type ?? "").trim().toLowerCase();
+      const tableType = normalizeObjectType(raw, "sqlite");
+      const isKnown = tableType === "BASE TABLE" || tableType === "VIEW";
+      const detail = raw === "virtual" ? "sqlite:virtual" : raw === "shadow" ? "sqlite:shadow" : `sqlite:${raw || "unknown"}`;
+      return {
+        table: row.name,
+        tableType,
+        objectTypeEvidence: buildObjectTypeEvidence(
+          isKnown ? "catalog" : "unknown",
+          isKnown ? "high" : "low",
+          observedAt,
+          detail
+        )
+      };
+    });
+  } catch {
+    // Fallback for SQLite < 3.37 without pragma_table_list.
+  }
   const rows = db
     .prepare(
-      "SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name"
+      "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY name"
     )
-    .all() as Array<{ name: string; type: string }>;
-  return rows.map((row) => ({
-    table: row.name,
-    tableType: row.type === "view" ? "VIEW" : "BASE TABLE"
-  }));
+    .all() as Array<{ name: string; type: string; sql: string | null }>;
+  return rows.map((row) => {
+    const isVirtual = /^\s*CREATE\s+VIRTUAL\s+TABLE\b/i.test(String(row.sql ?? ""));
+    const tableType: ObjectType = isVirtual
+      ? "UNKNOWN"
+      : normalizeObjectType(row.type, "sqlite");
+    const isKnown = tableType === "BASE TABLE" || tableType === "VIEW";
+    return {
+      table: row.name,
+      tableType,
+      objectTypeEvidence: buildObjectTypeEvidence(
+        isKnown ? "catalog" : "unknown",
+        isKnown ? "high" : "low",
+        observedAt,
+        isVirtual ? "sqlite:virtual" : `sqlite:${row.type}`
+      )
+    };
+  });
 }
 
 export function quoteSqliteIdent(table: string): string {
@@ -83,11 +133,7 @@ export function readSqliteTableColumns(db: Database.Database, table: string): Sq
     .all() as SqliteColumnRow[];
 }
 
+/** REQ-0293 D9 — Counts supported user tables & views (excludes virtual/shadow UNKNOWN objects). */
 export function countSqliteUserTables(db: Database.Database): number {
-  const row = db
-    .prepare(
-      "SELECT COUNT(*) AS n FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'"
-    )
-    .get() as { n: number };
-  return row.n;
+  return readSqliteTables(db).filter((row) => row.tableType !== "UNKNOWN").length;
 }

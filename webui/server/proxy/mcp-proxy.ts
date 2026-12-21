@@ -3385,13 +3385,34 @@ function prepareLucyQueryForUpstream(
   };
 }
 
-function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
+async function resolveSidecarObjectTypeForArgs(args: unknown): Promise<"BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN"> {
+  if (!isPlainRecord(args) || typeof args.connectionId !== "string") return "UNKNOWN";
+  const anchor = firstDetailAnchorField(args);
+  const parts = anchor ? semanticFieldRefParts(anchor) : null;
+  if (!parts) return "UNKNOWN";
+  try {
+    const projectRoot = await resolveProjectRoot();
+    const { findObjectTypeInConnectionSidecar } = await import("../object-types-sidecar.js");
+    return await findObjectTypeInConnectionSidecar(projectRoot, args.connectionId, parts.source);
+  } catch {
+    return "UNKNOWN";
+  }
+}
+
+function hintForDetailGrainDenial(
+  reason: LucyDetailGrainDenyReason,
+  objectType?: "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN"
+): string {
   if (isPublishSyncDetailReason(reason)) {
     const receipt = buildDetailSyncGuidanceReceipt(reason);
     return `${receipt.message} ${receipt.repair}`;
   }
+  const isViewLike = objectType === "VIEW" || objectType === "MATERIALIZED VIEW";
   switch (reason) {
     case "row_identity_unproven":
+      if (isViewLike) {
+        return "This source is a database view/materialized view without a physical primary key, so the disclosed column set does not prove a row identity. Declare a governed grain in the semantic overlay and publish before requesting detail rows. This row request has not completed.";
+      }
       return "The disclosed column set does not prove a row identity. A governed grain or primary key must be published before row retrieval is available. This row request has not completed.";
     case "definition_invalid":
       return "Source grain definition is invalid. Correct and publish the complete grain; invalid members cannot be omitted or replaced by a fallback.";
@@ -3403,6 +3424,9 @@ function hintForDetailGrainDenial(reason: LucyDetailGrainDenyReason): string {
       return "The complete row grain is not available under the current field exposure policy. A safe complete grain must be published; do not drop grain columns or enable a compatibility mode to bypass it.";
     case "no_grain":
     default:
+      if (isViewLike) {
+        return "This source is a database view/materialized view without a physical primary key. Detail row queries require declaring a governed grain in the semantic overlay and publishing before retrying.";
+      }
       return LUCY_QUERY_DETAIL_TRUE_ROWS_HINT;
   }
 }
@@ -3416,7 +3440,12 @@ function formatDetailGrainAuditDetail(stage?: string, causeSummary?: string): st
   return redacted.length > 200 ? `${redacted.slice(0, 197)}...` : redacted;
 }
 
-function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason, auditDetail?: string) {
+function detailPlanDenial(
+  args: unknown,
+  detailReason: LucyDetailGrainDenyReason,
+  auditDetail?: string,
+  objectType?: "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN"
+) {
   return {
     args, detailReason,
     denyReason: detailReason === "grain_not_exposed" ? "field_not_exposed"
@@ -3425,7 +3454,7 @@ function detailPlanDenial(args: unknown, detailReason: LucyDetailGrainDenyReason
           || isPublishSyncDetailReason(detailReason))
         ? "field_exposure_unavailable"
         : "invalid_arguments:lucy_query:detail_true_rows_unavailable",
-    hint: hintForDetailGrainDenial(detailReason),
+    hint: hintForDetailGrainDenial(detailReason, objectType),
     ...(auditDetail ? { auditDetail } : {})
   };
 }
@@ -3480,7 +3509,11 @@ async function planLucyDetailQuery(
     if (!lucyDetailTechnicalProjectionEnabled()) {
       const grain = await resolvePublishedDetailGrain(view, args.connectionId, parts.source);
       if (grain.status === "deny") {
-        return detailPlanDenial(args, grain.detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary));
+        const objectType =
+          grain.detailReason === "no_grain" || grain.detailReason === "row_identity_unproven"
+            ? await resolveSidecarObjectTypeForArgs(args)
+            : undefined;
+        return detailPlanDenial(args, grain.detailReason, formatDetailGrainAuditDetail(grain.stage, grain.causeSummary), objectType);
       }
       grainOptions = { grainColumnNames: grain.columns, grainOrigin: grain.grainOrigin };
     }
@@ -3539,11 +3572,15 @@ async function detailFailureData(identity: Identity, args: unknown, reason: Lucy
       if (decision?.allowed) calls.push(candidate);
     }
   }
+  const objectType =
+    reason === "no_grain" || reason === "row_identity_unproven"
+      ? await resolveSidecarObjectTypeForArgs(args)
+      : undefined;
   return {
     detail_reason: reason,
     next_step: {
       action: calls.length ? "diagnose_source" : "contact_governance", calls,
-      message: hintForDetailGrainDenial(reason),
+      message: hintForDetailGrainDenial(reason, objectType),
       retryable: reason === "definition_or_generation_unavailable" || reason === "detail_grain_internal_error"
     }
   };
@@ -3911,16 +3948,39 @@ async function lucyFreshness(identity: Identity, args: unknown): Promise<Record<
     }
   }
   const semanticLayerUpdatedAt = mtimes.sort().at(-1);
+  let sidecarObjectType: "BASE TABLE" | "VIEW" | "MATERIALIZED VIEW" | "UNKNOWN" = "UNKNOWN";
+  try {
+    const { readObjectTypeFromSidecar } = await import("../object-types-sidecar.js");
+    const bareTable = source.table.includes(".")
+      ? source.table.slice(source.table.lastIndexOf(".") + 1)
+      : source.table;
+    const lookup = await readObjectTypeFromSidecar(
+      projectRoot,
+      source.connectionId,
+      source.schema || "main",
+      bareTable
+    );
+    sidecarObjectType = lookup.objectType;
+  } catch {
+    sidecarObjectType = "UNKNOWN";
+  }
+  const isMaterializedView = sidecarObjectType === "MATERIALIZED VIEW";
   return {
     connectionId: source.connectionId,
     schema: source.schema,
     sourceName: source.sourceName,
     table: source.table,
+    ...(sidecarObjectType === "VIEW" || sidecarObjectType === "MATERIALIZED VIEW"
+      ? { objectType: sidecarObjectType }
+      : {}),
     freshness: {
       mode: "metadata_only",
+      ...(isMaterializedView ? { freshnessStatus: "unknown" as const } : {}),
       semanticLayerUpdatedAt: semanticLayerUpdatedAt ?? null,
       physicalDataUpdatedAt: null,
-      note: "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
+      note: isMaterializedView
+        ? "This source is a materialized view. Refresh schedule and physical data freshness are unknown; the server reports this explicitly instead of inventing a refresh timestamp."
+        : "Physical data freshness is not available from the current source contract; the server reports this explicitly instead of inventing a timestamp."
     }
   };
 }

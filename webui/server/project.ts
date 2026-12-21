@@ -2377,10 +2377,11 @@ async function defaultPresenceCheck(
   const started = Date.now();
   try {
     const { readLiveTables } = await import("./live-tables.js");
-    const missing: string[] = [];
+    const { probeObjectsExistenceBatch } = await import("./object-existence-probe.js");
+    const candidatesBySchema = new Map<string, Array<{ entry: string; bare: string }>>();
     for (const schema of schemas) {
       if (Date.now() - started > 10_000) {
-        return { status: "not_completed", reason: "timeout", missingEnabledTables: missing };
+        return { status: "not_completed", reason: "timeout", missingEnabledTables: [] };
       }
       const live = await readLiveTables(root, connId, schema, { refresh: true });
       if (live.status !== "ok") {
@@ -2402,12 +2403,49 @@ async function defaultPresenceCheck(
         if (entrySchema !== schema) continue;
         const table = entry.includes(".") ? entry.slice(entry.indexOf(".") + 1) : entry;
         if (!names.has(entry) && !bare.has(table)) {
-          missing.push(entry);
+          const list = candidatesBySchema.get(schema) ?? [];
+          list.push({ entry, bare: table });
+          candidatesBySchema.set(schema, list);
         }
       }
     }
-    if (missing.length === 0) return { status: "ok", missingEnabledTables: [] };
-    return { status: "missing", missingEnabledTables: missing };
+    if (candidatesBySchema.size === 0) {
+      return { status: "ok", missingEnabledTables: [] };
+    }
+    // REQ-0293 D3/SC-05: confirm absent candidates via existence probe before reporting `missing`.
+    const connections = await readConnections(root);
+    const connection = connections.find((item) => item.id === connId);
+    if (!connection) {
+      return { status: "not_completed", reason: "probe_error" };
+    }
+    const confirmedMissing: string[] = [];
+    let hasUnknown = false;
+    for (const [schema, items] of candidatesBySchema.entries()) {
+      const remainingMs = 10_000 - (Date.now() - started);
+      if (remainingMs <= 0) {
+        return { status: "not_completed", reason: "timeout", missingEnabledTables: confirmedMissing };
+      }
+      const probeResults = await probeObjectsExistenceBatch(
+        root,
+        connection,
+        schema,
+        items.map((item) => item.bare),
+        { budgetMs: remainingMs }
+      );
+      for (const item of items) {
+        const probed = probeResults.get(item.bare);
+        if (!probed || probed.state === "unknown") {
+          hasUnknown = true;
+        } else if (probed.state === "missing") {
+          confirmedMissing.push(item.entry);
+        }
+      }
+    }
+    if (hasUnknown) {
+      return { status: "not_completed", reason: "existence_unconfirmed", missingEnabledTables: confirmedMissing };
+    }
+    if (confirmedMissing.length === 0) return { status: "ok", missingEnabledTables: [] };
+    return { status: "missing", missingEnabledTables: confirmedMissing };
   } catch {
     return { status: "not_completed", reason: "probe_error" };
   }
