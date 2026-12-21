@@ -93,17 +93,30 @@ KTX 0.16.0 的连接器目录（`dist/connectors/`）比 Lucy 开放范围更大
 | BI 可视化 / 人类 Dashboard | `unsupported` | Lucy 不替代 BI |
 | SaaS 多租户 | `unsupported` | 单租户交付形态 |
 
-### 3.3 视图与物化视图支持矩阵（REQ-0293 第一梯队五类连接）
+### 3.3 视图与物化视图支持矩阵（REQ-0293 对象类型维度）
 
-> 口径以 [`docs/specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md`](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)（v1.0）为准；只读接入，不执行任何 DDL / `REFRESH MATERIALIZED VIEW`，未知对象类型保持 `UNKNOWN` 且不折叠为 `BASE TABLE`。
+> 口径以 [`docs/specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md`](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)（v1.1）为准；能力状态严格沿用本文 §2 六级词表（`verified` / `gated` / `experimental` / `planned` / `roadmap` / `unsupported`），**与运行时对象类型正交**。只读接入，不执行任何 DDL / `REFRESH MATERIALIZED VIEW`，无法判定时一律输出 `UNKNOWN` 且不折叠为 `BASE TABLE`。**无隔离环境 B 级活库实测前不得标 `verified`**；若某连接在连续 3 次刷新中非权限原因 `UNKNOWN` 占比 > 20%，按 Spec D11 降级为 `gated` 并由责任人在下一发布窗口复核。
 
-| 连接类型 | 普通视图 (`VIEW`) | 物化视图 (`MATERIALIZED VIEW`) | 关键约束与降级边界 |
+#### 第一梯队（REQ-0293 本期出口；待 T0 活库 B 级证据闭合后晋级 `verified`）
+
+| 连接类型 | 普通视图 (`VIEW`) | 物化视图 (`MATERIALIZED VIEW`) | 关键约束与降级边界 | 责任人 / 复核时间 |
+|---|---|---|---|---|
+| MySQL | `gated`（代码已落地 `information_schema` `BASE TABLE` / `VIEW` 白名单；待隔离 Docker 活库 B 级实测） | `unsupported`（MySQL 无原生物化视图） | 仅基于确定性存在性探测确认 `missing`；权限不足、未展开 Role 或仅 `GRANT USAGE` 一律 `unknown` | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| PostgreSQL | `gated`（代码已落地 `pg_class.relkind IN ('r','p','v','m')`；待隔离 Docker 活库 B 级实测） | `gated`（只读查询与结构读取已落地；待隔离 Docker `relkind='m'` 活库 B 级实测） | `lucy_freshness` 对物化视图显式返回 `freshnessStatus: "unknown"`，不编造刷新时间；无物理主键时需在语义覆盖中声明 `grain` 才允许明细查询 | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| SQL Server | `gated`（`INFORMATION_SCHEMA` `BASE TABLE` / `VIEW`；待活库存在性探测 B 级实测） | `gated`（Indexed View 在 `INFORMATION_SCHEMA` 归类为 `VIEW`；待活库 B 级实测） | 依赖 `OBJECT_ID` 与 Schema 级 `VIEW DEFINITION` 存在性探测，避免权限不足误判消失 | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| SQLite | `gated`（`pragma_table_list` 优先，回退 `sqlite_master`；本地单测已通，待隔离 Docker 回归 B 级留证） | `unsupported`（SQLite 无原生物化视图） | `virtual` / `shadow` 表归类为 `UNKNOWN`（结构读取显式拒绝为 `type_unsupported`），不折叠为 `BASE TABLE` | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+| 外部目录（Doris / SelectDB External Catalog） | `gated`（`SHOW FULL TABLES` 验证门禁，不支持时回退 `SHOW TABLES` 且 `UNKNOWN`；**禁止用 `DESC` 推断类型**；待目标版本 B 级实测） | `gated`（Hive MV 以表/视图出现，类型可能不可判定；不提供原生异步物化视图语义承诺） | 仅按目录返回的实际类型标记；不可解析、超时或截断一律 `UNKNOWN` / `unknown` | 连接 Owner（平台接入）/ 下一次发布窗口（T0 补验后） |
+
+#### 第二梯队（REQ-0293 仅做必要不退化回归；可选类型改造另立 Spec）
+
+| 连接类型 | 当前对象类型状态 | 本期承诺与后续排期 | 责任人 / 复核时间 |
 |---|---|---|---|
-| MySQL | `supported`（`information_schema` 白名单 `BASE TABLE` / `VIEW`） | `unsupported`（MySQL 无原生物化视图） | 仅基于确定性存在性探测确认 `missing`；权限不足、未展开 Role 或 `SHOW GRANTS` 受限一律 `unknown` |
-| PostgreSQL | `supported`（`pg_class.relkind IN ('r','p','v','m')`） | `supported`（只读查询与结构读取） | `lucy_freshness` 对物化视图显式返回 `freshnessStatus: "unknown"`，不编造刷新时间；无物理主键时需在语义覆盖中声明 `grain` 才允许明细查询 |
-| SQL Server | `supported`（`INFORMATION_SCHEMA` `BASE TABLE` / `VIEW`） | `supported`（Indexed View 在 `INFORMATION_SCHEMA` 归类为 `VIEW`） | 依赖 `OBJECT_ID` 与 Schema 级 `VIEW DEFINITION` 存在性探测，避免权限不足误判消失 |
-| SQLite | `supported`（`pragma_table_list` 优先，回退 `sqlite_master`） | `unsupported`（SQLite 无原生物化视图） | `virtual` / `shadow` 表归类为 `UNKNOWN`（读取字段时返回 `type_unsupported`），不折叠为 `BASE TABLE` |
-| 外部目录（Doris / StarRocks External Catalog） | `supported`（`SHOW FULL TABLES` / `DESCRIBE` 探针） | `gated`（未提供原生异步物化视图语义承诺） | 仅按目录返回的实际类型标记；不可解析或探测失败一律 `UNKNOWN` / `unknown` |
+| ClickHouse | `gated`（既有视图行为不退化；`MaterializedView` 类型修正属 `planned`） | SC-10 必要不退化回归；可选类型改造另立 Spec | 连接 Owner（分析型连接）/ 下一规划周期 |
+| DuckDB | `gated`（既有 `('BASE TABLE','VIEW')` 行为不退化） | SC-10 必要不退化回归；可选类型改造另立 Spec | 连接 Owner（分析型连接）/ 下一规划周期 |
+| Oracle | `roadmap` | 按原状态不退化；待协议兼容立项后评估 | 平台接入 / 下一规划周期 |
+| Amazon Athena | `experimental` | 按原状态不退化；无实机证据前不承诺视图支持 | 平台接入 / 下一规划周期 |
+| Hive 直连 | `planned` | 按原状态不退化；待直连正式开放时纳入对象类型模型 | 平台接入 / 下一规划周期 |
+| Doris / StarRocks 原生异步 MV | `planned` | 本期不承诺可直接 `SELECT` 的版本边界与类型识别；另立 Spec | 平台接入 / 下一规划周期 |
 
 ## 4. 已知协议差异与规避
 

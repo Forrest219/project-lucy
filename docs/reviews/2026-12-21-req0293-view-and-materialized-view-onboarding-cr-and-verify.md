@@ -49,7 +49,7 @@
 | 绝不将 `UNKNOWN` 折叠为 `BASE TABLE` | **PASS** | `normalizeObjectType` / `readSqliteTables`（virtual/shadow → `UNKNOWN`）/ sidecar 过期损坏回退 `UNKNOWN`。 |
 | 绝不未经确认误报 `missing` | **PASS** | `reconcileConnection` 与 `defaultPresenceCheck` 对缺席候选对象执行存在性探针，遇到 `unknown` / 权限受限 / 超时 / 角色未展开均降级为 `unknown` 或 `not_completed (existence_unconfirmed)`。 |
 | Schema Manifest 零类型元数据污染 | **PASS** | 类型元数据仅落盘 `.ktx-ui/object-types.json` sidecar，`schema-structure` 生成的 YAML 保持原有契约。 |
-| 语义层 / MCP 治理引导边界（SC-08 / SC-09） | **PASS** | `mcp-proxy.ts` 仅当 sidecar 确认为 `VIEW` 或 `MATERIALIZED VIEW` 时输出视图无物理主键的 grain 声明引导；`lucy_freshness` 对物化视图显式返回 `freshnessStatus: "unknown"` 且不编造物理刷新时间。 |
+| 语义层 / MCP 治理引导边界（SC-07） | **PASS** | `mcp-proxy.ts` 仅当 sidecar 确认为 `VIEW` 或 `MATERIALIZED VIEW` 时输出视图无物理主键的 grain 声明引导；`lucy_freshness` 对物化视图显式返回 `freshnessStatus: "unknown"` 且不编造物理刷新时间。 |
 | SC-12 前端 4 文件白名单 | **PASS** | `git diff --name-only -- webui/src/` 精确匹配 4 个白名单文件。 |
 
 ### 2.2 CR 与自测阶段发现并已修复的 3 个真实缺陷

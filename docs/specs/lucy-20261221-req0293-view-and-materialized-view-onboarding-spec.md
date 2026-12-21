@@ -3,16 +3,16 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0293 视图与物化视图作为一等可接入源 Spec（第一梯队五类连接） |
-| 文档类型 / 版本 | Spec / v1.0 |
+| 文档类型 / 版本 | Spec / v1.1 |
 | 日期 / 目标版本 | 2026-12-21 / 待排期（不改既有 `v0.44.0`／`v0.45.0` 范围，待委托人裁定） |
 | 功能编号 / 优先级 | **REQ-0293** / **P1**（能力补齐；不入既有核心分母） |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权（S2 完成）并已获委托人明示 S3 开发授权，实施中；吸收 Codex CLI 三轮、Kimi Code CLI 三轮与第 7 轮独立设计评审（G-01–G-07）；≠ 可上线 |
+| 阶段 | S4 |
+| 状态 | S4｜v1.1 代码已合入 `main`（`f014b944`），单测（321/321）与独立 CR PASS；T0 Docker 活库验证 `BLOCKED`，T9 前台浏览器验证未执行，待补验后推进 S5；≠ 可上线 |
 | 撰写日期 | 2026-12-21 |
-| 撰写人 | KSXC（草案） |
+| 撰写人 | KSXC |
 | 委托人 | xingchen |
 | 架构对齐 | 治理面 §2 · AUTH-02 · AUTH-06 |
-| 基于材料 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md)；2026-12-21 只读代码调研（`live-tables.ts`／`live-catalog.ts`／`schema-structure.ts`／`schema-structure-batch.ts`／`enabled-tables.ts`／`semantic-layer.ts`／`semantic-manifest-guard.ts`／`proxy/detail-grain.ts`／`proxy/mcp-proxy.ts`／`proxy/detail-sync-guidance.ts`／`live-table-discovery.ts`／`project.ts`／`sqlite-metadata.ts`）；[第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md)；[数据库支持矩阵](../governance/database-support-matrix.md)；[项目概览 §5 语义层现状](../governance/project-overview.md) |
+| 基于材料 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md)；2026-12-21 只读代码调研（`live-tables.ts`／`live-catalog.ts`／`schema-structure.ts`／`schema-structure-batch.ts`／`enabled-tables.ts`／`semantic-layer.ts`／`semantic-manifest-guard.ts`／`proxy/detail-grain.ts`／`proxy/mcp-proxy.ts`／`proxy/detail-sync-guidance.ts`／`live-table-discovery.ts`／`project.ts`／`sqlite-metadata.ts`）；[第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md)；[数据库支持矩阵](../governance/database-support-matrix.md)；[项目概览 §5 语义层现状](../governance/project-overview.md) |
 | 适用范围 | 数据源对象类型发现、存在性探测、库内表清单、结构读取、`enabled_tables` 启用、类型元数据 sidecar、聚合与明细取数一致性、持续感知三态、连接概览表清单的可见结果 |
 | 输出位置 | `docs/specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md` |
 | 台账号 | 无（新建常青需求池条目 `REQ-0293`） |
@@ -60,7 +60,7 @@
 
 ## 1. 事实与证据等级
 
-> 证据等级：**A＝源码已证实**（给出文件与行号）；**B＝隔离环境已实测**（须附跑次）；**C＝未核实**（禁止写成现值）。本条 S1 阶段只有 A 级与 C 级。
+> 证据等级：**A＝源码已证实**（给出文件与行号）；**B＝隔离环境已实测**（须附跑次）；**C＝未核实**（禁止写成现值）。截至 v1.1，自动化单测与本地 SQLite 集成已通过，但 §1.3 中依赖隔离 Docker 活库的 B 级证据仍为 `BLOCKED`。
 
 ### 1.1 已发生的手工接入（A）
 
@@ -112,10 +112,10 @@
 | **D2 发现层按驱动扩白名单** | ① MySQL：`table_type IN ('BASE TABLE','VIEW')`（无 MV）；② PostgreSQL：`relkind IN ('r','p','v','m')`，映射 `r/p→BASE TABLE`、`v→VIEW`、`m→MATERIALIZED VIEW`；③ SQL Server：保持 `TABLE_TYPE IN ('BASE TABLE','VIEW')`，索引视图归 `VIEW`；④ SQLite：`sqlite_master type IN ('table','view')`，SQLite ≥3.37 优先 `pragma_table_list` 区分 `table`／`view`／`virtual`／`shadow`，不可判 → `UNKNOWN`＋`detail`；⑤ 外部 Catalog：**条件性**，见 D4 | 四层（`live-catalog.ts`、`live-tables.ts`、`schema-structure.ts`、`schema-structure-batch.ts`）必须由同一 `objectTypeWhitelist` 派生；沿用 `assertSchemaIdent` 与字面量白名单，不引入参数占位符 |
 | **D3 存在性三态** | 新增有界只读探测 `probeObjectExistence(connection, schema, table)`，见 §3.1 逐驱动表；返回 `exists`／`missing`／`unknown`，`unknown` 带 `reason ∈ {permission_denied, timeout, truncated, unsupported_protocol, probe_error}`。**只有 `missing` 是充分证据**。结构读取与持续感知必须区分 `exists+type_unsupported`、`missing`、`unknown` 三态，**不得把 `unknown` 映射为 `type_unsupported`** | 批量预算：单次调用最多 50 个对象、并发 1、整批总时限 10s、单语句 8s；外部 Catalog 每个刷新周期只允许一次 schema 级 `SHOW TABLES` 列表复用，禁止逐对象 `SHOW`；超预算即 `unknown(truncated)` |
 | **D4 外部 Catalog 条件性承诺** | `SHOW FULL TABLES FROM catalog.db` 作为**验证门禁**：S3 T0 在目标版本用只读账号做有界探测并留证；支持则返回真实类型；不支持则回退 `SHOW TABLES` 且 `objectType=UNKNOWN`＋`source=unknown`；**禁止用 `DESC` 或列形状推断类型**。逐对象 DDL 探测仅作最后手段，受 D3 预算约束 | 未取得 B 级证据前，支持矩阵只能写 `gated`；不得写「已支持」 |
-| **D5 类型元数据 sidecar（不写 Manifest）** | 类型元数据落 `.ktx-ui/object-types.json`：`{ version: 1, entries: { [connectionId]: { [schema]: { generation, observedAt, tables: { [table]: { objectType, evidence } } } } } }`。写路径：**同进程**复用 `withKtxYamlWriteLock`（`ktx-yaml-write-lock.ts:7-19` 为模块级 promise 链，无跨进程互斥），**跨进程**（`live-table-worker.ts`）用文件锁或声明 sidecar 写仅限单写者进程；临时文件 0600 → `rename` 原子替换；读路径：损坏／JSON 解析失败 → 返回 `UNKNOWN` 并写 admin 告警，不抛到主路径；generation 不匹配的迟到写入直接丢弃；`observedAt` 超过 24h 或 generation 与当前连接配置不一致即判过期，读取返回 `UNKNOWN` 并在下一次成功刷新时重建该 connection×schema 条目 | **不写 Schema Manifest**，不触碰 `TABLE_KEYS`；`.ktx-ui/` 已在 `.gitignore:85` 忽略；必须补多连接并发、损坏、过期、迟到写入测试；sidecar 缺失视为 `UNKNOWN`，不得默认基表；需评估复用该锁触发的 `sharedConnectionCapabilitySnapshotRegistry.invalidate("*")`（`ktx-yaml-write-lock.ts:11`）副作用，若成本不可接受则剥离为独立锁 |
+| **D5 类型元数据 sidecar（不写 Manifest）** | 类型元数据落 `.ktx-ui/object-types.json`：`{ version: 1, entries: { [connectionId]: { [schema]: { generation, observedAt, tables: { [table]: { objectType, evidence } } } } } }`。写路径：在 Lucy 单实例单进程边界内使用独立的 per-root 异步写锁（`withSidecarWriteLock`，避免复用 `withKtxYamlWriteLock` 触发无关的 `sharedConnectionCapabilitySnapshotRegistry.invalidate("*")` 副作用），并限定 sidecar 写仅限单写者进程；临时文件 0600 → `rename` 原子替换；发现刷新以探测启动时间戳（`startedAt`）作为单调 `generation` 传入，generation 更早的迟到写入直接丢弃；读路径：损坏／JSON 解析失败 → 返回 `UNKNOWN` 并写 admin 告警，不抛到主路径；`observedAt` 超过 24h 或 generation 与预期不一致即判过期，读取返回 `UNKNOWN` 并在下一次成功刷新时重建该 connection×schema 条目 | **不写 Schema Manifest**，不触碰 `TABLE_KEYS`；`.ktx-ui/` 已在 `.gitignore:85` 忽略；必须补多连接并发、损坏、过期、迟到写入测试；sidecar 缺失视为 `UNKNOWN`，不得默认基表 |
 | **D6 启用主路径** | 唯一可执行主路径：发现 → 结构读取（`previewSchemaStructure`）→ **受控写入 Manifest**（`POST /api/catalog/assets/upload` 受控上传，或 `POST /api/schema-manifests/:conn/:schema/tables` 且必须显式 `dryRun:false`）→ `POST /api/catalog/reload` → 写 `enabled_tables` → 发布 → 纯 MCP 问数。`TABLE_NOT_SCANNED` 是设计行为，**不取消**；SC-04 必须分别验证「新增对象硬拒」「既有对象告警」「写入 Manifest 后成功」。若某驱动只能人工编写 Manifest，则明确称「手工主路径」并给出权限、步骤与验收。**幂等／覆盖语义**：append 端点为 create-only（`schema-manifest-append.ts:2`），重复追加返回 `TABLE_ALREADY_EXISTS`（`:55`）；视图列结构变化需重写时，必须改用 PUT 全量 Manifest 端点，不得假设 append 可覆盖 | 按驱动名字规则：SQLite／DuckDB 裸名，其余 2–3 段；不得用告警替代 Manifest；KTX `ingest` 扫描行为属 C 级，**不得作为主路径依赖** |
 | **D7 明细取数** | 沿用既有拒绝码：有列但无有效 grain → `row_identity_unproven`；无列 → `no_grain`。类型证据传递链：sidecar → `detail-grain.ts` 判定 → `mcp-proxy.ts:3388-3406` 生成 hint → 公开信封 `detail_true_rows_unavailable`（`mcp-proxy.ts:9391`）。仅当 `objectType` **已知**为 `VIEW`／`MATERIALIZED VIEW` 时追加视图专属 next step；`UNKNOWN` 使用通用文案。物化视图披露 `freshness: unknown` | 不改行权限与字段围栏；不把类型未知当成视图；不改公开原因合同；必须分别断言两个拒绝码 × 已知视图／`UNKNOWN` |
-| **D8 误报消除（三态 + 事件兼容）** | `ReconciliationState` 保持既有四个数组（`discoveredInLibrary`／`missingInManifest`／`missingInEnabled`／`notInLibrary`）**不变**，新增可选 `objectStates: Array<{ table, state: "present" \| "missing" \| "unknown", reason? }>`；事件文件保持 `version: 1`，新增可选 `objectStates`；**`missing` 事件、`diffTableLists` 的 `missing` 与 `notInLibrary` 只在存在性探测确认不存在时产生**（`diffTableLists` 与 `computeReconciliation` 保持同步纯函数契约，由异步协调层 `reconcileConnection` 先执行 `probeObjectExistence` 后传入已确认状态或后过滤）；`unknown` 不进入这些数组、不写事件，改由 `objectStates` 与 `unknownObjects` 呈现，前端不得把 `unknown` 显示为删除。`unknownObjects: Array<{ table, reason: "permission_denied" | "timeout" | "truncated" | "unsupported_protocol" | "probe_error" }>` 由 `live-table-discovery.ts` 生产、经 API 透出、`SchemaDiscoveryCells.tsx` 渲染为「类型未识别」。**连接存在性检查**：`PresenceResult`（`project.ts:301-304`）维持既有 `ok`／`missing`／`not_completed` 契约；`defaultPresenceCheck`（`project.ts:2379-2410`）须在调用点（含 `updateConnectionEndpoint` `project.ts:2612`）补齐 `driver` 传参或内部经 `readConnections` 解析，并改为经 `probeObjectExistence` 确认不存在才置 `missing`，名单缺失不再充分，权限／超时／截断降级为 `not_completed` 并附 reason，不新增第四态；`EditConnectionDialog.tsx` 已区分 `not_completed` 与 `missing`，保持现状不改 | 必须盘点 API、前端与持久事件消费者；旧字段兼容；`typeChanged` 移出本期；补混合对象状态、异步探测、旧数据读取回归 |
+| **D8 误报消除（三态 + 事件兼容）** | `ReconciliationState` 保持既有四个数组（`discoveredInLibrary`／`missingInManifest`／`missingInEnabled`／`notInLibrary`）**不变**，新增可选 `objectStates: Record<string, { state: "exists" \| "missing" \| "unknown"; reason?: string }>`；事件文件保持 `version: 1`，新增可选 `objectStates`；**`missing` 事件、`diffTableLists` 的 `missing` 与 `notInLibrary` 只在存在性探测确认不存在时产生**（`diffTableLists` 与 `computeReconciliation` 保持同步纯函数契约，由异步协调层 `reconcileConnection` 先执行 `probeObjectExistence` 后传入已确认状态或后过滤）；`unknown` 不进入这些数组、不写事件，改由 `objectStates` 与 `unknownObjects` 呈现，前端不得把 `unknown` 显示为删除。`unknownObjects: Array<{ table: string; reason: string }>` 由 `live-table-discovery.ts` 生产、经 API 透出；列表行中 `UNKNOWN` 对象由 `SchemaDiscoveryCells.tsx` 渲染为「类型未识别」并通过 `title`／`data-evidence-source` 呈现证据来源。**连接存在性检查**：`PresenceResult`（`project.ts:301-304`）维持既有 `ok`／`missing`／`not_completed` 契约；`defaultPresenceCheck`（`project.ts:2379-2410`）内部经 `readConnections` 解析连接驱动，改为经 `probeObjectExistence` 确认不存在才置 `missing`，名单缺失不再充分，权限／超时／截断降级为 `not_completed` 并附 reason，不新增第四态；`EditConnectionDialog.tsx` 已区分 `not_completed` 与 `missing`，保持现状不改 | 必须盘点 API、前端与持久事件消费者；旧字段兼容；`typeChanged` 移出本期；补混合对象状态、异步探测、旧数据读取回归 |
 | **D9 SQLite 虚拟表／shadow** | `sqlite_master.type='table'` 的虚拟表默认 `UNKNOWN`＋`detail="sqlite:virtual"`；`pragma_table_list` 可判时给 `virtual`／`shadow` 的 `detail`；低版本无法判定 → `UNKNOWN`，不得回退基表 | 计数与列表必须同源同过滤；补虚拟表、shadow 表、普通视图三类样本 |
 | **D10 第二梯队拆分** | 「必要不退化回归」必须做（SC-10），逐驱动列出现有测试或最小可执行断言；「可选类型改造」只登记、不在本期出口；ClickHouse `MaterializedView` 类型修正归可选改造 | 第二梯队改动须独立评审与证据；环境不可达记 BLOCKED，不得以未执行充当不退化 |
 | **D11 `UNKNOWN` 可观测性** | 按连接／原因统计 `UNKNOWN` 占比；窗口 3 次连续刷新；某 Schema 超过 20% 对象为 `UNKNOWN` 且原因非 `permission_denied` 时，写 admin 诊断并把该能力在支持矩阵降级为 `gated`；责任人＝连接 Owner；复核时间＝下一次发布窗口 | 不得用运行时 `UNKNOWN` 替代六级支持状态；必须有用户可理解说明（能力不支持 vs 探测故障） |
@@ -219,7 +219,7 @@ function reconcile(schema):
 | **SC-09** 外部 Catalog 条件性 | 目标版本 `SHOW FULL TABLES` 验证门禁：支持时返回真实类型；不支持时回退 `SHOW TABLES` 且 `UNKNOWN`；**不得用 `DESC` 推断类型**；schema 级列表单次复用；有界探测超预算 → `unknown(truncated)` | 隔离 Docker（Doris／SelectDB 外部 Catalog）＋B 级跑次 |
 | **SC-10** 第二梯队不退化 | 逐驱动列出现有测试或最小可执行断言；ClickHouse／DuckDB 既有视图行为不回退；Oracle／Athena／Hive 直连按原状态；不可达记 BLOCKED；「可选类型改造」仅登记 | 定向回归 |
 | **SC-11** 文档一致 | `database-support-matrix.md` 新增对象类型维度（能力状态与运行时对象类型**正交**，含 `UNKNOWN` 回退与 `gated` 口径、责任人、复核时间）；`project-overview.md` §5 标注类型；未核实项按 C 级登记 | 文档评审＋`lint:spec-docs` |
-| **SC-12** 前端范围与构建 | 允许的前端文件仅限 `webui/src/lib/types.ts`、`webui/src/lib/prepareSchemaStructure.ts`、`webui/src/components/connections/SchemaDiscoveryCells.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`（类型展示、`UNKNOWN` 文案、类型筛选）；导航 IA 与其它页面不得改动；前端类型检查与构建通过；`git diff --name-only` 范围检查与 `tsc`／构建门禁并列 | 提交前检查＋前端构建＋评审 |
+| **SC-12** 前端范围与构建 | 允许的前端文件仅限 `webui/src/lib/types.ts`、`webui/src/lib/prepareSchemaStructure.ts`、`webui/src/components/connections/SchemaDiscoveryCells.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx`（对象类型标识、`UNKNOWN`「类型未识别」文案与证据来源提示、持续感知待确认计数；类型筛选控件归 T10 后续 UI 增量）；导航 IA 与其它页面不得改动；前端类型检查与构建通过；`git diff --name-only` 范围检查与 `tsc`／构建门禁并列 | 提交前检查＋前端构建＋评审 |
 
 ## 5. SC → 任务 → 证据追踪
 
@@ -252,14 +252,14 @@ function reconcile(schema):
 
 ## 7. 受影响画像
 
-> 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。
+> 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。4 画像逐行判定；子面方向不一致时写复合判定并逐面给依据。
 
-| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据 |
-|---|---|---|---|---|
-| P1 问数方 | MySQL／PostgreSQL 视图只能靠人工预置，缺失时无法问数 | 受支持视图可被发现与启用，聚合问数直接可用；明细按 grain 规则可解释 | ↑ | SC-01、SC-06、SC-07 |
-| P2 治理方 | 视图与表无类型区分，误报「表被删除」，物化视图无新鲜度披露 | 类型与证据来源可见，误报消除，物化视图披露 `freshness: unknown` | ↑ | SC-01、SC-05、SC-08 |
-| P3 运维方 | 结构读取失败只报「没有读到字段」，需猜是视图还是权限问题 | 失败原因区分 `missing`／`type_unsupported`／`unknown`，有明确 next step | ↑ | SC-02、SC-03、SC-09 |
-| P4 管理层 | 支持矩阵只说「支持数据库」，不覆盖对象类型 | 矩阵新增对象类型维度，第一／第二梯队边界清晰 | ↑ | SC-11 |
+| 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
+|---|---|---|---|---|---|
+| P1 问数方 | `P1·问数面`：MySQL／PostgreSQL 视图只能靠人工预置，缺失时无法问数；`P1·报告面`：Live Report 固定 URL 消费路径不受本次变更影响 | `P1·问数面`：受支持视图可被发现与启用，聚合问数直接可用，明细按 grain 规则给出视图专属引导且物化视图披露 `freshness: unknown`；`P1·报告面`：行为不变 | `P1·问数面 ↑／P1·报告面 ＝` | SC-01、SC-06、SC-07；`P1·报告面` 未触碰 Live Report 路径（`webui/src/pages/reports/` 零改动） | — |
+| P2 治理方 | `P2·语义口径面`：视图与表无类型区分，持续感知误报「表被删除」；`P2·权限授权面`：角色／ACL／行策略配置路径不受本次变更影响 | `P2·语义口径面`：库内表清单可见对象类型与「类型未识别」证据来源，存在性三态消除误报；`P2·权限授权面`：行为不变 | `P2·语义口径面 ↑／P2·权限授权面 ＝` | SC-01、SC-05、SC-08、SC-12；`P2·权限授权面` 未改 `access.yaml`、`proxy/acl.ts` 与行策略路径 | — |
+| P3 运维方 | `P3·运行观察面`：结构读取失败只报「没有读到字段」，需猜是视图还是权限问题；`P3·交付运维面`：部署／升级／出包流程不受本次变更影响 | `P3·运行观察面`：失败原因区分 `missing`／`type_unsupported`／`unknown`，日志与诊断可区分探测故障；`P3·交付运维面`：部署与升级流程不变（新增 `.ktx-ui/object-types.json` 为本地可重建 sidecar，损坏／缺失自动回退 `UNKNOWN`） | `P3·运行观察面 ↑／P3·交付运维面 ＝` | SC-02、SC-03、SC-05、SC-09；`P3·交付运维面` 未改 `deploy/`、升级脚本与出包 SOP | — |
+| P4 管理层 | 管理层直接消费的概览、审计摘要与业务指标口径路径未触碰 | 行为不变（仅在仓库内部治理文档 `database-support-matrix.md` 补充对象类型能力边界，不改管理层消费面） | `＝` | SC-11；未触碰概览／审计摘要／报表路径（仅改治理文档 `docs/governance/database-support-matrix.md`） | — |
 
 ## 8. Terminology Compliance
 
@@ -280,3 +280,4 @@ New terms: 无（沿用「连接」「Schema」「库内表清单」「启用表
 | v0.7-draft | 2026-12-21 | 吸收 Kimi Code CLI 第 6 轮评审 F-01–F-02：① 冻结「无可用对照对象不得判 `missing`」；② MySQL 判 `missing` 收窄为「schema 级权限＋`information_schema` 无对象＋对照成功」，仅对象级授权或无对照对象判 `unknown`；③ T0 增列「权限隐藏对象真实错误码」取证项。 |
 | v0.8-draft | 2026-12-21 | 吸收第 7 轮独立设计评审 G-01–G-07：① 统一全文前端范围为 SC-12 四文件最小 UI 白名单（`EditConnectionDialog.tsx` 保持现状）；② 修正 SQL Server 存在性探测改用 Schema 级 `VIEW DEFINITION` 权限（修复对象级 `HAS_PERMS_BY_NAME` 恒为 `NULL` 的不可能分支）；③ 补齐 PostgreSQL 无 `SELECT` 权限与 `n.oid IS NULL` 分支；④ MySQL `SHOW GRANTS` 补充 `ON *.*`、反引号及 MySQL 8.0 角色授权保守回退；⑤ 明确 `defaultPresenceCheck` 驱动传参／解析与 `diffTableLists` 纯函数边界；⑥ 完成 Q1–Q6 设计态评审并校正修订记录时序与评审链接。 |
 | v1.0 | 2026-12-21 | 委托人确认定稿（S2 终稿确权）并明示授权启动开发（S3）、CR 与 Docker 验证。 |
+| v1.1 | 2026-12-21 | 吸收 `f014b944` 合入后 Spec 套件审阅整改：① 阶段由 `S3` 推进至 `S4`（回链 `cr-and-verify.md`，标注 T0 Docker 活库 `BLOCKED` 与 T9 浏览器未执行）；② 补齐 §7 受影响画像 6 列模板与子面复合判定；③ 对齐 D5 独立写锁与 `startedAt` generation、D8 `objectStates` 字典形态、SC-12 收敛类型筛选至 T10；④ 清理 S1 草案残留措辞。 |

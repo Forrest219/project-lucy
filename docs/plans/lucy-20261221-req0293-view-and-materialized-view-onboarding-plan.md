@@ -2,17 +2,17 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.0 |
+| 文档类型 / 版本 | Plan / v1.1 |
 | 日期 | 2026-12-21 |
 | 稳定 ID | REQ-0293 |
 | 目标版本 | 待排期（不改既有 `v0.44.0`／`v0.45.0` 范围，待委托人裁定） |
 | 优先级 | P1（能力补齐；不入既有核心分母） |
 | 架构对齐 | 治理面 §2 · AUTH-02 · AUTH-06 |
-| 状态 | S3｜v1.0 终稿已确权（S2 完成）并已获委托人明示 S3 开发授权，实施中，配对 Spec [v1.0](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)；≠ 可上线 |
+| 状态 | S4｜v1.1 代码已合入 `main`（`f014b944`），单测（321/321）与独立 CR PASS；T0 Docker 活库验证 `BLOCKED`，T9 前台浏览器验证未执行，配对 Spec [v1.1](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md)；≠ 可上线 |
 | 授权边界 | 已获委托人明示 S2 终稿确权与 S3 开发／CR／Docker 验证授权；严格遵守不改 KTX 源码、不改权限／行策略／字段围栏、不新增 WebUI 页面与导航、不执行任何 DDL／DML 与 `REFRESH MATERIALIZED VIEW`；前端改动仅限 SC-12 四文件最小 UI 白名单（`types.ts`、`prepareSchemaStructure.ts`、`SchemaDiscoveryCells.tsx`、`ConnectionOverview.tsx`，不含 `EditConnectionDialog.tsx`）；≠ 可上线 |
 | 验收 | Spec SC-01–SC-12（发现口径、结构可读、存在性三态、启用主路径、类型 sidecar、聚合可查、明细可解释、误报消除、外部 Catalog 条件性、第二梯队不退化、文档一致、前端范围与构建）；S3 后按本 Plan T0–T10 执行 |
 | 主 Spec | [lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md](../specs/lucy-20261221-req0293-view-and-materialized-view-onboarding-spec.md) |
-| 关联 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md) · [第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
+| 关联 | [REQ-0293 需求正文](../backlog/entries/REQ-0293-view-and-materialized-view-onboarding.md) · [第 1 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r1.md) · [第 2 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r2.md) · [第 3 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r3.md) · [第 4 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r4.md) · [第 5 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r5.md) · [第 6 轮评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r6.md) · [第 7 轮设计评审](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cross-review-r7.md) · [CR 与验证报告](../reviews/2026-12-21-req0293-view-and-materialized-view-onboarding-cr-and-verify.md) · [数据库支持矩阵](../governance/database-support-matrix.md) |
 
 ## 目标
 
@@ -40,8 +40,8 @@
 - **T6 误报消除三态与事件兼容**：`ReconciliationState` 旧四数组保持兼容，新增可选 `objectStates` 与 `unknownObjects`；`diffTableLists` 与 `computeReconciliation` 保持同步纯函数契约，由异步协调层 `reconcileConnection` 先执行 `probeObjectExistence` 后传入已确认状态或后过滤；事件文件保持 `version: 1`，新增可选 `objectStates`；`missing` 事件只在存在性探测确认不存在时写入，`unknown` 不写事件；`typeChanged` 移出本期；补旧数据读取回归；`PresenceResult` 消费端（`EditConnectionDialog.tsx`）保持现状（已区分 `not_completed` 与 `missing`，不改该组件）（SC-08）。
 - **T7 文档与矩阵**：更新 `docs/governance/database-support-matrix.md` 新增对象类型维度（能力状态与运行时对象类型正交，含 `UNKNOWN` 回退与 `gated` 口径、责任人、复核时间）；`docs/governance/project-overview.md` §5 标注视图类型；第二梯队登记支持计划与证据状态（SC-11）。
 - **T8 回归与范围守卫**：跑第一梯队五类连接的定向回归与隔离 Docker UAT；确认 ClickHouse／DuckDB 既有视图行为、Oracle／Athena／Hive 直连、行权限与发布权威不退化；逐驱动列出现有测试或最小可执行断言，不可达记 BLOCKED；提交前 `git diff --name-only` 与 `tsc`／构建并列校验（SC-10、SC-12）。
-- **T9 最小前端实现与前台浏览器验证**：在 `webui/src/lib/types.ts`、`webui/src/lib/prepareSchemaStructure.ts`、`webui/src/components/connections/SchemaDiscoveryCells.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx` 范围内实现对象类型展示、`UNKNOWN` 文案与类型筛选；随后用真实前台浏览器在 `1440×900` 视口按 Spec 元素清单 E1–E9 验证连接概览库内表清单，记录导航与 primaryReady 计时，并与 API 耗时分列；按真实页面复核交互评审 Q1–Q6 并留证；证据落 `docs/reviews/` 或 UAT 跑次（SC-12）。
-- **T10 富 UI 增量（不在本条出口）**：更丰富的类型徽章视觉、跨页类型筛选、其它页面的类型展示与视图专用引导，另立 UI 增量；本条只交付 SC-12 白名单内的最小实现。
+- **T9 最小前端实现与前台浏览器验证**：在 `webui/src/lib/types.ts`、`webui/src/lib/prepareSchemaStructure.ts`、`webui/src/components/connections/SchemaDiscoveryCells.tsx`、`webui/src/pages/connections/ConnectionOverview.tsx` 范围内实现对象类型标识、`UNKNOWN`「类型未识别」文案与证据来源提示（类型筛选控件归 T10 后续 UI 增量）；随后用真实前台浏览器在 `1440×900` 视口按 Spec 元素清单 E1–E9 验证连接概览库内表清单，记录导航与 primaryReady 计时，并与 API 耗时分列；按真实页面复核交互评审 Q1–Q6 并留证；证据落 `docs/reviews/` 或 UAT 跑次（SC-12）。
+- **T10 富 UI 增量（不在本条出口）**：类型筛选控件、更丰富的类型徽章视觉、跨页类型筛选、其它页面的类型展示与视图专用引导，另立 UI 增量；本条只交付 SC-12 白名单内的最小实现。
 
 ## 验收
 
