@@ -69,7 +69,6 @@ const LEGACY_YEAR_COLUMN: OverlayColumn = {
 const FIXED_YEAR_COLUMN: OverlayColumn = {
   name: "order_year",
   type: "number",
-  role: "dimension",
   expr: "YEAR(order_date)"
 };
 
@@ -82,7 +81,7 @@ describe("LUCY-037 C-01 demo config", () => {
     expect(orderYear).toBeTruthy();
     expect(orderYear?.expr).toBe("YEAR(order_date)");
     expect(orderYear?.type).toBe("number");
-    expect(orderYear?.role).toBe("dimension");
+    expect(orderYear?.role).toBeUndefined();
     expect(orderYear?.type).not.toBe("time");
     expect(orderYear?.role).not.toBe("time");
   });

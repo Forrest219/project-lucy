@@ -706,7 +706,9 @@ function columnGranularityMismatch(column: CatalogColumnFact): "integer_temporal
   const type = column.type?.trim().toLowerCase();
   if (type && type !== "time") return "non_time_type";
   const role = column.role?.trim().toLowerCase();
-  if (role && role !== "time") return "non_time_type";
+  // KTX authoring schema only allows `time` | `default`; `default` alone does
+  // not prove a non-time column (type is authoritative when present).
+  if (role && role !== "time" && role !== "default") return "non_time_type";
   return null;
 }
 

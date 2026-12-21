@@ -6,7 +6,6 @@ grain:
 columns:
   - name: order_year
     type: number
-    role: dimension
     expr: YEAR(order_date)
     descriptions:
       db: 订单年份
