@@ -82,7 +82,12 @@ describe("REQ-0143 frozen contract", () => {
       operationId: "secret",
       pid: 42
     });
-    expect(holder).toEqual({ kind: "role_policy_save", acquiredAt: "2026-12-02T00:00:00.000Z", phase: "verify_digest" });
+    expect(holder).toEqual({
+      kind: "role_policy_save",
+      acquiredAt: "2026-12-02T00:00:00.000Z",
+      phase: "verify_digest",
+      lockAgeMs: expect.any(Number)
+    });
     const refusal = accessWriteBusyRefusal(holder);
     expect(refusal.statusCode).toBe(409);
     expect(refusal.body.error.code).toBe(ACCESS_WRITE_BUSY_CODE);
