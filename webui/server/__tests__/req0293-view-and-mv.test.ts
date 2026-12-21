@@ -32,6 +32,7 @@ import {
 import {
   classifyMysqlError,
   hasMysqlSchemaOrGlobalGrant,
+  KTX_QUERY_DEADLINE_RE,
   probeObjectExistence,
   probeObjectsExistenceBatch
 } from "../object-existence-probe";
@@ -318,6 +319,52 @@ describe("REQ-0293 — MySQL / PostgreSQL / MSSQL structure SQL & existence prob
       runSqlImpl: async () => okSql([[null, 1]])
     });
     expect(confirmedMissing).toEqual({ state: "missing" });
+  });
+
+  it("recognizes the KTX canonical read-query deadline error (query exceeded Ns) as timeout on PG, MySQL and SQL Server probes", async () => {
+    expect(KTX_QUERY_DEADLINE_RE.test("query exceeded 1s")).toBe(true);
+    expect(KTX_QUERY_DEADLINE_RE.test("│  Using existing ktx daemon: http://127.0.0.1:44629\nquery exceeded 1s")).toBe(true);
+    expect(KTX_QUERY_DEADLINE_RE.test("query exceeded 30s")).toBe(true);
+    expect(KTX_QUERY_DEADLINE_RE.test("query exceeded")).toBe(false);
+    expect(KTX_QUERY_DEADLINE_RE.test("Command failed: ktx sql -c pg_main --json --max-rows 50 SELECT 1")).toBe(false);
+
+    // MySQL classifier: KTX maps errno 3024 to the canonical message, raw 57014-style text never reaches the probe.
+    expect(classifyMysqlError("query exceeded 1s")).toBe("timeout");
+    expect(classifyMysqlError("│  Using existing ktx daemon: http://127.0.0.1:44629\nquery exceeded 1s")).toBe("timeout");
+
+    const pgConn: ConnectionInfo = {
+      id: "pg_main",
+      driver: "postgres",
+      wireProtocol: "postgres",
+      schemas: ["dataforai"],
+      enabledTables: []
+    };
+    const pgTimeout = await probeObjectExistence("/tmp", pgConn, "dataforai", "superstore_orders", {
+      runSqlImpl: async () => errSql("│  Using existing ktx daemon: http://127.0.0.1:44629\nquery exceeded 1s")
+    });
+    expect(pgTimeout).toEqual({ state: "unknown", reason: "timeout" });
+
+    // PG raw statement timeout text stays classified as timeout; unrelated failures stay probe_error.
+    const pgRawTimeout = await probeObjectExistence("/tmp", pgConn, "dataforai", "superstore_orders", {
+      runSqlImpl: async () => errSql("ERROR: canceling statement due to statement timeout")
+    });
+    expect(pgRawTimeout).toEqual({ state: "unknown", reason: "timeout" });
+    const pgOtherError = await probeObjectExistence("/tmp", pgConn, "dataforai", "superstore_orders", {
+      runSqlImpl: async () => errSql("Command failed: ktx sql -c pg_main --json")
+    });
+    expect(pgOtherError).toEqual({ state: "unknown", reason: "probe_error" });
+
+    const mssqlConn: ConnectionInfo = {
+      id: "mssql_main",
+      driver: "sqlserver",
+      wireProtocol: "sqlserver",
+      schemas: ["dbo"],
+      enabledTables: []
+    };
+    const mssqlTimeout = await probeObjectExistence("/tmp", mssqlConn, "dbo", "v_orders", {
+      runSqlImpl: async () => errSql("query exceeded 1s")
+    });
+    expect(mssqlTimeout).toEqual({ state: "unknown", reason: "timeout" });
   });
 
   it("batch probe enforces 50-object cap and marks excess as unknown(truncated)", async () => {

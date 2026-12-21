@@ -39,6 +39,17 @@ export const PROBE_BATCH_BUDGET_MS = 10_000;
 export const PROBE_STATEMENT_TIMEOUT_MS = 8_000;
 export const PROBE_SQLITE_TIMEOUT_MS = 3_000;
 
+/**
+ * KTX 0.16.0 canonical read-query deadline error (`query exceeded Ns`; see
+ * `@kaelio/ktx` `context/connections/query-deadline.js`). Every KTX connector maps
+ * its driver timeout (PostgreSQL SQLSTATE 57014, MySQL errno 3024, SQL Server
+ * `ETIMEOUT`) to this driver-independent message before it reaches `ktx sql`
+ * stderr, so the raw vendor text (e.g. `statement timeout`) never survives the
+ * CLI hop. Probes MUST classify this message as `timeout` — never downgrade it
+ * to `probe_error` or `missing`.
+ */
+export const KTX_QUERY_DEADLINE_RE = /query exceeded\s+\d+s\b/i;
+
 export type ProbeExistenceDeps = {
   runSqlImpl?: typeof runSql;
   openSqliteReadonlyImpl?: typeof openSqliteReadonly;
@@ -66,7 +77,10 @@ export function classifyMysqlError(
   message: string,
   errno?: number
 ): "missing" | ExistenceUnknownReason {
-  if (/timed out|max_execution_time|maximum statement execution time|query execution was interrupted/i.test(message)) {
+  if (
+    /timed out|max_execution_time|maximum statement execution time|query execution was interrupted/i.test(message) ||
+    KTX_QUERY_DEADLINE_RE.test(message)
+  ) {
     return "timeout";
   }
   if (errno === 1044 || errno === 1142 || /\b(1044|1142)\b/.test(message)) {
@@ -242,7 +256,7 @@ LIMIT 1
 
   const res = await safeRunSql(runSqlImpl, projectRoot, connectionId, sql, timeoutMs);
   if (!res.ok) {
-    if (/timed out|statement timeout/i.test(res.text)) {
+    if (/timed out|statement timeout/i.test(res.text) || KTX_QUERY_DEADLINE_RE.test(res.text)) {
       return { state: "unknown", reason: "timeout" };
     }
     if (/insufficient_privilege|permission denied/i.test(res.text)) {
@@ -292,7 +306,7 @@ SELECT
 
   const res = await safeRunSql(runSqlImpl, projectRoot, connectionId, sql, timeoutMs);
   if (!res.ok) {
-    if (/timed out|timeout/i.test(res.text)) {
+    if (/timed out|timeout/i.test(res.text) || KTX_QUERY_DEADLINE_RE.test(res.text)) {
       return { state: "unknown", reason: "timeout" };
     }
     if (/permission was denied|denied/i.test(res.text)) {
