@@ -24,11 +24,23 @@ export type QualifiedName = {
   field: string;
 };
 
+export type AmbiguityColumnFact = {
+  name?: string;
+  /** Declared semantic column type (`string` / `number` / `time` / `boolean`). */
+  type?: string;
+  /** Declared semantic column role (e.g. `time` / `dimension`). */
+  role?: string;
+  /** Derived-column SQL expression, when declared in the overlay. */
+  expr?: string;
+};
+
 export type AmbiguityCandidateInput = {
   connectionId?: string;
   schema?: string;
   sourceName: string;
   columns?: ReadonlyArray<{ name?: string } | string>;
+  /** Column type/role/expr metadata for query-time semantic guards. */
+  columnSemantics?: ReadonlyArray<AmbiguityColumnFact & { name: string }>;
   measures?: ReadonlyArray<{ name?: string } | string>;
   /** REQ-0291 — declared segment names for filter-field misuse detection. */
   segments?: ReadonlyArray<{ name?: string } | string>;

@@ -96,9 +96,16 @@ function indexForCatalog(catalog: AmbiguityCatalog): CatalogFactIndex {
   return index;
 }
 
+type SourceYamlColumn = {
+  name?: string;
+  type?: string;
+  role?: string;
+  expr?: string;
+};
+
 type SourceYaml = {
   name?: string;
-  columns?: Array<{ name?: string } | string>;
+  columns?: Array<SourceYamlColumn | string>;
   measures?: Array<{ name?: string; expr?: string } | string>;
   segments?: Array<{ name?: string; expr?: string } | string>;
 };
@@ -115,13 +122,56 @@ type SchemaYaml = {
   tables?: Record<string, SchemaTableDef>;
 };
 
-function namesOf(items: SourceYaml["columns"]): string[] {
+function namesOf(items: Array<{ name?: string } | string> | undefined): string[] {
   const names: string[] = [];
   for (const item of items ?? []) {
     if (typeof item === "string" && item.trim()) names.push(item.trim());
     else if (item && typeof item === "object" && item.name?.trim()) names.push(item.name.trim());
   }
   return names;
+}
+
+type CatalogColumnFact = {
+  name: string;
+  type?: string;
+  role?: string;
+  expr?: string;
+};
+
+function nonEmptyText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function columnsOf(items: SourceYaml["columns"]): CatalogColumnFact[] {
+  const columns: CatalogColumnFact[] = [];
+  for (const item of items ?? []) {
+    if (typeof item === "string") {
+      if (item.trim()) columns.push({ name: item.trim() });
+      continue;
+    }
+    if (!item || typeof item !== "object") continue;
+    const name = nonEmptyText(item.name);
+    if (!name) continue;
+    const type = nonEmptyText(item.type);
+    const role = nonEmptyText(item.role);
+    const expr = nonEmptyText(item.expr);
+    columns.push({
+      name,
+      ...(type ? { type } : {}),
+      ...(role ? { role } : {}),
+      ...(expr ? { expr } : {})
+    });
+  }
+  return columns;
+}
+
+function mergeColumnFacts(base: CatalogColumnFact, next: CatalogColumnFact): CatalogColumnFact {
+  return {
+    name: base.name,
+    ...(next.type ?? base.type ? { type: next.type ?? base.type } : {}),
+    ...(next.role ?? base.role ? { role: next.role ?? base.role } : {}),
+    ...(next.expr ?? base.expr ? { expr: next.expr ?? base.expr } : {})
+  };
 }
 
 function isAggregateExpr(expr: string | undefined): boolean {
@@ -142,7 +192,7 @@ type PublishedRecord = {
   schema: string;
   sourceName: string;
   physicalTable?: string;
-  columns: string[];
+  columns: CatalogColumnFact[];
   measures: string[];
   segments: string[];
 };
@@ -155,11 +205,14 @@ function mergePublishedRecords(
   records: readonly PublishedRecord[],
   origin: "manifest" | "overlay" | "merged"
 ): AmbiguityCandidateInput {
-  const columns = new Set<string>();
+  const columns = new Map<string, CatalogColumnFact>();
   const measures = new Set<string>();
   const segments = new Set<string>();
   for (const record of records) {
-    for (const column of record.columns) columns.add(column);
+    for (const column of record.columns) {
+      const existing = columns.get(column.name);
+      columns.set(column.name, existing ? mergeColumnFacts(existing, column) : { ...column });
+    }
     for (const measure of record.measures) measures.add(measure);
     for (const segment of record.segments) segments.add(segment);
   }
@@ -171,7 +224,12 @@ function mergePublishedRecords(
     sourceName: first.sourceName,
     ...(physicalTable ? { physicalTable } : {}),
     origin,
-    columns: [...columns].map((name) => ({ name })),
+    columns: [...columns.keys()].map((name) => ({ name })),
+    columnSemantics: [...columns.values()].flatMap((column) =>
+      column.type || column.role || column.expr
+        ? [{ ...column, name: column.name }]
+        : []
+    ),
     measures: [...measures].map((name) => ({ name })),
     segments: [...segments].map((name) => ({ name }))
   };
@@ -232,7 +290,7 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
           schema,
           sourceName,
           ...(physical ? { physicalTable: physical } : {}),
-          columns: namesOf(tableDef.columns),
+          columns: columnsOf(tableDef.columns),
           measures: namesOf(tableDef.measures),
           segments: namesOf(tableDef.segments)
         });
@@ -247,7 +305,7 @@ export function collectAmbiguityFacts(entries: readonly ParsedCatalogEntry[]): A
       connectionId,
       schema: "",
       sourceName,
-      columns: namesOf(parsed.columns),
+      columns: columnsOf(parsed.columns),
       measures: namesOf(parsed.measures),
       segments: namesOf(parsed.segments)
     });
@@ -618,6 +676,146 @@ function guardFilterFields(
   return null;
 }
 
+const INTEGER_TEMPORAL_EXTRACT_EXPR =
+  /^(?:(?:year|quarter|month|week|day|dayofmonth|dayofweek|dayofyear|hour|minute|second|datediff|timestampdiff)\s*\(|extract\s*\(\s*(?:year|quarter|month|week|day|hour|minute|second)\s+from\b|date_part\s*\(\s*'(?:year|quarter|month|week|day|hour|minute|second)'\s*,)/i;
+
+/**
+ * C-01 — integer temporal extraction (e.g. `YEAR(order_date)`) returns a
+ * number, never a date/time value. Applying `granularity` on top makes KTX
+ * emit `DATE(DATE_FORMAT((YEAR(...)), '%Y-01-01'))`, silently producing all
+ * NULLs. Detect the expression independently of the declared type so both the
+ * historical misdeclaration (`type: time`) and the corrected `number` column
+ * are guarded.
+ */
+export function isIntegerTemporalExtractExpr(expr: string | undefined): boolean {
+  if (!expr) return false;
+  let normalized = expr.trim();
+  while (normalized.startsWith("(") && normalized.endsWith(")")) {
+    normalized = normalized.slice(1, -1).trim();
+  }
+  return INTEGER_TEMPORAL_EXTRACT_EXPR.test(normalized);
+}
+
+type GranularityColumnMatch = {
+  source: AmbiguityCandidateInput;
+  column: CatalogColumnFact;
+};
+
+function columnGranularityMismatch(column: CatalogColumnFact): "integer_temporal_extract" | "non_time_type" | null {
+  if (isIntegerTemporalExtractExpr(column.expr)) return "integer_temporal_extract";
+  const type = column.type?.trim().toLowerCase();
+  if (type && type !== "time") return "non_time_type";
+  const role = column.role?.trim().toLowerCase();
+  // KTX authoring schema only allows `time` | `default`; `default` alone does
+  // not prove a non-time column (type is authoritative when present).
+  if (role && role !== "time" && role !== "default") return "non_time_type";
+  return null;
+}
+
+function resolveGranularityColumnMatches(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null,
+  field: string
+): GranularityColumnMatch[] {
+  const visibleSources = grant
+    ? catalog.sources.filter((source) => sourceVisibleInGrant(source, grant))
+    : catalog.sources;
+  if (visibleSources.length === 0) return [];
+  const lastDot = field.lastIndexOf(".");
+  const columnName = (lastDot >= 0 ? field.slice(lastDot + 1) : field).trim();
+  if (!columnName) return [];
+  let candidates: AmbiguityCandidateInput[];
+  if (lastDot > 0) {
+    const prefix = field.slice(0, lastDot);
+    candidates = visibleSources.filter((source) => sourceMatchesRef(source, normalizeSourceRef(prefix)));
+  } else {
+    const namedSource = sourceOf(record);
+    if (namedSource) {
+      const normalizedNamed = normalizeSourceRef(namedSource);
+      candidates = visibleSources.filter(
+        (source) =>
+          normalizeSourceRef(source.sourceName) === normalizedNamed
+          || sourceMatchesRef(source, normalizedNamed)
+      );
+    } else {
+      candidates = visibleSources;
+    }
+  }
+  const matches: GranularityColumnMatch[] = [];
+  for (const source of candidates) {
+    for (const semantic of source.columnSemantics ?? []) {
+      const name = semantic.name.trim();
+      if (!name) continue;
+      if (name !== columnName && name.toLowerCase() !== columnName.toLowerCase()) continue;
+      matches.push({
+        source,
+        column: {
+          name,
+          ...(nonEmptyText(semantic.type) ? { type: nonEmptyText(semantic.type) } : {}),
+          ...(nonEmptyText(semantic.role) ? { role: nonEmptyText(semantic.role) } : {}),
+          ...(nonEmptyText(semantic.expr) ? { expr: nonEmptyText(semantic.expr) } : {})
+        }
+      });
+    }
+  }
+  return matches;
+}
+
+/**
+ * C-01 runtime guard — reject `granularity` on a non-time column (including
+ * integer projections such as `YEAR(order_date)`) before forwarding to KTX.
+ */
+function guardGranularityTypeMismatch(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null
+): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const dimensions = record.dimensions;
+  if (!Array.isArray(dimensions)) return null;
+  for (const item of dimensions) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const dimension = item as Record<string, unknown>;
+    const field = nonEmptyText(dimension.field);
+    const granularity = nonEmptyText(dimension.granularity);
+    if (!field || !granularity) continue;
+    const matches = resolveGranularityColumnMatches(record, catalog, grant, field);
+    if (matches.length === 0) continue;
+    let mismatched: { match: GranularityColumnMatch; kind: "integer_temporal_extract" | "non_time_type" } | undefined;
+    for (const match of matches) {
+      const kind = columnGranularityMismatch(match.column);
+      if (kind) {
+        mismatched = { match, kind };
+        break;
+      }
+    }
+    if (!mismatched) continue;
+    const { match, kind } = mismatched;
+    const repair = kind === "integer_temporal_extract"
+      ? `字段「${field}」是整型提取表达式（expr: ${match.column.expr ?? "整数时间提取"}），不是 time 类型列，不能叠加时间粒度 granularity「${granularity}」。请移除该维度的 granularity 直接按该字段分组，或改用原始时间列（如 order_date）并设置 granularity。`
+      : `字段「${field}」的声明为 ${match.column.type ?? match.column.role ?? "非 time 类型"}，不是 time 类型列，不能叠加时间粒度 granularity「${granularity}」。请移除该维度的 granularity，或改用 time 类型列。`;
+    return {
+      action: "stop",
+      reason: "granularity_type_mismatch",
+      repair,
+      failureDimension: "用法与语义",
+      data: {
+        reason: "granularity_type_mismatch",
+        retryable: false,
+        field,
+        granularity,
+        sourceName: match.source.sourceName,
+        column: match.column.name,
+        mismatchKind: kind,
+        ...(match.column.type ? { columnType: match.column.type } : {}),
+        ...(match.column.role ? { columnRole: match.column.role } : {}),
+        ...(match.column.expr ? { columnExpr: match.column.expr } : {})
+      }
+    };
+  }
+  return null;
+}
+
 export function applyLucyCallGuard(input: {
   toolName: string;
   args: unknown;
@@ -645,6 +843,8 @@ export function applyLucyCallGuard(input: {
   if (input.toolName === "lucy_query") {
     const measureStop = guardMeasures(record, indexForCatalog(input.catalog));
     if (measureStop) return measureStop;
+    const granularityStop = guardGranularityTypeMismatch(record, input.catalog, grant);
+    if (granularityStop) return granularityStop;
     const filterStop = guardFilterFields(record, input.catalog, grant);
     if (filterStop) return filterStop;
     if (grant) {
