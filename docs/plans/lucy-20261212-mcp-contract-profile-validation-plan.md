@@ -25,7 +25,7 @@
 3. 独立审阅每个profile／case的完整期望数组、schema／错误矩阵与必做清单。不得从待测Registry、list输出或allowedToolNames生成gold；缺完整期望不开放执行为PASS。
 4. 固定R1预算off、显式六项及可见已发布active绑定；current格冻结所有实际影响工具面的身份、开关与版本输入。不能改产品去迎合旧断言。
 
-## 后续实施步骤（本次不执行）
+## 实施步骤（已落地）
 
 | 步骤 | 范围与责任 | 后续验收 |
 |---|---|---|
@@ -39,7 +39,7 @@
 
 最低充分档 **lean**；复用已有named volume，小批量专属六项身份、可见已发布绑定、current授权组合及独立真值。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不重灌共享卷。后续Compose显式项目名、一次性 `run --rm`、结束 `down` 保留卷。
 
-正向任务和安全负向分别有冻结预期与原始证据；按profile分列PASS／FAIL／BLOCKED／missing，三消费者同判定。原始调用、全尝试、候选及manifest指纹必须可对账；错误重试仍是新attempt不能消失。测试台与实际跑次后续另行登记，本次不执行任何冒烟／readiness／聚合或UAT。
+正向任务和安全负向分别有冻结预期与原始证据；按profile分列PASS／FAIL／BLOCKED／missing，三消费者同判定。原始调用、全尝试、候选及manifest指纹必须可对账；错误重试仍是新attempt不能消失。2026-12-19 已完成隔离 Docker arm64 实机与 20/20 契约单测验证（见 [S5 跑次](../qa/uat/suites/mcp-contract-profile-validation/runs/2026-12-19-tier2-s5-docker-uat/report.md) 与 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)），判定 **PASS WITH FINDINGS**（保留 Finding：lean 无外部 DB 隔离栈仅覆盖协议与鉴权契约，未连接真实外部业务库执行查数臂）。
 
 ## 浏览器验证
 
@@ -55,4 +55,4 @@
 
 ## 完成定义
 
-本轮交付为经两轮对抗性评审并获委托人批准定稿的 `v1.0` Spec／Plan（`S2`／UAT `NOT RUN`）。后续基建实施及SC-01–10真实证据齐备才能按治理推进，不能把修订断言或工程单测当产品已过；本条收口不表示可上线。
+本条已于 2026-12-19 经隔离 Docker arm64 实机与 20/20 契约单测验证并获委托人明示确认推进至 **S5｜功能合同已收口**（测试台判定 **PASS WITH FINDINGS**，详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)），保留精简无外部业务库容器 Finding 留待后续发版候选验证补齐；本条收口不表示可上线，也不构成发布取证。

@@ -25,7 +25,7 @@
 3. 遵循三步串行集成编排：先就位 `REQ-0200`＋`REQ-0205` 双 Profile 护栏 → 再合入本条 **Step A（内部注册表同源派生＋角色工具页双轨保真，默认外部面暂不切）** → 最后合入 **Step B（默认切换 `canonical`＋全响应面同源派生＋错误信封层去代号＋内置 `skills/` 同步）**。
 4. 最低充分夹具档为 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），优先复用本机已有 Docker named volume，不触发万表重灌；既有历史证据不冒充本增量证据。
 
-## 后续实施步骤（本次不执行）
+## 实施步骤（已落地）
 
 1. **Step A1 · 声明式 `ToolRegistry` 与消费者同源收口**：建立无循环依赖的注册表声明模块（冻结 Spec §2.2 基线 23 默认 + 1 条件 `data_session_begin` = 24 规范条目精确映射、6 前缀白名单校验、`AbsoluteDeny` 代码护栏、`min_legacy_grant` 与 `param_whitelist_map`）；将 `proxy/acl.ts`、`ops/control-plane.ts`、`metric-tools.ts`、`admin/mcp-tools.ts`（完全替换原 32 项静态数组，并与 `REQ-0264` 新工具共享单一清单）、`lib/rolePermissionDraft.ts`、`RoleToolGrants.tsx` 及问询追踪／消费统计分类器（`usage-classification.ts`、`inquiry-capture.ts`、`question-cost-*`）全部切换为注册表派生，清除 `startsWith("lucy_")` 分支，将 `data_template_run` 归正至 `DataPlane`。
 2. **Step A2 · 合并工具准入、提速 Schema 与跨别名持久幂等**：
@@ -42,18 +42,18 @@
 
 按 Spec SC-01–SC-12 逐项执行正反对照与局部故障注入：
 - **Day-0 第一梯队（5～10 分钟）**：① 未改配存量 v2 Token 默认 `canonical` 首笔纯 MCP 目录→批量读结构→查询独立真值成交；② 读取含旧工具名文本的自定义私有 Skill 规程后模型直接映射调用规范工具成交（零宿主本地报错）；③ 预算续查／歧义恢复回执返回规范工具名并成功续接；④ 干净写窗下在 `/admin/roles/:roleId` 完成一笔工具授权变更保存且运行时存活。
-- **完整矩阵**：跑通 `legacy` 逃生头、最小主能力准入与越权负控、白名单参数归一化（含 `customerId` 业务列名零篡改）、跨别名幂等并发／崩溃重放、`REQ-0278`／`REQ-0282` 元数据回归、`branding.yaml` 正交不变性及前台浏览器分列计时。本轮仅执行文档严格门禁、术语与链接检查。
+- **完整矩阵**：跑通 `legacy` 逃生头、最小主能力准入与越权负控、白名单参数归一化（含 `customerId` 业务列名零篡改）、跨别名幂等并发／崩溃重放、`REQ-0278`／`REQ-0282` 元数据回归、`branding.yaml` 正交不变性及前台浏览器分列计时。2026-12-19 已完成隔离 Docker arm64 实机验证（见 [S5 跑次](../qa/uat/suites/mcp-tool-registry-and-compatibility/runs/2026-12-19-tier2-s5-docker-uat/report.md) 与 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)），判定 **PASS WITH FINDINGS**。
 
 ## 浏览器验证
 
 - 路由：/admin/roles/new、/admin/roles/:roleId
 - 视口：1920×1080
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：本机运行沙箱阻止 Chromium 创建 `ProcessSingleton` 套接字与访问 `Crashpad` 目录，未执行 Playwright 前台浏览器 DOM 渲染（作为 Finding 如实披露于 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)）；`/admin/roles`、`/admin/roles/uat_tier2_full`、`/admin/roles/lucy_admin` 路由 200 OK 及角色／Agent／Token CRUD 接口均实测通过。
 
 ## 完成定义
 
-本轮交付为经两轮对抗性评审并获委托人批准定稿的 `v1.0` Spec／Plan（`v0.44.0` 目标标签），阶段为 `S2`，测试台判定不抬升。未来开发收口须在同一候选镜像上备齐 SC-01–SC-12 正反证据、真实纯 MCP 客户端对照及前台浏览器即时计时（页面与 API 耗时分列），方按治理推进阶段；本条收口不表示可上线。
+本条已于 2026-12-19 经隔离 Docker arm64 实机验证并获委托人明示确认推进至 **S5｜功能合同已收口**（测试台判定 **PASS WITH FINDINGS**，详见 [S5 收口记录](../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)），保留沙箱无头浏览器 DOM 渲染受限与精简无业务库容器两项 Finding 留待后续发版候选验证补齐；本条收口不表示可上线，也不构成发布取证。
 
 ## 风险
 

@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0200 · [Spec](../../../../specs/lucy-20261212-mcp-tool-auth-guard-order-consistency-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-tool-auth-guard-order-consistency-plan.md) |
-| 当前判定 | **NOT RUN** · v0.4-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
+| 当前判定 | **PASS** · v1.0（2026-12-19 [跑次报告](runs/2026-12-19-tier2-s5-docker-uat/report.md) · [S5 收口记录](../../../../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；S5｜功能合同已收口；工具级与多态静态子动作鉴权严格早于参数校验及聚合探针空参裁剪全链路通过；≠ 可上线；≠ 发布取证） |
 | 必做面 | MCP · strict · Docker lean |
 | 性能 | `mip exempt` · 本套件验证工具与子动作授权门禁前置顺序及零前置泄露，不主张热路径性能 |
 

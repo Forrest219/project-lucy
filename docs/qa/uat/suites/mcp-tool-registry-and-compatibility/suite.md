@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0252 · [Spec](../../../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-tool-registry-and-compatibility-plan.md) |
-| 当前判定 | **NOT RUN** · v0.5-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
+| 当前判定 | **PASS WITH FINDINGS** · v1.0（2026-12-19 [跑次报告](runs/2026-12-19-tier2-s5-docker-uat/report.md) · [S5 收口记录](../../../../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；S5｜功能合同已收口；保留 Finding：本机沙箱 Chromium 受限未执行前台浏览器渲染，隔离容器无业务库；≠ 可上线；≠ 发布取证） |
 | 必做面 | MCP · WebUI · strict · Docker lean |
 | 性能 | `mip local` · SC-09 对照切换前后代表题往返次数与耗时，完整 MIP 由发版候选统一执行 |
 

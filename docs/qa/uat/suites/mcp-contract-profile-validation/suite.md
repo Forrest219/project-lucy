@@ -3,7 +3,7 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0205 · [Spec](../../../../specs/lucy-20261212-mcp-contract-profile-validation-spec.md) · [Plan](../../../../plans/lucy-20261212-mcp-contract-profile-validation-plan.md) |
-| 当前判定 | **NOT RUN** · v0.4-draft，套件已同步 REQ-0284 v0.6-draft 并登记，未执行（未获开发授权） |
+| 当前判定 | **PASS WITH FINDINGS** · v1.0（2026-12-19 [跑次报告](runs/2026-12-19-tier2-s5-docker-uat/report.md) · [S5 收口记录](../../../../reviews/2026-12-19-tier2-mcp-suite-s5-closure-record.md)；S5｜功能合同已收口，`mip exempt`；保留 Finding：lean 无外部 DB 隔离栈仅覆盖协议与鉴权契约，未连接真实外部业务库执行查数臂；≠ 可上线；≠ 发布取证） |
 | 必做面 | MCP · API · strict · Docker lean |
 | 性能 | `mip exempt` · 本套件验证双 Profile 契约校验器、反例检测与三消费者门禁一致性，不主张热路径性能 |
 
