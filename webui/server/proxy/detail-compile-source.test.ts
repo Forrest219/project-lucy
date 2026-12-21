@@ -147,7 +147,7 @@ describe("REQ-0267 published source compile result (MySQL strict)", () => {
     // Demo template shape: the manifest lists physical columns only, while the
     // derived `order_year` (YEAR(order_date)) lives exclusively in the overlay.
     state.files[overlayPath] = {
-      columns: [{ name: "order_year", type: "time", role: "time", expr: "YEAR(order_date)" }]
+      columns: [{ name: "order_year", type: "number", expr: "YEAR(order_date)" }]
     };
     expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, mysqlOptions))
       .toEqual({ status: "complex" });
