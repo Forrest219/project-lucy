@@ -1,0 +1,17 @@
+# UAT 用例清单：`UAT-SUITE-ROLE-SAVE-DISABLED-AGENT-PREVIEW`
+
+> 所有用例严格 1:1 映射 `REQ-0294` Spec 的 `SC-01`–`SC-10`，前置基线检查为 `RSDP-R0`。
+
+| 用例 ID | 映射 SC | 验收面 | 标题 | 操作步骤 | 预期结果与通过标准 |
+| --- | --- | --- | --- | --- | --- |
+| `RSDP-R0` | 基线 | `API` + `UI` | 测试夹具与环境就绪校验 | 启动精简 Docker 环境，加载 `fixtures.md` 中的测试角色（`role_mixed`、`role_all_disabled`、`role_large`）与测试 Agent（活跃/停用），Chrome `1920×1080` 登录 WebUI | 所有测试角色与 Agent 可见，基础列表加载无控制台报错 |
+| `RSDP-01` | `SC-01` | `API` | 混合状态 Agent 角色行策略预览放行、防幽灵表、三模式披露与确认提交 | 对 `role_mixed`（1 活跃 + 4 停用 Agent，其中 `agent_disabled_1` 同时绑定 `role_unrelated_wide`）分别以 `display`、`confirmationOnly: true` 调用 `POST /api/admin/roles/preview-row-policy`，并携带返回 `confirmation` 调用 `PATCH /api/admin/roles/:roleId` 保存 | 两种模式均返回 `200 OK`，`confirmation` 非空且不含 `role_unrelated_wide` 独享表；`disabledSkippedCount === 4`、`disabledSkippedAgents` 按 `agentId` 升序准确列出 4 个停用 Agent；携带该 `confirmation` 提交保存返回 `200 OK`（不触发 `impact_changed`） |
+| `RSDP-02` | `SC-02` | `API` + `UI` | 全停用 Agent 角色行策略预览与保存放行 | 对 `role_all_disabled`（仅绑定停用 Agent）提交 `scoped` 行策略变更，执行预览并携带 `confirmation` 保存 | 预览返回 `200 OK`、签发 `confirmation`、列出全部停用 Agent；保存返回 `200 OK`，角色配置落盘生效 |
+| `RSDP-03` | `SC-03` | `API` + `UI` | 活跃 Agent 行策略失败维持 fail-closed | 为 `role_mixed` 配置导致活跃 Agent 无法解析的行策略（如缺失必要过滤字段），发起预览 | 返回 `ROW_POLICY_PREVIEW_FAILED`（非 `agent_disabled`），`confirmation` 为空；WebUI 展示失败原因且禁用确认保存按钮 |
+| `RSDP-04` | `SC-04` | `UI` | WebUI 预览弹层披露停用 Agent 横幅并允许提交 | Chrome `1920×1080` 打开 `role_mixed` 编辑页，触发行策略预览弹层，检查 E7 横幅（含 >3 个停用 Agent 折叠展开）并点击确认保存 | 弹层清晰展示跳过数量、前 3 个名称、折叠展开与“重新启用时自动复核”说明；点击确认保存成功落盘，留存截图 |
+| `RSDP-05` | `SC-05` | `API` + `UI` | 停用 Agent 仅切 `enabled: true` 重新启用强制行策略复核 | 角色收口后存在对 `agent_disabled_1`（无 `constraints`）不合规的行策略，仅提交 `{ enabled: true }`（不改 `roles`/`constraints`）触发 `PATCH /api/admin/agents/:userId` 并在 WebUI 验证；随后修正配置再次启用 | 首次启用返回 `409 AGENT_REENABLE_ROW_POLICY_BLOCKED` 含冲突表清单，开关回弹至停用态并展示内联错误；修正后再次启用返回 `200 OK` |
+| `RSDP-06` | `SC-06` | `MCP` | 运行态安全红线零回归（停用 Agent 严禁通过 MCP 访问） | 使用纯 MCP 客户端以停用 Agent 凭证调用 tools/list 及数据查询工具 | 100% 返回既有 `agent_disabled` 拒绝响应，无法读取任何表结构或数据行 |
+| `RSDP-07` | `SC-07` | `API` | 锁外准备超时返回 `504 ACCESS_WRITE_PREPARATION_TIMEOUT`（标准信封与响应头） | 在测试环境将 `LUCY_ACCESS_WRITE_PREPARE_BUDGET_MS` 设为低于 `role_large` 实际准备耗时（或注入慢准备钩子），提交带 `tableSelectors` 的角色保存（`PATCH /api/admin/roles/:roleId`） | 返回 `504` `{ ok: false, error: { code: "ACCESS_WRITE_PREPARATION_TIMEOUT", detail: { phase: "candidate_prepare", elapsedMs, budgetMs, retryable: true, holder: null } } }`，含 `Retry-After`、`Cache-Control: no-store` 响应头；**不返回** `409 ACCESS_WRITE_BUSY` |
+| `RSDP-08` | `SC-08` | `API` | 锁外准备超 15s 但在新预算内可独立入锁保存成功 | 模拟锁外准备耗时约 18s（大于旧 15s 上限，小于默认 45s 准备预算），且无并发写锁，提交角色保存 | 准备完成后独立起算 15s 锁等待窗口，顺利入锁并返回 `200 OK` 保存成功 |
+| `RSDP-09` | `SC-09` | `API` | 真实写锁、连接栅栏、票据上限与重建耗尽均返回清晰 `409 ACCESS_WRITE_BUSY` | (a) 并发发起两个角色保存使前者持有发布锁超 15s；(b) 触发锁外候选票据池上限；(c) 核对 `connection_fence_busy` 与 `candidate_rebuild_exhausted` 集成覆盖 | (a) 返回 `409` `detail.reason === "lock_held"` 且 `holder` 非空、严格脱敏（`kind`/`acquiredAt`/`phase?`/`lockAgeMs?`，不含 `operationId`/`pid`）；(b) 返回 `admission_capacity_exhausted`（`holder === null`）；(c) `connection_fence_busy` 携带 `connection_capability_fence` 摘要、`candidate_rebuild_exhausted` 明确标识原因 |
+| `RSDP-10` | `SC-10` | `UI` | WebUI 区分展示各类错误、兜底非 JSON `504` 并完整保留未保存草稿 | Chrome `1920×1080` 在角色编辑页修改多张 `tableSelectors`，分别触发 `504` JSON、代理改写非 JSON `504`、`409(lock_held)`、`409(admission_capacity_exhausted)` | 前端分别展示对应中文提示文案（`504` 明确说明“无写锁占用”，非 JSON `504` 不误报「响应格式无效。」），无静默自动重试，表单未保存修改 100% 保留，手动点击“重试保存”可正常提交，留存截图 |

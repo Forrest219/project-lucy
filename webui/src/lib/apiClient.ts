@@ -66,6 +66,8 @@ export function isDisplayPendingError(error: unknown): error is DisplayPendingEr
 
 /** Internal code — never show verbatim in user-visible copy. */
 export const GATEWAY_UNAVAILABLE = "GATEWAY_UNAVAILABLE";
+/** Non-JSON 504 gateway timeout — never misclassified as INVALID_RESPONSE. */
+export const GATEWAY_TIMEOUT = "GATEWAY_TIMEOUT";
 
 const HTML_CONTENT_TYPE = /text\/html/i;
 const JSON_CONTENT_TYPE = /application\/json|\+json/i;
@@ -122,13 +124,27 @@ function gatewayUnavailableError(response: Response): ApiError {
   return attachResponseMeta(error, response);
 }
 
+function gatewayTimeoutError(response: Response): ApiError {
+  return attachResponseMeta(
+    new ApiError({
+      code: GATEWAY_TIMEOUT,
+      message: "网关请求超时，请稍后重试或刷新确认当前状态。"
+    }),
+    response
+  );
+}
+
 /** User-visible copy without internal codes or raw gateway HTML. */
 export function userFacingApiErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return error instanceof Error && error.message ? error.message : "未知错误";
   }
   const base =
-    error.code === GATEWAY_UNAVAILABLE ? "服务暂不可用，请稍后重试。" : error.message.trim() || "未知错误";
+    error.code === GATEWAY_UNAVAILABLE
+      ? "服务暂不可用，请稍后重试。"
+      : error.code === GATEWAY_TIMEOUT
+        ? "网关请求超时，请稍后重试或刷新确认当前状态。"
+        : error.message.trim() || "未知错误";
   return error.requestId ? `${base}（请求编号：${error.requestId}）` : base;
 }
 
@@ -345,6 +361,11 @@ async function apiRequest<T>(path: string, init: RequestInit, options: ApiReques
     if (startedAuthEpoch !== authEpoch) throw staleResponse();
     throw gatewayUnavailableError(response);
   }
+  if (response.status === 504 && isHtmlContentType(contentType)) {
+    await response.text();
+    if (startedAuthEpoch !== authEpoch) throw staleResponse();
+    throw gatewayTimeoutError(response);
+  }
 
   let envelope: ApiEnvelope<T>;
   try {
@@ -353,6 +374,9 @@ async function apiRequest<T>(path: string, init: RequestInit, options: ApiReques
     if (startedAuthEpoch !== authEpoch) throw staleResponse();
     if (response.status === 502 || response.status === 503) {
       throw gatewayUnavailableError(response);
+    }
+    if (response.status === 504) {
+      throw gatewayTimeoutError(response);
     }
     throw attachResponseMeta(
       new ApiError({ code: "INVALID_RESPONSE", message: "响应格式无效。" }),

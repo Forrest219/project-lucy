@@ -23,7 +23,7 @@ import { PolicyDegradeRepairText } from "../../components/PolicyDegradeBanner";
 import { TagInput } from "../../components/TagInput";
 import { RoleTableGrants } from "../../components/RoleTableGrants";
 import { RoleToolGrants } from "../../components/RoleToolGrants";
-import { RoleRowPolicyPanel } from "../../components/RoleRowPolicyPanel";
+import { DisabledSkippedAgentsBanner, RoleRowPolicyPanel } from "../../components/RoleRowPolicyPanel";
 import {
   useRowPolicyPreview,
   type RowPolicyPreviewConfirmation,
@@ -1451,6 +1451,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
           {OPS_EVIDENCE_ROLE_WARNING}
         </div>
       ) : null}
+
+      <DisabledSkippedAgentsBanner
+        count={rowPolicyPreview.data?.disabledSkippedCount ?? 0}
+        agents={rowPolicyPreview.data?.disabledSkippedAgents ?? []}
+      />
 
       <div className="pl-admin-tabbar" role="tablist" aria-label="Role 权限编辑面">
         {tabs.map((tab) => (

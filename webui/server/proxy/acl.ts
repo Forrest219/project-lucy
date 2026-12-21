@@ -5552,10 +5552,13 @@ export async function prepareAccessCandidateOutsideLock(input: {
   projectRoot: string;
   roleId?: string;
   patch?: Partial<NonNullable<AccessConfig["roles"]>[string]>;
-}): Promise<{ ok: true } | { ok: false; refusal: AccessWriteRefusal }> {
+  aborted?: () => boolean;
+}): Promise<{ ok: true } | { ok: false; aborted: true } | { ok: false; refusal: AccessWriteRefusal }> {
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const roleId = input.roleId;
   if (!roleId) return { ok: true };
   const raw = await readFile(path.join(input.projectRoot, "webui/config/access.yaml"), "utf8");
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const config = parseAccessConfigText(raw);
   const previous = config.roles?.[roleId];
   if (!previous) return { ok: true };
@@ -5565,7 +5568,9 @@ export async function prepareAccessCandidateOutsideLock(input: {
     ...(input.patch?.allow ? { allow: input.patch.allow } : {})
   };
   const state = await loadSourceMap({ fresh: true });
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const enabledByConnection = await loadEnabledTablesByConnection();
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const enabledTablesDigest = computeEnabledTablesDigest(enabledByConnection);
   const templates = rowPolicyTemplateCatalogOf(config);
   const templatesDigest = referencedTemplateDigestForRole(role, templates);
@@ -5584,7 +5589,9 @@ export async function prepareAccessCandidateOutsideLock(input: {
     },
     roleId, role, undefined, 0
   );
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const entry = { roleId, inputDigest, artifact };
+  if (input.aborted?.()) return { ok: false, aborted: true };
   const stored = storeCandidate({
     operationId: input.operationId,
     fingerprint: buildPolicyCompileDependencyFingerprint({

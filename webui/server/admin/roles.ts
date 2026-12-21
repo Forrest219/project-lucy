@@ -8,9 +8,12 @@ import {
   releaseRolesAgentInFlightClaim,
   replayRecordedRolesAgentWrite,
   rolesAgentRequestDigest,
+  runPreparationWithBudget,
   runRolesAgentMutationRequest,
-  runRolesAgentPublishWindow
+  runRolesAgentPublishWindow,
+  sendAccessWriteRefusal
 } from "./access-roles-agent-concurrent-edit.js";
+import { preparationWallBudgetMsFromEnv } from "../runtime/authorization-write-liveness.js";
 import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { randomUUID } from "node:crypto";
@@ -2559,10 +2562,58 @@ async function handleWalRolePatch(
   if (!(await requireOwnerForAllEnabledWidePackageIfNeeded(request, reply, {
     dryRun, roleId, role: next, sourceRoleId: roleId, sourceRole: existing
   }))) return;
-  const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
-  const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
-  const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
-  if (!validated.ok) {
+  const runPreflight = async () => {
+    const preWindowCatalog = await resolveCatalogReuseForRolePatch(existing, next);
+    const preWindowReuse = { ...preWindowCatalog.reuse, accessConfig: initial.config };
+    const validated = await resolveRoleForWrite(roleId, next, { allowTemplateId: true, reuse: preWindowReuse });
+    if (!validated.ok) {
+      return { kind: "validated_error" as const, validated };
+    }
+    const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
+    const templateDiagnostics = roleTemplateDiagnostics(newConfig);
+    if (templateDiagnostics.blocking) {
+      return { kind: "template_error" as const, blocking: templateDiagnostics.blocking };
+    }
+    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const diff = makeDiff(initial.raw, proposedYaml);
+    const gateInput = await buildRoleGateInput({
+      targetKind: "role",
+      targetId: roleId,
+      oldRole: existing,
+      newRole: validated.value,
+      reuse: preWindowReuse
+    });
+    const gate = evaluateAccessGovernanceGate(gateInput);
+    const compileInputsDigest = versionMode.mode === "object"
+      ? await readRolesAgentCompileInputsDigest("role", roleId, newConfig, { role: existing }, preWindowReuse) : "";
+    return {
+      kind: "ok" as const,
+      validated,
+      newConfig,
+      templateDiagnostics,
+      proposedYaml,
+      diff,
+      gate,
+      compileInputsDigest
+    };
+  };
+  let preflightResult: Awaited<ReturnType<typeof runPreflight>>;
+  if (!dryRun) {
+    const prep = await runPreparationWithBudget({
+      budgetMs: preparationWallBudgetMsFromEnv(),
+      roleId,
+      operationId: racsOp?.kind === "racs" ? racsOp.operationId : undefined,
+      fn: () => runPreflight()
+    });
+    if (!prep.ok) {
+      return sendAccessWriteRefusal(reply, prep.refusal);
+    }
+    preflightResult = prep.value;
+  } else {
+    preflightResult = await runPreflight();
+  }
+  if (preflightResult.kind === "validated_error") {
+    const { validated } = preflightResult;
     return reply.status(validated.status).send({
       ok: false,
       error: {
@@ -2572,26 +2623,13 @@ async function handleWalRolePatch(
       }
     });
   }
-  const newConfig = mergeConfigWithRole(initial.config, roleId, validated.value);
-  const templateDiagnostics = roleTemplateDiagnostics(newConfig);
-  if (templateDiagnostics.blocking) {
+  if (preflightResult.kind === "template_error") {
     return reply.status(400).send({
       ok: false,
-      error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
+      error: { code: preflightResult.blocking.code, message: preflightResult.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
-  const diff = makeDiff(initial.raw, proposedYaml);
-  const gateInput = await buildRoleGateInput({
-    targetKind: "role",
-    targetId: roleId,
-    oldRole: existing,
-    newRole: validated.value,
-    reuse: preWindowReuse
-  });
-  const gate = evaluateAccessGovernanceGate(gateInput);
-  const compileInputsDigest = versionMode.mode === "object"
-    ? await readRolesAgentCompileInputsDigest("role", roleId, newConfig, { role: existing }, preWindowReuse) : "";
+  const { validated, newConfig, templateDiagnostics, proposedYaml, diff, gate, compileInputsDigest } = preflightResult;
   const racsPreviewArgs = versionMode.mode === "object"
     ? {
         kind: "role" as const,

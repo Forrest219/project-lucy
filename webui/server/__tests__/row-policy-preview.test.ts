@@ -1160,12 +1160,18 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
     expect(staleBaseline.ok).toBe(true);
   });
 
-  it("per-Agent semantics stay independent: disabled / unsatisfiable denial / absent Role", async () => {
-    // A) a disabled Agent fails the tables IT reaches with its own reason.
+  it("per-Agent semantics stay independent: disabled skipped with disclosure / unsatisfiable denial / absent Role", async () => {
+    // A) REQ-0294: a disabled Agent is skipped at the source with explicit disclosure
+    // across display / confirmationOnly / requestedOnly, and does NOT block enabled peers.
     projectRoot = await makeProject(
       accessYaml(
         `${scopedRole("east_role", "East")}\n${scopedRole("west_role", "West")}`,
-        `  - id: disabled_agent
+        `  - id: disabled_z
+    name: 停用代理Z
+    role: east_role
+    enabled: false
+    tokens: []
+  - id: disabled_a
     role: east_role
     enabled: false
     tokens: []
@@ -1179,12 +1185,68 @@ describe("REQ-0172 W2a — request-scoped strict preview memo", () => {
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
     const first = await loadPreviewModules();
-    const disabledOutcome = await first.preview.previewRowPolicyDraft({ roleId: "east_role", tables: [TABLE] });
-    expect(disabledOutcome.ok).toBe(false);
-    expect(disabledOutcome.confirmation).toBeUndefined();
-    const disabledTable = disabledOutcome.tables.find((table) => table.tableKey.sourceName === "fin_ledger");
-    expect(disabledTable?.error?.code).toBe("ROW_POLICY_PREVIEW_FAILED");
-    expect(disabledTable?.error?.reason).toBe("agent_disabled");
+    const displayOutcome = await first.preview.previewRowPolicyDraft({ roleId: "east_role", tables: [TABLE] });
+    expect(displayOutcome.ok).toBe(true);
+    expect(displayOutcome.confirmation).toBeDefined();
+    expect(displayOutcome.disabledSkippedCount).toBe(2);
+    expect(displayOutcome.disabledSkippedAgents).toEqual([
+      { agentId: "disabled_a", agentName: "disabled_a" },
+      { agentId: "disabled_z", agentName: "停用代理Z" }
+    ]);
+    const displayTable = displayOutcome.tables.find((table) => table.tableKey.sourceName === "fin_ledger");
+    expect(displayTable?.error).toBeUndefined();
+    expect(displayTable?.preview?.finalRowsByAgent?.map((a) => a.agentId)).toEqual(["ok_agent"]);
+
+    const confirmOnlyOutcome = await first.preview.previewRowPolicyDraft({
+      roleId: "east_role",
+      tables: [TABLE],
+      confirmationOnly: true
+    });
+    expect(confirmOnlyOutcome.ok).toBe(true);
+    expect(confirmOnlyOutcome.confirmation).toBeDefined();
+    expect(confirmOnlyOutcome.disabledSkippedCount).toBe(2);
+    expect(confirmOnlyOutcome.disabledSkippedAgents).toEqual([
+      { agentId: "disabled_a", agentName: "disabled_a" },
+      { agentId: "disabled_z", agentName: "停用代理Z" }
+    ]);
+
+    const requestedOnlyOutcome = await first.preview.previewRowPolicyDraft({
+      roleId: "east_role",
+      tables: [TABLE],
+      requestedOnly: true
+    });
+    expect(requestedOnlyOutcome.ok).toBe(true);
+    expect(requestedOnlyOutcome.disabledSkippedCount).toBe(2);
+    expect(requestedOnlyOutcome.disabledSkippedAgents).toEqual([
+      { agentId: "disabled_a", agentName: "disabled_a" },
+      { agentId: "disabled_z", agentName: "停用代理Z" }
+    ]);
+    await rm(projectRoot, { recursive: true, force: true });
+
+    // A2) REQ-0294 SC-02: Role bound ONLY to disabled Agents still succeeds and mints confirmation.
+    projectRoot = await makeProject(
+      accessYaml(
+        `${scopedRole("east_role", "East")}\n${scopedRole("west_role", "West")}`,
+        `  - id: only_disabled
+    name: 仅停用代理
+    role: east_role
+    enabled: false
+    tokens: []
+`
+      )
+    );
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const onlyDisabledMod = await loadPreviewModules();
+    const onlyDisabledOutcome = await onlyDisabledMod.preview.previewRowPolicyDraft({
+      roleId: "east_role",
+      tables: [TABLE]
+    });
+    expect(onlyDisabledOutcome.ok).toBe(true);
+    expect(onlyDisabledOutcome.confirmation).toBeDefined();
+    expect(onlyDisabledOutcome.disabledSkippedCount).toBe(1);
+    expect(onlyDisabledOutcome.disabledSkippedAgents).toEqual([
+      { agentId: "only_disabled", agentName: "仅停用代理" }
+    ]);
     await rm(projectRoot, { recursive: true, force: true });
 
     // B) an unsatisfiable personal constraint fails closed with its own reason.

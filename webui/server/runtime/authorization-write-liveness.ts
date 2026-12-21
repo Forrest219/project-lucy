@@ -12,12 +12,18 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 export const ACCESS_WRITE_BUSY_CODE = "ACCESS_WRITE_BUSY";
 export const ACCESS_WRITE_PREPARATION_LIMIT_CODE = "ACCESS_WRITE_PREPARATION_LIMIT";
+export const ACCESS_WRITE_PREPARATION_TIMEOUT_CODE = "ACCESS_WRITE_PREPARATION_TIMEOUT";
 export const RACS_OPERATION_IN_PROGRESS_CODE = "RACS_OPERATION_IN_PROGRESS";
 export const ACCESS_WRITE_RETRY_AFTER_SECONDS = 5;
 export const ACCESS_WRITE_BUSY_MESSAGE = "当前有配置正在保存，你的修改已保留。";
 export const ACCESS_WRITE_PREPARATION_LIMIT_MESSAGE = "本次变更未能受理。请缩小单次变更或检查运行环境。";
+export const ACCESS_WRITE_PREPARATION_TIMEOUT_MESSAGE = "角色权限编译与校验耗时过长，本次未保存。你的修改已保留，可直接重试。";
 export const CANDIDATE_MEMORY_BUDGET_BYTES = 128 * 1024 * 1024;
 export const CANDIDATE_WAIT_BUDGET_MS = 15_000;
+export const LOCK_WAIT_BUDGET_MS = 15_000;
+export const DEFAULT_PREPARATION_WALL_BUDGET_MS = 45_000;
+export const MIN_PREPARATION_WALL_BUDGET_MS = 5_000;
+export const MAX_PREPARATION_WALL_BUDGET_MS = 300_000;
 export const ACCESS_WRITE_SETTLE_BUDGET_MS = 60_000;
 export const COMPILE_SLICE_MAX_MS = 100;
 export const COMPILE_DIAGNOSTIC_TOTAL_MS = 500;
@@ -28,6 +34,26 @@ export const LIVENESS_SAMPLE_INTERVAL_MS = 2_000;
 export const LIVENESS_SAMPLE_BUDGET_MS = 1_000;
 export const STALL_INTERVALS = 3;
 export const GUARD_SCHEMA_VERSION = "awl-guard-v1";
+
+export function preparationWallBudgetMsFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  const raw = env.LUCY_ACCESS_WRITE_PREPARE_BUDGET_MS;
+  if (raw === undefined || raw.trim() === "") return DEFAULT_PREPARATION_WALL_BUDGET_MS;
+  const trimmed = raw.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const parsed = Number(trimmed);
+    if (
+      Number.isSafeInteger(parsed) &&
+      parsed >= MIN_PREPARATION_WALL_BUDGET_MS &&
+      parsed <= MAX_PREPARATION_WALL_BUDGET_MS
+    ) {
+      return parsed;
+    }
+  }
+  console.warn(
+    `[access-write-config] invalid LUCY_ACCESS_WRITE_PREPARE_BUDGET_MS=${JSON.stringify(trimmed)} fallback=${DEFAULT_PREPARATION_WALL_BUDGET_MS}`
+  );
+  return DEFAULT_PREPARATION_WALL_BUDGET_MS;
+}
 
 export const POLICY_SCOPE_UNVERIFIED = { reason: "policy_scope_unverified", retryable: true as const };
 export const POLICY_RUNTIME_PREPARING = { reason: "policy_runtime_preparing", retryable: true as const };
@@ -42,34 +68,54 @@ export function useAccessWriteBusyMapping(input: {
   return (input.kind === "role_policy_save" || input.kind === "agent_save") && input.action === "edit";
 }
 
-export type PublicBusyHolder = { kind: string; acquiredAt: string; phase?: string };
+export type PublicBusyHolder = { kind: string; acquiredAt: string; phase?: string; lockAgeMs?: number };
 
 export function publicBusyHolder(holder: {
   kind: string;
   acquiredAt: string;
   phase?: string;
+  lockAgeMs?: number;
   operationId?: string;
   pid?: number;
   validationId?: string;
   releaseId?: string;
 } | null): PublicBusyHolder | null {
   if (!holder) return null;
+  const acquiredMs = Date.parse(holder.acquiredAt);
+  const computedAgeMs = Number.isFinite(acquiredMs) ? Math.max(0, Date.now() - acquiredMs) : undefined;
+  const lockAgeMs = typeof holder.lockAgeMs === "number" && Number.isFinite(holder.lockAgeMs)
+    ? Math.max(0, Math.round(holder.lockAgeMs))
+    : computedAgeMs;
   return {
     kind: holder.kind,
     acquiredAt: holder.acquiredAt,
-    ...(holder.phase ? { phase: holder.phase } : {})
+    ...(holder.phase ? { phase: holder.phase } : {}),
+    ...(lockAgeMs !== undefined ? { lockAgeMs } : {})
   };
 }
 
+export type AccessWriteBusyReason =
+  | "lock_held"
+  | "connection_fence_busy"
+  | "admission_capacity_exhausted"
+  | "candidate_rebuild_exhausted";
+
 export type AccessWriteRefusal = {
-  statusCode: 409;
+  statusCode: 409 | 504;
   retryAfterSeconds: number;
+  headers?: Record<string, string>;
   body: {
     ok: false;
     error: {
-      code: typeof ACCESS_WRITE_BUSY_CODE | typeof ACCESS_WRITE_PREPARATION_LIMIT_CODE | typeof RACS_OPERATION_IN_PROGRESS_CODE;
+      code:
+        | typeof ACCESS_WRITE_BUSY_CODE
+        | typeof ACCESS_WRITE_PREPARATION_LIMIT_CODE
+        | typeof ACCESS_WRITE_PREPARATION_TIMEOUT_CODE
+        | typeof RACS_OPERATION_IN_PROGRESS_CODE;
       message: string;
-      detail?: { admitted: false; retryAfterSeconds: number; holder: PublicBusyHolder | null };
+      detail?:
+        | { admitted: false; retryAfterSeconds: number; holder: PublicBusyHolder | null; reason?: AccessWriteBusyReason }
+        | { phase: "candidate_prepare"; elapsedMs: number; budgetMs: number; retryable: true; holder: null };
       data?: {
         operationId: string;
         status: "pending";
@@ -81,7 +127,10 @@ export type AccessWriteRefusal = {
   };
 };
 
-export function accessWriteBusyRefusal(holder: Parameters<typeof publicBusyHolder>[0]): AccessWriteRefusal {
+export function accessWriteBusyRefusal(
+  holder: Parameters<typeof publicBusyHolder>[0],
+  reason?: AccessWriteBusyReason
+): AccessWriteRefusal {
   return {
     statusCode: 409,
     retryAfterSeconds: ACCESS_WRITE_RETRY_AFTER_SECONDS,
@@ -93,7 +142,35 @@ export function accessWriteBusyRefusal(holder: Parameters<typeof publicBusyHolde
         detail: {
           admitted: false,
           retryAfterSeconds: ACCESS_WRITE_RETRY_AFTER_SECONDS,
-          holder: publicBusyHolder(holder)
+          holder: publicBusyHolder(holder),
+          ...(reason ? { reason } : {})
+        }
+      }
+    }
+  };
+}
+
+export function accessWritePreparationTimeoutRefusal(input: {
+  elapsedMs: number;
+  budgetMs: number;
+}): AccessWriteRefusal {
+  return {
+    statusCode: 504,
+    retryAfterSeconds: ACCESS_WRITE_RETRY_AFTER_SECONDS,
+    headers: {
+      "Cache-Control": "no-store"
+    },
+    body: {
+      ok: false,
+      error: {
+        code: ACCESS_WRITE_PREPARATION_TIMEOUT_CODE,
+        message: ACCESS_WRITE_PREPARATION_TIMEOUT_MESSAGE,
+        detail: {
+          phase: "candidate_prepare",
+          elapsedMs: Math.max(0, Math.round(input.elapsedMs)),
+          budgetMs: input.budgetMs,
+          retryable: true,
+          holder: null
         }
       }
     }
@@ -288,9 +365,13 @@ export type TicketReservation =
   | { ok: true; role: "holder" | "waiter"; deadlineAtMs: number }
   | { ok: false; refusal: AccessWriteRefusal };
 
-export function reserveCandidateTicket(operationId: string, nowMs: number): TicketReservation {
+export function reserveCandidateTicket(
+  operationId: string,
+  nowMs: number,
+  budgetMs = preparationWallBudgetMsFromEnv()
+): TicketReservation {
   if (!ticket) {
-    ticket = { deadlineAtMs: nowMs + CANDIDATE_WAIT_BUDGET_MS, holderOperationId: operationId, waiterOperationId: null, candidate: null };
+    ticket = { deadlineAtMs: nowMs + budgetMs, holderOperationId: operationId, waiterOperationId: null, candidate: null };
     return { ok: true, role: "holder", deadlineAtMs: ticket.deadlineAtMs };
   }
   if (ticket.holderOperationId === operationId) return { ok: true, role: "holder", deadlineAtMs: ticket.deadlineAtMs };
@@ -301,9 +382,9 @@ export function reserveCandidateTicket(operationId: string, nowMs: number): Tick
   }
   if (ticket.waiterOperationId === null) {
     ticket.waiterOperationId = operationId;
-    return { ok: true, role: "waiter", deadlineAtMs: nowMs + CANDIDATE_WAIT_BUDGET_MS };
+    return { ok: true, role: "waiter", deadlineAtMs: nowMs + budgetMs };
   }
-  return { ok: false, refusal: accessWriteBusyRefusal(null) };
+  return { ok: false, refusal: accessWriteBusyRefusal(null, "admission_capacity_exhausted") };
 }
 
 export function currentCandidate(): OutOfSlotCandidate | null {
@@ -331,7 +412,7 @@ export function storeCandidate(input: {
   memory: CandidateMemoryEstimate;
 }): { ok: true; candidate: OutOfSlotCandidate } | { ok: false; refusal: AccessWriteRefusal } {
   if (!ticket || ticket.holderOperationId !== input.operationId) {
-    return { ok: false, refusal: accessWriteBusyRefusal(null) };
+    return { ok: false, refusal: accessWriteBusyRefusal(null, "admission_capacity_exhausted") };
   }
   if (!candidateWithinBudget(input.memory)) {
     releaseCandidateHolder(input.operationId);
@@ -351,10 +432,10 @@ export function storeCandidate(input: {
 
 /** At most one rebuild inside the original absolute deadline. Caller must release the slot first. */
 export function allowCandidateRebuild(operationId: string, nowMs: number): { ok: true; deadlineAtMs: number } | { ok: false; refusal: AccessWriteRefusal } {
-  if (!ticket) return { ok: false, refusal: accessWriteBusyRefusal(null) };
+  if (!ticket) return { ok: false, refusal: accessWriteBusyRefusal(null, "candidate_rebuild_exhausted") };
   const candidate = ticket.candidate;
-  if (!candidate || candidate.operationId !== operationId) return { ok: false, refusal: accessWriteBusyRefusal(null) };
-  if (nowMs > candidate.deadlineAtMs || candidate.rebuilds >= 1) return { ok: false, refusal: accessWriteBusyRefusal(null) };
+  if (!candidate || candidate.operationId !== operationId) return { ok: false, refusal: accessWriteBusyRefusal(null, "candidate_rebuild_exhausted") };
+  if (nowMs > candidate.deadlineAtMs || candidate.rebuilds >= 1) return { ok: false, refusal: accessWriteBusyRefusal(null, "candidate_rebuild_exhausted") };
   candidate.rebuilds += 1;
   candidate.artifacts = [];
   return { ok: true, deadlineAtMs: candidate.deadlineAtMs };
