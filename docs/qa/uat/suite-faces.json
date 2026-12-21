@@ -1655,6 +1655,19 @@
         "status": "local",
         "reason": "REQ-0295 为 described-only 结算清门禁与 mcp-runtime/reload unsupported 回退的局部正确性修复，不改问询执行算法或全局响应提交；跑次报告以同身份同隔离栈真实 MCP 合法／拒绝／恢复耗时做局部对照，不触发独立 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-ROLE-SAVE-DISABLED-AGENT-PREVIEW": {
+      "dir": "role-save-disabled-agent-preview",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0294 面向角色行策略保存超时语义澄清、停用 Agent 预览放行与重启用行策略复核，并回归停用 Agent 运行态 fail-closed 403；不改问询执行算法或全局响应提交，按分级验收规则免独立 UAT-MIP，套件内保留纯 MCP 安全回归与 WebUI/API 分列计时。"
+      }
     }
   }
 }
