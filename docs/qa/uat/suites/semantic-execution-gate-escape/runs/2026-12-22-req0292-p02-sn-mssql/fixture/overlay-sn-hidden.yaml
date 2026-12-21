@@ -1,0 +1,11 @@
+name: dwd_cost_gpu_server_price_info_dtl
+grain:
+  - dt
+  - sever_id
+column_overrides:
+  - name: sn
+    visibility: hidden
+measures:
+  - name: row_count
+    expr: count(distinct sever_id)
+    description: REQ-0292 P0-2 isolated fixture row count
