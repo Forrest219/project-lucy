@@ -3,13 +3,13 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0292 问数面 semantic_execution_stale 恢复路径、诊断与 ktx.yaml 重建能力 Spec |
-| 文档类型 / 版本 | Spec / v0.2-draft |
-| 日期 / 目标版本 | 2026-12-20 / 待排期（不改变既有 `v0.44.0` 范围，待委托人裁定） |
+| 文档类型 / 版本 | Spec / v1.0 |
+| 日期 / 目标版本 | 2026-12-20（2026-12-21 三账对齐 / 2026-12-22 P0-2 本地补跑对齐）/ `v0.44.0`（PR #173 `3ff4e0e6` 已合入 `main`） |
 | 功能编号 / 优先级 | **REQ-0292** / LUCY-031 / **P0**（主路径可用性缺口／运行期恢复路径；不入既有核心分母） |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft 首稿＋代码调研补强：基于 2026-12-11 现场工单（LUCY-031 P0-1／P0-2）与 2026-12-20 仓库现状核对；与 REQ-0149 已有 S5 合同划清增量边界；待独立评审、终稿确权（S2）与开发授权（S3）；未获开发授权，不改运行代码；≠ 可上线。 |
+| 阶段 | S4 |
+| 状态 | S4｜实现已合入 `main`（PR #173 `3ff4e0e6` / 功能提交 `39658ceb`）并完成隔离 lean Docker SOP 验证（[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-20-req0292-cc-uat/report.md)）；SC-01/02/03/05 已覆盖（10 文件 105 单测＋typecheck exit 0）；2026-12-22 P0-2 `sn` 本地隔离 SQL Server 补跑 PASS（`LOCAL_SQLSERVER_PASS / LIVE_CUSTOMER_NOT_RUN`，[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-22-req0292-p02-sn-mssql/report.md)），现场只读探查 `sn` 仍 `visibility: hidden` 且查询 `field_exposure_unavailable`（SC-04 现场臂仍 `BLOCKED`），维持 S4 不虚标 S5，待负责人裁决是否接受本地等效验收；≠ 可上线。 |
 | 撰写日期 | 2026-12-20 |
-| 撰写人 | Claude Code（草案） |
+| 撰写人 | Claude Code（草案）/ 2026-12-21 三账对齐 / 2026-12-22 P0-2 本地补跑对齐 |
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
 | 基于材料 | [REQ-0292 需求正文](../backlog/entries/REQ-0292-semantic-execution-stale-recovery-and-sn-hidden.md)；2026-12-20 只读代码调研（`semantic-execution-settle.ts`／`semantic-manifest-guard.ts`／`admin/mcp-runtime.ts`／`admin/mcp-runtime-reload.ts`／`semantic-execution-status.ts`／`semantic-execution-recover.ts`／`ktx.ts`）；2026-12-11 现场工单 `Lucy平台问题工单-20261211.md`（P0-1 `semantic_execution_stale` 死锁；P0-2 `dwd_cost_gpu_server_price_info_dtl.sn` hidden 109 次）；[REQ-0149 语义执行门禁逃生与 Manifest 度量边界 Spec](lucy-20261211-semantic-execution-gate-escape-and-manifest-boundary-spec.md)（S5 已收口：status／recover／reload 联动／Manifest 校验）；[REQ-0148 语义正式发布后问数面装载 Spec](lucy-20261201-semantic-publish-execution-reload-spec.md)；[REQ-0225 发布权威可观测与恢复 Spec](lucy-20261209-publish-authority-observability-and-recovery-spec.md)；[REQ-0235 语义执行世代观测与 ops-evidence 就绪态修复 Spec](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)；[REQ-0286 升级/重启后明细主路径就绪自检 Spec](lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)；[Spec 191 执行层重载](../../webui/docs/191-execution-runtime-reload-spec.md)；[P1-69 MCP 执行层热重载在途保护 Spec](lucy-20261120-runtime-reload-drain-spec.md) |
@@ -147,3 +147,4 @@ New terms: none（沿用 `semantic_execution_stale`、`Manifest`、`overlay`、`
 |---|---|---|
 | v0.1-draft | 2026-12-20 | 首稿起草（S1）：基于 2026-12-11 现场工单 P0-1／P0-2 与 REQ-0149 S5 现状核对，冻结增量边界、诊断字段、恢复路径 SOP 优先策略、P0-2 冒烟与 SC-01–SC-05；未获终稿确权与开发授权。 |
 | v0.2-draft | 2026-12-20 | 补入 2026-12-20 只读代码调研精确事实：`ktx.yaml` digest 不覆盖 `semantic-layer/**`，`requestedDigest==actualDigest` 属正常态；`reload` 只重启 daemon、不 reindex、不做兄弟视图镜像；唯一现成重建函数 `reindexProject` 无 HTTP 端点；`StaleStore` 无 digest 绑定；存量 Manifest-only 不自动迁移、`retry` 对非 `failed` 无效；status 丢弃 table/key 与 release 重载窗字段；三路由缺 HTTP 集成测试与前端入口；相应更新 D2/D3、伪代码与 SC-01／SC-02。 |
+| v1.0 | 2026-12-22 | S4 三账对齐（2026-12-21）并同步 P0-2 `sn` 本地隔离 SQL Server 补跑结论：`LOCAL_SQLSERVER_PASS / LIVE_CUSTOMER_NOT_RUN`（[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-22-req0292-p02-sn-mssql/report.md)）；现场只读探查 `sn` 仍 `visibility: hidden` 且 `field_exposure_unavailable`，SC-04 现场臂仍 `BLOCKED`，维持 S4 不虚标 S5，待负责人裁决是否接受本地等效验收。 |

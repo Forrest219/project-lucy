@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.2-draft |
-| 日期 | 2026-12-20 |
+| 文档类型 / 版本 | Plan / v1.0 |
+| 日期 | 2026-12-20（2026-12-21 三账对齐 / 2026-12-22 P0-2 本地补跑对齐） |
 | 稳定 ID | REQ-0292（LUCY-031） |
-| 目标版本 | 待排期（不改变既有 `v0.44.0` 范围，待委托人裁定） |
-| 本次优化计划版本 | 待排期 |
+| 目标版本 | `v0.44.0`（PR #173 `3ff4e0e6` 已合入 `main`） |
+| 本次优化计划版本 | `v0.44.0` |
 | 优先级 | P0（主路径可用性缺口；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S1｜v0.2-draft 草案，配对 Spec [v0.2-draft](../specs/lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-spec.md)；待独立评审（S2）与开发授权（S3）；未改运行代码；≠ 可上线 |
+| 状态 | S4｜PR #173（`3ff4e0e6` / 功能提交 `39658ceb`）已合入 `main`，隔离 lean Docker SOP 验证与 SOP 文档（`docs/runbooks/semantic-execution-stale-recovery.md`）已落盘（[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-20-req0292-cc-uat/report.md)）；2026-12-22 P0-2 `sn` 本地隔离 SQL Server 补跑 PASS（`LOCAL_SQLSERVER_PASS / LIVE_CUSTOMER_NOT_RUN`，[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-22-req0292-p02-sn-mssql/report.md)），现场只读探查 `sn` 仍 `visibility: hidden` 且 `field_exposure_unavailable`，维持 S4 不虚标 S5，待负责人裁决是否接受本地等效验收；≠ 可上线 |
 | 授权边界 | 当前仅授权文档起草与只读取证；未获终稿确权与运行代码开发授权；不改 KTX 源码、不改 ACL／行策略、不改生产配置、不自动重放或删除 `semantic-execution-stale.json`；≠ 可上线 |
 | 验收 | Spec SC-01–SC-05（诊断可定位、恢复路径闭环、SOP 可执行、P0-2 `sn` 冒烟、既有合同不退化）；S3 后按本 Plan Task 1–5 执行 |
 | 主 Spec | [lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-spec.md](../specs/lucy-20261220-req0292-semantic-execution-stale-recovery-and-ktx-rebuild-spec.md) |
@@ -31,7 +31,7 @@
 1. **Task 1 — 诊断字段增量**：在 `semantic-execution-status` 既有字段上增加 `manifestViolationDetail`（`{table,key}`）、`releaseContext`（含 `reloadRequestId`／`windowStartedAt`／`windowFinishedAt`）、`waitingDigest`／`runtimeDigest`（注意 `expectedDigest` 是 `ktx.yaml` 摘要，语义摘要需按 S2 决定扩展 `StaleStore` 或从 release 派生）、`reloadState`、`suggestedAction`、`blockedCause`；保持只读、脱敏、7 类 reasonCode 兼容与损坏门禁 fail-closed；如扩展 `StaleStore` 同步两套读侧；补单测、三路由 HTTP 集成测试与 API 集成测试（SC-01）。
 2. **Task 2 — 恢复路径验证与最小端点评估**：在隔离 lean Docker 按 7 类夹具走通既有恢复链：Manifest-only 存量源迁移 overlay → 正式发布/手动 reindex（含 `syncRuntimeMirror`）→ `settleSemanticExecution` 读回；`reload_unverified`/`ktx_config_digest_lag` 走 Owner reload（只重启 daemon，并核验是否需补 `reindexProject` 路径）；`retry_failed` 走单 release retry／`recover(reverify)`（验证非 failed 返回 `still_gated`）；若现有已授权路径无法为卡住 release 触发语义快照重建，则提出最小 Owner-only 受控端点设计（内部复用 `reindexProject` 与既有 settle，共享重载窗/排空/连接核验与审计）回 S2 评审后再实现；否则不新增端点（SC-02）。
 3. **Task 3 — 运维 SOP**：编写并经隔离栈逐步实测 `docs/runbooks/semantic-execution-stale-recovery.md`，覆盖只读诊断、按原因恢复、成功/失败判据、审计与禁止项（SC-03）。
-4. **Task 4 — P0-2 `sn` 冒烟**：在确认源装载后，用经授权身份执行 `dwd_cost_gpu_server_price_info_dtl.sn`（`dt=2026-12-09`）冒烟并落盘脱敏证据；现场不可达记 BLOCKED 并单列隔离夹具；仓库内未找到 SQL Server `hidden` 报错对应本地诊断/拦截面，冒烟需核对上游 KTX 报错与现场身份（SC-04）。
+4. **Task 4 — P0-2 `sn` 冒烟**：在确认源装载后，用经授权身份执行 `dwd_cost_gpu_server_price_info_dtl.sn`（`dt=2026-12-09`）冒烟并落盘脱敏证据；现场不可达记 BLOCKED 并单列隔离夹具；仓库内未找到 SQL Server `hidden` 报错对应本地诊断/拦截面，冒烟需核对上游 KTX 报错与现场身份（SC-04）。**2026-12-22 执行结果**：路径 A 现场只读探查未通过（`sn` 仍 `visibility: hidden`、`field_exposure_unavailable`），回退路径 B 本地隔离 SQL Server 补跑 PASS（[跑次](../qa/uat/suites/semantic-execution-gate-escape/runs/2026-12-22-req0292-p02-sn-mssql/report.md)），记 `LOCAL_SQLSERVER_PASS / LIVE_CUSTOMER_NOT_RUN`，待负责人裁决。
 5. **Task 5 — 回归与收口**：跑 REQ-0148／0149／0286 与新增测试、更新 UAT 套件/台账；保持 `semantic_execution_stale` fail-closed、权限与既有合同不退化（SC-05）。
 
 ## 验收
