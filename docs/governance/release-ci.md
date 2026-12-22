@@ -16,6 +16,7 @@ Workflow files:
 | File | Lifecycle | Triggers（现行） |
 |---|---|---|
 | `.github/workflows/lucy-ci.yml` | 日常验证（daily verification，含 `webui-typecheck`、`event-loop-gate`、`webui-pr-smoke`） | 所有 pull request；push 到 `main`；`schedule`；`workflow_dispatch` |
+| `.github/workflows/release-train-gate.yml` | PR 发版列车门禁（版本分流与封板拦截，见 [DEVELOPMENT](DEVELOPMENT.md#release-train-gate)） | 指向 `main` 的 pull request（含 `labeled`/`unlabeled`/`edited`） |
 | `.github/workflows/lucy-release.yml` | 客户发布 / 诊断 | 仅 `v*` tag；显式手动（需先选 mode） |
 
 所有目标分支的 PR 都会触发日常 CI。维护线没有 push 自动验证，合并后选择对应分支手动运行 **Lucy CI**，核对 `head_sha`。不得选择有写权限的发布流程代替日常验证。旧产品线的临时 push 触发已移除。
@@ -96,7 +97,7 @@ Hosted jobs use `ubuntu-24.04` and Node 22. 每个日常 job 都有 `timeout-min
 
 这四个检查名由 `.github/workflows/lucy-ci.yml` 产出，job 名与检查名保持一致。PR 放行前另**人工核对** `ci-required`。
 
-`ci-required` 已存在但**尚未**加入 Required checks；迁移需要另一次明确批准，且必须先并存、再移除旧四项，不得清空保护。
+`ci-required` 已存在但**尚未**加入 Required checks；迁移需要另一次明确批准，且必须先并存、再移除旧四项，不得清空保护。`release-train-gate`（`.github/workflows/release-train-gate.yml`）合入 `main` 跑绿一次刷新 check context 后，须加入 `main` 分支保护的 Required checks（并同步预建 `train:vX.Y.Z`／`hold`／`release-blocker`／`flag-gated` 标签）。
 
 Add `demo-db-smoke` and `postgres-demo-db-smoke` after they pass on a pull request. Release paths additionally require the final digest gates inside `release-package` and `npm run gate:k8s-package` for an offline package.
 

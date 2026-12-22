@@ -4,3 +4,4 @@
 /.github/CODEOWNERS                        @Forrest219
 /.github/release-train.json                @Forrest219
 /.github/workflows/release-train-gate.yml  @Forrest219
+/scripts/gates/release-train-gate.mjs      @Forrest219

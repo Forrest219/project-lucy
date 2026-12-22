@@ -1024,6 +1024,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/release-train-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads workflow/config sources and exercises isolated Git diff fixtures under the system temporary directory",
+      "command": "node --test scripts/gates/release-train-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/root-test-registry.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

@@ -156,25 +156,28 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 
 用于在 `main` 上区分当前版本与后续版本（如 `v0.44.0` 与 `v0.45.0`／`v0.50.0`）的并行 `feat/*` 分支，防止未到窗口的功能被误合入 `main`。与[发版台账](../releases/README.md)（发版后事实追溯）形成「合入前拦截＋发版后留痕」闭环。
 
-1. **当前开放列车单一事实源**：仓库内 `.github/release-train.json` 声明 `main` 当前状态：
-   - `openTrain`：当前 `main` 允许合入的目标版本（如 `"v0.44.0"`）；切出 `release/X.Y` 或打完当期 tag 后切换为下一版本（如 `"v0.45.0"`）。
-   - `freezeMode`：`true` 时进入封板冻结期，仅放行带 `release-blocker` 标签的修复。
-   - `allowFlaggedFutureTrains`：`true` 时允许带默认关闭 Feature Flag 的未来版本 PR 经审批豁免提前合入。
-   - `allowDocsOnly`：`true` 时仅修改 `docs/**`（Spec／Plan／Backlog 台账）的 PR 免于版本拦截。
+1. **当前开放列车单一事实源**：仓库内 `.github/release-train.json` 声明 `main` 当前状态（门禁运行时优先读取实时 `origin/main` 版本，防止 PR 自绕过及手动 Re-run 读到过期状态）：
+   - `openTrain`：当前 `main` 允许合入的目标版本（如 `"v0.44.0"`）；切出 `release/X.Y` 或打完当期 tag 后切换为下一版本（如 `"v0.45.0"`）。日常开发期 `openTrain` 领先仓库根 `VERSION`（仍为上一已发版本）属正常设计，日常 PR 仍不改 `VERSION`。
+   - `freezeMode`：`true` 时进入封板冻结期，仅放行当期带 `release-blocker` 标签的修复；**未来版本（含 `flag-gated`）在冻结期一律阻断**。
+   - `allowFlaggedFutureTrains`：`true` 时允许带默认关闭 Feature Flag 的未来版本 PR 在非冻结期经审批豁免提前合入。
+   - `allowDocsOnly`：`true` 时仅修改纯文档白名单（`docs/**/*.md`、`docs/qa/uat/suite-faces.json`、`README.md`、`AGENTS.md`，**显式排除运行时读取的 `docs/SYSTEM_HANDBOOK.md`** 及非常规文件／软链接，口径与 `scripts/gates/ci-scope.mjs` 对齐）的 PR 免于版本拦截。
 2. **PR 标签契约（指向 `main` 的 PR 适用）**：
-   - **目标列车（必选，互斥）**：每个非纯文档 PR 必须且只能带 1 个 `train:vX.Y.Z` 标签（与对应 `docs/releases/vX.Y.Z-scope.md` 对齐）；缺标签或多标签一律拦截。
-   - **`hold`（人工急刹）**：只要存在，无论目标版本为何一律阻断合并。
+   - **目标列车（必选，互斥）**：每个非纯文档 PR 必须且只能带 1 个 `train:vX.Y.Z` 标签（与对应 `docs/releases/vX.Y.Z-scope.md` 对齐；非纯文档的 `chore/*`、`ci/*` 等工程 PR 默认归入当前 `openTrain`）；缺标签或多标签一律拦截。若对应 `docs/releases/vX.Y.Z-scope.md` 不存在，门禁会输出 warning 提示复核拼写。
+   - **`hold`（人工急刹）**：只要存在（含别名 `do-not-merge`），无论目标版本或是否纯文档一律阻断合并。
    - **`release-blocker`（冻结期放行）**：仅在 `freezeMode: true` 时用于放行当期阻塞修复。
-   - **`flag-gated`（未来版本豁免）**：仅适用于 `PR 版本 > openTrain` 且功能默认关闭、无破坏性变更／无公共契约改动的 PR，须在 PR 正文显式声明 `Flag: <key>=false`。
-3. **门禁判定顺序（Required Check `release-train-gate`）**：
-   - 含 `hold` → 拦截；
-   - 仅改动 `docs/**` 且 `allowDocsOnly: true` → 放行；
+   - **`flag-gated`（未来版本豁免）**：仅适用于非冻结期下 `PR 版本 > openTrain` 且功能默认关闭、无破坏性变更／无公共契约改动的 PR，须在 PR 正文显式声明默认关闭的 `Flag: <key>=false`（或 `off`／`0`）。
+3. **门禁判定顺序（Required Check `release-train-gate`，实现位于 `scripts/gates/release-train-gate.mjs`）**：
+   - 含 `hold`／`do-not-merge` → 拦截；
+   - **控制面隔离**：若 PR 改动了控制面文件（`.github/CODEOWNERS`、`.github/release-train.json`、`.github/workflows/release-train-gate.yml`、`scripts/gates/release-train-gate.mjs`）且混改了业务／应用代码（控制面配套测试与纯文档除外）→ 拦截，须拆为独立控制面 PR；
+   - 仅改动纯文档白名单（排除 `docs/SYSTEM_HANDBOOK.md` 与非常规文件）且 `allowDocsOnly: true` → 放行；
    - 缺少或多个 `train:*` 标签 → 拦截；
+   - `PR 版本 < openTrain`（过去版本）→ 拦截（提示改投 `release/X.Y` 或更新标签）；
    - `PR 版本 == openTrain`：`freezeMode: false` 放行，`freezeMode: true` 仅含 `release-blocker` 放行；
-   - `PR 版本 > openTrain`：同时满足 `allowFlaggedFutureTrains: true`＋含 `flag-gated` 标签＋PR 正文含 `Flag:` 声明 → 放行，否则拦截。
+   - `PR 版本 > openTrain`：`freezeMode: true` 一律拦截；否则同时满足 `allowFlaggedFutureTrains: true`＋含 `flag-gated` 标签＋PR 正文含默认关闭 `Flag: <key>=false` 声明 → 放行，否则拦截。
 4. **Agent 与权限边界（强制）**：
    - Agent 创建指向 `main` 的 PR 时，须先核对所属 `docs/releases/vX.Y.Z-scope.md` 并附带对应 `train:vX.Y.Z` 标签；不确定归属时挂 `hold` 并向委托人确认，不得擅自归入当期列车。
-   - **禁止** Agent 自主修改 `.github/release-train.json`、自主修改门禁工作流、自主添加 `flag-gated`／`release-blocker` 或移除 `hold` 标签；上述动作仅由委托人确认后执行。
+   - **禁止** Agent 自主修改 `.github/release-train.json`、自主修改门禁工作流或 `scripts/gates/release-train-gate.mjs`、自主添加 `flag-gated`／`release-blocker` 或移除 `hold` 标签；上述动作仅由委托人确认后执行。
+   - *单人仓库说明*：当前仓库仅单一管理员且 `required_approving_review_count = 0`，`.github/CODEOWNERS` 现阶段为归属标识与复核提醒（软约束），待增补协作者启用审批门后升级为 GitHub 强制审批拦截。
 5. **开闸与切线动作**：
    - **直接从 `main` 发版**：封板前将 `freezeMode` 设为 `true` → 打完当期 tag 并补齐 `docs/releases/vX.Y.Z.json` 台账 → 将 `openTrain` 切换至下一版本并将 `freezeMode` 改回 `false`。
    - **切 `release/X.Y` 并行回归**：自核准提交切出 `release/X.Y` 后，立即将 `main` 的 `openTrain` 切换至下一版本以放行后续版本 PR；当期修复进 `release/X.Y` 后按上表 `git cherry-pick -x` 回 `main`。
