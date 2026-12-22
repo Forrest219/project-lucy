@@ -244,4 +244,10 @@ describe("release-train-gate git diff & config loading", () => {
     });
     assert.equal(res.ok, true);
   });
+
+  it("workflow executes the authoritative gate script from origin/main when present", () => {
+    const wf = readFileSync(path.resolve(".github/workflows/release-train-gate.yml"), "utf8");
+    assert.match(wf, /git cat-file -e refs\/remotes\/origin\/main:scripts\/gates\/release-train-gate\.mjs/);
+    assert.match(wf, /git show refs\/remotes\/origin\/main:scripts\/gates\/release-train-gate\.mjs/);
+  });
 });

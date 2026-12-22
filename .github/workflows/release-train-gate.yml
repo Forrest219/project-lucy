@@ -2,6 +2,7 @@
 #
 # Contract: docs/governance/DEVELOPMENT.md#release-train-gate
 # Config:   .github/release-train.json (read from live `origin/main` to prevent self-bypass and stale re-runs)
+# Script:   scripts/gates/release-train-gate.mjs (executed from live `origin/main` when present; PR head only during bootstrap)
 name: Release Train Gate
 
 on:
@@ -40,4 +41,12 @@ jobs:
           node-version: "22"
 
       - name: Evaluate release train policy
-        run: node scripts/gates/release-train-gate.mjs
+        run: |
+          if git cat-file -e refs/remotes/origin/main:scripts/gates/release-train-gate.mjs 2>/dev/null; then
+            gate_script="${RUNNER_TEMP:-/tmp}/release-train-gate.mjs"
+            git show refs/remotes/origin/main:scripts/gates/release-train-gate.mjs > "$gate_script"
+            node "$gate_script"
+          else
+            echo "Bootstrap mode: scripts/gates/release-train-gate.mjs not on origin/main yet; running PR head copy."
+            node scripts/gates/release-train-gate.mjs
+          fi

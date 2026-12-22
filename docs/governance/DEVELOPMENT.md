@@ -156,7 +156,7 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
 
 用于在 `main` 上区分当前版本与后续版本（如 `v0.44.0` 与 `v0.45.0`／`v0.50.0`）的并行 `feat/*` 分支，防止未到窗口的功能被误合入 `main`。与[发版台账](../releases/README.md)（发版后事实追溯）形成「合入前拦截＋发版后留痕」闭环。
 
-1. **当前开放列车单一事实源**：仓库内 `.github/release-train.json` 声明 `main` 当前状态（门禁运行时优先读取实时 `origin/main` 版本，防止 PR 自绕过及手动 Re-run 读到过期状态）：
+1. **当前开放列车单一事实源**：仓库内 `.github/release-train.json` 声明 `main` 当前状态（门禁运行时优先读取实时 `origin/main` 的配置与 `scripts/gates/release-train-gate.mjs` 权威脚本，仅首次引入 bootstrap 阶段回退 PR head，防止 PR 自绕过及手动 Re-run 读到过期状态）：
    - `openTrain`：当前 `main` 允许合入的目标版本（如 `"v0.44.0"`）；切出 `release/X.Y` 或打完当期 tag 后切换为下一版本（如 `"v0.45.0"`）。日常开发期 `openTrain` 领先仓库根 `VERSION`（仍为上一已发版本）属正常设计，日常 PR 仍不改 `VERSION`。
    - `freezeMode`：`true` 时进入封板冻结期，仅放行当期带 `release-blocker` 标签的修复；**未来版本（含 `flag-gated`）在冻结期一律阻断**。
    - `allowFlaggedFutureTrains`：`true` 时允许带默认关闭 Feature Flag 的未来版本 PR 在非冻结期经审批豁免提前合入。
@@ -179,7 +179,8 @@ UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-ba
    - **禁止** Agent 自主修改 `.github/release-train.json`、自主修改门禁工作流或 `scripts/gates/release-train-gate.mjs`、自主添加 `flag-gated`／`release-blocker` 或移除 `hold` 标签；上述动作仅由委托人确认后执行。
    - *单人仓库说明*：当前仓库仅单一管理员且 `required_approving_review_count = 0`，`.github/CODEOWNERS` 现阶段为归属标识与复核提醒（软约束），待增补协作者启用审批门后升级为 GitHub 强制审批拦截。
 5. **开闸与切线动作**：
-   - **直接从 `main` 发版**：封板前将 `freezeMode` 设为 `true` → 打完当期 tag 并补齐 `docs/releases/vX.Y.Z.json` 台账 → 将 `openTrain` 切换至下一版本并将 `freezeMode` 改回 `false`。
+   - **直接从 `main` 发版**：封板前将 `freezeMode` 设为 `true` → 打完当期 tag 并补齐 `docs/releases/vX.Y.Z.json` 台账 → 提独立控制面 PR 将 `openTrain` 切换至下一版本并将 `freezeMode` 改回 `false`。
+   - **冻结期解冻／切列车 PR 的标签要求**：当 `origin/main` 处于 `freezeMode: true` 时，由于门禁以 `origin/main` 现值判定，提交「解冻或切换 `openTrain`」的控制面 PR 须同时附带当期 **`train:<当前openTrain>`＋`release-blocker`** 标签才能合并；合并后，先前被拦截的在途 PR 点击 **Re-run**（或更新分支）即可按最新 `origin/main` 状态重评。
    - **切 `release/X.Y` 并行回归**：自核准提交切出 `release/X.Y` 后，立即将 `main` 的 `openTrain` 切换至下一版本以放行后续版本 PR；当期修复进 `release/X.Y` 后按上表 `git cherry-pick -x` 回 `main`。
 
 ## 强制流程：Plan Mode
