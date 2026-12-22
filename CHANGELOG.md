@@ -6,6 +6,22 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ---
 
+## 0.44.1
+
+补丁列车：升级/重启明细就绪自检 v1.2 热修（REQ-0286）与新建连接 503 后策略补编译（REQ-0302）。`VERSION` 仍为 `0.44.0`，版本身份 bump 与 tag 未切；台账 `docs/releases/v0.44.1.json` 已建立；本补丁 **≠ 可上线**；**≠ productionReady**（REQ-0302 UAT 未执行，REQ-0294／REQ-0299 S5／UAT 收口待补）。
+
+### Fixed
+
+- REQ-0286 v1.2 热修（PR #197 `fc95e0cf`）：升级/重启明细主路径就绪自检冷态视觉降级、首页 `/overview` 信息层级下沉、`owner` 内联重载校验闭环与 `LUCY-041` 时间戳/状态防粘滞修复（SC-08–SC-10）；不改变 API 枚举兼容性、不放宽 fail-closed 契约；隔离 Docker lean UAT（URD-R0/01–10）全 PASS，S5 已收口。
+- REQ-0302（PR #198 `d1e3c5f2`，S3）：新建连接遇执行层重载 `503 EXECUTION_RUNTIME_NOT_LOADED` 后策略同步滞后跟踪与补编译收敛（防抖窗口并发不卡死、失败/降级诚实披露、400/409 不污染同步状态、`/api/health` 纯内存只读快照）；**UAT 未执行，S5 收口待补，不虚标已收口**。
+
+### Deferred within 0.44.1
+
+- REQ-0302 隔离 Docker `lean` Day-0 复测（`AAGC-07`）与 S5 功能合同收口。
+- REQ-0294／REQ-0299 的 S5 功能合同收口与 UAT 取证（运行代码已随 `v0.44.0` 候选合入 `main`）。
+
+---
+
 ## 0.44.0
 
 MCP 协议规范化（老客户端无感兼容）、升级重启明细自检、查询前置护栏与报错诚实归类、对账四维闭环导出、Token 一键配置下载，以及 RLS 受控分析型查询（默认关闭，按需灰度）。`VERSION` 已升为 `0.44.0`，台账 `docs/releases/v0.44.0.json` 的 `commit` 仍为 `PENDING`，待 tag 后回填；本版为客户测试验证候选，**≠ 可上线**；**≠ productionReady**。

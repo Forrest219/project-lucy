@@ -1,0 +1,66 @@
+{
+  "productVersion": "0.44.1",
+  "releaseTag": "v0.44.1",
+  "commit": "d1e3c5f288f88697ded627d2c55253d6ec69c089",
+  "releasedAt": "2026-12-23",
+  "deliveryPackage": null,
+  "noDeliveryReason": "v0.44.1 content tip is open on main (REQ-0286 v1.2 via PR #197 fc95e0cf, REQ-0302 via PR #198 d1e3c5f2). Tag is not cut. No customer amd64 image or Helm delivery package exists yet. G1-G8 build, GitHub Release, Latest, and site deploy are separate authorized steps. productionReady=false.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "passed",
+      "required": true,
+      "run": "51193868987"
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.44.1 tag not cut; tag-run gates not executed."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Customer package G1-G8 build is a separate authorized step after the tag."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Blocked until a candidate digest exists."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No delivery package identity yet."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.44.1."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package SHA/digest for 0.44.1."
+    }
+  ],
+  "runs": [
+    {
+      "id": "51193868987",
+      "trigger": "push",
+      "ref": "refs/heads/main",
+      "sha": "d1e3c5f288f88697ded627d2c55253d6ec69c089"
+    }
+  ],
+  "notes": [
+    "2026-12-23: v0.44.1 sweep run merged REQ-0286 v1.2 (PR #197, merge commit fc95e0cf3b29e721b83bb689fcf776e22c3d67ae; S5 closed, isolated Docker lean UAT URD-R0/01-10 all PASS) and REQ-0302 (PR #198, merge commit d1e3c5f288f88697ded627d2c55253d6ec69c089; stage S3, UAT NOT RUN, not S5). Both PRs passed spec-and-webui / docker-smoke / k8s-static / k8s-upgrade-gate + ci-required with 0-blocker independent review.",
+    "REQ-0300 was already merged (bb7a0605, PR #192). REQ-0301 docs finalized to S3 in PR #198; no REQ-0301 runtime code in this patch.",
+    "Outstanding before any release claim: REQ-0302 isolated Docker lean Day-0 retest (AAGC-07) and S5 closure; REQ-0294/REQ-0299 S5/UAT closure (REQ-0294 still S2 awaiting S3 authorization; UAT suites NOT RUN); version identity bump to 0.44.1 in a separate PR; tag, GitHub Release, Latest, and customer package remain separately authorized.",
+    "productionReady=false. This ledger is not a release claim."
+  ]
+}

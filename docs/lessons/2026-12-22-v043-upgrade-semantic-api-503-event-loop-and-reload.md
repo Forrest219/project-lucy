@@ -6,7 +6,7 @@
 | 标签 | `ops-delivery` `ux-regression` `contract-stack` `gate-gap` `sev-high` |
 | 环境 | Lucy `v0.43.0`（`f55b9b68d`／现场 `b6ee54b1f43b`）对比 `v0.42.3`（`cdca36517`）；KTX `0.16.0`；3,378+ 源规模 |
 | 相关 | [REQ-0296 Spec](../specs/lucy-20261222-req0296-admin-audit-guardrails-and-config-compile-relief-spec.md) · [REQ-0297 Spec](../specs/lucy-20261222-req0297-runtime-blackbox-diagnostics-and-incident-bundle-spec.md) · [REQ-0301](../backlog/entries/REQ-0301-audit-trace-read-off-main-thread.md) · [REQ-0302](../backlog/entries/REQ-0302-connection-create-policy-lag-after-reload-503.md) · [v0.44.1 补丁范围](../releases/v0.44.1-scope.md) |
-| 状态 | `mitigated`（`v0.44.0` `15bfc3c3d` 已合入 `REQ-0296`/`REQ-0297`/`REQ-0294`/`REQ-0295` 止血；剩余缺口 `REQ-0301`、`REQ-0302` 已挂车 `v0.44.1` 待立项与授权） |
+| 状态 | `mitigated`（`v0.44.0` `15bfc3c3d` 已合入 `REQ-0296`/`REQ-0297`/`REQ-0294`/`REQ-0295` 止血；`REQ-0301`、`REQ-0302` 已定稿并获 S3 开发授权，`REQ-0302` 实现已合入 `main`（PR #198 `d1e3c5f2`，2026-12-23），`REQ-0301` 实施未开始） |
 
 ## 1. 症状与影响
 
@@ -46,8 +46,8 @@
 | `REQ-0296`（审计时间窗/Worker 化/2 万行上限、失败态配置审计、20ms 冷启动分片、连接创建编译合并） | 完成（已入 `v0.44.0`） | `71ccdd8a3`，已止血 OOM 与 5–11s 长停顿 |
 | `REQ-0297`（进程黑匣子、事件循环停顿捕获、全局 HTTP 访问日志、一键故障包） | 完成（已入 `v0.44.0`） | `71ccdd8a3`，补齐 503/重启应用侧取证 |
 | `REQ-0294` / `REQ-0295`（角色保存锁外准备预算解耦、described-only 清门禁与重载回退） | 完成（已入 `v0.44.0`） | `061a0ba96` / `391261d18` |
-| `REQ-0301`（调用审计增强读 `traceSchema=1` 移出主线程） | 已挂车 `v0.44.1`（S0） | 登记 ≠ 授权开工；待立 Spec/Plan 并获开发授权 |
-| `REQ-0302`（新建连接遇执行层重载 503 后策略补编译） | 已挂车 `v0.44.1`（S0） | 登记 ≠ 授权开工；待立 Spec/Plan 并获开发授权 |
+| `REQ-0301`（调用审计增强读 `traceSchema=1` 移出主线程） | 已定稿并获 S3 开发授权（`v0.44.1` 挂车）；实施未开始 | Spec/Plan v1.0 已定稿（[S2 终审](../reviews/2026-12-22-req0301-req0302-s2-final-review.md)），代码未落地 |
+| `REQ-0302`（新建连接遇执行层重载 503 后策略补编译） | 实现已合入 `main`（PR #198 `d1e3c5f2`）；UAT 未执行 | S3；待隔离 Docker `lean` Day-0 复测（`AAGC-07`）与 S5 功能合同收口 |
 
 ## 7. 证据指针
 
