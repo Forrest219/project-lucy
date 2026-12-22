@@ -27,6 +27,10 @@ import {
 export interface RegisterStagingRoutesOptions extends DataModelingConfigOptions {
   store?: StagingStore;
   getAccessConfig?: () => Promise<AccessConfigWithTemplates>;
+  projectRoot?: string;
+  settleAndReload?: NonNullable<
+    import("./staging.js").ApproveStagingBatchOptions["deps"]
+  >["settleAndReload"];
   fetchImpl?: typeof fetch;
 }
 
@@ -142,10 +146,12 @@ export function registerDataModelingStagingRoutes(
       const result = await approveStagingBatch(request.params.batchId, approval, {
         ...options,
         adminActor,
+        projectRoot: options.projectRoot,
         requestId: request.id,
         deps: {
           store,
-          getAccessConfig: loadAccess
+          getAccessConfig: loadAccess,
+          ...(options.settleAndReload ? { settleAndReload: options.settleAndReload } : {})
         }
       });
 
@@ -155,7 +161,9 @@ export function registerDataModelingStagingRoutes(
             ? 404
             : result.code === "row_policy_hard_gate_blocked"
               ? 422
-              : 400;
+              : result.code.startsWith("staging_settlement_")
+                ? 502
+                : 400;
         return reply.code(statusCode).send({
           ok: false,
           error: {

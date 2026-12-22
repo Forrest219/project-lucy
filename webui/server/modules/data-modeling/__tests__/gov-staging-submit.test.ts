@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Fastify from "fastify";
@@ -750,5 +750,185 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     }
 
     await app.close();
+  });
+
+  it("default settleAndReload performs real overlay/wiki/ktx.yaml/access.yaml persistence and never fabricates reloaded=true", async () => {
+    const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-real-settle-"));
+    try {
+      await mkdir(path.join(tmpRoot, "webui", "config"), { recursive: true });
+      await writeFile(
+        path.join(tmpRoot, "ktx.yaml"),
+        [
+          "project: test-settlement",
+          "connections:",
+          "  pg_warehouse:",
+          "    driver: postgres",
+          "    enabled_tables:",
+          "      - public.existing_orders",
+          ""
+        ].join("\n"),
+        "utf8"
+      );
+      await writeFile(
+        path.join(tmpRoot, "webui", "config", "access.yaml"),
+        [
+          "roles:",
+          "  finance_analyst:",
+          "    description: Finance read role",
+          "    allow:",
+          "      tools:",
+          "        - data_query_run",
+          "      tableSelectors:",
+          "        - connection: pg_warehouse",
+          "          schema: public",
+          "          names:",
+          "            - existing_orders",
+          "users: []",
+          ""
+        ].join("\n"),
+        "utf8"
+      );
+
+      const store = new InMemoryStagingStore();
+      const submitted = await executeGovStagingSubmit(
+        PUBLISHER_IDENTITY,
+        {
+          bundle: makeValidBundle({ idempotency_key: "modeling:real_settle_01:prod" }),
+          overlays: {
+            "dm_sales/dm_sales_daily_summary.yaml":
+              "name: dm_sales_daily_summary\ngrain:\n  - order_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n"
+          },
+          wiki_contents: {
+            "sales/daily-summary.md": "# Daily Sales Summary\nSettled wiki draft.\n"
+          }
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          deps: { checkToolChannel: async () => ({ allowed: true }), store }
+        }
+      );
+      expect(submitted.ok).toBe(true);
+      if (!submitted.ok) return;
+
+      const auditEvents: Array<Record<string, unknown>> = [];
+      // Invoke approveStagingBatch WITHOUT mocking settleAndReload!
+      const approved = await approveStagingBatch(
+        submitted.batch.batchId,
+        {
+          targetRoles: ["finance_analyst"],
+          rowPoliciesByView: {
+            dm_sales_daily_summary: {
+              predicates: [{ field: "region_id", op: "eq", values: ["huadong"] }]
+            }
+          }
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          adminActor: "admin_real_settle",
+          projectRoot: tmpRoot,
+          deps: {
+            store,
+            getAccessConfig: async () => makeAccessConfig(),
+            recordConfigChange: async (entry) => {
+              auditEvents.push(entry as unknown as Record<string, unknown>);
+              return auditEvents.length;
+            }
+          }
+        }
+      );
+      expect(approved, JSON.stringify(approved)).toMatchObject({ ok: true });
+      if (!approved.ok) return;
+
+      // 1. Overlay YAML written to config/semantic-layer/<conn>/<view>.yaml
+      const writtenOverlay = await readFile(
+        path.join(tmpRoot, "config", "semantic-layer", "pg_warehouse", "dm_sales_daily_summary.yaml"),
+        "utf8"
+      );
+      expect(writtenOverlay).toContain("name: dm_sales_daily_summary");
+
+      // 2. Wiki draft written to config/wiki/<file>.md
+      const writtenWiki = await readFile(
+        path.join(tmpRoot, "config", "wiki", "daily-summary.md"),
+        "utf8"
+      );
+      expect(writtenWiki).toContain("Settled wiki draft");
+
+      // 3. ktx.yaml updated with enabled_tables
+      const updatedKtx = await readFile(path.join(tmpRoot, "ktx.yaml"), "utf8");
+      expect(updatedKtx).toContain("dm_sales.dm_sales_daily_summary");
+      expect(updatedKtx).toContain("public.existing_orders");
+
+      // 4. access.yaml updated with target role & row_policy
+      const updatedAccess = await readFile(
+        path.join(tmpRoot, "webui", "config", "access.yaml"),
+        "utf8"
+      );
+      expect(updatedAccess).toContain("dm_sales_daily_summary");
+      expect(updatedAccess).toContain("huadong");
+
+      // 5. No reload supervisor in tmpRoot => honestly reports reloaded: false (never fake true!)
+      expect(approved.batch.settlement?.reloaded).toBe(false);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("fails closed on settlement error: keeps batch staged and records writeStatus=failed", async () => {
+    const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-fail-closed-"));
+    try {
+      // ktx.yaml has NO matching postgres connection
+      await writeFile(
+        path.join(tmpRoot, "ktx.yaml"),
+        "project: empty\nconnections:\n  sqlite_only:\n    driver: sqlite\n",
+        "utf8"
+      );
+
+      const store = new InMemoryStagingStore();
+      const submitted = await executeGovStagingSubmit(
+        PUBLISHER_IDENTITY,
+        { bundle: makeValidBundle({ idempotency_key: "modeling:fail_closed_01:prod" }) },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          deps: { checkToolChannel: async () => ({ allowed: true }), store }
+        }
+      );
+      expect(submitted.ok).toBe(true);
+      if (!submitted.ok) return;
+
+      const auditEvents: Array<Record<string, unknown>> = [];
+      const failed = await approveStagingBatch(
+        submitted.batch.batchId,
+        {
+          targetRoles: [],
+          waiverConfirmed: true,
+          waiverReason: "internal review only"
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          adminActor: "admin_fail_test",
+          projectRoot: tmpRoot,
+          deps: {
+            store,
+            getAccessConfig: async () => makeAccessConfig(),
+            recordConfigChange: async (entry) => {
+              auditEvents.push(entry as unknown as Record<string, unknown>);
+              return auditEvents.length;
+            }
+          }
+        }
+      );
+      expect(failed.ok).toBe(false);
+      if (!failed.ok) {
+        expect(failed.code).toBe("staging_settlement_connection_not_found");
+      }
+
+      // Batch MUST remain staged (not approved_published)
+      const storedAfter = await store.getBatch(submitted.batch.batchId);
+      expect(storedAfter?.status).toBe("staged");
+      // Audit log MUST record writeStatus: "failed"
+      expect(auditEvents.some((e) => e.writeStatus === "failed")).toBe(true);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
   });
 });

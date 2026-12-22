@@ -74,6 +74,11 @@ export interface StagingBatchDetailResponse {
     submittedBy: string;
     approvedBy?: string;
     approvedAt?: string;
+    settlement?: {
+      publishedTables: string[];
+      reloaded: boolean;
+      settledAt: string;
+    };
     bundle: {
       product: { id: string; name: string; git_sha: string };
       evidence_summary: {
@@ -214,10 +219,15 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
     },
     onSuccess: (data) => {
       setHardGateBlock(null);
+      const reloaded = data.batch?.settlement?.reloaded === true;
       setApprovalSuccessMessage(
         data.waiverUsed
-          ? "已通过显式豁免审批并完成发布热重载，已写入配置审计日志。"
-          : "已批准外部加工成品并完成发布热重载，已写入双主体配置审计日志。"
+          ? reloaded
+            ? "已通过显式豁免审批并完成发布热重载，已写入配置审计日志。"
+            : "已通过显式豁免审批并完成资产与权限落盘（执行层待重载生效），已写入配置审计日志。"
+          : reloaded
+            ? "已批准外部加工成品并完成发布热重载，已写入双主体配置审计日志。"
+            : "已批准外部加工成品并完成资产与权限落盘（执行层待重载生效），已写入双主体配置审计日志。"
       );
       void queryClient.invalidateQueries({ queryKey: ["data-modeling", "staging"] });
     },

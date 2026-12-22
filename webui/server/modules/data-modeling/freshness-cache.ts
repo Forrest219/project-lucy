@@ -758,6 +758,17 @@ export function startDataModelingFreshnessRefresh(
 
   refreshTimer = setInterval(tick, intervalMs);
   refreshTimer.unref?.();
+  // Kick off an immediate non-blocking hydration + refresh on startup so modeled
+  // views are populated without waiting for the first interval tick.
+  void (options.store
+    ? Promise.resolve(options.store)
+    : import("./staging.js").then((m) => m.createDefaultStagingStore())
+  )
+    .then((store: StagingStore) => hydrateModeledProductsFromStaging(store))
+    .then(() => {
+      tick();
+    })
+    .catch(() => undefined);
   return { started: true, reason: "started" };
 }
 

@@ -557,4 +557,93 @@ describe("REQ-0250 (I3): Freshness Cache, Answer Verifiability, Instructions & T
       row_policy_preservation: "PASS"
     });
   });
+
+  it("wires reconcileDataModelingToggle and stopDataModelingFreshnessRefresh in server/index.ts and hydrates immediately on startup", async () => {
+    const indexSrc = await readFile(
+      path.resolve(process.cwd(), "server/index.ts"),
+      "utf8"
+    );
+    expect(indexSrc).toContain("reconcileDataModelingToggle");
+    expect(indexSrc).toContain("stopDataModelingFreshnessRefresh");
+
+    // Disabled by default => zero timers
+    const disabledState = reconcileDataModelingToggle({
+      config: { modules: { data_modeling: { enabled: false } } }
+    });
+    expect(disabledState).toEqual({ enabled: false, activeTimerCount: 0 });
+
+    // Enabled => starts timer AND immediately hydrates approved batches from store without waiting for interval
+    const store = new InMemoryStagingStore();
+    const approvedBatch: StagedBatchRecord = {
+      batchId: "stg_startup_hydrate",
+      publishId: "pub_startup_01",
+      idempotencyKey: "modeling:dp_startup:git_1:prod",
+      status: "approved_published",
+      createdAt: "2026-12-22T08:00:00+08:00",
+      updatedAt: "2026-12-22T08:05:00+08:00",
+      submittedBy: "svc_publisher",
+      submittedActorRole: "data_modeling_publisher",
+      bundle: {
+        schema_version: "moz-to-lucy.publish.v1",
+        publish_id: "pub_startup_01",
+        idempotency_key: "modeling:dp_startup:git_1:prod",
+        exported_at: "2026-12-22T08:00:00+08:00",
+        product: {
+          id: "dp_startup",
+          name: "Startup Hydrated Metric",
+          owner: "owner_a",
+          handoff_id: "hoff_startup_01",
+          git_sha: "abc1234",
+          schedule_cron: "0 6 * * *",
+          freshness_sla: { warn_after_minutes: 60, error_after_minutes: 120 }
+        },
+        target_storage: {
+          engine: "postgres",
+          schema: "ads",
+          views: [
+            {
+              name: "ads_startup_view",
+              grain: ["dt"],
+              description: "Startup view",
+              overlay_file: "overlays/ads_startup_view.yaml",
+              upstream_lineage: ["dwd.dwd_base"],
+              row_policy_inheritance: {
+                requires_row_policy: false,
+                preserved_keys: [],
+                inherited_from_tables: [],
+                waiver: null
+              }
+            }
+          ]
+        },
+        wiki_files: [],
+        evidence_summary: {
+          check_result: "PASS",
+          checked_at: "2026-12-22T08:00:00+08:00",
+          models_passed: 1,
+          tests_passed: 1,
+          row_policy_preservation: "SKIPPED",
+          zero_leak: "PASS"
+        }
+      },
+      stagedOverlayPaths: {},
+      stagedWikiPaths: {},
+      overlayContents: {},
+      wikiContents: {}
+    };
+    await store.saveNewBatch(approvedBatch);
+
+    const enabledState = reconcileDataModelingToggle({
+      config: { modules: { data_modeling: { enabled: true } } },
+      store,
+      intervalMs: 60_000
+    });
+    expect(enabledState).toEqual({ enabled: true, activeTimerCount: 1 });
+    // Give microtask queue a tick for immediate non-blocking hydration
+    await new Promise((r) => setTimeout(r, 20));
+    expect(getDataModelingCacheDiagnostics().registeredViewCount).toBeGreaterThanOrEqual(1);
+
+    stopDataModelingFreshnessRefresh();
+    expect(getDataModelingCacheDiagnostics().activeTimerCount).toBe(0);
+  });
 });

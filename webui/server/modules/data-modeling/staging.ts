@@ -10,7 +10,7 @@
  * compatibility with `moz-to-lucy.publish.v1` (SPEC-005) is preserved.
  */
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
@@ -1189,8 +1189,277 @@ export function evaluateApprovalRowPolicyGate(
   };
 }
 
+export class StagingSettlementError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "StagingSettlementError";
+    this.code = code;
+  }
+}
+
+const SAFE_ASSET_SEGMENT_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+
+async function atomicWriteUtf8(targetPath: string, content: string): Promise<void> {
+  await mkdir(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.${randomUUID()}.tmp`;
+  await writeFile(tmpPath, content, "utf8");
+  await rename(tmpPath, targetPath);
+}
+
+/**
+ * Real production publish settlement & Spec 191 execution-layer reload for
+ * approved staged batches (SC-09). Never returns fake `reloaded: true`:
+ * 1. Resolves target connection in `ktx.yaml` (fails closed if missing).
+ * 2. Writes overlay YAMLs to `config/semantic-layer/<conn>/<view>.yaml` and
+ *    Wiki drafts to `config/wiki/<file>.md` atomically (async fs/promises).
+ * 3. Updates `ktx.yaml` `connections.<conn>.enabled_tables` via `writeKtxYaml`.
+ * 4. Applies target role grants & configured `L25-14` row policies to
+ *    `access.yaml` via `writeAccessYaml` and requires `status === "committed"`.
+ * 5. Triggers Spec 191 `reloadExecutionRuntime` when supervisor channel is
+ *    available (failing closed if reload fails), or marks execution runtime
+ *    pending and honestly reports `reloaded: false` when no reload channel is
+ *    attached.
+ */
+export async function defaultSettleAndReloadStagingBatch(args: {
+  batch: StagedBatchRecord;
+  approval: StagingApprovalInput;
+  adminActor: string;
+  projectRoot?: string;
+  requestId?: string;
+  sessionId?: string | null;
+  settledAt: string;
+}): Promise<StagedBatchSettlement> {
+  const { batch, approval, adminActor, settledAt } = args;
+  const projectMod = await import("../../project.js");
+  const projectRoot = args.projectRoot ?? (await projectMod.resolveProjectRoot());
+  const project = await projectMod.readProject(projectRoot);
+
+  const storage = batch.bundle.target_storage;
+  const requestedConnId =
+    typeof (storage as { connection_id?: unknown }).connection_id === "string"
+      ? String((storage as { connection_id?: string }).connection_id).trim()
+      : "";
+  const targetEngine = storage.engine.trim().toLowerCase();
+  const matchedConn =
+    (requestedConnId
+      ? project.connections.find((c) => c.id === requestedConnId)
+      : undefined) ??
+    project.connections.find((c) => {
+      const eng = String(
+        c.engine ?? (c as { driver?: unknown }).driver ?? ""
+      )
+        .trim()
+        .toLowerCase();
+      return (
+        eng === targetEngine ||
+        (targetEngine === "postgres" && (eng === "postgresql" || eng === "pg"))
+      );
+    });
+
+  if (!matchedConn) {
+    throw new StagingSettlementError(
+      "staging_settlement_connection_not_found",
+      `No matching connection found in ktx.yaml for engine "${storage.engine}"${requestedConnId ? ` (connection_id="${requestedConnId}")` : ""}.`
+    );
+  }
+  const connectionId = matchedConn.id;
+  if (!SAFE_ASSET_SEGMENT_RE.test(connectionId)) {
+    throw new StagingSettlementError(
+      "staging_settlement_invalid_connection_id",
+      `Unsafe connection id "${connectionId}" for semantic-layer overlay write.`
+    );
+  }
+
+  // 1. Write semantic-layer overlays atomically
+  for (const view of storage.views) {
+    if (!SAFE_ASSET_SEGMENT_RE.test(view.name)) {
+      throw new StagingSettlementError(
+        "staging_settlement_invalid_view_name",
+        `Unsafe view name "${view.name}" for semantic-layer overlay write.`
+      );
+    }
+    const overlayContent = batch.overlayContents[view.overlay_file];
+    if (typeof overlayContent === "string" && overlayContent.trim().length > 0) {
+      const overlayPath = path.join(
+        projectRoot,
+        "config",
+        "semantic-layer",
+        connectionId,
+        `${view.name}.yaml`
+      );
+      await atomicWriteUtf8(overlayPath, overlayContent);
+    }
+  }
+
+  // 2. Write wiki drafts atomically
+  for (const wf of batch.bundle.wiki_files ?? []) {
+    const wikiContent = batch.wikiContents[wf.path];
+    if (typeof wikiContent === "string" && wikiContent.trim().length > 0) {
+      const base = path.basename(wf.path).replace(/[^A-Za-z0-9._-]/g, "_");
+      if (!base || base === "." || base === "..") continue;
+      const wikiPath = path.join(projectRoot, "config", "wiki", base);
+      await atomicWriteUtf8(wikiPath, wikiContent);
+    }
+  }
+
+  // 3. Update ktx.yaml enabled_tables via writeKtxYaml (holds write lock + display barrier)
+  const publishedTables = storage.views.map((v) => `${storage.schema}.${v.name}`);
+  await projectMod.writeKtxYaml(projectRoot, (doc) => {
+    const conns = doc.get("connections", true) as {
+      get?: (key: string, keep?: boolean) => unknown;
+    } | null;
+    const connNode = conns?.get?.(connectionId, true) as {
+      get?: (key: string, keep?: boolean) => unknown;
+      set?: (key: string, value: unknown) => void;
+    } | null;
+    if (!connNode || typeof connNode.get !== "function" || typeof connNode.set !== "function") {
+      throw new StagingSettlementError(
+        "staging_settlement_connection_not_found",
+        `Connection "${connectionId}" missing from ktx.yaml document during settlement.`
+      );
+    }
+    const existingRaw = connNode.get("enabled_tables", false);
+    const existingList: string[] = Array.isArray(existingRaw)
+      ? existingRaw.map((item) => String(item))
+      : existingRaw && typeof (existingRaw as { toJSON?: () => unknown }).toJSON === "function"
+        ? (((existingRaw as { toJSON: () => unknown }).toJSON() as unknown[]) ?? []).map((item) =>
+            String(item)
+          )
+        : [];
+    const merged = Array.from(new Set([...existingList, ...publishedTables]));
+    connNode.set("enabled_tables", merged);
+  });
+
+  // 4. Persist target role grants & L25-14 row policies to access.yaml via writeAccessYaml
+  if (approval.targetRoles.length > 0) {
+    const accessConfigMod = await import("../../admin/access-config.js");
+    const accessFile = await accessConfigMod.readAccessYaml(projectRoot);
+    const roles = accessFile.config.roles ?? {};
+    for (const roleName of approval.targetRoles) {
+      const role = roles[roleName];
+      if (!role) {
+        throw new StagingSettlementError(
+          "staging_settlement_role_not_found",
+          `Target role "${roleName}" does not exist in access.yaml.`
+        );
+      }
+      role.allow = role.allow ?? {};
+      const selectors = Array.isArray(role.allow.tableSelectors)
+        ? [...role.allow.tableSelectors]
+        : [];
+
+      for (const view of storage.views) {
+        const rpInput = approval.rowPoliciesByView?.[view.name];
+        const rowPolicy =
+          rpInput && (rpInput.template || (rpInput.predicates && rpInput.predicates.length > 0))
+            ? {
+                ...(rpInput.template ? { template: rpInput.template } : {}),
+                ...(rpInput.predicates && rpInput.predicates.length > 0
+                  ? {
+                      predicates: rpInput.predicates.map((p) => {
+                        const primitiveValues = Array.isArray(p.values)
+                          ? p.values.filter(
+                              (v): v is string | number | boolean =>
+                                typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+                            )
+                          : undefined;
+                        return {
+                          field: p.field,
+                          op: (p.op === "eq" || p.op === "in" || p.op === "not_in" ? p.op : "in") as
+                            | "eq"
+                            | "in"
+                            | "not_in",
+                          ...(primitiveValues && primitiveValues.length === 1 && p.op === "eq"
+                            ? { value: primitiveValues[0] }
+                            : primitiveValues && primitiveValues.length > 0
+                              ? { values: primitiveValues }
+                              : {})
+                        };
+                      })
+                    }
+                  : {})
+              }
+            : undefined;
+
+        const existingIdx = selectors.findIndex(
+          (sel) =>
+            "names" in sel &&
+            (sel.connection === undefined || sel.connection === connectionId) &&
+            sel.schema === storage.schema &&
+            sel.names.length === 1 &&
+            sel.names[0] === view.name
+        );
+        const nextSelector = {
+          connection: connectionId,
+          schema: storage.schema,
+          names: [view.name],
+          ...(rowPolicy ? { row_policy: rowPolicy } : {})
+        };
+        if (existingIdx >= 0) {
+          selectors[existingIdx] = nextSelector;
+        } else {
+          selectors.push(nextSelector);
+        }
+      }
+      role.allow.tableSelectors = selectors;
+      roles[roleName] = role;
+    }
+    accessFile.config.roles = roles;
+
+    const writeResult = await accessConfigMod.writeAccessYaml(
+      projectRoot,
+      accessFile.config,
+      {
+        enabled: true,
+        changeType: "data_modeling_staging_access_grant",
+        targetId: batch.batchId,
+        actor: adminActor,
+        actorType: "ui_admin",
+        source: "webui",
+        assetKind: "publish",
+        operation: "data_modeling_staging_approve",
+        requestId: args.requestId,
+        sessionId: args.sessionId ?? null,
+        idempotencyKey: `staging_access:${batch.idempotencyKey}:${adminActor}`
+      }
+    );
+    if (writeResult.status !== "committed" || !writeResult.written) {
+      throw new StagingSettlementError(
+        "staging_settlement_access_write_failed",
+        `Failed to commit access.yaml changes (status=${writeResult.status}).`
+      );
+    }
+  }
+
+  // 5. Trigger Spec 191 execution-layer hot reload (never fabricate reloaded: true)
+  const reloadMod = await import("../../admin/mcp-runtime-reload.js");
+  const channel = await reloadMod.channelAvailable(projectRoot);
+  let reloaded = false;
+  if (channel.available) {
+    const reloadResult = await reloadMod.reloadExecutionRuntime({ projectRoot });
+    if (reloadResult.reloadStatus !== "succeeded") {
+      throw new StagingSettlementError(
+        "staging_settlement_reload_failed",
+        `Execution runtime reload did not succeed (status=${reloadResult.reloadStatus}${reloadResult.detail ? `: ${reloadResult.detail}` : ""}).`
+      );
+    }
+    reloaded = true;
+  } else {
+    await reloadMod.markExecutionRuntimePending(projectRoot).catch(() => undefined);
+    reloaded = false;
+  }
+
+  return {
+    publishedTables,
+    reloaded,
+    settledAt
+  };
+}
+
 export interface ApproveStagingBatchOptions extends DataModelingConfigOptions {
   adminActor: string;
+  projectRoot?: string;
   requestId?: string;
   sessionId?: string | null;
   deps?: {
@@ -1276,19 +1545,61 @@ export async function approveStagingBatch(
 
   const settleAndReload =
     options.deps?.settleAndReload ??
-    (async ({ batch: targetBatch }) => ({
-      publishedTables: targetBatch.bundle.target_storage.views.map(
-        (v) => `${targetBatch.bundle.target_storage.schema}.${v.name}`
-      ),
-      reloaded: true,
-      settledAt
-    }));
+    ((args: { batch: StagedBatchRecord; approval: StagingApprovalInput; adminActor: string }) =>
+      defaultSettleAndReloadStagingBatch({
+        ...args,
+        projectRoot: options.projectRoot,
+        requestId: options.requestId,
+        sessionId: options.sessionId ?? null,
+        settledAt
+      }));
 
-  const settlement = await settleAndReload({
-    batch,
-    approval,
-    adminActor: options.adminActor
-  });
+  let settlement: StagedBatchSettlement;
+  try {
+    settlement = await settleAndReload({
+      batch,
+      approval,
+      adminActor: options.adminActor
+    });
+  } catch (err) {
+    const errCode =
+      err instanceof StagingSettlementError ? err.code : "staging_settlement_failed";
+    const errMessage = err instanceof Error ? err.message : String(err);
+    try {
+      const auditWriter =
+        options.deps?.recordConfigChange ??
+        (await import("../../admin/audit.js")).recordConfigChange;
+      await auditWriter({
+        filePath: `${STAGING_DIR_REL}/batches/${batchId}/batch.json`,
+        changeType: "data_modeling_staging_approve",
+        actor: options.adminActor,
+        actorType: "ui_admin",
+        source: "webui",
+        assetKind: "publish",
+        operation: "data_modeling_staging_approve",
+        writeStatus: "failed",
+        errorReason: `${errCode}: ${errMessage}`,
+        idempotencyKey: `staging_approve_fail:${batch.idempotencyKey}:${options.adminActor}`,
+        targetId: batchId,
+        requestId: options.requestId,
+        sessionId: options.sessionId ?? null,
+        newSummary: {
+          submitted_by: batch.submittedBy,
+          approved_by: options.adminActor,
+          publish_id: batch.publishId,
+          product_id: batch.bundle.product.id,
+          reloaded: false
+        }
+      });
+    } catch {
+      // Non-fatal in standalone test environments without initialized audit DB
+    }
+    return {
+      ok: false,
+      code: errCode,
+      message: errMessage
+    };
+  }
 
   const updated: StagedBatchRecord = {
     ...batch,
@@ -1303,6 +1614,14 @@ export async function approveStagingBatch(
   };
 
   await store.updateBatch(updated);
+
+  // Hydrate freshness cache immediately so answer_verifiability sees newly published views
+  try {
+    const { registerModeledProductFromBatch } = await import("./freshness-cache.js");
+    registerModeledProductFromBatch(updated);
+  } catch {
+    // Non-fatal
+  }
 
   // D8 dual-actor attribution in config_change_log (SC-10)
   try {
