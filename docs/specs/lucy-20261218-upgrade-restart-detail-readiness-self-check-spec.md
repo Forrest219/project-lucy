@@ -17,12 +17,12 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.1 已合入 v0.44.0（Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成终稿确权，开发授权已获得（待编码实施、单测与真实前台浏览器计时验收）｜v1.1 跑次与收口记录见 [Wave 1](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md)、[Wave 2](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)、[收口记录](../reviews/2026-12-20-req0286-req0212-s5-closure-record.md)；v1.2 评审与确权见 [v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)；保留 Finding：F-03、F-04、普通查看者只读站点角色另案；≠ 可上线。 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.1 已合入 v0.44.0（Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成编码实施、单测与真实前台 Chrome 1440×900 隔离 Docker lean UAT（URD-R0/01–10 全 PASS，候选 `668370b2`）｜v1.1 跑次与收口记录见 [Wave 1](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md)、[Wave 2](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)、[收口记录](../reviews/2026-12-20-req0286-req0212-s5-closure-record.md)；v1.2 评审见 [v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)，跑次见 [v1.2 热修 UAT 报告](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-22-req0286-v1p2-hotfix/report.md)；保留 Finding：F-03、F-04、普通查看者只读站点角色另案；≠ 可上线。 |
 | 关联需求 | [REQ-0286](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) |
 | 关联合同 | [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md)（纯明细 MCP 回执与 WebUI 同步横幅） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)（reload 验证后摘要戳对齐与 D2 内部异常） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一失败信封） · [REQ-0209](lucy-20261207-runtime-status-observability-spec.md)（服务级可观测） |
-| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（PASS：Wave 1/2 两轮跑次）· [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md) |
+| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（PASS：Wave 1/2 与 v1.2 热修跑次）· [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md) |
 
 ## 闭口层级
 

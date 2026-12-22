@@ -1,0 +1,132 @@
+{
+  "case": "URD-01",
+  "sc": "SC-01",
+  "checkedAt": "2026-12-22T16:11:31.470Z",
+  "restart": {
+    "ms": 6330,
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-22T16:11:29.661Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "execution_unconfirmed"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 1,
+        "servingGeneration": 1,
+        "proofState": "unavailable",
+        "proofReason": "execution_view_unconfirmed",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 1,
+        "loadedConnections": 0,
+        "unknownConnections": 1,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": null,
+        "reloadFinishedAt": null,
+        "timestampStale": true,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "reconfirm_generation_via_reindex"
+    },
+    "publishAuthorityState": "unavailable",
+    "publishAuthorityReason": "execution_view_unconfirmed",
+    "detailReadinessReport": {
+      "selfCheckCheckedAt": "2026-12-22T16:11:30.470Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "execution_unconfirmed"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 1,
+        "servingGeneration": 1,
+        "proofState": "unavailable",
+        "proofReason": "execution_view_unconfirmed",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 1,
+        "loadedConnections": 0,
+        "unknownConnections": 1,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-22T16:11:29.649Z",
+        "reloadFinishedAt": null,
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "reconfirm_generation_via_reindex"
+    }
+  },
+  "baseline": {
+    "generationBefore": 1,
+    "generationAfter": 1,
+    "unchanged": true
+  },
+  "startupAutoPost": {
+    "newAccessLines": 3,
+    "reindexPostsCount": 0
+  },
+  "readOnlySelfCheckSecondPass": {
+    "status": 200,
+    "ms": 6,
+    "detailReadiness": "protected_blocked"
+  },
+  "pureDetailBlocked": {
+    "httpStatus": 200,
+    "isError": true,
+    "reason": "field_exposure_unavailable",
+    "feedback": {
+      "version": 1,
+      "category": "governance",
+      "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+      "impact": "本次问询在执行前被拦截，受影响部分未产生数据结果。",
+      "userAction": "请将追踪编号交给治理负责人，修复后可重试同一请求。（追踪编号：trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a）",
+      "traceId": "trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a"
+    },
+    "data": {
+      "detail_reason": "execution_unconfirmed",
+      "message": "Detail query unavailable (execution_unconfirmed): semantic publish authority or index synchronization is not confirmed for row-level queries. This is not a field permission error.",
+      "repair": "当前并非字段权限不足，语义发布激活态或执行层状态尚未确认，请勿反复增减明细列盲试；请联系管理员在 WebUI 核验发布权威状态后再用原请求重试，或改用带 measures 的聚合查询。",
+      "retryable": true,
+      "trace_id": "trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a",
+      "recovery": {
+        "owner": "governance",
+        "action": "handoff",
+        "phase": "planning",
+        "executionStatus": "not_executed",
+        "traceId": "trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a"
+      },
+      "next_step": {
+        "action": "contact_governance",
+        "calls": [],
+        "message": "当前并非字段权限不足，语义发布激活态或执行层状态尚未确认，请勿反复增减明细列盲试；请联系管理员在 WebUI 核验发布权威状态后再用原请求重试，或改用带 measures 的聚合查询。",
+        "retryable": true
+      },
+      "reason": "field_exposure_unavailable",
+      "feedback": {
+        "version": 1,
+        "category": "governance",
+        "userMessage": "本次问询涉及的口径或数据目录配置需要确认。",
+        "impact": "本次问询在执行前被拦截，受影响部分未产生数据结果。",
+        "userAction": "请将追踪编号交给治理负责人，修复后可重试同一请求。（追踪编号：trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a）",
+        "traceId": "trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a"
+      }
+    },
+    "parsed": "Detail query unavailable (execution_unconfirmed): semantic publish authority or index synchronization is not confirmed for row-level queries. This is not a field permission error. 当前并非字段权限不足，语义发布激活态或执行层状态尚未确认，请勿反复增减明细列盲试；请联系管理员在 WebUI 核验发布权威状态后再用原请求重试，或改用带 measures 的聚合查询。\n本次问询涉及的口径或数据目录配置需要确认。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请将追踪编号交给治理负责人，修复后可重试同一请求。（追踪编号：trace_eeb7987e-6c21-4b26-a744-7f5693c3ab3a）"
+  },
+  "downstreamSql": {
+    "lucyQueryRowsDuringSelfCheckAndBlocked": 0
+  }
+}

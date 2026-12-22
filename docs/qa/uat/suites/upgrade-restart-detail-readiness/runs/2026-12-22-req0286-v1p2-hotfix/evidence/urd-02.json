@@ -1,0 +1,160 @@
+{
+  "case": "URD-02",
+  "sc": "SC-02",
+  "checkedAt": "2026-12-22T16:11:33.186Z",
+  "pendingSnapshot": {
+    "pendingFileCount": 0,
+    "complete": true,
+    "pendingDigestMasked": "7d2466841ebb…"
+  },
+  "reindex": {
+    "httpStatus": 200,
+    "ms": 1171,
+    "ok": true,
+    "data": {
+      "id": "idx_20261222_161132_615_28d46063",
+      "baselineState": "ready",
+      "previousGeneration": 1,
+      "newGeneration": 2,
+      "updatedCount": 0,
+      "deletedCount": 0,
+      "reconfirmationMode": "generation_reconfirmed_no_content_change",
+      "summaryMessage": "已重新确认代次；无内容变更",
+      "readinessReport": {
+        "selfCheckCheckedAt": "2026-12-22T16:11:32.644Z",
+        "detailReadiness": "degraded_unverified",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 2,
+          "servingGeneration": 2,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "unverified",
+          "configuredConnections": 1,
+          "loadedConnections": 0,
+          "unknownConnections": 1,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": "2026-12-22T16:11:32.614Z",
+          "reloadFinishedAt": null,
+          "timestampStale": false,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "trigger_execution_reload_verify"
+      }
+    }
+  },
+  "historyRecord": {
+    "id": "idx_20261222_161132_615_28d46063",
+    "createdAt": "2026-12-22T16:11:31.480Z",
+    "actor": "uat_owner",
+    "status": "published",
+    "trigger": "webui_manual_reindex",
+    "connectionIds": [],
+    "files": [],
+    "changedSources": [],
+    "validation": {
+      "ok": true,
+      "results": []
+    },
+    "reindex": {
+      "ok": true,
+      "exitCode": 0,
+      "stdout": "reindex\tscopes=3\tscanned=16\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=72\n",
+      "stderr": "Project: /data/lucy\nEmbeddings: not configured — indexing lexical only\nwiki/global\tscanned=1\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=2\nsl/demo-mysql\tscanned=3\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=20\nsl/lucy-ops\tscanned=12\tupdated=0\tdeleted=0\tembeddings=-\tduration_ms=46\n"
+    },
+    "activationStatus": "confirmed",
+    "semanticExecutionStatus": "confirmed",
+    "reconfirmationMode": "generation_reconfirmed_no_content_change",
+    "summaryMessage": "已重新确认代次；无内容变更",
+    "updatedCount": 0,
+    "deletedCount": 0,
+    "previousGeneration": 1,
+    "newGeneration": 2
+  },
+  "baseline": {
+    "generationBefore": 1,
+    "generationAfter": 2,
+    "advancedByOne": true
+  },
+  "publishAuthorityAfter": {
+    "state": "proven",
+    "detailReadinessReport": {
+      "selfCheckCheckedAt": "2026-12-22T16:11:32.853Z",
+      "detailReadiness": "degraded_unverified",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": []
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 2,
+        "servingGeneration": 2,
+        "proofState": "proven",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "unverified",
+        "configuredConnections": 1,
+        "loadedConnections": 0,
+        "unknownConnections": 1,
+        "reloadReasonCode": "unknown_connections_pending_reload",
+        "verificationCheckedAt": "2026-12-22T16:11:32.614Z",
+        "reloadFinishedAt": null,
+        "timestampStale": false,
+        "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+      },
+      "recommendedAction": "trigger_execution_reload_verify"
+    }
+  },
+  "pureDetailRecovered": {
+    "isError": false,
+    "reason": null,
+    "ms": 225,
+    "executionAdapter": "lucy_mysql_raw_detail",
+    "rows": [
+      [
+        "Central South",
+        "Bob"
+      ],
+      [
+        "East",
+        "Alice"
+      ],
+      [
+        "Northeast",
+        "Cathy"
+      ],
+      [
+        "Southwest",
+        "David"
+      ]
+    ],
+    "independentSqlRows": [
+      [
+        "Central South",
+        "Bob"
+      ],
+      [
+        "East",
+        "Alice"
+      ],
+      [
+        "Northeast",
+        "Cathy"
+      ],
+      [
+        "Southwest",
+        "David"
+      ]
+    ],
+    "rowsMatchSqlTruth": true
+  }
+}

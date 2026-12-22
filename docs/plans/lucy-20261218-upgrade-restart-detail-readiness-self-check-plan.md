@@ -9,10 +9,10 @@
 | 本次优化计划版本 | v0.44.1 |
 | 优先级 | P0（主路径可用性缺口；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S3｜配对 Spec v1.2（v1.1 已合入 v0.44.0 且 Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成终稿确权、开发授权已获得，待短分支编码实施、单测与真实前台浏览器计时验收；≠ 可上线 |
+| 状态 | S5｜配对 Spec v1.2（v1.1 已合入 v0.44.0 且 Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成编码实施、单测、静态门禁与真实前台 Chrome 1440×900 隔离 Docker lean UAT（URD-R0/01–10 全 PASS，候选 `668370b2`）；≠ 可上线 |
 | 授权边界 | v1.1 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-22 委托人批准 v1.2 评审修复并授予 S3 运行代码开发授权（[v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)）；≠ 可上线 |
 | 验收 | [Spec v1.2](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07（v1.1 Wave 1/2 PASS）＋ SC-08–SC-10（v1.2 后端/前端单测＋真实 Chrome 前台 1440×900 截图与分列计时） |
-| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（v1.1 PASS；v1.2 新增 URD-08–10 待验） |
+| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（v1.1 PASS；v1.2 URD-08–10 已 PASS：[跑次](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-22-req0286-v1p2-hotfix/report.md)） |
 
 ## 目标
 
@@ -86,4 +86,4 @@
 - 路由：/overview、/publish/history
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：docs/reviews/2026-12-22-req0286-v1p2-browser-evidence.md

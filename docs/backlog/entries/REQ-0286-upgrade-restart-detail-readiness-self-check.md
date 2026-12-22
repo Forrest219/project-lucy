@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0286` |
 | 类型 | `事故修复`（主路径可用性缺口；不入既有核心分母） |
 | 优先级 | `P0`（2026-12-18 裁定确认；主路径可用性优先） |
-| 阶段 | `S3`（v1.1 已合入 `v0.44.0`；`v1.2` 热修挂入 `v0.44.1`，终稿已确权、开发授权已获得） |
+| 阶段 | `S5`（v1.1 已合入 `v0.44.0`；`v1.2` 热修挂入 `v0.44.1`，已完成编码实施、单测与真实前台浏览器隔离 Docker UAT） |
 | 目标版本 | `v0.44.0`（首版 v1.1 已合入）；`v0.44.1`（v1.2 体验优化与 `LUCY-041` 时间戳热修） |
 | 授权边界 | v1.1 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-22 委托人批准 v1.2 评审修复并推进至 S3（开发授权已获得：冷态视觉降级、首页信息层级下沉、`owner` 内联重载校验、`LUCY-041` 时间戳与状态防粘滞修复；≠ 可上线） |
 
@@ -54,4 +54,4 @@
 - 常青需求池：[docs/backlog/README.md](../README.md)（2026-12-18 入池）
 - 关联需求：REQ-0212（同步索引引导与拒绝回执）、REQ-0225（发布权威可观测与恢复，P1–P8）、REQ-0235（语义执行世代观测与 ops-evidence 就绪态）、REQ-0209（服务级可观测）、REQ-0228（ops 只读探针）、REQ-0259（失败解释与恢复指引）、REQ-0284（MCP 错误信封一致）
 - 现场证据：`证据/明细与汇总.json`、`证据/同步前diff.json`、`证据/同步索引响应.json`、`证据/同步索引后明细.json`、`证据/版本与健康.json`、`证据/已同步Hive明细.json`
-- 配对 Spec / Plan / 测试台：[Spec v1.2](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v1.2](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [v1.0 S2 评审](../../reviews/2026-12-19-req0286-s2-adversarial-review.md) · [v1.2 S2/S3 评审确权](../../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md) · [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（v1.1 PASS：[Wave 1](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md) · [Wave 2 复验](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)；v1.2 新增 URD-08–10 待实施后验收）
+- 配对 Spec / Plan / 测试台：[Spec v1.2](../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) · [Plan v1.2](../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · [v1.0 S2 评审](../../reviews/2026-12-19-req0286-s2-adversarial-review.md) · [v1.2 S2/S3 评审确权](../../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md) · [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../../qa/uat/suites/upgrade-restart-detail-readiness/suite.md)（v1.1 PASS：[Wave 1](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md) · [Wave 2 复验](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)；v1.2 热修 PASS：[2026-12-22-req0286-v1p2-hotfix 报告](../../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-22-req0286-v1p2-hotfix/report.md)，候选 `668370b2`，URD-R0/01–10 全 PASS、回归单测 13 文件 183/183）

@@ -1,0 +1,37 @@
+{
+  "webui": {
+    "browserMs": 110,
+    "apiMs": 13,
+    "card": {
+      "readiness": "protected_blocked",
+      "tone": "danger",
+      "className": "rounded-lg border px-4 py-3 text-sm border-danger-strong bg-danger-soft text-danger-strong",
+      "statusLabel": "纯明细查询处于保护性拦截",
+      "text": "纯明细查询处于保护性拦截protected_blocked带度量聚合查询（满足准入时）可用；无度量纯明细查询当前处于保护性拦截。诊断摘要：状态文件暂不可读，不提供盲目同步。proofReason=state_io_errortrace_id=readiness-530cd71c-86e1-40f8-a1d5-becc8413c054查看诊断详情重新只读自检"
+    },
+    "reconfirmCtaCount": 0,
+    "reloadCtaCount": 0,
+    "diagnostic": "诊断摘要：状态文件暂不可读，不提供盲目同步。proofReason=state_io_errortrace_id=readiness-530cd71c-86e1-40f8-a1d5-becc8413c054",
+    "traceIdPresentInApiReport": null,
+    "screenshot": "urd05-baseline-unreadable-overview.png",
+    "network": {
+      "controlPlanePosts": [],
+      "api": [
+        {
+          "method": "GET",
+          "urlPath": "/api/diff-summary",
+          "status": 500,
+          "durationMs": 9,
+          "reloadStatus": null
+        },
+        {
+          "method": "GET",
+          "urlPath": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "durationMs": 13,
+          "reloadStatus": null
+        }
+      ]
+    }
+  }
+}

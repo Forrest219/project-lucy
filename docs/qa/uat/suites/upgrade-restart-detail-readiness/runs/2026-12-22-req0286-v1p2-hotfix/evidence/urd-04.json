@@ -1,0 +1,115 @@
+{
+  "case": "URD-04",
+  "sc": "SC-04",
+  "checkedAt": "2026-12-22T16:54:44.631Z",
+  "fixture": {
+    "baselineReleaseId": "rel_20261222_161150_327_1bc29b71",
+    "recordId": "rel_20261222_161150_327_1bc29b71"
+  },
+  "publishAuthority": {
+    "status": 200,
+    "ms": 6,
+    "state": "unavailable",
+    "reason": "recovery_open",
+    "detailReadinessReport": {
+      "selfCheckCheckedAt": "2026-12-22T16:54:44.623Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "recovery_pending"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "ready",
+        "baselineGeneration": 5,
+        "servingGeneration": 5,
+        "proofState": "unavailable",
+        "proofReason": "recovery_open",
+        "recoveryOpen": true
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 1,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-22T16:54:42.308Z",
+        "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+        "timestampStale": false
+      },
+      "recommendedAction": "close_recovery_first"
+    }
+  },
+  "healthDetailReadiness": {
+    "selfCheckCheckedAt": "2026-12-22T16:54:44.623Z",
+    "detailReadiness": "protected_blocked",
+    "detailImpact": {
+      "aggregateAvailable": true,
+      "detailBlockedSourcesCount": 0,
+      "blockedReasonCodes": [
+        "recovery_pending"
+      ]
+    },
+    "publishAuthoritySummary": {
+      "baselineState": "ready",
+      "baselineGeneration": 5,
+      "servingGeneration": 5,
+      "proofState": "unavailable",
+      "proofReason": "recovery_open",
+      "recoveryOpen": true
+    },
+    "executionReloadSummary": {
+      "status": "ready",
+      "configuredConnections": 1,
+      "loadedConnections": 1,
+      "unknownConnections": 0,
+      "reloadReasonCode": "connections_verified",
+      "verificationCheckedAt": "2026-12-22T16:54:42.308Z",
+      "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+      "timestampStale": false
+    },
+    "recommendedAction": "close_recovery_first"
+  },
+  "runtimeStatusExecution": {
+    "status": "ok",
+    "lastCheckedAt": "2026-12-22T16:54:42.308Z",
+    "loadedConnectionIds": [
+      "demo-mysql"
+    ],
+    "timing": {
+      "localCongestion": false,
+      "scheduleLagMs": 2,
+      "phase": "done",
+      "elapsedMs": 10
+    },
+    "activation": "current",
+    "reload": {
+      "state": "succeeded",
+      "requestId": "9b37e5d9-4ab4-4b8f-b217-8f163cf5e84a",
+      "digest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+      "startedAt": "2026-12-22T16:11:47.604Z",
+      "finishedAt": "2026-12-22T16:11:48.000Z"
+    },
+    "verification": {
+      "state": "verified",
+      "digest": "f7137b9162cbbe86b0b507719b56b12b5a1c795638ca59dbaf0a5a564805e664",
+      "checkedAt": "2026-12-22T16:11:48.000Z",
+      "detail": "执行层已加载 3 个连接"
+    }
+  },
+  "consistency": {
+    "detailReadinessEqual": true,
+    "recommendedActionEqual": true,
+    "blockedReasonCodesEqual": true
+  },
+  "assertions": {
+    "recoveryOpen": true,
+    "detailReadinessProtectedBlocked": true,
+    "recommendedActionCloseRecoveryFirst": true,
+    "blockedReasonRecoveryPending": true,
+    "noOneClickSyncAction": true,
+    "threeEndConsistent": true
+  }
+}

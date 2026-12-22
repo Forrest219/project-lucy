@@ -1,0 +1,2 @@
+lucy-uat-req0286-v1p2-lucy-1	project-lucy:uat-req0286-v1p2-668370b2	Up 11 seconds (health: starting)
+lucy-uat-req0286-v1p2-demo-db-1	mysql:8.4	Up 22 seconds (healthy)

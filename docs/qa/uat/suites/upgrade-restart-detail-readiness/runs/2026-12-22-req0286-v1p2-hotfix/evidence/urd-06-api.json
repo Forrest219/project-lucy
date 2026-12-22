@@ -1,0 +1,28 @@
+{
+  "case": "URD-06",
+  "sc": "SC-06",
+  "checkedAt": "2026-12-22T17:08:17.341Z",
+  "unauthReindex": {
+    "httpStatus": 401,
+    "ms": 23,
+    "ok": false,
+    "errorCode": "AUTH_REQUIRED",
+    "baselineGenerationBefore": 5,
+    "baselineGenerationAfter": 5,
+    "baselineBytesUnchanged": true
+  },
+  "operatorReloadForbidden": {
+    "httpStatus": 403,
+    "ms": 3,
+    "ok": false,
+    "errorCode": "OWNER_REQUIRED",
+    "message": "仅所有者可重载执行层",
+    "reloadStateUnchanged": true
+  },
+  "assertions": {
+    "unauthRejected": true,
+    "unauthZeroWrite": true,
+    "operatorReloadRejected403": true,
+    "operatorReloadZeroWrite": true
+  }
+}

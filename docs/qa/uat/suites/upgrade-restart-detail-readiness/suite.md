@@ -3,9 +3,9 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS` |
-| 总账 ID | `REQ-0286`（P0，`v0.44.0` 首版 v1.1 已合入，`v0.44.1` v1.2 热修开发中；不入既有核心分母） |
+| 总账 ID | `REQ-0286`（P0，`v0.44.0` 首版 v1.1 已合入，`v0.44.1` v1.2 热修已完成 S5；不入既有核心分母） |
 | 合同回链 | [Spec v1.2](../../../../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md)（SC-01–SC-10）· [Plan v1.2](../../../../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) · 常青需求池 [REQ-0286](../../../../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) |
-| 当前判定 | **PASS（v1.1 范围）**（2026-12-20 Wave 1/2 隔离 Docker lean 跑次：[Wave 1](runs/2026-12-20-req0286-lean-docker/report.md) URD-R0/01–04/07 PASS；D1/D2 修订后 [Wave 2](runs/2026-12-20-req0286-urd05-06-rerun/report.md) URD-05/06 PASS；v1.2 新增 URD-08–10 待 S3 编码实施后执行） |
+| 当前判定 | **PASS（v1.1 + v1.2 范围）**（2026-12-20 Wave 1/2 隔离 Docker lean 跑次：[Wave 1](runs/2026-12-20-req0286-lean-docker/report.md) URD-R0/01–04/07 PASS；D1/D2 修订后 [Wave 2](runs/2026-12-20-req0286-urd05-06-rerun/report.md) URD-05/06 PASS；2026-12-23 v1.2 热修最终候选 `668370b2` 隔离 Docker lean 跑次：[2026-12-22-req0286-v1p2-hotfix](runs/2026-12-22-req0286-v1p2-hotfix/report.md)，URD-R0/01–10 全 PASS，真实前台 Chrome 1440×900、单测 13 文件 183/183、清理保卷） |
 | 必做面 | MCP · WebUI · API · strict · Docker lean |
 | 性能 | `mip local` · 记录启动只读自检耗时与零变更重索引前后交互/API 分列耗时；若实际 diff 触及共享授权屏障/全局响应提交则升级 `mip linked` |
 | cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
