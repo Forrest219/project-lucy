@@ -71,7 +71,8 @@ PR 2、3 与 PR 4 可以并行。PR 2 的安全检查不通过时，停下评审
 - 测试命名 `webui/server/__tests__/req0299-*.test.ts`，必须包含：
   - `allow.workspace` 不影响 `hasEffectiveControlPlaneWriteGrant`，原 Token 保持有效。
   - 编辑角色其他字段后该授权仍在。
-  - 功能关闭时 `tools/list`、`initialize` 与基线快照一致。
+  - 扩展关闭且未配置后台地址和凭据时，Lucy 正常启动，`tools/list`、`initialize` 与基线快照一致，纯 MCP 问数成功。
+  - 同一后台对照仅加工与可发布角色，检查工具列表、直接调用和撤销发布授权后的视图试算。
   - 转发排队或超时不占用 `lucy_query` 的容量。
 - 同步更新 `req0252-tool-registry-step-a.test.ts` 的冻结数量，以及手册工具清单门禁。
 
@@ -79,7 +80,7 @@ PR 2、3 与 PR 4 可以并行。PR 2 的安全检查不通过时，停下评审
 
 - `src/dashboard/`：修订、上传凭据、页面检查、数据填入、审批判断。
 - `src/refresh/`：生成到期任务、领取、执行、重试、二次授权核对、快照切换、失败通知。
-- 测试：每个步骤逐一注入失败，断言旧快照和基础表不变；重复执行；执行中途结束进程后重跑；计算期间收回授权。
+- 测试：先验证仅加工角色直接调用不能产生看板修订，再验证发布角色在预设范围内成功发布。每个步骤逐一注入失败，断言旧快照和基础表不变；重复执行；执行中途结束进程后重跑；计算期间收回授权。
 
 ### PR 6 查看
 
@@ -92,12 +93,14 @@ PR 2、3 与 PR 4 可以并行。PR 2 的安全检查不通过时，停下评审
 
 - `deploy/compose/docker-compose.workspace.yml`、`workspace/Dockerfile`、`workspace/kestra/workspace_refresh.yml`。
 - 按所选 Kestra 镜像版本校验流程语法，镜像锁定摘要。
+- 先不部署任何扩展组件，留存 Lucy 启动和问数基线。再部署完整后台，分别停止并恢复各依赖，逐次核对问数、治理页面及健康检查。
 - 手册：启用、停用、升级、备份、恢复、密钥轮换、常见失败处理。恢复步骤必须实际演练一次。
 
 ### PR 8 使用说明与 UAT
 
 - `skills/workspace-dashboard/SKILL.md`：引入表、写视图、写页面、发布的步骤和示例。
 - 更新系统手册、`docs/access-control/README.md`、`webui/docs/06-navigation-ia.md` 的非导航路由说明。
+- 按开发手册 PR 8 的三种使用方式逐项留证，区分角色授权、查看资格与服务可用性。
 - 新建 UAT 套件 `docs/qa/uat/suites/agent-workspace-dashboards/`，登记 INDEX 与 e2e 台账。
 
 ## 验收

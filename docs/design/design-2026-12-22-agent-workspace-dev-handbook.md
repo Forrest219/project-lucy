@@ -2,7 +2,7 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 开发手册 / v0.1-draft |
+| 文档类型 / 版本 | 开发手册 / v0.3-draft |
 | 日期 | 2026-12-22 |
 | 关联需求 | [REQ-0299](../backlog/entries/REQ-0299-agent-workspace-and-dashboard-hosting.md) |
 | 配对文档 | [架构方案](design-2026-12-22-agent-workspace-and-dashboard-hosting.md) · [Spec](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) · [Plan](../plans/lucy-20261222-agent-workspace-and-dashboard-hosting-plan.md) |
@@ -497,9 +497,9 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 0 文档
 
-- 分支 `docs/req0299-spec`。内容：架构方案、Spec、Plan、本手册、需求条目和三个索引。
+- 分支 `codex/req0299-spec`，目标 `main`。内容：架构方案、Spec、Plan、本手册、需求条目和三个索引。
 - 验收命令：`npm run lint:spec-suite`。
-- 完成标志：评审通过，五项架构边界有裁定，拿到开发授权。
+- 文档提交后记录检查结果。进入 PR 1 前须完成五项裁定、独立终审和终稿确权，并另获开发授权。
 
 ### PR 1 合同
 
@@ -563,8 +563,8 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 | 测试文件 | 断言 | SC |
 |---|---|---|
-| `req0299-tool-surface.test.ts` | 有授权时看到工具；无授权时 `tools/list` 与基线逐字节相同；部分授权只见部分；标准和旧版两种工具名模式都验证 | SC-01、02、03 |
-| `req0299-feature-off.test.ts` | 功能关闭时，`tools/list`、`initialize`、直接调用的错误、响应头与基线相同，`snapshotHash` 不变 | SC-27 |
+| `req0299-tool-surface.test.ts` | 有授权时看到工具；无授权时 `tools/list` 与基线逐字节相同；仅加工角色看不到两个看板工具，直调被拒；增加授权后可见，收回后仍可试算视图；标准和旧版两种工具名模式都验证 | SC-01、02、03 |
+| `req0299-feature-off.test.ts` | 不启动扩展、不提供扩展配置，关闭总开关后启动 Lucy，纯 MCP 问数成功，`tools/list`、`initialize`、直接调用的错误、响应头与基线相同，`snapshotHash` 不变 | SC-27 |
 | `req0299-role-write.test.ts` | 普通写入和 WAL 写入都保留该字段；非所有者不能扩大；可以缩小；空间冲突；复制不带该字段 | SC-04 |
 | `req0299-token-stability.test.ts` | 新增、修改、删除授权后，原 Token 可用，`hasEffectiveControlPlaneWriteGrant` 结果不变 | SC-01 |
 | `req0299-authority.test.ts` | 行限制、列限制、台账不可读、两个角色不拼接、Agent 行限制 | SC-03、05 |
@@ -621,7 +621,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 - 在该镜像上逐项确认：流程能加载；`secret()` 能读到 `SECRET_` 变量；`io.kestra.plugin.core.http.Request` 的 `timeout` 生效；登录已启用；匿名统计和 AI 功能已关闭；数据存在 `workspace-postgres` 的独立库和独立账号中。任何一项与文件不符，以镜像实际行为为准修改。
 - 写密钥生成脚本 `scripts/workspace/generate-secrets.sh`：文件权限 600，已存在则不覆盖。
 - 写手册 `docs/runbooks/runbook-agent-workspace.md`：启用、停用、升级、备份、恢复、换密钥、常见失败。**备份和恢复必须实际演练一次**并附记录。
-- 停机测试：依次停掉三个新容器，断言问数、治理页面、`readyz` 正常。
+- 先在不部署扩展的环境记录纯 MCP 问数基线。启用后分别停止 Workspace、空间 PostgreSQL 和 Kestra，每次只停一个，检查问数、治理页面和 `readyz`，记录受影响操作的提示，恢复后再测下一项。
 - 验收：在空目录按手册从零启动成功；看板到点自动更新一次；`docker compose down` 后无残留容器。
 
 ### PR 8 使用说明和端到端验收
@@ -629,6 +629,14 @@ if (frame) reply.header("Cache-Control", "no-store");
 - 分支 `feat/req0299-08-skill-uat`，依赖 PR 6、7。
 - `skills/workspace-dashboard/SKILL.md`：先看可用的表 → 引入 → 写视图 → 发布视图 → 写页面 → 预览 → 发布 → 查看状态。附一个完整的 HTML 模板，演示从 `#lucy-data` 读数据、空数据和字符串数值的处理。
 - 新建 UAT 套件 `docs/qa/uat/suites/agent-workspace-dashboards/`，登记 INDEX 和 e2e 台账。
+- 按下表保留配置、脱敏请求与结果。使用同一组模拟数据，分开验证发布和查看权限。
+
+| 场景 | 操作与预期结果 | 合同 |
+|---|---|---|
+| 独立 Lucy | 不安装扩展，验证原工具清单和问数。另在扩展开启后用未授权角色复查原问数路径 | SC-02、27 |
+| 仅加工 | 试算成功，直接调用看板创建、发布均被拒绝，核对修订数量不变 | SC-03 |
+| 加工与发布 | 授权后在可看范围内发布，名单内可查看、名单外被拒。撤销发布授权后新发布被拒，试算仍成功 | SC-03、19、20 |
+
 - 端到端：用纯 MCP 客户端，从引入 4 张表做到看板自动更新一次。至少两种客户端各走一遍，其中一种是 Codex。
 - SC-01 至 SC-28 逐项留证。没验证的写“未验证”，不写“通过”。
 
@@ -672,10 +680,10 @@ npm run test:ci-workflow-contracts && npm run test:root-contracts
 |---|---|---|---|---|---|---|---|
 | 01 | 4 | 08 | 2 | 15 | 5、7 | 22 | 6 |
 | 02 | 4 | 09 | 2 | 16 | 5、7 | 23 | 6 |
-| 03 | 4 | 10 | 2 | 17 | 3、5 | 24 | 5、6 |
+| 03 | 4、5 | 10 | 2 | 17 | 3、5 | 24 | 5、6 |
 | 04 | 4 | 11 | 3 | 18 | 3、5 | 25 | 5 |
 | 05 | 3、4 | 12 | 3 | 19 | 5 | 26 | 4、7 |
-| 06 | 3 | 13 | 3、5 | 20 | 6 | 27 | 4、6 |
+| 06 | 3 | 13 | 3、5 | 20 | 6 | 27 | 4、6、7 |
 | 07 | 2、3 | 14 | 5 | 21 | 5、6 | 28 | 4、7 |
 
 全部 SC 在 PR 8 复验一次。
