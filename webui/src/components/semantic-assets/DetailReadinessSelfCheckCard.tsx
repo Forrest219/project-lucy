@@ -553,10 +553,15 @@ export function DetailReadinessSelfCheckCard({
                 </p>
               ) : null}
 
-              {/* E4: degraded_unverified diagnostic summary */}
-              {detailReadiness === "degraded_unverified" ? (
+              {/* E4: degraded_unverified / integrity-error diagnostic summary */}
+              {detailReadiness === "degraded_unverified" || isIntegrityError ? (
                 <p data-testid="detail-readiness-degraded-diagnostic">
                   诊断摘要：{executionReloadSummary.staleReason ?? "状态文件暂不可读，不提供盲目同步。"}
+                  {publishAuthoritySummary.proofReason ? (
+                    <span translate="no" className="notranslate ml-1 font-mono">
+                      proofReason={publishAuthoritySummary.proofReason}
+                    </span>
+                  ) : null}
                   {report.traceId ? (
                     <span translate="no" className="notranslate ml-1 font-mono">
                       trace_id={report.traceId}

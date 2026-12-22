@@ -1,4 +1,5 @@
 import type { PublishAuthorityUnavailableReason } from "./publish-authority.js";
+import { randomUUID } from "node:crypto";
 import {
   mapDetailUnavailableToGuidance,
   type DetailSyncMappedReason
@@ -74,6 +75,8 @@ export interface DetailReadinessReport {
     staleReason?: string;
   };
   recommendedAction: DetailReadinessRecommendedAction;
+  /** Diagnostic correlation id for fail-closed/integrity-error reports only. */
+  traceId?: string;
 }
 
 const STALE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
@@ -151,6 +154,9 @@ export function buildDetailReadinessReport(input: {
     staleReason = "执行层健康态尚未完成校验。";
   }
 
+  const traceId =
+    recommendedAction === "inspect_integrity_error" ? `readiness-${randomUUID()}` : undefined;
+
   return {
     selfCheckCheckedAt,
     detailReadiness,
@@ -178,7 +184,8 @@ export function buildDetailReadinessReport(input: {
       timestampStale,
       ...(staleReason ? { staleReason } : {})
     },
-    recommendedAction
+    recommendedAction,
+    ...(traceId ? { traceId } : {})
   };
 }
 
@@ -220,7 +227,8 @@ export function buildFailClosedDetailReadinessReport(
       timestampStale: true,
       staleReason: "发布权威或执行层就绪状态读取失败，已按 fail-closed 输出未验证态，请核查运维日志。"
     },
-    recommendedAction: "inspect_integrity_error"
+    recommendedAction: "inspect_integrity_error",
+    traceId: `readiness-${randomUUID()}`
   };
 }
 

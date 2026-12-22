@@ -473,7 +473,7 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
         data: {
           totalPendingCount: 0,
           detailReadinessReport: {
-            detailReadiness: "degraded_unverified",
+            detailReadiness: "protected_blocked",
             detailImpact: {
               aggregateAvailable: true,
               detailBlockedSourcesCount: 0,
@@ -484,6 +484,7 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
               baselineGeneration: null,
               servingGeneration: null,
               proofState: "unavailable",
+              proofReason: "state_io_error",
               recoveryOpen: false
             },
             executionReloadSummary: {
@@ -516,6 +517,9 @@ describe("REQ-0286 DetailReadinessSelfCheckCard (E1–E18, SC-08 / SC-10)", () =
     expect(card.className).toContain("bg-danger-soft");
     expect(screen.getByTestId("detail-readiness-degraded-diagnostic").textContent).toContain(
       "trace_id=trace-urgent-0001"
+    );
+    expect(screen.getByTestId("detail-readiness-degraded-diagnostic").textContent).toContain(
+      "proofReason=state_io_error"
     );
     expect(screen.queryByTestId("detail-readiness-reconfirm-cta")).toBeNull();
     expect(screen.queryByTestId("detail-readiness-reload-verify-cta")).toBeNull();

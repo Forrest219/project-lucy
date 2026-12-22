@@ -197,6 +197,36 @@ describe("REQ-0286 read-only detail readiness self-check, D1 reconfirmation & ti
     expect(fallback.detailReadiness).toBe("degraded_unverified");
     expect(fallback.recommendedAction).toBe("inspect_integrity_error");
     expect(fallback.executionReloadSummary.reloadReasonCode).toBe("readiness_probe_failed");
+    expect(fallback.traceId).toMatch(/^readiness-[0-9a-f-]{36}$/);
     expect(JSON.stringify(fallback)).not.toContain("/Users/secret");
+  });
+
+  it("SC-05/SC-08: integrity_error on unreadable publish authority emits sanitized diagnostic traceId", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        proven: false,
+        baselineState: "uninitialized",
+        baselineGeneration: null,
+        servingGeneration: null,
+        proofState: "unavailable",
+        proofReason: "state_io_error",
+        recoveryOpen: false
+      },
+      executionHealth: {
+        status: "ready",
+        configuredConnections: 1,
+        loadedConnections: 1,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-22T10:00:00Z",
+        reloadFinishedAt: "2026-12-22T10:00:00Z"
+      },
+      now: new Date("2026-12-22T10:05:00Z")
+    });
+
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+    expect(report.publishAuthoritySummary.proofReason).toBe("state_io_error");
+    expect(report.traceId).toMatch(/^readiness-[0-9a-f-]{36}$/);
+    expect(JSON.stringify(report)).not.toContain("/data/lucy");
   });
 });
