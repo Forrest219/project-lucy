@@ -70,4 +70,4 @@
 
 ## 4. 保留 Finding（诚实登记）
 
-- **`F-01`（管理端角色写 API 兼容缺口）**：当前分支 `POST /api/admin/roles` 保存 `allow.ops.tools: ["gov_staging_submit"]` 时，因 `ops/control-plane.ts` 中 `isControlPlaneTool()` 仍仅识别旧控制面工具列表而拒绝（`unknown control-plane tool gov_staging_submit`）。本次隔离 UAT 在隔离卷 `access.yaml` 补齐该角色 `allow.ops` 授权并重启 Lucy 后，ACL 编译、鉴权、`tools/list`、`tools/call` 与 D8 审计全部验证通过。后续合入 `main` 前应补修 `isControlPlaneTool()` 以支持通过 WebUI/API 直接配置 `gov_staging_submit` 角色授权。
+- **`F-01`（已于同分支修复闭合）**：首轮 UAT 发现 `POST /api/admin/roles` 保存 `allow.ops.tools: ["gov_staging_submit"]` 时，因 `ops/control-plane.ts` 的 `isControlPlaneTool()` 仅查询旧控制面表而拒绝（`unknown control-plane tool gov_staging_submit`）。现已在 `webui/server/ops/control-plane.ts` 中基于 `TOOL_REGISTRY` 的 `CANONICAL_OPS_CONTROL_PLANE_TOOLS` 派生规范控制面工具元数据（保持旧 `CONTROL_PLANE_TOOL_NAMES` 零漂移），使 `isControlPlaneTool("gov_staging_submit") === true` 且 `getOpsToolSpec("gov_staging_submit").write === true`（`instance_scope: "read_only"` 仍强拦截写工具），并补齐单测验证。

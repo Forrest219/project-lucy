@@ -10,6 +10,11 @@
  * 本模块不得 import `proxy/acl.ts`：`acl.ts` 反向依赖本模块，导入会形成循环。
  */
 
+import {
+  CANONICAL_OPS_CONTROL_PLANE_TOOLS,
+  TOOL_REGISTRY
+} from "../mcp/tool-registry.js";
+
 /**
  * 域词汇复用 `ConfigAuditAssetKind`（governance | semantic | wiki | eval | publish | skill），
  * 不新增枚举，使授权与审计分类同源。这里结构化重复一次，避免 import 环。
@@ -233,12 +238,33 @@ const CONTROL_PLANE_TOOL_BY_NAME = new Map<string, OpsToolSpec>(
   CONTROL_PLANE_TOOLS.map((tool) => [tool.name, tool])
 );
 
+const CANONICAL_OPS_CONTROL_PLANE_SET = new Set<string>(CANONICAL_OPS_CONTROL_PLANE_TOOLS);
+
+const CANONICAL_OPS_TOOL_SPEC_BY_NAME = new Map<string, OpsToolSpec>(
+  TOOL_REGISTRY.filter((entry) => CANONICAL_OPS_CONTROL_PLANE_SET.has(entry.canonicalName)).map(
+    (entry) => [
+      entry.canonicalName,
+      {
+        name: entry.canonicalName,
+        title: entry.title,
+        description: entry.description,
+        managedAssetKinds: [...(entry.managedAssetKinds ?? ["governance"])] as OpsAssetKind[],
+        connectionScoped: entry.connectionScoped === true,
+        ownerOnly: entry.ownerOnly === true,
+        write: entry.write === true,
+        atomicity: entry.atomicity ?? "batch_all_or_nothing",
+        ...(entry.probe === true ? { probe: true } : {})
+      }
+    ]
+  )
+);
+
 export function getOpsToolSpec(name: string): OpsToolSpec | undefined {
-  return CONTROL_PLANE_TOOL_BY_NAME.get(name);
+  return CONTROL_PLANE_TOOL_BY_NAME.get(name) ?? CANONICAL_OPS_TOOL_SPEC_BY_NAME.get(name);
 }
 
 export function isControlPlaneTool(name: string): boolean {
-  return CONTROL_PLANE_TOOL_BY_NAME.has(name);
+  return CONTROL_PLANE_TOOL_BY_NAME.has(name) || CANONICAL_OPS_TOOL_SPEC_BY_NAME.has(name);
 }
 
 export function isOpsAssetKind(value: string): value is OpsAssetKind {

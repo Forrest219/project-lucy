@@ -1461,4 +1461,18 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     }
   });
 
+  it("F-01: control-plane.ts recognizes gov_staging_submit as a write control-plane tool for admin Role API allow.ops", async () => {
+    const { isControlPlaneTool, getOpsToolSpec, CONTROL_PLANE_TOOL_NAMES } = await import(
+      "../../../ops/control-plane.js"
+    );
+    expect(isControlPlaneTool(GOV_STAGING_SUBMIT_TOOL)).toBe(true);
+    const spec = getOpsToolSpec(GOV_STAGING_SUBMIT_TOOL);
+    expect(spec).toBeDefined();
+    expect(spec?.write).toBe(true);
+    expect(spec?.managedAssetKinds).toEqual(["governance", "semantic", "wiki"]);
+    // Legacy CONTROL_PLANE_TOOL_NAMES parity remains untouched
+    expect(CONTROL_PLANE_TOOL_NAMES).not.toContain(GOV_STAGING_SUBMIT_TOOL);
+    // Unknown tools still fail closed
+    expect(isControlPlaneTool("gov_nonexistent_tool")).toBe(false);
+  });
 });
