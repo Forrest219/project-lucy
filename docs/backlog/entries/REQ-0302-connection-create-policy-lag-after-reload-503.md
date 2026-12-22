@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0302` |
 | 类型 | `需求` |
 | 优先级 | `P2` |
-| 阶段 | `S0` |
+| 阶段 | `S1`（Spec/Plan 草案已起草，待 S2 终审与 S3 授权） |
 | 目标版本 | `v0.44.1`（2026-12-22 委托人指示推进挂车；挂车 ≠ 开发授权） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权 |
 
@@ -31,4 +31,5 @@
 - 目标补丁：[v0.44.1 补丁范围](../../releases/v0.44.1-scope.md)
 - 来源：[REQ-0296](REQ-0296-admin-audit-guardrails-and-config-compile-relief.md)
 - 错题本：[2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](../../lessons/2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md)
-- 配对 Spec / Plan：待立项
+- 主 Spec：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md](../../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md)（`v0.1-draft`）
+- 配对 Plan：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md](../../plans/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md)（`v0.1-draft`）
