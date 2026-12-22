@@ -388,6 +388,20 @@ export type PublishedPlainDetailCompileResult =
   | { status: "complex" }
   | { status: "unavailable"; reason: PublishedPlainDetailCompileUnavailableReason };
 
+export type PublishedPlainDetailCompileOptions = {
+  allowUnusedRelationships?: boolean;
+  withMetadata?: boolean;
+  mysqlTypes?: boolean;
+  /**
+   * REQ-0299 — Lower-cased bare column names referenced by the current query
+   * (dimensions, filters, order_by, and row-policy predicates). When omitted or
+   * null, any derived expression column conservatively falls back to `complex`.
+   */
+  referencedColumns?: ReadonlySet<string> | null;
+};
+
+export { extractPlainDetailReferencedColumns } from "./detail-query-refs.js";
+
 /**
  * Compile a single plain source from the verified publication.
  * Returns a discriminated result so callers can distinguish sources that
@@ -397,7 +411,7 @@ export type PublishedPlainDetailCompileResult =
 export async function publishedPlainDetailCompileSourceDetailed(
   view: DetailGrainView,
   upstreamPlan?: string,
-  options?: { allowUnusedRelationships?: boolean; withMetadata?: boolean; mysqlTypes?: boolean }
+  options?: PublishedPlainDetailCompileOptions
 ): Promise<PublishedPlainDetailCompileResult> {
   try {
     const { connectionId, sourceName } = view.executionSource;
@@ -458,6 +472,7 @@ export async function publishedPlainDetailCompileSourceDetailed(
     const columns: PublishedPlainDetailSource["columns"] = [];
     const physicalColumns: NonNullable<PublishedPlainDetailSource["physicalColumns"]> = [];
     const declaredTypes = new Map<string, string>();
+    const derivedColumns = new Set<string>();
     const typeMapper = mysqlTypes ? plainMysqlDetailType : plainDetailType;
     const seenColumnNames = new Set<string>();
     for (const raw of definition.columns) {
@@ -465,13 +480,19 @@ export async function publishedPlainDetailCompileSourceDetailed(
         || typeof raw.type !== "string") {
         return { status: "unavailable", reason: "definition_invalid" };
       }
-      if (raw.expr != null) return { status: "complex" };
       const lowerName = raw.name.toLowerCase();
       if (seenColumnNames.has(lowerName)) {
         return { status: "unavailable", reason: "definition_invalid" };
       }
       seenColumnNames.add(lowerName);
       declaredTypes.set(raw.name, raw.type);
+      if (raw.expr != null) {
+        // REQ-0299 — Derived expression columns are tracked separately rather than
+        // immediately rejecting the whole source; only queries referencing them
+        // fall back to `complex`.
+        derivedColumns.add(lowerName);
+        continue;
+      }
       const group = typeMapper(raw.type);
       if (!group) {
         // Omitting known non-scalars from the entire binding map prevents
@@ -520,19 +541,30 @@ export async function publishedPlainDetailCompileSourceDetailed(
         if (!declaredTypes.has(annotation.name)) {
           // Overlay-only derived columns (e.g. YEAR(order_date)) are valid
           // semantic definitions but cannot be projected as raw physical rows.
-          // Keep them on the full semantic planner instead of rejecting the
-          // whole source as an invalid definition.
-          if (annotation.expr != null) return { status: "complex" };
+          if (annotation.expr != null) {
+            derivedColumns.add(annotation.name.toLowerCase());
+            continue;
+          }
           return { status: "unavailable", reason: "definition_invalid" };
         }
-        const column = columns.find(({ name }) => name === annotation.name);
+        const columnIndex = columns.findIndex(({ name }) => name === annotation.name);
+        const column = columnIndex >= 0 ? columns[columnIndex] : undefined;
         if (annotation.expr != null && annotation.expr !== annotation.name
-          && annotation.expr !== "`" + annotation.name + "`") return { status: "complex" };
+          && annotation.expr !== "`" + annotation.name + "`") {
+          // REQ-0299 — When an overlay overrides a physical column with a non-identity
+          // expression, remove it from physical bindings so it can never be read raw.
+          const lower = annotation.name.toLowerCase();
+          derivedColumns.add(lower);
+          if (columnIndex >= 0) columns.splice(columnIndex, 1);
+          const physIndex = physicalColumns.findIndex(({ name }) => name.toLowerCase() === lower);
+          if (physIndex >= 0) physicalColumns.splice(physIndex, 1);
+        }
         if (annotation.type != null) {
           if (typeof annotation.type !== "string") {
             return { status: "unavailable", reason: "definition_invalid" };
           }
-          if (column ? typeMapper(annotation.type) !== column.type
+          if (column && !derivedColumns.has(annotation.name.toLowerCase())
+            ? typeMapper(annotation.type) !== column.type
             : annotation.type.trim().toLowerCase() !== declaredTypes.get(annotation.name)!.trim().toLowerCase()) {
             return { status: "unavailable", reason: "definition_invalid" };
           }
@@ -551,6 +583,16 @@ export async function publishedPlainDetailCompileSourceDetailed(
         return { status: "unavailable", reason: "internal_error" };
       }
       return { status: "unavailable", reason: "grain_unavailable" };
+    }
+    if (derivedColumns.size > 0) {
+      const refs = options?.referencedColumns;
+      if (refs == null) return { status: "complex" };
+      if (grain.columns.some((col) => derivedColumns.has(col.toLowerCase()))) {
+        return { status: "complex" };
+      }
+      for (const ref of refs) {
+        if (derivedColumns.has(ref.toLowerCase())) return { status: "complex" };
+      }
     }
     if ((await detailGrainViewIsCurrent(view)) !== "current") {
       return { status: "unavailable", reason: "view_stale" };
@@ -577,7 +619,7 @@ export async function publishedPlainDetailCompileSourceDetailed(
 export async function publishedPlainDetailCompileSource(
   view: DetailGrainView,
   upstreamPlan?: string,
-  options?: { allowUnusedRelationships?: boolean; withMetadata?: boolean; mysqlTypes?: boolean }
+  options?: PublishedPlainDetailCompileOptions
 ): Promise<PublishedPlainDetailSource | null> {
   const result = await publishedPlainDetailCompileSourceDetailed(view, upstreamPlan, options);
   return result.status === "ok" ? result.source : null;

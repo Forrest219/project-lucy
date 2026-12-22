@@ -193,7 +193,7 @@ beforeEach(async () => {
 afterEach(async () => {
   if (prevRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = prevRoot;
-  await rm(projectRoot, { recursive: true, force: true });
+  await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });
 
 describe("GET /api/admin/roles", () => {
@@ -256,7 +256,7 @@ describe("GET /api/admin/roles", () => {
   });
 
   it("keeps yaml roles authoritative when a template id collides", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(CUSTOM_KX_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -277,7 +277,7 @@ describe("GET /api/admin/roles", () => {
   });
 
   it("includes usageCount and users list for yaml roles", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(IN_USE_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -299,7 +299,7 @@ describe("GET /api/admin/roles", () => {
   });
 
   it("attaches configUpdatedAt from access.yaml mtime only on yaml roles", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(IN_USE_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -417,7 +417,7 @@ describe("P1-58 SC-03 — role list display snapshot", () => {
 
 describe("GET /api/admin/roles/:roleId", () => {
   it("returns yaml role detail with allow body and effective permissions", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(ANALYST_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -954,7 +954,7 @@ describe("PATCH /api/admin/roles/:roleId", () => {
   });
 
   it("allows editing a yaml role that shadows a built-in template id", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(CUSTOM_KX_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -990,7 +990,7 @@ describe("PATCH /api/admin/roles/:roleId", () => {
 
 describe("DELETE /api/admin/roles/:roleId", () => {
   it("blocks delete of in-use role with 409 ROLE_IN_USE", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(IN_USE_ACCESS_YAML);
     process.env.KTX_PROJECT_ROOT = projectRoot;
     process.env.LUCY_CONTENT_ROOT = ".";
@@ -1040,7 +1040,7 @@ describe("DELETE /api/admin/roles/:roleId", () => {
   });
 
   it("refuses to delete a row-policy role without a preview confirmation", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(`roles:
   scoped_unused:
     allow:
@@ -1088,7 +1088,7 @@ defaults:
   });
 
   it("returns 403 PROTECTED_ROLE when deleting formal lucy_admin", async () => {
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     projectRoot = await makeProject(`roles:
   lucy_admin:
     description: 平台运维数据面（非 WebUI 登录账户）

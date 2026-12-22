@@ -10,6 +10,7 @@ import {
   type DetailGrainView,
   type PublishedPlainDetailCompileUnavailableReason
 } from "./detail-grain.js";
+import { extractPlainDetailReferencedColumns } from "./detail-query-refs.js";
 import { readMysqlPublishedDetail, type MysqlDispatchRecheck, type MysqlSqlValue } from "./detail-fetch-mysql.js";
 import {
   compilePlainMysqlDetail,
@@ -94,6 +95,22 @@ function mapSnapshotFailure(reason: string): { stage: DetailExecutionStage; caus
   }
 }
 
+function collectForcedFilterFields(forced?: ForcedFiltersPayload): string[] {
+  if (!forced) return [];
+  const fields: string[] = [];
+  for (const branch of forced.or ?? []) {
+    for (const pred of branch.and ?? []) {
+      if (typeof pred.field === "string" && pred.field.trim()) fields.push(pred.field);
+    }
+  }
+  if (Array.isArray(forced.perSourcePayloads)) {
+    for (const nested of forced.perSourcePayloads) {
+      fields.push(...collectForcedFilterFields(nested));
+    }
+  }
+  return fields;
+}
+
 /**
  * Static planning path shared by explain and execution. Performs no database
  * connection and never returns SQL text to callers that should not expose it.
@@ -126,10 +143,15 @@ export async function planPublishedPlainMysqlDetail(input: {
     return { status: "unavailable", stage: "view", cause: "view_stale" };
   }
 
+  const referencedColumns = extractPlainDetailReferencedColumns({
+    query: input.requestArgs,
+    extraFields: collectForcedFilterFields(input.forcedFilters)
+  });
   const sourceResult = await publishedPlainDetailCompileSourceDetailed(input.view, undefined, {
     allowUnusedRelationships: true,
     withMetadata: true,
-    mysqlTypes: true
+    mysqlTypes: true,
+    referencedColumns
   });
   if (sourceResult.status === "unavailable") {
     return { status: "unavailable", ...mapSourceCompileFailure(sourceResult.reason) };

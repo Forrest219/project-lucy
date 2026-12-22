@@ -84,7 +84,7 @@ describe("REQ-0141 F-R3-1 / SC-03: local congestion observability without reload
     const congested = await readCausalDiagnostics({ kind: "probe_congestion" });
     expect(congested.entries).toHaveLength(1);
     configureCausalDiagnosticsForTests({ filePath: null, limits: null });
-    await rm(ringDir, { recursive: true, force: true });
+    await rm(ringDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 });
 
@@ -224,7 +224,7 @@ describe("REQ-0141 RSR-03 §4 / RSR-04 §3: watcher loss & same-context slot pre
     resetDisplaySnapshotsForTests();
     if (prevRoot === undefined) delete process.env.LUCY_PROJECT_ROOT;
     else process.env.LUCY_PROJECT_ROOT = prevRoot;
-    if (tmpRoot) await rm(tmpRoot, { recursive: true, force: true });
+    if (tmpRoot) await rm(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it("preserves committed slots on same-context self-heal when disk files did not change", async () => {
@@ -273,7 +273,7 @@ describe("REQ-0141 SC-06 / RSR-06: persistent causal diagnostic ring", () => {
   afterEach(async () => {
     await flushCausalDiagnosticsForTests();
     configureCausalDiagnosticsForTests({ filePath: null, limits: null });
-    if (tmpDir) await rm(tmpDir, { recursive: true, force: true });
+    if (tmpDir) await rm(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it("persists correlated records to disk and filters by operationId/kind across reads", async () => {

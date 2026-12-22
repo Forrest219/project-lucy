@@ -20,6 +20,7 @@ vi.mock("../publish-authority.js", () => ({
 }));
 vi.mock("./field-exposure.js", () => ({ admitToolsCallEntry: vi.fn(() => ({ allow: true })), loadServingGeneration: vi.fn(async () => ({ generationId: "g", exposureLedgersBySource: new Map() })) }));
 import {
+  extractPlainDetailReferencedColumns,
   publishedPlainDetailCompileSource,
   publishedPlainDetailCompileSourceDetailed,
   publishedPartitionProfile,
@@ -219,5 +220,157 @@ describe("partition key visibility", () => {
     expect(await publishedPartitionKeysVisible(view, profile)).toBe(false);
     delete state.files[overlayPath]; state.current = false;
     expect(await publishedPartitionKeysVisible(view, profile)).toBe(false);
+  });
+});
+
+describe("REQ-0299 unreferenced expression column passthrough", () => {
+  const mysqlOptions = { allowUnusedRelationships: true, withMetadata: true, mysqlTypes: true } as const;
+
+  it("SC-01/D02: allows Doris and MySQL plain detail when table or overlay defines unreferenced expr columns", async () => {
+    state.files[sourcePath] = {
+      tables: {
+        t: {
+          table: "s.t",
+          grain: ["id"],
+          columns: [
+            { name: "id", type: "bigint" },
+            { name: "duplicate", type: "string" },
+            { name: "derived_flag", type: "string", expr: "CASE WHEN id > 0 THEN 'Y' ELSE 'N' END" }
+          ]
+        }
+      }
+    };
+    state.files[overlayPath] = {
+      columns: [{ name: "overlay_year", type: "number", expr: "YEAR(dt)" }]
+    };
+
+    // Without referencedColumns, legacy callers conservatively stay complex.
+    expect(await publishedPlainDetailCompileSource(view)).toBeNull();
+
+    const refs = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }, { field: "t.duplicate" }] }
+    });
+    expect(refs).toEqual(new Set(["id", "duplicate"]));
+
+    const dorisSource = await publishedPlainDetailCompileSource(view, undefined, { referencedColumns: refs });
+    expect(dorisSource).toEqual({
+      name: "t",
+      table: "s.t",
+      grain: ["id"],
+      columns: [{ name: "id", type: "number" }, { name: "duplicate", type: "string" }],
+      joins: [],
+      measures: []
+    });
+
+    const mysqlResult = await publishedPlainDetailCompileSourceDetailed(view, undefined, {
+      ...mysqlOptions,
+      referencedColumns: refs
+    });
+    expect(mysqlResult.status).toBe("ok");
+    if (mysqlResult.status === "ok") {
+      expect(mysqlResult.source.columns.map((c) => c.name)).toEqual(["id", "duplicate"]);
+      expect(mysqlResult.source.physicalColumns?.map((c) => c.name)).toEqual(["id", "duplicate"]);
+    }
+  });
+
+  it("SC-03: falls back to complex when derived column is referenced in dimensions, order_by, string filters, or row-policy SQL", async () => {
+    state.files[sourcePath] = {
+      tables: {
+        t: {
+          table: "s.t",
+          grain: ["id"],
+          columns: [
+            { name: "id", type: "bigint" },
+            { name: "duplicate", type: "string" },
+            { name: "derived_flag", type: "string", expr: "UPPER(duplicate)" }
+          ]
+        }
+      }
+    };
+
+    const inDims = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.derived_flag" }] }
+    });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: inDims }))
+      .toEqual({ status: "complex" });
+
+    const inOrder = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], order_by: [{ field: "t.derived_flag", direction: "desc" }] }
+    });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: inOrder }))
+      .toEqual({ status: "complex" });
+
+    const inStringFilter = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], filters: ["t.derived_flag = 'Y' AND duplicate != 'derived_flag'"] }
+    });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: inStringFilter }))
+      .toEqual({ status: "complex" });
+
+    const inPolicySql = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }] },
+      sqlExpressions: ["channel_name NOT IN ('GDT','OCEAN') OR t.derived_flag = 'Y'"]
+    });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: inPolicySql }))
+      .toEqual({ status: "complex" });
+
+    // Mentioning the derived column name only inside a string literal must NOT trigger complex.
+    const onlyInLiteral = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], filters: ["duplicate = 'derived_flag'"] }
+    });
+    expect(onlyInLiteral).toEqual(new Set(["id", "duplicate"]));
+    expect((await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: onlyInLiteral })).status)
+      .toBe("ok");
+
+    // Unlexable SQL expression returns null and conservatively falls back to complex.
+    const brokenSql = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], filters: ["duplicate = 'unterminated"] }
+    });
+    expect(brokenSql).toBeNull();
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: brokenSql }))
+      .toEqual({ status: "complex" });
+  });
+
+  it("SC-04: removes overlay-overridden physical column from physical bindings and forces complex when selected", async () => {
+    state.files[overlayPath] = {
+      columns: [{ name: "duplicate", expr: "LOWER(duplicate)" }]
+    };
+
+    const unreferenced = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }] }
+    });
+    const okResult = await publishedPlainDetailCompileSourceDetailed(view, undefined, {
+      ...mysqlOptions,
+      referencedColumns: unreferenced
+    });
+    expect(okResult.status).toBe("ok");
+    if (okResult.status === "ok") {
+      expect(okResult.source.columns.map((c) => c.name)).toEqual(["id"]);
+      expect(okResult.source.physicalColumns?.map((c) => c.name)).toEqual(["id"]);
+    }
+
+    const referenced = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }, { field: "t.duplicate" }] }
+    });
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, {
+      ...mysqlOptions,
+      referencedColumns: referenced
+    })).toEqual({ status: "complex" });
+  });
+
+  it("SC-05: keeps sql views, membership filters, exclude_columns, and hidden fields complex", async () => {
+    const refs = new Set(["id"]);
+    const table = (state.files[sourcePath] as { tables: { t: Record<string, unknown> } }).tables.t;
+    table.sql = "SELECT id, duplicate FROM raw_t";
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: refs }))
+      .toEqual({ status: "complex" });
+    delete table.sql;
+
+    state.files[overlayPath] = { exclude_columns: ["duplicate"] };
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: refs }))
+      .toEqual({ status: "complex" });
+
+    state.files[overlayPath] = { column_overrides: [{ name: "duplicate", visibility: "hidden" }] };
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: refs }))
+      .toEqual({ status: "complex" });
   });
 });
