@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/handoff.v1.schema.json",
+  "title": "Data Modeling SPI Handoff v1",
+  "description": "Controlled source-table context handoff exported by data_handoff_prepare (wire schema_version lucy-to-moz.handoff.v1).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "handoff_id",
+    "created_at",
+    "requester",
+    "business_question",
+    "upstream_tables"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "lucy-to-moz.handoff.v1"
+    },
+    "handoff_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "requester": {
+      "type": "object",
+      "required": ["lucy_user_id", "roles"],
+      "properties": {
+        "lucy_user_id": { "type": "string", "minLength": 1 },
+        "roles": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "business_question": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requested_schedule": {
+      "type": ["string", "null"]
+    },
+    "upstream_tables": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["connection_id", "engine", "schema", "table"],
+        "properties": {
+          "connection_id": { "type": "string", "minLength": 1 },
+          "engine": { "type": "string", "minLength": 1 },
+          "schema": { "type": "string", "minLength": 1 },
+          "table": { "type": "string", "minLength": 1 },
+          "grain": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "description": { "type": "string" },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "type": { "type": "string" },
+                "description": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "row_policy_constraints": {
+            "type": "object",
+            "required": ["protected", "policy_keys", "source_roles"],
+            "properties": {
+              "protected": { "type": "boolean" },
+              "policy_keys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                }
+              },
+              "source_roles": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "wiki_references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "summary"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "summary": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

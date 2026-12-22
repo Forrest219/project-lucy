@@ -9,6 +9,10 @@ import {
   resolveToolOrAlias
 } from "../mcp/tool-registry.js";
 import {
+  DATA_HANDOFF_PREPARE_TOOL,
+  isDataModelingEnabled
+} from "../modules/data-modeling/config.js";
+import {
   hasCertifiedMetricsForMcp,
   isMetricsMcpEnabled,
   METRIC_READ_ALIAS,
@@ -4577,6 +4581,12 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
     // REQ-0242 — Metric sidecar discovery tools are strictly gated by LUCY_METRICS_MCP_ENABLED + certified metrics below.
     if (METRIC_SIDECAR_TOOL_SET.has(tool)) return false;
+    // REQ-0248 — Data modeling handoff tool requires BOTH modules.data_modeling.enabled=true AND explicit role grant
+    // (never auto-granted to existing read-only or wildcard tools:["*"] roles).
+    if (tool === DATA_HANDOFF_PREPARE_TOOL) {
+      if (!isDataModelingEnabled()) return false;
+      return resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL);
+    }
     const wildcardTables = resolved.permissions.tables.includes("*");
     // P-GATE-03: DataPlane visible iff ≥1 capability — except legacy tables:* (capability list empty by design).
     if (DATA_PLANE_TOOL_SET.has(tool)) return wildcardTables || capabilityTools.has(tool);
@@ -6112,6 +6122,9 @@ export async function authorizeAndRewrite(
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
   // policy recompile would keep serving rows under an unverified policy.
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+    return { allowed: false, reason: "tool_unavailable" };
+  }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
     return { allowed: false, reason: "policy_degraded_deny" };
   }
@@ -6213,6 +6226,21 @@ export async function authorizeAndRewrite(
     const granted = roleIds.some((roleId: string) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
     return granted ? allow() : { allowed: false, reason: "tool_forbidden" };
   }
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    // Must be explicitly granted (never auto-granted by wildcard "*" or existing read-only roles).
+    if (!resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
+  }
+
   if (!resolved.ok) {
     return { allowed: false, reason: resolved.reason };
   }
@@ -6659,6 +6687,9 @@ export async function checkToolChannelOnly(
   toolName: string,
   options?: ToolChannelCheckOptions
 ): Promise<ToolChannelDecision> {
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+    return { allowed: false, reason: "tool_unavailable" };
+  }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
     return { allowed: false, reason: "policy_degraded_deny" };
   }
@@ -6775,6 +6806,21 @@ export async function checkToolChannelOnly(
     if (legacyAllow || roleIds.length === 0) return { allowed: false, reason: "context_role_required" };
     const granted = roleIds.some((roleId) => toolGrantMatches(roleMetaTools?.[roleId], toolName));
     return granted ? { allowed: true } : { allowed: false, reason: "tool_forbidden" };
+  }
+
+  if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    // Must be explicitly granted (never auto-granted by wildcard "*" or existing read-only roles).
+    if (!resolved.permissions.tools.includes(DATA_HANDOFF_PREPARE_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden", denialStage: "tool_grant" };
+    }
+    return { allowed: true };
   }
 
   if (!resolved.ok) {

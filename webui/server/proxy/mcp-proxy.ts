@@ -13,6 +13,8 @@ import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFe
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
 import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
+import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
+import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -2231,6 +2233,9 @@ function localToolBuilders(
     { name: "lucy_report_template", build: lucyReportTemplateTool }
   ];
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
+  if (isDataModelingEnabled()) {
+    builders.push({ name: DATA_HANDOFF_PREPARE_TOOL, build: dataHandoffPrepareToolDescriptor });
+  }
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
     builders.push({ name: "lucy_begin_question", build: lucyBeginQuestionTool });
     builders.push({ name: "lucy_continue_question", build: lucyContinueQuestionTool });
@@ -11708,6 +11713,72 @@ async function buildDenialRepairPayload(
         allowed,
         reason: allowed ? "allowed" : (decision.reason ?? "wiki_forbidden"),
         policySource: "wiki_acl"
+      });
+      return;
+    }
+    if (toolName === DATA_HANDOFF_PREPARE_TOOL) {
+      const result = await executeDataHandoffPrepare(identity, toolArgs, {
+        skipAudit: true,
+        requestId,
+        lucySessionId: requestMeta.lucySessionId,
+        lucyTurnId: requestMeta.lucyTurnId
+      });
+      const responseBody = result.ok
+        ? jsonRpcToolResult(requestId, JSON.stringify(result.payload, null, 2))
+        : jsonRpcToolResult(requestId, result.message, {
+            isError: true,
+            feedback: {
+              origin: "local",
+              reason: result.reason,
+              category: result.category,
+              traceId
+            }
+          });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      const outcome = result.ok
+        ? "ok"
+        : result.category === "authorization"
+          ? "denied"
+          : "error";
+      const auditArgsSummary = result.ok
+        ? { handoff_id: result.handoffId, table_count: result.tables.length }
+        : argsSummary;
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: DATA_HANDOFF_PREPARE_TOOL,
+        tables: result.ok ? result.tables : undefined,
+        argsSummary: auditArgsSummary,
+        ...queryMeta,
+        outcome,
+        errorDetail: result.ok ? undefined : result.reason,
+        executionEvidence: executionEvidenceFromObservation({
+          executed: result.ok,
+          authorizationAllowed: outcome !== "denied"
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, result.ok ? "allowed" : result.reason))
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName: DATA_HANDOFF_PREPARE_TOOL,
+        status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary: auditArgsSummary,
+        allowed: outcome !== "denied",
+        reason: result.ok ? "allowed" : result.reason
       });
       return;
     }

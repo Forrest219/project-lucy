@@ -2,50 +2,57 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划／**v0.1-draft** |
-| 日期 / 功能编号 | 2026-12-11／**REQ-0249**（P1，目标列车 **`v0.45.0`**，拟待开线授权） |
-| 状态 | S0｜v0.1-draft 草案（2026-12-11 起草；终稿未确权；未获开发授权） |
+| 文档类型 / 版本 | 分阶段实施计划／**v0.2** |
+| 日期 / 功能编号 | 2026-12-22／**REQ-0249**（P1，目标列车 **`v0.50.0` 能力测试**，拟待开线授权） |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
+| 状态 | S2｜v0.2 终稿已确权（2026-12-22 独立终审通过，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)；定档 `v0.50.0` 能力测试；未获开发授权） |
 | 授权边界 | **未获开发授权**。起草 Plan ≠ 终稿确权 ≠ 开工授权；未获开发授权前不得修改运行代码 |
-| 验收 | Spec `SC-01`–`SC-12`（最小充分夹具档位：`lean`） |
-| 关联 | [Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [需求正文](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) · 对侧 `project-moz` `SPEC-005` |
+| 验收 | Spec `SC-01`–`SC-14`（最低充分夹具档：`lean`，复用既有 named volume，双栈 compose 显式项目名、会话结束 `down` 保留卷，见 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)；须执行双态回归：`modules.data_modeling.enabled=false` 零足迹 ＋ `enabled=true` 联调 ＋ 动态关闭安全） |
+| 关联 | [Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [需求正文](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) · [v0.50.0 范围单](../releases/v0.50.0-scope.md) · 对侧 `project-moz` `SPEC-005` |
 
 ## 目标
 
-通过既有 `lucy_config` 控制面幂等接收 `moz-to-lucy.publish.v1.json` 及语义／Wiki 草稿，落入默认 fail-closed 的 staged 暂存态；发布工作台展示上游血缘并预填行策略建议，管理员确认后复用 `REQ-0147/0148` 结算与执行层热重载，全程双主体审计。
+在 `modules.data_modeling.enabled=true`（默认 `false`）时，通过基于 `REQ-0252`（`ToolRegistry`）与 `REQ-0200`（授权顺序）的模块级控制面工具 `gov_staging_submit`（仅限中性角色 `data_modeling_publisher`）幂等接收 `moz-to-lucy.publish.v1.json` 及语义／Wiki 草稿，落入默认 fail-closed 的 staged 暂存态；发布工作台按需挂载血缘与行策略预填插槽，管理员确认后复用 `REQ-0147/0148` 结算与执行层热重载，全程双主体审计；动态关闭模块后已发布成品持续可查、未审批 staged 草稿安全封存。
 
 ## 开工前置
 
-1. 委托人完成 Spec 评审与终稿确权（S0 → S2）。
-2. 与 `project-moz` `SPEC-005` 共同冻结 `moz-to-lucy.publish.v1` Schema。
-3. 明确控制面入驻复用 `REQ-0161` 写锁与恢复围栏，不与发布工作台外层抢锁。
+1. ~~委托人完成 Spec 评审与终稿确权（S0 → S2）~~（已于 2026-12-22 完成 S2 独立终审确权，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)）。
+2. 与对侧 `project-moz` `SPEC-005` / `SPEC-006` 共同冻结 `moz-to-lucy.publish.v1` Schema 与 `gov_staging_submit` 回调契约。
+3. 明确控制面入驻复用 `REQ-0161` 写锁与恢复围栏，不与发布工作台外层抢锁；复用 `REQ-0252`/`REQ-0200` 门禁基线。
 4. 委托人明示 `REQ-0249` 开发授权（S2 → S3）。
 
 ## 实施步骤（未开工）
 
-### Task 1：接收、幂等与结构校验 — 映射 `SC-01`／`SC-02`／`SC-03`／`SC-05`
+### Task 1：模块门控与动态关闭安全 — 映射 `SC-13`／`SC-14`
 
-- 文件：`webui/server`（`lucy_config` 控制面接收路径）、`audit.sqlite` 幂等表、overlay/Wiki 草稿落盘。
-- 改动：`moz_publisher` 写权校验；`idempotency_key` 幂等；`publish.v1.json` Schema＋PASS 证据＋禁 `ods_`＋overlay YAML 校验；staged 落盘不碰生效态。
+- 文件：`webui/server/modules/data-modeling/staging.ts`、`webui/server/mcp/tool-registry.ts`、`webui/server/mcp/tool-profile.ts`。
+- 改动：`modules.data_modeling.enabled=false` 时不注册 `gov_staging_submit` 与对应 WebUI 插槽；动态关闭后，已发布的语义产物与表保持可查，未审批 staged 草稿静默冻结且不可见。
+- 单测：关闭态零足迹、动态关闭后已发布成品零回归与 staged 隔离。
+
+### Task 2：接收、幂等与结构校验 — 映射 `SC-01`／`SC-02`／`SC-03`／`SC-04`／`SC-05`
+
+- 文件：`webui/server/modules/data-modeling/staging.ts`、`webui/server/ops/ops-tools.ts`（复用 `invokeOpsTool` / `normalizeOpsIdempotencyKey`）、`webui/server/proxy/acl.ts`（`checkToolChannelOnly`）、`audit.sqlite` 幂等表、overlay/Wiki 草稿落盘。
+- 改动：`data_modeling_publisher` 写权校验（对齐 `REQ-0200` 顺序）；`idempotency_key` 幂等；`publish.v1.json` Schema＋PASS 证据＋禁 `ods_`＋overlay YAML 校验；staged 落盘不碰生效态。
 - 单测：越权拒绝、幂等去重、结构校验、staged 不可见。
 
-### Task 2：发布工作台血缘权限预填 — 映射 `SC-06`／`SC-07`／`SC-08`
+### Task 3：发布工作台血缘权限预填插槽 — 映射 `SC-06`／`SC-07`／`SC-08`
 
-- 文件：发布工作台前端与 `access.yaml` 预填逻辑。
+- 文件：发布工作台前端条件插槽与 `access.yaml` 预填逻辑（仅 `modules.data_modeling.enabled=true` 渲染，文案去供应商代号）。
 - 改动：展示 `upstream_lineage` / `row_policy_inheritance`；`L25-14` 行策略模板预填；防误放行硬门闩（未配行策略即开放给受限角色时阻断＋二次确认）。
-- 单测：预填正确性、硬门闩拦截、审计归因。
+- 单测：预填正确性、硬门闩拦截、审计归因、关闭态 DOM 零残留。
 
-### Task 3：发布结算与热重载复用 — 映射 `SC-09`／`SC-10`／`SC-11`／`SC-12`
+### Task 4：发布结算与热重载复用 — 映射 `SC-09`／`SC-10`／`SC-11`／`SC-12`
 
-- 改动：复用 `REQ-0147/0148` 结算、`REQ-0162` 批量写、Spec 191 热重载；`config_change_log` 双主体归因；重启安全隔离；既有非 Moz 来源回归。
+- 改动：复用 `REQ-0147/0148` 结算、`REQ-0162` 批量写、Spec 191 热重载；`config_change_log` 双主体归因；重启安全隔离；既有非外部加工来源回归。
 - 单测：批准上线、双主体审计、重启隔离、全量回归。
 
 ## 验收
 
-`SC-01`–`SC-12` 全部通过；定向与回归 vitest 全绿；`node scripts/lint-spec-docs.mjs` 与全仓门禁无新增违规。
+`SC-01`–`SC-14` 全部通过（含关闭态零足迹、开启态联调与动态关闭安全）；定向与回归 vitest 全绿；`node scripts/lint-spec-docs.mjs` 与全仓门禁无新增违规。
 
 ## 完成定义
 
-功能合同收口（S5）以 UAT 套件在隔离 Docker `lean` 栈实测 PASS 及收口记录落盘为准；本条收口不表示可上线。
+功能合同收口（S5）以 UAT 套件在隔离 Docker `lean` 栈实测 PASS 及收口记录落盘为准；本条定位为 `v0.50.0` 能力测试，收口不表示可上线。
 
 ## 风险
 
@@ -53,7 +60,8 @@
 |---|---|
 | 未经审批自动开放新表 | staged 默认 fail-closed，批准前对问数 Agent 不可见 |
 | 建批与审批同主体绕过四眼 | `config_change_log` 强制双主体归因（符合 D8） |
+| 客户停购增值模块导致历史表不可查 | 已发布资产独立于模块开关，动态关闭仅停用新提交与预填插槽 |
 
 ## 浏览器验证
 
-本条涉及发布工作台增强，WebUI 交互合同与前台计时随 `v0.45.0` UX 列车开线时按 `lint:spec-docs` 交互合同门禁补全；当前 S0 草案未执行浏览器验证。
+本条涉及发布工作台条件插槽增强，S3 触及前端插槽改动前须按 `lint:spec-docs` 交互合同门禁补全完整元素清单与 Q1–Q6 评审并执行真实前台浏览器＋即时计时；当前 S2 终稿未执行浏览器验证。

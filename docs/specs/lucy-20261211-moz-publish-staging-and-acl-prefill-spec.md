@@ -1,43 +1,53 @@
-# Moz 集成 I2：基于 `lucy_config` 的 Moz 成品暂存入驻与血缘权限预填 Spec
+# 数据加工与调度增值模块 I2：受控成品暂存入驻与血缘权限预填 Spec
 
 | 元数据 | 内容 |
 |---|---|
-| 文档名称 | Moz 集成 I2：Moz 成品暂存入驻与血缘权限预填 Spec |
+| 文档名称 | 数据加工与调度增值模块 I2：受控成品暂存入驻与血缘权限预填 Spec |
 | 文档类型 | Spec |
-| 版本 | v0.1-draft |
-| 撰写日期 | 2026-12-11 |
+| 版本 | v0.2 |
+| 撰写日期 | 2026-12-22 |
 | 撰写人 | Gemini |
 | 委托人 | xingchen |
-| 基于材料 | `project-moz/docs/specs/spec-005-row-policy-preservation-and-lucy-export.md`；`REQ-0161`（`lucy_config` 控制面）；`REQ-0147/0148`（语义发布问数面结算）；`L25-14`（行策略模板） |
-| 适用范围 | 接收 `moz-to-lucy.publish.v1.json` 写入 staged 暂存队列、发布工作台血缘权限预填与热重载放行 |
+| 架构对齐 | MCP §6.1 · MCP §6.3 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
+| 基于材料 | `project-moz/docs/specs/spec-005-row-policy-preservation-and-lucy-export.md`；`REQ-0161`（控制面写权底座）；`REQ-0252`（单一工具注册表与 `gov_*` 规范命名）；`REQ-0200`（鉴权先于参数校验）；`REQ-0147/0148`（语义发布问数面结算）；`L25-14`（行策略模板）；`docs/releases/v0.50.0-scope.md` |
+| 适用范围 | `data_modeling` 可独立开关增值模块：接收 `moz-to-lucy.publish.v1.json` 写入 staged 暂存队列、发布工作台血缘权限预填与热重载放行 |
 | 输出位置 | docs/specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md |
 | 台账号 | 无 |
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S0 |
-| 状态 | **v0.1-draft。仅起草供评审。未终稿确权；未获开发授权；禁止改运行代码。** 拟挂 `v0.45.0` 或独立集成波次（不挤占 `v0.41` 核心五道闸）。UAT：NOT RUN。≠ 可上线 |
-| 关联需求 | `REQ-0249`（Moz 孪生集成波次 I2） |
-| 对侧规格 | `project-moz/docs/specs/spec-005-row-policy-preservation-and-lucy-export.md`（`SPEC-005`） |
+| 阶段 | S2 |
+| 状态 | S2｜v0.2 终稿已确权（2026-12-22 独立终审通过，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)）。**未获开发授权；禁止改运行代码。** 挂 **`v0.50.0`（能力测试）**，定位为可独立开关的积木式增值模块（默认关闭）。UAT：NOT RUN。≠ 可上线 |
+| 关联需求 | `REQ-0249`（`v0.50.0` 能力测试 · 数据加工与调度增值模块 I2） |
+| 对侧规格 | `project-moz/docs/specs/spec-005-row-policy-preservation-and-lucy-export.md`（`SPEC-005`；Moz 为参考实现引擎） |
 
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：通过既有 `lucy_config` 控制面幂等接收 Moz 推送的 `moz-to-lucy.publish.v1.json` 及语义/Wiki 草稿，落入**待审暂存态（staged，默认 fail-closed 不可见）**；管理员在发布工作台查看上游血缘与自动预填的行策略建议，经人工确认后复用既有语义发布结算与执行层热重载上线。
-- 本条出口：SC-01–SC-12（前置满足后方可开发与验收）。
-- 不在本条出口：跳过人工审批自动对业务角色开放新表；自动修改既有已发布源表的权限；替 Moz 执行数据库 DDL。
+- 本条承诺：在部署显式启用 `modules.data_modeling.enabled=true` 的前提下，通过 `gov_*` 控制面（规范工具 `gov_staging_submit`，复用 `REQ-0161` 写权与写锁底座）幂等接收外部加工引擎推送的 `moz-to-lucy.publish.v1.json` 及语义／Wiki 草稿，落入**待审暂存态（staged，默认 fail-closed 不可见）**；管理员在既有发布工作台查看上游血缘与自动预填的行策略建议，经人工确认后复用既有语义发布结算与执行层热重载上线；**当模块关闭（默认 `enabled=false`）时保持零入口、零注册、零数据污染**。
+- 本条出口：SC-01–SC-14（前置满足后方可开发与验收，须通过 `enabled=false` 与 `enabled=true` 双态验收）。
+- 最低充分夹具档：`lean`（复用策略：复用既有 named volume，双栈 compose 显式指定项目名、会话结束 `down` 保留卷；档位选型与水位口径见 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)）。
+- 不在本条出口：跳过人工审批自动对业务角色开放新表；自动修改既有已发布源表的权限；替外部加工引擎执行数据库 DDL。
 - 上线关系：本条收口不表示可上线。
 
-## 1. 接收与暂存合同（复用 `lucy_config`）
+## 1. 模块封装与可独立开关边界（积木式能力）
+
+| 维度 | 合同 |
+|---|---|
+| 模块开关 | 归属 `modules.data_modeling.enabled`（默认 `false`）；未开启时 `ToolRegistry` 不注册 `gov_staging_submit`，发布工作台不渲染外部加工来源卡片与血缘预填区域 |
+| 数据零污染 | 模块关闭或后续关闭开关时，staged 队列元数据与历史审计记录保持只读隔离，不干扰 Lucy 既有手动语义发布与 `access.yaml` 编译 |
+| 去代号与中立 SPI | 控制面提交工具遵循 `REQ-0252` 命名规范采用 **`gov_staging_submit`**（取代旧草案直接耦合 `lucy_config` 命名），服务主体标识使用中立角色权限键 `data_modeling_publisher`（兼容底层 `SPEC-005` `publish.v1` 协议载荷），UI 展示「外部加工成品」而非硬编码引擎代号 |
+
+## 2. 接收与暂存合同（复用 `REQ-0161` 控制面与 `REQ-0252` 注册表）
 
 | 能力面 | 合同 |
 |---|---|
-| 准入身份 | 仅持有显式 `moz_publisher` 控制面写权（基于 `REQ-0161` `lucy_config` 体系与 D8 显式批次交接）的服务 Token 可提交；普通问数 Token 一律拒绝 |
-| 幂等与去重 | 强制校验 `idempotency_key`（如 `moz:p003:git_a1b2c3d:prod`），复用 `audit.sqlite` 同库幂等表；重复推送返回已有 staged 批次 ID，不产生重复草稿 |
+| 准入身份与顺序（对齐 `REQ-0200`） | 仅持有显式 `data_modeling_publisher` 控制面写权（基于 `REQ-0161` 体系、`webui/server/ops/ops-tools.ts` `invokeOpsTool` / `normalizeOpsIdempotencyKey` 与 D8 显式批次交接）的服务 Token 可提交；严格执行 **开关检查 → 身份与写权鉴权（复用 `webui/server/proxy/acl.ts` `checkToolChannelOnly`） → 载荷校验**，普通问数 Token 一律先于参数校验被拒绝 |
+| 幂等与去重 | 强制校验 `idempotency_key`（如 `modeling:p003:git_a1b2c3d:prod` 或 `moz:p003:git_a1b2c3d:prod`），复用 `audit.sqlite` 同库幂等表；重复推送返回已有 staged 批次 ID，不产生重复草稿 |
 | 默认不可见（Fail-Closed） | 写入 staged 队列的 `consumer_views` 候选表、overlay 草稿与 Wiki 草稿**绝不自动写入生效中的 `enabled_tables` 或 `access.yaml`**；在管理员批准前，所有问数 Agent 对该表不可见 |
 | 结构校验 | 校验 `publish.v1.json` 合法性、`views[].name` 严禁以 `ods_` 开头、overlay YAML 符合 KTX semantic-layer schema、且 `evidence_summary.check_result == "PASS"` 与 `row_policy_preservation == "PASS"`（或显式 `SKIPPED`） |
 
-## 2. 血缘权限预填与人工放行（发布工作台增强）
+## 3. 血缘权限预填与人工放行（发布工作台增强）
 
 1. **血缘追溯提示**：在发布工作台展示 staged 批次详情时，读取 `views[].upstream_lineage` 与 `row_policy_inheritance`，高亮提示该新表加工自哪些 Lucy 已有源表，以及源表当前绑定的 Role 与 Row Policy。
 2. **行策略模板预填**：
@@ -46,43 +56,46 @@
      - **防误放行硬门闩**：管理员若试图在未配置任何行策略且未确认豁免的情况下将该表授给受限业务角色，工作台必须阻断并提示二次确认（记入 `config_change_log`）。
 3. **发布与热重载复用**：管理员确认权限与语义草稿后，直接复用既有语义发布结算（`REQ-0147 / 0148`）、批量上表写入韧性（`REQ-0162`）与执行层重载（Spec 191），不另起一套平行发布锁。
 
-## 3. 开发前置（Normative）
+## 4. 开发前置（Normative）
 
 同时满足前 **不得** 进入实现：
 
-1. `v0.41` 核心五道闸与 hezhou 硬门禁收口；
-2. 与 `project-moz` `SPEC-005` 共同冻结 `moz-to-lucy.publish.v1` Schema；
+1. 基于 `v0.44.0` 已收口的 `REQ-0252`（`ToolRegistry`）与 `REQ-0200`（鉴权先于参数校验）对接 `gov_staging_submit`；
+2. 冻结 `modules.data_modeling.enabled` 开关契约并与 `project-moz` `SPEC-005` 共同冻结 `moz-to-lucy.publish.v1` Schema；
 3. 明确控制面入驻复用 `REQ-0161` 写锁与恢复围栏，不与发布工作台外层抢锁；
-4. 常青需求池挂号、本条终稿确权及委托人开发授权。
+4. 常青需求池挂号、本条终稿确权（S0 → S2）及委托人开发授权（S2 → S3）。
 
-## 4. 成功标准（前置满足后）
+## 5. 成功标准（前置满足后）
 
 | ID | 合同 |
 |---|---|
-| SC-01 | 非授权 Token 提交 `publish.v1.json` 被拒绝，零文件写入、零 staged 批次创建 |
+| SC-01 | 非授权 Token 提交 `publish.v1.json` 遵循 `REQ-0200` 先于参数校验被拒绝，零文件写入、零 staged 批次创建 |
 | SC-02 | `evidence_summary.check_result != "PASS"` 或 `views` 含 `ods_` 表名时直接拒绝入驻 |
 | SC-03 | 相同 `idempotency_key` 重复提交返回同一批次状态，不重复创建草稿或覆盖人工编辑 |
-| SC-04 | 入驻完成后、管理员批准前，问数 Agent 调用 `lucy_catalog` / `lucy_query` 完全不可见新表（fail-closed） |
+| SC-04 | 入驻完成后、管理员批准前，问数 Agent 调用 `data_catalog_list` / `data_query_run`（及兼容别名）完全不可见新表（fail-closed） |
 | SC-05 | overlay YAML 与 Wiki 草稿无损落盘至 staged 区，符合 KTX schema 校验 |
-| SC-06 | 发布工作台准确展示 `upstream_lineage`、Moz `evidence_summary` 与 `row_policy_inheritance` 告警 |
+| SC-06 | 发布工作台准确展示 `upstream_lineage`、`evidence_summary` 与 `row_policy_inheritance` 告警 |
 | SC-07 | 上游受 Row Policy 保护且无 `waiver` 的新表，发布台自动预填对应行策略模板建议 |
 | SC-08 | 管理员未配置行策略即尝试将受保护新表开放给普通角色时，触发硬门闩拦截或显式豁免审计 |
 | SC-09 | 管理员批准发布后，复用 `REQ-0147/0148` 结算与 Spec 191 热重载，授权 Agent 立即查通新表 |
-| SC-10 | 建批（`moz_publisher`）与审批发布（`admin`）在 `config_change_log` 中分主体完整归因（符合 D8） |
+| SC-10 | 建批（`data_modeling_publisher`）与审批发布（`admin`）在 `config_change_log` 中分主体完整归因（符合 D8） |
 | SC-11 | 进程异常重启后，未完成的 staged 批次保持安全隔离态，不半途泄漏至线上目录 |
-| SC-12 | 不破坏既有非 Moz 来源的手动建表、编辑语义与发布工作台全量回归 |
+| SC-12 | 不破坏既有非外部加工来源的手动建表、编辑语义与发布工作台全量回归 |
+| SC-13 | **关闭态零足迹**：`modules.data_modeling.enabled=false`（默认）时，`gov_staging_submit` 不注册且不可调用，发布工作台无外部加工来源 UI 元素与悬空入口 |
+| SC-14 | **动态关闭安全**：已启用并存在未审 staged 批次的实例将开关切回 `false` 后，既有已发布表与手动发布主路径零受损，未审 staged 批次继续保持 fail-closed 不可见 |
 
-## 5. 核心流程（伪代码）
+## 6. 核心流程（伪代码）
 
 ```text
-校验 moz_publisher 写权与 Idempotency-Key（命中幂等直接返回）
+检查 modules.data_modeling.enabled（false 则拒绝注册与调用）
+校验 data_modeling_publisher 写权（REQ-0200 先于参数校验）→ 校验 Idempotency-Key（命中幂等直接返回）
 校验 publish.v1.json Schema + PASS 证据 + 禁 ods_ + overlay YAML 合法性
 写入 staged 暂存区（不碰生效态 enabled_tables / access.yaml）+ 写审计
 管理员打开发布工作台 → 展示血缘来源 + 预填 L25-14 行策略模板
 管理员核对并点击批准 → 复用 REQ-0147/0148 语义发布结算 + Spec 191 热重载 → 新表上线
 ```
 
-## 6. 受影响画像
+## 7. 受影响画像
 
 > 事实源：[`docs/governance/user-personas.md`](../governance/user-personas.md)。
 
@@ -90,27 +103,31 @@
 |---|---|---|---|---|---|
 | P1 问数方 | 新加工表需漫长人工对接才能查到 | 管理员一键放行后即可带着完整语义与口径问数 | 问数面 ↑；报告面 ＝ | SC-09 | — |
 | P2 治理方 | 需手动抄写 overlay、Wiki 并凭记忆补配行权限 | 自动落 staged 草稿 + 血缘权限预填 + 防洗白门闩 | 语义口径面 ↑；权限授权面 ↑ | SC-05、SC-06、SC-07、SC-08 | 手动在发布工作台编辑 YAML 与角色权限 |
-| P3 运维方 | 跨系统同步缺乏幂等与归因 | 幂等去重 + D8 双主体审计 + 重启安全隔离 | 交付路径 ＝；运行观察面 ↑ | SC-03、SC-10、SC-11 | — |
+| P3 运维方 | 跨系统同步缺乏幂等、归因与按需启停边界 | 幂等去重 + D8 双主体审计 + 重启隔离 + 开关默认关闭零侵入 | 交付路径 ＝；运行观察面 ↑ | SC-03、SC-10、SC-11、SC-13 | 保持 `modules.data_modeling.enabled=false` |
 | P4 管理层 | 担心二次加工绕过原有权限管控 | 默认 fail-closed + 血缘行权继承把关 | 口径质量面 ↑ | SC-04、SC-08 | — |
 
-## 7. 导航 IA
+## 8. 导航 IA
 
-不新增一级或二级导航；仅在既有「发布工作台」内增加 Moz 来源标识与血缘权限预填卡片。
+不新增一级或二级导航；仅在模块开启时，在既有「发布工作台」内通过条件渲染插槽增加外部加工来源标识与血缘权限预填卡片。
 
-## 8. 交互合同（概要，细化随 `v0.45` UX 列车补全）
+## 9. 交互合同（概要，细化随 `v0.50.0` 能力测试开线前补全）
 
 - 发布工作台 staged 详情需提供 Loading / Empty / Error / Permission Denied 四态。
 - 机器标识（`publish_id`、`product.id`、表名、行权列名）加 `translate="no"` 与 `notranslate`。
 - 行策略未配置警告为显式阻断态，不得仅以易忽略的 toast 一闪而过。
+- `modules.data_modeling.enabled=false` 时，发布工作台零新增交互面。
+- **开线前门禁边界**：S3 触及发布工作台前端插槽改动前，须按 [`lucy-20261107-ui-interaction-contract-gate-spec.md`](lucy-20261107-ui-interaction-contract-gate-spec.md) 补全完整元素清单与 Q1–Q6 评审并执行真实前台浏览器＋即时计时；若新增页内分页 Tab 或二级导航，仍须另获委托人导航 IA 独立确认（落盘清单第 21 条）。
 
-## 9. Terminology Compliance
+## 10. Terminology Compliance
 
 This feature follows [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md)。
 
-New terms: `血缘权限预填`（沿用既有「发布工作台」「行策略模板」「暂存」术语）。
+New terms: `血缘权限预填`、`外部加工成品`（沿用既有「发布工作台」「行策略模板」「暂存」术语）。
 
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2 | 2026-12-22 | S2 独立终审闭环：补齐头部「架构对齐」字段与最低充分夹具档（`lean` + `scale-baseline.md` §0）；对齐 `webui/server/mcp/tool-registry.ts` 规范工具名（`data_catalog_list` / `data_query_run`）及 `checkToolChannelOnly` / `invokeOpsTool` 真实签名；补注前端插槽交互合同与 IA 门禁边界；回链[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)并推进至 `S2`（未获开发授权） |
+| v0.2-draft | 2026-12-22 | 目标版本调整为 `v0.50.0`（能力测试）；升级为可独立开关的积木式增值模块（`modules.data_modeling.enabled` 默认 `false`、关闭态零足迹与动态关闭安全 SC-13/SC-14）；对齐 `REQ-0252` 规范工具名 `gov_staging_submit` 与 `REQ-0200` 鉴权顺序；去硬编码引擎代号 |
 | v0.1-draft | 2026-12-11 | 初稿；对齐 Moz SPEC-005 与 Lucy `lucy_config`；待挂号与评审，暂不开发 |

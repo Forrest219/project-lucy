@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/publish.v1.schema.json",
+  "title": "Data Modeling SPI Publish v1",
+  "description": "Governed publish bundle contract emitted by an external modeling engine (wire schema_version moz-to-lucy.publish.v1).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "publish_id",
+    "idempotency_key",
+    "exported_at",
+    "product",
+    "target_storage",
+    "evidence_summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "moz-to-lucy.publish.v1"
+    },
+    "publish_id": { "type": "string", "minLength": 1 },
+    "idempotency_key": { "type": "string", "minLength": 1 },
+    "exported_at": { "type": "string", "format": "date-time" },
+    "product": {
+      "type": "object",
+      "required": ["id", "name", "git_sha"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string" },
+        "handoff_id": { "type": ["string", "null"] },
+        "git_sha": { "type": "string", "minLength": 1 },
+        "schedule_cron": { "type": "string" },
+        "freshness_sla": { "type": ["object", "string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "target_storage": {
+      "type": "object",
+      "required": ["engine", "schema", "views"],
+      "properties": {
+        "engine": { "type": "string", "minLength": 1 },
+        "schema": { "type": "string", "minLength": 1 },
+        "views": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "grain", "overlay_file", "upstream_lineage", "row_policy_inheritance"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "grain": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "description": { "type": "string" },
+              "overlay_file": { "type": "string", "minLength": 1 },
+              "upstream_lineage": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "row_policy_inheritance": {
+                "type": "object",
+                "required": ["requires_row_policy", "preserved_keys", "inherited_from_tables"],
+                "properties": {
+                  "requires_row_policy": { "type": "boolean" },
+                  "preserved_keys": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "inherited_from_tables": {
+                    "type": "array",
+                    "items": { "type": "string", "minLength": 1 }
+                  },
+                  "waiver": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "reason": { "type": "string", "minLength": 1 },
+                      "approved_by": { "type": "string", "minLength": 1 },
+                      "approved_at": { "type": "string", "minLength": 1 }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "wiki_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "title"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "evidence_summary": {
+      "type": "object",
+      "required": ["check_result", "row_policy_preservation", "zero_leak"],
+      "properties": {
+        "check_result": { "type": "string", "minLength": 1 },
+        "checked_at": { "type": "string" },
+        "row_policy_preservation": { "type": "string", "minLength": 1 },
+        "zero_leak": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/freshness.v1.schema.json",
+  "title": "Data Modeling SPI Freshness v1",
+  "description": "Physical freshness watermark payload returned by GET /spi/products/<id>/freshness (SPEC-006 §5).",
+  "type": "object",
+  "required": [
+    "product_id",
+    "checked_at",
+    "status",
+    "freshness_state",
+    "views"
+  ],
+  "properties": {
+    "product_id": { "type": "string", "minLength": 1 },
+    "checked_at": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["PASS", "WARN", "FAIL", "BLOCKED", "UNKNOWN"] },
+    "freshness_state": {
+      "type": "string",
+      "enum": ["fresh", "stale_warn", "stale_error", "unknown"]
+    },
+    "data_as_of": { "type": ["string", "null"] },
+    "sla": {
+      "type": ["object", "null"],
+      "properties": {
+        "warn_after_minutes": { "type": "number", "minimum": 0 },
+        "error_after_minutes": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["schema", "name"],
+        "properties": {
+          "schema": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "last_refreshed_at": { "type": ["string", "null"] },
+          "row_count": { "type": ["integer", "null"], "minimum": 0 }
+        },
+        "additionalProperties": true
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  },
+  "additionalProperties": true
+}
