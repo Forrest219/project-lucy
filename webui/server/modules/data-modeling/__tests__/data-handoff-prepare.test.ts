@@ -34,6 +34,7 @@ import {
   validateHandoffV1Payload,
   type HandoffPrepareDependencies
 } from "../handoff.js";
+import { MAX_HANDOFF_INTAKE_TIMEOUT_MS } from "../handoff.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCHEMAS_DIR = path.resolve(__dirname, "../schemas");
@@ -719,5 +720,313 @@ describe("I1 — data_handoff_prepare (SC-01..SC-10)", () => {
     expect(TOOL_REGISTRY.find((e) => e.canonicalName === DATA_HANDOFF_PREPARE_TOOL)?.conditional).toBe(
       "data_modeling_flag"
     );
+  });
+
+  describe("REQ-0306 Task 3 — optional submit_async (SC-06, SC-07, SC-10, SC-11)", () => {
+    function makeIntakeCapabilities(supported = true) {
+      return {
+        ok: true as const,
+        status: "ready" as const,
+        probed: true as const,
+        durationMs: 1,
+        capabilities: {
+          schema_version: "moz.capabilities.v1",
+          engines: [{ id: "postgres", status: "supported" }],
+          sources: [],
+          operations: supported
+            ? [{ id: "handoff_intake", status: "supported" }]
+            : [{ id: "status", status: "supported" }],
+          handoff_schema_versions: [HANDOFF_SCHEMA_VERSION],
+          publish_schema_versions: ["moz-to-lucy.publish.v1"],
+          errors: []
+        }
+      };
+    }
+
+    const baseArgs = {
+      tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+      business_question: "按月汇总华东区各产品线的净收入与退货率"
+    };
+
+    const intakeConfig = {
+      config: {
+        modules: {
+          data_modeling: {
+            enabled: true,
+            endpoint: "http://modeling.internal:8090",
+            bearerToken: "spi-secret-token",
+            timeoutMs: 40
+          }
+        }
+      },
+      env: {}
+    };
+
+    it("SC-06: submit_async omitted or false stays 100% backward compatible without any network dispatch", async () => {
+      const fetchSpy = vi.fn();
+      const { deps, auditEntries } = makeBaseDeps({
+        probeCapabilities: async () => makeIntakeCapabilities(true)
+      });
+      const omitted = await executeDataHandoffPrepare(
+        makeIdentity(),
+        baseArgs,
+        {
+          config: { modules: { data_modeling: { enabled: true, endpoint: "http://modeling.internal:8090" } } },
+          env: {},
+          deps,
+          fetchImpl: fetchSpy as unknown as typeof fetch
+        }
+      );
+      const explicitFalse = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: false },
+        {
+          config: { modules: { data_modeling: { enabled: true, endpoint: "http://modeling.internal:8090" } } },
+          env: {},
+          deps,
+          fetchImpl: fetchSpy as unknown as typeof fetch
+        }
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+      for (const res of [omitted, explicitFalse]) {
+        expect(res.ok).toBe(true);
+        if (res.ok) {
+          expect("intake_status" in res).toBe(false);
+          expect(validateHandoffV1Payload(res.payload)).toEqual({ ok: true });
+        }
+      }
+      expect(auditEntries.every((e) => e.argsSummary?.submit_async === undefined)).toBe(true);
+    });
+
+    it("SC-06: submit_async=true posts handoff.v1 with Idempotency-Key and attaches accepted outcome", async () => {
+      const posted: Array<{ url: string; init?: RequestInit }> = [];
+      const fetchImpl = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        posted.push({ url: String(url), init });
+        return new Response(
+          JSON.stringify({
+            handoff_id: "ho_20261222_a1b2c3d4",
+            status: "accepted",
+            job_id: "job_777",
+            product_id: "p_orders_daily"
+          }),
+          { status: 202, headers: { "content-type": "application/json" } }
+        );
+      });
+      const { deps, auditEntries } = makeBaseDeps({
+        probeCapabilities: async () => makeIntakeCapabilities(true)
+      });
+      const res = await executeDataHandoffPrepare(
+        makeIdentity("u_analyst_01"),
+        { ...baseArgs, submit_async: true },
+        { ...intakeConfig, deps, fetchImpl: fetchImpl as unknown as typeof fetch }
+      );
+
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      expect(res.intake_status).toBe("accepted");
+      expect(res.job_id).toBe("job_777");
+      expect(res.product_id).toBe("p_orders_daily");
+      expect(validateHandoffV1Payload(res.payload)).toEqual({ ok: true });
+
+      expect(posted).toHaveLength(1);
+      expect(posted[0].url).toBe("http://modeling.internal:8090/spi/handoffs");
+      expect(posted[0].init?.method).toBe("POST");
+      const headers = (posted[0].init?.headers ?? {}) as Record<string, string>;
+      expect(headers["Idempotency-Key"]).toBe("handoff:ho_20261222_a1b2c3d4");
+      expect(headers.authorization).toBe("Bearer spi-secret-token");
+      expect(JSON.parse(String(posted[0].init?.body))).toEqual(res.payload);
+
+      expect(auditEntries).toHaveLength(1);
+      expect(auditEntries[0]).toMatchObject({
+        userId: "u_analyst_01",
+        outcome: "ok",
+        argsSummary: {
+          handoff_id: "ho_20261222_a1b2c3d4",
+          submit_async: true,
+          intake_status: "accepted",
+          product_id: "p_orders_daily",
+          job_id: "job_777"
+        }
+      });
+    });
+
+    it("SC-06: submit_async=true maps duplicate intake response to intake_status duplicate", async () => {
+      const fetchImpl = vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            handoff_id: "ho_20261222_a1b2c3d4",
+            status: "duplicate",
+            job_id: "job_existing",
+            product_id: null
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        )
+      );
+      const { deps } = makeBaseDeps({
+        probeCapabilities: async () => makeIntakeCapabilities(true)
+      });
+      const res = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: true },
+        { ...intakeConfig, deps, fetchImpl: fetchImpl as unknown as typeof fetch }
+      );
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.intake_status).toBe("duplicate");
+        expect(res.job_id).toBe("job_existing");
+        expect(res.product_id).toBeNull();
+        expect(validateHandoffV1Payload(res.payload)).toEqual({ ok: true });
+      }
+    });
+
+    it("SC-05: submit_async=true degrades to degraded_local_only when handoff_intake is unsupported", async () => {
+      const fetchSpy = vi.fn();
+      const { deps, auditEntries } = makeBaseDeps({
+        probeCapabilities: async () => makeIntakeCapabilities(false)
+      });
+      const res = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: true },
+        { ...intakeConfig, deps, fetchImpl: fetchSpy as unknown as typeof fetch }
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(res.ok).toBe(true);
+      if (res.ok) {
+        expect(res.intake_status).toBe("degraded_local_only");
+        expect(res.intake_reason).toBe("handoff_intake_unsupported");
+        expect(validateHandoffV1Payload(res.payload)).toEqual({ ok: true });
+      }
+      expect(auditEntries[0].argsSummary).toMatchObject({
+        submit_async: true,
+        intake_status: "degraded_local_only",
+        intake_reason: "handoff_intake_unsupported"
+      });
+    });
+
+    it("SC-07: submit_async=true never loses the handoff package on unreachable, timeout, non-2xx, or unconfigured endpoint", async () => {
+      const { deps, auditEntries } = makeBaseDeps({
+        probeCapabilities: async () => makeIntakeCapabilities(true)
+      });
+
+      const unreachableFetch = vi.fn(async () => {
+        throw new Error("connect ECONNREFUSED");
+      });
+      const unreachable = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: true },
+        { ...intakeConfig, deps, fetchImpl: unreachableFetch as unknown as typeof fetch }
+      );
+      expect(unreachable.ok).toBe(true);
+      if (unreachable.ok) {
+        expect(unreachable.intake_status).toBe("degraded_local_only");
+        expect(unreachable.intake_reason).toBe("handoff_intake_unreachable");
+        expect(validateHandoffV1Payload(unreachable.payload)).toEqual({ ok: true });
+      }
+
+      const timeoutFetch = vi.fn(
+        (_url: string | URL | Request, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              const err = new Error("aborted");
+              err.name = "AbortError";
+              reject(err);
+            });
+          })
+      );
+      const timeoutRes = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: true },
+        { ...intakeConfig, deps, fetchImpl: timeoutFetch as unknown as typeof fetch }
+      );
+      expect(timeoutRes.ok).toBe(true);
+      if (timeoutRes.ok) {
+        expect(timeoutRes.intake_status).toBe("degraded_local_only");
+        expect(timeoutRes.intake_reason).toBe("handoff_intake_timeout");
+        expect(validateHandoffV1Payload(timeoutRes.payload)).toEqual({ ok: true });
+      }
+
+      const http500Fetch = vi.fn(async () =>
+        new Response(JSON.stringify({ error: "boom" }), {
+          status: 500,
+          headers: { "content-type": "application/json" }
+        })
+      );
+      const http500 = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: true },
+        { ...intakeConfig, deps, fetchImpl: http500Fetch as unknown as typeof fetch }
+      );
+      expect(http500.ok).toBe(true);
+      if (http500.ok) {
+        expect(http500.intake_status).toBe("degraded_local_only");
+        expect(http500.intake_reason).toBe("handoff_intake_http_500");
+      }
+
+      const unconfigured = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: true },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          env: {},
+          deps,
+          fetchImpl: vi.fn() as unknown as typeof fetch
+        }
+      );
+      expect(unconfigured.ok).toBe(true);
+      if (unconfigured.ok) {
+        expect(unconfigured.intake_status).toBe("degraded_local_only");
+        expect(unconfigured.intake_reason).toBe("data_modeling_endpoint_not_configured");
+        expect(validateHandoffV1Payload(unconfigured.payload)).toEqual({ ok: true });
+      }
+
+      const reasons = auditEntries.map((e) => e.argsSummary?.intake_reason);
+      for (const reason of reasons) {
+        expect(String(reason)).not.toMatch(/\bmoz\b|project\s+lucy/i);
+      }
+      expect(MAX_HANDOFF_INTAKE_TIMEOUT_MS).toBeLessThanOrEqual(2_000);
+    });
+
+    it("SC-02/SC-06: submit_async validates boolean type after auth and never probes when unauthorized", async () => {
+      const probeSpy = vi.fn(async () => makeIntakeCapabilities(true));
+      const fetchSpy = vi.fn();
+      const unauthorized = await executeDataHandoffPrepare(
+        makeIdentity("u_readonly"),
+        { ...baseArgs, submit_async: "yes" },
+        {
+          ...intakeConfig,
+          fetchImpl: fetchSpy as unknown as typeof fetch,
+          deps: {
+            ...makeBaseDeps({ probeCapabilities: probeSpy }).deps,
+            checkToolChannel: async () => ({ allowed: false, reason: "tool_forbidden" })
+          }
+        }
+      );
+      expect(unauthorized.ok).toBe(false);
+      if (!unauthorized.ok) {
+        expect(unauthorized.reason).toBe("tool_forbidden");
+        expect(unauthorized.category).toBe("authorization");
+      }
+      expect(probeSpy).not.toHaveBeenCalled();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      const invalidType = await executeDataHandoffPrepare(
+        makeIdentity(),
+        { ...baseArgs, submit_async: "yes" },
+        {
+          ...intakeConfig,
+          deps: makeBaseDeps({ probeCapabilities: probeSpy }).deps,
+          fetchImpl: fetchSpy as unknown as typeof fetch
+        }
+      );
+      expect(invalidType.ok).toBe(false);
+      if (!invalidType.ok) {
+        expect(invalidType.reason).toBe("invalid_arguments");
+        expect(invalidType.category).toBe("input");
+      }
+      // Capability handshake remains before parameter validation for non-boolean submit_async,
+      // matching the existing REQ-0248 ordering; no intake POST is attempted.
+      expect(probeSpy).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
   });
 });
