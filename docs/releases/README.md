@@ -31,9 +31,10 @@
 
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
-- [v0.43.0-scope.md](v0.43.0-scope.md) — **下一计划列车：trace**。REQ-0218／0219 未完成范围／0220，配套 REQ-0133 与 P1-36 基线复核；主干开发版本为 `0.43.0`，与 0.42 维护并行。
-- [v0.44.1-scope.md](v0.44.1-scope.md) — **后续补丁范围单**（`v0.44.1`，基线 `v0.44.0` 未 tag 先行挂车）。唯一工程增量 REQ-0300 语义发布测试隔离与角色测试清理加固（`bb7a0605`，纯测试侧，单测出口 81/81 PASS）。**≠ 开发授权；≠ 可上线；≠ productionReady**。
-- [v0.44.0-scope.md](v0.44.0-scope.md) — **后续计划列车范围与主干集成计划**（`v0.44.0`）。首批含 `REQ-0273` 行级策略自定义 SQL 条件，2026-12-17 自 `0.43` 推迟挂入的无头运维 MCP（`REQ-0264`、`REQ-0175`），同日自 `v0.45.0` 迁入的 MCP 工具去代号套件（`REQ-0252`／`REQ-0200`／`REQ-0205`，均 S1 草案），以及同日再挂入的 `REQ-0283` Token 配置下载、`REQ-0266` 授权性能、`REQ-030-113`／`REQ-030-114` 查询上下文；按主干规范从最新 `origin/main` 开短分支、PR 回 `main`。**≠ 开发授权；≠ 可上线**。
+- [v0.43.0-scope.md](v0.43.0-scope.md) — **已 tag 的 0.43.0 范围单**。Trace 与问询体验；主干开发版本现为 `0.44.0`。
+- [v0.44.1-scope.md](v0.44.1-scope.md) — **后续补丁范围单**（`v0.44.1`，基线 `v0.44.0` 未 tag 先行挂车）。REQ-0300 语义发布测试隔离与角色测试清理加固（`bb7a0605`，纯测试侧）；REQ-0294／REQ-0299 代码已在 0.44.0 候选，S5／UAT 收口随本补丁。**≠ 开发授权；≠ 可上线；≠ productionReady**。
+- [v0.44.0-scope.md](v0.44.0-scope.md) — **0.44.0 客户测试验证候选范围单**。独立版本提交将主干身份升为 `0.44.0`；tag 未切。含 MCP 去代号、升级明细自检、查询护栏、对账导出、Token 配置下载、RLS 受控分析查询，以及后续合入的 REQ-0294／0299／0295／0296／0297 与 REQ-0248 Wave 1。**≠ 可上线；≠ productionReady**。
+- `v0.44.0.json` — **0.44.0 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。tag、GitHub Release、Latest 与客户包均未授权。**≠** 可上线；**≠** productionReady。
 - `v0.42.2.json` — **补丁台账**（G8 root 清理修复）；无客户交付包；**≠** 可上线；**≠** productionReady。
 - `v0.42.2-scope.md` — **补丁范围单**。基线 `v0.42.1`；唯一工程增量 G8 root 容器清理，不改运行时代码。
 - `v0.42.1.json` — **补丁台账**（REQ-0235 阶段镜像 + G8/CI 修复）；无客户交付包；**≠** 可上线；**≠** productionReady。

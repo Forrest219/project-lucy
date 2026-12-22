@@ -1,14 +1,14 @@
 # Changelog
 
-Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.43.0`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
+Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.44.0`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
 ---
 
-## Unreleased — 0.44.0
+## 0.44.0
 
-MCP 协议规范化（老客户端无感兼容）、升级重启明细自检、查询前置护栏与报错诚实归类、对账四维闭环导出、Token 一键配置下载，以及 RLS 受控分析型查询（默认关闭，按需灰度）。`VERSION` 升级与 `docs/releases/v0.44.0.json` 台账随独立版本提交落盘；本版为客户测试验证候选，**≠ 可上线**；**≠ productionReady**。
+MCP 协议规范化（老客户端无感兼容）、升级重启明细自检、查询前置护栏与报错诚实归类、对账四维闭环导出、Token 一键配置下载，以及 RLS 受控分析型查询（默认关闭，按需灰度）。`VERSION` 已升为 `0.44.0`，台账 `docs/releases/v0.44.0.json` 的 `commit` 仍为 `PENDING`，待 tag 后回填；本版为客户测试验证候选，**≠ 可上线**；**≠ productionReady**。
 
 ### Added
 
@@ -19,17 +19,27 @@ MCP 协议规范化（老客户端无感兼容）、升级重启明细自检、�
 - REQ-0137：RLS 受保护表分析型查询形态受控扩展（四引擎白名单 AST `measures[].expr`、受控 `OR/AND` 过滤树、受控单向维度与双受保护表显式 `INNER JOIN`；4 把 Kill-Switch 与 4 把 Phase 0 标志均默认 `false`，支持管理员按需灰度开启）。
 - REQ-0289（PR #174）：对账冷启动基线回退修复与 `pack=closure_v1` 四维证据包一键导出。
 - REQ-0292（PR #173）：语义执行层卡死观测接口（`waitingDigest`/`waitingGeneration`/`releaseContext`）与标准恢复指引。
+- REQ-0248 Wave 1（PR #189）：中性建模 SPI、`data_modeling` 开关与 `data_handoff_prepare`；完整 REQ-0248 仍挂 `v0.50.0`。
+- REQ-0296 / REQ-0297（PR #191）：管理端审计查询护栏、配置审计失败态可见性、冷启动／编译防阻塞，以及进程黑匣子诊断包。
 
 ### Changed
 
 - REQ-0212 / REQ-0286：升级/重启后纯明细主路径就绪自检、管理端零变更重索引代次确认与非误导性拒绝恢复指引。
 - REQ-0291 / REQ-0284（PR #175）：查询前置过滤护栏（`filter_field_is_segment`、`invalid_filter_field`）与 `orderBy[].field` 维度别名支持。
 - REQ-0266 / REQ-030-113 / REQ-030-114（PR #160）：授权配置缓存失效与宽角色写时延优化、查询参数推断归一化、查询结果附带治理口径与业务规程。
+- REQ-0294（PR #188）：角色保存超时语义澄清与停用 Agent 行策略预览放行；代码已合入本候选，S5／UAT 收口随 `v0.44.1`。
+- REQ-0295 / LUCY-040（PR #186）：`described`-only 清除 stale gate，以及 `mcp-runtime/reload` 回退热重载。
 
 ### Fixed
 
 - LUCY-009（Wave 6）：`lucy-ops` 未激活/未知连接状态不再污染整体业务连接健康度汇总。
 - LUCY-037（Wave 6）：修复过滤条件普通字符串被误判跨源、新增年份粒度错配与分组排序全空护栏，清晰区分字段不存在/语法不支持/权限不足三类报错并去除非权限拒绝中的全量连接清单噪声。
+- REQ-0299（PR #192）：含未引用表达式列的明细原生直查放行，以及回退路径重复行显式披露；代码已合入本候选，S5／UAT 收口随 `v0.44.1`。
+
+### Deferred to 0.44.1
+
+- REQ-0300：语义发布测试隔离与角色测试清理加固（纯测试侧，代码已在 `main`）。
+- REQ-0294 / REQ-0299 的 S5 功能合同收口与 UAT 取证。
 
 ### Deferred to 0.45.0
 
