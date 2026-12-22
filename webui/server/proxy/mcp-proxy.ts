@@ -7685,7 +7685,10 @@ async function writeLucySemanticResponse(
     if (toolName === "lucy_query" && options.detailAdaptation?.mode === "grain_row_projection") {
       const originalArgs = options.argsBeforeRewrite ?? toolArgs;
       const dimensions = isPlainRecord(originalArgs) ? originalArgs.dimensions : undefined;
-      const projected = projectDetailResult(body, dimensions);
+      const projected = projectDetailResult(body, dimensions, {
+        injectedCountColumn: options.detailAdaptation.injectedMeasure?.name,
+        isDirectRawDetail: Boolean(options.directRawDetailAdapter)
+      });
       if (projected === null) throw new Error("detail_result_projection_unavailable");
       body = projected;
     }

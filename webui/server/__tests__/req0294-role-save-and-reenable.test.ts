@@ -202,7 +202,7 @@ describe("REQ-0294 Track B — preparation timeout budget, 504 response, and 409
     } finally {
       if (prevWaitBudget === undefined) delete process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
       else process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = prevWaitBudget;
-      await rm(tmpRoot, { recursive: true, force: true });
+      await rm(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }
   });
 
@@ -249,7 +249,7 @@ describe("REQ-0294 Track B — preparation timeout budget, 504 response, and 409
     } finally {
       if (prevWaitBudget === undefined) delete process.env.LUCY_PUBLISH_WAIT_BUDGET_MS;
       else process.env.LUCY_PUBLISH_WAIT_BUDGET_MS = prevWaitBudget;
-      await rm(tmpRoot, { recursive: true, force: true });
+      await rm(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
     }
   });
 
@@ -292,7 +292,7 @@ describe("REQ-0294 Track A — disabled Agent re-enable row-policy validation (S
     if (prevAuthMode === undefined) delete process.env.LUCY_WEBUI_AUTH;
     else process.env.LUCY_WEBUI_AUTH = prevAuthMode;
     if (tmpRoot) {
-      await rm(tmpRoot, { recursive: true, force: true });
+      await rm(tmpRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
       tmpRoot = "";
     }
   });
