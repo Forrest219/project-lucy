@@ -44,12 +44,16 @@ function scanSqlExpressionIdentifiers(expr: string, refs: Set<string>): boolean 
   const { tokens } = tokenized;
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i]!;
-    if (token.kind !== "identifier" && token.kind !== "quotedIdentifier") continue;
+    // REQ-0299 — Keywords are included because Doris/MySQL filter predicates can use
+    // reservation-listed words as column names (e.g. `date`, `timestamp`). Over-detecting
+    // here is safe: it only drives the conservative fallback to `complex`.
+    if (token.kind !== "identifier" && token.kind !== "quotedIdentifier" && token.kind !== "keyword") continue;
     // Skip function names like YEAR(dt) or COALESCE(a, b); still inspect arguments.
     if (tokens[i + 1]?.text === "(") continue;
     // For qualified chains like schema.source.col or source.col, record only the leaf column.
+    const nextNextKind = tokens[i + 2]?.kind;
     if (tokens[i + 1]?.text === "."
-      && (tokens[i + 2]?.kind === "identifier" || tokens[i + 2]?.kind === "quotedIdentifier")) {
+      && (nextNextKind === "identifier" || nextNextKind === "quotedIdentifier" || nextNextKind === "keyword")) {
       continue;
     }
     if (token.value) refs.add(token.value.toLowerCase());

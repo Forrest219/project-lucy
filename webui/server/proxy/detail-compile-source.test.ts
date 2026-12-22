@@ -373,4 +373,51 @@ describe("REQ-0299 unreferenced expression column passthrough", () => {
     expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: refs }))
       .toEqual({ status: "complex" });
   });
+
+  it("SC-03: detects keyword-named derived columns referenced in SQL filters and policy predicates", async () => {
+    state.files[sourcePath] = {
+      tables: {
+        t: {
+          table: "s.t",
+          grain: ["id"],
+          columns: [
+            { name: "id", type: "bigint" },
+            { name: "duplicate", type: "string" },
+            { name: "date", type: "string", expr: "UPPER(duplicate)" }
+          ]
+        }
+      }
+    };
+
+    const inStringFilter = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], filters: ["t.date >= '2026-01-01'"] }
+    });
+    expect(inStringFilter).toEqual(new Set(["id", "date"]));
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: inStringFilter }))
+      .toEqual({ status: "complex" });
+
+    const inPolicySql = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }] },
+      sqlExpressions: ["date >= '2026-01-01'"]
+    });
+    expect(inPolicySql).toEqual(new Set(["id", "date"]));
+    expect(await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: inPolicySql }))
+      .toEqual({ status: "complex" });
+
+    // Unreferenced keyword-named derived columns still preserve the plain path.
+    const unreferenced = extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], filters: ["t.duplicate = 'derived_flag'"] }
+    });
+    expect(unreferenced).toEqual(new Set(["id", "duplicate"]));
+    expect((await publishedPlainDetailCompileSourceDetailed(view, undefined, { referencedColumns: unreferenced })).status)
+      .toBe("ok");
+
+    // Structured filters and dimensions already carry the column name regardless of keyword status.
+    expect(extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], filters: [{ field: "t.date", op: ">=", value: "2026-01-01" }] }
+    })).toEqual(new Set(["id", "date"]));
+    expect(extractPlainDetailReferencedColumns({
+      query: { dimensions: [{ field: "t.id" }], order_by: [{ field: "t.date", direction: "desc" }] }
+    })).toEqual(new Set(["id", "date"]));
+  });
 });
