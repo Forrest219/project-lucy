@@ -186,12 +186,18 @@ import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
 import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
 import {
+  ackKtxWritePolicyRuntime,
   getPolicyRuntimeStatus,
   isPolicyRuntimeHealthy,
   runtimeConsistencyForInputs,
   warmPreviewSourceMap,
   type DisplayPolicyInputs
 } from "./proxy/acl.js";
+import {
+  markPolicyDiskWrite,
+  readPolicySyncHealthSnapshot,
+  sanitizePolicySyncErrorSummary
+} from "./proxy/policy-sync-state.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
@@ -726,31 +732,26 @@ async function ktxDigestSnapshot(projectRoot: string): Promise<string> {
   return readKtxYamlDigest(projectRoot).catch(() => "");
 }
 
-/**
- * P1-64／REQ-030-085 D9 — narrow Policy ack for the two ktx.yaml write paths
- * (connection create + enabled-tables). Source Map compile failure must not
- * report policyRuntimeAck/runtimeAck=true. Does not change evaluateRuntimeAck
- * used by Access writes (D10).
- */
-function ackKtxWritePolicyRuntime(status: {
-  policyVersion: string;
-  degradedGlobal: boolean;
-  issues: Array<{ reason?: string }>;
-}): {
-  policyRuntimeAck: boolean;
-  runtimeAck: boolean;
-  policyRuntimeIssues: Array<{ reason?: string }>;
-} {
-  const sourceMapFailed = status.issues.some((issue) =>
-    (issue.reason ?? "").startsWith("source_map_compile_failed:")
-  );
-  const policyRuntimeAck =
-    status.policyVersion !== "" && !status.degradedGlobal && !sourceMapFailed;
-  return {
-    policyRuntimeAck,
-    runtimeAck: policyRuntimeAck,
-    policyRuntimeIssues: status.issues
-  };
+function isExecutionRuntimeNotLoaded(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { statusCode?: unknown; code?: unknown };
+  return candidate.statusCode === 503 || candidate.code === "EXECUTION_RUNTIME_NOT_LOADED";
+}
+
+function sanitizeWrittenFilePaths(files: Array<{ filePath: string }>, projectRoot: string): string[] {
+  return files.map(({ filePath }) => {
+    const normalized = filePath.replace(/\\/g, "/");
+    let relative = normalized;
+    if (path.isAbsolute(normalized)) {
+      const candidate = path.relative(projectRoot, normalized).replace(/\\/g, "/");
+      relative = candidate.startsWith("..") ? path.basename(normalized) : candidate;
+    } else {
+      relative = normalized.replace(/^\.\//, "");
+    }
+    return relative.startsWith(".ktx/secrets/")
+      ? `${relative.slice(0, relative.lastIndexOf("/") + 1)}<redacted>`
+      : relative;
+  });
 }
 
 async function executionAckForConnection(connectionId: string): Promise<{
@@ -1496,6 +1497,7 @@ export function buildServer(options: {
       data: {
         ...data,
         ...observability,
+        policySync: readPolicySyncHealthSnapshot(),
         ...(detailReadiness ? { detailReadiness } : {})
       },
       diagnostics
@@ -2656,7 +2658,7 @@ export function buildServer(options: {
       acknowledgeSeparateConnection?: boolean;
       acknowledgeDifferentDatabase?: boolean;
     };
-  }>("/api/connections", async (request) => {
+  }>("/api/connections", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const body = request.body ?? {};
     const dryRun = body.dryRun !== false;
@@ -2726,10 +2728,13 @@ export function buildServer(options: {
       }
     );
     if (!dryRun) {
-      writtenFiles.push({ filePath: "ktx.yaml" });
+      const connectionWrittenFiles: SessionWrittenFile[] = [{ filePath: "ktx.yaml" }];
       if ("secretRelPath" in result && result.secretRelPath) {
-        writtenFiles.push({ filePath: result.secretRelPath });
+        connectionWrittenFiles.push({ filePath: result.secretRelPath });
       }
+      writtenFiles.push(...connectionWrittenFiles);
+      markPolicyDiskWrite("connection_create");
+      const writtenFilePaths = sanitizeWrittenFilePaths(connectionWrittenFiles, projectRoot);
 
       let catalogRuntimeAck = false;
       try {
@@ -2741,20 +2746,75 @@ export function buildServer(options: {
         console.error("[connection-create] catalog reload failed", error);
       }
 
-      const executionRuntimePending = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+      let executionRuntimePending = false;
+      let reloadError: unknown = null;
+      let unexpectedError: unknown = null;
+      try {
+        executionRuntimePending = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+      } catch (error) {
+        if (isExecutionRuntimeNotLoaded(error)) {
+          reloadError = error;
+        } else {
+          unexpectedError = error;
+        }
+      }
 
+      let policyCompiled = false;
       let policyVersion = "";
       let policyRuntimeAck = false;
       let policyRuntimeIssues: Array<{ reason?: string }> = [];
+      let policyCompileError: string | null = null;
       try {
         const { scheduleCoalescedPolicyCompile } = await import("./proxy/acl.js");
         const status = await scheduleCoalescedPolicyCompile();
+        policyCompiled = true;
         policyVersion = status.policyVersion;
         const ack = ackKtxWritePolicyRuntime(status);
         policyRuntimeAck = ack.policyRuntimeAck;
         policyRuntimeIssues = ack.policyRuntimeIssues;
+        if (!policyRuntimeAck) {
+          policyCompileError = sanitizePolicySyncErrorSummary(
+            policyRuntimeIssues
+              .map((issue) => issue.reason)
+              .filter((reason): reason is string => typeof reason === "string" && reason.length > 0)
+              .slice(0, 3)
+              .join(", ") || "policy_runtime_ack_false"
+          );
+        }
       } catch (error) {
         console.error("[connection-create] policy runtime commit failed", error);
+        policyCompileError = sanitizePolicySyncErrorSummary(error);
+      }
+
+      if (unexpectedError !== null) {
+        throw unexpectedError;
+      }
+
+      if (reloadError !== null) {
+        return reply
+          .code(503)
+          .header("Retry-After", "3")
+          .send({
+            ok: false,
+            error: {
+              code: "EXECUTION_RUNTIME_NOT_LOADED",
+              message:
+                "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+              detail: {
+                connectionId: body.id,
+                written: true,
+                writtenFiles: writtenFilePaths,
+                policyCompiled,
+                policyVersion: policyVersion || null,
+                policyRuntimeAck,
+                retryable: true,
+                nextAction: "retry_reload_or_refresh",
+                reloadHint:
+                  "等待当前重载完成后刷新连接列表，或调用运行时重载入口使执行层加载最新配置。",
+                ...(policyCompileError ? { policyCompileError } : {})
+              }
+            }
+          });
       }
 
       const executionAck = await executionAckForConnection(body.id);

@@ -315,7 +315,17 @@ describe("POST /api/connections (Spec 124 Phase A)", () => {
 
     expect(response.body.ok).toBe(false);
     expect(response.body.error.code).toBe("EXECUTION_RUNTIME_NOT_LOADED");
-    expect(response.body.error.message).toBe("配置已保存，但执行层未加载。");
+    expect(response.body.error.message).toBe(
+      "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。"
+    );
+    expect(response.body.error.detail).toMatchObject({
+      connectionId: "demo-mysql",
+      written: true,
+      retryable: true,
+      nextAction: "retry_reload_or_refresh"
+    });
+    expect(response.body.error.detail.writtenFiles).toEqual(["ktx.yaml", ".ktx/secrets/<redacted>"]);
+    expect(response.headers["retry-after"]).toBe("3");
     const yaml = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
     expect(yaml).toContain("demo-mysql:");
     const state = JSON.parse(await readFile(path.join(projectRoot, ".ktx-ui", "ktx-reload.state.json"), "utf8")) as {
