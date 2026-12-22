@@ -1,0 +1,6 @@
+# Release Train control plane — owner approval required before modifying train state or gate rules.
+# Contract: docs/governance/DEVELOPMENT.md#release-train-gate
+
+/.github/CODEOWNERS                        @Forrest219
+/.github/release-train.json                @Forrest219
+/.github/workflows/release-train-gate.yml  @Forrest219

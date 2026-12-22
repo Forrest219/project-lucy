@@ -6,10 +6,13 @@
 
 **分支现状**　日常开发走 `main`，0.42 维护走 `release/0.42`。`lucy-v0.42`、`lucy-v0.43` 已于 2026-12-16 [永久封存](../reviews/2026-12-15-req0275-cutover.md#legacy-branch-archive)。历史范围单中的旧分支名只用于追溯。
 
+**PR 合入列车门禁（发版前防误合）**　本台账记录**发版后事实**；合入 `main` 前的版本分流由 `.github/release-train.json` 与 `train:vX.Y.Z` 标签控制（唯一规则正文见 [`DEVELOPMENT.md`「PR 发版列车门禁」](../governance/DEVELOPMENT.md#release-train-gate)）。切出 `release/X.Y` 或打完当期 tag 并登记台账后，再切换 `openTrain` 放行下一版本 PR。
+
 ## 怎么用
 
 | 想问 | 去哪看 |
 |---|---|
+| 当前 `main` 允许合入哪个版本的 PR？ | `.github/release-train.json`（规则见 [`DEVELOPMENT.md`](../governance/DEVELOPMENT.md#release-train-gate)） |
 | 客户手上的包对应哪个提交？ | 对应版本的 `deliveryPackage.builtFromCommit` |
 | 这一版跑了哪些门禁、哪些没跑、为什么？ | 对应版本的 `gates[]`（每条 `notExecuted` 必须写原因） |
 | 这一版是哪几次跑批验的？ | 对应版本的 `runs[]` |

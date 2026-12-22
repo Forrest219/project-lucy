@@ -18,7 +18,7 @@
 - **导航 IA 变更（委托人独立确认）**：增删改一级分组、二级菜单项或二级页内分页 Tab，必须获委托人针对当次清单的独立明示确认；终稿确权／开发授权／功能收口均不代替。
 - **WebUI 新建／改版与浏览器验证**：新建／改版页遵循 [`webui/docs/design-system/25-new-page-blueprint.md`](webui/docs/design-system/25-new-page-blueprint.md) 并过 `npm run lint:design-system`。触及 WebUI 用户可见面必须真实前台浏览器＋即时计时（与 API 耗时分列）；非 WebUI 默认不测浏览器；默认不做移动窄屏测试。
 - **术语规范**：全系统遵守 [`webui/docs/00-product-terminology-standard.md`](webui/docs/00-product-terminology-standard.md)，专业术语与对象名 DOM 须加翻译防御。
-- **主干与维护线**：见 [`DEVELOPMENT.md`「主干开发与发布分支」](docs/governance/DEVELOPMENT.md#trunk-and-release)。`lucy-v0.42`、`lucy-v0.43` 已永久封存。开工与提交前核对 worktree、当前分支与 PR 目标。
+- **主干与维护线 & 发版列车门禁**：见 [`DEVELOPMENT.md`「主干开发与发布分支」](docs/governance/DEVELOPMENT.md#trunk-and-release)与[「PR 发版列车门禁」](docs/governance/DEVELOPMENT.md#release-train-gate)。`lucy-v0.42`、`lucy-v0.43` 已永久封存。开工与提交前核对 worktree、当前分支与 PR 目标；指向 `main` 的非纯文档 PR 须标注唯一 `train:vX.Y.Z` 标签，Agent 禁止自主修改 `.github/release-train.json`、自贴 `flag-gated`/`release-blocker` 或移除 `hold`。
 - **三台账、阶段码与授权边界**：**需求台（常青需求池 SOT）**＝[`docs/backlog/README.md`](docs/backlog/README.md)（归档见 [`archive.md`](docs/backlog/archive.md)；版本范围见 [`docs/releases/README.md`](docs/releases/README.md)）；**开发台**＝Spec 头部「阶段／状态」；**测试台**＝[`docs/qa/uat/INDEX.md`](docs/qa/uat/INDEX.md)；勾连＝[`docs/governance/e2e-ledger.md`](docs/governance/e2e-ledger.md)（`npm run lint:e2e-ledger`）。**先入需求池再动手／再叙事**；**P0 立项 ≠ 终稿确权 ≠ 开发授权**；**终稿确权（S2）**＝完成独立终审（阻断项清零或闭合，结论落 `docs/reviews/` 并回链 Spec／Plan；不强制 Codex CLI，可用其他独立评审工具或委托人明示确权）；未授权条目禁止改运行代码。**功能合同收口 ≠ UAT PASS ≠ 可上线**。改状态须同批改完现值镜像（常青需求池「阶段」列仅做阶段码同码镜像 `lint:inventory-stage`）；已作废的「未执行且不排期」「不可交付 UAT」不得抄回（`lint:spec-docs`）。
 
 ## 其他固定入口
