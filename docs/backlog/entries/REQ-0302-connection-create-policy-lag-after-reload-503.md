@@ -7,11 +7,12 @@
 | 类型 | `需求` |
 | 优先级 | `P2` |
 | 阶段 | `S0` |
+| 目标版本 | `v0.44.1`（2026-12-22 委托人指示推进挂车；挂车 ≠ 开发授权） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权 |
 
 ## 来源与背景
 
-- 提出日期 / 来源：2026-12-22，REQ-0296 `AAGC-07` UAT 观察项。
+- 提出日期 / 来源：2026-12-22，REQ-0296 `AAGC-07` UAT 观察项；委托人同日指示推进挂车 `v0.44.1` 补丁。
 - 现象或痛点：`POST /api/connections` 在写盘后先等执行层（KTX MCP）重载，再做策略编译。重载为单飞：并发或 1 秒内连续新建时，后到请求得到 `503 EXECUTION_RUNTIME_NOT_LOADED`（「配置已保存，但执行层未加载」），且在编译前即抛出。实测 100ms 间隔连续 5 次新建可全部 503，此时 5 个连接均已写入 `ktx.yaml`，但策略未重编译，运行时策略版本落后于磁盘状态，直到下一次编译。
 - 该行为早于 REQ-0296；REQ-0296 的合并编译在此触发点因此拿不到并发请求。
 
@@ -27,5 +28,7 @@
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
+- 目标补丁：[v0.44.1 补丁范围](../../releases/v0.44.1-scope.md)
 - 来源：[REQ-0296](REQ-0296-admin-audit-guardrails-and-config-compile-relief.md)
+- 错题本：[2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](../../lessons/2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md)
 - 配对 Spec / Plan：待立项

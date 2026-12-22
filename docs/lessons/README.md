@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-22 | 升级 v0.43.0 后 API 语义配置频繁 503：语义配置路由本身几乎未改，实为新增审计增强读（`traceSchema=1`）无界主线程扫描/OOM 与 3,378+ 源冷启动 5–11s 停顿拖垮共享主线程，叠加 `POST /api/connections` 重载单飞 503 跳过策略编译（v0.44.0 已止血，余项 REQ-0301/0302 挂车 v0.44.1） | `ops-delivery` `ux-regression` `contract-stack` `gate-gap` `sev-high` | [2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md) |
 | 2026-12-16 | UAT 原始回执和进程参数将凭据带入仓库 | `gate-gap` `ops-delivery` | [采集前限定字段](2026-12-16-uat-credential-capture.md) |
 | 2026-12-11 | 明细测试使用唯一键健康表，GROUP BY丢失重复行仍被当成查询正确；ORC/NULL/真实身份与发布覆盖缺少同候选组合验收 | `gate-gap` `data-trust` `contract-stack` `sev-med` | [2026-12-11-detail-grouping-and-healthy-fixture-blindspot.md](2026-12-11-detail-grouping-and-healthy-fixture-blindspot.md) |
 | 2026-12-09 | 无度量明细 `field_exposure_unavailable` 12-06 UAT 就见过：诊断完整却被裁为「既有设计」，只登记 REQ-0212 S0（无负责人／出口条件），UAT 补一步绕过；v0.40.0 出 tag 次日客户现场同症状全连接再现，现场成因待确认 | `gate-gap` `ux-regression` `contract-stack` `sev-med` | [2026-12-09-symptom-seen-classified-as-design-no-followup.md](2026-12-09-symptom-seen-classified-as-design-no-followup.md) |
