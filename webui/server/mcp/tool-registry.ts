@@ -11,6 +11,8 @@
  *   - 6 AbsoluteDeny baseline tools (never aliasable, never registerable)
  */
 
+import { isDataModelingEnabled } from "../modules/data-modeling/config.js";
+
 export const TOOL_REGISTRY_VERSION = "mcp-tool-registry-v1";
 
 export const ALLOWED_CANONICAL_PREFIXES = [
@@ -58,7 +60,7 @@ export interface ToolRegistryEntry {
   readonly minLegacyGrant: readonly string[];
   readonly legacyAliases: readonly LegacyAliasSpec[];
   readonly budgetTier: BudgetTier;
-  readonly conditional?: "frozen_detail" | "begin_question_flag" | "metrics_flag";
+  readonly conditional?: "frozen_detail" | "begin_question_flag" | "metrics_flag" | "data_modeling_flag";
   readonly connectionScoped?: boolean;
   readonly ownerOnly?: boolean;
   readonly write?: boolean;
@@ -257,6 +259,26 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     },
     operationNamespaceId: "op.data.session.begin",
     accessGrade: "ask"
+  },
+  {
+    capabilityId: "cap.data.handoff.prepare",
+    canonicalName: "data_handoff_prepare",
+    title: "问数现场源表上下文移交",
+    description: "导出已通过 ACL 校验的源表坐标、语义层裁剪视图、关联 Wiki 摘要与行级策略键，供外部数据加工模块立项消费",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["data_handoff_prepare"],
+    legacyAliases: [],
+    budgetTier: "none",
+    conditional: "data_modeling_flag",
+    paramWhitelistMap: {
+      tables: ["tables"],
+      business_question: ["businessQuestion"],
+      requested_schedule: ["requestedSchedule"],
+      wiki_keys: ["wikiKeys"]
+    },
+    operationNamespaceId: "op.data.handoff.prepare",
+    accessGrade: "prepare"
   },
   {
     capabilityId: "cap.metric.search",
@@ -755,6 +777,37 @@ export const CANONICAL_OPS_CONTROL_PLANE_TOOLS: readonly string[] = TOOL_REGISTR
 
 export function canonicalToolsByAccessGrade(grade: ToolAccessGrade): readonly string[] {
   return TOOL_REGISTRY.filter((e) => e.accessGrade === grade).map((e) => e.canonicalName);
+}
+
+export interface ToolRegistryVisibilityOptions {
+  readonly dataModelingEnabled?: boolean;
+}
+
+/**
+ * Evaluates module-level conditional visibility for a registry entry.
+ * Entries gated by `data_modeling_flag` are strictly invisible when
+ * `modules.data_modeling.enabled` is false (default).
+ */
+export function isToolVisibleInRegistry(
+  entryOrName: ToolRegistryEntry | string,
+  options?: ToolRegistryVisibilityOptions
+): boolean {
+  const entry =
+    typeof entryOrName === "string"
+      ? resolveToolOrAlias(entryOrName)?.entry
+      : entryOrName;
+  if (!entry) return false;
+  if (entry.conditional === "data_modeling_flag") {
+    return options?.dataModelingEnabled ?? isDataModelingEnabled();
+  }
+  return true;
+}
+
+/** Returns only entries currently visible under active module switches. */
+export function getActiveToolRegistry(
+  options?: ToolRegistryVisibilityOptions
+): readonly ToolRegistryEntry[] {
+  return TOOL_REGISTRY.filter((entry) => isToolVisibleInRegistry(entry, options));
 }
 
 // ─── Top-Level Whitelist Control-Key Normalization (REQ-0252 §4.1) ──────────

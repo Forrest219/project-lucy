@@ -5,6 +5,7 @@
 
 import {
   TOOL_REGISTRY,
+  isToolVisibleInRegistry,
   normalizeWhitelistedToolArgs,
   resolveToolOrAlias,
   type ToolProfile,
@@ -129,7 +130,11 @@ export function projectToolsListForProfile(
   profile: ToolProfile
 ): WireToolDef[] {
   if (profile === "legacy") {
-    return [...tools];
+    return tools.filter((tool) => {
+      const resolved = resolveToolOrAlias(tool.name);
+      if (resolved && !isToolVisibleInRegistry(resolved.entry)) return false;
+      return true;
+    });
   }
   const byCanonical = new Map<string, WireToolDef>();
   const passthrough: WireToolDef[] = [];
@@ -143,6 +148,7 @@ export function projectToolsListForProfile(
       continue;
     }
     const entry = resolved.entry;
+    if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
       byCanonical.set(entry.canonicalName, {
         ...tool,
@@ -308,6 +314,9 @@ export function translateIncomingToolCall(
       break;
     case "data_session_begin":
       executionToolName = "lucy_begin_question";
+      break;
+    case "data_handoff_prepare":
+      executionToolName = "data_handoff_prepare";
       break;
     case "metric_search":
       executionToolName = "metric_search";
