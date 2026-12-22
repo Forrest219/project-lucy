@@ -1,5 +1,6 @@
 import type { YamlRole } from "./agents.js";
 import { DATA_PLANE_TOOLS, META_TOOLS } from "../proxy/acl.js";
+import { DATA_HANDOFF_PREPARE_TOOL } from "../modules/data-modeling/config.js";
 import {
   OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_FROZEN,
@@ -49,8 +50,17 @@ const KX_NAMES = [
   "kx_vw_income_statement_detail"
 ];
 
-/** Spec 131 — lucy_admin tools = DataPlane ∪ Meta (AbsoluteDeny never included). */
-export const LUCY_ADMIN_TOOLS = [...DATA_PLANE_TOOLS, ...META_TOOLS];
+/**
+ * Spec 131 — lucy_admin tools = DataPlane ∪ Meta (AbsoluteDeny never included).
+ * REQ-0248 — `data_handoff_prepare` is a module-conditional Meta tool
+ * (`conditional: "data_modeling_flag"`) that must not be auto-granted to the
+ * existing read-only lucy_admin template (nor appended to existing volumes by
+ * ensure-system-formal-roles); admins grant it explicitly.
+ */
+export const LUCY_ADMIN_TOOLS = [
+  ...DATA_PLANE_TOOLS,
+  ...META_TOOLS.filter((tool) => tool !== DATA_HANDOFF_PREPARE_TOOL)
+];
 
 /** Spec 131 preset ops data-plane Role id; formal yaml instance must not be deleted via Admin. */
 export const LUCY_ADMIN_ROLE_ID = "lucy_admin";

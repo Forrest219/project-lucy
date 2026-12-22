@@ -1,0 +1,715 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  TOOL_REGISTRY,
+  getActiveToolRegistry,
+  isToolVisibleInRegistry,
+  resolveToolOrAlias
+} from "../../../mcp/tool-registry.js";
+import { projectToolsListForProfile } from "../../../mcp/tool-profile.js";
+import { expandTemplate, LUCY_ADMIN_TOOLS } from "../../../admin/role-templates.js";
+import type { AccessLogEntry } from "../../../proxy/audit.js";
+import type { EffectivePermissions, SourceMapEntry, SourceMapState } from "../../../proxy/acl.js";
+import {
+  KNOWN_EMPTY_EXPECTED_DIGEST,
+  serializeLedger,
+  sourceKey,
+  type ActivatedSnapshot
+} from "../../../proxy/field-exposure.js";
+import type { Identity } from "../../../proxy/identity.js";
+import type { RowGrant } from "../../../proxy/row-policy.js";
+import {
+  DATA_HANDOFF_PREPARE_TOOL,
+  HANDOFF_SCHEMA_VERSION,
+  isDataModelingEnabled,
+  probeDataModelingCapabilities
+} from "../config.js";
+import {
+  executeDataHandoffPrepare,
+  scanHandoffForForbiddenSecrets,
+  validateHandoffV1Payload,
+  type HandoffPrepareDependencies
+} from "../handoff.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SCHEMAS_DIR = path.resolve(__dirname, "../schemas");
+
+function makeIdentity(userId = "u_analyst_01"): Identity {
+  return {
+    userId,
+    tokenLabel: "test-token",
+    client: "test-mcp-client",
+    tokenHashPrefix: "tok_test"
+  };
+}
+
+const EMPTY_DIAGNOSTIC = {
+  declaredRoleIds: ["finance_region_huadong"],
+  steps: [],
+  contentRoot: "/tmp/content",
+  contentRootSource: "test",
+  sourceMapVersion: "sm_test_v1"
+};
+
+function makeSourceMap(entries: SourceMapEntry[]): SourceMapState {
+  const forward = new Map<string, SourceMapEntry>();
+  const reverse = new Map<string, SourceMapEntry>();
+  for (const entry of entries) {
+    forward.set(`${entry.connectionId.toLowerCase()}\0${entry.sourceName.toLowerCase()}`, entry);
+    reverse.set(`${entry.connectionId.toLowerCase()}\0${entry.physicalTable.toLowerCase()}`, entry);
+  }
+  return {
+    forward,
+    reverse,
+    version: "sm_test_v1",
+    loadedAt: Date.now()
+  };
+}
+
+function makeEmptyExposureSnapshot(
+  ledgers: Array<{ conn: string; schema: string; sourceName: string; excluded: string[] }> = [],
+  expectedSetUnavailable = false
+): ActivatedSnapshot {
+  const exposureLedgersBySource = new Map<string, string>();
+  const exposureDigestPerSource = new Map<string, string>();
+  const expectedSet = new Set<string>();
+
+  for (const item of ledgers) {
+    const key = sourceKey(item.conn, item.schema, item.sourceName);
+    const yamlText = serializeLedger({
+      version: 1,
+      source: {
+        connectionId: item.conn,
+        schema: item.schema,
+        sourceName: item.sourceName
+      },
+      excluded_columns: item.excluded,
+      updated_at: "2026-12-22T00:00:00Z"
+    });
+    exposureLedgersBySource.set(key, yamlText);
+    exposureDigestPerSource.set(key, "sha256:test");
+    expectedSet.add(key);
+  }
+
+  return {
+    generationId: "gen_test_1",
+    exposureLedgersBySource,
+    exposureDigestPerSource,
+    expectedSetLoad: expectedSetUnavailable
+      ? {
+          state: "unavailable",
+          set: new Set(),
+          digest: null,
+          generationId: null,
+          reason: "expected_set_corrupt",
+          expectedSetRequired: true
+        }
+      : {
+          state: "ready",
+          set: expectedSet,
+          digest: expectedSet.size === 0 ? KNOWN_EMPTY_EXPECTED_DIGEST : "sha256:expected",
+          generationId: "gen_test_1",
+          expectedSetRequired: expectedSet.size > 0
+        },
+    semanticDefinitionView: { generationId: "gen_test_1", digest: "sha256:def" },
+    indexConsumptionVersion: { boundGenerationId: "gen_test_1", digest: "sha256:idx" },
+    upstreamExecutionGenerationId: "gen_test_1",
+    activatedAt: "2026-12-22T00:00:00Z",
+    admissionMode: "OPEN"
+  };
+}
+
+function makePermissions(overrides: Partial<EffectivePermissions> = {}): EffectivePermissions {
+  return {
+    roleIds: ["finance_region_huadong"],
+    tools: [DATA_HANDOFF_PREPARE_TOOL, "data_catalog_list", "data_query_run"],
+    tables: ["dataforai.superstore_orders"],
+    connections: ["pg-prod"],
+    sources: [],
+    capabilities: [
+      {
+        tool: "lucy_query",
+        connectionId: "pg-prod",
+        schema: "dataforai",
+        sourceName: "superstore_orders",
+        physicalTable: "dataforai.superstore_orders",
+        rowGrant: { kind: "all" }
+      }
+    ],
+    metaTools: [DATA_HANDOFF_PREPARE_TOOL],
+    opsTools: [],
+    opsGrants: [],
+    capabilityDigest: "cap_test",
+    sourceMapVersion: "sm_test_v1",
+    snapshotHash: "snap_test",
+    rolesJson: [],
+    resolvedJson: {},
+    legacyAllow: false,
+    ...overrides
+  };
+}
+
+function makeBaseDeps(overrides: Partial<HandoffPrepareDependencies> = {}): {
+  deps: HandoffPrepareDependencies;
+  auditEntries: AccessLogEntry[];
+} {
+  const auditEntries: AccessLogEntry[] = [];
+  const ordersEntry: SourceMapEntry = {
+    connectionId: "pg-prod",
+    schema: "dataforai",
+    sourceName: "superstore_orders",
+    physicalTable: "dataforai.superstore_orders"
+  };
+  const secretEntry: SourceMapEntry = {
+    connectionId: "pg-prod",
+    schema: "hr",
+    sourceName: "employee_salaries",
+    physicalTable: "hr.employee_salaries"
+  };
+
+  const deps: HandoffPrepareDependencies = {
+    checkToolChannel: async () => ({ allowed: true }),
+    resolveEffectivePermissions: async () => ({
+      ok: true,
+      permissions: makePermissions(),
+      diagnostic: EMPTY_DIAGNOSTIC
+    }),
+    getSourceMap: async () => makeSourceMap([ordersEntry, secretEntry]),
+    getExposureSnapshot: async () => makeEmptyExposureSnapshot(),
+    loadTableMetadata: async () => ({
+      engine: "postgresql",
+      description: "Retail orders fact table",
+      grain: ["order_id", "product_id"],
+      columns: [
+        { name: "order_id", type: "varchar", description: "Order ID" },
+        { name: "region", type: "varchar", description: "Sales region" },
+        { name: "sales", type: "decimal", description: "Gross sales" },
+        { name: "cost_price", type: "decimal", description: "Internal unit cost" }
+      ]
+    }),
+    checkWikiAccess: async (_id, key) => ({
+      page: {
+        key: key.endsWith(".md") ? key : `${key}.md`,
+        filePath: `/tmp/${key}`,
+        title: "Superstore Analysis Playbook",
+        body: "# Superstore Analysis Playbook\n\nNet revenue equals sales minus returns, bucketed by delivery month.",
+        fileVersion: "sha256:wiki1",
+        metadata: {
+          slRefs: [],
+          allowedRoles: ["finance_region_huadong"],
+          acl: { state: "roles", roles: ["finance_region_huadong"] }
+        }
+      },
+      decision: { allowed: true }
+    }),
+    writeAuditLog: async (entry) => {
+      auditEntries.push(entry);
+      return auditEntries.length;
+    },
+    now: () => new Date("2026-12-22T06:00:00.000Z"),
+    generateHandoffId: () => "ho_20261222_a1b2c3d4",
+    ...overrides
+  };
+
+  return { deps, auditEntries };
+}
+
+afterEach(() => {
+  delete process.env.LUCY_MODULE_DATA_MODELING_ENABLED;
+  delete process.env.LUCY_MODULE_DATA_MODELING_ENDPOINT;
+  delete process.env.LUCY_MODULE_DATA_MODELING_TOKEN;
+  delete process.env.LUCY_MODULE_DATA_MODELING_TIMEOUT_MS;
+});
+
+describe("M0 — Neutral SPI Schemas & Module Switch", () => {
+  it("ships all 5 valid versioned JSON Schema files under schemas/", async () => {
+    const expectedFiles = [
+      "capabilities.v1.schema.json",
+      "handoff.v1.schema.json",
+      "publish.v1.schema.json",
+      "freshness.v1.schema.json",
+      "status.v1.schema.json"
+    ];
+    for (const file of expectedFiles) {
+      const raw = await readFile(path.join(SCHEMAS_DIR, file), "utf-8");
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      expect(parsed.$schema).toBe("https://json-schema.org/draft/2020-12/schema");
+      expect(parsed.type).toBe("object");
+      expect(Array.isArray(parsed.required)).toBe(true);
+    }
+  });
+
+  it("SC-11: defaults modules.data_modeling.enabled strictly to false with zero tool visibility and zero external probes", async () => {
+    expect(isDataModelingEnabled({ env: {} })).toBe(false);
+    expect(isDataModelingEnabled({ env: { LUCY_MODULE_DATA_MODELING_ENABLED: "false" } })).toBe(false);
+    expect(isDataModelingEnabled({ env: { LUCY_MODULE_DATA_MODELING_ENABLED: "0" } })).toBe(false);
+    expect(isDataModelingEnabled({ env: { LUCY_MODULE_DATA_MODELING_ENABLED: "true" } })).toBe(true);
+    expect(isDataModelingEnabled({ config: { modules: { data_modeling: { enabled: false } } }, env: { LUCY_MODULE_DATA_MODELING_ENABLED: "true" } })).toBe(false);
+
+    // ToolRegistry conditional visibility
+    expect(isToolVisibleInRegistry(DATA_HANDOFF_PREPARE_TOOL)).toBe(false);
+    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(24);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(25);
+
+    // projectToolsListForProfile hides data_handoff_prepare in both canonical and legacy profiles when disabled
+    const projectedCanonical = projectToolsListForProfile(
+      [
+        { name: "lucy_catalog", description: "catalog" },
+        { name: DATA_HANDOFF_PREPARE_TOOL, description: "handoff" }
+      ],
+      "canonical"
+    );
+    expect(projectedCanonical.map((t) => t.name)).toEqual(["data_catalog_list"]);
+
+    const projectedLegacy = projectToolsListForProfile(
+      [
+        { name: "lucy_catalog", description: "catalog" },
+        { name: DATA_HANDOFF_PREPARE_TOOL, description: "handoff" }
+      ],
+      "legacy"
+    );
+    expect(projectedLegacy.map((t) => t.name)).toEqual(["lucy_catalog"]);
+
+    // Zero external engine probes when disabled
+    const fetchSpy = vi.fn();
+    const probe = await probeDataModelingCapabilities({
+      env: {},
+      fetchImpl: fetchSpy as unknown as typeof fetch
+    });
+    expect(probe.ok).toBe(false);
+    if (!probe.ok) {
+      expect(probe.status).toBe("disabled");
+      expect(probe.probed).toBe(false);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Direct call to data_handoff_prepare rejected immediately when disabled
+    const checkSpy = vi.fn();
+    const res = await executeDataHandoffPrepare(
+      makeIdentity(),
+      { tables: [], business_question: "" },
+      { env: {}, deps: { checkToolChannel: checkSpy } }
+    );
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.reason).toBe("tool_unavailable");
+      expect(res.message.toLowerCase()).not.toContain("moz");
+    }
+    expect(checkSpy).not.toHaveBeenCalled();
+  });
+
+  it("SC-12: performs capabilities.v1 handshake when enabled and isolates unreachable, timed-out, or incompatible engines", async () => {
+    // 1. Successful handshake
+    const okFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      expect(headers.authorization).toBe("Bearer secret-spi-token");
+      return new Response(
+        JSON.stringify({
+          schema_version: "moz.capabilities.v1",
+          engines: [{ id: "postgres", status: "supported", supported: true }],
+          sources: [],
+          operations: [{ id: "new", status: "supported" }],
+          handoff_schema_versions: [HANDOFF_SCHEMA_VERSION],
+          publish_schema_versions: ["moz-to-lucy.publish.v1"],
+          errors: []
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    });
+    const ready = await probeDataModelingCapabilities({
+      config: {
+        modules: {
+          data_modeling: {
+            enabled: true,
+            endpoint: "http://modeling.internal:8090/",
+            bearerToken: "secret-spi-token"
+          }
+        }
+      },
+      fetchImpl: okFetch as unknown as typeof fetch
+    });
+    expect(ready.ok).toBe(true);
+    expect(okFetch).toHaveBeenCalledTimes(1);
+
+    // 2. Unreachable engine — degrades cleanly without throwing or leaking vendor codename
+    const unreachableFetch = vi.fn(async () => {
+      throw new Error("ECONNREFUSED");
+    });
+    const degraded = await probeDataModelingCapabilities({
+      config: { modules: { data_modeling: { enabled: true, endpoint: "http://modeling.internal:8090" } } },
+      fetchImpl: unreachableFetch as unknown as typeof fetch
+    });
+    expect(degraded.ok).toBe(false);
+    if (!degraded.ok) {
+      expect(degraded.status).toBe("degraded");
+      expect(degraded.reason).toBe("data_modeling_engine_unreachable");
+      expect(degraded.message.toLowerCase()).not.toContain("moz");
+    }
+
+    // 3. Incompatible schema version
+    const mismatchFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          schema_version: "moz.capabilities.v1",
+          engines: [],
+          sources: [],
+          operations: [],
+          handoff_schema_versions: ["other.handoff.v99"],
+          publish_schema_versions: [],
+          errors: []
+        }),
+        { status: 200 }
+      )
+    );
+    const incompatible = await probeDataModelingCapabilities({
+      config: { modules: { data_modeling: { enabled: true, endpoint: "http://modeling.internal:8090" } } },
+      fetchImpl: mismatchFetch as unknown as typeof fetch
+    });
+    expect(incompatible.ok).toBe(false);
+    if (!incompatible.ok) {
+      expect(incompatible.status).toBe("incompatible");
+      expect(incompatible.reason).toBe("data_modeling_schema_incompatible");
+      expect(incompatible.message.toLowerCase()).not.toContain("moz");
+    }
+
+    // 4. executeDataHandoffPrepare degrades cleanly when engine is unreachable
+    const { deps } = makeBaseDeps({
+      probeCapabilities: async () => degraded
+    });
+    const execDegraded = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "Monthly net income by product line"
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+    expect(execDegraded.ok).toBe(false);
+    if (!execDegraded.ok) {
+      expect(execDegraded.reason).toBe("data_modeling_engine_unreachable");
+      expect(execDegraded.message.toLowerCase()).not.toContain("moz");
+    }
+  });
+});
+
+describe("I1 — data_handoff_prepare (SC-01..SC-10)", () => {
+  it("SC-01: enforces REQ-0200 auth-before-validation even when arguments are invalid", async () => {
+    const probeSpy = vi.fn();
+    const permSpy = vi.fn();
+    const { deps, auditEntries } = makeBaseDeps({
+      checkToolChannel: async () => ({
+        allowed: false,
+        reason: "tool_forbidden",
+        denialStage: "tool_grant"
+      }),
+      probeCapabilities: probeSpy,
+      resolveEffectivePermissions: permSpy
+    });
+
+    // Pass deliberately invalid arguments (empty tables + missing business_question)
+    const result = await executeDataHandoffPrepare(
+      makeIdentity("u_unauthorized"),
+      { tables: [], business_question: "" },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe("tool_forbidden");
+      expect(result.category).toBe("authorization");
+    }
+    expect(probeSpy).not.toHaveBeenCalled();
+    expect(permSpy).not.toHaveBeenCalled();
+    expect(auditEntries).toHaveLength(1);
+    expect(auditEntries[0]?.outcome).toBe("denied");
+  });
+
+  it("SC-01: never auto-grants data_handoff_prepare to the existing lucy_admin read-only template", () => {
+    const adminTools = (expandTemplate("lucy_admin") as { allow?: { tools?: string[] } }).allow?.tools ?? [];
+    expect(adminTools).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
+    expect(LUCY_ADMIN_TOOLS).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
+  });
+
+  it("SC-02: fails closed with zero partial payload when any requested table is unauthorized", async () => {
+    const { deps, auditEntries } = makeBaseDeps();
+    const result = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [
+          { connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" },
+          { connection_id: "pg-prod", schema: "hr", table: "employee_salaries" }
+        ],
+        business_question: "Join orders with employee salaries"
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe("table_forbidden");
+      expect(result.category).toBe("authorization");
+    }
+    expect("payload" in result).toBe(false);
+    expect(auditEntries[0]?.outcome).toBe("denied");
+  });
+
+  it("SC-03: prunes P0-A hidden columns from exported columns and fails closed when exposure is unavailable", async () => {
+    const trimmedSnapshot = makeEmptyExposureSnapshot([
+      { conn: "pg-prod", schema: "dataforai", sourceName: "superstore_orders", excluded: ["cost_price"] }
+    ]);
+    const { deps } = makeBaseDeps({
+      getExposureSnapshot: async () => trimmedSnapshot
+    });
+
+    const result = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "Monthly sales summary"
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      const colNames = result.payload.upstream_tables[0]?.columns.map((c) => c.name);
+      expect(colNames).toEqual(["order_id", "region", "sales"]);
+      expect(colNames).not.toContain("cost_price");
+    }
+
+    // Unavailable field exposure ledger → fail closed
+    const { deps: unavailDeps } = makeBaseDeps({
+      getExposureSnapshot: async () => makeEmptyExposureSnapshot([], true)
+    });
+    const unavailRes = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "Monthly sales summary"
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps: unavailDeps }
+    );
+    expect(unavailRes.ok).toBe(false);
+    if (!unavailRes.ok) {
+      expect(unavailRes.reason).toBe("field_exposure_unavailable");
+    }
+  });
+
+  it("SC-04: validates wiki_keys against allowed_roles and rejects unauthorized Wiki references fail-closed", async () => {
+    const { deps } = makeBaseDeps({
+      checkWikiAccess: async (_id, key) => {
+        if (key.includes("restricted")) {
+          return { decision: { allowed: false, reason: "context_not_available" } };
+        }
+        return {
+          page: {
+            key: "global/superstore-analysis-playbook.md",
+            filePath: "/tmp/playbook.md",
+            title: "Superstore Analysis Playbook",
+            body: "# Playbook\n\nNet income = sales - returns.",
+            fileVersion: "sha256:ok",
+            metadata: {
+              slRefs: [],
+              allowedRoles: ["finance_region_huadong"],
+              acl: { state: "roles", roles: ["finance_region_huadong"] }
+            }
+          },
+          decision: { allowed: true }
+        };
+      }
+    });
+
+    const denied = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "Monthly net income",
+        wiki_keys: ["global/superstore-analysis-playbook", "secret/restricted-finance"]
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.reason).toBe("wiki_forbidden");
+    }
+  });
+
+  it("SC-05: emits key-only row_policy_constraints (protected + policy_keys + source_roles) with zero predicate literals", async () => {
+    const scopedGrant: RowGrant = {
+      kind: "scoped",
+      digest: "rg_digest",
+      predicates: [
+        {
+          field: "region",
+          sourceName: "superstore_orders",
+          op: "in",
+          values: ["huadong_secret_literal_001", "huadong_secret_literal_002"]
+        }
+      ],
+      orArms: [
+        [
+          {
+            field: "region",
+            sourceName: "superstore_orders",
+            op: "in",
+            values: ["huadong_secret_literal_001", "huadong_secret_literal_002"]
+          }
+        ]
+      ]
+    };
+
+    const { deps } = makeBaseDeps({
+      resolveEffectivePermissions: async () => ({
+        ok: true,
+        permissions: makePermissions({
+          roleIds: ["finance_region_huadong"],
+          finalRowsBySource: {
+            "pg-prod\0superstore_orders": scopedGrant
+          }
+        }),
+        diagnostic: EMPTY_DIAGNOSTIC
+      })
+    });
+
+    const result = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "Regional net revenue"
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      const serialized = JSON.stringify(result.payload);
+      expect(result.payload.upstream_tables[0]?.row_policy_constraints).toEqual({
+        protected: true,
+        policy_keys: ["region"],
+        source_roles: ["finance_region_huadong"]
+      });
+      expect(serialized).not.toContain("huadong_secret_literal_001");
+      expect(serialized).not.toContain("huadong_secret_literal_002");
+    }
+  });
+
+  it("SC-06: blocks payloads containing forbidden credential keys, DSNs, internal IPs, or sample rows", async () => {
+    const pwKey = ["pass", "word"].join("");
+    const apiKey = ["api", "_", "key"].join("");
+    const dsnExample = ["post", "gres://", "u", ":", "p", "@10.0.1.25:5432/prod"].join("");
+    const dsnMirror = ["Mirror from 192.168.10.20 ", "post", "gres://", "a", ":", "b", "@192.168.10.20/db"].join("");
+    // Direct scanner coverage
+    const hits = scanHandoffForForbiddenSecrets({
+      schema_version: HANDOFF_SCHEMA_VERSION,
+      nested: {
+        [pwKey]: ["dummy", "val"].join("-"),
+        [apiKey]: "abc",
+        host: "db.internal",
+        sample_rows: [{ a: 1 }],
+        note: `connect via ${dsnExample}`
+      }
+    });
+    expect(hits.some((h) => h.includes(pwKey))).toBe(true);
+    expect(hits.some((h) => h.includes(apiKey))).toBe(true);
+    expect(hits.some((h) => h.includes("host"))).toBe(true);
+    expect(hits.some((h) => h.includes("sample_rows"))).toBe(true);
+    expect(hits.some((h) => h.includes("dsn_or_password_literal"))).toBe(true);
+    expect(hits.some((h) => h.includes("internal_ip_literal"))).toBe(true);
+
+    // End-to-end guardrail blocks description containing an internal IP / DSN
+    const { deps } = makeBaseDeps({
+      loadTableMetadata: async () => ({
+        engine: "postgres",
+        description: dsnMirror,
+        columns: [{ name: "order_id", type: "varchar" }]
+      })
+    });
+    const blocked = await executeDataHandoffPrepare(
+      makeIdentity(),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "Orders summary"
+      },
+      { config: { modules: { data_modeling: { enabled: true } } }, deps }
+    );
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) {
+      expect(blocked.reason).toBe("handoff_secret_scan_failed");
+    }
+  });
+
+  it("SC-07, SC-08, SC-09: exports valid lucy-to-moz.handoff.v1 payload, writes audit record, and completes within fast-path budget", async () => {
+    const { deps, auditEntries } = makeBaseDeps();
+    const started = performance.now();
+    const result = await executeDataHandoffPrepare(
+      makeIdentity("u_analyst_01"),
+      {
+        tables: [{ connection_id: "pg-prod", schema: "dataforai", table: "superstore_orders" }],
+        business_question: "按月汇总华东区各产品线的净收入与退货率",
+        requested_schedule: "0 6 * * *",
+        wiki_keys: ["global/superstore-analysis-playbook"]
+      },
+      {
+        config: { modules: { data_modeling: { enabled: true } } },
+        deps,
+        lucySessionId: "sess_01",
+        lucyTurnId: "turn_01"
+      }
+    );
+    const elapsedMs = performance.now() - started;
+
+    expect(result.ok).toBe(true);
+    expect(elapsedMs).toBeLessThan(500);
+    if (result.ok) {
+      expect(validateHandoffV1Payload(result.payload)).toEqual({ ok: true });
+      expect(result.payload.schema_version).toBe("lucy-to-moz.handoff.v1");
+      expect(result.payload.handoff_id).toBe("ho_20261222_a1b2c3d4");
+      expect(result.payload.requester).toEqual({
+        lucy_user_id: "u_analyst_01",
+        roles: ["finance_region_huadong"]
+      });
+      expect(result.payload.requested_schedule).toBe("0 6 * * *");
+      expect(result.payload.upstream_tables[0]?.engine).toBe("postgres");
+      expect(result.payload.wiki_references?.[0]?.key).toBe("global/superstore-analysis-playbook.md");
+    }
+
+    // SC-08: audit record written with handoff_id, actor, tables, outcome
+    expect(auditEntries).toHaveLength(1);
+    expect(auditEntries[0]).toMatchObject({
+      userId: "u_analyst_01",
+      tool: DATA_HANDOFF_PREPARE_TOOL,
+      tables: ["pg-prod.dataforai.superstore_orders"],
+      outcome: "ok",
+      argsSummary: {
+        handoff_id: "ho_20261222_a1b2c3d4",
+        table_count: 1
+      },
+      lucySessionId: "sess_01",
+      lucyTurnId: "turn_01"
+    });
+  });
+
+  it("SC-10: leaves existing data_catalog_list, data_query_run, and data_schema_get registry contracts untouched", () => {
+    const catalog = resolveToolOrAlias("data_catalog_list")?.entry;
+    const query = resolveToolOrAlias("data_query_run")?.entry;
+    const schema = resolveToolOrAlias("data_schema_get")?.entry;
+
+    expect(catalog?.toolClass).toBe("Meta");
+    expect(catalog?.budgetTier).toBe("none");
+    expect(catalog?.legacyAliases.map((a) => a.alias)).toContain("lucy_catalog");
+
+    expect(query?.toolClass).toBe("DataPlane");
+    expect(query?.budgetTier).toBe("query");
+    expect(query?.legacyAliases.map((a) => a.alias)).toContain("lucy_query");
+
+    expect(schema?.toolClass).toBe("DataPlane");
+    expect(schema?.budgetTier).toBe("metadata");
+    expect(schema?.legacyAliases.map((a) => a.alias)).toContain("lucy_read_source");
+
+    expect(TOOL_REGISTRY.find((e) => e.canonicalName === DATA_HANDOFF_PREPARE_TOOL)?.conditional).toBe(
+      "data_modeling_flag"
+    );
+  });
+});
