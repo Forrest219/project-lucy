@@ -497,7 +497,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 0 文档
 
-- 分支 `codex/req0304-spec`，目标 `main`。内容：架构方案、Spec、Plan、本手册、需求条目和三个索引。
+- 分支 `codex/req0299-spec`（历史分支名，未随需求编号改名；需求编号已顺延为 REQ-0304），目标 `main`。内容：架构方案、Spec、Plan、本手册、需求条目和三个索引。
 - 验收命令：`npm run lint:spec-suite`。
 - 文档提交后记录检查结果。进入 PR 1 前须完成五项裁定、独立终审和终稿确权，并另获开发授权。
 
