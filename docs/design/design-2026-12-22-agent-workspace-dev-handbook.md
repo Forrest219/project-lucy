@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 开发手册 / v0.3-draft |
 | 日期 | 2026-12-22 |
-| 关联需求 | [REQ-0299](../backlog/entries/REQ-0299-agent-workspace-and-dashboard-hosting.md) |
+| 关联需求 | [REQ-0304](../backlog/entries/REQ-0304-agent-workspace-and-dashboard-hosting.md) |
 | 配对文档 | [架构方案](design-2026-12-22-agent-workspace-and-dashboard-hosting.md) · [Spec](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) · [Plan](../plans/lucy-20261222-agent-workspace-and-dashboard-hosting-plan.md) |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AR-04 |
 | 核对基线 | `main` @ `93c28f0`（`VERSION=0.43.0`） |
@@ -497,22 +497,22 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 0 文档
 
-- 分支 `codex/req0299-spec`，目标 `main`。内容：架构方案、Spec、Plan、本手册、需求条目和三个索引。
+- 分支 `codex/req0304-spec`，目标 `main`。内容：架构方案、Spec、Plan、本手册、需求条目和三个索引。
 - 验收命令：`npm run lint:spec-suite`。
 - 文档提交后记录检查结果。进入 PR 1 前须完成五项裁定、独立终审和终稿确权，并另获开发授权。
 
 ### PR 1 合同
 
-- 分支 `feat/req0299-01-contract`。
-- 新增 `webui/shared/workspace-contract.ts`（参考代码原样）、`webui/server/__tests__/req0299-contract.test.ts`。
+- 分支 `feat/req0304-01-contract`。
+- 新增 `webui/shared/workspace-contract.ts`（参考代码原样）、`webui/server/__tests__/req0304-contract.test.ts`。
 - 修改 `webui/docs/00-product-terminology-standard.md`，登记 Spec §14 的 6 个词条。
 - 测试：参考代码 `pure.test.ts` 中 contract 部分，再加每个工具至少 1 个合法和 3 个非法样例。
-- 验收：`cd webui && npx vitest run server/__tests__/req0299-contract.test.ts && npm run typecheck && npm run lint:terminology`。
+- 验收：`cd webui && npx vitest run server/__tests__/req0304-contract.test.ts && npm run typecheck && npm run lint:terminology`。
 - 不做：登记工具、改代理。
 
 ### PR 2 后台骨架和隔离
 
-- 分支 `feat/req0299-02-isolation`。**这是整个方案的安全基础，先做。**
+- 分支 `feat/req0304-02-isolation`。**这是整个方案的安全基础，先做。**
 - 步骤：
   1. 建 `workspace/`，带入 `package.json`、`tsconfig.json`、`errors.ts`、`contract.ts`（副本）。
   2. 带入 `provision.ts`、`executor.ts` 和 `isolation.test.ts`，跑通。
@@ -529,7 +529,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 3 数据集和视图
 
-- 分支 `feat/req0299-03-datasets-views`，依赖 PR 2。
+- 分支 `feat/req0304-03-datasets-views`，依赖 PR 2。
 - 新增 `sync/`、`dataset/`、`view/service.ts`、`control/plans.ts`、`control/locks.ts`、`control/events.ts`、`tools/dispatch.ts`、`routes/internal.ts`。带入 `view-ddl.ts` 和 `view-versions.test.ts`。
 - 实现 5 个工具：`data_workspace_get`、`gov_dataset_apply`、`gov_view_apply`、`data_view_run`、`gov_view_publish`。
 - 数据集首次同步需要执行器：先实现 `worker.ts` 和 `claim.sql` 的数据集部分，PR 5 再加看板。
@@ -555,7 +555,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 4 Lucy 授权和转发
 
-- 分支 `feat/req0299-04-lucy-gateway`，依赖 PR 1，可与 PR 2、3 并行。
+- 分支 `feat/req0304-04-lucy-gateway`，依赖 PR 1，可与 PR 2、3 并行。
 - 按第 5 节实现。新增 `workspace/` 下的 `config.ts`、`grants.ts`、`authority.ts`、`descriptors.ts`、`service-token.ts`、`gateway.ts`、`audit-redaction.ts`、`internal-routes.ts`。
 - `POST /api/internal/workspace/authority` 要加进 `isPublicApi` 的精确匹配，并在处理函数里验签。验签失败返回 404。
 - 测试用一个假的后台服务（`node:http`），不依赖 PR 2、3 的代码。
@@ -563,13 +563,13 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 | 测试文件 | 断言 | SC |
 |---|---|---|
-| `req0299-tool-surface.test.ts` | 有授权时看到工具；无授权时 `tools/list` 与基线逐字节相同；仅加工角色看不到两个看板工具，直调被拒；增加授权后可见，收回后仍可试算视图；标准和旧版两种工具名模式都验证 | SC-01、02、03 |
-| `req0299-feature-off.test.ts` | 不启动扩展、不提供扩展配置，关闭总开关后启动 Lucy，纯 MCP 问数成功，`tools/list`、`initialize`、直接调用的错误、响应头与基线相同，`snapshotHash` 不变 | SC-27 |
-| `req0299-role-write.test.ts` | 普通写入和 WAL 写入都保留该字段；非所有者不能扩大；可以缩小；空间冲突；复制不带该字段 | SC-04 |
-| `req0299-token-stability.test.ts` | 新增、修改、删除授权后，原 Token 可用，`hasEffectiveControlPlaneWriteGrant` 结果不变 | SC-01 |
-| `req0299-authority.test.ts` | 行限制、列限制、台账不可读、两个角色不拼接、Agent 行限制 | SC-03、05 |
-| `req0299-gateway.test.ts` | 签名内容、超时、断开、非 JSON、超大响应、并发上限；写操作不重试；调用期间收回 Token 则不返回数据 | SC-26 |
-| `req0299-audit.test.ts` | SQL 和页面标记不出现在审计、日志、错误中 | SC-28 |
+| `req0304-tool-surface.test.ts` | 有授权时看到工具；无授权时 `tools/list` 与基线逐字节相同；仅加工角色看不到两个看板工具，直调被拒；增加授权后可见，收回后仍可试算视图；标准和旧版两种工具名模式都验证 | SC-01、02、03 |
+| `req0304-feature-off.test.ts` | 不启动扩展、不提供扩展配置，关闭总开关后启动 Lucy，纯 MCP 问数成功，`tools/list`、`initialize`、直接调用的错误、响应头与基线相同，`snapshotHash` 不变 | SC-27 |
+| `req0304-role-write.test.ts` | 普通写入和 WAL 写入都保留该字段；非所有者不能扩大；可以缩小；空间冲突；复制不带该字段 | SC-04 |
+| `req0304-token-stability.test.ts` | 新增、修改、删除授权后，原 Token 可用，`hasEffectiveControlPlaneWriteGrant` 结果不变 | SC-01 |
+| `req0304-authority.test.ts` | 行限制、列限制、台账不可读、两个角色不拼接、Agent 行限制 | SC-03、05 |
+| `req0304-gateway.test.ts` | 签名内容、超时、断开、非 JSON、超大响应、并发上限；写操作不重试；调用期间收回 Token 则不返回数据 | SC-26 |
+| `req0304-audit.test.ts` | SQL 和页面标记不出现在审计、日志、错误中 | SC-28 |
 
 - 转发排队或超时期间，并发发起 `lucy_query`，断言它不等待。
 - 同步更新 `docs/SYSTEM_HANDBOOK.md` 的“可用工具面”、`scripts/gates/handbook-tool-surface.mjs`（增加读取 `CANONICAL_WORKSPACE_TOOLS` 的来源）及其测试。
@@ -577,7 +577,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 5 看板和更新
 
-- 分支 `feat/req0299-05-dashboards`，依赖 PR 3。
+- 分支 `feat/req0304-05-dashboards`，依赖 PR 3。
 - 新增 `dashboard/`、`refresh/` 其余文件、`cleanup.ts`。带入 `embed.ts`、`schedule.ts`。实现剩下 4 个工具和 Spec §4.3 的看板接口。
 - 必须有的测试：
 
@@ -600,9 +600,9 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 6 查看
 
-- 分支 `feat/req0299-06-viewer`，依赖 PR 4、5，**并等 GUI 改版合入 `main`**。
+- 分支 `feat/req0304-06-viewer`，依赖 PR 4、5，**并等 GUI 改版合入 `main`**。
 - 按第 7 节实现。可拆成两个 PR：先后端，后前端。
-- 浏览器安全测试 `webui/tests/e2e/req0299-frame-isolation.spec.ts`，用真实 Chromium。准备一个恶意页面，另起一个端口的接收服务，依次尝试并断言全部失败：
+- 浏览器安全测试 `webui/tests/e2e/req0304-frame-isolation.spec.ts`，用真实 Chromium。准备一个恶意页面，另起一个端口的接收服务，依次尝试并断言全部失败：
   - `fetch`、`XMLHttpRequest`、`WebSocket`、`EventSource`、`sendBeacon`
   - 图片、样式、字体、脚本、`<link rel=prefetch>`、`<link rel=dns-prefetch>`
   - 表单提交、`window.open`、`location = 外部地址`、`top.location`、`<meta http-equiv=refresh>`
@@ -616,7 +616,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 7 部署
 
-- 分支 `feat/req0299-07-deploy`，依赖 PR 5。
+- 分支 `feat/req0304-07-deploy`，依赖 PR 5。
 - 带入 Compose 文件和 Kestra 流程，选定一个 Kestra 开源版镜像并锁定摘要。
 - 在该镜像上逐项确认：流程能加载；`secret()` 能读到 `SECRET_` 变量；`io.kestra.plugin.core.http.Request` 的 `timeout` 生效；登录已启用；匿名统计和 AI 功能已关闭；数据存在 `workspace-postgres` 的独立库和独立账号中。任何一项与文件不符，以镜像实际行为为准修改。
 - 写密钥生成脚本 `scripts/workspace/generate-secrets.sh`：文件权限 600，已存在则不覆盖。
@@ -626,7 +626,7 @@ if (frame) reply.header("Cache-Control", "no-store");
 
 ### PR 8 使用说明和端到端验收
 
-- 分支 `feat/req0299-08-skill-uat`，依赖 PR 6、7。
+- 分支 `feat/req0304-08-skill-uat`，依赖 PR 6、7。
 - `skills/workspace-dashboard/SKILL.md`：先看可用的表 → 引入 → 写视图 → 发布视图 → 写页面 → 预览 → 发布 → 查看状态。附一个完整的 HTML 模板，演示从 `#lucy-data` 读数据、空数据和字符串数值的处理。
 - 新建 UAT 套件 `docs/qa/uat/suites/agent-workspace-dashboards/`，登记 INDEX 和 e2e 台账。
 - 按下表保留配置、脱敏请求与结果。使用同一组模拟数据，分开验证发布和查看权限。
@@ -662,7 +662,7 @@ npm --prefix workspace test
 # Lucy
 npm --prefix webui run typecheck
 npm --prefix webui test                                   # 全量较慢，提交前跑
-cd webui && npx vitest run server/__tests__/req0299-*.test.ts   # 开发时跑
+cd webui && npx vitest run server/__tests__/req0304-*.test.ts   # 开发时跑
 
 # 门禁
 npm run lint:spec-suite

@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 架构设计 / v0.3-draft |
 | 日期 | 2026-12-22 |
-| 关联需求 | [REQ-0299](../backlog/entries/REQ-0299-agent-workspace-and-dashboard-hosting.md) |
+| 关联需求 | [REQ-0304](../backlog/entries/REQ-0304-agent-workspace-and-dashboard-hosting.md) |
 | 配对文档 | [Spec](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) · [Plan](../plans/lucy-20261222-agent-workspace-and-dashboard-hosting-plan.md) · [开发手册](design-2026-12-22-agent-workspace-dev-handbook.md) |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AR-04 |
 | 核对基线 | `main` @ `93c28f0`（2026-12-22，`VERSION=0.43.0`）；源码只读核对，未运行 Lucy |

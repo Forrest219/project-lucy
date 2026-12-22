@@ -16,9 +16,11 @@
 |---|---|
 | 阶段 | S1 |
 | 状态 | S1｜v0.3-draft 草案，待评审。架构方案 §8 的 C1–C5 未裁定，终稿未确权，未获运行代码开发授权；UAT：NOT RUN |
-| 关联需求 | [REQ-0299](../backlog/entries/REQ-0299-agent-workspace-and-dashboard-hosting.md) |
+| 关联需求 | [REQ-0304](../backlog/entries/REQ-0304-agent-workspace-and-dashboard-hosting.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261222-agent-workspace-and-dashboard-hosting-plan.md) · [开发手册](../design/design-2026-12-22-agent-workspace-dev-handbook.md) |
-| 建议分支 | `feat/req0299-agent-workspace-dashboards`，从最新 `origin/main` 创建，PR 目标 `main` |
+| 建议分支 | `feat/req0304-agent-workspace-dashboards`，从最新 `origin/main` 创建，PR 目标 `main` |
+
+> **编号注记（2026-12-22）**　原拟 `REQ-0299`；因在途 PR #192（`REQ-0299`／`REQ-0300`）与 PR #191（`REQ-0301`–`REQ-0303`）已占用，顺延为 `REQ-0304`；正文内容不变，仍为 S1｜v0.3-draft 待评审草案。
 
 ## 闭口层级
 
@@ -711,7 +713,7 @@ New terms: 实施前在术语标准中登记以下词条。
 | 2 | 名单超出可看范围时转管理员确认（§8.1 第 2 条）是否接受 | 需求方 | 若要求全部自动通过，数据可能发给无权查看的人，需另行评估 |
 | 3 | 后台服务和数据库由谁运维 | 需求方 | 开工前确定 |
 | 4 | 公司的身份提供方是否返回已验证邮箱（`email_verified: true`） | Lucy 开发 | 不返回时，第一版只用本地查看账号 |
-| 5 | 需求编号 `REQ-0299` 是否已被占用 | 需求台维护人 | 合入前核对 |
+| 5 | ~~需求编号是否已被占用~~　已核实（2026-12-22）：`REQ-0299`–`REQ-0303` 已被在途 PR #191／#192 占用，本条顺延为 `REQ-0304` | 需求台维护人 | 已关闭；若合入前再次被占用，按序顺延并同步 4 份文档与 3 个索引 |
 
 ## Changelog
 

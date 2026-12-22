@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施 Plan / v0.3-draft |
 | 日期 | 2026-12-22 |
-| 稳定 ID | REQ-0299 |
+| 稳定 ID | REQ-0304 |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AR-04 |
 | 状态 | S1｜v0.3-draft 草案，待评审；终稿未确权，未获运行代码开发授权，未执行 UAT |
 | 授权边界 | 仅文档。获得终稿确权和开发授权前，不修改运行代码、不改导航、不执行 UAT |
@@ -23,13 +23,13 @@
 
 1. 委托人裁定架构方案 §8 的 C1–C5，并登记到 ADJ 台账。
 2. Spec 完成独立终审并终稿确权，另获开发授权。
-3. 确认 `REQ-0299` 编号未被占用，需求池登记完成。
+3. 需求编号已于 2026-12-22 顺延为 `REQ-0304`（`REQ-0299`–`REQ-0303` 被在途 PR #191／#192 占用）；合入前若再次冲突按序顺延并同步索引；需求池登记完成。
 4. 确定后台服务的运维负责人。
 5. 从最新 `origin/main` 建独立 worktree 和短分支。
 
 ## 分支与提交
 
-主分支名 `feat/req0299-agent-workspace-dashboards`。整个功能由 `LUCY_WORKSPACE_ENABLED` 控制，默认关闭，因此可以拆成多个 PR 依次合入 `main`，每个 PR 单独通过四项必检。
+主分支名 `feat/req0304-agent-workspace-dashboards`。整个功能由 `LUCY_WORKSPACE_ENABLED` 控制，默认关闭，因此可以拆成多个 PR 依次合入 `main`，每个 PR 单独通过四项必检。
 
 | PR | 内容 | 依赖 | 覆盖 |
 |---|---|---|---|
@@ -68,7 +68,7 @@ PR 2、3 与 PR 4 可以并行。PR 2 的安全检查不通过时，停下评审
 
 - 新增 `webui/server/workspace/`：`config.ts`、`grants.ts`、`authority.ts`、`gateway.ts`、`internal-routes.ts`。
 - 修改 `tool-registry.ts`、`acl.ts`、`mcp-proxy.ts`、`roles.ts`、`tool-profile.ts`，完整清单见开发手册第 2、5 节。
-- 测试命名 `webui/server/__tests__/req0299-*.test.ts`，必须包含：
+- 测试命名 `webui/server/__tests__/req0304-*.test.ts`，必须包含：
   - `allow.workspace` 不影响 `hasEffectiveControlPlaneWriteGrant`，原 Token 保持有效。
   - 编辑角色其他字段后该授权仍在。
   - 扩展关闭且未配置后台地址和凭据时，Lucy 正常启动，`tools/list`、`initialize` 与基线快照一致，纯 MCP 问数成功。
