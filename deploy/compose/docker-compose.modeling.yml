@@ -1,0 +1,45 @@
+# UAT-only additive overlay for the v0.50.0 data-modeling capability.
+#
+# Compose on top of deploy/compose/docker-compose.postgres-demo.yml:
+#   docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+#     -f deploy/compose/docker-compose.modeling.yml -p lucy-modeling-uat up -d
+#
+# The base postgres-demo compose remains untouched; omitting this overlay keeps
+# modules.data_modeling.enabled strictly false (zero registration, zero sidecar).
+#
+# The moz-spi sidecar is a lightweight read-only reference data-modeling engine
+# (python:3.12-slim + mounted project-moz SPI wrapper). It never writes data and
+# is never required for Lucy core health or online data QA.
+
+services:
+  moz-spi:
+    image: python:3.12-slim
+    working_dir: /moz
+    environment:
+      MOZ_SPI_TOKEN: "${MOZ_SPI_TOKEN:-uat-modeling-spi-token}"
+      DW_ROOT: /moz
+      PYTHONUNBUFFERED: "1"
+    command:
+      - sh
+      - -ec
+      - |
+        pip install --no-cache-dir --quiet --disable-pip-version-check pyyaml
+        exec python -c "import os; from pathlib import Path; from dw.spi_server import create_spi_server; s = create_spi_server(Path('/moz'), host='0.0.0.0', port=8788, expected_token=os.environ.get('MOZ_SPI_TOKEN', '')); s.serve_forever()"
+    volumes:
+      - "${MOZ_SPI_REPO_PATH:-/Users/zhangxingchen/Projects/project-moz/.worktrees/feat-spec006-spi-wrapper}:/moz:ro"
+    ports:
+      - "127.0.0.1:${MOZ_SPI_HOST_PORT:-58788}:8788"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "python -c \"import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8788/spi/capabilities', headers={'Authorization':'Bearer ' + os.environ.get('MOZ_SPI_TOKEN','')}); urllib.request.urlopen(r, timeout=3)\""
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  lucy:
+    environment:
+      LUCY_MODULE_DATA_MODELING_ENABLED: "true"
+      LUCY_DATA_MODELING_ENDPOINT: "http://moz-spi:8788"
+      LUCY_DATA_MODELING_TOKEN: "${MOZ_SPI_TOKEN:-uat-modeling-spi-token}"
