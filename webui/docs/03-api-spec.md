@@ -1660,3 +1660,15 @@ type WikiUploadAccessSelection =
 - 本端点不改变 `/api/health` 的主服务健康定义：`degraded` 只表示通知队列或发信异常。
 - S2 起具备发送能力：投递由 outbox worker 异步执行，**本轮请求不等待 SMTP**。SMTP 服务器接受信件**不等于**最终送达收件箱——Lucy 只记录 SMTP 提交结果，不追踪退信、阅读或外部投递回执。
 - 不提供重新发送同一行的写接口；owner 通过状态接口与单行查询观察 `queued`／`sending`／`sent`／`dead`。
+
+### 外部数据加工成品暂存与血缘权限预填（REQ-0249，按需开关）
+
+受 `modules.data_modeling.enabled` 开关控制（默认 `false`）；未开启时以下端点统一返回 `404 DATA_MODELING_MODULE_DISABLED`，不暴露任何外部加工入口。
+
+| 端点 | 方法 | 说明 |
+|---|---|---|
+| `/api/admin/data-modeling/staging` | GET | 列出外部加工成品暂存批次与待审计数（`enabled=false` 返回 `404 DATA_MODELING_MODULE_DISABLED`）。 |
+| `/api/admin/data-modeling/staging/:batchId` | GET | 读取单个暂存批次详情及基于上游血缘与 `L25-14` 行策略模板计算的权限预填建议。 |
+| `/api/admin/data-modeling/staging/:batchId/approve` | POST | 管理员审批并放行暂存批次；触发防误放行硬门闩拦截时返回 `422 row_policy_hard_gate_blocked`（需配置覆盖 `preserved_keys` 的行策略或显式确认豁免与原因），审批通过后执行发布结算、热重载并写入 D8 双主体 `config_change_log`。 |
+| `/api/admin/data-modeling/status` | GET | 只读薄异步状态端点（REQ-0250 I3）：`enabled=false` 返回 `404 DATA_MODELING_MODULE_DISABLED`；开启时返回外部加工任务生命周期阶段、物理新鲜度水位与同步状态列表，外部加工引擎不可达或超时时优雅降级返回 `engineUnavailable: true`（不影响在线问数与健康探针）。 |
+

@@ -1,0 +1,169 @@
+# 数据加工增值模块 Sidecar 隔离 Docker UAT Runbook
+
+> 适用范围：`v0.50.0` 能力测试，`data_modeling` 可独立开关模块（默认关闭）的本地隔离双态验收。
+> 夹具档：`lean`（`postgres-demo` 内置小数据量）；**禁止** `target-10k`。
+
+## 1. 边界与约定
+
+- 只用 `docker compose -f deploy/compose/...` 启停，**显式项目名** `-p lucy-modeling-uat`；禁止裸 `docker run`。
+- 基础文件 `deploy/compose/docker-compose.postgres-demo.yml` 保持零改动；关闭态不合并 overlay，即零 sidecar、零数据加工注册、零外部探测。
+- 所有清理统一 `down`（**不带 `-v`**），保留 `lucy-modeling-uat_lucy-postgres-demo-data` named volume，便于跨（关闭态 / 开启态）复用同一 lean 夹具。
+- `moz-spi` 是只读参考加工引擎（`project-moz` SPI 包装层），仅暴露 `GET /spi/*`，端口 `8788`（宿主 loopback `58788`，可用 `MOZ_SPI_HOST_PORT` 覆盖）。不得为其增加写接口，也不得让 Lucy 核心路径依赖其在线。
+- 宿主端口默认沿用基础 compose：Lucy WebUI/API `http://127.0.0.1:55177`、Lucy MCP Proxy `http://127.0.0.1:57882/mcp`、PostgreSQL `127.0.0.1:55432`。
+
+## 2. 前置：bootstrap 与 PostgreSQL 密钥（仅首次）
+
+基础 compose 需要两份文件型密钥（均已在 `.gitignore` 排除）：
+
+```bash
+mkdir -p secrets deploy/compose/secrets
+[ -s secrets/postgres-password ] || openssl rand -hex 24 > secrets/postgres-password
+[ -s deploy/compose/secrets/webui-bootstrap-token ] || openssl rand -hex 32 > deploy/compose/secrets/webui-bootstrap-token
+chmod 644 secrets/postgres-password deploy/compose/secrets/webui-bootstrap-token
+```
+
+也可把两文件放到同一目录并通过 `LUCY_POSTGRES_DEMO_SECRET_DIR=/abs/path` 注入。文件必须对容器 UID `10001` 可读（`0644`），值不要写进日志或提交。
+
+首次启动后，WebUI 为 `customer` 模式且处于 bootstrap 态，用 `deploy/compose/secrets/webui-bootstrap-token` 的值调用：
+
+```bash
+BOOT_TOKEN="$(cat deploy/compose/secrets/webui-bootstrap-token)"
+curl -sS -c /tmp/lucy-modeling-uat.cookies \
+  -H 'content-type: application/json' \
+  -H "x-lucy-bootstrap-token: ${BOOT_TOKEN}" \
+  -d "{\"adminId\":\"wave2admin\",\"displayName\":\"Wave2 UAT Owner\",\"password\":\"${UAT_ADMIN_PASS:?set local UAT password}\"}" \
+  http://127.0.0.1:55177/api/auth/bootstrap
+```
+
+已有管理员时改用 `POST /api/auth/login` 取 `lucy_admin_session` Cookie。
+
+## 3. 关闭态（DISABLED）启动与验证
+
+```bash
+BUILDX_BUILDER=default TARGETPLATFORM=linux/arm64 TARGETARCH=arm64 \
+  docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -p lucy-modeling-uat up -d --build
+```
+
+验证项：
+
+```bash
+# 1) 探针
+curl -sS -o /dev/null -w 'livez HTTP %{http_code} %{time_total}s\n' http://127.0.0.1:55177/api/livez
+curl -sS -o /dev/null -w 'readyz HTTP %{http_code} %{time_total}s\n' http://127.0.0.1:55177/api/readyz
+
+# 2) 管理端条件路由：未启用必须 404 DATA_MODELING_MODULE_DISABLED（带管理员会话 Cookie）
+curl -sS -b /tmp/lucy-modeling-uat.cookies -w '\nHTTP %{http_code} %{time_total}s\n' \
+  http://127.0.0.1:55177/api/admin/data-modeling/staging
+curl -sS -b /tmp/lucy-modeling-uat.cookies -w '\nHTTP %{http_code} %{time_total}s\n' \
+  http://127.0.0.1:55177/api/admin/data-modeling/status
+
+# 3) MCP 零暴露：initialize instructions 无 Data Modeling 片段；tools/list 无
+#    data_handoff_prepare / gov_staging_submit
+#    使用本地 postgres-demo 环境中配置的示例 Agent Bearer Token：
+TOKEN="${DEMO_AGENT_TOKEN:?set demo agent token}"
+curl -sS -D /tmp/lucy-init.headers -H "authorization: Bearer ${TOKEN}" \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"wave2-uat","version":"1"}}}' \
+  http://127.0.0.1:57882/mcp
+SID="$(awk 'tolower($1)=="mcp-session-id:" {gsub("\r","",$2); print $2}' /tmp/lucy-init.headers)"
+curl -sS -H "authorization: Bearer ${TOKEN}" -H "mcp-session-id: ${SID}" \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+  http://127.0.0.1:57882/mcp
+
+# 4) 既有核心能力仍可用：tools/call data_catalog_list 与 data_query_run
+```
+
+退出关闭态（保留卷）后再进入开启态：
+
+```bash
+docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -p lucy-modeling-uat down
+```
+
+## 4. 开启态（ENABLED）启动与验证
+
+```bash
+BUILDX_BUILDER=default TARGETPLATFORM=linux/arm64 TARGETARCH=arm64 \
+  docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -f deploy/compose/docker-compose.modeling.yml \
+  -p lucy-modeling-uat up -d
+```
+
+overlay 注入：
+
+- `lucy`：`LUCY_MODULE_DATA_MODELING_ENABLED=true`、`LUCY_DATA_MODELING_ENDPOINT=http://moz-spi:8788`、`LUCY_DATA_MODELING_TOKEN=${MOZ_SPI_TOKEN:-uat-modeling-spi-token}`。
+- `moz-spi`：只读 `project-moz` SPI 包装层，`GET /spi/capabilities` 需匹配 Bearer Token；无 Token 返回 `401`。
+
+验证项：
+
+```bash
+SPI_TOKEN="${MOZ_SPI_TOKEN:-uat-modeling-spi-token}"
+
+# 1) SPI 鉴权与能力握手
+curl -sS -w '\nHTTP %{http_code} %{time_total}s\n' \
+  -H "authorization: Bearer ${SPI_TOKEN}" \
+  http://127.0.0.1:58788/spi/capabilities
+curl -sS -o /dev/null -w 'no-token HTTP %{http_code}\n' http://127.0.0.1:58788/spi/capabilities
+
+# 2) Lucy 探针与条件路由
+curl -sS -o /dev/null -w 'livez HTTP %{http_code} %{time_total}s\n' http://127.0.0.1:55177/api/livez
+curl -sS -o /dev/null -w 'readyz HTTP %{http_code} %{time_total}s\n' http://127.0.0.1:55177/api/readyz
+curl -sS -b /tmp/lucy-modeling-uat.cookies -w '\nHTTP %{http_code} %{time_total}s\n' \
+  http://127.0.0.1:55177/api/admin/data-modeling/status
+curl -sS -b /tmp/lucy-modeling-uat.cookies -w '\nHTTP %{http_code} %{time_total}s\n' \
+  http://127.0.0.1:55177/api/admin/data-modeling/staging
+
+# 3) MCP initialize 必须追加中性 Data Modeling 路由片段（不含 moz 代号）
+# 4) 授权 Agent：data_handoff_prepare 导出 lucy-to-moz.handoff.v1（零凭据/零明细）
+# 5) 授权 Agent：gov_staging_submit 依次验证
+#    - 普通 Agent 未授权即拒（鉴权先于参数校验）
+#    - 视图名 ods_* 被拒（ods_table_forbidden）
+#    - 合法 publish.v1 仅进入 staging（生效态 ktx.yaml/access.yaml/语义层不变）
+#    - 相同 idempotency_key 重放返回 deduplicated=true 且 batch_id 不变
+# 6) 管理员审批硬门闩与真实结算
+curl -sS -b /tmp/lucy-modeling-uat.cookies -H 'content-type: application/json' \
+  -d '{"targetRoles":["demo_readonly"]}' \
+  -w '\nHTTP %{http_code}\n' \
+  http://127.0.0.1:55177/api/admin/data-modeling/staging/<batchId>/approve
+# 缺少行策略覆盖 -> 期望 422 row_policy_hard_gate_blocked
+
+curl -sS -b /tmp/lucy-modeling-uat.cookies -H 'content-type: application/json' \
+  -d '{"targetRoles":["demo_readonly"],"rowPoliciesByView":{"<view>":{"predicates":[{"field":"region","op":"in","values":["East","Southwest"]}]}}}' \
+  -w '\nHTTP %{http_code}\n' \
+  http://127.0.0.1:55177/api/admin/data-modeling/staging/<batchId>/approve
+# 成功后核对：
+#   /data/lucy/config/semantic-layer/demo-postgres/<view>.yaml
+#   /data/lucy/config/wiki/<wiki 文件>.md
+#   /data/lucy/ktx.yaml 的 connections.demo-postgres.enabled_tables
+#   /data/lucy/webui/config/access.yaml 的目标 Role selector 与 row_policy
+#   /data/lucy/.ktx-ui/audit.sqlite config_change_log 的 D8 双主体（submit / approve）
+
+# 7) 故障隔离：短暂停止 moz-spi，本模块降级但 Lucy 核心不降级
+docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -f deploy/compose/docker-compose.modeling.yml -p lucy-modeling-uat stop moz-spi
+curl -sS -o /dev/null -w 'livez HTTP %{http_code}\n' http://127.0.0.1:55177/api/livez
+curl -sS -b /tmp/lucy-modeling-uat.cookies \
+  http://127.0.0.1:55177/api/admin/data-modeling/status   # engineUnavailable: true
+docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -f deploy/compose/docker-compose.modeling.yml -p lucy-modeling-uat start moz-spi
+```
+
+故障恢复后重新确认 `livez` / `readyz` 为 200，`GET /spi/capabilities` 为 200，`GET /api/admin/data-modeling/status` 为 200，再交付浏览器验收（`http://127.0.0.1:55177/publish/workbench`）。
+
+## 5. 会话结束清理（保留 volume）
+
+```bash
+docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
+  -f deploy/compose/docker-compose.modeling.yml -p lucy-modeling-uat down
+```
+
+**禁止 `down -v`**（除非明确决定弃用该 lean named volume）。若只启过关闭态，`down` 时仅传基础 compose 文件即可（同样不带 `-v`）。
+
+## 6. 证据留存要点
+
+- 镜像 `RepoDigests` / Image ID、当前 `git rev-parse HEAD`、工作区状态。
+- 关闭态：`livez` / `readyz` / `staging` / `status` 的 HTTP 码与毫秒耗时；MCP instructions 与 tools/list 断言。
+- 开启态：SPI 有/无 Token 结果；`staging` / `status` 耗时；handoff、staging submit、硬门闩 422、真实结算产物、D8 审计、故障隔离结果。
+- 前台浏览器验收用管理员凭据/登录入口（仅写本地私有证据，不入库）。

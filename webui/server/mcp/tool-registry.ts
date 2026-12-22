@@ -529,6 +529,29 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     operationNamespaceId: "op.gov.concept_binding.apply",
     accessGrade: "control"
   },
+  {
+    capabilityId: "cap.gov.staging.submit",
+    canonicalName: "gov_staging_submit",
+    title: "外部加工成品暂存提交",
+    description: "幂等接收外部数据加工成品与语义/Wiki 草稿并写入待审暂存区（默认 fail-closed，须管理员批准后生效）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["data_modeling_publisher"],
+    legacyAliases: [],
+    budgetTier: "none",
+    conditional: "data_modeling_flag",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["governance", "semantic", "wiki"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      idempotency_key: ["idempotencyKey"],
+      publish_id: ["publishId"]
+    },
+    operationNamespaceId: "op.gov.staging.submit",
+    accessGrade: "control"
+  },
 
   // ─── Observe (4) ─────────────────────────────────────────────────────────
   {

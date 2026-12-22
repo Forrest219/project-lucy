@@ -16,8 +16,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜v0.2 终稿已确权（2026-12-22 独立终审通过，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)）。**未获开发授权；禁止改运行代码。** 挂 **`v0.50.0`（能力测试）**，定位为可独立开关的积木式增值模块（默认关闭）。UAT：NOT RUN。≠ 可上线 |
+| 阶段 | S3 |
+| 状态 | S3｜v0.2 开发授权已获得（2026-12-22 独立终审通过并获委托人放行 S3 第二波 `I2 + I3`，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)）。挂 **`v0.50.0`（能力测试）**，定位为可独立开关的积木式增值模块（默认关闭）。UAT：NOT RUN。≠ 可上线 |
 | 关联需求 | `REQ-0249`（`v0.50.0` 能力测试 · 数据加工与调度增值模块 I2） |
 | 对侧规格 | `project-moz/docs/specs/spec-005-row-policy-preservation-and-lucy-export.md`（`SPEC-005`；Moz 为参考实现引擎） |
 
@@ -110,13 +110,38 @@
 
 不新增一级或二级导航；仅在模块开启时，在既有「发布工作台」内通过条件渲染插槽增加外部加工来源标识与血缘权限预填卡片。
 
-## 9. 交互合同（概要，细化随 `v0.50.0` 能力测试开线前补全）
+## 交互合同
 
-- 发布工作台 staged 详情需提供 Loading / Empty / Error / Permission Denied 四态。
-- 机器标识（`publish_id`、`product.id`、表名、行权列名）加 `translate="no"` 与 `notranslate`。
-- 行策略未配置警告为显式阻断态，不得仅以易忽略的 toast 一闪而过。
-- `modules.data_modeling.enabled=false` 时，发布工作台零新增交互面。
-- **开线前门禁边界**：S3 触及发布工作台前端插槽改动前，须按 [`lucy-20261107-ui-interaction-contract-gate-spec.md`](lucy-20261107-ui-interaction-contract-gate-spec.md) 补全完整元素清单与 Q1–Q6 评审并执行真实前台浏览器＋即时计时；若新增页内分页 Tab 或二级导航，仍须另获委托人导航 IA 独立确认（落盘清单第 21 条）。
+- 路由：/publish/workbench
+- 基准页：/admin/agents
+- 一件事：当 `modules.data_modeling.enabled=true` 时，管理员在既有发布工作台页内条件渲染插槽中查看外部加工成品暂存批次的血缘来源与预填行策略建议，经防误放行硬门闩核对后批准并热重载上线；当 `enabled=false` 时零新增交互面。
+- 状态：首访：仅模块开启时渲染外部加工成品暂存插槽并加载待审批次；空：无待审外部加工暂存批次时提示空态并说明来源通道；加载：拉取 staged 批次详情与血缘预填期间展示局部加载态；错误：接口异常或无权访问（Permission Denied）时在面板内说明原因并保留重试入口；0 条：待审批次为 0 时清晰展示 0 条且不干扰既有手动发布队列；成功：完整展示 `upstream_lineage`、`evidence_summary`、`row_policy_inheritance` 与 `L25-14` 行策略预填建议；部分：未配置行策略即尝试开放受保护新表给受限业务角色时进入显式阻断态，要求配置行策略或显式确认豁免并写入 `config_change_log`。
+- 主动作：保持发布工作台既有主动作唯一 primary；不做新页面、不做新导航、不做页内分页 Tab、不做跳过审批直放按钮。
+- 决定信息：管理员凭 `publish_id`、`product.id`、上游血缘表清单、`evidence_summary.check_result`、`row_policy_inheritance.preserved_keys` 与预填行策略差异决定批准、补配策略或驳回。
+- 术语：已登记（发布工作台、行策略模板、暂存；新增 `血缘权限预填`、`外部加工成品` 已登记于 Terminology Compliance）。
+- 台账：无新台账
+- 状态维度：模块关闭零渲染（`enabled=false`）、无待审空态、行策略缺失硬阻断与批准热重载成功互斥且文案可区分，同一状态维度不得互相否定，机器标识统一加 `translate="no"` 与 `notranslate`。
+
+## 元素清单
+
+- E1｜/publish/workbench｜首访｜模块开启态下在发布工作台条件插槽加载外部加工成品 staged 批次列表｜`enabled=false` 时零渲染
+- E2｜/publish/workbench｜空｜无待审外部加工暂存批次时展示空态说明｜不干扰既有手动语义发布队列
+- E3｜/publish/workbench｜加载｜加载 staged 批次详情与血缘预填预览期间展示局部加载态｜避免误点重复批准
+- E4｜/publish/workbench｜错误｜接口失败或非管理员无权访问时展示错误/Permission Denied 态与原因｜保留当前页其他操作可用
+- E5｜/publish/workbench｜0 条｜待审批次为 0 时显示 0 计数｜不误报异常
+- E6｜/publish/workbench｜成功｜展示 `publish_id`、`product.id`、`upstream_lineage`、`evidence_summary` 与 `L25-14` 预填行策略建议｜机器标识均加 `translate="no"` 与 `notranslate`
+- E7｜/publish/workbench｜部分｜上游受 Row Policy 保护且未配置行策略也未豁免时触发显式阻断态｜不得仅以 toast 一闪而过，须阻断或二次确认豁免并记 `config_change_log`
+- E8｜/publish/workbench｜主动作｜复用发布工作台批准发布主动作｜批准后触发 `REQ-0147/0148` 结算与 Spec 191 热重载，D8 双主体审计可查
+- E9｜/publish/workbench｜决定信息｜血缘来源、门禁结果、预填行策略预览与豁免确认原因｜支持管理员完成防洗白把关
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 10. Terminology Compliance
 

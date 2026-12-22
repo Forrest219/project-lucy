@@ -363,6 +363,9 @@ export function translateIncomingToolCall(
           ? "lucy_ops_concept_reject"
           : "lucy_ops_concept_set_canonical";
       break;
+    case "gov_staging_submit":
+      executionToolName = "gov_staging_submit";
+      break;
     case "obs_status_get":
       if (args.scope === "publish") {
         executionToolName = "lucy_ops_publish_status";
