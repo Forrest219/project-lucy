@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DetailExecutionDiagnostic,
+  assertPublicBodyHasNoDetailExecution,
+  assertPublicBodyHasNoOptionDiagnostics,
   attachDetailExecutionToArgsSummary,
   causeFromConfigError,
   detailExecutionContainsSensitive,
@@ -87,6 +89,84 @@ describe("REQ-0270 detailExecution latch and allowlist", () => {
       dispatch: { upstreamRequest: "sent", directRead: "unconfirmed" },
       elapsedMs: 12000
     });
+  });
+
+  it("REQ-0308: writes unsupportedOptionKey only for unsupported_option and normalizes unknown values", () => {
+    const clock = { t: 1000, now: () => clock.t };
+    const optionCtx = new DetailExecutionDiagnostic("trace_option", clock);
+    const record = optionCtx.captureFirst("config", "unsupported_option", { unsupportedOptionKey: "timezone" });
+    expect(record).toMatchObject({ unsupportedOptionKey: "timezone" });
+    expect(Object.keys(record!).sort()).toEqual(
+      ["cause", "dispatch", "elapsedMs", "stage", "stageMs", "unsupportedOptionKey"]
+    );
+
+    const unknownCtx = new DetailExecutionDiagnostic("trace_option_unknown", clock);
+    expect(unknownCtx.captureFirst("config", "unsupported_option", { unsupportedOptionKey: "ssl_unknown" }))
+      .toMatchObject({ unsupportedOptionKey: "unknown" });
+    expect(new DetailExecutionDiagnostic("trace_option_missing", clock)
+      .captureFirst("config", "unsupported_option")).toMatchObject({ unsupportedOptionKey: "unknown" });
+
+    const otherCtx = new DetailExecutionDiagnostic("trace_option_other", clock);
+    const other = otherCtx.captureFirst("view", "view_stale", { unsupportedOptionKey: "timezone" });
+    expect(other).not.toHaveProperty("unsupportedOptionKey");
+  });
+
+  it("REQ-0308: projects only allowlisted option keys and drops arbitrary raw config keys", () => {
+    const audit = serializeDetailExecutionForAudit({
+      stage: "config",
+      cause: "unsupported_option",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      unsupportedOptionKey: "timezone",
+      rawOptionKey: "ssl_unknown",
+      rawOptionValue: "mysql://db/tblu",
+      host: "db.internal",
+      connectionId: "fin_mysql",
+      sql: "SELECT * FROM t",
+      path: "/Users/forrest/secret"
+    });
+    expect(audit).toEqual({
+      stage: "config",
+      cause: "unsupported_option",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      unsupportedOptionKey: "timezone"
+    });
+    expect(Object.keys(audit).sort()).toEqual(["cause", "dispatch", "stage", "unsupportedOptionKey"]);
+    expect(serializeDetailExecutionForAudit({
+      stage: "config",
+      cause: "unsupported_option",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      unsupportedOptionKey: "raw_key_name"
+    })).toMatchObject({ unsupportedOptionKey: "unknown" });
+    expect(serializeDetailExecutionForAudit({
+      stage: "view",
+      cause: "view_stale",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      unsupportedOptionKey: "timezone"
+    })).not.toHaveProperty("unsupportedOptionKey");
+  });
+
+  it("REQ-0308: keeps sensitive checks false for controlled option enums including password (P2-3)", () => {
+    const audit = serializeDetailExecutionForAudit({
+      stage: "config",
+      cause: "unsupported_option",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      unsupportedOptionKey: "password"
+    });
+    expect(audit).toMatchObject({ unsupportedOptionKey: "password" });
+    expect(detailExecutionContainsSensitive(audit)).toBe(false);
+  });
+
+  it("REQ-0308: guards public JSON-RPC bodies against detailExecution and unsupportedOptionKey", () => {
+    const clean = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "{}" }] } });
+    expect(assertPublicBodyHasNoDetailExecution(clean)).toBe(true);
+    expect(assertPublicBodyHasNoOptionDiagnostics(clean)).toBe(true);
+    const withDetail = JSON.stringify({ result: { _meta: { lucy: { detailExecution: { stage: "config" } } } } });
+    expect(assertPublicBodyHasNoDetailExecution(withDetail)).toBe(false);
+    expect(assertPublicBodyHasNoOptionDiagnostics(withDetail)).toBe(false);
+    const withKey = JSON.stringify({ result: { data: { unsupportedOptionKey: "timezone" } } });
+    expect(assertPublicBodyHasNoDetailExecution(withKey)).toBe(true);
+    expect(assertPublicBodyHasNoOptionDiagnostics(withKey)).toBe(false);
+    expect(assertPublicBodyHasNoOptionDiagnostics("{not-json")).toBe(false);
   });
 });
 
