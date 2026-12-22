@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | 升级/重启后明细主路径就绪自检与恢复引导 Spec |
 | 文档类型 | Spec |
-| 版本 | v1.1 |
-| 本次优化计划版本 | v0.44.0（2026-12-18 挂入 v0.44.0；2026-12-19 完成 S2 终稿确权并获 S3 运行代码开发授权；2026-12-20 Wave 2 D1/D2 裁定修订 SC-05/SC-06 口径） |
+| 版本 | v1.2 |
+| 本次优化计划版本 | v0.44.0（首版已合入）；v0.44.1（2026-12-22 委托人批准 v1.2 设计优化热修：冷态视觉降级、首页层级下沉、owner 内联重载校验、`LUCY-041` 时间戳修复） |
 | 撰写日期 | 2026-12-18（2026-12-19 S2 终稿确权） |
 | 撰写人 | Gemini Agent |
 | 委托人 | xingchen |
@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S5 |
-| 状态 | S5｜v1.1 功能合同已收口：2026-12-20 Wave 1/2 隔离 Docker lean UAT 全量 PASS（[Wave 1 跑次](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md)：URD-R0、01–04、07；D1/D2 修订后 [Wave 2 复验](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)：URD-05、06 PASS）＋回归单测 99/99；[收口记录](../reviews/2026-12-20-req0286-req0212-s5-closure-record.md)；保留 Finding：F-03 既有健康路径字段脱敏另案、F-04 demo 模板夹具另案、普通查看者只读站点角色另案立项；≠ 可上线。 |
+| 阶段 | S3 |
+| 状态 | S3｜v1.1 已合入 v0.44.0（Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成终稿确权，开发授权已获得（待编码实施、单测与真实前台浏览器计时验收）｜v1.1 跑次与收口记录见 [Wave 1](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md)、[Wave 2](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)、[收口记录](../reviews/2026-12-20-req0286-req0212-s5-closure-record.md)；v1.2 评审与确权见 [v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)；保留 Finding：F-03、F-04、普通查看者只读站点角色另案；≠ 可上线。 |
 | 关联需求 | [REQ-0286](../backlog/entries/REQ-0286-upgrade-restart-detail-readiness-self-check.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261218-upgrade-restart-detail-readiness-self-check-plan.md) |
 | 关联合同 | [REQ-0212](lucy-20261218-detail-query-sync-index-guidance-spec.md)（纯明细 MCP 回执与 WebUI 同步横幅） · [REQ-0225](lucy-20261209-publish-authority-observability-and-recovery-spec.md)（发布权威基线保护与只读 API） · [REQ-0235](lucy-20261210-req0235-semantic-generation-observability-fix-spec.md)（reload 验证后摘要戳对齐与 D2 内部异常） · [REQ-0284](lucy-20261218-orderby-dimension-alias-and-error-envelope-consistency-spec.md)（统一失败信封） · [REQ-0209](lucy-20261207-runtime-status-observability-spec.md)（服务级可观测） |
@@ -28,7 +28,7 @@
 
 - 层级：功能合同
 - 本条承诺：在**绝不放宽 `REQ-0183` fail-closed 契约、绝不引入后台静默自动 reindex 或启动期偷改基线**的前提下，补齐升级/重启后明细主路径的就绪观测与恢复闭环：① 启动（含升级重启）或人工触发时执行**只读**明细就绪自检，统一核验发布权威与执行层重载状态；② 统一 `runtime-status` / 健康端点 / `publish-authority` 的状态解释，明确区分「聚合可用 vs 明细受限」、`reload_required` 原因、已加载/配置连接数及验证时间戳陈旧原因；③ 按委托人 D1 裁定保留零变更重索引（`updated=0`）推进基线代次，但在 API 响应、发布历史与 WebUI 显式标注「已重新确认代次；无内容变更」，并冻结确认完成后的健康态与 `verificationCheckedAt`/`reloadFinishedAt` 刷新语义；④ 与 `REQ-0212` 共享同一 `publish-authority` 事实源与 `detail_reason` 白名单，不在 WebUI 或服务端建立第二套状态口径。
-- 本条出口：SC-01–SC-07（设计期，本次不执行）。
+- 本条出口：SC-01–SC-07（v1.1 已于 2026-12-20 Wave 1/2 UAT PASS）；SC-08–SC-10（v1.2 热修出口，须含单测与真实前台浏览器＋即时计时验收）。
 - 不在本条出口：放宽 `field_exposure_unavailable` fail-closed 拦截或修改 ACL／字段暴露／行策略；查询期或启动期自动触发 reindex 或改写基线（2026-12-09 裁定永久禁止）；MCP 侧 `lucy_query`/`lucy_explain_query` 的四类子码文案与穷举映射表本身（归 `REQ-0212` 持有，本条只消费同一白名单）；`REQ-0228` ops 只读 MCP 探针；生产客户现场操作。
 - 上线关系：本条收口不表示可上线。
 
@@ -76,29 +76,62 @@
        - 若全部配置连接已确认加载且代次一致 → `status: "ready"`，清除过期的 `reload_required`；
        - 若仍有连接处于 `unknown` 或尚未完成执行层重载（如重启后 8 个连接未加载）→ 保持 `status: "reload_required"`，并在 `reloadReasonCode` 与 `staleReason` 明确指出「存在未加载/未验证连接（已加载 X / 配置 Y，未知 Z），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验」，**禁止**继续呈现“原因不明的 `reload_required` + 数日前陈旧 `verificationCheckedAt`”。
      - 若管理员触发显式执行层重载校验且通过，同步刷新 `reloadFinishedAt` 与 `verificationCheckedAt`（衔接 `REQ-0235` D1）。
+     - **时间戳合并与状态防粘滞约束（`v1.2` / `LUCY-041`）**：
+       - 只读自检在合并进程内缓存（`runtimeState.executionHealth`）与实时只读探针（`readReloadState` / `peekExecutionProbe`）的 `reloadFinishedAt` 与 `verificationCheckedAt` 时，**必须取两者中更晚的有效 ISO-8601 时间戳**（`pickLatestIsoTimestamp(cached, probe)`，不可解析字符串视为 `null` 且不抛错），禁止旧缓存以空值合并（`??`）屏蔽真实重载后的最新时间戳。
+       - 合并 `executionHealth.status` 时禁止以旧缓存 `"ready"` 覆盖实时探针返回的 `"reload_required"`（配置变更后须诚实暴露重载需求）。
+       - **重载校验通过后的就绪判定（遵循 Spec 191 §5.4 不伪造单连接观测）**：当 `reloadState.activation === "active"` 且 `reloadState.verification.state === "verified"` 且 `staleConnections === 0`（例如 `owner` 刚通过内联重载校验并得到 `reloadStatus === "succeeded"`）时，`executionReloadSummary.status` 判为 `"ready"`，只读自检可将 `detailReadiness` 转为 `"ready"`（`recommendedAction: "none"`），同时**仍诚实展示** `loadedConnections / configuredConnections / unknownConnections`，严禁伪造未查询连接的观测记录。
 
 ### 2.3 健康端点、发布权威诊断与 WebUI 引导的一致解释（冻结）
 
 1. **三处口径一致**：`runtime-status`（健康端点）、`GET /api/semantic-assets/publish-authority`（发布权威诊断）与 WebUI 管理侧横幅/状态卡消费同一只读聚合函数 `buildDetailReadinessReport()`，禁止各自拼接不同状态词。
-2. **WebUI 展示与权限边界（对齐 `REQ-0212` `owner｜operator` 模型）**：
-   - 当 `detailReadiness === "protected_blocked"` 时，横幅明确区分「带度量聚合查询（满足准入时）可用 / 无度量纯明细查询处于保护性拦截」，并依据 `recommendedAction` 渲染对应动作：
-     - `reconfirm_generation_via_reindex`：对 `owner｜operator` 展示「重新确认代次并同步索引」按钮（复用 `REQ-0212` 全局确认弹窗与 `pendingDigest` 校验，且明确告知“当前待发布文件为 0，本次操作将推进基线代次以重新确认生效”）；
-     - `close_recovery_first`（`recovery_open`）：**禁止展示一键同步按钮**，仅引导先完成/关闭挂起的恢复流程；
-     - `trigger_execution_reload_verify`：对 `owner｜operator` 展示「执行层重载校验」动作并说明已加载/配置连接数；
+2. **WebUI 展示分层、首页信息层级与权限边界（`v1.2` 修订）**：
+   - **`degraded_unverified` 语义与视觉分流（保持 API 枚举兼容）**：
+     - **执行层待核验/待重载**（`detailReadiness === "degraded_unverified"` 且 `recommendedAction === "trigger_execution_reload_verify"` 且 `publishAuthoritySummary.proofState === "proven"`）：禁止使用危险红框（`danger`），统一降级为**信息提示态（`info`）**；按实际原因诚实区分文案，**禁止**出现「发布权威或连接状态读取异常，已按 fail-closed 降级保护」字样：
+       - `executionReloadSummary.unknownConnections > 0`（重启冷态）：标题为「执行层连接待核验（明细可用）」，说明发布权威已确认且已加载来源查询不受影响，仅存在重启后尚未观测到的连接；
+       - `executionReloadSummary.unknownConnections === 0` 且 `executionReloadSummary.status === "reload_required"`（配置变更待重载）：标题为「执行层待重载校验（明细可用）」，说明配置变更尚未完成执行层重载核验，不影响已确认代次的发布权威。
+     - **真正读取异常**（`recommendedAction === "inspect_integrity_error"` 或诊断接口不可达）：保持危险态（`danger`），展示脱敏诊断摘要与 `trace_id`，不给盲目同步按钮。
+   - **首页 `/overview` 信息层级下沉（常态隐身、阻断才浮现、技术细节下沉）**：
+     - `ready` 态：首页 `/overview` **不渲染**独立明细就绪自检卡（释放首屏空间）；完整自检卡保留在 `/publish/history`。
+     - 重启冷态/执行层待核验：首页 `/overview` **不渲染**独立大卡或红框，且**不计入**「待处理事项」计数；在「系统状态（`ServiceHealthSummaryView`）」底部附单行轻量 `info` 摘要与「前往发布历史核验」跳转链接（固定 `data-testid="overview-detail-readiness-cold-hint"`），完整卡片与重载操作保留在 `/publish/history`。
+     - 真正阻断或读取异常（`protected_blocked` 或 `inspect_integrity_error`）：渲染位置**下移至全局「系统状态（`ServiceHealthSummaryView`）」之下、紧贴「待处理事项」顶部**（不得压在「系统状态」之上）；默认折叠基线/服务代次与三类英文时间戳（提供「查看诊断详情」展开），首屏仅保留「影响范围（聚合可用、纯明细受限）+ 唯一恢复按钮」。
+   - **动作按钮与精确 RBAC 边界**：
+     - `reconfirm_generation_via_reindex`：对 `owner｜operator` 展示「重新确认代次并同步索引」按钮（复用 `REQ-0212` 全局确认弹窗与 `pendingDigest` 校验，待发布为 0 时明确告知将推进基线代次且无内容变更）。
+     - `close_recovery_first`（`recovery_open`）：**禁止展示一键同步按钮**，仅引导先完成/关闭挂起的恢复流程。
+     - `trigger_execution_reload_verify`：对齐服务端 `POST /api/admin/mcp-runtime/reload` 的 `requireOwner` 约束（`webui/server/admin/mcp-runtime.ts:735`），**仅对 `owner` 展示**「执行层重载校验」内联按钮（点击经就地确认面板后调用重载接口；前端**必须**校验响应体 `data.reloadStatus === "succeeded"` 方可判定成功并自动执行一次只读自检回显结果；对 `reloadStatus` 为 `"failed"` / `"unsupported"` 或 HTTP `400 AUTH_NOT_CONFIGURED` / `403` 就地展示错误提示且不误报成功）；对 `operator` **禁止渲染**该按钮（避免点击 403），改为只读提示「仅所有者（owner）可执行执行层重载校验，请联系所有者处理」。
      - `inspect_integrity_error`：展示只读诊断摘要与 `trace_id`，不给盲目同步按钮。
-   - 当前站点登录账户模型仅含 `owner｜operator` 两类管理员（均可见并允许执行恢复动作）；未登录或无效会话直接向写接口发 POST 被服务端 401 拒绝且零写入。独立的只读站点角色（如 `viewer`）不在本条范围；如需另行立项并同步扩展 auth／API／WebUI。
+   - 未登录或无效会话直接向写接口发 POST 被服务端 401/403 拒绝且零写入。独立的只读站点角色（如 `viewer`）不在本条范围；如需另行立项并同步扩展 auth／API／WebUI。
    - **页面加载与自检展示零自动 POST**：打开任何 WebUI 页面不得自动触发 `reindex` 或执行层 reload。
 
 ## 核心流程（伪代码）
 
 ```text
+function pickLatestIsoTimestamp(cachedIso, probeIso):
+  tCached = parseValidIsoMs(cachedIso) // 无效字符串返回 null，不抛错
+  tProbe  = parseValidIsoMs(probeIso)
+  if tCached == null: return tProbe == null ? null : probeIso
+  if tProbe == null:  return cachedIso
+  return (tProbe >= tCached) ? probeIso : cachedIso
+
+function mergeExecutionHealth(cached, probe):
+  // v1.2 / LUCY-041：时间戳取两者较晚有效值；禁止旧缓存 "ready" 覆盖探针 "reload_required"
+  status = (probe.status == "reload_required")
+    ? "reload_required"
+    : (probe.status ?? cached.status)
+  return {
+    ...probe,
+    status,
+    verificationCheckedAt: pickLatestIsoTimestamp(cached.verificationCheckedAt, probe.verificationCheckedAt),
+    reloadFinishedAt: pickLatestIsoTimestamp(cached.reloadFinishedAt, probe.reloadFinishedAt)
+  }
+
 function runStartupOrManualDetailReadinessSelfCheck(publishAuthority, executionHealth, catalog):
   // 纯只读自检：零磁盘写入、零自动 reindex、零下游 SQL
   checkedAt = nowUtcIso()
   try:
     pa = evaluatePublishAuthoritySnapshot(publishAuthority)        // 复用 REQ-0225 / REQ-0212 单一事实源
     grainSummary = summarizeDetailGrainStages(pa, catalog)         // 覆盖 detail-grain 9 个 stage
-    reload = inspectExecutionReloadState(executionHealth, catalog) // configured / loaded / unknown / timestamps
+    probeReload = inspectExecutionReloadState(executionHealth, catalog)
+    reload = mergeExecutionHealth(executionHealth, probeReload)
     blockedReasons = mapToReq0212DetailReasonWhitelist(pa, grainSummary)
 
     if pa.recoveryOpen:
@@ -110,7 +143,8 @@ function runStartupOrManualDetailReadinessSelfCheck(publishAuthority, executionH
     else if not pa.proven:
       action = "inspect_integrity_error"                           // 完整性/引用损坏，不导盲目同步
       readiness = "protected_blocked"
-    else if reload.unknownConnections > 0 or reload.status == "reload_required":
+    else if reload.status == "reload_required" or (reload.status != "ready" and reload.unknownConnections > 0) or reload.status == "unverified":
+      // 若 reloadState 已 verified 且无 staleConnections（reload.status == "ready"），不因未查询连接而滞留 degraded_unverified
       action = "trigger_execution_reload_verify"
       readiness = "degraded_unverified"
     else:
@@ -145,7 +179,7 @@ function handleManualReindexCompletion(reindexResult, publishAuthority, executio
   return { ...reindexResult, reconfirmationMode, summaryMessage, readinessReport }
 ```
 
-## 3. 验收场景（设计期，本次不执行）
+## 3. 验收场景（v1.1 SC-01–SC-07 已 PASS；v1.2 SC-08–SC-10 待 S3 实施与验收）
 
 | 场景 | 类别 | 验证要点 |
 |---|---|---|
@@ -156,6 +190,9 @@ function handleManualReindexCompletion(reindexResult, publishAuthority, executio
 | **SC-05** 脱敏与最小披露及读取异常 fail-closed | 对抗 | 自检报告（`detailReadinessReport`／`detailImpact`／`publishAuthoritySummary`／`executionReloadSummary`）、`publish-authority` 响应与 WebUI 自检提示零本地磁盘路径、零基线文件名、零内部凭据、零未授权表名（`/api/health` 与 `/api/admin/mcp-runtime/status` 既有 `contentLayout`／`config.projectRoot` 路径字段另案 F-03 评估，不计入本条新增字段）；注入发布权威状态文件不可读异常，断言自检 fail-closed 返回 `detailReadiness: "protected_blocked"`、`recommendedAction: "inspect_integrity_error"`（`proofReason: "state_io_error"`），不给盲目同步按钮，不臆断为 `ready`（仅自检聚合自身未预期异常时输出 `degraded_unverified`）。 |
 | **SC-06** 角色权限隔离与零自动 POST（WebUI 前台） | 对抗 | 真实 Chrome 前台以管理员（`owner｜operator`）登录：见对应恢复动作且页面加载/刷新零控制面自动 POST（`reindex`／reload／publish 等；访问统计 `ui-usage/page-view` 不计控制面写动作）；未登录或无效会话直接向写接口发 POST 断言服务端 401/403 零写入。当前站点仅支持 `owner｜operator` 管理员角色；普通查看者只读站点角色另案立项。 |
 | **SC-07** 回归与隔离环境清理 | 回归+治理 | 与 `REQ-0212` / `REQ-0225` / `REQ-0235` 既有回归臂全过；清理临时凭据、恢复测试配置、`docker compose down` 保卷、无遗留无主容器。 |
+| **SC-08** 重启冷态视觉降级与 `owner` 内联重载闭环（`v1.2`） | 正向+权限对抗 | 构造 `proofState=proven` 且 `unknownConnections > 0`（及 `unknownConnections=0 && status=reload_required` 对照）：① 断言在 `/publish/history` 完整卡片渲染为 `info` 样式（非 `danger`），按原因分别提示「执行层连接待核验（明细可用）」或「执行层待重载校验（明细可用）」且不出现「读取异常/降级保护」；② `owner` 可见「执行层重载校验」按钮，取消零 POST，确认后内联调用 `POST /api/admin/mcp-runtime/reload`：仅 `data.reloadStatus === "succeeded"` 时自动重检转 `ready`（同时诚实保留未查询连接计数不伪造观测），`failed`/`unsupported`/400/403 时就地报错不误报成功；③ `operator` 不渲染重载按钮、显示联系所有者提示、零 403 请求；真实前台浏览器（1440×900）留存截图与 API/交互分列计时。 |
+| **SC-09** `LUCY-041` 真实重载时间戳刷新与状态防粘滞回归（`v1.2`） | 回归+边界 | ① 预置进程内 `runtimeState.executionHealth` 含历史时间戳 `T0`（`reloadFinishedAt` 与 `verificationCheckedAt`），随后真实重载落盘新时间戳 `T1`（`T1 > T0`）；执行只读自检断言两项时间戳均更新为 `T1` 而非滞留 `T0`；② 仅执行零变更 `reindex`（未触发真实 reload）时，断言 `verificationCheckedAt` 刷新且 `reloadFinishedAt` 保持 `T1` 不被伪造；③ 预置旧缓存 `status="ready"` 且实时探针返回 `status="reload_required"` 时，断言合并结果不粘滞为 `"ready"`。 |
+| **SC-10** 首页 `/overview` 信息层级下沉与渐进披露（`v1.2`） | 正向+UI | ① `ready` 态下首页 `/overview` 完全不渲染明细就绪卡；重启冷态下首页不渲染独立大卡或红框、不增加「待处理事项」计数，仅在 `ServiceHealthSummaryView` 底部展示单行 `info` 摘要链接（`overview-detail-readiness-cold-hint`）；② `protected_blocked` 或 `inspect_integrity_error` 态下，卡片渲染在「系统状态」之下、紧贴「待处理事项」顶部，且代次号与三类英文时间戳默认折叠，点击「查看诊断详情」后可展开；真实前台浏览器（1440×900）留存截图与计时。 |
 
 ## 4. 风险与门禁
 
@@ -170,8 +207,8 @@ function handleManualReindexCompletion(reindexResult, publishAuthority, executio
 | 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号） | 负向时的补偿路径 |
 |---|---|---|---|---|---|
 | P1 问数方 | 升级/重启后纯明细在无预警下被拒，需等运维排查源码/日志才能解闸。 | 升级/重启后管理侧即时暴露明细受阻与明确恢复动作，管理员可快速重新确认代次，缩短纯明细恢复耗时；不改变问数语法与权限边界。 | P1·问数面 ↑ / P1·报告面 ＝（未触碰） | SC-01、SC-02、SC-07 | — |
-| P2 治理方 | 看到待发布文件为 0、同步后 `updated=0` 却推进代次，难以解释变更来源与历史审计记录。 | API 响应、发布历史与 WebUI 显式记录「已重新确认代次；无内容变更」与代次前后号；`recovery_open` 不再诱导 409 误点。 | P2·语义口径面 ↑ / P2·权限授权面 ＝（未改 ACL/曝光规则） | SC-02、SC-04、SC-06 | — |
-| P3 运维方 | 重启后健康仍报 `reload_required`、时间戳停留在数日前、连接数与明细可用性脱节，排障困难。 | 启动只读自检+三端统一口径，明确展示已加载/配置/未知连接数、刷新 `verificationCheckedAt` 且不伪造 `reloadFinishedAt`，排障无需翻源码。 | P3·交付运维面 ↑ / P3·运行观察面 ↑ | SC-01、SC-03、SC-04、SC-05 | — |
+| P2 治理方 | 看到待发布文件为 0、同步后 `updated=0` 却推进代次，难以解释变更来源与历史审计记录；重启后首页顶部被红框占屏。 | API 响应、发布历史与 WebUI 显式记录「已重新确认代次；无内容变更」与代次前后号；`recovery_open` 不再诱导 409 误点；首页常态隐身、冷态降级为轻量提示，`operator` 不渲染仅限 `owner` 的重载按钮避免 403 误点。 | P2·语义口径面 ↑ / P2·权限授权面 ＝（未改 ACL/曝光规则，对齐既有 `requireOwner`） | SC-02、SC-04、SC-06、SC-08、SC-10 | — |
+| P3 运维方 | 重启后健康仍报 `reload_required`、时间戳停留在数日前、连接数与明细可用性脱节，排障困难；真实重载后自检时间戳仍被旧缓存遮蔽（`LUCY-041`）。 | 启动只读自检+三端统一口径，明确展示已加载/配置/未知连接数、时间戳取最新有效值不滞留且不伪造 `reloadFinishedAt`，`owner` 可在 `/publish/history` 内联完成重载校验闭环。 | P3·交付运维面 ↑ / P3·运行观察面 ↑ | SC-01、SC-03、SC-04、SC-05、SC-08、SC-09 | — |
 | P4 管理层 | 升级后明细功能隐性中断，影响业务连续性判断。 | 成功业务数据与统计口径不变，升级后明细就绪态透明可控。 | P4·口径质量面 ＝ / P4·业务结果面 ＝ | SC-02、SC-07 | — |
 
 ## 交互合同
@@ -179,24 +216,24 @@ function handleManualReindexCompletion(reindexResult, publishAuthority, executio
 - 路由：/overview、/publish/history
 - 基准页：/catalog
 - 一件事：运维或治理管理员在总览与发布历史页查看升级/重启后的明细只读就绪自检态、零变更代次确认回执与连接加载状态，按推荐动作安全触发同步或重载校验
-- 状态：首访：展示三端一致的明细就绪状态、聚合可用与明细受限分层说明及已加载/配置/未知连接数；空：无受阻来源且全部连接就绪时不渲染告警横幅并展示就绪摘要；加载：自检摘要或确认提交在途时显示加载态并禁用重复触发，且页面挂载零自动 POST；错误：发布权威状态文件读取失败时以 fail-closed 展示 `protected_blocked`／`inspect_integrity_error`（仅自检聚合自身异常为 `degraded_unverified`）与脱敏原因，不给盲目同步按钮；0 条：待发布文件为 0 且需重新确认代次时显式告知「待发布文件为 0，本次操作将推进基线代次以重新确认生效」；成功：零变更重索引后回执与发布历史明确显示代次推进与无内容变更说明并刷新 `verificationCheckedAt`；部分：已确认代次但仍存在未知/未加载连接时明确标注仍需执行层重载校验而不掩盖真实 `reloadFinishedAt`
-- 主动作：复用既有发布权威横幅与确认弹窗，确认弹窗内「重新确认代次并同步索引」或「执行层重载校验」为唯一 primary，`recovery_open` 态下禁止渲染一键同步按钮，未登录/无效会话无管理写权限（普通查看者只读站点角色另案），不做导航增删改
-- 决定信息：展示 `detailReadiness`、受阻来源计数、已加载/配置/未知连接数、`selfCheckCheckedAt`、`verificationCheckedAt`、`reloadFinishedAt` 与 `recommendedAction`
+- 状态：首访：`/overview` 在 `ready` 与重启冷态下不渲染独立大卡，完整诊断卡常驻 `/publish/history`，仅真阻断或读取异常时在 `/overview` 「系统状态」下方浮现；空：`/overview` 无阻断时完全隐身，`/publish/history` 收起受阻告警并展示就绪摘要；加载：自检摘要或确认提交在途时显示加载态（`/overview` 静默加载不占首屏）并禁用重复触发，页面挂载零自动 POST；错误：发布权威状态文件读取失败时以 fail-closed 展示 `protected_blocked`／`inspect_integrity_error`（仅自检聚合自身异常为 `degraded_unverified` 且为 `danger`）与脱敏原因，不给盲目同步按钮；0 条：待发布文件为 0 且需重新确认代次时显式告知「待发布文件为 0，本次操作将推进基线代次以重新确认生效」；成功：零变更重索引或执行层重载（`reloadStatus === "succeeded"`）后回执与发布历史明确显示结果并刷新最新时间戳；部分：已确认代次但存在未知连接（重启冷态）或待重载时以 `info` 态提示明细可用且提供 `owner` 内联重载校验，不掩盖真实 `reloadFinishedAt`
+- 主动作：复用既有确认弹窗，「重新确认代次并同步索引」（`owner｜operator`）或「执行层重载校验」（仅 `owner`）为唯一 primary，`recovery_open` 态下禁止渲染一键同步按钮，`operator` 在重载场景仅见只读提示不触发 403，不做导航增删改
+- 决定信息：`/publish/history` 完整展示 `detailReadiness`、受阻来源计数、已加载/配置/未知连接数与三类时间戳；`/overview` 仅在阻断/异常时展示影响范围与恢复动作，底层代次与时间戳默认折叠在「查看诊断详情」内
 - 术语：同步索引并生效、发布权威、纯明细查询已登记；拟新增内部状态字段见 §6 Terminology Compliance
 - 台账：无新台账
 - 状态维度：同一状态维度不得互相否定，发布权威代次确认状态、执行层连接加载状态与历史 `reloadFinishedAt` 分列表达，互不覆盖或混淆
 
 ## 元素清单
 
-- E1｜/overview｜首访｜明细就绪自检卡｜展示 `detailReadiness`、聚合可用与明细受限分层及已加载/配置/未知连接数，页面加载零自动 POST
-- E2｜/overview｜空｜就绪摘要区｜全部来源与连接就绪时收起受阻告警并展示最近 `selfCheckCheckedAt`
-- E3｜/overview｜加载｜自检状态区｜只读自检或手动重检请求在途时展示占位态并禁用重复点击
-- E4｜/overview｜错误｜诊断提示区｜发布权威状态文件读取异常时展示 `protected_blocked`／`inspect_integrity_error`（仅自检聚合自身异常为 `degraded_unverified`）脱敏摘要，不渲染盲目同步按钮
+- E1｜/overview｜首访｜明细就绪提示区（下沉）｜位于「系统状态」下方、紧贴「待处理事项」顶部；`ready` 与重启冷态不渲染独立大卡，仅真阻断/读取异常时浮现，页面加载零自动 POST
+- E2｜/overview｜空｜隐身态｜全部来源与连接就绪时首页不渲染该卡片，释放首屏空间（完整就绪摘要保留在 `/publish/history`）
+- E3｜/overview｜加载｜静默加载｜首页首次拉取自检摘要时不渲染占位横幅以免首屏闪烁；手动重检或确认提交在途时禁用重复点击
+- E4｜/overview｜错误｜诊断提示区｜仅 `protected_blocked`／`inspect_integrity_error`（或自检接口不可达）使用强提示与脱敏摘要，不渲染盲目同步按钮
 - E5｜/overview｜0 条｜代次确认提示区｜待发布文件为 0 且处于 `reconfirm_generation_via_reindex` 时说明本次将推进基线代次且无内容变更
-- E6｜/overview｜成功｜完成回执与时间戳区｜确认完成后展示「已重新确认代次；无内容变更」并刷新 `verificationCheckedAt`
-- E7｜/overview｜部分｜执行层连接提示区｜存在未知或未加载连接时显式列出连接计数与 `staleReason`，不伪造 `reloadFinishedAt`
-- E8｜/overview｜主动作｜操作栏｜仅 `owner/operator` 可见推荐恢复按钮，`recovery_open` 态隐藏一键同步；未登录会话无管理写权限（普通查看者只读站点角色另案）
-- E9｜/overview｜决定信息｜状态字段区｜分列代次前后号、连接加载比与三类时间戳，技术标识开启防翻译保护
+- E6｜/overview｜成功｜完成回执区｜代次确认或重载完成后展示中文回执并自动刷新只读自检与最新时间戳
+- E7｜/overview｜部分｜冷态轻量提示｜`proofState=proven` 且存在未知连接或待重载时首页不弹红框大卡、不计入「待处理事项」，仅在 `ServiceHealthSummaryView` 底部以单行 `info` 摘要链接提示去 `/publish/history` 核验（`overview-detail-readiness-cold-hint`）
+- E8｜/overview｜主动作｜操作栏｜`reconfirm_generation_via_reindex` 对 `owner / operator` 可见；`trigger_execution_reload_verify` 仅 `owner` 可见内联重载按钮（`operator` 仅见只读提示）；`recovery_open` 态隐藏一键同步
+- E9｜/overview｜决定信息｜折叠诊断详情区｜代次前后号、连接加载比与三类英文时间戳在首页默认折叠于「查看诊断详情」，技术标识开启防翻译保护（`/publish/history` 默认展开）
 - E10｜/publish/history｜首访｜发布权威横幅与历史表｜与总览消费同一 `buildDetailReadinessReport()` 口径，历史行显式标注零变更代次确认
 - E11｜/publish/history｜空｜历史空态区｜尚无发布历史时展示清晰空态说明
 - E12｜/publish/history｜加载｜提交确认弹窗｜点击确认后按钮进入提交中状态并禁止重复提交
@@ -223,7 +260,7 @@ This feature follows `webui/docs/00-product-terminology-standard.md`.
 New terms: none（不新增产品概念或 WebUI 导航菜单项）
 
 - 复用既有术语：`同步索引并生效`、`发布权威`、`纯明细查询`、`field_exposure_unavailable`、`detail_reason`、`reload_required`、`baselineGeneration`。
-- 拟新增机器枚举与摘要字段（尚未实现，禁止描述为已存在）：`reconfirmationMode`（`generation_reconfirmed_no_content_change` / `content_updated`）、`detailReadiness`（`ready` / `protected_blocked` / `degraded_unverified`）、`recommendedAction`、`selfCheckCheckedAt`、`timestampStale`。展示时对机器字段名添加翻译防御（`translate="no"`/`notranslate`）。
+- v1.1 已落地机器枚举与摘要字段（v1.2 保持枚举兼容，不新增机器枚举）：`reconfirmationMode`（`generation_reconfirmed_no_content_change` / `content_updated`）、`detailReadiness`（`ready` / `protected_blocked` / `degraded_unverified`）、`recommendedAction`、`selfCheckCheckedAt`、`timestampStale`。展示时对机器字段名添加翻译防御（`translate="no"`/`notranslate`）。
 
 ## 7. 修订记录
 
@@ -231,3 +268,4 @@ New terms: none（不新增产品概念或 WebUI 导航菜单项）
 |---|---|---|
 | v0.1-draft | 2026-12-18 | 首稿起草（S1）：承接 QA–043–B6EE54B1 现场复测与委托人 D1/D2/D3 裁定，冻结启动/人工只读自检、零变更重索引显式代次确认文案与历史记录、健康态与 `verificationCheckedAt`/`reloadFinishedAt` 刷新语义，并与 `REQ-0212` v0.3-draft / `REQ-0284` v0.6-draft 共享同一 `publish-authority` 事实源与 `detail_reason` 白名单。 |
 | v1.1 | 2026-12-20 | Wave 2 委托人 D1/D2 裁定（最小改动方案 A）：① SC-05 澄清发布权威状态文件不可读时 fail-closed 输出 `protected_blocked`／`inspect_integrity_error`（`proofReason=state_io_error`），仅自检聚合自身异常才输出 `degraded_unverified`；脱敏范围限定本条自检新增字段与 WebUI 提示，健康/运行状态端点既有路径字段另案 F-03；② SC-06 对齐现有 `owner｜operator` 站点角色模型与未登录 401 零写入验证，普通查看者只读站点角色另案立项。运行代码不因本修订变更。 |
+| v1.2 | 2026-12-22 | `v0.44.1` 热修设计优化（委托人批准，承接 2026-12-22 现场取证与 `LUCY-041`）：① 按 `recommendedAction` 拆解 `degraded_unverified` 呈现语义，将升级/重启冷态（`proofState=proven` 且 `unknownConnections>0`）从 `danger` 红框降级为 `info` 提示态并修正误导文案；② 首页 `/overview` 信息层级下沉：`ready` 与重启冷态隐身（完整卡片留 `/publish/history`），仅真阻断/读取异常时在「系统状态」下方浮现且默认折叠底层代次与时间戳；③ 补齐 `trigger_execution_reload_verify` 内联重载校验按钮与确认面板，并修正权限契约对齐服务端 `requireOwner`（仅 `owner` 可触发，`operator` 只读提示）；④ 明确时间戳合并取最新有效 ISO 时间，闭合 `LUCY-041`；新增 SC-08、SC-09、SC-10。 |

@@ -124,10 +124,10 @@ export function buildDetailReadinessReport(input: {
     } else {
       recommendedAction = "inspect_integrity_error";
     }
-  } else if (health.unknownConnections > 0 || health.status === "reload_required") {
-    detailReadiness = "degraded_unverified";
-    recommendedAction = "trigger_execution_reload_verify";
-  } else if (health.status === "unverified") {
+  } else if (health.status === "ready") {
+    detailReadiness = "ready";
+    recommendedAction = "none";
+  } else {
     detailReadiness = "degraded_unverified";
     recommendedAction = "trigger_execution_reload_verify";
   }
@@ -136,7 +136,11 @@ export function buildDetailReadinessReport(input: {
   let reloadReasonCode = "connections_verified";
   let staleReason: string | undefined;
 
-  if (health.unknownConnections > 0) {
+  if (health.status === "ready") {
+    if (timestampStale) {
+      staleReason = "最近验证时间已超过 24 小时，建议刷新执行层核验状态。";
+    }
+  } else if (health.unknownConnections > 0) {
     reloadReasonCode = "unknown_connections_pending_reload";
     staleReason = `存在未加载/未验证连接（已加载 ${health.loadedConnections} / 配置 ${health.configuredConnections}，未知 ${health.unknownConnections}），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。`;
   } else if (health.status === "reload_required") {
@@ -145,8 +149,6 @@ export function buildDetailReadinessReport(input: {
   } else if (health.status === "unverified") {
     reloadReasonCode = "execution_health_unverified";
     staleReason = "执行层健康态尚未完成校验。";
-  } else if (timestampStale) {
-    staleReason = "最近验证时间已超过 24 小时，建议刷新执行层核验状态。";
   }
 
   return {

@@ -9,7 +9,12 @@ import type { Agent, McpEndpointInfo, PendingSummaryResponse } from "../lib/type
 import { buildMcpConfig, clientServerName } from "../lib/mcpEndpoint";
 import { useBranding } from "../lib/useBranding";
 import { PageHeader } from "../components/PageHeader";
-import { DetailReadinessSelfCheckCard } from "../components/semantic-assets/DetailReadinessSelfCheckCard";
+import {
+  DetailReadinessSelfCheckCard,
+  detailReadinessColdHintTitle,
+  isExecutionPendingInfoReport,
+  useDetailReadinessSelfCheckController
+} from "../components/semantic-assets/DetailReadinessSelfCheckCard";
 import { AsyncRegion, asyncStatus, type AsyncRegionStatus } from "../components/AsyncRegion";
 import {
   buildActionRequiredItems,
@@ -107,7 +112,13 @@ function fallbackNotice(endpointInfo: McpEndpointInfo | undefined) {
  * (not a plain string) so we can wrap `Lucy MCP` / `KTX Runtime` /
  * `Agent` / numeric counts in `notranslate` spans per terminology standard.
  */
-function ServiceHealthSummaryView({ summary }: { summary: ServiceHealthSummary }) {
+function ServiceHealthSummaryView({
+  summary,
+  detailReadinessColdHintTitle: coldHintTitle
+}: {
+  summary: ServiceHealthSummary;
+  detailReadinessColdHintTitle?: string | null;
+}) {
   const cta = warningSummaryCta(summary);
   return (
     <section
@@ -126,6 +137,22 @@ function ServiceHealthSummaryView({ summary }: { summary: ServiceHealthSummary }
       <Link to={cta.href} className="pl-card-cta notranslate" translate="no" data-testid="ops-service-health-summary-cta">
         {cta.text} ↗
       </Link>
+      {coldHintTitle ? (
+        <div
+          className="col-span-full flex flex-wrap items-center gap-x-2 border-t border-border-default pt-2 text-xs text-info-strong"
+          data-testid="overview-detail-readiness-cold-hint"
+          data-tone="info"
+        >
+          <span className="font-medium">{coldHintTitle}</span>
+          <span aria-hidden="true">·</span>
+          <Link
+            to="/publish/history"
+            className="font-medium underline-offset-4 hover:underline"
+          >
+            前往发布历史核验
+          </Link>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -305,6 +332,7 @@ export function Onboarding() {
   // to refetch. The interval is paused (via conditional effect below) when
   // we have no timestamp to render — avoids burning a timer for nothing.
   const [now, setNow] = useState<Date>(() => new Date());
+  const detailReadinessController = useDetailReadinessSelfCheckController();
   const projectQuery = useQuery({
     ...projectQueryOptions()
   });
@@ -478,6 +506,17 @@ export function Onboarding() {
     [mcpEndpointReady, projectQuery.data?.ktxAvailable, doneSources, coverageTotal, enabledAgents.length, agents.length]
   );
   const ktxAvailable = projectQuery.data?.ktxAvailable === true;
+  const detailReadinessReport = detailReadinessController.report;
+  const showOverviewColdHint = isExecutionPendingInfoReport(detailReadinessReport);
+  const overviewColdHintTitle =
+    showOverviewColdHint && detailReadinessReport
+      ? detailReadinessColdHintTitle(detailReadinessReport)
+      : null;
+  const showOverviewBlockedCard = Boolean(
+    detailReadinessReport &&
+      (detailReadinessReport.detailReadiness === "protected_blocked" ||
+        detailReadinessReport.recommendedAction === "inspect_integrity_error")
+  );
 
   /**
    * M39 polish (SEVERE-4): the main page button and the Drawer button
@@ -629,8 +668,6 @@ export function Onboarding() {
         }
       />
 
-      <DetailReadinessSelfCheckCard surface="overview" onReconfirmed={refreshStatus} />
-
       <DisplayDegradedNotice
         paths={[DISPLAY_REGION_PATHS.project, DISPLAY_REGION_PATHS.sources, DISPLAY_REGION_PATHS.agents]}
         queryKeys={[queryKeys.project, queryKeys.sources, queryKeys.adminAgents]}
@@ -672,9 +709,20 @@ export function Onboarding() {
           </div>
         </section>
       ) : summary ? (
-        <ServiceHealthSummaryView summary={summary} />
+        <ServiceHealthSummaryView
+          summary={summary}
+          detailReadinessColdHintTitle={overviewColdHintTitle}
+        />
       ) : null}
       </AsyncRegion>
+
+      {showOverviewBlockedCard ? (
+        <DetailReadinessSelfCheckCard
+          surface="overview"
+          controller={detailReadinessController}
+          onReconfirmed={refreshStatus}
+        />
+      ) : null}
 
       <AsyncRegion status={actionRegion.status} label="待处理事项" error={actionRegion.error} onRetry={actionRegion.retry} minHeight={160}>
       <section className="pl-panel" data-testid="ops-action-required">
