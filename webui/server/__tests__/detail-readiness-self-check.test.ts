@@ -135,11 +135,98 @@ describe("REQ-0286 read-only detail readiness self-check, D1 reconfirmation & ti
     expect(report.detailImpact.blockedReasonCodes).toEqual(["recovery_pending"]);
   });
 
+  it("SC-08/SC-09: status ready is not stuck degraded_unverified by unqueried connections", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        proven: true,
+        baselineState: "ready",
+        baselineGeneration: 121,
+        servingGeneration: 121,
+        proofState: "proven",
+        recoveryOpen: false
+      },
+      executionHealth: {
+        status: "ready",
+        configuredConnections: 13,
+        loadedConnections: 5,
+        unknownConnections: 8,
+        verificationCheckedAt: "2026-12-22T10:00:00Z",
+        reloadFinishedAt: "2026-12-22T10:00:00Z"
+      },
+      now: new Date("2026-12-22T10:05:00Z")
+    });
+
+    expect(report.detailReadiness).toBe("ready");
+    expect(report.recommendedAction).toBe("none");
+    expect(report.executionReloadSummary.status).toBe("ready");
+    expect(report.executionReloadSummary.configuredConnections).toBe(13);
+    expect(report.executionReloadSummary.loadedConnections).toBe(5);
+    expect(report.executionReloadSummary.unknownConnections).toBe(8);
+    expect(report.executionReloadSummary.reloadReasonCode).toBe("connections_verified");
+  });
+
+  it("SC-08: proven publish authority with reload_required stays degraded_unverified", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        proven: true,
+        baselineState: "ready",
+        baselineGeneration: 121,
+        servingGeneration: 121,
+        proofState: "proven",
+        recoveryOpen: false
+      },
+      executionHealth: {
+        status: "reload_required",
+        configuredConnections: 13,
+        loadedConnections: 13,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-22T10:00:00Z",
+        reloadFinishedAt: "2026-12-22T10:00:00Z"
+      },
+      now: new Date("2026-12-22T10:05:00Z")
+    });
+
+    expect(report.detailReadiness).toBe("degraded_unverified");
+    expect(report.recommendedAction).toBe("trigger_execution_reload_verify");
+    expect(report.executionReloadSummary.unknownConnections).toBe(0);
+    expect(report.executionReloadSummary.status).toBe("reload_required");
+  });
+
   it("SC-05: fails closed on unreadable state without leaking paths or recommending blind sync", () => {
     const fallback = buildFailClosedDetailReadinessReport("/Users/secret/baseline.json");
     expect(fallback.detailReadiness).toBe("degraded_unverified");
     expect(fallback.recommendedAction).toBe("inspect_integrity_error");
     expect(fallback.executionReloadSummary.reloadReasonCode).toBe("readiness_probe_failed");
+    expect(fallback.traceId).toMatch(/^readiness-[0-9a-f-]{36}$/);
     expect(JSON.stringify(fallback)).not.toContain("/Users/secret");
+  });
+
+  it("SC-05/SC-08: integrity_error on unreadable publish authority emits sanitized diagnostic traceId", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        proven: false,
+        baselineState: "uninitialized",
+        baselineGeneration: null,
+        servingGeneration: null,
+        proofState: "unavailable",
+        proofReason: "state_io_error",
+        recoveryOpen: false
+      },
+      executionHealth: {
+        status: "ready",
+        configuredConnections: 1,
+        loadedConnections: 1,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-22T10:00:00Z",
+        reloadFinishedAt: "2026-12-22T10:00:00Z"
+      },
+      now: new Date("2026-12-22T10:05:00Z")
+    });
+
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+    expect(report.publishAuthoritySummary.proofReason).toBe("state_io_error");
+    expect(report.traceId).toMatch(/^readiness-[0-9a-f-]{36}$/);
+    expect(JSON.stringify(report)).not.toContain("/data/lucy");
   });
 });

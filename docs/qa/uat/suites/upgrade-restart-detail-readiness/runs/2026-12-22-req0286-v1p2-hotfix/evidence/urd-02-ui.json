@@ -1,0 +1,34 @@
+{
+  "webui": {
+    "browserMs": 139,
+    "apiMs": 17,
+    "d1Rows": [
+      "已重新确认代次；无内容变更",
+      "已重新确认代次；无内容变更",
+      "已重新确认代次；无内容变更",
+      "已重新确认代次；无内容变更",
+      "已重新确认代次；无内容变更"
+    ],
+    "readySummary": "全部来源与执行层连接已就绪（已加载 1 / 配置 1），最近只读自检：2026-12-22T17:06:48.579Z",
+    "card": {
+      "readiness": "ready",
+      "tone": "success",
+      "className": "rounded-lg border px-4 py-3 text-sm border-success bg-success-soft text-success-strong",
+      "statusLabel": "明细主路径已就绪",
+      "text": "明细主路径已就绪ready全部来源与执行层连接已就绪（已加载 1 / 配置 1），最近只读自检：2026-12-22T17:06:48.579Z基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:06:48.579Z核验时间（verificationCheckedAt）：2026-12-22T17:06:47.712Z上次真实重载（reloadFinishedAt）：2026-12-22T17:06:45.000Z重新只读自检"
+    },
+    "screenshot": "urd06-owner-history-ready.png",
+    "network": {
+      "controlPlanePosts": [],
+      "api": [
+        {
+          "method": "GET",
+          "urlPath": "/api/semantic-assets/publish-authority",
+          "status": 200,
+          "durationMs": 17,
+          "reloadStatus": null
+        }
+      ]
+    }
+  }
+}

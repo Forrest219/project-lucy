@@ -10,6 +10,9 @@
 | URD-05 | SC-05 | 检查自检新增字段、`publish-authority` 响应与 WebUI 提示脱敏；注入发布权威状态文件不可读故障后触发自检 | 自检字段/`publish-authority`/WebUI 提示零本地路径/基线文件名/凭据/未授权对象名（健康/运行状态既有路径字段另案 F-03）；故障态 fail-closed 输出 `detailReadiness:"protected_blocked"`、`recommendedAction:"inspect_integrity_error"`（`proofReason="state_io_error"`）且不给盲目同步按钮 | `URD-05-*` |
 | URD-06 | SC-06 | 真实 Chrome 前台（1440×900）以 `owner｜operator` 管理员访问管理页并刷新监控网络；未登录/无效会话直接向写接口发 POST | 管理员见对应动作且加载/刷新零控制面自动 POST（仅 `ui-usage/page-view` 统计不计）；未登录写请求返回 401/403 且零写入；浏览器与 API 分列计时 + 截图（普通查看者只读站点角色另案立项） | `URD-06-*` |
 | URD-07 | SC-07 | 执行 `REQ-0212`/`REQ-0225`/`REQ-0235` 核心回归臂；撤销临时凭据、恢复测试配置、`docker compose down` 保卷 | 核心回归臂全 PASS；清理证据齐全、无遗留无主容器 | `URD-07-*` |
+| URD-08 | SC-08 | 构造 `proofState=proven` 且 `unknownConnections>0`（及 `unknownConnections=0 && status=reload_required` 对照），分别以 `owner` 与 `operator` 在真实 Chrome 前台（1440×900）访问 `/publish/history` 并验证取消/确认重载与失败态（`failed`/`unsupported`/400/403） | 卡片呈 `info` 态并按原因诚实区分标题与说明（零「读取异常/降级保护」）；`owner` 取消零 POST、确认后仅 `reloadStatus==="succeeded"` 时自动重检转 `ready` 且不伪造未查询连接观测，失败态就地报错；`operator` 隐藏重载按钮、显示联系所有者提示、零 403；留存截图与分列计时 | `URD-08-*` |
+| URD-09 | SC-09 | 预置 `runtimeState.executionHealth` 含 `T0` 与 `status="ready"`：① 真实重载落盘 `T1 > T0` 后自检；② 零变更 `reindex` 后自检；③ 探针返回 `reload_required` 后自检 | ① 两时间戳均更新为 `T1`；② `verificationCheckedAt` 刷新且 `reloadFinishedAt` 保持 `T1` 不伪造；③ 合并结果不粘滞为 `"ready"` | `URD-09-*` |
+| URD-10 | SC-10 | 真实 Chrome 前台（1440×900）在 `ready`、重启冷态、`protected_blocked`/`inspect_integrity_error` 三态下访问 `/overview` 并点击「查看诊断详情」 | `ready` 态不渲染该卡；冷态不渲染大卡且不增加 `ops-action-required-count`，仅在 `ServiceHealthSummaryView` 底部展示 `overview-detail-readiness-cold-hint`；阻断态渲染于「系统状态」下方、紧贴「待处理事项」顶部，默认折叠代次与三类英文时间戳，点击可展开；留存截图与分列计时 | `URD-10-*` |
 
 ## 判定规则
 
