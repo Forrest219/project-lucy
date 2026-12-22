@@ -11,7 +11,7 @@
  */
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { ConfigChangeInput } from "../../admin/audit.js";
@@ -1221,6 +1221,101 @@ async function atomicWriteUtf8(targetPath: string, content: string): Promise<voi
  *    pending and honestly reports `reloaded: false` when no reload channel is
  *    attached.
  */
+interface SettlementFileSnapshot {
+  readonly path: string;
+  readonly existed: boolean;
+  readonly content: string;
+}
+
+async function snapshotFileForRollback(targetPath: string): Promise<SettlementFileSnapshot> {
+  try {
+    const content = await readFile(targetPath, "utf8");
+    return { path: targetPath, existed: true, content };
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      return { path: targetPath, existed: false, content: "" };
+    }
+    throw err;
+  }
+}
+
+/** Records whether each ancestor directory existed before settlement so rollback only prunes dirs it created. */
+async function recordSettlementDirExistence(
+  targetPath: string,
+  projectRoot: string,
+  known: Map<string, boolean>
+): Promise<void> {
+  const root = path.resolve(projectRoot);
+  let dir = path.dirname(path.resolve(targetPath));
+  while (dir !== root && dir.startsWith(`${root}${path.sep}`)) {
+    if (!known.has(dir)) {
+      try {
+        await stat(dir);
+        known.set(dir, true);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+          known.set(dir, false);
+        } else {
+          throw err;
+        }
+      }
+    }
+    dir = path.dirname(dir);
+  }
+}
+
+async function restoreSettlementFileSnapshots(
+  snapshots: readonly SettlementFileSnapshot[],
+  dirExistedBefore: ReadonlyMap<string, boolean>,
+  projectRoot: string
+): Promise<string[]> {
+  const failures: string[] = [];
+  const root = path.resolve(projectRoot);
+  for (const snap of [...snapshots].reverse()) {
+    try {
+      if (snap.existed) {
+        await atomicWriteUtf8(snap.path, snap.content);
+        continue;
+      }
+      await rm(snap.path, { force: true });
+      let dir = path.dirname(path.resolve(snap.path));
+      while (
+        dir !== root &&
+        dir.startsWith(`${root}${path.sep}`) &&
+        dirExistedBefore.get(dir) === false
+      ) {
+        try {
+          await rmdir(dir);
+        } catch {
+          break;
+        }
+        dir = path.dirname(dir);
+      }
+    } catch (err) {
+      failures.push(`${snap.path}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return failures;
+}
+
+/**
+ * Real production publish settlement & Spec 191 execution-layer reload for
+ * approved staged batches (SC-09). Never returns fake `reloaded: true`:
+ * 1. Resolves target connection in `ktx.yaml` (fails closed if missing).
+ * 2. Writes overlay YAMLs to `config/semantic-layer/<conn>/<view>.yaml` and
+ *    Wiki drafts to `config/wiki/<file>.md` atomically (async fs/promises).
+ * 3. Updates `ktx.yaml` `connections.<conn>.enabled_tables` via `writeKtxYaml`.
+ * 4. Applies target role grants & configured `L25-14` row policies to
+ *    `access.yaml` via `writeAccessYaml` and requires `status === "committed"`.
+ * 5. Triggers Spec 191 `reloadExecutionRuntime` when supervisor channel is
+ *    available (failing closed if reload fails), or marks execution runtime
+ *    pending and honestly reports `reloaded: false` when no reload channel is
+ *    attached.
+ *
+ * Any failure mid-settlement restores every previously written asset (overlay /
+ * wiki content, `ktx.yaml` enabled_tables, committed `access.yaml` config) and
+ * removes newly created files/directories so no partial publish residue remains.
+ */
 export async function defaultSettleAndReloadStagingBatch(args: {
   batch: StagedBatchRecord;
   approval: StagingApprovalInput;
@@ -1270,8 +1365,6 @@ export async function defaultSettleAndReloadStagingBatch(args: {
       `Unsafe connection id "${connectionId}" for semantic-layer overlay write.`
     );
   }
-
-  // 1. Write semantic-layer overlays atomically
   for (const view of storage.views) {
     if (!SAFE_ASSET_SEGMENT_RE.test(view.name)) {
       throw new StagingSettlementError(
@@ -1279,182 +1372,278 @@ export async function defaultSettleAndReloadStagingBatch(args: {
         `Unsafe view name "${view.name}" for semantic-layer overlay write.`
       );
     }
-    const overlayContent = batch.overlayContents[view.overlay_file];
-    if (typeof overlayContent === "string" && overlayContent.trim().length > 0) {
-      const overlayPath = path.join(
-        projectRoot,
-        "config",
-        "semantic-layer",
-        connectionId,
-        `${view.name}.yaml`
-      );
-      await atomicWriteUtf8(overlayPath, overlayContent);
-    }
   }
 
-  // 2. Write wiki drafts atomically
-  for (const wf of batch.bundle.wiki_files ?? []) {
-    const wikiContent = batch.wikiContents[wf.path];
-    if (typeof wikiContent === "string" && wikiContent.trim().length > 0) {
-      const base = path.basename(wf.path).replace(/[^A-Za-z0-9._-]/g, "_");
-      if (!base || base === "." || base === "..") continue;
-      const wikiPath = path.join(projectRoot, "config", "wiki", base);
-      await atomicWriteUtf8(wikiPath, wikiContent);
+  const fileSnapshots: SettlementFileSnapshot[] = [];
+  const dirExistedBefore = new Map<string, boolean>();
+  const trackFileForRollback = async (targetPath: string): Promise<void> => {
+    if (!fileSnapshots.some((snap) => snap.path === targetPath)) {
+      await recordSettlementDirExistence(targetPath, projectRoot, dirExistedBefore);
+      fileSnapshots.push(await snapshotFileForRollback(targetPath));
     }
-  }
-
-  // 3. Update ktx.yaml enabled_tables via writeKtxYaml (holds write lock + display barrier)
-  const publishedTables = storage.views.map((v) => `${storage.schema}.${v.name}`);
-  await projectMod.writeKtxYaml(projectRoot, (doc) => {
-    const conns = doc.get("connections", true) as {
-      get?: (key: string, keep?: boolean) => unknown;
-    } | null;
-    const connNode = conns?.get?.(connectionId, true) as {
-      get?: (key: string, keep?: boolean) => unknown;
-      set?: (key: string, value: unknown) => void;
-    } | null;
-    if (!connNode || typeof connNode.get !== "function" || typeof connNode.set !== "function") {
-      throw new StagingSettlementError(
-        "staging_settlement_connection_not_found",
-        `Connection "${connectionId}" missing from ktx.yaml document during settlement.`
-      );
-    }
-    const existingRaw = connNode.get("enabled_tables", false);
-    const existingList: string[] = Array.isArray(existingRaw)
-      ? existingRaw.map((item) => String(item))
-      : existingRaw && typeof (existingRaw as { toJSON?: () => unknown }).toJSON === "function"
-        ? (((existingRaw as { toJSON: () => unknown }).toJSON() as unknown[]) ?? []).map((item) =>
-            String(item)
-          )
-        : [];
-    const merged = Array.from(new Set([...existingList, ...publishedTables]));
-    connNode.set("enabled_tables", merged);
-  });
-
-  // 4. Persist target role grants & L25-14 row policies to access.yaml via writeAccessYaml
-  if (approval.targetRoles.length > 0) {
-    const accessConfigMod = await import("../../admin/access-config.js");
-    const accessFile = await accessConfigMod.readAccessYaml(projectRoot);
-    const roles = accessFile.config.roles ?? {};
-    for (const roleName of approval.targetRoles) {
-      const role = roles[roleName];
-      if (!role) {
-        throw new StagingSettlementError(
-          "staging_settlement_role_not_found",
-          `Target role "${roleName}" does not exist in access.yaml.`
-        );
-      }
-      role.allow = role.allow ?? {};
-      const selectors = Array.isArray(role.allow.tableSelectors)
-        ? [...role.allow.tableSelectors]
-        : [];
-
-      for (const view of storage.views) {
-        const rpInput = approval.rowPoliciesByView?.[view.name];
-        const rowPolicy =
-          rpInput && (rpInput.template || (rpInput.predicates && rpInput.predicates.length > 0))
-            ? {
-                ...(rpInput.template ? { template: rpInput.template } : {}),
-                ...(rpInput.predicates && rpInput.predicates.length > 0
-                  ? {
-                      predicates: rpInput.predicates.map((p) => {
-                        const primitiveValues = Array.isArray(p.values)
-                          ? p.values.filter(
-                              (v): v is string | number | boolean =>
-                                typeof v === "string" || typeof v === "number" || typeof v === "boolean"
-                            )
-                          : undefined;
-                        return {
-                          field: p.field,
-                          op: (p.op === "eq" || p.op === "in" || p.op === "not_in" ? p.op : "in") as
-                            | "eq"
-                            | "in"
-                            | "not_in",
-                          ...(primitiveValues && primitiveValues.length === 1 && p.op === "eq"
-                            ? { value: primitiveValues[0] }
-                            : primitiveValues && primitiveValues.length > 0
-                              ? { values: primitiveValues }
-                              : {})
-                        };
-                      })
-                    }
-                  : {})
-              }
-            : undefined;
-
-        const existingIdx = selectors.findIndex(
-          (sel) =>
-            "names" in sel &&
-            (sel.connection === undefined || sel.connection === connectionId) &&
-            sel.schema === storage.schema &&
-            sel.names.length === 1 &&
-            sel.names[0] === view.name
-        );
-        const nextSelector = {
-          connection: connectionId,
-          schema: storage.schema,
-          names: [view.name],
-          ...(rowPolicy ? { row_policy: rowPolicy } : {})
-        };
-        if (existingIdx >= 0) {
-          selectors[existingIdx] = nextSelector;
-        } else {
-          selectors.push(nextSelector);
-        }
-      }
-      role.allow.tableSelectors = selectors;
-      roles[roleName] = role;
-    }
-    accessFile.config.roles = roles;
-
-    const writeResult = await accessConfigMod.writeAccessYaml(
-      projectRoot,
-      accessFile.config,
-      {
-        enabled: true,
-        changeType: "data_modeling_staging_access_grant",
-        targetId: batch.batchId,
-        actor: adminActor,
-        actorType: "ui_admin",
-        source: "webui",
-        assetKind: "publish",
-        operation: "data_modeling_staging_approve",
-        requestId: args.requestId,
-        sessionId: args.sessionId ?? null,
-        idempotencyKey: `staging_access:${batch.idempotencyKey}:${adminActor}`
-      }
-    );
-    if (writeResult.status !== "committed" || !writeResult.written) {
-      throw new StagingSettlementError(
-        "staging_settlement_access_write_failed",
-        `Failed to commit access.yaml changes (status=${writeResult.status}).`
-      );
-    }
-  }
-
-  // 5. Trigger Spec 191 execution-layer hot reload (never fabricate reloaded: true)
-  const reloadMod = await import("../../admin/mcp-runtime-reload.js");
-  const channel = await reloadMod.channelAvailable(projectRoot);
-  let reloaded = false;
-  if (channel.available) {
-    const reloadResult = await reloadMod.reloadExecutionRuntime({ projectRoot });
-    if (reloadResult.reloadStatus !== "succeeded") {
-      throw new StagingSettlementError(
-        "staging_settlement_reload_failed",
-        `Execution runtime reload did not succeed (status=${reloadResult.reloadStatus}${reloadResult.detail ? `: ${reloadResult.detail}` : ""}).`
-      );
-    }
-    reloaded = true;
-  } else {
-    await reloadMod.markExecutionRuntimePending(projectRoot).catch(() => undefined);
-    reloaded = false;
-  }
-
-  return {
-    publishedTables,
-    reloaded,
-    settledAt
   };
+  let ktxRollback: (() => Promise<void>) | undefined;
+  let accessRollback: (() => Promise<void>) | undefined;
+  const rollbackSettlement = async (): Promise<string[]> => {
+    const failures: string[] = [];
+    if (accessRollback) {
+      try {
+        await accessRollback();
+      } catch (err) {
+        failures.push(`access.yaml: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (ktxRollback) {
+      try {
+        await ktxRollback();
+      } catch (err) {
+        failures.push(`ktx.yaml: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    failures.push(
+      ...(await restoreSettlementFileSnapshots(fileSnapshots, dirExistedBefore, projectRoot))
+    );
+    return failures;
+  };
+
+  try {
+    // 1. Write semantic-layer overlays atomically
+    for (const view of storage.views) {
+      const overlayContent = batch.overlayContents[view.overlay_file];
+      if (typeof overlayContent === "string" && overlayContent.trim().length > 0) {
+        const overlayPath = path.join(
+          projectRoot,
+          "config",
+          "semantic-layer",
+          connectionId,
+          `${view.name}.yaml`
+        );
+        await trackFileForRollback(overlayPath);
+        await atomicWriteUtf8(overlayPath, overlayContent);
+      }
+    }
+
+    // 2. Write wiki drafts atomically
+    for (const wf of batch.bundle.wiki_files ?? []) {
+      const wikiContent = batch.wikiContents[wf.path];
+      if (typeof wikiContent === "string" && wikiContent.trim().length > 0) {
+        const base = path.basename(wf.path).replace(/[^A-Za-z0-9._-]/g, "_");
+        if (!base || base === "." || base === "..") continue;
+        const wikiPath = path.join(projectRoot, "config", "wiki", base);
+        await trackFileForRollback(wikiPath);
+        await atomicWriteUtf8(wikiPath, wikiContent);
+      }
+    }
+
+    // 3. Update ktx.yaml enabled_tables via writeKtxYaml (holds write lock + display barrier)
+    const publishedTables = storage.views.map((v) => `${storage.schema}.${v.name}`);
+    let previousEnabledTables: string[] | undefined;
+    let hadEnabledTables = false;
+    await projectMod.writeKtxYaml(projectRoot, (doc) => {
+      const conns = doc.get("connections", true) as {
+        get?: (key: string, keep?: boolean) => unknown;
+      } | null;
+      const connNode = conns?.get?.(connectionId, true) as {
+        get?: (key: string, keep?: boolean) => unknown;
+        set?: (key: string, value: unknown) => void;
+      } | null;
+      if (!connNode || typeof connNode.get !== "function" || typeof connNode.set !== "function") {
+        throw new StagingSettlementError(
+          "staging_settlement_connection_not_found",
+          `Connection "${connectionId}" missing from ktx.yaml document during settlement.`
+        );
+      }
+      const existingRaw = connNode.get("enabled_tables", false);
+      hadEnabledTables = existingRaw !== undefined;
+      const existingList: string[] = Array.isArray(existingRaw)
+        ? existingRaw.map((item) => String(item))
+        : existingRaw && typeof (existingRaw as { toJSON?: () => unknown }).toJSON === "function"
+          ? (((existingRaw as { toJSON: () => unknown }).toJSON() as unknown[]) ?? []).map((item) =>
+              String(item)
+            )
+          : [];
+      previousEnabledTables = [...existingList];
+      const merged = Array.from(new Set([...existingList, ...publishedTables]));
+      connNode.set("enabled_tables", merged);
+    });
+    ktxRollback = async (): Promise<void> => {
+      if (previousEnabledTables === undefined) return;
+      const restoreList = [...previousEnabledTables];
+      const restoreKey = hadEnabledTables;
+      await projectMod.writeKtxYaml(projectRoot, (doc) => {
+        const conns = doc.get("connections", true) as {
+          get?: (key: string, keep?: boolean) => unknown;
+        } | null;
+        const connNode = conns?.get?.(connectionId, true) as {
+          set?: (key: string, value: unknown) => void;
+          delete?: (key: string) => boolean;
+        } | null;
+        if (!connNode) return;
+        if (restoreKey) {
+          connNode.set?.("enabled_tables", restoreList);
+        } else if (typeof connNode.delete === "function") {
+          connNode.delete("enabled_tables");
+        }
+      });
+    };
+
+    // 4. Persist target role grants & L25-14 row policies to access.yaml via writeAccessYaml
+    if (approval.targetRoles.length > 0) {
+      const accessConfigMod = await import("../../admin/access-config.js");
+      const accessFile = await accessConfigMod.readAccessYaml(projectRoot);
+      const originalAccessConfig = JSON.parse(JSON.stringify(accessFile.config)) as typeof accessFile.config;
+      const roles = accessFile.config.roles ?? {};
+      for (const roleName of approval.targetRoles) {
+        const role = roles[roleName];
+        if (!role) {
+          throw new StagingSettlementError(
+            "staging_settlement_role_not_found",
+            `Target role "${roleName}" does not exist in access.yaml.`
+          );
+        }
+        role.allow = role.allow ?? {};
+        const selectors = Array.isArray(role.allow.tableSelectors)
+          ? [...role.allow.tableSelectors]
+          : [];
+
+        for (const view of storage.views) {
+          const rpInput = approval.rowPoliciesByView?.[view.name];
+          const rowPolicy =
+            rpInput && (rpInput.template || (rpInput.predicates && rpInput.predicates.length > 0))
+              ? {
+                  ...(rpInput.template ? { template: rpInput.template } : {}),
+                  ...(rpInput.predicates && rpInput.predicates.length > 0
+                    ? {
+                        predicates: rpInput.predicates.map((p) => {
+                          const primitiveValues = Array.isArray(p.values)
+                            ? p.values.filter(
+                                (v): v is string | number | boolean =>
+                                  typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+                              )
+                            : undefined;
+                          return {
+                            field: p.field,
+                            op: (p.op === "eq" || p.op === "in" || p.op === "not_in" ? p.op : "in") as
+                              | "eq"
+                              | "in"
+                              | "not_in",
+                            ...(primitiveValues && primitiveValues.length === 1 && p.op === "eq"
+                              ? { value: primitiveValues[0] }
+                              : primitiveValues && primitiveValues.length > 0
+                                ? { values: primitiveValues }
+                                : {})
+                          };
+                        })
+                      }
+                    : {})
+                }
+              : undefined;
+
+          const existingIdx = selectors.findIndex(
+            (sel) =>
+              "names" in sel &&
+              (sel.connection === undefined || sel.connection === connectionId) &&
+              sel.schema === storage.schema &&
+              sel.names.length === 1 &&
+              sel.names[0] === view.name
+          );
+          const nextSelector = {
+            connection: connectionId,
+            schema: storage.schema,
+            names: [view.name],
+            ...(rowPolicy ? { row_policy: rowPolicy } : {})
+          };
+          if (existingIdx >= 0) {
+            selectors[existingIdx] = nextSelector;
+          } else {
+            selectors.push(nextSelector);
+          }
+        }
+        role.allow.tableSelectors = selectors;
+        roles[roleName] = role;
+      }
+      accessFile.config.roles = roles;
+
+      const writeResult = await accessConfigMod.writeAccessYaml(
+        projectRoot,
+        accessFile.config,
+        {
+          enabled: true,
+          changeType: "data_modeling_staging_access_grant",
+          targetId: batch.batchId,
+          actor: adminActor,
+          actorType: "ui_admin",
+          source: "webui",
+          assetKind: "publish",
+          operation: "data_modeling_staging_approve",
+          requestId: args.requestId,
+          sessionId: args.sessionId ?? null,
+          idempotencyKey: `staging_access:${batch.idempotencyKey}:${adminActor}`
+        }
+      );
+      if (writeResult.status !== "committed" || !writeResult.written) {
+        throw new StagingSettlementError(
+          "staging_settlement_access_write_failed",
+          `Failed to commit access.yaml changes (status=${writeResult.status}).`
+        );
+      }
+      accessRollback = async (): Promise<void> => {
+        const rollbackResult = await accessConfigMod.writeAccessYaml(
+          projectRoot,
+          originalAccessConfig,
+          {
+            enabled: true,
+            changeType: "data_modeling_staging_access_grant_rollback",
+            targetId: batch.batchId,
+            actor: adminActor,
+            actorType: "ui_admin",
+            source: "webui",
+            assetKind: "publish",
+            operation: "data_modeling_staging_approve_rollback",
+            requestId: args.requestId,
+            sessionId: args.sessionId ?? null,
+            idempotencyKey: `staging_access_rollback:${batch.idempotencyKey}:${adminActor}`
+          }
+        );
+        if (rollbackResult.status !== "committed" || !rollbackResult.written) {
+          throw new Error(`restore access.yaml failed (status=${rollbackResult.status})`);
+        }
+      };
+    }
+
+    // 5. Trigger Spec 191 execution-layer hot reload (never fabricate reloaded: true)
+    const reloadMod = await import("../../admin/mcp-runtime-reload.js");
+    const channel = await reloadMod.channelAvailable(projectRoot);
+    let reloaded = false;
+    if (channel.available) {
+      const reloadResult = await reloadMod.reloadExecutionRuntime({ projectRoot });
+      if (reloadResult.reloadStatus !== "succeeded") {
+        throw new StagingSettlementError(
+          "staging_settlement_reload_failed",
+          `Execution runtime reload did not succeed (status=${reloadResult.reloadStatus}${reloadResult.detail ? `: ${reloadResult.detail}` : ""}).`
+        );
+      }
+      reloaded = true;
+    } else {
+      await reloadMod.markExecutionRuntimePending(projectRoot).catch(() => undefined);
+      reloaded = false;
+    }
+
+    return {
+      publishedTables,
+      reloaded,
+      settledAt
+    };
+  } catch (err) {
+    const failures = await rollbackSettlement();
+    if (failures.length === 0) throw err;
+    const code = err instanceof StagingSettlementError ? err.code : "staging_settlement_failed";
+    const message = err instanceof Error ? err.message : String(err);
+    throw new StagingSettlementError(
+      code,
+      `${message} (rollback incomplete: ${failures.join("; ")})`
+    );
+  }
 }
 
 export interface ApproveStagingBatchOptions extends DataModelingConfigOptions {

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Fastify from "fastify";
@@ -931,4 +931,271 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       await rm(tmpRoot, { recursive: true, force: true });
     }
   });
+  it("rolls back overlay/wiki residue and ktx.yaml enabled_tables when settlement fails mid-write", async () => {
+    const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-rollback-"));
+    try {
+      await mkdir(path.join(tmpRoot, "webui", "config"), { recursive: true });
+      await mkdir(path.join(tmpRoot, "config", "semantic-layer", "pg_warehouse"), { recursive: true });
+
+      const previousOverlay = "name: previous_overlay\ngrain:\n  - legacy_day\n";
+      const overlayPath = path.join(
+        tmpRoot,
+        "config",
+        "semantic-layer",
+        "pg_warehouse",
+        "dm_sales_daily_summary.yaml"
+      );
+      await writeFile(overlayPath, previousOverlay, "utf8");
+
+      const originalKtx = [
+        "project: test-rollback",
+        "connections:",
+        "  pg_warehouse:",
+        "    driver: postgres",
+        "    enabled_tables:",
+        "      - public.existing_orders",
+        ""
+      ].join("\n");
+      await writeFile(path.join(tmpRoot, "ktx.yaml"), originalKtx, "utf8");
+
+      const originalAccess = [
+        "roles:",
+        "  finance_analyst:",
+        "    description: Finance read role",
+        "    allow:",
+        "      tools:",
+        "        - data_query_run",
+        "      tableSelectors:",
+        "        - connection: pg_warehouse",
+        "          schema: public",
+        "          names:",
+        "            - existing_orders",
+        "users: []",
+        ""
+      ].join("\n");
+      await writeFile(
+        path.join(tmpRoot, "webui", "config", "access.yaml"),
+        originalAccess,
+        "utf8"
+      );
+
+      const store = new InMemoryStagingStore();
+      const bundle = makeValidBundle({
+        idempotency_key: "modeling:rollback_01:prod",
+        publish_id: "pub_rollback_01"
+      });
+      bundle.wiki_files = [
+        { path: "sales/daily-summary.md", title: "Daily Sales Summary" },
+        { path: "sales/new-draft.md", title: "New Draft" }
+      ];
+      const submitted = await executeGovStagingSubmit(
+        PUBLISHER_IDENTITY,
+        {
+          bundle,
+          overlays: {
+            "dm_sales/dm_sales_daily_summary.yaml":
+              "name: dm_sales_daily_summary\ngrain:\n  - biz_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n"
+          },
+          wiki_contents: {
+            "sales/daily-summary.md": "# New Daily Summary\n",
+            "sales/new-draft.md": "# New Draft Hybrid\n"
+          }
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          deps: { checkToolChannel: async () => ({ allowed: true }), store }
+        }
+      );
+      expect(submitted.ok).toBe(true);
+      if (!submitted.ok) return;
+
+      const auditEvents: Array<Record<string, unknown>> = [];
+      const failed = await approveStagingBatch(
+        submitted.batch.batchId,
+        {
+          targetRoles: ["finance_analyst", "ghost_role"],
+          rowPoliciesByView: {
+            dm_sales_daily_summary: {
+              predicates: [{ field: "region_id", op: "eq", values: ["east"] }]
+            }
+          }
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          adminActor: "admin_rollback_test",
+          projectRoot: tmpRoot,
+          deps: {
+            store,
+            getAccessConfig: async () => makeAccessConfig(),
+            recordConfigChange: async (entry) => {
+              auditEvents.push(entry as unknown as Record<string, unknown>);
+              return auditEvents.length;
+            }
+          }
+        }
+      );
+      expect(failed.ok).toBe(false);
+      if (!failed.ok) {
+        expect(failed.code).toBe("staging_settlement_role_not_found");
+      }
+
+      // Pre-existing overlay restored byte-for-byte
+      expect(await readFile(overlayPath, "utf8")).toBe(previousOverlay);
+      // Newly created wiki drafts removed and newly created wiki directory pruned
+      const wikiDir = path.join(tmpRoot, "config", "wiki");
+      await expect(readFile(path.join(wikiDir, "new-draft.md"), "utf8")).rejects.toMatchObject({
+        code: "ENOENT"
+      });
+      await expect(stat(wikiDir)).rejects.toMatchObject({ code: "ENOENT" });
+      // ktx.yaml enabled_tables rolled back to pre-settlement list
+      const ktxAfter = await readFile(path.join(tmpRoot, "ktx.yaml"), "utf8");
+      expect(ktxAfter).not.toContain("dm_sales.dm_sales_daily_summary");
+      expect(ktxAfter).toContain("public.existing_orders");
+      // access.yaml untouched because role validation failed before writeAccessYaml
+      expect(await readFile(path.join(tmpRoot, "webui", "config", "access.yaml"), "utf8")).toBe(
+        originalAccess
+      );
+      // Batch remains staged and failure recorded
+      const storedAfter = await store.getBatch(submitted.batch.batchId);
+      expect(storedAfter?.status).toBe("staged");
+      expect(auditEvents.some((e) => e.writeStatus === "failed")).toBe(true);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("rolls back committed access.yaml grants and ktx.yaml when execution-layer reload fails", async () => {
+    const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-reload-rollback-"));
+    try {
+      await mkdir(path.join(tmpRoot, "webui", "config"), { recursive: true });
+      await mkdir(path.join(tmpRoot, ".ktx-ui"), { recursive: true });
+      const originalKtx = [
+        "project: test-reload-rollback",
+        "connections:",
+        "  pg_warehouse:",
+        "    driver: postgres",
+        "    enabled_tables:",
+        "      - public.existing_orders",
+        ""
+      ].join("\n");
+      await writeFile(path.join(tmpRoot, "ktx.yaml"), originalKtx, "utf8");
+      const originalAccess = [
+        "roles:",
+        "  finance_analyst:",
+        "    description: Finance read role",
+        "    allow:",
+        "      tools:",
+        "        - data_query_run",
+        "      tableSelectors:",
+        "        - connection: pg_warehouse",
+        "          schema: public",
+        "          names:",
+        "            - existing_orders",
+        "users: []",
+        ""
+      ].join("\n");
+      await writeFile(
+        path.join(tmpRoot, "webui", "config", "access.yaml"),
+        originalAccess,
+        "utf8"
+      );
+      // A live supervisor capability reporting busy forces reloadExecutionRuntime to fail fast.
+      await writeFile(
+        path.join(tmpRoot, ".ktx-ui", "ktx-reload.capability"),
+        JSON.stringify({
+          protocol: "lucy-ktx-reload/1",
+          supervisorPid: process.pid,
+          startedAt: new Date().toISOString(),
+          heartbeatAt: new Date().toISOString(),
+          state: "reloading",
+          currentRequestId: "busy_request_for_rollback_test"
+        }),
+        "utf8"
+      );
+
+      const store = new InMemoryStagingStore();
+      const submitted = await executeGovStagingSubmit(
+        PUBLISHER_IDENTITY,
+        {
+          bundle: makeValidBundle({
+            idempotency_key: "modeling:reload_rollback_01:prod",
+            publish_id: "pub_reload_rollback_01"
+          }),
+          overlays: {
+            "dm_sales/dm_sales_daily_summary.yaml":
+              "name: dm_sales_daily_summary\ngrain:\n  - biz_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n"
+          },
+          wiki_contents: {
+            "sales/daily-summary.md": "# Should be rolled back\n"
+          }
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          deps: { checkToolChannel: async () => ({ allowed: true }), store }
+        }
+      );
+      expect(submitted.ok).toBe(true);
+      if (!submitted.ok) return;
+
+      const auditEvents: Array<Record<string, unknown>> = [];
+      const failed = await approveStagingBatch(
+        submitted.batch.batchId,
+        {
+          targetRoles: ["finance_analyst"],
+          rowPoliciesByView: {
+            dm_sales_daily_summary: {
+              predicates: [{ field: "region_id", op: "eq", values: ["east"] }]
+            }
+          }
+        },
+        {
+          config: { modules: { data_modeling: { enabled: true } } },
+          adminActor: "admin_reload_rollback_test",
+          projectRoot: tmpRoot,
+          deps: {
+            store,
+            getAccessConfig: async () => makeAccessConfig(),
+            recordConfigChange: async (entry) => {
+              auditEvents.push(entry as unknown as Record<string, unknown>);
+              return auditEvents.length;
+            }
+          }
+        }
+      );
+      expect(failed.ok).toBe(false);
+      if (!failed.ok) {
+        expect(failed.code).toBe("staging_settlement_reload_failed");
+      }
+
+      // Newly written overlay/wiki removed
+      await expect(
+        readFile(
+          path.join(tmpRoot, "config", "semantic-layer", "pg_warehouse", "dm_sales_daily_summary.yaml"),
+          "utf8"
+        )
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(
+        readFile(path.join(tmpRoot, "config", "wiki", "daily-summary.md"), "utf8")
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      // ktx.yaml restored
+      const ktxAfter = await readFile(path.join(tmpRoot, "ktx.yaml"), "utf8");
+      expect(ktxAfter).not.toContain("dm_sales.dm_sales_daily_summary");
+      expect(ktxAfter).toContain("public.existing_orders");
+      // committed access.yaml grant rolled back
+      const accessAfter = await readFile(
+        path.join(tmpRoot, "webui", "config", "access.yaml"),
+        "utf8"
+      );
+      expect(accessAfter).not.toContain("dm_sales_daily_summary");
+      expect(accessAfter).toContain("finance_analyst");
+      expect(accessAfter).toContain("existing_orders");
+      // Batch remains staged and failure recorded
+      const storedAfter = await store.getBatch(submitted.batch.batchId);
+      expect(storedAfter?.status).toBe("staged");
+      expect(auditEvents.some((e) => e.writeStatus === "failed")).toBe(true);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
 });
