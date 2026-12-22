@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0302` |
 | 类型 | `需求` |
 | 优先级 | `P2` |
-| 阶段 | `S1`（Spec/Plan 草案已起草，待 S2 终审与 S3 授权） |
-| 目标版本 | `v0.44.1`（2026-12-22 委托人指示推进挂车；挂车 ≠ 开发授权） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权 |
+| 阶段 | `S3`（Spec/Plan v1.0 已完成 S2 独立终审并获委托人 S3 开发授权） |
+| 目标版本 | `v0.44.1`（2026-12-22 委托人批准定稿并授予 S3 开发授权） |
+| 授权边界 | 2026-12-22 经 S2 独立终审闭环并获委托人明示授予 S3 开发授权，授权范围为配对 Plan T1–T4；≠ 可上线 |
 
 ## 来源与背景
 
@@ -31,5 +31,6 @@
 - 目标补丁：[v0.44.1 补丁范围](../../releases/v0.44.1-scope.md)
 - 来源：[REQ-0296](REQ-0296-admin-audit-guardrails-and-config-compile-relief.md)
 - 错题本：[2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](../../lessons/2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md)
-- 主 Spec：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md](../../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md)（`v0.1-draft`）
-- 配对 Plan：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md](../../plans/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md)（`v0.1-draft`）
+- 主 Spec：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md](../../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md)（`v1.0`，`S3`）
+- 配对 Plan：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md](../../plans/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md)（`v1.0`，`S3`）
+- S2 终审记录：[2026-12-22-req0301-req0302-s2-final-review.md](../../reviews/2026-12-22-req0301-req0302-s2-final-review.md)
