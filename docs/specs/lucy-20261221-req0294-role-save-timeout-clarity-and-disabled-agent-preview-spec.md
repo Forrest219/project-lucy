@@ -160,7 +160,7 @@
   1. **阶段一：锁外准备（`candidate_prepare`）**
      - 引入 `PREPARATION_WALL_BUDGET_MS`（默认 `45_000ms`，环境变量 `LUCY_ACCESS_WRITE_PREPARE_BUDGET_MS`，合法区间 `5_000..300_000`）。
      - 在 AsyncLocalStorage 编辑预算上下文（`runRolesAgentMutationRequest` 覆盖 legacy `PATCH /api/admin/roles/:roleId` 与 `PATCH /api/admin/agents/:userId` 锁外准备全链路，含 `resolveCatalogReuseForRolePatch` / `resolveRoleForWrite` / `buildRoleGateInput` / `readRolesAgentCompileInputsDigest`）以及 **`handleWalRolePatch` 锁外预检阶段**统一记录 `prepareStartedAt` 并透传协作式中止探测 `aborted: () => boolean`（在 `yieldToEventLoop` 切片检查）。
-     - 若准备超时（或入锁前检测 `prepareElapsedMs > PREPARATION_WALL_BUDGET_MS`），中止入锁并返回 `504` 标准信封（附带 `Retry-After`、`Cache-Control: no-store`、`X-Lucy-Error-Code: ACCESS_WRITE_PREPARATION_TIMEOUT`）：
+     - 若准备超时（或入锁前检测 `prepareElapsedMs > PREPARATION_WALL_BUDGET_MS`），中止入锁并返回 `504` 标准信封（附带 `Retry-After`、`Cache-Control: no-store`，不新增 `X-Lucy-*` 自定义头）：
        `{ ok: false, error: { code: "ACCESS_WRITE_PREPARATION_TIMEOUT", message: "角色或权限配置准备超时，当前未触发写锁冲突，请重试。", detail: { phase: "candidate_prepare", elapsedMs, budgetMs, retryable: true, holder: null } } }`。
      - **防内存叠加**：并发候选票据仅在底层准备 Promise 真正退出（`settled`）后释放，避免 504 后用户立即重试导致多个在途 `loadSourceMapSnapshot` / 编译任务叠加触发 OOM。
   2. **阶段二：发布协调锁等待（`publish_lock_wait`）**
@@ -196,7 +196,7 @@
 
 - `POST /api/admin/roles/preview-row-policy` 仅增量新增 `disabledSkippedCount` 与 `disabledSkippedAgents`，原有字段结构不变。
 - `409 ACCESS_WRITE_BUSY` 保持 `admitted: false`、`retryAfterSeconds` 与 `PublicBusyHolder` 原有字段兼容，增量补充 `reason` 与 `lockAgeMs`。
-- `504 ACCESS_WRITE_PREPARATION_TIMEOUT` 采用标准 `{ ok: false, error }` 信封并附带 `Cache-Control: no-store` 与 `X-Lucy-Error-Code` 头；旧客户端回退展示 `error.message`，不白屏。
+- `504 ACCESS_WRITE_PREPARATION_TIMEOUT` 采用标准 `{ ok: false, error }` 信封并附带 `Cache-Control: no-store` 头（不新增 `X-Lucy-*` 自定义头）；旧客户端回退展示 `error.message`，不白屏。
 
 ### D9：触点级交互契约明细
 
@@ -205,7 +205,7 @@
 | 角色行策略预览（`POST /api/admin/roles/preview-row-policy`） | 角色关联含停用 Agent 且活跃 Agent 均成功（含 `display`/`confirmationOnly`/`requestedOnly`） | `200 OK`，`display`/`confirmationOnly` 签发 `confirmation`，三模式均返回 `disabledSkippedCount` 与 `disabledSkippedAgents` | 弹层顶部展示 E7 披露横幅（前 3 个名称＋展开全部＋重启用复核提示），不阻断确认保存 |
 | 角色行策略预览（全停用 Agent） | 目标角色绑定全部 Agent 均为 `enabled: false` | `200 OK`，活跃影响为 0，签发 `confirmation`，返回全部停用名单 | 展示无活跃影响与跳过提示，允许直接确认保存 |
 | 停用 Agent 重新启用（`PATCH /api/admin/agents/:userId`） | `enabled: false -> true` 且绑定角色行策略不合规（锁外预检或锁内复核） | `409` `{ ok: false, error: { code: "AGENT_REENABLE_ROW_POLICY_BLOCKED", detail: { agentId, failedTables } } }` | 开关回弹至关闭态，内联展示冲突表与修复指引 |
-| 角色保存锁外准备超时（`PATCH /api/admin/roles/:roleId`，Legacy/WAL） | 锁外准备耗时超 `PREPARATION_WALL_BUDGET_MS`（默认 45s） | `504` `{ ok: false, error: { code: "ACCESS_WRITE_PREPARATION_TIMEOUT", detail: { phase: "candidate_prepare", elapsedMs, budgetMs, retryable: true, holder: null } } }` + `Retry-After` + `Cache-Control: no-store` + `X-Lucy-Error-Code` | 保留草稿，提示耗时过长且无写锁占用，提供手动重试 |
+| 角色保存锁外准备超时（`PATCH /api/admin/roles/:roleId`，Legacy/WAL） | 锁外准备耗时超 `PREPARATION_WALL_BUDGET_MS`（默认 45s） | `504` `{ ok: false, error: { code: "ACCESS_WRITE_PREPARATION_TIMEOUT", detail: { phase: "candidate_prepare", elapsedMs, budgetMs, retryable: true, holder: null } } }` + `Retry-After` + `Cache-Control: no-store` | 保留草稿，提示耗时过长且无写锁占用，提供手动重试 |
 | 角色保存真实写锁竞争 | 发布锁等待超过 `LOCK_WAIT_BUDGET_MS`（15s） | `409` `{ ok: false, error: { code: "ACCESS_WRITE_BUSY", detail: { reason: "lock_held", holder: { kind, acquiredAt, phase?, lockAgeMs? } } } }` | 保留草稿，展示脱敏持锁摘要与稍后重试 |
 | 角色保存连接栅栏忙 | 连接能力栅栏排队满或超时 | `409` `{ ok: false, error: { code: "ACCESS_WRITE_BUSY", detail: { reason: "connection_fence_busy", holder: { kind: "connection_capability_fence", acquiredAt } } } }` | 保留草稿，提示并发连接能力校验中，请稍后重试 |
 | 角色保存并发准入上限 / 重建耗尽 | 锁外票据池满或并发变更重建耗尽（无文件锁） | `409` `{ ok: false, error: { code: "ACCESS_WRITE_BUSY", detail: { reason: "admission_capacity_exhausted" \| "candidate_rebuild_exhausted", holder: null } } }` | 保留草稿，提示并发请求已达上限或配置被并发更新 |
@@ -280,7 +280,7 @@ function runRolesAgentEditWithDecoupledBudget(req, reply, preWindowWork, commitW
       return errorEnvelope(504, "ACCESS_WRITE_PREPARATION_TIMEOUT", {
         phase: "candidate_prepare", elapsedMs: round(performance.now() - prepStart),
         budgetMs: PREPARATION_WALL_BUDGET_MS, retryable: true, holder: null
-      }, headers: { "Retry-After": retryAfter, "Cache-Control": "no-store", "X-Lucy-Error-Code": "ACCESS_WRITE_PREPARATION_TIMEOUT" })
+      }, headers: { "Retry-After": retryAfter, "Cache-Control": "no-store" })
     # 锁外准备完成后独立起算 15s 发布锁等待预算
     lockDeadlineAt = performance.now() + LOCK_WAIT_BUDGET_MS
     return await runRolesAgentPublishWindow({ deadlineAt: lockDeadlineAt }, commitWindowWork)
@@ -303,7 +303,7 @@ function runRolesAgentEditWithDecoupledBudget(req, reply, preWindowWork, commitW
 | SC-04 | Track A | WebUI 行策略预览弹层在 `disabledSkippedCount > 0` 时展示 E7 披露横幅（数量 + 前 3 个名称 + 展开全部 + 重启用复核说明），且主确认按钮可正常提交保存。 |
 | SC-05 | Track A | 停用 Agent 仅通过 `{ enabled: true }`（无 `roles`/`constraints` 改动）重新启用时，若其绑定角色存在不合法行策略（含锁外预检与锁内 `freshConfig` 并发复核），后端返回 `409 AGENT_REENABLE_ROW_POLICY_BLOCKED` 并列出冲突表，前端开关保持关闭；修正后可正常启用。 |
 | SC-06 | Track A | 运行态安全红线零回归：停用 Agent 通过纯 MCP 客户端调用任意工具/读取表数据时，100% 返回既有 `agent_disabled` 拒绝响应。 |
-| SC-07 | Track B | 当锁外准备耗时超过 `PREPARATION_WALL_BUDGET_MS`（Legacy 与 WAL 双路径）时，角色保存返回 `504` 标准信封 `{ ok: false, error: { code: "ACCESS_WRITE_PREPARATION_TIMEOUT", detail: { phase: "candidate_prepare", elapsedMs, budgetMs, retryable: true, holder: null } } }` + `Retry-After` + `Cache-Control: no-store` + `X-Lucy-Error-Code`，**严禁**返回 `409 ACCESS_WRITE_BUSY`；且票据滞后释放至在途任务退出。 |
+| SC-07 | Track B | 当锁外准备耗时超过 `PREPARATION_WALL_BUDGET_MS`（Legacy 与 WAL 双路径）时，角色保存返回 `504` 标准信封 `{ ok: false, error: { code: "ACCESS_WRITE_PREPARATION_TIMEOUT", detail: { phase: "candidate_prepare", elapsedMs, budgetMs, retryable: true, holder: null } } }` + `Retry-After` + `Cache-Control: no-store`，**严禁**返回 `409 ACCESS_WRITE_BUSY`；且票据滞后释放至在途任务退出。 |
 | SC-08 | Track B | 当锁外准备耗时超过原 15s（例如 18s）但在新准备预算内（默认 45s）且无并发写锁时，进入发布锁独立起算 15s 窗口并保存成功（`200 OK`），不再自我超时。 |
 | SC-09 | Track B | 真实并发写锁竞争超时返回 `409 ACCESS_WRITE_BUSY` 时，`detail.reason === "lock_held"` 且 `detail.holder` 非空并严格遵守 `PublicBusyHolder` 脱敏边界（`kind` / `acquiredAt` / `phase?` / `lockAgeMs?`，严禁泄露 `operationId`/`pid`）；连接栅栏忙、票据上限、重建耗尽分别准确携带 `connection_fence_busy`、`admission_capacity_exhausted`、`candidate_rebuild_exhausted`。 |
 | SC-10 | Track B | WebUI 收到 `ACCESS_WRITE_PREPARATION_TIMEOUT`、`ACCESS_WRITE_BUSY` 各 `reason` 及代理改写的非 JSON `504` 时分别展示对应中文提示（不误报写锁冲突、不误报「响应格式无效。」），禁止静默自动重试，且完整保留用户未保存草稿。 |
@@ -334,7 +334,7 @@ function runRolesAgentEditWithDecoupledBudget(req, reply, preWindowWork, commitW
 | 预检跳过停用 Agent 时误改 `acl.ts` 导致运行态越权 | P0 安全事故 | 严禁修改 `acl.ts` 中 `!agent.enabled` 分支；S3 必须全量通过 `mcp-disabled-agent-all-methods.test.ts`、`mcp-admission-all-methods.test.ts`、`req0200-auth-guard-order.test.ts` 与 `RSDP-06` 纯 MCP 实测。 |
 | 停用期间角色被改坏，后续重新启用 Agent 引发运行态异常 | P1 可用性缺陷 | D2 强制在 `enabled: false -> true` 锁外预检与锁内 `freshConfig` 复核双阶段门禁（`RSDP-05`）。 |
 | 504 超时后用户立即点击重试导致多个在途编译叠加 OOM | P1 稳定性风险 | D4 透传协作式 `aborted` 探测，且票据严格滞后释放至底层准备 Promise `settled`，同时保持票据池并发上限与 `admission_capacity_exhausted` 快速拒绝。 |
-| 反向代理改写 `504` 为 HTML 吞掉结构化错误体 | P2 体验退化 | D4 附加 `Cache-Control: no-store` 与 `X-Lucy-Error-Code`；D6 在 `apiClient.ts` 对非 JSON `504` 做超时兜底，不误报「响应格式无效。」。 |
+| 反向代理改写 `504` 为 HTML 吞掉结构化错误体 | P2 体验退化 | D4 附加 `Cache-Control: no-store`；D6 在 `apiClient.ts` 对非 JSON `504` 兜底为 `GATEWAY_TIMEOUT`（保留 `Retry-After`），不误报「响应格式无效。」。 |
 | 既有单测 `row-policy-preview.test.ts:1160-1189` 断言旧行为导致误判回归 | CI 失败 | 在 Plan T1 中显式将该旧断言更新为新契约，同时保留活跃 Agent 失败断言。 |
 
 ---

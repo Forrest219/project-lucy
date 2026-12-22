@@ -1,0 +1,49 @@
+{
+  "verdict": "PASS",
+  "checks": [
+    {
+      "name": "fixture ≥ 3,500 semantic sources",
+      "pass": true,
+      "detail": {
+        "tables": 3515
+      }
+    },
+    {
+      "name": "/api/livez 200 on every probe once listening",
+      "pass": true,
+      "detail": {
+        "samples": 590,
+        "firstOkAtMs": 5213,
+        "beforeListen": 25,
+        "afterListenSamples": 565,
+        "afterListenNon200": 0,
+        "afterListenMaxMs": 23
+      }
+    },
+    {
+      "name": "max event-loop stall < 1,000ms (causal stalls, heartbeat max, probe max)",
+      "pass": true,
+      "detail": {
+        "maxStallMs": 0,
+        "heartbeatEventLoopMaxMs": 72.81,
+        "probeMaxMs": 23,
+        "stalls": 0
+      }
+    },
+    {
+      "name": "runtime ready after cold start",
+      "pass": true,
+      "detail": {
+        "ktxRuntime": {
+          "ready": true,
+          "status": "ready",
+          "detail": "status: ready"
+        },
+        "policy": {
+          "healthy": true,
+          "degradedGlobal": false
+        }
+      }
+    }
+  ]
+}

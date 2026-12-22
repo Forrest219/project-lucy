@@ -61,7 +61,7 @@ describe("GET /api/admin/audit usageSlowCall", () => {
 
     const { buildServer } = await import("../index.js");
     const app = buildServer();
-    const response = await app.inject({ method: "GET", url: "/api/admin/audit?limit=20" });
+    const response = await app.inject({ method: "GET", url: "/api/admin/audit?limit=20&since=2026-10-01T00%3A00%3A00.000Z&until=2026-11-01T00%3A00%3A00.000Z" });
     expect(response.statusCode).toBe(200);
     const body = response.json() as { data: { entries: Array<{ requestId: string; usageSlowCall?: boolean; tool: string }> } };
     const entries = body.data.entries;

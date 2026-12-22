@@ -1,4 +1,6 @@
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
+import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
+import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
 import {
@@ -7711,7 +7713,10 @@ async function writeLucySemanticResponse(
     if (toolName === "lucy_query" && options.detailAdaptation?.mode === "grain_row_projection") {
       const originalArgs = options.argsBeforeRewrite ?? toolArgs;
       const dimensions = isPlainRecord(originalArgs) ? originalArgs.dimensions : undefined;
-      const projected = projectDetailResult(body, dimensions);
+      const projected = projectDetailResult(body, dimensions, {
+        injectedCountColumn: options.detailAdaptation.injectedMeasure?.name,
+        isDirectRawDetail: Boolean(options.directRawDetailAdapter)
+      });
       if (projected === null) throw new Error("detail_result_projection_unavailable");
       body = projected;
     }
@@ -15275,6 +15280,8 @@ async function handleSourceAmbiguityHostConfirm(
   return true;
 }
 
+const MCP_ACCESS_LOG_ROUTES = new Set(["/", "/mcp", "/livez", "/readyz", SOURCE_AMBIGUITY_CONFIRM_PATH]);
+
 export function buildProxy(options: BuildProxyOptions = {}) {
   assertSkillsPassthroughPolicy();
   if (!getHiveProxyExecutionContext()) registerHiveProxyExecutionContext(createProductionHiveContext());
@@ -15338,6 +15345,36 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   void runStartupRecoveryScan();
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
+    const diagStartMs = Date.now();
+    const diagPath = req.url?.split("?", 1)[0] ?? "";
+    const diagRoute = MCP_ACCESS_LOG_ROUTES.has(diagPath.replace(/\/+$/, "") || "/") ? diagPath.replace(/\/+$/, "") || "/" : "<other>";
+    const diagRequestId = randomUUID();
+    let diagSettled = false;
+    try {
+      registerInFlight({ requestId: diagRequestId, route: diagRoute, method: req.method ?? "GET", startMs: diagStartMs });
+    } catch { /* ignore */ }
+    const settleDiag = () => {
+      if (diagSettled) return;
+      diagSettled = true;
+      try {
+        unregisterInFlight(diagRequestId);
+        const durationMs = Date.now() - diagStartMs;
+        if (diagRoute === "/livez" && res.statusCode === 200 && durationMs < 200) return;
+        writeAccessLogEntry(buildAccessLogEntry({
+          requestId: diagRequestId,
+          method: req.method ?? "GET",
+          route: diagRoute,
+          url: diagRoute,
+          statusCode: res.statusCode,
+          durationMs,
+          clientAborted: !res.writableEnded
+        }));
+      } catch { /* ignore */ }
+    };
+    res.once("finish", settleDiag);
+    res.once("close", settleDiag);
+
     if (req.method === "POST") {
       const pending = waitForTableReload(res);
       if (pending) await pending;

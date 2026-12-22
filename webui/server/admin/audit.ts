@@ -31,7 +31,8 @@ import { mapSlicesYielding, yieldToEventLoop } from "./yield-slices.js";
 import { formatAuditLocalTimestamp as formatAuditLocalTimestampIn } from "./audit-local-timestamp.js";
 import { ActorUnresolvedError, trustedActorFromRequest } from "../security/request-actor.js";
 import { hashSessionJti } from "../security/store.js";
-import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
+import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
+import { runAuditSummaryInWorker, AuditSummaryTimeoutError, type AuditSummaryWorkerResult } from "./audit-summary-worker-client.js";
 import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, ensureInquiryCaptureSchema, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
 import { ensureModelUsageFactsSchema } from "../proxy/model-usage-facts.js";
@@ -425,6 +426,176 @@ export type ConfigAuditActorType =
   | "anonymous"
   | "mcp_control_plane";
 export type ConfigAuditWriteStatus = "pending" | "committed" | "failed" | "rolled_back";
+
+// ─── Audit time-window helpers ────────────────────────────────────────────────
+
+const AUDIT_MAX_WINDOW_DAYS = 31;
+const AUDIT_DEFAULT_WINDOW_HOURS = 24;
+
+/** All valid values for the `writeStatus` query param on config-audit routes. */
+export const CONFIG_AUDIT_WRITE_STATUS_VALUES = ["committed", "failed", "pending", "rolled_back", "all"] as const;
+export type ConfigAuditWriteStatusFilter = (typeof CONFIG_AUDIT_WRITE_STATUS_VALUES)[number];
+
+export type AuditEffectiveWindow = {
+  since: string;
+  until: string;
+  /** true when `since` was missing and the server narrowed the window to the default length. */
+  defaulted: boolean;
+};
+
+/** Resolve the effective [since, until] window; a missing `until` is an open end (now), a missing `since` is narrowed to the default length before `until`. */
+export function resolveAuditWindow(
+  rawSince?: string | null,
+  rawUntil?: string | null
+): AuditEffectiveWindow | { invalid: true; param: "since" | "until"; value: string } {
+  let resolvedUntil = new Date();
+  if (rawUntil) {
+    const d = new Date(rawUntil);
+    if (Number.isNaN(d.getTime())) return { invalid: true, param: "until", value: rawUntil };
+    resolvedUntil = d;
+  }
+
+  let resolvedSince: Date;
+  let defaulted = false;
+  if (rawSince) {
+    const d = new Date(rawSince);
+    if (Number.isNaN(d.getTime())) return { invalid: true, param: "since", value: rawSince };
+    resolvedSince = d;
+  } else {
+    defaulted = true;
+    resolvedSince = new Date(resolvedUntil.getTime() - AUDIT_DEFAULT_WINDOW_HOURS * 3_600_000);
+  }
+
+  return {
+    since: resolvedSince.toISOString(),
+    until: resolvedUntil.toISOString(),
+    defaulted
+  };
+}
+
+function windowSpanDays(since: string, until: string): number {
+  return (new Date(until).getTime() - new Date(since).getTime()) / 86_400_000;
+}
+
+// ─── Audit summary in-memory TTL cache ───────────────────────────────────────
+
+type AuditSummaryCache = {
+  data: AuditSummaryWorkerResult;
+  expiresAt: number;
+};
+
+/** (since|until|filterHash) → cached summary. Module-level singleton. */
+const auditSummaryCache = new Map<string, AuditSummaryCache>();
+
+function getSummaryTtlMs(): number {
+  const env = process.env.LUCY_AUDIT_SUMMARY_CACHE_TTL_MS;
+  return env ? (parseInt(env, 10) || 30_000) : 30_000;
+}
+
+function getSummaryTimeoutMs(): number {
+  const raw = Number(process.env.LUCY_AUDIT_SUMMARY_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 5000;
+}
+
+function makeSummaryCacheKey(since: string, until: string, filterHash: string): string {
+  return `${since}|${until}|${filterHash}`;
+}
+
+function getSummaryFromCache(key: string): AuditSummaryWorkerResult | null {
+  const slot = auditSummaryCache.get(key);
+  if (!slot) return null;
+  if (Date.now() > slot.expiresAt) {
+    auditSummaryCache.delete(key);
+    return null;
+  }
+  return slot.data;
+}
+
+function setSummaryInCache(key: string, data: AuditSummaryWorkerResult): void {
+  // Evict oldest entries to cap memory usage.
+  while (auditSummaryCache.size >= 64) {
+    const oldest = auditSummaryCache.keys().next().value;
+    if (oldest !== undefined) auditSummaryCache.delete(oldest);
+  }
+  auditSummaryCache.set(key, { data, expiresAt: Date.now() + getSummaryTtlMs() });
+}
+
+// ─── Config-audit helpers (exported for incident bundle integration) ──────────
+
+/** Validate and normalise the writeStatus param. Returns null on invalid input. */
+export function parseConfigAuditWriteStatus(
+  raw: string | undefined
+): ConfigAuditWriteStatusFilter | null {
+  if (!raw) return "committed";
+  if ((CONFIG_AUDIT_WRITE_STATUS_VALUES as readonly string[]).includes(raw)) {
+    return raw as ConfigAuditWriteStatusFilter;
+  }
+  return null;
+}
+
+/**
+ * Build the SQL fragment and bound value for the writeStatus filter.
+ * When writeStatus is "all" no condition is added.
+ */
+export function buildConfigAuditWriteStatusCondition(
+  writeStatus: ConfigAuditWriteStatusFilter
+): { sql: string; value: string | null } {
+  if (writeStatus === "all") return { sql: "", value: null };
+  return { sql: "write_status = @wsFilter", value: writeStatus };
+}
+
+/** Row shape returned by queryConfigAuditSummary. */
+export type ConfigAuditSummaryRow = {
+  write_status: ConfigAuditWriteStatus;
+  cnt: number;
+  latest_ts: string | null;
+};
+
+/**
+ * Run a lightweight aggregate over config_change_log bounded by the time window
+ * and writeStatus.  Used by the incident bundle.
+ */
+export function queryConfigAuditSummary(
+  database: Database.Database,
+  options: { since?: string | null; until?: string | null; writeStatus: ConfigAuditWriteStatusFilter }
+): ConfigAuditSummaryRow[] {
+  const conditions: string[] = [];
+  const params: Record<string, string | null> = {
+    since: options.since ?? null,
+    until: options.until ?? null,
+    wsFilter: null
+  };
+  if (params.since) conditions.push("ts >= @since");
+  if (params.until) conditions.push("ts <= @until");
+  const wsCond = buildConfigAuditWriteStatusCondition(options.writeStatus);
+  if (wsCond.sql) {
+    conditions.push(wsCond.sql);
+    params.wsFilter = wsCond.value;
+  }
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  return database
+    .prepare(
+      `SELECT write_status, COUNT(*) AS cnt, MAX(ts) AS latest_ts
+       FROM config_change_log ${where}
+       GROUP BY write_status
+       ORDER BY write_status`
+    )
+    .all(params) as ConfigAuditSummaryRow[];
+}
+
+/** Redact and truncate an error_reason value from config_change_log. */
+function redactConfigAuditErrorReason(raw: string | null): string | null {
+  if (!raw) return null;
+  const redacted = redactAuditText(raw);
+  return redacted.length > 500 ? `${redacted.slice(0, 500)}…` : redacted;
+}
+
+// CSV headers for config-audit exports (server-side, extends the shared frontend constant).
+const CONFIG_AUDIT_CSV_HEADERS_FULL = [
+  ...CONFIG_AUDIT_CSV_HEADERS,
+  "写入状态",
+  "失败原因"
+] as const;
 
 function ensureColumn(database: Database.Database, table: string, column: string, definition: string): void {
   const rows = database.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
@@ -4315,13 +4486,26 @@ export function registerAuditRoutes(app: FastifyInstance) {
       until?: string;
       limit?: string;
       offset?: string;
+      /** Filter by write lifecycle state. Default: committed. */
+      writeStatus?: string;
     };
-  }>("/api/admin/config-audit", async (request) => {
+  }>("/api/admin/config-audit", async (request, reply) => {
     const q = request.query;
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
-    const database = await getAuditDb();
-    const conditions: string[] = [];
+    const writeStatusFilter = parseConfigAuditWriteStatus(q.writeStatus);
+    if (writeStatusFilter === null) {
+      reply.code(400);
+      reply.header("Cache-Control", "private, no-store");
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_WRITE_STATUS",
+          message: `writeStatus 参数不合法，允许值为：${CONFIG_AUDIT_WRITE_STATUS_VALUES.join(", ")}。`,
+          detail: { allowedValues: [...CONFIG_AUDIT_WRITE_STATUS_VALUES], received: q.writeStatus }
+        }
+      };
+    }
     const params: Record<string, string | null> = {
       targetId: q.targetId ?? null,
       filePath: q.filePath ? `%${q.filePath}%` : null,
@@ -4329,8 +4513,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
       changeType: q.changeType ?? null,
       source: q.source ?? null,
       since: q.since ?? null,
-      until: q.until ?? null
+      until: q.until ?? null,
+      wsFilter: null
     };
+    const conditions: string[] = [];
     if (params.targetId) conditions.push("target_id = @targetId");
     if (params.filePath) conditions.push("file_path LIKE @filePath");
     if (params.assetKind) conditions.push("asset_kind = @assetKind");
@@ -4338,11 +4524,17 @@ export function registerAuditRoutes(app: FastifyInstance) {
     if (params.source) conditions.push("source = @source");
     if (params.since) conditions.push("ts >= @since");
     if (params.until) conditions.push("ts <= @until");
-    conditions.push("write_status = 'committed'");
+    const wsCond = buildConfigAuditWriteStatusCondition(writeStatusFilter);
+    if (wsCond.sql) {
+      conditions.push(wsCond.sql);
+      params.wsFilter = wsCond.value;
+    }
+    const database = await getAuditDb();
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const total = database.prepare(`SELECT COUNT(*) AS cnt FROM config_change_log ${where}`).get(params) as { cnt: number };
     const rows = database.prepare(`
-      SELECT id, ts, actor, actor_type, source, session_id, file_path, change_type, asset_kind, operation, target_id, old_summary, new_summary, diff, request_id, write_status
+      SELECT id, ts, actor, actor_type, source, session_id, file_path, change_type, asset_kind, operation,
+             target_id, old_summary, new_summary, diff, request_id, write_status, error_reason
       FROM config_change_log ${where}
       ORDER BY ts DESC
       LIMIT ${limit} OFFSET ${offset}
@@ -4363,12 +4555,14 @@ export function registerAuditRoutes(app: FastifyInstance) {
       diff: string | null;
       request_id: string | null;
       write_status: ConfigAuditWriteStatus;
+      error_reason: string | null;
     }>;
 
     return {
       ok: true,
       data: {
         total: total.cnt,
+        writeStatus: writeStatusFilter,
         actorMode: "single_local_admin",
         actorNotice: "当前为单管理员模式，actor=local-admin 仅表示本机管理入口，不具备多人问责语义。",
         entries: rows.map((row) => ({
@@ -4392,7 +4586,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
           newSummary: row.new_summary ? redactSensitive(JSON.parse(row.new_summary)) : undefined,
           diff: row.diff ? redactAuditDiff(row.diff) : undefined,
           requestId: row.request_id ?? undefined,
-          writeStatus: row.write_status
+          writeStatus: row.write_status,
+          errorReason: redactConfigAuditErrorReason(row.error_reason) ?? undefined
         }))
       }
     };
@@ -4407,11 +4602,24 @@ export function registerAuditRoutes(app: FastifyInstance) {
       source?: string;
       since?: string;
       until?: string;
+      /** Filter by write lifecycle state. Default: committed. */
+      writeStatus?: string;
     };
   }>("/api/admin/config-audit/export.csv", async (request, reply) => {
     const q = request.query;
-    const database = await getAuditDb();
-    const conditions: string[] = [];
+    const writeStatusFilter = parseConfigAuditWriteStatus(q.writeStatus);
+    if (writeStatusFilter === null) {
+      reply.code(400);
+      reply.header("Cache-Control", "private, no-store");
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_WRITE_STATUS",
+          message: `writeStatus 参数不合法，允许值为：${CONFIG_AUDIT_WRITE_STATUS_VALUES.join(", ")}。`,
+          detail: { allowedValues: [...CONFIG_AUDIT_WRITE_STATUS_VALUES], received: q.writeStatus }
+        }
+      };
+    }
     const params: Record<string, string | null> = {
       targetId: q.targetId ?? null,
       filePath: q.filePath ? `%${q.filePath}%` : null,
@@ -4419,8 +4627,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
       changeType: q.changeType ?? null,
       source: q.source ?? null,
       since: q.since ?? null,
-      until: q.until ?? null
+      until: q.until ?? null,
+      wsFilter: null
     };
+    const conditions: string[] = [];
     if (params.targetId) conditions.push("target_id = @targetId");
     if (params.filePath) conditions.push("file_path LIKE @filePath");
     if (params.assetKind) conditions.push("asset_kind = @assetKind");
@@ -4428,10 +4638,15 @@ export function registerAuditRoutes(app: FastifyInstance) {
     if (params.source) conditions.push("source = @source");
     if (params.since) conditions.push("ts >= @since");
     if (params.until) conditions.push("ts <= @until");
-    conditions.push("write_status = 'committed'");
+    const wsCond = buildConfigAuditWriteStatusCondition(writeStatusFilter);
+    if (wsCond.sql) {
+      conditions.push(wsCond.sql);
+      params.wsFilter = wsCond.value;
+    }
+    const database = await getAuditDb();
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const rows = database.prepare(`
-      SELECT ts, actor, source, file_path, change_type, asset_kind, target_id
+      SELECT ts, actor, source, file_path, change_type, asset_kind, target_id, write_status, error_reason
       FROM config_change_log ${where}
       ORDER BY ts DESC
     `).all(params) as Array<{
@@ -4442,11 +4657,13 @@ export function registerAuditRoutes(app: FastifyInstance) {
       change_type: string;
       asset_kind: ConfigAuditAssetKind;
       target_id: string | null;
+      write_status: ConfigAuditWriteStatus;
+      error_reason: string | null;
     }>;
 
     const dateStr = formatConfigAuditExportFilenameStamp();
     const csvLines = [
-      CONFIG_AUDIT_CSV_HEADERS.join(","),
+      CONFIG_AUDIT_CSV_HEADERS_FULL.join(","),
       ...rows.map((row) =>
         [
           csvCell(formatConfigAuditTs(row.ts)),
@@ -4455,7 +4672,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
           csvCell(assetKindLabel(row.asset_kind)),
           csvCell(changeTypeLabel(row.change_type)),
           csvCell(targetLabel(row.target_id)),
-          csvCell(row.file_path)
+          csvCell(row.file_path),
+          csvCell(row.write_status),
+          csvCell(redactConfigAuditErrorReason(row.error_reason) ?? "")
         ].join(",")
       )
     ];
@@ -4628,11 +4847,63 @@ export function registerAuditRoutes(app: FastifyInstance) {
       traceSchema?: string;
       traceDetail?: string;
       readToken?: string;
+      /** Pass "1" to also compute heavy aggregates (protocolCalls, primaryStatus, etc.). */
+      includeSummary?: string;
     };
   }>("/api/admin/audit", async (request, reply) => {
     // P1-84 SC-07：列表读含全表扫描（scale 下单同步段秒级），同样属重审计扫描。
     notePublicEntryHeavyWork("heavyAuditScans");
     const q = request.query;
+
+    // Exact numeric eventId ⇒ PK lookup; exempt from window guard so deep-links work regardless of age.
+    const exactEventLookup = /^\d+$/.test(q.eventId?.trim() ?? "") && !q.since && !q.until;
+
+    // ─── Window guard (applies to all paths including trace) ─────────────────
+    // Window guard is bypassed only for exact numeric eventId deep-links.
+    let effectiveWindow: AuditEffectiveWindow | null = null;
+    if (!exactEventLookup) {
+      const windowResult = resolveAuditWindow(q.since, q.until);
+      if ("invalid" in windowResult) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIMESTAMP",
+            message: `${windowResult.param} 参数不是合法的 ISO 8601 时间戳。`,
+            detail: { param: windowResult.param, value: windowResult.value }
+          }
+        };
+      }
+      effectiveWindow = windowResult;
+      const spanDays = windowSpanDays(effectiveWindow.since, effectiveWindow.until);
+      if (spanDays < 0) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIME_RANGE",
+            message: "since 不能晚于 until，请检查时间范围。",
+            detail: {}
+          }
+        };
+      }
+      if (spanDays > AUDIT_MAX_WINDOW_DAYS) {
+        const requestedDays = Math.ceil(spanDays * 10) / 10;
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_TIME_RANGE_EXCEEDED",
+            message: "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+            detail: { maxDays: 31, requestedDays }
+          }
+        };
+      }
+    }
+
     const schemaMode = traceSchemaMode(q as Record<string, any>);
     if (schemaMode === "unsupported") {
       const result = traceSchemaUnsupportedResult();
@@ -4642,15 +4913,31 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
     if (schemaMode === "trace") {
       const traceDb = await getAuditDb();
+      // Inject enforced window for fresh requests; token-based pagination keeps its encoded window.
+      const traceQuery = (effectiveWindow !== null && q.readToken === undefined)
+        ? { ...q as Record<string, any>, since: effectiveWindow.since, until: effectiveWindow.until }
+        : q as Record<string, any>;
       const result = await handleTraceCallsList({
-        query: q as Record<string, any>,
+        query: traceQuery,
         database: traceDb,
         request
       });
       reply.code(result.status);
       reply.header("Cache-Control", "private, no-store");
+      // Merge effectiveWindow into successful trace responses.
+      if (result.status === 200 && effectiveWindow !== null && result.body && typeof result.body === "object") {
+        const body = result.body as Record<string, unknown>;
+        const data = body.data as Record<string, unknown> | undefined;
+        if (data) body.data = { ...data, effectiveWindow };
+      }
       return result.body;
     }
+
+    // ─── Non-trace path uses pre-validated effectiveWindow ───────────────────
+    const qWithWindow: AccessLogFilterQuery = exactEventLookup || effectiveWindow === null
+      ? q
+      : { ...q, since: effectiveWindow.since, until: effectiveWindow.until };
+
     const limit = Math.min(parseInt(q.limit ?? "50", 10) || 50, 500);
     const offset = parseInt(q.offset ?? "0", 10) || 0;
     // Spec 162 §8 / SC-21 — the same time filter returns auth failures on the
@@ -4660,44 +4947,123 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // columns; when the caller filters by call-only dimensions without explicitly
     // requesting includeAuthFailures=1, exclude unrelated auth failures so the
     // filtered call count and rendered list stay consistent.
-    const includeAuthFailures = shouldIncludeAuthFailures(q);
+    const includeAuthFailures = shouldIncludeAuthFailures(qWithWindow);
 
     const database = await getAuditDb();
-    const resolved = resolveCallIdentityQuery(database, q);
+    const resolved = resolveCallIdentityQuery(database, qWithWindow);
     const { conditions, baseConditions, params } = buildAccessLogFilter(resolved);
     const baseWhere = baseConditions.length > 0 ? `WHERE ${baseConditions.join(" AND ")}` : "";
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-    const totalRow = database.prepare(`SELECT COUNT(*) AS cnt FROM access_log ${where}`).get(params) as { cnt: number };
+    // The bounded COUNT is index-assisted by ts >= @since AND ts <= @until, but still evaluates the
+    // protocol/grade expressions per row; with includeSummary it runs in the summary worker instead.
+    const countSql = `SELECT COUNT(*) AS cnt FROM access_log ${where}`;
+    let total: number | null = null;
     const rows = presentCallRows(
       database,
       database
         .prepare(`SELECT * FROM access_log ${where} ORDER BY ts DESC LIMIT ${limit} OFFSET ${offset}`)
         .all(params) as QueryRow[]
     );
-    const summaryRow = database.prepare(`
-      SELECT
-        SUM(CASE WHEN ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS protocol_calls,
-        SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS business_calls,
-        SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) AS denied_calls,
-        SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} AND tables IS NOT NULL THEN 1 ELSE 0 END) AS data_bearing_calls
-      FROM access_log ${baseWhere}
-    `).get(params) as { protocol_calls: number | null; business_calls: number | null; denied_calls: number | null; data_bearing_calls: number | null };
 
-    // ─── B27 / E-12：八桶主状态汇总 ────────────────────────────────────────
-    //
-    // 旧汇总只有 3 桶（ok / denied / error），`budget_stop` 被**完全丢弃**（F01
-    // 根因）。这里按**同一筛选**（baseWhere）统计八桶；规模档下用 SQL GROUP BY
-    // 聚合，再经 `countPrimaryStatusesFromAggregates`（与逐行 `readPrimaryStatus`
-    // 同口径：非法／NULL → unknown）。禁止再把整窗 status 行列进 Node。
-    const primaryStatusGroups = database
-      .prepare(
-        `SELECT primary_status, outcome, COUNT(*) AS cnt
-         FROM access_log ${baseWhere}
-         GROUP BY primary_status, outcome`
-      )
-      .all(params) as Array<{ primary_status: string | null; outcome: string | null; cnt: number }>;
-    const primaryStatusCounts = countPrimaryStatusesFromAggregates(primaryStatusGroups);
+    // Heavy aggregates only on demand; default list stays lightweight.
+    type AuditSummaryShape = {
+      protocolCalls: number;
+      businessCalls: number;
+      deniedCalls: number;
+      dataBearingCalls: number;
+      primaryStatus: ReturnType<typeof countPrimaryStatusesFromAggregates>["counts"];
+      primaryStatusClosed: boolean;
+      legacyOutcome: ReturnType<typeof countPrimaryStatusesFromAggregates>["legacyOutcomeCounts"];
+    };
+    let summary: AuditSummaryShape | null = null;
+    let summaryDegraded = false;
+
+    if (q.includeSummary === "1" && effectiveWindow !== null) {
+      // Build a filterHash from the params (excluding window, which is already in the cache key).
+      const filterHash = createHash("sha256")
+        .update(JSON.stringify({ ...params, since: undefined, until: undefined, where }))
+        .digest("hex")
+        .slice(0, 16);
+      const cacheKey = makeSummaryCacheKey(effectiveWindow.since, effectiveWindow.until, filterHash);
+      const cached = getSummaryFromCache(cacheKey);
+
+      if (cached) {
+        total = cached.total ?? null;
+        const pc = countPrimaryStatusesFromAggregates(cached.primaryStatusGroups);
+        summary = {
+          protocolCalls: cached.summaryRow.protocol_calls ?? 0,
+          businessCalls: cached.summaryRow.business_calls ?? 0,
+          deniedCalls: cached.summaryRow.denied_calls ?? 0,
+          dataBearingCalls: cached.summaryRow.data_bearing_calls ?? 0,
+          primaryStatus: pc.counts,
+          primaryStatusClosed: pc.closed,
+          legacyOutcome: pc.legacyOutcomeCounts
+        };
+      } else {
+        const dbPath = (database as unknown as { name: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
+        const sumSql = `SELECT
+          SUM(CASE WHEN ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS protocol_calls,
+          SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS business_calls,
+          SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) AS denied_calls,
+          SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} AND tables IS NOT NULL THEN 1 ELSE 0 END) AS data_bearing_calls
+          FROM access_log ${baseWhere}`;
+        const groupBySql = `SELECT primary_status, outcome, COUNT(*) AS cnt
+          FROM access_log ${baseWhere}
+          GROUP BY primary_status, outcome`;
+
+        try {
+          const actor = trustedActorFromRequest(request);
+          const workerResult = await withHeavyWorkPermit({
+            class: "audit_summary",
+            identity: actor.actorId,
+            deadlineMs: 5000,
+            signal: request.signal,
+            run: () => runAuditSummaryInWorker(
+              { dbPath, sumSql, groupBySql, countSql, params, busyTimeoutMs: 4000 },
+              getSummaryTimeoutMs()
+            )
+          });
+          setSummaryInCache(cacheKey, workerResult);
+          total = workerResult.total ?? null;
+          const pc = countPrimaryStatusesFromAggregates(workerResult.primaryStatusGroups);
+          summary = {
+            protocolCalls: workerResult.summaryRow.protocol_calls ?? 0,
+            businessCalls: workerResult.summaryRow.business_calls ?? 0,
+            deniedCalls: workerResult.summaryRow.denied_calls ?? 0,
+            dataBearingCalls: workerResult.summaryRow.data_bearing_calls ?? 0,
+            primaryStatus: pc.counts,
+            primaryStatusClosed: pc.closed,
+            legacyOutcome: pc.legacyOutcomeCounts
+          };
+        } catch (err) {
+          if (err instanceof WorkloadCapacityBusyError) {
+            const retryAfter = 3;
+            reply.code(503);
+            reply.header("Retry-After", String(retryAfter));
+            reply.header("Cache-Control", "private, no-store");
+            return {
+              ok: false,
+              error: {
+                code: "AUDIT_QUERY_BUSY",
+                message: "汇总统计任务较多，请稍后重试。",
+                detail: { retryAfterSeconds: retryAfter }
+              }
+            };
+          }
+          if (err instanceof AuditSummaryTimeoutError) {
+            summaryDegraded = true;
+          } else {
+            // Unexpected error: degrade instead of surfacing 500.
+            summaryDegraded = true;
+          }
+        }
+      }
+    }
+
+    if (total === null) {
+      total = (database.prepare(countSql).get(params) as { cnt: number }).cnt;
+    }
 
     const entries = rows.map((row) => {
       const shown = presentStoredClient(row);
@@ -4794,7 +5160,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // type. They stay in auth_failure_log and are never turned into a call.
     // Page with SQL LIMIT/OFFSET; count with COUNT(*) — never load the full log.
     const authFailureEntries = includeAuthFailures
-      ? queryAuthFailures(database, q, limit, offset).map((row) => ({
+      ? queryAuthFailures(database, qWithWindow, limit, offset).map((row) => ({
           id: row.id,
           eventType: "auth_failure" as const,
           ts: row.ts,
@@ -4807,7 +5173,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           requestId: row.request_id ?? undefined
         }))
       : [];
-    const authFailureCount = includeAuthFailures ? countAuthFailures(database, q) : 0;
+    const authFailureCount = includeAuthFailures ? countAuthFailures(database, qWithWindow) : 0;
     const merged = [...entries, ...authFailureEntries].sort((a, b) =>
       a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
     );
@@ -4816,22 +5182,13 @@ export function registerAuditRoutes(app: FastifyInstance) {
     return {
       ok: true,
       data: {
-        total: totalRow.cnt,
+        total,
         projection,
         entries: merged,
         authFailureCount,
-        summary: {
-          protocolCalls: summaryRow.protocol_calls ?? 0,
-          businessCalls: summaryRow.business_calls ?? 0,
-          deniedCalls: summaryRow.denied_calls ?? 0,
-          dataBearingCalls: summaryRow.data_bearing_calls ?? 0,
-          // B27：八桶主状态汇总（旧 3 桶保留为 legacy 直方图）。
-          primaryStatus: primaryStatusCounts.counts,
-          /** 闭合断言：八桶之和 == 集合总数。 */
-          primaryStatusClosed: primaryStatusCounts.closed,
-          /** 旧 outcome 直方图，单列，不作为新执行状态。 */
-          legacyOutcome: primaryStatusCounts.legacyOutcomeCounts
-        }
+        effectiveWindow,
+        summary,
+        summaryDegraded
       }
     };
   });
@@ -4889,8 +5246,38 @@ export function registerAuditRoutes(app: FastifyInstance) {
   }>("/api/admin/audit/export", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
+      // Window guard for first-page export (cursor-resumed pages carry since/until from the UI).
+      const exportWindow = resolveAuditWindow(q.since, q.until);
+      if ("invalid" in exportWindow) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIMESTAMP",
+            message: `${exportWindow.param} 参数不是合法的 ISO 8601 时间戳。`,
+            detail: { param: exportWindow.param, value: exportWindow.value }
+          }
+        };
+      }
+      const exportSpanDays = windowSpanDays(exportWindow.since, exportWindow.until);
+      if (exportSpanDays < 0 || exportSpanDays > AUDIT_MAX_WINDOW_DAYS) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: exportSpanDays < 0 ? "AUDIT_INVALID_TIME_RANGE" : "AUDIT_TIME_RANGE_EXCEEDED",
+            message: exportSpanDays < 0
+              ? "since 不能晚于 until，请检查时间范围。"
+              : "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+            detail: exportSpanDays < 0 ? {} : { maxDays: 31, requestedDays: Math.ceil(exportSpanDays * 10) / 10 }
+          }
+        };
+      }
+      const qExport: AccessLogFilterQuery = { ...q, since: exportWindow.since, until: exportWindow.until };
       const database = await getAuditDb();
-      const resolved = resolveCallIdentityQuery(database, q);
+      const resolved = resolveCallIdentityQuery(database, qExport);
       const { conditions, params } = buildAccessLogFilter(resolved);
 
       // REQ-0220 D11 — optional inclusive upper bound so a large download and

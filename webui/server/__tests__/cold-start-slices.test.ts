@@ -164,6 +164,73 @@ describe("REQ-0173 SC-10 cold-start batching", () => {
     expect(sliced.tables).toBe(2000);
   });
 
+  it("warm-cache build with 3,500+ sources: outer-loop 20ms yield — results correct, yields confirmed", async () => {
+    // The outer-loop yield (20ms budget) must NOT change the computed result.
+    // We confirm it fires by counting yieldToEventLoop() invocations using the
+    // fake-clock mechanism (each perf.now call advances by 25ms > 20ms budget,
+    // so the outer check fires on every file processed after the first).
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const schemaDir = path.join(projectRoot, "semantic-layer", "warehouse", "_schema");
+    // Add 1,500 single-table files so the fixture has 3,500 sources total.
+    for (let i = 2000; i < 3500; i += 1) {
+      await writeFile(
+        path.join(schemaDir, `extra_${i}.yaml`),
+        `tables:\n  t_${i}:\n    table: sales.t_${i}\n`
+      );
+    }
+    // Prime YAML cache (cold-disk pass) — also capture expected version.
+    const baseline = await buildSourceMapFromDisk(0);
+    expect(baseline?.forward.size).toBe(3500);
+    info.mockRestore();
+
+    // Warm-cache pass with mocked clock — outer check fires every ≥1 file.
+    let clock = 0;
+    // 25ms/call → `now - sliceStarted` exceeds 20ms on the FIRST outer-loop
+    // call (25-0=25 ≥ 20), so every file triggers a yield after the first.
+    vi.spyOn(performance, "now").mockImplementation(() => (clock += 25));
+
+    // Count yieldToEventLoop() calls by hooking MessageChannel construction
+    // (yieldToEventLoop creates a MessageChannel on each invocation).
+    let yieldCount = 0;
+    const OrigMC = globalThis.MessageChannel;
+    class CountingMC extends OrigMC { constructor() { super(); yieldCount += 1; } }
+    // Temporarily replace; must restore before next test via vi.restoreAllMocks().
+    // We use a simple assignment because vi.stubGlobal isn't available here.
+    (globalThis as Record<string, unknown>).MessageChannel = CountingMC;
+    let result: Awaited<ReturnType<typeof buildSourceMapFromDisk>>;
+    try {
+      result = await buildSourceMapFromDisk(0);
+    } finally {
+      (globalThis as Record<string, unknown>).MessageChannel = OrigMC;
+    }
+    // Correctness: same version and size as baseline.
+    expect(result?.forward.size).toBe(3500);
+    expect(result?.version).toBe(baseline?.version);
+    // 3,500 files × ≥1 outer-yield each (once slice clock exceeds 20ms).
+    // Conservatively require >200 (the inner-loop coldStartSliceSpent check
+    // contributes additional yields; total is much higher in practice).
+    expect(yieldCount).toBeGreaterThan(200);
+  });
+
+  it("outer-loop yield: source map semantics unchanged (2,000-source fixture)", async () => {
+    // Correctness regression: the outer 20ms yield must produce the same
+    // version and entry count as a run without any clock advancement.
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const baseline = await buildSourceMapFromDisk(0);
+    expect(baseline?.forward.size).toBe(2000);
+    info.mockRestore();
+
+    // Advance clock by 30ms per call → outer check fires on first outer-loop iteration.
+    let clock = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => (clock += 30));
+
+    const result = await buildSourceMapFromDisk(0);
+    // Output must be bitwise-identical to baseline.
+    expect(result?.version).toBe(baseline?.version);
+    expect(result?.forward.size).toBe(2000);
+    expect(result?.compileError).toBe(baseline?.compileError);
+  });
+
   it("an older source map build that finishes last does not replace the newer published map", async () => {
     const schemaFile = path.join(projectRoot, "semantic-layer", "warehouse", "_schema", "sales.yaml");
     const release = { resolve: () => {} };

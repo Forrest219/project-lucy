@@ -27,7 +27,10 @@ export type CausalDiagnosticKind =
   | "watchdog_event"
   | "display_degraded"
   | "probe_congestion"
-  | "policy_compile";
+  | "policy_compile"
+  | "process_exit"
+  | "unclean_exit_detected"
+  | "event_loop_stall";
 
 export type CausalFaultDomain =
   | "local_congestion"

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../../components/ui";
-import { apiGet } from "../../lib/apiClient";
+import { apiGet, ApiError } from "../../lib/apiClient";
 import {
   CHANGE_TYPE_OPTIONS,
   actorLabel,
@@ -16,7 +16,7 @@ import {
 } from "../../lib/configAuditLabels";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
-import type { ConfigAuditEntry, ConfigAuditResponse } from "../../lib/types";
+import type { ConfigAuditEntry, ConfigAuditResponse, ConfigAuditWriteStatus } from "../../lib/types";
 import { ApiDownloadLink } from "../../components/ApiDownloadLink";
 
 const PAGE_SIZE = 20;
@@ -105,6 +105,41 @@ function configTargetLink(entry: ConfigAuditEntry): string | null {
   return null;
 }
 
+// 写入状态标签与徽章色调
+const WRITE_STATUS_LABELS: Record<ConfigAuditEntry["writeStatus"], string> = {
+  committed: "已提交",
+  failed: "失败",
+  pending: "待定",
+  rolled_back: "已回滚",
+};
+
+const WRITE_STATUS_TONES: Record<ConfigAuditEntry["writeStatus"], string> = {
+  committed: "pl-status-done",
+  failed: "pl-status-validation_failed",
+  pending: "pl-status-partial",
+  rolled_back: "pl-status-not_started",
+};
+
+// writeStatus 筛选选项（下拉框）
+const WRITE_STATUS_OPTIONS: Array<{ value: ConfigAuditWriteStatus; label: string }> = [
+  { value: "committed", label: "已提交" },
+  { value: "failed", label: "失败" },
+  { value: "pending", label: "待定" },
+  { value: "rolled_back", label: "已回滚" },
+  { value: "all", label: "全部状态" },
+];
+
+function WriteStatusBadge({ status }: { status: ConfigAuditEntry["writeStatus"] }) {
+  return (
+    <span
+      className={`pl-status-badge ${WRITE_STATUS_TONES[status] ?? "pl-status-neutral"}`}
+      data-testid={`config-audit-write-status-badge-${status}`}
+    >
+      {WRITE_STATUS_LABELS[status] ?? status}
+    </span>
+  );
+}
+
 function ChangeRow({ entry, index }: { entry: ConfigAuditEntry; index: number }) {
   const [expanded, setExpanded] = useState(false);
   const targetLink = configTargetLink(entry);
@@ -132,10 +167,14 @@ function ChangeRow({ entry, index }: { entry: ConfigAuditEntry; index: number })
           )}
         </td>
         <td className="pl-config-audit-table-path font-mono">{entry.filePath}</td>
+        {/* writeStatus 状态列 */}
+        <td data-testid={`config-audit-row-write-status-${entry.id}`}>
+          <WriteStatusBadge status={entry.writeStatus} />
+        </td>
       </tr>
       {expanded && (
         <tr className="pl-audit-detail">
-          <td colSpan={8} className="px-3 py-3 text-xs">
+          <td colSpan={9} className="px-3 py-3 text-xs">
             <div className="grid gap-3">
               <div className="pl-audit-detail-grid">
                 <div><span className="font-medium">请求 ID：</span><span className="ml-2 text-fg-muted font-mono">{entry.requestId ?? "—"}</span></div>
@@ -144,7 +183,17 @@ function ChangeRow({ entry, index }: { entry: ConfigAuditEntry; index: number })
                 <div><span className="font-medium">操作者类型：</span><span className="ml-2 text-fg-muted font-mono">{entry.actorType}</span></div>
                 <div><span className="font-medium">来源 code：</span><span className="ml-2 text-fg-muted font-mono">{entry.source ?? "—"}</span></div>
                 <div><span className="font-medium">操作：</span><span className="ml-2 text-fg-muted font-mono">{entry.operation ?? "—"}</span></div>
-                <div><span className="font-medium">写入状态：</span><span className="ml-2 text-fg-muted font-mono">{entry.writeStatus}</span></div>
+                <div>
+                  <span className="font-medium">写入状态：</span>
+                  <WriteStatusBadge status={entry.writeStatus} />
+                </div>
+                {/* errorReason（脱敏，不展示机器代码） */}
+                {entry.errorReason ? (
+                  <div data-testid={`config-audit-error-reason-${entry.id}`}>
+                    <span className="font-medium">失败原因：</span>
+                    <span className="ml-2 text-fg-muted">{entry.errorReason}</span>
+                  </div>
+                ) : null}
                 {entry.oldSummary !== undefined && <div><span className="font-medium">旧摘要：</span><code className="ml-2">{JSON.stringify(entry.oldSummary)}</code></div>}
                 {entry.newSummary !== undefined && <div><span className="font-medium">新摘要：</span><code className="ml-2">{JSON.stringify(entry.newSummary)}</code></div>}
               </div>
@@ -169,6 +218,13 @@ export function ConfigAudit() {
   const since = searchParams.get("since") ?? "";
   const until = searchParams.get("until") ?? "";
   const windowPreset = searchParams.get("window") ?? "";
+  // 写入状态筛选，默认 committed（兼容既有视图）
+  const rawWriteStatus = searchParams.get("writeStatus") ?? "";
+  const writeStatus: ConfigAuditWriteStatus =
+    rawWriteStatus === "failed" || rawWriteStatus === "pending" ||
+    rawWriteStatus === "rolled_back" || rawWriteStatus === "all"
+      ? rawWriteStatus
+      : "committed";
 
   // ── 局部状态镜像（Spec §5.2／§5.3）──────────────────────────────────────
   // 三个文本筛选框的 `value` 由本地 state 驱动，URL 作为下游事实源跟随。
@@ -278,7 +334,9 @@ export function ConfigAudit() {
     changeType: changeType || undefined,
     source: source || undefined,
     since: since || undefined,
-    until: until || undefined
+    until: until || undefined,
+    // writeStatus 传递至查询与导出（committed 时仍显式传递以保持一致性）
+    writeStatus,
   };
 
   const queryStr = buildQuery({
@@ -286,25 +344,68 @@ export function ConfigAudit() {
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE
   });
+  // CSV 导出传递相同 writeStatus
   const exportUrl = `/api/admin/config-audit/export.csv${buildQuery(filterParams)}`;
   const configAuditQuery = useQuery({
     queryKey: ["admin", "config-audit", queryStr],
-    queryFn: () => apiGet<ConfigAuditResponse>(`/api/admin/config-audit${queryStr}`)
+    queryFn: () => apiGet<ConfigAuditResponse>(`/api/admin/config-audit${queryStr}`),
+    // 400 INVALID_WRITE_STATUS 时不自动重试，保留上一有效结果
+    retry: false,
+    // 保留上次成功数据直到新数据到来（切换 writeStatus 时保持内容可见）
+    placeholderData: (prev) => prev,
   });
   const { data, error } = configAuditQuery;
 
+  // 只显示非 INVALID_WRITE_STATUS 类型的错误；
+  // 400 INVALID_WRITE_STATUS 时保留上一有效结果，不渲染错误屏幕
+  const queryError =
+    error instanceof ApiError && error.code === "INVALID_WRITE_STATUS"
+      ? null
+      : error;
+
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / PAGE_SIZE);
+
+  // 空态时说明当前 writeStatus 筛选范围
+  const writeStatusEmptyLabel =
+    writeStatus === "committed" ? "已提交"
+    : writeStatus === "failed" ? "失败"
+    : writeStatus === "pending" ? "待定"
+    : writeStatus === "rolled_back" ? "已回滚"
+    : "全部状态";
 
   return (
     <div className="pl-page-stack">
       <PageHeader
         title="配置审计"
         description="查看各类配置与内容资产的写入记录、变更内容和操作者。"
-        actions={<ApiDownloadLink href={exportUrl} fallbackFilename="config-audit.csv" failurePrefix="导出失败" className="pl-btn pl-btn--secondary text-sm">导出 CSV</ApiDownloadLink>}
+        actions={
+          // 传递 writeStatus；ApiDownloadLink 内部已防重复点击
+          <ApiDownloadLink
+            href={exportUrl}
+            fallbackFilename="config-audit.csv"
+            failurePrefix="导出失败"
+            className="pl-btn pl-btn--secondary text-sm"
+            data-testid="config-audit-export-btn"
+          >
+            导出 CSV
+          </ApiDownloadLink>
+        }
       />
 
       <div className="pl-admin-filterbar" data-testid="config-audit-filterbar">
+        {/* 写入状态筛选（默认已提交） */}
+        <select
+          className="pl-input w-36"
+          value={writeStatus}
+          onChange={(e) => updateParam("writeStatus", e.target.value)}
+          aria-label="写入状态"
+          data-testid="config-audit-write-status-filter"
+        >
+          {WRITE_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
         <span
           className="text-sm text-fg-muted self-center whitespace-nowrap"
           data-testid="config-audit-time-label"
@@ -395,10 +496,21 @@ export function ConfigAudit() {
         />
       </div>
 
+      {/* INVALID_WRITE_STATUS 400 内联提示，不替换整页 */}
+      {error instanceof ApiError && error.code === "INVALID_WRITE_STATUS" ? (
+        <div
+          className="pl-notice pl-notice--error text-sm"
+          role="alert"
+          data-testid="config-audit-invalid-write-status-error"
+        >
+          {`写入状态筛选值无效（${rawWriteStatus}），请选择有效选项。`}
+        </div>
+      ) : null}
+
       <AsyncRegion
         status={asyncStatus(configAuditQuery)}
         label="配置审计"
-        error={error}
+        error={queryError}
         onRetry={() => void configAuditQuery.refetch()}
         minHeight={280}
       >
@@ -426,6 +538,8 @@ export function ConfigAudit() {
                 <col className="pl-config-audit-col-change" />
                 <col className="pl-config-audit-col-target" />
                 <col className="pl-config-audit-col-path" />
+                {/* 写入状态列 */}
+                <col className="w-24" />
               </colgroup>
               <thead>
                 <tr>
@@ -437,11 +551,17 @@ export function ConfigAudit() {
                   <th>变更类型</th>
                   <th>目标</th>
                   <th>文件路径</th>
+                  <th>写入状态</th>
                 </tr>
               </thead>
               <tbody>
                 {(data?.entries ?? []).length === 0 ? (
-                  <tr><td colSpan={8} className="px-3 py-6 text-center text-fg-muted">暂无记录</td></tr>
+                  /* 空态说明当前 writeStatus 筛选 */
+                  <tr>
+                    <td colSpan={9} className="px-3 py-6 text-center text-fg-muted" data-testid="config-audit-empty-state">
+                      当前「{writeStatusEmptyLabel}」状态下无配置写入记录
+                    </td>
+                  </tr>
                 ) : (
                   data?.entries.map((entry, index) => (
                     <ChangeRow key={entry.id} entry={entry} index={page * PAGE_SIZE + index + 1} />

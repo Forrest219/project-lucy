@@ -51,7 +51,7 @@
    - 在 `collectAffectedGrantTables` 与 `computeCompleteImpact` 源头排除 `enabled: false` 的停用 Agent（防幽灵影响表膨胀并对齐 `confirmation.affectedAgentIds`），仅对活跃 Agent 计算影响面并决定 `confirmation` 签发；在 `display` / `confirmationOnly` / `requestedOnly` 三模式下通过 `disabledSkippedCount` 与 `disabledSkippedAgents` 完整披露跳过明细，前端预检弹层明确展示。
    - `PATCH /api/admin/agents/:userId` 重新启用停用 Agent（含纯 `{ enabled: true }` 切换）时，锁外复用 `previewWrittenAgent` 预检并在锁内 `commitAgentPatch` 基于 `freshConfig` 复核，不合规时返回 `409 AGENT_REENABLE_ROW_POLICY_BLOCKED`，禁止“带病复活”。
 2. **Track B（锁外准备超时与真实写锁忙彻底解耦）**：
-   - 解耦 AsyncLocalStorage 锁外准备预算（默认 45s，覆盖 Legacy 与 WAL `handleWalRolePatch` 双路径，支持协作中止与票据滞后释放）与发布锁等待预算（15s）；锁外准备超时返回标准信封 `504 ACCESS_WRITE_PREPARATION_TIMEOUT`（含 `detail: { phase, elapsedMs, budgetMs, retryable: true, holder: null }`、`Retry-After`、`Cache-Control: no-store`、`X-Lucy-Error-Code`）。
+   - 解耦 AsyncLocalStorage 锁外准备预算（默认 45s，覆盖 Legacy 与 WAL `handleWalRolePatch` 双路径，支持协作中止与票据滞后释放）与发布锁等待预算（15s）；锁外准备超时返回标准信封 `504 ACCESS_WRITE_PREPARATION_TIMEOUT`（含 `detail: { phase, elapsedMs, budgetMs, retryable: true, holder: null }`、`Retry-After`、`Cache-Control: no-store`，不新增 `X-Lucy-*` 自定义头）。
    - `409 ACCESS_WRITE_BUSY` 规范化 4 类 `detail.reason`：`lock_held`（返回非空脱敏 `PublicBusyHolder` `{ kind, acquiredAt, phase?, lockAgeMs? }`，严守 `REQ-0143` 不向浏览器暴露 `operationId`/`pid`）、`connection_fence_busy`（`{ kind: "connection_capability_fence", acquiredAt }`）、`admission_capacity_exhausted`（`holder: null`）、`candidate_rebuild_exhausted`（`holder: null`）。
    - 前端补齐 `apiClient.ts` 非 JSON `504` 兜底与 `rolesAgentAccessWrite.ts` 分级中文提示（禁止静默自动重试），并完整保留用户未保存表单草稿。
 

@@ -1955,6 +1955,8 @@ export type AuditQuery = {
   offset?: number;
 };
 
+export type ConfigAuditWriteStatus = "committed" | "failed" | "pending" | "rolled_back" | "all";
+
 export type ConfigAuditEntry = {
   id: number;
   ts: string;
@@ -1972,6 +1974,8 @@ export type ConfigAuditEntry = {
   diff?: string;
   requestId?: string;
   writeStatus: "pending" | "committed" | "failed" | "rolled_back";
+  /** 脱敏后的写入失败原因（仅 failed/rolled_back 态时存在）。 */
+  errorReason?: string;
 };
 
 export type ConfigAuditResponse = {
@@ -1979,6 +1983,45 @@ export type ConfigAuditResponse = {
   actorMode: "single_local_admin";
   actorNotice: string;
   entries: ConfigAuditEntry[];
+  /** 服务端实际使用的 writeStatus 过滤值（回显）。 */
+  writeStatus?: ConfigAuditWriteStatus;
+};
+
+/** 运行时黑匣子摘要（diagnostics/runtime-summary）。 */
+export type RuntimeDiagnosticsSummary = {
+  processRunId: string;
+  startedAt: string;
+  uptimeS: number;
+  window: { since: string; until: string; hours: number };
+  lastUncleanExit: null | {
+    detectedAt: string;
+    prevRunId: string;
+    lastHeartbeatAt: string;
+    lastRssMb: number;
+    cgroupMemoryLimitMb: number | null;
+    memoryUtilizationRatio: number | null;
+    lastEventLoopMaxMs: number;
+    inFlightCount: number;
+    topInFlightRoute: string | null;
+    topInFlightElapsedMs: number | null;
+  };
+  lastProcessExit: null | {
+    ts: string;
+    signal: string | null;
+    uptimeS: number;
+    rssMb: number;
+  };
+  eventLoopStalls: {
+    count: number;
+    maxStallMs: number;
+    latestAt: string | null;
+  };
+  accessLog: {
+    entries5xx: number;
+    clientAborted: number;
+    writeErrors?: number;
+    dropped?: number;
+  };
 };
 
 export type AuditSourcesResponse = {
@@ -2008,6 +2051,16 @@ export type AuditResponse = {
   entries: AuditLogEntry[];
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */
   projection?: AuditProjectionStatus;
+  /**
+   * 服务端实际生效的时间窗（总是存在）。
+   * defaulted=true 表示调用方未传 since/until，服务端自动套用默认 24h。
+   */
+  effectiveWindow?: { since: string; until: string; defaulted: boolean };
+  /**
+   * 当 includeSummary=1 的重聚合超时降级时为 true。
+   * 此时 summary 为 null，前端须顶部展示降级通知。
+   */
+  summaryDegraded?: boolean;
   summary?: {
     protocolCalls: number;
     businessCalls: number;

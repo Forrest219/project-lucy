@@ -1,0 +1,5 @@
+[seed-customer-stability] 现状：connections=2 schemas=2 tables=0 | 计划新增：connections=+8 schemas=+28 tables=+3500
+[seed-customer-stability] 已写入 8 个合成连接到 ktx.yaml（原文件已备份）
+[seed-customer-stability] 已写入 28 个 _schema/*.yaml（跳过 0）到 /data/lucy/config/semantic-layer
+[seed-customer-stability] MySQL uat_scale_mysql 现表数：3501
+[seed-customer-stability] 完成：已满足 customer-stability 造数水位

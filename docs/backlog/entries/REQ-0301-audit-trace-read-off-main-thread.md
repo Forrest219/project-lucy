@@ -1,0 +1,32 @@
+# REQ-0301：调用审计增强读（traceSchema=1）移出主线程
+
+| 元数据 | 内容 |
+|---|---|
+| 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
+| 稳定 ID | `REQ-0301` |
+| 类型 | `需求` |
+| 优先级 | `P1` |
+| 阶段 | `S0` |
+| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权 |
+
+## 来源与背景
+
+- 提出日期 / 来源：2026-12-22，REQ-0296 规模臂 UAT（`AAGC-04`，100 万审计行夹具）与真实浏览器复测；委托人同日决定另立本项。
+- 现象或痛点：`/admin/audit` 页面实际走增强读路径（`traceSchema=1`：`handleTraceCallsList` / `handleTraceTurnsList` / `handleTraceFacets`），该路径把时间窗内全部调用 `SELECT *` 读入内存并在主线程逐行计算、过滤后再分页。实测（2C/2Gi 容器）：24h（约 1.0–1.4 万行）单请求阻塞事件循环约 300–400ms，3d 约 1.1s，7d 约 2.9s，30d（约 20 万行）触发 JS 堆溢出、看护重启后再次溢出、重启预算拒绝，WebUI 整体不可用。
+- REQ-0296 已加 2 万行上限护栏（超限返回 `AUDIT_TRACE_WINDOW_TOO_LARGE`，不再崩溃），但 24h 默认视图在高密度部署下仍使 `/api/livez` P99 达 220–318ms（1–4 名管理员持续使用），未达 SC-04 的 200ms 线。
+
+## 期望方向（非实现承诺）
+
+- 增强读的逐行计算与过滤移出主线程（只读 Worker），或改为 SQL 侧过滤与分页，使主线程单请求开销与时间窗行数解耦。
+- 在维持现有增强读语义（readToken、水位、facets、分页一致性）的前提下，取消或大幅放宽 2 万行上限。
+- 验收以 1M 行夹具下页面真实路径（`traceSchema=1`）并发访问时 `/api/livez` P99 < 200ms 为准。
+
+## 非目标与边界
+
+- 不改审计写入与 Schema；不改 legacy 列表路径（已由 REQ-0296 收口）。
+
+## 关联
+
+- 常青需求池：[docs/backlog/README.md](../README.md)
+- 来源：[REQ-0296](REQ-0296-admin-audit-guardrails-and-config-compile-relief.md)
+- 配对 Spec / Plan：待立项

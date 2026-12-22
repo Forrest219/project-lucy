@@ -125,16 +125,6 @@ function gatewayUnavailableError(response: Response): ApiError {
 }
 
 function gatewayTimeoutError(response: Response): ApiError {
-  const lucyCode = responseHeader(response, "x-lucy-error-code")?.trim();
-  if (lucyCode === "ACCESS_WRITE_PREPARATION_TIMEOUT") {
-    return attachResponseMeta(
-      new ApiError({
-        code: "ACCESS_WRITE_PREPARATION_TIMEOUT",
-        message: "角色权限编译与校验耗时过长，本次未保存。你的修改已保留，可直接重试。"
-      }),
-      response
-    );
-  }
   return attachResponseMeta(
     new ApiError({
       code: GATEWAY_TIMEOUT,

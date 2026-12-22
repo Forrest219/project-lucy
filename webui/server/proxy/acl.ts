@@ -147,6 +147,7 @@ import {
   registerWarmupAgents,
   selectActiveAgentIdsForWarmup
 } from "./policy-warmup.js";
+import { createPolicyCompileCoalescer } from "./policy-compile-coalescer.js";
 
 export interface AclDecision {
   allowed: boolean;
@@ -596,6 +597,13 @@ export async function buildSourceMapFromDisk(now: number): Promise<SourceMapStat
   let sliceStarted = performance.now();
 
   for (const schemaFile of schemaFiles) {
+    // Outer-file yield: 20ms budget ensures warm-cache runs with many sources
+    // break the microtask pile before /api/livez can be starved. The inner-loop
+    // coldStartSliceSpent check (50ms) remains as a safety net for large files.
+    if (performance.now() - sliceStarted >= 20) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
     try {
       const yaml = await readCatalogYaml(schemaFile) as SchemaYaml;
       if (!yaml?.tables) continue;
@@ -5669,6 +5677,26 @@ export function commitEffectivePolicy(staged?: StagedPolicyCommit): Promise<Poli
 /** Cold preparation for the read-only split profile. Requests compose their Agent on demand. */
 export function commitSplitReadOnlyPolicy(confirmedContent?: string): Promise<PolicyRuntimeStatus> {
   return queueEffectivePolicyCommit(undefined, true, confirmedContent);
+}
+
+// Coalesced post-write compile scheduler (singleton).
+const _coalescedSchedule = createPolicyCompileCoalescer(() => queueEffectivePolicyCommit());
+
+/**
+ * Schedule a coalesced (no-arg) policy compile after a config write.
+ * Unlike `commitEffectivePolicy()` which queues every caller as a separate
+ * sequential run, this collapses N concurrent callers into at most 2 runs
+ * (one in-progress + one follow-up with the LATEST on-disk state).
+ *
+ * Active call sites:
+ *   - connection-create route      (index.ts ~2754)
+ *   - enabled-tables journal step  (index.ts ~3131)
+ *
+ * Do NOT use for staged/direct access.yaml saves — those must compile the
+ * specific staged content via `commitEffectivePolicy(staged)`.
+ */
+export function scheduleCoalescedPolicyCompile(): Promise<PolicyRuntimeStatus> {
+  return _coalescedSchedule();
 }
 
 // ─── REQ-0171 T05 — composable ACL preparation port ─────────────────────────

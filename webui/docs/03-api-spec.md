@@ -210,6 +210,8 @@ GET    /api/admin/row-policy/views/filter-options
 GET    /api/admin/row-policy/downgrade/scan
 GET    /api/admin/row-policy/checkpoint
 GET    /api/admin/diagnostics/causal
+GET    /api/admin/diagnostics/incident-bundle
+GET    /api/admin/diagnostics/runtime-summary
 POST   /api/admin/roles/_preview
 POST   /api/admin/roles/preview-row-policy
 POST   /api/admin/roles/:roleId/copy
@@ -1224,6 +1226,10 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 ### 因果诊断
 
 `GET /api/admin/diagnostics/causal` 供已登录的所有者或运维读取持久化诊断记录。可按 `kind`、`faultDomain`、`operationId`、`requestId`、`reloadId`、`processRunId`、`sinceMs` 和 `limit` 筛选，返回 `entries`、`totalMatched`、`processRunId` 和 `limits`。
+
+`GET /api/admin/diagnostics/incident-bundle` 仅管理员可调用，只读导出脱敏故障诊断包 `lucy-incident-bundle-<ts>.tar.gz`（有界缓冲组包）。查询参数 `hours` 默认 `2`、允许 `1..24`，超限返回 `400 DIAGNOSTIC_RANGE_EXCEEDED`；受 `withHeavyWorkPermit({ class: "diagnostic_bundle" })` 限流，并发许可耗尽返回 `503 DIAGNOSTIC_EXPORT_BUSY` 与 `Retry-After`；单文件超切片上限时正常返回并在 `manifest.json` 标记 `truncated: true`；非管理员返回 `403`。权威契约见 [REQ-0297 Spec](../../docs/specs/lucy-20261222-req0297-runtime-blackbox-diagnostics-and-incident-bundle-spec.md) D4。
+
+`GET /api/admin/diagnostics/runtime-summary` 仅管理员可调用，同权限、同 `hours` 校验，返回 `processRunId`、`startedAt`、`uptimeS`、窗口、`lastUncleanExit`、`lastProcessExit`、`eventLoopStalls` 与 `accessLog` 摘要；不打包、不占 `diagnostic_bundle` 许可。
 
 ### 运维步骤（P1-68）
 
