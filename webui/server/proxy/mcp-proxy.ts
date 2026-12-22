@@ -320,7 +320,7 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, FILTER_FIELD_VALIDATION_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
 import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
@@ -9449,7 +9449,7 @@ async function handlePostTraced(
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !FILTER_FIELD_VALIDATION_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
       || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
@@ -10024,8 +10024,10 @@ async function buildDenialRepairPayload(
     visibleSources: new Set(allow.sources),
     callable: true
   });
+  const isEmptyExplicitTableRequired = reason === "explicit_table_required:<empty>";
+  const denialFailureDimension = isEmptyExplicitTableRequired ? "用法与语义" : "权限拒绝";
   const closure = buildRepairClosure({
-    failureDimension: "权限拒绝",
+    failureDimension: denialFailureDimension,
     candidates: evidence,
     availableCandidates: allow.sources
   });
@@ -10181,23 +10183,42 @@ async function buildDenialRepairPayload(
   // copy-pasteable tool-args JSON per visible candidate (only verifiable
   // field combinations; no invented columns, no hidden sources).
   const examples: Array<{ source: string; args: Record<string, unknown> }> = [];
-  if (reason === "explicit_table_required:<empty>"
+  if (isEmptyExplicitTableRequired
       && (toolName === "lucy_query" || toolName === "lucy_explain_query")
       && originalArgs && typeof originalArgs === "object" && !Array.isArray(originalArgs)) {
+    const requestedConnectionId = firstStringValue(
+      originalArgs,
+      ["connectionId", "connection_id", "connection"]
+    );
+    const normalizedRequestedConnection = requestedConnectionId
+      ? normalizeSourceRef(requestedConnectionId)
+      : undefined;
     const candidateSources = (resolved.permissions.sources ?? [])
       .filter((source) => allow.sources.includes(source.sourceName))
+      .filter((source) => !normalizedRequestedConnection
+        || normalizeSourceRef(source.connectionId ?? "") === normalizedRequestedConnection)
+      .filter((source) => Boolean(source.connectionId?.trim() && source.sourceName?.trim()))
       .slice(0, 6);
     for (const candidate of candidateSources) {
       const example = inferSingleSourceQueryArgs({ sources: [candidate] } as EffectivePermissions, originalArgs);
-      examples.push({ source: candidate.sourceName, args: example.args });
-      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(example.args)}`);
+      const exampleArgs: Record<string, unknown> = { ...example.args };
+      exampleArgs.connectionId = firstStringValue(
+        exampleArgs,
+        ["connectionId", "connection_id", "connection"]
+      ) ?? requestedConnectionId ?? candidate.connectionId;
+      exampleArgs.sourceName = firstStringValue(
+        exampleArgs,
+        ["sourceName", "source_name", "source", "table"]
+      ) ?? candidate.sourceName;
+      examples.push({ source: candidate.sourceName, args: exampleArgs });
+      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(exampleArgs)}`);
     }
   }
   return {
     text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
     payload: {
       reason,
-      failureDimension: "权限拒绝",
+      failureDimension: denialFailureDimension,
       ...(examples.length > 0 ? { examples } : {})
     }
   };
@@ -13246,7 +13267,7 @@ async function buildDenialRepairPayload(
       }
       // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
     } else if (guard.action === "stop") {
-      if (FILTER_FIELD_VALIDATION_REASONS.has(guard.reason)) {
+      if (QUERY_GUARD_INPUT_REASONS.has(guard.reason)) {
         // REQ-0291 / REQ-0279 — deterministic input validation shares the same
         // envelope as other pre-dispatch argument failures: retryable=false,
         // not-executed audit evidence, and a stable repair hint.

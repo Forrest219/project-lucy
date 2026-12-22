@@ -209,6 +209,11 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   invalid_order_by_field: "input",
   invalid_filter_field: "input",
   filter_field_is_segment: "input",
+  // REQ-0307 — deterministic local query guard input reasons.
+  granularity_type_mismatch: "input",
+  invalid_measure_field: "input",
+  invalid_dimension_field: "input",
+  measures_expr_subquery_forbidden: "input",
   // 上游不可信正文无法给出可信根因时的保守兜底；不得用于本地已知输入/权限码。
   upstream_query_error: "unknown",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
@@ -1192,6 +1197,26 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "filters 中引用了语义 segment 名称；segment 不能作为过滤字段使用。";
       feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
       feedback.userAction = withTrace("请改用 segments 参数（例如 segments: [\"<source>.valid_rows\"]）表达该过滤条件，不要把 segment 名称写进 filters[].field。", traceId);
+    } else if (normReason === "granularity_type_mismatch") {
+      feedback.category = "input";
+      feedback.userMessage = "维度字段不是 time 类型列（例如整型年份提取），不能叠加时间粒度（granularity）。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请移除该维度的 granularity 直接分组，或改用 time 类型时间列并设置 granularity 后重新发起 lucy_query。", traceId);
+    } else if (normReason === "invalid_measure_field") {
+      feedback.category = "input";
+      feedback.userMessage = "measures 中引用了目标来源未声明的指标名，查询在执行前被拦截。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请先调用 lucy_read_source 或 lucy_catalog 查看该来源已声明的指标名（measures），修正 measures 后再发起 lucy_query。", traceId);
+    } else if (normReason === "invalid_dimension_field") {
+      feedback.category = "input";
+      feedback.userMessage = "dimensions 中引用了目标来源不存在的维度列，查询在执行前被拦截。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请先调用 lucy_read_source 或 lucy_catalog 查看该来源的可用列名，修正 dimensions[].field 后再发起 lucy_query。", traceId);
+    } else if (normReason === "measures_expr_subquery_forbidden") {
+      feedback.category = "input";
+      feedback.userMessage = "measures 中的自定义表达式（expr）包含子查询（SELECT），查询在执行前被拦截。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请改用 lucy_read_source 返回的已声明指标名，或改写为不含子查询的聚合表达式后再发起 lucy_query。", traceId);
     }
 
   }
