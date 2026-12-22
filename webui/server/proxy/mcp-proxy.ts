@@ -11,8 +11,18 @@ import { DETAIL_FETCH_TOOL, detailFetchMcpResult, detailFetchTool, parseDetailFe
 import { detailFetchIncomplete, DetailFetchSessions } from "./detail-fetch-session.js";
 import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
-import { DATA_HANDOFF_PREPARE_TOOL, isDataModelingEnabled } from "../modules/data-modeling/config.js";
+import {
+  DATA_HANDOFF_PREPARE_TOOL,
+  GOV_STAGING_SUBMIT_TOOL,
+  isDataModelingEnabled
+} from "../modules/data-modeling/config.js";
+import { lookupCachedFreshnessForSources } from "../modules/data-modeling/freshness-cache.js";
+import {
+  appendDataModelingInstructionsIfEnabled,
+  getDataModelingInstructionLines
+} from "../modules/data-modeling/instructions-fragment.js";
 import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
+import { executeGovStagingSubmit, govStagingSubmitToolDescriptor } from "../modules/data-modeling/staging.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { createServer, request as httpRequest, type ClientRequest, type IncomingMessage, type ServerResponse } from "node:http";
@@ -2233,6 +2243,7 @@ function localToolBuilders(
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
   if (isDataModelingEnabled()) {
     builders.push({ name: DATA_HANDOFF_PREPARE_TOOL, build: dataHandoffPrepareToolDescriptor });
+    builders.push({ name: GOV_STAGING_SUBMIT_TOOL, build: govStagingSubmitToolDescriptor });
   }
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
     builders.push({ name: "lucy_begin_question", build: lucyBeginQuestionTool });
@@ -4334,7 +4345,8 @@ export function staticCoreRuleLines(options: {
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
-    "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
+    "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so.",
+    ...getDataModelingInstructionLines()
   ];
 }
 
@@ -4357,10 +4369,12 @@ export const BASIC_INSTRUCTIONS_DISCOVERY_LINES: readonly string[] = [
  * （P1-74 D7，不可达时模型只会交付部分结果）。首次调用同步构建一次并驻留进程；
  * 握手路径在模块加载后即预热，降级时只是同步取值。
  */
-const prebuiltBasicInstructions = new Map<boolean, string>();
+const prebuiltBasicInstructions = new Map<string, string>();
 export function buildBasicInstructions(): string {
   const enabled = contextAdoptionInstructionsEnabled();
-  const cached = prebuiltBasicInstructions.get(enabled);
+  const dataModelingEnabled = isDataModelingEnabled();
+  const cacheKey = `${enabled ? "1" : "0"}:${dataModelingEnabled ? "1" : "0"}`;
+  const cached = prebuiltBasicInstructions.get(cacheKey);
   if (cached) return cached;
   const text = [
     "# MCP Gateway Data QA Runtime Instructions",
@@ -4373,7 +4387,7 @@ export function buildBasicInstructions(): string {
     "",
     ...BASIC_INSTRUCTIONS_DISCOVERY_LINES
   ].join("\n");
-  prebuiltBasicInstructions.set(enabled, text);
+  prebuiltBasicInstructions.set(cacheKey, text);
   return text;
 }
 
@@ -4580,7 +4594,8 @@ async function buildRoleAwareInstructionsUntimed(
     const text = hideBegin && md
       ? md.replace(/## 可选问询上报[^\n]*\n[\s\S]*?(?=\n## |$)/u, "").replaceAll("lucy_begin_question", "问询声明")
       : md;
-    return text ? applyContextAdoptionMarkdown(text) : text;
+    const base = text ? applyContextAdoptionMarkdown(text) : text;
+    return base ? appendDataModelingInstructionsIfEnabled(base) : base;
   }
   try {
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
@@ -5684,6 +5699,9 @@ async function maybeWriteHiveDivertedResponse(input: {
   // P0-4／SC-17 — Hive 成功 lucy_query 必须投影可核对块（禁止旁路静默无块）。
   if (!isError && input.toolName === "lucy_query") {
     const sourceRefs = await extractSourceRefs(input.toolName, input.toolArgs).catch(() => []);
+    const modeledFreshness = isDataModelingEnabled()
+      ? lookupCachedFreshnessForSources(sourceRefs)
+      : undefined;
     const applied = applyAnswerVerifiabilityToLucyQuery({
       originalEnvelopeWire: responseBody,
       enrichedEnvelope: JSON.parse(responseBody) as unknown,
@@ -5695,6 +5713,7 @@ async function maybeWriteHiveDivertedResponse(input: {
           : {}),
       requestPinnedCaliber: input.requestPinnedCaliber ?? { status: "none" },
       systemConstraints: systemConstraintsFromForcedFilters(input.forcedFilters),
+      ...(modeledFreshness ?? {}),
       sourceSelection: input.sourceSelection
     });
     if (!applied.ok) {
@@ -6600,6 +6619,9 @@ function projectLucyQueryAnswerVerifiability(input: {
   if (!result || typeof result !== "object" || Array.isArray(result)) return null;
   if ((result as Record<string, unknown>).isError === true) return null;
 
+  const modeledFreshness = isDataModelingEnabled()
+    ? lookupCachedFreshnessForSources(input.sourceRefs)
+    : undefined;
   const applied = applyAnswerVerifiabilityToLucyQuery({
     originalEnvelopeWire: input.originalEnvelopeWire,
     enrichedEnvelope: enriched,
@@ -6608,6 +6630,7 @@ function projectLucyQueryAnswerVerifiability(input: {
     argsBeforeRewrite: input.options.argsBeforeRewrite ?? {},
     requestPinnedCaliber: input.options.requestPinnedCaliber ?? { status: "none" },
     systemConstraints: systemConstraintsFromForcedFilters(input.options.forcedFilters),
+    ...(modeledFreshness ?? {}),
     sourceSelection: input.options.sourceSelection,
     // REQ-0221：rowCap 为全函数，失败降级为最小载荷，不影响既有装配路径。
     rowCap: buildRowCap({
@@ -11766,6 +11789,91 @@ async function buildDenialRepairPayload(
         traceId,
         identity,
         toolName: DATA_HANDOFF_PREPARE_TOOL,
+        status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary: auditArgsSummary,
+        allowed: outcome !== "denied",
+        reason: result.ok ? "allowed" : result.reason
+      });
+      return;
+    }
+    if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+      const result = await executeGovStagingSubmit(identity, toolArgs, {
+        skipAudit: true,
+        requestId,
+        lucySessionId: requestMeta.lucySessionId,
+        lucyTurnId: requestMeta.lucyTurnId
+      });
+      const responseBody = result.ok
+        ? jsonRpcToolResult(
+            requestId,
+            JSON.stringify(
+              {
+                batch_id: result.batchId,
+                status: result.status,
+                deduplicated: result.deduplicated,
+                publish_id: result.publishId,
+                idempotency_key: result.idempotencyKey,
+                staged_views: result.stagedViews
+              },
+              null,
+              2
+            )
+          )
+        : jsonRpcToolResult(requestId, result.message, {
+            isError: true,
+            feedback: {
+              origin: "local",
+              reason: result.reason,
+              category: result.category,
+              traceId
+            }
+          });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      const outcome = result.ok
+        ? "ok"
+        : result.category === "authorization"
+          ? "denied"
+          : "error";
+      const auditArgsSummary = result.ok
+        ? {
+            batch_id: result.batchId,
+            publish_id: result.publishId,
+            deduplicated: result.deduplicated,
+            view_count: result.stagedViews.length
+          }
+        : argsSummary;
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: GOV_STAGING_SUBMIT_TOOL,
+        tables: result.ok ? result.stagedViews : undefined,
+        argsSummary: auditArgsSummary,
+        ...queryMeta,
+        outcome,
+        errorDetail: result.ok ? undefined : result.reason,
+        executionEvidence: executionEvidenceFromObservation({
+          executed: result.ok,
+          authorizationAllowed: outcome !== "denied"
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, result.ok ? "allowed" : result.reason))
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName: GOV_STAGING_SUBMIT_TOOL,
         status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
         startedAt: new Date(start).toISOString(),
         turnId: requestMeta.lucyTurnId ?? null,

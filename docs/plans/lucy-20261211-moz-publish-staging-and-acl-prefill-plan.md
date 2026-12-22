@@ -3,10 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.2** |
-| 日期 / 功能编号 | 2026-12-22／**REQ-0249**（P1，目标列车 **`v0.50.0` 能力测试**，拟待开线授权） |
+| 日期 / 功能编号 | 2026-12-22／**REQ-0249**（P1，目标列车 **`v0.50.0` 能力测试**，S3 第二波已授权） |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
-| 状态 | S2｜v0.2 终稿已确权（2026-12-22 独立终审通过，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)；定档 `v0.50.0` 能力测试；未获开发授权） |
-| 授权边界 | **未获开发授权**。起草 Plan ≠ 终稿确权 ≠ 开工授权；未获开发授权前不得修改运行代码 |
+| 状态 | S3｜v0.2 开发授权已获得（2026-12-22 获委托人放行 S3 第二波 `I2 + I3`，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)） |
+| 授权边界 | **开发授权已获得（2026-12-22 S3 第二波）**。在独立 worktree `feat/req0249-0250-wave2` 实施 |
 | 验收 | Spec `SC-01`–`SC-14`（最低充分夹具档：`lean`，复用既有 named volume，双栈 compose 显式项目名、会话结束 `down` 保留卷，见 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)；须执行双态回归：`modules.data_modeling.enabled=false` 零足迹 ＋ `enabled=true` 联调 ＋ 动态关闭安全） |
 | 关联 | [Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [需求正文](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) · [v0.50.0 范围单](../releases/v0.50.0-scope.md) · 对侧 `project-moz` `SPEC-005` |
 
@@ -64,4 +64,7 @@
 
 ## 浏览器验证
 
-本条涉及发布工作台条件插槽增强，S3 触及前端插槽改动前须按 `lint:spec-docs` 交互合同门禁补全完整元素清单与 Q1–Q6 评审并执行真实前台浏览器＋即时计时；当前 S2 终稿未执行浏览器验证。
+- 路由：/publish/workbench
+- 视口：1920×1080
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
+- 证据：未执行

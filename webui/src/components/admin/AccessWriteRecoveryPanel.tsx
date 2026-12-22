@@ -135,7 +135,7 @@ export function AccessWriteRecoveryPanel({
       Array.isArray((error.detail as { failedTables?: unknown } | undefined)?.failedTables) &&
       ((error.detail as { failedTables: Array<{ tableKey: string; reason: string }> }).failedTables.length > 0) ? (
         <div className="mt-3 rounded border border-warning-strong/40 bg-bg-surface p-3 text-xs" data-testid="agent-reenable-blocked-tables">
-          <p className="font-medium text-fg-default">以下表的行级策略校验未通过，Agent 仍保持停用状态：</p>
+          <p className="font-medium text-fg-default notranslate" translate="no">以下表的行级策略校验未通过，Agent 仍保持停用状态：</p>
           <ul className="mt-2 grid gap-1 list-disc pl-4">
             {(error.detail as { failedTables: Array<{ tableKey: string; reason: string }> }).failedTables.map((item) => (
               <li key={item.tableKey} className="break-words">

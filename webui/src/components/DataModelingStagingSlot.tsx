@@ -1,0 +1,536 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, apiGet, apiPost } from "../lib/apiClient";
+
+export interface StagingBatchSummary {
+  batchId: string;
+  publishId: string;
+  idempotencyKey: string;
+  status: "staged" | "approved_published" | "rejected";
+  createdAt: string;
+  updatedAt: string;
+  submittedBy: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  product: {
+    id: string;
+    name: string;
+    owner?: string;
+    git_sha: string;
+  };
+  targetSchema: string;
+  targetEngine: string;
+  viewNames: string[];
+  evidenceSummary: {
+    check_result: string;
+    row_policy_preservation: string;
+    zero_leak: string;
+    checked_at?: string;
+  };
+  requiresRowPolicyCount: number;
+}
+
+export interface StagingListResponse {
+  enabled: true;
+  pendingCount: number;
+  batches: StagingBatchSummary[];
+}
+
+export interface StagingViewPrefill {
+  viewName: string;
+  schema: string;
+  upstreamLineage: string[];
+  requiresRowPolicy: boolean;
+  preservedKeys: string[];
+  inheritedFromTables: string[];
+  waiver: { reason: string; approved_by: string; approved_at: string } | null;
+  requiresHardGate: boolean;
+  matchedUpstreamRoles: Array<{
+    roleId: string;
+    matchedTables: string[];
+    rowAccess: "all" | "scoped" | "unspecified";
+    templateName?: string;
+    predicateFields: string[];
+  }>;
+  matchedTemplates: string[];
+  suggestedRowPolicies: Array<{
+    roleId: string;
+    templateName?: string;
+    preservedKeys: string[];
+    suggestedSelector: {
+      schema: string;
+      names: string[];
+      row_access: "scoped";
+      row_policy: Record<string, unknown>;
+    };
+  }>;
+}
+
+export interface StagingBatchDetailResponse {
+  batch: {
+    batchId: string;
+    publishId: string;
+    status: "staged" | "approved_published" | "rejected";
+    submittedBy: string;
+    approvedBy?: string;
+    approvedAt?: string;
+    bundle: {
+      product: { id: string; name: string; git_sha: string };
+      evidence_summary: {
+        check_result: string;
+        row_policy_preservation: string;
+        zero_leak: string;
+      };
+    };
+  };
+  prefill: {
+    batchId: string;
+    publishId: string;
+    productId: string;
+    hasRowPolicyAlert: boolean;
+    views: StagingViewPrefill[];
+  };
+}
+
+interface HardGateBlockedDetail {
+  blockedViews?: Array<{
+    viewName: string;
+    missingPreservedKeys: string[];
+    targetRoles: string[];
+  }>;
+}
+
+export interface DataModelingStagingSlotProps {
+  /**
+   * Optional explicit switch override (used in tests or when parent already resolved module state).
+   * When `false`, renders zero DOM and issues zero network requests.
+   */
+  enabled?: boolean;
+  /**
+   * Optional batchId (or productId fallback) focused via one-click jump from DataModelingStatusSlot (SC-08).
+   */
+  focusedBatchId?: string | null;
+}
+
+function isModuleDisabledError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "DATA_MODELING_MODULE_DISABLED" || error.httpStatus === 404)
+  );
+}
+
+function isPermissionDeniedError(error: unknown): boolean {
+  return error instanceof ApiError && (error.httpStatus === 401 || error.httpStatus === 403);
+}
+
+export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelingStagingSlotProps) {
+  const queryClient = useQueryClient();
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [applyPrefillTemplates, setApplyPrefillTemplates] = useState(true);
+  const [waiverConfirmed, setWaiverConfirmed] = useState(false);
+  const [waiverReason, setWaiverReason] = useState("");
+  const [hardGateBlock, setHardGateBlock] = useState<{
+    message: string;
+    blockedViews: Array<{ viewName: string; missingPreservedKeys: string[] }>;
+  } | null>(null);
+  const [approvalSuccessMessage, setApprovalSuccessMessage] = useState<string | null>(null);
+
+  const listQuery = useQuery({
+    queryKey: ["data-modeling", "staging", "list"],
+    queryFn: () => apiGet<StagingListResponse>("/api/admin/data-modeling/staging"),
+    enabled: enabled !== false,
+    retry: false
+  });
+
+  const detailQuery = useQuery({
+    queryKey: ["data-modeling", "staging", "detail", selectedBatchId],
+    queryFn: () =>
+      apiGet<StagingBatchDetailResponse>(
+        `/api/admin/data-modeling/staging/${encodeURIComponent(selectedBatchId!)}`
+      ),
+    enabled: enabled !== false && Boolean(selectedBatchId) && Boolean(listQuery.data?.enabled),
+    retry: false
+  });
+
+  useEffect(() => {
+    setHardGateBlock(null);
+    setWaiverConfirmed(false);
+    setWaiverReason("");
+    setApprovalSuccessMessage(null);
+  }, [selectedBatchId]);
+
+  useEffect(() => {
+    if (!focusedBatchId) return;
+    const batches = listQuery.data?.batches ?? [];
+    const direct = batches.find((b) => b.batchId === focusedBatchId);
+    if (direct) {
+      setSelectedBatchId(direct.batchId);
+      return;
+    }
+    const byProduct = batches.find((b) => b.product.id === focusedBatchId && b.status === "staged");
+    if (byProduct) {
+      setSelectedBatchId(byProduct.batchId);
+    }
+  }, [focusedBatchId, listQuery.data?.batches]);
+
+  const approveMutation = useMutation({
+    mutationFn: async (batchId: string) => {
+      const prefillViews = detailQuery.data?.prefill.views ?? [];
+      const targetRoles = [
+        ...new Set(
+          prefillViews.flatMap((v) => v.matchedUpstreamRoles.map((r) => r.roleId))
+        )
+      ];
+      const rowPoliciesByView: Record<
+        string,
+        { template?: string; predicates?: Array<{ field: string; op: string; values: string[] }> }
+      > = {};
+      if (applyPrefillTemplates) {
+        for (const view of prefillViews) {
+          const suggested = view.suggestedRowPolicies[0];
+          if (suggested?.templateName) {
+            rowPoliciesByView[view.viewName] = { template: suggested.templateName };
+          } else if (view.preservedKeys.length > 0) {
+            rowPoliciesByView[view.viewName] = {
+              predicates: view.preservedKeys.map((key) => ({
+                field: key,
+                op: "in",
+                values: ["<configured>"]
+              }))
+            };
+          }
+        }
+      }
+
+      return apiPost<{ batch: StagingBatchDetailResponse["batch"]; waiverUsed: boolean }>(
+        `/api/admin/data-modeling/staging/${encodeURIComponent(batchId)}/approve`,
+        {
+          targetRoles,
+          rowPoliciesByView,
+          waiverConfirmed,
+          waiverReason: waiverReason.trim() || undefined
+        }
+      );
+    },
+    onSuccess: (data) => {
+      setHardGateBlock(null);
+      setApprovalSuccessMessage(
+        data.waiverUsed
+          ? "已通过显式豁免审批并完成发布热重载，已写入配置审计日志。"
+          : "已批准外部加工成品并完成发布热重载，已写入双主体配置审计日志。"
+      );
+      void queryClient.invalidateQueries({ queryKey: ["data-modeling", "staging"] });
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === "row_policy_hard_gate_blocked") {
+        const detail = (error.detail ?? {}) as HardGateBlockedDetail;
+        setHardGateBlock({
+          message: error.message,
+          blockedViews: (detail.blockedViews ?? []).map((v) => ({
+            viewName: v.viewName,
+            missingPreservedKeys: v.missingPreservedKeys
+          }))
+        });
+        return;
+      }
+      setHardGateBlock(null);
+    }
+  });
+
+  // SC-13 / SC-14: Zero DOM rendering when module is disabled.
+  if (enabled === false) {
+    return null;
+  }
+  if (listQuery.isError && isModuleDisabledError(listQuery.error)) {
+    return null;
+  }
+  // Avoid flashing external-modeling UI before confirming module enablement when `enabled` is not explicitly passed.
+  if (enabled === undefined && listQuery.isLoading) {
+    return null;
+  }
+
+  const batches = listQuery.data?.batches ?? [];
+  const pendingCount = listQuery.data?.pendingCount ?? 0;
+
+  return (
+    <section
+      className="grid gap-3 pt-2"
+      data-testid="data-modeling-staging-slot"
+      aria-label="外部加工成品暂存"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="pl-panel-title mb-0">外部加工成品暂存</p>
+          <p className="text-xs text-fg-muted">
+            血缘权限预填与防误放行审批（待审 <span data-testid="staging-pending-count">{pendingCount}</span> 条）
+          </p>
+        </div>
+        <button
+          type="button"
+          className="pl-btn pl-btn--ghost text-xs"
+          onClick={() => void listQuery.refetch()}
+          disabled={listQuery.isFetching}
+        >
+          刷新暂存队列
+        </button>
+      </div>
+
+      {listQuery.isLoading ? (
+        <div className="pl-notice text-xs" data-testid="staging-loading-state">
+          正在加载外部加工成品暂存队列…
+        </div>
+      ) : listQuery.isError ? (
+        <div
+          className="pl-validation-banner pl-validation-banner--danger grid gap-2"
+          data-testid={
+            isPermissionDeniedError(listQuery.error)
+              ? "staging-permission-denied-state"
+              : "staging-error-state"
+          }
+          role="alert"
+        >
+          <p className="text-xs font-medium">
+            {isPermissionDeniedError(listQuery.error)
+              ? "无权限访问外部加工成品暂存队列（Permission Denied）。请确认当前账号具备管理员权限。"
+              : `外部加工成品暂存队列加载失败：${
+                  listQuery.error instanceof Error ? listQuery.error.message : "未知错误"
+                }`}
+          </p>
+          <div>
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary text-xs"
+              onClick={() => void listQuery.refetch()}
+            >
+              重试
+            </button>
+          </div>
+        </div>
+      ) : batches.length === 0 ? (
+        <div className="pl-notice text-xs" data-testid="staging-empty-state">
+          当前暂无待审外部加工成品暂存批次（0 条）。通过受控暂存通道提交的外部加工成品会默认隔离在此处，待管理员核对血缘权限预填后放行，不影响既有手动语义发布队列。
+        </div>
+      ) : (
+        <div className="grid gap-2" data-testid="staging-batch-list">
+          {batches.map((item) => {
+            const isSelected = selectedBatchId === item.batchId;
+            return (
+              <div
+                key={item.batchId}
+                className="pl-validation-row grid gap-2"
+                data-testid={`staging-batch-card-${item.batchId}`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="grid gap-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <strong>{item.product.name}</strong>
+                      <span className="notranslate text-fg-muted" translate="no">
+                        {item.product.id}
+                      </span>
+                      <span className="notranslate text-fg-muted" translate="no">
+                        {item.publishId}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
+                      <span>
+                        状态：{item.status === "approved_published" ? "已批准发布" : "待审暂存"}
+                      </span>
+                      <span>
+                        校验门禁：
+                        <span className="notranslate" translate="no">
+                          {item.evidenceSummary.check_result}
+                        </span>
+                      </span>
+                      <span>
+                        行策略保留：
+                        <span className="notranslate" translate="no">
+                          {item.evidenceSummary.row_policy_preservation}
+                        </span>
+                      </span>
+                      {item.requiresRowPolicyCount > 0 ? (
+                        <span>需行策略保护：{item.requiresRowPolicyCount} 张表</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="pl-btn pl-btn--secondary text-xs"
+                    onClick={() =>
+                      setSelectedBatchId(isSelected ? null : item.batchId)
+                    }
+                    data-testid={`staging-inspect-${item.batchId}`}
+                  >
+                    {isSelected ? "收起血缘预填" : "核对血缘权限预填"}
+                  </button>
+                </div>
+
+                {isSelected ? (
+                  <div
+                    className="grid gap-3 pt-2"
+                    data-testid="staging-batch-detail"
+                  >
+                    {detailQuery.isLoading ? (
+                      <p className="pl-notice text-xs" data-testid="staging-detail-loading">
+                        正在计算上游血缘与行策略模板预填建议…
+                      </p>
+                    ) : detailQuery.isError ? (
+                      <div className="pl-validation-banner pl-validation-banner--danger text-xs">
+                        批次详情加载失败：
+                        {detailQuery.error instanceof Error
+                          ? detailQuery.error.message
+                          : "未知错误"}
+                      </div>
+                    ) : detailQuery.data ? (
+                      <>
+                        {detailQuery.data.prefill.views.map((view) => (
+                          <div
+                            key={view.viewName}
+                            className="grid gap-1 text-xs"
+                            data-testid={`staging-view-prefill-${view.viewName}`}
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <strong className="notranslate" translate="no">
+                                {view.schema}.{view.viewName}
+                              </strong>
+                              {view.requiresHardGate ? (
+                                <span data-testid={`staging-row-policy-alert-${view.viewName}`}>
+                                  受上游行策略保护（需配置行策略模板或显式豁免）
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="text-fg-muted">
+                              上游血缘：
+                              <span className="notranslate" translate="no">
+                                {view.upstreamLineage.join(", ") || "无"}
+                              </span>
+                            </p>
+                            {view.preservedKeys.length > 0 ? (
+                              <p className="text-fg-muted">
+                                继承行权限键：
+                                <span className="notranslate" translate="no">
+                                  {view.preservedKeys.join(", ")}
+                                </span>
+                              </p>
+                            ) : null}
+                            {view.suggestedRowPolicies.length > 0 ? (
+                              <div className="grid gap-1" data-testid={`staging-prefill-suggestions-${view.viewName}`}>
+                                <p className="font-medium">血缘权限预填建议：</p>
+                                {view.suggestedRowPolicies.map((suggestion) => (
+                                  <p key={`${view.viewName}-${suggestion.roleId}`} className="text-fg-muted">
+                                    角色{" "}
+                                    <span className="notranslate" translate="no">
+                                      {suggestion.roleId}
+                                    </span>{" "}
+                                    →{" "}
+                                    {suggestion.templateName ? (
+                                      <>
+                                        行策略模板{" "}
+                                        <span className="notranslate" translate="no">
+                                          {suggestion.templateName}
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        按{" "}
+                                        <span className="notranslate" translate="no">
+                                          {suggestion.preservedKeys.join(", ")}
+                                        </span>{" "}
+                                        配置行策略
+                                      </>
+                                    )}
+                                  </p>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+                        ))}
+
+                        {hardGateBlock ? (
+                          <div
+                            className="pl-validation-banner pl-validation-banner--danger grid gap-2 text-xs"
+                            data-testid="staging-hard-gate-banner"
+                            role="alert"
+                          >
+                            <p className="font-medium">防误放行硬门闩已阻断审批</p>
+                            <p>{hardGateBlock.message}</p>
+                            {hardGateBlock.blockedViews.length > 0 ? (
+                              <ul className="list-none p-0 m-0 grid gap-1">
+                                {hardGateBlock.blockedViews.map((bv) => (
+                                  <li key={bv.viewName}>
+                                    视图{" "}
+                                    <span className="notranslate" translate="no">
+                                      {bv.viewName}
+                                    </span>{" "}
+                                    缺失行策略键：
+                                    <span className="notranslate" translate="no">
+                                      {bv.missingPreservedKeys.join(", ") || "全部行策略"}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={waiverConfirmed}
+                                onChange={(e) => setWaiverConfirmed(e.target.checked)}
+                                data-testid="staging-waiver-checkbox"
+                              />
+                              <span>我已核实并确认豁免该批次的行策略继承检查（将记入配置审计日志）</span>
+                            </label>
+                            {waiverConfirmed ? (
+                              <input
+                                type="text"
+                                className="pl-input text-xs"
+                                placeholder="请填写显式豁免原因（必填）"
+                                value={waiverReason}
+                                onChange={(e) => setWaiverReason(e.target.value)}
+                                data-testid="staging-waiver-reason"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
+
+                        {approvalSuccessMessage ? (
+                          <div
+                            className="pl-validation-banner pl-validation-banner--success text-xs"
+                            data-testid="staging-approve-success"
+                          >
+                            {approvalSuccessMessage}
+                          </div>
+                        ) : null}
+
+                        {item.status === "staged" ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <label className="flex items-center gap-2 text-xs">
+                              <input
+                                type="checkbox"
+                                checked={applyPrefillTemplates}
+                                onChange={(e) => setApplyPrefillTemplates(e.target.checked)}
+                                data-testid="staging-apply-prefill-checkbox"
+                              />
+                              <span>应用推荐的行策略模板预填</span>
+                            </label>
+                            <button
+                              type="button"
+                              className="pl-btn pl-btn--secondary text-xs"
+                              disabled={approveMutation.isPending}
+                              onClick={() => approveMutation.mutate(item.batchId)}
+                              data-testid={`staging-approve-btn-${item.batchId}`}
+                            >
+                              {approveMutation.isPending ? "正在审批并热重载…" : "批准并热重载上线"}
+                            </button>
+                          </div>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

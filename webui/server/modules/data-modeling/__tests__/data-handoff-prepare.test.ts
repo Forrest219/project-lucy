@@ -250,7 +250,7 @@ describe("M0 — Neutral SPI Schemas & Module Switch", () => {
     // ToolRegistry conditional visibility
     expect(isToolVisibleInRegistry(DATA_HANDOFF_PREPARE_TOOL)).toBe(false);
     expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(24);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(25);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(26);
 
     // projectToolsListForProfile hides data_handoff_prepare in both canonical and legacy profiles when disabled
     const projectedCanonical = projectToolsListForProfile(

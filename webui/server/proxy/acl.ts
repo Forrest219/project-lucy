@@ -10,6 +10,8 @@ import {
 } from "../mcp/tool-registry.js";
 import {
   DATA_HANDOFF_PREPARE_TOOL,
+  DATA_MODELING_PUBLISHER_GRANT,
+  GOV_STAGING_SUBMIT_TOOL,
   isDataModelingEnabled
 } from "../modules/data-modeling/config.js";
 import {
@@ -428,11 +430,35 @@ function roleOpsGrants(role: { allow?: { ops?: unknown } } | undefined): OpsGran
   return grants;
 }
 
+/** REQ-0249 — Explicit data_modeling_publisher control-plane write grant (never granted via wildcard "*"). */
+function hasDataModelingPublisherGrant(permissions: {
+  tools?: readonly string[];
+  opsTools?: readonly string[];
+  opsGrants?: readonly { tools: readonly string[] }[];
+}): boolean {
+  const explicitSet = (items: readonly string[] | undefined) =>
+    Array.isArray(items) &&
+    items.some((item) => item === GOV_STAGING_SUBMIT_TOOL || item === DATA_MODELING_PUBLISHER_GRANT);
+  if (explicitSet(permissions.opsTools)) return true;
+  if (explicitSet(permissions.tools)) return true;
+  if (
+    Array.isArray(permissions.opsGrants) &&
+    permissions.opsGrants.some((grant) => explicitSet(grant.tools))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /** 角色上显式授予的控制面工具名（`allow.ops[].tools` 的并集）。 */
 function roleOpsToolNames(role: { allow?: { ops?: unknown } } | undefined): string[] {
   const names = new Set<string>();
   for (const grant of roleOpsGrants(role)) {
     for (const tool of grant.tools) {
+      if (tool === GOV_STAGING_SUBMIT_TOOL || tool === DATA_MODELING_PUBLISHER_GRANT) {
+        names.add(GOV_STAGING_SUBMIT_TOOL);
+        continue;
+      }
       // 只有登记在案的控制面工具才算授予；未知工具名一律忽略（fail-closed）。
       if (!isControlPlaneTool(tool)) continue;
       // REQ-0228 A1.0：只读探针的 `tools/list` 可见性与调用授权同一判定——工具名∈该条
@@ -4568,6 +4594,12 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
     // Partial roles do not see the unscoped metadata tools (REQ-0147 adds
     // entity_details / sl_validate to the REQ-0142 search-tool pair).
     if ((policy.sensitiveMetadataTools.has(tool) || UNSCOPED_METADATA_GATE_TOOLS.has(tool)) && !fullInventory) return false;
+    // REQ-0249 — Data modeling staging submit requires BOTH modules.data_modeling.enabled=true
+    // AND explicit data_modeling_publisher / gov_staging_submit grant (never wildcard "*").
+    if (tool === GOV_STAGING_SUBMIT_TOOL) {
+      if (!isDataModelingEnabled()) return false;
+      return hasDataModelingPublisherGrant(resolved.permissions);
+    }
     // ⚠️ 控制面分支必须**先于** `lucy_` 前缀分支：控制面工具名以 `lucy_ops_` 开头，
     //    若先落到前缀分支会被误要求数据面能力（Spec §3.1 规则 2 / G12）。
     if (CONTROL_PLANE_TOOL_SET.has(tool)) return opsTools.includes(tool);
@@ -4590,6 +4622,13 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   }));
   if (frozenDetailConfigured() && (listed.includes("lucy_query") || listed.includes("data_query_run")) && !policy.denyTools.has("lucy_fetch_detail")) {
     listed.push("lucy_fetch_detail");
+  }
+  if (
+    isDataModelingEnabled() &&
+    hasDataModelingPublisherGrant(resolved.permissions) &&
+    !policy.denyTools.has(GOV_STAGING_SUBMIT_TOOL)
+  ) {
+    listed.push(GOV_STAGING_SUBMIT_TOOL);
   }
   if (!runtime.degradedGlobal && isMetricsMcpEnabled() && (await hasCertifiedMetricsForMcp())) {
     if (hasMetricQaSurface(resolved.permissions)) {
@@ -6094,7 +6133,10 @@ export async function authorizeAndRewrite(
   // Spec §14.3.1 — the IN-MEMORY recovery latch is checked on the hot path.
   // A recovery that just closed must deny immediately; waiting for the next
   // policy recompile would keep serving rows under an unverified policy.
-  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+  if (
+    (toolName === DATA_HANDOFF_PREPARE_TOOL || toolName === GOV_STAGING_SUBMIT_TOOL) &&
+    !isDataModelingEnabled()
+  ) {
     return { allowed: false, reason: "tool_unavailable" };
   }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
@@ -6155,6 +6197,21 @@ export async function authorizeAndRewrite(
   // REQ-0171 T02c.2 — 数据面兜底与 `effectivePermissions` 同源：钉住参数集 +
   // 角色索引种子 memo（代次内记忆），不发起新的来源查询。
   resolved ??= await resolvePinnedAgent(runtime, identity);
+
+  // REQ-0249 — gov_staging_submit requires modules.data_modeling.enabled=true AND explicit data_modeling_publisher grant
+  if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(GOV_STAGING_SUBMIT_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    if (!hasDataModelingPublisherGrant(resolved.permissions)) {
+      return { allowed: false, reason: `ops_not_granted:${GOV_STAGING_SUBMIT_TOOL}`, denialStage: "tool_grant" };
+    }
+    return allow();
+  }
 
   // ─── L25-16 控制面门禁（Spec §6.1 步骤 5 / 7） ─────────────────────────
   // 控制面工具**不进入**数据面的能力 / 表级判定：它们的授权维度是 `role.allow.ops`。
@@ -6659,7 +6716,10 @@ export async function checkToolChannelOnly(
   toolName: string,
   options?: ToolChannelCheckOptions
 ): Promise<ToolChannelDecision> {
-  if (toolName === DATA_HANDOFF_PREPARE_TOOL && !isDataModelingEnabled()) {
+  if (
+    (toolName === DATA_HANDOFF_PREPARE_TOOL || toolName === GOV_STAGING_SUBMIT_TOOL) &&
+    !isDataModelingEnabled()
+  ) {
     return { allowed: false, reason: "tool_unavailable" };
   }
   if (isAccessRecoveryRequired() && isDegradedBlockedTool(toolName)) {
@@ -6745,6 +6805,20 @@ export async function checkToolChannelOnly(
       }
       return { allowed: true };
     }
+  }
+
+  if (toolName === GOV_STAGING_SUBMIT_TOOL) {
+    if (!isDataModelingEnabled()) {
+      return { allowed: false, reason: "tool_unavailable" };
+    }
+    if (!resolved.ok) return { allowed: false, reason: resolved.reason };
+    if (policy.denyTools.has(GOV_STAGING_SUBMIT_TOOL)) {
+      return { allowed: false, reason: "tool_forbidden_global" };
+    }
+    if (!hasDataModelingPublisherGrant(resolved.permissions)) {
+      return { allowed: false, reason: `ops_not_granted:${GOV_STAGING_SUBMIT_TOOL}`, denialStage: "tool_grant" };
+    }
+    return { allowed: true };
   }
 
   if (CONTROL_PLANE_TOOL_SET.has(toolName)) {

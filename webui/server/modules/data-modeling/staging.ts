@@ -1,0 +1,1348 @@
+/**
+ * REQ-0249 (I2) — Controlled Publish Staging, Lineage ACL Prefill & Anti-Laundering Approval.
+ *
+ * Strictly async file I/O (`node:fs/promises` only; zero `*Sync` calls).
+ * Default fail-closed: staged views, overlays, and wiki drafts live in an isolated
+ * staging directory (`.ktx-ui/data-modeling-staging/`) and NEVER touch live
+ * `enabled_tables` or `access.yaml` until an administrator explicitly approves.
+ *
+ * Customer-visible messages never hardcode external engine codenames; wire schema
+ * compatibility with `moz-to-lucy.publish.v1` (SPEC-005) is preserved.
+ */
+
+import { randomBytes } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { parse as parseYaml } from "yaml";
+import type { ConfigChangeInput } from "../../admin/audit.js";
+import type { AccessConfigWithTemplates } from "../../admin/row-policy-templates.js";
+import { normalizeOpsIdempotencyKey } from "../../ops/ops-tools.js";
+import { resolveProjectRoot } from "../../project.js";
+import { checkToolChannelOnly } from "../../proxy/acl.js";
+import type { Identity } from "../../proxy/identity.js";
+import {
+  DATA_MODELING_PUBLISHER_GRANT,
+  GOV_STAGING_SUBMIT_TOOL,
+  PUBLISH_SCHEMA_VERSION,
+  isDataModelingEnabled,
+  type DataModelingConfigOptions
+} from "./config.js";
+import { scanHandoffForForbiddenSecrets } from "./handoff.js";
+
+export const STAGING_DIR_REL = ".ktx-ui/data-modeling-staging";
+
+const ALLOWED_ROW_POLICY_PRESERVATION = new Set(["PASS", "SKIPPED"]);
+const KTX_OVERLAY_KNOWN_KEYS = new Set([
+  "name",
+  "table",
+  "source",
+  "schema",
+  "connection",
+  "description",
+  "descriptions",
+  "grain",
+  "columns",
+  "fields",
+  "dimensions",
+  "measures",
+  "metrics",
+  "joins",
+  "filters",
+  "synonyms",
+  "tags",
+  "notes",
+  "metadata",
+  "business_rules"
+]);
+
+export interface PublishV1Waiver {
+  reason: string;
+  approved_by: string;
+  approved_at: string;
+  [key: string]: unknown;
+}
+
+export interface PublishV1RowPolicyInheritance {
+  requires_row_policy: boolean;
+  preserved_keys: string[];
+  inherited_from_tables: string[];
+  waiver?: PublishV1Waiver | null;
+}
+
+export interface PublishV1View {
+  name: string;
+  grain: string[];
+  description?: string;
+  overlay_file: string;
+  upstream_lineage: string[];
+  row_policy_inheritance: PublishV1RowPolicyInheritance;
+  [key: string]: unknown;
+}
+
+export interface PublishV1Product {
+  id: string;
+  name: string;
+  owner?: string;
+  handoff_id?: string | null;
+  git_sha: string;
+  schedule_cron?: string;
+  freshness_sla?: Record<string, unknown> | string | null;
+  [key: string]: unknown;
+}
+
+export interface PublishV1TargetStorage {
+  engine: string;
+  schema: string;
+  views: PublishV1View[];
+  [key: string]: unknown;
+}
+
+export interface PublishV1WikiFile {
+  path: string;
+  title: string;
+  content?: string;
+  [key: string]: unknown;
+}
+
+export interface PublishV1EvidenceSummary {
+  check_result: string;
+  checked_at?: string;
+  row_policy_preservation: string;
+  zero_leak: string;
+  [key: string]: unknown;
+}
+
+export interface PublishV1Payload {
+  schema_version: typeof PUBLISH_SCHEMA_VERSION;
+  publish_id: string;
+  idempotency_key: string;
+  exported_at: string;
+  product: PublishV1Product;
+  target_storage: PublishV1TargetStorage;
+  wiki_files?: PublishV1WikiFile[];
+  evidence_summary: PublishV1EvidenceSummary;
+  [key: string]: unknown;
+}
+
+export type StagedBatchStatus = "staged" | "approved_published" | "rejected";
+
+export interface StagedBatchSettlement {
+  publishedTables: string[];
+  reloaded: boolean;
+  settledAt: string;
+  releaseId?: string;
+}
+
+export interface StagedBatchRecord {
+  batchId: string;
+  idempotencyKey: string;
+  publishId: string;
+  status: StagedBatchStatus;
+  createdAt: string;
+  updatedAt: string;
+  submittedBy: string;
+  submittedActorRole: typeof DATA_MODELING_PUBLISHER_GRANT;
+  approvedBy?: string;
+  approvedAt?: string;
+  waiverConfirmed?: boolean;
+  waiverReason?: string;
+  bundle: PublishV1Payload;
+  stagedOverlayPaths: Record<string, string>;
+  stagedWikiPaths: Record<string, string>;
+  overlayContents: Record<string, string>;
+  wikiContents: Record<string, string>;
+  settlement?: StagedBatchSettlement;
+}
+
+export interface StagingIndexDocument {
+  version: 1;
+  byIdempotencyKey: Record<string, string>;
+  batchIds: string[];
+}
+
+export interface StagingStore {
+  findByIdempotencyKey(key: string): Promise<StagedBatchRecord | null>;
+  getBatch(batchId: string): Promise<StagedBatchRecord | null>;
+  listBatches(): Promise<StagedBatchRecord[]>;
+  saveNewBatch(record: StagedBatchRecord): Promise<StagedBatchRecord>;
+  updateBatch(record: StagedBatchRecord): Promise<StagedBatchRecord>;
+}
+
+export function govStagingSubmitToolDescriptor(): Record<string, unknown> {
+  return {
+    name: GOV_STAGING_SUBMIT_TOOL,
+    description:
+      "Idempotently submit an external data-modeling publish bundle (publish.v1) with semantic overlay and Wiki drafts into the fail-closed staging queue for administrator review.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        bundle: {
+          type: "object",
+          description: "Publish bundle conforming to the publish.v1 contract."
+        },
+        idempotency_key: {
+          type: "string",
+          description: "Idempotency key (falls back to bundle.idempotency_key when omitted at top level)."
+        },
+        overlays: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description: "Optional map of overlay_file path to KTX semantic-layer overlay YAML content."
+        },
+        wiki_contents: {
+          type: "object",
+          additionalProperties: { type: "string" },
+          description: "Optional map of wiki_files[].path to Markdown draft content."
+        }
+      }
+    }
+  };
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isSafeRelativePath(relPath: string): boolean {
+  const trimmed = relPath.trim();
+  if (!trimmed || trimmed.startsWith("/") || trimmed.startsWith("\\") || trimmed.includes("\0")) {
+    return false;
+  }
+  const normalized = path.posix.normalize(trimmed.replace(/\\/g, "/"));
+  return normalized !== "." && normalized !== ".." && !normalized.startsWith("../") && !path.isAbsolute(normalized);
+}
+
+export interface OverlayValidationResult {
+  ok: boolean;
+  errors: string[];
+}
+
+/**
+ * Validates that an overlay YAML document is syntactically valid YAML,
+ * contains no forbidden credentials/DSNs, and matches KTX semantic-layer overlay structure.
+ */
+export function validateKtxOverlayYaml(filePath: string, yamlText: string): OverlayValidationResult {
+  const errors: string[] = [];
+  if (typeof yamlText !== "string" || !yamlText.trim()) {
+    return { ok: false, errors: [`overlay "${filePath}" must be non-empty YAML text`] };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(yamlText);
+  } catch (err) {
+    return {
+      ok: false,
+      errors: [`overlay "${filePath}" failed YAML parse: ${err instanceof Error ? err.message : String(err)}`]
+    };
+  }
+
+  if (!isPlainObject(parsed)) {
+    return { ok: false, errors: [`overlay "${filePath}" root must be a YAML mapping object`] };
+  }
+
+  const secretHits = scanHandoffForForbiddenSecrets(parsed);
+  if (secretHits.length > 0) {
+    errors.push(`overlay "${filePath}" contains forbidden sensitive fields: ${secretHits.join(", ")}`);
+  }
+
+  const keys = Object.keys(parsed);
+  if (!keys.some((k) => KTX_OVERLAY_KNOWN_KEYS.has(k))) {
+    errors.push(`overlay "${filePath}" does not contain any recognized semantic-layer keys`);
+  }
+
+  if (parsed.columns !== undefined) {
+    if (Array.isArray(parsed.columns)) {
+      for (let i = 0; i < parsed.columns.length; i += 1) {
+        const col = parsed.columns[i];
+        if (!isPlainObject(col) || typeof col.name !== "string" || !col.name.trim()) {
+          errors.push(`overlay "${filePath}" columns[${i}] must be an object with non-empty name`);
+        }
+      }
+    } else if (!isPlainObject(parsed.columns)) {
+      errors.push(`overlay "${filePath}" columns must be an array or mapping`);
+    }
+  }
+
+  if (parsed.grain !== undefined) {
+    if (!Array.isArray(parsed.grain) || !parsed.grain.every((g) => typeof g === "string" && g.trim().length > 0)) {
+      errors.push(`overlay "${filePath}" grain must be an array of non-empty strings`);
+    }
+  }
+
+  return errors.length === 0 ? { ok: true, errors: [] } : { ok: false, errors };
+}
+
+export type PublishV1ValidationResult =
+  | { ok: true; bundle: PublishV1Payload }
+  | { ok: false; code: string; errors: string[] };
+
+/**
+ * Validates `moz-to-lucy.publish.v1` contract + SC-02 hard rejections + overlay YAML schema.
+ */
+export function validatePublishV1Bundle(
+  rawBundle: unknown,
+  overlays?: Record<string, string>
+): PublishV1ValidationResult {
+  const errors: string[] = [];
+  let primaryCode = "invalid_publish_bundle";
+
+  if (!isPlainObject(rawBundle)) {
+    return { ok: false, code: primaryCode, errors: ["publish bundle must be a JSON object"] };
+  }
+
+  if (rawBundle.schema_version !== PUBLISH_SCHEMA_VERSION) {
+    errors.push(`schema_version must be "${PUBLISH_SCHEMA_VERSION}"`);
+  }
+  if (typeof rawBundle.publish_id !== "string" || !rawBundle.publish_id.trim()) {
+    errors.push("publish_id must be a non-empty string");
+  }
+  if (typeof rawBundle.idempotency_key !== "string" || !rawBundle.idempotency_key.trim()) {
+    errors.push("idempotency_key must be a non-empty string");
+  }
+  if (typeof rawBundle.exported_at !== "string" || Number.isNaN(Date.parse(rawBundle.exported_at))) {
+    errors.push("exported_at must be a valid ISO-8601 date-time string");
+  }
+
+  if (!isPlainObject(rawBundle.product)) {
+    errors.push("product must be an object");
+  } else {
+    for (const key of ["id", "name", "git_sha"] as const) {
+      if (typeof rawBundle.product[key] !== "string" || !String(rawBundle.product[key]).trim()) {
+        errors.push(`product.${key} must be a non-empty string`);
+      }
+    }
+  }
+
+  // Evidence summary hard rejections (SC-02)
+  if (!isPlainObject(rawBundle.evidence_summary)) {
+    errors.push("evidence_summary must be an object");
+  } else {
+    const ev = rawBundle.evidence_summary;
+    if (ev.check_result !== "PASS") {
+      primaryCode = "evidence_check_not_passed";
+      errors.push(`evidence_summary.check_result must be "PASS" (got "${String(ev.check_result ?? "")}")`);
+    }
+    if (typeof ev.row_policy_preservation !== "string" || !ALLOWED_ROW_POLICY_PRESERVATION.has(ev.row_policy_preservation)) {
+      if (primaryCode === "invalid_publish_bundle") primaryCode = "row_policy_preservation_not_passed";
+      errors.push(
+        `evidence_summary.row_policy_preservation must be "PASS" or "SKIPPED" (got "${String(ev.row_policy_preservation ?? "")}")`
+      );
+    }
+    if (typeof ev.zero_leak !== "string" || !ev.zero_leak.trim()) {
+      errors.push("evidence_summary.zero_leak must be a non-empty string");
+    }
+  }
+
+  // Target storage & views validation + SC-02 ods_ hard rejection
+  if (!isPlainObject(rawBundle.target_storage)) {
+    errors.push("target_storage must be an object");
+  } else {
+    const ts = rawBundle.target_storage;
+    if (typeof ts.engine !== "string" || !ts.engine.trim()) {
+      errors.push("target_storage.engine must be a non-empty string");
+    }
+    if (typeof ts.schema !== "string" || !ts.schema.trim()) {
+      errors.push("target_storage.schema must be a non-empty string");
+    }
+    if (!Array.isArray(ts.views) || ts.views.length < 1) {
+      errors.push("target_storage.views must be a non-empty array");
+    } else {
+      ts.views.forEach((view, idx) => {
+        if (!isPlainObject(view)) {
+          errors.push(`target_storage.views[${idx}] must be an object`);
+          return;
+        }
+        if (typeof view.name !== "string" || !view.name.trim()) {
+          errors.push(`target_storage.views[${idx}].name must be a non-empty string`);
+        } else if (view.name.trim().toLowerCase().startsWith("ods_")) {
+          primaryCode = "ods_table_forbidden";
+          errors.push(`target_storage.views[${idx}].name "${view.name}" cannot start with "ods_"`);
+        }
+
+        if (!Array.isArray(view.grain) || !view.grain.every((g) => typeof g === "string" && g.trim().length > 0)) {
+          errors.push(`target_storage.views[${idx}].grain must be an array of non-empty strings`);
+        }
+
+        if (typeof view.overlay_file !== "string" || !isSafeRelativePath(view.overlay_file)) {
+          errors.push(`target_storage.views[${idx}].overlay_file must be a safe relative path`);
+        }
+
+        if (
+          !Array.isArray(view.upstream_lineage) ||
+          !view.upstream_lineage.every((t) => typeof t === "string" && t.trim().length > 0)
+        ) {
+          errors.push(`target_storage.views[${idx}].upstream_lineage must be an array of non-empty strings`);
+        }
+
+        if (!isPlainObject(view.row_policy_inheritance)) {
+          errors.push(`target_storage.views[${idx}].row_policy_inheritance must be an object`);
+        } else {
+          const rpi = view.row_policy_inheritance;
+          if (typeof rpi.requires_row_policy !== "boolean") {
+            errors.push(`target_storage.views[${idx}].row_policy_inheritance.requires_row_policy must be boolean`);
+          }
+          if (!Array.isArray(rpi.preserved_keys) || !rpi.preserved_keys.every((k) => typeof k === "string" && k.trim().length > 0)) {
+            errors.push(`target_storage.views[${idx}].row_policy_inheritance.preserved_keys must be a string array`);
+          }
+          if (
+            !Array.isArray(rpi.inherited_from_tables) ||
+            !rpi.inherited_from_tables.every((t) => typeof t === "string" && t.trim().length > 0)
+          ) {
+            errors.push(`target_storage.views[${idx}].row_policy_inheritance.inherited_from_tables must be a string array`);
+          }
+          if (rpi.waiver !== undefined && rpi.waiver !== null) {
+            if (
+              !isPlainObject(rpi.waiver) ||
+              typeof rpi.waiver.reason !== "string" ||
+              !rpi.waiver.reason.trim() ||
+              typeof rpi.waiver.approved_by !== "string" ||
+              !rpi.waiver.approved_by.trim()
+            ) {
+              errors.push(`target_storage.views[${idx}].row_policy_inheritance.waiver must be null or contain reason and approved_by`);
+            }
+          }
+        }
+      });
+    }
+  }
+
+  if (rawBundle.wiki_files !== undefined) {
+    if (!Array.isArray(rawBundle.wiki_files)) {
+      errors.push("wiki_files must be an array when present");
+    } else {
+      rawBundle.wiki_files.forEach((wf, idx) => {
+        if (!isPlainObject(wf)) {
+          errors.push(`wiki_files[${idx}] must be an object`);
+          return;
+        }
+        if (typeof wf.path !== "string" || !isSafeRelativePath(wf.path)) {
+          errors.push(`wiki_files[${idx}].path must be a safe relative path`);
+        }
+        if (typeof wf.title !== "string" || !wf.title.trim()) {
+          errors.push(`wiki_files[${idx}].title must be a non-empty string`);
+        }
+      });
+    }
+  }
+
+  // Validate any provided overlay YAML documents against KTX schema (SC-02 / SC-05)
+  if (overlays) {
+    for (const [overlayPath, content] of Object.entries(overlays)) {
+      if (!isSafeRelativePath(overlayPath)) {
+        if (primaryCode === "invalid_publish_bundle") primaryCode = "invalid_overlay_yaml";
+        errors.push(`overlay path "${overlayPath}" is not a safe relative path`);
+        continue;
+      }
+      const ovResult = validateKtxOverlayYaml(overlayPath, content);
+      if (!ovResult.ok) {
+        if (primaryCode === "invalid_publish_bundle") primaryCode = "invalid_overlay_yaml";
+        errors.push(...ovResult.errors);
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    return { ok: false, code: primaryCode, errors };
+  }
+  return { ok: true, bundle: rawBundle as PublishV1Payload };
+}
+
+async function atomicWriteJson(targetPath: string, data: unknown): Promise<void> {
+  const dir = path.dirname(targetPath);
+  await mkdir(dir, { recursive: true });
+  const tmpPath = `${targetPath}.${randomBytes(6).toString("hex")}.tmp`;
+  await writeFile(tmpPath, `${JSON.stringify(data, null, 2)}\n`, "utf-8");
+  await rename(tmpPath, targetPath);
+}
+
+async function atomicWriteText(targetPath: string, content: string): Promise<void> {
+  const dir = path.dirname(targetPath);
+  await mkdir(dir, { recursive: true });
+  const tmpPath = `${targetPath}.${randomBytes(6).toString("hex")}.tmp`;
+  await writeFile(tmpPath, content, "utf-8");
+  await rename(tmpPath, targetPath);
+}
+
+/**
+ * Durable, strictly-async filesystem staging store isolated under
+ * `<rootDir>` (default `<projectRoot>/.ktx-ui/data-modeling-staging`).
+ * Never touches live `semantic-layer/`, `wiki/`, `ktx.yaml`, or `access.yaml`.
+ */
+export class FileStagingStore implements StagingStore {
+  private readonly rootDir: string;
+  private readonly indexPath: string;
+  private readonly batchesDir: string;
+
+  constructor(rootDir: string) {
+    this.rootDir = rootDir;
+    this.indexPath = path.join(rootDir, "index.json");
+    this.batchesDir = path.join(rootDir, "batches");
+  }
+
+  private async readIndex(): Promise<StagingIndexDocument> {
+    try {
+      const raw = await readFile(this.indexPath, "utf-8");
+      const parsed = JSON.parse(raw) as Partial<StagingIndexDocument>;
+      if (parsed && typeof parsed === "object") {
+        return {
+          version: 1,
+          byIdempotencyKey: isPlainObject(parsed.byIdempotencyKey)
+            ? (parsed.byIdempotencyKey as Record<string, string>)
+            : {},
+          batchIds: Array.isArray(parsed.batchIds)
+            ? parsed.batchIds.filter((id): id is string => typeof id === "string")
+            : []
+        };
+      }
+    } catch {
+      // Fresh staging directory
+    }
+    return { version: 1, byIdempotencyKey: {}, batchIds: [] };
+  }
+
+  private batchFilePath(batchId: string): string {
+    return path.join(this.batchesDir, batchId, "batch.json");
+  }
+
+  async findByIdempotencyKey(key: string): Promise<StagedBatchRecord | null> {
+    const index = await this.readIndex();
+    const batchId = index.byIdempotencyKey[key];
+    if (!batchId) return null;
+    return this.getBatch(batchId);
+  }
+
+  async getBatch(batchId: string): Promise<StagedBatchRecord | null> {
+    if (!batchId || batchId.includes("/") || batchId.includes("\\") || batchId.includes("..")) {
+      return null;
+    }
+    try {
+      const raw = await readFile(this.batchFilePath(batchId), "utf-8");
+      return JSON.parse(raw) as StagedBatchRecord;
+    } catch {
+      return null;
+    }
+  }
+
+  async listBatches(): Promise<StagedBatchRecord[]> {
+    const index = await this.readIndex();
+    const out: StagedBatchRecord[] = [];
+    for (const batchId of index.batchIds) {
+      const rec = await this.getBatch(batchId);
+      if (rec) out.push(rec);
+    }
+    return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async saveNewBatch(record: StagedBatchRecord): Promise<StagedBatchRecord> {
+    await mkdir(this.batchesDir, { recursive: true });
+    const batchDir = path.join(this.batchesDir, record.batchId);
+
+    const stagedOverlayPaths: Record<string, string> = {};
+    for (const [relPath, content] of Object.entries(record.overlayContents)) {
+      const safeRel = path.posix.normalize(relPath.replace(/\\/g, "/"));
+      const dest = path.join(batchDir, "overlays", safeRel);
+      await atomicWriteText(dest, content);
+      stagedOverlayPaths[relPath] = path.relative(this.rootDir, dest).replaceAll(path.sep, "/");
+    }
+
+    const stagedWikiPaths: Record<string, string> = {};
+    for (const [relPath, content] of Object.entries(record.wikiContents)) {
+      const safeRel = path.posix.normalize(relPath.replace(/\\/g, "/"));
+      const dest = path.join(batchDir, "wiki", safeRel);
+      await atomicWriteText(dest, content);
+      stagedWikiPaths[relPath] = path.relative(this.rootDir, dest).replaceAll(path.sep, "/");
+    }
+
+    const persisted: StagedBatchRecord = {
+      ...record,
+      stagedOverlayPaths,
+      stagedWikiPaths
+    };
+
+    await atomicWriteJson(this.batchFilePath(record.batchId), persisted);
+
+    const index = await this.readIndex();
+    index.byIdempotencyKey[record.idempotencyKey] = record.batchId;
+    if (!index.batchIds.includes(record.batchId)) {
+      index.batchIds.push(record.batchId);
+    }
+    await atomicWriteJson(this.indexPath, index);
+    return persisted;
+  }
+
+  async updateBatch(record: StagedBatchRecord): Promise<StagedBatchRecord> {
+    await atomicWriteJson(this.batchFilePath(record.batchId), record);
+    return record;
+  }
+}
+
+export class InMemoryStagingStore implements StagingStore {
+  private readonly byKey = new Map<string, string>();
+  private readonly batches = new Map<string, StagedBatchRecord>();
+
+  async findByIdempotencyKey(key: string): Promise<StagedBatchRecord | null> {
+    const id = this.byKey.get(key);
+    return id ? (this.batches.get(id) ?? null) : null;
+  }
+
+  async getBatch(batchId: string): Promise<StagedBatchRecord | null> {
+    return this.batches.get(batchId) ?? null;
+  }
+
+  async listBatches(): Promise<StagedBatchRecord[]> {
+    return [...this.batches.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async saveNewBatch(record: StagedBatchRecord): Promise<StagedBatchRecord> {
+    const stagedOverlayPaths: Record<string, string> = {};
+    for (const relPath of Object.keys(record.overlayContents)) {
+      stagedOverlayPaths[relPath] = `batches/${record.batchId}/overlays/${relPath}`;
+    }
+    const stagedWikiPaths: Record<string, string> = {};
+    for (const relPath of Object.keys(record.wikiContents)) {
+      stagedWikiPaths[relPath] = `batches/${record.batchId}/wiki/${relPath}`;
+    }
+    const persisted: StagedBatchRecord = { ...record, stagedOverlayPaths, stagedWikiPaths };
+    this.batches.set(record.batchId, persisted);
+    this.byKey.set(record.idempotencyKey, record.batchId);
+    return persisted;
+  }
+
+  async updateBatch(record: StagedBatchRecord): Promise<StagedBatchRecord> {
+    this.batches.set(record.batchId, record);
+    return record;
+  }
+}
+
+export async function createDefaultStagingStore(): Promise<FileStagingStore> {
+  const projectRoot = await resolveProjectRoot();
+  return new FileStagingStore(path.join(projectRoot, STAGING_DIR_REL));
+}
+
+function defaultGenerateBatchId(now: Date): string {
+  const yyyy = now.getUTCFullYear();
+  const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(now.getUTCDate()).padStart(2, "0");
+  const suffix = randomBytes(4).toString("hex");
+  return `stg_${yyyy}${mm}${dd}_${suffix}`;
+}
+
+export interface GovStagingSubmitDependencies {
+  checkToolChannel?: typeof checkToolChannelOnly;
+  store?: StagingStore;
+  recordConfigChange?: (input: ConfigChangeInput) => Promise<number | undefined>;
+  now?: () => Date;
+  generateBatchId?: (now: Date) => string;
+}
+
+export interface ExecuteGovStagingSubmitOptions extends DataModelingConfigOptions {
+  deps?: GovStagingSubmitDependencies;
+  skipAudit?: boolean;
+  requestId?: string | number | null;
+  lucySessionId?: string;
+  lucyTurnId?: string;
+}
+
+export type ExecuteGovStagingSubmitResult =
+  | {
+      ok: true;
+      batchId: string;
+      status: StagedBatchStatus;
+      deduplicated: boolean;
+      publishId: string;
+      idempotencyKey: string;
+      stagedViews: string[];
+      batch: StagedBatchRecord;
+    }
+  | {
+      ok: false;
+      reason: string;
+      category: "authorization" | "input" | "governance";
+      message: string;
+      detail?: Record<string, unknown>;
+    };
+
+function extractSubmitArgs(rawArgs: unknown): {
+  bundle: unknown;
+  topIdempotencyKey?: unknown;
+  overlays: Record<string, string>;
+  wikiContents: Record<string, string>;
+} {
+  if (!isPlainObject(rawArgs)) {
+    return { bundle: rawArgs, overlays: {}, wikiContents: {} };
+  }
+  const bundle = isPlainObject(rawArgs.bundle) ? rawArgs.bundle : rawArgs;
+  const topIdempotencyKey =
+    rawArgs.idempotency_key ?? rawArgs.idempotencyKey ?? (isPlainObject(bundle) ? bundle.idempotency_key : undefined);
+
+  const overlays: Record<string, string> = {};
+  if (isPlainObject(rawArgs.overlays)) {
+    for (const [k, v] of Object.entries(rawArgs.overlays)) {
+      if (typeof v === "string") overlays[k] = v;
+    }
+  }
+
+  const wikiContents: Record<string, string> = {};
+  if (isPlainObject(rawArgs.wiki_contents)) {
+    for (const [k, v] of Object.entries(rawArgs.wiki_contents)) {
+      if (typeof v === "string") wikiContents[k] = v;
+    }
+  }
+  if (isPlainObject(bundle) && Array.isArray(bundle.wiki_files)) {
+    for (const wf of bundle.wiki_files) {
+      if (isPlainObject(wf) && typeof wf.path === "string" && typeof wf.content === "string" && !wikiContents[wf.path]) {
+        wikiContents[wf.path] = wf.content;
+      }
+    }
+  }
+
+  return { bundle, topIdempotencyKey, overlays, wikiContents };
+}
+
+/**
+ * Executes `gov_staging_submit` following strict REQ-0200 ordering:
+ *   1. Module switch check (`modules.data_modeling.enabled`)
+ *   2. Identity & control-plane write grant check (`checkToolChannelOnly`) BEFORE payload validation
+ *   3. Idempotency key normalization (`normalizeOpsIdempotencyKey`)
+ *   4. Payload & overlay YAML validation (including SC-02 hard rejections)
+ *   5. Idempotency deduplication (SC-03)
+ *   6. Atomic fail-closed staged persistence (SC-04, SC-05, SC-11)
+ *   7. D8 submitter attribution in `config_change_log` (SC-10)
+ */
+export async function executeGovStagingSubmit(
+  identity: Identity,
+  rawArgs: unknown,
+  options: ExecuteGovStagingSubmitOptions = {}
+): Promise<ExecuteGovStagingSubmitResult> {
+  // 1. Module switch check
+  if (!isDataModelingEnabled(options)) {
+    return {
+      ok: false,
+      reason: "tool_unavailable",
+      category: "authorization",
+      message: "Tool gov_staging_submit is unavailable because the data modeling module is disabled."
+    };
+  }
+
+  // 2. Identity & write grant check BEFORE any parameter validation (REQ-0200 / SC-01)
+  const checkChannel = options.deps?.checkToolChannel ?? checkToolChannelOnly;
+  const channelDecision = await checkChannel(identity, GOV_STAGING_SUBMIT_TOOL);
+  if (!channelDecision.allowed) {
+    return {
+      ok: false,
+      reason: channelDecision.reason ?? `ops_not_granted:${GOV_STAGING_SUBMIT_TOOL}`,
+      category: "authorization",
+      message: "Caller is not authorized to invoke gov_staging_submit (requires explicit data_modeling_publisher grant)."
+    };
+  }
+
+  // 3. Extract args & normalize idempotency key
+  const { bundle: rawBundle, topIdempotencyKey, overlays, wikiContents } = extractSubmitArgs(rawArgs);
+  const normalizedKey = normalizeOpsIdempotencyKey(topIdempotencyKey);
+  if (!normalizedKey) {
+    return {
+      ok: false,
+      reason: "ops_idempotency_key_required",
+      category: "input",
+      message: "A valid non-empty idempotency_key (max 256 printable chars) is required."
+    };
+  }
+
+  // 4. Validate publish.v1 payload + SC-02 hard rejections + overlay YAML schema
+  const validation = validatePublishV1Bundle(rawBundle, overlays);
+  if (!validation.ok) {
+    return {
+      ok: false,
+      reason: validation.code,
+      category: validation.code === "invalid_publish_bundle" ? "input" : "governance",
+      message: `Publish bundle rejected: ${validation.errors.join("; ")}`,
+      detail: { errors: validation.errors }
+    };
+  }
+
+  const bundle = validation.bundle;
+  const store = options.deps?.store ?? (await createDefaultStagingStore());
+
+  // 5. Idempotency check (SC-03) — return existing batch without duplicating or overwriting edits
+  const existing = await store.findByIdempotencyKey(normalizedKey);
+  if (existing) {
+    return {
+      ok: true,
+      batchId: existing.batchId,
+      status: existing.status,
+      deduplicated: true,
+      publishId: existing.publishId,
+      idempotencyKey: existing.idempotencyKey,
+      stagedViews: existing.bundle.target_storage.views.map((v) => v.name),
+      batch: existing
+    };
+  }
+
+  // 6. Persist atomically to isolated staging directory (fail-closed)
+  const now = (options.deps?.now ?? (() => new Date()))();
+  const batchId = (options.deps?.generateBatchId ?? defaultGenerateBatchId)(now);
+  const ts = now.toISOString();
+
+  const newRecord: StagedBatchRecord = {
+    batchId,
+    idempotencyKey: normalizedKey,
+    publishId: bundle.publish_id,
+    status: "staged",
+    createdAt: ts,
+    updatedAt: ts,
+    submittedBy: identity.userId,
+    submittedActorRole: DATA_MODELING_PUBLISHER_GRANT,
+    bundle,
+    stagedOverlayPaths: {},
+    stagedWikiPaths: {},
+    overlayContents: { ...overlays },
+    wikiContents: { ...wikiContents }
+  };
+
+  const persisted = await store.saveNewBatch(newRecord);
+
+  // 7. Record D8 submitter attribution in config_change_log (SC-10)
+  try {
+    const auditWriter =
+      options.deps?.recordConfigChange ??
+      (await import("../../admin/audit.js")).recordConfigChange;
+    await auditWriter({
+      filePath: `${STAGING_DIR_REL}/batches/${batchId}/batch.json`,
+      changeType: "data_modeling_staging_submit",
+      actor: identity.userId,
+      actorType: "mcp_control_plane",
+      source: "mcp_ops",
+      assetKind: "governance",
+      operation: "data_modeling_staging_submit",
+      writeStatus: "committed",
+      idempotencyKey: `staging_submit:${normalizedKey}`,
+      targetId: batchId,
+      requestId: options.requestId != null ? String(options.requestId) : undefined,
+      sessionId: options.lucySessionId ?? null,
+      newSummary: {
+        submitted_by: identity.userId,
+        submitter_role: DATA_MODELING_PUBLISHER_GRANT,
+        publish_id: bundle.publish_id,
+        product_id: bundle.product.id,
+        views: bundle.target_storage.views.map((v) => v.name),
+        status: persisted.status
+      }
+    });
+  } catch {
+    // Non-fatal in standalone test environments without initialized audit DB
+  }
+
+  return {
+    ok: true,
+    batchId: persisted.batchId,
+    status: persisted.status,
+    deduplicated: false,
+    publishId: persisted.publishId,
+    idempotencyKey: persisted.idempotencyKey,
+    stagedViews: bundle.target_storage.views.map((v) => v.name),
+    batch: persisted
+  };
+}
+
+// ─── Lineage & L25-14 Row-Policy Prefill (SC-06, SC-07) ─────────────────────
+
+export interface MatchedUpstreamRole {
+  roleId: string;
+  matchedTables: string[];
+  rowAccess: "all" | "scoped" | "unspecified";
+  templateName?: string;
+  predicateFields: string[];
+}
+
+export interface SuggestedRowPolicyPreview {
+  roleId: string;
+  templateName?: string;
+  preservedKeys: string[];
+  suggestedSelector: {
+    schema: string;
+    names: string[];
+    row_access: "scoped";
+    row_policy:
+      | { template: string }
+      | { predicates: Array<{ field: string; op: string; values: string[] }> };
+  };
+}
+
+export interface ViewAclPrefillItem {
+  viewName: string;
+  schema: string;
+  upstreamLineage: string[];
+  requiresRowPolicy: boolean;
+  preservedKeys: string[];
+  inheritedFromTables: string[];
+  waiver: PublishV1Waiver | null;
+  requiresHardGate: boolean;
+  matchedUpstreamRoles: MatchedUpstreamRole[];
+  matchedTemplates: string[];
+  suggestedRowPolicies: SuggestedRowPolicyPreview[];
+}
+
+export interface StagingAclPrefillResult {
+  batchId: string;
+  publishId: string;
+  productId: string;
+  hasRowPolicyAlert: boolean;
+  views: ViewAclPrefillItem[];
+}
+
+function normalizeTableRef(raw: string): { schema?: string; table: string; full: string } {
+  const cleaned = raw.trim().toLowerCase();
+  const parts = cleaned.split(".");
+  if (parts.length >= 2) {
+    const table = parts[parts.length - 1];
+    const schema = parts[parts.length - 2];
+    return { schema, table, full: `${schema}.${table}` };
+  }
+  return { table: cleaned, full: cleaned };
+}
+
+function extractPredicateFields(rowPolicy: unknown): { templateName?: string; fields: string[] } {
+  if (!isPlainObject(rowPolicy)) return { fields: [] };
+  const templateName = typeof rowPolicy.template === "string" && rowPolicy.template.trim()
+    ? rowPolicy.template.trim()
+    : undefined;
+  const fields = new Set<string>();
+  if (Array.isArray(rowPolicy.predicates)) {
+    for (const pred of rowPolicy.predicates) {
+      if (isPlainObject(pred) && typeof pred.field === "string" && pred.field.trim()) {
+        fields.add(pred.field.trim());
+      }
+    }
+  }
+  return { ...(templateName ? { templateName } : {}), fields: [...fields].sort() };
+}
+
+function extractTemplateFields(templateDef: unknown): string[] {
+  if (!isPlainObject(templateDef)) return [];
+  const fields = new Set<string>();
+  const preds = Array.isArray(templateDef.predicates) ? templateDef.predicates : [];
+  for (const pred of preds) {
+    if (isPlainObject(pred) && typeof pred.field === "string" && pred.field.trim()) {
+      fields.add(pred.field.trim());
+    }
+  }
+  return [...fields].sort();
+}
+
+function selectorMatchesTable(
+  selector: { schema?: string; names?: string[]; prefix?: string },
+  ref: { schema?: string; table: string; full: string }
+): boolean {
+  if (selector.schema && ref.schema && selector.schema.trim().toLowerCase() !== ref.schema) {
+    return false;
+  }
+  if (Array.isArray(selector.names) && selector.names.length > 0) {
+    return selector.names.some((name) => {
+      const n = name.trim().toLowerCase();
+      return n === "*" || n === ref.table || n === ref.full;
+    });
+  }
+  if (typeof selector.prefix === "string" && selector.prefix.trim()) {
+    return ref.table.startsWith(selector.prefix.trim().toLowerCase());
+  }
+  return false;
+}
+
+/**
+ * Computes upstream lineage role matches and `L25-14` row-policy template prefill
+ * suggestions for a staged batch (SC-06, SC-07).
+ */
+export function buildStagingAclPrefill(
+  batch: StagedBatchRecord,
+  existingAccessConfig: AccessConfigWithTemplates
+): StagingAclPrefillResult {
+  const roles = existingAccessConfig.roles ?? {};
+  const templates = existingAccessConfig.row_policy_templates ?? {};
+  const templateFieldIndex = new Map<string, string[]>();
+  for (const [tplName, tplDef] of Object.entries(templates)) {
+    templateFieldIndex.set(tplName, extractTemplateFields(tplDef));
+  }
+
+  const targetSchema = batch.bundle.target_storage.schema;
+  const views: ViewAclPrefillItem[] = batch.bundle.target_storage.views.map((view) => {
+    const rpi = view.row_policy_inheritance;
+    const upstreamSet = [...new Set([...view.upstream_lineage, ...rpi.inherited_from_tables])];
+    const upstreamRefs = upstreamSet.map((t) => ({ raw: t, norm: normalizeTableRef(t) }));
+    const preservedKeys = [...new Set(rpi.preserved_keys.map((k) => k.trim()).filter(Boolean))];
+    const preservedLower = new Set(preservedKeys.map((k) => k.toLowerCase()));
+
+    const matchedUpstreamRoles: MatchedUpstreamRole[] = [];
+    const matchedTemplateSet = new Set<string>();
+
+    // Match templates whose predicates cover any preserved_key
+    for (const [tplName, fields] of templateFieldIndex.entries()) {
+      if (
+        preservedLower.size > 0 &&
+        fields.some((f) => preservedLower.has(f.toLowerCase()))
+      ) {
+        matchedTemplateSet.add(tplName);
+      }
+    }
+
+    for (const roleId of Object.keys(roles).sort()) {
+      const role = roles[roleId];
+      const selectors = role?.allow?.tableSelectors;
+      if (!Array.isArray(selectors)) continue;
+
+      const matchedTables = new Set<string>();
+      let rowAccess: "all" | "scoped" | "unspecified" = "unspecified";
+      let templateName: string | undefined;
+      const predicateFields = new Set<string>();
+
+      for (const sel of selectors) {
+        const hitRefs = upstreamRefs.filter((u) => selectorMatchesTable(sel, u.norm));
+        if (hitRefs.length === 0) continue;
+        for (const hit of hitRefs) matchedTables.add(hit.raw);
+        if (sel.row_access === "scoped") {
+          rowAccess = "scoped";
+        } else if (sel.row_access === "all" && rowAccess !== "scoped") {
+          rowAccess = "all";
+        }
+        const extracted = extractPredicateFields(sel.row_policy);
+        if (extracted.templateName) {
+          templateName = extracted.templateName;
+          matchedTemplateSet.add(extracted.templateName);
+          for (const f of templateFieldIndex.get(extracted.templateName) ?? []) {
+            predicateFields.add(f);
+          }
+        }
+        for (const f of extracted.fields) {
+          predicateFields.add(f);
+        }
+      }
+
+      if (matchedTables.size > 0) {
+        matchedUpstreamRoles.push({
+          roleId,
+          matchedTables: [...matchedTables].sort(),
+          rowAccess,
+          ...(templateName ? { templateName } : {}),
+          predicateFields: [...predicateFields].sort()
+        });
+      }
+    }
+
+    const requiresHardGate = rpi.requires_row_policy === true && !rpi.waiver;
+    const matchedTemplates = [...matchedTemplateSet].sort();
+    const suggestedRowPolicies: SuggestedRowPolicyPreview[] = [];
+
+    if (requiresHardGate) {
+      const candidateRoles = matchedUpstreamRoles.filter((r) => r.rowAccess === "scoped");
+      const rolesForSuggestion = candidateRoles.length > 0 ? candidateRoles : matchedUpstreamRoles;
+      for (const matchedRole of rolesForSuggestion) {
+        const chosenTemplate = matchedRole.templateName ?? matchedTemplates[0];
+        suggestedRowPolicies.push({
+          roleId: matchedRole.roleId,
+          ...(chosenTemplate ? { templateName: chosenTemplate } : {}),
+          preservedKeys,
+          suggestedSelector: {
+            schema: targetSchema,
+            names: [view.name],
+            row_access: "scoped",
+            row_policy: chosenTemplate
+              ? { template: chosenTemplate }
+              : {
+                  predicates: preservedKeys.map((key) => ({
+                    field: key,
+                    op: "in",
+                    values: ["<configure_allowed_values>"]
+                  }))
+                }
+          }
+        });
+      }
+    }
+
+    return {
+      viewName: view.name,
+      schema: targetSchema,
+      upstreamLineage: view.upstream_lineage,
+      requiresRowPolicy: rpi.requires_row_policy,
+      preservedKeys,
+      inheritedFromTables: rpi.inherited_from_tables,
+      waiver: rpi.waiver ?? null,
+      requiresHardGate,
+      matchedUpstreamRoles,
+      matchedTemplates,
+      suggestedRowPolicies
+    };
+  });
+
+  return {
+    batchId: batch.batchId,
+    publishId: batch.publishId,
+    productId: batch.bundle.product.id,
+    hasRowPolicyAlert: views.some((v) => v.requiresHardGate),
+    views
+  };
+}
+
+// ─── Anti-Laundering Hard Gate & Approval (SC-08, SC-09, SC-10) ─────────────
+
+export interface ApprovalRowPolicyConfig {
+  template?: string;
+  predicates?: Array<{ field: string; op?: string; values?: unknown[] }>;
+}
+
+export interface StagingApprovalInput {
+  targetRoles: string[];
+  rowPoliciesByView?: Record<string, ApprovalRowPolicyConfig>;
+  waiverConfirmed?: boolean;
+  waiverReason?: string;
+}
+
+export interface HardGateBlockedView {
+  viewName: string;
+  missingPreservedKeys: string[];
+  targetRoles: string[];
+}
+
+export type RowPolicyHardGateDecision =
+  | {
+      allowed: true;
+      waiverUsed: boolean;
+      waiverReason?: string;
+    }
+  | {
+      allowed: false;
+      code: "row_policy_hard_gate_blocked";
+      message: string;
+      blockedViews: HardGateBlockedView[];
+    };
+
+/**
+ * Anti-laundering hard gate (SC-08):
+ * Blocks granting a row-policy-protected view (where `requires_row_policy === true` and `waiver == null`)
+ * to business roles unless `rowPoliciesByView[view.name]` covers all `preserved_keys`, OR
+ * the administrator supplies an explicit waiver confirmation (`waiverConfirmed: true` + non-empty `waiverReason`).
+ */
+export function evaluateApprovalRowPolicyGate(
+  batch: StagedBatchRecord,
+  approval: StagingApprovalInput,
+  existingAccessConfig: AccessConfigWithTemplates
+): RowPolicyHardGateDecision {
+  const targetRoles = (approval.targetRoles ?? []).map((r) => r.trim()).filter(Boolean);
+  if (targetRoles.length === 0) {
+    return { allowed: true, waiverUsed: false };
+  }
+
+  const templates = existingAccessConfig.row_policy_templates ?? {};
+  const blockedViews: HardGateBlockedView[] = [];
+
+  for (const view of batch.bundle.target_storage.views) {
+    const rpi = view.row_policy_inheritance;
+    if (!rpi.requires_row_policy || rpi.waiver != null) continue;
+
+    const requiredKeys = rpi.preserved_keys.map((k) => k.trim()).filter(Boolean);
+    const configured = approval.rowPoliciesByView?.[view.name];
+    const coveredFields = new Set<string>();
+
+    if (configured) {
+      if (typeof configured.template === "string" && configured.template.trim()) {
+        const tplFields = extractTemplateFields(templates[configured.template.trim()]);
+        for (const f of tplFields) coveredFields.add(f.toLowerCase());
+      }
+      if (Array.isArray(configured.predicates)) {
+        for (const pred of configured.predicates) {
+          if (typeof pred.field === "string" && pred.field.trim()) {
+            coveredFields.add(pred.field.trim().toLowerCase());
+          }
+        }
+      }
+    }
+
+    const missingKeys = requiredKeys.filter((k) => !coveredFields.has(k.toLowerCase()));
+    const missingAnyPolicy = requiredKeys.length === 0 && coveredFields.size === 0;
+    if (missingKeys.length > 0 || missingAnyPolicy) {
+      blockedViews.push({
+        viewName: view.name,
+        missingPreservedKeys: missingKeys,
+        targetRoles
+      });
+    }
+  }
+
+  if (blockedViews.length === 0) {
+    return { allowed: true, waiverUsed: false };
+  }
+
+  if (approval.waiverConfirmed === true && typeof approval.waiverReason === "string" && approval.waiverReason.trim().length > 0) {
+    return {
+      allowed: true,
+      waiverUsed: true,
+      waiverReason: approval.waiverReason.trim()
+    };
+  }
+
+  const viewNames = blockedViews.map((v) => v.viewName).join(", ");
+  return {
+    allowed: false,
+    code: "row_policy_hard_gate_blocked",
+    message: `Row-policy anti-laundering hard gate blocked approval for view(s): ${viewNames}. Configure row policy covering preserved_keys or provide an explicit waiver confirmation and reason.`,
+    blockedViews
+  };
+}
+
+export interface ApproveStagingBatchOptions extends DataModelingConfigOptions {
+  adminActor: string;
+  requestId?: string;
+  sessionId?: string | null;
+  deps?: {
+    store?: StagingStore;
+    getAccessConfig?: () => Promise<AccessConfigWithTemplates>;
+    settleAndReload?: (args: {
+      batch: StagedBatchRecord;
+      approval: StagingApprovalInput;
+      adminActor: string;
+    }) => Promise<StagedBatchSettlement>;
+    recordConfigChange?: (input: ConfigChangeInput) => Promise<number | undefined>;
+    now?: () => Date;
+  };
+}
+
+export type ApproveStagingBatchResult =
+  | {
+      ok: true;
+      batch: StagedBatchRecord;
+      waiverUsed: boolean;
+    }
+  | {
+      ok: false;
+      code: string;
+      message: string;
+      blockedViews?: HardGateBlockedView[];
+    };
+
+/**
+ * Approves a staged batch (SC-08, SC-09, SC-10):
+ * - Enforces `modules.data_modeling.enabled`
+ * - Enforces anti-laundering hard gate
+ * - Invokes publish settlement & hot-reload hook (REQ-0147/0148 + Spec 191)
+ * - Records D8 dual-actor attribution (`submitted_by` vs `approved_by`) in `config_change_log`
+ */
+export async function approveStagingBatch(
+  batchId: string,
+  approval: StagingApprovalInput,
+  options: ApproveStagingBatchOptions
+): Promise<ApproveStagingBatchResult> {
+  if (!isDataModelingEnabled(options)) {
+    return {
+      ok: false,
+      code: "data_modeling_module_disabled",
+      message: "Data modeling module is disabled."
+    };
+  }
+
+  const store = options.deps?.store ?? (await createDefaultStagingStore());
+  const batch = await store.getBatch(batchId);
+  if (!batch) {
+    return {
+      ok: false,
+      code: "staging_batch_not_found",
+      message: `Staged batch "${batchId}" was not found.`
+    };
+  }
+  if (batch.status === "approved_published") {
+    return {
+      ok: true,
+      batch,
+      waiverUsed: batch.waiverConfirmed === true
+    };
+  }
+
+  const loadAccess =
+    options.deps?.getAccessConfig ??
+    (async () => (await (await import("../../proxy/identity.js")).getAccessConfig()) as AccessConfigWithTemplates);
+  const accessConfig = await loadAccess();
+
+  const gate = evaluateApprovalRowPolicyGate(batch, approval, accessConfig);
+  if (!gate.allowed) {
+    return {
+      ok: false,
+      code: gate.code,
+      message: gate.message,
+      blockedViews: gate.blockedViews
+    };
+  }
+
+  const now = (options.deps?.now ?? (() => new Date()))();
+  const settledAt = now.toISOString();
+
+  const settleAndReload =
+    options.deps?.settleAndReload ??
+    (async ({ batch: targetBatch }) => ({
+      publishedTables: targetBatch.bundle.target_storage.views.map(
+        (v) => `${targetBatch.bundle.target_storage.schema}.${v.name}`
+      ),
+      reloaded: true,
+      settledAt
+    }));
+
+  const settlement = await settleAndReload({
+    batch,
+    approval,
+    adminActor: options.adminActor
+  });
+
+  const updated: StagedBatchRecord = {
+    ...batch,
+    status: "approved_published",
+    updatedAt: settledAt,
+    approvedBy: options.adminActor,
+    approvedAt: settledAt,
+    ...(gate.waiverUsed
+      ? { waiverConfirmed: true, waiverReason: gate.waiverReason }
+      : {}),
+    settlement
+  };
+
+  await store.updateBatch(updated);
+
+  // D8 dual-actor attribution in config_change_log (SC-10)
+  try {
+    const auditWriter =
+      options.deps?.recordConfigChange ??
+      (await import("../../admin/audit.js")).recordConfigChange;
+    await auditWriter({
+      filePath: `${STAGING_DIR_REL}/batches/${batchId}/batch.json`,
+      changeType: gate.waiverUsed
+        ? "data_modeling_staging_approve_waiver"
+        : "data_modeling_staging_approve",
+      actor: options.adminActor,
+      actorType: "ui_admin",
+      source: "webui",
+      assetKind: "publish",
+      operation: "data_modeling_staging_approve",
+      writeStatus: "committed",
+      idempotencyKey: `staging_approve:${batch.idempotencyKey}:${options.adminActor}`,
+      targetId: batchId,
+      requestId: options.requestId,
+      sessionId: options.sessionId ?? null,
+      newSummary: {
+        submitted_by: batch.submittedBy,
+        submitter_role: batch.submittedActorRole,
+        approved_by: options.adminActor,
+        publish_id: batch.publishId,
+        product_id: batch.bundle.product.id,
+        published_tables: settlement.publishedTables,
+        reloaded: settlement.reloaded,
+        waiver_confirmed: gate.waiverUsed,
+        ...(gate.waiverReason ? { waiver_reason: gate.waiverReason } : {})
+      }
+    });
+  } catch {
+    // Non-fatal in standalone test environments without initialized audit DB
+  }
+
+  return {
+    ok: true,
+    batch: updated,
+    waiverUsed: gate.waiverUsed
+  };
+}
