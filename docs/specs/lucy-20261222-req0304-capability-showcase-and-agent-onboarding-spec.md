@@ -96,7 +96,7 @@ function buildCapabilityManifest(registry):
   # 写入 docs/user-guide/assets/capability-manifest.json；lint 比对事实源
 
 function annotateStepRisk(entry):
-  if (!entry.write): return entry.toolClass === "DataPlane" ? "只读（数据行）" : "只读（元数据）"
+  if (!entry.write): return entry.budgetTier === "query" ? "只读（数据行）" : "只读（元数据）"
   error "问数面存在写工具：先核对 registry，禁写卡片"   # 写态标签出现即 fail
 
 function renderScenarioCard(scenario, registry):

@@ -1696,13 +1696,12 @@
     "UAT-SUITE-REQ0304-CAPABILITY-SHOWCASE": {
       "dir": "req0304-capability-showcase",
       "faces": [
-        "webui",
         "mcp"
       ],
       "tier": "strict",
       "mip": {
         "status": "exempt",
-        "reason": "REQ-0304 面向静态能力总览页、CI 事实源漂移门禁与 Agent 自接入配置片段同源性，未改动 MCP 问询执行算法、ACL 或审计运行代码；按分级验收规则免独立 UAT-MIP。"
+        "reason": "REQ-0304 面向 docs/user-guide/ 静态能力总览页（非 WebUI 运行面）、CI 事实源漂移门禁与 Agent 自接入配置片段同源性，未改动 MCP 问询执行算法、ACL 或审计运行代码；按分级验收规则免独立 UAT-MIP。"
       }
     }
   }

@@ -220,10 +220,11 @@ export function parseToolRegistrySource(tsSource) {
     const domain = strField("domain");
     const toolClass = strField("toolClass");
     const accessGrade = strField("accessGrade");
+    const budgetTier = strField("budgetTier");
     const conditional = strField("conditional");
     const write = boolField("write") ?? false;
 
-    if (!canonicalName || !domain || !toolClass || !accessGrade) {
+    if (!canonicalName || !domain || !toolClass || !accessGrade || !budgetTier) {
       throw new Error(`Incomplete ToolRegistryEntry at index ${index}`);
     }
 
@@ -251,6 +252,7 @@ export function parseToolRegistrySource(tsSource) {
       domain,
       toolClass,
       accessGrade,
+      budgetTier,
       write,
       conditional: conditional ?? null,
       legacyAliases,
@@ -377,7 +379,7 @@ export function annotateStepRisk(entry) {
       `Query-persona tool '${entry.canonicalName}' has write=true; write tools are forbidden on the capability showcase`,
     );
   }
-  return entry.toolClass === "DataPlane" ? "只读（数据行）" : "只读（元数据）";
+  return entry.budgetTier === "query" ? "只读（数据行）" : "只读（元数据）";
 }
 
 export function assertNoOpsLeak({ entries, legacyAliases, skillPacks, wikiPacks }) {
@@ -691,6 +693,7 @@ export function buildCapabilityManifest({
       domain: e.domain,
       toolClass: e.toolClass,
       accessGrade: e.accessGrade,
+      budgetTier: e.budgetTier,
       write: false,
       conditional: e.conditional,
       riskBadge: annotateStepRisk(e),
@@ -1277,6 +1280,9 @@ ${tabPanelsHtml}
   var brandSlug = (brand.brandSlug && String(brand.brandSlug).trim()) || DEFAULT_SLUG;
   var serverName = brandSlug + "-data-agent";
 
+  if (productName !== DEFAULT_PRODUCT) {
+    document.title = document.title.replace(/Lucy/g, productName);
+  }
   document.querySelectorAll("[data-brand-product]").forEach(function (el) {
     el.textContent = productName;
   });
@@ -1285,13 +1291,15 @@ ${tabPanelsHtml}
   });
   var promptEl = document.getElementById("onboarding-prompt");
   if (promptEl) {
-    promptEl.textContent = promptEl.textContent
+    var promptCode = promptEl.querySelector("code") || promptEl;
+    promptCode.textContent = promptCode.textContent
       .replace(/\\{\\{productName\\}\\}/g, productName)
       .replace(new RegExp(DEFAULT_SLUG + "-data-agent", "g"), serverName);
   }
   if (brandSlug !== DEFAULT_SLUG) {
     document.querySelectorAll("pre[data-client]").forEach(function (pre) {
-      pre.textContent = pre.textContent.replace(new RegExp(DEFAULT_SLUG + "-data-agent", "g"), serverName);
+      var preCode = pre.querySelector("code") || pre;
+      preCode.textContent = preCode.textContent.replace(new RegExp(DEFAULT_SLUG + "-data-agent", "g"), serverName);
     });
   }
 
@@ -1309,16 +1317,45 @@ ${tabPanelsHtml}
     });
   });
 
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function flashCopyButton(btn, label) {
+    var orig = btn.getAttribute("data-orig-label") || btn.textContent;
+    btn.setAttribute("data-orig-label", orig);
+    btn.textContent = label;
+    setTimeout(function () { btn.textContent = orig; }, 1500);
+  }
+
   document.querySelectorAll(".cap-copy-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var targetId = btn.getAttribute("data-copy-target");
       var targetEl = targetId ? document.getElementById(targetId) : null;
-      if (!targetEl || !navigator.clipboard) return;
-      navigator.clipboard.writeText(targetEl.textContent || "").then(function () {
-        var orig = btn.textContent;
-        btn.textContent = "已复制";
-        setTimeout(function () { btn.textContent = orig; }, 1500);
-      }).catch(function () {});
+      if (!targetEl) return;
+      var text = targetEl.textContent || "";
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () {
+          flashCopyButton(btn, "已复制");
+        }).catch(function () {
+          flashCopyButton(btn, fallbackCopy(text) ? "已复制" : "复制失败，请手动复制");
+        });
+      } else {
+        flashCopyButton(btn, fallbackCopy(text) ? "已复制" : "复制失败，请手动复制");
+      }
     });
   });
 })();
@@ -1379,6 +1416,32 @@ export function verifyOnboardingParity(html, manifest) {
   }
 }
 
+export function scanHtmlForForbiddenLeaks(html) {
+  if (/\blucy-ops\b/i.test(html)) {
+    throw new Error("Forbidden ops directory token 'lucy-ops' leaked into capabilities.html");
+  }
+  const govMatch = html.match(/\bgov_[a-z0-9_]+\b/i);
+  if (govMatch) {
+    throw new Error(`Concrete control-plane tool '${govMatch[0]}' leaked into capabilities.html`);
+  }
+  const obsMatch = html.match(/\bobs_(?:[a-z0-9_]+|\*)/i);
+  if (obsMatch) {
+    throw new Error(`Control-plane observe token '${obsMatch[0]}' leaked into capabilities.html`);
+  }
+  const badgeRe = /data-risk-badge="([^"]+)"/g;
+  let bm;
+  while ((bm = badgeRe.exec(html)) !== null) {
+    if (!ALLOWED_RISK_BADGES.has(bm[1])) {
+      throw new Error(`Forbidden risk badge in capabilities.html: ${bm[1]}`);
+    }
+    for (const re of FORBIDDEN_WRITE_BADGE_PATTERNS) {
+      if (re.test(bm[1])) {
+        throw new Error(`Write-state risk badge in capabilities.html: ${bm[1]}`);
+      }
+    }
+  }
+}
+
 export function verifyCapabilityArtifacts({ repoRoot = DEFAULT_REPO_ROOT } = {}) {
   const manifestPath = path.join(repoRoot, "docs/user-guide/assets/capability-manifest.json");
   const htmlPath = path.join(repoRoot, "docs/user-guide/capabilities.html");
@@ -1419,14 +1482,8 @@ export function verifyCapabilityArtifacts({ repoRoot = DEFAULT_REPO_ROOT } = {})
   // Structured parity check on HTML onboarding snippets vs mcpEndpoint.ts
   verifyOnboardingParity(diskHtml, liveManifest);
 
-  // Check HTML has zero write-state risk badges
-  const badgeRe = /data-risk-badge="([^"]+)"/g;
-  let bm;
-  while ((bm = badgeRe.exec(diskHtml)) !== null) {
-    if (!ALLOWED_RISK_BADGES.has(bm[1])) {
-      throw new Error(`Forbidden risk badge in capabilities.html: ${bm[1]}`);
-    }
-  }
+  // Full-HTML negative content scan (lucy-ops, concrete gov_*/obs_*, write-state risk badges)
+  scanHtmlForForbiddenLeaks(diskHtml);
 
   // Dual-tamper check 2: rendered HTML must match live template output
   if (diskHtml !== liveHtml) {

@@ -11,6 +11,7 @@ import {
   parseToolRegistrySource,
   queryPersonaEntries,
   renderCapabilitiesHtml,
+  scanHtmlForForbiddenLeaks,
   validateScenarioCards,
   verifyCapabilityArtifacts,
   verifyOnboardingParity,
@@ -53,6 +54,13 @@ test("derives exact query-persona manifest from repo truth sources", () => {
   assert.ok(manifest.tools.every((t) => !t.canonicalName.startsWith("gov_") && !t.canonicalName.startsWith("obs_")));
   assert.ok(manifest.tools.every((t) => t.write === false));
   assert.equal(manifest.scenarios.length, 5);
+  // Metadata-tier DataPlane tools (data_schema_get, data_query_explain) must be marked metadata-only
+  const byName = Object.fromEntries(manifest.tools.map((t) => [t.canonicalName, t]));
+  assert.equal(byName.data_schema_get.riskBadge, "只读（元数据）");
+  assert.equal(byName.data_query_explain.riskBadge, "只读（元数据）");
+  assert.equal(byName.data_query_run.riskBadge, "只读（数据行）");
+  assert.equal(byName.data_detail_fetch.riskBadge, "只读（数据行）");
+  assert.equal(byName.data_template_run.riskBadge, "只读（数据行）");
 });
 
 test("rejects config/wiki/ scanning", () => {
@@ -167,6 +175,30 @@ test("detects mcpEndpoint.ts drift in embedded onboarding snippets", () => {
     'id="snippet-generic" data-client="generic" data-format="json"><code>{\n  &quot;mcpServers&quot;: {\n    &quot;drifted-name&quot;:',
   );
   assert.throws(() => verifyOnboardingParity(driftedJson, manifest), /Structured JSON drift detected/);
+});
+
+test("full-HTML negative scan blocks lucy-ops, concrete gov_*/obs_*, and write badges", () => {
+  const manifest = buildCapabilityManifest({ repoRoot: DEFAULT_REPO_ROOT });
+  const cleanHtml = renderCapabilitiesHtml(manifest);
+  // Clean HTML passes (literal gov_* boundary placeholder is permitted)
+  scanHtmlForForbiddenLeaks(cleanHtml);
+
+  assert.throws(
+    () => scanHtmlForForbiddenLeaks(`${cleanHtml}\n<!-- lucy-ops -->`),
+    /lucy-ops/,
+  );
+  assert.throws(
+    () => scanHtmlForForbiddenLeaks(`${cleanHtml}\n<p>gov_role_manage</p>`),
+    /gov_role_manage/,
+  );
+  assert.throws(
+    () => scanHtmlForForbiddenLeaks(`${cleanHtml}\n<p>obs_health_get</p>`),
+    /obs_health_get/,
+  );
+  assert.throws(
+    () => scanHtmlForForbiddenLeaks(`${cleanHtml}\n<span data-risk-badge="受控写">x</span>`),
+    /Forbidden risk badge/,
+  );
 });
 
 test("checked-in artifacts pass verifyCapabilityArtifacts", () => {

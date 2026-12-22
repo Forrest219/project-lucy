@@ -49,6 +49,7 @@
       "domain": "data",
       "toolClass": "Meta",
       "accessGrade": "browse",
+      "budgetTier": "none",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（元数据）",
@@ -65,9 +66,10 @@
       "domain": "data",
       "toolClass": "DataPlane",
       "accessGrade": "prepare",
+      "budgetTier": "metadata",
       "write": false,
       "conditional": null,
-      "riskBadge": "只读（数据行）",
+      "riskBadge": "只读（元数据）",
       "legacyAliases": [
         "lucy_read_source",
         "lucy_freshness",
@@ -79,6 +81,7 @@
       "domain": "data",
       "toolClass": "DataPlane",
       "accessGrade": "query",
+      "budgetTier": "query",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（数据行）",
@@ -91,6 +94,7 @@
       "domain": "data",
       "toolClass": "DataPlane",
       "accessGrade": "query",
+      "budgetTier": "query",
       "write": false,
       "conditional": "frozen_detail",
       "riskBadge": "只读（数据行）",
@@ -103,9 +107,10 @@
       "domain": "data",
       "toolClass": "DataPlane",
       "accessGrade": "query",
+      "budgetTier": "metadata",
       "write": false,
       "conditional": null,
-      "riskBadge": "只读（数据行）",
+      "riskBadge": "只读（元数据）",
       "legacyAliases": [
         "lucy_explain_query"
       ]
@@ -115,6 +120,7 @@
       "domain": "data",
       "toolClass": "DataPlane",
       "accessGrade": "query",
+      "budgetTier": "query",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（数据行）",
@@ -128,6 +134,7 @@
       "domain": "data",
       "toolClass": "Meta",
       "accessGrade": "prepare",
+      "budgetTier": "none",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（元数据）",
@@ -140,6 +147,7 @@
       "domain": "data",
       "toolClass": "Meta",
       "accessGrade": "ask",
+      "budgetTier": "none",
       "write": false,
       "conditional": "begin_question_flag",
       "riskBadge": "只读（元数据）",
@@ -152,6 +160,7 @@
       "domain": "data",
       "toolClass": "Meta",
       "accessGrade": "prepare",
+      "budgetTier": "none",
       "write": false,
       "conditional": "data_modeling_flag",
       "riskBadge": "只读（元数据）",
@@ -162,6 +171,7 @@
       "domain": "data",
       "toolClass": "Meta",
       "accessGrade": "browse",
+      "budgetTier": "none",
       "write": false,
       "conditional": "metrics_flag",
       "riskBadge": "只读（元数据）",
@@ -174,6 +184,7 @@
       "domain": "data",
       "toolClass": "Meta",
       "accessGrade": "prepare",
+      "budgetTier": "none",
       "write": false,
       "conditional": "metrics_flag",
       "riskBadge": "只读（元数据）",
@@ -186,6 +197,7 @@
       "domain": "context",
       "toolClass": "Meta",
       "accessGrade": "prepare",
+      "budgetTier": "none",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（元数据）",
@@ -196,6 +208,7 @@
       "domain": "context",
       "toolClass": "Meta",
       "accessGrade": "prepare",
+      "budgetTier": "none",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（元数据）",
@@ -208,6 +221,7 @@
       "domain": "context",
       "toolClass": "Meta",
       "accessGrade": "browse",
+      "budgetTier": "none",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（元数据）",
@@ -220,6 +234,7 @@
       "domain": "context",
       "toolClass": "Meta",
       "accessGrade": "prepare",
+      "budgetTier": "none",
       "write": false,
       "conditional": null,
       "riskBadge": "只读（元数据）",
@@ -287,7 +302,7 @@
           ],
           "conditional": null,
           "action": "读取目标表的字段清单、语义描述与数据新鲜度基准时间。",
-          "riskBadge": "只读（数据行）"
+          "riskBadge": "只读（元数据）"
         },
         {
           "stepNumber": "03",
@@ -384,7 +399,7 @@
           ],
           "conditional": null,
           "action": "核查底层表字段暴露范围与最新数据基准截止时间。",
-          "riskBadge": "只读（数据行）"
+          "riskBadge": "只读（元数据）"
         },
         {
           "stepNumber": "04",
@@ -394,7 +409,7 @@
           ],
           "conditional": null,
           "action": "只读解释本次查询的语义路由、过滤条件与执行计划。",
-          "riskBadge": "只读（数据行）"
+          "riskBadge": "只读（元数据）"
         }
       ]
     },
