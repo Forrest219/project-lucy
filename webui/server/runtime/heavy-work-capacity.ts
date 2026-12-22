@@ -2,7 +2,7 @@
  * P1-62 — cross-module heavy-work capacity coordinator.
  *
  * Bounds total/per-class running and waiting tickets across audit_rebuild,
- * audit_export, and schema_discovery. ProbeScheduler / live-table queues stay
+ * audit_export, schema_discovery, audit_summary, and diagnostic_bundle. ProbeScheduler / live-table queues stay
  * independent and must not acquire this permit.
  *
  * Contract: docs/specs/lucy-20261119-heavy-work-capacity-control-spec.md
@@ -18,9 +18,20 @@ export const HEAVY_WAIT_DEADLINE_MS = 5_000;
 export const HEAVY_SCHEDULE_TOLERANCE_MS = 100;
 export const HEAVY_BACKGROUND_RETRY_MS = 5_000;
 
-export type HeavyWorkClass = "audit_rebuild" | "audit_export" | "schema_discovery";
+export type HeavyWorkClass =
+  | "audit_rebuild"
+  | "audit_export"
+  | "schema_discovery"
+  | "audit_summary"
+  | "diagnostic_bundle";
 
-const CLASS_ORDER: readonly HeavyWorkClass[] = ["audit_rebuild", "audit_export", "schema_discovery"];
+const CLASS_ORDER: readonly HeavyWorkClass[] = [
+  "audit_rebuild",
+  "audit_export",
+  "schema_discovery",
+  "audit_summary",
+  "diagnostic_bundle"
+];
 
 export class WorkloadCapacityBusyError extends Error {
   code = WORKLOAD_CAPACITY_BUSY;
@@ -135,7 +146,9 @@ class HeavyWorkCapacityCoordinator {
   private readonly metricsByClass: Record<HeavyWorkClass, HeavyClassMetrics> = {
     audit_rebuild: emptyMetrics(),
     audit_export: emptyMetrics(),
-    schema_discovery: emptyMetrics()
+    schema_discovery: emptyMetrics(),
+    audit_summary: emptyMetrics(),
+    diagnostic_bundle: emptyMetrics()
   };
   private closed = false;
 
@@ -246,7 +259,9 @@ class HeavyWorkCapacityCoordinator {
     return {
       audit_rebuild: { ...this.metricsByClass.audit_rebuild },
       audit_export: { ...this.metricsByClass.audit_export },
-      schema_discovery: { ...this.metricsByClass.schema_discovery }
+      schema_discovery: { ...this.metricsByClass.schema_discovery },
+      audit_summary: { ...this.metricsByClass.audit_summary },
+      diagnostic_bundle: { ...this.metricsByClass.diagnostic_bundle }
     };
   }
 
@@ -255,7 +270,9 @@ class HeavyWorkCapacityCoordinator {
     const byClass = {
       audit_rebuild: { running: 0, waiting: 0 },
       audit_export: { running: 0, waiting: 0 },
-      schema_discovery: { running: 0, waiting: 0 }
+      schema_discovery: { running: 0, waiting: 0 },
+      audit_summary: { running: 0, waiting: 0 },
+      diagnostic_bundle: { running: 0, waiting: 0 }
     };
     for (const task of this.running.values()) byClass[task.class].running += 1;
     for (const task of this.waiting) byClass[task.class].waiting += 1;

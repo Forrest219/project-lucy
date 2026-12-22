@@ -1,0 +1,76 @@
+{
+  "case": "AAGC-01",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:10:36.002Z",
+  "wallMs": 121,
+  "checks": [
+    {
+      "name": "no since/until → 200 + defaulted + 24h",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 11,
+        "effectiveWindow": {
+          "since": "2026-12-21T03:10:36.004Z",
+          "until": "2026-12-22T03:10:36.004Z",
+          "defaulted": true
+        },
+        "spanH": 24
+      }
+    },
+    {
+      "name": "traceSchema=1 list path also windowed",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 11,
+        "effectiveWindow": {
+          "since": "2026-12-21T03:10:36.015Z",
+          "until": "2026-12-22T03:10:36.015Z",
+          "defaulted": true
+        }
+      }
+    },
+    {
+      "name": "total matches 24h oracle (direct SQLite count incl. protocol rows is an upper bound)",
+      "pass": true,
+      "detail": {
+        "total": 175,
+        "oracleAllRows": 175
+      }
+    },
+    {
+      "name": "default list carries no summary unless includeSummary=1",
+      "pass": true,
+      "detail": {
+        "summary": null
+      }
+    },
+    {
+      "name": "empty window → 200, total 0, zero counts (not error)",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "total": 0,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 0,
+          "deniedCalls": 0,
+          "dataBearingCalls": 0,
+          "primaryStatus": {
+            "succeeded": 0,
+            "failed": 0,
+            "denied": 0,
+            "budget_stopped": 0,
+            "cancelled": 0,
+            "timeout": 0,
+            "indeterminate": 0,
+            "unknown": 0
+          },
+          "primaryStatusClosed": true,
+          "legacyOutcome": {}
+        }
+      }
+    }
+  ]
+}

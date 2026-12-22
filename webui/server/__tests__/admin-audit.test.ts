@@ -159,16 +159,12 @@ describe("GET /api/admin/audit with mixed calls", () => {
     const app = buildServer();
     await app.ready();
     try {
-      const res = await request(app.server).get("/api/admin/audit?limit=10").expect(200);
+      const res = await request(app.server).get("/api/admin/audit?limit=10&since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z").expect(200);
       expect(res.body.ok).toBe(true);
       expect(res.body.data.total).toBe(2);
       expect(res.body.data.entries.map((entry: { tool: string }) => entry.tool)).not.toContain("tools/list");
-      expect(res.body.data.summary).toMatchObject({
-        protocolCalls: 1,
-        businessCalls: 2,
-        deniedCalls: 1,
-        dataBearingCalls: 1
-      });
+      // summary is null by default; pass includeSummary=1 to get it (tested in admin-audit-worker-permit.test.ts)
+      expect(res.body.data.summary).toBeNull();
       const business = res.body.data.entries.find((entry: { requestId: string }) => entry.requestId === "business-1");
       expect(business).toMatchObject({
         tokenLabel: "kx-readonly",
@@ -196,7 +192,7 @@ describe("GET /api/admin/audit with mixed calls", () => {
         }
       });
 
-      const withProtocol = await request(app.server).get("/api/admin/audit?includeProtocol=true&accessGrade=all&limit=10").expect(200);
+      const withProtocol = await request(app.server).get("/api/admin/audit?includeProtocol=true&accessGrade=all&limit=10&since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z").expect(200);
       expect(withProtocol.body.data.total).toBe(3);
       expect(withProtocol.body.data.entries.map((entry: { tool: string }) => entry.tool)).toContain("tools/list");
       const protocol = withProtocol.body.data.entries.find((entry: { requestId: string }) => entry.requestId === "protocol-1");
@@ -204,7 +200,7 @@ describe("GET /api/admin/audit with mixed calls", () => {
       expect(protocol.responseColumnCount).toBeUndefined();
       expect(protocol.responseTruncated).toBeUndefined();
 
-      const csvRes = await request(app.server).get("/api/admin/audit/export").expect(200);
+      const csvRes = await request(app.server).get("/api/admin/audit/export?since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z").expect(200);
       const csv = csvRes.text;
       expect(csvRes.headers["content-disposition"]).toMatch(/audit-calls-\d{8}-\d{6}-\d{6}\.csv/);
       expect(csv).toContain("token_label");
@@ -237,7 +233,7 @@ describe("GET /api/admin/audit with mixed calls", () => {
       expect(businessCsv?.[columnCountIndex]).toBe("2");
       expect(businessCsv?.[truncatedIndex]).toBe("0");
       const csvWithProtocol = (await request(app.server)
-        .get("/api/admin/audit/export?includeProtocol=true&accessGrade=all")
+        .get("/api/admin/audit/export?includeProtocol=true&accessGrade=all&since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z")
         .expect(200)).text;
       const [protocolHeaderLine, ...protocolDataLines] = csvWithProtocol.trimEnd().split("\n");
       const protocolHeaders = parseCsvLine(protocolHeaderLine);
@@ -256,7 +252,7 @@ describe("GET /api/admin/audit with mixed calls", () => {
       expect(csv).not.toContain("hunter2");
       expect(csv).not.toContain("leaked");
 
-      const filtered = await request(app.server).get("/api/admin/audit?sessionId=session-1&limit=10").expect(200);
+      const filtered = await request(app.server).get("/api/admin/audit?sessionId=session-1&limit=10&since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z").expect(200);
       expect(filtered.body.data.total).toBe(1);
       expect(filtered.body.data.entries[0].requestId).toBe("business-1");
 
@@ -316,7 +312,7 @@ describe("GET /api/admin/audit", () => {
     const app = buildServer();
     await app.ready();
     try {
-      const filter = "user=analyst_zhang&tokenHashPrefix=sha256%3Aaaaa0000";
+      const filter = "user=analyst_zhang&tokenHashPrefix=sha256%3Aaaaa0000&since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z";
       const calls = await request(app.server).get(`/api/admin/audit?${filter}`).expect(200);
       expect(calls.body.data.total).toBe(1);
       expect(calls.body.data.entries[0].requestId).toBe("matching-token");
@@ -384,21 +380,22 @@ describe("GET /api/admin/audit", () => {
     const app = buildServer();
     await app.ready();
     try {
-      const defaultList = await request(app.server).get("/api/admin/audit?limit=20").expect(200);
+      const W = "since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z";
+      const defaultList = await request(app.server).get(`/api/admin/audit?limit=20&${W}`).expect(200);
       expect(defaultList.body.data.entries.map((e: { requestId: string }) => e.requestId)).not.toContain("playground-1");
 
-      const playground = await request(app.server).get("/api/admin/audit?callSource=playground&accessGrade=all&limit=20").expect(200);
+      const playground = await request(app.server).get(`/api/admin/audit?callSource=playground&accessGrade=all&limit=20&${W}`).expect(200);
       expect(playground.body.data.total).toBe(1);
       expect(playground.body.data.entries[0].requestId).toBe("playground-1");
       expect(playground.body.data.entries[0].lucyPlatform).toBe("mcp-playground");
 
-      const agentOnly = await request(app.server).get("/api/admin/audit?callSource=agent&limit=20").expect(200);
+      const agentOnly = await request(app.server).get(`/api/admin/audit?callSource=agent&limit=20&${W}`).expect(200);
       const agentIds = agentOnly.body.data.entries.map((e: { requestId: string }) => e.requestId);
       expect(agentIds).toContain("agent-1");
       expect(agentIds).toContain("agent-2");
       expect(agentIds).not.toContain("playground-1");
 
-      const exportPlayground = await request(app.server).get("/api/admin/audit/export?callSource=playground&accessGrade=all").expect(200);
+      const exportPlayground = await request(app.server).get(`/api/admin/audit/export?callSource=playground&accessGrade=all&${W}`).expect(200);
       expect(exportPlayground.text).toContain("playground-1");
       expect(exportPlayground.text).not.toContain("agent-1");
     } finally {
@@ -439,7 +436,7 @@ describe("GET /api/admin/audit", () => {
       expect(csvRes.text.charCodeAt(0)).toBe(0xFEFF);
       const csvBody = csvRes.text.replace(/^\uFEFF/, "");
       const [headerLine, firstRow] = csvBody.split("\n");
-      expect(headerLine).toBe("时间,操作者,来源,资产域,变更类型,目标,文件路径");
+      expect(headerLine).toBe("时间,操作者,来源,资产域,变更类型,目标,文件路径,写入状态,失败原因");
       expect(headerLine).not.toContain("change_type");
       expect(firstRow).toContain("本机管理员");
       expect(firstRow).toContain("workhorse");
@@ -1269,7 +1266,7 @@ describe("GET /api/admin/audit/query-artifacts", () => {
     const app = buildServer();
     await app.ready();
     try {
-      const list = await request(app.server).get("/api/admin/audit?includeProtocol=1").expect(200);
+      const list = await request(app.server).get("/api/admin/audit?includeProtocol=1&since=2026-08-01T00%3A00%3A00.000Z&until=2026-09-01T00%3A00%3A00.000Z").expect(200);
       const entry = list.body.data.entries.find((row: { requestId: string }) => row.requestId === "forensic-req-1");
       expect(entry.queryArtifactRef).toBe(written!.ref);
       expect(list.body.data.entries.every((row: { plaintext?: string }) => row.plaintext === undefined)).toBe(true);
@@ -1325,13 +1322,13 @@ describe("Spec 125 generated_sql hot store", () => {
     const app = buildServer();
     await app.ready();
     try {
-      const list = await request(app.server).get("/api/admin/audit?includeProtocol=1").expect(200);
+      const list = await request(app.server).get("/api/admin/audit?includeProtocol=1&since=2026-08-01T00%3A00%3A00.000Z&until=2026-09-01T00%3A00%3A00.000Z").expect(200);
       const okRow = list.body.data.entries.find((row: { requestId: string }) => row.requestId === "gen-sql-req-1");
       const denyRow = list.body.data.entries.find((row: { requestId: string }) => row.requestId === "raw-deny-req-1");
       expect(okRow.generatedSql).toBe("SELECT SUM(sales) AS total FROM dataforai.superstore_orders");
       expect(denyRow.generatedSql).toBeUndefined();
 
-      const csv = await request(app.server).get("/api/admin/audit/export?includeProtocol=1").expect(200);
+      const csv = await request(app.server).get("/api/admin/audit/export?includeProtocol=1&since=2026-08-01T00%3A00%3A00.000Z&until=2026-09-01T00%3A00%3A00.000Z").expect(200);
       expect(csv.text).toContain("generated_sql");
       expect(csv.text).toContain("SELECT SUM(sales) AS total FROM dataforai.superstore_orders");
     } finally {
@@ -1832,16 +1829,17 @@ describe("GET /api/admin/audit budget-stop observability (Spec 162 SC-25…SC-28
     const app = buildServer();
     await app.ready();
     try {
+      const exportWin = `since=${encodeURIComponent(new Date(now - 60_000).toISOString())}&until=${encodeURIComponent(new Date(now + 60_000).toISOString())}`;
       // 无 `outcome` 参数：必须包含预算终止行。
       const all = await request(app.server)
-        .get("/api/admin/audit/export?user=export-user")
+        .get(`/api/admin/audit/export?user=export-user&${exportWin}`)
         .expect(200);
       expect(all.text).toContain("export-budget-call");
       expect(all.text).toContain("export-ok-call");
 
       // 显式 `outcome=ok`：只含 ok 行。
       const okOnly = await request(app.server)
-        .get("/api/admin/audit/export?user=export-user&outcome=ok")
+        .get(`/api/admin/audit/export?user=export-user&outcome=ok&${exportWin}`)
         .expect(200);
       expect(okOnly.text).toContain("export-ok-call");
       expect(okOnly.text).not.toContain("export-budget-call");
@@ -2074,8 +2072,10 @@ describe("access grade and inquiry serial on call CSV", () => {
       expect(visitRow?.[allHeaders.indexOf("关联键")]).toMatch(/^inf_/);
       expect(visitRow?.[allHeaders.indexOf("问询 ID")]).toBe(String(visit.inquiryNo));
 
+      const gradeWinSince = encodeURIComponent(new Date(now - 60_000).toISOString());
+      const gradeWinUntil = encodeURIComponent(new Date(now + 60_000).toISOString());
       const defaultCalls = await request(app.server)
-        .get("/api/admin/audit?user=grade-user&limit=20")
+        .get(`/api/admin/audit?user=grade-user&limit=20&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       const defaultTools = defaultCalls.body.data.entries.map((row: { tool: string }) => row.tool);
       expect(defaultTools).not.toContain("initialize");
@@ -2087,37 +2087,37 @@ describe("access grade and inquiry serial on call CSV", () => {
       expect(defaultCalls.body.data.entries.find((row: { requestId: string }) => row.requestId === "grade-unknown").accessGrade).toBe("unclassified");
 
       const illegal = await request(app.server)
-        .get("/api/admin/audit?user=grade-user&accessGrade=nope&limit=20")
+        .get(`/api/admin/audit?user=grade-user&accessGrade=nope&limit=20&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       expect(illegal.body.data.entries.map((row: { tool: string }) => row.tool)).not.toContain("initialize");
       expect(illegal.body.data.total).toBe(defaultCalls.body.data.total);
 
       const withHandshake = await request(app.server)
-        .get("/api/admin/audit?user=grade-user&accessGrade=all&includeProtocol=true&limit=20")
+        .get(`/api/admin/audit?user=grade-user&accessGrade=all&includeProtocol=true&limit=20&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       const initRow = withHandshake.body.data.entries.find((row: { requestId: string }) => row.requestId === "grade-init");
       expect(initRow).toMatchObject({ tool: "initialize", accessGrade: "connect", inquiryNo: real.inquiryNo });
 
       const bySerial = await request(app.server)
-        .get(`/api/admin/audit?user=grade-user&turnId=${real.inquiryNo}&accessGrade=query`)
+        .get(`/api/admin/audit?user=grade-user&turnId=${real.inquiryNo}&accessGrade=query&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       expect(bySerial.body.data.entries.map((row: { requestId: string }) => row.requestId)).toEqual(["grade-query"]);
 
       const byEvent = await request(app.server)
-        .get(`/api/admin/audit?user=grade-user&eventId=${initId}&accessGrade=all&includeProtocol=true`)
+        .get(`/api/admin/audit?user=grade-user&eventId=${initId}&accessGrade=all&includeProtocol=true&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       expect(byEvent.body.data.entries.map((row: { id: number }) => row.id)).toEqual([initId]);
       expect(byEvent.body.data.entries.some((row: { id: number }) => row.id === queryId)).toBe(false);
 
       const queryOnly = await request(app.server)
-        .get("/api/admin/audit?accessGrade=query&callSource=agent&limit=20")
+        .get(`/api/admin/audit?accessGrade=query&callSource=agent&limit=20&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       expect(queryOnly.body.data.entries.map((row: { requestId: string }) => row.requestId)).toContain("grade-query");
       expect(queryOnly.body.data.entries.map((row: { requestId: string }) => row.requestId)).not.toContain("grade-playground-query");
       expect(queryOnly.body.data.entries.every((row: { accessGrade: string }) => row.accessGrade === "query")).toBe(true);
 
       const defaultExport = await request(app.server)
-        .get("/api/admin/audit/export?user=grade-user")
+        .get(`/api/admin/audit/export?user=grade-user&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       expect(defaultExport.text).not.toContain("initialize");
       const [callHeader, ...callRows] = defaultExport.text.trim().split("\n");
@@ -2136,7 +2136,7 @@ describe("access grade and inquiry serial on call CSV", () => {
       expect(catalogCsv?.[callHeaders.indexOf("访问等级")]).toBe("浏览");
 
       const handshakeExport = await request(app.server)
-        .get("/api/admin/audit/export?user=grade-user&accessGrade=all&includeProtocol=true")
+        .get(`/api/admin/audit/export?user=grade-user&accessGrade=all&includeProtocol=true&since=${gradeWinSince}&until=${gradeWinUntil}`)
         .expect(200);
       const [handshakeHeader, ...handshakeRows] = handshakeExport.text.trim().split("\n");
       const handshakeHeaders = parseCsvLine(handshakeHeader!);

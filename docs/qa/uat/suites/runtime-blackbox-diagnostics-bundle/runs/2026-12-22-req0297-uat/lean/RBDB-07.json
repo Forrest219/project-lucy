@@ -1,0 +1,65 @@
+{
+  "case": "RBDB-07",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:12:25.349Z",
+  "wallMs": 862,
+  "checks": [
+    {
+      "name": "hours=48 → 400 DIAGNOSTIC_RANGE_EXCEEDED",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "error": {
+          "code": "DIAGNOSTIC_RANGE_EXCEEDED",
+          "message": "诊断包导出时间窗必须在 1–24 小时之间。",
+          "detail": {
+            "maxHours": 24,
+            "minHours": 1,
+            "requestedHours": 48
+          }
+        }
+      }
+    },
+    {
+      "name": "concurrent over permit → 503 DIAGNOSTIC_EXPORT_BUSY + Retry-After",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          503,
+          503
+        ],
+        "ms": [
+          162,
+          693,
+          562,
+          425,
+          854,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "name": "large access log → 200 with truncated:true + retainedRange",
+      "pass": true,
+      "detail": {
+        "access": {
+          "name": "http-access.slice.jsonl",
+          "entries": 43876,
+          "bytes": 8388472,
+          "truncated": true,
+          "retainedRange": {
+            "from": "2026-12-22T03:11:02.279Z",
+            "to": "2026-12-22T03:12:25.311Z"
+          }
+        },
+        "bundleBytes": 39882
+      }
+    }
+  ]
+}

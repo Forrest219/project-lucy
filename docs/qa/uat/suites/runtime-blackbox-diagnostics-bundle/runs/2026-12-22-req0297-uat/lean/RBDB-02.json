@@ -1,0 +1,67 @@
+{
+  "case": "RBDB-02",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:12:53.446Z",
+  "wallMs": 14082,
+  "checks": [
+    {
+      "name": "unclean_exit_detected with prevRunId/lastHeartbeatAt/lastRssMb/cgroupMemoryLimitMb/memoryUtilizationRatio/inFlight summary",
+      "pass": true,
+      "detail": {
+        "unclean": {
+          "ts": "2026-12-22T03:13:04.584Z",
+          "tsMs": 1797909184584,
+          "processRunId": "f30bd863-75d6-49c0-8ab2-9615e4f60966",
+          "kind": "unclean_exit_detected",
+          "evidence": {
+            "prevRunId": "4482eeec-4db1-47c1-9793-3d4aea1f655a",
+            "lastHeartbeatAt": "2026-12-22T03:12:57.952Z",
+            "lastRssMb": 340.3,
+            "cgroupMemoryLimitMb": 2048,
+            "memoryUtilizationRatio": 0.17,
+            "lastEventLoopMaxMs": 75.76,
+            "inFlightCount": 0,
+            "topInFlightRoute": null,
+            "topInFlightMethod": null,
+            "topInFlightElapsedMs": null,
+            "inFlightSummary": null
+          }
+        },
+        "heartbeatBeforeKill": {
+          "processRunId": "4482eeec-4db1-47c1-9793-3d4aea1f655a",
+          "inFlightRequests": [],
+          "updatedAt": "2026-12-22T03:12:57.952Z"
+        },
+        "readyMs": 5017
+      }
+    },
+    {
+      "name": "runtime-heartbeat.prev.json keeps the killed run (cleanExit:false)",
+      "pass": true,
+      "detail": {
+        "processRunId": "4482eeec-4db1-47c1-9793-3d4aea1f655a",
+        "cleanExit": false,
+        "inFlightRequests": []
+      }
+    },
+    {
+      "name": "runtime-summary exposes lastUncleanExit for the admin page",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "lastUncleanExit": {
+          "detectedAt": "2026-12-22T03:13:04.584Z",
+          "prevRunId": "4482eeec-4db1-47c1-9793-3d4aea1f655a",
+          "lastHeartbeatAt": "2026-12-22T03:12:57.952Z",
+          "lastRssMb": 340.3,
+          "cgroupMemoryLimitMb": 2048,
+          "memoryUtilizationRatio": 0.17,
+          "lastEventLoopMaxMs": 75.76,
+          "inFlightCount": 0,
+          "topInFlightRoute": null,
+          "topInFlightElapsedMs": null
+        }
+      }
+    }
+  ]
+}

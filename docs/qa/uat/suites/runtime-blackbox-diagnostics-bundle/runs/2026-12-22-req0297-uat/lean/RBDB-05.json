@@ -1,0 +1,48 @@
+{
+  "case": "RBDB-05",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:12:04.873Z",
+  "wallMs": 20263,
+  "checks": [
+    {
+      "name": "event_loop_stall recorded with stallMs ≥ 1000 and flat evidence",
+      "pass": true,
+      "detail": [
+        {
+          "ts": "2026-12-22T03:12:06.448Z",
+          "tsMs": 1797909126448,
+          "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+          "kind": "event_loop_stall",
+          "evidence": {
+            "stallMs": 1368,
+            "rssMb": 278.6,
+            "cgroupMemoryLimitMb": 2048,
+            "suppressedCount": 0,
+            "inFlightCount": 0,
+            "topInFlightRoute": null,
+            "topInFlightMethod": null,
+            "topInFlightElapsedMs": null,
+            "inFlightSummary": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "second stall within 10s cooled down (single entry or suppressedCount)",
+      "pass": true,
+      "detail": {
+        "entries": 1,
+        "suppressed": [
+          0
+        ]
+      }
+    },
+    {
+      "name": "process alive after injection",
+      "pass": true,
+      "detail": {
+        "ms": 2
+      }
+    }
+  ]
+}

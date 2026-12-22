@@ -515,9 +515,14 @@ function AuditEventDetailBody({
   // `initialEntry` (M36 review follow-up) so the drawer does not flash
   // an "未找到" error when the user is on a paginated or filtered audit
   // page.
+  // 精确 eventId 查找不受时间窗护栏限制（后端契约），
+  // 避免 since/until 24h 窗口切掉历史事件（深链仍可用）。
   const auditQuery = useQuery({
     queryKey: ["admin", "audit", "drawer", target.eventId],
-    queryFn: () => apiGet<AuditResponse>("/api/admin/audit?limit=200"),
+    queryFn: () =>
+      apiGet<AuditResponse>(
+        `/api/admin/audit?eventId=${encodeURIComponent(String(target.eventId))}&limit=1`
+      ),
     retry: false,
     enabled: !initialEntry || initialEntry.id !== target.eventId
   });

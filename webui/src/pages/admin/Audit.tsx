@@ -77,6 +77,7 @@ import {
   TraceStepView,
   useTraceFacets
 } from "../../components/AuditTrace";
+import { RuntimeDiagnosticsPanel } from "../../components/admin/RuntimeDiagnosticsPanel";
 
 type TraceEntryLike = AuditTurnEntry & { trace?: TraceEntryListBlock };
 type TraceTurnsData = AuditTurnsResponse & {
@@ -647,8 +648,9 @@ function parseRangePreset(searchParams: URLSearchParams): RangePreset {
   const hours = searchParams.get("hours");
   if (hours === "1") return "1h";
   if (hours === "24") return "24h";
+  if (hours === "168") return "7d";
   if (hours === "720") return "30d";
-  return "7d";
+  return "24h";
 }
 
 function rangeToHours(range: RangePreset): WindowHours {
@@ -2536,7 +2538,21 @@ export function Audit() {
         `/api/admin/audit${callsLegacyQueryStr}`
       ),
     enabled: tab === "calls",
-    refetchInterval: refreshPaused ? false : 30_000
+    refetchInterval: refreshPaused ? false : 30_000,
+    retry: false,
+  });
+
+  // Summary query uses the same window as the list; direct event deep-links skip it.
+  // directEventId 为纯数字字符串时是直链模式，不触发汇总查询
+  const isDirectEventMode = /^\d+$/.test(eventId.trim());
+  const callsSummaryQueryStr = buildQuery({ ...callsBaseParams, includeSummary: "1" });
+  const callsSummaryQuery = useQuery({
+    queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
+    queryFn: () => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`),
+    // 仅在列表查询成功后才触发（列表先行）且非直链模式
+    enabled: tab === "calls" && !isDirectEventMode && callsQuery.isSuccess,
+    staleTime: 30_000,
+    retry: false,
   });
   const activeTraceRead: TraceReadBlock | undefined = tab === "turns"
     ? turnsQuery.data?.traceRead
@@ -2631,8 +2647,12 @@ export function Audit() {
   const projection = tab === "turns" ? turnsQuery.data?.projection : callsQuery.data?.projection;
   const projectionComplete = projection?.complete ?? false;
 
-  // ── 八桶主状态汇总（B27；与列表 / CSV / v2 导出同源同函数）──────────────
-  const primaryStatusCounts = callsQuery.data?.summary?.primaryStatus;
+  const primaryStatusCounts =
+    callsSummaryQuery.data?.summary?.primaryStatus ??
+    callsQuery.data?.summary?.primaryStatus;
+  const summaryDegraded = callsSummaryQuery.data?.summaryDegraded ?? false;
+  // Effective window echoed by both trace and non-trace paths after F1 fix.
+  const effectiveWindow = callsQuery.data?.effectiveWindow;
 
   const turnExportFilterQuery = buildQuery({
     user: resolvedUserFilter || undefined,
@@ -2854,6 +2874,59 @@ export function Audit() {
           </div>
         }
       />
+
+      {summaryDegraded ? (
+        <div
+          className="pl-notice pl-notice--warning text-sm"
+          role="status"
+          data-testid="audit-summary-degraded-notice"
+        >
+          汇总统计暂缓，已先展示明细列表
+        </div>
+      ) : null}
+
+      {/* 400/503 error from list query — not silently retried, filters preserved */}
+      {callsQuery.error instanceof ApiError && (
+        callsQuery.error.code === "AUDIT_TIME_RANGE_EXCEEDED" ||
+        callsQuery.error.code === "AUDIT_QUERY_BUSY" ||
+        callsQuery.error.code === "AUDIT_INVALID_TIMESTAMP" ||
+        callsQuery.error.code === "AUDIT_INVALID_TIME_RANGE"
+      ) ? (
+        <div
+          className="pl-notice pl-notice--error text-sm"
+          role="alert"
+          data-testid="audit-query-error-notice"
+        >
+          {callsQuery.error.code === "AUDIT_TIME_RANGE_EXCEEDED"
+            ? `查询时间窗超过 31 天上限（当前 ${(callsQuery.error.detail as Record<string, number> | undefined)?.requestedDays ?? "?"} 天），请缩小时间范围后重试。`
+            : callsQuery.error.code === "AUDIT_QUERY_BUSY"
+            ? `统计任务并发许可已用满，请 ${callsQuery.error.retryAfterSeconds ?? 3} 秒后重试。`
+            : callsQuery.error.message}
+        </div>
+      ) : null}
+
+      {/* 400/503 error from summary query shown in-panel */}
+      {callsSummaryQuery.error instanceof ApiError ? (
+        <div
+          className="pl-notice pl-notice--warning text-sm"
+          role="status"
+          data-testid="audit-summary-error-notice"
+        >
+          {callsSummaryQuery.error.code === "AUDIT_QUERY_BUSY"
+            ? `汇总统计任务繁忙，请 ${callsSummaryQuery.error.retryAfterSeconds ?? 3} 秒后重试。`
+            : "汇总统计暂不可用，列表数据正常展示。"}
+        </div>
+      ) : null}
+
+      {effectiveWindow?.defaulted ? (
+        <div
+          className="text-xs text-fg-muted flex flex-wrap items-center gap-2"
+          data-testid="audit-effective-window-notice"
+        >
+          <span>当前展示窗口：{new Date(effectiveWindow.since).toLocaleString("zh-CN")} — {new Date(effectiveWindow.until).toLocaleString("zh-CN")}</span>
+          <span className="pl-status-badge pl-status-neutral">服务端自动收窄至 24h</span>
+        </div>
+      ) : null}
 
       {exportPrompt ? (
         <div className="pl-notice flex flex-wrap items-center gap-3 text-xs" data-testid="audit-export-pagination-notice">
@@ -3611,6 +3684,9 @@ export function Audit() {
           下一页 ›
         </button>
       </div>
+
+      {/* 运行时黑匣子诊断面板（可折叠，默认收起，管理员独占页面） */}
+      <RuntimeDiagnosticsPanel />
 
       <TurnDetailDrawer
         turnId={selectedTurnId}

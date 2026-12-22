@@ -672,7 +672,9 @@ export function TraceFacetPanel({
                     ? "取值过多"
                     : state.reason === "timeout"
                       ? "超过 2 秒"
-                      : "读取失败"}）
+                      : state.reason === "window_too_large"
+                        ? "时间窗内调用过多"
+                        : "读取失败"}）
                 </span>
               ) : (
                 state.values.map((item) => {

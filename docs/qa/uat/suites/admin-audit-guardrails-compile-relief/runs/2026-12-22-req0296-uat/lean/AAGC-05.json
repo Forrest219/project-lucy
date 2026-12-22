@@ -1,0 +1,141 @@
+{
+  "case": "AAGC-05",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:10:36.506Z",
+  "wallMs": 93,
+  "checks": [
+    {
+      "name": "fixture seeded (write_status + error_reason columns exist)",
+      "pass": true,
+      "detail": {
+        "inserted": 5,
+        "hasWriteStatus": true,
+        "hasErrorReason": true
+      }
+    },
+    {
+      "name": "default → committed only",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 2,
+        "n": 2,
+        "writeStatuses": [
+          "committed"
+        ],
+        "errorReasons": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "failed → failed only, with redacted errorReason",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 1,
+        "n": 1,
+        "writeStatuses": [
+          "failed"
+        ],
+        "errorReasons": [
+          "upstream rejected: Authorization: Bearer [REDACTED] password=[REDACTED]"
+        ]
+      }
+    },
+    {
+      "name": "pending → pending only",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 1,
+        "n": 1,
+        "writeStatuses": [
+          "pending"
+        ],
+        "errorReasons": [
+          null
+        ]
+      }
+    },
+    {
+      "name": "rolled_back → rolled_back only",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 2,
+        "n": 1,
+        "writeStatuses": [
+          "rolled_back"
+        ],
+        "errorReasons": [
+          "rolled back after policy_commit timeout"
+        ]
+      }
+    },
+    {
+      "name": "all → 5 rows, 4 statuses",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 1,
+        "n": 5,
+        "writeStatuses": [
+          "committed",
+          "failed",
+          "pending",
+          "rolled_back"
+        ],
+        "errorReasons": [
+          null,
+          null,
+          "upstream rejected: Authorization: Bearer [REDACTED] password=[REDACTED]",
+          null,
+          "rolled back after policy_commit timeout"
+        ]
+      }
+    },
+    {
+      "name": "invalid → 400 INVALID_WRITE_STATUS",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "error": {
+          "code": "INVALID_WRITE_STATUS",
+          "message": "writeStatus 参数不合法，允许值为：committed, failed, pending, rolled_back, all。",
+          "detail": {
+            "allowedValues": [
+              "committed",
+              "failed",
+              "pending",
+              "rolled_back",
+              "all"
+            ],
+            "received": "invalid"
+          }
+        }
+      }
+    },
+    {
+      "name": "CSV writeStatus=failed rows = list rows, no secrets",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 34,
+        "rows": 1,
+        "header": "﻿时间,操作者,来源,资产域,变更类型,目标,文件路径,写入状态,失败原因"
+      }
+    },
+    {
+      "name": "CSV writeStatus=all rows = list rows, no secrets",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 2,
+        "rows": 5,
+        "header": "﻿时间,操作者,来源,资产域,变更类型,目标,文件路径,写入状态,失败原因"
+      }
+    }
+  ]
+}
