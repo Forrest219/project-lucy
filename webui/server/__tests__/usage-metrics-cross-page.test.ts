@@ -203,7 +203,7 @@ describe("Spec 189 — cross-page reconciliation: the Default Usage layer", () =
 describe("Spec 189 — cross-page reconciliation: the Raw Business layer", () => {
   it("publishes one number for the Raw Business layer (audit default view)", async () => {
     const audit = await get(
-      `/api/admin/audit?since=${encodeURIComponent(WINDOW_START_ISO)}&until=${encodeURIComponent(WINDOW_END_ISO)}`
+      `/api/admin/audit?since=${encodeURIComponent(WINDOW_START_ISO)}&until=${encodeURIComponent(WINDOW_END_ISO)}&includeSummary=1`
     );
     const overview = await get("/api/admin/governance/overview?hours=168");
     // The audit default view is the Raw Business layer over every identity.

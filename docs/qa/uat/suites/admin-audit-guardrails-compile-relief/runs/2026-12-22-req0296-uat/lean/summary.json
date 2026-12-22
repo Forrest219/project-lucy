@@ -1,0 +1,98 @@
+[
+  {
+    "case": "R0",
+    "verdict": "PASS",
+    "wallMs": 39,
+    "failed": []
+  },
+  {
+    "case": "AAGC-01",
+    "verdict": "PASS",
+    "wallMs": 121,
+    "failed": []
+  },
+  {
+    "case": "AAGC-02",
+    "verdict": "PASS",
+    "wallMs": 10,
+    "failed": []
+  },
+  {
+    "case": "AAGC-03",
+    "verdict": "PASS",
+    "wallMs": 372,
+    "failed": []
+  },
+  {
+    "case": "AAGC-03-timeout",
+    "verdict": "PASS",
+    "wallMs": 18,
+    "failed": []
+  },
+  {
+    "case": "AAGC-05",
+    "verdict": "PASS",
+    "wallMs": 93,
+    "failed": []
+  },
+  {
+    "case": "AAGC-07",
+    "verdict": "PASS",
+    "wallMs": 21724,
+    "failed": []
+  },
+  {
+    "case": "AAGC-08",
+    "verdict": "PASS",
+    "wallMs": 32,
+    "failed": []
+  },
+  {
+    "case": "RBDB-03",
+    "verdict": "PASS",
+    "wallMs": 6495,
+    "failed": []
+  },
+  {
+    "case": "RBDB-04",
+    "verdict": "PASS",
+    "wallMs": 62631,
+    "failed": []
+  },
+  {
+    "case": "RBDB-05",
+    "verdict": "PASS",
+    "wallMs": 20263,
+    "failed": []
+  },
+  {
+    "case": "RBDB-06",
+    "verdict": "PASS",
+    "wallMs": 212,
+    "failed": []
+  },
+  {
+    "case": "RBDB-07",
+    "verdict": "PASS",
+    "wallMs": 862,
+    "failed": []
+  },
+  {
+    "case": "RBDB-01",
+    "verdict": "PASS",
+    "wallMs": 27231,
+    "failed": []
+  },
+  {
+    "case": "RBDB-02",
+    "verdict": "PASS",
+    "wallMs": 14082,
+    "failed": []
+  },
+  {
+    "case": "AAGC-03-timeout",
+    "verdict": "PASS",
+    "wallMs": 18,
+    "failed": []
+  }
+]

@@ -95,14 +95,18 @@ class ProcessDrainCoordinator {
   private ipc: ProcessDrainIpcPaths | null = null;
   private requestWatcher: FSWatcher | null = null;
   private signalHandlersInstalled = false;
-  private readonly boundSignalHandler: () => void;
+  // Per-signal handlers so the actual signal name reaches the testament callback.
+  private readonly boundSigtermHandler: () => void;
+  private readonly boundSigintHandler: () => void;
   private now: () => number = () => Date.now();
   private sleep: (ms: number) => Promise<void> = defaultSleep;
   private drainWaiters: Array<() => void> = [];
+  // Exit testament callback; awaited once at the start of the first shutdown, before the async drain loop.
+  private exitTestament: ((signalOrReason: string) => void | Promise<void>) | null = null;
 
   constructor() {
-    this.boundSignalHandler = () => {
-      void this.beginInstanceShutdown({ reason: "signal" }).then(() => {
+    const makeHandler = (signal: string) => () => {
+      void this.beginInstanceShutdown({ reason: signal }).then(() => {
         // Parent entrypoint owns the container exit code; Lucy exits after drain
         // so supervisor/KTX cleanup can proceed while this process is gone.
         if (process.env.VITEST === "true" || process.env.LUCY_PROCESS_DRAIN_NO_EXIT === "1") {
@@ -111,6 +115,13 @@ class ProcessDrainCoordinator {
         process.exit(0);
       });
     };
+    this.boundSigtermHandler = makeHandler("SIGTERM");
+    this.boundSigintHandler = makeHandler("SIGINT");
+  }
+
+  /** Exposed for tests: invoke the SIGTERM handler path without killing the process. */
+  getSigtermHandlerForTests(): () => void {
+    return this.boundSigtermHandler;
   }
 
   getPhase(): ProcessLifecyclePhase {
@@ -208,17 +219,22 @@ class ProcessDrainCoordinator {
     void this.onDrainRequestObserved();
   }
 
+  /** Register a callback invoked (and awaited) once at the start of the first shutdown. */
+  setExitTestament(fn: ((signalOrReason: string) => void | Promise<void>) | null): void {
+    this.exitTestament = fn;
+  }
+
   installSignalHandlers(): void {
     if (this.signalHandlersInstalled) return;
     this.signalHandlersInstalled = true;
-    process.on("SIGTERM", this.boundSignalHandler);
-    process.on("SIGINT", this.boundSignalHandler);
+    process.on("SIGTERM", this.boundSigtermHandler);
+    process.on("SIGINT", this.boundSigintHandler);
   }
 
   removeSignalHandlersForTests(): void {
     if (!this.signalHandlersInstalled) return;
-    process.off("SIGTERM", this.boundSignalHandler);
-    process.off("SIGINT", this.boundSignalHandler);
+    process.off("SIGTERM", this.boundSigtermHandler);
+    process.off("SIGINT", this.boundSigintHandler);
     this.signalHandlersInstalled = false;
   }
 
@@ -254,6 +270,7 @@ class ProcessDrainCoordinator {
     this.drainWaiters = [];
     this.now = () => Date.now();
     this.sleep = defaultSleep;
+    this.exitTestament = null;
   }
 
   private async onDrainRequestObserved(): Promise<void> {
@@ -288,7 +305,7 @@ class ProcessDrainCoordinator {
     return op.retirePromise;
   }
 
-  private async runShutdown(options: BeginShutdownOptions): Promise<void> {
+  private async runShutdown(options: BeginShutdownOptions & { reason?: string }): Promise<void> {
     if (options.now) this.now = options.now;
     if (options.sleep) this.sleep = options.sleep;
 
@@ -297,6 +314,13 @@ class ProcessDrainCoordinator {
       this.phase = "DRAINING";
     } else if (this.phase === "STOPPED" || this.phase === "STOPPING") {
       return;
+    }
+
+    // Exit testament before the drain loop (async FS; awaited so cleanExit:true is durable before exit).
+    try {
+      await this.exitTestament?.(options.reason ?? "signal");
+    } catch {
+      /* testament must not block drain */
     }
 
     await this.writeDrainAck();
@@ -419,6 +443,16 @@ export function isProcessShuttingDown(): boolean {
 export function resetProcessDrainForTests(): void {
   singleton.resetForTests();
   singleton = new ProcessDrainCoordinator();
+}
+
+/** Exposed for tests: invoke the SIGTERM handler path without process.kill. */
+export function getProcessDrainSigtermHandlerForTests(): () => void {
+  return singleton.getSigtermHandlerForTests();
+}
+
+/** Register exit testament callback on the singleton (awaited during shutdown drain). */
+export function setProcessExitTestament(fn: ((signalOrReason: string) => void | Promise<void>) | null): void {
+  singleton.setExitTestament(fn);
 }
 
 export function drainIpcPathsForProject(projectRoot: string): ProcessDrainIpcPaths {

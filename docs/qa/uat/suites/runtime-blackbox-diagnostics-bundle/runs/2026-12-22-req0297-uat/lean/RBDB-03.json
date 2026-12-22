@@ -1,0 +1,93 @@
+{
+  "case": "RBDB-03",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:10:55.746Z",
+  "wallMs": 6495,
+  "checks": [
+    {
+      "name": "no Authorization/Cookie/secret query values on disk",
+      "pass": true,
+      "detail": {
+        "bytes": 33117730
+      }
+    },
+    {
+      "name": "business request logged with whitelisted metadata (statusCode, durationMs, hasSince)",
+      "pass": true,
+      "detail": {
+        "ts": "2026-12-22T03:10:36.123Z",
+        "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+        "requestId": "req-c",
+        "method": "GET",
+        "route": "/api/admin/audit",
+        "statusCode": 200,
+        "durationMs": 56,
+        "clientAborted": false,
+        "rssMb": 276.9,
+        "hasSince": true,
+        "hasUntil": true,
+        "includeSummary": "1"
+      }
+    },
+    {
+      "name": "enum query value writeStatus kept",
+      "pass": true,
+      "detail": {
+        "ts": "2026-12-22T03:10:36.558Z",
+        "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+        "requestId": "req-s",
+        "method": "GET",
+        "route": "/api/admin/config-audit",
+        "statusCode": 200,
+        "durationMs": 0,
+        "clientAborted": false,
+        "rssMb": 252.7,
+        "hasSince": true,
+        "writeStatus": "failed"
+      }
+    },
+    {
+      "name": "client-aborted requests flagged clientAborted=true",
+      "pass": true,
+      "detail": {
+        "aborted": 3,
+        "flagged": 3
+      }
+    },
+    {
+      "name": "fast /api/livez not logged",
+      "pass": true,
+      "detail": {
+        "fastLivezLogged": 0
+      }
+    },
+    {
+      "name": "aborted requests do not linger in the in-flight registry",
+      "pass": true,
+      "detail": {
+        "inFlightRequests": []
+      }
+    },
+    {
+      "name": "unknown keys absent (no url / headers / query fields)",
+      "pass": true,
+      "detail": {
+        "keys": [
+          "ts",
+          "processRunId",
+          "requestId",
+          "method",
+          "route",
+          "statusCode",
+          "durationMs",
+          "clientAborted",
+          "rssMb",
+          "hasSince",
+          "hasUntil",
+          "includeSummary",
+          "writeStatus"
+        ]
+      }
+    }
+  ]
+}

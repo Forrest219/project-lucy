@@ -155,6 +155,18 @@
           "reason": "REQ-0283 已由 new-token／token-config-download 组件单测覆盖下载触发、命名、失败反馈与 Endpoint 隐藏分支，另于 2026-12-18 Docker lean 前台冒烟完成下载手势；UAT-SUITE-BUTTON-FEEDBACK 独立探针待补录（SC-05 可选）"
         }
       ]
+    },
+    "src/components/admin/RuntimeDiagnosticsPanel.tsx": {
+      "triggers": 1,
+      "surfaces": [
+        {
+          "id": "runtime-diagnostics-incident-bundle",
+          "label": "审计：导出故障诊断包（RuntimeDiagnosticsPanel）",
+          "route": "/admin/audit",
+          "coverage": "not-run",
+          "reason": "REQ-0297 E8 诊断包导出使用 fetch+blob（非 ApiDownloadLink），后端 incident-bundle 路由由 S3 实施阶段才可用；待 Docker lean UAT 阶段覆盖"
+        }
+      ]
     }
   }
 }

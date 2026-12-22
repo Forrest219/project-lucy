@@ -1,0 +1,161 @@
+{
+  "case": "RBDB-06",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:12:25.137Z",
+  "wallMs": 212,
+  "checks": [
+    {
+      "name": "unauthenticated → 401/403",
+      "pass": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "name": "admin export 200 gzip",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 171,
+        "bytes": 37962,
+        "contentDisposition": "attachment; filename=\"lucy-incident-bundle-20261222T031225Z.tar.gz\""
+      }
+    },
+    {
+      "name": "bundle contains required files",
+      "pass": true,
+      "detail": {
+        "names": [
+          "manifest.json",
+          "runtime-heartbeat.json",
+          "runtime-heartbeat.prev.json",
+          "causal-diagnostics.slice.jsonl",
+          "http-access.slice.jsonl",
+          "config-audit-summary.json"
+        ]
+      }
+    },
+    {
+      "name": "zero plaintext secrets / no .env / no sqlite",
+      "pass": true,
+      "detail": {
+        "leaks": []
+      }
+    },
+    {
+      "name": "manifest lists per-file entries/bytes/truncated + window + memory",
+      "pass": true,
+      "detail": {
+        "manifest": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-12-22T03:12:25.145Z",
+          "lucyVersion": "0.43.0",
+          "gitSha": "dfc0c8c41559505a5959de71425580fa3f5de9ed",
+          "window": {
+            "since": "2026-12-22T01:12:25.145Z",
+            "until": "2026-12-22T03:12:25.145Z",
+            "hours": 2
+          },
+          "processRunId": "af3b9e64-fd0b-4b77-bfd5-4733b11ea759",
+          "uptimeS": 117.1,
+          "memory": {
+            "rssMb": 306.9,
+            "heapUsedMb": 95,
+            "cgroupMemoryLimitMb": 2048
+          },
+          "accessLogWriteErrors": 21,
+          "accessLogDropped": 0,
+          "files": [
+            {
+              "name": "runtime-heartbeat.json",
+              "entries": 1,
+              "bytes": 357,
+              "truncated": false
+            },
+            {
+              "name": "runtime-heartbeat.prev.json",
+              "entries": 1,
+              "bytes": 354,
+              "truncated": false
+            },
+            {
+              "name": "causal-diagnostics.slice.jsonl",
+              "entries": 19,
+              "bytes": 6828,
+              "truncated": false
+            },
+            {
+              "name": "http-access.slice.jsonl",
+              "entries": 43877,
+              "bytes": 8388561,
+              "truncated": true
+            },
+            {
+              "name": "config-audit-summary.json",
+              "entries": 4,
+              "bytes": 1445,
+              "truncated": false
+            }
+          ],
+          "truncated": true,
+          "missingFiles": [],
+          "zeroEntryNotes": {}
+        }
+      }
+    },
+    {
+      "name": "config-audit summary includes non-committed rows with redacted errorReason",
+      "pass": true,
+      "detail": {
+        "counts": [
+          {
+            "write_status": "committed",
+            "cnt": 12,
+            "latest_ts": "2026-12-22T03:10:52.705Z"
+          },
+          {
+            "write_status": "failed",
+            "cnt": 2,
+            "latest_ts": "2026-12-22T03:10:28.113Z"
+          },
+          {
+            "write_status": "pending",
+            "cnt": 1,
+            "latest_ts": "2026-12-22T03:06:36.551Z"
+          },
+          {
+            "write_status": "rolled_back",
+            "cnt": 1,
+            "latest_ts": "2026-12-22T03:05:36.551Z"
+          }
+        ],
+        "recentNonCommitted": [
+          {
+            "ts": "2026-12-22T03:10:28.113Z",
+            "actor": "local-admin",
+            "action": "policy_degraded_enter",
+            "target": null,
+            "writeStatus": "failed",
+            "errorReason": "agent_compile_failed"
+          },
+          {
+            "ts": "2026-12-22T03:07:36.551Z",
+            "actor": "uat-0296",
+            "action": "enabled_tables_update",
+            "target": "uat-conn-2",
+            "writeStatus": "failed",
+            "errorReason": "upstream rejected: Authorization: Bearer [REDACTED] password=[REDACTED]"
+          },
+          {
+            "ts": "2026-12-22T03:06:36.551Z",
+            "actor": "uat-0296",
+            "action": "enabled_tables_update",
+            "target": "uat-conn-3",
+            "writeStatus": "pending",
+            "errorReason": null
+          }
+        ]
+      }
+    }
+  ]
+}

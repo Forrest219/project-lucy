@@ -1,0 +1,47 @@
+{
+  "case": "RBDB-04",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:11:02.241Z",
+  "wallMs": 62631,
+  "checks": [
+    {
+      "name": "rotates to .1 past 20 MiB, total ≤ 40 MiB",
+      "pass": true,
+      "detail": {
+        "beforeMainBytes": 21545561,
+        "mainBytes": 214,
+        "rotatedBytes": 21605453,
+        "waitedMs": 27932
+      }
+    },
+    {
+      "name": "write fault: business requests 100% OK",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          200
+        ],
+        "n": 35
+      }
+    },
+    {
+      "name": "write fault counted (writeErrors > 0), process alive",
+      "pass": true,
+      "detail": {
+        "before": {
+          "entries5xx": 18,
+          "clientAborted": 3,
+          "writeErrors": 1,
+          "dropped": 0
+        },
+        "after": {
+          "entries5xx": 18,
+          "clientAborted": 3,
+          "writeErrors": 21,
+          "dropped": 0
+        },
+        "livez": 200
+      }
+    }
+  ]
+}

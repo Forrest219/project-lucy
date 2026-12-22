@@ -215,6 +215,7 @@ import { makeWALAccessSnapshot } from "./admin/permission-display.js";
 import { beginGovernanceListRead, endGovernanceListRead, noteGovernanceReadServed, registerAccessWriteStatusRoutes } from "./admin/access-write-status.js";
 import type { WalOperationReceiptLookup } from "./access-store/wal-receipt-status.js";
 import { registerCausalDiagnosticsRoutes } from "./admin/causal-diagnostics-routes.js";
+import { registerDiagnosticsIncidentBundleRoutes } from "./admin/diagnostics-incident-bundle.js";
 // Lucy v0.25 / L25-10 — Hive 直连的配置面（P1-4，仅编译侧）。
 import { hivePublication } from "./hive/publication.js";
 import { updateHiveEnabledTables } from "./hive/enabled-tables.js";
@@ -306,10 +307,15 @@ import {
   installProcessDrainSignalHandlers,
   SERVICE_DRAINING,
   SERVICE_DRAINING_MESSAGE,
+  setProcessExitTestament,
   startWatchingParentDrainRequest,
   tryAdmitBusinessWork,
   type AdmitTicket
 } from "./runtime/process-drain.js";
+import { initRuntimeBlackbox, recordProcessExitTestament } from "./runtime/runtime-blackbox.js";
+import { initAccessLog, buildAccessLogEntry, writeAccessLogEntry } from "./runtime/http-access-log.js";
+import { registerInFlight, unregisterInFlight } from "./runtime/in-flight-requests.js";
+import { initEventLoopStallDetection } from "./runtime/event-loop-delay.js";
 import {
   bindDiagnosticSnapshotService,
   DiagnosticSnapshotService,
@@ -1180,6 +1186,52 @@ export function buildServer(options: {
     ...loadRuntimeRevision(),
     bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown"
   };
+
+  // Global access log hooks — registered before auth hooks (note: splitReadOnlyTest hooks
+  // above are registered earlier) so they capture 401/403 rejections.
+  // Strictly sanitized: no headers/cookies/body/raw query values.
+  // Unmatched routes log a fixed label: raw paths may carry identifiers or secrets.
+  const diagRoute = (request: FastifyRequest) =>
+    (request.routeOptions as { url?: string } | undefined)?.url ?? "<unmatched>";
+  type DiagRequest = FastifyRequest & { _diagSettle?: (aborted: boolean) => void };
+  app.addHook("onRequest", (request, reply, done) => {
+    const startMs = Date.now();
+    const route = diagRoute(request);
+    registerInFlight({
+      requestId: request.id,
+      route,
+      method: request.method,
+      startMs,
+      hasSince: request.url.includes("since=") ? true : undefined,
+    });
+    // onResponse does not run when the client disconnects first, so the socket close also settles.
+    let settled = false;
+    const settle = (clientAborted: boolean) => {
+      if (settled) return;
+      settled = true;
+      try {
+        unregisterInFlight(request.id);
+        const durationMs = Date.now() - startMs;
+        if (route === "/api/livez" && reply.statusCode === 200 && durationMs < 200 && !clientAborted) return;
+        writeAccessLogEntry(buildAccessLogEntry({
+          requestId: request.id,
+          method: request.method,
+          route,
+          url: request.url,
+          statusCode: reply.statusCode,
+          durationMs,
+          clientAborted,
+        }));
+      } catch { /* diagnostics must not affect the request */ }
+    };
+    (request as DiagRequest)._diagSettle = settle;
+    reply.raw.once("close", () => settle(!reply.raw.writableEnded));
+    done();
+  });
+  app.addHook("onResponse", (request, _reply, done) => {
+    (request as DiagRequest)._diagSettle?.(false);
+    done();
+  });
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
   const diagnosticSnapshot = new DiagnosticSnapshotService({
     deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
@@ -2695,8 +2747,8 @@ export function buildServer(options: {
       let policyRuntimeAck = false;
       let policyRuntimeIssues: Array<{ reason?: string }> = [];
       try {
-        const { commitEffectivePolicy } = await import("./proxy/acl.js");
-        const status = await commitEffectivePolicy();
+        const { scheduleCoalescedPolicyCompile } = await import("./proxy/acl.js");
+        const status = await scheduleCoalescedPolicyCompile();
         policyVersion = status.policyVersion;
         const ack = ackKtxWritePolicyRuntime(status);
         policyRuntimeAck = ack.policyRuntimeAck;
@@ -4604,6 +4656,8 @@ export function buildServer(options: {
   registerAccessWriteStatusRoutes(app, options.accessWriteStatusWalLookup ?? null);
   // REQ-0141 SC-06 — persistent causal diagnostic ring (admin-only).
   registerCausalDiagnosticsRoutes(app);
+  // incident bundle export and runtime summary (admin-only).
+  registerDiagnosticsIncidentBundleRoutes(app);
   // Lucy v0.25 / L25-10 — Hive 连接配置面（凭据只存引用；本轮不含 JDBC 执行）。
   registerHiveConnectionRoutes(app, undefined, options.hivePublicationRuntime);
   // Lucy v0.25 / L25-02、L25-03 — 审计只读对账视图（三端点）。
@@ -4993,6 +5047,26 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     } catch (error) {
       console.warn("[self-heal] watchdog not started:", error instanceof Error ? error.message : error);
     }
+  }
+
+  // runtime blackbox init (heartbeat + autopsy) and stall detection.
+  try {
+    const projectRoot = await resolveProjectRoot();
+    initAccessLog(projectRoot);
+    await initRuntimeBlackbox(projectRoot);
+    initEventLoopStallDetection();
+    setProcessExitTestament(recordProcessExitTestament);
+    if (process.env.VITEST !== "true") {
+      // Monitor only: default crash handling (stack print, exit code) stays untouched; error messages may carry secrets.
+      process.on("uncaughtExceptionMonitor", (err: unknown, origin: string) => {
+        const name = err instanceof Error ? err.name : typeof err;
+        // Best-effort async testament: the process may exit before it finishes; the next
+        // start's startup autopsy then reports unclean_exit_detected from the last heartbeat.
+        void recordProcessExitTestament(`${origin}:${name}`).catch(() => { /* ignore */ });
+      });
+    }
+  } catch (error) {
+    console.warn("[runtime-blackbox] init skipped:", error instanceof Error ? error.message : error);
   }
 
   // P1-63 — whole-instance drain IPC + signals (parent entrypoint owns shutdown).

@@ -1596,6 +1596,63 @@ function buildCallsWhere(
   return { conditions, params };
 }
 
+const TRACE_WINDOW_MAX_ROWS_DEFAULT = 20_000;
+
+function traceWindowMaxRows(): number {
+  const raw = Number(process.env.LUCY_AUDIT_TRACE_MAX_ROWS);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : TRACE_WINDOW_MAX_ROWS_DEFAULT;
+}
+
+const TRACE_NARROWING_FILTERS = [
+  "key", "turnId", "eventId", "sessionId", "primaryStatus", "tableSearch", "clientIp", "deviceName", "platform", "callSource"
+] as const;
+
+/**
+ * Trace reads materialize every call in the window on the main thread, so a
+ * window above the cap is refused before loading (heap and event-loop bound).
+ * The index-only count bounds the load; narrowing filters fall back to the exact count.
+ */
+function traceWindowTooLarge(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark
+): TraceHandlerResult | null {
+  if (!tableExists(database, "access_log")) return null;
+  const cap = traceWindowMaxRows();
+  const conditions = ["id <= @maxCallId"];
+  const params: Record<string, unknown> = { maxCallId: watermark.maxCallId };
+  if (filters.since) { conditions.push("ts >= @since"); params.since = filters.since; }
+  if (filters.until) { conditions.push("ts <= @until"); params.until = filters.until; }
+  if (typeof filters.user === "string" && filters.user) { conditions.push("user_id = @user"); params.user = filters.user; }
+  if (typeof filters.tool === "string" && filters.tool) { conditions.push("tool = @tool"); params.tool = filters.tool; }
+  let rows = Number((database.prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${conditions.join(" AND ")}`).get(params) as AnyRow).n);
+  if (rows > cap && TRACE_NARROWING_FILTERS.some((name) => typeof filters[name] === "string" && String(filters[name]).trim())) {
+    const exact = buildCallsWhere(database, filters, watermark);
+    rows = Number((database.prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${exact.conditions.join(" AND ")}`).get(exact.params) as AnyRow).n);
+  }
+  if (rows <= cap) return null;
+  const base = traceErrorBody(TRACE_ERROR_CODES.WINDOW_TOO_LARGE, {
+    message: `所选时间窗内约有 ${rows} 条调用，超过单次查询上限 ${cap} 条，请缩小时间范围或增加 Agent／工具筛选后重试。`,
+    retryable: false
+  });
+  return { status: 400, body: { ...base, error: { ...base.error, detail: { rows, maxRows: cap } } } };
+}
+
+class TraceWindowTooLargeError extends Error {
+  constructor(readonly result: TraceHandlerResult) {
+    super("trace_window_too_large");
+  }
+}
+
+function assertTraceWindowWithinCap(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark
+): void {
+  const refused = traceWindowTooLarge(database, filters, watermark);
+  if (refused) throw new TraceWindowTooLargeError(refused);
+}
+
 function loadCallRows(
   database: Database.Database,
   filters: CanonicalFilters,
@@ -2443,6 +2500,7 @@ export async function handleTraceTurnsList(input: {
       }
 
       const watermark = scope.watermark;
+      assertTraceWindowWithinCap(database, scope.filters, watermark);
       const evaluator = preparedDeliveryEvaluator({
         database,
         store: scope.store,
@@ -2611,6 +2669,7 @@ export async function handleTraceTurnsList(input: {
     }
     return { status: 200, body: okBody(computed) };
   } catch (error) {
+    if (error instanceof TraceWindowTooLargeError) return error.result;
     if ((error as { __traceConflict?: boolean })?.__traceConflict) {
       return errorResult(409, TRACE_ERROR_CODES.VIEW_INVALIDATED);
     }
@@ -2695,6 +2754,7 @@ export async function handleTraceCallsList(input: {
         }
       }
       const watermark = scope.watermark;
+      assertTraceWindowWithinCap(database, scope.filters, watermark);
       const rawRows = loadCallRows(database, scope.filters, watermark);
       const attributionRows = attachInquiryAttribution(database, rawRows);
       const { lites, rows } = prepareCallLites(database, attributionRows, watermark, {
@@ -2797,6 +2857,7 @@ export async function handleTraceCallsList(input: {
     }
     return { status: 200, body: okBody(computed) };
   } catch (error) {
+    if (error instanceof TraceWindowTooLargeError) return error.result;
     if ((error as { __traceConflict?: boolean })?.__traceConflict) {
       return errorResult(409, TRACE_ERROR_CODES.VIEW_INVALIDATED);
     }
@@ -3392,6 +3453,7 @@ export async function handleTraceFacets(input: {
         throw Object.assign(new Error("generation_changed"), { __traceConflict: true });
       }
       const watermark = scope.watermark;
+      assertTraceWindowWithinCap(database, scope.filters, watermark);
       if (view === "turns") {
         const evaluator = preparedDeliveryEvaluator({
           database,
@@ -3430,6 +3492,7 @@ export async function handleTraceFacets(input: {
     if (result.status === "ready") return respond("ready", result.values, null);
     return respond("unavailable", null, result.reason);
   } catch (error) {
+    if (error instanceof TraceWindowTooLargeError) return respond("unavailable", null, "window_too_large");
     if ((error as { __traceConflict?: boolean })?.__traceConflict) {
       return errorResult(409, TRACE_ERROR_CODES.VIEW_INVALIDATED);
     }

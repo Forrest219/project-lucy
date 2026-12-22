@@ -1668,6 +1668,30 @@
         "status": "exempt",
         "reason": "REQ-0294 面向角色行策略保存超时语义澄清、停用 Agent 预览放行与重启用行策略复核，并回归停用 Agent 运行态 fail-closed 403；不改问询执行算法或全局响应提交，按分级验收规则免独立 UAT-MIP，套件内保留纯 MCP 安全回归与 WebUI/API 分列计时。"
       }
+    },
+    "UAT-SUITE-ADMIN-AUDIT-GUARDRAILS-COMPILE-RELIEF": {
+      "dir": "admin-audit-guardrails-compile-relief",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0296 面向管理端审计查询护栏、配置审计失败态过滤、大规模冷启动分片让出与高频配置写入合并编译，未改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP，WebUI 与 /api/livez 探针保活在套件内实测并分列计时。"
+      }
+    },
+    "UAT-SUITE-RUNTIME-BLACKBOX-DIAGNOSTICS-BUNDLE": {
+      "dir": "runtime-blackbox-diagnostics-bundle",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0297 面向进程生命周期黑匣子、轻量脱敏访问日志、事件循环卡顿抓拍与一键诊断包只读导出，未改变 MCP 问询执行算法；按分级验收规则免独立 UAT-MIP，WebUI 入口与有界缓冲导出耗时在套件内实测并分列计时。"
+      }
     }
   }
 }

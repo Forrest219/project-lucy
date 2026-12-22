@@ -1,0 +1,59 @@
+{
+  "case": "AAGC-03",
+  "verdict": "PASS",
+  "startedAt": "2026-12-22T03:10:36.133Z",
+  "wallMs": 372,
+  "checks": [
+    {
+      "name": "concurrent includeSummary=1 over permit → some 503 AUDIT_QUERY_BUSY + Retry-After",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          503,
+          503,
+          503
+        ],
+        "ms": [
+          66,
+          132,
+          191,
+          248,
+          307,
+          12,
+          11,
+          10
+        ],
+        "retryAfter": [
+          "3",
+          "3",
+          "3"
+        ]
+      }
+    },
+    {
+      "name": "non-busy responses are 200 with summary",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "same window repeated → identical summary (TTL cache), second not slower",
+      "pass": true,
+      "detail": {
+        "firstMs": 59,
+        "secondMs": 3
+      }
+    },
+    {
+      "name": "livez 200 after burst",
+      "pass": true,
+      "detail": {
+        "ms": 1
+      }
+    }
+  ]
+}
