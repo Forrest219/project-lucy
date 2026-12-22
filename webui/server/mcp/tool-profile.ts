@@ -318,6 +318,12 @@ export function translateIncomingToolCall(
     case "data_handoff_prepare":
       executionToolName = "data_handoff_prepare";
       break;
+    case "data_modeling_status":
+      executionToolName = "data_modeling_status";
+      break;
+    case "data_modeling_preview":
+      executionToolName = "data_modeling_preview";
+      break;
     case "metric_search":
       executionToolName = "metric_search";
       break;

@@ -22,6 +22,8 @@ import type { Identity } from "../../../proxy/identity.js";
 import type { RowGrant } from "../../../proxy/row-policy.js";
 import {
   DATA_HANDOFF_PREPARE_TOOL,
+  DATA_MODELING_PREVIEW_TOOL,
+  DATA_MODELING_STATUS_TOOL,
   HANDOFF_SCHEMA_VERSION,
   isDataModelingEnabled,
   probeDataModelingCapabilities
@@ -224,10 +226,12 @@ afterEach(() => {
 });
 
 describe("M0 — Neutral SPI Schemas & Module Switch", () => {
-  it("ships all 5 valid versioned JSON Schema files under schemas/", async () => {
+  it("ships all 7 valid versioned JSON Schema files under schemas/", async () => {
     const expectedFiles = [
       "capabilities.v1.schema.json",
+      "handoff-intake.v1.schema.json",
       "handoff.v1.schema.json",
+      "preview.v1.schema.json",
       "publish.v1.schema.json",
       "freshness.v1.schema.json",
       "status.v1.schema.json"
@@ -251,7 +255,7 @@ describe("M0 — Neutral SPI Schemas & Module Switch", () => {
     // ToolRegistry conditional visibility
     expect(isToolVisibleInRegistry(DATA_HANDOFF_PREPARE_TOOL)).toBe(false);
     expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(24);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(26);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(28);
 
     // projectToolsListForProfile hides data_handoff_prepare in both canonical and legacy profiles when disabled
     const projectedCanonical = projectToolsListForProfile(
@@ -430,6 +434,10 @@ describe("I1 — data_handoff_prepare (SC-01..SC-10)", () => {
     const adminTools = (expandTemplate("lucy_admin") as { allow?: { tools?: string[] } }).allow?.tools ?? [];
     expect(adminTools).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
     expect(LUCY_ADMIN_TOOLS).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
+    expect(adminTools).not.toContain(DATA_MODELING_STATUS_TOOL);
+    expect(adminTools).not.toContain(DATA_MODELING_PREVIEW_TOOL);
+    expect(LUCY_ADMIN_TOOLS).not.toContain(DATA_MODELING_STATUS_TOOL);
+    expect(LUCY_ADMIN_TOOLS).not.toContain(DATA_MODELING_PREVIEW_TOOL);
   });
 
   it("SC-02: fails closed with zero partial payload when any requested table is unauthorized", async () => {
