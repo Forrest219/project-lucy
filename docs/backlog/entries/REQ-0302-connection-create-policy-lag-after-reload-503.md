@@ -34,3 +34,7 @@
 - 主 Spec：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md](../../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md)（`v1.0`，`S3`）
 - 配对 Plan：[lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md](../../plans/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md)（`v1.0`，`S3`）
 - S2 终审记录：[2026-12-22-req0301-req0302-s2-final-review.md](../../reviews/2026-12-22-req0301-req0302-s2-final-review.md)
+
+## 实施进展
+
+- 2026-12-23：实现已按 Plan T1–T4 合入 `main`（PR #198，merge commit `d1e3c5f2`；四项必检 + `ci-required` 全绿，独立复审 0 blocker）。阶段维持 **S3**：隔离 Docker `lean` Day-0 复测（`AAGC-07`）与 S5 功能合同收口待执行，不虚标 S5；≠ 可上线。
