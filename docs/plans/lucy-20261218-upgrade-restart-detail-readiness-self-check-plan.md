@@ -2,17 +2,17 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v1.0 |
-| 日期 | 2026-12-18（2026-12-19 S2 终稿确权） |
+| 文档类型 / 版本 | Plan / v1.2 |
+| 日期 | 2026-12-18（2026-12-19 v1.0 S2/S3；2026-12-22 v1.2 热修 S2 评审通过并推进 S3） |
 | 稳定 ID | REQ-0286 |
-| 目标版本 | v0.44.0（2026-12-18 挂入 v0.44.0；2026-12-19 完成 S2 确权并推进至 S3） |
-| 本次优化计划版本 | v0.44.0 |
+| 目标版本 | v0.44.0（v1.1 已合入）；v0.44.1（v1.2 体验优化与 `LUCY-041` 时间戳热修） |
+| 本次优化计划版本 | v0.44.1 |
 | 优先级 | P0（主路径可用性缺口；不入既有核心分母） |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
-| 状态 | S5｜配对 Spec v1.1，功能合同已收口：2026-12-20 Wave 1/2 隔离 Docker lean UAT 全量 PASS（URD-R0/01–07）；回归单测 99/99；保留 F-03／F-04 另案与普通查看者只读角色另案；≠ 可上线 |
-| 授权边界 | 后端与 WebUI 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-20 D1/D2 采用方案 A 仅修订文档口径，未改运行代码；≠ 可上线 |
-| 验收 | [Spec v1.1](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07；2026-12-20 Wave 1/2 隔离 Docker UAT 全部通过（URD-R0/01–07） |
-| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（PASS：本套件 runs 两轮跑次） |
+| 状态 | S5｜配对 Spec v1.2（v1.1 已合入 v0.44.0 且 Wave 1/2 UAT PASS）；v1.2 热修（v0.44.1）已完成编码实施、单测、静态门禁与真实前台 Chrome 1440×900 隔离 Docker lean UAT（URD-R0/01–10 全 PASS，候选 `668370b2`）；≠ 可上线 |
+| 授权边界 | v1.1 运行代码已合入 `main`（PR #156 `be296f84` + PR #160 `3a048cae`）；2026-12-22 委托人批准 v1.2 评审修复并授予 S3 运行代码开发授权（[v1.2 S2/S3 记录](../reviews/2026-12-22-req0286-v1p2-s2-review-and-s3-auth.md)）；≠ 可上线 |
+| 验收 | [Spec v1.2](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) SC-01–SC-07（v1.1 Wave 1/2 PASS）＋ SC-08–SC-10（v1.2 后端/前端单测＋真实 Chrome 前台 1440×900 截图与分列计时） |
+| 测试台 | [UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS](../qa/uat/suites/upgrade-restart-detail-readiness/suite.md) · [cases](../qa/uat/suites/upgrade-restart-detail-readiness/cases.md) · [fixtures](../qa/uat/suites/upgrade-restart-detail-readiness/fixtures.md)（v1.1 PASS；v1.2 URD-08–10 已 PASS：[跑次](../qa/uat/suites/upgrade-restart-detail-readiness/runs/2026-12-22-req0286-v1p2-hotfix/report.md)） |
 
 ## 目标
 
@@ -43,9 +43,27 @@
 4. **Task 4：WebUI 管理侧自检状态卡、恢复动作引导与历史展示**
    - 位置：`webui/src/` 发布权威横幅、健康状态视图与发布历史列表（与 `REQ-0212` 共用组件）。
    - 内容：按 `recommendedAction` 渲染对应动作（`reconfirm_generation_via_reindex` 明确提示待发布文件为 0 将推进代次重新确认；`close_recovery_first` 禁止一键同步按钮；`trigger_execution_reload_verify` 展示连接加载概况）；按现有 `owner｜operator` 站点角色模型授权恢复动作；未登录/无效会话写请求 401 零写入；页面加载零控制面自动 POST（2026-12-20 D2 裁定，只读 viewer 角色另案）。
-5. **Task 5：单测与隔离 Docker UAT 套件**
+5. **Task 5：单测与隔离 Docker UAT 套件（v1.1 已完成）**
    - 单测：覆盖只读自检全状态分支、零变更重索引 `reconfirmationMode`、时间戳刷新与不伪造 `reloadFinishedAt`、脱敏与 fail-closed、角色权限拒绝。
    - UAT：执行 `UAT-SUITE-UPGRADE-RESTART-DETAIL-READINESS`（URD-R0、URD-01–URD-07，对应 SC-01–SC-07），含真实 Chrome 前台与网络监控零自动 POST 断言。
+
+### v1.2 热修实施任务拆分（`v0.44.1`，短分支 `fix/req0286-v1p2-readiness-ux-and-lucy041`）
+
+6. **Task 6：后端 `LUCY-041` 时间戳合并与状态防粘滞修复（SC-09 / SC-08 后端契约）**
+   - 位置：`webui/server/detail-readiness-runtime.ts`、`webui/server/detail-readiness-self-check.ts`。
+   - 内容：
+     - 新增 `pickLatestIsoTimestamp(cached, probe)`（非法 ISO 串视为 `null` 不抛错），替换 `verificationCheckedAt` 与 `reloadFinishedAt` 的 `??` 合并；
+     - 修复 `executionHealth.status` 合并逻辑，禁止旧缓存 `"ready"` 覆盖实时探针 `"reload_required"`；
+     - 在 `readLocalExecutionHealthReadOnly` / `buildDetailReadinessReport` 中落实 `reloadState.activation === "active" && reloadState.verification.state === "verified" && staleConnections === 0` 时的 `"ready"` 判定，不伪造单连接观测（遵循 Spec 191 §5.4）。
+7. **Task 7：WebUI 冷态视觉降级、`owner` 内联重载校验与首页 `/overview` 层级下沉（SC-08 / SC-10）**
+   - 位置：`webui/src/components/semantic-assets/DetailReadinessSelfCheckCard.tsx`、`webui/src/pages/Onboarding.tsx`、`webui/src/pages/publish/PublishHistory.tsx`。
+   - 内容：
+     - 按 `recommendedAction` 与 `unknownConnections` / `status` 拆解 `degraded_unverified` 视觉态与文案（重启冷态与配置待重载均使用 `info` 态并诚实区分标题与说明，仅 `inspect_integrity_error` / 接口不可达保留 `danger`）；
+     - 补齐 `trigger_execution_reload_verify` 内联重载按钮与确认面板：仅对 `owner` 渲染，确认后调用 `POST /api/admin/mcp-runtime/reload`，严格校验 `data.reloadStatus === "succeeded"` 方可自动重检转 `ready`，`failed` / `unsupported` / `400` / `403` 就地报错；`operator` 仅显示联系所有者只读提示；
+     - 首页 `/overview` 调整：`ready` 态完全隐身；冷态/待重载不渲染大卡、不增加待处理事项计数，仅在 `ServiceHealthSummaryView` 底部渲染单行轻量 `info` 链接（`data-testid="overview-detail-readiness-cold-hint"`）；仅 `protected_blocked` / `inspect_integrity_error` 渲染在 `ServiceHealthSummaryView` 下方、紧贴「待处理事项」顶部，且默认折叠代次号与三类英文时间戳（「查看诊断详情」可展开）。
+8. **Task 8：v1.2 单测、设计系统门禁与真实前台浏览器计时验收（SC-08–SC-10 / URD-08–10）**
+   - 单测：`detail-readiness-runtime.test.ts`、`detail-readiness-self-check.test.ts`、`detail-readiness-self-check-card.test.tsx` 覆盖 SC-08/09/10 全部正反向分支；跑通 `npm run lint:design-system`。
+   - UAT：在隔离 Docker lean 栈执行 `URD-08`–`URD-10`（真实 Chrome 前台 1440×900 截图 + 页面交互与 API 分列计时），落盘跑次后推进回 `S5`。
 
 ## 验收
 
@@ -68,4 +86,4 @@
 - 路由：/overview、/publish/history
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：未执行
+- 证据：docs/reviews/2026-12-22-req0286-v1p2-browser-evidence.md

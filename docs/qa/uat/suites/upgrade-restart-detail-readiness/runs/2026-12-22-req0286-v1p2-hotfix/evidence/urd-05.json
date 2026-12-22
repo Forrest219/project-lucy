@@ -1,0 +1,96 @@
+{
+  "case": "URD-05",
+  "sc": "SC-05",
+  "checkedAt": "2026-12-22T16:54:45.363Z",
+  "redaction": {
+    "normalScanHits": [],
+    "failScanHits": [],
+    "fullHealthExistingPathFields": [
+      {
+        "pattern": "/\\/data\\/lucy/g",
+        "count": 9
+      }
+    ],
+    "note": "完整 /api/health 既有 contentLayout/config.projectRoot 路径字段为既有 Finding F-03；本项扫描新增 detailReadiness/publish-authority 字段"
+  },
+  "unreadableBaseline": {
+    "publishAuthorityState": "unavailable",
+    "publishAuthorityReason": "state_io_error",
+    "detailReadinessReport": {
+      "selfCheckCheckedAt": "2026-12-22T16:54:45.075Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "definition_or_generation_unavailable"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "uninitialized",
+        "baselineGeneration": null,
+        "servingGeneration": null,
+        "proofState": "unavailable",
+        "proofReason": "state_io_error",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 1,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-22T16:54:42.308Z",
+        "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+        "timestampStale": false
+      },
+      "recommendedAction": "inspect_integrity_error",
+      "traceId": "readiness-656954ea-2355-4426-b4b2-4bc152125d89"
+    },
+    "healthDetailReadiness": {
+      "selfCheckCheckedAt": "2026-12-22T16:54:45.075Z",
+      "detailReadiness": "protected_blocked",
+      "detailImpact": {
+        "aggregateAvailable": true,
+        "detailBlockedSourcesCount": 0,
+        "blockedReasonCodes": [
+          "definition_or_generation_unavailable"
+        ]
+      },
+      "publishAuthoritySummary": {
+        "baselineState": "uninitialized",
+        "baselineGeneration": null,
+        "servingGeneration": null,
+        "proofState": "unavailable",
+        "proofReason": "state_io_error",
+        "recoveryOpen": false
+      },
+      "executionReloadSummary": {
+        "status": "ready",
+        "configuredConnections": 1,
+        "loadedConnections": 1,
+        "unknownConnections": 0,
+        "reloadReasonCode": "connections_verified",
+        "verificationCheckedAt": "2026-12-22T16:54:42.308Z",
+        "reloadFinishedAt": "2026-12-22T16:11:48.000Z",
+        "timestampStale": false
+      },
+      "recommendedAction": "inspect_integrity_error",
+      "traceId": "readiness-656954ea-2355-4426-b4b2-4bc152125d89"
+    }
+  },
+  "restored": {
+    "state": "proven",
+    "generation": 5
+  },
+  "assertions": {
+    "normalNoForbiddenHits": true,
+    "failNoForbiddenHits": true,
+    "stateIoError": true,
+    "detailReadinessProtectedBlocked": true,
+    "recommendedActionInspectIntegrityError": true,
+    "proofReasonStateIoError": true,
+    "blockedReasonWhitelisted": true,
+    "healthMatchesPublishAuthority": true
+  }
+}

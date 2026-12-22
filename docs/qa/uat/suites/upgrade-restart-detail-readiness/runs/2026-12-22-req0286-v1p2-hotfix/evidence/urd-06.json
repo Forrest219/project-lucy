@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "id": "owner_ready_overview",
+      "browserMs": 146,
+      "apiMs": null,
+      "screenshot": "urd10-ready-overview.png",
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 29,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "owner_ready_history",
+      "browserMs": 139,
+      "apiMs": 17,
+      "screenshot": "urd06-owner-history-ready.png",
+      "card": {
+        "readiness": "ready",
+        "tone": "success",
+        "className": "rounded-lg border px-4 py-3 text-sm border-success bg-success-soft text-success-strong",
+        "statusLabel": "明细主路径已就绪",
+        "text": "明细主路径已就绪ready全部来源与执行层连接已就绪（已加载 1 / 配置 1），最近只读自检：2026-12-22T17:06:48.579Z基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:06:48.579Z核验时间（verificationCheckedAt）：2026-12-22T17:06:47.712Z上次真实重载（reloadFinishedAt）：2026-12-22T17:06:45.000Z重新只读自检"
+      },
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 17,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "operator_ready_overview",
+      "browserMs": 497,
+      "apiMs": 28,
+      "screenshot": "urd06-operator-overview-ready.png",
+      "cardCount": 0,
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 19,
+            "reloadStatus": null
+          },
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 28,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "operator_ready_history",
+      "browserMs": 186,
+      "apiMs": 22,
+      "screenshot": "urd06-operator-history-ready.png",
+      "card": {
+        "readiness": "ready",
+        "tone": "success",
+        "className": "rounded-lg border px-4 py-3 text-sm border-success bg-success-soft text-success-strong",
+        "statusLabel": "明细主路径已就绪",
+        "text": "明细主路径已就绪ready全部来源与执行层连接已就绪（已加载 1 / 配置 1），最近只读自检：2026-12-22T17:06:51.288Z基线/服务代次：5 / 5连接（已加载/配置/未知）：1/1/0自检时间（selfCheckCheckedAt）：2026-12-22T17:06:51.288Z核验时间（verificationCheckedAt）：2026-12-22T17:06:47.712Z上次真实重载（reloadFinishedAt）：2026-12-22T17:06:45.000Z重新只读自检"
+      },
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 22,
+            "reloadStatus": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "operator_cold_overview",
+      "browserMs": 200,
+      "apiMs": 28,
+      "coldHintVisible": true,
+      "cardCount": 0,
+      "screenshot": "urd06-operator-overview-cold.png",
+      "toastText": [],
+      "badResponses": [],
+      "network": {
+        "controlPlanePosts": [],
+        "api": [
+          {
+            "method": "GET",
+            "urlPath": "/api/diff-summary",
+            "status": 200,
+            "durationMs": 23,
+            "reloadStatus": null
+          },
+          {
+            "method": "GET",
+            "urlPath": "/api/semantic-assets/publish-authority",
+            "status": 200,
+            "durationMs": 28,
+            "reloadStatus": null
+          }
+        ]
+      }
+    }
+  ]
+}

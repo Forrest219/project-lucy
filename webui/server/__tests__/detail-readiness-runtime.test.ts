@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   getCachedDetailReadinessReport,
   parseReindexCounts,
+  pickLatestIsoTimestamp,
   recordReindexExecutionHealthRefresh,
   resetDetailReadinessRuntimeForTests,
   runDetailReadinessSelfCheck
 } from "../detail-readiness-runtime.js";
 import {
+  listExecutionRuntimeObservations,
   readKtxYamlDigest,
   recordExecutionRuntimeObservation,
   resetExecutionRuntimeObservationsForTests
@@ -86,6 +88,162 @@ describe("REQ-0286 detail-readiness-runtime", () => {
     });
     expect(refreshed.verificationCheckedAt).toBe("2026-12-19T00:16:00Z");
     expect(refreshed.reloadFinishedAt).toBe("2026-12-14T08:28:12Z");
+  });
+
+  it("SC-09: pickLatestIsoTimestamp picks the later valid timestamp and tolerates invalid ISO strings", () => {
+    expect(
+      pickLatestIsoTimestamp("2026-12-14T08:28:12Z", "2026-12-22T10:00:00.000Z")
+    ).toBe("2026-12-22T10:00:00.000Z");
+    expect(
+      pickLatestIsoTimestamp("2026-12-22T10:00:00.000Z", "2026-12-14T08:28:12Z")
+    ).toBe("2026-12-22T10:00:00.000Z");
+    expect(
+      pickLatestIsoTimestamp("2026-12-22T10:00:00Z", "2026-12-22T10:00:00Z")
+    ).toBe("2026-12-22T10:00:00Z");
+    expect(pickLatestIsoTimestamp("not-an-iso", "2026-12-22T10:00:00Z")).toBe(
+      "2026-12-22T10:00:00Z"
+    );
+    expect(pickLatestIsoTimestamp("2026-12-22T10:00:00Z", "2026-02-30T00:00:00Z")).toBe(
+      "2026-12-22T10:00:00Z"
+    );
+    expect(pickLatestIsoTimestamp(null, "garbage")).toBeNull();
+    expect(() => pickLatestIsoTimestamp("boom", "also-bad")).not.toThrow();
+  });
+
+  it("SC-08/SC-09: verified reload state becomes ready with honest counts and no forged observations", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-detail-readiness-reload-"));
+    try {
+      await mkdir(path.join(dir, ".ktx-ui"), { recursive: true });
+      await writeFile(
+        path.join(dir, "ktx.yaml"),
+        `connections:
+  demo-mysql:
+    schemas: [demo]
+  demo-warehouse:
+    schemas: [dw]
+`,
+        "utf8"
+      );
+      const digest = await readKtxYamlDigest(dir);
+      await writeFile(
+        path.join(dir, ".ktx-ui", "ktx-reload.state.json"),
+        JSON.stringify({
+          activation: "current",
+          activationDigest: digest,
+          reload: {
+            state: "succeeded",
+            requestId: "req-t1",
+            digest,
+            startedAt: "2026-12-22T09:59:00Z",
+            finishedAt: "2026-12-22T10:00:00Z"
+          },
+          verification: {
+            state: "verified",
+            digest,
+            checkedAt: "2026-12-22T10:00:00Z"
+          },
+          verifiedDigest: digest
+        }),
+        "utf8"
+      );
+      await runDetailReadinessSelfCheck(dir, {
+        readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+        readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+        peekExecutionHealth: () => ({
+          status: "reload_required",
+          loadedConnections: 0,
+          unknownConnections: 2,
+          verificationCheckedAt: "2026-12-14T08:28:12Z",
+          reloadFinishedAt: "2026-12-14T08:28:12Z"
+        }),
+        nowIso: () => "2026-12-19T00:15:00Z"
+      });
+
+      const report = await runDetailReadinessSelfCheck(dir, {
+        readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+        readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+        nowIso: () => "2026-12-22T10:05:00Z"
+      });
+
+      expect(report.executionReloadSummary.status).toBe("ready");
+      expect(report.executionReloadSummary.verificationCheckedAt).toBe("2026-12-22T10:00:00Z");
+      expect(report.executionReloadSummary.reloadFinishedAt).toBe("2026-12-22T10:00:00Z");
+      expect(report.executionReloadSummary.configuredConnections).toBe(2);
+      expect(report.executionReloadSummary.loadedConnections).toBe(0);
+      expect(report.executionReloadSummary.unknownConnections).toBe(2);
+      expect(report.detailReadiness).toBe("ready");
+      expect(report.recommendedAction).toBe("none");
+      expect(listExecutionRuntimeObservations(digest)).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("SC-09: invalid probe timestamps preserve valid cached timestamps without throwing", async () => {
+    await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => 13,
+      peekExecutionHealth: () => ({
+        status: "reload_required",
+        loadedConnections: 5,
+        unknownConnections: 8,
+        verificationCheckedAt: "2026-12-14T08:28:12Z",
+        reloadFinishedAt: "2026-12-14T08:28:12Z"
+      }),
+      nowIso: () => "2026-12-19T00:15:00Z"
+    });
+
+    const report = await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => 13,
+      peekExecutionHealth: () => ({
+        status: "reload_required",
+        loadedConnections: 5,
+        unknownConnections: 8,
+        verificationCheckedAt: "not-an-iso",
+        reloadFinishedAt: "2026-02-30T00:00:00Z"
+      }),
+      nowIso: () => "2026-12-22T10:05:00Z"
+    });
+
+    expect(report.executionReloadSummary.verificationCheckedAt).toBe("2026-12-14T08:28:12Z");
+    expect(report.executionReloadSummary.reloadFinishedAt).toBe("2026-12-14T08:28:12Z");
+  });
+
+  it("SC-09: cached ready status cannot mask a live reload_required probe", async () => {
+    const first = await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => 13,
+      peekExecutionHealth: () => ({
+        status: "ready",
+        loadedConnections: 13,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-22T10:00:00Z",
+        reloadFinishedAt: "2026-12-22T10:00:00Z"
+      }),
+      nowIso: () => "2026-12-22T10:05:00Z"
+    });
+    expect(first.executionReloadSummary.status).toBe("ready");
+
+    const second = await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => 13,
+      peekExecutionHealth: () => ({
+        status: "reload_required",
+        loadedConnections: 13,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-22T10:00:00Z",
+        reloadFinishedAt: "2026-12-22T10:00:00Z"
+      }),
+      nowIso: () => "2026-12-22T10:06:00Z"
+    });
+    expect(second.executionReloadSummary.status).toBe("reload_required");
+    expect(second.detailReadiness).toBe("degraded_unverified");
+    expect(second.recommendedAction).toBe("trigger_execution_reload_verify");
   });
 
   it("excludes the internal lucy-ops connection from business execution health", async () => {

@@ -71,6 +71,56 @@ export function getCachedDetailReadinessReport(): DetailReadinessReport | null {
   return runtimeState.lastReport;
 }
 
+const ISO_TIMESTAMP_RE =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})?$/;
+
+function parseValidIsoMs(value: string | null | undefined): number | null {
+  if (typeof value !== "string") return null;
+  const match = ISO_TIMESTAMP_RE.exec(value);
+  if (!match) return null;
+  const year = Number.parseInt(match[1]!, 10);
+  const month = Number.parseInt(match[2]!, 10);
+  const day = Number.parseInt(match[3]!, 10);
+  const hour = Number.parseInt(match[4]!, 10);
+  const minute = Number.parseInt(match[5]!, 10);
+  const second = Number.parseInt(match[6]!, 10);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  // Date.parse rolls impossible dates (e.g. 2026-02-30) into the next month.
+  const calendarCheck = new Date(Date.UTC(year, month - 1, day));
+  if (
+    calendarCheck.getUTCFullYear() !== year ||
+    calendarCheck.getUTCMonth() !== month - 1 ||
+    calendarCheck.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  const zone = match[8];
+  if (zone && zone !== "Z") {
+    const zoneHour = Number.parseInt(zone.slice(1, 3), 10);
+    const zoneMinute = Number.parseInt(zone.slice(4, 6), 10);
+    if (zoneHour > 23 || zoneMinute > 59) return null;
+  }
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * LUCY-041: invalid/unparseable ISO strings are treated as null without throwing.
+ * Returns the later valid timestamp; on equal timestamps the live probe wins.
+ */
+export function pickLatestIsoTimestamp(
+  cached: string | null | undefined,
+  probe: string | null | undefined
+): string | null {
+  const cachedMs = parseValidIsoMs(cached);
+  const probeMs = parseValidIsoMs(probe);
+  if (cachedMs === null) return probeMs === null ? null : probe!;
+  if (probeMs === null) return cached!;
+  return probeMs >= cachedMs ? probe! : cached!;
+}
+
 /**
  * REQ-0286 §2.2: refreshes verificationCheckedAt after reindex/self-check completion,
  * without forging reloadFinishedAt when no real execution reload occurred.
@@ -128,9 +178,19 @@ async function readLocalExecutionHealthReadOnly(
   const evidencedCount = loadedConnections + staleConnections;
   const unknownConnections = Math.max(0, businessConnectionIds.length - evidencedCount);
 
+  const reloadActivation: string | undefined = reloadState?.activation;
+  const activationIsActive = reloadActivation === "current" || reloadActivation === "active";
   let status: ExecutionHealthSnapshotInput["status"] = "unverified";
   if (reloadState?.activation === "reload_required" || staleConnections > 0) {
     status = "reload_required";
+  } else if (
+    activationIsActive &&
+    reloadState?.verification?.state === "verified" &&
+    staleConnections === 0
+  ) {
+    // Spec 191 §5.4: reload verification is the readiness proof; unqueried
+    // connections stay honestly counted without fabricating observations.
+    status = "ready";
   } else if (
     businessConnectionIds.length > 0 &&
     unknownConnections === 0 &&
@@ -146,8 +206,11 @@ async function readLocalExecutionHealthReadOnly(
     configuredConnections: businessConnectionIds.length,
     loadedConnections,
     unknownConnections,
-    verificationCheckedAt: reloadState?.verification?.checkedAt ?? probe?.checkedAt ?? null,
-    reloadFinishedAt: reloadState?.reload?.finishedAt ?? null
+    verificationCheckedAt: pickLatestIsoTimestamp(
+      reloadState?.verification?.checkedAt ?? null,
+      probe?.checkedAt ?? null
+    ),
+    reloadFinishedAt: pickLatestIsoTimestamp(reloadState?.reload?.finishedAt ?? null, null)
   };
 }
 
@@ -194,16 +257,20 @@ export async function runDetailReadinessSelfCheck(
 
     const mergedHealth: ExecutionHealthSnapshotInput = {
       status:
-        runtimeState.executionHealth.status === "ready" && unknownConnections === 0
-          ? "ready"
+        probe.status === "reload_required"
+          ? "reload_required"
           : (probe.status ?? runtimeState.executionHealth.status),
       configuredConnections,
       loadedConnections,
       unknownConnections,
-      verificationCheckedAt:
-        runtimeState.executionHealth.verificationCheckedAt ?? probe.verificationCheckedAt ?? null,
-      reloadFinishedAt:
-        runtimeState.executionHealth.reloadFinishedAt ?? probe.reloadFinishedAt ?? null
+      verificationCheckedAt: pickLatestIsoTimestamp(
+        runtimeState.executionHealth.verificationCheckedAt,
+        probe.verificationCheckedAt
+      ),
+      reloadFinishedAt: pickLatestIsoTimestamp(
+        runtimeState.executionHealth.reloadFinishedAt,
+        probe.reloadFinishedAt
+      )
     };
 
     const publishAuthorityInput: PublishAuthoritySnapshotInput = {
