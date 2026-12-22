@@ -62,6 +62,8 @@
     "lint:handbook-anchors:test": "node --test scripts/gates/handbook-anchor-gate.test.mjs",
     "lint:codename-freeze": "node scripts/gates/lint-codename-freeze.mjs",
     "lint:codename-freeze:test": "node --test scripts/gates/lint-codename-freeze.test.mjs",
+    "lint:capability-manifest": "node scripts/gates/capability-manifest.mjs",
+    "lint:capability-manifest:test": "node --test scripts/gates/capability-manifest.test.mjs",
     "lint:terminology": "node webui/scripts/lint-terminology.mjs",
     "lint:ia-boundary": "node webui/scripts/lint-ia-boundary.mjs",
     "lint:url-driven-input": "node webui/scripts/lint-url-driven-input.mjs",

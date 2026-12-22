@@ -1692,6 +1692,18 @@
         "status": "exempt",
         "reason": "REQ-0297 面向进程生命周期黑匣子、轻量脱敏访问日志、事件循环卡顿抓拍与一键诊断包只读导出，未改变 MCP 问询执行算法；按分级验收规则免独立 UAT-MIP，WebUI 入口与有界缓冲导出耗时在套件内实测并分列计时。"
       }
+    },
+    "UAT-SUITE-REQ0304-CAPABILITY-SHOWCASE": {
+      "dir": "req0304-capability-showcase",
+      "faces": [
+        "webui",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0304 面向静态能力总览页、CI 事实源漂移门禁与 Agent 自接入配置片段同源性，未改动 MCP 问询执行算法、ACL 或审计运行代码；按分级验收规则免独立 UAT-MIP。"
+      }
     }
   }
 }

@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<!--
+| 元数据 | 内容 |
+|---|---|
+| 文档名称 | Lucy 能力总览与 Agent 自接入 |
+| 文档类型 | User Guide（由 scripts/gates/capability-manifest.mjs 自动生成，禁止手工修改数字） |
+| 关联需求 | REQ-0304（目标版本 v0.45.0） |
+| 事实源 | webui/server/mcp/tool-registry.ts · webui/src/lib/mcpEndpoint.ts · skills/ · wiki/ |
+| 输出位置 | docs/user-guide/capabilities.html |
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title translate="no" class="notranslate">能力总览与 Agent 自接入 · Lucy 帮助文档</title>
+<link rel="stylesheet" href="assets/user-guide.css">
+<style>
+  .cap-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+  }
+  .cap-kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .cap-kpi-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--deep);
+    letter-spacing: -0.02em;
+  }
+  .cap-kpi-label {
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .cap-kpi-sub {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .cap-scenario-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 18px;
+    margin-top: 16px;
+  }
+  .cap-scenario-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cap-card-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+  }
+  .cap-card-summary {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .cap-step-list {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+    display: grid;
+    gap: 10px;
+  }
+  .cap-step {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+  }
+  .cap-step-num {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--deep);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .cap-step-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .cap-step-body p {
+    margin: 5px 0 0;
+    font-size: 13.5px;
+    color: var(--ink);
+  }
+  .cap-step-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .cap-tool-name {
+    font-weight: 600;
+    color: var(--deep);
+  }
+  .step-alias {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .badge-cond {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .cap-cond-note {
+    margin: 4px 0 0;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .cap-defense-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .cap-defense-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--teal);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .cap-defense-level {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 0.06em;
+  }
+  .cap-defense-card h3 {
+    margin: 4px 0 8px;
+    font-size: 16px;
+  }
+  .cap-defense-card p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .cap-defense-gate {
+    margin-top: 10px !important;
+    padding-top: 8px;
+    border-top: 1px solid var(--soft);
+    color: var(--ink) !important;
+    font-size: 13px !important;
+  }
+  .cap-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 12px;
+  }
+  .cap-tab-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cap-tab-btn.is-active {
+    background: var(--deep);
+    border-color: var(--deep);
+    color: #fff;
+  }
+  .cap-code-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .cap-code-hint {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .cap-copy-btn {
+    border: 1px solid var(--teal);
+    background: var(--surface);
+    color: var(--teal);
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cap-copy-btn:hover {
+    background: var(--teal);
+    color: #fff;
+  }
+  .cap-domain-list {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .cap-scenario-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><strong translate="no" class="notranslate brand-product" data-brand-product="Lucy">Lucy</strong><span>帮助文档中心</span></a>
+    <div class="nav-group">
+      <p class="nav-title">开始</p>
+      <a class="nav-link" href="index.html">帮助中心首页</a>
+      <a class="nav-link active" href="capabilities.html">能力总览与自接入</a>
+      <a class="nav-link" href="product-intro.html">产品介绍</a>
+      <a class="nav-link" href="lucy-architecture-diagram.html">架构总览</a>
+      <a class="nav-link" href="lucy-docs-flows.html">摄取与服务</a>
+      <a class="nav-link" href="getting-started.html">5 分钟理解 <span translate="no" class="notranslate brand-product" data-brand-product="Lucy">Lucy</span></a>
+      <a class="nav-link" href="concepts.html">核心概念</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">用户指南</p>
+      <a class="nav-link" href="workflows.html">常见任务流</a>
+      <a class="nav-link" href="asking-better.html">如何问得更好</a>
+      <a class="nav-link" href="troubleshooting.html">故障处理</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">管理员指南</p>
+      <a class="nav-link" href="quickstart-admin.html">快速部署</a>
+      <a class="nav-link" href="data-sources.html">数据源接入</a>
+      <a class="nav-link" href="permissions.html">权限与 <span translate="no" class="notranslate">ACL</span></a>
+      <a class="nav-link" href="webui-guide.html"><span translate="no" class="notranslate">WebUI</span> 指南</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">治理与安全</p>
+      <a class="nav-link" href="trust.html">可信机制</a>
+      <a class="nav-link" href="eval-meta-governance-training.html">质量评测培训</a>
+      <a class="nav-link" href="skills.html"><span translate="no" class="notranslate">Skill</span> 管理</a>
+    </div>
+    <div class="nav-group">
+      <p class="nav-title">参考</p>
+      <a class="nav-link" href="mcp-reference.html"><span translate="no" class="notranslate">MCP</span> 接入参考</a>
+      <a class="nav-link" href="integration-mcp-python-java.html"><span translate="no" class="notranslate">Python</span>／<span translate="no" class="notranslate">Java</span> 查数</a>
+      <a class="nav-link" href="glossary.html">术语表</a>
+      <a class="nav-link" href="release-notes.html">更新日志</a>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="hero" id="capability-hero">
+      <span translate="no" class="eyebrow notranslate">Capability Showcase · Agent Self-Onboarding</span>
+      <h1><span translate="no" class="notranslate brand-product" data-brand-product="Lucy">Lucy</span> 问数能力总览与 <span translate="no" class="notranslate">Agent</span> 自接入</h1>
+      <p class="lead">面向企业问数场景的受治理只读 <span translate="no" class="notranslate">MCP</span> 数据层：所有工具数量、业务 <span translate="no" class="notranslate">Skill</span> 与知识包计数均由代码事实源自动派生并受 <span translate="no" class="notranslate">CI</span> 门禁校验，安全拦截全部由服务端强制执行。</p>
+
+      <div class="cap-kpi-grid" aria-label="能力规模总览">
+        <div class="cap-kpi">
+          <div class="cap-kpi-value" data-manifest-field="toolCount">15</div>
+          <div class="cap-kpi-label">问数面 <span translate="no" class="notranslate">MCP</span> 工具（<span translate="no" class="notranslate">canonical</span>）</div>
+          <div class="cap-kpi-sub">单列 20 个 <span translate="no" class="notranslate">legacy alias</span> · 含 5 个条件启用工具</div>
+        </div>
+        <div class="cap-kpi">
+          <div class="cap-kpi-value" data-manifest-field="domainCount">2</div>
+          <div class="cap-kpi-label">问数能力域</div>
+          <div class="cap-kpi-sub"><code translate="no" class="notranslate">data</code>（11）· <code translate="no" class="notranslate">context</code>（4）</div>
+        </div>
+        <div class="cap-kpi">
+          <div class="cap-kpi-value" data-manifest-field="skillCount">4</div>
+          <div class="cap-kpi-label">业务 <span translate="no" class="notranslate">Skill</span> 目录</div>
+          <div class="cap-kpi-sub">由根级 <code translate="no" class="notranslate">skills/</code> 派生（不含运维包）</div>
+        </div>
+        <div class="cap-kpi">
+          <div class="cap-kpi-value" data-manifest-field="wikiPackCount">1</div>
+          <div class="cap-kpi-label">业务知识包</div>
+          <div class="cap-kpi-sub">由根级 <code translate="no" class="notranslate">wiki/</code> 派生（不含运维包）</div>
+        </div>
+        <div class="cap-kpi">
+          <div class="cap-kpi-value">全链路</div>
+          <div class="cap-kpi-label">审计留痕</div>
+          <div class="cap-kpi-sub">每次问答落 <code translate="no" class="notranslate">traceId</code>，可回放、可对账</div>
+        </div>
+      </div>
+
+      <p class="cap-domain-list">
+        <strong>能力域工具清单：</strong>
+        <code translate="no" class="notranslate">data</code>（<code translate="no" class="notranslate">data_catalog_list</code> · <code translate="no" class="notranslate">data_schema_get</code> · <code translate="no" class="notranslate">data_query_run</code> · <code translate="no" class="notranslate">data_detail_fetch</code> · <code translate="no" class="notranslate">data_query_explain</code> · <code translate="no" class="notranslate">data_template_run</code> · <code translate="no" class="notranslate">data_session_continue</code> · <code translate="no" class="notranslate">data_session_begin</code> · <code translate="no" class="notranslate">data_handoff_prepare</code> · <code translate="no" class="notranslate">metric_search</code> · <code translate="no" class="notranslate">metric_get</code>）；<code translate="no" class="notranslate">context</code>（<code translate="no" class="notranslate">wiki_search</code> · <code translate="no" class="notranslate">wiki_get</code> · <code translate="no" class="notranslate">skill_search</code> · <code translate="no" class="notranslate">skill_get</code>）。
+      </p>
+    </header>
+
+    <section id="quickstart-5min">
+      <h2>5 分钟最小验证路径</h2>
+      <p>在 <span translate="no" class="notranslate">lean Docker demo</span> 栈（<code translate="no" class="notranslate">demo-mysql</code>）上验证连通与首查。<strong>计时口径</strong>：自 <code translate="no" class="notranslate">/api/health</code> 返回 <code translate="no" class="notranslate">200</code> 后执行首个接入动作起，至首条 <span translate="no" class="notranslate">demo</span> <code translate="no" class="notranslate">lucy_query</code> 返回结果止，目标 ≤ 5 分钟（不含镜像构建与代码检出）。</p>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h3>调用 <code translate="no" class="notranslate">tools/list</code> 验证连通与身份可见面</h3>
+            <p>使用下方自接入片段配置好 <span translate="no" class="notranslate">MCP</span> <span translate="no" class="notranslate">Endpoint</span> 与 <span translate="no" class="notranslate">Bearer Token</span> 后，发起 <code translate="no" class="notranslate">tools/list</code>。正常连接将返回当前角色授权的只读问数工具清单（<span translate="no" class="notranslate">R1</span> 冻结档位默认暴露 6 工具子集）。</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h3>执行首条 <span translate="no" class="notranslate">demo</span> <code translate="no" class="notranslate">lucy_query</code> 获取只读结果</h3>
+            <p>调用 <code translate="no" class="notranslate">data_query_run</code>（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_query</code>）查询示例表聚合指标；返回结果即完成最小端到端验证。若遇到 401／403 或连接超时，请先核对 <span translate="no" class="notranslate">Token</span> 权限与 <a href="troubleshooting.html">故障处理指南</a>，完整步骤见 <a href="mcp-reference.html"><span translate="no" class="notranslate">MCP</span> 接入参考</a>。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scenarios">
+      <h2>5 个高频问数场景与只读步骤流</h2>
+      <p>以下场景仅覆盖普通问数 <span translate="no" class="notranslate">MCP</span> 用户路径，全部工具名均从 <span translate="no" class="notranslate">Tool Registry</span> 问数面派生，每步风险标注严格限定为 <span class="badge badge-teal">只读（元数据）</span> 或 <span class="badge badge-gold">只读（数据行）</span>，无任何写工具步骤。</p>
+      <div class="cap-scenario-grid">
+      <article class="card cap-scenario-card" data-scenario-id="first-connect-and-query">
+        <div class="cap-card-kicker">场景 01</div>
+        <h3>首次接入并跑通首个查询</h3>
+        <p class="cap-card-summary">面向刚拿到 <span translate="no" class="notranslate">Token</span> 的问数 <span translate="no" class="notranslate">Agent</span>：先盘点可用数据目录，再读取表结构与口径，最后发出首条只读查询。</p>
+        <ol class="cap-step-list">
+          <li class="cap-step">
+            <span class="cap-step-num">01</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_catalog_list</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_catalog</code> / <code translate="no" class="notranslate">kx_catalog</code> / <code translate="no" class="notranslate">connection_list</code> / <code translate="no" class="notranslate">discover_data</code> / <code translate="no" class="notranslate">dictionary_search</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>列举当前身份可见的数据源与启用表目录，确认数据范围。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">02</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_schema_get</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_read_source</code> / <code translate="no" class="notranslate">lucy_freshness</code> / <code translate="no" class="notranslate">entity_details</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>读取目标表的字段清单、语义描述与数据新鲜度基准时间。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">03</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_query_run</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_query</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>按指定指标、维度与过滤条件执行首条只读结构化查询。</p>
+            </div>
+          </li>
+        </ol>
+      </article>
+
+      <article class="card cap-scenario-card" data-scenario-id="daily-metric-query">
+        <div class="cap-card-kicker">场景 02</div>
+        <h3>日常业务取数（指标＋维度＋过滤）</h3>
+        <p class="cap-card-summary">优先复用企业官方指标定义与已发布认证路径，减少临时口算偏差，适用于周会、月会与经营复盘。</p>
+        <ol class="cap-step-list">
+          <li class="cap-step">
+            <span class="cap-step-num">01</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">metric_search</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_metric_search</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span> <span class="badge badge-cond">条件启用：<code translate="no" class="notranslate">metrics_flag</code></span>
+              </div>
+              <p>按业务关键词检索官方指标目录，确认是否已有标准口径。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">02</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">metric_get</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_metric_read</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span> <span class="badge badge-cond">条件启用：<code translate="no" class="notranslate">metrics_flag</code></span>
+              </div>
+              <p>读取目标指标的定义、适用数据源、计算口径与维度约束。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">03</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_query_run</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_query</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>带标准度量、分组维度与时间过滤执行只读查询。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">04</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_template_run</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_certified_route</code> / <code translate="no" class="notranslate">lucy_report_template</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>对高频固定报表直接调用已发布的只读认证路径（模板查询）。</p>
+            </div>
+          </li>
+        </ol>
+        <p class="cap-cond-note">其中 <code translate="no" class="notranslate">metric_search</code> 与 <code translate="no" class="notranslate">metric_get</code> 属条件启用工具（启用标志：<code translate="no" class="notranslate">metrics_flag</code>）；未开启指标目录时可直接从 <code translate="no" class="notranslate">data_catalog_list</code> 与 <code translate="no" class="notranslate">data_query_run</code> 切入。</p>
+      </article>
+
+      <article class="card cap-scenario-card" data-scenario-id="trace-caliber-and-freshness">
+        <div class="cap-card-kicker">场景 03</div>
+        <h3>追溯计算口径与数据新鲜度</h3>
+        <p class="cap-card-summary">当会议上出现两个口径不一致的数字时，先查业务知识包与表新鲜度，再把实际查询计划透明解释出来。</p>
+        <ol class="cap-step-list">
+          <li class="cap-step">
+            <span class="cap-step-num">01</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">wiki_search</code>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>检索业务知识包中的口径说明、剔除规则与命名约定。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">02</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">wiki_get</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">wiki_read</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>读取命中的业务知识正文，核对官方口径边界与例外条款。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">03</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_schema_get</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_read_source</code> / <code translate="no" class="notranslate">lucy_freshness</code> / <code translate="no" class="notranslate">entity_details</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>核查底层表字段暴露范围与最新数据基准截止时间。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">04</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_query_explain</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_explain_query</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>只读解释本次查询的语义路由、过滤条件与执行计划。</p>
+            </div>
+          </li>
+        </ol>
+      </article>
+
+      <article class="card cap-scenario-card" data-scenario-id="skill-and-wiki-guided-analysis">
+        <div class="cap-card-kicker">场景 04</div>
+        <h3>加载业务 <span translate="no" class="notranslate">Skill</span> 与知识包自助追问</h3>
+        <p class="cap-card-summary">让 <span translate="no" class="notranslate">Agent</span> 按团队沉淀的业务 <span translate="no" class="notranslate">Skill</span> 规程执行拆解分析，在既有安全边界内完成多轮深入追问。</p>
+        <ol class="cap-step-list">
+          <li class="cap-step">
+            <span class="cap-step-num">01</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">skill_search</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_skill_search</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>按分析主题检索当前身份可用的业务 <span translate="no" class="notranslate">Skill</span> 规程清单。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">02</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">skill_get</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_skill_read</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>读取业务 <span translate="no" class="notranslate">Skill</span> 的分析步骤、口径检查项与输出规范。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">03</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_query_run</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_query</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>按规程分步拉取聚合结果并核对关键分项差异。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">04</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_session_continue</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_continue_question</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>在单轮问询预算用尽后发起受控续查，继续完成剩余拆解。</p>
+            </div>
+          </li>
+        </ol>
+      </article>
+
+      <article class="card cap-scenario-card" data-scenario-id="audit-replay-and-detail-verify">
+        <div class="cap-card-kicker">场景 05</div>
+        <h3>深挖明细核对与回放一次问答</h3>
+        <p class="cap-card-summary">面向需要核对原始明细行或对单次复杂问询做全链路复核的场景，兼顾预算护栏与可追溯性。</p>
+        <ol class="cap-step-list">
+          <li class="cap-step">
+            <span class="cap-step-num">01</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_session_begin</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_begin_question</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span> <span class="badge badge-cond">条件启用：<code translate="no" class="notranslate">begin_question_flag</code></span>
+              </div>
+              <p>显式声明本次业务问题边界，便于服务端归集同一轮问答上下文。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">02</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_query_run</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_query</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span>
+              </div>
+              <p>执行聚合或预览查询，确认异常分组与目标范围。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">03</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_detail_fetch</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_fetch_detail</code>）</span>
+                <span class="badge badge-gold" data-risk-badge="只读（数据行）">只读（数据行）</span> <span class="badge badge-cond">条件启用：<code translate="no" class="notranslate">frozen_detail</code></span>
+              </div>
+              <p>在满足只读明细门禁的前提下，按条件分页提取受控明细行。</p>
+            </div>
+          </li>
+          <li class="cap-step">
+            <span class="cap-step-num">04</span>
+            <div class="cap-step-body">
+              <div class="cap-step-head">
+                <code translate="no" class="cap-tool-name notranslate">data_session_continue</code> <span class="step-alias">（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_continue_question</code>）</span>
+                <span class="badge badge-teal" data-risk-badge="只读（元数据）">只读（元数据）</span>
+              </div>
+              <p>若核对跨多轮触发预算上限，经受控续查继续并保留完整 <code translate="no" class="notranslate">traceId</code> 留痕。</p>
+            </div>
+          </li>
+        </ol>
+        <p class="cap-cond-note">其中 <code translate="no" class="notranslate">data_session_begin</code>（启用标志：<code translate="no" class="notranslate">begin_question_flag</code>）与 <code translate="no" class="notranslate">data_detail_fetch</code>（启用标志：<code translate="no" class="notranslate">frozen_detail</code>）属条件启用工具，按实例策略开启后生效。</p>
+      </article>
+      </div>
+    </section>
+
+    <section id="security-levels">
+      <h2>四级服务端强制安全防线</h2>
+      <p>与依赖客户端自觉传参的确认模式不同，<span translate="no" class="notranslate brand-product" data-brand-product="Lucy">Lucy</span> 的全部拦截、裁剪与拒绝均在<strong>服务端 <span translate="no" class="notranslate">Proxy</span> 强制执行</strong>，不依赖客户端自觉，也不存在绕过参数。</p>
+      <div class="cap-defense-grid">
+        <article class="cap-defense-card">
+          <div translate="no" class="cap-defense-level notranslate">LEVEL 1</div>
+          <h3>只读数据面硬锁</h3>
+          <p>数据面声明 <code translate="no" class="notranslate">writeOperationsAllowed: false</code> 与 <code translate="no" class="notranslate">rawSqlAllowed: false</code>，问数工具天然只读、不接受任意裸 <span translate="no" class="notranslate">SQL</span>。</p>
+          <p class="cap-defense-gate"><strong>拦截时机：</strong>服务端执行层在请求入口直接锁死写操作与裸 <span translate="no" class="notranslate">SQL</span>，阻断一切数据篡改副作用。</p>
+        </article>
+        <article class="cap-defense-card">
+          <div translate="no" class="cap-defense-level notranslate">LEVEL 2</div>
+          <h3>鉴权前置与行列／口径门禁</h3>
+          <p>身份鉴权与行列级权限裁剪在参数校验与查询执行前强制完成；多源歧义由 <code translate="no" class="notranslate">source_ambiguity_gate</code>、口径歧义由 <code translate="no" class="notranslate">caliber_binding</code> 拦截澄清。</p>
+          <p class="cap-defense-gate"><strong>拦截时机：</strong>服务端 <span translate="no" class="notranslate">Proxy</span> 在工具调度前置阶段拦住越权表／列／行访问以及未消歧的多源或口径猜测。</p>
+        </article>
+        <article class="cap-defense-card">
+          <div translate="no" class="cap-defense-level notranslate">LEVEL 3</div>
+          <h3>问询预算与受控续查</h3>
+          <p>服务端按单次问询步数与预算配额限流；用尽后须经 <code translate="no" class="notranslate">data_session_continue</code>（<span translate="no" class="notranslate">legacy</span>：<code translate="no" class="notranslate">lucy_continue_question</code>）受控续查再开一档数据额度。</p>
+          <p class="cap-defense-gate"><strong>拦截时机：</strong>服务端预算账本在配额触顶时暂停继续拉数，防止失控循环查询拖垮底层库。</p>
+        </article>
+        <article class="cap-defense-card">
+          <div translate="no" class="cap-defense-level notranslate">LEVEL 4</div>
+          <h3>全链路审计留痕</h3>
+          <p>每次问答与工具调用落独立 <code translate="no" class="notranslate">traceId</code>，完整记录身份、工具、参数与裁决结果，支持事后回放与对账。</p>
+          <p class="cap-defense-gate"><strong>拦截时机：</strong>服务端审计链路同步留痕每一次放行与拒绝，确保谁在何时问了什么均有据可查。</p>
+        </article>
+      </div>
+      <div class="callout warning">
+        <strong>管理面边界：</strong>配置与治理类写操作属 <code translate="no" class="notranslate">gov_*</code> 控制面，不在问数面开放、不在本页展开。
+      </div>
+    </section>
+
+    <section id="agent-onboarding">
+      <h2>两层 <span translate="no" class="notranslate">Agent</span> 自接入</h2>
+      <p>第一层提供可直接粘贴给任意 <span translate="no" class="notranslate">AI</span> 助手的自然语言接入引导；第二层提供与 <span translate="no" class="notranslate">Token</span> 签发成功页完全同源的配置片段（由 <code translate="no" class="notranslate">webui/src/lib/mcpEndpoint.ts</code> 派生，默认服务名为 <code translate="no" class="notranslate brand-server" data-brand-server="lucy-data-agent">lucy-data-agent</code>，品牌环境随 <code translate="no" class="notranslate">brandSlug</code> 动态替换）。</p>
+
+      <h3>第一层：自然语言引导话术</h3>
+      <div class="cap-code-bar">
+        <span class="cap-code-hint">复制后发送给你的 <span translate="no" class="notranslate">AI</span> 助手，并将部署地址与 <span translate="no" class="notranslate">Token</span> 替换为管理员签发值。</span>
+        <button type="button" class="cap-copy-btn" data-copy-target="onboarding-prompt">复制话术</button>
+      </div>
+      <pre translate="no" class="notranslate" id="onboarding-prompt" data-brand-template="true"><code>请帮我把当前助手接入 {{productName}} 数据问询服务（MCP Streamable HTTP）：
+1. 服务地址：https://&lt;your-lucy-host&gt;/mcp（请替换为管理员提供的部署地址）
+2. 服务名称：lucy-data-agent（按实例品牌自动派生）
+3. 认证方式：HTTP Header Authorization: Bearer &lt;LUCY_AGENT_TOKEN&gt;（凭据按现行 Token 签发流程向管理员获取）
+4. 接入后先调用 tools/list 确认可用工具，再用 data_catalog_list（legacy: lucy_catalog）与 data_query_run（legacy: lucy_query）跑通首条只读查询。</code></pre>
+
+      <h3>第二层：四客户端标准配置片段</h3>
+      <div class="cap-tabs notranslate" translate="no" role="tablist" aria-label="MCP 客户端配置片段">
+          <button type="button" class="cap-tab-btn is-active" role="tab" aria-selected="true" data-tab-target="hermes"><span translate="no" class="notranslate">Hermes</span></button>
+          <button type="button" class="cap-tab-btn" role="tab" aria-selected="false" data-tab-target="claude-code"><span translate="no" class="notranslate">Claude Code</span></button>
+          <button type="button" class="cap-tab-btn" role="tab" aria-selected="false" data-tab-target="codex"><span translate="no" class="notranslate">Codex</span></button>
+          <button type="button" class="cap-tab-btn" role="tab" aria-selected="false" data-tab-target="generic"><span translate="no" class="notranslate">Generic</span>（含 <span translate="no" class="notranslate">Cursor</span>）</button>
+      </div>
+        <div class="cap-tab-panel" role="tabpanel" data-tab-panel="hermes">
+          <div class="cap-code-bar">
+            <span class="cap-code-hint">粘贴到 <span translate="no" class="notranslate">Hermes</span> 的 <span translate="no" class="notranslate">MCP</span> 配置文件，替换部署地址与 <span translate="no" class="notranslate">Token</span>。</span>
+            <button type="button" class="cap-copy-btn" data-copy-target="snippet-hermes">复制配置</button>
+          </div>
+          <pre translate="no" class="notranslate" id="snippet-hermes" data-client="hermes" data-format="json"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;lucy-data-agent&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://&lt;your-lucy-host&gt;/mcp&quot;,
+      &quot;headers&quot;: {
+        &quot;Authorization&quot;: &quot;Bearer &lt;LUCY_AGENT_TOKEN&gt;&quot;
+      }
+    }
+  }
+}</code></pre>
+        </div>
+        <div class="cap-tab-panel" role="tabpanel" data-tab-panel="claude-code" hidden>
+          <div class="cap-code-bar">
+            <span class="cap-code-hint">粘贴到 <span translate="no" class="notranslate">Claude Code</span> 的 <span translate="no" class="notranslate">MCP</span> 配置文件，替换部署地址与 <span translate="no" class="notranslate">Token</span>。</span>
+            <button type="button" class="cap-copy-btn" data-copy-target="snippet-claude-code">复制配置</button>
+          </div>
+          <pre translate="no" class="notranslate" id="snippet-claude-code" data-client="claude-code" data-format="json"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;lucy-data-agent&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://&lt;your-lucy-host&gt;/mcp&quot;,
+      &quot;headers&quot;: {
+        &quot;Authorization&quot;: &quot;Bearer &lt;LUCY_AGENT_TOKEN&gt;&quot;
+      }
+    }
+  }
+}</code></pre>
+        </div>
+        <div class="cap-tab-panel" role="tabpanel" data-tab-panel="codex" hidden>
+          <div class="cap-code-bar">
+            <span class="cap-code-hint">写入 <code translate="no" class="notranslate">~/.codex/config.toml</code> 后重启 <span translate="no" class="notranslate">Codex</span> 会话生效。</span>
+            <button type="button" class="cap-copy-btn" data-copy-target="snippet-codex">复制配置</button>
+          </div>
+          <pre translate="no" class="notranslate" id="snippet-codex" data-client="codex" data-format="toml"><code># In ~/.codex/config.toml
+[mcp_servers.lucy-data-agent]
+url = &quot;https://&lt;your-lucy-host&gt;/mcp&quot;
+type = &quot;http&quot;
+headers = { Authorization = &quot;Bearer &lt;LUCY_AGENT_TOKEN&gt;&quot; }</code></pre>
+        </div>
+        <div class="cap-tab-panel" role="tabpanel" data-tab-panel="generic" hidden>
+          <div class="cap-code-bar">
+            <span class="cap-code-hint">适用于 <span translate="no" class="notranslate">Cursor</span> 及任意支持 <span translate="no" class="notranslate">Streamable HTTP</span> 的 <span translate="no" class="notranslate">MCP</span> 客户端。</span>
+            <button type="button" class="cap-copy-btn" data-copy-target="snippet-generic">复制配置</button>
+          </div>
+          <pre translate="no" class="notranslate" id="snippet-generic" data-client="generic" data-format="json"><code>{
+  &quot;mcpServers&quot;: {
+    &quot;lucy-data-agent&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://&lt;your-lucy-host&gt;/mcp&quot;,
+      &quot;headers&quot;: {
+        &quot;Authorization&quot;: &quot;Bearer &lt;LUCY_AGENT_TOKEN&gt;&quot;
+      }
+    }
+  }
+}</code></pre>
+        </div>
+    </section>
+
+    <section id="deep-links">
+      <h2>深入资料</h2>
+      <div class="hub-grid">
+        <a class="hub-card" href="getting-started.html">
+          <span class="tag">新手入门</span>
+          <h3>5 分钟理解 <span translate="no" class="notranslate brand-product" data-brand-product="Lucy">Lucy</span></h3>
+          <p>了解会议里最适合问的三类问题、边界条件与示例提问方式。</p>
+        </a>
+        <a class="hub-card" href="mcp-reference.html">
+          <span class="tag">接入参考</span>
+          <h3><span translate="no" class="notranslate">MCP</span> 接入参考</h3>
+          <p>查看完整的协议细节、鉴权头规范与多客户端排障手册。</p>
+        </a>
+        <a class="hub-card" href="trust.html">
+          <span class="tag">治理与安全</span>
+          <h3>可信机制</h3>
+          <p>深入了解语义口径守卫、行列级权限与审计回放机制。</p>
+        </a>
+        <a class="hub-card" href="workflows.html">
+          <span class="tag">进阶实战</span>
+          <h3>常见任务流</h3>
+          <p>按业务角色浏览完整分析任务流与问答协作范式。</p>
+        </a>
+      </div>
+    </section>
+
+    <nav class="section-nav" aria-label="上一篇和下一篇">
+      <a class="prev" href="index.html"><span class="nav-kicker">上一篇</span><span class="nav-label">帮助中心首页</span></a>
+      <a class="next" href="getting-started.html"><span class="nav-kicker">下一篇</span><span class="nav-label">5 分钟理解 <span translate="no" class="notranslate brand-product" data-brand-product="Lucy">Lucy</span></span></a>
+    </nav>
+
+    <p class="footer"><a href="index.html">返回帮助中心首页</a> · 事实源快照：<a href="assets/capability-manifest.json" translate="no" class="notranslate">capability-manifest.json</a></p>
+  </main>
+</div>
+<script>
+(function () {
+  var DEFAULT_PRODUCT = "Lucy";
+  var DEFAULT_SLUG = "lucy";
+  var brand = (window.__LUCY_BRANDING__ && typeof window.__LUCY_BRANDING__ === "object") ? window.__LUCY_BRANDING__ : {};
+  try {
+    var params = new URLSearchParams(window.location.search || "");
+    if (params.get("brand")) brand.productName = params.get("brand");
+    if (params.get("brandSlug")) brand.brandSlug = params.get("brandSlug");
+  } catch (_) {}
+  var productName = (brand.productName && String(brand.productName).trim()) || DEFAULT_PRODUCT;
+  var brandSlug = (brand.brandSlug && String(brand.brandSlug).trim()) || DEFAULT_SLUG;
+  var serverName = brandSlug + "-data-agent";
+
+  document.querySelectorAll("[data-brand-product]").forEach(function (el) {
+    el.textContent = productName;
+  });
+  document.querySelectorAll("[data-brand-server]").forEach(function (el) {
+    el.textContent = serverName;
+  });
+  var promptEl = document.getElementById("onboarding-prompt");
+  if (promptEl) {
+    promptEl.textContent = promptEl.textContent
+      .replace(/\{\{productName\}\}/g, productName)
+      .replace(new RegExp(DEFAULT_SLUG + "-data-agent", "g"), serverName);
+  }
+  if (brandSlug !== DEFAULT_SLUG) {
+    document.querySelectorAll("pre[data-client]").forEach(function (pre) {
+      pre.textContent = pre.textContent.replace(new RegExp(DEFAULT_SLUG + "-data-agent", "g"), serverName);
+    });
+  }
+
+  document.querySelectorAll(".cap-tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var target = btn.getAttribute("data-tab-target");
+      document.querySelectorAll(".cap-tab-btn").forEach(function (b) {
+        var active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".cap-tab-panel").forEach(function (panel) {
+        panel.hidden = panel.getAttribute("data-tab-panel") !== target;
+      });
+    });
+  });
+
+  document.querySelectorAll(".cap-copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var targetId = btn.getAttribute("data-copy-target");
+      var targetEl = targetId ? document.getElementById(targetId) : null;
+      if (!targetEl || !navigator.clipboard) return;
+      navigator.clipboard.writeText(targetEl.textContent || "").then(function () {
+        var orig = btn.textContent;
+        btn.textContent = "已复制";
+        setTimeout(function () { btn.textContent = orig; }, 1500);
+      }).catch(function () {});
+    });
+  });
+})();
+</script>
+</body>
+</html>

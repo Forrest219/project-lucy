@@ -1,0 +1,12 @@
+# UAT-SUITE-REQ0304-CAPABILITY-SHOWCASE｜验收用例明细
+
+> 套件状态：**NOT RUN**（待实机 Docker 与 MCP 客户端验收）
+
+| 用例 ID | 覆盖成功标准 | 场景描述 | 前置条件 | 验证步骤 | 预期结果 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `UAT-CAP-R0` | `SC-01` | 事实源漂移门禁与双侧篡改负向测试基线 | 仓库工作区就绪，Node.js 可用 | 1. 运行 `npm run lint:capability-manifest`；2. 运行 `npm run lint:capability-manifest:test`；3. 运行 `npm run lint:terminology` 与 `npm run lint:spec-docs`。 | 四项门禁均返回退出码 `0`；8 项单测（含 manifest/HTML 双侧篡改失败、`lucy-ops`/`gov_*`/`obs_*`/写标签拦截、`mcpEndpoint.ts` 漂移拦截）全部通过。 | `NOT RUN`（待实机阶段复跑留证） |
+| `UAT-CAP-01` | `SC-01`, `SC-02` | WebUI `/help/capabilities.html` 与离线 `file://` 双模式渲染 | Docker lean 启动成功，WebUI 可访问 | 1. 浏览器打开 `http://<host>/help/capabilities.html`；2. 直接用浏览器以 `file://` 打开 `docs/user-guide/capabilities.html`；3. 检查 Hero 指标、5 个场景卡片、品牌名与翻译防护属性。 | 两种模式均无 404/控制台报错；Hero 精确展示 `15` 个查询态 canonical 工具、`20` 个兼容别名、`5` 个按需启用工具、`4` 个业务 Skill 包、`1` 个共享 Wiki 包；离线模式品牌回退为 `Lucy` / `lucy`；关键术语与代码片段均带 `translate="no"` 与 `class="notranslate"`。 | `NOT RUN` |
+| `UAT-CAP-02` | `SC-02`, `SC-03` | 场景风险标签与四层安全叙事边界审查 | 浏览器已打开 `capabilities.html` | 1. 逐一检查 5 个业务场景卡片中的所有步骤标签；2. 核对 L1–L4 安全卡片与 `gov_*` 边界说明；3. 全文搜索 `lucy-ops`、`gov_`、`obs_`、`写操作`、`技能`（非法中文术语）。 | 所有步骤风险标签严格属于 `{只读（元数据）, 只读（数据行）}`；L1–L4 与 `07/08/09` 规范一致；不出现 `lucy-ops` 内部目录、不出现写工具标签，且 `gov_*` 仅在控制面边界说明中出现 1 句并明确需管理员 `LUCY_ADMIN_TOKEN`。 | `NOT RUN` |
+| `UAT-CAP-03` | `SC-04` | Agent 自接入 4-Tab 切换、复制与实机握手 | Docker lean 已配置测试 Agent Token；本机已安装 Claude Code 或 Cursor | 1. 在 `#agent-onboarding` 依次切换 `Hermes`、`Claude Code`、`Codex`、`通用 MCP（含 Cursor）` 4 个 Tab；2. 核对生成的 `serverName`（`lucy-data-agent`）、Token 占位符（`<LUCY_AGENT_TOKEN>`）及 Codex TOML 5 行结构；3. 替换真实地址与 Token 后粘贴到实机客户端并触发 `tools/list`。 | 4 个 Tab 切换流畅、复制按钮反馈正常；结构与 `webui/src/lib/mcpEndpoint.ts` 完全同源；实机客户端成功连接 Lucy MCP 并返回受限查询态工具集（无 `gov_*` / `obs_*`）。 | `NOT RUN` |
+| `UAT-CAP-04` | `SC-05` | 帮助中心入口互链与跨页跳转 | 浏览器访问 `/help/index.html` 与 `/help/getting-started.html` | 1. 从 `index.html` 左侧导航、`业务用户` 卡片、`集成开发者` 卡片分别点击进入 `capabilities.html` 及 `#agent-onboarding`；2. 从 `getting-started.html` 侧边栏点击进入 `capabilities.html`；3. 从 `capabilities.html` 底部深链跳转至 `getting-started.html`、`mcp-reference.html`、`faq.html`。 | 所有互链跳转正确无 404，`#agent-onboarding` 锚点准确定位；`index.html` 与 `getting-started.html` 原有正文未发生无关改动。 | `NOT RUN` |
+| `UAT-CAP-05` | `SC-01`, `SC-03` | 只读边界与零运行代码回归确认 | `git diff` 可检查 | 1. 检查本次变更文件清单；2. 确认无 `webui/server/**`、`webui/src/**` 运行代码改动；3. 确认未出现任何写工具暴露或 ACL/审计策略变更。 | 运行态服务端与前端代码变更数为 `0`；仅包含文档、静态页、脚本门禁、CI/测试注册与 UAT 套件骨架。 | `NOT RUN` |

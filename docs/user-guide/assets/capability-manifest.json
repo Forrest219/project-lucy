@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "sourceFiles": [
+    "webui/server/mcp/tool-registry.ts",
+    "webui/src/lib/mcpEndpoint.ts",
+    "skills/",
+    "wiki/"
+  ],
+  "toolCount": 15,
+  "legacyAliasCount": 20,
+  "conditionalCount": 5,
+  "domainCount": 2,
+  "domainGroups": {
+    "data": [
+      "data_catalog_list",
+      "data_schema_get",
+      "data_query_run",
+      "data_detail_fetch",
+      "data_query_explain",
+      "data_template_run",
+      "data_session_continue",
+      "data_session_begin",
+      "data_handoff_prepare",
+      "metric_search",
+      "metric_get"
+    ],
+    "context": [
+      "wiki_search",
+      "wiki_get",
+      "skill_search",
+      "skill_get"
+    ]
+  },
+  "skillCount": 4,
+  "skillPacks": [
+    "answer-style",
+    "attachment-fetch",
+    "domains",
+    "warehouse"
+  ],
+  "wikiPackCount": 1,
+  "wikiPacks": [
+    "global"
+  ],
+  "auditStatement": "全链路审计留痕（每次问答落 traceId，可回放、可对账）",
+  "tools": [
+    {
+      "canonicalName": "data_catalog_list",
+      "domain": "data",
+      "toolClass": "Meta",
+      "accessGrade": "browse",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_catalog",
+        "kx_catalog",
+        "connection_list",
+        "discover_data",
+        "dictionary_search"
+      ]
+    },
+    {
+      "canonicalName": "data_schema_get",
+      "domain": "data",
+      "toolClass": "DataPlane",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（数据行）",
+      "legacyAliases": [
+        "lucy_read_source",
+        "lucy_freshness",
+        "entity_details"
+      ]
+    },
+    {
+      "canonicalName": "data_query_run",
+      "domain": "data",
+      "toolClass": "DataPlane",
+      "accessGrade": "query",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（数据行）",
+      "legacyAliases": [
+        "lucy_query"
+      ]
+    },
+    {
+      "canonicalName": "data_detail_fetch",
+      "domain": "data",
+      "toolClass": "DataPlane",
+      "accessGrade": "query",
+      "write": false,
+      "conditional": "frozen_detail",
+      "riskBadge": "只读（数据行）",
+      "legacyAliases": [
+        "lucy_fetch_detail"
+      ]
+    },
+    {
+      "canonicalName": "data_query_explain",
+      "domain": "data",
+      "toolClass": "DataPlane",
+      "accessGrade": "query",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（数据行）",
+      "legacyAliases": [
+        "lucy_explain_query"
+      ]
+    },
+    {
+      "canonicalName": "data_template_run",
+      "domain": "data",
+      "toolClass": "DataPlane",
+      "accessGrade": "query",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（数据行）",
+      "legacyAliases": [
+        "lucy_certified_route",
+        "lucy_report_template"
+      ]
+    },
+    {
+      "canonicalName": "data_session_continue",
+      "domain": "data",
+      "toolClass": "Meta",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_continue_question"
+      ]
+    },
+    {
+      "canonicalName": "data_session_begin",
+      "domain": "data",
+      "toolClass": "Meta",
+      "accessGrade": "ask",
+      "write": false,
+      "conditional": "begin_question_flag",
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_begin_question"
+      ]
+    },
+    {
+      "canonicalName": "data_handoff_prepare",
+      "domain": "data",
+      "toolClass": "Meta",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": "data_modeling_flag",
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": []
+    },
+    {
+      "canonicalName": "metric_search",
+      "domain": "data",
+      "toolClass": "Meta",
+      "accessGrade": "browse",
+      "write": false,
+      "conditional": "metrics_flag",
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_metric_search"
+      ]
+    },
+    {
+      "canonicalName": "metric_get",
+      "domain": "data",
+      "toolClass": "Meta",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": "metrics_flag",
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_metric_read"
+      ]
+    },
+    {
+      "canonicalName": "wiki_search",
+      "domain": "context",
+      "toolClass": "Meta",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": []
+    },
+    {
+      "canonicalName": "wiki_get",
+      "domain": "context",
+      "toolClass": "Meta",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "wiki_read"
+      ]
+    },
+    {
+      "canonicalName": "skill_search",
+      "domain": "context",
+      "toolClass": "Meta",
+      "accessGrade": "browse",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_skill_search"
+      ]
+    },
+    {
+      "canonicalName": "skill_get",
+      "domain": "context",
+      "toolClass": "Meta",
+      "accessGrade": "prepare",
+      "write": false,
+      "conditional": null,
+      "riskBadge": "只读（元数据）",
+      "legacyAliases": [
+        "lucy_skill_read"
+      ]
+    }
+  ],
+  "onboarding": {
+    "defaultBrandSlug": "lucy",
+    "defaultServerName": "lucy-data-agent",
+    "tokenPlaceholder": "<LUCY_AGENT_TOKEN>",
+    "endpointPlaceholder": "https://<your-lucy-host>/mcp",
+    "clients": {
+      "hermes": {
+        "label": "Hermes",
+        "format": "json",
+        "snippet": "{\n  \"mcpServers\": {\n    \"lucy-data-agent\": {\n      \"type\": \"http\",\n      \"url\": \"https://<your-lucy-host>/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer <LUCY_AGENT_TOKEN>\"\n      }\n    }\n  }\n}"
+      },
+      "claude-code": {
+        "label": "Claude Code",
+        "format": "json",
+        "snippet": "{\n  \"mcpServers\": {\n    \"lucy-data-agent\": {\n      \"type\": \"http\",\n      \"url\": \"https://<your-lucy-host>/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer <LUCY_AGENT_TOKEN>\"\n      }\n    }\n  }\n}"
+      },
+      "codex": {
+        "label": "Codex",
+        "format": "toml",
+        "snippet": "# In ~/.codex/config.toml\n[mcp_servers.lucy-data-agent]\nurl = \"https://<your-lucy-host>/mcp\"\ntype = \"http\"\nheaders = { Authorization = \"Bearer <LUCY_AGENT_TOKEN>\" }"
+      },
+      "generic": {
+        "label": "Generic（含 Cursor）",
+        "format": "json",
+        "snippet": "{\n  \"mcpServers\": {\n    \"lucy-data-agent\": {\n      \"type\": \"http\",\n      \"url\": \"https://<your-lucy-host>/mcp\",\n      \"headers\": {\n        \"Authorization\": \"Bearer <LUCY_AGENT_TOKEN>\"\n      }\n    }\n  }\n}"
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "id": "first-connect-and-query",
+      "title": "首次接入并跑通首个查询",
+      "summary": "面向刚拿到 Token 的问数 Agent：先盘点可用数据目录，再读取表结构与口径，最后发出首条只读查询。",
+      "conditionalNote": null,
+      "steps": [
+        {
+          "stepNumber": "01",
+          "tool": "data_catalog_list",
+          "legacyAliases": [
+            "lucy_catalog",
+            "kx_catalog",
+            "connection_list",
+            "discover_data",
+            "dictionary_search"
+          ],
+          "conditional": null,
+          "action": "列举当前身份可见的数据源与启用表目录，确认数据范围。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "02",
+          "tool": "data_schema_get",
+          "legacyAliases": [
+            "lucy_read_source",
+            "lucy_freshness",
+            "entity_details"
+          ],
+          "conditional": null,
+          "action": "读取目标表的字段清单、语义描述与数据新鲜度基准时间。",
+          "riskBadge": "只读（数据行）"
+        },
+        {
+          "stepNumber": "03",
+          "tool": "data_query_run",
+          "legacyAliases": [
+            "lucy_query"
+          ],
+          "conditional": null,
+          "action": "按指定指标、维度与过滤条件执行首条只读结构化查询。",
+          "riskBadge": "只读（数据行）"
+        }
+      ]
+    },
+    {
+      "id": "daily-metric-query",
+      "title": "日常业务取数（指标＋维度＋过滤）",
+      "summary": "优先复用企业官方指标定义与已发布认证路径，减少临时口算偏差，适用于周会、月会与经营复盘。",
+      "conditionalNote": "其中 metric_search 与 metric_get 属条件启用工具（启用标志：metrics_flag）；未开启指标目录时可直接从 data_catalog_list 与 data_query_run 切入。",
+      "steps": [
+        {
+          "stepNumber": "01",
+          "tool": "metric_search",
+          "legacyAliases": [
+            "lucy_metric_search"
+          ],
+          "conditional": "metrics_flag",
+          "action": "按业务关键词检索官方指标目录，确认是否已有标准口径。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "02",
+          "tool": "metric_get",
+          "legacyAliases": [
+            "lucy_metric_read"
+          ],
+          "conditional": "metrics_flag",
+          "action": "读取目标指标的定义、适用数据源、计算口径与维度约束。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "03",
+          "tool": "data_query_run",
+          "legacyAliases": [
+            "lucy_query"
+          ],
+          "conditional": null,
+          "action": "带标准度量、分组维度与时间过滤执行只读查询。",
+          "riskBadge": "只读（数据行）"
+        },
+        {
+          "stepNumber": "04",
+          "tool": "data_template_run",
+          "legacyAliases": [
+            "lucy_certified_route",
+            "lucy_report_template"
+          ],
+          "conditional": null,
+          "action": "对高频固定报表直接调用已发布的只读认证路径（模板查询）。",
+          "riskBadge": "只读（数据行）"
+        }
+      ]
+    },
+    {
+      "id": "trace-caliber-and-freshness",
+      "title": "追溯计算口径与数据新鲜度",
+      "summary": "当会议上出现两个口径不一致的数字时，先查业务知识包与表新鲜度，再把实际查询计划透明解释出来。",
+      "conditionalNote": null,
+      "steps": [
+        {
+          "stepNumber": "01",
+          "tool": "wiki_search",
+          "legacyAliases": [],
+          "conditional": null,
+          "action": "检索业务知识包中的口径说明、剔除规则与命名约定。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "02",
+          "tool": "wiki_get",
+          "legacyAliases": [
+            "wiki_read"
+          ],
+          "conditional": null,
+          "action": "读取命中的业务知识正文，核对官方口径边界与例外条款。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "03",
+          "tool": "data_schema_get",
+          "legacyAliases": [
+            "lucy_read_source",
+            "lucy_freshness",
+            "entity_details"
+          ],
+          "conditional": null,
+          "action": "核查底层表字段暴露范围与最新数据基准截止时间。",
+          "riskBadge": "只读（数据行）"
+        },
+        {
+          "stepNumber": "04",
+          "tool": "data_query_explain",
+          "legacyAliases": [
+            "lucy_explain_query"
+          ],
+          "conditional": null,
+          "action": "只读解释本次查询的语义路由、过滤条件与执行计划。",
+          "riskBadge": "只读（数据行）"
+        }
+      ]
+    },
+    {
+      "id": "skill-and-wiki-guided-analysis",
+      "title": "加载业务 Skill 与知识包自助追问",
+      "summary": "让 Agent 按团队沉淀的业务 Skill 规程执行拆解分析，在既有安全边界内完成多轮深入追问。",
+      "conditionalNote": null,
+      "steps": [
+        {
+          "stepNumber": "01",
+          "tool": "skill_search",
+          "legacyAliases": [
+            "lucy_skill_search"
+          ],
+          "conditional": null,
+          "action": "按分析主题检索当前身份可用的业务 Skill 规程清单。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "02",
+          "tool": "skill_get",
+          "legacyAliases": [
+            "lucy_skill_read"
+          ],
+          "conditional": null,
+          "action": "读取业务 Skill 的分析步骤、口径检查项与输出规范。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "03",
+          "tool": "data_query_run",
+          "legacyAliases": [
+            "lucy_query"
+          ],
+          "conditional": null,
+          "action": "按规程分步拉取聚合结果并核对关键分项差异。",
+          "riskBadge": "只读（数据行）"
+        },
+        {
+          "stepNumber": "04",
+          "tool": "data_session_continue",
+          "legacyAliases": [
+            "lucy_continue_question"
+          ],
+          "conditional": null,
+          "action": "在单轮问询预算用尽后发起受控续查，继续完成剩余拆解。",
+          "riskBadge": "只读（元数据）"
+        }
+      ]
+    },
+    {
+      "id": "audit-replay-and-detail-verify",
+      "title": "深挖明细核对与回放一次问答",
+      "summary": "面向需要核对原始明细行或对单次复杂问询做全链路复核的场景，兼顾预算护栏与可追溯性。",
+      "conditionalNote": "其中 data_session_begin（启用标志：begin_question_flag）与 data_detail_fetch（启用标志：frozen_detail）属条件启用工具，按实例策略开启后生效。",
+      "steps": [
+        {
+          "stepNumber": "01",
+          "tool": "data_session_begin",
+          "legacyAliases": [
+            "lucy_begin_question"
+          ],
+          "conditional": "begin_question_flag",
+          "action": "显式声明本次业务问题边界，便于服务端归集同一轮问答上下文。",
+          "riskBadge": "只读（元数据）"
+        },
+        {
+          "stepNumber": "02",
+          "tool": "data_query_run",
+          "legacyAliases": [
+            "lucy_query"
+          ],
+          "conditional": null,
+          "action": "执行聚合或预览查询，确认异常分组与目标范围。",
+          "riskBadge": "只读（数据行）"
+        },
+        {
+          "stepNumber": "03",
+          "tool": "data_detail_fetch",
+          "legacyAliases": [
+            "lucy_fetch_detail"
+          ],
+          "conditional": "frozen_detail",
+          "action": "在满足只读明细门禁的前提下，按条件分页提取受控明细行。",
+          "riskBadge": "只读（数据行）"
+        },
+        {
+          "stepNumber": "04",
+          "tool": "data_session_continue",
+          "legacyAliases": [
+            "lucy_continue_question"
+          ],
+          "conditional": null,
+          "action": "若核对跨多轮触发预算上限，经受控续查继续并保留完整 traceId 留痕。",
+          "riskBadge": "只读（元数据）"
+        }
+      ]
+    }
+  ]
+}

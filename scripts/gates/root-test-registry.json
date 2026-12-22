@@ -954,6 +954,16 @@
       "reason": null
     },
     {
+      "path": "scripts/gates/capability-manifest.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; reads repository truth sources",
+      "command": "node --test scripts/gates/capability-manifest.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/gates/handbook-anchor-gate.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

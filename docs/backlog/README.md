@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0304 | — | 需求 | P1（v0.45.0 列车；不入既有核心分母） | Lucy 能力总览与 Agent 自接入体验（量化门头＋场景步骤流＋分级安全叙事＋自接入话术） | S3｜ | v0.45.0 | [正文](entries/REQ-0304-capability-showcase-and-agent-onboarding.md) · [Spec](../specs/lucy-20261222-req0304-capability-showcase-and-agent-onboarding-spec.md) v1.1 · [Plan](../plans/lucy-20261222-req0304-capability-showcase-and-agent-onboarding-plan.md) v1.1 · [S2 确权](../reviews/2026-12-22-req0304-s2-final-confirmation.md) · [Gemini R1 复核](../reviews/2026-12-22-req0304-independent-review-gemini-r1.md) · [闭合记录](../reviews/2026-12-22-req0304-gemini-r1-closure.md)；2026-12-22 入池、确权并经 Gemini 独立终审（6 阻断全闭合，问数面白名单限 registry 派生、legacy 单列、视觉纳入 REQ-0214、whitelabel 沿用 REQ-0261），排定 `v0.45.0` 上线；2026-12-22 获委托人明示授予 S3 开发授权，按 Plan v1.1 Task 1–4 实施中（UAT NOT RUN）；不改运行代码；≠ 可上线 |
 | REQ-0303 | — | 体验修复 | P3（待排期；不入既有核心分母） | 事件循环卡顿抓拍区分宿主挂起 | S0｜ | — | [正文](entries/REQ-0303-event-loop-stall-host-suspend-disambiguation.md)；2026-12-22 由 REQ-0297 UAT 观察项登记入池；未立 Spec，未获开发授权 |
 | REQ-0302 | — | 体验修复 | P2（待排期；不入既有核心分母） | 新建连接遇执行层重载 503 后策略未重编译 | S0｜ | — | [正文](entries/REQ-0302-connection-create-policy-lag-after-reload-503.md)；2026-12-22 由 REQ-0296 `AAGC-07` UAT 观察项登记入池；未立 Spec，未获开发授权 |
 | REQ-0301 | — | 需求 | P1（待排期；不入既有核心分母） | 调用审计增强读（traceSchema=1）移出主线程 | S0｜ | — | [正文](entries/REQ-0301-audit-trace-read-off-main-thread.md)；2026-12-22 由 REQ-0296 规模臂 UAT（`AAGC-04` 页面真实路径）登记入池，委托人同日决定另立；未立 Spec，未获开发授权 |

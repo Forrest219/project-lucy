@@ -118,6 +118,8 @@ jobs:
           LUCY_CODENAME_FREEZE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
         run: npm run lint:codename-freeze
       - run: npm run lint:codename-freeze:test
+      - run: npm run lint:capability-manifest
+      - run: npm run lint:capability-manifest:test
       - run: npm run smoke:p0:delivery-isolation
       - name: Materialize private access.yaml stub for lint
         run: |
