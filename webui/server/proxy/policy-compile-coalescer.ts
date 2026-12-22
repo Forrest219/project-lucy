@@ -23,6 +23,7 @@
 
 import { createLatestCoalescer } from "../runtime/latest-coalescer.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
+import { currentPolicyDiskWriteSeq, recordPolicyCompileFailure } from "./policy-sync-state.js";
 
 export type AnyPolicyRuntimeStatus = { policyVersion: string; degradedGlobal: boolean };
 
@@ -57,23 +58,27 @@ export function resetPolicyCompileCoalescerStats(): void {
  * run count (coalescing ratio = requests / runs).
  */
 export function createPolicyCompileCoalescer<T extends AnyPolicyRuntimeStatus>(
-  compileFn: () => Promise<T>,
+  compileFn: (capturedSeq: number) => Promise<T>,
   windowMs: number = policyCompileCoalesceWindowMs()
 ): () => Promise<T> {
   const coalesced = createLatestCoalescer(async (_key: string): Promise<T> => {
     // Debounce window: a burst of writes within windowMs collapses into this run
     // plus at most one follow-up, instead of N sequential compiles.
     if (windowMs > 0) await new Promise((resolve) => setTimeout(resolve, windowMs));
+    // REQ-0302: capture AFTER the debounce window and BEFORE the compile reads
+    // disk, so writes merged into this run are covered and later writes stay lagging.
+    const capturedSeq = currentPolicyDiskWriteSeq();
     _runs += 1;
     const runRequests = _requests;
     const startMs = performance.now();
     let outcome = "ok";
     let result: T | undefined;
     try {
-      result = await compileFn();
+      result = await compileFn(capturedSeq);
       return result;
     } catch (err) {
       outcome = "error";
+      recordPolicyCompileFailure(err);
       throw err;
     } finally {
       const compileMs = Math.round(performance.now() - startMs);

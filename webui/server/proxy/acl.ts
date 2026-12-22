@@ -146,6 +146,7 @@ import {
   selectActiveAgentIdsForWarmup
 } from "./policy-warmup.js";
 import { createPolicyCompileCoalescer } from "./policy-compile-coalescer.js";
+import { recordPolicyCompileDegraded, recordPolicyCompileSuccess } from "./policy-sync-state.js";
 
 export interface AclDecision {
   allowed: boolean;
@@ -5641,7 +5642,48 @@ export function commitSplitReadOnlyPolicy(confirmedContent?: string): Promise<Po
 }
 
 // Coalesced post-write compile scheduler (singleton).
-const _coalescedSchedule = createPolicyCompileCoalescer(() => queueEffectivePolicyCommit());
+export function ackKtxWritePolicyRuntime(status: {
+  policyVersion: string;
+  degradedGlobal: boolean;
+  issues: Array<{ reason?: string }>;
+}): {
+  policyRuntimeAck: boolean;
+  runtimeAck: boolean;
+  policyRuntimeIssues: Array<{ reason?: string }>;
+} {
+  const sourceMapFailed = status.issues.some((issue) =>
+    (issue.reason ?? "").startsWith("source_map_compile_failed:")
+  );
+  const policyRuntimeAck =
+    status.policyVersion !== "" && !status.degradedGlobal && !sourceMapFailed;
+  return {
+    policyRuntimeAck,
+    runtimeAck: policyRuntimeAck,
+    policyRuntimeIssues: status.issues
+  };
+}
+
+function summarizePolicyRuntimeIssues(issues: Array<{ reason?: string }>): string {
+  const reasons = issues
+    .map((issue) => issue.reason)
+    .filter((reason): reason is string => typeof reason === "string" && reason.length > 0);
+  if (reasons.length === 0) return "policy_runtime_ack_false";
+  return `policy_runtime_ack_false: ${Array.from(new Set(reasons)).slice(0, 3).join(", ")}`;
+}
+
+const _coalescedSchedule = createPolicyCompileCoalescer(async (capturedSeq) => {
+  const status = await queueEffectivePolicyCommit();
+  const ack = ackKtxWritePolicyRuntime(status);
+  if (ack.policyRuntimeAck) {
+    recordPolicyCompileSuccess(status.policyVersion, capturedSeq);
+  } else {
+    recordPolicyCompileDegraded(
+      status.policyVersion,
+      summarizePolicyRuntimeIssues(ack.policyRuntimeIssues)
+    );
+  }
+  return status;
+});
 
 /**
  * Schedule a coalesced (no-arg) policy compile after a config write.
