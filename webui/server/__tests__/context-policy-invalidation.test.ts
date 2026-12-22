@@ -257,7 +257,7 @@ describe("Role delete / create vs Wiki and Skill ACL references (Spec §4.3)", (
     else process.env.LUCY_CONTENT_ROOT = prevContent;
     const { closeSecurityStore } = await import("../security/instance");
     closeSecurityStore();
-    await rm(projectRoot, { recursive: true, force: true });
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   const createRole = (app: ReturnType<typeof buildServer>, roleId: string, extra: Record<string, unknown> = {}) =>
