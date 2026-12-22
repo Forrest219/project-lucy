@@ -102,6 +102,7 @@ interface HardGateBlockedDetail {
     viewName: string;
     missingPreservedKeys: string[];
     targetRoles: string[];
+    blockReason?: "missing_row_policy_coverage" | "no_target_roles";
   }>;
 }
 
@@ -136,7 +137,11 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
   const [waiverReason, setWaiverReason] = useState("");
   const [hardGateBlock, setHardGateBlock] = useState<{
     message: string;
-    blockedViews: Array<{ viewName: string; missingPreservedKeys: string[] }>;
+    blockedViews: Array<{
+      viewName: string;
+      missingPreservedKeys: string[];
+      blockReason?: "missing_row_policy_coverage" | "no_target_roles";
+    }>;
   } | null>(null);
   const [approvalSuccessMessage, setApprovalSuccessMessage] = useState<string | null>(null);
 
@@ -238,7 +243,8 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
           message: error.message,
           blockedViews: (detail.blockedViews ?? []).map((v) => ({
             viewName: v.viewName,
-            missingPreservedKeys: v.missingPreservedKeys
+            missingPreservedKeys: v.missingPreservedKeys,
+            ...(v.blockReason ? { blockReason: v.blockReason } : {})
           }))
         });
         return;
@@ -471,10 +477,16 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
                                     <span className="notranslate" translate="no">
                                       {bv.viewName}
                                     </span>{" "}
-                                    缺失行策略键：
-                                    <span className="notranslate" translate="no">
-                                      {bv.missingPreservedKeys.join(", ") || "全部行策略"}
-                                    </span>
+                                    {bv.blockReason === "no_target_roles" ? (
+                                      <span>未匹配到目标业务角色（targetRoles 为空），无法落实行策略</span>
+                                    ) : (
+                                      <>
+                                        缺失行策略键：
+                                        <span className="notranslate" translate="no">
+                                          {bv.missingPreservedKeys.join(", ") || "全部行策略"}
+                                        </span>
+                                      </>
+                                    )}
                                   </li>
                                 ))}
                               </ul>

@@ -1101,6 +1101,7 @@ export interface HardGateBlockedView {
   viewName: string;
   missingPreservedKeys: string[];
   targetRoles: string[];
+  blockReason?: "missing_row_policy_coverage" | "no_target_roles";
 }
 
 export type RowPolicyHardGateDecision =
@@ -1128,9 +1129,9 @@ export function evaluateApprovalRowPolicyGate(
   existingAccessConfig: AccessConfigWithTemplates
 ): RowPolicyHardGateDecision {
   const targetRoles = (approval.targetRoles ?? []).map((r) => r.trim()).filter(Boolean);
-  if (targetRoles.length === 0) {
-    return { allowed: true, waiverUsed: false };
-  }
+  // Never let an empty targetRoles list bypass the hard gate: settlement still writes
+  // `enabled_tables`, so a protected view without an explicit role grant or waiver must
+  // be blocked (wildcard table selectors could otherwise expose it without row policy).
 
   const templates = existingAccessConfig.row_policy_templates ?? {};
   const blockedViews: HardGateBlockedView[] = [];
@@ -1159,11 +1160,13 @@ export function evaluateApprovalRowPolicyGate(
 
     const missingKeys = requiredKeys.filter((k) => !coveredFields.has(k.toLowerCase()));
     const missingAnyPolicy = requiredKeys.length === 0 && coveredFields.size === 0;
-    if (missingKeys.length > 0 || missingAnyPolicy) {
+    const hasNoTargetRoles = targetRoles.length === 0;
+    if (missingKeys.length > 0 || missingAnyPolicy || hasNoTargetRoles) {
       blockedViews.push({
         viewName: view.name,
         missingPreservedKeys: missingKeys,
-        targetRoles
+        targetRoles,
+        blockReason: hasNoTargetRoles ? "no_target_roles" : "missing_row_policy_coverage"
       });
     }
   }
@@ -1181,10 +1184,14 @@ export function evaluateApprovalRowPolicyGate(
   }
 
   const viewNames = blockedViews.map((v) => v.viewName).join(", ");
+  const noRolesHint =
+    targetRoles.length === 0
+      ? " targetRoles is empty: resolve at least one target business role so the row policy can be enforced, or provide an explicit waiver confirmation and reason."
+      : "";
   return {
     allowed: false,
     code: "row_policy_hard_gate_blocked",
-    message: `Row-policy anti-laundering hard gate blocked approval for view(s): ${viewNames}. Configure row policy covering preserved_keys or provide an explicit waiver confirmation and reason.`,
+    message: `Row-policy anti-laundering hard gate blocked approval for view(s): ${viewNames}. Configure row policy covering preserved_keys or provide an explicit waiver confirmation and reason.${noRolesHint}`,
     blockedViews
   };
 }
@@ -1335,28 +1342,48 @@ export async function defaultSettleAndReloadStagingBatch(args: {
     typeof (storage as { connection_id?: unknown }).connection_id === "string"
       ? String((storage as { connection_id?: string }).connection_id).trim()
       : "";
-  const targetEngine = storage.engine.trim().toLowerCase();
-  const matchedConn =
-    (requestedConnId
-      ? project.connections.find((c) => c.id === requestedConnId)
-      : undefined) ??
-    project.connections.find((c) => {
-      const eng = String(
-        c.engine ?? (c as { driver?: unknown }).driver ?? ""
-      )
-        .trim()
-        .toLowerCase();
-      return (
-        eng === targetEngine ||
-        (targetEngine === "postgres" && (eng === "postgresql" || eng === "pg"))
+  const normalizeEngineLabel = (raw: string): string => {
+    const v = raw.trim().toLowerCase();
+    return v === "postgresql" || v === "pg" ? "postgres" : v;
+  };
+  const normalizedTargetEngine = normalizeEngineLabel(storage.engine);
+  const connectionEngineLabel = (c: (typeof project.connections)[number]): string =>
+    normalizeEngineLabel(String(c.engine ?? (c as { driver?: unknown }).driver ?? ""));
+  let matchedConn: (typeof project.connections)[number] | undefined;
+  if (requestedConnId) {
+    matchedConn = project.connections.find((c) => c.id === requestedConnId);
+    if (!matchedConn) {
+      throw new StagingSettlementError(
+        "staging_settlement_connection_not_found",
+        `Requested connection_id "${requestedConnId}" was not found in ktx.yaml.`
       );
-    });
-
-  if (!matchedConn) {
-    throw new StagingSettlementError(
-      "staging_settlement_connection_not_found",
-      `No matching connection found in ktx.yaml for engine "${storage.engine}"${requestedConnId ? ` (connection_id="${requestedConnId}")` : ""}.`
+    }
+    if (normalizedTargetEngine !== connectionEngineLabel(matchedConn)) {
+      throw new StagingSettlementError(
+        "staging_settlement_connection_engine_mismatch",
+        `Requested connection_id "${requestedConnId}" does not match target_storage.engine "${storage.engine}".`
+      );
+    }
+  } else {
+    const candidates = project.connections.filter(
+      (c) => connectionEngineLabel(c) === normalizedTargetEngine
     );
+    if (candidates.length === 0) {
+      throw new StagingSettlementError(
+        "staging_settlement_connection_not_found",
+        `No matching connection found in ktx.yaml for engine "${storage.engine}".`
+      );
+    }
+    if (candidates.length > 1) {
+      throw new StagingSettlementError(
+        "staging_settlement_ambiguous_connection",
+        `Multiple connections match engine "${storage.engine}" (${candidates
+          .map((c) => c.id)
+          .sort()
+          .join(", ")}); set target_storage.connection_id explicitly.`
+      );
+    }
+    matchedConn = candidates[0];
   }
   const connectionId = matchedConn.id;
   if (!SAFE_ASSET_SEGMENT_RE.test(connectionId)) {

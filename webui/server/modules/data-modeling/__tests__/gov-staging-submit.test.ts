@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { parse as parseYaml } from "yaml";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ConfigChangeInput } from "../../../admin/audit.js";
@@ -1193,6 +1194,268 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       const storedAfter = await store.getBatch(submitted.batch.batchId);
       expect(storedAfter?.status).toBe("staged");
       expect(auditEvents.some((e) => e.writeStatus === "failed")).toBe(true);
+    } finally {
+      await rm(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("SC-08b: empty targetRoles does not bypass the row-policy hard gate for protected views", async () => {
+    const store = new InMemoryStagingStore();
+    const accessConfig = makeAccessConfig();
+    const submit = await executeGovStagingSubmit(
+      PUBLISHER_IDENTITY,
+      {
+        bundle: makeValidBundle(),
+        overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML }
+      },
+      {
+        config: { modules: { data_modeling: { enabled: true } } },
+        deps: { checkToolChannel: async () => ({ allowed: true }), store }
+      }
+    );
+    expect(submit.ok).toBe(true);
+    if (!submit.ok) return;
+
+    const blockedEmpty = evaluateApprovalRowPolicyGate(submit.batch, { targetRoles: [] }, accessConfig);
+    expect(blockedEmpty.allowed).toBe(false);
+    if (!blockedEmpty.allowed) {
+      expect(blockedEmpty.code).toBe("row_policy_hard_gate_blocked");
+      expect(blockedEmpty.blockedViews[0]).toMatchObject({
+        viewName: "dm_sales_daily_summary",
+        missingPreservedKeys: ["region_id"],
+        targetRoles: [],
+        blockReason: "no_target_roles"
+      });
+    }
+
+    // Even with rowPoliciesByView configured, empty targetRoles cannot enforce the policy on any role.
+    const blockedEmptyWithPolicy = evaluateApprovalRowPolicyGate(
+      submit.batch,
+      {
+        targetRoles: [],
+        rowPoliciesByView: { dm_sales_daily_summary: { template: "region_east_scope" } }
+      },
+      accessConfig
+    );
+    expect(blockedEmptyWithPolicy.allowed).toBe(false);
+
+    // approveStagingBatch blocks before settlement when targetRoles is empty.
+    const settleSpy = vi.fn();
+    const blockedApprove = await approveStagingBatch(
+      submit.batchId,
+      { targetRoles: [] },
+      {
+        config: { modules: { data_modeling: { enabled: true } } },
+        adminActor: "admin_empty_roles",
+        deps: {
+          store,
+          getAccessConfig: async () => accessConfig,
+          settleAndReload: settleSpy
+        }
+      }
+    );
+    expect(blockedApprove.ok).toBe(false);
+    if (!blockedApprove.ok) expect(blockedApprove.code).toBe("row_policy_hard_gate_blocked");
+    expect(settleSpy).not.toHaveBeenCalled();
+
+    // Explicit waiver still allows empty targetRoles.
+    const allowedWaiver = evaluateApprovalRowPolicyGate(
+      submit.batch,
+      {
+        targetRoles: [],
+        waiverConfirmed: true,
+        waiverReason: "No role grant in this publishing round; explicit governance waiver"
+      },
+      accessConfig
+    );
+    expect(allowedWaiver.allowed).toBe(true);
+
+    // Non-protected views remain allowed with empty targetRoles.
+    const unprotectedBatch = {
+      ...submit.batch,
+      bundle: {
+        ...submit.batch.bundle,
+        target_storage: {
+          ...submit.batch.bundle.target_storage,
+          views: submit.batch.bundle.target_storage.views.map((v) => ({
+            ...v,
+            row_policy_inheritance: { ...v.row_policy_inheritance, requires_row_policy: false }
+          }))
+        }
+      }
+    };
+    expect(evaluateApprovalRowPolicyGate(unprotectedBatch, { targetRoles: [] }, accessConfig).allowed).toBe(true);
+  });
+
+  it("fails closed on ambiguous same-engine connections and honors explicit target_storage.connection_id", async () => {
+    const tmpRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-staging-conn-select-"));
+    try {
+      await mkdir(path.join(tmpRoot, "webui", "config"), { recursive: true });
+      const originalKtx = [
+        "project: test-conn-selection",
+        "connections:",
+        "  pg_a:",
+        "    driver: postgres",
+        "    enabled_tables:",
+        "      - public.a_existing",
+        "  pg_b:",
+        "    driver: postgres",
+        "    enabled_tables:",
+        "      - public.b_existing",
+        "  my_b:",
+        "    driver: mysql",
+        "    enabled_tables:",
+        "      - shop.b_existing",
+        ""
+      ].join("\n");
+      await writeFile(path.join(tmpRoot, "ktx.yaml"), originalKtx, "utf8");
+      const originalAccess = [
+        "roles:",
+        "  finance_analyst:",
+        "    description: Finance read role",
+        "    allow:",
+        "      tools:",
+        "        - data_query_run",
+        "      tableSelectors:",
+        "        - connection: pg_a",
+        "          schema: public",
+        "          names:",
+        "            - a_existing",
+        "users: []",
+        ""
+      ].join("\n");
+      await writeFile(
+        path.join(tmpRoot, "webui", "config", "access.yaml"),
+        originalAccess,
+        "utf8"
+      );
+
+      const store = new InMemoryStagingStore();
+      const submitFor = async (tag: string, connectionId?: string) => {
+        const bundle = makeValidBundle({
+          idempotency_key: `modeling:${tag}:prod`,
+          publish_id: `pub_${tag}`
+        });
+        if (connectionId !== undefined) {
+          (bundle.target_storage as Record<string, unknown>).connection_id = connectionId;
+        }
+        const submitted = await executeGovStagingSubmit(
+          PUBLISHER_IDENTITY,
+          {
+            bundle,
+            overlays: {
+              "dm_sales/dm_sales_daily_summary.yaml":
+                "name: dm_sales_daily_summary\ngrain:\n  - biz_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n"
+            }
+          },
+          {
+            config: { modules: { data_modeling: { enabled: true } } },
+            deps: { checkToolChannel: async () => ({ allowed: true }), store }
+          }
+        );
+        expect(submitted.ok).toBe(true);
+        if (!submitted.ok) throw new Error("submit failed");
+        return submitted;
+      };
+      const approveBatch = async (batchId: string) =>
+        approveStagingBatch(
+          batchId,
+          {
+            targetRoles: ["finance_analyst"],
+            rowPoliciesByView: {
+              dm_sales_daily_summary: {
+                predicates: [{ field: "region_id", op: "eq", values: ["east"] }]
+              }
+            }
+          },
+          {
+            config: { modules: { data_modeling: { enabled: true } } },
+            adminActor: "admin_conn_test",
+            projectRoot: tmpRoot,
+            deps: {
+              store,
+              getAccessConfig: async () => makeAccessConfig(),
+              recordConfigChange: async () => 1
+            }
+          }
+        );
+
+      // 1. Two postgres connections and no explicit connection_id => ambiguous, fail closed before any write.
+      const ambiguous = await submitFor("conn_ambig");
+      const ambiguousRes = await approveBatch(ambiguous.batchId);
+      expect(ambiguousRes.ok).toBe(false);
+      if (!ambiguousRes.ok) {
+        expect(ambiguousRes.code).toBe("staging_settlement_ambiguous_connection");
+      }
+      expect((await store.getBatch(ambiguous.batchId))?.status).toBe("staged");
+      await expect(
+        readFile(
+          path.join(tmpRoot, "config", "semantic-layer", "pg_a", "dm_sales_daily_summary.yaml"),
+          "utf8"
+        )
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(
+        readFile(
+          path.join(tmpRoot, "config", "semantic-layer", "pg_b", "dm_sales_daily_summary.yaml"),
+          "utf8"
+        )
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      const ktxAfterAmbiguous = await readFile(path.join(tmpRoot, "ktx.yaml"), "utf8");
+      expect(ktxAfterAmbiguous).not.toContain("dm_sales.dm_sales_daily_summary");
+
+      // 2. Explicit connection_id selects pg_b exclusively for overlay, enabled_tables and access selector.
+      const explicit = await submitFor("conn_explicit", "pg_b");
+      const explicitRes = await approveBatch(explicit.batchId);
+      expect(explicitRes, JSON.stringify(explicitRes)).toMatchObject({ ok: true });
+      const overlayPgB = await readFile(
+        path.join(tmpRoot, "config", "semantic-layer", "pg_b", "dm_sales_daily_summary.yaml"),
+        "utf8"
+      );
+      expect(overlayPgB).toContain("name: dm_sales_daily_summary");
+      await expect(
+        readFile(
+          path.join(tmpRoot, "config", "semantic-layer", "pg_a", "dm_sales_daily_summary.yaml"),
+          "utf8"
+        )
+      ).rejects.toMatchObject({ code: "ENOENT" });
+      const ktxDoc = parseYaml(await readFile(path.join(tmpRoot, "ktx.yaml"), "utf8")) as {
+        connections: Record<string, { enabled_tables?: string[] }>;
+      };
+      expect(ktxDoc.connections.pg_b?.enabled_tables).toContain("dm_sales.dm_sales_daily_summary");
+      expect(ktxDoc.connections.pg_a?.enabled_tables ?? []).not.toContain(
+        "dm_sales.dm_sales_daily_summary"
+      );
+      const accessDoc = parseYaml(
+        await readFile(path.join(tmpRoot, "webui", "config", "access.yaml"), "utf8")
+      ) as {
+        roles?: Record<
+          string,
+          { allow?: { tableSelectors?: Array<{ connection?: string; names?: string[] }> } }
+        >;
+      };
+      const selectors = accessDoc.roles?.finance_analyst?.allow?.tableSelectors ?? [];
+      const publishedSelector = selectors.find(
+        (s) => Array.isArray(s.names) && s.names.includes("dm_sales_daily_summary")
+      );
+      expect(publishedSelector?.connection).toBe("pg_b");
+
+      // 3. Explicit connection_id that does not exist fails closed (no silent engine fallback).
+      const missing = await submitFor("conn_missing", "pg_missing");
+      const missingRes = await approveBatch(missing.batchId);
+      expect(missingRes.ok).toBe(false);
+      if (!missingRes.ok) {
+        expect(missingRes.code).toBe("staging_settlement_connection_not_found");
+      }
+      expect((await store.getBatch(missing.batchId))?.status).toBe("staged");
+
+      // 4. Explicit connection_id whose engine mismatches target_storage.engine fails closed.
+      const mismatch = await submitFor("conn_mismatch", "my_b");
+      const mismatchRes = await approveBatch(mismatch.batchId);
+      expect(mismatchRes.ok).toBe(false);
+      if (!mismatchRes.ok) {
+        expect(mismatchRes.code).toBe("staging_settlement_connection_engine_mismatch");
+      }
+      expect((await store.getBatch(mismatch.batchId))?.status).toBe("staged");
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
     }
