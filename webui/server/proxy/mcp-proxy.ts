@@ -4,8 +4,12 @@ import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
 import {
+  attachDetailExecutionToArgsSummary,
   attachSuccessfulDetailExecutionToArgsSummary,
-  unknownDetailExecution
+  buildFieldExposureRejectionDetailExecution,
+  isDetailSyncMappedReason,
+  unknownDetailExecution,
+  type FieldExposureRejectionDetailExecution
 } from "./detail-execution-diagnostics.js";
 import { buildRawDetailUnavailableRpc } from "./raw-detail-unavailable-rpc.js";
 import { detailFetchAudit } from "./detail-fetch-audit.js";
@@ -5784,6 +5788,18 @@ async function maybeWriteHiveDivertedResponse(input: {
     // REQ-0219 D10 — 列名类型、Lucy 自生成 next_step 类型
     ...(!hiveOutcomeError ? extractOutputSummaryFromBody(responseBody) : {})
   });
+  const hiveTraceReason =
+    hiveAvFailedReason
+    ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed");
+  const hiveTraceArgsSummary = hiveTraceReason === "field_exposure_unavailable"
+    ? attachDetailExecutionToArgsSummary(input.argsSummary, buildFieldExposureRejectionDetailExecution({
+        stage: "shape",
+        dispatch: {
+          upstreamRequest: "not_sent",
+          directRead: jdbcInvokeCount > 0 ? "sent" : "not_sent"
+        }
+      }))
+    : input.argsSummary;
   recordMcpTraceForTool({
     traceId: input.traceId,
     identity: input.identity,
@@ -5793,11 +5809,9 @@ async function maybeWriteHiveDivertedResponse(input: {
     turnId: (input.requestMeta.lucyTurnId as string | null | undefined) ?? null,
     sessionId: (input.requestMeta.lucySessionId as string | null | undefined) ?? null,
     requestId: input.requestId,
-    argsSummary: input.argsSummary,
+    argsSummary: hiveTraceArgsSummary,
     allowed: !hiveOutcomeError,
-    reason:
-      hiveAvFailedReason
-      ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed"),
+    reason: hiveTraceReason,
     policySource: "other"
   });
   return true;
@@ -8147,6 +8161,12 @@ async function writeLucySemanticResponse(
     ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
+  const traceArgsSummary = semanticFailureContext?.reason === "field_exposure_unavailable"
+    ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
+        stage: "shape",
+        dispatch: { upstreamRequest: "sent", directRead: "not_sent" }
+      }))
+    : argsSummary;
   recordMcpTraceForTool({
     traceId,
     identity,
@@ -8156,7 +8176,7 @@ async function writeLucySemanticResponse(
     turnId: requestMeta.lucyTurnId ?? null,
     sessionId: requestMeta.lucySessionId ?? null,
     requestId,
-    argsSummary,
+    argsSummary: traceArgsSummary,
     allowed: true,
     reason: withUpstreamSessionNote(decisionReason, session),
     resultSnapshot: resultSnapshotFromAuditMeta(responseMeta),
@@ -9442,7 +9462,8 @@ async function handlePostTraced(
     invalidArgumentsReason: string,
     baseHint?: string,
     data?: Record<string, unknown>,
-    audit?: { reason: string; detail?: string }
+    audit?: { reason: string; detail?: string },
+    traceDetailExecution?: FieldExposureRejectionDetailExecution
   ): Promise<void> => {
     circuitAttempt.permit?.cancel();
     const auditReason = audit?.reason ?? invalidArgumentsReason;
@@ -9510,6 +9531,13 @@ async function handlePostTraced(
       ...requestMeta,
       ...(await auditMeta(identity, auditReason)),
     });
+    const traceDetailExecutionForRejection = invalidArgumentsReason === "field_exposure_unavailable"
+      || isDetailSyncMappedReason(detailReason)
+      ? (traceDetailExecution ?? buildFieldExposureRejectionDetailExecution({ detailReason }))
+      : undefined;
+    const traceArgsSummary = traceDetailExecutionForRejection
+      ? attachDetailExecutionToArgsSummary(argsSummary, traceDetailExecutionForRejection)
+      : argsSummary;
     recordMcpTraceForTool({
       traceId,
       identity,
@@ -9519,7 +9547,7 @@ async function handlePostTraced(
       turnId: requestMeta.lucyTurnId ?? null,
       sessionId: requestMeta.lucySessionId ?? null,
       requestId,
-      argsSummary,
+      argsSummary: traceArgsSummary,
       allowed: false,
       reason: auditReason,
       policySource: "other"
@@ -10559,6 +10587,11 @@ async function buildDenialRepairPayload(
         ...requestMeta,
         ...meta,
       });
+      const aclTraceArgsSummary = errorMsg === "field_exposure_unavailable"
+        ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
+            stage: "planning"
+          }))
+        : argsSummary;
       recordMcpTraceForTool({
         traceId,
         identity,
@@ -10568,7 +10601,7 @@ async function buildDenialRepairPayload(
         turnId: requestMeta.lucyTurnId ?? null,
         sessionId: requestMeta.lucySessionId ?? null,
         requestId,
-        argsSummary,
+        argsSummary: aclTraceArgsSummary,
         allowed: false,
         reason: errorMsg,
         matchedRule: decision.reason
@@ -13823,7 +13856,13 @@ async function buildDenialRepairPayload(
         : prepared.auditDetail
           ? { reason: prepared.denyReason, detail: prepared.auditDetail }
           : undefined;
-      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit);
+      const traceDetailExecution = prepared.denyReason === "field_exposure_unavailable"
+        ? buildFieldExposureRejectionDetailExecution({
+            stage: "planning",
+            detailReason: prepared.detailReason
+          })
+        : undefined;
+      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit, traceDetailExecution);
       return;
     }
     toolArgs = prepared.args;
@@ -13909,7 +13948,11 @@ async function buildDenialRepairPayload(
         "field_exposure_unavailable",
         hintForDetailGrainDenial(reason),
         await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason),
-        audit
+        audit,
+        buildFieldExposureRejectionDetailExecution({
+          stage: "view",
+          detailReason: reason
+        })
       );
       return;
     }

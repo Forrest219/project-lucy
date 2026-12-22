@@ -8,8 +8,10 @@ import {
   assertPublicBodyHasNoDetailExecution,
   assertPublicBodyHasNoOptionDiagnostics,
   attachDetailExecutionToArgsSummary,
+  buildFieldExposureRejectionDetailExecution,
   causeFromConfigError,
   detailExecutionContainsSensitive,
+  isDetailSyncMappedReason,
   serializeDetailExecutionForAudit,
   unknownDetailExecution
 } from "./detail-execution-diagnostics.js";
@@ -167,6 +169,104 @@ describe("REQ-0270 detailExecution latch and allowlist", () => {
     expect(assertPublicBodyHasNoDetailExecution(withKey)).toBe(true);
     expect(assertPublicBodyHasNoOptionDiagnostics(withKey)).toBe(false);
     expect(assertPublicBodyHasNoOptionDiagnostics("{not-json")).toBe(false);
+  });
+});
+
+describe("REQ-0309 field_exposure_unavailable rejection detailExecution", () => {
+  it("maps whitelisted detailReason deterministically to cause and keeps default not_sent dispatch", () => {
+    const viewStale = buildFieldExposureRejectionDetailExecution({
+      stage: "planning",
+      detailReason: "definition_or_generation_unavailable"
+    });
+    expect(viewStale).toEqual({
+      stage: "planning",
+      cause: "view_stale",
+      reason: "field_exposure_unavailable",
+      detailReason: "definition_or_generation_unavailable",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" }
+    });
+
+    for (const detailReason of [
+      "index_not_synced",
+      "recovery_pending",
+      "execution_unconfirmed",
+      "generation_mismatch"
+    ] as const) {
+      expect(buildFieldExposureRejectionDetailExecution({ stage: "view", detailReason }).cause).toBe("view_stale");
+    }
+
+    const internal = buildFieldExposureRejectionDetailExecution({
+      stage: "view",
+      detailReason: "detail_grain_internal_error"
+    });
+    expect(internal.cause).toBe("unknown");
+    expect(internal.detailReason).toBe("detail_grain_internal_error");
+  });
+
+  it("omits detailReason when absent and falls back to whitelist value for invalid input", () => {
+    const generic = buildFieldExposureRejectionDetailExecution({ stage: "shape" });
+    expect(generic).toEqual({
+      stage: "shape",
+      cause: "unknown",
+      reason: "field_exposure_unavailable",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" }
+    });
+    expect("detailReason" in generic).toBe(false);
+
+    const invalid = buildFieldExposureRejectionDetailExecution({
+      stage: "shape",
+      detailReason: "SELECT secret FROM t"
+    });
+    expect(invalid.detailReason).toBe("definition_or_generation_unavailable");
+    expect(invalid.cause).toBe("view_stale");
+  });
+
+  it("accepts honest dispatch and drops non-allowlisted dispatch values", () => {
+    const sent = buildFieldExposureRejectionDetailExecution({
+      stage: "shape",
+      dispatch: { upstreamRequest: "sent", directRead: "not_sent" }
+    });
+    expect(sent.dispatch).toEqual({ upstreamRequest: "sent", directRead: "not_sent" });
+
+    const sanitized = buildFieldExposureRejectionDetailExecution({
+      stage: "shape",
+      dispatch: { upstreamRequest: "sql_injected" as never, directRead: "unconfirmed" }
+    });
+    expect(sanitized.dispatch).toEqual({ upstreamRequest: "not_sent", directRead: "unconfirmed" });
+  });
+
+  it("serializes reason and detailReason only when allowlisted and preserves unknown-key stripping", () => {
+    const audit = serializeDetailExecutionForAudit({
+      stage: "planning",
+      cause: "view_stale",
+      reason: "field_exposure_unavailable",
+      detailReason: "generation_mismatch",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      sql: "SELECT secret FROM t"
+    });
+    expect(audit).toEqual({
+      stage: "planning",
+      cause: "view_stale",
+      dispatch: { upstreamRequest: "not_sent", directRead: "not_sent" },
+      reason: "field_exposure_unavailable",
+      detailReason: "generation_mismatch"
+    });
+    expect(detailExecutionContainsSensitive(audit)).toBe(false);
+
+    const omitted = serializeDetailExecutionForAudit({
+      stage: "shape",
+      cause: "unknown",
+      reason: "not_allowlisted",
+      detailReason: "/Users/secret/x",
+      dispatch: { upstreamRequest: "sent", directRead: "not_sent" }
+    });
+    expect(omitted).toEqual({
+      stage: "shape",
+      cause: "unknown",
+      dispatch: { upstreamRequest: "sent", directRead: "not_sent" }
+    });
+    expect(isDetailSyncMappedReason("field_exposure_unavailable")).toBe(false);
+    expect(isDetailSyncMappedReason("recovery_pending")).toBe(true);
   });
 });
 
