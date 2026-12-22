@@ -450,6 +450,7 @@ describe("P1-62 heavy-work capacity", () => {
         audit_export: { running: 0, waiting: 0 },
         schema_discovery: { running: 0, waiting: 0 },
         audit_summary: { running: 0, waiting: 0 },
+        audit_trace_read: { running: 0, waiting: 0 },
         diagnostic_bundle: { running: 0, waiting: 0 }
       }
     });

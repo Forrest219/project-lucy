@@ -58,6 +58,7 @@ import {
   withAllocatedInquiryNo
 } from "../admin/audit-inquiry-serial.js";
 import { pauseAfterStretch } from "../admin/yield-slices.js";
+import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-session-visit-summary.js";
 import {
   nextRebuildPageSize,
   nextSliceSize,
@@ -3799,7 +3800,7 @@ function rebuildTrace(phase: string, detail: Record<string, number | string | bo
  * @deprecated since Spec 173 v0.3. 撤销依据见 inbox/audit-trust/.../T00-r2/RESPONSE.md §G0-02。
  */
 export const PRIOR_CALL_BIND_MS = 120_000;
-export const SESSION_VISIT_SUMMARY_PREFIX = "会话建立：";
+export { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary };
 
 /**
  * Spec 173 / WO-202610-24 + Spec 189: these calls stay in the call log and do
@@ -3814,11 +3815,6 @@ export const SESSION_VISIT_SUMMARY_PREFIX = "会话建立：";
 const PROBE_TOOLS = new Set<string>([...MCP_PROBE_METHODS, ...MCP_SERVER_METHODS]);
 const HANDSHAKE_TOOLS = MCP_HANDSHAKE_METHODS;
 const SERVER_METHODS = new Set<string>(MCP_SERVER_METHODS);
-
-export function sessionVisitSummary(client: string | null | undefined): string {
-  const name = client?.trim() || "未知客户端";
-  return `${SESSION_VISIT_SUMMARY_PREFIX}${name}`;
-}
 
 export function inferredTurnId(userId: string, firstAccessLogId: number): string {
   return `inf_${userId}_${firstAccessLogId}`;
