@@ -421,6 +421,7 @@ describe("REQ-0302 POST /api/connections + /api/health — route", () => {
         expect(response.body.error.code).toBe("EXECUTION_RUNTIME_NOT_LOADED");
         expect(response.body.error.detail).toMatchObject({
           written: true,
+          writtenFiles: ["ktx.yaml"],
           policyCompiled: true,
           retryable: true,
           nextAction: "retry_reload_or_refresh"

@@ -2728,12 +2728,13 @@ export function buildServer(options: {
       }
     );
     if (!dryRun) {
-      writtenFiles.push({ filePath: "ktx.yaml" });
+      const connectionWrittenFiles: SessionWrittenFile[] = [{ filePath: "ktx.yaml" }];
       if ("secretRelPath" in result && result.secretRelPath) {
-        writtenFiles.push({ filePath: result.secretRelPath });
+        connectionWrittenFiles.push({ filePath: result.secretRelPath });
       }
+      writtenFiles.push(...connectionWrittenFiles);
       markPolicyDiskWrite("connection_create");
-      const writtenFilePaths = sanitizeWrittenFilePaths(writtenFiles, projectRoot);
+      const writtenFilePaths = sanitizeWrittenFilePaths(connectionWrittenFiles, projectRoot);
 
       let catalogRuntimeAck = false;
       try {
