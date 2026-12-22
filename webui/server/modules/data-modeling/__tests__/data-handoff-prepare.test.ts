@@ -9,6 +9,7 @@ import {
   resolveToolOrAlias
 } from "../../../mcp/tool-registry.js";
 import { projectToolsListForProfile } from "../../../mcp/tool-profile.js";
+import { expandTemplate, LUCY_ADMIN_TOOLS } from "../../../admin/role-templates.js";
 import type { AccessLogEntry } from "../../../proxy/audit.js";
 import type { EffectivePermissions, SourceMapEntry, SourceMapState } from "../../../proxy/acl.js";
 import {
@@ -423,6 +424,12 @@ describe("I1 — data_handoff_prepare (SC-01..SC-10)", () => {
     expect(permSpy).not.toHaveBeenCalled();
     expect(auditEntries).toHaveLength(1);
     expect(auditEntries[0]?.outcome).toBe("denied");
+  });
+
+  it("SC-01: never auto-grants data_handoff_prepare to the existing lucy_admin read-only template", () => {
+    const adminTools = (expandTemplate("lucy_admin") as { allow?: { tools?: string[] } }).allow?.tools ?? [];
+    expect(adminTools).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
+    expect(LUCY_ADMIN_TOOLS).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
   });
 
   it("SC-02: fails closed with zero partial payload when any requested table is unauthorized", async () => {
