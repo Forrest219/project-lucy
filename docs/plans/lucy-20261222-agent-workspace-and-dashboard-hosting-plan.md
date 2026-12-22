@@ -2,11 +2,11 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 实施 Plan / v0.2-draft |
+| 文档类型 / 版本 | 实施 Plan / v0.3-draft |
 | 日期 | 2026-12-22 |
 | 稳定 ID | REQ-0299 |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · MCP §6.5 · AUTH-02 · AUTH-06 · AUTH-07 · AUTH-08 · AR-04 |
-| 状态 | S1｜v0.2-draft 草案，待评审；终稿未确权，未获运行代码开发授权，未执行 UAT |
+| 状态 | S1｜v0.3-draft 草案，待评审；终稿未确权，未获运行代码开发授权，未执行 UAT |
 | 授权边界 | 仅文档。获得终稿确权和开发授权前，不修改运行代码、不改导航、不执行 UAT |
 | 开发手册 | [逐 PR 的文件、接口、测试和命令](../design/design-2026-12-22-agent-workspace-dev-handbook.md)。与 Spec 不一致时以 Spec 为准 |
 | 验收 | [Spec](../specs/lucy-20261222-agent-workspace-and-dashboard-hosting-spec.md) SC-01–SC-28，全部未执行 |
@@ -14,6 +14,8 @@
 ## 目标
 
 按配对 Spec 和[架构方案](../design/design-2026-12-22-agent-workspace-and-dashboard-hosting.md)，交付 Lucy 侧入口与授权、后台服务 `lucy-workspace`、看板查看页和 Compose 部署。
+
+验收按三种使用方式组织。先在不安装扩展的环境验证纯 MCP 问数（SC-27），再用同一套后台分别验证仅加工和可发布角色（SC-01–03），最后逐个停止扩展依赖，复核问数、治理与健康检查（SC-26）。角色组合共用部署，不要求拆成两个服务。
 
 工作量和排期由 Lucy 开发评估，本 Plan 不给工期。
 
