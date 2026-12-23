@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/handoff-intake.v1.schema.json",
+  "title": "Data Modeling SPI Handoff Intake v1",
+  "description": "Request/response contract for POST /spi/handoffs (request body validates against handoff.v1 with Idempotency-Key header) and GET /spi/handoffs/<handoff_id> (SPEC-007 §2).",
+  "type": "object",
+  "required": ["handoff_id", "job_id"],
+  "anyOf": [
+    { "required": ["status"] },
+    { "required": ["job_status"] }
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["accepted", "duplicate"]
+    },
+    "job_id": { "type": "string", "minLength": 1 },
+    "handoff_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "product_id": { "type": ["string", "null"] },
+    "job_status": {
+      "type": "string",
+      "enum": ["queued", "running", "linked", "failed"]
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "handoffRequest": {
+      "type": "object",
+      "description": "POST /spi/handoffs request body; must validate against handoff.v1.schema.json and be sent with Idempotency-Key: handoff:<handoff_id>.",
+      "required": [
+        "schema_version",
+        "handoff_id",
+        "created_at",
+        "requester",
+        "business_question",
+        "upstream_tables"
+      ],
+      "properties": {
+        "schema_version": { "type": "string", "const": "lucy-to-moz.handoff.v1" },
+        "handoff_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

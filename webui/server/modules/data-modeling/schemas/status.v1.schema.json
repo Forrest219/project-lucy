@@ -38,6 +38,17 @@
     "lucy_sync_state": {
       "type": "string",
       "enum": ["not_pushed", "staged", "published", "push_failed"]
+    },
+    "gate_summary": {
+      "type": ["object", "null"],
+      "description": "Optional latest five-gate summary; older engines may omit it or return null.",
+      "properties": {
+        "check_result": { "type": "string" },
+        "row_policy_preservation": { "type": "string" },
+        "zero_leak": { "type": "string" },
+        "checked_at": { "type": "string" }
+      },
+      "additionalProperties": true
     }
   },
   "additionalProperties": true

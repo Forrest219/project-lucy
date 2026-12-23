@@ -15,6 +15,8 @@ import { prepareFrozenDorisDetail } from "./detail-fetch-source.js";
 import { frozenDetailConfigured } from "./detail-fetch-source-config.js";
 import {
   DATA_HANDOFF_PREPARE_TOOL,
+  DATA_MODELING_PREVIEW_TOOL,
+  DATA_MODELING_STATUS_TOOL,
   GOV_STAGING_SUBMIT_TOOL,
   isDataModelingEnabled
 } from "../modules/data-modeling/config.js";
@@ -24,6 +26,12 @@ import {
   getDataModelingInstructionLines
 } from "../modules/data-modeling/instructions-fragment.js";
 import { dataHandoffPrepareToolDescriptor, executeDataHandoffPrepare } from "../modules/data-modeling/handoff.js";
+import {
+  dataModelingPreviewToolDescriptor,
+  dataModelingStatusToolDescriptor,
+  executeDataModelingPreview,
+  executeDataModelingStatus
+} from "../modules/data-modeling/orchestration.js";
 import { executeGovStagingSubmit, govStagingSubmitToolDescriptor } from "../modules/data-modeling/staging.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, stat } from "node:fs/promises";
@@ -2245,6 +2253,8 @@ function localToolBuilders(
   if (frozenDetailConfigured()) builders.push({ name: DETAIL_FETCH_TOOL, build: detailFetchTool });
   if (isDataModelingEnabled()) {
     builders.push({ name: DATA_HANDOFF_PREPARE_TOOL, build: dataHandoffPrepareToolDescriptor });
+    builders.push({ name: DATA_MODELING_STATUS_TOOL, build: dataModelingStatusToolDescriptor });
+    builders.push({ name: DATA_MODELING_PREVIEW_TOOL, build: dataModelingPreviewToolDescriptor });
     builders.push({ name: GOV_STAGING_SUBMIT_TOOL, build: govStagingSubmitToolDescriptor });
   }
   if (process.env.LUCY_ENABLE_QUESTION_TOOL !== "false") {
@@ -11746,8 +11756,19 @@ async function buildDenialRepairPayload(
         lucySessionId: requestMeta.lucySessionId,
         lucyTurnId: requestMeta.lucyTurnId
       });
+      const responsePayload = result.ok
+        ? result.intake_status !== undefined
+          ? {
+              ...result.payload,
+              intake_status: result.intake_status,
+              ...(result.job_id ? { job_id: result.job_id } : {}),
+              ...(result.product_id !== undefined ? { product_id: result.product_id } : {}),
+              ...(result.intake_reason ? { intake_reason: result.intake_reason } : {})
+            }
+          : result.payload
+        : null;
       const responseBody = result.ok
-        ? jsonRpcToolResult(requestId, JSON.stringify(result.payload, null, 2))
+        ? jsonRpcToolResult(requestId, JSON.stringify(responsePayload, null, 2))
         : jsonRpcToolResult(requestId, result.message, {
             isError: true,
             feedback: {
@@ -11765,7 +11786,18 @@ async function buildDenialRepairPayload(
           ? "denied"
           : "error";
       const auditArgsSummary = result.ok
-        ? { handoff_id: result.handoffId, table_count: result.tables.length }
+        ? {
+            handoff_id: result.handoffId,
+            table_count: result.tables.length,
+            ...(result.intake_status !== undefined
+              ? {
+                  submit_async: true,
+                  intake_status: result.intake_status,
+                  ...(result.intake_reason ? { intake_reason: result.intake_reason } : {}),
+                  ...(result.product_id !== undefined ? { product_id: result.product_id } : {})
+                }
+              : {})
+          }
         : argsSummary;
       recordRequestAudit({
         ts: new Date().toISOString(),
@@ -11794,6 +11826,94 @@ async function buildDenialRepairPayload(
         traceId,
         identity,
         toolName: DATA_HANDOFF_PREPARE_TOOL,
+        status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
+        startedAt: new Date(start).toISOString(),
+        turnId: requestMeta.lucyTurnId ?? null,
+        sessionId: requestMeta.lucySessionId ?? null,
+        requestId,
+        argsSummary: auditArgsSummary,
+        allowed: outcome !== "denied",
+        reason: result.ok ? "allowed" : result.reason
+      });
+      return;
+    }
+    if (toolName === DATA_MODELING_STATUS_TOOL || toolName === DATA_MODELING_PREVIEW_TOOL) {
+      const isStatus = toolName === DATA_MODELING_STATUS_TOOL;
+      const operationOptions = {
+        skipAudit: true,
+        requestId,
+        lucySessionId: requestMeta.lucySessionId,
+        lucyTurnId: requestMeta.lucyTurnId
+      };
+      const statusResult = isStatus
+        ? await executeDataModelingStatus(toolArgs, identity, operationOptions)
+        : null;
+      const previewResult = isStatus
+        ? null
+        : await executeDataModelingPreview(toolArgs, identity, operationOptions);
+      const result = statusResult ?? previewResult;
+      if (!result) return;
+      const responseBody = result.ok
+        ? jsonRpcToolResult(requestId, JSON.stringify(result, null, 2))
+        : jsonRpcToolResult(requestId, result.message, {
+            isError: true,
+            feedback: {
+              origin: "local",
+              reason: result.reason,
+              category: result.category,
+              traceId
+            }
+          });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(responseBody);
+      const outcome = result.ok
+        ? "ok"
+        : result.category === "authorization"
+          ? "denied"
+          : "error";
+      let auditArgsSummary: Record<string, unknown> | undefined = argsSummary;
+      if (statusResult?.ok) {
+        auditArgsSummary = {
+          ...(argsSummary ?? {}),
+          ...(statusResult.product_id ? { product_id: statusResult.product_id } : {}),
+          ...(statusResult.handoff_id ? { handoff_id: statusResult.handoff_id } : {}),
+          source: statusResult.source,
+          ...(statusResult.sync_state ? { sync_state: statusResult.sync_state } : {})
+        };
+      } else if (previewResult?.ok) {
+        auditArgsSummary = {
+          ...(argsSummary ?? {}),
+          product_id: previewResult.product_id,
+          limit: previewResult.limit,
+          row_policy_protected: previewResult.row_policy_protected
+        };
+      }
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: toolName,
+        argsSummary: auditArgsSummary,
+        ...queryMeta,
+        outcome,
+        errorDetail: result.ok ? undefined : result.reason,
+        executionEvidence: executionEvidenceFromObservation({
+          executed: result.ok,
+          authorizationAllowed: outcome !== "denied"
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        responseRowCount: 0,
+        responseColumnCount: 0,
+        responseTruncated: false,
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, result.ok ? "allowed" : result.reason))
+      });
+      recordMcpTraceForTool({
+        traceId,
+        identity,
+        toolName,
         status: outcome === "ok" ? "ok" : outcome === "denied" ? "denied" : "error",
         startedAt: new Date(start).toISOString(),
         turnId: requestMeta.lucyTurnId ?? null,

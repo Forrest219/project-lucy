@@ -22,21 +22,32 @@ import { accessGrade, accessGradeSql } from "../proxy/usage-classification.js";
 import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
 
 describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Migration", () => {
-  it("registers 24 active canonical entries when data_modeling is disabled and 26 when enabled, passing fail-closed startup validation", () => {
-    expect(TOOL_REGISTRY.length).toBe(26);
-    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(26);
+  it("registers 24 active canonical entries when data_modeling is disabled and 28 when enabled, passing fail-closed startup validation", () => {
+    expect(TOOL_REGISTRY.length).toBe(28);
+    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(28);
     expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(24);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(26);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(28);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: true })).toBe(true);
     expect(isToolVisibleInRegistry("gov_staging_submit", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("gov_staging_submit", { dataModelingEnabled: true })).toBe(true);
+    expect(isToolVisibleInRegistry("data_modeling_status", { dataModelingEnabled: false })).toBe(false);
+    expect(isToolVisibleInRegistry("data_modeling_status", { dataModelingEnabled: true })).toBe(true);
+    expect(isToolVisibleInRegistry("data_modeling_preview", { dataModelingEnabled: false })).toBe(false);
+    expect(isToolVisibleInRegistry("data_modeling_preview", { dataModelingEnabled: true })).toBe(true);
+    const activeWhenDisabled = getActiveToolRegistry({ dataModelingEnabled: false }).map((e) => e.canonicalName);
+    expect(activeWhenDisabled).not.toContain("data_modeling_status");
+    expect(activeWhenDisabled).not.toContain("data_modeling_preview");
+    const activeWhenEnabled = getActiveToolRegistry({ dataModelingEnabled: true }).map((e) => e.canonicalName);
+    expect(activeWhenEnabled).toContain("data_modeling_status");
+    expect(activeWhenEnabled).toContain("data_modeling_preview");
     expect(validateToolRegistry(TOOL_REGISTRY)).toEqual({ ok: true, errors: [] });
 
     // Canonical names must have zero lucy_/kx_ prefix
     for (const entry of TOOL_REGISTRY) {
       expect(entry.canonicalName).not.toMatch(/^(lucy_|kx_)/);
       expect(entry.canonicalName).toMatch(/^(data|metric|wiki|skill|gov|obs)_/);
+      expect(`${entry.title} ${entry.description}`).not.toMatch(/moz|project lucy/i);
     }
   });
 
@@ -169,6 +180,56 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     // Dual-track grant expansion
     expect(expandCanonicalGrantToLegacy("data_query_run")).toContain("lucy_query");
     expect(expandCanonicalGrantToLegacy("data_detail_fetch")).toContain("lucy_fetch_detail");
+  });
+
+  it("registers data_modeling_status and data_modeling_preview with module-conditional metadata and whitelist aliases", () => {
+    const status = resolveToolOrAlias("data_modeling_status")?.entry;
+    const preview = resolveToolOrAlias("data_modeling_preview")?.entry;
+    const handoff = resolveToolOrAlias("data_handoff_prepare")?.entry;
+
+    expect(status).toMatchObject({
+      capabilityId: "cap.data.modeling.status.get",
+      canonicalName: "data_modeling_status",
+      domain: "data",
+      toolClass: "Meta",
+      minLegacyGrant: ["data_modeling_status"],
+      legacyAliases: [],
+      budgetTier: "none",
+      conditional: "data_modeling_flag",
+      operationNamespaceId: "op.data.modeling.status.get",
+      accessGrade: "prepare",
+      paramWhitelistMap: {
+        product_id: ["productId"],
+        handoff_id: ["handoffId"],
+        refresh: ["refresh"]
+      }
+    });
+    expect(preview).toMatchObject({
+      capabilityId: "cap.data.modeling.preview.get",
+      canonicalName: "data_modeling_preview",
+      domain: "data",
+      toolClass: "Meta",
+      minLegacyGrant: ["data_modeling_preview"],
+      legacyAliases: [],
+      budgetTier: "none",
+      conditional: "data_modeling_flag",
+      operationNamespaceId: "op.data.modeling.preview.get",
+      accessGrade: "prepare",
+      paramWhitelistMap: {
+        product_id: ["productId"],
+        limit: ["limit"]
+      }
+    });
+    expect(handoff?.paramWhitelistMap?.submit_async).toEqual(["submitAsync"]);
+
+    const normalized = normalizeWhitelistedToolArgs("data_modeling_status", {
+      productId: "p001",
+      refresh: true
+    });
+    expect(normalized.ok).toBe(true);
+    if (normalized.ok) {
+      expect(normalized.args).toEqual({ product_id: "p001", refresh: true });
+    }
   });
 
   it("exposes dual-track metadata and lucy_fetch_detail in admin KNOWN_TOOLS", () => {

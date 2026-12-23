@@ -14,19 +14,23 @@
 services:
   moz-spi:
     image: python:3.12-slim
-    working_dir: /moz
+    working_dir: /tmp
     environment:
       MOZ_SPI_TOKEN: "${MOZ_SPI_TOKEN:-uat-modeling-spi-token}"
-      DW_ROOT: /moz
+      DW_ROOT: /tmp/moz-work
+      PYTHONPATH: /tmp/moz-work
       PYTHONUNBUFFERED: "1"
     command:
       - sh
       - -ec
       - |
-        pip install --no-cache-dir --quiet --disable-pip-version-check pyyaml
-        exec python -c "import os; from pathlib import Path; from dw.spi_server import create_spi_server; s = create_spi_server(Path('/moz'), host='0.0.0.0', port=8788, expected_token=os.environ.get('MOZ_SPI_TOKEN', '')); s.serve_forever()"
+        rm -rf /tmp/moz-work && mkdir -p /tmp/moz-work
+        for d in dw products sources standards models; do [ -e "/moz-src/$$d" ] && cp -a "/moz-src/$$d" /tmp/moz-work/; done
+        cd /tmp/moz-work
+        pip install --no-cache-dir --quiet --disable-pip-version-check pyyaml "psycopg[binary]"
+        exec python -c "import os; from pathlib import Path; from dw.spi_server import create_spi_server; s = create_spi_server(Path('/tmp/moz-work'), host='0.0.0.0', port=8788, expected_token=os.environ.get('MOZ_SPI_TOKEN', '')); s.serve_forever()"
     volumes:
-      - "${MOZ_SPI_REPO_PATH:-/Users/zhangxingchen/Projects/project-moz/.worktrees/feat-spec006-spi-wrapper}:/moz:ro"
+      - "${MOZ_SPI_REPO_PATH:-/Users/zhangxingchen/Projects/project-moz/.worktrees/feat-spec007-i4-async-worker}:/moz-src:ro"
     ports:
       - "127.0.0.1:${MOZ_SPI_HOST_PORT:-58788}:8788"
     healthcheck:
@@ -41,5 +45,5 @@ services:
   lucy:
     environment:
       LUCY_MODULE_DATA_MODELING_ENABLED: "true"
-      LUCY_DATA_MODELING_ENDPOINT: "http://moz-spi:8788"
-      LUCY_DATA_MODELING_TOKEN: "${MOZ_SPI_TOKEN:-uat-modeling-spi-token}"
+      LUCY_MODULE_DATA_MODELING_ENDPOINT: "http://moz-spi:8788"
+      LUCY_MODULE_DATA_MODELING_TOKEN: "${MOZ_SPI_TOKEN:-uat-modeling-spi-token}"

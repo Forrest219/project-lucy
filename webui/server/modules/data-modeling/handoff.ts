@@ -50,14 +50,18 @@ import {
   HANDOFF_SCHEMA_VERSION,
   isDataModelingEnabled,
   probeDataModelingCapabilities,
+  resolveDataModelingBearerToken,
   resolveDataModelingEndpoint,
+  resolveDataModelingTimeoutMs,
   type CapabilitiesProbeResult,
+  type DataModelingCapabilitiesPayload,
   type DataModelingConfigOptions
 } from "./config.js";
 
 export const MAX_HANDOFF_TABLES = 10;
 export const MAX_HANDOFF_WIKI_KEYS = 20;
 export const MAX_WIKI_SUMMARY_CHARS = 400;
+export const MAX_HANDOFF_INTAKE_TIMEOUT_MS = 2_000;
 
 const SQL_IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const HANDOFF_ID_RE = /^[A-Za-z0-9_.-]+$/;
@@ -124,6 +128,7 @@ export interface HandoffPrepareInput {
   business_question: string;
   requested_schedule?: string;
   wiki_keys?: string[];
+  submit_async?: boolean;
 }
 
 export interface HandoffColumnSpec {
@@ -192,6 +197,7 @@ export interface HandoffPrepareDependencies {
     key: string
   ) => Promise<{ page?: WikiPage; decision: WikiAclDecision }>;
   probeCapabilities?: () => Promise<CapabilitiesProbeResult>;
+  capabilities?: DataModelingCapabilitiesPayload;
   writeAuditLog?: (entry: AccessLogEntry) => Promise<number | void>;
   now?: () => Date;
   generateHandoffId?: (now: Date) => string;
@@ -199,6 +205,7 @@ export interface HandoffPrepareDependencies {
 
 export interface ExecuteHandoffOptions extends DataModelingConfigOptions {
   deps?: HandoffPrepareDependencies;
+  fetchImpl?: typeof fetch;
   /** Set true when the caller (e.g. mcp-proxy) writes the consolidated access_log row itself. */
   skipAudit?: boolean;
   /** Request correlation metadata for standalone audit writes. */
@@ -215,6 +222,10 @@ export type ExecuteHandoffResult =
       handoffId: string;
       payload: HandoffV1Payload;
       tables: string[];
+      intake_status?: "accepted" | "duplicate" | "degraded_local_only";
+      job_id?: string;
+      product_id?: string | null;
+      intake_reason?: string;
     }
   | {
       ok: false;
@@ -260,6 +271,11 @@ export function dataHandoffPrepareToolDescriptor(): Record<string, unknown> {
           maxItems: MAX_HANDOFF_WIKI_KEYS,
           items: { type: "string" },
           description: "Optional authorized Wiki page keys to attach as business definition summaries."
+        },
+        submit_async: {
+          type: "boolean",
+          description:
+            "When true, asynchronously submits the generated handoff package to the data modeling intake queue with an idempotency key; defaults to false and never blocks or drops the package."
         }
       },
       required: ["tables", "business_question"]
@@ -521,15 +537,43 @@ function parseHandoffInput(rawArgs: unknown): { ok: true; input: HandoffPrepareI
     }
   }
 
+  const rawSubmitAsync = args.submit_async;
+  const rawSubmitAsyncAlias = args.submitAsync;
+  if (
+    rawSubmitAsync !== undefined &&
+    rawSubmitAsyncAlias !== undefined &&
+    rawSubmitAsync !== rawSubmitAsyncAlias
+  ) {
+    return {
+      ok: false,
+      message: "Conflicting values provided for submit_async and submitAsync."
+    };
+  }
+  const submitAsyncValue = rawSubmitAsync !== undefined ? rawSubmitAsync : rawSubmitAsyncAlias;
+  let submit_async = false;
+  if (submitAsyncValue !== undefined && submitAsyncValue !== null) {
+    if (typeof submitAsyncValue !== "boolean") {
+      return { ok: false, message: "submit_async must be a boolean when provided." };
+    }
+    submit_async = submitAsyncValue;
+  }
+
   return {
     ok: true,
     input: {
       tables,
       business_question: rawQuestion.trim(),
       ...(requested_schedule ? { requested_schedule } : {}),
-      ...(wiki_keys && wiki_keys.length > 0 ? { wiki_keys } : {})
+      ...(wiki_keys && wiki_keys.length > 0 ? { wiki_keys } : {}),
+      ...(submit_async ? { submit_async: true } : {})
     }
   };
+}
+
+function rawSubmitAsyncRequested(rawArgs: unknown): boolean {
+  if (!rawArgs || typeof rawArgs !== "object" || Array.isArray(rawArgs)) return false;
+  const args = rawArgs as Record<string, unknown>;
+  return args.submit_async === true || args.submitAsync === true;
 }
 
 function findSourceMapEntry(
@@ -808,6 +852,11 @@ async function emitAudit(
     tables?: string[];
     handoffId?: string;
     reason?: string;
+    submitAsync?: boolean;
+    intakeStatus?: string;
+    intakeReason?: string;
+    productId?: string | null;
+    jobId?: string;
   }
 ): Promise<void> {
   if (options.skipAudit) return;
@@ -820,7 +869,12 @@ async function emitAudit(
       tables: record.tables && record.tables.length > 0 ? record.tables : undefined,
       argsSummary: {
         ...(record.handoffId ? { handoff_id: record.handoffId } : {}),
-        ...(record.tables ? { table_count: record.tables.length } : {})
+        ...(record.tables ? { table_count: record.tables.length } : {}),
+        ...(record.submitAsync !== undefined ? { submit_async: record.submitAsync } : {}),
+        ...(record.intakeStatus ? { intake_status: record.intakeStatus } : {}),
+        ...(record.intakeReason ? { intake_reason: record.intakeReason } : {}),
+        ...(record.productId !== undefined ? { product_id: record.productId } : {}),
+        ...(record.jobId ? { job_id: record.jobId } : {})
       },
       outcome: record.outcome,
       errorDetail: record.reason,
@@ -831,6 +885,152 @@ async function emitAudit(
     });
   } catch {
     // Never mask primary tool result on best-effort standalone audit write error.
+  }
+}
+
+interface HandoffIntakeOutcome {
+  intake_status: "accepted" | "duplicate" | "degraded_local_only";
+  job_id?: string;
+  product_id?: string | null;
+  intake_reason?: string;
+}
+
+function boundedIntakeProbeOptions(
+  options: ExecuteHandoffOptions
+): Parameters<typeof probeDataModelingCapabilities>[0] {
+  const timeoutMs = Math.max(
+    1,
+    Math.min(MAX_HANDOFF_INTAKE_TIMEOUT_MS, resolveDataModelingTimeoutMs(options))
+  );
+  return {
+    config: {
+      modules: {
+        data_modeling: {
+          enabled: isDataModelingEnabled(options),
+          endpoint: resolveDataModelingEndpoint(options),
+          bearerToken: resolveDataModelingBearerToken(options),
+          timeoutMs
+        }
+      }
+    },
+    env: {},
+    fetchImpl: options.fetchImpl ?? globalThis.fetch
+  };
+}
+
+/**
+ * Optional async handoff submission (`submit_async: true`).
+ *
+ * Never throws and never loses the generated handoff package: any capability gap,
+ * timeout, unreachable engine, or non-2xx response degrades to `degraded_local_only`.
+ */
+async function submitHandoffIntake(
+  payload: HandoffV1Payload,
+  options: ExecuteHandoffOptions,
+  deps: HandoffPrepareDependencies
+): Promise<HandoffIntakeOutcome> {
+  const degraded = (reason: string): HandoffIntakeOutcome => ({
+    intake_status: "degraded_local_only",
+    intake_reason: reason
+  });
+
+  const endpoint = resolveDataModelingEndpoint(options);
+  if (!endpoint) {
+    return degraded("data_modeling_endpoint_not_configured");
+  }
+
+  let capabilities = deps.capabilities;
+  if (!capabilities) {
+    let probe: CapabilitiesProbeResult;
+    try {
+      probe = deps.probeCapabilities
+        ? await deps.probeCapabilities()
+        : await probeDataModelingCapabilities(boundedIntakeProbeOptions(options));
+    } catch (err) {
+      const isAbort =
+        err instanceof Error &&
+        (err.name === "AbortError" || err.message.toLowerCase().includes("abort"));
+      return degraded(isAbort ? "handoff_intake_timeout" : "handoff_intake_unreachable");
+    }
+    if (!probe.ok) {
+      return degraded(probe.reason);
+    }
+    capabilities = probe.capabilities;
+  }
+  const supportsIntake = capabilities.operations.some(
+    (op) =>
+      Boolean(op) &&
+      typeof op === "object" &&
+      !Array.isArray(op) &&
+      (op as Record<string, unknown>).id === "handoff_intake" &&
+      (op as Record<string, unknown>).status === "supported"
+  );
+  if (!supportsIntake) {
+    return degraded("handoff_intake_unsupported");
+  }
+
+  const timeoutMs = Math.max(
+    1,
+    Math.min(MAX_HANDOFF_INTAKE_TIMEOUT_MS, resolveDataModelingTimeoutMs(options))
+  );
+  const token = resolveDataModelingBearerToken(options);
+  const fetchFn = options.fetchImpl ?? globalThis.fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const headers: Record<string, string> = {
+      accept: "application/json",
+      "content-type": "application/json",
+      "Idempotency-Key": `handoff:${payload.handoff_id}`
+    };
+    if (token) {
+      headers.authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetchFn(`${endpoint}/spi/handoffs`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+
+    if (response.status !== 200 && response.status !== 202) {
+      return degraded(`handoff_intake_http_${response.status}`);
+    }
+
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      return degraded("handoff_intake_invalid_response");
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return degraded("handoff_intake_invalid_response");
+    }
+    const rec = body as Record<string, unknown>;
+    if (rec.status !== "accepted" && rec.status !== "duplicate") {
+      return degraded("handoff_intake_invalid_response");
+    }
+
+    return {
+      intake_status: rec.status,
+      ...(typeof rec.job_id === "string" && rec.job_id.trim()
+        ? { job_id: rec.job_id.trim() }
+        : {}),
+      ...(typeof rec.product_id === "string"
+        ? { product_id: rec.product_id }
+        : rec.product_id === null
+          ? { product_id: null }
+          : {})
+    };
+  } catch (err) {
+    const isAbort =
+      err instanceof Error &&
+      (err.name === "AbortError" || err.message.toLowerCase().includes("abort"));
+    return degraded(isAbort ? "handoff_intake_timeout" : "handoff_intake_unreachable");
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -874,8 +1074,14 @@ export async function executeDataHandoffPrepare(
   }
 
   // 3. Optional SPI capability handshake check (SC-12)
+  // When `submit_async` is requested, capability/intake failures must degrade to
+  // `degraded_local_only` after package generation rather than blocking the handoff.
+  const submitAsyncRequested = rawSubmitAsyncRequested(rawArgs);
   const configuredEndpoint = resolveDataModelingEndpoint(options);
-  if (options.requireCapabilityHandshake || configuredEndpoint || deps.probeCapabilities) {
+  if (
+    !submitAsyncRequested &&
+    (options.requireCapabilityHandshake || configuredEndpoint || deps.probeCapabilities)
+  ) {
     const probe = deps.probeCapabilities
       ? await deps.probeCapabilities()
       : await probeDataModelingCapabilities(options);
@@ -1105,17 +1311,40 @@ export async function executeDataHandoffPrepare(
     };
   }
 
+  // 9.5 Optional async handoff intake delivery (SC-06, SC-07)
+  let intake: HandoffIntakeOutcome | undefined;
+  if (input.submit_async === true) {
+    intake = await submitHandoffIntake(payload, options, deps);
+  }
+
   // 10. Audit write (SC-08)
   await emitAudit(auditWriter, identity, startedAt, options, {
     outcome: "ok",
     tables: auditTableNames,
-    handoffId
+    handoffId,
+    ...(input.submit_async === true
+      ? {
+          submitAsync: true,
+          intakeStatus: intake?.intake_status,
+          intakeReason: intake?.intake_reason,
+          productId: intake?.product_id,
+          jobId: intake?.job_id
+        }
+      : {})
   });
 
   return {
     ok: true,
     handoffId,
     payload,
-    tables: auditTableNames
+    tables: auditTableNames,
+    ...(intake
+      ? {
+          intake_status: intake.intake_status,
+          ...(intake.job_id ? { job_id: intake.job_id } : {}),
+          ...(intake.product_id !== undefined ? { product_id: intake.product_id } : {}),
+          ...(intake.intake_reason ? { intake_reason: intake.intake_reason } : {})
+        }
+      : {})
   };
 }
