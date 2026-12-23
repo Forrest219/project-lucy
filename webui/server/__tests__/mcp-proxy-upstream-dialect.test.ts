@@ -54,11 +54,13 @@ const STARROCKS_SCHEMA = `tables:
     table: dataforai.orders
     columns:
       - name: 中文列名
+      - name: id
       - name: amount
 `;
 
 const STARROCKS_OVERLAY = `columns:
   - name: 中文列名
+  - name: id
   - name: amount
 measures:
   - name: amount
