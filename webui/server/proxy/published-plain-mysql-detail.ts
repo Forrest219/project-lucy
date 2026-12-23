@@ -1,8 +1,10 @@
 import {
   DetailExecutionDiagnostic,
+  allowlistedUnsupportedOptionKey,
   type DetailExecutionCause,
   type DetailExecutionRecord,
-  type DetailExecutionStage
+  type DetailExecutionStage,
+  type DetailExecutionUnsupportedOptionKey
 } from "./detail-execution-diagnostics.js";
 import {
   detailGrainViewIsCurrent,
@@ -32,6 +34,7 @@ type PlanFailure = {
   status: "unavailable";
   stage: DetailExecutionStage;
   cause: DetailExecutionCause;
+  unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
 };
 
 export type PlainMysqlDetailPlanResult =
@@ -79,7 +82,10 @@ function mapSourceCompileFailure(
   }
 }
 
-function mapSnapshotFailure(reason: string): { stage: DetailExecutionStage; cause: DetailExecutionCause } {
+function mapSnapshotFailure(
+  reason: string,
+  optionKey?: DetailExecutionUnsupportedOptionKey
+): { stage: DetailExecutionStage; cause: DetailExecutionCause; unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey } {
   switch (reason) {
     case "file_ref_missing":
     case "env_ref_missing":
@@ -88,6 +94,13 @@ function mapSnapshotFailure(reason: string): { stage: DetailExecutionStage; caus
     case "config_drift":
       return { stage: "config", cause: "config_drift" };
     case "unsupported_option":
+      return {
+        stage: "config",
+        cause: "unsupported_option",
+        ...(optionKey !== undefined
+          ? { unsupportedOptionKey: allowlistedUnsupportedOptionKey(optionKey) }
+          : {})
+      };
     case "config_invalid":
       return { stage: "config", cause: "unsupported_option" };
     default:
@@ -180,7 +193,7 @@ export async function planPublishedPlainMysqlDetail(input: {
     return { status: "unavailable", stage: "route", cause: "route_mismatch" };
   }
   if (snapshot.status === "unavailable") {
-    const mapped = mapSnapshotFailure(snapshot.reason);
+    const mapped = mapSnapshotFailure(snapshot.reason, snapshot.optionKey);
     return { status: "unavailable", ...mapped };
   }
 
@@ -228,7 +241,11 @@ export async function readPublishedPlainMysqlDetail(input: {
     stage: DetailExecutionStage,
     cause: DetailExecutionCause,
     connectionAttempted = false,
-    extras?: { expectedColumns?: number; actualColumns?: number }
+    extras?: {
+      expectedColumns?: number;
+      actualColumns?: number;
+      unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
+    }
   ): PublishedPlainMysqlDetailResult {
     const record = ctx.captureFirst(stage, cause, extras);
     ctx.close();
@@ -259,7 +276,16 @@ export async function readPublishedPlainMysqlDetail(input: {
       ctx.close();
       return { status: "not_applicable" };
     }
-    if (planned.status === "unavailable") return fail(planned.stage, planned.cause, false);
+    if (planned.status === "unavailable") {
+      return fail(
+        planned.stage,
+        planned.cause,
+        false,
+        planned.unsupportedOptionKey !== undefined
+          ? { unsupportedOptionKey: planned.unsupportedOptionKey }
+          : undefined
+      );
+    }
 
     const { snapshot, source, plan } = planned;
     if (!verifyPlainMysqlDetailPlan(plan)) return fail("compile", "compile_rejected", false);

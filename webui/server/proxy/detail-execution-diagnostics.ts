@@ -38,9 +38,27 @@ export const DETAIL_EXECUTION_CAUSES = [
 
 export const DETAIL_DISPATCH_STATES = ["not_sent", "sent", "unconfirmed"] as const;
 
+export const DETAIL_UNSUPPORTED_OPTION_KEYS = [
+  "timezone",
+  "charset",
+  "ssl",
+  "tls",
+  "sslmode",
+  "ssl_option",
+  "tls_material",
+  "reject_unauthorized",
+  "password",
+  "socket",
+  "url",
+  "dsn",
+  "insecure",
+  "unknown"
+] as const;
+
 export type DetailExecutionStage = (typeof DETAIL_EXECUTION_STAGES)[number];
 export type DetailExecutionCause = (typeof DETAIL_EXECUTION_CAUSES)[number];
 export type DetailDispatchState = (typeof DETAIL_DISPATCH_STATES)[number];
+export type DetailExecutionUnsupportedOptionKey = (typeof DETAIL_UNSUPPORTED_OPTION_KEYS)[number];
 
 export type DetailExecutionDispatch = {
   upstreamRequest: DetailDispatchState;
@@ -56,11 +74,14 @@ export type DetailExecutionRecord = {
   dispatch: DetailExecutionDispatch;
   expectedColumns?: number;
   actualColumns?: number;
+  /** Controlled option-key enum, only when cause is `unsupported_option`. */
+  unsupportedOptionKey?: DetailExecutionUnsupportedOptionKey;
 };
 
 const STAGE_SET = new Set<string>(DETAIL_EXECUTION_STAGES);
 const CAUSE_SET = new Set<string>(DETAIL_EXECUTION_CAUSES);
 const DISPATCH_SET = new Set<string>(DETAIL_DISPATCH_STATES);
+const UNSUPPORTED_OPTION_KEY_SET = new Set<string>(DETAIL_UNSUPPORTED_OPTION_KEYS);
 
 const CONFIG_PUBLIC_MESSAGES: Record<string, DetailExecutionCause> = {
   "Catalog password must use a file reference": "unsupported_option",
@@ -79,6 +100,12 @@ export function allowlistedCause(candidate: unknown): DetailExecutionCause {
 export function allowlistedStage(candidate: unknown): DetailExecutionStage {
   return typeof candidate === "string" && STAGE_SET.has(candidate)
     ? (candidate as DetailExecutionStage)
+    : "unknown";
+}
+
+export function allowlistedUnsupportedOptionKey(candidate: unknown): DetailExecutionUnsupportedOptionKey {
+  return typeof candidate === "string" && UNSUPPORTED_OPTION_KEY_SET.has(candidate)
+    ? (candidate as DetailExecutionUnsupportedOptionKey)
     : "unknown";
 }
 
@@ -137,19 +164,23 @@ export class DetailExecutionDiagnostic {
   captureFirst(
     stage: DetailExecutionStage,
     cause: DetailExecutionCause,
-    extras?: { expectedColumns?: number; actualColumns?: number }
+    extras?: { expectedColumns?: number; actualColumns?: number; unsupportedOptionKey?: unknown }
   ): DetailExecutionRecord | null {
     if (this.closed) return this.latched;
     if (this.latched) return this.latched;
     const now = this.clock.now();
+    const allowedCause = allowlistedCause(cause);
     const record: DetailExecutionRecord = {
       stage: allowlistedStage(stage),
-      cause: allowlistedCause(cause),
+      cause: allowedCause,
       elapsedMs: Math.max(0, Math.floor(now - this.startedAt)),
       stageMs: Math.max(0, Math.floor(now - this.stageStartedAt)),
       dispatch: { ...this.dispatch },
       ...(typeof extras?.expectedColumns === "number" ? { expectedColumns: extras.expectedColumns } : {}),
-      ...(typeof extras?.actualColumns === "number" ? { actualColumns: extras.actualColumns } : {})
+      ...(typeof extras?.actualColumns === "number" ? { actualColumns: extras.actualColumns } : {}),
+      ...(allowedCause === "unsupported_option"
+        ? { unsupportedOptionKey: allowlistedUnsupportedOptionKey(extras?.unsupportedOptionKey) }
+        : {})
     };
     this.latched = record;
     return record;
@@ -211,6 +242,9 @@ export function serializeDetailExecutionForAudit(
   if (stageMs !== undefined) out.stageMs = stageMs;
   if (expected !== undefined) out.expectedColumns = expected;
   if (actual !== undefined) out.actualColumns = actual;
+  if (out.cause === "unsupported_option" && raw.unsupportedOptionKey !== undefined) {
+    out.unsupportedOptionKey = allowlistedUnsupportedOptionKey(raw.unsupportedOptionKey);
+  }
   return out;
 }
 
@@ -271,6 +305,17 @@ export function attachSuccessfulDetailExecutionToArgsSummary(
 export function assertPublicBodyHasNoDetailExecution(body: string): boolean {
   try {
     return !objectTreeHasOwnKey(JSON.parse(body), "detailExecution");
+  } catch {
+    return false;
+  }
+}
+
+/** Structural check: public JSON-RPC must not carry detailExecution or option diagnostics keys. */
+export function assertPublicBodyHasNoOptionDiagnostics(body: string): boolean {
+  try {
+    const parsed = JSON.parse(body);
+    return !objectTreeHasOwnKey(parsed, "detailExecution")
+      && !objectTreeHasOwnKey(parsed, "unsupportedOptionKey");
   } catch {
     return false;
   }
