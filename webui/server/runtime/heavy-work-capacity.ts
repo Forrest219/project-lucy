@@ -23,6 +23,7 @@ export type HeavyWorkClass =
   | "audit_export"
   | "schema_discovery"
   | "audit_summary"
+  | "audit_trace_read"
   | "diagnostic_bundle";
 
 const CLASS_ORDER: readonly HeavyWorkClass[] = [
@@ -30,6 +31,7 @@ const CLASS_ORDER: readonly HeavyWorkClass[] = [
   "audit_export",
   "schema_discovery",
   "audit_summary",
+  "audit_trace_read",
   "diagnostic_bundle"
 ];
 
@@ -148,6 +150,7 @@ class HeavyWorkCapacityCoordinator {
     audit_export: emptyMetrics(),
     schema_discovery: emptyMetrics(),
     audit_summary: emptyMetrics(),
+    audit_trace_read: emptyMetrics(),
     diagnostic_bundle: emptyMetrics()
   };
   private closed = false;
@@ -261,6 +264,7 @@ class HeavyWorkCapacityCoordinator {
       audit_export: { ...this.metricsByClass.audit_export },
       schema_discovery: { ...this.metricsByClass.schema_discovery },
       audit_summary: { ...this.metricsByClass.audit_summary },
+      audit_trace_read: { ...this.metricsByClass.audit_trace_read },
       diagnostic_bundle: { ...this.metricsByClass.diagnostic_bundle }
     };
   }
@@ -272,6 +276,7 @@ class HeavyWorkCapacityCoordinator {
       audit_export: { running: 0, waiting: 0 },
       schema_discovery: { running: 0, waiting: 0 },
       audit_summary: { running: 0, waiting: 0 },
+      audit_trace_read: { running: 0, waiting: 0 },
       diagnostic_bundle: { running: 0, waiting: 0 }
     };
     for (const task of this.running.values()) byClass[task.class].running += 1;

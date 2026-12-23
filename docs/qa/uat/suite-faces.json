@@ -1692,6 +1692,18 @@
         "status": "exempt",
         "reason": "REQ-0297 面向进程生命周期黑匣子、轻量脱敏访问日志、事件循环卡顿抓拍与一键诊断包只读导出，未改变 MCP 问询执行算法；按分级验收规则免独立 UAT-MIP，WebUI 入口与有界缓冲导出耗时在套件内实测并分列计时。"
       }
+    },
+    "UAT-SUITE-REQ0301-AUDIT-TRACE-READ-WORKER": {
+      "dir": "req0301-audit-trace-read-worker",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0301 面向管理端调用审计增强读移出主线程与 P1-62 新许可类，不改 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活、并保留真实浏览器与 API 分列计时。"
+      }
     }
   }
 }

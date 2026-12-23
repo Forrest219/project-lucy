@@ -4922,6 +4922,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         database: traceDb,
         request
       });
+      for (const [key, value] of Object.entries(result.headers ?? {})) reply.header(key, value);
       reply.code(result.status);
       reply.header("Cache-Control", "private, no-store");
       // Merge effectiveWindow into successful trace responses.
@@ -5634,6 +5635,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         database: traceDb,
         request
       });
+      for (const [key, value] of Object.entries(result.headers ?? {})) reply.header(key, value);
       reply.code(result.status);
       reply.header("Cache-Control", "private, no-store");
       return result.body;
@@ -5673,6 +5675,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     }
     const facetDb = await getAuditDb();
     const result = await handleTraceFacets({ query: q, database: facetDb, request });
+    for (const [key, value] of Object.entries(result.headers ?? {})) reply.header(key, value);
     reply.code(result.status);
     reply.header("Cache-Control", "private, no-store");
     return result.body;
@@ -5749,6 +5752,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         database: traceDb,
         request
       });
+      for (const [key, value] of Object.entries(result.headers ?? {})) reply.header(key, value);
       reply.code(result.status);
       reply.header("Cache-Control", "private, no-store");
       return result.body;

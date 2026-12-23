@@ -1,0 +1,180 @@
+{
+  "capturedAt": "2026-12-23T00:42:09.271Z",
+  "web": "http://127.0.0.1:55303",
+  "container": "lucy-uat-req0301-lucy-1",
+  "window": {
+    "since": "2026-12-08T00:00:00.000Z",
+    "until": "2026-12-09T00:00:00.000Z"
+  },
+  "phases": [
+    {
+      "concurrency": 1,
+      "durationMs": 15306,
+      "requestCount": 96,
+      "statusCounts": {
+        "200:ok": 96
+      },
+      "apiLatency": {
+        "p50Ms": 306,
+        "p95Ms": 491,
+        "p99Ms": 668,
+        "maxMs": 668
+      },
+      "livez": {
+        "samples": 149,
+        "non200": 0,
+        "p50Ms": 1,
+        "p95Ms": 2,
+        "p99Ms": 3,
+        "maxMs": 8
+      }
+    },
+    {
+      "concurrency": 2,
+      "durationMs": 15409,
+      "requestCount": 102,
+      "statusCounts": {
+        "200:ok": 102
+      },
+      "apiLatency": {
+        "p50Ms": 708,
+        "p95Ms": 1061,
+        "p99Ms": 1140,
+        "maxMs": 1227
+      },
+      "livez": {
+        "samples": 150,
+        "non200": 0,
+        "p50Ms": 1,
+        "p95Ms": 2,
+        "p99Ms": 11,
+        "maxMs": 29
+      }
+    },
+    {
+      "concurrency": 4,
+      "durationMs": 16618,
+      "requestCount": 117,
+      "statusCounts": {
+        "200:ok": 117
+      },
+      "apiLatency": {
+        "p50Ms": 1475,
+        "p95Ms": 1861,
+        "p99Ms": 1953,
+        "maxMs": 1964
+      },
+      "livez": {
+        "samples": 162,
+        "non200": 0,
+        "p50Ms": 1,
+        "p95Ms": 2,
+        "p99Ms": 17,
+        "maxMs": 41
+      }
+    }
+  ],
+  "containerBefore": {
+    "pid": 1008365,
+    "restarts": 0,
+    "status": "running"
+  },
+  "memoryBefore": {
+    "peakMb": 1106.4,
+    "currentMb": 717.7
+  },
+  "containerAfter": {
+    "pid": 1008365,
+    "restarts": 0,
+    "status": "running"
+  },
+  "memoryAfter": {
+    "peakMb": 1106.4,
+    "currentMb": 982.7
+  },
+  "checks": [
+    {
+      "name": "all phases livez 100% 200 and P99 < 200ms",
+      "pass": true,
+      "detail": [
+        {
+          "concurrency": 1,
+          "livez": {
+            "samples": 149,
+            "non200": 0,
+            "p50Ms": 1,
+            "p95Ms": 2,
+            "p99Ms": 3,
+            "maxMs": 8
+          }
+        },
+        {
+          "concurrency": 2,
+          "livez": {
+            "samples": 150,
+            "non200": 0,
+            "p50Ms": 1,
+            "p95Ms": 2,
+            "p99Ms": 11,
+            "maxMs": 29
+          }
+        },
+        {
+          "concurrency": 4,
+          "livez": {
+            "samples": 162,
+            "non200": 0,
+            "p50Ms": 1,
+            "p95Ms": 2,
+            "p99Ms": 17,
+            "maxMs": 41
+          }
+        }
+      ]
+    },
+    {
+      "name": "no OOM/restart, container PID unchanged",
+      "pass": true,
+      "detail": {
+        "before": {
+          "pid": 1008365,
+          "restarts": 0,
+          "status": "running"
+        },
+        "after": {
+          "pid": 1008365,
+          "restarts": 0,
+          "status": "running"
+        },
+        "memoryAfter": {
+          "peakMb": 1106.4,
+          "currentMb": 982.7
+        }
+      }
+    },
+    {
+      "name": "all three endpoints returned 200 during every phase",
+      "pass": true,
+      "detail": [
+        {
+          "concurrency": 1,
+          "statusCounts": {
+            "200:ok": 96
+          }
+        },
+        {
+          "concurrency": 2,
+          "statusCounts": {
+            "200:ok": 102
+          }
+        },
+        {
+          "concurrency": 4,
+          "statusCounts": {
+            "200:ok": 117
+          }
+        }
+      ]
+    }
+  ]
+}

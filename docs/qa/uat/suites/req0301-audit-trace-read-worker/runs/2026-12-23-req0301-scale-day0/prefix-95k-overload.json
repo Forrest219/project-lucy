@@ -1,0 +1,22 @@
+{
+  "capturedAt": "2026-12-23T00:36:11.227Z",
+  "window": {
+    "since": "2026-12-06T00:00:00.000Z",
+    "until": "2026-12-13T00:00:00.000Z"
+  },
+  "expectedRows": 95258,
+  "status": 503,
+  "ms": 1864,
+  "retryAfter": "3",
+  "error": {
+    "code": "AUDIT_TRACE_READ_OVERLOADED",
+    "message": "审计查询资源不足，请稍后重试。",
+    "retryable": false
+  },
+  "livez": {
+    "samples": 22,
+    "non200": 0,
+    "p99": 5,
+    "max": 5
+  }
+}

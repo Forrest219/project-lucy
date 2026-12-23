@@ -1,0 +1,169 @@
+{
+  "capturedAt": "2026-12-23T00:41:02.968Z",
+  "web": "http://127.0.0.1:55303",
+  "container": {
+    "pid": 1008365,
+    "restarts": 0,
+    "status": "running"
+  },
+  "checks": [
+    {
+      "name": "R0 health 200, gitSha recorded, container 2C/2Gi healthy",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "gitSha": "4fbcaeb9bc80daa8188978ecdec00a4d691265ad",
+        "gitDirty": false,
+        "container": {
+          "pid": 1008365,
+          "restarts": 0,
+          "status": "running"
+        },
+        "memoryBefore": {
+          "peakMb": 1106.4,
+          "currentMb": 794.7
+        }
+      }
+    },
+    {
+      "name": "Day-0 24h calls+turns+facets all 200",
+      "pass": true,
+      "detail": {
+        "wallMs": 408,
+        "calls": {
+          "status": 200,
+          "ms": 102,
+          "total": 14300
+        },
+        "turns": {
+          "status": 200,
+          "ms": 408,
+          "total": 0
+        },
+        "facets": {
+          "status": 200,
+          "ms": 188,
+          "facetStatus": "ready"
+        }
+      }
+    },
+    {
+      "name": "Day-0 24h calls total is 14300",
+      "pass": true,
+      "detail": {
+        "total": 14300
+      }
+    },
+    {
+      "name": "50k-class window (~49.6k rows) returns 200 within 8s",
+      "pass": true,
+      "detail": {
+        "since": "2026-12-07T00:00:00.000Z",
+        "until": "2026-12-10T11:00:00.000Z",
+        "expectedRows": 49589,
+        "status": 200,
+        "ms": 446,
+        "total": 49586
+      }
+    },
+    {
+      "name": "95k window is refused by converged 50k default (400 AUDIT_TRACE_WINDOW_TOO_LARGE, maxRows=50000)",
+      "pass": true,
+      "detail": {
+        "since": "2026-12-06T00:00:00.000Z",
+        "until": "2026-12-13T00:00:00.000Z",
+        "status": 400,
+        "ms": 5,
+        "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+        "detail": {
+          "rows": 95258,
+          "maxRows": 50000
+        }
+      }
+    },
+    {
+      "name": "livez 100% 200 and P99 < 200ms",
+      "pass": true,
+      "detail": {
+        "samples": 11,
+        "non200": 0,
+        "p50Ms": 1,
+        "p95Ms": 6,
+        "p99Ms": 6,
+        "maxMs": 6
+      }
+    },
+    {
+      "name": "container did not restart during Day-0",
+      "pass": true,
+      "detail": {
+        "pid": 1008365,
+        "restarts": 0,
+        "status": "running"
+      }
+    }
+  ],
+  "health": {
+    "status": 200,
+    "gitSha": "4fbcaeb9bc80daa8188978ecdec00a4d691265ad",
+    "gitDirty": false,
+    "container": {
+      "pid": 1008365,
+      "restarts": 0,
+      "status": "running"
+    },
+    "memoryBefore": {
+      "peakMb": 1106.4,
+      "currentMb": 794.7
+    }
+  },
+  "day0Concurrent": {
+    "wallMs": 408,
+    "calls": {
+      "status": 200,
+      "ms": 102,
+      "total": 14300
+    },
+    "turns": {
+      "status": 200,
+      "ms": 408,
+      "total": 0
+    },
+    "facets": {
+      "status": 200,
+      "ms": 188,
+      "facetStatus": "ready"
+    }
+  },
+  "window50k": {
+    "since": "2026-12-07T00:00:00.000Z",
+    "until": "2026-12-10T11:00:00.000Z",
+    "expectedRows": 49589,
+    "status": 200,
+    "ms": 446,
+    "total": 49586
+  },
+  "window95k": {
+    "since": "2026-12-06T00:00:00.000Z",
+    "until": "2026-12-13T00:00:00.000Z",
+    "status": 400,
+    "ms": 5,
+    "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+    "detail": {
+      "rows": 95258,
+      "maxRows": 50000
+    }
+  },
+  "livez": {
+    "samples": 11,
+    "non200": 0,
+    "p50Ms": 1,
+    "p95Ms": 6,
+    "p99Ms": 6,
+    "maxMs": 6
+  },
+  "memoryAfter": {
+    "peakMb": 1106.4,
+    "currentMb": 927.9
+  }
+}
