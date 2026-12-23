@@ -690,6 +690,10 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
     authMode: "open" | "bootstrap" | "required";
     reload?: unknown;
     reloadKtxMcpExecutionRuntime?: unknown;
+    refreshDetailReadinessAfterReload?: (
+      projectRoot: string,
+      input?: { checkedAt?: string }
+    ) => Promise<unknown>;
   }) {
     const { registerMcpRuntimeRoutes } = await import("../admin/mcp-runtime");
     const app = Fastify();
@@ -717,7 +721,10 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
       ...(options.reload ? { reloadExecutionRuntime: options.reload as never } : {}),
       ...(options.reloadKtxMcpExecutionRuntime
         ? { reloadKtxMcpExecutionRuntime: options.reloadKtxMcpExecutionRuntime as never }
-        : {})
+        : {}),
+      refreshDetailReadinessAfterReload: options.refreshDetailReadinessAfterReload
+        ? options.refreshDetailReadinessAfterReload as never
+        : async () => ({} as never)
     });
     await app.ready();
     return app;
@@ -1064,5 +1071,165 @@ describe("Spec 191 — POST /api/admin/mcp-runtime/reload", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.operation).toBe("failed");
     await app.close();
+  });
+
+  it("REQ-0309 SC-01: awaits detail readiness refresh before responding on succeeded reload", async () => {
+    await setAuthMode("required");
+    const finishedAt = "2026-12-23T12:00:00.000Z";
+    const calls: Array<{ projectRoot: string; checkedAt?: string }> = [];
+    let refreshedBeforeResponse = false;
+    const app = await buildApp({
+      admin: { id: "owner-one", role: "owner" },
+      authMode: "required",
+      reload: async () => ({
+        requestId: "req-refresh-1",
+        reloadStatus: "succeeded" as const,
+        configVerification: "verified" as const,
+        mcpReachable: "reachable" as const,
+        requestedDigest: "digest-a",
+        actualDigest: "digest-a",
+        startedAt: new Date().toISOString(),
+        finishedAt,
+        durationMs: 12
+      }),
+      refreshDetailReadinessAfterReload: async (root, input) => {
+        calls.push({ projectRoot: root, ...(input?.checkedAt ? { checkedAt: input.checkedAt } : {}) });
+        await Promise.resolve();
+        refreshedBeforeResponse = true;
+        return {} as never;
+      }
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload",
+      payload: { reason: "user_confirmed" }
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.data.reloadStatus).toBe("succeeded");
+    expect(body.data.configVerification).toBe("verified");
+    expect(body.data.mcpReachable).toBe("reachable");
+    expect(body.data).not.toHaveProperty("detailReadiness");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.projectRoot).toBe(projectRoot);
+    expect(calls[0]?.checkedAt).toBe(finishedAt);
+    expect(refreshedBeforeResponse).toBe(true);
+    await app.close();
+  });
+
+  it("REQ-0309 SC-01: does not refresh detail readiness for failed, already_running, unsupported, or denied paths", async () => {
+    await setAuthMode("required");
+    let refreshCount = 0;
+    const refresh = async () => {
+      refreshCount += 1;
+      return {} as never;
+    };
+
+    for (const reloadStatus of ["failed", "already_running", "unsupported"] as const) {
+      const app = await buildApp({
+        admin: { id: "owner-one", role: "owner" },
+        authMode: "required",
+        reload: async () => ({
+          requestId: "req-no-refresh",
+          reloadStatus,
+          configVerification: "unverified" as const,
+          requestedDigest: "digest-a",
+          startedAt: new Date().toISOString(),
+          finishedAt: new Date().toISOString(),
+          durationMs: 5
+        }),
+        refreshDetailReadinessAfterReload: refresh,
+        reloadKtxMcpExecutionRuntime: async () => ({ status: "skipped" as const, detail: "test" })
+      });
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/admin/mcp-runtime/reload"
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().data.reloadStatus).toBe(reloadStatus);
+      await app.close();
+    }
+
+    const unauthorized = await buildApp({
+      admin: { id: "op-one", role: "operator" },
+      authMode: "required",
+      refreshDetailReadinessAfterReload: refresh
+    });
+    const forbidden = await unauthorized.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload"
+    });
+    expect(forbidden.statusCode).toBe(403);
+    await unauthorized.close();
+
+    const unauthenticated = await buildApp({
+      admin: null,
+      authMode: "required",
+      refreshDetailReadinessAfterReload: refresh
+    });
+    const unauthorizedResp = await unauthenticated.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload"
+    });
+    expect(unauthorizedResp.statusCode).toBe(401);
+    await unauthenticated.close();
+
+    await setAuthMode("open");
+    const openMode = await buildApp({
+      admin: null,
+      authMode: "open",
+      refreshDetailReadinessAfterReload: refresh
+    });
+    const notConfigured = await openMode.inject({
+      method: "POST",
+      url: "/api/admin/mcp-runtime/reload"
+    });
+    expect(notConfigured.statusCode).toBe(400);
+    await openMode.close();
+    expect(refreshCount).toBe(0);
+  });
+
+  it("REQ-0309 SC-01: refresh failure keeps reload success and writes a fail-closed cache", async () => {
+    await setAuthMode("required");
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const app = await buildApp({
+        admin: { id: "owner-one", role: "owner" },
+        authMode: "required",
+        reload: async () => ({
+          requestId: "req-refresh-fail",
+          reloadStatus: "succeeded" as const,
+          configVerification: "verified" as const,
+          mcpReachable: "reachable" as const,
+          requestedDigest: "digest-a",
+          actualDigest: "digest-a",
+          startedAt: new Date().toISOString(),
+          finishedAt: "2026-12-23T12:10:00.000Z",
+          durationMs: 12
+        }),
+        refreshDetailReadinessAfterReload: async () => {
+          throw new Error("refresh shell failed");
+        }
+      });
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/admin/mcp-runtime/reload"
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().data.reloadStatus).toBe("succeeded");
+      expect(warnSpy).toHaveBeenCalled();
+
+      const { getCachedDetailReadinessReport } = await import("../detail-readiness-runtime.js");
+      const cached = getCachedDetailReadinessReport();
+      expect(cached).not.toBeNull();
+      expect(cached?.detailReadiness).toBe("degraded_unverified");
+      expect(cached?.recommendedAction).toBe("inspect_integrity_error");
+      expect(cached?.executionReloadSummary.reloadReasonCode).toBe("reload_readiness_refresh_failed");
+      await app.close();
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });

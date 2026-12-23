@@ -6,7 +6,9 @@ import {
   getCachedDetailReadinessReport,
   parseReindexCounts,
   pickLatestIsoTimestamp,
+  recordDetailReadinessRefreshFailure,
   recordReindexExecutionHealthRefresh,
+  refreshDetailReadinessAfterExecutionReload,
   resetDetailReadinessRuntimeForTests,
   runDetailReadinessSelfCheck
 } from "../detail-readiness-runtime.js";
@@ -318,5 +320,83 @@ describe("REQ-0286 detail-readiness-runtime", () => {
       updatedCount: 3,
       deletedCount: 1
     });
+  });
+
+  it("REQ-0309 SC-01: refreshes readiness cache synchronously after an execution reload", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "lucy-detail-reload-refresh-"));
+    try {
+      await mkdir(path.join(dir, ".ktx-ui"), { recursive: true });
+      await writeFile(
+        path.join(dir, "ktx.yaml"),
+        `connections:
+  demo-mysql:
+    schemas: [demo]
+`,
+        "utf8"
+      );
+      const checkedAt = "2026-12-23T12:00:00.000Z";
+      const report = await refreshDetailReadinessAfterExecutionReload(dir, { checkedAt });
+
+      expect(report.executionReloadSummary.verificationCheckedAt).toBe(checkedAt);
+      expect(report.executionReloadSummary.reloadFinishedAt).toBe(checkedAt);
+      expect(getCachedDetailReadinessReport()).toEqual(report);
+      expect(["ready", "protected_blocked", "degraded_unverified"]).toContain(report.detailReadiness);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("REQ-0309 SC-01: refresh shell failure writes a fail-closed cache and never leaves a stale report", () => {
+    const report = recordDetailReadinessRefreshFailure("reload_readiness_refresh_failed", "2026-12-23T12:05:00.000Z");
+    expect(report.detailReadiness).toBe("degraded_unverified");
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+    expect(report.executionReloadSummary.reloadReasonCode).toBe("reload_readiness_refresh_failed");
+    expect(report.executionReloadSummary.reloadFinishedAt).toBeNull();
+    expect(getCachedDetailReadinessReport()).toEqual(report);
+  });
+
+  it("REQ-0309 SC-02: passes injected source blocked signals to the cached report", async () => {
+    const report = await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => 1,
+      peekExecutionHealth: () => ({
+        status: "ready",
+        loadedConnections: 1,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-23T00:00:00Z",
+        reloadFinishedAt: "2026-12-23T00:00:00Z"
+      }),
+      readSourceBlockedSignals: async () => ({
+        blockedSourcesCount: 2,
+        blockedReasonCodes: ["definition_or_generation_unavailable"]
+      }),
+      nowIso: () => "2026-12-23T00:15:00Z"
+    });
+
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(2);
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["definition_or_generation_unavailable"]);
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+    expect(getCachedDetailReadinessReport()).toEqual(report);
+  });
+
+  it("REQ-0309 SC-02: default self-check without signals keeps zero blocked sources and ready", async () => {
+    const report = await runDetailReadinessSelfCheck("/tmp/proj", {
+      readAuthority: async () => ({ state: "proven", generation: 121 } as unknown as PublishAuthorityVerdict),
+      readPending: async () => makeSnapshot({ baselineGeneration: 121 }),
+      readConfiguredConnectionsCount: async () => 1,
+      peekExecutionHealth: () => ({
+        status: "ready",
+        loadedConnections: 1,
+        unknownConnections: 0,
+        verificationCheckedAt: "2026-12-23T00:00:00Z",
+        reloadFinishedAt: "2026-12-23T00:00:00Z"
+      }),
+      nowIso: () => "2026-12-23T00:15:00Z"
+    });
+    expect(report.detailReadiness).toBe("ready");
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(0);
+    expect(report.detailImpact.blockedReasonCodes).toEqual([]);
   });
 });
