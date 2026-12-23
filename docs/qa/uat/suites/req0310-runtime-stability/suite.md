@@ -16,6 +16,21 @@
 - 已构建专属镜像后，在仓库根目录设置专属 LUCY_SQLITE_DEMO_COMPOSE_PROJECT、LUCY_SQLITE_DEMO_IMAGE、LUCY_SQLITE_DEMO_WEBUI_HOST_PORT、LUCY_SQLITE_DEMO_PROXY_HOST_PORT，使用 `LUCY_SQLITE_DEMO_SKIP_BUILD=1 LUCY_SQLITE_DEMO_CONTINUITY_SECONDS=300 npm run smoke:p0:sqlite-demo`。该模式限定本机回环、独立空卷，测试完成后 down 保留卷。以每秒三项探针、授权管理读和六行合计 600 的合成聚合共同判定，另验明细、行权限、越权及只读保护。聚合按每 30 笔一个独立监测任务预排，同一身份初始化及关闭 MCP 会话，末段不足 30 笔按实际长度。沿用默认问询预算，拒绝及会话故障记失败，禁止跳过或重试。
 - 上述入口为 lean 开发验证。覆盖范围不含完整 Q8、代理、轮转日志对账、正式 MIP 或发布长测。任何一项失败都要保留首败，并核查停栈结果。
 
+### Linux 批量落盘与加速 Q8 回归
+
+使用本地已构建的候选镜像，在仓库根执行以下命令。先设置 `LUCY_SQLITE_DEMO_IMAGE` 指向本次明确的镜像。两个宿主端口可按上面的环境变量改为其他空闲端口。
+
+```sh
+LUCY_SQLITE_DEMO_IMAGE="${LUCY_SQLITE_DEMO_IMAGE:?请指定本地镜像}" \
+LUCY_SQLITE_DEMO_SKIP_BUILD=1 LUCY_SQLITE_DEMO_Q8_ROUNDS=2 \
+LUCY_SQLITE_DEMO_WEBUI_HOST_PORT=55248 LUCY_SQLITE_DEMO_PROXY_HOST_PORT=57948 \
+npm run smoke:p0:sqlite-demo
+```
+
+每次用随机专属项目、回环端口和新卷。结束 down 保留卷。夹具在独立 SQLite 库建 3,440 张表，按真实读取的 12 列模板扩展清单。启用后在同目录连续写入 3,438 个新语义文件并触发真实索引。就绪、存活、健康、心跳及退出计数从写入前每秒采样，结束延迟 11 秒核对。先确认激活代，再保持三条 SSE，按每轮八笔合法问数及四个同身份管理读执行。逐笔核对列和行多重集摘要。可指定 1–8 轮，禁止与 CONTINUITY_SECONDS 同时启用。
+
+此项是 RS-01、04、11 的短时直连回归。单个连接，窄角色仅可见两张业务表，单个管理会话，忽略自然间隔。未覆盖真实网关、四管理员、全量审计、宽角色、慢目录、零变更重建、长时内存判定或 S-M/P、U、R 整体验收。历史版若缺心跳字段，另用外部进程采样器记录原始失败，不能补造观测字段。
+
 ## 执行顺序
 
 RS-00 冻结指纹，先用 RS-11 反例验明判定器，随后贯穿各臂采样。RS-01 至 04 先拆分单项和负控，再做混合对照。RS-12 定位目录开销，RS-13 校准三种同栈场景。保留 0.44.1 的成功与失败。RS-05 至 09 在可丢弃副本注入，RS-10 独立实测。RS-00 至 13 均须有结果，正式长测、异地与发布门禁另按范围单执行。

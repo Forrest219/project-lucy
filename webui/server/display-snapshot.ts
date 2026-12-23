@@ -23,6 +23,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { watch, type FSWatcher } from "node:fs";
+import { SemanticDirectoryWatches } from "./semantic-directory-watches";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { getAccessRecoveryStateSync } from "./access-recovery";
@@ -335,6 +336,7 @@ type ReconcilerState = {
   fullRunning: boolean;
   error?: string;
   watchers: FSWatcher[];
+  semanticWatches?: SemanticDirectoryWatches;
   watchersHealthy: boolean;
   /** Set when a runtime watcher errors; scopes must complete a full re-verification before returning fresh. */
   watcherLostAt?: number;
@@ -401,7 +403,8 @@ function isEnoent(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | undefined)?.code === "ENOENT";
 }
 
-async function walkSemanticLayer(dir: string, root: string, out: string[]): Promise<void> {
+async function walkSemanticLayer(dir: string, out: string[], scan?: ReturnType<SemanticDirectoryWatches["beginScan"]>, root = dir): Promise<void> {
+  if (scan) await scan.visit(dir);
   let items;
   try {
     items = await readdir(dir, { withFileTypes: true });
@@ -412,7 +415,7 @@ async function walkSemanticLayer(dir: string, root: string, out: string[]): Prom
   for (const item of items) {
     if (item.name.startsWith(".")) continue;
     const abs = path.join(dir, item.name);
-    if (item.isDirectory()) await walkSemanticLayer(abs, root, out);
+    if (item.isDirectory()) await walkSemanticLayer(abs, out, scan, root);
     else if (item.isFile() && !isIgnoredSemanticPath(path.relative(root, abs))) out.push(abs);
   }
 }
@@ -426,11 +429,13 @@ type Discovery = { files: string[]; enumerationError?: string };
  * Every file is keyed by its canonical id, so the reconciler and the write
  * path agree on one spelling of the same file.
  */
-async function discoverWatchedFiles(context: ScopeContext): Promise<Discovery> {
+async function discoverWatchedFiles(context: ScopeContext, watches?: SemanticDirectoryWatches): Promise<Discovery> {
   const files: string[] = [];
   let enumerationError: string | undefined;
   try {
-    await walkSemanticLayer(context.semanticLayer, context.semanticLayer, files);
+    const scan = watches?.beginScan();
+    await walkSemanticLayer(context.semanticLayer, files, scan);
+    scan?.complete();
   } catch (error) {
     enumerationError = errorMessage(error);
   }
@@ -488,7 +493,7 @@ async function runMetadataPass(state: ReconcilerState): Promise<void> {
   const context = state.context;
   const ledger = state.ledger;
   const generation = generationKey(DISPLAY_SCOPES);
-  const discovery = await discoverWatchedFiles(context);
+  const discovery = await discoverWatchedFiles(context, state.semanticWatches);
   const membership = membershipOf(discovery.files);
   // Files the ledger already accepted but that are no longer on disk are
   // deletions — they must be observed as a missing version, not dropped.
@@ -606,7 +611,7 @@ async function runFullDigestPass(state: ReconcilerState): Promise<void> {
   const context = state.context;
   const ledger = state.ledger;
   const generation = generationKey(DISPLAY_SCOPES);
-  const discovery = await discoverWatchedFiles(context);
+  const discovery = await discoverWatchedFiles(context, state.semanticWatches);
   const membership = membershipOf(discovery.files);
 
   const reads = await runBounded<string, FileProbe & { digest?: string }>(watchedWithDeletions(discovery.files, ledger), async (file) => {
@@ -1488,7 +1493,7 @@ function installWatchers(state: ReconcilerState): void {
       if (!isEnoent(error)) state.watchersHealthy = false;
     }
   };
-  add(state.context.semanticLayer, { recursive: true });
+  if (!state.semanticWatches) add(state.context.semanticLayer, { recursive: true });
   add(state.context.projectRoot, { recursive: false }, (name) => name === "ktx.yaml");
   for (const accessPath of state.context.accessPaths) {
     add(path.dirname(accessPath), { recursive: false }, (name) => name === path.basename(accessPath));
@@ -1496,6 +1501,7 @@ function installWatchers(state: ReconcilerState): void {
 }
 
 function closeWatchers(state: ReconcilerState): void {
+  state.semanticWatches?.close();
   for (const watcher of state.watchers) watcher.close();
   state.watchers = [];
 }
@@ -1504,6 +1510,12 @@ function scheduleReconcile(state: ReconcilerState): void {
   if (state.scheduled || reconciler !== state) return;
   state.scheduled = setTimeout(() => {
     state.scheduled = undefined;
+    // A write can arrive after the active pass visited that file. Joining it
+    // would consume the only notification without checking the new bytes.
+    if (state.metadataTask) {
+      void state.metadataTask.then(() => scheduleReconcile(state));
+      return;
+    }
     void reconcileMetadata(state);
   }, 30);
   state.scheduled.unref?.();
@@ -1525,7 +1537,7 @@ export async function reconcileFullDigest(state: ReconcilerState | null = reconc
  */
 async function baselineReconciler(state: ReconcilerState): Promise<void> {
   const context = state.context;
-  const discovery = await discoverWatchedFiles(context);
+  const discovery = await discoverWatchedFiles(context, state.semanticWatches);
   const ledger = state.ledger;
   const reads = await runBounded<string, FileProbe & { digest?: string }>(discovery.files, async (file) => {
     try {
@@ -1588,6 +1600,20 @@ export async function startDisplayReconciler(options: { fullDigestIntervalMs?: n
     timers: []
   };
   reconciler = state;
+  let baselining = true;
+  let changedDuringBaseline = false;
+  if (process.platform === "linux") {
+    state.semanticWatches = new SemanticDirectoryWatches(
+      () => {
+        if (baselining) changedDuringBaseline = true;
+        else scheduleReconcile(state);
+      },
+      () => {
+        if (!state.watcherFallbackTimer) markRuntimeWatcherLost(state);
+        else state.watcherReverifyPending = true;
+      }
+    );
+  }
   try {
     await baselineReconciler(state);
   } catch (error) {
@@ -1595,6 +1621,8 @@ export async function startDisplayReconciler(options: { fullDigestIntervalMs?: n
     state.error = errorMessage(error);
     noteReconcileFailures(DISPLAY_SCOPES);
   }
+  baselining = false;
+  if (changedDuringBaseline) scheduleReconcile(state);
   serveLeases.clear();
   if (canPreserveSlots && !state.error) {
     // RSR-04 §3: keep safe committed slots on same-context self-heal; only invalidate scopes whose files changed.

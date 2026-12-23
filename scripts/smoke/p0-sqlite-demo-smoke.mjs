@@ -4,20 +4,25 @@
 // (bare table names) → enable → ACL/row policy → frozen-truth MCP queries →
 // overreach and write-bypass denial, all against the frozen fixture
 // `data/sqlite-demo-fixture.sqlite` (never self-inserted during the run).
+// Opt-in REQ-0310 uses a separate freshly generated database and project.
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ensureWebuiBootstrapToken } from "./ensure-webui-bootstrap-token.mjs";
 
-const project = process.env.LUCY_SQLITE_DEMO_COMPOSE_PROJECT ?? "lucy-p0-sqlite-demo";
+const q8Requested = process.env.LUCY_SQLITE_DEMO_Q8_ROUNDS !== undefined;
+const rounds = Number(process.env.LUCY_SQLITE_DEMO_Q8_ROUNDS);
+const project = q8Requested ? "lucy-rs0310-q8-" + randomUUID() : process.env.LUCY_SQLITE_DEMO_COMPOSE_PROJECT ?? "lucy-p0-sqlite-demo";
 const webPort = process.env.LUCY_SQLITE_DEMO_WEBUI_HOST_PORT ?? "55181";
 const proxyPort = process.env.LUCY_SQLITE_DEMO_PROXY_HOST_PORT ?? "57883";
 const continuitySeconds = process.env.LUCY_SQLITE_DEMO_CONTINUITY_SECONDS;
+const isolated = q8Requested || !!continuitySeconds;
 const fullToken = process.env.LUCY_SQLITE_DEMO_FULL_TOKEN ?? "lucy-sqlite-demo-full-token";
 const eastToken = process.env.LUCY_SQLITE_DEMO_EAST_TOKEN ?? "lucy-sqlite-demo-east-token";
 const noneToken = process.env.LUCY_SQLITE_DEMO_NONE_TOKEN ?? "lucy-sqlite-demo-none-token";
-const fixtureRel = "data/sqlite-demo-fixture.sqlite";
+const fixtureRel = q8Requested ? "data/req0310.sqlite" : "data/sqlite-demo-fixture.sqlite";
 const connId = "sqlite-demo";
 const composeFile = "deploy/compose/docker-compose.sqlite-demo.yml";
 const targetPlatform = process.env.TARGETPLATFORM ?? "linux/arm64";
@@ -36,8 +41,12 @@ function run(command, commandArgs, options = {}) {
     const child = spawn(command, commandArgs, {
       cwd: options.cwd ?? process.cwd(),
       env: { ...process.env, ...(options.env ?? {}) },
-      stdio: options.capture ? ["ignore", "pipe", "pipe"] : "inherit"
+      stdio: options.capture ? [options.input ? "pipe" : "ignore", "pipe", "pipe"] : "inherit"
     });
+    if (options.input) {
+      child.stdin.on("error", reject);
+      child.stdin.end(options.input);
+    }
     let stdout = "";
     let stderr = "";
     if (child.stdout) child.stdout.on("data", (chunk) => { stdout += chunk.toString(); });
@@ -80,7 +89,6 @@ async function expectApiError(res, body, code, message) {
 }
 
 async function ownerSession() {
-  const { readFile } = await import("node:fs/promises");
   const bootstrapToken = (await readFile(path.join(tempSecretDir, "webui-bootstrap-token"), "utf8")).trim();
   const bootstrap = await api("/api/auth/bootstrap", {
     method: "POST",
@@ -118,7 +126,7 @@ async function mcp(token, sessionId, method, params) {
   };
   if (sessionId) headers["mcp-session-id"] = sessionId;
   const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
-    ...(continuitySeconds ? { signal: AbortSignal.timeout(15000) } : {}),
+    ...(isolated ? { signal: AbortSignal.timeout(15000) } : {}),
     method: "POST",
     headers,
     body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params })
@@ -238,6 +246,12 @@ measures:
 `;
 
 async function main() {
+  if (q8Requested && (!Number.isInteger(rounds) || rounds < 1 || rounds > 8 || continuitySeconds ||
+      process.env.LUCY_SQLITE_DEMO_SKIP_BUILD !== "1" || !process.env.LUCY_SQLITE_DEMO_IMAGE ||
+      ![webPort, proxyPort].every(p => /^\d{1,5}$/.test(p) && Number(p) > 0 && Number(p) <= 65535))) {
+    throw new Error("Q8 requires 1–8 rounds, explicit image, skip build, numeric ports and no other smoke mode");
+  }
+  const q8 = q8Requested ? await import("../uat/req0310-q8.mjs") : null;
   tempSecretDir = await mkdtemp(path.join(tmpdir(), "lucy-sqlite-demo-secrets-"));
   await ensureWebuiBootstrapToken(tempSecretDir);
   if (!process.env.DOCKER_CONFIG) {
@@ -245,14 +259,20 @@ async function main() {
     console.log(`[p0-sqlite-demo-smoke] using temporary DOCKER_CONFIG=${tempDockerConfig}`);
   }
   const env = {
-    LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: continuitySeconds ? "127.0.0.1:" + webPort : webPort,
-    LUCY_SQLITE_DEMO_PROXY_HOST_PORT: continuitySeconds ? "127.0.0.1:" + proxyPort : proxyPort,
+    LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: isolated ? "127.0.0.1:" + webPort : webPort,
+    LUCY_SQLITE_DEMO_PROXY_HOST_PORT: isolated ? "127.0.0.1:" + proxyPort : proxyPort,
     LUCY_SQLITE_DEMO_SECRET_DIR: tempSecretDir,
     TARGETPLATFORM: targetPlatform,
     TARGETARCH: targetArch
   };
-  await run("docker", composeArgs(upArgs), { env });
+  const setup = async phase => {
+    const input = await readFile(new URL("../uat/req0310-q8-fixture.mjs", import.meta.url));
+    await run("docker", composeArgs(["exec", "-T", "lucy", "node", "--input-type=module", "-", phase]),
+      { capture: true, input, env });
+  };
+  if (!q8) await run("docker", composeArgs(upArgs), { env });
   try {
+    if (q8) await run("docker", composeArgs(upArgs), { env });
     const health = await (async () => {
       const started = Date.now();
       for (;;) {
@@ -267,7 +287,8 @@ async function main() {
     assert(health?.ok === true, "demo /api/health envelope was not ok");
     assert(health?.data?.bundledKtxVersion === "0.16.0", `unexpected bundledKtxVersion ${health?.data?.bundledKtxVersion}`);
 
-    // SQLITE-R0 — frozen fixture baseline.
+    // Q8 uses a separate database, with exclusive creation on a fresh volume.
+    if (q8) await setup("seed");
     const initialSha = await fixtureSha256();
     console.log(`[p0-sqlite-demo-smoke] SQLITE-R0 fixture sha256=${initialSha}`);
     assert(initialSha.length === 64, "fixture sha256 missing");
@@ -294,7 +315,7 @@ async function main() {
     });
     assert(createPreview.res.ok, `create preview failed: ${createPreview.text}`);
     const proposed = createPreview.body?.data?.proposedYaml ?? "";
-    assert(proposed.includes("path: data/sqlite-demo-fixture.sqlite"), "preview missing relative path");
+    assert(proposed.includes("path: " + fixtureRel), "preview missing relative path");
     assert(proposed.includes("readonly: true"), "preview missing readonly: true");
     assert(proposed.includes("schemas:"), "preview missing schemas");
     const created = await owner("/api/connections", {
@@ -336,20 +357,22 @@ async function main() {
     const schemas = await owner(`/api/connections/${connId}/live-schemas?purpose=manual&refresh=1`);
     assert(schemas.body?.data?.status === "ok", `live-schemas failed: ${schemas.text}`);
     const mainSchema = (schemas.body?.data?.schemas ?? []).find((row) => row.schema === "main");
-    assert(mainSchema?.tableCount === 2, `expected main tableCount 2, got ${JSON.stringify(schemas.body?.data)}`);
+    assert(mainSchema?.tableCount === (q8 ? 3440 : 2), "unexpected live schema count");
     const tables = await owner(`/api/connections/${connId}/live-tables?schema=main&purpose=manual&refresh=1`);
     const tableNames = (tables.body?.data?.tables ?? []).map((row) => row.table).sort();
-    assert(JSON.stringify(tableNames) === JSON.stringify(["orders", "people"]), `unexpected tables ${tableNames}`);
+    assert(q8 ? tableNames.includes("orders") && tableNames.includes("people") :
+      JSON.stringify(tableNames) === JSON.stringify(["orders", "people"]), "unexpected live tables");
     const badSchema = await owner(`/api/connections/${connId}/live-tables?schema=other&purpose=manual&refresh=1`);
     assert(badSchema.body?.data?.reason === "SCHEMA_NOT_FOUND", `expected SCHEMA_NOT_FOUND, got ${badSchema.text}`);
 
     // SQLITE-05 — read structure (bare names) and save Manifest.
     const structure = await owner(`/api/connections/${connId}/schema-structure`, {
       method: "POST",
-      body: JSON.stringify({ schema: "main", tables: ["orders", "people"] })
+      body: JSON.stringify({ schema: "main", tables: q8 ? ["orders", "people", q8.extraTables[0]] : ["orders", "people"] })
     });
     assert(structure.res.ok, `schema-structure failed: ${structure.text}`);
-    const generatedYaml = structure.body?.data?.yaml ?? "";
+    const schemaYaml = structure.body?.data?.yaml ?? "";
+    const generatedYaml = q8 ? q8.scaleManifest(schemaYaml) : schemaYaml;
     assert(generatedYaml.includes("table: orders"), `manifest missing bare orders: ${generatedYaml.slice(0, 300)}`);
     assert(generatedYaml.includes("table: people"), "manifest missing bare people");
     assert(!generatedYaml.includes("table: main."), "manifest leaked schema-qualified table name");
@@ -371,28 +394,65 @@ async function main() {
     assert(uploaded.res.ok, `manifest upload failed: ${uploaded.text}`);
     const enabled = await owner(`/api/connections/${connId}/enabled-tables`, {
       method: "PUT",
-      body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
+      body: JSON.stringify({ enabledTables: ["orders", "people", ...(q8?.extraTables ?? [])], dryRun: false })
     });
     assert(enabled.res.ok, `enabled-tables save failed: ${enabled.text}`);
     const yamlText = await containerCatKtxYaml();
     assert(/enabled_tables:\s*\n\s+- orders\s*\n\s+- people/.test(yamlText), `bare enabled_tables missing:\n${yamlText}`);
 
-    // Publish governed overlays from the authoritative content root.
-    const previousGeneration = await servingGeneration();
-    await writeOverlay("orders.yaml", ORDERS_OVERLAY);
-    await writeOverlay("people.yaml", PEOPLE_OVERLAY);
-    const reindex = await owner("/api/semantic-assets/reindex", {
-      method: "POST",
-      body: JSON.stringify({ force: true })
-    });
-    assert(reindex.res.ok && reindex.body?.data?.reindex?.ok === true, `semantic-assets reindex failed: ${reindex.text.slice(0, 300)}`);
-    const generation = await servingGeneration();
-    assert(
-      generation?.generationId && generation.generationId !== previousGeneration?.generationId
-        && generation.upstreamExecutionGenerationId === generation.generationId && generation.admissionMode === "OPEN",
-      `SQLITE-06 expected a new OPEN serving generation, got ${JSON.stringify(generation)}`
-    );
-    console.log(`[p0-sqlite-demo-smoke] SQLITE-06 generation=${generation.generationId} admission=OPEN`);
+    async function readState() {
+      const output = await run("docker", composeArgs(["exec", "-T", "lucy", "sh", "-ec",
+        'cd /data/lucy/.ktx-ui; awk \'$1=="oom_kill" { print $2 }\' /sys/fs/cgroup/memory.events; ' +
+        'if test -f causal-diagnostics.jsonl; then grep -c unclean_exit_detected causal-diagnostics.jsonl || test "$?" = 1; else echo 0; fi; cat runtime-heartbeat.json'
+      ]), { env, capture: true });
+      const [oom, unclean, ...lines] = output.stdout.split("\n");
+      const { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } = JSON.parse(lines.join("\n"));
+      if (!/^\d+$/.test(oom) || !/^\d+$/.test(unclean)) throw new Error("missing exit counters");
+      return { oom: Number(oom), unclean: Number(unclean),
+        heartbeat: { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } };
+    }
+
+    async function publish() {
+      // Publish governed overlays from the authoritative content root.
+      const previousGeneration = await servingGeneration();
+      await writeOverlay("orders.yaml", ORDERS_OVERLAY);
+      await writeOverlay("people.yaml", PEOPLE_OVERLAY);
+      if (q8) await setup("overlays");
+      const reindex = await owner("/api/semantic-assets/reindex", {
+        method: "POST",
+        body: JSON.stringify({ force: true })
+      });
+      assert(reindex.res.ok && reindex.body?.data?.reindex?.ok === true, `semantic-assets reindex failed: ${reindex.text.slice(0, 300)}`);
+      const generation = await servingGeneration();
+      assert(
+        generation?.generationId && generation.generationId !== previousGeneration?.generationId
+          && generation.upstreamExecutionGenerationId === generation.generationId && generation.admissionMode === "OPEN",
+        `SQLITE-06 expected a new OPEN serving generation, got ${JSON.stringify(generation)}`
+      );
+      console.log(`[p0-sqlite-demo-smoke] SQLITE-06 generation=${generation.generationId} admission=OPEN`);
+    }
+
+    if (q8) {
+      const url = "http://127.0.0.1:" + proxyPort + "/mcp";
+      const sessionHeaders = id => ({ authorization: "Bearer " + fullToken, "mcp-session-id": id });
+      await q8.monitorQ8({ api, readState, runId: project, rounds }, async observe => {
+        await publish();
+        await q8.runQ8({
+          rounds, owner, observe,
+          openSession: name => mcpSession(fullToken, "req0310-" + name),
+          openStream: (id, signal) => fetch(url, { signal, headers: { ...sessionHeaders(id), accept: "text/event-stream" } }),
+          query: (id, args) => mcp(fullToken, id, "tools/call", { name: "lucy_query", arguments: args }),
+          async closeSession(id) {
+            const res = await fetch(url, { method: "DELETE", headers: sessionHeaders(id), signal: AbortSignal.timeout(3000) });
+            await res.text();
+            assert(res.ok, "failed to close query session");
+          }
+        });
+        assert(await fixtureSha256() === initialSha, "SQLite input changed");
+      });
+      return;
+    }
+    await publish();
 
     // SQLITE-06 — full agent frozen-truth MCP loop.
     const fullSession = await mcpSession(fullToken, "p0-sqlite-demo-full");
@@ -456,16 +516,7 @@ async function main() {
           }
           return response;
         },
-        async readState() {
-          const output = await run("docker", composeArgs(["exec", "-T", "lucy", "sh", "-ec",
-            'cd /data/lucy/.ktx-ui; awk \'$1=="oom_kill" { print $2 }\' /sys/fs/cgroup/memory.events; ' +
-            'if test -f causal-diagnostics.jsonl; then grep -c unclean_exit_detected causal-diagnostics.jsonl || test "$?" = 1; else echo 0; fi; cat runtime-heartbeat.json'
-          ]), { env, capture: true });
-          const [oom, unclean, ...lines] = output.stdout.split("\n");
-          const { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } = JSON.parse(lines.join("\n"));
-          return { oom: Number(oom), unclean: Number(unclean),
-            heartbeat: { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } };
-        },
+        readState,
         log: row => console.log("[req0310]", JSON.stringify(row))
       });
     }
@@ -569,7 +620,8 @@ async function main() {
     await run("docker", composeArgs(["ps"]));
     console.log("\n[p0-sqlite-demo-smoke] PASS");
   } finally {
-    await run("docker", composeArgs(continuitySeconds ? ["down"] : ["down", "-v"]), { capture: true, env }).catch((error) => {
+    await run("docker", composeArgs(isolated ? ["down"] : ["down", "-v"]), { capture: true, env }).catch((error) => {
+      if (isolated) throw error;
       console.error(error.message);
     });
   }
@@ -577,7 +629,7 @@ async function main() {
 
 main().catch((error) => {
   console.error(`\n[p0-sqlite-demo-smoke] FAIL: ${error.message}`);
-  if (error.stderr) console.error(error.stderr);
+  if (!q8Requested && error.stderr) console.error(error.stderr);
   process.exit(1);
 }).finally(async () => {
   if (tempDockerConfig) {

@@ -1,11 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkContinuity } from "../req0310-continuity.mjs";
+import { questions, verifyRows } from "../req0310-q8.mjs";
 
 const plan = { runId: "r", seconds: 2, admin: 2, mcp: 2 };
 const ok = { status: 200, ok: true };
 const route = { livez: ok, readyz: ok, health: ok };
 const now = Date.now();
+test("Q8 checks the full multiset, preserving duplicates, column identity and nulls", () => {
+  const cases = questions();
+  assert.deepEqual(cases.map(item => item.rows.length), [1, 714, 874, 959, 955, 707, 18, 201]);
+  assert.deepEqual(cases[0].rows, [[4410, 30814]]);
+  const item = cases[1];
+  const response = rows => ({ structuredContent: { headers: item.columns, rows } });
+  const ok = verifyRows(item, response(item.rows));
+  assert.deepEqual(verifyRows(item, response([...item.rows].reverse())), ok);
+  const copy = structuredClone(item.rows);
+  copy[10][3] = "";
+  assert.throws(() => verifyRows(item, response(copy)), /truth/);
+  assert.throws(() => verifyRows(item, response([item.rows[1], ...item.rows.slice(1)])), /truth/);
+  assert.throws(() => verifyRows(item, response(item.rows.slice(1))), /shape/);
+  assert.throws(() => verifyRows(item, { structuredContent: {
+    headers: [...item.columns].fill("order_id"), rows: item.rows
+  } }), /columns/);
+});
 function sample(tick) {
   return { runId: "r", tick, tsMs: now + tick * 1000, newUncleanExits: 0, oomKills: 0,
     direct: route, gateway: route, heartbeat: { pid: 14, startedAt: new Date(now - 60000).toISOString(),
