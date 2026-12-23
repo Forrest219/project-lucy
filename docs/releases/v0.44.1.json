@@ -1,16 +1,16 @@
 {
   "productVersion": "0.44.1",
   "releaseTag": "v0.44.1",
-  "commit": "84151c16976f1cf5e65f24186d10cea6ccd1737e",
+  "commit": "PENDING",
   "releasedAt": "2026-12-23",
   "deliveryPackage": null,
-  "noDeliveryReason": "v0.44.1 content tip is open on main at 84151c169 (PR #206 merge, following PR #205). All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure: REQ-0300, REQ-0286 v1.2, REQ-0301, REQ-0302, REQ-0294, REQ-0299, REQ-0307, REQ-0308, REQ-0309. Tag v0.44.1 is not cut. No customer amd64 image or Helm delivery package exists yet. G1-G8 build, GitHub Release, Latest, and site deploy are separate authorized steps. productionReady=false.",
+  "noDeliveryReason": "v0.44.1 tag is not cut yet; this ledger is in pre-tag PENDING state. All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure: REQ-0300, REQ-0286 v1.2, REQ-0301, REQ-0302, REQ-0294, REQ-0299, REQ-0307, REQ-0308, REQ-0309. No customer amd64 image or Helm delivery package exists yet. Tag push, G1-G8 build, GitHub Release, Latest, and site deploy are separate authorized steps. productionReady=false.",
   "gates": [
     {
       "name": "Required main checks",
-      "status": "passed",
+      "status": "notExecuted",
       "required": true,
-      "run": "51254884472"
+      "reason": "v0.44.1 tag not cut yet; release commit is PENDING. Daily main push run 51261925923 (e81787177) passed; tag-run gates will be recorded after the tag is cut."
     },
     {
       "name": "Required tag checks",
@@ -49,19 +49,11 @@
       "reason": "No customer delivery package SHA/digest for 0.44.1."
     }
   ],
-  "runs": [
-    {
-      "id": "51254884472",
-      "trigger": "push",
-      "ref": "refs/heads/main",
-      "sha": "84151c16976f1cf5e65f24186d10cea6ccd1737e"
-    }
-  ],
+  "runs": [],
   "notes": [
-    "2026-12-23: v0.44.1 sweep run merged REQ-0286 v1.2 (PR #197, fc95e0cf) and REQ-0302 implementation (PR #198, d1e3c5f2). REQ-0300 was already merged (bb7a0605, PR #192); version identity 0.44.1 was opened in PR #200 (0fee9c1a5).",
-    "2026-12-23: remaining code and S5/UAT closure merged through PR #201 (REQ-0301, 707a0bf5), PR #202 (REQ-0307, 787ce537), PR #203 (REQ-0308, a7b9841c), PR #204 (REQ-0309, 4b564c03), PR #205 (REQ-0294/REQ-0299/REQ-0302 S5 closure and ledger alignment, 0e6a73d9), and PR #206 (REQ-0307/REQ-0308/REQ-0309 S5 closure, 84151c169). All nine scoped items are S5/UAT closed: REQ-0302 PASS WITH GAP (SC-02 accepted by principal), REQ-0294 PASS WITH GAP, REQ-0299/REQ-0301/REQ-0307/REQ-0308/REQ-0309 PASS. Per principal decision, REQ-0299's dependency on REQ-0308 was satisfied by the merged code in PR #203, with REQ-0308 tracked independently.",
-    "Main push run 51254884472 on 84151c169 passed Required main checks after one targeted rerun of the known flaky req0302 temp-dir cleanup (ENOTEMPTY).",
-    "Remaining release steps are separately authorized: cut v0.44.1 tag on 84151c169, then G1-G8 customer package build, GitHub Release, Latest, and site deploy. No tag, package, or release claim exists yet.",
+    "2026-12-23 pre-tag: all nine scoped items completed isolated Docker UAT and S5 closure via PRs #197-#206; release ledger and scope were aligned in PR #207. Tag v0.44.1 is not cut yet; this ledger keeps commit=PENDING until the tag exists.",
+    "2026-12-23: daily main push run 51261925923 on e81787177 passed before the tag cut. After the tag is cut, backfill commit from the tag deref (scripts/release/fill-ledger-commit.sh) and attach the tag workflow run id and gate results truthfully.",
+    "Remaining release steps are separately authorized: cut v0.44.1 tag on the pre-tag main commit, then GitHub Release / Latest; customer package G1-G8 build and site deploy remain separate steps.",
     "productionReady=false. This ledger is not a release claim."
   ]
 }
