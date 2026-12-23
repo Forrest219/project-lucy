@@ -4,7 +4,7 @@
   "commit": "e8b531a486d167e0d058999580952ad032e9750f",
   "releasedAt": "2026-12-23",
   "deliveryPackage": null,
-  "noDeliveryReason": "v0.44.1 tag v0.44.1 is cut at e8b531a48 as a scoped Git release (GitHub Release/Latest created). All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure. deliveryPackage=null: no customer amd64 image or Helm delivery package was built or promoted; real-e2e/customer-release-readiness/release-package cannot execute because no self-hosted runner is registered. productionReady=false.",
+  "noDeliveryReason": "v0.44.1 tag v0.44.1 is cut at e8b531a48 as a scoped Git release (GitHub Release/Latest created). All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure. deliveryPackage=null: no customer amd64 image or Helm delivery package was built or promoted. Tag workflow run 51282443172 failed in customer-amd64-native (p0-smoke npm run build: vite not found, exit 127), and real-e2e/customer-release-readiness/release-package could not execute without a self-hosted runner. productionReady=false.",
   "gates": [
     {
       "name": "Required main checks",
@@ -16,14 +16,15 @@
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "Tag workflow run 51282443172 was triggered for this scoped Git release; real-e2e/customer-release-readiness/release-package cannot execute without the self-hosted runner, so the full required tag gate set is not complete.",
+      "reason": "Tag workflow run 51282443172 was triggered but is not a complete required tag gate set: customer-amd64-native failed and real-e2e/customer-release-readiness/release-package cannot execute without the self-hosted runner. This is a scoped Git release.",
       "run": "51282443172"
     },
     {
       "name": "customer-amd64-native",
-      "status": "notExecuted",
+      "status": "failed",
       "required": false,
-      "reason": "Scoped Git release does not produce or promote a customer delivery package; any tag-run candidate build is not used as a delivery artifact."
+      "reason": "Tag workflow run 51282443172 failed in customer-amd64-native: p0-smoke npm run build failed with exit code 127 (vite not found). This scoped Git release does not produce or use a customer delivery package.",
+      "run": "51282443172"
     },
     {
       "name": "real-e2e",
@@ -67,7 +68,7 @@
   "notes": [
     "2026-12-23: all nine scoped items completed isolated Docker UAT and S5 closure via PRs #197-#206; pre-tag release docs and PENDING ledger prepared in PR #209 (e8b531a48).",
     "2026-12-23: annotated tag v0.44.1 was cut at e8b531a48 as a scoped Git release; GitHub Release Lucy v0.44.1 was created and marked Latest. deliveryPackage=null; no customer amd64 image promotion or Helm/customer delivery package.",
-    "Tag workflow run 51282443172 (Lucy release gates) was triggered. real-e2e/customer-release-readiness/release-package cannot execute because no self-hosted runner is registered; this scoped release discloses the evidence boundary.",
+    "Tag workflow run 51282443172 (Lucy release gates) was triggered; customer-amd64-native failed at p0-smoke npm run build (vite not found, exit 127), and real-e2e/customer-release-readiness/release-package could not execute without a self-hosted runner. This scoped release discloses the evidence boundary.",
     "Required main checks passed in main push run 51278315777 (e8b531a48). Ledger commit was backfilled from the tag deref per scripts/release/fill-ledger-commit.sh flow.",
     "productionReady=false. This ledger is not a release claim."
   ]
