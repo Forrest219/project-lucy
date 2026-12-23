@@ -1,0 +1,136 @@
+{
+  "startedAt": "2026-12-23T03:01:20.957Z",
+  "checks": {
+    "health": {
+      "status": 200,
+      "gitSha": "707a0bf509fb27aed03fc8069df7cc5585562c04",
+      "gitDirty": false
+    },
+    "enableTable": {
+      "status": 200,
+      "ok": true,
+      "body": "{\"ok\":true,\"data\":{\"written\":true,\"auditId\":11,\"oldEnabledTables\":[\"dataforai.superstore_orders\",\"dataforai.superstore_returns\",\"dataforai.superstore_people\",\"dataforai.req0299_dup_orders\"],\"newEnabledTables\":[\"dataforai.superstore_orders\",\"dataforai.superstore_returns\",\"dataforai.superstore_people\""
+    },
+    "semanticReindex": {
+      "status": 200,
+      "ok": true,
+      "body": "{\"ok\":true,\"data\":{\"id\":\"idx_20261223_030123_616_20c65037\",\"force\":false,\"startedAt\":\"2026-12-23T03:01:22.558Z\",\"finishedAt\":\"2026-12-23T03:01:23.615Z\",\"reindex\":{\"ok\":true,\"exitCode\":0,\"stdout\":\"reindex\\tscopes=3\\tscanned=17\\tupdated=0\\tdeleted=0\\tembeddings=-\\tduration_ms=67\\n\",\"stderr\":\"Project: /data/lucy\\nEmbeddings: not configured — indexing lexical only\\nwiki/global\\tscanned=1\\tupdated=0\\tdeleted=0\\tembeddings=-\\tduration_ms=1\\nsl/demo-mysql\\tscanned=4\\tupdated=0\\tdeleted=0\\tembeddings=-\\tduration_ms=24\\nsl/lucy-ops\\tscanned=12\\tupdated=0\\tdeleted=0\\tembeddings=-\\tduration_ms=39\\n\"},\"pendingDigest\":\"666f946b95ba8a23107a912dcf9b28ea5c15607a9edd7469e5982ca71ba59aae\",\"baselineState\":\"ready\",\"baselineGeneration\":3,\"reconfirmationMode\":\"generation_reconfirmed_no_content_change\",\"summaryM"
+    },
+    "createRole": {
+      "status": 409,
+      "ok": false,
+      "err": {
+        "code": "ROLE_ID_TAKEN",
+        "message": "role 'uat_req0299_role' already exists"
+      }
+    },
+    "createAgent": {
+      "status": 409,
+      "ok": false,
+      "err": {
+        "code": "AGENT_ID_TAKEN",
+        "message": "Agent id 'uat_req0299_agent' already exists"
+      }
+    },
+    "DEP01_SC01": {
+      "elapsedMs": 96,
+      "isError": false,
+      "rowCount": 5,
+      "rows": [
+        [
+          "A",
+          100
+        ],
+        [
+          "A",
+          100
+        ],
+        [
+          "B",
+          200
+        ],
+        [
+          null,
+          300
+        ],
+        [
+          null,
+          300
+        ]
+      ],
+      "executionAdapter": "lucy_mysql_raw_detail",
+      "detailRowCollapse": null
+    },
+    "DEP02_SC02": {
+      "elapsedMs": 68,
+      "isError": false,
+      "rowCount": 2,
+      "rows": [
+        [
+          "A",
+          100
+        ],
+        [
+          "A",
+          100
+        ]
+      ]
+    },
+    "DEP03_SC03_SC07": {
+      "elapsedMs": 2154,
+      "isError": false,
+      "rowCount": 3,
+      "rows": [
+        [
+          null,
+          "3.0000",
+          0
+        ],
+        [
+          "A",
+          "1.0000",
+          2
+        ],
+        [
+          "B",
+          "2.0000",
+          1
+        ]
+      ],
+      "detailRowCollapse": {
+        "rowsCollapsed": true,
+        "returnedGroups": 3,
+        "collapsedGroupCount": 1,
+        "physicalRowsInReturnedGroups": 3,
+        "rowCountColumn": "_row_count",
+        "reason": "upstream_groupby_fallback",
+        "guidance": "Returned 3 deduplicated row groups representing 3 physical rows (1 group(s) merged duplicate physical rows; see column '_row_count'). Do not treat returned row count as total physical rows. Add a unique grain key for ungrouped rows or pass explicit business measures for aggregation."
+      }
+    },
+    "DEP04_SC04_SC07": {
+      "elapsedMs": 522,
+      "isError": true,
+      "errorText": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_acd73da9-d18e-4f93-9e0f-4ade265d20d3）",
+      "detailRowCollapse": null
+    },
+    "DEP05_SC06": {
+      "elapsedMs": 352,
+      "isError": false,
+      "rowCount": 1,
+      "rows": [
+        [
+          "B",
+          "2.0000"
+        ]
+      ],
+      "detailRowCollapse": null
+    },
+    "DEP06_MIP_LOCAL_CONTROL": {
+      "elapsedMs": 47,
+      "isError": false,
+      "rowCount": 5,
+      "detailRowCollapse": null
+    }
+  },
+  "finishedAt": "2026-12-23T03:01:27.972Z"
+}

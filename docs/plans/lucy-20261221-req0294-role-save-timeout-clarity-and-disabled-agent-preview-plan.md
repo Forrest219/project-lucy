@@ -4,10 +4,10 @@
 | --- | --- |
 | 文档类型 / 版本 | Plan / v1.0 |
 | 稳定 ID | REQ-0294 |
-| 阶段 | S2 |
+| 阶段 | S5 |
 | 日期 | 2026-12-21 |
 | 架构对齐 | AUTH-02 · 治理面 §2 |
-| 状态 | S2｜v1.0 终稿已确权（完成 R1/R2/R3 对抗性审阅与 S2 独立终审，全部发现已闭环，门禁零告警），待委托人 S3 开发授权；配对 Spec [v1.0](../specs/lucy-20261221-req0294-role-save-timeout-clarity-and-disabled-agent-preview-spec.md)；未改运行代码；≠ 可上线 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-23，测试台 **PASS WITH GAP**，[跑次](../qa/uat/suites/role-save-disabled-agent-preview/runs/2026-12-23-req0294-lean-uat/report.md)，[收口记录](../reviews/2026-12-23-req0294-s5-closure-record.md)；配对 Spec [v1.0](../specs/lucy-20261221-req0294-role-save-timeout-clarity-and-disabled-agent-preview-spec.md)；PR #188 代码已合入 `main`；≠ 可上线） |
 | 授权边界 | 当前处于 S2 终稿已确权阶段，尚未获得委托人 S3 开发授权，严禁修改任何运行态代码；仅在获得委托人明示 S3 开发授权后启动 T1–T6；严格遵守不改 `acl.ts` 停用拦截、不改锁文件格式、不破坏 `REQ-0143` `PublicBusyHolder` 脱敏边界、不新增强制解锁页面；≠ 可上线 |
 | 验收 | Spec SC-01–SC-10（停用 Agent 预览源头过滤/防幽灵表/三模式披露、重启用锁外+锁内逐表复核、运行态安全红线零回归、Legacy/WAL 双路径 504 准备超时与 409 全路径语义净化及脱敏 `holder`、`apiClient.ts` 非 JSON `504` 兜底与草稿保留）；S3 后按本 Plan T1–T6 及 `UAT-SUITE-ROLE-SAVE-DISABLED-AGENT-PREVIEW`（夹具档 `lean`）执行 |
 | 主 Spec | [REQ-0294 Spec](../specs/lucy-20261221-req0294-role-save-timeout-clarity-and-disabled-agent-preview-spec.md) |

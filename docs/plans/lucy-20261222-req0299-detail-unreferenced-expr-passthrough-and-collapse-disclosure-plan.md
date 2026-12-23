@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施计划 Plan / v1.0，2026-12-22 |
 | 需求 ID | [REQ-0299](../backlog/entries/REQ-0299-detail-unreferenced-expr-passthrough-and-collapse-disclosure.md)（P0，`v0.44.0` 发版阻断项） |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（2026-12-22 委托人明示确权并批准启动 S3，采纳 `_row_count` 默认方案；≠ 可上线） |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-23，测试台 **PASS**，[跑次](../qa/uat/suites/req0299-detail-expr-passthrough-collapse/runs/2026-12-23-req0299-lean-mcp/report.md)，[收口记录](../reviews/2026-12-23-req0299-s5-closure-record.md)；PR #192 已合入 `main`；≠ 可上线） |
 | 授权边界 | 2026-12-22 获委托人明示 S2 终稿确权与 S3 开发授权（见 [S2 确权记录](../reviews/2026-12-22-req0299-s2-final-confirmation.md)），允许按本 Plan 修改服务端代理代码并同步排查 `REQ-0300` |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AR-05 |
 | 配对 Spec | [REQ-0299 Spec](../specs/lucy-20261222-req0299-detail-unreferenced-expr-passthrough-and-collapse-disclosure-spec.md) |

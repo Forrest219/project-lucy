@@ -4,10 +4,10 @@
 | --- | --- |
 | 文档类型 / 版本 | Plan / v1.0 |
 | 稳定 ID | `REQ-0302` |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 日期 | 2026-12-22 |
 | 架构对齐 | 治理面 §3 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（配对 Spec [v1.0](../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md)；2026-12-22 经独立评审闭环并获委托人批准定稿与 S3 开发授权；授权范围 T1–T4；未执行 UAT；≠ 可上线） |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-23，测试台 **PASS WITH GAP**，[跑次](../qa/uat/suites/req0302-connection-create-policy-sync/runs/2026-12-23-req0302-lean-day0/report.md)，[收口记录](../reviews/2026-12-23-req0302-s5-closure-record.md)；配对 Spec [v1.0](../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md)）；代码已合入 `main`（PR #198）；≠ 可上线 |
 | 授权边界 | 2026-12-22 委托人明示批准优化定稿并授予 S3 开发授权，授权范围为本 Plan T1–T4（从最新 `origin/main` 切短分支 `fix/req0302-connection-create-policy-lag`）；禁止修改 `ktx-mcp-reload.ts` / `mcp-process-work.ts` 单飞锁语义，禁止将重载失败伪装为 HTTP 200；≠ 可上线 |
 | 验收 | Spec `SC-01`–`SC-06`（重载 503 后补编译、100ms×5 突发并发收敛与防抖窗口竞态不卡死、503 回执语义与异常区分、编译失败/降级诚实披露与自愈、400/409 未落盘不污染、200 路径兼容与 `/api/health` 纯内存只读）；Vitest 回归 + 隔离 Docker `lean` Day-0 复测 `AAGC-07` |
 | 主 Spec | [REQ-0302 Spec](../specs/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-spec.md) |

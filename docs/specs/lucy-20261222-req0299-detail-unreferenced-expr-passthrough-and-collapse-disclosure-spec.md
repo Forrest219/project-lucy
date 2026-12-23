@@ -4,8 +4,8 @@
 |---|---|
 | 文档类型 / 版本 | 功能修复 Spec / v1.0，2026-12-22 |
 | 需求 ID | [REQ-0299](../backlog/entries/REQ-0299-detail-unreferenced-expr-passthrough-and-collapse-disclosure.md)（P0，`v0.44.0` 发版阻断项，主路径可用性优先） |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（2026-12-22 委托人明示确权并批准启动 S3，采纳 `_row_count` 默认方案，见 [S2 确权记录](../reviews/2026-12-22-req0299-s2-final-confirmation.md)；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-23，测试台 **PASS**，[跑次](../qa/uat/suites/req0299-detail-expr-passthrough-collapse/runs/2026-12-23-req0299-lean-mcp/report.md)，[收口记录](../reviews/2026-12-23-req0299-s5-closure-record.md)；PR #192 代码已合入 `main`；≠ 可上线） |
 | 日期 | 2026-12-22 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AR-05 |
 | 台账号 | 无 |
