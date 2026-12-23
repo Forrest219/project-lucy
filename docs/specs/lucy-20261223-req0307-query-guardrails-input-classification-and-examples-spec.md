@@ -12,8 +12,8 @@
 | 适用范围 | REQ-0307 在 `v0.44.1` 列车的 S3 开发实现、SC-01 至 SC-06 验收与后续收口依据 |
 | 输出位置 | `docs/specs/lucy-20261223-req0307-query-guardrails-input-classification-and-examples-spec.md` |
 | 需求 ID | [REQ-0307](../backlog/entries/REQ-0307-query-guardrails-input-classification-and-examples.md)（P0，`v0.44.0` 现网 UAT 唯一不通过项 FP-16 与 FP-12 观察项，目标列车 `v0.44.1`） |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0（S2 终审通过，P1-01~P1-05 已按 [`docs/reviews/2026-12-23-req0307-s2-review.md`](../reviews/2026-12-23-req0307-s2-review.md) 闭环裁定，获委托人 S3 开发授权，进入实施） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0（PR #202 已合入 `main`；2026-12-23 完成隔离 Docker `lean` 纯 MCP UAT **PASS** 与功能合同收口，见 [`2026-12-23-req0307-s5-closure-record.md`](../reviews/2026-12-23-req0307-s5-closure-record.md)；≠ 可上线） |
 | 日期 | 2026-12-23 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AR-05 |
 | 台账号 | 无 |

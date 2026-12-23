@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0309` |
 | 类型 | `稳定性修复` |
 | 优先级 | `P1`（合并 0.44.0 现网验证 U-04 P2 与 U-03 P1；不入既有核心分母） |
-| 阶段 | `S3`（2026-12-23 完成 S2 独立终审并进入 S3 实现；以 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S5`（PR #204 已合入 `main`，2026-12-23 完成隔离 Docker `lean` UAT PASS 与功能合同收口；以 Spec 头部「阶段」格为唯一事实源） |
 | 目标环境 | Lucy WebUI Server & MCP Proxy（目标列车 `v0.44.1`） |
 | Spec | [执行层重载同步刷新明细就绪缓存、单源受阻口径校准与 field_exposure_unavailable trace 补齐 Spec](../../specs/lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-spec.md)（`v1.0`） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。未完成 S2 独立终审与 S3 开发授权前，禁止修改运行代码 |

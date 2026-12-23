@@ -5,8 +5,8 @@
 | 文档名称 | REQ-0308 MySQL 原生明细直查受控选项诊断枚举、安全兼容与隔离夹具收口 Spec |
 | 文档类型 | 功能修复 Spec |
 | 版本 | v1.0 |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权（S2 独立终审通过，P1-1／P2-1／P2-2／P2-3 已全部闭环，见 [S2 评审记录](../reviews/2026-12-23-req0308-s2-review.md)）；2026-12-23 委托人授权进入 Wave 2 实施（≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0（PR #203 已合入 `main`；2026-12-23 完成隔离 Docker `lean` MySQL 8.4 纯 MCP UAT **PASS** 与功能合同收口，见 [`2026-12-23-req0308-s5-closure-record.md`](../reviews/2026-12-23-req0308-s5-closure-record.md)；≠ 可上线） |
 | 日期 | 2026-12-23 |
 | S2 终审 | [2026-12-23 REQ-0308 S2 独立终审与闭环确权记录](../reviews/2026-12-23-req0308-s2-review.md) |
 | 需求 ID | [REQ-0308](../backlog/entries/REQ-0308-mysql-raw-detail-option-diagnostics-and-compat.md)（P0，`v0.44.1` 随 `REQ-0299` S5／UAT 收口前置阻塞项；不入既有核心分母） |

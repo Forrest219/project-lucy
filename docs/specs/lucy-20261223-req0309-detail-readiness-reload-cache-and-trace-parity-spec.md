@@ -17,8 +17,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（2026-12-23 独立终审通过见 [S2 记录](../reviews/2026-12-23-req0309-s2-review.md)，委托人同日授权 Wave 2 实施；5 项 P2 守卫项已吸收；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0（PR #204 已合入 `main`；2026-12-23 完成隔离 Docker `lean` Admin API + 纯 MCP + `trace_events` UAT **PASS** 与功能合同收口，见 [`2026-12-23-req0309-s5-closure-record.md`](../reviews/2026-12-23-req0309-s5-closure-record.md)；≠ 可上线） |
 | 关联需求 | [REQ-0309](../backlog/entries/REQ-0309-detail-readiness-reload-cache-and-trace-parity.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-plan.md) |
 | 目标版本 | `v0.44.1` |

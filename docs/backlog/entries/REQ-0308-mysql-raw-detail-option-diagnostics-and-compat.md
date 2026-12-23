@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0308` |
 | 类型 | `事故修复` |
 | 优先级 | `P0`（`v0.44.1` 随 `REQ-0299` S5/UAT 收口前置阻塞项；不入既有核心分母） |
-| 阶段 | `S3`（2026-12-23 完成 S2 独立终审并进入 S3 实现；以 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S5`（PR #203 已合入 `main`，2026-12-23 完成隔离 Docker `lean` MySQL 8.4 纯 MCP UAT PASS 与功能合同收口；以 Spec 头部「阶段」格为唯一事实源） |
 | 目标环境 | Lucy MCP Proxy（目标列车 `v0.44.1`） |
 | Spec | [REQ-0299 MySQL 原生明细直查受控选项诊断枚举、安全兼容与隔离夹具收口 Spec](../../specs/lucy-20261223-req0308-mysql-raw-detail-option-diagnostics-and-compat-spec.md)（`v1.0`） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。未完成 S2 独立终审与 S3 开发授权前，禁止修改运行代码 |

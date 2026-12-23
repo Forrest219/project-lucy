@@ -1,0 +1,161 @@
+{
+  "R0_and_SC01": {
+    "R0_healthBefore": {
+      "status": 200,
+      "lucyVersion": "0.44.1",
+      "gitSha": "0e6a73d994140b8aecd185dedf021bd4d04052b2",
+      "gitDirty": false,
+      "detailReadiness": {
+        "selfCheckCheckedAt": "2026-12-23T04:27:02.175Z",
+        "detailReadiness": "protected_blocked",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": [
+            "index_not_synced"
+          ]
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "uninitialized",
+          "baselineGeneration": 0,
+          "servingGeneration": null,
+          "proofState": "unavailable",
+          "proofReason": "baseline_missing",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "unverified",
+          "configuredConnections": 1,
+          "loadedConnections": 0,
+          "unknownConnections": 1,
+          "reloadReasonCode": "unknown_connections_pending_reload",
+          "verificationCheckedAt": null,
+          "reloadFinishedAt": null,
+          "timestampStale": true,
+          "staleReason": "存在未加载/未验证连接（已加载 0 / 配置 1，未知 1），不影响已确认代次的明细发布权威或已加载来源查询，需执行层重载校验。"
+        },
+        "recommendedAction": "reconfirm_generation_via_reindex"
+      }
+    },
+    "reindex": {
+      "status": 200,
+      "ok": true,
+      "baselineState": "ready"
+    },
+    "SC01_reloadAndHealth": {
+      "reloadStatus": 200,
+      "reloadElapsedMs": 1476,
+      "reloadOutcome": "succeeded",
+      "healthAfterStatus": 200,
+      "healthAfterElapsedMs": 2,
+      "detailReadinessAfter": {
+        "selfCheckCheckedAt": "2026-12-23T04:27:29.222Z",
+        "detailReadiness": "ready",
+        "detailImpact": {
+          "aggregateAvailable": true,
+          "detailBlockedSourcesCount": 0,
+          "blockedReasonCodes": []
+        },
+        "publishAuthoritySummary": {
+          "baselineState": "ready",
+          "baselineGeneration": 1,
+          "servingGeneration": 1,
+          "proofState": "proven",
+          "recoveryOpen": false
+        },
+        "executionReloadSummary": {
+          "status": "ready",
+          "configuredConnections": 1,
+          "loadedConnections": 1,
+          "unknownConnections": 0,
+          "reloadReasonCode": "connections_verified",
+          "verificationCheckedAt": "2026-12-23T04:27:29.204Z",
+          "reloadFinishedAt": "2026-12-23T04:27:29.204Z",
+          "timestampStale": false
+        },
+        "recommendedAction": "none"
+      }
+    },
+    "SC03_fieldExposurePublic": {
+      "elapsedMs": 83,
+      "isError": false,
+      "publicContainsDetailExecution": false,
+      "errorPreview": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_returns\",\"table\":\"dataforai.superstore_returns\",\"display\":\"demo-mysql.dataforai.superstore_returns\"}],\"caliber\":{\"measures\":[],\"dimensions\":[\"superstore_returns.order_i",
+      "rpcErrorData": null
+    }
+  },
+  "SC03_fieldExposureUnavailable": {
+    "paFile": "publish-workbench",
+    "elapsedMs": 30,
+    "publicHasDetailExecution": false,
+    "textPreview": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":\"Detail query unavailable (index_not_synced): semantic publish authority or index synchronization is not confirmed for row-level queries. This is not a field permission error. 当前并非字段权限不足或字段组合超限，请勿反复调整明细列盲试；请联系管理员在 WebUI 执行「同步索引并生效」后再用原请求重试，或在不依赖逐行明细时改用带 measures 的聚合查询。\\n本次问询涉及的口径或数据目录配置需要确认。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请将追踪编号交给治理负责人，修复后可重试同一请求。（追踪编号：trace_9dff8608-72b8-4ddb-9675-a8daf3927913）\"}],\"data\":{\"detail_rea",
+    "traces": [
+      {
+        "id": 101,
+        "trace_id": "trace_9dff8608-72b8-4ddb-9675-a8daf3927913",
+        "span_type": "policy_decision",
+        "status": "denied",
+        "meta": {},
+        "policy": {
+          "allowed": false,
+          "reason": "field_exposure_unavailable",
+          "toolName": "lucy_query",
+          "permissionSnapshotHash": "028d245dd6a7a449e2755eb3864446d547feafa7f7458272fb8e6ef87165bae1",
+          "source": "other"
+        }
+      },
+      {
+        "id": 100,
+        "trace_id": "trace_9dff8608-72b8-4ddb-9675-a8daf3927913",
+        "span_type": "mcp_tools_call",
+        "status": "error",
+        "meta": {
+          "dimensions": [
+            {
+              "field": "superstore_orders.row_id"
+            }
+          ],
+          "limit": 5,
+          "connectionId": "demo-mysql",
+          "sourceName": "superstore_orders",
+          "detailExecution": {
+            "stage": "planning",
+            "cause": "view_stale",
+            "dispatch": {
+              "upstreamRequest": "not_sent",
+              "directRead": "not_sent"
+            },
+            "reason": "field_exposure_unavailable",
+            "detailReason": "index_not_synced"
+          },
+          "tool_name": "lucy_query"
+        },
+        "policy": null
+      },
+      {
+        "id": 99,
+        "trace_id": "gate-067e6699-36cf-442b-8699-17273ce34efe",
+        "span_type": "publish_gate",
+        "status": "ok",
+        "meta": {
+          "gateKind": "access_governance",
+          "targetKind": "token",
+          "targetId": "uat_0307_0309_agent:req0309-fe3-1798000472902",
+          "decision": "warn",
+          "p0": 0,
+          "p1": 1,
+          "p2": 0,
+          "findings": [
+            {
+              "tier": "P1",
+              "code": "TOKEN_FOR_HIGH_TRAFFIC_AGENT",
+              "message": "Token is being created for a high-traffic agent (51 calls/7d ≥ 50)"
+            }
+          ],
+          "overrideApplied": false
+        },
+        "policy": null
+      }
+    ]
+  }
+}
