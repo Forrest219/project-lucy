@@ -3,8 +3,50 @@
   "releaseTag": "v0.44.1",
   "commit": "e8b531a486d167e0d058999580952ad032e9750f",
   "releasedAt": "2026-12-23",
-  "deliveryPackage": null,
-  "noDeliveryReason": "v0.44.1 tag v0.44.1 is cut at e8b531a48 as a scoped Git release (GitHub Release/Latest created). All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure. deliveryPackage=null: no customer amd64 image or Helm delivery package was built or promoted. Tag workflow run 51282443172 failed in customer-amd64-native (p0-smoke npm run build: vite not found, exit 127), and real-e2e/customer-release-readiness/release-package could not execute without a self-hosted runner. productionReady=false.",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261223-r1.tar.gz",
+    "bytes": 1075307296,
+    "sha256": "52afa3c3cabb66744b1a90f79aeee45fe74d9db8d290dfba781bc14b18b504a1",
+    "builtFromCommit": "33c8379c29b0b47e1d9a8c724a96ebb5fd1f1066",
+    "builtFromDiffersFromReleaseCommit": true,
+    "builtFromDiffNote": "Delivery-only child of the product commit. Four instance sample version fixes (0.42.0 to 0.44.1) and two packaging tools. Product, image and Chart unchanged; Chart tree 231d68d710db9d18005fc9d3a68e041478ba9176 is identical in both.",
+    "imageCommit": "e8b531a486d167e0d058999580952ad032e9750f",
+    "image": {
+      "configId": "sha256:ac8fc9d38a0f882bffee66a54eba957ca6d0a2ba7b01765b19d0d8eec3b3b951",
+      "deliveryMode": "offline",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:e7c16af2357be320d2ae039b2c00c462381b487cb77a775cf1c8d1e80f9bc736",
+      "registryManifestDigest": null,
+      "repository": "project-lucy",
+      "tag": "customer-amd64-0.44.1-20261223-e8b531a4",
+      "tarSha256": "673fff82b1cb6fa868c8f043484bcf2a3fd90bc7d24661d26da790751fa61160"
+    },
+    "revision": "20261223-r1",
+    "helm": {
+      "name": "lucy-helm-v261223-r1.tgz",
+      "bytes": 37598,
+      "sha256": "e43903110d58adcca3a8267c8a6ab1fbe3995a69317208df518d924206ddf637"
+    },
+    "productionReady": false,
+    "latest": false,
+    "releases": [
+      {
+        "tag": "lucy-k8s-integration-20261223-r1",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261223-r1",
+        "publishedAt": "2026-12-23T10:33:42Z",
+        "id": "494391638",
+        "latest": false
+      },
+      {
+        "tag": "20261223-r1",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261223-r1",
+        "publishedAt": "2026-12-23T10:23:01Z",
+        "id": "494377001",
+        "latest": false
+      }
+    ]
+  },
   "gates": [
     {
       "name": "Required main checks",
@@ -23,7 +65,7 @@
       "name": "customer-amd64-native",
       "status": "failed",
       "required": false,
-      "reason": "Tag workflow run 51282443172 failed in customer-amd64-native: p0-smoke npm run build failed with exit code 127 (vite not found). This scoped Git release does not produce or use a customer delivery package.",
+      "reason": "Tag workflow run 51282443172 failed in customer-amd64-native: p0-smoke npm run build failed with exit code 127 (vite not found). This scoped Git release does not produce or use a customer delivery package. The nine image gates passed and the candidate was pushed before that step; the image was promoted by digest. The failing step is fixed in main by #211.",
       "run": "51282443172"
     },
     {
@@ -46,9 +88,24 @@
     },
     {
       "name": "customer delivery gates",
-      "status": "notExecuted",
+      "status": "passed",
       "required": false,
-      "reason": "No customer delivery package SHA/digest for this scoped Git release."
+      "reason": "Delivery package 20261223-r1. Image gates G1-G4d and G8 from run 51282443172, H3/H4 from run 51302817555, native K6/G7 from run 51309142847. G0, G6 and H1 ran locally; local G7 skipped ktx execution and the native run executed it. No real-user E2E.",
+      "run": "51282443172"
+    },
+    {
+      "name": "H3/H4 upgrade and rollback",
+      "status": "passed",
+      "required": false,
+      "run": "51302817555",
+      "reason": "Native amd64 kind; N-1 20261215-r5 and 20261218-r4 to the candidate digest; uid0 and uid10001."
+    },
+    {
+      "name": "K6/G7 native archive verification",
+      "status": "passed",
+      "required": false,
+      "run": "51309142847",
+      "reason": "Published asset downloaded and verified on ubuntu amd64, ktx executed."
     }
   ],
   "runs": [
@@ -63,6 +120,24 @@
       "trigger": "push",
       "ref": "refs/tags/v0.44.1",
       "sha": "e8b531a486d167e0d058999580952ad032e9750f"
+    },
+    {
+      "id": "51302817555",
+      "trigger": "push",
+      "ref": "refs/heads/evidence/v0.44.1-h3",
+      "sha": "a078fab77f82a10c73fcb1730edb291bcf3e7f88",
+      "scope": "integration H3/H4",
+      "conclusion": "success",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/51302817555"
+    },
+    {
+      "id": "51309142847",
+      "trigger": "push",
+      "ref": "refs/heads/evidence/v0.44.1-g7",
+      "sha": "3c2df77c",
+      "scope": "native K6/G7",
+      "conclusion": "success",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/51309142847"
     }
   ],
   "notes": [
@@ -70,6 +145,105 @@
     "2026-12-23: annotated tag v0.44.1 was cut at e8b531a48 as a scoped Git release; GitHub Release Lucy v0.44.1 was created and marked Latest. deliveryPackage=null; no customer amd64 image promotion or Helm/customer delivery package.",
     "Tag workflow run 51282443172 (Lucy release gates) was triggered; customer-amd64-native failed at p0-smoke npm run build (vite not found, exit 127), and real-e2e/customer-release-readiness/release-package could not execute without a self-hosted runner. This scoped release discloses the evidence boundary.",
     "Required main checks passed in main push run 51278315777 (e8b531a48). Ledger commit was backfilled from the tag deref per scripts/release/fill-ledger-commit.sh flow.",
-    "productionReady=false. This ledger is not a release claim."
-  ]
+    "productionReady=false. This ledger is not a release claim.",
+    "2026-12-23: delivery package 20261223-r1 published to Forrest219/lucy-customer-delivery as two non-Latest Releases (lucy-k8s-integration-20261223-r1 and 20261223-r1). Image is the native CI candidate promoted by digest. Latest stays 20261211-r2. productionReady=false. The 0.42.3 Hive content is not in this package; see integrationDelivery.missingFrom0423."
+  ],
+  "candidateImage": {
+    "gitSha": "e8b531a486d167e0d058999580952ad032e9750f",
+    "imageDigest": "sha256:e7c16af2357be320d2ae039b2c00c462381b487cb77a775cf1c8d1e80f9bc736",
+    "configId": "sha256:ac8fc9d38a0f882bffee66a54eba957ca6d0a2ba7b01765b19d0d8eec3b3b951",
+    "platform": "linux/amd64",
+    "ktxVersion": "0.16.0",
+    "chartVersion": "0.2.10",
+    "image": "ghcr.io/forrest219/project-lucy:candidate-amd64-0.44.1-20261223-e8b531a",
+    "buildHost": "native-amd64-gha",
+    "run": "51282443172",
+    "passed": [
+      "g1-metadata-arch",
+      "g2-elf-arch",
+      "g3-runtime-smoke",
+      "g4-ktx-version",
+      "g4b-python-runtime",
+      "lucy-version-baked",
+      "lucy-build-revision",
+      "lucy-build-revision-not-env",
+      "g8-k8s-contract"
+    ],
+    "promotion": "Pulled by digest and re-tagged as the delivery tag; not rebuilt. Imported with scripts/release/delivery.py import."
+  },
+  "integrationDelivery": {
+    "revision": "20261223-r1",
+    "status": "PUBLISHED_INTEGRATION_ONLY",
+    "productionReady": false,
+    "latest": false,
+    "plan": "docs/plans/lucy-20261223-k8s-upgrade-package-ci-image-promotion-plan.md",
+    "upgradeRun": 51302817555,
+    "nativeArchiveVerifyRun": 51309142847,
+    "upgradeBaselines": [
+      "20261215-r5 (0.42.3)",
+      "20261218-r4 (0.43.0)"
+    ],
+    "g6": {
+      "exampleStrict": "FAIL missing referenced file",
+      "example": "10/10",
+      "isolatedSyntheticStrict": "10/10"
+    },
+    "missingFrom0423": {
+      "commits": [
+        "c5d58fad",
+        "707623ee",
+        "522d1162",
+        "9d9da161",
+        "cdca3651"
+      ],
+      "effect": "Hive grain disclosure, publication guidance and three proxy fixes from 0.42.3 are not in this package. Customers moving from 0.42.3 lose them."
+    },
+    "manifest": {
+      "assets": {
+        "lucy-helm-v261223-r1.tgz": {
+          "bytes": 37598,
+          "sha256": "e43903110d58adcca3a8267c8a6ab1fbe3995a69317208df518d924206ddf637"
+        },
+        "lucy-k8s-integration-delivery-20261223-r1.tar.gz": {
+          "bytes": 1075307296,
+          "sha256": "52afa3c3cabb66744b1a90f79aeee45fe74d9db8d290dfba781bc14b18b504a1"
+        }
+      },
+      "dockerId": "sha256:e7c16af2357be320d2ae039b2c00c462381b487cb77a775cf1c8d1e80f9bc736",
+      "gateRecordSha256": "7d4665f2471d247fb618d69b9a2a9aa3296a936227186385ea4af5caf584c18c",
+      "image": {
+        "configId": "sha256:ac8fc9d38a0f882bffee66a54eba957ca6d0a2ba7b01765b19d0d8eec3b3b951",
+        "deliveryMode": "offline",
+        "indexDigest": null,
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:e7c16af2357be320d2ae039b2c00c462381b487cb77a775cf1c8d1e80f9bc736",
+        "registryManifestDigest": null,
+        "repository": "project-lucy",
+        "tag": "customer-amd64-0.44.1-20261223-e8b531a4",
+        "tarSha256": "673fff82b1cb6fa868c8f043484bcf2a3fd90bc7d24661d26da790751fa61160"
+      },
+      "imageRevision": "20261223-r1",
+      "packagingCommit": "33c8379c29b0b47e1d9a8c724a96ebb5fd1f1066",
+      "plan": {
+        "builder": "lucy-amd64",
+        "chartVersion": "0.2.10",
+        "commit": "e8b531a486d167e0d058999580952ad032e9750f",
+        "helm": "lucy-helm-v261223-r1.tgz",
+        "image": "project-lucy:customer-amd64-0.44.1-20261223-e8b531a4",
+        "ktxVersion": "0.16.0",
+        "latest": false,
+        "package": "lucy-k8s-integration-delivery-20261223-r1.tar.gz",
+        "platform": "linux/amd64",
+        "productionReady": false,
+        "releaseTags": [
+          "lucy-k8s-integration-20261223-r1",
+          "20261223-r1"
+        ],
+        "revision": "20261223-r1",
+        "schemaVersion": 1,
+        "version": "0.44.1"
+      },
+      "verificationSha256": "7206547776b81c506d1a060dff96efee020a5a6ce1658c2fc80997ba74d9f659"
+    }
+  }
 }
