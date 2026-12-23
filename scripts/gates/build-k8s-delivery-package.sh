@@ -88,8 +88,30 @@ node --test "${ROOT}/scripts/deploy/probe-customer-auth-state.test.mjs" \
   "${ROOT}/scripts/gates/build-k8s-delivery-package.test.mjs"
 docker image inspect "${IMAGE_TAG}" >/dev/null 2>&1 || { echo "FAIL: image not found: ${IMAGE_TAG}" >&2; exit 1; }
 
+PACKAGING_COMMIT=""
+GIT_FULL="$(git -C "${ROOT}" rev-parse HEAD)"
+GIT_SHA="$(git -C "${ROOT}" rev-parse --short HEAD)"
+if [[ -n "${LUCY_PACKAGE_COMMIT:-}" ]]; then
+  # Must match APPROVED_PACKAGING in scripts/release/delivery.py (revision + image tag), offline public release only.
+  [[ "$DELIVERY_MODE" == offline && "$PUBLIC_RELEASE" == 1 ]] || {
+    echo "FAIL: packaging commit exception requires an offline public release" >&2
+    exit 1
+  }
+  case "${VERSION_SUFFIX}|${IMAGE_TAG}" in
+    "20261215-r5|project-lucy:customer-amd64-0.42.3-20261215-cdca3651") ;;
+    "20261223-r1|project-lucy:customer-amd64-0.44.1-20261223-e8b531a4") ;;
+    *)
+      echo "FAIL: unexpected packaging inputs for ${VERSION_SUFFIX}" >&2
+      exit 1
+      ;;
+  esac
+  PACKAGING_COMMIT="$GIT_FULL"
+  GIT_FULL="$(python3 -B "${ROOT}/scripts/release/delivery.py" source-identity |
+    python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"])')"
+  GIT_SHA="${GIT_FULL:0:8}"
+fi
 IMAGE_REF_TAG="${IMAGE_TAG##*:}"
-[[ "${IMAGE_REF_TAG}" == *-"$(git -C "${ROOT}" rev-parse --short HEAD)" ]] || { echo 'FAIL: image tag must match the committed package source' >&2; exit 1; }
+[[ "${IMAGE_REF_TAG}" == *-"${GIT_SHA}" ]] || { echo 'FAIL: image tag must match the committed package source' >&2; exit 1; }
 if [[ "${IMAGE_REF_TAG}" == "${IMAGE_TAG}" ]]; then
   IMAGE_REF_TAG="latest"
 fi
@@ -103,10 +125,9 @@ IMAGE_LUCY_VERSION="$(docker run --rm --platform linux/amd64 --entrypoint printe
   echo "FAIL: image LUCY_VERSION=${IMAGE_LUCY_VERSION:-<empty>} does not match VERSION=${LUCY_VERSION}" >&2
   exit 1
 }
-GIT_FULL="$(git -C "${ROOT}" rev-parse HEAD)"
 IMAGE_REVISION="$(docker run --rm --platform linux/amd64 --entrypoint cat "${IMAGE_TAG}" /app/BUILD_REVISION | tr -d '[:space:]' || true)"
 [[ "${IMAGE_REVISION}" == "${GIT_FULL}" ]] || {
-  echo "FAIL: image BUILD_REVISION=${IMAGE_REVISION:-<empty>} does not match HEAD=${GIT_FULL}" >&2
+  echo "FAIL: image BUILD_REVISION=${IMAGE_REVISION:-<empty>} does not match product commit=${GIT_FULL}" >&2
   exit 1
 }
 if [[ -z "${IMAGE_REPOSITORY}" ]]; then
@@ -252,8 +273,7 @@ chmod 0644 "${PKG_DIR}/scripts/k8s-gate-lib.sh" "${PKG_DIR}/scripts/preflight-up
 find "${PKG_DIR}" \( -name '._*' -o -name '.DS_Store' -o -name '__MACOSX' -o -name '.git' -o -name '.gitignore' -o -name '__pycache__' -o -name '*.pyc' -o -name '*.pyo' \) \
   -prune -exec rm -rf {} + 2>/dev/null || true
 
-GIT_SHA="$(git -C "${ROOT}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-GIT_SHA_FULL="$(git -C "${ROOT}" rev-parse HEAD 2>/dev/null || echo unknown)"
+GIT_SHA_FULL="${GIT_FULL}"
 GIT_DIRTY="false"
 if [[ -n "$(git -C "${ROOT}" status --porcelain 2>/dev/null || true)" ]]; then
   GIT_DIRTY="true"
@@ -267,7 +287,8 @@ docker image inspect "${IMAGE_TAG}" --format '{{range .Config.Env}}{{println .}}
 IMAGE_TAR_SHA="$(tr -d '[:space:]' < "${PKG_DIR}/image/image-tar.sha256")"
 HELM_VERSION="$(helm version --short 2>/dev/null || echo unknown)"
 BUILD_INFO_PKG="${PKG}" BUILD_INFO_GIT_FULL="${GIT_SHA_FULL}" BUILD_INFO_GIT_SHORT="${GIT_SHA}" \
-BUILD_INFO_GIT_DIRTY="${GIT_DIRTY}" BUILD_INFO_CHART_VERSION="${CHART_VERSION}" \
+BUILD_INFO_GIT_DIRTY="${GIT_DIRTY}" BUILD_INFO_GIT_PACKAGING="${PACKAGING_COMMIT}" \
+BUILD_INFO_CHART_VERSION="${CHART_VERSION}" \
 BUILD_INFO_CHART_APP="${CHART_APP_VERSION}" BUILD_INFO_REPO="${IMAGE_REPOSITORY}" \
 BUILD_INFO_TAG="${IMAGE_REF_TAG}" BUILD_INFO_PLATFORM="${IMAGE_OS_ARCH}" \
 BUILD_INFO_CONFIG_ID="${IMAGE_CONFIG_ID}" BUILD_INFO_MANIFEST_DIGEST="${HELM_DIGEST}" \
@@ -289,15 +310,19 @@ with open(env_path, encoding="utf-8") as fh:
             key, value = line.rstrip("\n").split("=", 1)
             env[key] = value
 g = os.environ.get
+git_info = {
+    "commit": g("BUILD_INFO_GIT_FULL"),
+    "short": g("BUILD_INFO_GIT_SHORT"),
+    "dirty": g("BUILD_INFO_GIT_DIRTY") == "true",
+}
+packaging = g("BUILD_INFO_GIT_PACKAGING") or ""
+if packaging:
+    git_info["packagingCommit"] = packaging
 info = {
     "package": g("BUILD_INFO_PKG"),
     "builtAtUtc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "buildHostArch": platform.machine(),
-    "git": {
-        "commit": g("BUILD_INFO_GIT_FULL"),
-        "short": g("BUILD_INFO_GIT_SHORT"),
-        "dirty": g("BUILD_INFO_GIT_DIRTY") == "true",
-    },
+    "git": git_info,
     "chart": {"version": g("BUILD_INFO_CHART_VERSION"), "appVersion": g("BUILD_INFO_CHART_APP")},
     "image": {
         "repository": g("BUILD_INFO_REPO"),
