@@ -538,6 +538,19 @@ export const FILTER_FIELD_VALIDATION_REASONS = new Set([
   "filter_field_is_segment"
 ]);
 
+/**
+ * REQ-0307 / P1-01 — every deterministic query guard input reason routed
+ * through `respondInvalidArguments` so feedback + recovery injection applies.
+ */
+export const QUERY_GUARD_INPUT_REASONS = new Set([
+  "invalid_filter_field",
+  "filter_field_is_segment",
+  "granularity_type_mismatch",
+  "invalid_measure_field",
+  "invalid_dimension_field",
+  "measures_expr_subquery_forbidden"
+]);
+
 function collectFilterFieldLeafs(value: unknown, out: string[]): void {
   if (Array.isArray(value)) {
     for (const item of value) collectFilterFieldLeafs(item, out);
@@ -672,6 +685,275 @@ function guardFilterFields(
         ...(declared.length === 1 ? { sourceName: declared[0]!.sourceName } : {})
       }
     };
+  }
+  return null;
+}
+
+/** REQ-0307 / P1-02 — ad-hoc SQL expression forms keep the existing path. */
+function isAdHocSqlExpression(value: string): boolean {
+  return value.includes("(") || /\s/.test(value);
+}
+
+/**
+ * REQ-0307 / P1-03 — token-level SELECT detection for `measures[].expr`.
+ * Skips single/double-quoted strings, backtick identifiers and SQL comments;
+ * nested parentheses and non-token words such as `selection` never match.
+ */
+function containsSqlSelectToken(expr: string): boolean {
+  let index = 0;
+  const length = expr.length;
+  while (index < length) {
+    const char = expr[index]!;
+    const next = expr[index + 1];
+    if (char === "'" || char === '"' || char === "`") {
+      const quote = char;
+      index += 1;
+      while (index < length) {
+        if (expr[index] === "\\" && quote !== "`") {
+          index += 2;
+          continue;
+        }
+        if (expr[index] === quote) {
+          if (quote !== "`" && expr[index + 1] === quote) {
+            index += 2;
+            continue;
+          }
+          index += 1;
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+    if (char === "-" && next === "-") {
+      index += 2;
+      while (index < length && expr[index] !== "\n" && expr[index] !== "\r") index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      index += 2;
+      while (index < length && !(expr[index] === "*" && expr[index + 1] === "/")) index += 1;
+      if (index < length) index += 2;
+      continue;
+    }
+    if (/[A-Za-z_]/.test(char)) {
+      const start = index;
+      index += 1;
+      while (index < length && /[A-Za-z0-9_]/.test(expr[index]!)) index += 1;
+      if (expr.slice(start, index).toLowerCase() === "select") return true;
+      continue;
+    }
+    index += 1;
+  }
+  return false;
+}
+
+function sourceVisibleForGuard(source: AmbiguityCandidateInput, grant: VisibleSourceGrant): boolean {
+  // grant.all already proves visibility; skip the scan counter there so
+  // qualified-only requests keep zero visibility checks.
+  return grant.all ? true : sourceVisibleInGrant(source, grant);
+}
+
+type SemanticRefMatch = {
+  declaredName: string;
+  candidates: AmbiguityCandidateInput[];
+};
+
+function resolveNamedSourceCandidates(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant
+): AmbiguityCandidateInput[] | null {
+  const namedSource = sourceOf(record);
+  if (!namedSource) return null;
+  const normalizedNamed = normalizeSourceRef(namedSource);
+  const requestedConnectionId = stringField(record, ["connectionId", "connection_id", "connection"]);
+  const normalizedConn = requestedConnectionId ? normalizeSourceRef(requestedConnectionId) : undefined;
+  const candidates = catalog.sources.filter(
+    (source) =>
+      sourceMatchesRef(source, normalizedNamed)
+      && (!normalizedConn || normalizeSourceRef(source.connectionId ?? "") === normalizedConn)
+      && sourceVisibleForGuard(source, grant)
+  );
+  return candidates.length > 0 ? candidates : null;
+}
+
+/**
+ * REQ-0307 / P1-02 — reuse guardFilterFields' normalization: skip SQL
+ * expression forms, strip the last dot-prefixed segment, resolve the target
+ * source(s) from the qualified prefix or the named request source, and only
+ * return candidates when the source is visible in the caller's grant.
+ */
+function resolveSemanticRefCandidates(input: {
+  record: Record<string, unknown>;
+  catalog: AmbiguityCatalog;
+  grant: VisibleSourceGrant;
+  field: string;
+}): SemanticRefMatch | null {
+  const field = input.field.trim();
+  if (!field || isAdHocSqlExpression(field)) return null;
+  const lastDot = field.lastIndexOf(".");
+  const declaredName = (lastDot >= 0 ? field.slice(lastDot + 1) : field).trim();
+  if (!declaredName || !/^[\p{L}_][\p{L}\p{N}_]*$/u.test(declaredName)) return null;
+  if (lastDot <= 0) {
+    const candidates = resolveNamedSourceCandidates(input.record, input.catalog, input.grant);
+    return candidates ? { declaredName, candidates } : null;
+  }
+  const normalizedPrefix = normalizeSourceRef(field.slice(0, lastDot));
+  const requestedConnectionId = stringField(input.record, ["connectionId", "connection_id", "connection"]);
+  const normalizedConn = requestedConnectionId ? normalizeSourceRef(requestedConnectionId) : undefined;
+  const candidates = input.catalog.sources.filter(
+    (source) =>
+      sourceMatchesRef(source, normalizedPrefix)
+      && (!normalizedConn || normalizeSourceRef(source.connectionId ?? "") === normalizedConn)
+      && sourceVisibleForGuard(source, input.grant)
+  );
+  return candidates.length > 0 ? { declaredName, candidates } : null;
+}
+
+function declaredFieldNames(
+  candidates: readonly AmbiguityCandidateInput[],
+  kind: "columns" | "measures"
+): { names: Set<string>; sourceNames: string[] } {
+  const names = new Set<string>();
+  const sourceNames: string[] = [];
+  for (const source of candidates) {
+    const fields = sourceFieldNames(source);
+    for (const name of fields[kind]) names.add(name);
+    sourceNames.push(source.sourceName);
+  }
+  return { names, sourceNames: [...new Set(sourceNames)] };
+}
+
+function stopMeasureExprSubquery(): Extract<LucyCallGuard, { action: "stop" }> {
+  return {
+    action: "stop",
+    reason: "measures_expr_subquery_forbidden",
+    repair:
+      "measures 中的自定义表达式（expr）包含子查询（SELECT），不允许在指标表达式中使用子查询；" +
+      "请先调用 lucy_read_source 查看该来源已声明的指标名（measures），改用已声明指标名或改写为不含子查询的聚合表达式后重新发起 lucy_query。",
+    failureDimension: "用法与语义",
+    data: { reason: "measures_expr_subquery_forbidden", retryable: false }
+  };
+}
+
+function guardDimensionFieldName(input: {
+  record: Record<string, unknown>;
+  catalog: AmbiguityCatalog;
+  grant: VisibleSourceGrant;
+  field: string;
+}): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const match = resolveSemanticRefCandidates(input);
+  if (!match) return null;
+  const declared = declaredFieldNames(match.candidates, "columns");
+  if (declared.names.size === 0) return null;
+  if (declared.names.has(match.declaredName)) return null;
+  const sourceLabel = declared.sourceNames.join(" / ");
+  return {
+    action: "stop",
+    reason: "invalid_dimension_field",
+    repair:
+      `维度字段「${input.field}」不在来源「${sourceLabel}」的可用列中；` +
+      "请先调用 lucy_read_source 或 lucy_catalog 查询可用列，再修正 dimensions[].field。",
+    failureDimension: "用法与语义",
+    data: {
+      reason: "invalid_dimension_field",
+      retryable: false,
+      field: input.field,
+      ...(match.candidates.length === 1 ? { sourceName: match.candidates[0]!.sourceName } : {})
+    }
+  };
+}
+
+function guardMeasureFieldName(input: {
+  record: Record<string, unknown>;
+  catalog: AmbiguityCatalog;
+  grant: VisibleSourceGrant;
+  measure: string;
+}): Extract<LucyCallGuard, { action: "stop" }> | null {
+  const match = resolveSemanticRefCandidates({
+    record: input.record,
+    catalog: input.catalog,
+    grant: input.grant,
+    field: input.measure
+  });
+  if (!match) return null;
+  const declared = declaredFieldNames(match.candidates, "measures");
+  if (declared.names.size === 0) return null;
+  if (declared.names.has(match.declaredName)) return null;
+  const sourceLabel = declared.sourceNames.join(" / ");
+  return {
+    action: "stop",
+    reason: "invalid_measure_field",
+    repair:
+      `指标「${input.measure}」不在来源「${sourceLabel}」已声明的 measures 中；` +
+      "请先调用 lucy_read_source 或 lucy_catalog 查看已声明指标名（measures），修正 measures 后重新发起 lucy_query。",
+    failureDimension: "用法与语义",
+    data: {
+      reason: "invalid_measure_field",
+      retryable: false,
+      measure: input.measure,
+      ...(match.candidates.length === 1 ? { sourceName: match.candidates[0]!.sourceName } : {})
+    }
+  };
+}
+
+/**
+ * REQ-0307 — local semantic-list existence validation for dimensions /
+ * measures plus lexical subquery detection on measure expressions. Only acts
+ * on positive catalog knowledge for a visible, resolvable source.
+ */
+function guardFieldRefsAndMeasureExprSubquery(
+  record: Record<string, unknown>,
+  catalog: AmbiguityCatalog,
+  grant: VisibleSourceGrant | null
+): Extract<LucyCallGuard, { action: "stop" }> | null {
+  if (!grant) return null;
+
+  const dimensions = record.dimensions;
+  if (Array.isArray(dimensions)) {
+    for (const item of dimensions) {
+      const field = typeof item === "string"
+        ? item.trim()
+        : item && typeof item === "object" && !Array.isArray(item)
+          ? nonEmptyText((item as Record<string, unknown>).field)
+          : undefined;
+      if (!field) continue;
+      const stop = guardDimensionFieldName({ record, catalog, grant, field });
+      if (stop) return stop;
+    }
+  }
+
+  const measures = record.measures;
+  if (Array.isArray(measures)) {
+    for (const item of measures) {
+      if (typeof item === "string") {
+        const value = item.trim();
+        if (!value) continue;
+        if (isAdHocSqlExpression(value)) {
+          if (containsSqlSelectToken(value) && resolveNamedSourceCandidates(record, catalog, grant)?.length === 1) {
+            return stopMeasureExprSubquery();
+          }
+          continue;
+        }
+        const stop = guardMeasureFieldName({ record, catalog, grant, measure: value });
+        if (stop) return stop;
+        continue;
+      }
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const itemRecord = item as Record<string, unknown>;
+      const expr = nonEmptyText(itemRecord.expr);
+      if (expr) {
+        if (containsSqlSelectToken(expr) && resolveNamedSourceCandidates(record, catalog, grant)?.length === 1) {
+          return stopMeasureExprSubquery();
+        }
+        continue;
+      }
+      const name = nonEmptyText(itemRecord.name);
+      if (!name) continue;
+      const stop = guardMeasureFieldName({ record, catalog, grant, measure: name });
+      if (stop) return stop;
+    }
   }
   return null;
 }
@@ -845,6 +1127,8 @@ export function applyLucyCallGuard(input: {
     if (measureStop) return measureStop;
     const granularityStop = guardGranularityTypeMismatch(record, input.catalog, grant);
     if (granularityStop) return granularityStop;
+    const fieldRefStop = guardFieldRefsAndMeasureExprSubquery(record, input.catalog, grant);
+    if (fieldRefStop) return fieldRefStop;
     const filterStop = guardFilterFields(record, input.catalog, grant);
     if (filterStop) return filterStop;
     if (grant) {
