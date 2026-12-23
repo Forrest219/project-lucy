@@ -366,6 +366,12 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      # p0-smoke's localSmoke runs the WebUI build/tests and local WebUI server with
+      # cwd=webui; install webui deps and materialize the gitignored project root,
+      # matching the docker-smoke job materialisation.
+      - run: npm ci
+        working-directory: webui
+      - run: cp ktx.yaml.example ktx.yaml
       - name: Resolve versions
         id: v
         run: |
