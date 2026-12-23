@@ -4,8 +4,8 @@
 | --- | --- |
 | 文档类型 / 版本 | Spec / v1.0 |
 | 需求 ID | REQ-0294 |
-| 阶段 | S2 |
-| 状态 | S2｜v1.0 终稿已确权（完成 R1/R2/R3 对抗性审阅与 S2 独立终审，全部发现已闭环，文档级闸门与交互评审 Q1–Q6 全通过），待委托人 S3 开发授权；未改运行代码；≠ 可上线 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-23，测试台 **PASS WITH GAP**，[跑次](../qa/uat/suites/role-save-disabled-agent-preview/runs/2026-12-23-req0294-lean-uat/report.md)，[收口记录](../reviews/2026-12-23-req0294-s5-closure-record.md)；PR #188 代码已合入 `main`；≠ 可上线） |
 | 日期 | 2026-12-21 |
 | 架构对齐 | AUTH-02 · 治理面 §2 |
 | 关联缺陷 | `LUCY-038`（P0，角色保存误报 `ACCESS_WRITE_BUSY`）、`LUCY-039`（P1，停用 Agent 阻断行策略预览） |

@@ -4,8 +4,8 @@
 | --- | --- |
 | 文档类型 / 版本 | Spec / v1.0 |
 | 需求 ID | `REQ-0302` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（2026-12-22 经独立评审闭环并获委托人批准优化定稿与 S3 开发授权；授权范围见配对 Plan T1–T4；未执行 UAT；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-23，测试台 **PASS WITH GAP**，[跑次](../qa/uat/suites/req0302-connection-create-policy-sync/runs/2026-12-23-req0302-lean-day0/report.md)，[收口记录](../reviews/2026-12-23-req0302-s5-closure-record.md)）：SC-01/03/04/05/06 与 SC-02 五连接落盘/策略收敛/503 信封/lagging/livez 全通过；委托人明示接受 SC-02 真实写锁+CLI 串行合并比（5/5）为 PASS WITH GAP（单测已证合并器）；代码已合入 `main`（PR #198）；≠ 可上线 |
 | 目标版本 | `v0.44.1`（挂车补丁候选） |
 | 日期 | 2026-12-22 |
 | 架构对齐 | 治理面 §3 |
@@ -13,6 +13,8 @@
 | 需求正文 | [REQ-0302 正文](../backlog/entries/REQ-0302-connection-create-policy-lag-after-reload-503.md) |
 | 配对 Plan | [REQ-0302 Plan](../plans/lucy-20261222-req0302-connection-create-policy-lag-after-reload-503-plan.md) |
 | S2 终审记录 | [2026-12-22 REQ-0301/REQ-0302 S2 独立终审报告](../reviews/2026-12-22-req0301-req0302-s2-final-review.md) |
+| UAT 跑次 | [2026-12-23 REQ-0302 隔离 Docker lean Day-0 跑次](../qa/uat/suites/req0302-connection-create-policy-sync/runs/2026-12-23-req0302-lean-day0/report.md) |
+| S5 收口记录 | [2026-12-23 REQ-0302 S5 收口记录](../reviews/2026-12-23-req0302-s5-closure-record.md) |
 | 关联错题本 | [2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](../lessons/2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md) |
 
 ## 交互合同豁免
@@ -254,4 +256,6 @@ New terms: 无（沿用「连接」「执行层」「策略编译」「健康检
 | 版本 | 日期 | 变更摘要 |
 | --- | --- | --- |
 | `v1.0` | `2026-12-22` | 完成 S2 独立终审闭环（[终审报告](../reviews/2026-12-22-req0301-req0302-s2-final-review.md)）并获委托人批准定稿与 S3 开发授权：补齐形态门禁（元数据阶段/状态、交互合同豁免、闭口层级上线关系与 `lean` 夹具档、标准伪代码小节、4 画像表、Terminology Compliance、索引登记）；修正 `capturedSeq` 为「防抖后、读盘前」捕获消除窗口竞态；明确 `policySync.scope` 边界、`reloadError` 异常过滤、`writtenFiles` 脱敏数组与编译降级处理。阶段推进至 `S3`。 |
+| `v1.0`（S5） | `2026-12-23` | 委托人明示接受 SC-02 真实栈合并比子项 GAP（PASS WITH GAP），补齐 [S5 收口记录](../reviews/2026-12-23-req0302-s5-closure-record.md) 并正式推进至 `S5`。 |
+| `v1.0`（UAT） | `2026-12-23` | 完成 T1–T4 实施、44/44 单测回归与隔离 Docker `lean` Day-0 UAT；首跑修复会话级 `writtenFiles` 并发串扰；复跑 5 连接全落盘、运行时策略覆盖 5 连接、503 信封合规、`policySync.lagging=false`、livez P99 7ms；SC-02 合并比在真实写锁+CLI 测试串行下未观测（5/5），登记 GAP 至 `S4.1` 待委托人裁决。 |
 | `v0.1-draft` | `2026-12-22` | S1 初始草案。 |

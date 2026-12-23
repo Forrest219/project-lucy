@@ -1669,6 +1669,17 @@
         "reason": "REQ-0294 面向角色行策略保存超时语义澄清、停用 Agent 预览放行与重启用行策略复核，并回归停用 Agent 运行态 fail-closed 403；不改问询执行算法或全局响应提交，按分级验收规则免独立 UAT-MIP，套件内保留纯 MCP 安全回归与 WebUI/API 分列计时。"
       }
     },
+    "UAT-SUITE-REQ0299-DETAIL-EXPR-PASSTHROUGH-COLLAPSE": {
+      "dir": "req0299-detail-expr-passthrough-collapse",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0299 属局部明细编译判定与回退折叠披露修复，采用隔离 Docker lean 纯 MCP 局部对照（superstore_orders 47ms + req0299_dup_orders 68-96ms，零错误）。"
+      }
+    },
     "UAT-SUITE-ADMIN-AUDIT-GUARDRAILS-COMPILE-RELIEF": {
       "dir": "admin-audit-guardrails-compile-relief",
       "faces": [
@@ -1703,6 +1714,17 @@
       "mip": {
         "status": "exempt",
         "reason": "REQ-0301 面向管理端调用审计增强读移出主线程与 P1-62 新许可类，不改 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活、并保留真实浏览器与 API 分列计时。"
+      }
+    },
+    "UAT-SUITE-REQ0302-CONNECTION-CREATE-POLICY-SYNC": {
+      "dir": "req0302-connection-create-policy-sync",
+      "faces": [
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
     }
   }

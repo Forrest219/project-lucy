@@ -1,0 +1,454 @@
+{
+  "case": "REQ-0302-Day0-AAGC-07",
+  "capturedAt": "2026-12-22T16:24:54.543Z",
+  "web": "http://127.0.0.1:55302",
+  "container": "lucy-uat-req0302-lucy-1",
+  "tag": "94543",
+  "ids": [
+    "uat030294543b0",
+    "uat030294543b1",
+    "uat030294543b2",
+    "uat030294543b3",
+    "uat030294543b4"
+  ],
+  "checks": [
+    {
+      "name": "R0 health 200 and gitSha recorded",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "gitSha": "1eaacbf6dbe54829b7ee72a99505b80816fec248",
+        "gitDirty": false,
+        "policySync": {
+          "scope": "connection_create_and_coalesced_compile",
+          "lagging": false,
+          "diskWriteSeq": 0,
+          "compiledWriteSeq": 0,
+          "lastDiskWriteAt": null,
+          "lastWriteReason": null,
+          "lastCompiledPolicyVersion": null,
+          "lastCompileFailed": false,
+          "lastCompileError": null,
+          "lastErrorAt": null
+        }
+      }
+    },
+    {
+      "name": "5 consecutive POSTs all returned 200 or 503",
+      "pass": true,
+      "detail": [
+        503,
+        503,
+        503,
+        200,
+        503
+      ]
+    },
+    {
+      "name": "at least one 503 EXECUTION_RUNTIME_NOT_LOADED observed",
+      "pass": true,
+      "detail": [
+        503,
+        503,
+        503,
+        200,
+        503
+      ]
+    },
+    {
+      "name": "all 5 connections written to ktx.yaml",
+      "pass": true,
+      "detail": {
+        "writtenIds": [
+          "uat030294543b0",
+          "uat030294543b1",
+          "uat030294543b2",
+          "uat030294543b3",
+          "uat030294543b4"
+        ]
+      }
+    },
+    {
+      "name": "GET /api/connections lists all 5 connections",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "listedIds": [
+          "uat030294543b0",
+          "uat030294543b1",
+          "uat030294543b2",
+          "uat030294543b3",
+          "uat030294543b4"
+        ]
+      }
+    },
+    {
+      "name": "runtime policy object includes all 5 connections (enabledTablesDigest matches disk)",
+      "pass": true,
+      "detail": {
+        "expectedDigest": "b26a62bff6f89e5eb060f224293161833375d31244d3502bcbb286314243eeb3",
+        "runtimeDigest": "b26a62bff6f89e5eb060f224293161833375d31244d3502bcbb286314243eeb3",
+        "ids": [
+          "uat030294543b0",
+          "uat030294543b1",
+          "uat030294543b2",
+          "uat030294543b3",
+          "uat030294543b4"
+        ]
+      }
+    },
+    {
+      "name": "policySync converged: lagging=false, diskWriteSeq=compiledWriteSeq=5",
+      "pass": true,
+      "detail": {
+        "scope": "connection_create_and_coalesced_compile",
+        "lagging": false,
+        "diskWriteSeq": 5,
+        "compiledWriteSeq": 5,
+        "lastDiskWriteAt": "2026-12-22T16:24:57.907Z",
+        "lastWriteReason": "connection_create",
+        "lastCompiledPolicyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425",
+        "lastCompileFailed": false,
+        "lastCompileError": null,
+        "lastErrorAt": null
+      }
+    },
+    {
+      "name": "runtime policyVersion equals policySync lastCompiledPolicyVersion",
+      "pass": true,
+      "detail": {
+        "healthVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425",
+        "runtimeVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425"
+      }
+    },
+    {
+      "name": "coalesced compile runs fewer than requests with causal diagnostics evidence",
+      "pass": false,
+      "detail": [
+        {
+          "ts": "2026-12-22T16:24:56.189Z",
+          "outcome": "ok",
+          "compileMs": 9,
+          "requests": 1,
+          "runs": 1,
+          "policyVersion": "d7f02192e5f1b76a23cd2dfd47d98740aa1755295de365c1de4536d92a510b60"
+        },
+        {
+          "ts": "2026-12-22T16:24:56.782Z",
+          "outcome": "ok",
+          "compileMs": 16,
+          "requests": 3,
+          "runs": 2,
+          "policyVersion": "e7e183980da0657a756f99320a58c7d7369aba2aa2ee9c55449b6fbbef3e3fea"
+        },
+        {
+          "ts": "2026-12-22T16:24:57.090Z",
+          "outcome": "ok",
+          "compileMs": 4,
+          "requests": 3,
+          "runs": 3,
+          "policyVersion": "e7e183980da0657a756f99320a58c7d7369aba2aa2ee9c55449b6fbbef3e3fea"
+        },
+        {
+          "ts": "2026-12-22T16:24:58.222Z",
+          "outcome": "ok",
+          "compileMs": 10,
+          "requests": 4,
+          "runs": 4,
+          "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425"
+        },
+        {
+          "ts": "2026-12-22T16:24:58.806Z",
+          "outcome": "ok",
+          "compileMs": 12,
+          "requests": 5,
+          "runs": 5,
+          "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425"
+        }
+      ]
+    },
+    {
+      "name": "all 503 receipts satisfy SC-03 envelope (Retry-After:3, written:true, sanitized writtenFiles, policyCompiled)",
+      "pass": true,
+      "detail": {
+        "count503": 4,
+        "all503Valid": true
+      }
+    },
+    {
+      "name": "all /api/livez probes stayed 200 during burst",
+      "pass": true,
+      "detail": {
+        "samples": 48,
+        "non200": 0,
+        "p50Ms": 1,
+        "p95Ms": 3,
+        "p99Ms": 7,
+        "maxMs": 7,
+        "avgMs": 1.6
+      }
+    }
+  ],
+  "healthBefore": {
+    "status": 200,
+    "gitSha": "1eaacbf6dbe54829b7ee72a99505b80816fec248",
+    "gitDirty": false,
+    "policySync": {
+      "scope": "connection_create_and_coalesced_compile",
+      "lagging": false,
+      "diskWriteSeq": 0,
+      "compiledWriteSeq": 0,
+      "lastDiskWriteAt": null,
+      "lastWriteReason": null,
+      "lastCompiledPolicyVersion": null,
+      "lastCompileFailed": false,
+      "lastCompileError": null,
+      "lastErrorAt": null
+    }
+  },
+  "connections": [
+    {
+      "id": "uat030294543b0",
+      "offsetMs": 2513,
+      "status": 503,
+      "ms": 2512,
+      "retryAfter": "3",
+      "error": {
+        "code": "EXECUTION_RUNTIME_NOT_LOADED",
+        "message": "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+        "detail": {
+          "connectionId": "uat030294543b0",
+          "written": true,
+          "writtenFiles": [
+            "ktx.yaml",
+            ".ktx/secrets/<redacted>"
+          ],
+          "policyCompiled": true,
+          "policyVersion": "e7e183980da0657a756f99320a58c7d7369aba2aa2ee9c55449b6fbbef3e3fea",
+          "policyRuntimeAck": true,
+          "retryable": true,
+          "nextAction": "retry_reload_or_refresh",
+          "reloadHint": "等待当前重载完成后刷新连接列表，或调用运行时重载入口使执行层加载最新配置。"
+        }
+      },
+      "ok": false,
+      "data": null
+    },
+    {
+      "id": "uat030294543b1",
+      "offsetMs": 1613,
+      "status": 503,
+      "ms": 1512,
+      "retryAfter": "3",
+      "error": {
+        "code": "EXECUTION_RUNTIME_NOT_LOADED",
+        "message": "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+        "detail": {
+          "connectionId": "uat030294543b1",
+          "written": true,
+          "writtenFiles": [
+            "ktx.yaml",
+            ".ktx/secrets/<redacted>"
+          ],
+          "policyCompiled": true,
+          "policyVersion": "d7f02192e5f1b76a23cd2dfd47d98740aa1755295de365c1de4536d92a510b60",
+          "policyRuntimeAck": true,
+          "retryable": true,
+          "nextAction": "retry_reload_or_refresh",
+          "reloadHint": "等待当前重载完成后刷新连接列表，或调用运行时重载入口使执行层加载最新配置。"
+        }
+      },
+      "ok": false,
+      "data": null
+    },
+    {
+      "id": "uat030294543b2",
+      "offsetMs": 2207,
+      "status": 503,
+      "ms": 2007,
+      "retryAfter": "3",
+      "error": {
+        "code": "EXECUTION_RUNTIME_NOT_LOADED",
+        "message": "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+        "detail": {
+          "connectionId": "uat030294543b2",
+          "written": true,
+          "writtenFiles": [
+            "ktx.yaml",
+            ".ktx/secrets/<redacted>"
+          ],
+          "policyCompiled": true,
+          "policyVersion": "e7e183980da0657a756f99320a58c7d7369aba2aa2ee9c55449b6fbbef3e3fea",
+          "policyRuntimeAck": true,
+          "retryable": true,
+          "nextAction": "retry_reload_or_refresh",
+          "reloadHint": "等待当前重载完成后刷新连接列表，或调用运行时重载入口使执行层加载最新配置。"
+        }
+      },
+      "ok": false,
+      "data": null
+    },
+    {
+      "id": "uat030294543b3",
+      "offsetMs": 4253,
+      "status": 200,
+      "ms": 3952,
+      "retryAfter": null,
+      "error": null,
+      "ok": true,
+      "data": {
+        "written": true,
+        "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425",
+        "policyRuntimeAck": true,
+        "executionRuntimePending": false
+      }
+    },
+    {
+      "id": "uat030294543b4",
+      "offsetMs": 3646,
+      "status": 503,
+      "ms": 3245,
+      "retryAfter": "3",
+      "error": {
+        "code": "EXECUTION_RUNTIME_NOT_LOADED",
+        "message": "连接配置已保存，但执行层重载忙或暂未就绪，请稍后刷新状态或重试重载（无需重复新建）。",
+        "detail": {
+          "connectionId": "uat030294543b4",
+          "written": true,
+          "writtenFiles": [
+            "ktx.yaml",
+            ".ktx/secrets/<redacted>"
+          ],
+          "policyCompiled": true,
+          "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425",
+          "policyRuntimeAck": true,
+          "retryable": true,
+          "nextAction": "retry_reload_or_refresh",
+          "reloadHint": "等待当前重载完成后刷新连接列表，或调用运行时重载入口使执行层加载最新配置。"
+        }
+      },
+      "ok": false,
+      "data": null
+    }
+  ],
+  "burstWallMs": 4253,
+  "healthAfter": {
+    "status": 200,
+    "policySync": {
+      "scope": "connection_create_and_coalesced_compile",
+      "lagging": false,
+      "diskWriteSeq": 5,
+      "compiledWriteSeq": 5,
+      "lastDiskWriteAt": "2026-12-22T16:24:57.907Z",
+      "lastWriteReason": "connection_create",
+      "lastCompiledPolicyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425",
+      "lastCompileFailed": false,
+      "lastCompileError": null,
+      "lastErrorAt": null
+    },
+    "policyVersion": "0b4a4f6f8761c1bd0fb22c0b72751647fad4a78ee40c9882fae28104f63456a5"
+  },
+  "converged": true,
+  "convergeSamples": [
+    {
+      "at": 4256,
+      "lagging": false,
+      "diskWriteSeq": 5,
+      "compiledWriteSeq": 5
+    }
+  ],
+  "livez": {
+    "samples": 48,
+    "non200": 0,
+    "p50Ms": 1,
+    "p95Ms": 3,
+    "p99Ms": 7,
+    "maxMs": 7,
+    "avgMs": 1.6
+  },
+  "writtenIds": [
+    "uat030294543b0",
+    "uat030294543b1",
+    "uat030294543b2",
+    "uat030294543b3",
+    "uat030294543b4"
+  ],
+  "listedIds": [
+    "uat030294543b0",
+    "uat030294543b1",
+    "uat030294543b2",
+    "uat030294543b3",
+    "uat030294543b4"
+  ],
+  "runtimePolicy": {
+    "status": 200,
+    "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425",
+    "enabledTablesDigest": "b26a62bff6f89e5eb060f224293161833375d31244d3502bcbb286314243eeb3",
+    "degradedGlobal": false,
+    "healthy": true
+  },
+  "expectedDigest": {
+    "ids": [
+      "demo-mysql",
+      "lucy-ops",
+      "uat030294543b0",
+      "uat030294543b1",
+      "uat030294543b2",
+      "uat030294543b3",
+      "uat030294543b4"
+    ],
+    "digest": "b26a62bff6f89e5eb060f224293161833375d31244d3502bcbb286314243eeb3"
+  },
+  "compileEvents": [
+    {
+      "ts": "2026-12-22T16:24:56.189Z",
+      "outcome": "ok",
+      "compileMs": 9,
+      "requests": 1,
+      "runs": 1,
+      "policyVersion": "d7f02192e5f1b76a23cd2dfd47d98740aa1755295de365c1de4536d92a510b60"
+    },
+    {
+      "ts": "2026-12-22T16:24:56.782Z",
+      "outcome": "ok",
+      "compileMs": 16,
+      "requests": 3,
+      "runs": 2,
+      "policyVersion": "e7e183980da0657a756f99320a58c7d7369aba2aa2ee9c55449b6fbbef3e3fea"
+    },
+    {
+      "ts": "2026-12-22T16:24:57.090Z",
+      "outcome": "ok",
+      "compileMs": 4,
+      "requests": 3,
+      "runs": 3,
+      "policyVersion": "e7e183980da0657a756f99320a58c7d7369aba2aa2ee9c55449b6fbbef3e3fea"
+    },
+    {
+      "ts": "2026-12-22T16:24:58.222Z",
+      "outcome": "ok",
+      "compileMs": 10,
+      "requests": 4,
+      "runs": 4,
+      "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425"
+    },
+    {
+      "ts": "2026-12-22T16:24:58.806Z",
+      "outcome": "ok",
+      "compileMs": 12,
+      "requests": 5,
+      "runs": 5,
+      "policyVersion": "153f74f788f479f0ae7e96db644e167988604cfaabab7001e0c1e0477fb86425"
+    }
+  ],
+  "sc03": {
+    "count503": 4,
+    "all503Valid": true
+  },
+  "memory": {
+    "peakBytes": 765952000,
+    "peakMb": 730.5,
+    "currentBytes": 586768384,
+    "currentMb": 559.6
+  }
+}
