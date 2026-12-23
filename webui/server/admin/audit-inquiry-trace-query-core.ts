@@ -1367,7 +1367,9 @@ function buildCallsWhere(
   return { conditions, params };
 }
 
-const TRACE_WINDOW_MAX_ROWS_DEFAULT = 100_000;
+// Converged from 100_000 after the 2C/2Gi 256MB-heap measurement: a 95k-row
+// window returned AUDIT_TRACE_READ_OVERLOADED, while ~57k succeeded.
+const TRACE_WINDOW_MAX_ROWS_DEFAULT = 50_000;
 
 export function traceWindowMaxRows(): number {
   const raw = Number(process.env.LUCY_AUDIT_TRACE_MAX_ROWS);
@@ -1379,8 +1381,8 @@ const TRACE_NARROWING_FILTERS = [
 ] as const;
 
 /**
- * Trace reads materialize every call in the window on the main thread, so a
- * window above the cap is refused before loading (heap and event-loop bound).
+ * Trace reads materialize every call in the window inside the read-only worker,
+ * so a window above the cap is refused before loading (heap and timeout bound).
  * The index-only count bounds the load; narrowing filters fall back to the exact count.
  */
 function traceWindowTooLarge(

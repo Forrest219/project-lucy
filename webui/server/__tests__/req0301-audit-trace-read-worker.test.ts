@@ -233,22 +233,22 @@ describe("REQ-0301 audit trace read worker", () => {
     expect(facets.body.data.status).toBe("ready");
   });
 
-  it("SC-03: default cap is 100k, env override works, 50k window returns 200 and over-cap returns 400", async () => {
+  it("SC-03: default cap is 50k (2C/2Gi measured), env override works, 50k-class window returns 200 and over-cap returns 400", async () => {
     const core = await import("../admin/audit-inquiry-trace-query-core");
     delete process.env.LUCY_AUDIT_TRACE_MAX_ROWS;
-    expect(core.traceWindowMaxRows()).toBe(100_000);
+    expect(core.traceWindowMaxRows()).toBe(50_000);
     process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "12345";
     expect(core.traceWindowMaxRows()).toBe(12_345);
     delete process.env.LUCY_AUDIT_TRACE_MAX_ROWS;
 
-    await seedLargeCalls(50_000, 10);
+    await seedLargeCalls(49_500, 10);
     const built = await startApp();
     const ok = await injectJson(
       built,
       "/api/admin/audit?traceSchema=1&user=trace-user&limit=10&includeAuthFailures=0"
     );
     expect(ok.status).toBe(200);
-    expect(ok.body.data.total).toBeGreaterThanOrEqual(50_000);
+    expect(ok.body.data.total).toBeGreaterThanOrEqual(49_500);
 
     process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "100";
     const refused = await injectJson(
