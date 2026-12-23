@@ -32,9 +32,9 @@
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
 - [v0.43.0-scope.md](v0.43.0-scope.md) — **已 tag 的 0.43.0 范围单**。Trace 与问询体验；主干开发版本现为 `0.44.0`。
-- [v0.44.1-scope.md](v0.44.1-scope.md) — **v0.44.1 补丁范围单**（基线 `v0.44.0` @ `15bfc3c3d`）。全部九项纳入需求（REQ-0300／0286 v1.2／0301／0302／0294／0299／0307／0308／0309）已完成隔离 Docker UAT 与 S5 收口；tag 未切，台账 `commit=PENDING` 待 tag 后回填。**≠ 可上线；≠ productionReady**。
+- [v0.44.1-scope.md](v0.44.1-scope.md) — **v0.44.1 补丁范围单**（基线 `v0.44.0` @ `15bfc3c3d`）。全部九项纳入需求已完成隔离 Docker UAT 与 S5 收口；tag `v0.44.1` 已切并建 GitHub Release/Latest（scoped Git release；无客户交付包；台账 `commit=e8b531a4`）。**≠ 可上线；≠ productionReady**。
 - [v0.44.1-release-notes.md](v0.44.1-release-notes.md)／[v0.44.1-user-facing.md](v0.44.1-user-facing.md) — 工程向发版说明与对外叙事定稿。
-- `v0.44.1.json` — **0.44.1 台账**（`commit=PENDING`，`deliveryPackage=null`）。全部纳入项 S5／UAT 已收口；tag、GitHub Release、Latest 与客户包均待切／待授权。**≠** 可上线；**≠** productionReady。
+- `v0.44.1.json` — **0.44.1 台账**（`commit=e8b531a4`，`deliveryPackage=null`）。全部纳入项 S5／UAT 已收口；tag `v0.44.1` 已切，GitHub Release/Latest 已建；`real-e2e`／客户包链未执行（无 self-hosted runner）。**≠** 可上线；**≠** productionReady。
 - [v0.44.0-scope.md](v0.44.0-scope.md) — **0.44.0 客户测试验证候选范围单**。独立版本提交将主干身份升为 `0.44.0`；tag 未切。含 MCP 去代号、升级明细自检、查询护栏、对账导出、Token 配置下载、RLS 受控分析查询，以及后续合入的 REQ-0294／0299／0295／0296／0297 与 REQ-0248 Wave 1。**≠ 可上线；≠ productionReady**。
 - `v0.44.0.json` — **0.44.0 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。tag、GitHub Release、Latest 与客户包均未授权。**≠** 可上线；**≠** productionReady。
 - `v0.42.2.json` — **补丁台账**（G8 root 清理修复）；无客户交付包；**≠** 可上线；**≠** productionReady。

@@ -8,7 +8,7 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ## 0.44.1
 
-补丁列车：升级/重启明细就绪自检 v1.2 热修、审计增强读移出主线程、连接创建策略补编译、查询护栏前置校验、MySQL 明细受控选项兼容及执行层就绪刷新等稳定性修复。`VERSION` 已升为 `0.44.1`（独立版本提交）；tag 未切，镜像未构建；台账 `docs/releases/v0.44.1.json` 为 tag 前占位（`commit=PENDING`）；本补丁 **≠ 可上线**；**≠ productionReady**。
+补丁列车：升级/重启明细就绪自检 v1.2 热修、审计增强读移出主线程、连接创建策略补编译、查询护栏前置校验、MySQL 明细受控选项兼容及执行层就绪刷新等稳定性修复。`VERSION` 已升为 `0.44.1`（独立版本提交）；tag `v0.44.1` 已切（scoped Git release，无客户交付包）；台账 `docs/releases/v0.44.1.json` 已回填 tag 指向（`commit=e8b531a4`）；本补丁 **≠ 可上线**；**≠ productionReady**。
 
 ### Added
 

@@ -1,59 +1,74 @@
 {
   "productVersion": "0.44.1",
   "releaseTag": "v0.44.1",
-  "commit": "PENDING",
+  "commit": "e8b531a486d167e0d058999580952ad032e9750f",
   "releasedAt": "2026-12-23",
   "deliveryPackage": null,
-  "noDeliveryReason": "v0.44.1 tag is not cut yet; this ledger is in pre-tag PENDING state. All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure: REQ-0300, REQ-0286 v1.2, REQ-0301, REQ-0302, REQ-0294, REQ-0299, REQ-0307, REQ-0308, REQ-0309. No customer amd64 image or Helm delivery package exists yet. Tag push, G1-G8 build, GitHub Release, Latest, and site deploy are separate authorized steps. productionReady=false.",
+  "noDeliveryReason": "v0.44.1 tag v0.44.1 is cut at e8b531a48 as a scoped Git release (GitHub Release/Latest created). All nine scoped items have completed isolated Docker UAT and S5 functional-contract closure. deliveryPackage=null: no customer amd64 image or Helm delivery package was built or promoted; real-e2e/customer-release-readiness/release-package cannot execute because no self-hosted runner is registered. productionReady=false.",
   "gates": [
     {
       "name": "Required main checks",
-      "status": "notExecuted",
+      "status": "passed",
       "required": true,
-      "reason": "v0.44.1 tag not cut yet; release commit is PENDING. Daily main push run 51261925923 (e81787177) passed; tag-run gates will be recorded after the tag is cut."
+      "run": "51278315777"
     },
     {
       "name": "Required tag checks",
       "status": "notExecuted",
       "required": true,
-      "reason": "v0.44.1 tag not cut; tag-run gates not executed."
+      "reason": "Tag workflow run 51282443172 was triggered for this scoped Git release; real-e2e/customer-release-readiness/release-package cannot execute without the self-hosted runner, so the full required tag gate set is not complete.",
+      "run": "51282443172"
     },
     {
       "name": "customer-amd64-native",
       "status": "notExecuted",
       "required": false,
-      "reason": "Customer package G1-G8 build is a separate authorized step after the tag."
+      "reason": "Scoped Git release does not produce or promote a customer delivery package; any tag-run candidate build is not used as a delivery artifact."
     },
     {
       "name": "real-e2e",
       "status": "notExecuted",
       "required": false,
-      "reason": "Blocked until a candidate digest exists."
+      "reason": "No self-hosted runner (self-hosted, lucy-protected, linux, amd64) is registered; job cannot be scheduled. Scoped Git release discloses this boundary."
     },
     {
       "name": "customer-release-readiness",
       "status": "notExecuted",
       "required": false,
-      "reason": "No delivery package identity yet."
+      "reason": "Blocked by real-e2e; no customer delivery package is produced for this scoped Git release."
     },
     {
       "name": "release-package",
       "status": "notExecuted",
       "required": false,
-      "reason": "No GitHub release-package chain for 0.44.1."
+      "reason": "No release-package chain for this scoped Git release; deliveryPackage=null."
     },
     {
       "name": "customer delivery gates",
       "status": "notExecuted",
       "required": false,
-      "reason": "No customer delivery package SHA/digest for 0.44.1."
+      "reason": "No customer delivery package SHA/digest for this scoped Git release."
     }
   ],
-  "runs": [],
+  "runs": [
+    {
+      "id": "51278315777",
+      "trigger": "push",
+      "ref": "refs/heads/main",
+      "sha": "e8b531a486d167e0d058999580952ad032e9750f"
+    },
+    {
+      "id": "51282443172",
+      "trigger": "push",
+      "ref": "refs/tags/v0.44.1",
+      "sha": "e8b531a486d167e0d058999580952ad032e9750f"
+    }
+  ],
   "notes": [
-    "2026-12-23 pre-tag: all nine scoped items completed isolated Docker UAT and S5 closure via PRs #197-#206; release ledger and scope were aligned in PR #207. Tag v0.44.1 is not cut yet; this ledger keeps commit=PENDING until the tag exists.",
-    "2026-12-23: daily main push run 51261925923 on e81787177 passed before the tag cut. After the tag is cut, backfill commit from the tag deref (scripts/release/fill-ledger-commit.sh) and attach the tag workflow run id and gate results truthfully.",
-    "Remaining release steps are separately authorized: cut v0.44.1 tag on the pre-tag main commit, then GitHub Release / Latest; customer package G1-G8 build and site deploy remain separate steps.",
+    "2026-12-23: all nine scoped items completed isolated Docker UAT and S5 closure via PRs #197-#206; pre-tag release docs and PENDING ledger prepared in PR #209 (e8b531a48).",
+    "2026-12-23: annotated tag v0.44.1 was cut at e8b531a48 as a scoped Git release; GitHub Release Lucy v0.44.1 was created and marked Latest. deliveryPackage=null; no customer amd64 image promotion or Helm/customer delivery package.",
+    "Tag workflow run 51282443172 (Lucy release gates) was triggered. real-e2e/customer-release-readiness/release-package cannot execute because no self-hosted runner is registered; this scoped release discloses the evidence boundary.",
+    "Required main checks passed in main push run 51278315777 (e8b531a48). Ledger commit was backfilled from the tag deref per scripts/release/fill-ledger-commit.sh flow.",
     "productionReady=false. This ledger is not a release claim."
   ]
 }
