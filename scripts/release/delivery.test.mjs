@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const id = "sha256:" + "a".repeat(64);
+const digest = "sha256:" + "b".repeat(64);
+const image = "ghcr.io/example/lucy@" + digest;
 const rev = "20260102-r1";
 const version = "9.8.7";
 
@@ -22,6 +24,8 @@ function fixture(t) {
     IMAGE: "unsafe", KTX_VERSION: "invalid", BUILDER: "wrong", GIT_CONFIG_NOSYSTEM: "1" };
   const python = execFileSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" }).trim();
   const git = (...args) => execFileSync("git", args, { cwd: dir, env, encoding: "utf8" }).trim();
+  put(".github/workflows/lucy-release.yml", "docker build --platform linux/amd64 --build-arg TARGETPLATFORM=linux/amd64 --build-arg TARGETARCH=amd64\n");
+  put("Dockerfile", "# FROM must use TARGETPLATFORM, never BUILDPLATFORM\nFROM --platform=$TARGETPLATFORM scratch\n");
   put(".gitignore", "inbox/\n");
   put(".dockerignore", "inbox\ndocs/qa\ndocs/reviews\ndocs/plans\ndocs/specs\n");
   put("VERSION", version);
@@ -36,7 +40,15 @@ function fixture(t) {
 case "$1 $2" in
  "buildx inspect") echo linux/amd64 ;;
  "image ls") exit 0 ;;
- "image inspect") echo '[{"Id":"${id}","Os":"linux","Architecture":"amd64"}]' ;;
+ "image inspect") echo '[{"Id":"${id}","Os":"linux","Architecture":"amd64","RepoDigests":["ghcr.io/example/lucy@${digest}"]}]' ;;
+ "pull --platform"|"tag ghcr.io/example/lucy@${digest}") exit 0 ;;
+ "run --rm")
+  for a; do last=$a; done
+  case "$last" in
+   LUCY_VERSION) echo 9.8.7 ;;
+   /app/BUILD_REVISION) git rev-parse HEAD ;;
+   *) exit 1 ;;
+  esac ;;
  *) exit 96 ;;
 esac`);
   put("bin/helm", `#!/bin/sh
@@ -75,8 +87,8 @@ PY`);
   git("add", ".");
   git("-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "-qm", "fixture");
   const sha = git("rev-parse", "HEAD");
-  function run(args, error) {
-    const r = spawnSync(python, ["-B", "scripts/release/delivery.py", ...args], { cwd: dir, env, encoding:"utf8" });
+  function run(args, error, extra = {}) {
+    const r = spawnSync(python, ["-B", "scripts/release/delivery.py", ...args], { cwd: dir, env: { ...env, ...extra }, encoding:"utf8" });
     if (error) {
       assert.notEqual(r.status, 0);
       assert.match(r.stderr, error);
@@ -86,7 +98,22 @@ PY`);
     }
   }
   const get = name => JSON.parse(readFileSync(join(dir, name), "utf8"));
-  return { sha, put, run, get };
+  function ci(mutate = () => {}) {
+    const gates = ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime",
+      "lucy-version-baked", "lucy-build-revision", "lucy-build-revision-not-env", "g8-k8s-contract"]
+      .map(name => ({ name, status: "passed", imageDigest: digest }));
+    const e = { ident: { gitSha: sha, imageDigest: digest, platform: "linux/amd64", ktxVersion: "0.16.0", chartVersion: "1.2.3" },
+      text: `git_sha=${sha}\nmanifest_digest=${digest}\nlucy_version=9.8.7\nktx_version=0.16.0\nplatforms=linux/amd64\nbuild_host=native-amd64-gha\n`,
+      gates };
+    mutate(e);
+    const base = "inbox/ci-evidence";
+    put(base + "/candidate-identity.json", JSON.stringify(e.ident));
+    put(base + "/image-identity.txt", e.text);
+    put(base + "/image-config-id.txt", id + "\n");
+    put(base + "/results/existing-gates.json", JSON.stringify({ gates: e.gates }));
+    return join(dir, base);
+  }
+  return { sha, put, run, get, git, ci, dir };
 }
 
 test("stable identity, strict inputs, no implicit execution", t => {
@@ -133,4 +160,63 @@ test("simulated package, mandatory gates, digest binding, repackage and tamper d
   assert.deepEqual(run(["verify",version,sha,next,"--reuse",rev]),n);
   put(folder+m.plan.helm,"tampered");
   run(["verify",version,sha,rev],/checksum/);
+});
+
+const importArgs = (sha, evidence, extra = []) =>
+  ["import", version, sha, rev, "--image", image, "--evidence", evidence, "--ci-run", "123", ...extra];
+const confirmImport = sha => ["--confirm", "import:" + sha + ":" + rev];
+
+test("import adopts the CI image by digest, fills only CI-backed gates and cannot be packaged without the rest", t => {
+  const { sha, run, get, ci } = fixture(t);
+  const evidence = ci();
+  run(importArgs(sha, evidence), /confirmation/);
+  run(importArgs(sha, evidence, ["--reuse", "20260101-r1", ...confirmImport(sha)]), /reuse/);
+  const receipt = run(importArgs(sha, evidence, confirmImport(sha)));
+  assert.equal(receipt.source.manifestDigest, digest);
+  assert.equal(receipt.source.configId, id);
+  assert.equal(receipt.source.buildHost, "native-amd64-gha");
+  const folder = "inbox/delivery/" + rev + "/";
+  const gates = get(folder + "gates.json").evidence;
+  for (const g of ["G0", "G1", "G2", "G3", "G4", "G4b", "G4c", "G4d", "G8"]) assert.match(gates[g], /^PASS /, g);
+  for (const g of ["G6", "H1", "H3", "H4"]) assert.equal(gates[g], "", g);
+  run(importArgs(sha, evidence, confirmImport(sha)), /exists|tag already/);
+  run(["package", version, sha, rev, "--confirm", "package:" + sha + ":" + rev], /G6/);
+});
+
+test("import rejects tag refs, foreign evidence and ungated or non-native images", t => {
+  const { sha, run, ci } = fixture(t);
+  const ok = ci();
+  run(["import", version, sha, rev, "--image", "ghcr.io/example/lucy:latest", "--evidence", ok, "--ci-run", "1",
+    ...confirmImport(sha)], /pinned by sha256/);
+  run(["import", version, sha, rev, "--image", image, "--evidence", ok, "--ci-run", "x", ...confirmImport(sha)], /run id/);
+  run(["plan", version, sha, rev, "--image", image], /import/);
+  const cases = [
+    [/different product commit/, e => { e.ident.gitSha = "0".repeat(40); }],
+    [/different image digest/, e => { e.ident.imageDigest = "sha256:" + "c".repeat(64); }],
+    [/natively/, e => { e.text = e.text.replace("native-amd64-gha", "local-arm64"); }],
+    [/KTX/, e => { e.ident.ktxVersion = "0.15.0"; }],
+    [/not a pass bound/, e => { e.gates[2].status = "failed"; }],
+    [/not a pass bound/, e => { e.gates[4].imageDigest = "sha256:" + "d".repeat(64); }],
+    [/not a pass bound/, e => { e.gates.pop(); }],
+  ];
+  for (const [error, mutate] of cases) run(importArgs(sha, ci(mutate), confirmImport(sha)), error);
+});
+
+test("G0 rejects a BUILDPLATFORM stage but tolerates the word in comments", t => {
+  const { sha, run, put, git, ci } = fixture(t);
+  put("Dockerfile", "FROM --platform=$BUILDPLATFORM scratch\n");
+  git("add", ".");
+  git("-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "-qm", "bad dockerfile");
+  const bad = git("rev-parse", "HEAD");
+  const e = ci(x => { x.ident.gitSha = bad; x.text = x.text.replace(sha, bad); });
+  run(["import", version, bad, rev, "--image", image, "--evidence", e, "--ci-run", "1", ...confirmImport(bad)], /G0/);
+});
+
+test("packaging-commit exception is a closed table of approved revisions", t => {
+  const { sha, run, git } = fixture(t);
+  git("-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "--allow-empty", "-qm", "delivery child");
+  const child = git("rev-parse", "HEAD");
+  run(["plan", version, sha, rev], /packaging commit exception is not approved/, { LUCY_PACKAGE_COMMIT: child });
+  run(["plan", "0.44.1", "e8b531a486d167e0d058999580952ad032e9750f", "20261223-r2"],
+    /not approved/, { LUCY_PACKAGE_COMMIT: child });
 });
