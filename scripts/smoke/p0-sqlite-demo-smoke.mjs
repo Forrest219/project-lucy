@@ -13,6 +13,7 @@ import { ensureWebuiBootstrapToken } from "./ensure-webui-bootstrap-token.mjs";
 const project = process.env.LUCY_SQLITE_DEMO_COMPOSE_PROJECT ?? "lucy-p0-sqlite-demo";
 const webPort = process.env.LUCY_SQLITE_DEMO_WEBUI_HOST_PORT ?? "55181";
 const proxyPort = process.env.LUCY_SQLITE_DEMO_PROXY_HOST_PORT ?? "57883";
+const continuitySeconds = process.env.LUCY_SQLITE_DEMO_CONTINUITY_SECONDS;
 const fullToken = process.env.LUCY_SQLITE_DEMO_FULL_TOKEN ?? "lucy-sqlite-demo-full-token";
 const eastToken = process.env.LUCY_SQLITE_DEMO_EAST_TOKEN ?? "lucy-sqlite-demo-east-token";
 const noneToken = process.env.LUCY_SQLITE_DEMO_NONE_TOKEN ?? "lucy-sqlite-demo-none-token";
@@ -24,7 +25,7 @@ const targetArch = process.env.TARGETARCH ?? "arm64";
 // `LUCY_SQLITE_DEMO_SKIP_BUILD=1` reuses the already-built SQLite demo
 // image (for networks where the builder cannot reach the pinned base-image
 // registry; build it first with the repository's documented buildx path).
-const upArgs = process.env.LUCY_SQLITE_DEMO_SKIP_BUILD === "1" ? ["up", "-d"] : ["up", "-d", "--build"];
+const upArgs = process.env.LUCY_SQLITE_DEMO_SKIP_BUILD === "1" ? ["up", "-d", "--no-build"] : ["up", "-d", "--build"];
 let tempDockerConfig;
 let tempSecretDir;
 
@@ -117,6 +118,7 @@ async function mcp(token, sessionId, method, params) {
   };
   if (sessionId) headers["mcp-session-id"] = sessionId;
   const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+    ...(continuitySeconds ? { signal: AbortSignal.timeout(15000) } : {}),
     method: "POST",
     headers,
     body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params })
@@ -142,10 +144,14 @@ function toolText(body) {
   return (body?.result?.content ?? []).map((item) => item?.text ?? "").join("\n");
 }
 
-async function expectDenial(token, sessionId, args, needle, message) {
+async function expectDenial(token, sessionId, args, reason, message) {
   const call = await mcp(token, sessionId, "tools/call", { name: "lucy_query", arguments: args });
-  assert(call.body?.result?.isError === true, `${message}: expected isError, got ${call.text.slice(0, 400)}`);
-  assert(toolText(call.body).includes(needle), `${message}: expected ${needle} in ${toolText(call.body).slice(0, 400)}`);
+  const result = call.body?.result;
+  assert(call.res.status === 200 && result?.isError === true, `${message}: expected a tool denial`);
+  // Feedback localizes the user message. The stable code is in data.
+  assert(result.data?.reason === reason, `${message}: expected ${reason}, got ${result.data?.reason}`);
+  assert(result.data?.feedback?.version === 1 && toolText(call.body).length > 0, `${message}: missing feedback`);
+  assert(!result.structuredContent?.rows?.length && !result.data?.rows?.length, `${message}: denial returned rows`);
 }
 
 function assertAggregateRow(rows, expectedCount, expectedAmount, label) {
@@ -239,8 +245,8 @@ async function main() {
     console.log(`[p0-sqlite-demo-smoke] using temporary DOCKER_CONFIG=${tempDockerConfig}`);
   }
   const env = {
-    LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: webPort,
-    LUCY_SQLITE_DEMO_PROXY_HOST_PORT: proxyPort,
+    LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: continuitySeconds ? "127.0.0.1:" + webPort : webPort,
+    LUCY_SQLITE_DEMO_PROXY_HOST_PORT: continuitySeconds ? "127.0.0.1:" + proxyPort : proxyPort,
     LUCY_SQLITE_DEMO_SECRET_DIR: tempSecretDir,
     TARGETPLATFORM: targetPlatform,
     TARGETARCH: targetArch
@@ -406,6 +412,64 @@ async function main() {
     const fullRows = fullQuery.body?.result?.structuredContent?.rows ?? [];
     assertAggregateRow(fullRows, 6, 600, "SQLITE-06 frozen truth");
 
+    if (continuitySeconds) {
+      const { directSmoke } = await import("../uat/req0310-direct-smoke.mjs");
+      // Independent 30-query jobs, fixed before the run. Never retry a
+      // rejected query or share the fixture setup's question budget.
+      let monitorSession;
+      await directSmoke({
+        seconds: Number(continuitySeconds),
+        async probe(route) {
+          const { res, body } = await api("/api/" + route, { signal: AbortSignal.timeout(3000) });
+          return { status: res.status, ok: body?.ok === true };
+        },
+        async admin() {
+          const { res, body } = await owner("/api/auth/me", { signal: AbortSignal.timeout(3000) });
+          return { status: res.status, ok: body?.ok === true };
+        },
+        async mcp(tick) {
+          if (tick % 30 === 0) {
+            monitorSession = undefined;
+            monitorSession = await mcpSession(fullToken, "req0310-monitor-" + tick);
+          }
+          if (!monitorSession) return { status: 0, ok: false, error: "session_missing" };
+          const { res, body } = await mcp(fullToken, monitorSession, "tools/call", {
+            name: "lucy_query", arguments: { connectionId: connId, measures: ["orders.row_count", "orders.total_amount"] }
+          });
+          const response = { status: res.status, ok: false };
+          if (!res.ok || body?.error || body?.result?.isError) {
+            response.error = body?.result?.data?.reason === "question_budget_exhausted"
+              ? "question_budget_exhausted" : "query_failed";
+          } else {
+            try {
+              assertAggregateRow(body?.result?.structuredContent?.rows ?? [], 6, 600, "REQ-0310");
+              response.ok = true;
+            } catch { response.error = "wrong_result"; }
+          }
+          if ((tick + 1) % 30 === 0 || tick + 1 === Number(continuitySeconds)) {
+            const closed = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+              method: "DELETE", signal: AbortSignal.timeout(3000),
+              headers: { authorization: `Bearer ${fullToken}`, "mcp-session-id": monitorSession }
+            });
+            await closed.text();
+            if (!closed.ok) return { ...response, ok: false, error: response.error ?? "session_close_failed" };
+          }
+          return response;
+        },
+        async readState() {
+          const output = await run("docker", composeArgs(["exec", "-T", "lucy", "sh", "-ec",
+            'cd /data/lucy/.ktx-ui; awk \'$1=="oom_kill" { print $2 }\' /sys/fs/cgroup/memory.events; ' +
+            'if test -f causal-diagnostics.jsonl; then grep -c unclean_exit_detected causal-diagnostics.jsonl || test "$?" = 1; else echo 0; fi; cat runtime-heartbeat.json'
+          ]), { env, capture: true });
+          const [oom, unclean, ...lines] = output.stdout.split("\n");
+          const { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } = JSON.parse(lines.join("\n"));
+          return { oom: Number(oom), unclean: Number(unclean),
+            heartbeat: { pid, batch, generation, startedAt, updatedAt, cleanExit, processRunId, rssMb, heapUsedMb } };
+        },
+        log: row => console.log("[req0310]", JSON.stringify(row))
+      });
+    }
+
     const orderFields = ["orders.region", "orders.amount"];
     const orders = await queryDetail(fullToken, fullSession, orderFields, "SQLITE-06 orders");
     assertOrderDetails(orders, ["East", "East", "East", "North", "West", "West"], "SQLITE-06 orders");
@@ -505,7 +569,7 @@ async function main() {
     await run("docker", composeArgs(["ps"]));
     console.log("\n[p0-sqlite-demo-smoke] PASS");
   } finally {
-    await run("docker", composeArgs(["down", "-v"]), { capture: true, env }).catch((error) => {
+    await run("docker", composeArgs(continuitySeconds ? ["down"] : ["down", "-v"]), { capture: true, env }).catch((error) => {
       console.error(error.message);
     });
   }

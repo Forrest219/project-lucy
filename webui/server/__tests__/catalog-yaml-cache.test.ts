@@ -49,8 +49,22 @@ describe("catalog file revision cache", () => {
     const json = await readCatalogYaml(file, { json: true });
     const plain = await readCatalogYaml(file);
     expect(plain).toEqual(json);
+    expect(plain).toBe(json);
     expect(Object.isFrozen(plain)).toBe(true);
     expect(readEntryPerfCounters().catalogYamlParses).toBe(1);
+  });
+
+  it("replaces a shared projection with distinct timestamp views and back", async () => {
+    await writeFile(file, "at: plain\n");
+    const original = await readCatalogYaml(file);
+    expect(await readCatalogYaml(file, { json: true })).toBe(original);
+    await writeFile(file, "at: !!timestamp 2026-12-01\n");
+    expect(await readCatalogYaml(file, { json: true })).toEqual({ at: "2026-12-01T00:00:00.000Z" });
+    expect(await readCatalogYaml(file)).toEqual({ at: new Date("2026-12-01") });
+    await writeFile(file, "at: changed\n");
+    const fresh = await readCatalogYaml(file, { json: true });
+    expect(await readCatalogYaml(file)).toBe(fresh);
+    expect(fresh).toEqual({ at: "changed" });
   });
 
   it("refreshes same-size replacements even with the same mtime and exposes errors until recovery", async () => {

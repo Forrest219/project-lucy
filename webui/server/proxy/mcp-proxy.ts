@@ -15306,13 +15306,24 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const diagPath = req.url?.split("?", 1)[0] ?? "";
     const diagRoute = MCP_ACCESS_LOG_ROUTES.has(diagPath.replace(/\/+$/, "") || "/") ? diagPath.replace(/\/+$/, "") || "/" : "<other>";
     const diagRequestId = randomUUID();
-    let diagSettled = false;
+    let responseSettled = false;
+    let tracksDemand = false;
+    let liveIngressId: string | undefined;
     try {
       registerInFlight({ requestId: diagRequestId, route: diagRoute, method: req.method ?? "GET", startMs: diagStartMs });
     } catch { /* ignore */ }
-    const settleDiag = () => {
-      if (diagSettled) return;
-      diagSettled = true;
+    // One transport lifetime for access logs, live receipts and channel demand.
+    // Actual work and commit settlement remain independent of client close.
+    const settleTransport = () => {
+      if (responseSettled) return;
+      responseSettled = true;
+      res.off("finish", settleTransport);
+      res.off("close", settleTransport);
+      if (tracksDemand) {
+        pendingMcpCalls -= 1;
+        setChannelDemand("mcp", pendingMcpCalls > 0);
+      }
+      if (liveIngressId) markIngressSettled(liveIngressId);
       try {
         unregisterInFlight(diagRequestId);
         const durationMs = Date.now() - diagStartMs;
@@ -15328,8 +15339,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }));
       } catch { /* ignore */ }
     };
-    res.once("finish", settleDiag);
-    res.once("close", settleDiag);
+    res.once("finish", settleTransport);
+    res.once("close", settleTransport);
 
     if (req.method === "POST") {
       const pending = waitForTableReload(res);
@@ -15432,9 +15443,6 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const ingressIdentity = allocateIngressIdentity({ endpointId: "mcp-http", operationPrefix: "mcp" });
       ingress = ingressIdentity;
       readWait.ingressId = ingressIdentity.operationId;
-      // REQ-0219 D4 — remove from the in-flight set on response end or close.
-      res.once("finish", () => markIngressSettled(ingressIdentity.operationId));
-      res.once("close", () => markIngressSettled(ingressIdentity.operationId));
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
         identifyBearer,
@@ -15474,6 +15482,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           if (!appended.ok) return { ok: false, reason: appended.reason };
           // REQ-0219 D4 — a committed `received` enters the process in-flight set.
           markIngressLive(ingressIdentity.operationId);
+          // Share the transport diagnostics listener. A close can precede
+          // the durable receipt while admission waits for the store.
+          liveIngressId = ingressIdentity.operationId;
+          if (responseSettled) markIngressSettled(liveIngressId);
           // U12：仅在 received 已提交后回传三项审计关联头。
           const headers = buildCorrelationHeaders(ingressIdentity);
           for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
@@ -15509,18 +15521,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // beginGuardedRequest synchronously releases the pending admission
       // and installs its own close/finish guard. Retire the old listener now.
       res.off("close", authorizationStamp.release);
-      if (req.method === "POST" && shape.method === "tools/call") {
+      if (!responseSettled && req.method === "POST" && shape.method === "tools/call") {
+        tracksDemand = true;
         pendingMcpCalls += 1;
         setChannelDemand("mcp", true);
-        let tracked = true;
-        const releaseDemand = () => {
-          if (!tracked) return;
-          tracked = false;
-          pendingMcpCalls -= 1;
-          setChannelDemand("mcp", pendingMcpCalls > 0);
-        };
-        res.once("finish", releaseDemand);
-        res.once("close", releaseDemand);
       }
       const context: ReleaseOperationContext = {
         // 复用入口分配的 operation_id —— `received` 与 `request_admitted` 属同一操作。

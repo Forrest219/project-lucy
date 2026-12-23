@@ -6,6 +6,7 @@ import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import os from "node:os";
+import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests";
 
 // --- cgroup-memory tests (H1) ---
 import {
@@ -60,6 +61,24 @@ afterEach(async () => {
 });
 
 // ─── cgroup v2 ──────────────────────────────────────────────────────────────
+
+it("bounds correlated heartbeat samples and records process memory separately", async () => {
+  const ids = ["unsafe?query=secret", ...Array.from({ length: 65 }, (_, n) => "req-" + n)];
+  try {
+    for (const requestId of ids) registerInFlight({ requestId, method: "POST", route: "/mcp", startMs: Date.now() });
+    await initRuntimeBlackbox(tmpDir);
+    const text = await readFile(getHeartbeatFilePath()!, "utf8");
+    const hb = JSON.parse(text);
+    expect(text).not.toContain("secret");
+    expect(hb.inFlightRequests).toHaveLength(64);
+    expect(hb.inFlightRequests[1].requestId).toBe("req-0");
+    expect(hb.inFlightOverflow).toBe(2);
+    expect(hb.heapLimitMb).toBeGreaterThan(0);
+    expect(hb.externalMb).toBeGreaterThanOrEqual(hb.arrayBuffersMb);
+  } finally {
+    for (const id of ids) unregisterInFlight(id);
+  }
+});
 
 describe("cgroup v2 reader", () => {
   it("reads a numeric byte limit", async () => {

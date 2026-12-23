@@ -5,9 +5,9 @@
  * The proxy calls `applyLucyCallGuard` before it forwards. Customer YAML is
  * read from the published semantic layer at runtime and is not committed.
  */
-import { glob } from "node:fs/promises";
+import { glob, realpath } from "node:fs/promises";
 import path from "node:path";
-import { readCatalogYaml } from "../catalog-yaml-cache.js";
+import { hasPlainCatalogSlot, readCatalogYaml } from "../catalog-yaml-cache.js";
 import { loadContentPaths } from "../paths.js";
 import { resolveProjectRoot } from "../project.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
@@ -211,7 +211,9 @@ function mergePublishedRecords(
   for (const record of records) {
     for (const column of record.columns) {
       const existing = columns.get(column.name);
-      columns.set(column.name, existing ? mergeColumnFacts(existing, column) : { ...column });
+      // columnsOf already projected a fresh fact for this build. Merges return
+      // new objects, so neither the YAML nor another caller owns these facts.
+      columns.set(column.name, existing ? mergeColumnFacts(existing, column) : column);
     }
     for (const measure of record.measures) measures.add(measure);
     for (const segment of record.segments) segments.add(segment);
@@ -225,11 +227,7 @@ function mergePublishedRecords(
     ...(physicalTable ? { physicalTable } : {}),
     origin,
     columns: [...columns.keys()].map((name) => ({ name })),
-    columnSemantics: [...columns.values()].flatMap((column) =>
-      column.type || column.role || column.expr
-        ? [{ ...column, name: column.name }]
-        : []
-    ),
+    columnSemantics: [...columns.values()].filter(column => column.type || column.role || column.expr),
     measures: [...measures].map((name) => ({ name })),
     segments: [...segments].map((name) => ({ name }))
   };
@@ -356,8 +354,19 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
   }
   files = files.filter((file) => !file.split(path.sep).includes("node_modules")).sort();
 
-  const entries: ParsedCatalogEntry[] = [];
-  for (const relative of files) {
+  // Visit potentially resident files before misses can evict them in a
+  // sequential scan larger than the LRU. Still verify every revision through
+  // readCatalogYaml and preserve lexical precedence for the guard compiler.
+  const entries = new Array<ParsedCatalogEntry>(files.length);
+  const present: number[] = [];
+  const absent: number[] = [];
+  const hintRoot = await realpath(semanticLayerDir).catch(() => semanticLayerDir);
+  for (let i = 0; i < files.length; i++) {
+    const absolute = path.join(hintRoot, files[i]!);
+    (hasPlainCatalogSlot(absolute) ? present : absent).push(i);
+  }
+  for (const index of present.concat(absent)) {
+    const relative = files[index]!;
     const normalizedRelative = relative.split(path.sep).join("/");
     const absolute = path.join(semanticLayerDir, relative);
     let parsed: unknown;
@@ -369,7 +378,7 @@ export async function loadAmbiguityCatalogFromDir(semanticLayerDir: string): Pro
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new AmbiguityCatalogLoadError(`catalog_partial_load_error:${normalizedRelative}`);
     }
-    entries.push({ relative: normalizedRelative, parsed });
+    entries[index] = { relative: normalizedRelative, parsed };
   }
   return collectAmbiguityFacts(entries);
 }

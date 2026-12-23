@@ -14,6 +14,8 @@ export type InFlightMeta = {
 };
 
 export type InFlightSnapshot = {
+  requestId?: string;
+  phase?: "in_flight";
   route: string;
   method: string;
   elapsedMs: number;
@@ -33,7 +35,8 @@ export function unregisterInFlight(requestId: string): void {
 /** Returns up to `cap` entries sorted by descending elapsed time. */
 export function snapshotInFlightRequests(
   nowMs?: number,
-  cap = 100
+  cap = 100,
+  correlate = false
 ): InFlightSnapshot[] {
   const now = nowMs ?? Date.now();
   const entries: InFlightSnapshot[] = [];
@@ -44,6 +47,12 @@ export function snapshotInFlightRequests(
       elapsedMs: Math.max(0, Math.round(now - meta.startMs)),
     };
     if (meta.hasSince !== undefined) entry.hasSince = meta.hasSince;
+    if (correlate) {
+      entry.phase = "in_flight";
+      if (/^(?:req-[a-z0-9]{1,16}|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/.test(meta.requestId)) {
+        entry.requestId = meta.requestId;
+      }
+    }
     entries.push(entry);
   }
   entries.sort((a, b) => b.elapsedMs - a.elapsedMs);

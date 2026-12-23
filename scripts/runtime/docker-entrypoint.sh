@@ -119,6 +119,7 @@ WEBUI_REPLACE_BUDGET_CLI="${APP_ROOT}/scripts/runtime/webui-replace-budget.ts"
 WEBUI_REPLACE_TICK_CLI="${APP_ROOT}/scripts/runtime/webui-replace-supervisor-tick.ts"
 WEBUI_SUPERVISOR_STATE_FILE="${KTX_UI_DIR}/webui-replace-supervisor-state.json"
 LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
+LUCY_WEBUI_BATCH=""
 LUCY_KTX_INSTANCE_PID=""
 LUCY_KTX_INSTANCE_STARTED_AT=""
 LUCY_WEBUI_RETRY_AFTER_MS=0
@@ -1033,15 +1034,23 @@ wait_for_child_exit() {
   local killer stop_s="${KTX_RELOAD_STOP_TIMEOUT_S}" remaining
   [[ -n "${pid}" ]] || return 0
   kill -0 "${pid}" >/dev/null 2>&1 || {
-    wait "${pid}" >/dev/null 2>&1 || true
+    reap_shutdown_child "${pid}"
     return 0
   }
   ( sleep "${timeout_s}"; kill -KILL "${pid}" >/dev/null 2>&1 || true ) &
   killer="$!"
-  wait "${pid}" >/dev/null 2>&1 || true
+  reap_shutdown_child "${pid}"
   kill -TERM "${killer}" >/dev/null 2>&1 || true
   wait "${killer}" >/dev/null 2>&1 || true
   return 0
+}
+
+reap_shutdown_child() {
+  if [[ "$1" == "${LUCY_PID:-}" ]]; then
+    lucy_reap_webui "$1"
+  else
+    wait "$1" >/dev/null 2>&1 || true
+  fi
 }
 
 # Last-resort cleanup: make sure no KTX daemon survives the container shutdown,
@@ -1127,11 +1136,45 @@ lucy_monotonic_ms() {
   printf '%s\n' "$((10#${whole} * 1000 + 10#${fraction} * 10))"
 }
 
+# Only the owning shell can collect the actual wait status. A status of 137
+# alone does not establish a kernel OOM or even prove a signal was sent.
+lucy_signal_webui() {
+  if kill "-$1" "${LUCY_PID}" >/dev/null 2>&1; then
+    LUCY_PARENT_SIGNAL="$1"
+  fi
+}
+
+lucy_reap_webui() {
+  local pid="$1" status=0 dir="${KTX_UI_DIR}/runtime-exits" dest gen
+  [[ "${LUCY_REAPED_PID:-}" != "${pid}" ]] || return 0
+  wait "${pid}" >/dev/null 2>&1 || status=$?
+  LUCY_REAPED_PID="${pid}"
+  printf -v gen '%09d' "${LUCY_WEBUI_GENERATION}"
+  dest="${dir}/${LUCY_WEBUI_BATCH}.${gen}.parent.json"
+  echo "[lucy] webui-exit: pid=${pid} generation=${gen} status=${status} action=${LUCY_EXIT_ACTION} parentSignal=${LUCY_PARENT_SIGNAL}" >&2
+  (
+    umask 077
+    mkdir -p "${dir}" || exit 1
+    set -C
+    printf '{"batch":"%s","generation":%d,"pid":%d,"tsMs":%s000,"kind":"parent","status":%d,"action":"%s","parentSignal":"%s"}\n' \
+      "${LUCY_WEBUI_BATCH}" "${LUCY_WEBUI_GENERATION}" "${pid}" "$(date +%s)" "${status}" "${LUCY_EXIT_ACTION}" "${LUCY_PARENT_SIGNAL}" > "${dest}.tmp" || exit 1
+    mv -f "${dest}.tmp" "${dest}"
+  ) 2>/dev/null || echo "[lucy] webui-exit: evidence_unavailable" >&2
+  return 0
+}
+
 lucy_start_webui() {
   local gen="${LUCY_WEBUI_GENERATION:-1}"
   cd "${WEBUI_ROOT}"
+  if [[ -z "${LUCY_WEBUI_BATCH:-}" ]]; then
+    LUCY_WEBUI_BATCH="$(date +%s)-$$-${RANDOM}"
+    export LUCY_WEBUI_BATCH
+  fi
+  LUCY_REAPED_PID=""
+  LUCY_PARENT_SIGNAL=none
+  LUCY_EXIT_ACTION=unexpected_exit
   export LUCY_WEBUI_PROCESS_GENERATION="${gen}"
-  LUCY_WEBUI_PARENT_SUPERVISED=1 node --import tsx server/index.ts &
+  LUCY_WEBUI_PARENT_SUPERVISED=1 node --import "${APP_ROOT}/scripts/runtime/webui-exit-monitor.mjs" --import tsx server/index.ts &
   LUCY_PID="$!"
   LUCY_WEBUI_STARTED_MS="$(lucy_monotonic_ms)"
   lucy_reset_webui_supervisor_state
@@ -1143,25 +1186,25 @@ lucy_stop_webui_for_replace() {
   local waited=0
   [[ -n "${target_pid}" ]] || return 0
   kill -0 "${target_pid}" >/dev/null 2>&1 || {
-    wait "${target_pid}" >/dev/null 2>&1 || true
+    lucy_reap_webui "${target_pid}"
     return 0
   }
   echo "[lucy] webui-replace: TERM pid=${target_pid}" >&2
-  kill -TERM "${target_pid}" >/dev/null 2>&1 || true
+  lucy_signal_webui TERM
   while [[ "${waited}" -lt 25 ]]; do
     kill -0 "${target_pid}" >/dev/null 2>&1 || {
-      wait "${target_pid}" >/dev/null 2>&1 || true
+      lucy_reap_webui "${target_pid}"
       return 0
     }
     waited=$((waited + 1))
     sleep 0.2
   done
   echo "[lucy] webui-replace: KILL pid=${target_pid}" >&2
-  kill -KILL "${target_pid}" >/dev/null 2>&1 || true
+  lucy_signal_webui KILL
   waited=0
   while [[ "${waited}" -lt 15 ]]; do
     kill -0 "${target_pid}" >/dev/null 2>&1 || {
-      wait "${target_pid}" >/dev/null 2>&1 || true
+      lucy_reap_webui "${target_pid}"
       return 0
     }
     waited=$((waited + 1))
@@ -1232,13 +1275,14 @@ lucy_webui_supervisor_replace() {
   if ! lucy_webui_replace_allowed "${LUCY_PID}" "${reason}"; then
     return 1
   fi
+  LUCY_EXIT_ACTION="${reason}"
   old_pid="${LUCY_PID}"
   if kill -0 "${old_pid}" >/dev/null 2>&1; then
     if ! lucy_stop_webui_for_replace "${old_pid}"; then
       return 1
     fi
   else
-    wait "${old_pid}" >/dev/null 2>&1 || true
+    lucy_reap_webui "${old_pid}"
   fi
   LUCY_WEBUI_GENERATION=$((LUCY_WEBUI_GENERATION + 1))
   lucy_start_webui
@@ -1270,7 +1314,7 @@ lucy_supervise_webui_and_ktx() {
         fi
       fi
     elif ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
-      wait "${LUCY_PID}" >/dev/null 2>&1 || true
+      lucy_reap_webui "${LUCY_PID}"
       if lucy_ktx_instance_unchanged && lucy_webui_supervisor_replace "unexpected_exit"; then
         startup_ready=0
       else
@@ -1314,6 +1358,7 @@ lucy_supervise_webui_and_ktx() {
           startup_ready=0
         else
           if [[ "${LUCY_WEBUI_RETRY_AFTER_MS}" -gt 0 ]]; then
+            LUCY_EXIT_ACTION="${reason}"
             lucy_stop_webui_for_replace "${LUCY_PID}" || true
           fi
           cooling=1
@@ -1360,7 +1405,7 @@ lucy_request_and_wait_drain() {
     return 0
   fi
   if ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
-    wait "${LUCY_PID}" >/dev/null 2>&1 || true
+    lucy_reap_webui "${LUCY_PID}"
     return 0
   fi
 
@@ -1369,7 +1414,7 @@ lucy_request_and_wait_drain() {
   # Request file carries no credentials — phase marker only.
   printf 'phase=DRAIN\n' > "${LUCY_DRAIN_REQUEST_FILE}" 2>/dev/null || true
   # Signal Lucy as a second confirmable channel within this instance.
-  kill -TERM "${LUCY_PID}" >/dev/null 2>&1 || true
+  lucy_signal_webui TERM
 
   echo "[lucy] drain: begin pid=${LUCY_PID} budget=${drain_s}s" >&2
 
@@ -1381,7 +1426,7 @@ lucy_request_and_wait_drain() {
       break
     fi
     if ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
-      wait "${LUCY_PID}" >/dev/null 2>&1 || true
+      lucy_reap_webui "${LUCY_PID}"
       echo "[lucy] drain: lucy exited before ack" >&2
       return 0
     fi
@@ -1392,7 +1437,7 @@ lucy_request_and_wait_drain() {
   # Wait for Lucy to finish drain and exit while KTX remains up (≤ drain budget).
   while [[ "${waited}" -lt $((drain_s * 5)) ]]; do
     if ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
-      wait "${LUCY_PID}" >/dev/null 2>&1 || true
+      lucy_reap_webui "${LUCY_PID}"
       echo "[lucy] drain: lucy settled exit" >&2
       return 0
     fi
@@ -1401,7 +1446,7 @@ lucy_request_and_wait_drain() {
   done
 
   echo "[lucy] drain: deadline reached; forcing lucy exit" >&2
-  kill -TERM "${LUCY_PID}" >/dev/null 2>&1 || true
+  lucy_signal_webui TERM
   wait_for_child_exit "${LUCY_PID}" "${LUCY_WRAP_UP_BUDGET_S:-5}"
   return 0
 }
@@ -1419,6 +1464,7 @@ shutdown() {
 
   lucy_validate_stop_timeout_budget
 
+  LUCY_EXIT_ACTION=instance_stop
   # 1) Drain Lucy first (KTX stays alive for in-flight dependency work).
   lucy_request_and_wait_drain
 
@@ -1434,7 +1480,7 @@ shutdown() {
 
   # 4) Remaining Lucy wrap-up if still alive.
   if [[ -n "${LUCY_PID:-}" ]] && kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
-    kill -TERM "${LUCY_PID}" >/dev/null 2>&1 || true
+    lucy_signal_webui TERM
     wait_for_child_exit "${LUCY_PID}" "${LUCY_WRAP_UP_BUDGET_S:-5}"
   fi
 

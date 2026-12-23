@@ -5116,15 +5116,8 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     await initRuntimeBlackbox(projectRoot);
     initEventLoopStallDetection();
     setProcessExitTestament(recordProcessExitTestament);
-    if (process.env.VITEST !== "true") {
-      // Monitor only: default crash handling (stack print, exit code) stays untouched; error messages may carry secrets.
-      process.on("uncaughtExceptionMonitor", (err: unknown, origin: string) => {
-        const name = err instanceof Error ? err.name : typeof err;
-        // Best-effort async testament: the process may exit before it finishes; the next
-        // start's startup autopsy then reports unclean_exit_detected from the last heartbeat.
-        void recordProcessExitTestament(`${origin}:${name}`).catch(() => { /* ignore */ });
-      });
-    }
+    // Only orderly drains may mark a clean exit. The container's preloaded
+    // webui-exit-monitor records fatal errors before Node terminates.
   } catch (error) {
     console.warn("[runtime-blackbox] init skipped:", error instanceof Error ? error.message : error);
   }

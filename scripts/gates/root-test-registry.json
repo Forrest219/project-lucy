@@ -4,6 +4,26 @@
   "owner": "docs/specs/lucy-ci-restoration-spec.md v1.0 §4.1 (root test registry)",
   "entries": [
     {
+      "path": "scripts/runtime/webui-exit-monitor.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "spawns only task-owned children and writes to temporary directories",
+      "command": "node --test scripts/runtime/webui-exit-monitor.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0310-continuity.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "synthetic observations in memory only",
+      "command": "node --test scripts/uat/__tests__/req0310-continuity.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/client-skills/lucy-connect.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
