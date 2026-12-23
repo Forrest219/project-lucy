@@ -256,8 +256,9 @@ def recipe_g0(commit):
     dockerfile = git_blob(commit, "Dockerfile").decode("utf-8")
     needles = ("--platform linux/amd64", "TARGETPLATFORM=linux/amd64", "TARGETARCH=amd64")
     require(all(n in workflow for n in needles), "G0: release workflow does not pin linux/amd64 build args")
-    require("BUILDPLATFORM" not in dockerfile, "G0: Dockerfile must not use BUILDPLATFORM")
-    return "G0 recipe at %s: workflow pins %s; Dockerfile has no BUILDPLATFORM\n" % (commit, ", ".join(needles))
+    require(not re.search(r"^\s*FROM\s+(?:--\S+\s+)*--platform=\S*BUILDPLATFORM", dockerfile, re.M),
+            "G0: Dockerfile must not use FROM --platform=$BUILDPLATFORM")
+    return "G0 recipe at %s: workflow pins %s; no FROM --platform=$BUILDPLATFORM in Dockerfile\n" % (commit, ", ".join(needles))
 
 
 def import_image(p, out, ref, evidence, run_id):

@@ -25,7 +25,7 @@ function fixture(t) {
   const python = execFileSync("python3", ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" }).trim();
   const git = (...args) => execFileSync("git", args, { cwd: dir, env, encoding: "utf8" }).trim();
   put(".github/workflows/lucy-release.yml", "docker build --platform linux/amd64 --build-arg TARGETPLATFORM=linux/amd64 --build-arg TARGETARCH=amd64\n");
-  put("Dockerfile", "FROM scratch\n");
+  put("Dockerfile", "# FROM must use TARGETPLATFORM, never BUILDPLATFORM\nFROM --platform=$TARGETPLATFORM scratch\n");
   put(".gitignore", "inbox/\n");
   put(".dockerignore", "inbox\ndocs/qa\ndocs/reviews\ndocs/plans\ndocs/specs\n");
   put("VERSION", version);
@@ -200,6 +200,16 @@ test("import rejects tag refs, foreign evidence and ungated or non-native images
     [/not a pass bound/, e => { e.gates.pop(); }],
   ];
   for (const [error, mutate] of cases) run(importArgs(sha, ci(mutate), confirmImport(sha)), error);
+});
+
+test("G0 rejects a BUILDPLATFORM stage but tolerates the word in comments", t => {
+  const { sha, run, put, git, ci } = fixture(t);
+  put("Dockerfile", "FROM --platform=$BUILDPLATFORM scratch\n");
+  git("add", ".");
+  git("-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "-qm", "bad dockerfile");
+  const bad = git("rev-parse", "HEAD");
+  const e = ci(x => { x.ident.gitSha = bad; x.text = x.text.replace(sha, bad); });
+  run(["import", version, bad, rev, "--image", image, "--evidence", e, "--ci-run", "1", ...confirmImport(bad)], /G0/);
 });
 
 test("packaging-commit exception is a closed table of approved revisions", t => {
