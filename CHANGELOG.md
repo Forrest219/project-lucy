@@ -8,17 +8,25 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ## 0.44.1
 
-补丁列车：升级/重启明细就绪自检 v1.2 热修（REQ-0286）与新建连接 503 后策略补编译（REQ-0302）。`VERSION` 已升为 `0.44.1`（独立版本提交，见下）；tag 未切，镜像未构建；台账 `docs/releases/v0.44.1.json` 已建立；本补丁 **≠ 可上线**；**≠ productionReady**（REQ-0302 UAT 未执行，REQ-0294／REQ-0299 S5／UAT 收口待补）。
+补丁列车：升级/重启明细就绪自检 v1.2 热修、审计增强读移出主线程、连接创建策略补编译、查询护栏前置校验、MySQL 明细受控选项兼容及执行层就绪刷新等稳定性修复。`VERSION` 已升为 `0.44.1`（独立版本提交）；tag 未切，镜像未构建；台账 `docs/releases/v0.44.1.json` 为 tag 前占位（`commit=PENDING`）；本补丁 **≠ 可上线**；**≠ productionReady**。
+
+### Added
+
+- REQ-0301（PR #201 `707a0bf5`）：调用审计增强读（`traceSchema=1`）移出主线程至只读 Worker，默认窗口上限按 2C/2Gi 实测收敛 50,000；隔离 Docker `lean` UAT PASS，S5 已收口。
+- REQ-0309（PR #204 `4b564c03`）：执行层重载成功同步刷新 `detailReadiness` 缓存；单源受阻计数与多原因 `recommendedAction` 优先级校准；`field_exposure_unavailable` 拒绝路径补齐 `mcp_tools_call` trace `detailExecution`；隔离 Docker `lean` UAT PASS，S5 已收口。
 
 ### Fixed
 
 - REQ-0286 v1.2 热修（PR #197 `fc95e0cf`）：升级/重启明细主路径就绪自检冷态视觉降级、首页 `/overview` 信息层级下沉、`owner` 内联重载校验闭环与 `LUCY-041` 时间戳/状态防粘滞修复（SC-08–SC-10）；不改变 API 枚举兼容性、不放宽 fail-closed 契约；隔离 Docker lean UAT（URD-R0/01–10）全 PASS，S5 已收口。
-- REQ-0302（PR #198 `d1e3c5f2`，S3）：新建连接遇执行层重载 `503 EXECUTION_RUNTIME_NOT_LOADED` 后策略同步滞后跟踪与补编译收敛（防抖窗口并发不卡死、失败/降级诚实披露、400/409 不污染同步状态、`/api/health` 纯内存只读快照）；**UAT 未执行，S5 收口待补，不虚标已收口**。
+- REQ-0302（PR #198 `d1e3c5f2`）：新建连接遇执行层重载 `503 EXECUTION_RUNTIME_NOT_LOADED` 后策略补编译与 `policySync` 观测；隔离 Docker `lean` Day-0 UAT PASS WITH GAP（SC-02 真实栈合并比经委托人裁决接受），S5 已收口。
+- REQ-0294（PR #188 `93c28f0ef`）：角色保存超时语义澄清与停用 Agent 行策略预览放行；隔离 Docker `lean` + 前台 Chrome + 纯 MCP UAT PASS WITH GAP，S5 已收口。
+- REQ-0299（PR #192 `b0d64674f`）：含未引用表达式列的明细原生直查放行与回退重复行折叠披露；隔离 Docker `lean` 纯 MCP UAT PASS，S5 已收口。
+- REQ-0307（PR #202 `787ce537`）：查询护栏前置校验、`LUCY-037` 输入错误归类与 `explicit_table_required` 示例/维度修复；隔离 Docker `lean` 纯 MCP UAT PASS，S5 已收口。
+- REQ-0308（PR #203 `a7b9841c`）：MySQL 原生明细直查受控选项诊断枚举、受控 IANA 时区兼容与 `FP17-03/05` 隔离夹具；隔离 Docker `lean` 纯 MCP UAT PASS，S5 已收口。
 
-### Deferred within 0.44.1
+### Engineering
 
-- REQ-0302 隔离 Docker `lean` Day-0 复测（`AAGC-07`）与 S5 功能合同收口。
-- REQ-0294／REQ-0299 的 S5 功能合同收口与 UAT 取证（运行代码已随 `v0.44.0` 候选合入 `main`）。
+- REQ-0300（PR #192 `bb7a0605`）：语义发布状态测试隔离修复与角色相关测试停机/清理加固（纯测试侧）；S5 已收口。
 
 ---
 
