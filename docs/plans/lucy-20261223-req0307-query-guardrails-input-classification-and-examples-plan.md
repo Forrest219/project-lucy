@@ -11,8 +11,8 @@
 | 基于材料 | [REQ-0307 需求正文](../backlog/entries/REQ-0307-query-guardrails-input-classification-and-examples.md)、[REQ-0307 Spec](../specs/lucy-20261223-req0307-query-guardrails-input-classification-and-examples-spec.md)、[S2 独立终审与闭环确权记录](../reviews/2026-12-23-req0307-s2-review.md) |
 | 适用范围 | REQ-0307 在 `v0.44.1` 列车的 S3 实施步骤、验证命令与完成定义 |
 | 输出位置 | `docs/plans/lucy-20261223-req0307-query-guardrails-input-classification-and-examples-plan.md` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0（S2 终审通过，P1-01~P1-05 已按 [`docs/reviews/2026-12-23-req0307-s2-review.md`](../reviews/2026-12-23-req0307-s2-review.md) 闭环裁定，获委托人 S3 开发授权，进入实施） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0（PR #202 已合入 `main`；2026-12-23 完成隔离 Docker `lean` 纯 MCP UAT **PASS** 收口，见 [`2026-12-23-req0307-s5-closure-record.md`](../reviews/2026-12-23-req0307-s5-closure-record.md)） |
 | 需求 ID | [REQ-0307](../backlog/entries/REQ-0307-query-guardrails-input-classification-and-examples.md)（P0，目标列车 `v0.44.1`） |
 | 授权边界 | 已获 S3 开发授权；禁止修改 `docs/backlog/README.md`、`docs/releases/` 或执行 `git commit` |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AR-05 |

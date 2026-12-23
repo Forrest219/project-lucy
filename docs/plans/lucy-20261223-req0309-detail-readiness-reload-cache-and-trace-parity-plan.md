@@ -13,7 +13,7 @@
 | 委托人 | xingchen |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 |
 | 优先级 | P1（合并 0.44.0 现网验证 U-04 与 U-03；不入既有核心分母） |
-| 状态 | S3｜v1.0 配对 Spec 已确权，开发授权已获得（[S2 独立终审](../reviews/2026-12-23-req0309-s2-review.md) 0 P0 / 0 P1；5 项 P2 守卫项纳入本实施） |
+| 状态 | S5｜v1.0（PR #204 已合入 `main`；2026-12-23 完成隔离 Docker `lean` UAT **PASS** 收口，见 [`2026-12-23-req0309-s5-closure-record.md`](../reviews/2026-12-23-req0309-s5-closure-record.md)） |
 | 授权边界 | 仅允许按本 Plan 修改指定运行代码与单测；严禁修改 `webui/server/index.ts`、`docs/backlog/README.md`、`docs/releases/`；不执行 git commit |
 | 验收 | [Spec v1.0](../specs/lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-spec.md) SC-01–SC-05 |
 | 基于材料 | [REQ-0309](../backlog/entries/REQ-0309-detail-readiness-reload-cache-and-trace-parity.md)；[REQ-0286 Spec](../specs/lucy-20261218-upgrade-restart-detail-readiness-self-check-spec.md) v1.1；[S2 独立终审](../reviews/2026-12-23-req0309-s2-review.md) |

@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0307` |
 | 类型 | `事故修复` |
 | 优先级 | `P0`（`v0.44.0` 现网 UAT 唯一不通过项 FP-16 + FP-12 明确缺陷；不入既有核心分母） |
-| 阶段 | `S3`（2026-12-23 完成 S2 独立终审并进入 S3 实现；以 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S5`（PR #202 已合入 `main`，2026-12-23 完成隔离 Docker `lean` 纯 MCP UAT PASS 与功能合同收口；以 Spec 头部「阶段」格为唯一事实源） |
 | 目标环境 | Lucy MCP Proxy（目标列车 `v0.44.1`） |
 | Spec | [0.44.x 查询护栏前置校验、LUCY-037 输入错误归类与 explicit_table_required 示例/维度修复 Spec](../../specs/lucy-20261223-req0307-query-guardrails-input-classification-and-examples-spec.md)（`v1.0`） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。未完成 S2 独立终审与 S3 开发授权前，禁止修改运行代码 |

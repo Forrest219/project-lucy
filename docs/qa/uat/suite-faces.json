@@ -3,6 +3,40 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0307-QUERY-GUARDRAILS": {
+      "dir": "req0307-query-guardrails",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0307 为纯 MCP 查询护栏前置校验与错误分类/示例修复；保留合法聚合对照组与本地护栏前置拦截/示例重放的真实 MCP 局部计时对照，不替代完整版本 MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0308-MYSQL-RAW-DETAIL-COMPAT": {
+      "dir": "req0308-mysql-raw-detail-compat",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0308 为普通 MySQL 物理表明细受控 IANA 时区兼容与管理员侧 unsupportedOptionKey 诊断；保留无时区基线 vs Asia/Shanghai 受控映射的真实 MySQL 8.4 纯 MCP 局部计时对照，不替代完整版本 MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0309-READINESS-RELOAD-TRACE": {
+      "dir": "req0309-readiness-reload-trace",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0309 仅验证执行层重载同步刷新 detailReadiness 缓存、单源受阻口径校准与 field_exposure_unavailable trace 字段补齐，不改问询执行算法，不含性能主张；性能归 UAT-MIP。"
+      }
+    },
     "UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP": {
       "dir": "ops-schema-manifest-mcp",
       "faces": [
