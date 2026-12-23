@@ -4,8 +4,8 @@
 | --- | --- |
 | 文档类型 / 版本 | Spec / v1.0 |
 | 需求 ID | `REQ-0301` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（2026-12-22 经独立评审闭环并获委托人批准优化定稿与 S3 开发授权；授权范围见配对 Plan T1–T4；未执行 UAT；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 测试台 PASS（2026-12-23，[跑次](../qa/uat/suites/req0301-audit-trace-read-worker/runs/2026-12-23-req0301-scale-day0/report.md)，[S5 收口记录](../reviews/2026-12-23-req0301-s5-closure-record.md)）：隔离 Docker `scale`（2C/2Gi、复用 100 万行卷）实测 1/2/4 管理员并发 livez P99 3/11/17ms、无重启；默认行上限按实测收敛 50,000；单测/回归 60/60 与 `tsc` exit 0；代码在开发分支 `feat/req0301-audit-trace-read-worker`，待 PR 合入 `main`；≠ 可上线） |
 | 目标版本 | `v0.44.1`（挂车补丁候选） |
 | 日期 | 2026-12-22 |
 | 架构对齐 | 治理面 §3 |
@@ -13,6 +13,7 @@
 | 需求正文 | [REQ-0301 正文](../backlog/entries/REQ-0301-audit-trace-read-off-main-thread.md) |
 | 配对 Plan | [REQ-0301 Plan](../plans/lucy-20261222-req0301-audit-trace-read-off-main-thread-plan.md) |
 | S2 终审记录 | [2026-12-22 REQ-0301/REQ-0302 S2 独立终审报告](../reviews/2026-12-22-req0301-req0302-s2-final-review.md) |
+| 收口记录 | [2026-12-23 REQ-0301 S5 收口记录](../reviews/2026-12-23-req0301-s5-closure-record.md) |
 | 关联错题本 | [2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](../lessons/2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md) |
 
 ## 交互合同豁免
@@ -213,4 +214,5 @@ New terms: 无（沿用「调用审计」「问询」「时间窗」「事件循
 | 版本 | 日期 | 变更摘要 |
 | --- | --- | --- |
 | `v1.0` | `2026-12-22` | 完成 S2 独立终审闭环（[终审报告](../reviews/2026-12-22-req0301-req0302-s2-final-review.md)）并获委托人批准定稿与 S3 开发授权：补齐形态门禁（元数据阶段/状态、交互合同豁免、闭口层级上线关系与 `lean`/`scale` 夹具档复用策略、标准伪代码小节、4 画像表、Terminology Compliance、索引登记）；补齐 `security.db` 只读回查与主线程健康快照传参；对齐 `P1-62` `heavy-work-capacity.ts`（`per-class=1`、`waitPerId=4` 兼顾单用户三请求并发加载与防饿死、`ctx.signal`/`ctx.registerSettle`）；统一 Worker 生命周期与 2C/2Gi 堆预算；显式保留 `auditDb.transaction()` 只读快照与 `:memory:` 测试边界。阶段推进至 `S3`。 |
+| `v1.0`（S5 收口） | `2026-12-23` | 完成 T1–T4 实施、60/60 单测回归与隔离 Docker `scale`（2C/2Gi、复用 100 万行卷）UAT；实测 95k 行窗口在 256MB Worker 堆下 OOM 后按 D2 将默认上限收敛至 `50,000`，50k 级窗口 200（446ms），1/2/4 管理员并发 livez P99 3/11/17ms、无重启；测试台 PASS，推进至 `S5`。 |
 | `v0.1-draft` | `2026-12-22` | S1 初始草案。 |

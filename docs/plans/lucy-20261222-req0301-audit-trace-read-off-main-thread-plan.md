@@ -4,10 +4,10 @@
 | --- | --- |
 | 文档类型 / 版本 | Plan / v1.0 |
 | 稳定 ID | `REQ-0301` |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 日期 | 2026-12-22 |
 | 架构对齐 | 治理面 §3 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（配对 Spec [v1.0](../specs/lucy-20261222-req0301-audit-trace-read-off-main-thread-spec.md)；2026-12-22 经独立评审闭环并获委托人批准定稿与 S3 开发授权；授权范围 T1–T4；未执行 UAT；≠ 可上线） |
+| 状态 | S5｜v1.0 测试台 PASS（2026-12-23，[跑次](../qa/uat/suites/req0301-audit-trace-read-worker/runs/2026-12-23-req0301-scale-day0/report.md)，[S5 收口记录](../reviews/2026-12-23-req0301-s5-closure-record.md)；配对 Spec [v1.0](../specs/lucy-20261222-req0301-audit-trace-read-off-main-thread-spec.md)）；默认上限实测收敛 50,000；≠ 可上线） |
 | 授权边界 | 2026-12-22 委托人明示批准优化定稿并授予 S3 开发授权，授权范围为本 Plan T1–T4（从最新 `origin/main` 切短分支 `feat/req0301-audit-trace-read-worker`）；严禁修改审计写入路径与 SQLite Schema，严禁修改 `P1-62` 全局总并发上限，严禁将 HMAC 签名密钥或 `SecurityStore` 写句柄传入 Worker；≠ 可上线 |
 | 验收 | Spec `SC-01`–`SC-07`（既有 `REQ-0220` 增强读合同零回归、100 万行 `scale` 2C/2Gi 下 1–4 管理员并发 `/api/livez` P99 < 200ms 且单人首屏三请求不误报 503、行数上限放宽至 100k/保守 ≥ 50k、Worker 256MB 堆 OOM 隔离主进程存活、`P1-62` 许可限流与 8s 超时/断连 `registerSettle` 清理、`audit.db`+`security.db` 只读安全边界、`legacy` 与 `handleTraceTurnDetail` 零变化） |
 | 主 Spec | [REQ-0301 Spec](../specs/lucy-20261222-req0301-audit-trace-read-off-main-thread-spec.md) |
