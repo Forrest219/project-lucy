@@ -1,6 +1,6 @@
 # Changelog
 
-Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.44.0`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
+Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.44.1`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
 
@@ -8,7 +8,7 @@ Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.
 
 ## 0.44.1
 
-补丁列车：升级/重启明细就绪自检 v1.2 热修（REQ-0286）与新建连接 503 后策略补编译（REQ-0302）。`VERSION` 仍为 `0.44.0`，版本身份 bump 与 tag 未切；台账 `docs/releases/v0.44.1.json` 已建立；本补丁 **≠ 可上线**；**≠ productionReady**（REQ-0302 UAT 未执行，REQ-0294／REQ-0299 S5／UAT 收口待补）。
+补丁列车：升级/重启明细就绪自检 v1.2 热修（REQ-0286）与新建连接 503 后策略补编译（REQ-0302）。`VERSION` 已升为 `0.44.1`（独立版本提交，见下）；tag 未切，镜像未构建；台账 `docs/releases/v0.44.1.json` 已建立；本补丁 **≠ 可上线**；**≠ productionReady**（REQ-0302 UAT 未执行，REQ-0294／REQ-0299 S5／UAT 收口待补）。
 
 ### Fixed
 
