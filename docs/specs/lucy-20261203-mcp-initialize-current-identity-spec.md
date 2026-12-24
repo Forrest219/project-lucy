@@ -4,23 +4,24 @@
 |---|---|
 | 文档名称 | MCP initialize 注入 Current Identity Spec |
 | 文档类型 | Spec |
-| 版本 | v0.3-draft |
-| 目标版本 | v0.45.0（计划标签） |
+| 版本 | v0.4 |
+| 目标版本 | v0.45.0 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
+| 架构对齐 | MCP §4.4 · MCP ADR-01 · MCP ADR-04 · 治理面 §2.1 |
+| 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
+| 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | 2026-12-03 产品澄清（优先问数方；通道＝initialize 注入；披露＝显示名＋id＋角色；范围＝仅 MCP）；[`07-mcp-auth-proxy-spec.md`](../../webui/docs/07-mcp-auth-proxy-spec.md) §4.4；P1-75 指引截止／基础降级；[REQ-0119](../backlog/entries/REQ-0119-integration-mcp-capacity-backpressure.md) integration 静态指引；[`user-personas.md`](../governance/user-personas.md) |
-| 适用范围 | Lucy MCP Proxy 对 `initialize` → `result.instructions` 的改写；问数方（含 integration）握手身份可见性 |
+| 基于材料 | 2026-12-03 产品澄清（优先问数方；通道＝initialize 注入；披露＝显示名＋id＋角色；范围＝仅 MCP）；[`07-mcp-auth-proxy-spec.md`](../../webui/docs/07-mcp-auth-proxy-spec.md) §4.4；P1-75 指引截止／基础降级；[REQ-0119](../backlog/entries/REQ-0119-integration-mcp-capacity-backpressure.md) integration 静态指引；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-and-host-ops-spec.md)；[REQ-0262 v0.4 S2](lucy-20261212-codename-stop-bleeding-spec.md)；[`user-personas.md`](../governance/user-personas.md) |
+| 适用范围 | MCP 网关对 `initialize` → `result.instructions` 的改写；问数方（含 integration）握手身份可见性 |
 | 输出位置 | docs/specs/lucy-20261203-mcp-initialize-current-identity-spec.md |
 | 台账号 | 无 |
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S0 |
-| 状态 | S0｜v0.3-draft。仅文档优化与协议标题去代号补齐；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 阶段 | **S2** |
+| 状态 | S2｜v0.4 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0179-s2-independent-review.md`](../reviews/2026-12-25-req0179-s2-independent-review.md)）。未获开发授权；**≠ S3 开发授权；≠ UAT PASS；≠ 可上线**；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0179](../backlog/entries/REQ-0179-mcp-initialize-current-identity.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-mcp-initialize-current-identity-plan.md) |
 | 测试台 | [UAT-SUITE-MCP-INIT-IDENTITY](../qa/uat/suites/mcp-initialize-current-identity/suite.md) |
@@ -41,7 +42,7 @@
 
 ### 2.1 段标题与形状
 
-在领域中性顶层标题 `# Data QA Runtime Instructions`（`v0.45.0` 去项目代号规范，替代原 `# Lucy Data QA Runtime Instructions`，且不随 `branding.yaml` 动态改写以保护机器解析锚点稳定）正文中、`## Visible Scope`（若存在）**之前**插入：
+在现网已去代号化的领域中性顶层标题 `# MCP Gateway Data QA Runtime Instructions`（与 `main @ 2a8feae9` `webui/server/proxy/mcp-proxy.ts:4372,4643` 及 `REQ-0262` v0.4 S2 一致，替代历史 `# Lucy Data QA Runtime Instructions`，且不随 `branding.yaml` 动态改写以保护机器解析锚点稳定）正文中、`## Visible Scope`（若存在）**之前**插入：
 
 ```text
 ## Current Identity
@@ -187,14 +188,25 @@ New terms:
 | SC-12 | 已有 data+ops 单钥、分人角色、显式获授 Explorer 均显示实际 Role 集；模板／岗位／职责名不产生虚构授权；合法 Role 变更后的新握手反映新集，旧文字不能绕过当前 ACL |
 | SC-13 | 吊销／停用／握手期间授权代次失效沿原错误合同；正常新凭据能重新握手并完成原范围任务；证据无明文／完整 hash／站点身份，不从角色名猜表权限 |
 | SC-14 | catalog／Skill 不可用或指引重活容量满时，基础身份仍可按已鉴权事实拼装；无新增扫描／重活占槽；缺显示名合法回退、关闭注入无半截身份段，问数主路径不退化 |
-| SC-15 | 三条指引路径的顶层标题统一为去项目代号的 `# Data QA Runtime Instructions`（不含 `"Lucy"`／`"Project Lucy"`），且修改 `branding.yaml` 任意品牌配置后，`## Current Identity` 段锚点与字段格式保持恒定不漂移 |
+| SC-15 | 三条指引路径的顶层标题统一为现网去代号标题 `# MCP Gateway Data QA Runtime Instructions`（不含 `"Lucy"`／`"Project Lucy"`，与 `REQ-0262` v0.4 一致），且修改 `branding.yaml` 任意品牌配置后，`## Current Identity` 段锚点与字段格式保持恒定不漂移 |
 
 最低充分档 **lean**，复用已有 Docker 卷；小批量有名／无名、单／多 Role、无 Role、integration 与降级夹具；水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 三路径身份与合法查询／吊销负控，再补原 SC 与增量；本条纯 MCP 无新增 WebUI，不强制浏览器。本次只文档优化，不运行客户端、初始化夹具或执行 UAT，测试台保持 NOT RUN，不据单测设计或宿主展示叙事为用户已验。
+
+## 11. `main @ 2a8feae9` 代码基线校准与上游 S2 对齐
+
+1. **顶层标题校准**：现网 `webui/server/proxy/mcp-proxy.ts`（L4372 `buildBasicInstructions`、L4643 `buildRoleAwareInstructionsUntimed`）已完成去代号，使用 `# MCP Gateway Data QA Runtime Instructions`。本 Spec §2 与 SC-15 统一对齐该现网标题，避免与 `REQ-0262` v0.4 及现网测试冲突。
+2. **无重活身份拼装、插入回退与缓存安全锚点**：
+   - `Identity`（`webui/server/proxy/identity.ts:106`）仅承载 `userId`、`tokenLabel`、`tokenHashPrefix`、`workloadClass` 等鉴权句柄；Agent 显示名（`users[].name`）、角色列表（`users[].roles`）及角色说明（`roles[id].description`）位于进程内已热读缓存的 `AccessConfig` 快照中。
+   - `buildBasicInstructions()`（`mcp-proxy.ts:4367`）保持身份无关的进程级预构建缓存；`decideInitializeInstructions` 降级分支（`mcp-proxy.ts:4503`）与 `integration` 静态极简路径（`mcp-proxy.ts:14333–14340`）应在预构建文本之上做逐请求轻量拼装，**不得**原地改写缓存、**不得**新增无界 `Map<agentId, string>` 缓存、**不得**触发 catalog/skills I/O 或阻塞式重载，也**不得**占用 `INSTRUCTIONS_WORK_MAX_CONCURRENT = 20` 槽位。
+   - **无 `## Visible Scope` 时的确定性插入回退**：存在 `## Visible Scope` 时插入其前；不存在时（如 `buildBasicInstructions()` 与 `integration_static`）插入在顶层标题 `# MCP Gateway Data QA Runtime Instructions` 之后、首个 `## ` 节之前，防止静默丢段。
+   - **字段清洗与快照兜底**：拼装前对 `displayName` 与 `role.description` 做单行化（折叠换行与控制字符、转义反引号），防止破坏 Markdown 结构；快照未命中显示名时回退 `<agentId>`，角色缺失时输出 `(none)`。
+3. **与 `REQ-0251` v0.2 S2 对齐**：`Roles:` 行仅输出 `access.yaml` 中实际解析的 Role ID，绝不把 `REQ-0251` 的职责包名称或虚拟岗位注入为 Role。
 
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.3-draft | 2026-12-12 | v0.45.0 去代号演进补齐：顶层指引标题改为领域中性 `# Data QA Runtime Instructions` 并与 `branding.yaml` 解耦，新增 SC-15；保持 S0 阶段不变 |
+| v0.4 | 2026-12-25 | v0.45.0 Batch 3 终稿确权（S2）：补充 `架构对齐` 头；校准 §2/SC-15 顶层标题为现网 `# MCP Gateway Data QA Runtime Instructions`；补充三路径无重活拼装基线并吸收独立对抗评审 Minor 意见（无 `Visible Scope` 确定性回退插入、单行化清洗、禁止无界按身份缓存）；独立评审 `PASS WITH MINOR`（零 Major） |
+| v0.3-draft | 2026-12-12 | v0.45.0 去代号演进补齐：顶层指引标题改为领域中性并与 `branding.yaml` 解耦，新增 SC-15；保持 S0 阶段不变 |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿供评审；委托人要求暂不开发 |

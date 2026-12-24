@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.2-draft |
+| 版本 | v0.3 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；发布 MCP 开发前置仍须独立关闭；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-12 仅文档优化授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
+| 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
+| 撰写日期 | 2026-12-03（定版 2026-12-25） |
+| 状态 | S2｜v0.3 终稿已确权（2026-12-25 独立对抗评审通过；未获开发授权；**≠ S3 开发授权；Spec §3 发布 MCP S3 开发前置不因 S2 定稿自动关闭**；UAT：NOT RUN）。 |
+| 授权边界 | 2026-12-25 仅终稿确权（S2）；未获开发授权；后续实施与 UAT 均须另行授权 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) SC-01–14；[UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；当前 NOT RUN |
 | 关联 Spec | [语义发布 Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) |
 
