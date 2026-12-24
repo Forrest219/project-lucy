@@ -1,0 +1,105 @@
+name: Lucy offline delivery 20261224-r3
+on:
+  push:
+    branches: [evidence/v0.44.2-20261224-r3]
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.run_attempt == 1 && github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      SHA: 002f3af4897319efca0dcf8e1ea293dcd4e6dac2
+      REV: 20261224-r3
+      OUT: inbox/delivery/20261224-r3
+      IMG: project-lucy:customer-amd64-0.44.2-20261224-002f3af4
+      KTX_VERSION: 0.16.0
+      K8S_GATE_SKIP_BUILD: "1"
+      K8S_GATE_SKIP_H4: "0"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112
+        with:
+          version: v3.16.4
+      - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3
+        with:
+          install_only: true
+      - name: Lock clean source and preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "$SHA"
+          cp -r .github/delivery-r2 "$RUNNER_TEMP/driver"
+          git switch --detach "$SHA"
+          test "$(uname -m)" = x86_64
+          npm ci --no-audit --no-fund
+          npm ci --prefix webui --no-audit --no-fund
+          node -e "require('./webui/node_modules/yaml')"
+          mkdir "$RUNNER_TEMP/cli"
+          curl -fsSL --retry 5 https://dl.k8s.io/release/v1.33.9/bin/linux/amd64/kubectl -o "$RUNNER_TEMP/cli/kubectl"
+          echo "9e33e3234c0842cd44a12c13e334b4ce930145ea84b855ce7cc0a7b6bc670c22  $RUNNER_TEMP/cli/kubectl" | sha256sum -c -
+          chmod 755 "$RUNNER_TEMP/cli/kubectl"
+          export PATH="$RUNNER_TEMP/cli:$PATH"
+          echo "$RUNNER_TEMP/cli" >> "$GITHUB_PATH"
+          kubectl version --client
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/deploy -p 'test_*.py' -q
+          node --test scripts/deploy/probe-customer-auth-state.test.mjs scripts/release/customer-bootstrap-state.test.mjs scripts/release/build-bootstrap-attachment.test.mjs scripts/gates/build-k8s-delivery-package.test.mjs scripts/release/delivery.test.mjs
+          npm run delivery -- plan 0.44.2 "$SHA" "$REV"
+          npm run delivery -- preflight 0.44.2 "$SHA" "$REV"
+          npm run lint:version
+          npm run lint:release-ledger
+          docker buildx create --name lucy-amd64 --driver docker-container
+          docker buildx inspect lucy-amd64 --bootstrap
+          openssl x509 -in "$RUNNER_TEMP/driver/recipient.crt" -checkend 10800 -noout
+          df -h .
+      - name: Build once and validate native image
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run delivery -- build 0.44.2 "$SHA" "$REV" --confirm "build:$SHA:$REV" || {
+            tail -50 "$OUT/image.log"; exit 1;
+          }
+          cat "$OUT/image.log"
+          mkdir "$OUT/evidence"
+          { docker context show; docker buildx version; docker buildx inspect lucy-amd64; helm version; kubectl version --client; uname -m; } > "$OUT/evidence/tools.log"
+          docker buildx rm lucy-amd64
+          docker tag "$IMG" project-lucy:ci-n
+          npm run gate:k8s-static > "$OUT/evidence/H1.log"
+          npm run smoke:p0:headless-config -- --root customer-config.example | tee "$OUT/evidence/G6-example.log"
+          cp -R customer-config.example "$RUNNER_TEMP/synthetic"
+          openssl rand -hex 24 > "$RUNNER_TEMP/synthetic/.ktx/secrets/customer-db-password"
+          npm run smoke:p0:headless-config -- --root "$RUNNER_TEMP/synthetic" --require-secret-files | tee "$OUT/evidence/G6-strict.log"
+      - name: H3 and H4 from 0.44.1
+        run: bash "$RUNNER_TEMP/driver/baseline.sh" 20261223-r1 52afa3c3cabb66744b1a90f79aeee45fe74d9db8d290dfba781bc14b18b504a1
+      - name: H3 and H4 from 0.42.3
+        run: bash "$RUNNER_TEMP/driver/baseline.sh" 20261215-r5 476cc8b48c757ad36130ce0b2f066da462852eb6d10930944eb10db597715a33
+      - name: Package after evidence checks
+        run: bash "$RUNNER_TEMP/driver/package.sh"
+      - name: Reimport and verify original archive offline
+        run: bash "$RUNNER_TEMP/driver/recheck.sh"
+      - name: Seal run receipts and files for local review
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "$OUT" || exit 0
+          if [[ ! -s "$OUT/delivery-manifest.json" && -s "$OUT/image.json" ]]; then
+            docker save "$IMG" | gzip -1 > "$OUT/recovery-only-image.tar.gz"
+          fi
+          tar -C inbox/delivery -cf - "$REV" | openssl cms -encrypt -stream -binary -aes-256-cbc -outform DER -out "$RUNNER_TEMP/offline.cms" "$RUNNER_TEMP/driver/recipient.crt"
+          sha256sum "$RUNNER_TEMP/offline.cms"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: sealed-20261224-r3
+          path: ${{ runner.temp }}/offline.cms
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
