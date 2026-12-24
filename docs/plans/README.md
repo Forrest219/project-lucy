@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [以 v0.44.2 原生 CI 镜像出 K8s 升级包](lucy-20261224-k8s-patch-upgrade-package-from-native-ci-image-plan.md) | 已执行：候选 `sha256:ac991f7c…`，集成验证包 `20261224-r1` 已作为非 Latest 发布；披露 REQ-0310 的 RS／RG 未执行、缺 0.42.3 Hive 内容、1 个服务端用例失败；`productionReady=false`；≠ 可上线。 |
 | [周期问询与管理端并发下的服务连续性 Plan](lucy-20261224-req0310-runtime-stability-plan.md) | REQ-0310（P0，v0.44.2）· S3｜v1.0，含连续性、目录成本、同栈混合校准与发布验证。 |
 | [以 v0.44.1 原生 CI 镜像出 K8s 升级包](lucy-20261223-k8s-upgrade-package-ci-image-promotion-plan.md) | 已执行：提升 tag 跑批原生镜像 `sha256:e7c16af2…`，集成验证包 `20261223-r1` 已作为非 Latest 发布；披露缺少 0.42.3 维护线 Hive 内容；`productionReady=false`；≠ 可上线。 |
 | [执行层重载同步刷新明细就绪缓存、单源受阻口径校准与 field_exposure_unavailable trace 补齐 Plan](lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-plan.md) | REQ-0309（P1，`v0.44.1`），**S5｜v1.0** PR #204 已合入 `main`，2026-12-23 完成隔离 Docker `lean` UAT PASS 与功能合同收口（≠ 可上线）。[正文](../backlog/entries/REQ-0309-detail-readiness-reload-cache-and-trace-parity.md) · [Spec](../specs/lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-spec.md) · [S5 收口](../reviews/2026-12-23-req0309-s5-closure-record.md) |
