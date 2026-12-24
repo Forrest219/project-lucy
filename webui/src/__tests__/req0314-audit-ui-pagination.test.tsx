@@ -454,6 +454,61 @@ describe("REQ-0314 T5 — Audit.tsx pagination readToken, errors, degradation", 
     });
   });
 
+  it("fires exactly one turns request (30d hours + 30d since) when clicking 近 30 天", async () => {
+    const turnsUrls: URL[] = [];
+    let recordTurns = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), "http://localhost");
+        if (url.pathname === "/api/admin/agents") {
+          return jsonResponse({ agents: [], version: 1, summary: {} });
+        }
+        if (url.pathname === "/api/admin/audit/facets") {
+          const facet = url.searchParams.get("facet") ?? "accessClass";
+          return jsonResponse({
+            schema_version: 1,
+            view: url.searchParams.get("view") ?? "turns",
+            facet,
+            readToken: url.searchParams.get("readToken") ?? "tok_turns",
+            status: "ready",
+            values: [],
+            reason: null,
+            observedAt: "2026-12-17T00:00:00.000Z"
+          });
+        }
+        if (url.pathname === "/api/admin/audit/turns") {
+          if (recordTurns) turnsUrls.push(url);
+          return jsonResponse(buildTurnsData());
+        }
+        return jsonResponse({});
+      })
+    );
+
+    renderAudit("/admin/audit");
+    await waitFor(() => {
+      expect(screen.getByTestId("audit-turn-row-lucy_turn_1")).toBeInTheDocument();
+    });
+
+    recordTurns = true;
+    fireEvent.click(screen.getByRole("button", { name: "近 30 天" }));
+    await waitFor(() => {
+      expect(turnsUrls).toHaveLength(1);
+    });
+    // Give React effects a chance to fire any redundant second request.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(turnsUrls).toHaveLength(1);
+    const request = turnsUrls[0]!;
+    expect(request.searchParams.get("hours")).toBe("720");
+    const sinceIso = request.searchParams.get("since");
+    expect(sinceIso).toEqual(expect.any(String));
+    const ageDays = (Date.now() - Date.parse(sinceIso!)) / 86_400_000;
+    expect(ageDays).toBeGreaterThan(28.9);
+    expect(ageDays).toBeLessThan(30.1);
+  });
+
   it("stops 30s polling on 409 AUDIT_READ_VIEW_EXPIRED until page 1 is refreshed", async () => {
     vi.useFakeTimers();
     const listUrls: URL[] = [];

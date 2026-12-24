@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -156,16 +156,18 @@ function traceQueryErrorText(error: ApiError): string {
 
 async function fetchTraceWithLegacyFallback<T extends object>(
   traceUrl: string,
-  legacyUrl: string
+  legacyUrl: string,
+  signal?: AbortSignal
 ): Promise<T> {
+  const options = signal ? { signal } : undefined;
   try {
-    return await apiGet<T>(traceUrl);
+    return await apiGet<T>(traceUrl, options);
   } catch (error) {
     if (
       error instanceof ApiError
       && (error.code === TRACE_READ_UNAVAILABLE_CODE || error.code === TRACE_SCHEMA_UNSUPPORTED_CODE)
     ) {
-      const legacy = await apiGet<T>(legacyUrl);
+      const legacy = await apiGet<T>(legacyUrl, options);
       return { ...legacy, __traceFallback: true } as T;
     }
     throw error;
@@ -2289,8 +2291,15 @@ export function Audit() {
   const sinceDefault = sinceForRange(range);
   const [since, setSince] = useState(sinceDefault);
   const [until, setUntil] = useState("");
+  // Preset clicks set `since` synchronously together with the URL range, so
+  // this effect must only react to range changes from outside (deep link,
+  // browser back/forward) or it re-fires a second query with a re-generated
+  // `since` and trips the heavy-query concurrency limit.
+  const lastSyncedRangeRef = useRef<RangePreset | null>(range);
 
   useEffect(() => {
+    if (lastSyncedRangeRef.current === range) return;
+    lastSyncedRangeRef.current = range;
     setSince(sinceForRange(range));
     setTimePreset(range);
     setPage(0);
@@ -2371,20 +2380,24 @@ export function Audit() {
   }
 
   function applyTimePreset(preset: TimePreset) {
+    if (preset === "1h" || preset === "24h" || preset === "7d" || preset === "30d") {
+      // React Router commits URL navigation inside a transition. Schedule the
+      // local `since`/range updates in the same transition lane so URL range
+      // and `since` commit together in ONE render — otherwise the urgent
+      // state update fires a stale-hours request before the URL catches up.
+      lastSyncedRangeRef.current = preset;
+      const nextSince = sinceForRange(preset);
+      startTransition(() => {
+        setTimePreset(preset);
+        setSince(nextSince);
+        setUntil("");
+        setReadTokenAnchor(null);
+        updateParam("range", preset);
+      });
+      return;
+    }
     setTimePreset(preset);
-    if (preset === "1h") {
-      setUntil("");
-      updateParam("range", "1h");
-    } else if (preset === "24h") {
-      setUntil("");
-      updateParam("range", "24h");
-    } else if (preset === "7d") {
-      setUntil("");
-      updateParam("range", "7d");
-    } else if (preset === "30d") {
-      setUntil("");
-      updateParam("range", "30d");
-    } else if (preset === "today") {
+    if (preset === "today") {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
       const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -2621,10 +2634,11 @@ export function Audit() {
 
   const turnsQuery = useQuery({
     queryKey: ["admin", "audit", "turns", turnsQueryStr, reloadNonce],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchTraceWithLegacyFallback<TraceTurnsData>(
         `/api/admin/audit/turns${turnsQueryStr}`,
-        `/api/admin/audit/turns${turnsLegacyQueryStr}`
+        `/api/admin/audit/turns${turnsLegacyQueryStr}`,
+        signal
       ),
     enabled: tab === "turns",
     retry: false,
@@ -2657,10 +2671,11 @@ export function Audit() {
 
   const callsQuery = useQuery({
     queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly, reloadNonce],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchTraceWithLegacyFallback<TraceCallsData>(
         `/api/admin/audit${callsQueryStr}`,
-        `/api/admin/audit${callsLegacyQueryStr}`
+        `/api/admin/audit${callsLegacyQueryStr}`,
+        signal
       ),
     enabled: tab === "calls",
     retry: false,
@@ -2707,7 +2722,7 @@ export function Audit() {
   });
   const callsSummaryQuery = useQuery({
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
-    queryFn: () => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`),
+    queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
     enabled: tab === "calls" && !isDirectEventMode && callsQuery.isSuccess,
     staleTime: 30_000,

@@ -11,7 +11,8 @@ const INDEX_DEFINITIONS = {
   idx_al_access_class_ts: `CREATE INDEX IF NOT EXISTS idx_al_access_class_ts ON access_log(call_access_class, ts)`,
   idx_al_ts_duration: `CREATE INDEX IF NOT EXISTS idx_al_ts_duration ON access_log(ts, duration_ms)`,
   idx_al_probe_turn: `CREATE INDEX IF NOT EXISTS idx_al_probe_turn ON access_log(lucy_turn_id, id) WHERE call_access_class = 'probe'`,
-  idx_al_probe_id: `CREATE INDEX IF NOT EXISTS idx_al_probe_id ON access_log(id) WHERE call_access_class = 'probe'`
+  idx_al_probe_id: `CREATE INDEX IF NOT EXISTS idx_al_probe_id ON access_log(id) WHERE call_access_class = 'probe'`,
+  idx_al_trace_cover: `CREATE INDEX IF NOT EXISTS idx_al_trace_cover ON access_log(ts, id, tool, outcome, primary_status, call_access_class, sql_sent, sql_exec, response_truncated, lucy_platform, (tables IS NOT NULL))`
 };
 
 const startedAt = Date.now();

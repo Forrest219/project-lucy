@@ -1,11 +1,12 @@
 /**
  * REQ-0314 T3 — idempotent SQLite index guard for the audit database.
  *
- * Manages the four trace-read performance indexes idempotently:
+ * Manages the five trace-read performance indexes idempotently:
  * - `idx_al_access_class_ts` — access-class filtered time scans
  * - `idx_al_ts_duration` — covering index for p95 + slow-call counts
  * - `idx_al_probe_turn` — partial covering index for reported turn probe checks
  * - `idx_al_probe_id` — partial covering index for inferred turn probe checks
+ * - `idx_al_trace_cover` — covering index for calls summary + native facets
  *
  * Small audit DBs (<= 50,000 access_log rows / `:memory:`) create missing
  * indexes synchronously. Large existing DBs defer creation to a single
@@ -20,6 +21,7 @@ export const ACCESS_CLASS_INDEX_NAME = "idx_al_access_class_ts";
 export const TS_DURATION_INDEX_NAME = "idx_al_ts_duration";
 export const PROBE_TURN_INDEX_NAME = "idx_al_probe_turn";
 export const PROBE_ID_INDEX_NAME = "idx_al_probe_id";
+export const TRACE_COVER_INDEX_NAME = "idx_al_trace_cover";
 
 export type AuditTraceIndexDefinition = { name: string; sql: string };
 
@@ -39,6 +41,10 @@ export const AUDIT_TRACE_INDEX_DEFINITIONS: readonly AuditTraceIndexDefinition[]
   {
     name: PROBE_ID_INDEX_NAME,
     sql: `CREATE INDEX IF NOT EXISTS ${PROBE_ID_INDEX_NAME} ON access_log(id) WHERE call_access_class = 'probe'`
+  },
+  {
+    name: TRACE_COVER_INDEX_NAME,
+    sql: `CREATE INDEX IF NOT EXISTS ${TRACE_COVER_INDEX_NAME} ON access_log(ts, id, tool, outcome, primary_status, call_access_class, sql_sent, sql_exec, response_truncated, lucy_platform, (tables IS NOT NULL))`
   }
 ];
 

@@ -975,18 +975,30 @@ export function loadWindowCallCountsFor(
     const totalRow = database
       .prepare("SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?")
       .get(totalSince) as { cnt: number };
-    const totalCallsInWindow = totalRow?.cnt ?? 0;
+    const totalCallsInWindow = Number(totalRow?.cnt ?? 0);
     if (p95Ms <= 0) return { totalCallsInWindow, slowCallsInFilter: 0 };
-    const conditions = ["ts >= ?", "duration_ms > ?"];
-    const params: Array<string | number> = [slowSince, p95Ms];
     if (user) {
-      conditions.push("user_id = ?");
-      params.push(user);
+      // Unary `+` keeps SQLite off idx_al_duration(duration_ms) so the
+      // selective idx_al_user_ts(user_id, ts) drives the scan.
+      const slowRow = database
+        .prepare(
+          `SELECT COUNT(*) AS cnt FROM access_log
+            WHERE user_id = ? AND ts >= ? AND +duration_ms > ?`
+        )
+        .get(user, slowSince, p95Ms) as { cnt: number };
+      return { totalCallsInWindow, slowCallsInFilter: Number(slowRow?.cnt ?? 0) };
     }
+    // Real UI requests pass an explicit `since` that rarely equals the
+    // clock-aligned window start. Keep `duration_ms` out of WHERE so SQLite
+    // cannot pick non-covering idx_al_duration(duration_ms) and is forced onto
+    // COVERING INDEX idx_al_ts_duration(ts, duration_ms).
     const slowRow = database
-      .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ${conditions.join(" AND ")}`)
-      .get(...params) as { cnt: number };
-    return { totalCallsInWindow, slowCallsInFilter: slowRow?.cnt ?? 0 };
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS cnt
+           FROM access_log WHERE ts >= ?`
+      )
+      .get(p95Ms, slowSince) as { cnt: number };
+    return { totalCallsInWindow, slowCallsInFilter: Number(slowRow?.cnt ?? 0) };
   } catch {
     return { totalCallsInWindow: 0, slowCallsInFilter: 0 };
   }
@@ -1418,7 +1430,10 @@ function buildCallsWhere(
   omit?: string,
   bag: SqlJoinBag = emptyJoinBag()
 ): { conditions: string[]; params: Record<string, unknown>; joins: SqlJoinBag } {
-  const conditions: string[] = ["access_log.id <= @maxCallId"];
+  // Unary `+` prevents SQLite from preferring an INTEGER PRIMARY KEY rowid
+  // range (a full heap scan) over the covering trace index when ANALYZE stats
+  // are present; `id <= maxCallId` is still enforced as a residual filter.
+  const conditions: string[] = ["+access_log.id <= @maxCallId"];
   const params: Record<string, unknown> = { maxCallId: watermark.maxCallId };
 
   if (filters.since) { conditions.push("access_log.ts >= @since"); params.since = filters.since; }
@@ -2428,7 +2443,7 @@ function aggregateCacheDbPath(database: Database.Database): string | null {
 
 function aggregateCacheKey(
   dbPath: string,
-  kind: "calls" | "turns",
+  kind: "calls" | "turns" | "turns-call-counts",
   watermark: TraceReadWatermark,
   fingerprint: string
 ): string {
@@ -3244,7 +3259,22 @@ function buildTurnsResultPayload(
   const totalSince = new Date(asOfMs - windowHours * 3_600_000).toISOString();
   const slowSince = typeof filters.since === "string" && filters.since ? filters.since : totalSince;
   const userFilter = typeof filters.user === "string" && filters.user ? filters.user : null;
-  const callCounts = loadWindowCallCountsFor(database, totalSince, slowSince, p95Ms, userFilter);
+  const callCountsCachePath = aggregateCacheDbPath(database);
+  const callCountsCacheKey = callCountsCachePath
+    ? aggregateCacheKey(
+        callCountsCachePath,
+        "turns-call-counts",
+        watermark,
+        canonicalAuditJson({ filters, p95Ms, totalSince, slowSince, userFilter })
+      )
+    : null;
+  let callCounts = ctx.fresh
+    ? undefined
+    : readCachedAggregate<{ totalCallsInWindow: number; slowCallsInFilter: number }>(callCountsCacheKey);
+  if (!callCounts) {
+    callCounts = loadWindowCallCountsFor(database, totalSince, slowSince, p95Ms, userFilter);
+    writeCachedAggregate(callCountsCacheKey, callCounts);
+  }
   return {
     total: args.total,
     totalExact: args.totalExact,

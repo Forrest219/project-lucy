@@ -12,7 +12,12 @@ import {
   TRACE_TRUNCATED_VALUES,
   TRACE_DELIVERY_STATE_VALUES
 } from "../../src/lib/audit-inquiry-trace-contract.js";
-import { accessGrade, isMcpProtocolMethod } from "../proxy/usage-classification.js";
+import {
+  accessGrade,
+  accessGradeSql,
+  isMcpProtocolMethod,
+  protocolConditionSql
+} from "../proxy/usage-classification.js";
 
 type AppLike = Awaited<ReturnType<typeof import("../index").buildServer>>;
 
@@ -902,13 +907,14 @@ async function seedBulkCallsAndTurns(callCount: number, turnCount: number): Prom
 }
 
 describe("REQ-0314 T3 — trace-read index maintenance", () => {
-  it("creates all four trace-read indexes synchronously on small databases", async () => {
+  it("creates all five trace-read indexes synchronously on small databases", async () => {
     await withProxyDb((db) => {
       for (const name of [
         "idx_al_access_class_ts",
         "idx_al_ts_duration",
         "idx_al_probe_turn",
-        "idx_al_probe_id"
+        "idx_al_probe_id",
+        "idx_al_trace_cover"
       ]) {
         db.exec(`DROP INDEX IF EXISTS ${name}`);
       }
@@ -936,8 +942,151 @@ describe("REQ-0314 T3 — trace-read index maintenance", () => {
       expect(byName.get("idx_al_probe_id")).toContain(
         "access_log(id) WHERE call_access_class = 'probe'"
       );
+      expect(byName.get("idx_al_trace_cover")).toContain(
+        "access_log(ts, id, tool, outcome, primary_status, call_access_class, sql_sent, sql_exec, response_truncated, lucy_platform, (tables IS NOT NULL))"
+      );
     } finally {
       database.close();
+    }
+  });
+});
+
+describe("REQ-0314 PR1 — covering index plans after ANALYZE on skewed scale data", () => {
+  it("keeps window counts and calls summary/facets on covering indexes, never idx_al_duration or heap lookups", async () => {
+    await withProxyDb(() => undefined);
+    const db = new Database(auditDbPath);
+    try {
+      const now = Date.now();
+      const since = new Date(now - 22 * 3_600_000).toISOString();
+      const until = new Date(now + 60_000).toISOString();
+      const totalSince = new Date(now - 21 * 3_600_000).toISOString();
+      const rowCount = 20_000;
+      const insert = db.prepare(
+        `INSERT INTO access_log (
+          ts, user_id, tool, tables, outcome, duration_ms, request_id, lucy_turn_id,
+          call_access_class, sql_sent, sql_exec, response_truncated, primary_status, lucy_platform
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+      );
+      db.transaction(() => {
+        for (let i = 0; i < rowCount; i += 1) {
+          insert.run(
+            new Date(now - 20 * 3_600_000 + i * 1000).toISOString(),
+            `u-${i % 4}`,
+            i % 3 === 0 ? "lucy_catalog" : "lucy_query",
+            i % 4 === 0 ? null : "[\"dataforai.orders\"]",
+            i % 5 === 0 ? "error" : i % 7 === 0 ? "denied" : "ok",
+            i % 20 === 0 ? 5000 : 10,
+            `skew-req-${i}`,
+            `skew_turn_${i % 50}`,
+            i % 4 === 0 ? "integration" : "interactive",
+            i % 2 === 0 ? "yes" : "no",
+            i % 6 === 0 ? "failed" : "ok",
+            i % 3 === 0 ? 1 : 0,
+            i % 5 === 0 ? "failed" : "succeeded",
+            i % 10 === 0 ? "mcp-playground" : null
+          );
+        }
+      })();
+      db.exec("ANALYZE");
+
+      const details = (sql: string, params: Record<string, unknown>): string =>
+        (db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(params) as Array<{ detail: string }>)
+          .map((row) => row.detail)
+          .join("\n");
+
+      // Fix 1: explicit-`since` window counts must stay on covering indexes.
+      const core = await import("../admin/audit-inquiry-trace-query-core");
+      expect(core.loadWindowCallCountsFor(db, totalSince, since, 100, null)).toEqual({
+        totalCallsInWindow: rowCount,
+        slowCallsInFilter: 1000
+      });
+      expect(core.loadWindowCallCountsFor(db, since, since, 100, null)).toEqual({
+        totalCallsInWindow: rowCount,
+        slowCallsInFilter: 1000
+      });
+      expect(core.loadWindowCallCountsFor(db, totalSince, since, 100, "u-0")).toEqual({
+        totalCallsInWindow: rowCount,
+        slowCallsInFilter: 1000
+      });
+
+      const slowSumPlan = details(
+        `SELECT COALESCE(SUM(CASE WHEN duration_ms > @p95 THEN 1 ELSE 0 END), 0) AS cnt
+           FROM access_log WHERE ts >= @since`,
+        { p95: 100, since }
+      );
+      expect(slowSumPlan).toContain("COVERING INDEX idx_al_ts_duration");
+      expect(slowSumPlan).not.toContain("idx_al_duration");
+
+      const combinedPlan = details(
+        `SELECT COUNT(*) AS total_cnt,
+                COALESCE(SUM(CASE WHEN duration_ms > @p95 THEN 1 ELSE 0 END), 0) AS slow_cnt
+           FROM access_log WHERE ts >= @since`,
+        { p95: 100, since }
+      );
+      expect(combinedPlan).toContain("COVERING INDEX idx_al_ts_duration");
+      expect(combinedPlan).not.toContain("idx_al_duration");
+
+      const totalPlan = details(
+        `SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= @since`,
+        { since: totalSince }
+      );
+      expect(totalPlan).toMatch(/COVERING INDEX idx_al_ts/);
+      expect(totalPlan).not.toContain("idx_al_duration");
+
+      const slowUserPlan = details(
+        `SELECT COUNT(*) AS cnt FROM access_log
+          WHERE user_id = @user AND ts >= @since AND +duration_ms > @p95`,
+        { user: "u-0", since, p95: 100 }
+      );
+      expect(slowUserPlan).toContain("idx_al_user_ts");
+      expect(slowUserPlan).not.toContain("idx_al_duration");
+
+      // Fix 3: summarizeCallsSql + all six direct calls facets are covering.
+      const proto = protocolConditionSql("access_log").sql;
+      const grade = accessGradeSql("access_log").sql;
+      const where = [
+        "+access_log.id <= @maxCallId",
+        "access_log.ts >= @since",
+        "access_log.ts <= @until",
+        `NOT ${proto}`,
+        `(${grade}) <> 'connect'`
+      ].join(" AND ");
+      const params = { maxCallId: rowCount, since, until };
+      const protoCoalesced = `COALESCE((${proto}), 0)`;
+      const summarizeSql = `SELECT
+          CASE WHEN typeof(access_log.primary_status) = 'text' THEN access_log.primary_status ELSE NULL END AS primary_status,
+          CASE WHEN typeof(access_log.outcome) = 'text' THEN access_log.outcome ELSE NULL END AS outcome,
+          COUNT(*) AS cnt,
+          COALESCE(SUM(CASE WHEN ${protoCoalesced} THEN 1 ELSE 0 END), 0) AS protocol_calls,
+          COALESCE(SUM(CASE WHEN ${protoCoalesced} THEN 0 ELSE 1 END), 0) AS business_calls,
+          COALESCE(SUM(CASE WHEN typeof(access_log.outcome) = 'text' AND access_log.outcome = 'denied' THEN 1 ELSE 0 END), 0) AS denied_calls,
+          COALESCE(SUM(CASE WHEN NOT ${protoCoalesced} AND access_log.tables IS NOT NULL THEN 1 ELSE 0 END), 0) AS data_bearing_calls
+        FROM access_log WHERE ${where} GROUP BY 1, 2`;
+      const summarizePlan = details(summarizeSql, params);
+      expect(summarizePlan).toContain("COVERING INDEX idx_al_trace_cover");
+      expect(summarizePlan).not.toContain("idx_al_duration");
+
+      const sqlLiterals = (values: readonly string[]) =>
+        values.map((value) => `'${value.replaceAll("'", "''")}'`).join(", ");
+      const facetExpressions: Record<string, string> = {
+        accessClass: `CASE WHEN (typeof(access_log.call_access_class) = 'text' AND access_log.call_access_class IN (${sqlLiterals(TRACE_ACCESS_CLASS_VALUES)})) THEN access_log.call_access_class ELSE 'unclassified' END`,
+        outcome: `CASE WHEN (typeof(access_log.outcome) = 'text' AND access_log.outcome IN ('ok', 'error', 'denied', 'budget_stop')) THEN access_log.outcome WHEN access_log.primary_status = 'budget_stopped' THEN 'budget_stop' ELSE 'unknown' END`,
+        truncated: `CASE WHEN access_log.response_truncated IN (1, '1') THEN 'true' WHEN access_log.response_truncated IN (0, '0') THEN 'false' ELSE 'unknown' END`,
+        sqlSent: `CASE WHEN (typeof(access_log.sql_sent) = 'text' AND access_log.sql_sent IN (${sqlLiterals(TRACE_SQL_SENT_VALUES)})) THEN access_log.sql_sent ELSE 'unknown' END`,
+        sqlExec: `CASE WHEN (typeof(access_log.sql_exec) = 'text' AND access_log.sql_exec IN (${sqlLiterals(TRACE_SQL_EXEC_VALUES)})) THEN access_log.sql_exec ELSE 'unknown' END`,
+        tool: `COALESCE(access_log.tool, '')`
+      };
+      for (const [facet, expr] of Object.entries(facetExpressions)) {
+        const facetPlan = details(
+          `SELECT ${expr} AS value, COUNT(*) AS cnt FROM access_log WHERE ${where} GROUP BY 1`,
+          params
+        );
+        expect(facetPlan, facet).toContain("COVERING INDEX idx_al_trace_cover");
+        expect(facetPlan, facet).not.toContain("idx_al_duration");
+        expect(facetPlan, facet).not.toContain("INTEGER PRIMARY KEY");
+      }
+    } finally {
+      db.close();
     }
   });
 });
@@ -1096,12 +1245,13 @@ describe("REQ-0314 T1/T2/T4 — >50k row window, index plans, readToken paging",
     }
   }, 60_000);
 
-  it("creates all four trace-read indexes off-thread for large existing DBs without blocking readyz", async () => {
+  it("creates all five trace-read indexes off-thread for large existing DBs without blocking readyz", async () => {
     const expectedIndexes = [
       "idx_al_access_class_ts",
       "idx_al_ts_duration",
       "idx_al_probe_turn",
-      "idx_al_probe_id"
+      "idx_al_probe_id",
+      "idx_al_trace_cover"
     ];
     const now = Date.now();
     const since = new Date(now - 22 * 3_600_000).toISOString();
