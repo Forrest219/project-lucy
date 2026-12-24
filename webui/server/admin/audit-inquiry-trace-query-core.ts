@@ -958,6 +958,20 @@ export function loadWindowCallCountsFor(
   user: string | null
 ): { totalCallsInWindow: number; slowCallsInFilter: number } {
   try {
+    if (p95Ms > 0 && slowSince === totalSince && !user) {
+      // Single covering pass over idx_al_ts_duration(ts, duration_ms).
+      const row = database
+        .prepare(
+          `SELECT COUNT(*) AS total_cnt,
+                  COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS slow_cnt
+             FROM access_log WHERE ts >= ?`
+        )
+        .get(p95Ms, totalSince) as { total_cnt?: number; slow_cnt?: number } | undefined;
+      return {
+        totalCallsInWindow: Number(row?.total_cnt ?? 0),
+        slowCallsInFilter: Number(row?.slow_cnt ?? 0)
+      };
+    }
     const totalRow = database
       .prepare("SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?")
       .get(totalSince) as { cnt: number };
@@ -1741,37 +1755,52 @@ function summarizeCallsSql(
 ): { total: number; summary: AnyRow } {
   const where = conditions.join(" AND ");
   const proto = `COALESCE((${protocolConditionSql("access_log").sql}), 0)`;
-  const agg = database
-    .prepare(
-      `SELECT
-         COUNT(*) AS total,
-         COALESCE(SUM(CASE WHEN ${proto} THEN 1 ELSE 0 END), 0) AS protocol_calls,
-         COALESCE(SUM(CASE WHEN ${proto} THEN 0 ELSE 1 END), 0) AS business_calls,
-         COALESCE(SUM(CASE WHEN typeof(access_log.outcome) = 'text' AND access_log.outcome = 'denied' THEN 1 ELSE 0 END), 0) AS denied_calls,
-         COALESCE(SUM(CASE WHEN NOT ${proto} AND access_log.tables IS NOT NULL THEN 1 ELSE 0 END), 0) AS data_bearing_calls
-       FROM ${fromSql} WHERE ${where}`
-    )
-    .get(params) as AnyRow;
+  // Single GROUP BY scan; JS sums the <= 25 grouped rows (exact same totals
+  // and primary-status breakdown as separate agg + groups queries).
   const groups = database
     .prepare(
       `SELECT
          CASE WHEN typeof(access_log.primary_status) = 'text' THEN access_log.primary_status ELSE NULL END AS primary_status,
          CASE WHEN typeof(access_log.outcome) = 'text' THEN access_log.outcome ELSE NULL END AS outcome,
-         COUNT(*) AS cnt
+         COUNT(*) AS cnt,
+         COALESCE(SUM(CASE WHEN ${proto} THEN 1 ELSE 0 END), 0) AS protocol_calls,
+         COALESCE(SUM(CASE WHEN ${proto} THEN 0 ELSE 1 END), 0) AS business_calls,
+         COALESCE(SUM(CASE WHEN typeof(access_log.outcome) = 'text' AND access_log.outcome = 'denied' THEN 1 ELSE 0 END), 0) AS denied_calls,
+         COALESCE(SUM(CASE WHEN NOT ${proto} AND access_log.tables IS NOT NULL THEN 1 ELSE 0 END), 0) AS data_bearing_calls
        FROM ${fromSql} WHERE ${where}
        GROUP BY 1, 2`
     )
-    .all(params) as Array<{ primary_status?: string | null; outcome?: string | null; cnt: number }>;
+    .all(params) as Array<{
+      primary_status?: string | null;
+      outcome?: string | null;
+      cnt: number;
+      protocol_calls?: number;
+      business_calls?: number;
+      denied_calls?: number;
+      data_bearing_calls?: number;
+    }>;
+  let total = 0;
+  let protocolCalls = 0;
+  let businessCalls = 0;
+  let deniedCalls = 0;
+  let dataBearingCalls = 0;
+  for (const group of groups) {
+    total += Number(group.cnt ?? 0);
+    protocolCalls += Number(group.protocol_calls ?? 0);
+    businessCalls += Number(group.business_calls ?? 0);
+    deniedCalls += Number(group.denied_calls ?? 0);
+    dataBearingCalls += Number(group.data_bearing_calls ?? 0);
+  }
   const ps = countPrimaryStatusesFromAggregates(groups);
   const summary = emptyCallsSummary();
-  summary.protocolCalls = Number(agg.protocol_calls ?? 0);
-  summary.businessCalls = Number(agg.business_calls ?? 0);
-  summary.deniedCalls = Number(agg.denied_calls ?? 0);
-  summary.dataBearingCalls = Number(agg.data_bearing_calls ?? 0);
+  summary.protocolCalls = protocolCalls;
+  summary.businessCalls = businessCalls;
+  summary.deniedCalls = deniedCalls;
+  summary.dataBearingCalls = dataBearingCalls;
   summary.primaryStatus = ps.counts;
   summary.primaryStatusClosed = ps.closed;
   summary.legacyOutcome = ps.legacyOutcomeCounts;
-  return { total: Number(agg.total ?? 0), summary };
+  return { total, summary };
 }
 
 function buildAuthFailureWhere(
@@ -2370,6 +2399,71 @@ export function p95LatencyMs(database: Database.Database, hours: number, asOfMs:
   return value;
 }
 
+// ─── Immutable snapshot aggregate cache (REQ-0314 readToken paging) ─────────
+//
+// Fresh page-0 requests always recompute from SQLite and store the snapshot
+// keyed by db + frozen watermark + filter/query fingerprint. Continuation pages
+// (readToken, `!fresh`) read the cached snapshot first so they skip the
+// full-window aggregate scan entirely. File DBs only (workers run the core).
+const AGGREGATE_CACHE_TTL_MS = 120_000;
+const AGGREGATE_CACHE_MAX_ENTRIES = 64;
+
+type CallsFastPathAggregate = { total: number; summary: AnyRow };
+type TurnsFastPathAggregate = {
+  total: number;
+  kindCounts: { real: number; unreportedQuery: number; sessionVisit: number };
+  reportedCount: number;
+  inferredCount: number;
+  hiddenCounts: TraceReadHiddenCounts;
+};
+
+const aggregateCache = new Map<string, { value: unknown; expiresAt: number }>();
+
+function aggregateCacheDbPath(database: Database.Database): string | null {
+  const dbPath = (database as unknown as { name?: string }).name ?? "";
+  if (!dbPath || dbPath === ":memory:") return null;
+  if ((database as unknown as { memory?: boolean }).memory) return null;
+  return dbPath;
+}
+
+function aggregateCacheKey(
+  dbPath: string,
+  kind: "calls" | "turns",
+  watermark: TraceReadWatermark,
+  fingerprint: string
+): string {
+  const digest = createHash("sha256").update(fingerprint).digest("hex");
+  return [
+    dbPath,
+    kind,
+    watermark.issuedAt,
+    watermark.maxCallId,
+    watermark.maxInquiryNo,
+    watermark.membershipGeneration,
+    digest
+  ].join("|");
+}
+
+function readCachedAggregate<T>(key: string | null): T | undefined {
+  if (!key) return undefined;
+  const entry = aggregateCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    aggregateCache.delete(key);
+    return undefined;
+  }
+  return entry.value as T;
+}
+
+function writeCachedAggregate(key: string | null, value: unknown): void {
+  if (!key) return;
+  if (aggregateCache.size >= AGGREGATE_CACHE_MAX_ENTRIES && !aggregateCache.has(key)) {
+    const oldest = aggregateCache.keys().next().value;
+    if (oldest !== undefined) aggregateCache.delete(oldest);
+  }
+  aggregateCache.set(key, { value, expiresAt: Date.now() + AGGREGATE_CACHE_TTL_MS });
+}
+
 export function projectionStatusSafe(database: Database.Database, reader: ReadonlySecurityReader | null): ProjectionStatus {
   if (!reader) {
     return { complete: false, cursor: 0, latestSeq: 0, lag: 0, delayMs: 0, reason: "security_store_unavailable" };
@@ -2808,7 +2902,8 @@ function buildTurnsUnionSql(
   database: Database.Database,
   filters: CanonicalFilters,
   watermark: TraceReadWatermark,
-  omit?: string
+  omit?: string,
+  options?: { skipAccessClass?: boolean }
 ): TurnsUnionResult {
   const params: Record<string, unknown> = {
     maxCallId: watermark.maxCallId,
@@ -2841,6 +2936,9 @@ function buildTurnsUnionSql(
     const previewExpr = columnExists(database, "conversation_turns", "question_preview")
       ? "ct.question_preview"
       : "NULL";
+    const accessClassExpr = options?.skipAccessClass
+      ? "'unclassified' AS access_class"
+      : `CASE WHEN ${probeExists} THEN 'probe' WHEN ${baseIn} THEN ${baseVal} ELSE 'unclassified' END AS access_class`;
     branches.push(`SELECT
       ct.turn_id AS id,
       'reported' AS source,
@@ -2850,7 +2948,7 @@ function buildTurnsUnionSql(
       ct.question_summary AS question_summary,
       ${previewExpr} AS question_preview,
       (${reportedTurnQuestionStateSql(database)}) AS question_state,
-      CASE WHEN ${probeExists} THEN 'probe' WHEN ${baseIn} THEN ${baseVal} ELSE 'unclassified' END AS access_class,
+      ${accessClassExpr},
       'real' AS kind,
       NULL AS source_summary
     FROM conversation_turns ct WHERE ${branchConds("ct", "created_at").join(" AND ")}`);
@@ -2869,6 +2967,9 @@ function buildTurnsUnionSql(
     const sourceSummaryExpr = columnExists(database, "inferred_turns", "source_summary")
       ? "it.source_summary"
       : "NULL";
+    const accessClassExpr = options?.skipAccessClass
+      ? "'unclassified' AS access_class"
+      : `CASE WHEN ${probeExists} THEN 'probe' WHEN ${baseIn} THEN ${baseVal} ELSE 'unclassified' END AS access_class`;
     branches.push(`SELECT
       it.inferred_turn_id AS id,
       'inferred' AS source,
@@ -2878,7 +2979,7 @@ function buildTurnsUnionSql(
       it.question_summary AS question_summary,
       NULL AS question_preview,
       'unreported' AS question_state,
-      CASE WHEN ${probeExists} THEN 'probe' WHEN ${baseIn} THEN ${baseVal} ELSE 'unclassified' END AS access_class,
+      ${accessClassExpr},
       ${kindExpr} AS kind,
       ${sourceSummaryExpr} AS source_summary
     FROM inferred_turns it WHERE ${branchConds("it", "started_at").join(" AND ")}`);
@@ -3117,6 +3218,7 @@ type TurnsResultContext = {
   writeHealthFailures: number | null;
   inferredRebuild: unknown;
   reader: ReadonlySecurityReader | null;
+  fresh: boolean;
 };
 
 function buildTurnsResultPayload(
@@ -3181,39 +3283,65 @@ function runTurnsFastPath(
   args: { limit: number; offset: number; token: string }
 ): AnyRow {
   const { database, filters, watermark, scope } = ctx;
-  // Single scan for total / kind / source counts and hidden access-class counts.
-  // The access-class filter is applied in JS to mirror buildTurnsUnionSql's
-  // handling of "all", string values and non-string values.
-  const hiddenBuilt = buildTurnsUnionSql(database, filters, watermark, "accessClass");
   const requestedAccessClass = filters.accessClass;
-  const aggRows = database
-    .prepare(
-      `SELECT k.source AS source, k.kind AS kind, k.access_class AS access_class, COUNT(*) AS cnt
-         FROM (${hiddenBuilt.sql}) AS k
-        GROUP BY k.source, k.kind, k.access_class`
-    )
-    .all(hiddenBuilt.params) as Array<{ source: string; kind: string; access_class: string; cnt: number }>;
-  const hiddenCounts: TraceReadHiddenCounts = { interactive: 0, integration: 0, probe: 0, unclassified: 0 };
-  const kindCounts = { real: 0, unreportedQuery: 0, sessionVisit: 0 };
-  let total = 0;
-  let reportedCount = 0;
-  let inferredCount = 0;
-  for (const row of aggRows) {
-    const cnt = Number(row.cnt ?? 0);
-    const accessKey = row.access_class as keyof TraceReadHiddenCounts;
-    if (accessKey in hiddenCounts) hiddenCounts[accessKey] += cnt;
-    const matchesAccessClass = requestedAccessClass === "all"
-      || (typeof requestedAccessClass === "string" && row.access_class === requestedAccessClass);
-    if (!matchesAccessClass) continue;
-    total += cnt;
-    if (row.kind === "real") kindCounts.real += cnt;
-    else if (row.kind === "unreported_query") kindCounts.unreportedQuery += cnt;
-    else kindCounts.sessionVisit += cnt;
-    if (row.source === "reported") reportedCount += cnt;
-    else inferredCount += cnt;
+  const cachePath = aggregateCacheDbPath(database);
+  const cacheKey = cachePath
+    ? aggregateCacheKey(
+        cachePath,
+        "turns",
+        watermark,
+        canonicalAuditJson({
+          filters,
+          maxCallId: watermark.maxCallId,
+          maxInquiryNo: watermark.maxInquiryNo
+        })
+      )
+    : null;
+  let aggregate = ctx.fresh ? undefined : readCachedAggregate<TurnsFastPathAggregate>(cacheKey);
+  if (!aggregate) {
+    // Single scan for total / kind / source counts and hidden access-class counts.
+    // The access-class filter is applied in JS to mirror buildTurnsUnionSql's
+    // handling of "all", string values and non-string values.
+    const hiddenBuilt = buildTurnsUnionSql(database, filters, watermark, "accessClass");
+    const aggRows = database
+      .prepare(
+        `SELECT k.source AS source, k.kind AS kind, k.access_class AS access_class, COUNT(*) AS cnt
+           FROM (${hiddenBuilt.sql}) AS k
+          GROUP BY k.source, k.kind, k.access_class`
+      )
+      .all(hiddenBuilt.params) as Array<{ source: string; kind: string; access_class: string; cnt: number }>;
+    const hiddenCounts: TraceReadHiddenCounts = { interactive: 0, integration: 0, probe: 0, unclassified: 0 };
+    const kindCounts = { real: 0, unreportedQuery: 0, sessionVisit: 0 };
+    let total = 0;
+    let reportedCount = 0;
+    let inferredCount = 0;
+    for (const row of aggRows) {
+      const cnt = Number(row.cnt ?? 0);
+      const accessKey = row.access_class as keyof TraceReadHiddenCounts;
+      if (accessKey in hiddenCounts) hiddenCounts[accessKey] += cnt;
+      const matchesAccessClass = requestedAccessClass === "all"
+        || (typeof requestedAccessClass === "string" && row.access_class === requestedAccessClass);
+      if (!matchesAccessClass) continue;
+      total += cnt;
+      if (row.kind === "real") kindCounts.real += cnt;
+      else if (row.kind === "unreported_query") kindCounts.unreportedQuery += cnt;
+      else kindCounts.sessionVisit += cnt;
+      if (row.source === "reported") reportedCount += cnt;
+      else inferredCount += cnt;
+    }
+    aggregate = { total, kindCounts, reportedCount, inferredCount, hiddenCounts };
+    writeCachedAggregate(cacheKey, aggregate);
   }
+  const hiddenCounts: TraceReadHiddenCounts = { ...aggregate.hiddenCounts };
+  const kindCounts = { ...aggregate.kindCounts };
 
-  const built = buildTurnsUnionSql(database, filters, watermark, undefined);
+  // The key page only selects `id, source, started_at`; when accessClass is
+  // "all" the outer WHERE has no access-class predicate, so skip the
+  // correlated probeExists evaluation for every turn (buildTurnPage computes
+  // exact accessClass for the <= limit returned turns).
+  const built = buildTurnsUnionSql(database, filters, watermark, undefined, {
+    skipAccessClass: requestedAccessClass === "all"
+  });
   const keyRows = database
     .prepare(
       `SELECT k.id AS id, k.source AS source, k.started_at AS started_at
@@ -3224,16 +3352,16 @@ function runTurnsFastPath(
   const { turns: pageTurns } = buildTurnPage(database, keys, watermark, scope);
 
   return buildTurnsResultPayload(ctx, {
-    total,
+    total: aggregate.total,
     totalExact: true,
     partialScan: false,
-    hasMore: args.offset + pageTurns.length < total,
+    hasMore: args.offset + pageTurns.length < aggregate.total,
     scannedRows: 0,
     pageTurns,
     hiddenCounts,
     kindCounts,
-    reportedCount,
-    inferredCount,
+    reportedCount: aggregate.reportedCount,
+    inferredCount: aggregate.inferredCount,
     token: args.token
   });
 }
@@ -3394,7 +3522,8 @@ export function runTraceTurnsQueryCore(input: TraceTurnsQueryInput): TraceCoreOu
         asOfIso,
         writeHealthFailures,
         inferredRebuild,
-        reader
+        reader,
+        fresh
       };
       const hasDerivedFilter = Boolean(
         (typeof filters.shape === "string" && filters.shape)
@@ -3425,6 +3554,7 @@ type CallsResultContext = {
   writeHealthFailures: number | null;
   reader: ReadonlySecurityReader | null;
   token: string;
+  fresh: boolean;
 };
 
 function callsTraceRead(ctx: CallsResultContext): TraceReadBlock {
@@ -3528,9 +3658,28 @@ function runCallsFastPath(
   const fromSql = callsFromSql(bag);
   const baseCond = where.conditions.join(" AND ");
   const projection = qualifiedAccessLogProjection(database);
-  // The summary aggregate already computes COUNT(*) over the same window; reuse
-  // its total instead of scanning the full window a second time.
-  const { total: rawTotal, summary } = summarizeCallsSql(database, fromSql, where.conditions, where.params);
+  const cachePath = aggregateCacheDbPath(database);
+  const cacheKey = cachePath
+    ? aggregateCacheKey(
+        cachePath,
+        "calls",
+        watermark,
+        canonicalAuditJson({ fromSql, conditions: where.conditions, params: where.params })
+      )
+    : null;
+  let aggregate = ctx.fresh ? undefined : readCachedAggregate<CallsFastPathAggregate>(cacheKey);
+  if (!aggregate) {
+    // The summary aggregate already computes COUNT(*) over the same window;
+    // reuse its total instead of scanning the full window a second time.
+    aggregate = summarizeCallsSql(database, fromSql, where.conditions, where.params);
+    writeCachedAggregate(cacheKey, aggregate);
+  }
+  const rawTotal = aggregate.total;
+  const summary: AnyRow = {
+    ...aggregate.summary,
+    primaryStatus: { ...(aggregate.summary.primaryStatus ?? {}) },
+    legacyOutcome: { ...(aggregate.summary.legacyOutcome ?? {}) }
+  };
 
   const pageLites: CallLite[] = [];
   const pageRows: AnyRow[] = [];
@@ -3730,7 +3879,8 @@ export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOu
         asOfIso,
         writeHealthFailures,
         reader,
-        token
+        token,
+        fresh
       };
       if (wantsStep) return runCallsStep(ctx, stepEventId);
       const hasDeliveryStateFilter = typeof filters.deliveryState === "string" && filters.deliveryState;

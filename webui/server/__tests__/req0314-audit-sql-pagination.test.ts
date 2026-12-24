@@ -901,6 +901,47 @@ async function seedBulkCallsAndTurns(callCount: number, turnCount: number): Prom
   });
 }
 
+describe("REQ-0314 T3 — trace-read index maintenance", () => {
+  it("creates all four trace-read indexes synchronously on small databases", async () => {
+    await withProxyDb((db) => {
+      for (const name of [
+        "idx_al_access_class_ts",
+        "idx_al_ts_duration",
+        "idx_al_probe_turn",
+        "idx_al_probe_id"
+      ]) {
+        db.exec(`DROP INDEX IF EXISTS ${name}`);
+      }
+    });
+    const { AUDIT_TRACE_INDEX_NAMES, ensureAuditTraceIndexes } = await import(
+      "../admin/audit-index-maintenance"
+    );
+    const database = new Database(auditDbPath);
+    try {
+      ensureAuditTraceIndexes(database, auditDbPath);
+      // Idempotent: a second call finds every index present and does nothing.
+      ensureAuditTraceIndexes(database, auditDbPath);
+      const rows = database
+        .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'access_log'")
+        .all() as Array<{ name: string; sql: string }>;
+      const byName = new Map(rows.map((row) => [row.name, row.sql]));
+      for (const name of AUDIT_TRACE_INDEX_NAMES) {
+        expect(byName.has(name), name).toBe(true);
+      }
+      expect(byName.get("idx_al_access_class_ts")).toContain("access_log(call_access_class, ts)");
+      expect(byName.get("idx_al_ts_duration")).toContain("access_log(ts, duration_ms)");
+      expect(byName.get("idx_al_probe_turn")).toContain(
+        "access_log(lucy_turn_id, id) WHERE call_access_class = 'probe'"
+      );
+      expect(byName.get("idx_al_probe_id")).toContain(
+        "access_log(id) WHERE call_access_class = 'probe'"
+      );
+    } finally {
+      database.close();
+    }
+  });
+});
+
 describe("REQ-0314 T1/T2/T4 — >50k row window, index plans, readToken paging", () => {
   it("serves calls/turns pages and native facets on 60k rows without the legacy cap", async () => {
     const now = Date.now();
@@ -995,22 +1036,89 @@ describe("REQ-0314 T1/T2/T4 — >50k row window, index plans, readToken paging",
         )
         .all(0, since, until) as Array<{ detail: string }>;
       expect(inferredPlan.some((row) => row.detail.includes("idx_it_started"))).toBe(true);
+
+      // REQ-0314 PR1: p95 + slow-call counts use the covering index.
+      const p95Plan = planDb
+        .prepare(
+          `EXPLAIN QUERY PLAN
+           SELECT duration_ms FROM access_log WHERE ts >= ? ORDER BY duration_ms ASC LIMIT 1 OFFSET ?`
+        )
+        .all(since, 5) as Array<{ detail: string }>;
+      expect(p95Plan.some((row) => row.detail.includes("COVERING INDEX idx_al_ts_duration"))).toBe(true);
+
+      const slowCountPlan = planDb
+        .prepare(
+          `EXPLAIN QUERY PLAN
+           SELECT COUNT(*) AS total_cnt,
+                  COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS slow_cnt
+             FROM access_log WHERE ts >= ?`
+        )
+        .all(30, since) as Array<{ detail: string }>;
+      expect(slowCountPlan.some((row) => row.detail.includes("COVERING INDEX idx_al_ts_duration"))).toBe(true);
+
+      // REQ-0314 PR1: correlated probeExists uses the partial covering indexes.
+      // SQLite labels idx_al_probe_turn "USING INDEX" (not "COVERING") because
+      // its partial-index predicate column `call_access_class` sits past column
+      // ordinal 64 on the wide access_log table; EXPLAIN still shows no column
+      // read from the access_log table cursor (index-only, inert DeferredSeek).
+      const probeTurnSql = `SELECT ct.turn_id FROM conversation_turns ct
+            WHERE EXISTS (SELECT 1 FROM access_log al
+                           WHERE al.lucy_turn_id = ct.turn_id
+                             AND al.id <= ?
+                             AND al.call_access_class = 'probe')`;
+      const probeTurnPlan = planDb
+        .prepare(`EXPLAIN QUERY PLAN ${probeTurnSql}`)
+        .all(60_000) as Array<{ detail: string }>;
+      expect(probeTurnPlan.some((row) => row.detail.includes("INDEX idx_al_probe_turn"))).toBe(true);
+      expect(probeTurnPlan.some((row) => row.detail.includes("SCAN al"))).toBe(false);
+      const probeTurnOps = planDb.prepare(`EXPLAIN ${probeTurnSql}`).all(60_000) as Array<{
+        opcode: string;
+        p1: number;
+        p4: unknown;
+      }>;
+      // Table cursors are opened with a numeric column-count p4; index cursors
+      // carry a "k(...)" key descriptor.
+      const probeTurnTableCursors = new Set(
+        probeTurnOps
+          .filter(
+            (op) =>
+              op.opcode === "OpenRead" &&
+              typeof op.p4 === "string" &&
+              /^\d+$/.test(op.p4)
+          )
+          .map((op) => op.p1)
+      );
+      expect(
+        probeTurnOps.some((op) => op.opcode === "Column" && probeTurnTableCursors.has(op.p1))
+      ).toBe(false);
     } finally {
       planDb.close();
     }
   }, 60_000);
 
-  it("creates idx_al_access_class_ts off-thread for large existing DBs without blocking readyz", async () => {
+  it("creates all four trace-read indexes off-thread for large existing DBs without blocking readyz", async () => {
+    const expectedIndexes = [
+      "idx_al_access_class_ts",
+      "idx_al_ts_duration",
+      "idx_al_probe_turn",
+      "idx_al_probe_id"
+    ];
     const now = Date.now();
     const since = new Date(now - 22 * 3_600_000).toISOString();
     const until = new Date(now + 60_000).toISOString();
     await seedBulkCallsAndTurns(60_000, 10);
     await withProxyDb((db) => {
-      db.exec("DROP INDEX IF EXISTS idx_al_access_class_ts");
+      for (const name of expectedIndexes) db.exec(`DROP INDEX IF EXISTS ${name}`);
     });
     const built = await startApp();
     const livez = await injectJson(built, "/api/livez");
     expect(livez.status).toBe(200);
+    const readyzStartedAt = Date.now();
+    const readyz = await injectJson(built, "/api/readyz");
+    // The MCP port is not bound in this harness so readyz may report 503, but
+    // it must answer immediately instead of blocking on index creation.
+    expect([200, 503]).toContain(readyz.status);
+    expect(Date.now() - readyzStartedAt).toBeLessThan(2_000);
 
     const startedAt = Date.now();
     const list = await injectJson(
@@ -1021,21 +1129,23 @@ describe("REQ-0314 T1/T2/T4 — >50k row window, index plans, readToken paging",
     expect(list.body.data.total).toBe(60_000);
     expect(Date.now() - startedAt).toBeLessThan(10_000);
 
-    let indexReady = false;
-    const deadline = Date.now() + 10_000;
+    let missing: string[] = [...expectedIndexes];
+    const deadline = Date.now() + 15_000;
     while (Date.now() < deadline) {
       const probe = new Database(auditDbPath, { readonly: true });
       try {
-        indexReady = probe
-          .prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?")
-          .get("idx_al_access_class_ts") !== undefined;
+        const rows = probe
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'access_log'")
+          .all() as Array<{ name: string }>;
+        const names = new Set(rows.map((row) => row.name));
+        missing = expectedIndexes.filter((name) => !names.has(name));
       } finally {
         probe.close();
       }
-      if (indexReady) break;
+      if (missing.length === 0) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    expect(indexReady).toBe(true);
+    expect(missing).toEqual([]);
   }, 60_000);
 });
 
