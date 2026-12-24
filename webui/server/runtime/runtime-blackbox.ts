@@ -3,8 +3,7 @@
  *
  * Writes a periodic heartbeat snapshot to .ktx-ui/runtime-heartbeat.json
  * (atomic .tmp + rename, every 5s), records a process_exit testament on
- * SIGTERM/SIGINT drain (awaited before exit) and best-effort on
- * uncaughtExceptionMonitor, and performs an autopsy on startup if the
+ * SIGTERM/SIGINT drain (awaited before exit), and performs an autopsy on startup if the
  * previous heartbeat has cleanExit !== true.
  *
  * All file I/O is async (node:fs/promises) to satisfy lint:server-sync-io;
@@ -13,6 +12,7 @@
 import { appendFile, mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { getHeapStatistics } from "node:v8";
 import { PROCESS_RUN_ID, recordCausalDiagnostic } from "./causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "./event-loop-delay.js";
 import { readCgroupMemoryLimitMb } from "./cgroup-memory.js";
@@ -35,6 +35,12 @@ export type RuntimeHeartbeat = {
   uptimeS: number;
   rssMb: number;
   heapUsedMb: number;
+  heapLimitMb?: number;
+  externalMb?: number;
+  arrayBuffersMb?: number;
+  batch?: string;
+  generation?: number;
+  inFlightOverflow?: number;
   cgroupMemoryLimitMb: number | null;
   eventLoopP99Ms: number;
   eventLoopMaxMs: number;
@@ -49,11 +55,14 @@ let ktxUiDir: string | null = null;
 let heartbeatTimer: NodeJS.Timeout | null = null;
 let timedHeartbeatWrite: Promise<void> | null = null;
 
-function sampleRss(): { rssMb: number; heapUsedMb: number } {
+function sampleRss() {
   const mem = process.memoryUsage();
   return {
     rssMb: Math.round((mem.rss / 1024 / 1024) * 10) / 10,
     heapUsedMb: Math.round((mem.heapUsed / 1024 / 1024) * 10) / 10,
+    heapLimitMb: Math.round(getHeapStatistics().heap_size_limit / 1024 / 1024),
+    externalMb: Math.round(mem.external / 1024 / 1024 * 10) / 10,
+    arrayBuffersMb: Math.round(mem.arrayBuffers / 1024 / 1024 * 10) / 10,
   };
 }
 
@@ -61,17 +70,21 @@ async function buildHeartbeat(cleanExit: boolean, nowMs?: number): Promise<Runti
   const now = nowMs ?? Date.now();
   const uptimeS = Math.round(((now - startedAtMs) / 1000) * 10) / 10;
   const { p99Ms, maxMs } = eventLoopDelaySnapshot();
-  const { rssMb, heapUsedMb } = sampleRss();
+  const memory = sampleRss();
+  const batch = process.env.LUCY_WEBUI_BATCH;
+  const generation = Number(process.env.LUCY_WEBUI_PROCESS_GENERATION);
   const cgroupMemoryLimitMb = await readCgroupMemoryLimitMb();
-  const inFlight = snapshotInFlightRequests(now, 10); // cap to top 10 by elapsed
+  const inFlight = snapshotInFlightRequests(now, 64, true);
   return {
     processRunId: PROCESS_RUN_ID,
     pid: process.pid,
     startedAt,
     updatedAt: new Date(now).toISOString(),
     uptimeS,
-    rssMb,
-    heapUsedMb,
+    ...memory,
+    ...(batch && /^\d{10,13}-\d{1,10}-\d{1,10}$/.test(batch) ? { batch } : {}),
+    ...(Number.isSafeInteger(generation) && generation > 0 ? { generation } : {}),
+    inFlightOverflow: Math.max(0, inFlightCount() - inFlight.length),
     cgroupMemoryLimitMb,
     eventLoopP99Ms: p99Ms,
     eventLoopMaxMs: maxMs,
@@ -190,8 +203,7 @@ export async function initRuntimeBlackbox(projectRoot: string): Promise<void> {
 /**
  * Writes process_exit to causal-diagnostics.jsonl and marks
  * runtime-heartbeat.json cleanExit:true using async I/O (node:fs/promises).
- * Called from SIGTERM/SIGINT drain handler (awaited before exit) and
- * best-effort from uncaughtExceptionMonitor. Never throws.
+ * Called only from the SIGTERM/SIGINT drain handler (awaited before exit).
  */
 export async function recordProcessExitTestament(signalOrReason: string): Promise<void> {
   if (!ktxUiDir) return;
