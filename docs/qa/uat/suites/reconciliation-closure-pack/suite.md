@@ -5,7 +5,7 @@
 | 套件 ID | `UAT-SUITE-RECONCILIATION-CLOSURE-PACK` |
 | 覆盖需求 | REQ-0289 · [Spec](../../../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan](../../../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) |
 | 范围 | 管理 API 真实 HTTP、CSV 和只读 SQL 对照。无 WebUI 或问询执行增量 |
-| 环境 | 隔离 Docker `lean`，见[夹具](fixtures.md)和[必测用例](cases.md) |
+| 环境 | 隔离 Docker `lean`，分离控制面按实际档另验，见[夹具](fixtures.md)和[必测用例](cases.md) |
 | 历史资料 | [脱敏索引](evidence.md) · [合同评审](../../../../reviews/2026-12-24-req0289-contract-review.md) |
 | 跑次 | [0.44.2 r3 源码 FAIL](runs/2026-12-24-0442-r3-source/report.md) · [Kimi CLI FAIL](runs/2026-12-24-kimi-recheck/report.md) · [首次候选 FAIL](runs/2026-12-24-codex-lean/report.md) · [测试台](../../INDEX.md) |
 
@@ -13,4 +13,4 @@
 
 ## 修复复验入口
 
-沿用原套件与 SC-01–05，新增[用例矩阵](cases.md)和[夹具说明](fixtures.md)。[版本核查](../../../../reviews/2026-12-24-req0289-0442-repair-review.md)区分已发源码和本地补丁。S4.2，最近实测 FAIL。[v0.5 草案与复审](../../../../reviews/2026-12-24-req0289-v05-review.md)无新候选，增补检查尚未执行。SC-03 按现有管理员模型执行，纯权限 403 不适用。当前仅管理 API 和 CSV，无页面、MCP 协议或问询执行变更。若采用影响共享调度的实现，实施前重新评定 MIP 风险。
+沿用原套件与 SC-01–05，新增[用例矩阵](cases.md)和[夹具说明](fixtures.md)。[版本核查](../../../../reviews/2026-12-24-req0289-0442-repair-review.md)区分已发源码和本地补丁。S4.2，最近实测 FAIL。[v0.6 定稿候选与终审](../../../../reviews/2026-12-24-req0289-v06-review.md)仅文档，无实现候选，增补检查尚未执行。SC-03 按现有管理员模型执行，纯权限 403 不适用。当前仅管理 API 和 CSV，无页面、MCP 协议或问询执行变更。若采用影响共享调度的实现，实施前重新评定 MIP 风险。
