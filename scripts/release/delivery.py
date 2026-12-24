@@ -26,6 +26,7 @@ DIGEST = r"sha256:[a-f0-9]{64}"
 APPROVED_PACKAGING = {
     "20261215-r5": dict(version="0.42.3", product="cdca3651794ff2c2c7f34adbfc78cc33eed8def6", reuse="20261215-r3"),
     "20261223-r1": dict(version="0.44.1", product="e8b531a486d167e0d058999580952ad032e9750f", reuse=None),
+    "20261224-r1": dict(version="0.44.2", product="6f59e66d6f6fa0d663db9b04cab0726a6e410a72", reuse=None),
 }
 APPROVED_PRODUCTS = {(v["version"], v["product"]) for v in APPROVED_PACKAGING.values()}
 CI_GATES = ("g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime",
