@@ -53,3 +53,10 @@
 已执行用例使用同一 Hive 正式跑次，仍按本套件判据分别验收。
 
 Hive 正式跑次补采 `PGD-F05` 的 `off`／`warn` 改前对照、`PGD-F07` 的行策略臂，并完成 `PGD-F09` 文档核对和 `PGD-F10` 静态检查，其余 FUP 用例仍按本套件门槛推进。 [分用例跑次](runs/2026-12-10-hive-upgrade-shared/report.md)
+
+### PGD-F06 首败与后续复测（2026-12-25 对账）
+
+- [12 月 10 日首败](runs/2026-12-10-hive-upgrade-shared/report.md)中，隐藏字段过滤被拒，合法查询成功，但三个 `partitionScan` 载体及 `lucy_catalog` 均披露隐藏键名。
+- [12 月 11 日专项复测](../hive-partition-upgrade/runs/2026-12-11-published-guard-golden/report.md)使用 `1ecb0c95` 加未提交改动。[原始回执](../hive-partition-upgrade/runs/2026-12-11-published-guard-golden/hidden.json)显示 `unfiltered`、隐藏键未返回、隐藏字段被拒、合法查询返回 1 行。回执没有逐个列出四个载体。
+- 主干[改动](https://github.com/Forrest219/project-lucy/commit/3e2c1096e360ac2ba169b3ac39b3a859b4b2455f)在[生成分区提示前](../../../../../webui/server/proxy/mcp-proxy.ts#L6559)检查已发布键的可见性。基线 `09b9d225` 的[单测](../../../../../webui/server/__tests__/partition-guard.test.ts#L109)通过，验证 `visibleKeyNames=null` 时仅给状态。
+- 仍需在干净候选上逐一留存三个载体和目录的裁剪结果、同令牌收权及合法查询对照，并补非分区与未知来源。PGD-F01–04 的形态和高基数预算、F07 的真实多来源、F08 的直连 Hive 与上游语句次数对照仍待补。保留 FUP **FAIL**。
