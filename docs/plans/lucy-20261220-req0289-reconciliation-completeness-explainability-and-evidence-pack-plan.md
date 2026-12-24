@@ -163,6 +163,11 @@
   - R1.3：usage 首屏签发 `data.calls.closureCursor`，仅启动同范围同模式 `closure_v1` 第 1 页；closure 页面游标只续本端；`closure_v1` 诊断包 manifest 恒 `complete=false`。
   - SC-01a 部分：`covers.course` 补齐；三端点整列缺 `ledger_seq` 的 409 均带 `completenessExplanation` detail；诊断模式解释显式列 `ledger_seq_unavailable`。
   - 新增测试：`webui/server/__tests__/audit-reconciliation-routes.test.ts` 追加 v0.6 R1/R2 用例（页间新增 S+1 与 id>B 调用不混入旧链、新首页可见、游标错配/篡改/跨模式 400、成员删除后续页 409/诊断不续发、usage→closure 同 S 链、整列缺列解释、无 AUTOINCREMENT 500）。
+- 已完成（本地提交 `05780697`，定向 vitest 92/92 + `tsc --noEmit` 通过）：
+  - R4：对账读取路由在 meta-audit 之前实时复核权威身份：单一联接快照核对会话撤销、绝对到期、空闲到期（`last_seen_at + SESSION_IDLE_MS ≤ now` 即拒，等号拒绝）、账户存在/启用、epoch 与 UID 绑定（`security/store.ts` 新增只读 `validateSessionForAuditRead`，不触碰 last_seen_at、不写撤销）；新鲜读取 admins 配置并比对启用/角色；required 模式缺 UID 或管理员不可用 401，配置不可用 503 `AUTH_CONFIG_UNAVAILABLE`，认证状态不可用 503 `AUTH_STATE_UNAVAILABLE`；open 模式携带失效 Cookie 不降级为 local-admin。
+  - SC-05a：新增 `webui/server/runtime/log-redaction.ts`，在 `index.ts` 创建 Fastify logger 时接入 `req` 序列化器：对账路径查询参数仅保留安全枚举（`pack=closure_v1`、`mode`、`hours`、`includeProtocol`），游标/身份/筛选值及其他路径的 token/password/secret 等一律 `[redacted]`；日志不再出现原游标或凭据。
+  - R1.1：续页遇 `sqlite_sequence` 回退/序号重置 → 400 拒旧链（首屏才 500）。
+  - Plan §2.3 B：`process-drain.ts` 在 DRAINING 切换同一 tick 内同步调用进程级排空监听器并停止重任务调度，先于 `exitTestament`/`writeDrainAck` 首个 await；新增 `registerDrainingSyncListener` 与顺序/隔离测试。
 - 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
   - R2 单页 Worker 执行（专用 Worker、只读私有连接、显式事务、分片/预算/取消、可转移缓冲交接、主进程校验）；当前仍在主进程同步执行。
   - R3 活性、取消与回收、排空同步通知、结算与隔离；F05/F08/F10/F13。
