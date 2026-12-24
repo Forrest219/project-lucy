@@ -530,6 +530,45 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     accessGrade: "control"
   },
 
+  {
+    capabilityId: "cap.gov.wiki_content.apply",
+    canonicalName: "gov_wiki_content_apply",
+    title: "Wiki 正文批量写入",
+    description:
+      "配置助手 Wiki 正文写工具：包装既有 upload / 单篇 create·update / 版本 restore（preview → commit）；不改对象 ACL",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_wiki_content_apply"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["wiki"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.wiki_content.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.wiki_access.apply",
+    canonicalName: "gov_wiki_access_apply",
+    title: "Wiki 对象访问授权批量变更",
+    description:
+      "配置助手 Wiki 对象 ACL 批量变更：包装 /api/wiki/access/batch/preview|commit（preview → commit）；与正文写工具严格分授",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_wiki_access_apply"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["wiki"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.wiki_access.apply",
+    accessGrade: "control"
+  },
+
   // ─── Observe (4) ─────────────────────────────────────────────────────────
   {
     capabilityId: "cap.obs.status.get",

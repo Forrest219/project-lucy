@@ -441,6 +441,13 @@ function roleOpsToolNames(role: { allow?: { ops?: unknown } } | undefined): stri
       // grant.tools **且**域被同一条 grant 覆盖才算授予（与 `matchOpsGrantForTarget` 同口径）。
       const spec = getOpsToolSpec(tool);
       if (spec?.probe && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      // REQ-0175 — Wiki 工具可见性与调用授权同源：缺精确 Wiki 目标范围（或 ACL 工具缺
+      // allowed_target_roles）的畸形 grant 不授予工具可见性（fail-closed）。
+      if (spec?.wikiScoped) {
+        const hasTargets = (grant.wiki_keys?.length ?? 0) > 0 || (grant.wiki_path_prefixes?.length ?? 0) > 0;
+        if (!hasTargets) continue;
+        if (spec.accessRoleScoped && (grant.allowed_target_roles?.length ?? 0) === 0) continue;
+      }
       names.add(tool);
     }
   }

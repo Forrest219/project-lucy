@@ -104,6 +104,11 @@ export interface OpsPlanTarget {
   writeSet: string[];
   /** target 级审计的落点。 */
   audit: OpsTargetAuditDescriptor;
+  /**
+   * REQ-0175 — 可选目标级授权元数据（如 Wiki `wikiKey` / ACL `targetRoles`）。
+   * 随计划持久化并进入摘要；缺省时既有计划的规范化载荷逐字节不变。
+   */
+  meta?: Record<string, unknown>;
 }
 
 export interface OpsPlanGroup {
@@ -159,7 +164,8 @@ export function canonicalPlanPayload(plan: OpsPlan): Record<string, unknown> {
         assetKind: target.audit.assetKind,
         targetId: target.audit.targetId,
         filePath: target.audit.filePath
-      }
+      },
+      ...(target.meta === undefined ? {} : { meta: target.meta })
     }))
   };
 }
@@ -267,6 +273,10 @@ export interface OpsToolAdapter {
   targetId(target: unknown): string;
   /** 目标所在连接（逐对象授权判定用）。 */
   connectionId(target: unknown): string;
+  /**
+   * REQ-0175 — 目标级授权范围（Wiki key / ACL 目标角色）。缺省时既有适配器行为不变。
+   */
+  targetAuth?(target: unknown): { wikiKey?: string; targetRoles?: readonly string[] };
   /** preview：解析目标、算计划、划分原子组。 */
   buildPlan(ctx: OpsPlanBuildContext): Promise<OpsPlanDraft>;
   /** 组级执行（一次写入 / 一次合并写）。抛错即失败。 */
@@ -390,6 +400,22 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
   });
 }
 
+function planTargetAuthTarget(target: OpsPlanTarget): {
+  id: string;
+  connectionId: string;
+  wikiKey?: string;
+  targetRoles?: readonly string[];
+} {
+  return {
+    id: target.id,
+    connectionId: target.connectionId,
+    ...(typeof target.meta?.wikiKey === "string" ? { wikiKey: target.meta.wikiKey } : {}),
+    ...(Array.isArray(target.meta?.targetRoles)
+      ? { targetRoles: target.meta.targetRoles.filter((role): role is string => typeof role === "string") }
+      : {})
+  };
+}
+
 function publicTarget(target: OpsPlanTarget): Record<string, unknown> {
   return {
     id: target.id,
@@ -412,7 +438,12 @@ export interface OpsGroupAuthorityRecheckInput {
   /** 即将执行的组。 */
   group: OpsPlanGroup;
   /** 本组本次 attempt 认领成员的授权判定目标。 */
-  targets: ReadonlyArray<{ id: string; connectionId: string }>;
+  targets: ReadonlyArray<{
+    id: string;
+    connectionId: string;
+    wikiKey?: string;
+    targetRoles?: readonly string[];
+  }>;
 }
 
 export type OpsAuthorityRecheckDecision =
@@ -758,7 +789,7 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
   const reauth = authorizeOpsTargets(
     options.grants,
     tool,
-    plan.perTarget.map((target) => ({ id: target.id, connectionId: target.connectionId }))
+    plan.perTarget.map(planTargetAuthTarget)
   );
   if (!reauth.ok) {
     return opsDeny(
@@ -985,10 +1016,7 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
         recheck = await options.recheckGroupAuthority({
           tool,
           group,
-          targets: claimed.map((member) => ({
-            id: member.target.id,
-            connectionId: member.target.connectionId
-          }))
+          targets: claimed.map((member) => planTargetAuthTarget(member.target))
         });
       } catch {
         // 复核端口自身异常必须 fail-closed，绝不放行写。
@@ -1042,10 +1070,7 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
                 return await recheckPort({
                   tool,
                   group,
-                  targets: claimed.map((member) => ({
-                    id: member.target.id,
-                    connectionId: member.target.connectionId
-                  }))
+                  targets: claimed.map((member) => planTargetAuthTarget(member.target))
                 });
               } catch {
                 return { ok: false, code: OPS_GROUP_RECHECK_UNAVAILABLE, retryable: true };

@@ -69,7 +69,7 @@ function isStringLikeScalar(value: unknown): value is string | number | boolean 
 function pathUsesSetSemantics(path: string): boolean {
   const normalized = path.replace(/\[\d+\]/g, "[]");
   if (normalized.endsWith(".roleIds")) return true;
-  if (/(?:^|\.)(tools|connections|names|asset_kinds)(?:\.|$)/.test(normalized)) return true;
+  if (/(?:^|\.)(tools|connections|names|asset_kinds|wiki_keys|wiki_path_prefixes|allowed_target_roles)(?:\.|$)/.test(normalized)) return true;
   return false;
 }
 
