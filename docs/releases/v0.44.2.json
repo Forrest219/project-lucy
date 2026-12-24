@@ -290,5 +290,128 @@
       },
       "verificationSha256": "5aa5c886cc3573d970549386b1b4b95514108e6c4b58ee2072c8962d15acce4f"
     }
+  },
+  "offlineDeliveryPreparation": {
+    "revision": "20261224-r3",
+    "status": "verified-offline-unpublished",
+    "productionReady": false,
+    "latest": false,
+    "source": "002f3af4897319efca0dcf8e1ea293dcd4e6dac2",
+    "image": {
+      "configId": "sha256:ad77218bc4abf24c19e8a47a6fac3e2af9d27b2ccb62081078a5811dd87e1e03",
+      "deliveryMode": "offline",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4",
+      "registryManifestDigest": null,
+      "repository": "project-lucy",
+      "tag": "customer-amd64-0.44.2-20261224-002f3af4",
+      "tarSha256": "2a9f24fe84365345c45dc0f06ed07e3ffd02007ee942919671516a9fc912f262"
+    },
+    "assets": {
+      "CUSTOMER-VALUES-MUST.md": {
+        "bytes": 2031,
+        "sha256": "20b5e72d9cb90f58d44a21fceec0bb7fada4605768686981e5f569dc22468884"
+      },
+      "RELEASE_NOTES.md": {
+        "bytes": 3481,
+        "sha256": "dd264a9ee726e5626eac96bf0a75d9fdef50ad428792c1cf1fd27de9b0160fec"
+      },
+      "VERSION-COMPARE.md": {
+        "bytes": 1958,
+        "sha256": "93ff07033e9a6dc203a7c8d5d6c929d275a20a38b63a568e7fce41a724e87570"
+      },
+      "lucy-helm-v261224-r3.tgz": {
+        "bytes": 37601,
+        "sha256": "39a21edb0ce938dbb86330edc996891e22a7de10b3e5a35cb8d29002d9032fab"
+      },
+      "lucy-helm-v261224-r3.tgz.sha256": {
+        "bytes": 91,
+        "sha256": "33e5e33def433cbd7f706ddbdcf18e5737a755b4db085c5c35c052b5e9d63359"
+      },
+      "lucy-k8s-integration-delivery-20261224-r3.tar.gz": {
+        "bytes": 1066039356,
+        "sha256": "f8ccff2c35078117e5b87ae72c9134afd52866568e29d0124ab02531ca0c5eff"
+      },
+      "lucy-k8s-integration-delivery-20261224-r3.tar.gz.sha256": {
+        "bytes": 115,
+        "sha256": "55f8539701fddefd231fe38958b1bb869625108d75be49c9e3930f9a613976f9"
+      }
+    },
+    "run": "https://github.com/Forrest219/project-lucy/actions/runs/51522507001/job/159229436863",
+    "record": "evidence/20261224-r3-offline.json",
+    "checklist": "20261224-r3-checklist.md",
+    "previousAttempt": {
+      "revision": "20261224-r2",
+      "status": "failed-before-packaging",
+      "record": "20261224-r2-checklist.md"
+    },
+    "mcpCompatibility": "BLOCKED"
+  },
+  "customerPublication": {
+    "revision": "20261224-r3",
+    "status": "published-integration-only",
+    "productionReady": false,
+    "latest": true,
+    "priorLatest": "20261211-r2",
+    "repository": "Forrest219/lucy-customer-delivery",
+    "targetCommit": "ac8ea4198150425b3e6522c0db2e0d9fe0ab9df4",
+    "productCommit": "002f3af4897319efca0dcf8e1ea293dcd4e6dac2",
+    "releases": [
+      {
+        "tag": "20261224-r3",
+        "id": 495751490,
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261224-r3",
+        "publishedAt": "2026-12-24T07:29:52Z",
+        "latest": true,
+        "verification": "https://github.com/Forrest219/project-lucy/actions/runs/51536503376/job/159274949504",
+        "verifiedAssets": 7
+      },
+      {
+        "tag": "lucy-k8s-integration-20261224-r3",
+        "id": 495751489,
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261224-r3",
+        "publishedAt": "2026-12-24T07:29:49Z",
+        "latest": false,
+        "verification": "https://github.com/Forrest219/project-lucy/actions/runs/51536503376/job/159274949819",
+        "verifiedAssets": 7
+      }
+    ],
+    "assets": {
+      "CUSTOMER-VALUES-MUST.md": {
+        "bytes": 2031,
+        "sha256": "20b5e72d9cb90f58d44a21fceec0bb7fada4605768686981e5f569dc22468884"
+      },
+      "RELEASE_NOTES.md": {
+        "bytes": 3481,
+        "sha256": "dd264a9ee726e5626eac96bf0a75d9fdef50ad428792c1cf1fd27de9b0160fec"
+      },
+      "VERSION-COMPARE.md": {
+        "bytes": 1958,
+        "sha256": "93ff07033e9a6dc203a7c8d5d6c929d275a20a38b63a568e7fce41a724e87570"
+      },
+      "lucy-helm-v261224-r3.tgz": {
+        "bytes": 37601,
+        "sha256": "39a21edb0ce938dbb86330edc996891e22a7de10b3e5a35cb8d29002d9032fab"
+      },
+      "lucy-helm-v261224-r3.tgz.sha256": {
+        "bytes": 91,
+        "sha256": "33e5e33def433cbd7f706ddbdcf18e5737a755b4db085c5c35c052b5e9d63359"
+      },
+      "lucy-k8s-integration-delivery-20261224-r3.tar.gz": {
+        "bytes": 1066039356,
+        "sha256": "f8ccff2c35078117e5b87ae72c9134afd52866568e29d0124ab02531ca0c5eff"
+      },
+      "lucy-k8s-integration-delivery-20261224-r3.tar.gz.sha256": {
+        "bytes": 115,
+        "sha256": "55f8539701fddefd231fe38958b1bb869625108d75be49c9e3930f9a613976f9"
+      }
+    },
+    "checks": {
+      "downloadedAndHashed": 14,
+      "nativeK6G7": "passed-both",
+      "mcpCompatibility": "BLOCKED",
+      "customerDeployment": "notExecuted"
+    }
   }
 }
