@@ -15,6 +15,19 @@
         "reason": "REQ-0312 扩展快照的文件读取、七个月扫描和同步写存在跨请求放大风险。按 Spec §6 关联受影响场景 MIP，并记录 EVKO-01/07/08/12 局部对照。"
       }
     },
+    "UAT-SUITE-USER-SELF-SERVICE-PORTAL": {
+      "dir": "user-self-service-portal",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0311 涉及代理身份传递与凭证失效，须关联 UAT-MIP 中认证命中、拒绝、撤销和合法恢复场景的实测结果。"
+      }
+    },
     "UAT-SUITE-REQ0310-RUNTIME-STABILITY": {
       "dir": "req0310-runtime-stability",
       "faces": [
