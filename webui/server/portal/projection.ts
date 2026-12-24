@@ -1,6 +1,26 @@
 import { buildAuthorizationSummary } from "../admin/authorization-summary.js";
+import {
+  readAccessSnapshot,
+  unavailableWALAccessSnapshot,
+  type AccessSnapshot
+} from "../admin/permission-display.js";
 import { isPublishCoordinatorBusy } from "../publish-coordinator.js";
 import { resolveProjectRoot } from "../project.js";
+
+let boundAccessSnapshotSource: (() => Promise<AccessSnapshot | null>) | undefined;
+
+export function bindPortalAccessSnapshotSource(source?: () => Promise<AccessSnapshot | null>): void {
+  boundAccessSnapshotSource = source;
+}
+
+async function loadMemberPermissionSnapshot(projectRoot: string): Promise<AccessSnapshot> {
+  if (!boundAccessSnapshotSource) return readAccessSnapshot(projectRoot);
+  try {
+    return (await boundAccessSnapshotSource()) ?? unavailableWALAccessSnapshot();
+  } catch {
+    return unavailableWALAccessSnapshot();
+  }
+}
 
 const TOOL_GROUPS = ["query", "semanticRead", "wikiRead", "write", "meta"] as const;
 
@@ -42,9 +62,12 @@ export async function projectMemberPermissions(agentId: string, paused: boolean)
   }
   let summary;
   try {
+    const projectRoot = await resolveProjectRoot();
     summary = await buildAuthorizationSummary({
       subject: { kind: "agent", id: agentId },
       basis: "committed",
+      projectRoot,
+      snapshot: await loadMemberPermissionSnapshot(projectRoot),
       linkTargets: { playground: false, accessMap: false, rowPolicyView: false }
     });
   } catch {

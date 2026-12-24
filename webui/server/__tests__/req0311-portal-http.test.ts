@@ -8,6 +8,7 @@ import { resetSessionSecretCache } from "../auth/session.js";
 import { createEmptyAuditDbStub } from "./helpers/audit-db-stub.js";
 import { resetPortalStoreForTests } from "../portal/store.js";
 import { bindPortalWalPort } from "../portal/eligibility.js";
+import { bindPortalAccessSnapshotSource } from "../portal/projection.js";
 import type { WalTokenRoutePort, WalTokenSnapshot, WalTokenSnapshotAgent } from "../admin/tokens.js";
 
 vi.mock("../admin/audit.js", () => ({
@@ -95,6 +96,7 @@ describe("REQ-0311 portal HTTP isolation", () => {
     resetAdminsCache();
     resetSessionSecretCache();
     bindPortalWalPort(undefined);
+    bindPortalAccessSnapshotSource(undefined);
     await rm(tempRoot, { recursive: true, force: true });
   });
 
@@ -280,6 +282,9 @@ describe("REQ-0311 portal HTTP isolation", () => {
         return snapshot();
       },
       async mutateToken(mutation) {
+        if (!/^[0-9a-f]{64}$/.test(mutation.requestDigest)) {
+          return { status: "unavailable", reason: "invalid_input" };
+        }
         if (mutation.change.op === "issue") {
           agent.tokens = [
             ...agent.tokens,

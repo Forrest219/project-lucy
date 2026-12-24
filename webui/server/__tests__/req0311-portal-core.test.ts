@@ -1,9 +1,13 @@
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { assertPortalRenewal, resolvePortalIssuedExpiry } from "../portal/expiry.js";
-import { dbOutcomesForFilter, mapAuditOutcome, sanitizeArgsSummary } from "../portal/projection.js";
+import { bindPortalAccessSnapshotSource, dbOutcomesForFilter, mapAuditOutcome, projectMemberPermissions, sanitizeArgsSummary } from "../portal/projection.js";
+import { makeWALAccessSnapshot } from "../admin/permission-display.js";
+import { invalidateAccessConfigCache } from "../proxy/identity.js";
+import { invalidateContentPathsCache } from "../paths.js";
+import { commitSplitReadOnlyPolicy, resetEffectivePolicyForTests } from "../proxy/acl.js";
 import {
   insertPortalAccount,
   lookupTokenIdByHash,
@@ -106,6 +110,72 @@ describe("REQ-0311 portal store", () => {
     );
     expect(isPortalTokenId("11111111-1111-4111-8111-111111111111")).toBe(true);
     expect(isPortalTokenId("not-a-uuid")).toBe(false);
+  });
+
+  it("projects member permissions from the bound WAL snapshot instead of access.yaml", async () => {
+    const tempRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-portal-perm-"));
+    const previousRoot = process.env.KTX_PROJECT_ROOT;
+    const previousContent = process.env.LUCY_CONTENT_ROOT;
+    await mkdir(path.join(tempRoot, "webui", "config"), { recursive: true });
+    await mkdir(path.join(tempRoot, "semantic-layer", "warehouse", "_schema"), { recursive: true });
+    await writeFile(path.join(tempRoot, "webui", "config", "access.yaml"), "roles: {}\nusers: []\n", "utf8");
+    await writeFile(path.join(tempRoot, "ktx.yaml"), `connections:
+  warehouse:
+    driver: mysql
+    enabled_tables:
+      - fin.fin_ledger
+`, "utf8");
+    await writeFile(path.join(tempRoot, "semantic-layer", "warehouse", "_schema", "fin.yaml"), `tables:
+  fin_ledger:
+    table: fin.fin_ledger
+    columns:
+      - name: id
+        type: number
+`, "utf8");
+    process.env.KTX_PROJECT_ROOT = tempRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const walYaml = `defaults:
+  deny_tools: []
+roles:
+  analyst:
+    permission_model_version: 2
+    allow:
+      connections: [warehouse]
+      tableSelectors:
+        - connection: warehouse
+          schema: fin
+          names: [fin_ledger]
+          row_access: all
+      tools: [lucy_query]
+users:
+  - id: agent-alice
+    name: Alice Agent
+    enabled: true
+    roles: [analyst]
+    tokens: []
+`;
+    invalidateContentPathsCache();
+    invalidateAccessConfigCache();
+    resetEffectivePolicyForTests();
+    await commitSplitReadOnlyPolicy(walYaml);
+    bindPortalAccessSnapshotSource(async () => makeWALAccessSnapshot({ raw: walYaml, version: "wal-1-test" }));
+    try {
+      const projected = await projectMemberPermissions("agent-alice", false);
+      if ("unknown" in projected || "pending" in projected) {
+        throw new Error(`expected a committed permission view: ${JSON.stringify(projected)}`);
+      }
+      expect(projected.resources.some((row) => row.sourceName === "fin_ledger")).toBe(true);
+    } finally {
+      bindPortalAccessSnapshotSource(undefined);
+      if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+      else process.env.KTX_PROJECT_ROOT = previousRoot;
+      if (previousContent === undefined) delete process.env.LUCY_CONTENT_ROOT;
+      else process.env.LUCY_CONTENT_ROOT = previousContent;
+      invalidateContentPathsCache();
+      invalidateAccessConfigCache();
+      resetEffectivePolicyForTests();
+      await rm(tempRoot, { recursive: true, force: true });
+    }
   });
 
   it("looks up token ids without creating a missing store file", async () => {

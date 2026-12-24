@@ -276,6 +276,7 @@ import { registerUiUsageRoutes } from "./admin/ui-usage.js";
 import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js";
 import { registerPortalRoutes } from "./portal/routes.js";
 import { bindPortalWalPort, isGovernanceWalAvailable } from "./portal/eligibility.js";
+import { bindPortalAccessSnapshotSource } from "./portal/projection.js";
 import { registerPortalAdminRoutes } from "./portal/admin-routes.js";
 import { openPortalStore } from "./portal/store.js";
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
@@ -4697,6 +4698,7 @@ export function buildServer(options: {
   });
   app.addHook("onClose", async () => {
     bindPortalWalPort(undefined);
+    bindPortalAccessSnapshotSource(undefined);
   });
   registerPortalAdminRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
   registerAdminAccountRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
@@ -4734,6 +4736,7 @@ export function buildServer(options: {
     const snapshot = await readGovernanceAuthority();
     return snapshot ? makeWALAccessSnapshot({ raw: snapshot.raw, version: snapshot.version }) : null;
   });
+  bindPortalAccessSnapshotSource(governanceSnapshotSource || undefined);
   registerAuthorizationSummaryRoutes(app, { snapshotSource: governanceSnapshotSource });
   // Lucy v0.25 / L25-08 — 访问关系图（只读）。
   registerAccessMapRoutes(app, undefined, { snapshotSource: governanceSnapshotSource });

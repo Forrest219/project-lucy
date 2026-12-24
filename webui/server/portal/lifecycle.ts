@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getSecurityStore } from "../security/instance.js";
 import type { WalTokenRoutePort } from "../admin/tokens.js";
+import { portalWalTokenMutationIdentity } from "./wal-identity.js";
 import { evaluateBindEligibility, isGovernanceWalAvailable } from "./eligibility.js";
 import {
   bumpTokenSetVersion,
@@ -100,10 +101,14 @@ async function revokeBindingTokens(
     const token = agent?.tokens.find((item) => item.hash === row.token_hash);
     if (wal && token && agent) {
       const outcome = await wal.mutateToken({
-        operationId: randomUUID(),
+        ...portalWalTokenMutationIdentity(actor, "revoke", {
+          tokenId: row.token_id,
+          tokenHash: row.token_hash,
+          agentObjectVersion: agent.objectVersion,
+          reason: "binding_close"
+        }),
         actor,
         actorIsOwner,
-        requestDigest: row.token_id,
         expectedVersion: agent.objectVersion,
         change: {
           op: "revoke",

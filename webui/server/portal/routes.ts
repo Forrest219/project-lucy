@@ -8,6 +8,7 @@ import { resolveMcpEndpoint } from "../runtime-config.js";
 import { isTokenExpired } from "../proxy/identity.js";
 import { narrowAuthorization } from "../proxy/authorization-barrier.js";
 import { describeAgentPrivilege, isGovernanceWalAvailable, tokenOccupiesQuota } from "./eligibility.js";
+import { portalWalTokenMutationIdentity } from "./wal-identity.js";
 import {
   PORTAL_MAX_ACTIVE_TOKENS,
   assertPortalRenewal,
@@ -341,11 +342,17 @@ export function registerPortalRoutes(app: FastifyInstance, options?: PortalRoute
         const tokenHash = hashToken(plain);
         const tokenId = randomUUID();
         const created = new Date().toISOString().slice(0, 10);
+        const issueIdentity = portalWalTokenMutationIdentity(ctx.accountUid, "issue", {
+          agentId: binding.bound_agent_id,
+          label,
+          expiresAt: expires_at,
+          tokenHash,
+          agentObjectVersion: walAgent.objectVersion
+        });
         const outcome = await wal.mutateToken({
-          operationId: randomUUID(),
+          ...issueIdentity,
           actor: ctx.accountUid,
           actorIsOwner: false,
-          requestDigest: tokenId,
           expectedVersion: walAgent.objectVersion,
           change: {
             op: "issue",
@@ -397,10 +404,13 @@ export function registerPortalRoutes(app: FastifyInstance, options?: PortalRoute
           const issued = latestAgent?.tokens.find((item) => item.hash === tokenHash);
           if (latestAgent && issued) {
             await wal.mutateToken({
-              operationId: randomUUID(),
+              ...portalWalTokenMutationIdentity(ctx.accountUid, "revoke", {
+                tokenHash,
+                agentId: binding.bound_agent_id,
+                reason: "ownership_commit_failed"
+              }),
               actor: ctx.accountUid,
               actorIsOwner: false,
-              requestDigest: `${tokenId}:compensate-revoke`,
               expectedVersion: latestAgent.objectVersion,
               change: {
                 op: "revoke",
@@ -482,10 +492,14 @@ export function registerPortalRoutes(app: FastifyInstance, options?: PortalRoute
           return reply.status(err.status ?? 400).send({ ok: false, error: { code: err.code ?? "EXPIRES_AT_INVALID", message: err.message ?? "续期无效" } });
         }
         const outcome = await wal.mutateToken({
-          operationId: randomUUID(),
+          ...portalWalTokenMutationIdentity(ctx.accountUid, "renew", {
+            tokenId,
+            tokenHash: owned.token_hash,
+            expiresAt: nextExpiry,
+            agentObjectVersion: walAgent.objectVersion
+          }),
           actor: ctx.accountUid,
           actorIsOwner: false,
-          requestDigest: `${tokenId}:${nextExpiry}`,
           expectedVersion: walAgent.objectVersion,
           change: {
             op: "renew",
@@ -535,10 +549,13 @@ export function registerPortalRoutes(app: FastifyInstance, options?: PortalRoute
       if (!walAgent) return reply.status(503).send({ ok: false, error: { code: "TOKEN_OWNERSHIP_UNPROVEN", message: "无法证明凭证归属" } });
       if (token) {
         const outcome = await wal.mutateToken({
-          operationId: randomUUID(),
+          ...portalWalTokenMutationIdentity(ctx.accountUid, "revoke", {
+            tokenId,
+            tokenHash: owned.token_hash,
+            agentObjectVersion: walAgent.objectVersion
+          }),
           actor: ctx.accountUid,
           actorIsOwner: false,
-          requestDigest: `${tokenId}:revoke`,
           expectedVersion: walAgent.objectVersion,
           change: {
             op: "revoke",
