@@ -6,8 +6,8 @@
 | Jira / 追踪号 | 待分配 |
 | 类型 | 需求 |
 | 优先级 | `P1`（规划 `v0.46.0`；S3 开发授权已获得） |
-| 阶段 | `S3` |
-| 状态 | `S3｜终稿已确权，开发授权已获得，实施中。UAT NOT RUN；≠ 功能合同收口；≠ 可上线` |
+| 阶段 | `S4.2` |
+| 状态 | `S4.2｜终稿已确权，开发授权已获得。2026-12-24 UAT FAIL（USP-01／USP-15）；≠ 功能合同收口；≠ 可上线` |
 | 目标版本 | `v0.46.0` |
 | 关联 Spec | [`docs/specs/lucy-20261224-req0311-user-self-service-portal-spec.md`](../../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |
 | 关联 Plan | [`docs/plans/lucy-20261224-req0311-user-self-service-portal-plan.md`](../../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |

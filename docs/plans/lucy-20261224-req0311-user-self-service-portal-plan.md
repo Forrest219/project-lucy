@@ -5,8 +5,8 @@
 | 文档类型 | 实施计划 Plan |
 | 稳定 ID | `REQ-0311` |
 | 版本 | `v0.2` |
-| 阶段 | S3 |
-| 状态 | S3｜终稿已确权，开发授权已获得，实施中。见[S3 开发授权记录](../reviews/2026-12-24-req0311-s3-auth.md)。UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜终稿已确权，开发授权已获得。2026-12-24 隔离 Docker lean UAT **FAIL**（[跑次](../qa/uat/suites/user-self-service-portal/runs/2026-12-24-cursor-req0311-lean-docker/report.md)）：USP-01／USP-15 失败，其余未全量或 BLOCKED；UAT-MIP NOT RUN。≠ 功能合同收口；≠ 可上线 |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-07 · AUTH-08 · 治理面 §2 |
 | 目标版本 | `v0.46.0` |
 | 授权边界 | 2026-12-24 开发授权已获得。按 Wave 1–4 实施运行代码、配置与已确认导航；合并、发版与上线另行确认 |

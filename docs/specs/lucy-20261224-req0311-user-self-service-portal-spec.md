@@ -5,8 +5,8 @@
 | 文档类型 | 功能合同 Spec |
 | 稳定 ID | `REQ-0311` |
 | 版本 | `v0.2` |
-| 阶段 | S3 |
-| 状态 | S3｜终稿已确权，开发授权已获得，实施中。见[S3 开发授权记录](../reviews/2026-12-24-req0311-s3-auth.md)。UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜终稿已确权，开发授权已获得。2026-12-24 隔离 Docker lean UAT **FAIL**（[跑次](../qa/uat/suites/user-self-service-portal/runs/2026-12-24-cursor-req0311-lean-docker/report.md)）：USP-01 绑定审计不可查、USP-15 责任审计无法对账；其余未全量或 BLOCKED；UAT-MIP NOT RUN。≠ 功能合同收口；≠ 可上线 |
 | 目标版本 | `v0.46.0` |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-07 · AUTH-08 · 治理面 §2 |
 | 关联 Backlog | [`REQ-0311`](../backlog/entries/REQ-0311-user-self-service-portal.md) |
@@ -20,7 +20,7 @@
 
 - 层级：功能合同
 - 本条承诺：v0.46.0 为预先绑定专属 Agent 的普通用户提供个人凭证、已提交权限及本人调用记录，保留管理员和纯 MCP 路径。
-- 本条出口：SC-01–16 有可复核证据，变更、隔离、失败恢复和合法使用同时成立。当前完成 S2 v0.2 设计冻结，功能验收待执行。
+- 本条出口：SC-01–16 有可复核证据，变更、隔离、失败恢复和合法使用同时成立。2026-12-24 已交付候选实现并完成首轮 UAT，测试台 FAIL，待返工复验。
 - 不在本条出口：自助注册、OIDC 自动建号、多 Agent 切换、申请授权、模拟登录、跨人日志、独立移动端布局。
 - 上线关系：本条收口不表示可上线。
 
@@ -28,7 +28,7 @@
 
 业务成员经 Owner 预配后，可自行接入 Claude Desktop、Cursor 或通用 MCP，核对权限并定位失败。未开门户、无宿主或无 WebUI 账号的用户继续用管理员代签 Bearer 直接问数，不依赖 person 或宿主证明。目标环境为 Docker `lean`，复用隔离 named volume，小批量自建专属测试数据，按用例重置。
 
-按[架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)核对权限 v1.0、治理面 v1.1、MCP v0.10-draft。沿用 ADR-01–04 及 ADJ-004/005 的工具注册与兼容约定，不新增工具或协议。门户身份不授予 MCP 权限，不扩展控制台角色。所有新增字段、持久化与 API 均为已确权、尚未实施的设计。
+按[架构框架](../roadmap/lucy-20261212-product-architecture-framework.md)核对权限 v1.0、治理面 v1.1、MCP v0.10-draft。沿用 ADR-01–04 及 ADJ-004/005 的工具注册与兼容约定，不新增工具或协议。门户身份不授予 MCP 权限，不扩展控制台角色。2026-12-24 候选已落地门户账号、绑定批次、`/api/me/*` 与 `/me*`；首轮 UAT 未通过，见测试台跑次。
 
 ## 2. 受影响画像
 
