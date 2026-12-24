@@ -1,0 +1,56 @@
+name: Lucy 0.44.2 r3 public download verification
+on:
+  push:
+    branches: [evidence/v0.44.2-r3-downloads]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [20261224-r3, lucy-k8s-integration-20261224-r3]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 002f3af4897319efca0dcf8e1ea293dcd4e6dac2
+          persist-credentials: false
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112
+        with:
+          version: v3.16.4
+      - name: Verify all seven public assets from this release without credentials
+        shell: bash
+        env:
+          TAG: ${{ matrix.release }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 002f3af4897319efca0dcf8e1ea293dcd4e6dac2
+          mkdir -p inbox/public
+          cd inbox/public
+          cat > "$RUNNER_TEMP/expected" <<'SUMS'
+          20b5e72d9cb90f58d44a21fceec0bb7fada4605768686981e5f569dc22468884  CUSTOMER-VALUES-MUST.md
+          dd264a9ee726e5626eac96bf0a75d9fdef50ad428792c1cf1fd27de9b0160fec  RELEASE_NOTES.md
+          93ff07033e9a6dc203a7c8d5d6c929d275a20a38b63a568e7fce41a724e87570  VERSION-COMPARE.md
+          39a21edb0ce938dbb86330edc996891e22a7de10b3e5a35cb8d29002d9032fab  lucy-helm-v261224-r3.tgz
+          33e5e33def433cbd7f706ddbdcf18e5737a755b4db085c5c35c052b5e9d63359  lucy-helm-v261224-r3.tgz.sha256
+          f8ccff2c35078117e5b87ae72c9134afd52866568e29d0124ab02531ca0c5eff  lucy-k8s-integration-delivery-20261224-r3.tar.gz
+          55f8539701fddefd231fe38958b1bb869625108d75be49c9e3930f9a613976f9  lucy-k8s-integration-delivery-20261224-r3.tar.gz.sha256
+          SUMS
+          while read -r digest name; do
+            curl -q -fsSL --retry 5 --retry-all-errors --proto '=https' --proto-redir '=https' -o "$name" "https://github.com/Forrest219/lucy-customer-delivery/releases/download/$TAG/$name"
+            stat --format='%s %n' "$name"
+            echo "$digest  $name" | sha256sum -c -
+          done < "$RUNNER_TEMP/expected"
+          sha256sum -c *.sha256
+          test "$(stat -c %s lucy-k8s-integration-delivery-20261224-r3.tar.gz)" = 1066039356
+          test "$(stat -c %s lucy-helm-v261224-r3.tgz)" = 37601
+          helm show chart lucy-helm-v261224-r3.tgz | grep -Fx 'appVersion: 0.44.2'
+      - name: Reload and verify the downloaded package on native amd64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          pkg=inbox/public/lucy-k8s-integration-delivery-20261224-r3.tar.gz
+          bash scripts/gates/verify-k8s-package.sh --tar "$pkg" --outer-sha256 "$pkg.sha256"
