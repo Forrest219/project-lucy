@@ -55,6 +55,7 @@ import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import { SCHEMA_REQUEST_TIMEOUT_MS } from "./schema-read-deadline.js";
 import { CALL_BUDGET_MS, parseRequestedTables } from "./schema-structure-batch";
 import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "./runtime/heavy-work-capacity.js";
+import { serializeRequestForLog } from "./runtime/log-redaction.js";
 import { hashSessionJti } from "./security/store.js";
 import {
   addSchema,
@@ -1124,7 +1125,15 @@ export function buildServer(options: {
   hivePublicationRuntime?: import("./runtime/wal-ops-dependency-runtime.js").WalOpsDependencyRuntime;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
-  const app = Fastify({ logger: true });
+  // REQ-0289 R4 / SC-05a — request URL sanitizer at logger creation (first access record on):
+  // raw reconciliation cursors, credentials and raw filter values never reach logs.
+  const app = Fastify({
+    logger: {
+      serializers: {
+        req: serializeRequestForLog
+      }
+    }
+  });
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {

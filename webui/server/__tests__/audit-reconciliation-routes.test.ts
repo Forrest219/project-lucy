@@ -17,13 +17,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openSecurityStore, type SecurityStore } from "../security/store";
+import { hashSessionJti, openSecurityStore, type SecurityStore } from "../security/store";
 import type { SecurityEvent, SecurityResult } from "../security/types";
 import {
   configureReconciliationPorts,
   resetReconciliationPortsForTests
 } from "../admin/reconciliation";
 import { createProductionAuditCoveragePort, productionPrimaryStatusPort } from "../admin/reconciliation-ports";
+import { SESSION_IDLE_MS, type SessionClaims } from "../auth/session";
 
 const auditDb = new Database(":memory:");
 
@@ -1214,6 +1215,24 @@ describe("REQ-0289 v0.6 R1/R2 跨页冻结与游标", () => {
     await app.close();
   });
 
+  it("续页遇到序号重置（sqlite_sequence 回退）→ 400 拒旧链", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(351, new Date(base).toISOString(), 0);
+    insertCall(352, new Date(base + 60_000).toISOString(), 0);
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=1" });
+    const nextCursor = first.json().data.calls.nextCursor as string;
+    auditDb.prepare("UPDATE sqlite_sequence SET seq = 0 WHERE name = 'access_log'").run();
+    const second = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(second.statusCode).toBe(400);
+    expect(second.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+    await app.close();
+  });
+
   it("access_log 无 AUTOINCREMENT 无法证明单调性 → 500 RECONCILIATION_READ_FAILED，不发新链", async () => {
     auditDb.exec("DROP TABLE access_log");
     auditDb.exec(`
@@ -1232,6 +1251,273 @@ describe("REQ-0289 v0.6 R1/R2 跨页冻结与游标", () => {
     expect(response.statusCode).toBe(500);
     expect(response.json().error.code).toBe("RECONCILIATION_READ_FAILED");
     await app.close();
+  });
+});
+
+
+describe("REQ-0289 v0.6 R4 实时身份与会话校验", () => {
+  const ADMIN_YAML = `version: "1"
+admins:
+  - id: admin-1
+    account_uid: uid-1
+    display_name: Admin One
+    password_hash: "sha256:ownerhash"
+    role: owner
+    enabled: true
+    created_at: "2026-01-01T00:00:00Z"
+  - id: admin-op
+    account_uid: uid-2
+    display_name: Ops Two
+    password_hash: "sha256:ophash"
+    role: operator
+    enabled: true
+    created_at: "2026-01-01T00:00:00Z"
+`;
+
+  function unwrap<T>(result: unknown): T {
+    const value = result as { ok: boolean; value?: T; message?: string };
+    if (!value.ok) throw new Error(`unexpected failure: ${value.message ?? "?"}`);
+    return value.value as T;
+  }
+
+  function makeAdmin(role: "owner" | "operator", id = role === "owner" ? "admin-1" : "admin-op", uid = role === "owner" ? "uid-1" : "uid-2") {
+    return {
+      id,
+      account_uid: uid,
+      display_name: id,
+      password_hash: "sha256:x",
+      role,
+      enabled: true,
+      created_at: "2026-01-01T00:00:00Z"
+    } as never;
+  }
+
+  function makeClaims(jti: string, uid: string, ep: number): SessionClaims {
+    return {
+      v: 2,
+      jti,
+      uid,
+      ep,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60
+    };
+  }
+
+  function makeAppWithContext(getContext: () => Record<string, unknown>) {
+    const app = Fastify({ logger: false });
+    app.addHook("onRequest", async (request) => {
+      request.lucyAdmin = getContext() as never;
+    });
+    registerAuditReconciliationRoutes(app);
+    return app;
+  }
+
+  let previousAdminsPath: string | undefined;
+  let yamlPath: string;
+
+  beforeEach(async () => {
+    previousAdminsPath = process.env.LUCY_ADMINS_CONFIG_PATH;
+    yamlPath = path.join(projectRoot, "admins.yaml");
+    process.env.LUCY_ADMINS_CONFIG_PATH = yamlPath;
+    await writeFile(yamlPath, ADMIN_YAML, "utf8");
+    // 默认关闭 R4 不相关端口的主状态派生
+    if (!store.ok) throw new Error("security store unavailable");
+    unwrap(store.value.upsertAccount({ accountUid: "uid-1", displayId: "admin-1" }));
+    unwrap(store.value.upsertAccount({ accountUid: "uid-2", displayId: "admin-op" }));
+  });
+
+  afterEach(() => {
+    if (previousAdminsPath === undefined) delete process.env.LUCY_ADMINS_CONFIG_PATH;
+    else process.env.LUCY_ADMINS_CONFIG_PATH = previousAdminsPath;
+  });
+
+  function createSession(jti: string, uid: string, absoluteExpiry = Date.now() + 60 * 60 * 1000): number {
+    if (!store.ok) throw new Error("security store unavailable");
+    const created = unwrap<{ issuedEpoch: number }>(
+      store.value.createSession({ jtiHash: hashSessionJti(jti), accountUid: uid, absoluteExpiry })
+    );
+    return created.issuedEpoch;
+  }
+
+  it("owner 与 operator 合法会话均通过；实时校验不刷新 last_seen_at", async () => {
+    if (!store.ok) throw new Error("security store unavailable");
+    const ownerEp = createSession("jti-owner", "uid-1");
+    const opEp = createSession("jti-op", "uid-2");
+    const before = (store.value.database.prepare("SELECT last_seen_at AS t FROM admin_sessions WHERE jti_hash = ?").get(hashSessionJti("jti-owner")) as { t: number }).t;
+
+    const ownerApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-owner", "uid-1", ownerEp),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const ownerResp = await ownerApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(ownerResp.statusCode).toBe(200);
+    await ownerApp.close();
+
+    const opApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-op", "uid-2", opEp),
+      admin: makeAdmin("operator"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const opResp = await opApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/export?pack=closure_v1" });
+    expect(opResp.statusCode).toBe(200);
+    await opApp.close();
+
+    const after = (store.value.database.prepare("SELECT last_seen_at AS t FROM admin_sessions WHERE jti_hash = ?").get(hashSessionJti("jti-owner")) as { t: number }).t;
+    expect(after).toBe(before);
+  });
+
+  it("失效会话/账户：登出、停用、改代次、绝对到期、空闲到期均 401", async () => {
+    if (!store.ok) throw new Error("security store unavailable");
+    const liveStore = store.value;
+    const scenarios: Array<{ name: string; mutate: (jtiHash: string) => void }> = [
+      { name: "revoked", mutate: (h) => { unwrap(liveStore.revokeSession(h)); } },
+      {
+        name: "absolute_expired",
+        mutate: (h) => {
+          liveStore.database
+            .prepare("UPDATE admin_sessions SET absolute_expiry = ? WHERE jti_hash = ?")
+            .run(Date.now() - 1, h);
+        }
+      },
+      {
+        name: "idle_expired",
+        mutate: (h) => {
+          liveStore.database
+            .prepare("UPDATE admin_sessions SET last_seen_at = ? WHERE jti_hash = ?")
+            .run(Date.now() - SESSION_IDLE_MS - 1000, h);
+        }
+      }
+    ];
+    for (const scenario of scenarios) {
+      liveStore.database.prepare("DELETE FROM admin_sessions").run();
+      liveStore.database
+        .prepare("UPDATE admin_account_state SET status = 'enabled', session_epoch = 1 WHERE account_uid = 'uid-1'")
+        .run();
+      const jti = `jti-${scenario.name}`;
+      const ep = createSession(jti, "uid-1");
+      scenario.mutate(hashSessionJti(jti));
+      const app = makeAppWithContext(() => ({
+        session: makeClaims(jti, "uid-1", ep),
+        admin: makeAdmin("owner"),
+        stateUnavailable: false,
+        authMode: "required"
+      }));
+      const resp = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+      expect(resp.statusCode, scenario.name).toBe(401);
+      expect(resp.json().error.code, scenario.name).toBe("AUTH_REQUIRED");
+      await app.close();
+    }
+
+    // 停用
+    liveStore.database.prepare("DELETE FROM admin_sessions").run();
+    const disabledEp = createSession("jti-disabled", "uid-1");
+    unwrap(liveStore.setAccountStatus("uid-1", "disabled"));
+    const disabledApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-disabled", "uid-1", disabledEp),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const disabledResp = await disabledApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(disabledResp.statusCode).toBe(401);
+    await disabledApp.close();
+
+    // 改代次（改角色/改密后的旧会话）
+    unwrap(liveStore.setAccountStatus("uid-1", "enabled"));
+    const epochEp = createSession("jti-epoch", "uid-1");
+    unwrap(liveStore.bumpSessionEpoch("uid-1"));
+    const epochApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-epoch", "uid-1", epochEp),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const epochResp = await epochApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(epochResp.statusCode).toBe(401);
+    await epochApp.close();
+  });
+
+  it("认证状态/配置不可用 503 专码；无会话 required 401；open 失效凭据不得降级", async () => {
+    // 认证存储不可用
+    storeResult = { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "down" };
+    const unavailableApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-x", "uid-1", 1),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const unavailableResp = await unavailableApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(unavailableResp.statusCode).toBe(503);
+    expect(unavailableResp.json().error.code).toBe("AUTH_STATE_UNAVAILABLE");
+    await unavailableApp.close();
+    storeResult = { ok: true, value: store.ok ? store.value : (null as never) };
+
+    // 配置不可读
+    await writeFile(yamlPath, "admins: [not-valid-mapping", "utf8");
+    const badConfigApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-x", "uid-1", 1),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const badConfigResp = await badConfigApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(badConfigResp.statusCode).toBe(503);
+    expect(badConfigResp.json().error.code).toBe("AUTH_CONFIG_UNAVAILABLE");
+    await badConfigApp.close();
+    await writeFile(yamlPath, ADMIN_YAML, "utf8");
+
+    // required 无会话
+    const noSessionApp = makeAppWithContext(() => ({
+      session: null,
+      admin: null,
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const noSessionResp = await noSessionApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(noSessionResp.statusCode).toBe(401);
+    await noSessionApp.close();
+
+    // open + 失效凭据 Cookie → 401，不降级
+    const staleCookieApp = makeAppWithContext(() => ({
+      session: null,
+      admin: null,
+      stateUnavailable: false,
+      authMode: "open"
+    }));
+    const staleResp = await staleCookieApp.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage",
+      headers: { cookie: "lucy_admin_session=stale-token" }
+    });
+    expect(staleResp.statusCode).toBe(401);
+    await staleCookieApp.close();
+
+    // open 匿名（无凭据）→ 本地身份放行
+    const openApp = makeAppWithContext(() => ({
+      session: null,
+      admin: null,
+      stateUnavailable: false,
+      authMode: "open"
+    }));
+    trustedActorFromRequestMock.mockImplementation(
+      () =>
+        ({
+          actorId: "local-admin",
+          actorType: "ui_admin",
+          accountUid: null,
+          role: "owner",
+          authMode: "open",
+          sessionId: null,
+          requestId: null,
+          actorIp: null
+        }) as never
+    );
+    const openResp = await openApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(openResp.statusCode).toBe(200);
+    await openApp.close();
   });
 });
 });

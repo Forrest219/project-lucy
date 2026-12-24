@@ -30,6 +30,9 @@ import { resolveTurnCorrelationKey } from "./audit-inquiry-serial.js";
 import { getSecurityStore } from "../security/instance.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
+import { findAdminByUid, loadAdminsConfig } from "../auth/admins-store.js";
+import { SESSION_COOKIE, SESSION_IDLE_MS } from "../auth/session.js";
+import { hashSessionJti } from "../security/store.js";
 // F-02：精确 as-of S 的证明由 P0-1 提供（P0-4 不自建第二套口径）。
 import {
   AS_OF_PROOF_VERSION,
@@ -228,9 +231,106 @@ function collectUnplaceableRows(
   return rows.map((row) => Number(row.id));
 }
 
+function hasSessionCookie(request: FastifyRequest): boolean {
+  const raw = request.headers.cookie;
+  if (typeof raw !== "string" || raw.length === 0) return false;
+  return raw.split(";").some((part) => part.trim().startsWith(`${SESSION_COOKIE}=`));
+}
+
+type AuditReadAuthority =
+  | { ok: true }
+  | { ok: false; status: 401 | 503; code: string; message: string };
+
 /**
- * 权限 + meta-audit 前置检查。
+ * REQ-0289 R4 — 路由受理前的实时权威身份校验。
  *
+ * - 只读、不续期、不写撤销；
+ * - 同一新快照核对会话（撤销/绝对到期/空闲到期/epoch）与账户（存在/启用）；
+ * - required 模式禁止按显示名回退；缺少已验 UID 或身份失效一律 401；
+ * - open 模式携带失效凭据不得降级为 local-admin；
+ * - 权限/配置/存储不可用 503 对应专码。
+ *
+ * 仅在全局认证钩子挂载 `request.lucyAdmin` 时执行；没有该上下文的直连
+ * 适配器（单测）沿用既有 actor 解析。
+ */
+async function revalidateAuditReadAuthority(request: FastifyRequest): Promise<AuditReadAuthority> {
+  const ctx = request.lucyAdmin;
+  if (!ctx) return { ok: true };
+  if (ctx.stateUnavailable) {
+    return {
+      ok: false,
+      status: 503,
+      code: "AUTH_STATE_UNAVAILABLE",
+      message: "认证状态暂不可用，请稍后重试或联系部署人员"
+    };
+  }
+  const mode = ctx.authMode ?? (ctx.admin ? "required" : "open");
+  if (ctx.admin && ctx.session) {
+    const uid = ctx.admin.account_uid ?? "";
+    let admin;
+    try {
+      admin = findAdminByUid(await loadAdminsConfig({ fresh: true }), uid);
+    } catch {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_CONFIG_UNAVAILABLE",
+        message: "管理员配置不可用，请联系部署人员修复后重试"
+      };
+    }
+    if (
+      !uid ||
+      !admin ||
+      !admin.enabled ||
+      admin.account_uid !== ctx.admin.account_uid ||
+      admin.role !== ctx.admin.role
+    ) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    const security = await getSecurityStore();
+    if (!security.ok) {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_STATE_UNAVAILABLE",
+        message: "认证状态暂不可用，请稍后重试或联系部署人员"
+      };
+    }
+    const snapshot = security.value.validateSessionForAuditRead(
+      hashSessionJti(ctx.session.jti),
+      { now: Date.now(), idleMs: SESSION_IDLE_MS }
+    );
+    if (!snapshot.ok) {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_STATE_UNAVAILABLE",
+        message: "认证状态暂不可用，请稍后重试或联系部署人员"
+      };
+    }
+    if (!snapshot.value.valid) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    const session = snapshot.value.session;
+    if (session.accountUid !== ctx.session.uid || session.issuedEpoch !== ctx.session.ep) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    return { ok: true };
+  }
+  if (mode === "open") {
+    // 携带失效凭据不得降级为本地身份；清除凭据后可重新发起。
+    if (ctx.session === null && hasSessionCookie(request)) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    return { ok: true };
+  }
+  return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+}
+
+/**
+ * 权限 + meta-audit 前置检查（REQ-0289 R4 顺序：先实时身份/账户，再持久审计）。
+ *
+ * - 身份/会话/账户失效 → 401；认证状态或配置不可用 → 503 专码；
  * - actor 不可解析 → 401（不猜身份）；
  * - 安全账本不可用 → 503（无法记录 meta-audit，拒绝敏感读取，EA-11 闭环）；
  * - meta-audit 写入失败 → 503（**不静默放行**）。
@@ -239,33 +339,43 @@ async function requireAdminAuditRead(
   request: FastifyRequest,
   reply: FastifyReply
 ): Promise<{ ok: true; actor: ReturnType<typeof trustedActorFromRequest> } | { ok: false }> {
+  const authority = await revalidateAuditReadAuthority(request);
+  if (!authority.ok) {
+    reply.code(authority.status);
+    await reply.send({
+      ok: false,
+      error: { code: authority.code, message: authority.message }
+    });
+    return { ok: false };
+  }
+
   let actor: ReturnType<typeof trustedActorFromRequest>;
   try {
     actor = trustedActorFromRequest(request);
   } catch {
     reply.code(401);
+    await reply.send({
+      ok: false,
+      error: { code: "AUTH_REQUIRED", message: "需要登录" }
+    });
     return { ok: false };
   }
 
   const security = await getSecurityStore();
   if (!security.ok) {
     reply.code(503);
+    await reply.send({
+      ok: false,
+      error: {
+        code: "RECONCILIATION_READ_REFUSED",
+        message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
+      }
+    });
     return { ok: false };
   }
 
   // ★ D-25：meta-audit 的 event_id 必须**跨进程重启唯一**。
-  //
-  // Fastify 的 `request.id` 是**每进程计数器**（base-36）：进程重启后从低位重新走，
-  // 会复用上一轮用过的 id。而 `security_events.event_id` 是 `TEXT NOT NULL UNIQUE` 列
-  // → 重启后凡是复用过的 request id 都会撞唯一约束 → store 抛 SECURITY_CONFLICT
-  // → 本守卫把「安全账本不可用」与「id 撞车」混为一谈，把一次合法的管理员读取
-  // 误判成 503 RECONCILIATION_READ_REFUSED。
-  //
-  // 实证（2026-10-25 W6 重建后冒烟）：W4 那轮写过 reconciliation-read-req-9 / -req-d；
-  // 重建后计数器重新走到 req-9 / req-d 时，这两次读取 503，其余 200。
-  //
-  // 修法：每次读取用随机 UUID 派生唯一 id；`request.id` 降级为**可追溯信息**
-  // （trace_id 与 object_hash 都保留它），不再承担唯一性职责。
+  // （原注释保留：request.id 是每进程计数器，重启后会撞唯一约束。）
   const readToken = randomUUID();
   const requestRef = String(request.id ?? "");
 
@@ -284,6 +394,13 @@ async function requireAdminAuditRead(
   });
   if (!meta.ok) {
     reply.code(503);
+    await reply.send({
+      ok: false,
+      error: {
+        code: "RECONCILIATION_READ_REFUSED",
+        message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
+      }
+    });
     return { ok: false };
   }
   return { ok: true, actor };
@@ -471,6 +588,8 @@ export async function openReconciliationContext(input: {
   // R1.1 ①：稳定行上界 B 必须能证明单调（AUTOINCREMENT + sqlite_sequence）。
   const currentBound = captureAccessLogRowBound(database);
   if (!currentBound.ok) {
+    // 续页遇到序号重置/回灌/单调性不再可证：旧链禁止继续（400），不发新链（500）。
+    if (payload) throw new InvalidReconciliationCursor();
     const error = new Error(currentBound.reason) as Error & { code?: string };
     error.code = "RECONCILIATION_READ_FAILED";
     throw error;
@@ -1203,15 +1322,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
     Querystring: { mode?: string; cursor?: string };
   }>("/api/admin/audit/reconciliation/inquiries/:turnId", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
-    if (!guard.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "RECONCILIATION_READ_REFUSED",
-          message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-        }
-      };
-    }
+    if (!guard.ok) return;
 
     const mode = readMode(request.query.mode);
     try {
@@ -1280,15 +1391,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
     Querystring: ReconciliationFilterInput & { mode?: string; limit?: string; cursor?: string };
   }>("/api/admin/audit/reconciliation/usage", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
-    if (!guard.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "RECONCILIATION_READ_REFUSED",
-          message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-        }
-      };
-    }
+    if (!guard.ok) return;
 
     const mode = readMode(request.query.mode);
     try {
@@ -1453,15 +1556,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
     Querystring: ReconciliationFilterInput & { mode?: string; limit?: string; cursor?: string; pack?: string };
   }>("/api/admin/audit/reconciliation/export", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
-    if (!guard.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "RECONCILIATION_READ_REFUSED",
-          message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-        }
-      };
-    }
+    if (!guard.ok) return;
 
     const mode = readMode(request.query.mode);
     const pack = readExportPack(request.query.pack);

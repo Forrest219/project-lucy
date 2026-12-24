@@ -103,6 +103,12 @@ class ProcessDrainCoordinator {
   private drainWaiters: Array<() => void> = [];
   // Exit testament callback; awaited once at the start of the first shutdown, before the async drain loop.
   private exitTestament: ((signalOrReason: string) => void | Promise<void>) | null = null;
+  /**
+   * REQ-0289 Plan §2.3 B / F10 — synchronous callbacks invoked in the same tick
+   * as the DRAINING transition, BEFORE exitTestament / writeDrainAck's first
+   * await. They may only set state and signal cancellation; they must not wait.
+   */
+  private readonly drainingSyncListeners = new Set<() => void>();
 
   constructor() {
     const makeHandler = (signal: string) => () => {
@@ -224,6 +230,14 @@ class ProcessDrainCoordinator {
     this.exitTestament = fn;
   }
 
+  /** Synchronous drain notification; registered listener runs before the first await. */
+  registerDrainingSyncListener(listener: () => void): () => void {
+    this.drainingSyncListeners.add(listener);
+    return () => {
+      this.drainingSyncListeners.delete(listener);
+    };
+  }
+
   installSignalHandlers(): void {
     if (this.signalHandlersInstalled) return;
     this.signalHandlersInstalled = true;
@@ -271,6 +285,7 @@ class ProcessDrainCoordinator {
     this.now = () => Date.now();
     this.sleep = defaultSleep;
     this.exitTestament = null;
+    this.drainingSyncListeners.clear();
   }
 
   private async onDrainRequestObserved(): Promise<void> {
@@ -314,6 +329,22 @@ class ProcessDrainCoordinator {
       this.phase = "DRAINING";
     } else if (this.phase === "STOPPED" || this.phase === "STOPPING") {
       return;
+    }
+
+    // REQ-0289 Plan §2.3 B: in the SAME tick as the DRAINING transition and before
+    // any await (exitTestament / writeDrainAck), synchronously close new starts,
+    // lock SERVICE_DRAINING for unfinished requests and trigger cancel/queue removal.
+    for (const listener of [...this.drainingSyncListeners]) {
+      try {
+        listener();
+      } catch {
+        /* per-task isolation: one listener failure must not block others */
+      }
+    }
+    try {
+      getHeavyWorkCapacity().stopSchedulingForProcessDrain();
+    } catch {
+      /* ignore */
     }
 
     // Exit testament before the drain loop (async FS; awaited so cleanExit:true is durable before exit).
@@ -453,6 +484,11 @@ export function getProcessDrainSigtermHandlerForTests(): () => void {
 /** Register exit testament callback on the singleton (awaited during shutdown drain). */
 export function setProcessExitTestament(fn: ((signalOrReason: string) => void | Promise<void>) | null): void {
   singleton.setExitTestament(fn);
+}
+
+/** REQ-0289 Plan §2.3 B — synchronous drain notification (runs before first await). */
+export function registerDrainingSyncListener(listener: () => void): () => void {
+  return singleton.registerDrainingSyncListener(listener);
 }
 
 export function drainIpcPathsForProject(projectRoot: string): ProcessDrainIpcPaths {
