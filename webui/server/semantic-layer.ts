@@ -361,9 +361,12 @@ async function readCatalogRecord(projectRoot: string, relPath: string): Promise<
   }
 }
 
-async function listSchemaFiles(projectRoot: string): Promise<SchemaFile[]> {
+async function listSchemaFiles(projectRoot: string, strictSnapshot = false): Promise<SchemaFile[]> {
   const base = (await loadContentPaths()).semanticLayer;
-  const connections = await readdir(base, { withFileTypes: true }).catch(() => []);
+  const connections = await readdir(base, { withFileTypes: true }).catch((error: unknown) => {
+    if (strictSnapshot) throw error;
+    return [];
+  });
   const files: SchemaFile[] = [];
 
   for (const connection of connections) {
@@ -375,7 +378,10 @@ async function listSchemaFiles(projectRoot: string): Promise<SchemaFile[]> {
       continue;
     }
     const schemaDir = path.join(base, connection.name, "_schema");
-    const schemas = await readdir(schemaDir, { withFileTypes: true }).catch(() => []);
+    const schemas = await readdir(schemaDir, { withFileTypes: true }).catch((error: unknown) => {
+      if (strictSnapshot && (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return [];
+    });
     for (const schema of schemas) {
       if (!schema.isFile() || !schema.name.endsWith(".yaml")) {
         continue;
@@ -511,9 +517,9 @@ function modelFromTable(
 
 type ParsedSchemaFile = { file: SchemaFile; tables: Record<string, unknown> };
 
-async function readSchemaFiles(projectRoot: string): Promise<ParsedSchemaFile[]> {
+async function readSchemaFiles(projectRoot: string, strictSnapshot = false): Promise<ParsedSchemaFile[]> {
   const parsed: ParsedSchemaFile[] = [];
-  for (const file of await listSchemaFiles(projectRoot)) {
+  for (const file of await listSchemaFiles(projectRoot, strictSnapshot)) {
     const root = await readCatalogRecord(projectRoot, file.relPath);
     parsed.push({ file, tables: valueAsRecord(root.tables) });
   }
@@ -546,6 +552,11 @@ export type ListSourcesOptions = {
    * 跳过时 `authorizedAgentCount` 恒为 0、`authorizedCountsState` 为 `unavailable`，不得用于展示。
    */
   skipAuthorizedCounts?: boolean;
+  /**
+   * 治理快照专用：目录／配置／manifest／已有 overlay 读取或解析失败必须抛错，
+   * 不得降级为空数组或停用。缺省仍保持既有降级行为。
+   */
+  strictSnapshot?: boolean;
 };
 
 export async function listSourcesWithManifests(
@@ -565,19 +576,21 @@ export async function listSourcesWithManifests(
 
   let enabledByConnection = new Map<string, Set<string>>();
   let driverByConnection = new Map<string, string | undefined>();
+  const strictSnapshot = options.strictSnapshot === true;
   try {
     const connections = await readConnections(projectRoot);
     enabledByConnection = new Map(
       connections.map((conn) => [conn.id, new Set(conn.enabledTables)])
     );
     driverByConnection = new Map(connections.map((conn) => [conn.id, conn.driver]));
-  } catch {
+  } catch (error) {
+    if (strictSnapshot) throw error;
     // Missing / unreadable ktx.yaml: treat every Manifest table as not enabled.
     enabledByConnection = new Map();
     driverByConnection = new Map();
   }
 
-  const schemaFiles = await timeAsync("manifest", () => readSchemaFiles(projectRoot));
+  const schemaFiles = await timeAsync("manifest", () => readSchemaFiles(projectRoot, strictSnapshot));
   await timeAsync("overlay", async () => {
     // 按连接一次性 readdir 获取存在的 per-table overlay 文件名集合（O(连接数) 替代逐表 O(表数) stat）
     const semanticLayerRoot = (await loadContentPaths()).semanticLayer;
@@ -586,6 +599,7 @@ export async function listSourcesWithManifests(
     await Promise.all(
       uniqueConns.map(async (conn) => {
         const entries = await readdir(path.join(semanticLayerRoot, conn), { withFileTypes: true }).catch((error: unknown) => {
+          if (strictSnapshot && (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
           warnOverlayListDegraded(conn, error);
           return [];
         });
@@ -726,6 +740,71 @@ export function sourcesDisplayMeta(
 
 export async function listSources(projectRoot: string, options: ListSourcesOptions = {}): Promise<SourceSummary[]> {
   return (await listSourcesWithManifests(projectRoot, options)).tables;
+}
+
+/**
+ * 业务语义输入摘要：规范相对路径 + 内容 + 启用集合。不依赖 mtime。
+ * 排除 lucy-ops 自身资产。治理扩展代在命中／重建前后核验同一摘要。
+ */
+export async function digestBusinessSemanticSnapshot(
+  projectRoot: string,
+  options: { strictSnapshot?: boolean } = {}
+): Promise<string> {
+  const strict = options.strictSnapshot === true;
+  const hash = createHash("sha256");
+  const connections = await readConnections(projectRoot).catch((error: unknown) => {
+    if (strict) throw error;
+    return [];
+  });
+  const enabled = connections
+    .filter((conn) => conn.id !== "lucy-ops")
+    .flatMap((conn) => conn.enabledTables.map((table) => `${conn.id}\0${table}`))
+    .sort();
+  hash.update(`enabled:${enabled.join("|")}\n`);
+
+  const semanticLayerRoot = (await loadContentPaths()).semanticLayer;
+  const files: Array<{ rel: string; abs: string }> = [];
+  const connectionsOnDisk = await readdir(semanticLayerRoot, { withFileTypes: true }).catch((error: unknown) => {
+    if (strict) throw error;
+    return [];
+  });
+  for (const connection of connectionsOnDisk) {
+    if (!connection.isDirectory() || connection.name.startsWith(".") || connection.name === "lucy-ops") continue;
+    const connDir = path.join(semanticLayerRoot, connection.name);
+    const entries = await readdir(connDir, { withFileTypes: true }).catch((error: unknown) => {
+      if (strict) throw error;
+      return [];
+    });
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name.endsWith(".yaml") && !entry.name.startsWith(".")) {
+        files.push({
+          rel: `${connection.name}/${entry.name}`,
+          abs: path.join(connDir, entry.name)
+        });
+      }
+    }
+    const schemaDir = path.join(connDir, "_schema");
+    const schemas = await readdir(schemaDir, { withFileTypes: true }).catch((error: unknown) => {
+      if (strict && (error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return [];
+    });
+    for (const schema of schemas) {
+      if (schema.isFile() && schema.name.endsWith(".yaml")) {
+        files.push({
+          rel: `${connection.name}/_schema/${schema.name}`,
+          abs: path.join(schemaDir, schema.name)
+        });
+      }
+    }
+  }
+  files.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+  for (const file of files) {
+    const bytes = await readFile(file.abs);
+    hash.update(`${file.rel}\0`);
+    hash.update(bytes);
+    hash.update("\n");
+  }
+  return hash.digest("hex");
 }
 
 export async function listManifestSchemas(projectRoot: string): Promise<ManifestSchemaSummary[]> {

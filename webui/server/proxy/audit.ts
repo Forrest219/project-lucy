@@ -49,6 +49,11 @@ import {
 } from "./usage-classification.js";
 import { resolveClientIdentity } from "./request-client-meta.js";
 import {
+  OPS_EVIDENCE_CONNECTION_ID,
+  OPS_EVIDENCE_SOURCE_NAMES,
+  opsEvidenceSelfPhysicalTables
+} from "../ops-evidence/contract.js";
+import {
   allocateInquiryNo,
   bumpMembershipGeneration,
   ensureBackfillBeforeAllocate,
@@ -1389,32 +1394,7 @@ async function getDb(): Promise<Database.Database> {
  * 只在**连接归属缺失**（`connection_id` 为空）时生效：其他连接上真实存在的
  * 同名业务表不会被误删（R09 / SC-22）。
  */
-const OPS_EVIDENCE_SELF_PHYSICAL_TABLES = [
-  "main.ops_calls",
-  "main.ops_call_tables",
-  "ops_calls",
-  "ops_call_tables",
-  "ops_agents",
-  "ops_tokens",
-  "ops_agent_activity",
-  "ops_question_kpi_agents",
-  "ops_grant_paths",
-  "ops_access_paths",
-  "ops_edge_signals",
-  "ops_map_nodes",
-  "ops_map_meta",
-  "ops_table_adoption",
-  "main.ops_agents",
-  "main.ops_tokens",
-  "main.ops_agent_activity",
-  "main.ops_question_kpi_agents",
-  "main.ops_grant_paths",
-  "main.ops_access_paths",
-  "main.ops_edge_signals",
-  "main.ops_map_nodes",
-  "main.ops_map_meta",
-  "main.ops_table_adoption"
-] as const;
+const OPS_EVIDENCE_SELF_PHYSICAL_TABLES = opsEvidenceSelfPhysicalTables();
 
 /** 视图 SELECT 列表里**不允许**出现的列（SC-06）。 */
 export const OPS_EVIDENCE_FORBIDDEN_SELECT_COLUMNS = [
@@ -1427,7 +1407,8 @@ export const OPS_EVIDENCE_FORBIDDEN_SELECT_COLUMNS = [
   "args_summary",
   "eval_mark",
   "query_preview",
-  "question_preview"
+  "question_preview",
+  "question_text"
 ] as const;
 
 /** 自身追问谓词（两张视图共用同一段 SQL）。 */
@@ -1458,7 +1439,7 @@ export async function recreateOpsEvidenceViews(): Promise<void> {
   const defaultUsage = defaultUsageConditionSql("access_log").sql;
   const selfExclusion = opsEvidenceSelfExclusionSql("access_log");
 
-  database.exec("DROP VIEW IF EXISTS ops_call_tables; DROP VIEW IF EXISTS ops_calls;");
+  database.exec("DROP VIEW IF EXISTS ops_inquiries; DROP VIEW IF EXISTS ops_call_tables; DROP VIEW IF EXISTS ops_calls;");
 
   database.exec(`
 CREATE VIEW ops_calls AS
@@ -1474,7 +1455,10 @@ SELECT
   error_detail,
   generated_sql,
   tables AS tables_json,
-  request_id
+  request_id,
+  call_access_class,
+  effective_turn_id,
+  usability_status
 FROM access_log
 WHERE ${defaultUsage}
   AND ${selfExclusion};
@@ -1504,6 +1488,43 @@ WHERE ${defaultUsage}
   AND ${selfExclusion};
 `);
 
+  const defaultUsageAl = defaultUsageConditionSql("al").sql;
+  const opsS = `(
+    s.connection_id = '${OPS_EVIDENCE_CONNECTION_ID}'
+    OR (
+      COALESCE(s.connection_id, '') = ''
+      AND s.physical_table IN (${OPS_EVIDENCE_SELF_PHYSICAL_TABLES.map((name) => `'${name}'`).join(", ")})
+    )
+  )`;
+  const bizS = `(
+    (COALESCE(s.connection_id, '') <> '' AND s.connection_id <> '${OPS_EVIDENCE_CONNECTION_ID}')
+    OR (
+      COALESCE(s.connection_id, '') = ''
+      AND COALESCE(s.physical_table, '') <> ''
+      AND s.physical_table NOT IN (${OPS_EVIDENCE_SELF_PHYSICAL_TABLES.map((name) => `'${name}'`).join(", ")})
+    )
+  )`;
+  if (!defaultUsageAl || !opsS || !bizS) {
+    throw new Error("ops_inquiries view predicates are incomplete");
+  }
+  database.exec(`
+CREATE VIEW ops_inquiries AS
+SELECT ct.turn_id, ct.user_id AS agent_id, ct.inquiry_access_class,
+       ct.question_source, ct.created_at, date(ct.created_at,'+8 hours') AS inquiry_day_cst
+FROM conversation_turns ct
+WHERE ct.question_source IN ('reported_tool','reported')
+  AND ct.turn_id IS NOT NULL AND trim(ct.turn_id) <> ''
+  AND NOT (EXISTS (
+    SELECT 1 FROM access_log al JOIN access_log_sources s ON s.access_log_id=al.id
+    WHERE al.effective_turn_id=ct.turn_id AND al.user_id=ct.user_id
+      AND (${defaultUsageAl}) AND ${opsS}
+  ) AND NOT EXISTS (
+    SELECT 1 FROM access_log al JOIN access_log_sources s ON s.access_log_id=al.id
+    WHERE al.effective_turn_id=ct.turn_id AND al.user_id=ct.user_id
+      AND (${defaultUsageAl}) AND ${bizS}
+  ));
+`);
+
   // W1 治理物化表（含 snapshot_id）；行由 governance-snapshot 写入。
   const { ensureGovernanceSnapshotTables } = await import("../ops-evidence/governance-snapshot.js");
   ensureGovernanceSnapshotTables(database);
@@ -1515,20 +1536,7 @@ WHERE ${defaultUsage}
  * 视图是 SQLite 对象，`PRAGMA table_info(view)` 给出的就是 SELECT 列表。
  */
 export function assertOpsEvidenceViewsSafe(database: Database.Database): void {
-  const sources = [
-    "ops_calls",
-    "ops_call_tables",
-    "ops_agents",
-    "ops_tokens",
-    "ops_agent_activity",
-    "ops_question_kpi_agents",
-    "ops_grant_paths",
-    "ops_access_paths",
-    "ops_edge_signals",
-    "ops_map_nodes",
-    "ops_map_meta",
-    "ops_table_adoption"
-  ];
+  const sources = [...OPS_EVIDENCE_SOURCE_NAMES];
   for (const viewName of sources) {
     const columns = database
       .prepare(`PRAGMA table_info(${viewName})`)
@@ -2383,7 +2391,7 @@ function rate(numerator: number, denominator: number): number {
   return denominator > 0 ? numerator / denominator : 0;
 }
 
-function percentile(values: number[], p: number): number | null {
+export function percentile(values: number[], p: number): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1));

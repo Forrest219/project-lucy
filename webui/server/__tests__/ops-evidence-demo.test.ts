@@ -52,8 +52,22 @@ describe("Spec 149 §6.1 — Docker demo 模板", () => {
     expect(opsRole.allow?.tableSelectors).toHaveLength(1);
     expect(opsRole.allow?.tableSelectors?.[0].connection).toBe("lucy-ops");
     expect(opsRole.allow?.tableSelectors?.[0].schema).toBe("main");
-    // 当前 demo 包含已交付 W0/W1/W2；旧 W0 deny 场景由独立夹具覆盖。
-    expect(opsRole.allow?.tableSelectors?.[0].names).toEqual([...OPS_EVIDENCE_SOURCE_NAMES]);
+    // 存量 demo 12 表不自动扩到 16；新装模板才含全部 sourceName。
+    expect(opsRole.allow?.tableSelectors?.[0].names).toEqual([
+      "ops_calls",
+      "ops_call_tables",
+      "ops_agents",
+      "ops_tokens",
+      "ops_agent_activity",
+      "ops_question_kpi_agents",
+      "ops_grant_paths",
+      "ops_access_paths",
+      "ops_edge_signals",
+      "ops_map_nodes",
+      "ops_map_meta",
+      "ops_table_adoption"
+    ]);
+    expect(opsRole.allow?.tableSelectors?.[0].names).not.toEqual([...OPS_EVIDENCE_SOURCE_NAMES]);
     expect(opsRole.allow?.tableSelectors?.[0].names).toContain("ops_agents");
     // 四个只读通道工具。
     for (const tool of ["wiki_search", "wiki_get", "skill_search", "skill_get"]) {

@@ -1,0 +1,28 @@
+# REQ-0312 — 月留存。
+name: ops_monthly_retention
+
+grain:
+  - snapshot_id
+  - month_cst
+  - call_access_class
+
+measures:
+  - name: row_count
+    expr: count(*)
+    description: 留存行数（完整六月×两类应为 12）。
+
+  - name: active_agents
+    expr: sum(active_agents)
+    description: 当月活跃 Agent 合计。按月×类读取。
+
+  - name: prev_month_active_agents
+    expr: sum(prev_month_active_agents)
+    description: 上月活跃 Agent 合计。
+
+  - name: retained_agents
+    expr: sum(retained_agents)
+    description: 留存 Agent 合计。
+
+  - name: m2_retention_rate
+    expr: avg(m2_retention_rate)
+    description: 次月留存率原值。分母为零的行为 NULL，不计入平均。

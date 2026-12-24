@@ -42,9 +42,14 @@ import {
   isEvalProbeCall,
   protocolConditionSql
 } from "../proxy/usage-classification.js";
+import { digestBusinessSemanticSnapshot, listSources } from "../semantic-layer.js";
+import { percentile } from "../proxy/audit.js";
 import {
+  isOpsEvidenceKpiExtensionSource,
+  OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_GOVERNANCE_SOURCE_NAMES,
-  OPS_EVIDENCE_GOVERNANCE_UNREADY
+  OPS_EVIDENCE_GOVERNANCE_UNREADY,
+  opsEvidenceSelfPhysicalTables
 } from "./contract.js";
 import type { GovFocus, GovTrust } from "./gov-filters.js";
 
@@ -78,6 +83,8 @@ export interface GovernanceQueryKeyInput {
   trust: GovTrust;
   filtersDigest: string;
   versions: GovernanceSnapshotVersions;
+  /** 扩展代额外键：语义摘要 + 月界 B。原治理源省略。 */
+  extensionKey?: string;
 }
 
 export interface GovernancePointerEntry {
@@ -85,6 +92,7 @@ export interface GovernancePointerEntry {
   queryKey: string;
   createdAtMs: number;
   versions: GovernanceSnapshotVersions;
+  extensionKey?: string;
 }
 
 export interface GovernanceBindResult {
@@ -109,6 +117,8 @@ export interface GovernanceRebuildInput {
    * deny／评测探针不计（D19／SC-12）。
    */
   adoptionAccessRows?: AccessMapAuditRow[];
+  /** 查询源名；新增三源走扩展代。缺省按原治理代。 */
+  sourceName?: string;
 }
 
 interface AccessUserRow {
@@ -116,11 +126,15 @@ interface AccessUserRow {
   name?: string;
   enabled?: boolean;
   role?: string;
+  workloadClass?: string;
   tokens?: Array<{ label?: string; expires_at?: string | null }>;
 }
 
 /** 自身追问排除（与 audit.ts opsEvidenceSelfExclusionSql 同口径）。 */
 function selfExclusionSql(alias: string): string {
+  const physicalList = opsEvidenceSelfPhysicalTables()
+    .map((name) => `'${name}'`)
+    .join(", ");
   return `NOT EXISTS (
     SELECT 1 FROM access_log_sources AS self
     WHERE self.access_log_id = ${alias}.id
@@ -128,11 +142,7 @@ function selfExclusionSql(alias: string): string {
         self.connection_id = 'lucy-ops'
         OR (
           COALESCE(self.connection_id, '') = ''
-          AND self.physical_table IN ('main.ops_calls','main.ops_call_tables','ops_calls','ops_call_tables',
-            'ops_agents','ops_tokens','ops_agent_activity','ops_question_kpi_agents',
-            'ops_grant_paths','ops_access_paths','ops_edge_signals','ops_map_nodes','ops_map_meta','ops_table_adoption',
-            'main.ops_agents','main.ops_tokens','main.ops_agent_activity','main.ops_question_kpi_agents',
-            'main.ops_grant_paths','main.ops_access_paths','main.ops_edge_signals','main.ops_map_nodes','main.ops_map_meta','main.ops_table_adoption')
+          AND self.physical_table IN (${physicalList})
         )
       )
   )`;
@@ -169,20 +179,18 @@ export function digestGovFiltersForKey(input: {
 }
 
 export function computeGovernanceQueryKey(input: GovernanceQueryKeyInput): string {
-  return createHash("sha256")
-    .update(
-      [
-        input.startIso,
-        input.endIso,
-        input.trust,
-        input.filtersDigest,
-        input.versions.accessConfigVersion,
-        input.versions.policyVersion,
-        input.versions.sourceMapVersion,
-        input.versions.capabilityDigest
-      ].join("|")
-    )
-    .digest("hex");
+  const parts = [
+    input.startIso,
+    input.endIso,
+    input.trust,
+    input.filtersDigest,
+    input.versions.accessConfigVersion,
+    input.versions.policyVersion,
+    input.versions.sourceMapVersion,
+    input.versions.capabilityDigest
+  ];
+  if (input.extensionKey) parts.push(input.extensionKey);
+  return createHash("sha256").update(parts.join("|")).digest("hex");
 }
 
 /** Q4 MECE deepest-wins（⑤→④→③→②→①）。 */
@@ -269,9 +277,25 @@ function versionsMatch(a: GovernanceSnapshotVersions, b: GovernanceSnapshotVersi
   );
 }
 
-function pointerFresh(entry: GovernancePointerEntry, nowMs: number, versions: GovernanceSnapshotVersions): boolean {
+function pointerFresh(
+  entry: GovernancePointerEntry,
+  nowMs: number,
+  versions: GovernanceSnapshotVersions,
+  extensionKey?: string
+): boolean {
   if (nowMs - entry.createdAtMs > GOVERNANCE_SNAPSHOT_TTL_MS) return false;
+  if ((entry.extensionKey ?? "") !== (extensionKey ?? "")) return false;
   return versionsMatch(entry.versions, versions);
+}
+
+function ensureColumn(database: Database.Database, table: string, column: string, definition: string): void {
+  const columns = database.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (columns.some((item) => item.name === column)) return;
+  database.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+function resolveWorkloadClass(value: unknown): "interactive" | "integration" {
+  return value === "integration" ? "integration" : "interactive";
 }
 
 /**
@@ -287,6 +311,8 @@ CREATE TABLE IF NOT EXISTS ops_agents (
   role_id TEXT,
   configured_token_count INTEGER NOT NULL,
   available_token_count INTEGER NOT NULL,
+  workload_class TEXT NOT NULL DEFAULT 'interactive',
+  materialized_at TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (snapshot_id, agent_id)
 );
 CREATE TABLE IF NOT EXISTS ops_tokens (
@@ -313,6 +339,8 @@ CREATE TABLE IF NOT EXISTS ops_question_kpi_agents (
   default_usage_count INTEGER NOT NULL,
   query_count INTEGER NOT NULL,
   real_question_count INTEGER NOT NULL,
+  workload_class TEXT NOT NULL DEFAULT 'interactive',
+  materialized_at TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (snapshot_id, agent_id)
 );
 CREATE TABLE IF NOT EXISTS ops_grant_paths (
@@ -390,7 +418,49 @@ CREATE TABLE IF NOT EXISTS ops_table_adoption (
   days_online_in_window INTEGER NOT NULL,
   PRIMARY KEY (snapshot_id, connection_id, schema_name, source_name)
 );
+CREATE TABLE IF NOT EXISTS ops_semantic_coverage (
+  snapshot_id TEXT NOT NULL,
+  connection_id TEXT NOT NULL,
+  schema_name TEXT NOT NULL,
+  source_name TEXT NOT NULL,
+  physical_table TEXT,
+  is_enabled INTEGER NOT NULL,
+  is_semantically_defined INTEGER NOT NULL,
+  is_semantically_done INTEGER NOT NULL,
+  is_granted INTEGER NOT NULL,
+  successful_query_count INTEGER NOT NULL,
+  is_top20 INTEGER NOT NULL,
+  materialized_at TEXT NOT NULL,
+  PRIMARY KEY (snapshot_id, connection_id, schema_name, source_name)
+);
+CREATE TABLE IF NOT EXISTS ops_latency_daily (
+  snapshot_id TEXT NOT NULL,
+  call_day_cst TEXT NOT NULL,
+  call_access_class TEXT NOT NULL,
+  query_count INTEGER NOT NULL,
+  ok_count INTEGER NOT NULL,
+  duration_sample_count INTEGER NOT NULL,
+  p50_ms REAL,
+  p95_ms REAL,
+  materialized_at TEXT NOT NULL,
+  PRIMARY KEY (snapshot_id, call_day_cst, call_access_class)
+);
+CREATE TABLE IF NOT EXISTS ops_monthly_retention (
+  snapshot_id TEXT NOT NULL,
+  month_cst TEXT NOT NULL,
+  call_access_class TEXT NOT NULL,
+  active_agents INTEGER NOT NULL,
+  prev_month_active_agents INTEGER NOT NULL,
+  retained_agents INTEGER NOT NULL,
+  m2_retention_rate REAL,
+  materialized_at TEXT NOT NULL,
+  PRIMARY KEY (snapshot_id, month_cst, call_access_class)
+);
 `);
+  ensureColumn(database, "ops_agents", "workload_class", "TEXT NOT NULL DEFAULT 'interactive'");
+  ensureColumn(database, "ops_agents", "materialized_at", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(database, "ops_question_kpi_agents", "workload_class", "TEXT NOT NULL DEFAULT 'interactive'");
+  ensureColumn(database, "ops_question_kpi_agents", "materialized_at", "TEXT NOT NULL DEFAULT ''");
 }
 
 function discardMaterialization(database: Database.Database, mid: string): void {
@@ -655,11 +725,12 @@ function materializeW1(
   focus: GovFocus,
   nowMs: number
 ): void {
+  const materializedAt = new Date(nowMs).toISOString();
   const insertAgent = database.prepare(`
     INSERT INTO ops_agents (
       snapshot_id, agent_id, agent_name, enabled, role_id,
-      configured_token_count, available_token_count
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      configured_token_count, available_token_count, workload_class, materialized_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const focusedAgents = focus.agent
@@ -676,7 +747,9 @@ function materializeW1(
       user.enabled === false ? 0 : 1,
       user.role ?? null,
       tokens.length,
-      availableTokenCount(user, nowMs)
+      availableTokenCount(user, nowMs),
+      resolveWorkloadClass(user.workloadClass),
+      materializedAt
     );
   }
 
@@ -757,8 +830,9 @@ function materializeW1(
   const insertKpi = database.prepare(`
     INSERT INTO ops_question_kpi_agents (
       snapshot_id, agent_id, tier, tier_label,
-      protocol_count, default_usage_count, query_count, real_question_count
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      protocol_count, default_usage_count, query_count, real_question_count,
+      workload_class, materialized_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   for (const user of focusedAgents) {
@@ -787,8 +861,294 @@ function materializeW1(
       protocolCount,
       defaultUsageCount,
       queryCount,
-      realQuestionCount
+      realQuestionCount,
+      resolveWorkloadClass(user.workloadClass),
+      materializedAt
     );
+  }
+}
+
+const KPI_Q_TOOLS_SQL = `access_log.tool IN ('lucy_query','data_query_run') AND access_log.call_access_class IN ('interactive','integration')`;
+
+function kpiQSql(): string {
+  return `${defaultUsageConditionSql("access_log").sql} AND ${selfExclusionSql("access_log")} AND ${KPI_Q_TOOLS_SQL}`;
+}
+
+function cstYearMonth(iso: string): { year: number; month: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: GOVERNANCE_CALENDAR_TZ,
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(new Date(iso));
+  return {
+    year: Number(parts.find((part) => part.type === "year")?.value),
+    month: Number(parts.find((part) => part.type === "month")?.value)
+  };
+}
+
+function addCalendarMonths(year: number, month: number, delta: number): { year: number; month: number } {
+  const index = year * 12 + (month - 1) + delta;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+function monthKey(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, "0")}`;
+}
+
+function cstMonthStartIso(year: number, month: number): string {
+  return new Date(`${monthKey(year, month)}-01T00:00:00+08:00`).toISOString();
+}
+
+export function kpiExtensionMonthBound(window: MetricWindow): {
+  boundKey: string;
+  scanStartIso: string;
+  scanEndIso: string;
+  outputMonths: string[];
+  baselineMonth: string;
+} {
+  const endMs = Date.parse(window.endIso);
+  const asOfMs = Date.parse(window.asOf);
+  const anchorMs = Math.min(
+    Number.isFinite(endMs) ? endMs : asOfMs,
+    Number.isFinite(asOfMs) ? asOfMs : endMs
+  );
+  const bound = cstYearMonth(new Date(anchorMs).toISOString());
+  const baseline = addCalendarMonths(bound.year, bound.month, -7);
+  const firstOutput = addCalendarMonths(bound.year, bound.month, -6);
+  const outputMonths: string[] = [];
+  for (let i = 0; i < 6; i += 1) {
+    const item = addCalendarMonths(firstOutput.year, firstOutput.month, i);
+    outputMonths.push(monthKey(item.year, item.month));
+  }
+  return {
+    boundKey: monthKey(bound.year, bound.month),
+    scanStartIso: cstMonthStartIso(baseline.year, baseline.month),
+    scanEndIso: cstMonthStartIso(bound.year, bound.month),
+    outputMonths,
+    baselineMonth: monthKey(baseline.year, baseline.month)
+  };
+}
+
+function compareBinary(a: string, b: string): number {
+  return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+}
+
+interface CoverageSource {
+  conn: string;
+  schema: string;
+  table: string;
+  qualifiedName: string;
+  completion: string;
+  enabled: boolean;
+}
+
+function materializeKpiExtension(
+  database: Database.Database,
+  mid: string,
+  window: MetricWindow,
+  sources: CoverageSource[],
+  materializedAt: string
+): void {
+  const q = kpiQSql();
+  const grantRows = database
+    .prepare(
+      `SELECT DISTINCT connection_id, schema_name, source_name FROM ops_grant_paths WHERE snapshot_id = ?`
+    )
+    .all(mid) as Array<{ connection_id: string; schema_name: string; source_name: string }>;
+  const granted = new Set(grantRows.map((row) => `${row.connection_id}\0${row.schema_name}\0${row.source_name}`));
+
+  const successRows = database
+    .prepare(
+      `
+      SELECT s.connection_id, s.schema_name, s.source_name, COUNT(DISTINCT access_log.id) AS n
+      FROM access_log
+      JOIN access_log_sources AS s ON s.access_log_id = access_log.id
+      WHERE access_log.ts >= ? AND access_log.ts < ?
+        AND ${q}
+        AND access_log.outcome = 'ok'
+        AND COALESCE(s.connection_id, '') <> ''
+        AND s.connection_id <> ?
+        AND COALESCE(s.schema_name, '') <> ''
+        AND COALESCE(s.source_name, '') <> ''
+      GROUP BY s.connection_id, s.schema_name, s.source_name
+      `
+    )
+    .all(window.startIso, window.endIso, OPS_EVIDENCE_CONNECTION_ID) as Array<{
+    connection_id: string;
+    schema_name: string;
+    source_name: string;
+    n: number;
+  }>;
+  const successByKey = new Map(
+    successRows.map((row) => [`${row.connection_id}\0${row.schema_name}\0${row.source_name}`, Number(row.n)])
+  );
+
+  const coverage = sources
+    .filter((source) => source.conn !== OPS_EVIDENCE_CONNECTION_ID && source.enabled)
+    .map((source) => {
+      const key = `${source.conn}\0${source.schema}\0${source.table}`;
+      return {
+        connectionId: source.conn,
+        schemaName: source.schema,
+        sourceName: source.table,
+        physicalTable: source.qualifiedName || source.table,
+        defined: source.completion !== "not_started" ? 1 : 0,
+        done: source.completion === "done" ? 1 : 0,
+        granted: granted.has(key) ? 1 : 0,
+        successful: successByKey.get(key) ?? 0
+      };
+    });
+
+  const positive = coverage.filter((row) => row.successful > 0);
+  positive.sort((a, b) => {
+    if (b.successful !== a.successful) return b.successful - a.successful;
+    const left = `${a.connectionId}\0${a.schemaName}\0${a.sourceName}`;
+    const right = `${b.connectionId}\0${b.schemaName}\0${b.sourceName}`;
+    return compareBinary(left, right);
+  });
+  const topN = positive.length === 0 ? 0 : Math.ceil(positive.length / 5);
+  const topKeys = new Set(
+    positive.slice(0, topN).map((row) => `${row.connectionId}\0${row.schemaName}\0${row.sourceName}`)
+  );
+
+  const insertCoverage = database.prepare(`
+    INSERT INTO ops_semantic_coverage (
+      snapshot_id, connection_id, schema_name, source_name, physical_table,
+      is_enabled, is_semantically_defined, is_semantically_done, is_granted,
+      successful_query_count, is_top20, materialized_at
+    ) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const row of coverage) {
+    const key = `${row.connectionId}\0${row.schemaName}\0${row.sourceName}`;
+    insertCoverage.run(
+      mid,
+      row.connectionId,
+      row.schemaName,
+      row.sourceName,
+      row.physicalTable,
+      row.defined,
+      row.done,
+      row.granted,
+      row.successful,
+      topKeys.has(key) ? 1 : 0,
+      materializedAt
+    );
+  }
+
+  const latencyRows = database
+    .prepare(
+      `
+      SELECT date(access_log.ts, '+8 hours') AS call_day_cst,
+             access_log.call_access_class AS call_access_class,
+             access_log.outcome AS outcome,
+             access_log.duration_ms AS duration_ms
+      FROM access_log
+      WHERE access_log.ts >= ? AND access_log.ts < ?
+        AND ${q}
+      `
+    )
+    .all(window.startIso, window.endIso) as Array<{
+    call_day_cst: string;
+    call_access_class: string;
+    outcome: string;
+    duration_ms: number | null;
+  }>;
+  const buckets = new Map<
+    string,
+    { day: string; cls: string; query: number; ok: number; samples: number[] }
+  >();
+  for (const row of latencyRows) {
+    const key = `${row.call_day_cst}\0${row.call_access_class}`;
+    const bucket = buckets.get(key) ?? {
+      day: row.call_day_cst,
+      cls: row.call_access_class,
+      query: 0,
+      ok: 0,
+      samples: []
+    };
+    bucket.query += 1;
+    if (row.outcome === "ok") {
+      bucket.ok += 1;
+      if (typeof row.duration_ms === "number" && Number.isFinite(row.duration_ms) && row.duration_ms >= 0) {
+        bucket.samples.push(row.duration_ms);
+      }
+    }
+    buckets.set(key, bucket);
+  }
+  const insertLatency = database.prepare(`
+    INSERT INTO ops_latency_daily (
+      snapshot_id, call_day_cst, call_access_class, query_count, ok_count,
+      duration_sample_count, p50_ms, p95_ms, materialized_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const bucket of buckets.values()) {
+    insertLatency.run(
+      mid,
+      bucket.day,
+      bucket.cls,
+      bucket.query,
+      bucket.ok,
+      bucket.samples.length,
+      percentile(bucket.samples, 0.5),
+      percentile(bucket.samples, 0.95),
+      materializedAt
+    );
+  }
+
+  const bound = kpiExtensionMonthBound(window);
+  const retentionRows = database
+    .prepare(
+      `
+      SELECT access_log.user_id AS agent_id,
+             access_log.call_access_class AS call_access_class,
+             access_log.ts AS ts
+      FROM access_log
+      WHERE access_log.ts >= ? AND access_log.ts < ?
+        AND ${q}
+        AND trim(COALESCE(access_log.user_id, '')) <> ''
+      `
+    )
+    .all(bound.scanStartIso, bound.scanEndIso) as Array<{
+    agent_id: string;
+    call_access_class: string;
+    ts: string;
+  }>;
+  const agentsByMonthClass = new Map<string, Set<string>>();
+  for (const row of retentionRows) {
+    const ym = cstYearMonth(row.ts);
+    const key = `${monthKey(ym.year, ym.month)}\0${row.call_access_class}`;
+    const set = agentsByMonthClass.get(key) ?? new Set<string>();
+    set.add(row.agent_id);
+    agentsByMonthClass.set(key, set);
+  }
+  const insertRetention = database.prepare(`
+    INSERT INTO ops_monthly_retention (
+      snapshot_id, month_cst, call_access_class, active_agents,
+      prev_month_active_agents, retained_agents, m2_retention_rate, materialized_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const month of bound.outputMonths) {
+    const [yearText, monthText] = month.split("-");
+    const prev = addCalendarMonths(Number(yearText), Number(monthText), -1);
+    const prevMonth = monthKey(prev.year, prev.month);
+    for (const cls of ["interactive", "integration"] as const) {
+      const current = agentsByMonthClass.get(`${month}\0${cls}`) ?? new Set<string>();
+      const previous = agentsByMonthClass.get(`${prevMonth}\0${cls}`) ?? new Set<string>();
+      let retained = 0;
+      for (const agent of current) {
+        if (previous.has(agent)) retained += 1;
+      }
+      insertRetention.run(
+        mid,
+        month,
+        cls,
+        current.size,
+        previous.size,
+        retained,
+        previous.size === 0 ? null : retained / previous.size,
+        materializedAt
+      );
+    }
   }
 }
 
@@ -800,16 +1160,48 @@ export async function rebuildGovernanceSnapshotAtomic(
   input: GovernanceRebuildInput
 ): Promise<GovernanceBindResult> {
   const nowMs = input.nowMs ?? Date.now();
+  const extension = isOpsEvidenceKpiExtensionSource(input.sourceName);
+  let extensionKey: string | undefined;
+  let coverageSources: CoverageSource[] = [];
+  if (extension) {
+    try {
+      const digestBefore = await digestBusinessSemanticSnapshot(input.projectRoot, { strictSnapshot: true });
+      coverageSources = (await listSources(input.projectRoot, { skipAuthorizedCounts: true, strictSnapshot: true })).filter(
+        (source) => source.conn !== OPS_EVIDENCE_CONNECTION_ID && source.enabled
+      );
+      const digestAfter = await digestBusinessSemanticSnapshot(input.projectRoot, { strictSnapshot: true });
+      if (digestBefore !== digestAfter) {
+        throw new Error("semantic snapshot drifted during read");
+      }
+      extensionKey = `${digestAfter}|${kpiExtensionMonthBound(input.window).boundKey}`;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new GovernanceSnapshotUnreadyError(detail);
+    }
+  }
   const queryKey = computeGovernanceQueryKey({
     startIso: input.window.startIso,
     endIso: input.window.endIso,
     trust: input.trust,
     filtersDigest: input.filtersDigest,
-    versions: input.versions
+    versions: input.versions,
+    extensionKey
   });
 
   const existing = pointerByQueryKey.get(queryKey);
-  if (existing && pointerFresh(existing, nowMs, input.versions)) {
+  if (existing && pointerFresh(existing, nowMs, input.versions, extensionKey)) {
+    if (extension) {
+      try {
+        const digestHit = await digestBusinessSemanticSnapshot(input.projectRoot, { strictSnapshot: true });
+        const hitKey = `${digestHit}|${kpiExtensionMonthBound(input.window).boundKey}`;
+        if (hitKey !== extensionKey) {
+          throw new Error("semantic snapshot drifted before cache reuse");
+        }
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new GovernanceSnapshotUnreadyError(detail);
+      }
+    }
     return {
       queryKey,
       materializationId: existing.materializationId,
@@ -819,6 +1211,7 @@ export async function rebuildGovernanceSnapshotAtomic(
 
   ensureGovernanceSnapshotTables(database);
   const mid = randomUUID();
+  const materializedAt = new Date(nowMs).toISOString();
   // SC-21：构建开始时钉住 access.yaml。中途字节变化则丢弃，不发布脏快照。
   const accessYamlAtStart = await readAccessYamlText(input.projectRoot);
   const agents = await readConfiguredAgents(input.projectRoot);
@@ -869,6 +1262,9 @@ export async function rebuildGovernanceSnapshotAtomic(
     const tx = database.transaction(() => {
       materializeW1(database, mid, agents, input.window, input.focus, nowMs);
       materializeW2(database, mid, map, adoptionRows);
+      if (extension) {
+        materializeKpiExtension(database, mid, input.window, coverageSources, materializedAt);
+      }
     });
     tx();
   } catch (error) {
@@ -890,12 +1286,31 @@ export async function rebuildGovernanceSnapshotAtomic(
     throw new GovernanceSnapshotUnreadyError("access.yaml changed during rebuild");
   }
 
+  if (extension) {
+    try {
+      const digestPublish = await digestBusinessSemanticSnapshot(input.projectRoot, { strictSnapshot: true });
+      const publishKey = `${digestPublish}|${kpiExtensionMonthBound(input.window).boundKey}`;
+      if (publishKey !== extensionKey) {
+        throw new Error("semantic snapshot drifted before publish");
+      }
+    } catch (error) {
+      try {
+        discardMaterialization(database, mid);
+      } catch {
+        // ignore cleanup errors
+      }
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new GovernanceSnapshotUnreadyError(detail);
+    }
+  }
+
   // 成功后才切换 pointer（半份永不发布）。
   pointerByQueryKey.set(queryKey, {
     materializationId: mid,
     queryKey,
     createdAtMs: nowMs,
-    versions: { ...input.versions }
+    versions: { ...input.versions },
+    extensionKey
   });
 
   // GC：无绑定读者且超过 TTL×2 的旧代可删。

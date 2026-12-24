@@ -227,7 +227,8 @@ import {
 import {
   isOpsEvidenceGovernanceSource,
   OPS_EVIDENCE_CONNECTION_ID,
-  OPS_EVIDENCE_GOVERNANCE_UNREADY
+  OPS_EVIDENCE_GOVERNANCE_UNREADY,
+  isOpsEvidenceKpiExtensionSource
 } from "../ops-evidence/contract.js";
 import {
   applyStrippedGovFilters,
@@ -9833,6 +9834,26 @@ async function handlePostTraced(
             return typeof value === "string" && value.trim().length > 0;
           });
           stripped = { ...resolved.args };
+          if (isOpsEvidenceKpiExtensionSource(resolved.sourceName)) {
+            const nonDefaultTrust = parsed.trust !== "confirmed";
+            const hasFocus = Boolean(parsed.focus.agent || parsed.focus.role || parsed.focus.table || parsed.focus.tokenLabel);
+            const filters = Array.isArray(record.filters) ? record.filters : record.filters ? [record.filters] : [];
+            const nonCst = filters.some((item) => {
+              if (!item || typeof item !== "object") return false;
+              const recordItem = item as { field?: unknown; value?: unknown; values?: unknown };
+              if (recordItem.field !== "gov.calendar_tz") return false;
+              const tz = Object.prototype.hasOwnProperty.call(recordItem, "value")
+                ? recordItem.value
+                : Array.isArray(recordItem.values) && recordItem.values.length > 0
+                  ? recordItem.values[0]
+                  : undefined;
+              return tz !== "Asia/Shanghai";
+            });
+            if (nonDefaultTrust || hasFocus || nonCst) {
+              await respondInvalidArguments("invalid_arguments:lucy_query:kpi_extension_requires_default_trust_focus_cst");
+              return;
+            }
+          }
           pendingOpsGovernance = { sourceName: resolved.sourceName, parsed, sourceWasOmitted: omitted };
         }
         toolArgs = stripped;
@@ -11166,7 +11187,8 @@ async function buildDenialRepairPayload(
             sourceMapVersion: ktxDigest,
             capabilityDigest: ktxDigest
           },
-          projectRoot
+          projectRoot,
+          sourceName: pendingOpsGovernance.sourceName
         });
         governanceBindId = makeGovernanceBindId(traceId);
         bindGovernanceMaterialization(governanceBindId, bound.materializationId);

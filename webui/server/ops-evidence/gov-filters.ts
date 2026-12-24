@@ -101,6 +101,42 @@ function normalizeFilterItems(filters: unknown): unknown[] {
   return Array.isArray(filters) ? [...filters] : [filters];
 }
 
+function isNestedGroup(item: unknown): item is Record<string, unknown> {
+  return isPlainRecord(item) && (Array.isArray(item.and) || Array.isArray(item.or));
+}
+
+function booleanCompoundContainsGov(value: string): boolean {
+  const trimmed = value.trim();
+  if (!/\b(and|or)\b/i.test(trimmed)) return false;
+  return /\bgov\./i.test(trimmed);
+}
+
+/** 只检查结构位，不扫描 value／values 字面量。 */
+function structureContainsGov(item: unknown): boolean {
+  if (typeof item === "string") {
+    return isGovField(filterFieldName(item)) || booleanCompoundContainsGov(item);
+  }
+  if (Array.isArray(item)) return item.some((child) => structureContainsGov(child));
+  if (!isPlainRecord(item)) return false;
+  if (typeof item.field === "string" && isGovField(item.field.trim())) return true;
+  if (Array.isArray(item.and) && item.and.some((child) => structureContainsGov(child))) return true;
+  if (Array.isArray(item.or) && item.or.some((child) => structureContainsGov(child))) return true;
+  return false;
+}
+
+function nestedGovShapeError(filters: unknown): GovFilterError | null {
+  const items = normalizeFilterItems(filters);
+  for (const item of items) {
+    if (typeof item === "string" && booleanCompoundContainsGov(item)) {
+      return { code: "invalid_arguments", reason: "invalid_arguments:lucy_query:gov_filter_must_be_object" };
+    }
+    if (isNestedGroup(item) && structureContainsGov(item)) {
+      return { code: "invalid_arguments", reason: "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped" };
+    }
+  }
+  return null;
+}
+
 /**
  * 从 filters 中剥离全部 `gov.*`，校验名单／互斥，并解析窗／trust／focus。
  *
@@ -116,6 +152,8 @@ export function parseAndStripGovFilters(
   } = {}
 ): ParsedGovFilters | GovFilterError {
   const items = normalizeFilterItems(filters);
+  const nestedGov = nestedGovShapeError(filters);
+  if (nestedGov) return nestedGov;
   const govItems: Array<Record<string, unknown>> = [];
   const rowFilters: unknown[] = [];
 

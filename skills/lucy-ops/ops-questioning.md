@@ -19,6 +19,10 @@ prerequisites:
     - "lucy-ops.ops_map_nodes"
     - "lucy-ops.ops_map_meta"
     - "lucy-ops.ops_table_adoption"
+    - "lucy-ops.ops_inquiries"
+    - "lucy-ops.ops_semantic_coverage"
+    - "lucy-ops.ops_latency_daily"
+    - "lucy-ops.ops_monthly_retention"
   wiki_docs:
     - "lucy-ops/ops-questioning.md"
 triggers:
@@ -59,9 +63,9 @@ description: 运维问数 SOP：调用流水 + 可问治理面（人口、MECE�
 
 | 类 | 源 | 说明 |
 |---|---|---|
-| 旧源 W0 | `ops_calls`、`ops_call_tables` | 调用流水；**不**接受 `gov.*`；无 snapshot |
+| 旧源 W0 | `ops_calls`、`ops_call_tables`、`ops_inquiries` | 调用流水／有效问询；**不**接受 `gov.*`；无 snapshot |
 | 治理源 W1 | `ops_agents`、`ops_tokens`、`ops_agent_activity`、`ops_question_kpi_agents` | 人口／活跃／MECE；经 `gov.*` |
-| 治理源 W2 | `ops_grant_paths`、`ops_access_paths`、`ops_edge_signals`、`ops_map_nodes`、`ops_map_meta`、`ops_table_adoption` | 图结构／表采用；同源 access-map **builder** |
+| 治理源 W2 | `ops_grant_paths`、`ops_access_paths`、`ops_edge_signals`、`ops_map_nodes`、`ops_map_meta`、`ops_table_adoption`、`ops_semantic_coverage`、`ops_latency_daily`、`ops_monthly_retention` | 图结构／表采用／价值 KPI；同源 access-map **builder** |
 
 **图是静态的，论述是动态的，两者不必对等。** Token 用量以问数 `(agent_id, token_label)` 为准（D23＝E），**不对账** access-map 图凭证清单。路径／边对账 builder／投影，不对页面折叠数字。
 
@@ -101,7 +105,22 @@ description: 运维问数 SOP：调用流水 + 可问治理面（人口、MECE�
 
 ## 旧 Role 扩权（D22／SC-17c）
 
-参考模板与 Docker demo 种子的 `lucy_ops_reader` 已列全部 sourceName。存量／客户已落盘 Role 若仍只有 W0 两表——ensure **不**自动改 `access.yaml`（D22）；新源 deny 时说明须管理员显式扩表或从参考模板新建。W0-only 负例用独立 UAT frozen 夹具，不要报成「无能数据」。
+参考模板的 `lucy_ops_reader` 列出当前 16 个 sourceName。Docker demo 与存量／客户已落盘 Role 若仍是此前 12 表——ensure **不**自动改 `access.yaml`（D22）；新源 deny 时说明须管理员显式扩表或从参考模板新建。W0-only 负例用独立 UAT frozen 夹具，不要报成「无能数据」。
+
+## 企业价值指标（M1–M8）
+
+平台 KPI 使用无 focus、默认 trust、Asia/Shanghai、左闭右开窗口。比率输出 0–1 原值，分母为零返回 NULL。Q＝`ops_calls` 中 `tool` 为 `lucy_query` 或 `data_query_run` 且 `call_access_class` 为 `interactive` 或 `integration`；排除 probe、未知类与 GET。
+
+- **M1 DAU／MAU／粘性**：按类统计 D 日及含 D 的近 30 个 CST 日内 Q 的去重 `agent_id`（去掉空 Agent），粘性＝DAU/MAU。跨日不累加日活。例：`ops_calls.query_call_count` 按 `call_access_class`、`call_day_cst` 分组。
+- **M2 交互次月留存**：读 `ops_monthly_retention`，主指标取 `interactive`，另列 `integration`。`m2_retention_rate = retained_agents / prev_month_active_agents`。
+- **M3 有效问询量**：`ops_inquiries.inquiry_count`，按 `inquiry_day_cst`；保留历史 NULL 类。不读原文。
+- **M4 查数成功率／问询解决率**：成功率＝`query_ok_count / query_call_count`。解决率按 `(agent_id, trim(effective_turn_id))`，组内至少一次 `outcome=ok` 且 `usability_status=usable` 即解决；缺键只计调用与缺归因。
+- **M5 资产激活率**：`activated_table_count / table_count`，已授权口径分子分母同时限 `is_granted=1`。
+- **M6 语义覆盖率**：全量 `semantically_done_count / table_count`；高频子集 `top20_done_count / top20_table_count`；另列 defined 比例。与 `ops_map_meta.coverage_ratio` 分开。
+- **M7 权限治理健康度**：同快照 `denied_calls / raw_calls`、`orphan_grants / grant_paths`，并给出四项原数。不套用 Q。
+- **M8 时延**：`ops_latency_daily` 按日×类读 `p50_ms`／`p95_ms`。5xx 可用率归网关与外部探活，本连接不答。
+
+新 W2 三源只支持默认 trust、无 focus、CST。读行时按除 `snapshot_id` 外的业务键，并带行数度量，禁止拼接跨代。
 
 ## 调用流水口径（W0，保留）
 

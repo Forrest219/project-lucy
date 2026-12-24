@@ -1,0 +1,28 @@
+# REQ-0312 — Q 日时延分位。
+name: ops_latency_daily
+
+grain:
+  - snapshot_id
+  - call_day_cst
+  - call_access_class
+
+measures:
+  - name: query_count
+    expr: sum(query_count)
+    description: Q 次数。
+
+  - name: ok_count
+    expr: sum(ok_count)
+    description: 成功 Q 次数。
+
+  - name: duration_sample_count
+    expr: sum(duration_sample_count)
+    description: 有效时延样本数。
+
+  - name: p50_ms
+    expr: max(p50_ms)
+    description: 预计算 P50（毫秒）。按日×类读取，勿跨桶再平均。
+
+  - name: p95_ms
+    expr: max(p95_ms)
+    description: 预计算 P95（毫秒）。按日×类读取，勿跨桶再平均。

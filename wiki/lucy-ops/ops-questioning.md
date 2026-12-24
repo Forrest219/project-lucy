@@ -11,8 +11,9 @@ allowed_roles: [lucy_ops_reader]
 
 | 源 | 交付 | 用途 |
 |---|---|---|
-| `ops_calls` | W0 | 调用流水；活跃 Agent（窗内去重） |
+| `ops_calls` | W0 | 调用流水；活跃 Agent（窗内去重）；Q 口径见企业价值指标 |
 | `ops_call_tables` | W0 | 调用 × 来源表；拒绝与生成 SQL |
+| `ops_inquiries` | W0 | 有效问询；不含原文 |
 | `ops_agents` | W1 | 配置 Agent 人口；可用 Token 合计 |
 | `ops_tokens` | W1 | `(agent_id, token_label)` 调用量（D23＝E） |
 | `ops_agent_activity` | W1 | UTC `call_day` 窗口活跃 |
@@ -23,6 +24,9 @@ allowed_roles: [lucy_ops_reader]
 | `ops_map_nodes` | W2 | 图节点 |
 | `ops_map_meta` | W2 | counts／raw／denied／coverage／orphan |
 | `ops_table_adoption` | W2 | 近窗未访问／表活跃率（Q5／Q6） |
+| `ops_semantic_coverage` | W2 | 语义覆盖／资产激活（M5／M6） |
+| `ops_latency_daily` | W2 | Q 日 P50／P95（M8） |
+| `ops_monthly_retention` | W2 | 六个完整月两类留存（M2） |
 
 W0 与治理源 **查询分支分离**：旧源不走治理快照、拒绝任何 `gov.*`；治理源缺省窗＝`gov.calendar_days=30`（Asia/Shanghai，含今日半开公式）。
 
@@ -71,7 +75,23 @@ W0 与治理源 **查询分支分离**：旧源不走治理快照、拒绝任何
 
 ## 旧 Role 扩权（D22）
 
-ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wiki；**不**改已落盘正式 Role 的 `names`（D22）。参考模板与 Docker demo 种子已列全部 sourceName；存量客户 Role 若仍停在 W0，须管理员显式扩表或从模板新建。W0-only 负例用独立 UAT frozen 夹具。未扩权时新源应 **deny**，不得静默空结果冒充无能。
+ensure／升级只扩展 `lucy-ops.enabled_tables` 与标准语义／Skill／Wiki；**不**改已落盘正式 Role 的 `names`（D22）。参考模板列出当前 16 源；Docker demo 与存量客户 Role 若仍是此前 12 表，须管理员显式扩表或从模板新建。W0-only 负例用独立 UAT frozen 夹具。未扩权时新源应 **deny**，不得静默空结果冒充无能。
+
+## 企业价值指标（M1–M8）
+
+Q＝默认业务分类且自排除后，`tool IN ('lucy_query','data_query_run')` 且 `call_access_class IN ('interactive','integration')`。GET 404 不进入 Q。比率 0–1，分母零为 NULL。
+
+| 指标 | 复算 |
+|---|---|
+| M1 | 按类：D 日 Q 去重 Agent＝DAU；含 D 的近 30 CST 日去重＝MAU；粘性＝DAU/MAU。源 `ops_calls`，用 `call_day_cst`。 |
+| M2 | `ops_monthly_retention.m2_retention_rate`；interactive 为主，integration 另列。 |
+| M3 | `ops_inquiries.inquiry_count`，按创建时间 CST 日／周／月。 |
+| M4 | `query_ok_count/query_call_count`；解决率按 `(agent_id, trim(effective_turn_id))` 且 `usability_status=usable`。 |
+| M5 | 成功 Q 表数÷表数；全量与 `is_granted=1` 各算一次。源 `ops_semantic_coverage`。 |
+| M6 | `is_semantically_done` 之和÷表数；高频子集用 `is_top20=1`。 |
+| M7 | `ops_map_meta`：`denied_calls/raw_calls` 与 `orphan_grants/grant_paths`。 |
+| M8 | `ops_latency_daily.p50_ms`／`p95_ms`。5xx 可用率不在本连接。 |
+
 
 ## W0 流水口径
 

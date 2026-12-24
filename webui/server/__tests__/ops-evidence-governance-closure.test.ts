@@ -197,6 +197,7 @@ describe("SC-16 — 治理源列不含禁列", () => {
       CREATE TABLE access_log_sources (access_log_id INTEGER);
       CREATE VIEW ops_calls AS SELECT id AS event_id FROM access_log;
       CREATE VIEW ops_call_tables AS SELECT access_log_id AS event_id FROM access_log_sources;
+      CREATE VIEW ops_inquiries AS SELECT 't' AS turn_id;
     `);
     ensureGovernanceSnapshotTables(db);
     expect(() => assertOpsEvidenceViewsSafe(db)).not.toThrow();
@@ -210,7 +211,10 @@ describe("SC-16 — 治理源列不含禁列", () => {
       "ops_edge_signals",
       "ops_map_nodes",
       "ops_map_meta",
-      "ops_table_adoption"
+      "ops_table_adoption",
+      "ops_semantic_coverage",
+      "ops_latency_daily",
+      "ops_monthly_retention"
     ]) {
       const names = (
         db.prepare(`PRAGMA table_info(${source})`).all() as Array<{ name: string }>

@@ -102,6 +102,21 @@ tables:
         descriptions:
           db: 请求 ID
           ai: Request identifier of the call; the stable key for one call.
+      - name: call_access_class
+        type: string
+        descriptions:
+          db: 调用访问类别
+          ai: interactive, integration, or probe; historical rows may be empty.
+      - name: effective_turn_id
+        type: string
+        descriptions:
+          db: 有效问询 turn
+          ai: Attributed inquiry turn id when present.
+      - name: usability_status
+        type: string
+        descriptions:
+          db: 可用性状态
+          ai: Result usability for the call when recorded.
   ops_call_tables:
     table: ops_call_tables
     descriptions:
@@ -255,6 +270,18 @@ tables:
         descriptions:
           db: 可用 Token 数
           ai: Roster availableTokenCount (enabled Agent, non-expired Tokens).
+      - name: workload_class
+        type: string
+        nullable: false
+        descriptions:
+          db: 工作负载类别
+          ai: interactive or integration from access.yaml; missing values resolve to interactive.
+      - name: materialized_at
+        type: time
+        nullable: false
+        descriptions:
+          db: 物化时间
+          ai: UTC ISO timestamp of this snapshot generation.
   ops_tokens:
     table: ops_tokens
     descriptions:
@@ -396,6 +423,18 @@ tables:
         descriptions:
           db: 真实问询数
           ai: Reported conversation_turns count for the Agent in the window.
+      - name: workload_class
+        type: string
+        nullable: false
+        descriptions:
+          db: 工作负载类别
+          ai: interactive or integration from access.yaml; missing values resolve to interactive.
+      - name: materialized_at
+        type: time
+        nullable: false
+        descriptions:
+          db: 物化时间
+          ai: UTC ISO timestamp of this snapshot generation.
   ops_grant_paths:
     table: ops_grant_paths
     descriptions:
@@ -798,3 +837,247 @@ tables:
         descriptions:
           db: 窗内在线天数披露
           ai: Currently equals denom_days (online anchor out of scope for Q5).
+  ops_inquiries:
+    table: ops_inquiries
+    descriptions:
+      db: 有效问询（不含原文）。
+      ai: >-
+        One reported inquiry turn after excluding ops-only self queries.
+        Mixed business+ops turns stay. Historical inquiry_access_class may be NULL.
+        Never select question_text.
+    columns:
+      - name: turn_id
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 问询 turn
+          ai: Stable inquiry turn id.
+      - name: agent_id
+        type: string
+        nullable: false
+        descriptions:
+          db: Agent ID
+          ai: Agent that created the inquiry.
+      - name: inquiry_access_class
+        type: string
+        descriptions:
+          db: 问询访问类别
+          ai: interactive or integration; historical rows stay NULL.
+      - name: question_source
+        type: string
+        nullable: false
+        descriptions:
+          db: 问询来源
+          ai: reported or reported_tool.
+      - name: created_at
+        type: time
+        nullable: false
+        descriptions:
+          db: 创建时间
+          ai: UTC ISO timestamp of the inquiry.
+      - name: inquiry_day_cst
+        type: time
+        nullable: false
+        descriptions:
+          db: 问询日（北京时间）
+          ai: Asia/Shanghai calendar day of created_at.
+  ops_semantic_coverage:
+    table: ops_semantic_coverage
+    descriptions:
+      db: 启用业务表的语义覆盖与激活。
+      ai: Population is enabled business tables excluding lucy-ops. Flags are 0/1 integers.
+    columns:
+      - name: snapshot_id
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 物化代次
+          ai: materialization_id of the governance snapshot.
+      - name: connection_id
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 连接 ID
+          ai: Business connection id.
+      - name: schema_name
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: schema 名
+          ai: Schema of the enabled table.
+      - name: source_name
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 语义源名
+          ai: Semantic source name.
+      - name: physical_table
+        type: string
+        descriptions:
+          db: 物理表名
+          ai: Physical table when known.
+      - name: is_enabled
+        type: number
+        nullable: false
+        descriptions:
+          db: 是否启用（1）
+          ai: Always 1 in this population.
+      - name: is_semantically_defined
+        type: number
+        nullable: false
+        descriptions:
+          db: 语义已定义（1/0）
+          ai: 1 when completion is not not_started.
+      - name: is_semantically_done
+        type: number
+        nullable: false
+        descriptions:
+          db: 语义完成（1/0）
+          ai: 1 when completion is done.
+      - name: is_granted
+        type: number
+        nullable: false
+        descriptions:
+          db: 已授权（1/0）
+          ai: 1 when the same snapshot grant paths include this table.
+      - name: successful_query_count
+        type: number
+        nullable: false
+        descriptions:
+          db: 成功 Q 次数
+          ai: Distinct successful Q events touching this table in the window.
+      - name: is_top20
+        type: number
+        nullable: false
+        descriptions:
+          db: 高频子集（1/0）
+          ai: 1 when the table is in the top ceil(N/5) by successful_query_count.
+      - name: materialized_at
+        type: time
+        nullable: false
+        descriptions:
+          db: 物化时间
+          ai: UTC ISO timestamp of this snapshot generation.
+  ops_latency_daily:
+    table: ops_latency_daily
+    descriptions:
+      db: 按日与访问类的 Q 时延。
+      ai: One row per CST day and call_access_class with Q calls. Empty samples leave percentiles NULL.
+    columns:
+      - name: snapshot_id
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 物化代次
+          ai: materialization_id of the governance snapshot.
+      - name: call_day_cst
+        type: time
+        pk: true
+        nullable: false
+        descriptions:
+          db: 调用日（北京时间）
+          ai: Asia/Shanghai calendar day.
+      - name: call_access_class
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 调用访问类别
+          ai: interactive or integration.
+      - name: query_count
+        type: number
+        nullable: false
+        descriptions:
+          db: Q 次数
+          ai: All Q calls in the bucket.
+      - name: ok_count
+        type: number
+        nullable: false
+        descriptions:
+          db: 成功 Q 次数
+          ai: Q calls with outcome ok.
+      - name: duration_sample_count
+        type: number
+        nullable: false
+        descriptions:
+          db: 有效时延样本数
+          ai: ok calls with a finite non-negative duration_ms, including 0.
+      - name: p50_ms
+        type: number
+        descriptions:
+          db: P50 时延
+          ai: Nearest-rank P50 of duration samples; NULL when there is no sample.
+      - name: p95_ms
+        type: number
+        descriptions:
+          db: P95 时延
+          ai: Nearest-rank P95 of duration samples; NULL when there is no sample.
+      - name: materialized_at
+        type: time
+        nullable: false
+        descriptions:
+          db: 物化时间
+          ai: UTC ISO timestamp of this snapshot generation.
+  ops_monthly_retention:
+    table: ops_monthly_retention
+    descriptions:
+      db: 近六个完整北京时间自然月的次月留存。
+      ai: Twelve rows per snapshot. Current month is excluded. Rate is NULL when the previous month has zero agents.
+    columns:
+      - name: snapshot_id
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 物化代次
+          ai: materialization_id of the governance snapshot.
+      - name: month_cst
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 自然月
+          ai: YYYY-MM in Asia/Shanghai.
+      - name: call_access_class
+        type: string
+        pk: true
+        nullable: false
+        descriptions:
+          db: 调用访问类别
+          ai: interactive or integration; classes are not matched across each other.
+      - name: active_agents
+        type: number
+        nullable: false
+        descriptions:
+          db: 当月活跃 Agent
+          ai: Distinct Q agents in the month.
+      - name: prev_month_active_agents
+        type: number
+        nullable: false
+        descriptions:
+          db: 上月活跃 Agent
+          ai: Distinct Q agents in the previous month.
+      - name: retained_agents
+        type: number
+        nullable: false
+        descriptions:
+          db: 留存 Agent
+          ai: Intersection of current and previous month agents.
+      - name: m2_retention_rate
+        type: number
+        descriptions:
+          db: 次月留存率
+          ai: retained_agents / prev_month_active_agents; NULL when the denominator is 0.
+      - name: materialized_at
+        type: time
+        nullable: false
+        descriptions:
+          db: 物化时间
+          ai: UTC ISO timestamp of this snapshot generation.
+
