@@ -3,30 +3,29 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 实施计划（Plan） |
-| 版本 / 日期 | v0.4-draft / 2026-11-13 |
-| 状态 | S1｜**v0.4-draft；Cursor 过程对抗已修订（2026-11-13）；O1–O3 已闭合（2026-11-13）＝建议包 S；待 R2-F；终稿未确权；冻结落地；未授权实现**。配套 Spec v0.4-draft。本阶段只评审与修订本 Plan，**暂不执行任何实现 Task**。**不是** R2-F，**不是** R4，**不可功能合同收口** |
-| 授权边界 | **不授权改代码**。须满足功能清单池 §2.2：R1 形态 → R2 对抗式评审 → R2-F 终稿确权 → R3 开放决策闭合 → R4 委托人开发授权 |
+| 版本 / 日期 | v0.5 / 2026-12-25 |
+| 状态 | S2｜终稿已确权（配对 Spec v0.5，2026-12-25 R2-F 独立终审 READY，见[独立终审记录](../reviews/2026-12-25-req030-025-s2-independent-review.md)）；设计冻结，未获运行开发授权；UAT NOT RUN |
+| 授权边界 | **不授权改代码**。仅允许文档定稿与 S2 独立终审；改运行代码须另获委托人 `v0.45.0` 开发授权（S3） |
 | 验收 | Spec SC-01–SC-15 逐条有证据；`npm run lint:spec-docs` 退出 0；相关单测全绿。**不构成发布取证，不表示可上线** |
-| 台账号 | 无（`0.30` 台账未建立；待 PM 指派后再登记） |
-| 目标分支 / 产品线 | `lucy-v0.30` / `0.30.0` |
-| 需求来源 | 清单 P0-6；需求池 REQ-030-025（最小面挂 019／020） |
+| 台账号 | 无 |
+| 目标版本 | `v0.45.0`（原 `0.30.0` P0-6 迁入 `v0.45.0` AI 飞轮核心轨道） |
+| 需求来源 | 需求池 REQ-030-025（原清单 P0-6；最小面挂 019／020）；对齐 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) |
 | Spec | [lucy-20261107-eval-source-selection-correctness-spec.md](../specs/lucy-20261107-eval-source-selection-correctness-spec.md) |
-| 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md) 落盘清单与 Plan Mode |
+| 落位依据 | [`docs/governance/spec-and-ledger-governance.md`](../governance/spec-and-ledger-governance.md) 落盘清单与 Plan Mode |
 | 并行 Spec | [019](../specs/lucy-20261107-eval-tool-assertion-authoring-spec.md)／[020](../specs/lucy-20261107-audit-journey-eval-case-draft-spec.md) — 本 Plan 只收窄 **最小面** 任务，不替代其完整面 Plan |
 
 ## 1. 目标
 
-让选表错误可被 Eval 测出：去掉 prompt 金标泄漏、用上 regex 选表断言、立五域骨架、修 chatbi_intl 错分支、接通发布后咨询性 smoke 与 domain 映射，并声明新基线。
+让选表错误可被 Eval 测出：去掉 prompt 金标泄漏、用上 regex 选表断言、立五域骨架（YAML 协议键对齐 `REQ-0262` Wave P0）、修 chatbi_intl 错分支、接通发布后咨询性 smoke 与 domain 映射，并声明新基线。
 
 ## 2. 开工前置
 
-1. **O1／O2／O3 已闭合（2026-11-13）＝建议包 S**（[决策纸](../reviews/2026-11-13-p0-6-o1-o3-decision-package.md)）；Spec §4 已回写。**仍待 R2-F**；未获 R4 前不得实现这三支。
-2. Spec 获得 **R2-F**（Codex CLI 终审，或委托人明示确权）。过程修订到 v0.4-draft **不等于**终稿。
-3. 明确 **R4 开发授权**。D4／D11／D12／D13／D14 已冻结，授权后按冻结合同实现，不再另选。
-4. 与 019／020 评审对齐：本条只依赖其 **最小面** SC；完整 WebUI 不得阻塞本条收口定义（可并行，但范围隔离）。
-5. 基线：`npm run lint:spec-docs` 绿；确认现网 runner 仍支持两型 regex 断言。
-
-> **门禁声明**：本 Plan 现行 **O1–O3 已闭合（建议包 S）；待 R2-F**。**不是 R2-F、不是 R4、不可功能合同收口**，直至 R2-F 完成并另获 R4。
+1. **O1／O2／O3 已闭合（2026-11-13）＝建议包 S**（[决策纸](../reviews/2026-11-13-p0-6-o1-o3-decision-package.md)）；Spec §4 已回写。
+2. 配对 Spec 获得 **S2 独立终审通过（R2-F）** 并落盘审阅记录。
+3. 明确委托人 `v0.45.0` **开发授权（S3）**。D4／D11／D12／D13／D14 已冻结，授权后按冻结合同实现。
+4. 最低充分夹具档 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），复用已有 Docker named volume，配合自建小型五域骨架 YAML 与单测夹具验证，不触发万表重灌或 CI 全量 LLM。
+5. 与 019／020 评审对齐：本条只依赖其 **最小面** SC；完整 WebUI 不得阻塞本条收口定义。
+6. 基线：`npm run lint:spec-docs` 绿；已于 2026-12-25 按 `main @ 2a8feae9` 确认现网 runner 仍支持两型 regex 断言（`eval-runner.mjs:751-754`）。
 
 ## 3. 文件结构
 

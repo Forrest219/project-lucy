@@ -2,32 +2,33 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.4-draft |
-| 本次优化计划版本 | v0.44.0（2026-12-17 委托人批准自 v0.43.0 推迟至 v0.44.0；按主干规范从 `origin/main` 开单任务短分支 `feat/req0175-wiki-content-mcp`、PR 回 `main`） |
-| 本次优化批次 | 0.44-无头运维 MCP（原 P1-A） |
-| 本轮文档授权 | 2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干仓库规范同步套件；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
-| 状态 | S0｜v0.4-draft。2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干开发规范（REQ-0275）维护；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-17 仅文档同步授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
+| 版本 | v0.5 |
+| 架构对齐 | MCP §1.6 · MCP §4.5 · MCP §6.1 · MCP §6.3 · MCP Phase 0 · AUTH-02 · AUTH-06 · 治理面 §2 · AR-01 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
+| 本次优化计划版本 | v0.45.0（2026-12-21 自 v0.44.0 迁回 v0.45.0；按主干规范从 `origin/main` 开单任务短分支 `feat/req0175-wiki-content-mcp`、PR 回 `main`） |
+| 本次优化批次 | 0.45-完整配置助手（原 P1-A） |
+| 本轮文档授权 | 2026-12-25 委托人批准清理 v0.44.0 注记、对齐 REQ-0251／REQ-0252 并推进 S2 定稿；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
+| 撰写日期 | 2026-12-03（v0.5 修订 2026-12-25） |
+| 状态 | S2｜终稿已确权（配对 Spec v0.5，见[独立终审记录](../reviews/2026-12-25-req0175-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 授权边界 | 2026-12-25 仅文档定稿授权；未获开发授权；后续实施与 UAT 均须另行授权 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；当前 NOT RUN |
 | 关联 Spec | [Wiki 正文 Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) |
 
 ## 目标
 
-持 grant 的配置助手经 MCP 完成 Wiki 正文 upload／更新／恢复；WebUI 主路径回归与问数保护可证。
+持 grant 的配置助手经 MCP 完成 Wiki 正文 upload／更新／恢复；与 `REQ-0251` 职责分授及 `REQ-0252` 单一工具注册表对齐；WebUI 主路径回归与问数保护可证。
 
 ## 开工前置（开发授权后）
 
-1. Spec 终稿确权；委托人开发授权。  
-2. 隔离 Docker lean；配置助手与问数对照 Agent。  
+1. Spec 终稿确权（S2）；委托人另发 `v0.45.0` 开发授权（S3）。  
+2. 隔离 Docker `lean`（复用已有 named volume）；配置助手与问数对照 Agent。  
 3. 可恢复 Wiki 夹具；0161 §5.2.1 写权夹具可验 SC-10。
 
 ## 实施步骤（授权后）
 
 | 步骤 | 范围 | 验证 |
 |---|---|---|
-| 1 | 扩展 `webui/server/ops/ops-grants.ts`（`OpsGrant` 增加 `wiki_keys` / `wiki_path_prefixes` 精确范围字段），登记 `gov_wiki_content_apply` 至 `CONTROL_PLANE_TOOLS`（按集合路由，同步 `admin/mcp-tools.ts`）；包装 upload／PUT／restore | SC-01–04、SC-13 |
-| 2 | grant 匹配、预览提交、锁内权威复核、审计 MCP 来源 | SC-02、07、10、15 |
+| 1 | 扩展 `webui/server/ops/ops-grants.ts`（`OpsGrant` 增加 `wiki_keys` / `wiki_path_prefixes` 精确范围字段），同步登记 `gov_wiki_content_apply` 至 `webui/server/mcp/tool-registry.ts`（`CANONICAL_CONTROL_PLANE_TOOLS`）与 `webui/server/ops/control-plane.ts`（`CONTROL_PLANE_TOOLS`，同步 `admin/mcp-tools.ts`）；包装 upload／PUT／restore | SC-01–04、SC-13 |
+| 2 | grant 匹配、预览提交、锁内权威复核、与 `REQ-0251` 职责边界隔离、审计 MCP 来源 | SC-02、07、10、15 |
 | 3 | （可选）`gov_wiki_access_apply` 同波分授 | SC-05–06、SC-14 |
 | 4 | 问数与 WebUI 回归；UAT 套件（按主干规范从最新 `origin/main` 开单任务短分支 `feat/req0175-wiki-content-mcp`、PR 回 `main`） | SC-08–12、SC-16–17 |
 
@@ -53,7 +54,7 @@ SC-01–SC-17 同候选证据；测试台可记结果。开发台状态按 DEVEL
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-本次只完成 [Spec §10](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) 的合同优化，不执行以下实施／验证；现阶段 S0、UAT NOT RUN。0.45.0 是优化计划版本，不是运行授权。
+本次只完成 [Spec §10](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) 的合同优化，不执行以下实施／验证；当前处于 S1 候选终稿（待独立终审后推进 S2）、UAT NOT RUN。`v0.45.0` 是优化计划版本，不是运行授权。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|

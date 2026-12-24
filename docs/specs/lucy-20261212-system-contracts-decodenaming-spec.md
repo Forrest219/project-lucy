@@ -2,15 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.3-draft |
-| 架构对齐 | MCP §2.2 · MCP §6.1 · MCP ADR-04 · AR-04 · ADJ-001 · ADJ-003 · ADJ-004 |
+| 文档类型 / 版本 | 功能 Spec / v0.4 |
+| 架构对齐 | MCP §2.2 · MCP §6.1 · MCP ADR-04 · AR-04 · ADJ-001 · ADJ-003 · ADJ-004 · ADJ-005 |
 | 稳定 ID | REQ-0262 |
-| 日期 | 2026-12-17 |
+| 日期 | 2026-12-25 |
 | 目标版本 | v0.45.0 |
 | 本次优化计划版本 | v0.45.0 |
 | 优先级 | P0／P1／P2 分级（按「人类＋Agent 显性可见＝P0，隐性底层协议＝P1，SQLite 等纯内部存储＝P2」原则分波推进） |
-| 阶段 | S1 |
-| 状态 | S1｜草案；委托人 2026-12-12 批准将系统功能契约去代号长期演进挂入 v0.45.0 并授权起草套件；终稿未确权，未获运行代码开发授权，未执行 UAT |
+| 阶段 | S2 |
+| 状态 | S2｜终稿已确权（v0.4，2026-12-25 独立终审闭合 3 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0262-s2-independent-review.md)）；设计冻结，未获运行代码开发授权；UAT NOT RUN |
 | 台账号 | 无 |
 | 授权边界 | 仅授权起草 Spec／Plan 文档；禁止在取得终稿确权与开发授权前修改运行时代码、迁移现网 `access.yaml` 或执行 UAT |
 | 需求正文 | [REQ-0262](../backlog/entries/REQ-0262-system-functional-contracts-decodenaming.md) |
@@ -33,8 +33,8 @@
 
 | 优先级波次 | 可见性判据 | 覆盖契约域与现行代号 | 目标领域中性标识 | 演进与兼容策略 |
 |---|---|---|---|---|
-| **Wave P0**<br>*(显性可见面，最高优)* | **Agent 或人类治理者直接读写／可见**：Agent 在 `catalog`、工具入参与 `Current Identity` 中显性看到；治理者在 WebUI 角色连接页与 Eval YAML 中显性看到 | 1. **内置角色与遥测连接 ID**：`lucy_admin`、`lucy_ops_reader`、`lucy_config`、`lucy_ops_probe_reader`；连接／目录 `lucy-ops`<br>2. **非 MCP／控制面残余错误层标识核对**：MCP 工具错误信封 `originLayer`／`kind` 已按 `ADJ-004` 提档至 `v0.44.0` `REQ-0252` 先行去代号，本波核对评测／管理 REST 回执层枚举一致性<br>3. **Eval YAML 显性协议键**：`lucy_eval_schema_version`、`kind: lucy_eval_suite`、`lucy_eval_result_version`、`lucy_offline_batch`<br>4. **客户端接入包身份**：`client-skills/lucy-connect` 包身份名（`release.json` `name`）与安装目录名（REQ-0254 SC-21 登记的残留面；状态目录归 Wave P2） | 1. `system_catalog_explorer`、`system_usage_analyst`、`template_config_operator`、`template_ops_observer`；连接 `platform-telemetry`<br>2. `originLayer: "mcp_gateway"`、`kind: "gateway_inactivity_timeout"`／`"gateway_hard_deadline"`（与 `0.44` `REQ-0252` 保持唯一标准枚举）<br>3. `eval_schema_version`、`kind: eval_suite`、`eval_result_version`、`offline_batch`<br>4. 中性包身份（具体命名随 `REQ-0261` `brandSlug` 与 REQ-0254 公开发布窗口统一裁定，迁移期保留旧身份双读） | **优先交付**：`access.yaml` v2→v3 预检原子迁移＋运行时双 ID 同权映射；核对全栈错误信封与 `0.44` 中性枚举一致；Eval 双读单写＋冲突 400 拒绝；客户端包身份随 REQ-0254 公开发布窗口迁移，存量安装凭 `manifestSha256` 归属校验平滑升级 |
-| **Wave P1**<br>*(隐性传输与编译面，次优)* | **WebUI 界面与 Agent 上下文不可见**，仅出现在 HTTP 网络头、Cookie、运维探测 JSON 键或已剥离的 SQL 编译中间列 | 1. **HTTP 头与 Cookie**：`X-Lucy-Bootstrap-Token`、`X-Lucy-Display-*`、`X-Lucy-Busy-Reason`、`X-Lucy-Turn-Id`、`X-Lucy-Host-Attestation`、`X-Lucy-Runner-Command`；`lucy_admin_session`／`lucy_oidc_transaction`<br>2. **版本探测 JSON 键**：`lucyVersion`<br>3. **编译内部剥离列**：`_lucy_detail_count` | 1. `X-Gateway-*`、`X-Console-Display-*`、`X-Eval-Runner-Command`；`console_admin_session`／`console_oidc_transaction`<br>2. `productVersion`（与 `lucyVersion` 双写）<br>3. `_detail_row_count` | **排在 Wave P0 之后交付**：入站双读（异值冲突 400）、出站双写过渡；Cookie 升级无感续接＋**登出双清**；编译列投影层剥离 |
+| **Wave P0**<br>*(显性可见面，最高优)* | **Agent 或人类治理者直接读写／可见**：Agent 在 `catalog`、工具入参与 `Current Identity` 中显性看到；治理者在 WebUI 角色连接页与 Eval YAML 中显性看到 | 1. **内置角色与遥测连接 ID**：`lucy_admin`、`lucy_ops_reader`、`lucy_config`、`lucy_ops_probe_reader`；连接／目录 `lucy-ops`（现网锚点：`webui/server/proxy/acl.ts:1895`、`admin/roles.ts:815`、`admin/ensure-system-formal-roles-cli.ts:20`）<br>2. **非 MCP／控制面残余错误层标识核对**：MCP 工具错误信封 `originLayer`／`kind` 已按 `ADJ-004` 随 `v0.44.0` `REQ-0252` 落地（`webui/server/proxy/timeout-diagnostics.ts:67-68,1556`），本波核对评测／管理 REST 回执层枚举一致性<br>3. **Eval YAML 显性协议键**：`lucy_eval_schema_version`、`kind: lucy_eval_suite`、`lucy_eval_result_version`、`lucy_offline_batch`（现网锚点：`webui/server/eval/suite-schema.ts:132-141`）<br>4. **客户端接入包身份**：`client-skills/lucy-connect` 包身份名（`release.json` `name`）与安装目录名（REQ-0254 SC-21 登记的残留面；状态目录归 Wave P2） | 1. `system_catalog_explorer`、`system_usage_analyst`、`template_config_operator`、`template_ops_observer`；连接 `platform-telemetry`<br>2. `originLayer: "mcp_gateway"`、`kind: "gateway_inactivity_timeout"`／`"gateway_hard_deadline"`（与 `0.44` `REQ-0252` 保持唯一标准枚举）<br>3. `eval_schema_version`、`kind: eval_suite`、`eval_result_version`、`offline_batch`<br>4. **规则冻结、命名挂窗口（2026-12-25 委托人裁定）**：本条冻结双读兼容与 `manifestSha256` 归属校验规则，具体中性包名随 `REQ-0261` `brandSlug` 与 `REQ-0254` 公开发布窗口落定，不阻塞本条 S2 | **优先交付**：`access.yaml` v2→v3 预检原子迁移＋运行时双 ID 同权映射；核对全栈错误信封与 `0.44` 中性枚举一致；Eval 双读单写＋冲突 400 拒绝；客户端包身份随 REQ-0254 公开发布窗口迁移，存量安装凭 `manifestSha256` 归属校验平滑升级 |
+| **Wave P1**<br>*(隐性传输与编译面，次优)* | **WebUI 界面与 Agent 上下文不可见**，仅出现在 HTTP 网络头、Cookie、运维探测 JSON 键或已剥离的 SQL 编译中间列 | 1. **HTTP 头与 Cookie**：入站 `X-Lucy-Bootstrap-Token`／`X-Lucy-Turn-Id`／`X-Lucy-Host-Attestation`；出站 `X-Lucy-Display-*`（`entry-performance-timing.ts:46-51`）、`X-Lucy-Busy-Reason`（`display-http.ts:66`）、`X-Lucy-Runner-Command`／`X-Lucy-Suite-Id`／`X-Lucy-Suite-Hash`（`eval/suite-import.ts:576-578`）、`X-Lucy-Export-Row-Count`／`X-Lucy-Export-Next-Cursor`／`X-Lucy-Audit-Enriched-Turns`（`admin/audit.ts:5342-5656`）；Cookie `lucy_admin_session`（`auth/session.ts:8`）／`lucy_oidc_transaction`（`auth/oidc-routes.ts:23`）<br>2. **版本探测 JSON 键**：`lucyVersion`<br>3. **编译内部剥离列**：`_lucy_detail_count`（`proxy/detail-result-projection.ts:12`） | 1. 入站 `X-Gateway-*`；出站 `X-Console-Display-*`、`X-Console-Busy-Reason`、`X-Eval-Runner-Command`、`X-Eval-Suite-Id`、`X-Eval-Suite-Hash`、`X-Audit-Export-Row-Count`、`X-Audit-Export-Next-Cursor`、`X-Audit-Enriched-Turns`；Cookie `console_admin_session`／`console_oidc_transaction`<br>2. `productVersion`（与 `lucyVersion` 双写）<br>3. `_detail_row_count` | **排在 Wave P0 之后交付**：入站双读（异值冲突 400）、出站双写过渡；Cookie 升级无感续接＋**登出双清**；编译列投影层剥离 |
 | **Wave P2**<br>*(纯内部存储与代码面，低优后置)* | **外部完全不可见**的本地物理存储列与内部代码符号（典型如 SQLite） | 1. **SQLite 物理表列名**：`access_log` 表 `lucy_session_id`／`lucy_turn_id`／`lucy_platform`；`eval` 表 `lucy_meta_raw`<br>2. **内部进程状态文件与代码符号**：`lucy-mcp-proxy.state.json`、TS 内部类型如 `LucySpanTypeView`、`~/.config/lucy-connect` 客户端私有状态目录（REQ-0254 SC-21 残留面） | 1. `session_id`／`turn_id`／`client_platform`／`engine_meta_raw`（随未来存储新表／归档视图演进）<br>2. 状态目录改中性名（随 REQ-0261 定名与 REQ-0254 发布窗口自然演进）；TS 内部类型随模块重构自然收敛 | **低优 Backlog（不阻塞 `0.45` P0／P1 收口）**：严禁为改内部列名对存量生产 SQLite 大表强跑锁表 `ALTER TABLE`；仅在未来大版本存储 schema 轮转时通过兼容视图或新分表自然演进 |
 
 > **附：宿主机运维环境变量 `LUCY_*`（P1，待正式产品定名触发）**：环境变量与镜像／Chart 名属于正式商业产品命名空间（不宜改成易撞名的泛化 `APP_*`），待正式产品名称确定后按 **P1** 增加新前缀优先、旧 `LUCY_*` 回退的双读兼容层。
@@ -48,20 +48,21 @@
   - `suiteKind = resolveAliasPair(doc, "kind", { canonical: "eval_suite", legacy: "lucy_eval_suite" })`
   - `resultVersion = resolveAliasPair(json, "eval_result_version", "lucy_eval_result_version")`
   - `runnerKind = resolveAliasPair(json.runner, "kind", { canonical: "offline_batch", legacy: "lucy_offline_batch" })`
-- **冲突关闭**：同一文档同时包含新旧两个字段且值不等价时，立即报 `CONFLICTING_SCHEMA_ALIAS` 校验错误，严禁静默选边。
-- **单写输出**：WebUI 导出评测集与 `offline-batch` 运行器写出结果文件时，仅输出中性规范字段。
+- **冲突关闭与真值表**：同一文档同时包含新旧两个字段且值不等价时（含显式空值／类型不同），立即报 `CONFLICTING_SCHEMA_ALIAS`（API 返回 400、CLI 评测器非零退出），严禁静默选边；新旧两键同存且值语义恒等时仅作兼容读并在单写输出时折叠为中性键。
+- **单写输出与哈希稳定性**：WebUI 导出评测集与 `offline-batch` 运行器写出结果文件时，仅输出中性规范字段（要求下游评测消费者升级至 `v0.45.0+`；对旧套件做归一化哈希计算时，先将别名键规范化为中性键再计算 `X-Eval-Suite-Hash`，确保存量 YAML 与去代号后 YAML 的内容哈希稳定可比）。
 
 ### 2.2 HTTP 头、会话 Cookie 与版本探测双轨合同
 
 1. **入站请求头解析（`X-Gateway-Bootstrap-Token`、`X-Gateway-Turn-Id`、`X-Gateway-Host-Attestation`）**：
    - 若仅携带新头或仅携带旧 `X-Lucy-*` 头，按对应值正常处理；
-   - 若同一请求同时携带新头与旧头：两值逐字节完全相等时放行，**两值不一致时立即 fail-closed 返回 400 `AMBIGUOUS_PROTOCOL_HEADER`**（严禁让攻击者利用新旧头解析优先级差异绕过 Bootstrap Token、宿主确认 attestation 或伪造 Turn 归属！）。
+   - 若同一请求同时携带新头与旧头：两值逐字节完全相等时放行（敏感凭据头使用常量时间比较），**两值不一致时立即 fail-closed 返回 400 `AMBIGUOUS_PROTOCOL_HEADER`**（错误响应与日志仅记录头名与错误码，严禁回显原始 Token／Attestation 值）。
 2. **出站响应头与版本 JSON**：
    - `/api/version` 与 `/api/health` 同时输出 `productVersion: "<X.Y.Z>"` 与兼容字段 `lucyVersion: "<X.Y.Z>"`（两字段值恒等，源自同一 `VERSION` 事实源）；WebUI `VersionInfo` 优先读取 `productVersion`。
    - 展示降级头（`X-Console-Display-State` 等）与 `X-Eval-Runner-Command` 在 `v0.45.0` 服务端双写新旧头，前端 `apiClient.ts`／`displayState.ts` 优先读新头、回退旧头。
 3. **会话与 OIDC 事务 Cookie 安全过渡**：
-   - 认证守卫先读取 `console_admin_session`，缺失时回退读取旧 `lucy_admin_session`；若请求同时携带两个会话 Cookie 且有效主体不一致，按会话冲突拒绝并要求重新登录（不静默择一）。
-   - 新登录与会话续期仅签发 `console_admin_session`；**`POST /api/auth/logout` 必须同时对 `console_admin_session` 与旧 `lucy_admin_session` 下发过期清除指令**，彻底杜绝「清了新 Cookie 却因残留旧 Cookie 仍保持已登录」的幽灵会话漏洞。OIDC 事务 Cookie（`console_oidc_transaction` ← `lucy_oidc_transaction`）同理。
+   - 认证守卫先读取 `console_admin_session`，缺失时回退读取旧 `lucy_admin_session`；若请求同时携带两个会话 Cookie，且有效主体不一致、或其中任一 Cookie 在服务端已吊销／过期而另一 Cookie 看似有效，一律 fail-closed 拒绝并同时清除双 Cookie，要求重新登录。
+   - 认证前 OIDC 事务 Cookie（`console_oidc_transaction` ← `lucy_oidc_transaction`）携带 `state`／`nonce`／PKCE verifier：若回调同时携带双 Cookie 且任意 `state`／`nonce`／verifier 不一致，立即中止回调、拒绝登录并双清 Cookie（防登录 CSRF／会话固定）。
+   - 新登录与会话续期仅签发 `console_admin_session`；**`POST /api/auth/logout` 必须以与旧 Cookie 签发时完全一致的 `Domain`／`Path`／`SameSite`／`Secure`／`HttpOnly` 属性，同时对 `console_admin_session` 与旧 `lucy_admin_session` 下发过期清除指令**，彻底杜绝幽灵会话漏洞。
 
 ### 2.3 内置角色 ID 与遥测连接／目录迁移合同（`access.yaml` v2 → v3）
 
@@ -72,9 +73,9 @@
    - `lucy_ops_probe_reader` → `template_ops_observer`（运维只读探针标准模板）
    - 内置遥测连接与语义／Wiki／Skill 目录：`lucy-ops` → `platform-telemetry`
 2. **安全与一致性不变量**：
-   - **禁止新旧 ID 碰撞扩权**：若一份配置文件中同时定义了 `lucy_admin` 与 `system_catalog_explorer`（或任一对新旧内置 ID），且内容不等价，配置校验与迁移器必须 fail-closed 拒绝加载／拒绝自动覆盖，要求管理员预检消歧；
+   - **禁止新旧 ID 碰撞扩权（冲突真值表）**：若一份配置文件中同时定义了 `lucy_admin` 与 `system_catalog_explorer`（或任一对新旧内置 ID）：定义不等价时，配置校验与迁移器必须 fail-closed 拒绝加载／拒绝自动覆盖并输出可操作差异；定义逐项语义等价时，迁移器幂等去重为唯一中性 ID；
    - **保护规则同源**：`isDeleteProtectedRole`、高权限绑定黄条警示、`template_config_operator` 固定授权面复制校验、以及排除遥测连接不混入业务 `catalog_bound: ["*"]` 的隔离边界，对新旧 ID 完全等价生效；
-   - **原子幂等迁移**：升级脚本或启动预检在单实例配置写锁内完成 `access.yaml`、`ktx.yaml` 内置遥测连接及 `semantic-layer/platform-telemetry` 映射切换，写入配置审计并保留回滚快照；中途失败保持原 v2 配置完整可用。
+   - **原子幂等迁移与回滚合同**：升级脚本或启动预检在单实例配置写锁内串行执行（防多副本并发启动竞争），完成 `access.yaml`、`ktx.yaml` 内置遥测连接及 `semantic-layer/platform-telemetry` 映射切换，写入配置审计并持久化带时间戳的 v2 回滚快照（`access.yaml.v2.bak`）；若 `v0.45.0` 需回退至 `v0.44.x`，提供显式、审计化的 v2 快照恢复／`v3→v2` 降级命令；中途失败保持原 v2 配置完整可用。
 
 ## 核心流程（伪代码）
 
@@ -169,6 +170,7 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.4 | 2026-12-25 | 对照 `main @ 2a8feae9` 补齐现网代码锚点与 Wave P1 遗漏出站头（`X-Lucy-Export-*`、`X-Lucy-Audit-Enriched-Turns`、`X-Lucy-Suite-Id`、`X-Lucy-Suite-Hash`），固化委托人 2026-12-25 对 Wave P0 第 4 项「冻结规则、命名挂窗口」裁定；经独立终审闭合 3 项 Major（出站头/敏感头日志边界、双 Cookie 幽灵会话与 OIDC CSRF、v2→v3 并发锁与回滚合同）后推进至 **S2 终稿确权**（未获 S3 开发授权） |
 | v0.3-draft | 2026-12-17 | 按 `ADJ-004` 同步与已提前至 `v0.44.0` 的姊妹合同 `REQ-0252` 边界：MCP 工具错误信封 `originLayer`／`kind` 去代号随 `REQ-0252` 在 `0.44` 先行落地，本条在 `v0.45.0` 承接内置角色／遥测连接 ID v3 迁移、Eval Schema、接入包身份与 Wave P1／P2 并做全栈一致性复核；维持 S1 草案 |
 | v0.2-draft | 2026-12-12 | 联动 REQ-0260／REQ-0254 套件审阅修订并按架构 v0.7 §2.2 可见性分级归位：Wave P0 补「客户端接入包身份」（`lucy-connect` 包名与安装目录），`~/.config/lucy-connect` 状态目录归 Wave P2；目标与兼容策略同步；仅文档修订，不改运行代码、未执行 UAT |
 | v0.1-draft | 2026-12-12 | 承接委托人批准的 `v0.45.0` 长期演进方案起草非 MCP 系统功能契约与内置标识去代号 Spec（与 REQ-0252 构成双姊妹闭环）；仅文档落盘，未改运行代码、未执行 UAT |

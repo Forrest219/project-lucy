@@ -4,23 +4,23 @@
 |---|---|
 | 文档名称 | 配置助手 C1a：Wiki 正文 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.4-draft |
-| 本次优化计划版本 | v0.44.0（2026-12-17 委托人批准自 v0.43.0 推迟至 v0.44.0） |
-| 本次优化批次 | 0.44-无头运维 MCP（原 P1-A） |
-| 本轮文档授权 | 2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干仓库规范同步套件；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
+| 版本 | v0.5 |
+| 本次优化计划版本 | v0.45.0（2026-12-21 委托人批准自 v0.44.0 迁回 v0.45.0；2026-12-25 批准升入活跃主表并推进 S2 定稿） |
+| 本次优化批次 | 0.45-完整配置助手（原 P1-A） |
+| 本轮文档授权 | 2026-12-25 委托人批准清理 v0.44.0 残留注记、对齐 REQ-0251／REQ-0252 并推进 S2 终稿确权；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
+| 撰写日期 | 2026-12-03（v0.5 修订 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 架构对齐 | MCP §1.6 · MCP §4.5 · MCP §6.1 · MCP Phase 0 · AUTH-02 |
-| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；既有 `/api/wiki/upload/*`、`PUT /api/wiki/:key`、restore |
+| 架构对齐 | MCP §1.6 · MCP §4.5 · MCP §6.1 · MCP §6.3 · MCP Phase 0 · AUTH-02 · AUTH-06 · 治理面 §2 · AR-01 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
+| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[设计](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；[REQ-0251 职责分授](lucy-20261212-ops-duty-separation-spec.md)；既有 `/api/wiki/upload/*`、`PUT /api/wiki/:key`、restore |
 | 适用范围 | 纯 MCP Wiki 正文写入；可选同波访问授权 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md |
 | 台账号 | 无 |
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S0 |
-| 状态 | S0｜v0.4-draft。2026-12-17 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 并按主干开发规范（REQ-0275）维护；仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
+| 阶段 | S2 |
+| 状态 | S2｜终稿已确权（v0.5，2026-12-25 独立终审闭合 3 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0175-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -44,7 +44,7 @@
 
 | 项 | 合同 |
 |---|---|
-| 规范名与归属 | `gov_wiki_content_apply`；能力域 `Governance`；`asset_kinds`: `["wiki"]`；全量入参 `snake_case`（按 `CONTROL_PLANE_TOOLS` 集合路由，不依赖 `lucy_ops_` 前缀） |
+| 规范名与归属 | `gov_wiki_content_apply`；能力域 `Governance`；`asset_kinds`: `["wiki"]`；全量入参 `snake_case`（同步登记至 `REQ-0252` 单一工具注册表 `webui/server/mcp/tool-registry.ts:766-774` `CANONICAL_CONTROL_PLANE_TOOLS` 与 `webui/server/ops/control-plane.ts:55` `CONTROL_PLANE_TOOLS` 按集合路由，不依赖 `lucy_ops_` 前缀） |
 | 范围（`OpsGrant` 扩展） | 在 `webui/server/ops/ops-grants.ts`（`OpsGrant`）显式扩展 Wiki 目标范围字段（`wiki_keys` 精确 key 集合或按目录段匹配的 `wiki_path_prefixes` 目录前缀集合，见 §10.2）；缺省无授权，禁止 `*`、空前缀或隐式实例级放行 |
 | 子操作 | upload（对齐 `/api/wiki/upload/preview|commit`）；单篇 create／update（对齐 `PUT /api/wiki/:key`）；指定版本 restore |
 | 写语义 | preview → commit；幂等与审计键分层沿用 L25-16 |
@@ -61,8 +61,8 @@
 
 ### 2.3 授权与身份
 
-- 仅持有效 `allow.ops` 且覆盖本工具＋`wiki` 的配置助手可调用。
-- 创建／变更携带本工具的 Role、以及为绑定该写权的 Agent 签发 Token：沿用 REQ-0170／0161 **Admin 高危**（控制面写）。
+- 仅持有效 `allow.ops` 且覆盖本工具＋`wiki` 的配置助手可调用；与 [REQ-0251](lucy-20261212-ops-duty-separation-spec.md) 职责隔离合同严格对齐：站点 `duty_policy / duty_grants` 不自动向 Agent 派发或拼接 `allow.ops`，系统运维职责包默认不含 Wiki 正文读写权限，包名仅作配置模板而不作运行时放行字段。
+- 创建／变更携带本工具的 Role、以及为绑定该写权的 Agent 签发 Token：沿用 REQ-0170／0161 与 `REQ-0251` 的 **Owner／Admin 高危发权门禁**（控制面写）。
 - 已授权调用不要求控制台 Admin 会话。
 - **写权转换（REQ-0161 §5.2.1）：** 首次／扩权／失权重授一律按 Agent **完整有效写权集合**判定，非按「首次获得本工具」判定。无写权首次获写及失权重授须先持久吊销旧 Token 后重签；已有有效写权新增 Wiki 工具属扩权，须所有者复核，**原有效单钥继续可用且不重复整钥吊销**。
 
@@ -73,7 +73,7 @@
 
 ## 4. 种子／模板（开发授权后）
 
-- 可在 `lucy_config` 扩包或新增「配置助手·Wiki」参考模板；本条评审不强制改 Wave-1 种子文件。
+- 可在 `template_config_operator`（兼容期别名 `lucy_config`，见 [REQ-0262](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3）扩包或新增「配置助手·Wiki」参考模板；本条评审不强制改 Wave-1 种子文件。
 - Demo 验收用独立 Agent／Token；证据不落明文。
 
 ## 5. 核心流程（伪代码）
@@ -147,10 +147,10 @@ New terms: None（Wiki、配置助手、授权角色、path／key 沿用术语�
 
 ### 10.2 精确目标、分授与状态顺序
 
-1. 本轮选择**精确 key／目录 path 前缀**模型，不默认实例级。目标使用既有 `normalizeWikiKey`／`normalizeWikiDirectoryPath` 规范化结果，不另造第二套文件寻址。路径围栏、编码非法、穿越及符号链接按既有安全读写网关拒绝；不得先按原始字符串匹配再改写为另一目标。
-2. Wiki grant 的目标约束须显式包含 key 集合或目录前缀集合；前缀按规范目录段匹配，`finance/` 只能覆盖该目录的后代，不能覆盖 `finance-old/`。缺目标集、空前缀、`*`／正则不产生全实例权限。上传包先展开完整规范 key 清单，每个目标由**同一条完整 grant**同时覆盖工具、`wiki` 和目标；禁止用一条授工具、一条授目录拼接。该目标约束是待实现的数据契约扩展，现有未支持时不可跳过复核开放工具。
-3. 正文工具不修改对象 ACL。ACL 工具继续是可选同波能力；若不做 SC-05／06，其范围在确权时明确集外，但**原有上传要求 ACL 时必须给既有可执行授权入口**，不能虚报整项已可用。ACL 提交另验可变更的目标角色集合；不得把目录可写推成可授任意角色。Wiki 正文读取继续执行原对象 ACL／同角色通道合同。
-4. 预演无业务写入，产出目标、内容 hash／expected、操作及 ACL 差异（适用时），确认摘要绑定这些字段。提交在锁内重读权威 grant、目标、expected 与角色状态；计划过期、目标变化或撤权则零业务写入、给重新预演指引。调用请求自报 Ops／Admin 不参与授权。
+1. 本轮选择**精确 key／目录 path 前缀**模型，不默认实例级。目标使用既有 `normalizeWikiKey`／`normalizeWikiDirectoryPath` 规范化结果（统一 Unicode NFC、显式拒绝 `..`、`%2e%2e`、`\`、`//`、根 `/`、`./`、`*`、NUL 字节、纯空白前缀及上传包内符号链接／zip-slip 越界项），不另造第二套文件寻址。路径围栏、编码非法、穿越及符号链接按既有安全读写网关拒绝；不得先按原始字符串匹配再改写为另一目标；**反枚举拒绝**：越界 `wiki_keys` 拒绝回执不得暴露目标是否存在或回显实例完整 Wiki 列表。
+2. Wiki grant 的目标约束须显式包含 key 集合或目录前缀集合；前缀按规范目录段匹配，`finance/` 只能覆盖该目录的后代，不能覆盖 `finance-old/`。缺目标集、空前缀、`*`／正则不产生全实例权限。上传包先展开完整规范 key 清单，**落盘前全量校验（all-or-nothing 预检）**：任意单条越界、路径非法或哈希冲突即整批 fail-closed 拒绝、零部分写入。每个目标由**同一条完整 grant**同时覆盖工具、`wiki` 和目标（多角色按单角色 `(tool, scope)` 原子绑定后再合并，禁止跨角色／跨 grant 笛卡尔拼接）。该目标约束是待实现的数据契约扩展，现有未支持时不可跳过复核开放工具。
+3. 正文工具不修改对象 ACL。ACL 工具（`gov_wiki_access_apply`）继续是可选同波能力；若不做 SC-05／06，其范围在确权时明确集外，但**原有上传要求 ACL 时必须给既有可执行授权入口**，不能虚报整项已可用。**ACL 提权上限与并发锁**：ACL 提交除校验目标 key／path 外，还须受限于可变更的目标角色集合上限（禁止未经 Owner／Admin 高危门禁将受限 `private` 文档扩权为 `public` 或授给未授权角色），并强制 `expected` ACL 版本／hash 乐观并发校验与原子批提交；写权转换（`REQ-0161 §5.2.1`）对 `gov_wiki_content_apply` 与 `gov_wiki_access_apply` 按完整有效写权全集联合核算。Wiki 正文读取继续执行原对象 ACL／同角色通道合同。
+4. 预演无业务写入，产出目标、内容 hash／expected、操作及 ACL 差异（适用时），确认摘要绑定这些字段。**提交临界区并发与新建／恢复合同**：提交必须在同一原子写锁临界区内重读权威 grant、目标、expected 与角色状态，过期／冲突返回确定性冲突码（如 `409`）且零部分写入；新建不存在的 Wiki key 须显式传入 `expected: null`（或 `must_not_exist` 哨兵）防并发静默覆盖；`restore` 须对*当前*规范化目标 key 重验 `OpsGrant`（拒绝历史路径／frontmatter 逃逸）、重跑内容与 frontmatter 校验并执行乐观并发检查。调用请求自报 Ops／Admin 不参与授权。
 5. 沿用 L25-16 和 Wiki 服务的持久化／运行确认／幂等终态。回包丢失以同键同参重放核对原回执，不重复写入／造版本；同键异参拒绝。若底层批处理不是整包事务，按真实目标结果列已写、失败、待恢复，不能保证不存在的全包回滚；已有原子边界不得降格。持久化／运行确认失败不返回完整成功；恢复后从同一 MCP 入口重新预演或安全重放。
 
 ```text
@@ -179,6 +179,7 @@ same key+same parameters: replay original outcome; failure recovery preserves re
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5 | 2026-12-25 | 清理残留 `v0.44.0` 版本注记并归口至 `v0.45.0`；对齐 `REQ-0251` 职责隔离、`REQ-0252` 单一工具注册表代码锚点与 `REQ-0262` `template_config_operator` 模板别名；升级架构对齐至 MCP `v0.10-draft`／`ADJ-004`／`ADJ-005`；经独立终审闭合 3 项 Major（路径/压缩包越界与反枚举、提交临界区 TOCTOU/新建与 `restore` 合同、可选 ACL 工具提权上限与并发锁）后推进至 **S2 终稿确权**（未获 S3 开发授权） |
 | v0.4-draft | 2026-12-17 | 委托人批准自 `v0.43.0` 推迟至 `v0.44.0` 发布，同步目标版本与主干开发规范（REQ-0275）；阶段保持 S0，终稿未确权，未获开发授权，UAT NOT RUN |
 | v0.3-draft | 2026-12-13 | 提档至 `v0.43.0`（P0 无头运维先行）：直接采用 MCP 总纲 v0.8 规范名 `gov_wiki_content_apply`／`gov_wiki_access_apply` 并明确 `OpsGrant` 扩展字段合同；仅文档优化，阶段保持 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
