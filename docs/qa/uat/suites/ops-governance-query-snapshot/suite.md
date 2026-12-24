@@ -4,12 +4,12 @@
 |---|---|
 | Suite ID | `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT` |
 | 总账 | **REQ-0230** |
-| 合同版本 | Spec／Plan `v1.0`（S2）；开发台阶段以 Spec 为准 |
-| 起草登记 | `S2`｜v1.0 终稿已确权；设计冻结，未获开发授权；后续阶段以 Spec 头部为准 |
-| 关联 | [Spec](../../../../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [Plan](../../../../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [需求正文](../../../../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [首轮评审记录](../../../../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../../../../reviews/2026-12-18-req0230-s2-adversarial-review.md) |
+| 合同版本 | Spec／Plan `v1.0`；开发台阶段以 Spec 为准 |
+| 起草登记 | `S4.1`｜开发授权已获得（2026-12-24）；代码已交付；后续阶段以 Spec 头部为准 |
+| 关联 | [Spec](../../../../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [Plan](../../../../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [需求正文](../../../../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [首轮评审记录](../../../../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../../../../reviews/2026-12-18-req0230-s2-adversarial-review.md) · [实现 CR](../../../../reviews/2026-12-24-req0230-implementation-cr.md) |
 | 环境 | 本机隔离 Docker compose，显式项目名；最低充分档 **lean**；真实纯 MCP 代理入口（按 `ADJ-004`/`ADJ-005` 覆盖 `canonical` 与 `legacy` profile）；Owner API 仅搭建授权夹具；无 WebUI 必做臂 |
 | 验收面 | `faces=[mcp]`、`tier=strict`；`mip local`（见下节）；登记不代表执行 |
-| 结果 | **NOT RUN**；Spec／Plan 已于 2026-12-19 确权推进至 S2（`v1.0`），未获运行代码开发授权，本套件尚无跑次 |
+| 结果 | **NOT RUN**；2026-12-24 开发授权已获得，代码已交付并完成自 CR；Docker／UAT 按委托人指示暂缓，本套件尚无跑次 |
 
 ## 合同边界
 

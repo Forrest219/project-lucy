@@ -953,6 +953,11 @@ export function releaseGovernanceMaterializationBind(bindId: string): void {
   readerBindings.delete(bindId);
 }
 
+/** 测试缝：当前 readerBindings 键列表（不含 materialization 行内容）。 */
+export function listGovernanceReaderBindingIdsForTests(): string[] {
+  return [...readerBindings.keys()];
+}
+
 /**
  * 向 lucy_query args 注入 `snapshot_id = mid` 行过滤（不经 gov.*）。
  */

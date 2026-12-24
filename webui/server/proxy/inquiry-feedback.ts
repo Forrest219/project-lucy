@@ -194,6 +194,11 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   invalid_request: "input",
   invalid_params: "input",
   invalid_arguments: "input",
+  ops_governance_source_unresolved: "input",
+  ops_governance_source_conflict: "input",
+  ops_governance_multi_source_unsupported: "input",
+  ops_governance_snapshot_filter_forbidden: "input",
+  ops_evidence_governance_unready: "governance",
   row_policy_query_shape_forbidden: "input",
   row_policy_source_ambiguous: "input",
   method_not_found: "input",
@@ -355,7 +360,8 @@ const UPPERCASE_CODE_ALIASES: Record<string, string> = {
   SQLITE_READONLY_VIOLATION: "sqlite_readonly_violation",
   SQLSERVER_READONLY_VIOLATION: "sqlserver_readonly_violation",
   CLICKHOUSE_READONLY_VIOLATION: "clickhouse_readonly_violation",
-  DUCKDB_READONLY_VIOLATION: "duckdb_readonly_violation"
+  DUCKDB_READONLY_VIOLATION: "duckdb_readonly_violation",
+  OPS_EVIDENCE_GOVERNANCE_UNREADY: "ops_evidence_governance_unready"
 };
 
 /** 只读守卫拒绝码（精确集合）：写操作/非只读语句属于输入/形态问题，不是权限不足。 */
