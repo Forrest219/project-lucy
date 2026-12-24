@@ -6,6 +6,7 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 
 | Plan | Purpose |
 |---|---|
+| [面向用户侧的自助 WebUI（User Portal）Plan](lucy-20261224-req0311-user-self-service-portal-plan.md) | REQ-0311（P1，目标 v0.46.0），**S2｜v0.2** 终稿已确权，导航 IA 已独立确认（未获开发授权；未改运行代码；≠ 可上线）；拆解独立门户 `member` 身份、绑定批次和 1:1 `bound_agent_id` 强约束、高权 Agent 绑定与自助 Token 签发守卫、`/api/me/*` 强隔离接口与 `authorization-summary` 脱敏投影、`/me*` 用户侧自助门户与 `/admin/accounts` 绑定 UI，以及 `lean` 档浏览器＋API＋MCP UAT 验收计划。[正文](../backlog/entries/REQ-0311-user-self-service-portal.md) · [Spec](../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) · [UAT](../qa/uat/suites/user-self-service-portal/suite.md) |
 | [以 v0.44.2 原生 CI 镜像出 K8s 升级包](lucy-20261224-k8s-patch-upgrade-package-from-native-ci-image-plan.md) | 已执行：候选 `sha256:ac991f7c…`，集成验证包 `20261224-r1` 已作为非 Latest 发布；披露 REQ-0310 的 RS／RG 未执行、缺 0.42.3 Hive 内容、1 个服务端用例失败；`productionReady=false`；≠ 可上线。 |
 | [周期问询与管理端并发下的服务连续性 Plan](lucy-20261224-req0310-runtime-stability-plan.md) | REQ-0310（P0，v0.44.2）· S3｜v1.0，含连续性、目录成本、同栈混合校准与发布验证。 |
 | [以 v0.44.1 原生 CI 镜像出 K8s 升级包](lucy-20261223-k8s-upgrade-package-ci-image-promotion-plan.md) | 已执行：提升 tag 跑批原生镜像 `sha256:e7c16af2…`，集成验证包 `20261223-r1` 已作为非 Latest 发布；披露缺少 0.42.3 维护线 Hive 内容；`productionReady=false`；≠ 可上线。 |
