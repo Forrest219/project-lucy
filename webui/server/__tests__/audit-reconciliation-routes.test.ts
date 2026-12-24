@@ -914,4 +914,324 @@ describe("registerAuditReconciliationRoutes", () => {
     expect(data.closure.completenessExplanation.status).toBe("diagnostic_incomplete");
     await app.close();
   });
+
+
+describe("REQ-0289 v0.6 R1/R2 跨页冻结与游标", () => {
+  function insertCall(
+    id: number,
+    ts: string,
+    ledgerSeq: number,
+    options: { userId?: string; turnId?: string; primaryStatus?: string; tool?: string } = {}
+  ): void {
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, ledger_seq, lucy_turn_id, primary_status)
+         VALUES (?, ?, ?, ?, ?, 'ok', ?, ?, ?)`
+      )
+      .run(
+        id,
+        ts,
+        options.userId ?? "u1",
+        options.tool ?? "lucy_query",
+        `req-${id}`,
+        ledgerSeq,
+        options.turnId ?? `turn-${id}`,
+        options.primaryStatus ?? "succeeded"
+      );
+  }
+
+  it("跨页冻结 S/B/时间窗：页间新增调用不混入旧链，新首页可见它", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(101, new Date(base).toISOString(), 0);
+    insertCall(102, new Date(base + 60_000).toISOString(), 0);
+    insertCall(103, new Date(base + 120_000).toISOString(), 0);
+
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=2" });
+    expect(first.statusCode).toBe(200);
+    const page1 = first.json().data;
+    const ctx1 = page1.reconciliationContext;
+    expect(page1.calls).toMatchObject({ returned: 2, totalMatched: 3, complete: false });
+    expect(page1.calls.nextCursor).toBeTruthy();
+    expect(page1.calls.closureCursor).toBeTruthy();
+    expect(ctx1.rowBoundAccessLogId).toBe(103);
+
+    // 新调用：id 高、序号低（≤ S），按 R1.1 不得进入旧链。
+    insertCall(104, new Date(base + 180_000).toISOString(), 0);
+    // 新调用：序号 S+1（> S），也不得进入旧链。
+    insertCall(105, new Date(base + 240_000).toISOString(), ctx1.watermarkSeq + 1);
+
+    const second = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=500&cursor=${encodeURIComponent(page1.calls.nextCursor)}`
+    });
+    expect(second.statusCode).toBe(200);
+    const page2 = second.json().data;
+    expect(page2.calls).toMatchObject({ returned: 1, totalMatched: 3, complete: true, nextCursor: null });
+    expect(page2.calls.items.map((row: { unitId: string }) => row.unitId)).toEqual(["103"]);
+    expect(page2.reconciliationContext).toMatchObject({
+      watermarkSeq: ctx1.watermarkSeq,
+      snapshotId: ctx1.snapshotId,
+      rowBoundAccessLogId: 103,
+      timeRange: ctx1.timeRange
+    });
+    expect(page2.calls.closureCursor).toBeUndefined();
+    expect(page2.completenessExplanation.status).toBe("complete");
+
+    // 合法重放同一页不推进状态、结果稳定。
+    const replay = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=500&cursor=${encodeURIComponent(page1.calls.nextCursor)}`
+    });
+    expect(replay.statusCode).toBe(200);
+    expect(replay.json().data.calls.items.map((row: { unitId: string }) => row.unitId)).toEqual(["103"]);
+
+    // 新首页重新捕获水位与 B，可见新调用。
+    const fresh = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=500" });
+    expect(fresh.statusCode).toBe(200);
+    const freshData = fresh.json().data;
+    expect(freshData.calls.totalMatched).toBe(5);
+    expect(freshData.reconciliationContext.rowBoundAccessLogId).toBe(105);
+    expect(freshData.reconciliationContext.watermarkSeq).toBeGreaterThan(ctx1.watermarkSeq);
+    await app.close();
+  });
+
+  it("游标篡改、旧格式、错入口、错筛选、错身份均 400 RECONCILIATION_CURSOR_INVALID", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(201, new Date(base).toISOString(), 0);
+    insertCall(202, new Date(base + 60_000).toISOString(), 0);
+    insertCall(203, new Date(base + 120_000).toISOString(), 0);
+
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=1" });
+    const page1 = first.json().data;
+    const nextCursor = page1.calls.nextCursor as string;
+    const closureCursor = page1.calls.closureCursor as string;
+
+    const tampered = nextCursor.slice(0, -2) + (nextCursor.endsWith("AA") ? "BB" : "AA");
+    const legacy = Buffer.from("::202", "utf8").toString("base64url");
+    const cases = [
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(tampered)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(legacy)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=`,
+      `/api/admin/audit/reconciliation/usage?limit=1&user=someone-else&cursor=${encodeURIComponent(nextCursor)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&hours=24&cursor=${encodeURIComponent(nextCursor)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic&cursor=${encodeURIComponent(nextCursor)}`,
+      // closure_start 凭据只能用于 closure_v1 首屏，不能当 usage 续页游标
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(closureCursor)}`,
+      // usage 续页游标只能续 usage，不能拿去开 closure_v1
+      `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    ];
+    for (const url of cases) {
+      const response = await app.inject({ method: "GET", url });
+      expect(response.statusCode, url).toBe(400);
+      expect(response.json().error.code, url).toBe("RECONCILIATION_CURSOR_INVALID");
+      expect(JSON.stringify(response.json())).not.toContain("u1");
+    }
+
+    // 换身份复用同一游标 → 400
+    trustedActorFromRequestMock.mockImplementation(
+      () =>
+        ({
+          actorId: "admin-2",
+          actorType: "ui_admin",
+          accountUid: "uid-admin-2",
+          role: "owner",
+          authMode: "required",
+          sessionId: "session-2",
+          requestId: null,
+          actorIp: null
+        }) as never
+    );
+    const crossActor = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(crossActor.statusCode).toBe(400);
+    expect(crossActor.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+
+    // 换回原身份，改变 limit 仍合法（允许 50 → 500）。
+    trustedActorFromRequestMock.mockImplementation(
+      () =>
+        ({
+          actorId: "admin-1",
+          actorType: "ui_admin",
+          accountUid: null,
+          role: "owner",
+          authMode: "required",
+          sessionId: null,
+          requestId: null,
+          actorIp: null
+        }) as never
+    );
+    const changedLimit = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=5&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(changedLimit.statusCode).toBe(200);
+    expect(changedLimit.json().data.calls.returned).toBe(2);
+    await app.close();
+  });
+
+  it("续页前原集合成员被删除：正式 409，诊断 200 披露缺口且不续发", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(301, new Date(base).toISOString(), 0);
+    insertCall(302, new Date(base + 60_000).toISOString(), 0);
+    insertCall(303, new Date(base + 120_000).toISOString(), 0);
+
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=1" });
+    const nextCursor = first.json().data.calls.nextCursor as string;
+    // 游标绑定模式；诊断链须由诊断模式首屏启动。
+    const diagnosticFirst = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic"
+    });
+    const diagnosticCursor = diagnosticFirst.json().data.calls.nextCursor as string;
+
+    auditDb.prepare("DELETE FROM access_log WHERE id = ?").run(303);
+
+    const formal = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(formal.statusCode).toBe(409);
+    const error = formal.json().error;
+    expect(error.code).toBe("RECONCILIATION_AS_OF_S_UNPROVABLE");
+    expect(error.detail.completenessExplanation.status).toBe("fail_closed");
+    const missingCodes = error.detail.completenessExplanation.missing.map((item: { code: string }) => item.code);
+    expect(missingCodes).toEqual(expect.arrayContaining(["as_of_proof_missing_base_facts"]));
+
+    // 跨模式复用即使未损坏也必须 400（模式绑定）。
+    const crossMode = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(crossMode.statusCode).toBe(400);
+    expect(crossMode.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+
+    const diagnostic = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic&cursor=${encodeURIComponent(diagnosticCursor)}`
+    });
+    expect(diagnostic.statusCode).toBe(200);
+    const diagnosticData = diagnostic.json().data;
+    expect(diagnosticData.completenessExplanation.status).toBe("diagnostic_incomplete");
+    expect(diagnosticData.calls.nextCursor).toBeNull();
+    await app.close();
+  });
+
+  it("usage closureCursor 启动同 S closure_v1；closure 游标只续本端", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(401, new Date(base).toISOString(), 0, { turnId: "t-401" });
+    insertCall(402, new Date(base + 60_000).toISOString(), 0, { turnId: "t-402" });
+    insertCall(403, new Date(base + 120_000).toISOString(), 0, { turnId: "t-403" });
+
+    const app = makeApp();
+    const usage = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=2" });
+    expect(usage.statusCode).toBe(200);
+    const usageData = usage.json().data;
+    const closureCursor = usageData.calls.closureCursor as string;
+    expect(closureCursor).toBeTruthy();
+    // 这次 usage 已写一条 meta-audit；若 closure 另起新链会捕获更高 S。
+    const ledgerAfterUsage = ledgerEvents().length;
+
+    const closureFirst = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=2&cursor=${encodeURIComponent(closureCursor)}`
+    });
+    expect(closureFirst.statusCode).toBe(200);
+    const closurePage1 = closureFirst.json().data;
+    expect(closurePage1.reconciliationContext).toMatchObject({
+      watermarkSeq: usageData.reconciliationContext.watermarkSeq,
+      snapshotId: usageData.reconciliationContext.snapshotId,
+      timeRange: usageData.reconciliationContext.timeRange,
+      rowBoundAccessLogId: usageData.reconciliationContext.rowBoundAccessLogId
+    });
+    // 续链期间有新 meta-audit，但 closure 仍固定原 S。
+    expect(ledgerEvents().length).toBeGreaterThan(ledgerAfterUsage);
+    expect(closurePage1.page).toMatchObject({ returned: 2, totalMatched: 3, complete: false });
+    expect(closurePage1.page.nextCursor).toBeTruthy();
+
+    // closure 游标拿回 usage → 400
+    const misuse = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=2&cursor=${encodeURIComponent(closurePage1.page.nextCursor)}`
+    });
+    expect(misuse.statusCode).toBe(400);
+    expect(misuse.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+
+    const closureSecond = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=2&cursor=${encodeURIComponent(closurePage1.page.nextCursor)}`
+    });
+    expect(closureSecond.statusCode).toBe(200);
+    const closurePage2 = closureSecond.json().data;
+    expect(closurePage2.page).toMatchObject({ returned: 1, totalMatched: 3, complete: true, nextCursor: null });
+    const firstIds = closurePage1.closure.dimensions.business_party.detail.map((row: { unitId: string }) => row.unitId);
+    const secondIds = closurePage2.closure.dimensions.business_party.detail.map((row: { unitId: string }) => row.unitId);
+    expect(new Set([...firstIds, ...secondIds])).toEqual(new Set(["401", "402", "403"]));
+    expect(closurePage2.completenessExplanation.status).toBe("complete");
+    expect(closurePage2.manifest.completeness.complete).toBe(true);
+    expect(closurePage2.reconciliationContext).toMatchObject({
+      watermarkSeq: usageData.reconciliationContext.watermarkSeq,
+      snapshotId: usageData.reconciliationContext.snapshotId
+    });
+    await app.close();
+  });
+
+  it("整列缺少 ledger_seq：正式 409 detail 带完整性解释；诊断 200 列出 ledger_seq_unavailable", async () => {
+    auditDb.exec("ALTER TABLE access_log DROP COLUMN ledger_seq");
+    const app = makeApp();
+
+    const blocked = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(blocked.statusCode).toBe(409);
+    const error = blocked.json().error;
+    expect(error.code).toBe("RECONCILIATION_LEDGER_SEQ_UNAVAILABLE");
+    expect(error.detail.completenessExplanation).toMatchObject({
+      status: "fail_closed",
+      covers: { course: "complete" },
+      missing: [expect.objectContaining({ code: "ledger_seq_unavailable", nextAction: "contact_governance" })]
+    });
+
+    const diagnostic = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?mode=diagnostic"
+    });
+    expect(diagnostic.statusCode).toBe(200);
+    const diagnosticData = diagnostic.json().data;
+    expect(diagnosticData.completenessExplanation).toMatchObject({
+      status: "diagnostic_incomplete",
+      covers: { course: "diagnostic" }
+    });
+    expect(
+      diagnosticData.completenessExplanation.missing.map((item: { code: string }) => item.code)
+    ).toContain("ledger_seq_unavailable");
+    await app.close();
+  });
+
+  it("access_log 无 AUTOINCREMENT 无法证明单调性 → 500 RECONCILIATION_READ_FAILED，不发新链", async () => {
+    auditDb.exec("DROP TABLE access_log");
+    auditDb.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY,
+        ts TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        ledger_seq INTEGER
+      );
+    `);
+    const app = makeApp();
+    const response = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(response.statusCode).toBe(500);
+    expect(response.json().error.code).toBe("RECONCILIATION_READ_FAILED");
+    await app.close();
+  });
+});
 });

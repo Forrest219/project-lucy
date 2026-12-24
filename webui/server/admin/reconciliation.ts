@@ -366,8 +366,10 @@ export function selectAccessLogRows(
     ? "ledger_seq <= ?"
     : "id <= ?";
   const bound = asOf === "ledger_seq <= ?" ? options.watermarkSeq! : options.rowBound;
-  const sql = `SELECT ${projection} FROM access_log WHERE (${options.where}) AND ${asOf} ORDER BY ts ASC, id ASC`;
-  const rows = db.prepare(sql).all(...options.params, bound) as AccessLogRow[];
+  // REQ-0289 R1.1 ②：基础行先按冻结行上界 B（access_log.id）取候选；
+  // 独立新调用 id>B 无论序号高低都不进入原集合。
+  const sql = `SELECT ${projection} FROM access_log WHERE (${options.where}) AND id <= ? AND ${asOf} ORDER BY ts ASC, id ASC`;
+  const rows = db.prepare(sql).all(...options.params, options.rowBound, bound) as AccessLogRow[];
   return { columns, rows };
 }
 
