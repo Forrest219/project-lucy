@@ -4,8 +4,9 @@
 | --- | --- |
 | 文档类型 / 版本 | Spec / v0.3 |
 | 需求 ID | REQ-0312 |
-| 阶段 | S2 |
-| 状态 | S2｜v0.3 终稿（已完成源码级独立终审确权，待委托人 S3 开发授权；未改运行代码） |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜开发授权已获得（2026-12-24 委托人 xingchen 授权叠在 PR #221／REQ-0230 分支上进入运行代码开发）；运行代码与单测已交付，自 CR 见 [2026-12-24 实现 CR](../reviews/2026-12-24-req0312-implementation-cr.md)；UAT 进行中／NOT RUN；Docker 验证按委托人指示暂缓；≠ 可上线 |
+| 授权边界 | 2026-12-24 委托人授权 S3 运行代码开发：严格按 Spec／Plan 推进到 CR 并进入 UAT 状态；暂不进行 Docker 验证。开发基线叠在 REQ-0230 提交 `21aad220`。不改 KTX 上游源码，不新增 WebUI 页面／导航。X-01 独立跟踪；实跑另需授权 |
 | 日期 | 2026-12-24 |
 | 架构对齐 | MCP §4.1 · MCP §6.3 · AUTH-02、AUTH-06 · 治理面 §2 |
 | 关联缺陷 | `LUCY-042`（P1，`lucy-ops` 治理源绕过快照重建与过滤）、`X-01`（P0，HTTP `GET` 404 误计入业务调用） |
@@ -13,6 +14,7 @@
 | Backlog | [REQ-0312 Backlog](../backlog/entries/REQ-0312-enterprise-value-kpi-and-lucy-ops-extension.md) |
 | Plan | [REQ-0312 实施计划](../plans/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-plan.md) |
 | 终审记录 | [REQ-0312 S2 终审记录](../reviews/2026-12-24-req0312-v03-s2-final-review.md) |
+| 实现 CR | [REQ-0312 实现自 CR](../reviews/2026-12-24-req0312-implementation-cr.md) |
 | UAT 套件 | [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
 
 ## 交互合同豁免

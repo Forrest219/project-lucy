@@ -1,0 +1,10 @@
+# REQ-0312 — 有效问询（不含原文）。
+name: ops_inquiries
+
+grain:
+  - turn_id
+
+measures:
+  - name: inquiry_count
+    expr: count(*)
+    description: 有效问询行数。

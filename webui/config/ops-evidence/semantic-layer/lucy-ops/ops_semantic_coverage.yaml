@@ -1,0 +1,41 @@
+# REQ-0312 — 语义覆盖与资产激活。
+name: ops_semantic_coverage
+
+grain:
+  - snapshot_id
+  - connection_id
+  - schema_name
+  - source_name
+
+measures:
+  - name: table_count
+    expr: count(*)
+    description: 启用业务表数。
+
+  - name: semantically_done_count
+    expr: sum(is_semantically_done)
+    description: 语义完成表数。
+
+  - name: semantically_defined_count
+    expr: sum(is_semantically_defined)
+    description: 语义已定义或完成的表数。
+
+  - name: granted_table_count
+    expr: sum(is_granted)
+    description: 已授权表数。
+
+  - name: activated_table_count
+    expr: sum(case when successful_query_count > 0 then 1 else 0 end)
+    description: 窗口内有成功 Q 的表数。
+
+  - name: granted_activated_table_count
+    expr: sum(case when is_granted = 1 and successful_query_count > 0 then 1 else 0 end)
+    description: 已授权且有成功 Q 的表数。
+
+  - name: top20_table_count
+    expr: sum(is_top20)
+    description: 高频子集表数。
+
+  - name: top20_done_count
+    expr: sum(case when is_top20 = 1 then is_semantically_done else 0 end)
+    description: 高频子集中语义完成表数。

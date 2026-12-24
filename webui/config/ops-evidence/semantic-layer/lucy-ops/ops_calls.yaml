@@ -19,11 +19,26 @@ columns:
         days", filter these 7 UTC days and say in the answer that the window is
         UTC. Do not reuse the usage overview's rolling window numbers as a query
         result.
+  - name: call_day_cst
+    type: time
+    role: time
+    expr: date(ts, '+8 hours')
+    descriptions:
+      db: 调用日（北京时间）
+      ai: Asia/Shanghai calendar day derived from `ts`. Enterprise value KPIs use this day.
 
 measures:
   - name: call_count
     expr: count(*)
     description: 调用次数。
+
+  - name: query_call_count
+    expr: sum(case when tool in ('lucy_query','data_query_run') and call_access_class in ('interactive','integration') then 1 else 0 end)
+    description: Q 调用次数（查数工具且交互／集成为类）。
+
+  - name: query_ok_count
+    expr: sum(case when tool in ('lucy_query','data_query_run') and call_access_class in ('interactive','integration') and outcome = 'ok' then 1 else 0 end)
+    description: Q 中成功调用次数。
 
   - name: denied_count
     expr: sum(case when outcome = 'denied' then 1 else 0 end)

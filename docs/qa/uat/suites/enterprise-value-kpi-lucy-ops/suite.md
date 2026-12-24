@@ -11,7 +11,7 @@
 | 验收面 | `MCP`（纯 MCP 客户端查询 `lucy-ops` 与业务对照连接）+ `API`（对照 `GET /api/sources` 同人口语义覆盖率与 `/api/admin/agents` 统计） |
 | 依赖夹具 | [fixtures.md](./fixtures.md) |
 | 用例清单 | [cases.md](./cases.md)（`EVKO-01`–`EVKO-15`） |
-| 当前状态 | `NOT RUN`（S2 v0.3，开发与实跑均未授权） |
+| 当前状态 | `NOT RUN`（2026-12-24 代码已交付并完成自 CR；S4.1 待测；Docker／实跑暂缓） |
 
 ## 验收目标
 

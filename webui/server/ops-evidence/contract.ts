@@ -30,8 +30,8 @@ import {
 /** 运维问数 Skill / Wiki 的目录名（内容根与项目根镜像都按这个名字落位）。 */
 export const OPS_EVIDENCE_ASSET_DIR = OPS_EVIDENCE_CONNECTION_ID;
 
-/** W0 — Spec 149 两张调用流水视图（无 snapshot_id）。 */
-export const OPS_EVIDENCE_LEGACY_SOURCE_NAMES = ["ops_calls", "ops_call_tables"] as const;
+/** W0 — 调用流水与问询视图（无 snapshot_id）。 */
+export const OPS_EVIDENCE_LEGACY_SOURCE_NAMES = ["ops_calls", "ops_call_tables", "ops_inquiries"] as const;
 
 /** W1 — 可问治理面源（含 snapshot_id）。 */
 export const OPS_EVIDENCE_W1_SOURCE_NAMES = [
@@ -48,7 +48,17 @@ export const OPS_EVIDENCE_W2_SOURCE_NAMES = [
   "ops_edge_signals",
   "ops_map_nodes",
   "ops_map_meta",
-  "ops_table_adoption"
+  "ops_table_adoption",
+  "ops_semantic_coverage",
+  "ops_latency_daily",
+  "ops_monthly_retention"
+] as const;
+
+/** REQ-0312 扩展代治理源：与原治理源分键，依赖语义摘要与七个月扫描。 */
+export const OPS_EVIDENCE_KPI_EXTENSION_SOURCE_NAMES = [
+  "ops_semantic_coverage",
+  "ops_latency_daily",
+  "ops_monthly_retention"
 ] as const;
 
 /** 当前交付的全部 source 名（W0 ∪ W1 ∪ W2）。 */
@@ -69,6 +79,17 @@ export type OpsEvidenceW1SourceName = (typeof OPS_EVIDENCE_W1_SOURCE_NAMES)[numb
 export type OpsEvidenceW2SourceName = (typeof OPS_EVIDENCE_W2_SOURCE_NAMES)[number];
 export type OpsEvidenceGovernanceSourceName = (typeof OPS_EVIDENCE_GOVERNANCE_SOURCE_NAMES)[number];
 export type OpsEvidenceSourceName = (typeof OPS_EVIDENCE_SOURCE_NAMES)[number];
+export type OpsEvidenceKpiExtensionSourceName = (typeof OPS_EVIDENCE_KPI_EXTENSION_SOURCE_NAMES)[number];
+
+/** 自身追问物理名：裸名与 `main.<name>`，由源清单统一派生。 */
+export function opsEvidenceSelfPhysicalTables(): string[] {
+  return OPS_EVIDENCE_SOURCE_NAMES.flatMap((name) => [name, `main.${name}`]);
+}
+
+export function isOpsEvidenceKpiExtensionSource(sourceName: string | null | undefined): boolean {
+  if (typeof sourceName !== "string") return false;
+  return (OPS_EVIDENCE_KPI_EXTENSION_SOURCE_NAMES as readonly string[]).includes(sourceName.trim());
+}
 
 /**
  * T0 冻结的名字（Spec 149 §5.2 + 可问治理面 W1／W2）。
@@ -95,7 +116,11 @@ export const OPS_EVIDENCE_FROZEN = {
     ops_edge_signals: "ops_edge_signals",
     ops_map_nodes: "ops_map_nodes",
     ops_map_meta: "ops_map_meta",
-    ops_table_adoption: "ops_table_adoption"
+    ops_table_adoption: "ops_table_adoption",
+    ops_inquiries: "ops_inquiries",
+    ops_semantic_coverage: "ops_semantic_coverage",
+    ops_latency_daily: "ops_latency_daily",
+    ops_monthly_retention: "ops_monthly_retention"
   } satisfies Record<OpsEvidenceSourceName, string>,
   physicalTable: {
     ops_calls: "ops_calls",
@@ -109,7 +134,11 @@ export const OPS_EVIDENCE_FROZEN = {
     ops_edge_signals: "ops_edge_signals",
     ops_map_nodes: "ops_map_nodes",
     ops_map_meta: "ops_map_meta",
-    ops_table_adoption: "ops_table_adoption"
+    ops_table_adoption: "ops_table_adoption",
+    ops_inquiries: "ops_inquiries",
+    ops_semantic_coverage: "ops_semantic_coverage",
+    ops_latency_daily: "ops_latency_daily",
+    ops_monthly_retention: "ops_monthly_retention"
   } satisfies Record<OpsEvidenceSourceName, string>
 } as const;
 

@@ -328,6 +328,7 @@ describe("Spec 149 §5.4 / §5.5 — 模板内容", () => {
       [
         "ops_calls",
         "ops_call_tables",
+        "ops_inquiries",
         "ops_agents",
         "ops_tokens",
         "ops_agent_activity",
@@ -337,7 +338,10 @@ describe("Spec 149 §5.4 / §5.5 — 模板内容", () => {
         "ops_edge_signals",
         "ops_map_nodes",
         "ops_map_meta",
-        "ops_table_adoption"
+        "ops_table_adoption",
+        "ops_semantic_coverage",
+        "ops_latency_daily",
+        "ops_monthly_retention"
       ].sort()
     );
     for (const [sourceName, table] of Object.entries(manifest.tables)) {
@@ -371,7 +375,11 @@ describe("Spec 149 §5.4 / §5.5 — 模板内容", () => {
       "ops_edge_signals.yaml",
       "ops_map_nodes.yaml",
       "ops_map_meta.yaml",
-      "ops_table_adoption.yaml"
+      "ops_table_adoption.yaml",
+      "ops_inquiries.yaml",
+      "ops_semantic_coverage.yaml",
+      "ops_latency_daily.yaml",
+      "ops_monthly_retention.yaml"
     ]) {
       const text = await readFile(
         path.join(assets.OPS_EVIDENCE_TEMPLATE_ROOT, `semantic-layer/lucy-ops/${overlay}`),

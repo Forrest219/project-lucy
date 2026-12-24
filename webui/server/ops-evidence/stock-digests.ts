@@ -25,7 +25,13 @@ import { createHash } from "node:crypto";
 export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string[]>> = {
   // W0 Manifest：仅 ops_calls / ops_call_tables。
   "semantic-layer/_schema": [
-    "ed5f9f8b952950366fe563982e5c1ef98b127992195483a82552880cbac43ec4"
+    "ed5f9f8b952950366fe563982e5c1ef98b127992195483a82552880cbac43ec4",
+    // REQ-0312 之前的当前模板（12 源 Manifest）。
+    "58a09d1b9fbf2785bfe410b73d215e32afb1c2a5ae76295446a47cc04b13dac9"
+  ],
+  "semantic-layer/ops_calls": [
+    // REQ-0312 之前的当前 overlay（尚无 call_day_cst／query_* 度量）。
+    "60e28be87259d9faefcf757f53b93bf39d0a8d4fc127c84ef222f6ed495f2c34"
   ],
   "skills/ops-questioning": [
     // W0 初版 Skill（runtime 残留可见）。
@@ -39,7 +45,9 @@ export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string
     // REQ-0228 A2 之前的当前模板（排除集与探针路由只含 A1 两个探针）。
     "66721966dedb768c5cebfde7201a1ab8299d810bfc2222fe3d929f7d9e972c9c",
     // REQ-0228 B 之前的当前模板（排除集与路由不含 lucy_ops_diagnose）。
-    "24120a8b6bf1b1071adccf1f6a009ba6ad4ac5b27840d9a0c428c9e5c858b2e1"
+    "24120a8b6bf1b1071adccf1f6a009ba6ad4ac5b27840d9a0c428c9e5c858b2e1",
+    // REQ-0312 之前的当前 Skill。
+    "b46513ce1daf340f9b1188c4eb6ef2511ea707d95831557f846d8f04cad32929"
   ],
   "wiki/ops-questioning": [
     "a286bcda4a18f0f4af28691b7e4d75f4d9973d7bb22a86d9001235ecc3fff2fe",
@@ -50,7 +58,9 @@ export const OPS_EVIDENCE_STOCK_DIGESTS: Readonly<Record<string, readonly string
     // REQ-0228 A2 之前的当前模板。
     "919765aa44bc88279b727617c767ee7b941bdc5c419e0bbedbf84754a5ee4541",
     // REQ-0228 B 之前的当前模板。
-    "bfb8de18d73ee3810f06a09e2b5db5d51442749017524da8be1807bf4ac043d3"
+    "bfb8de18d73ee3810f06a09e2b5db5d51442749017524da8be1807bf4ac043d3",
+    // REQ-0312 之前的当前 Wiki。
+    "985d95574611962b526d348e50d120565cce86ed7f2658f2e8a659491ff34567"
   ]
 };
 
