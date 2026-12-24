@@ -11,7 +11,8 @@ import {
   refreshExecutionHealthTimestamps,
   type DetailReadinessReport,
   type ExecutionHealthSnapshotInput,
-  type PublishAuthoritySnapshotInput
+  type PublishAuthoritySnapshotInput,
+  type SourceBlockedSignals
 } from "./detail-readiness-self-check.js";
 
 export interface ReindexCountSummary {
@@ -146,11 +147,48 @@ export function recordReindexExecutionHealthRefresh(input: {
   return next;
 }
 
+/**
+ * REQ-0309 §2.1 — fail-closed cache write-back for reload readiness refresh failures.
+ * Never leaves a stale `ready` report behind when the refresh shell throws.
+ */
+export function recordDetailReadinessRefreshFailure(
+  sanitizedCode = "reload_readiness_refresh_failed",
+  checkedAt?: string
+): DetailReadinessReport {
+  const parsed = checkedAt ? new Date(checkedAt) : undefined;
+  const now = parsed && Number.isFinite(parsed.getTime()) ? parsed : undefined;
+  const report = buildFailClosedDetailReadinessReport(sanitizedCode, now);
+  runtimeState.lastReport = report;
+  return report;
+}
+
+/**
+ * REQ-0309 §2.1 — synchronous refresh after a real execution reload succeeded.
+ * Refreshes in-memory execution health timestamps (a real reload may update
+ * `reloadFinishedAt`), then reuses the existing read-only self-check and cache.
+ */
+export async function refreshDetailReadinessAfterExecutionReload(
+  projectRoot: string,
+  input?: { checkedAt?: string }
+): Promise<DetailReadinessReport> {
+  const checkedAt = input?.checkedAt ?? new Date().toISOString();
+  try {
+    runtimeState.executionHealth = refreshExecutionHealthTimestamps(runtimeState.executionHealth, {
+      checkedAt,
+      triggeredExecutionReload: true
+    });
+    return await runDetailReadinessSelfCheck(projectRoot);
+  } catch {
+    return recordDetailReadinessRefreshFailure("reload_readiness_refresh_failed", checkedAt);
+  }
+}
+
 export interface RunDetailReadinessDeps {
   readAuthority?: (projectRoot: string) => Promise<PublishAuthorityVerdict>;
   readPending?: (projectRoot: string) => Promise<PublishPendingSnapshot>;
   readConfiguredConnectionsCount?: (projectRoot: string) => Promise<number>;
   peekExecutionHealth?: () => Partial<ExecutionHealthSnapshotInput>;
+  readSourceBlockedSignals?: () => Promise<SourceBlockedSignals>;
   nowIso?: () => string;
 }
 
@@ -287,9 +325,14 @@ export async function runDetailReadinessSelfCheck(
       hasPendingChanges: Boolean(snapshot?.complete && snapshot.changes.length > 0)
     };
 
+    const sourceBlocked = deps?.readSourceBlockedSignals
+      ? await deps.readSourceBlockedSignals()
+      : undefined;
+
     const report = buildDetailReadinessReport({
       publishAuthority: publishAuthorityInput,
       executionHealth: mergedHealth,
+      ...(sourceBlocked ? { sourceBlocked } : {}),
       now: checkedAtDate
     });
 

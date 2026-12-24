@@ -88,10 +88,52 @@ function isTimestampStale(iso: string | null, checkedAtMs: number): boolean {
   return checkedAtMs - parsed > STALE_THRESHOLD_MS;
 }
 
+export interface SourceBlockedSignals {
+  /** 调用方已知的受阻来源数；0 或省略表示无已知受阻源。 */
+  blockedSourcesCount?: number;
+  /** 与受阻源对应的原因码，必须来自 REQ-0212 / REQ-0286 既有白名单。 */
+  blockedReasonCodes?: DetailSyncMappedReason[];
+  /** 单源阻塞信号：至少产生 1 个受阻源与 1 个受阻原因。 */
+  singleSourceBlock?: { detailReason: DetailSyncMappedReason };
+}
+
+const DETAIL_SYNC_MAPPED_REASONS: ReadonlySet<DetailSyncMappedReason> = new Set<DetailSyncMappedReason>([
+  "index_not_synced",
+  "recovery_pending",
+  "execution_unconfirmed",
+  "generation_mismatch",
+  "definition_or_generation_unavailable",
+  "detail_grain_internal_error"
+]);
+
+function allowlistDetailSyncMappedReason(value: unknown): DetailSyncMappedReason {
+  return typeof value === "string" && DETAIL_SYNC_MAPPED_REASONS.has(value as DetailSyncMappedReason)
+    ? (value as DetailSyncMappedReason)
+    : "definition_or_generation_unavailable";
+}
+
+/**
+ * REQ-0309 §2.2 — frozen multi-reason priority (never hides recovery_open or
+ * integrity failures behind a one-click sync CTA).
+ */
+function recommendedActionForBlockedReasons(
+  reasons: readonly DetailSyncMappedReason[]
+): DetailReadinessRecommendedAction {
+  if (reasons.includes("recovery_pending")) return "close_recovery_first";
+  if (reasons.includes("detail_grain_internal_error") || reasons.includes("definition_or_generation_unavailable")) {
+    return "inspect_integrity_error";
+  }
+  if (reasons.some((reason) => reason === "index_not_synced" || reason === "generation_mismatch" || reason === "execution_unconfirmed")) {
+    return "reconfirm_generation_via_reindex";
+  }
+  return "inspect_integrity_error";
+}
+
 export function buildDetailReadinessReport(input: {
   publishAuthority: PublishAuthoritySnapshotInput;
   executionHealth: ExecutionHealthSnapshotInput;
   blockedSourcesCount?: number;
+  sourceBlocked?: SourceBlockedSignals;
   now?: Date;
 }): DetailReadinessReport {
   const checkedAtDate = input.now ?? new Date();
@@ -101,8 +143,12 @@ export function buildDetailReadinessReport(input: {
   const health = input.executionHealth;
 
   const blockedReasonCodes: DetailSyncMappedReason[] = [];
+  const appendReason = (reason: DetailSyncMappedReason) => {
+    if (!blockedReasonCodes.includes(reason)) blockedReasonCodes.push(reason);
+  };
   let detailReadiness: DetailReadinessState = "ready";
   let recommendedAction: DetailReadinessRecommendedAction = "none";
+  let globalBlockedBranchTaken = false;
 
   if (pa.recoveryOpen || pa.proofReason === "recovery_open") {
     const mapped = mapDetailUnavailableToGuidance({
@@ -112,6 +158,7 @@ export function buildDetailReadinessReport(input: {
     blockedReasonCodes.push(mapped.detailReason);
     detailReadiness = "protected_blocked";
     recommendedAction = "close_recovery_first";
+    globalBlockedBranchTaken = true;
   } else if (!pa.proven) {
     const mapped = mapDetailUnavailableToGuidance({
       stage: "proof_not_proven",
@@ -120,6 +167,7 @@ export function buildDetailReadinessReport(input: {
     });
     blockedReasonCodes.push(mapped.detailReason);
     detailReadiness = "protected_blocked";
+    globalBlockedBranchTaken = true;
     if (mapped.kind === "publish_sync_guidance" && mapped.allowOneClickSyncCta) {
       recommendedAction = "reconfirm_generation_via_reindex";
     } else if (mapped.kind === "publish_sync_guidance") {
@@ -127,10 +175,32 @@ export function buildDetailReadinessReport(input: {
     } else {
       recommendedAction = "inspect_integrity_error";
     }
-  } else if (health.status === "ready") {
+  }
+
+  for (const reason of input.sourceBlocked?.blockedReasonCodes ?? []) {
+    appendReason(allowlistDetailSyncMappedReason(reason));
+  }
+  if (input.sourceBlocked?.singleSourceBlock) {
+    appendReason(allowlistDetailSyncMappedReason(input.sourceBlocked.singleSourceBlock.detailReason));
+  }
+
+  const blockedSourcesCount = Math.max(
+    0,
+    input.blockedSourcesCount ?? 0,
+    input.sourceBlocked?.blockedSourcesCount ?? 0,
+    input.sourceBlocked?.singleSourceBlock ? 1 : 0
+  );
+  if (blockedSourcesCount > 0 && blockedReasonCodes.length === 0) {
+    blockedReasonCodes.push("definition_or_generation_unavailable");
+  }
+
+  if (!globalBlockedBranchTaken && pa.proven && blockedSourcesCount > 0) {
+    detailReadiness = "protected_blocked";
+    recommendedAction = recommendedActionForBlockedReasons(blockedReasonCodes);
+  } else if (!globalBlockedBranchTaken && health.status === "ready") {
     detailReadiness = "ready";
     recommendedAction = "none";
-  } else {
+  } else if (!globalBlockedBranchTaken) {
     detailReadiness = "degraded_unverified";
     recommendedAction = "trigger_execution_reload_verify";
   }
@@ -162,7 +232,7 @@ export function buildDetailReadinessReport(input: {
     detailReadiness,
     detailImpact: {
       aggregateAvailable: true,
-      detailBlockedSourcesCount: pa.proven ? 0 : Math.max(0, input.blockedSourcesCount ?? 0),
+      detailBlockedSourcesCount: blockedSourcesCount,
       blockedReasonCodes
     },
     publishAuthoritySummary: {

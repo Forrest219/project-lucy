@@ -1,0 +1,294 @@
+{
+  "productVersion": "0.44.2",
+  "releaseTag": "v0.44.2",
+  "commit": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+  "releasedAt": "2026-12-24",
+  "deliveryPackage": {
+    "name": "lucy-k8s-integration-delivery-20261224-r1.tar.gz",
+    "bytes": 1075414891,
+    "sha256": "c0e4ab164202340011295d6ad3b6bf7435b04b95c0cda17cac9d1ff2426337b0",
+    "builtFromCommit": "eeae2c267efa9c773644bff2f8bddfdfa28973a4",
+    "builtFromDiffersFromReleaseCommit": true,
+    "builtFromDiffNote": "Delivery-only child of the product commit. Four instance sample version fixes (0.44.1 to 0.44.2) and the packaging approval table. Product, image and Chart unchanged.",
+    "imageCommit": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+    "image": {
+      "configId": "sha256:2ffa4e6815d61916208440727396af7356b7ce0ccb6ec1437eeee49ff8d305f0",
+      "deliveryMode": "offline",
+      "indexDigest": null,
+      "platform": "linux/amd64",
+      "platformManifestDigest": "sha256:ac991f7cef8dfcc12f7d628f43ebb04e4bf99f293da7c92e48e32e3f4e48e212",
+      "registryManifestDigest": null,
+      "repository": "project-lucy",
+      "tag": "customer-amd64-0.44.2-20261224-6f59e66d",
+      "tarSha256": "9c4f9ead6b1b5bf915cad31e1e72a86078de086b32d50e7d2a6f1dc2faa52dc0"
+    },
+    "revision": "20261224-r1",
+    "helm": {
+      "name": "lucy-helm-v261224-r1.tgz",
+      "bytes": 37601,
+      "sha256": "34b338e762580d8b5787c70fa70ccf7751d8134880ac3db1537e964ac7ab6c2a"
+    },
+    "productionReady": false,
+    "latest": false,
+    "releases": [
+      {
+        "tag": "lucy-k8s-integration-20261224-r1",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261224-r1",
+        "publishedAt": "2026-12-24T03:28:31Z",
+        "id": 495562583,
+        "latest": false
+      },
+      {
+        "tag": "20261224-r1",
+        "url": "https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261224-r1",
+        "publishedAt": "2026-12-24T03:16:23Z",
+        "id": 495552550,
+        "latest": false
+      }
+    ]
+  },
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "passed",
+      "required": true,
+      "reason": "Main push CI on 6f59e66d passed, including spec-and-webui and all vitest shards.",
+      "run": "51481960955"
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "Tag workflow run 51484310947 is not a complete passing required tag gate set: release / spec-and-webui FAILED 1 of 11,277 tests (req0302-connection-create-policy-lag SC-06, ENOTEMPTY on temp dir cleanup), so dependent smoke jobs were skipped; real-e2e cannot run without a self-hosted runner; mcp-inquiry-performance-release failed in its candidate-digest resolution script before any measurement. Same commit is green on main push CI 51481960955; suspected flaky cleanup race, not proven.",
+      "run": "51484310947"
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "passed",
+      "required": false,
+      "reason": "Nine image gates passed bound to sha256:ac991f7c..., container smoke passed.",
+      "run": "51484310947"
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Blocked until a frozen candidate digest exists; no self-hosted runner is registered."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No delivery package identity yet."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.44.2; deliveryPackage is null in this pre-tag placeholder."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "passed",
+      "required": false,
+      "reason": "Delivery package 20261224-r1. Image gates from run 51484310947, H3/H4 from run 51494041796, native K6/G7 from run 51499283074. G0, G6 and H1 ran locally. No real-user E2E.",
+      "run": "51484310947"
+    },
+    {
+      "name": "RG-01 fault attribution",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-01 尚未执行；候选 SHA/镜像摘要/配置尚未冻结（docs/releases/v0.44.2-scope.md）。"
+    },
+    {
+      "name": "RG-02 three-version comparison",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-02 三版本对照尚未执行；候选 SHA/镜像摘要/配置尚未冻结。"
+    },
+    {
+      "name": "RG-03 continuity",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-03 连续性长测尚未执行；候选 SHA/镜像摘要/配置尚未冻结。"
+    },
+    {
+      "name": "RG-04 recovery and rollback",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-04 恢复与回退尚未执行；候选 SHA/镜像摘要/配置尚未冻结。"
+    },
+    {
+      "name": "RG-05 formal release",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：REQ-0310 功能收口（RS-00 至 RS-13）未收口，正式 release / 升级 PRE／POST 与 customer-amd64-native、real-e2e、customer-release-readiness 三项均未对候选执行。"
+    },
+    {
+      "name": "RG-06 Tencent Cloud",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-06 腾讯云隔离环境实测尚未执行，主机授权与环境归属未核实。"
+    },
+    {
+      "name": "RG-07 CI enforcement",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-07 预构建/标签前置核验与负控尚未实施与验证。"
+    },
+    {
+      "name": "H3/H4 upgrade and rollback",
+      "status": "passed",
+      "required": false,
+      "run": "51494041796",
+      "reason": "Native amd64 kind; N-1 20261223-r1 and 20261215-r5 to the candidate digest; uid0 and uid10001."
+    },
+    {
+      "name": "K6/G7 native archive verification",
+      "status": "passed",
+      "required": false,
+      "run": "51499283074",
+      "reason": "Published asset downloaded and verified on ubuntu amd64, ktx executed."
+    }
+  ],
+  "runs": [
+    {
+      "id": "51481960955",
+      "trigger": "push",
+      "ref": "refs/heads/main",
+      "sha": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+      "conclusion": "success"
+    },
+    {
+      "id": "51484310947",
+      "trigger": "push",
+      "ref": "refs/tags/v0.44.2",
+      "sha": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+      "conclusion": "failure"
+    },
+    {
+      "id": "51494041796",
+      "trigger": "push",
+      "ref": "refs/heads/evidence/v0.44.2-h3",
+      "scope": "integration H3/H4",
+      "conclusion": "success",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/51494041796"
+    },
+    {
+      "id": "51499283074",
+      "trigger": "push",
+      "ref": "refs/heads/evidence/v0.44.2-g7",
+      "scope": "native K6/G7",
+      "conclusion": "success",
+      "url": "https://github.com/Forrest219/project-lucy/actions/runs/51499283074"
+    }
+  ],
+  "notes": [
+    "2026-12-24 pre-tag: version identity bumped to 0.44.2 in a dedicated commit (VERSION and projections). REQ-0310 implementation is already on main via PR #214 (4cde1889, ecc8211c); functional UAT RS-00 to RS-13 and version gates RG-01 to RG-07 are NOT RUN.",
+    "This ledger keeps commit=PENDING until tag v0.44.2 is cut. After the tag exists, backfill commit from the tag deref (scripts/release/fill-ledger-commit.sh) and attach the tag workflow run id and gate results truthfully.",
+    "Tag push (image write permission), GitHub Release, Latest, customer delivery package and deployment are separately authorized steps.",
+    "productionReady=false. This ledger is not a release claim.",
+    "2026-12-24: tag v0.44.2 cut at 6f59e66d (tag object 6fa74e4e); ledger commit backfilled. No GitHub Release in the product repo.",
+    "2026-12-24: delivery package 20261224-r1 published to Forrest219/lucy-customer-delivery as two non-Latest Releases. Image is the native CI candidate promoted by digest. Latest stays 20261211-r2. productionReady=false. REQ-0310 RS/RG validation not run; 0.42.3 Hive content not included."
+  ],
+  "tagObject": "6fa74e4e59fefc6e5c7917dc670834338a0640d1",
+  "candidateImage": {
+    "gitSha": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+    "imageDigest": "sha256:ac991f7cef8dfcc12f7d628f43ebb04e4bf99f293da7c92e48e32e3f4e48e212",
+    "configId": "sha256:2ffa4e6815d61916208440727396af7356b7ce0ccb6ec1437eeee49ff8d305f0",
+    "platform": "linux/amd64",
+    "ktxVersion": "0.16.0",
+    "chartVersion": "0.2.10",
+    "image": "ghcr.io/forrest219/project-lucy:candidate-amd64-0.44.2-20261224-6f59e66",
+    "buildHost": "native-amd64-gha",
+    "run": "51484310947",
+    "passed": [
+      "g1-metadata-arch",
+      "g2-elf-arch",
+      "g3-runtime-smoke",
+      "g4-ktx-version",
+      "g4b-python-runtime",
+      "lucy-version-baked",
+      "lucy-build-revision",
+      "lucy-build-revision-not-env",
+      "g8-k8s-contract"
+    ],
+    "promotion": "Pulled by digest and re-tagged as the delivery tag; not rebuilt. Imported with scripts/release/delivery.py import."
+  },
+  "integrationDelivery": {
+    "revision": "20261224-r1",
+    "status": "PUBLISHED_INTEGRATION_ONLY",
+    "productionReady": false,
+    "latest": false,
+    "plan": "docs/plans/lucy-20261224-k8s-patch-upgrade-package-from-native-ci-image-plan.md",
+    "upgradeRun": 51494041796,
+    "nativeArchiveVerifyRun": 51499283074,
+    "upgradeBaselines": [
+      "20261223-r1 (0.44.1)",
+      "20261215-r5 (0.42.3)"
+    ],
+    "g6": {
+      "exampleStrict": "FAIL missing referenced file",
+      "example": "10/10",
+      "isolatedSyntheticStrict": "10/10"
+    },
+    "req0310Validation": "RS-00 to RS-13 and RG-01 to RG-07 NOT RUN; the package does not demonstrate that the stability issue is fixed.",
+    "missingFrom0423": {
+      "commits": [
+        "c5d58fad",
+        "707623ee",
+        "522d1162",
+        "9d9da161",
+        "cdca3651"
+      ],
+      "effect": "Hive grain disclosure, publication guidance and three proxy fixes from 0.42.3 are not in this package."
+    },
+    "manifest": {
+      "assets": {
+        "lucy-helm-v261224-r1.tgz": {
+          "bytes": 37601,
+          "sha256": "34b338e762580d8b5787c70fa70ccf7751d8134880ac3db1537e964ac7ab6c2a"
+        },
+        "lucy-k8s-integration-delivery-20261224-r1.tar.gz": {
+          "bytes": 1075414891,
+          "sha256": "c0e4ab164202340011295d6ad3b6bf7435b04b95c0cda17cac9d1ff2426337b0"
+        }
+      },
+      "dockerId": "sha256:ac991f7cef8dfcc12f7d628f43ebb04e4bf99f293da7c92e48e32e3f4e48e212",
+      "gateRecordSha256": "546c64f3cb45f084b91bec9b176772797111111ef7edfbe0617d0d74d39146a7",
+      "image": {
+        "configId": "sha256:2ffa4e6815d61916208440727396af7356b7ce0ccb6ec1437eeee49ff8d305f0",
+        "deliveryMode": "offline",
+        "indexDigest": null,
+        "platform": "linux/amd64",
+        "platformManifestDigest": "sha256:ac991f7cef8dfcc12f7d628f43ebb04e4bf99f293da7c92e48e32e3f4e48e212",
+        "registryManifestDigest": null,
+        "repository": "project-lucy",
+        "tag": "customer-amd64-0.44.2-20261224-6f59e66d",
+        "tarSha256": "9c4f9ead6b1b5bf915cad31e1e72a86078de086b32d50e7d2a6f1dc2faa52dc0"
+      },
+      "imageRevision": "20261224-r1",
+      "packagingCommit": "eeae2c267efa9c773644bff2f8bddfdfa28973a4",
+      "plan": {
+        "builder": "lucy-amd64",
+        "chartVersion": "0.2.10",
+        "commit": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+        "helm": "lucy-helm-v261224-r1.tgz",
+        "image": "project-lucy:customer-amd64-0.44.2-20261224-6f59e66d",
+        "ktxVersion": "0.16.0",
+        "latest": false,
+        "package": "lucy-k8s-integration-delivery-20261224-r1.tar.gz",
+        "platform": "linux/amd64",
+        "productionReady": false,
+        "releaseTags": [
+          "lucy-k8s-integration-20261224-r1",
+          "20261224-r1"
+        ],
+        "revision": "20261224-r1",
+        "schemaVersion": 1,
+        "version": "0.44.2"
+      },
+      "verificationSha256": "5aa5c886cc3573d970549386b1b4b95514108e6c4b58ee2072c8962d15acce4f"
+    }
+  }
+}

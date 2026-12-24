@@ -20,6 +20,28 @@ PLATFORM = "linux/amd64"
 MAX_SIZE = 2 ** 31
 GATES = ("G0", "G1", "G2", "G3", "G4", "G4b", "G4c", "G4d", "G6", "G8", "H1", "H3", "H4")
 DIGEST = r"sha256:[a-f0-9]{64}"
+# Approved "package from a delivery-only child commit" exceptions. The image is always built (or imported from a
+# verified native CI run) at the product commit; the packaging commit may only fix the four instance samples and
+# these two tools. Each entry binds one revision to one product version, product commit and image reuse source.
+APPROVED_PACKAGING = {
+    "20261215-r5": dict(version="0.42.3", product="cdca3651794ff2c2c7f34adbfc78cc33eed8def6", reuse="20261215-r3"),
+    "20261223-r1": dict(version="0.44.1", product="e8b531a486d167e0d058999580952ad032e9750f", reuse=None),
+    "20261224-r1": dict(version="0.44.2", product="6f59e66d6f6fa0d663db9b04cab0726a6e410a72", reuse=None),
+}
+APPROVED_PRODUCTS = {(v["version"], v["product"]) for v in APPROVED_PACKAGING.values()}
+CI_GATES = ("g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime",
+            "lucy-version-baked", "lucy-build-revision", "lucy-build-revision-not-env", "g8-k8s-contract")
+PACKAGING_EXAMPLE_PATHS = (
+    "deploy/k8s/examples/instance.install.http.example.json",
+    "deploy/k8s/examples/instance.install.https.example.json",
+    "deploy/k8s/examples/instance.upgrade.http.example.json",
+    "deploy/k8s/examples/instance.upgrade.https.example.json",
+)
+PACKAGING_SCRIPT_PATHS = (
+    "scripts/release/delivery.py",
+    "scripts/gates/build-k8s-delivery-package.sh",
+)
+ALLOWED_PACKAGING_PATHS = PACKAGING_EXAMPLE_PATHS + PACKAGING_SCRIPT_PATHS
 
 
 def require(ok, reason):
@@ -56,18 +78,97 @@ def field(path, key):
     return values[0]
 
 
+def git_blob(commit, rel):
+    return subprocess.check_output(["git", "show", f"{commit}:{rel}"], cwd=ROOT)
+
+
+def short_sha(commit):
+    short = output("git", "-c", "core.abbrev=8", "rev-parse", "--short", commit)
+    require(short == commit[:8], "short SHA collision")
+    return short
+
+
+def packaging_env_commit():
+    value = os.environ.get("LUCY_PACKAGE_COMMIT")
+    if value is None or value == "":
+        return None
+    require(re.fullmatch(r"[0-9a-f]{40}", value),
+            "LUCY_PACKAGE_COMMIT must be the full 40-hex packaging HEAD")
+    return value
+
+
+def validate_packaging_examples(product_commit, packaging_commit, version):
+    for rel in PACKAGING_EXAMPLE_PATHS:
+        product = git_blob(product_commit, rel)
+        head = git_blob(packaging_commit, rel)
+        doc = json.loads(product.decode("utf-8"))
+        old = doc["values"]["lucy"]["version"]
+        require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", old), f"{rel}: product lucy.version")
+        require(old != version, f"{rel}: product lucy.version already {version}")
+        token_old = f'"{old}"'.encode("ascii")
+        token_new = f'"{version}"'.encode("ascii")
+        require(product.count(token_old) == 1, f"{rel}: expected one exact version token")
+        expected = product.replace(token_old, token_new, 1)
+        require(head == expected,
+                f"{rel}: must be product bytes with one exact version replacement")
+
+
+def validate_packaging_exception(product_commit, packaging_commit, version):
+    require((version, product_commit) in APPROVED_PRODUCTS,
+            "only an approved product commit may be repackaged")
+    require(not output("git", "diff", "--summary", "--no-renames", product_commit, packaging_commit),
+            "file modes, creation and deletion must not change")
+    require(packaging_commit == output("git", "rev-parse", "HEAD"),
+            "LUCY_PACKAGE_COMMIT must equal checked-out HEAD")
+    require(not output("git", "status", "--porcelain", "--untracked-files=all"),
+            "dirty source")
+    parents = output("git", "rev-list", "--parents", "-n1", packaging_commit).split()
+    require(len(parents) == 2, "packaging HEAD must be single-parent")
+    require(parents[0] == packaging_commit and parents[1] == product_commit,
+            "packaging HEAD parent must be the product commit")
+    tagged = output("git", "rev-parse", f"v{version}^{{commit}}")
+    require(tagged == product_commit, f"v{version} must point at the product commit")
+    names = [line for line in output(
+        "git", "diff", "--name-only", "--no-renames",
+        f"{product_commit}..{packaging_commit}").splitlines() if line]
+    require(sorted(names) == sorted(ALLOWED_PACKAGING_PATHS),
+            "packaging diff must be exactly the six allowed files")
+    validate_packaging_examples(product_commit, packaging_commit, version)
+
+
+def resolve_source_identity(version=None, product_commit=None):
+    """Resolve product vs packaging commits. Shared by delivery.py and the packager shell."""
+    version = version or (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "expected X.Y.Z version")
+    head = output("git", "rev-parse", "HEAD")
+    env_commit = packaging_env_commit()
+    if env_commit is None:
+        if product_commit is None:
+            full = head
+        else:
+            full = output("git", "rev-parse", "--verify", product_commit + "^{commit}")
+            require(full == head, "commit does not identify checked-out HEAD")
+        return dict(commit=full, short=short_sha(full), packagingCommit=None, version=version)
+    if product_commit is None:
+        parents = output("git", "rev-list", "--parents", "-n1", head).split()
+        require(len(parents) == 2, "packaging HEAD must be single-parent")
+        full = parents[1]
+    else:
+        full = output("git", "rev-parse", "--verify", product_commit + "^{commit}")
+    validate_packaging_exception(full, env_commit, version)
+    return dict(commit=full, short=short_sha(full), packagingCommit=env_commit, version=version)
+
+
 def plan(version, commit, revision):
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version), "expected X.Y.Z")
     require(re.fullmatch(r"[0-9a-f]{8,40}", commit), "expected 8-40 lowercase hex commit")
     require(re.fullmatch(r"[0-9]{8}-r[1-9][0-9]*", revision), "expected YYYYMMDD-rN")
     datetime.datetime.strptime(revision[:8], "%Y%m%d")
-    full = output("git", "rev-parse", "HEAD")
-    require(full.startswith(commit) and output("git", "rev-parse", "--verify", commit+"^{commit}") == full,
-            "commit does not identify checked-out HEAD")
+    identity = resolve_source_identity(version=version, product_commit=commit)
+    full = identity["commit"]
+    require(full.startswith(commit), "commit does not identify product revision")
     require((ROOT / "VERSION").read_text().strip() == version == field(ROOT / CHART / "Chart.yaml", "appVersion"),
             "VERSION / Chart.appVersion mismatch")
-    require(output("git", "-c", "core.abbrev=8", "rev-parse", "--short", "HEAD") == full[:8],
-            "short SHA collision")
     return dict(schemaVersion=1, version=version, commit=full, revision=revision,
                 chartVersion=field(ROOT / CHART / "Chart.yaml", "version"),
                 ktxVersion=field(ROOT / CHART / "values.yaml", "bundledKtxVersion"),
@@ -78,8 +179,18 @@ def plan(version, commit, revision):
                 releaseTags=[f"lucy-k8s-integration-{revision}", revision])
 
 
+def current_packaging_commit(version, product_commit):
+    return resolve_source_identity(version=version, product_commit=product_commit)["packagingCommit"]
+
+
 def preflight(p):
-    require(output("git", "rev-parse", "HEAD") == p["commit"], "HEAD changed")
+    identity = resolve_source_identity(version=p["version"], product_commit=p["commit"])
+    require(identity["commit"] == p["commit"], "product commit changed")
+    head = output("git", "rev-parse", "HEAD")
+    if identity["packagingCommit"] is None:
+        require(head == p["commit"], "HEAD changed")
+    else:
+        require(head == identity["packagingCommit"], "HEAD changed")
     status = output("git", "status", "--porcelain", "--untracked-files=all")
     require(not status, "dirty source: " + status[:160])
     ignore = (ROOT / ".dockerignore").read_text().splitlines()
@@ -115,6 +226,7 @@ def image_id(tag):
 
 
 def build(p, out):
+    require(packaging_env_commit() is None, "packaging commit exception cannot build")
     require(PLATFORM in output("docker", "buildx", "inspect", BUILDER), "builder lacks linux/amd64")
     require(not output("docker", "image", "ls", "--quiet", "--no-trunc", p["image"]),
             "tag already exists; reuse recorded image, do not overwrite")
@@ -125,6 +237,101 @@ def build(p, out):
     write(out / "image.json", receipt)
     write(out / "gates.json", {"commit": p["commit"], "dockerId": receipt["dockerId"],
                                "evidence": {g: "" for g in GATES}})
+    return receipt
+
+
+def kv_file(path):
+    return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines() if "=" in line)
+
+
+def container_env(ref, name):
+    """Value of one environment variable inside the image ('' when unset). No network, amd64 only."""
+    r = subprocess.run(["docker", "run", "--rm", "--network=none", "--platform", PLATFORM, "--entrypoint", "printenv",
+                        ref, name], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def recipe_g0(commit):
+    """G0 is a property of the build recipe at the product commit: explicit amd64 args, no BUILDPLATFORM."""
+    workflow = git_blob(commit, ".github/workflows/lucy-release.yml").decode("utf-8")
+    dockerfile = git_blob(commit, "Dockerfile").decode("utf-8")
+    needles = ("--platform linux/amd64", "TARGETPLATFORM=linux/amd64", "TARGETARCH=amd64")
+    require(all(n in workflow for n in needles), "G0: release workflow does not pin linux/amd64 build args")
+    require(not re.search(r"^\s*FROM\s+(?:--\S+\s+)*--platform=\S*BUILDPLATFORM", dockerfile, re.M),
+            "G0: Dockerfile must not use FROM --platform=$BUILDPLATFORM")
+    return "G0 recipe at %s: workflow pins %s; no FROM --platform=$BUILDPLATFORM in Dockerfile\n" % (commit, ", ".join(needles))
+
+
+def import_image(p, out, ref, evidence, run_id):
+    """Adopt an image that the native amd64 CI run already built and gated, bound to its manifest digest.
+
+    Nothing is rebuilt. The image is pulled by digest, its identity is compared with the CI evidence, and gate
+    receipts are generated only from verified CI results. G6/H1/H3/H4 stay empty for the operator to fill."""
+    m = re.fullmatch(r"(ghcr\.io/[a-z0-9._/-]+)@(" + DIGEST + ")", ref or "")
+    require(m, "--image must be a ghcr.io reference pinned by sha256 digest")
+    digest = m.group(2)
+    require(re.fullmatch(r"[0-9]+", run_id or ""), "--ci-run must be the numeric workflow run id")
+    evidence = Path(evidence).resolve()
+    files = {name: evidence / name for name in ("candidate-identity.json", "image-identity.txt",
+                                                "image-config-id.txt", "results/existing-gates.json")}
+    require(all(f.is_file() and not f.is_symlink() for f in files.values()), "incomplete CI evidence directory")
+    ident = read(files["candidate-identity.json"])
+    text = kv_file(files["image-identity.txt"])
+    config_id = files["image-config-id.txt"].read_text().strip()
+    results = read(files["results/existing-gates.json"])
+    require(re.fullmatch(DIGEST, config_id), "invalid CI config ID")
+    require(ident["gitSha"] == text["git_sha"] == p["commit"], "CI evidence is for a different product commit")
+    require(ident["imageDigest"] == text["manifest_digest"] == digest, "CI evidence is for a different image digest")
+    require(ident["platform"] == text["platforms"] == PLATFORM and text["build_host"] == "native-amd64-gha",
+            "CI image was not built natively for linux/amd64")
+    require(ident["ktxVersion"] == text["ktx_version"] == p["ktxVersion"], "KTX version mismatch")
+    require(text["lucy_version"] == p["version"] and ident["chartVersion"] == p["chartVersion"],
+            "product or chart version mismatch")
+    by_name = {g["name"]: g for g in results["gates"]}
+    for name in CI_GATES:
+        require(name in by_name and by_name[name]["status"] == "passed" and by_name[name]["imageDigest"] == digest,
+                f"CI gate {name} is not a pass bound to this digest")
+    g0 = recipe_g0(p["commit"])
+    require(not output("docker", "image", "ls", "--quiet", "--no-trunc", p["image"]),
+            "tag already exists; reuse recorded image, do not overwrite")
+    subprocess.run(["docker", "pull", "--platform", PLATFORM, ref], check=True, cwd=ROOT, stdout=sys.stderr)
+    info = json.loads(output("docker", "image", "inspect", ref))[0]
+    require(info["Os"] + "/" + info["Architecture"] == PLATFORM, "pulled image is not linux/amd64")
+    require(any(d.endswith("@" + digest) for d in info.get("RepoDigests", [])), "pulled manifest digest mismatch")
+    docker_id = info["Id"]
+    require(docker_id in (config_id, digest), "pulled image does not match the CI config ID")
+    require(container_env(ref, "LUCY_VERSION") == p["version"], "image LUCY_VERSION mismatch")
+    revision = subprocess.run(["docker", "run", "--rm", "--network=none", "--platform", PLATFORM, "--entrypoint", "cat",
+                               ref, "/app/BUILD_REVISION"], cwd=ROOT, capture_output=True, text=True)
+    require(revision.returncode == 0 and revision.stdout.strip() == p["commit"], "image BUILD_REVISION mismatch")
+    require(container_env(ref, "LUCY_GIT_SHA") == "", "LUCY_GIT_SHA must not be baked into the image environment")
+    out.mkdir(parents=True, exist_ok=False)
+    write(out / "plan.json", p)
+    ci = out / "evidence" / "ci"
+    (ci / "results").mkdir(parents=True)
+    for rel, src in files.items():
+        shutil.copyfile(src, ci / rel)
+    (ci / "g0-recipe.txt").write_text(g0, encoding="utf-8")
+    subprocess.run(["docker", "tag", ref, p["image"]], check=True, cwd=ROOT)
+    require(image_id(p["image"]) == docker_id, "tag did not resolve to the pulled image")
+    log = out / "image.log"
+    with log.open("x", encoding="utf-8") as f:
+        f.write(f"imported {ref}\nci run {run_id}\nconfig id {config_id}\ndocker id {docker_id}\n"
+                f"tag {p['image']}\nrepo digests {info.get('RepoDigests')}\nLUCY_VERSION {p['version']}\n"
+                f"BUILD_REVISION {p['commit']}\nLUCY_GIT_SHA unset\n")
+    receipt = {"plan": p, "dockerId": docker_id, "logSha256": sha(log),
+               "source": {"registryRef": ref, "manifestDigest": digest, "configId": config_id, "ciRun": run_id,
+                          "buildHost": text["build_host"],
+                          "evidenceSha256": {rel: sha(ci / rel) for rel in files}}}
+    write(out / "image.json", receipt)
+    cr = "PASS evidence/ci/results/existing-gates.json#"
+    evidence_map = {g: "" for g in GATES}
+    evidence_map.update({"G0": "PASS evidence/ci/g0-recipe.txt", "G1": cr + "g1-metadata-arch",
+                         "G2": cr + "g2-elf-arch", "G3": cr + "g3-runtime-smoke", "G4": cr + "g4-ktx-version",
+                         "G4b": cr + "g4b-python-runtime", "G4c": cr + "lucy-version-baked",
+                         "G4d": cr + "lucy-build-revision,lucy-build-revision-not-env",
+                         "G8": cr + "g8-k8s-contract"})
+    write(out / "gates.json", {"commit": p["commit"], "dockerId": docker_id, "evidence": evidence_map})
     return receipt
 
 
@@ -209,8 +416,15 @@ def verify(p, out, r):
         member = tar.getmember(archive.name[:-7] + "/BUILD-INFO.json")
         require(member.isfile() and member.size < 1024 * 1024, "invalid BUILD-INFO")
         info = json.load(tar.extractfile(member))
-    require(info["git"] == report["git"] and info["git"]["commit"] == p["commit"] and
-            info["git"]["dirty"] is False, "source mismatch")
+    packaging = current_packaging_commit(p["version"], p["commit"])
+    git_info = info["git"]
+    require(git_info == report["git"] and git_info["commit"] == p["commit"] and
+            git_info["dirty"] is False, "source mismatch")
+    if packaging is None:
+        require("packagingCommit" not in git_info, "unexpected packagingCommit")
+    else:
+        require(git_info.get("packagingCommit") == packaging, "packagingCommit mismatch")
+        require(git_info.get("short") == p["commit"][:8], "short SHA mismatch")
     require(info["chart"] == report["chart"] == dict(version=p["chartVersion"], appVersion=p["version"])
             and info["dependencies"]["ktx"] == p["ktxVersion"] and
             info["dependencies"]["lucy"] == p["version"], "dependency mismatch")
@@ -221,21 +435,40 @@ def verify(p, out, r):
     ids = [image[k] for k in ("configId", "platformManifestDigest", "indexDigest")]
     require(re.fullmatch(DIGEST, ids[0]) and all(d is None or re.fullmatch(DIGEST, d) for d in ids)
             and r["dockerId"] in ids, "package digest mismatch")
-    return dict(plan=dict(p, image=tag), assets=artifacts, image=image, imageRevision=r["plan"]["revision"],
-                dockerId=r["dockerId"], gateRecordSha256=sha(out.parent / r["plan"]["revision"] / "gates.json"),
-                verificationSha256=sha(Path(str(archive)+".verification.json")))
+    result = dict(plan=dict(p, image=tag), assets=artifacts, image=image, imageRevision=r["plan"]["revision"],
+                  dockerId=r["dockerId"], gateRecordSha256=sha(out.parent / r["plan"]["revision"] / "gates.json"),
+                  verificationSha256=sha(Path(str(archive)+".verification.json")))
+    if packaging is not None:
+        result["packagingCommit"] = packaging
+    return result
 
 
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("step", choices=["plan", "preflight", "build", "package", "verify"])
+    parser.add_argument("step", choices=["plan", "preflight", "build", "import", "package", "verify"])
     parser.add_argument("version")
     parser.add_argument("commit")
     parser.add_argument("revision")
     parser.add_argument("--reuse", metavar="IMAGE_REVISION")
     parser.add_argument("--confirm", metavar="STEP:FULL_SHA:REVISION")
+    parser.add_argument("--image", metavar="ghcr.io/REPO@sha256:DIGEST", help="import only")
+    parser.add_argument("--evidence", metavar="DIR", help="import only: downloaded CI evidence directory")
+    parser.add_argument("--ci-run", metavar="RUN_ID", help="import only: workflow run that built the image")
     args = parser.parse_args()
+    if args.step == "import":
+        require(args.image and args.evidence and args.ci_run and not args.reuse,
+                "import requires --image, --evidence and --ci-run, and cannot reuse")
+    else:
+        require(not (args.image or args.evidence or args.ci_run), "--image/--evidence/--ci-run are import-only")
+    if packaging_env_commit() is not None:
+        approved = APPROVED_PACKAGING.get(args.revision)
+        require(approved is not None and (args.version, args.commit, args.reuse) ==
+                (approved["version"], approved["product"], approved["reuse"]),
+                "packaging commit exception is not approved for this revision, product commit and image source")
+        require(args.step != "build", "packaging commit exception cannot build")
+    if args.step == "build":
+        require(packaging_env_commit() is None, "packaging commit exception cannot build")
     p = plan(args.version, args.commit, args.revision)
     out = ROOT / "inbox" / "delivery" / args.revision
     source = out
@@ -244,7 +477,7 @@ def main():
         original = plan(args.version, args.commit, args.reuse)
         p["image"] = original["image"]
         source = out.parent / args.reuse
-    if args.step in ("build", "package"):
+    if args.step in ("build", "import", "package"):
         require(args.confirm == args.step + ":" + p["commit"] + ":" + p["revision"], "explicit confirmation required")
     else:
         require(args.confirm is None, "unexpected confirmation")
@@ -259,11 +492,16 @@ def main():
         return p
     if args.step == "build":
         return build(p, out)
+    if args.step == "import":
+        return import_image(p, out, args.image, args.evidence, args.ci_run)
     return package(p, out, source)
 
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(main(), ensure_ascii=False, sort_keys=True, indent=2))
+        if sys.argv[1:] == ["source-identity"]:
+            print(json.dumps(resolve_source_identity(), ensure_ascii=False, sort_keys=True, indent=2))
+        else:
+            print(json.dumps(main(), ensure_ascii=False, sort_keys=True, indent=2))
     except (ValueError, OSError, subprocess.CalledProcessError, tarfile.TarError, KeyError, TypeError, IndexError) as e:
         sys.exit(f"delivery stopped: {e}")

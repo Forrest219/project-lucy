@@ -18,7 +18,7 @@ description: |
   Product version (`appVersion`) is Lucy-facing and independent of KTX.
 type: application
 version: 0.2.10
-appVersion: "0.44.0"
+appVersion: "0.44.2"
 kubeVersion: ">=1.24.0-0"
 home: https://github.com/kaelio/lucy
 sources:
@@ -39,7 +39,7 @@ annotations:
   licenses: Apache-2.0
   artifacthub.io/changes: |
     - kind: changed
-      description: Main development appVersion is 0.44.0. Chart 0.2.10, installation behavior and bundled KTX 0.16.0 are unchanged.
+      description: Main development appVersion is 0.44.2. Chart 0.2.10, installation behavior and bundled KTX 0.16.0 are unchanged.
     - kind: changed
       description: Lucy product version (appVersion) is 0.42.2, aligned with branch lucy-v0.42. Chart package version stays 0.2.10 because this is a product-version alignment, not a new install package. Bundled KTX stays 0.16.0.
     - kind: changed

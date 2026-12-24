@@ -476,7 +476,12 @@ export const VALIDATION_REASONS = new Set([
   "invalid_order_by_field",
   // REQ-0291 / REQ-0279 — deterministic filter-field validation codes.
   "invalid_filter_field",
-  "filter_field_is_segment"
+  "filter_field_is_segment",
+  // REQ-0307 — deterministic local query guard input codes.
+  "granularity_type_mismatch",
+  "invalid_measure_field",
+  "invalid_dimension_field",
+  "measures_expr_subquery_forbidden"
 ]);
 
 export const SCHEMA_FAILURE_REASONS = new Set([

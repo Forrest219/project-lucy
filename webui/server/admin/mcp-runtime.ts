@@ -31,6 +31,7 @@ import { auditActorFields, trustedActorFromRequest } from "../security/request-a
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import type { OpsStepName } from "../runtime/ops-step-journal.js";
+import type { DetailReadinessReport } from "../detail-readiness-self-check.js";
 
 export type DiagnosticStepObserver = {
   runStep<T>(step: OpsStepName, body: () => Promise<T>): Promise<T>;
@@ -86,6 +87,11 @@ export type McpRuntimeDependencies = {
   reloadExecutionRuntime?: typeof import("./mcp-runtime-reload.js").reloadExecutionRuntime;
   /** Test seam: fallback reload via in-process ktx MCP manager when supervisor channel is unsupported. */
   reloadKtxMcpExecutionRuntime?: typeof import("../ktx-mcp-reload.js").reloadKtxMcpExecutionRuntime;
+  /** REQ-0309 §2.1 — test seam for synchronous detail readiness cache refresh after a successful reload. */
+  refreshDetailReadinessAfterReload?: (
+    projectRoot: string,
+    input?: { checkedAt?: string }
+  ) => Promise<DetailReadinessReport>;
 };
 
 /** Default per-probe timeout for the 3-step MCP initialize + tools/list handshake. */
@@ -675,6 +681,15 @@ export async function runMcpRuntimeCanary(
   };
 }
 
+async function refreshDetailReadinessAfterExecutionReloadDefault(
+  projectRoot: string,
+  input?: { checkedAt?: string }
+): Promise<DetailReadinessReport> {
+  // Dynamic import avoids a module-init cycle with `peekExecutionProbe`.
+  const { refreshDetailReadinessAfterExecutionReload } = await import("../detail-readiness-runtime.js");
+  return refreshDetailReadinessAfterExecutionReload(projectRoot, input);
+}
+
 export function registerMcpRuntimeRoutes(
   app: FastifyInstance,
   dependencies: McpRuntimeDependencies = {}
@@ -888,6 +903,23 @@ export function registerMcpRuntimeRoutes(
         effectiveResult,
         trustedActorFromRequest(request).actorId
       ).catch(() => undefined);
+      if (effectiveResult.reloadStatus === "succeeded") {
+        const checkedAt = effectiveResult.finishedAt ?? new Date().toISOString();
+        try {
+          await (dependencies.refreshDetailReadinessAfterReload ?? refreshDetailReadinessAfterExecutionReloadDefault)(
+            projectRoot,
+            { checkedAt }
+          );
+        } catch {
+          console.warn("[mcp-runtime-reload] detail readiness refresh failed");
+          try {
+            const readiness = await import("../detail-readiness-runtime.js");
+            readiness.recordDetailReadinessRefreshFailure("reload_readiness_refresh_failed", checkedAt);
+          } catch {
+            // Keep the successful reload response; never leave a stale ready cache.
+          }
+        }
+      }
       return {
         ok: true,
         data: linkage

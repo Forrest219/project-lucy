@@ -12,7 +12,54 @@
       "tier": "strict",
       "mip": {
         "status": "linked",
-        "reason": "REQ-0310 扩展快照的文件读取、七个月扫描和同步写存在跨请求放大风险。按 Spec §6 关联受影响场景 MIP，并记录 EVKO-01/07/08/12 局部对照。"
+        "reason": "REQ-0312 扩展快照的文件读取、七个月扫描和同步写存在跨请求放大风险。按 Spec §6 关联受影响场景 MIP，并记录 EVKO-01/07/08/12 局部对照。"
+      }
+    },
+    "UAT-SUITE-REQ0310-RUNTIME-STABILITY": {
+      "dir": "req0310-runtime-stability",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "涉及普通问数目录、共享执行资源、混合并发和恢复路径，须有受影响场景的 UAT-MIP 单变量实测及正式发布取证。"
+      }
+    },
+    "UAT-SUITE-REQ0307-QUERY-GUARDRAILS": {
+      "dir": "req0307-query-guardrails",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0307 为纯 MCP 查询护栏前置校验与错误分类/示例修复；保留合法聚合对照组与本地护栏前置拦截/示例重放的真实 MCP 局部计时对照，不替代完整版本 MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0308-MYSQL-RAW-DETAIL-COMPAT": {
+      "dir": "req0308-mysql-raw-detail-compat",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0308 为普通 MySQL 物理表明细受控 IANA 时区兼容与管理员侧 unsupportedOptionKey 诊断；保留无时区基线 vs Asia/Shanghai 受控映射的真实 MySQL 8.4 纯 MCP 局部计时对照，不替代完整版本 MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0309-READINESS-RELOAD-TRACE": {
+      "dir": "req0309-readiness-reload-trace",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0309 仅验证执行层重载同步刷新 detailReadiness 缓存、单源受阻口径校准与 field_exposure_unavailable trace 字段补齐，不改问询执行算法，不含性能主张；性能归 UAT-MIP。"
       }
     },
     "UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP": {
@@ -1681,6 +1728,17 @@
         "reason": "REQ-0294 面向角色行策略保存超时语义澄清、停用 Agent 预览放行与重启用行策略复核，并回归停用 Agent 运行态 fail-closed 403；不改问询执行算法或全局响应提交，按分级验收规则免独立 UAT-MIP，套件内保留纯 MCP 安全回归与 WebUI/API 分列计时。"
       }
     },
+    "UAT-SUITE-REQ0299-DETAIL-EXPR-PASSTHROUGH-COLLAPSE": {
+      "dir": "req0299-detail-expr-passthrough-collapse",
+      "faces": [
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0299 属局部明细编译判定与回退折叠披露修复，采用隔离 Docker lean 纯 MCP 局部对照（superstore_orders 47ms + req0299_dup_orders 68-96ms，零错误）。"
+      }
+    },
     "UAT-SUITE-ADMIN-AUDIT-GUARDRAILS-COMPILE-RELIEF": {
       "dir": "admin-audit-guardrails-compile-relief",
       "faces": [
@@ -1703,6 +1761,29 @@
       "mip": {
         "status": "exempt",
         "reason": "REQ-0297 面向进程生命周期黑匣子、轻量脱敏访问日志、事件循环卡顿抓拍与一键诊断包只读导出，未改变 MCP 问询执行算法；按分级验收规则免独立 UAT-MIP，WebUI 入口与有界缓冲导出耗时在套件内实测并分列计时。"
+      }
+    },
+    "UAT-SUITE-REQ0301-AUDIT-TRACE-READ-WORKER": {
+      "dir": "req0301-audit-trace-read-worker",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0301 面向管理端调用审计增强读移出主线程与 P1-62 新许可类，不改 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活、并保留真实浏览器与 API 分列计时。"
+      }
+    },
+    "UAT-SUITE-REQ0302-CONNECTION-CREATE-POLICY-SYNC": {
+      "dir": "req0302-connection-create-policy-sync",
+      "faces": [
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
     }
   }

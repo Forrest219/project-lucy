@@ -1,10 +1,12 @@
-# REQ-0310 v0.3 独立终审与设计冻结记录
+# REQ-0312 v0.3 独立终审与设计冻结记录
+
+> 编号校正记录：PR #218 将提交 `33dd8a79c` 的企业价值指标套件统一登记为 REQ-0312，保留原评审基线、日期及结论。
 
 | 字段 | 记录 |
 | --- | --- |
 | 日期与基线 | 2026-12-24，`fix/req0286-v1p2-readiness-ux-and-lucy041`，HEAD `c7a2b4c55`，审阅对象为该工作区文档 |
-| 审阅对象 | [Spec](../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md) · [Plan](../plans/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-plan.md) · [需求正文](../backlog/entries/REQ-0310-enterprise-value-kpi-and-lucy-ops-extension.md) · [Suite](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) · [用例](../qa/uat/suites/enterprise-value-kpi-lucy-ops/cases.md) · [夹具](../qa/uat/suites/enterprise-value-kpi-lucy-ops/fixtures.md) |
-| 历史 | [v0.2 终审](2026-12-24-req0310-s2-final-review.md) 原件保留。相同路径上的现行文档以 v0.3 为准 |
+| 审阅对象 | [Spec](../specs/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-spec.md) · [Plan](../plans/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-plan.md) · [需求正文](../backlog/entries/REQ-0312-enterprise-value-kpi-and-lucy-ops-extension.md) · [Suite](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) · [用例](../qa/uat/suites/enterprise-value-kpi-lucy-ops/cases.md) · [夹具](../qa/uat/suites/enterprise-value-kpi-lucy-ops/fixtures.md) |
+| 历史 | [v0.2 终审](2026-12-24-req0312-s2-final-review.md) 保留原评审结论。现行套件以 v0.3 为准 |
 | 审阅方式 | 独立审阅代理只读复查六件套、源码字段与治理合同，修订者逐项处理后提交复验 |
 | 判定 | **PASS（S2 文档设计）**。独立终审复验六件套，11 项设计闭合，无剩余阻断项。开发与实跑均未授权 |
 
@@ -35,4 +37,4 @@
 
 ## 文档门禁
 
-`lint:spec-docs`、`lint:inventory-stage`、`lint:e2e-ledger` 通过。REQ-0310 相关告警为零。另核对相对链接、SC 与 EVKO 编号覆盖及工作区差异。
+`lint:spec-docs`、`lint:inventory-stage`、`lint:e2e-ledger` 通过。REQ-0312 相关告警为零。另核对相对链接、SC 与 EVKO 编号覆盖及工作区差异。

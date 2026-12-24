@@ -23,7 +23,9 @@ import { promisify } from "node:util";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
 import { PROCESS_RUN_ID, readCausalDiagnosticsV2 } from "../runtime/causal-diagnostics.js";
+import { readExitEvidence } from "../runtime/exit-evidence.js";
 import {
+  getRuntimeBlackboxKtxUiDir,
   getHeartbeatFilePath,
   getPrevHeartbeatFilePath,
   getRuntimeStartedAt,
@@ -448,6 +450,12 @@ async function assembleIncidentBundle(hours: number): Promise<Buffer> {
     truncated: false,
   });
 
+  const exits = await readExitEvidence(getRuntimeBlackboxKtxUiDir(), sinceMs, untilMs);
+  const exitContent = Buffer.from(JSON.stringify(exits));
+  fileMetas.push({ name: "runtime-exits.json", entries: exits.rows.length,
+    bytes: exitContent.length, truncated: exits.rejected > 0 });
+  if (exits.rejected) overallTruncated = true;
+
   // ── 6. manifest.json ──────────────────────────────────────────────────────
   const mem = process.memoryUsage();
   const startedAt = getRuntimeStartedAt();
@@ -479,6 +487,7 @@ async function assembleIncidentBundle(hours: number): Promise<Buffer> {
   // ── 7. Assemble tar archive ────────────────────────────────────────────────
   const parts: Buffer[] = [];
   parts.push(buildTarEntry("manifest.json", manifestContent));
+  parts.push(buildTarEntry("runtime-exits.json", exitContent));
   if (heartbeatContent.length > 0) {
     parts.push(buildTarEntry("runtime-heartbeat.json", heartbeatContent));
   }

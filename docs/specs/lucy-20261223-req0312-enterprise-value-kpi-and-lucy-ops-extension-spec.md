@@ -3,16 +3,16 @@
 | 元数据 | 内容 |
 | --- | --- |
 | 文档类型 / 版本 | Spec / v0.3 |
-| 需求 ID | REQ-0310 |
+| 需求 ID | REQ-0312 |
 | 阶段 | S2 |
 | 状态 | S2｜v0.3 终稿（已完成源码级独立终审确权，待委托人 S3 开发授权；未改运行代码） |
 | 日期 | 2026-12-24 |
 | 架构对齐 | MCP §4.1 · MCP §6.3 · AUTH-02、AUTH-06 · 治理面 §2 |
 | 关联缺陷 | `LUCY-042`（P1，`lucy-ops` 治理源绕过快照重建与过滤）、`X-01`（P0，HTTP `GET` 404 误计入业务调用） |
 | 关联需求 | `REQ-0218`（access_class 分类）、`REQ-0297`（黑匣子与入口访问日志） |
-| Backlog | [REQ-0310 Backlog](../backlog/entries/REQ-0310-enterprise-value-kpi-and-lucy-ops-extension.md) |
-| Plan | [REQ-0310 实施计划](../plans/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-plan.md) |
-| 终审记录 | [REQ-0310 S2 终审记录](../reviews/2026-12-24-req0310-v03-s2-final-review.md) |
+| Backlog | [REQ-0312 Backlog](../backlog/entries/REQ-0312-enterprise-value-kpi-and-lucy-ops-extension.md) |
+| Plan | [REQ-0312 实施计划](../plans/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-plan.md) |
+| 终审记录 | [REQ-0312 S2 终审记录](../reviews/2026-12-24-req0312-v03-s2-final-review.md) |
 | UAT 套件 | [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
 
 ## 交互合同豁免

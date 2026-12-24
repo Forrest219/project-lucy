@@ -5,9 +5,9 @@
 | 字段 | 值 |
 | --- | --- |
 | 套件 ID | `UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS` |
-| 覆盖需求 | `REQ-0310`（含前置缺陷 `LUCY-042`） |
-| 对应 Spec | [REQ-0310 Spec](../../../../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md) |
-| 对应 Plan | [REQ-0310 Plan](../../../../plans/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-plan.md) |
+| 覆盖需求 | `REQ-0312`（含前置缺陷 `LUCY-042`） |
+| 对应 Spec | [REQ-0312 Spec](../../../../specs/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-spec.md) |
+| 对应 Plan | [REQ-0312 Plan](../../../../plans/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-plan.md) |
 | 验收面 | `MCP`（纯 MCP 客户端查询 `lucy-ops` 与业务对照连接）+ `API`（对照 `GET /api/sources` 同人口语义覆盖率与 `/api/admin/agents` 统计） |
 | 依赖夹具 | [fixtures.md](./fixtures.md) |
 | 用例清单 | [cases.md](./cases.md)（`EVKO-01`–`EVKO-15`） |

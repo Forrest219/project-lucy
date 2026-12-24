@@ -1,16 +1,18 @@
-# REQ-0310 S2 终审与设计冻结记录
+# REQ-0312 S2 终审与设计冻结记录
+
+> 编号校正记录：PR #218 将提交 `33dd8a79c` 的企业价值指标套件统一登记为 REQ-0312，保留原评审基线、日期及结论。
 
 | 字段 | 内容 |
 | --- | --- |
-| 评审对象 | `REQ-0310`（企业价值核心指标体系首批 8 项与 `lucy-ops` 数据面扩展，含前置缺陷 `LUCY-042`） |
+| 评审对象 | `REQ-0312`（企业价值核心指标体系首批 8 项与 `lucy-ops` 数据面扩展，含前置缺陷 `LUCY-042`） |
 | 评审日期 | 2026-12-24 |
 | 代码基线 | 分支 `fix/req0286-v1p2-readiness-ux-and-lucy041`（`HEAD: c7a2b4c55`） |
-| 评审套件 | Spec [`v0.2`](../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md) · Plan [`v0.2`](../plans/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-plan.md) · Backlog [`REQ-0310`](../backlog/entries/REQ-0310-enterprise-value-kpi-and-lucy-ops-extension.md) · UAT [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
+| 评审套件 | Spec [`v0.2`](../specs/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-spec.md) · Plan [`v0.2`](../plans/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-plan.md) · Backlog [`REQ-0312`](../backlog/entries/REQ-0312-enterprise-value-kpi-and-lucy-ops-extension.md) · UAT [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
 | 评审结论 | **PASS（S2 终稿确权，具备可交付开发条件；未改运行代码，待委托人 S3 开发授权）** |
 
 ## 1. 源码核验范围
 
-本次 S2 独立终审逐行核验了 `REQ-0310` v0.1 草案所涉全部服务端源码与仓内门禁脚本：
+本次 S2 独立终审逐行核验了 `REQ-0312` v0.1 草案所涉全部服务端源码与仓内门禁脚本：
 
 - `webui/server/proxy/mcp-proxy.ts`（`:9535–9650`）
 - `webui/server/ops-evidence/contract.ts`、`gov-filters.ts`、`governance-snapshot.ts`（`:120–148, :280–325, :955–985`）、`stock-digests.ts`
@@ -35,5 +37,5 @@
 
 - **运行态代码零改动**：本轮仅变更 `docs/` 下 Spec、Plan、Backlog、UAT、Review 与四份台账索引，`webui/` 无任何改动。
 - **数据建模约束核验**：全部布尔列严格采用 `INTEGER NOT NULL`（`0/1`），原生列 `inquiry_access_class` 不做静默回填。
-- **仓内文档与台账门禁**：`npm run lint:spec-docs`、`npm run lint:inventory-stage`、`npm run lint:e2e-ledger` 对 `REQ-0310` 全部零告警通过。
+- **仓内文档与台账门禁**：`npm run lint:spec-docs`、`npm run lint:inventory-stage`、`npm run lint:e2e-ledger` 对 `REQ-0312` 全部零告警通过。
 - **下一步**：待委托人明示 **S3 开发授权**后，按 Plan v0.2 Wave 1–3 启动编码与隔离 Docker `lean` 档 UAT 实跑。

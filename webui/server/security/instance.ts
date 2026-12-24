@@ -43,6 +43,15 @@ export async function securityStoreExists(): Promise<boolean> {
   }
 }
 
+/** Absolute path of the security database for this project root (no existence check). */
+export async function securityStorePath(): Promise<string | null> {
+  try {
+    return path.join(await resolveProjectRoot(), ".ktx-ui", SECURITY_DB_FILE);
+  } catch {
+    return null;
+  }
+}
+
 /** Close the cached handle (server shutdown, and tests simulating a restart). */
 export function closeSecurityStore(): void {
   if (!cached) return;

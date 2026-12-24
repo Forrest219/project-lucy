@@ -195,6 +195,23 @@ async function unpackBundle(response: { rawPayload: Buffer }) {
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 describe("GET /api/admin/diagnostics/incident-bundle — SC-06", () => {
+  it("filters malformed, oversized and untrusted fields in exit evidence", async () => {
+    trustedActorFromRequestMock.mockReturnValue(OWNER_ACTOR);
+    const dir = path.join(ktxUiDir, "runtime-exits");
+    await mkdir(dir);
+    const batch = "1798123456-1-123";
+    const row = { batch, generation: 1, pid: 42, tsMs: Date.now(), kind: "parent",
+      status: 137, action: "unexpected_exit", parentSignal: "none" };
+    await writeFile(path.join(dir, batch + ".000000001.parent.json"), JSON.stringify({ ...row, secret: "forbidden" }));
+    await writeFile(path.join(dir, batch + ".000000001.fatal.json"), "{");
+    await writeFile(path.join(dir, batch + ".000000002.parent.json"), "x".repeat(2049));
+    const app = makeApp();
+    const bundle = await unpackBundle(await downloadBundle(app));
+    expect(JSON.parse(bundle.get("runtime-exits.json")!.toString())).toEqual({ rows: [row], rejected: 2 });
+    expect(JSON.parse(bundle.get("manifest.json")!.toString()).truncated).toBe(true);
+    await app.close();
+  });
+
   it("200 admin: gunzip + untar, file list and manifest fields present", async () => {
     trustedActorFromRequestMock.mockReturnValue(OWNER_ACTOR);
     // Write a causal entry in the window

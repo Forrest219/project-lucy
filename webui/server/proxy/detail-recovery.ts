@@ -117,6 +117,16 @@ const HANDOFF_REASONS = new Set([
 
 const AUTHORIZATION = /grain_not_exposed|field_not_exposed|row_policy|acl_denied|authorization/i;
 
+/** REQ-0307 — deterministic local query guard input reasons share fix_input. */
+const LOCAL_GUARD_FIX_INPUT_REASONS = new Set([
+  "invalid_filter_field",
+  "filter_field_is_segment",
+  "granularity_type_mismatch",
+  "invalid_measure_field",
+  "invalid_dimension_field",
+  "measures_expr_subquery_forbidden"
+]);
+
 function recovery(
   owner: RecoveryOwner,
   action: RecoveryAction,
@@ -140,8 +150,7 @@ export function recoveryForPlanningDenial(input: {
   }
   if (
     input.denyReason.startsWith("invalid_arguments:")
-    || input.denyReason === "invalid_filter_field"
-    || input.denyReason === "filter_field_is_segment"
+    || LOCAL_GUARD_FIX_INPUT_REASONS.has(input.denyReason)
   ) {
     return recovery("asker", "fix_input", "not_started", "not_executed", input.traceId);
   }

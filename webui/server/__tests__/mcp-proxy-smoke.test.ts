@@ -580,6 +580,8 @@ describe("MCP proxy smoke", () => {
   });
 
   it("writes one access_log_sources row per resolved source when lucy_query fails", async () => {
+    const { isIngressLive } = await import("../proxy/audit");
+    let peakClose = 0;
     const upstream = createServer(async (req, res) => {
       const body = await readRequestBody(req);
       const payload = JSON.parse(body) as { id?: string };
@@ -601,6 +603,11 @@ describe("MCP proxy smoke", () => {
 
     const { buildProxy } = await import("../proxy/mcp-proxy");
     const { server, host } = buildProxy();
+    server.prependListener("request", (_req, response) => {
+      response.on("newListener", (event) => {
+        if (event === "close") peakClose = Math.max(peakClose, response.listenerCount("close") + 1);
+      });
+    });
     await new Promise<void>((resolve) => server.listen(0, host, resolve));
     const proxyPort = (server.address() as AddressInfo).port;
 
@@ -619,6 +626,12 @@ describe("MCP proxy smoke", () => {
         })
       });
       expect(res.status).toBe(200);
+      await res.arrayBuffer();
+      const operationId = res.headers.get("x-lucy-operation-id");
+      expect(operationId).toBeTruthy();
+      expect(isIngressLive(operationId!)).toBe(false);
+      expect(peakClose).toBeGreaterThan(0);
+      expect(peakClose).toBeLessThanOrEqual(10);
     }
 
     try {

@@ -1,8 +1,49 @@
 # Changelog
 
-Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.44.0`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
+Lucy follows `<major>.<minor>.<patch>`. The development version on `main` is `0.44.2`. Maintenance releases for 0.42.x are tracked on `release/0.42`.
 
 > Conventions: `**Breaking**` = action required on upgrade; `**Deprecated**` = still works, will be removed; `**Added**` / `**Changed**` / `**Fixed**` are self-describing.
+
+---
+
+## 0.44.2
+
+补丁列车（稳定性补丁，唯一纳入项 REQ-0310）：修复周期问询与管理端并发下的服务连续性、进程退出证据与资源隔离等运行时问题，并附带并入主线的发布与交付工具链修复。`VERSION` 已升为 `0.44.2`（独立版本提交）；tag 未切；台账 `docs/releases/v0.44.2.json` 为 tag 前占位（`commit=PENDING`，`deliveryPackage=null`）；REQ-0310 功能 UAT（RS-00 至 RS-13）与版本门禁 RG-01 至 RG-07 均尚未执行；本补丁 **≠ 可上线**；**≠ productionReady**。
+
+### Fixed
+
+- REQ-0310（P0，PR #214 `4cde1889`）：进程监管在首次回收旧 PID 时保存真实 wait 状态并生成父子分离的代际退出证据，主动替换、启动超时、意外退出与实例停止分别留痕且不二次覆写；新增 `webui-exit-monitor` 最小同步异常记录；YAML 目录缓存按请求复用不可变解析、减少大目录重复解析；代理响应监听器与在途请求清理、查询护栏/诊断包/响应提交路径加固。
+- REQ-0310（P0，PR #214 `ecc8211c`）：限制 Linux 语义目录事件突发，新增 `semantic-directory-watches` 有界目录监听并调整显示快照读取，避免文件监听风暴阻塞 WebUI 主事件循环；补充连续性、目录成本与同栈混合校准 UAT 脚本（RS-00 至 RS-13，均 NOT RUN）。
+
+### Engineering
+
+- 发布工具链（PR #211 `2d95d60b`）：`customer-amd64-native` 冒烟补充 `webui` 依赖安装与 `ktx.yaml` 物化，修复 v0.44.1 tag 跑批 p0-smoke 的 `vite not found`（exit 127）。
+- 交付工具链（PR #212 `6fca241f`／`83a9b4e2`／`ab379c88`）：`scripts/release/delivery.py` 新增 `import` 晋升步骤与按修订号批准表；G0 仅拦截 `FROM --platform=$BUILDPLATFORM`；补齐测试与封包脚本，4 个 instance 示例版本绑定 `0.44.1`。
+- 版本台账（PR #210 `edf97241`／`544d6548`，PR #213 `8d71d314`）：回填 v0.44.1 的 tag 跑批失败事实、GitHub Release 与交付包 `20261223-r1`，不改历史发布事实。
+
+---
+
+## 0.44.1
+
+补丁列车：升级/重启明细就绪自检 v1.2 热修、审计增强读移出主线程、连接创建策略补编译、查询护栏前置校验、MySQL 明细受控选项兼容及执行层就绪刷新等稳定性修复。`VERSION` 已升为 `0.44.1`（独立版本提交）；tag `v0.44.1` 已切（scoped Git release，无客户交付包）；台账 `docs/releases/v0.44.1.json` 已回填 tag 指向（`commit=e8b531a4`）；本补丁 **≠ 可上线**；**≠ productionReady**。
+
+### Added
+
+- REQ-0301（PR #201 `707a0bf5`）：调用审计增强读（`traceSchema=1`）移出主线程至只读 Worker，默认窗口上限按 2C/2Gi 实测收敛 50,000；隔离 Docker `lean` UAT PASS，S5 已收口。
+- REQ-0309（PR #204 `4b564c03`）：执行层重载成功同步刷新 `detailReadiness` 缓存；单源受阻计数与多原因 `recommendedAction` 优先级校准；`field_exposure_unavailable` 拒绝路径补齐 `mcp_tools_call` trace `detailExecution`；隔离 Docker `lean` UAT PASS，S5 已收口。
+
+### Fixed
+
+- REQ-0286 v1.2 热修（PR #197 `fc95e0cf`）：升级/重启明细主路径就绪自检冷态视觉降级、首页 `/overview` 信息层级下沉、`owner` 内联重载校验闭环与 `LUCY-041` 时间戳/状态防粘滞修复（SC-08–SC-10）；不改变 API 枚举兼容性、不放宽 fail-closed 契约；隔离 Docker lean UAT（URD-R0/01–10）全 PASS，S5 已收口。
+- REQ-0302（PR #198 `d1e3c5f2`）：新建连接遇执行层重载 `503 EXECUTION_RUNTIME_NOT_LOADED` 后策略补编译与 `policySync` 观测；隔离 Docker `lean` Day-0 UAT PASS WITH GAP（SC-02 真实栈合并比经委托人裁决接受），S5 已收口。
+- REQ-0294（PR #188 `93c28f0ef`）：角色保存超时语义澄清与停用 Agent 行策略预览放行；隔离 Docker `lean` + 前台 Chrome + 纯 MCP UAT PASS WITH GAP，S5 已收口。
+- REQ-0299（PR #192 `b0d64674f`）：含未引用表达式列的明细原生直查放行与回退重复行折叠披露；隔离 Docker `lean` 纯 MCP UAT PASS，S5 已收口。
+- REQ-0307（PR #202 `787ce537`）：查询护栏前置校验、`LUCY-037` 输入错误归类与 `explicit_table_required` 示例/维度修复；隔离 Docker `lean` 纯 MCP UAT PASS，S5 已收口。
+- REQ-0308（PR #203 `a7b9841c`）：MySQL 原生明细直查受控选项诊断枚举、受控 IANA 时区兼容与 `FP17-03/05` 隔离夹具；隔离 Docker `lean` 纯 MCP UAT PASS，S5 已收口。
+
+### Engineering
+
+- REQ-0300（PR #192 `bb7a0605`）：语义发布状态测试隔离修复与角色相关测试停机/清理加固（纯测试侧）；S5 已收口。
 
 ---
 

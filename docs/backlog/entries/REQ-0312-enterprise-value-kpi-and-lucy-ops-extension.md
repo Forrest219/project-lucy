@@ -1,18 +1,18 @@
-# REQ-0310：企业价值核心指标体系（首批 8 项）与 `lucy-ops` 数据面扩展
+# REQ-0312：企业价值核心指标体系（首批 8 项）与 `lucy-ops` 数据面扩展
 
 ## 元信息
 
 | 字段 | 值 |
 | --- | --- |
-| 稳定 ID | `REQ-0310` |
+| 稳定 ID | `REQ-0312` |
 | 类型 | 需求（数据面与可观测性扩展） |
 | 优先级 | `P1`（含前置缺陷 `LUCY-042` 与 `X-01` 依赖） |
 | 阶段 | `S2` |
 | 来源 | 2026-12-23 委托人批准首批 8 项 Lucy 企业价值核心指标，并对 `lucy-ops` 支撑度完成源码级逐列评估 |
 | 目标环境 | Lucy Server / MCP `lucy-ops`（无 WebUI 新页面或导航 IA 变更） |
-| Spec | [企业价值核心指标体系与 `lucy-ops` 数据面扩展 Spec](../../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md)（`v0.3` 终稿） |
-| Plan | [企业价值核心指标体系与 `lucy-ops` 数据面扩展 Plan](../../plans/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-plan.md)（`v0.3` 终稿） |
-| 终审记录 | [REQ-0310 S2 终审记录](../../reviews/2026-12-24-req0310-v03-s2-final-review.md) |
+| Spec | [企业价值核心指标体系与 `lucy-ops` 数据面扩展 Spec](../../specs/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-spec.md)（`v0.3` 终稿） |
+| Plan | [企业价值核心指标体系与 `lucy-ops` 数据面扩展 Plan](../../plans/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-plan.md)（`v0.3` 终稿） |
+| 终审记录 | [REQ-0312 S2 终审记录](../../reviews/2026-12-24-req0312-v03-s2-final-review.md) |
 | UAT 套件 | [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
 | 关联缺陷 | `LUCY-042`（P1，`data_query_run` 未传顶层 `sourceName` 绕过 `lucy-ops` 治理快照重建与过滤）、`X-01`（P0，HTTP `GET` 404 误计入 `defaultUsageConditionSql()`） |
 
@@ -49,4 +49,4 @@
 
 ## v0.3 交付约束
 
-按 Spec §3–5 统一指标、访问授权及快照版本。EVKO-01–15 全部必测，当前 NOT RUN。保留 [v0.2 终审历史](../../reviews/2026-12-24-req0310-s2-final-review.md)。本轮仅修订及独立终审，未授权开发或实跑。
+按 Spec §3–5 统一指标、访问授权及快照版本。EVKO-01–15 全部必测，当前 NOT RUN。保留 [v0.2 终审历史](../../reviews/2026-12-24-req0312-s2-final-review.md)。本轮仅修订及独立终审，未授权开发或实跑。

@@ -1,4 +1,4 @@
-# REQ-0310 v0.3 用例清单
+# REQ-0312 v0.3 用例清单
 
 全部必测，当前 NOT RUN。按 [夹具](fixtures.md) 独立重置。每项保存脱敏请求、响应、期望与实测、执行身份及耗时。拒绝需有未执行证据，内部绑定与重建只看隔离服务诊断，禁止向 MCP 暴露内部 ID。正例默认 R 以 data_query_run 指定 connectionId=lucy-ops，无顶层源名。对照管理操作由 Owner 独立执行。
 

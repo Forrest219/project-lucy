@@ -230,3 +230,141 @@ describe("REQ-0286 read-only detail readiness self-check, D1 reconfirmation & ti
     expect(JSON.stringify(report)).not.toContain("/data/lucy");
   });
 });
+
+describe("REQ-0309 SC-02 — single/multi source blocked count and blockedReasonCodes calibration", () => {
+  const provenAuthority = {
+    proven: true,
+    baselineState: "ready",
+    baselineGeneration: 120,
+    servingGeneration: 120,
+    proofState: "proven",
+    recoveryOpen: false
+  };
+  const readyHealth = {
+    status: "ready" as const,
+    configuredConnections: 2,
+    loadedConnections: 2,
+    unknownConnections: 0,
+    verificationCheckedAt: "2026-12-23T00:00:00Z",
+    reloadFinishedAt: "2026-12-23T00:00:00Z"
+  };
+
+  it("does not zero blocked count when pa.proven is true and reflects blockedReasonCodes", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      sourceBlocked: {
+        blockedSourcesCount: 2,
+        blockedReasonCodes: ["definition_or_generation_unavailable"]
+      },
+      now: new Date("2026-12-23T01:00:00Z")
+    });
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(2);
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["definition_or_generation_unavailable"]);
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+    expect(report.detailImpact.aggregateAvailable).toBe(true);
+  });
+
+  it("reflects a single-source block as at least one blocked source and keeps whitelisted reasons", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      sourceBlocked: {
+        singleSourceBlock: { detailReason: "detail_grain_internal_error" }
+      }
+    });
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(1);
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["detail_grain_internal_error"]);
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("inspect_integrity_error");
+  });
+
+  it("falls back to definition_or_generation_unavailable when blocked count has no reason", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      blockedSourcesCount: 3
+    });
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(3);
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["definition_or_generation_unavailable"]);
+    expect(report.detailReadiness).toBe("protected_blocked");
+  });
+
+  it("deduplicates whitelisted reasons and rejects non-whitelisted values", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      sourceBlocked: {
+        blockedReasonCodes: [
+          "definition_or_generation_unavailable",
+          "not_a_real_reason" as never,
+          "definition_or_generation_unavailable"
+        ]
+      }
+    });
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["definition_or_generation_unavailable"]);
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(0);
+  });
+
+  it("freezes multi-reason recommendedAction priority", () => {
+    const reconfirm = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      sourceBlocked: {
+        blockedSourcesCount: 1,
+        blockedReasonCodes: ["index_not_synced"]
+      }
+    });
+    expect(reconfirm.recommendedAction).toBe("reconfirm_generation_via_reindex");
+
+    const recoveryFirst = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      sourceBlocked: {
+        blockedSourcesCount: 2,
+        blockedReasonCodes: ["index_not_synced", "recovery_pending"]
+      }
+    });
+    expect(recoveryFirst.recommendedAction).toBe("close_recovery_first");
+
+    const integrityFirst = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth,
+      sourceBlocked: {
+        blockedSourcesCount: 2,
+        blockedReasonCodes: ["generation_mismatch", "detail_grain_internal_error"]
+      }
+    });
+    expect(integrityFirst.recommendedAction).toBe("inspect_integrity_error");
+  });
+
+  it("does not false-report blocked sources when pa.proven is true and no signals are provided", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: provenAuthority,
+      executionHealth: readyHealth
+    });
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(0);
+    expect(report.detailImpact.blockedReasonCodes).toEqual([]);
+    expect(report.detailReadiness).toBe("ready");
+    expect(report.recommendedAction).toBe("none");
+  });
+
+  it("keeps REQ-0286 not-proven behavior while reflecting passed blocked count", () => {
+    const report = buildDetailReadinessReport({
+      publishAuthority: {
+        ...provenAuthority,
+        proven: false,
+        servingGeneration: 119,
+        proofState: "unavailable",
+        proofReason: "serving_generation_mismatch"
+      },
+      executionHealth: readyHealth,
+      blockedSourcesCount: 5
+    });
+    expect(report.detailReadiness).toBe("protected_blocked");
+    expect(report.recommendedAction).toBe("reconfirm_generation_via_reindex");
+    expect(report.detailImpact.detailBlockedSourcesCount).toBe(5);
+    expect(report.detailImpact.blockedReasonCodes).toEqual(["generation_mismatch"]);
+  });
+});

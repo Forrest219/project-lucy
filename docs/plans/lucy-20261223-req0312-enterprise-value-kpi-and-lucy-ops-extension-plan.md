@@ -3,16 +3,16 @@
 | 元数据 | 内容 |
 | --- | --- |
 | 文档类型 / 版本 | Plan / v0.3 |
-| 稳定 ID | REQ-0310 |
+| 稳定 ID | REQ-0312 |
 | 阶段 | S2 |
 | 日期 | 2026-12-24 |
 | 架构对齐 | MCP §4.1 · MCP §6.3 · AUTH-02、AUTH-06 · 治理面 §2 |
-| 状态 | S2｜v0.3 终稿（已完成源码级独立终审确权，待委托人 S3 开发授权；配对 Spec [v0.3](../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md)；未改运行代码） |
+| 状态 | S2｜v0.3 终稿（已完成源码级独立终审确权，待委托人 S3 开发授权；配对 Spec [v0.3](../specs/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-spec.md)；未改运行代码） |
 | 授权边界 | 当前处于 S2 终稿确权阶段，已完成独立终审与文档门禁校验，尚未获委托人 S3 开发授权，严禁修改任何运行态代码；仅在获委托人 S3 开发授权后启动 T1–T4，T5 及受影响场景 MIP 另需实跑授权；严格遵守不改动非 `lucy-ops` 业务查询热路径、不改动 WebUI 导航 IA、不暴露 `question_text` 或凭据列 |
 | 验收 | Spec SC-01–SC-09（`LUCY-042` 治理源名提取与 `gov.*` fail-closed、W0 视图列与 `ops_inquiries` 专属自排除、W2 三张新物化表与 `0/1` 标志位、存量库 `ensureColumn` 平滑升级与 `stock-digests.ts` 零冲突、禁止列安全门禁、非 `lucy-ops` 零回归）；开发及实跑分别授权后按本 Plan T1–T5 及 [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md)（夹具档 `lean`）执行 |
-| 主 Spec | [REQ-0310 Spec](../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md) |
-| 终审记录 | [REQ-0310 S2 终审记录](../reviews/2026-12-24-req0310-v03-s2-final-review.md) |
-| 关联 | [REQ-0310 Backlog](../backlog/entries/REQ-0310-enterprise-value-kpi-and-lucy-ops-extension.md) · [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
+| 主 Spec | [REQ-0312 Spec](../specs/lucy-20261223-req0312-enterprise-value-kpi-and-lucy-ops-extension-spec.md) |
+| 终审记录 | [REQ-0312 S2 终审记录](../reviews/2026-12-24-req0312-v03-s2-final-review.md) |
+| 关联 | [REQ-0312 Backlog](../backlog/entries/REQ-0312-enterprise-value-kpi-and-lucy-ops-extension.md) · [`UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS`](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md) |
 
 ## 目标
 
@@ -20,7 +20,7 @@
 
 ## 开工前置
 
-1. **S2 终稿确权（已完成）**：已完成源码级独立终审（闭合交付前复审 11 项），评审结论已落盘 [REQ-0310 S2 终审记录](../reviews/2026-12-24-req0310-v03-s2-final-review.md)。
+1. **S2 终稿确权（已完成）**：已完成源码级独立终审（闭合交付前复审 11 项），评审结论已落盘 [REQ-0312 S2 终审记录](../reviews/2026-12-24-req0312-v03-s2-final-review.md)。
 2. **S3 开发授权（待获取）**：获委托人明示 S3 开发授权后方可修改运行代码。
 3. **前置缺陷状态核对**：确认 `X-01`（HTTP `GET` 404 剔除出 `defaultUsageConditionSql()`）的并行修复进度；无论合入与否均须证明 GET 404 不进入 Q。开发前从最新 origin/main 开单任务分支，复核基线差异，PR 回 main。
 

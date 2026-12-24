@@ -4,8 +4,12 @@ import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access
 import { readPublishedPlainDorisDetail } from "./published-plain-doris-detail.js";
 import { planPublishedPlainMysqlDetail, readPublishedPlainMysqlDetail } from "./published-plain-mysql-detail.js";
 import {
+  attachDetailExecutionToArgsSummary,
   attachSuccessfulDetailExecutionToArgsSummary,
-  unknownDetailExecution
+  buildFieldExposureRejectionDetailExecution,
+  isDetailSyncMappedReason,
+  unknownDetailExecution,
+  type FieldExposureRejectionDetailExecution
 } from "./detail-execution-diagnostics.js";
 import { buildRawDetailUnavailableRpc } from "./raw-detail-unavailable-rpc.js";
 import { detailFetchAudit } from "./detail-fetch-audit.js";
@@ -320,7 +324,7 @@ import {
   type BudgetAutoEscapeRound,
 } from "./question-experience.js";
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
-import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, FILTER_FIELD_VALIDATION_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
+import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
 import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import {
@@ -5784,6 +5788,18 @@ async function maybeWriteHiveDivertedResponse(input: {
     // REQ-0219 D10 — 列名类型、Lucy 自生成 next_step 类型
     ...(!hiveOutcomeError ? extractOutputSummaryFromBody(responseBody) : {})
   });
+  const hiveTraceReason =
+    hiveAvFailedReason
+    ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed");
+  const hiveTraceArgsSummary = hiveTraceReason === "field_exposure_unavailable"
+    ? attachDetailExecutionToArgsSummary(input.argsSummary, buildFieldExposureRejectionDetailExecution({
+        stage: "shape",
+        dispatch: {
+          upstreamRequest: "not_sent",
+          directRead: jdbcInvokeCount > 0 ? "sent" : "not_sent"
+        }
+      }))
+    : input.argsSummary;
   recordMcpTraceForTool({
     traceId: input.traceId,
     identity: input.identity,
@@ -5793,11 +5809,9 @@ async function maybeWriteHiveDivertedResponse(input: {
     turnId: (input.requestMeta.lucyTurnId as string | null | undefined) ?? null,
     sessionId: (input.requestMeta.lucySessionId as string | null | undefined) ?? null,
     requestId: input.requestId,
-    argsSummary: input.argsSummary,
+    argsSummary: hiveTraceArgsSummary,
     allowed: !hiveOutcomeError,
-    reason:
-      hiveAvFailedReason
-      ?? (isError && typeof payload.reason === "string" ? payload.reason : "allowed"),
+    reason: hiveTraceReason,
     policySource: "other"
   });
   return true;
@@ -8147,6 +8161,12 @@ async function writeLucySemanticResponse(
     ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
   recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
+  const traceArgsSummary = semanticFailureContext?.reason === "field_exposure_unavailable"
+    ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
+        stage: "shape",
+        dispatch: { upstreamRequest: "sent", directRead: "not_sent" }
+      }))
+    : argsSummary;
   recordMcpTraceForTool({
     traceId,
     identity,
@@ -8156,7 +8176,7 @@ async function writeLucySemanticResponse(
     turnId: requestMeta.lucyTurnId ?? null,
     sessionId: requestMeta.lucySessionId ?? null,
     requestId,
-    argsSummary,
+    argsSummary: traceArgsSummary,
     allowed: true,
     reason: withUpstreamSessionNote(decisionReason, session),
     resultSnapshot: resultSnapshotFromAuditMeta(responseMeta),
@@ -9442,14 +9462,15 @@ async function handlePostTraced(
     invalidArgumentsReason: string,
     baseHint?: string,
     data?: Record<string, unknown>,
-    audit?: { reason: string; detail?: string }
+    audit?: { reason: string; detail?: string },
+    traceDetailExecution?: FieldExposureRejectionDetailExecution
   ): Promise<void> => {
     circuitAttempt.permit?.cancel();
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
     const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
-    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !FILTER_FIELD_VALIDATION_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
+    const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
       || (toolName === "lucy_explain_query" && invalidArgumentsReason.endsWith(`:${DETAIL_FIELD_REFERENCE_FORMAT_UNSUPPORTED}`))
@@ -9510,6 +9531,13 @@ async function handlePostTraced(
       ...requestMeta,
       ...(await auditMeta(identity, auditReason)),
     });
+    const traceDetailExecutionForRejection = invalidArgumentsReason === "field_exposure_unavailable"
+      || isDetailSyncMappedReason(detailReason)
+      ? (traceDetailExecution ?? buildFieldExposureRejectionDetailExecution({ detailReason }))
+      : undefined;
+    const traceArgsSummary = traceDetailExecutionForRejection
+      ? attachDetailExecutionToArgsSummary(argsSummary, traceDetailExecutionForRejection)
+      : argsSummary;
     recordMcpTraceForTool({
       traceId,
       identity,
@@ -9519,7 +9547,7 @@ async function handlePostTraced(
       turnId: requestMeta.lucyTurnId ?? null,
       sessionId: requestMeta.lucySessionId ?? null,
       requestId,
-      argsSummary,
+      argsSummary: traceArgsSummary,
       allowed: false,
       reason: auditReason,
       policySource: "other"
@@ -10024,8 +10052,10 @@ async function buildDenialRepairPayload(
     visibleSources: new Set(allow.sources),
     callable: true
   });
+  const isEmptyExplicitTableRequired = reason === "explicit_table_required:<empty>";
+  const denialFailureDimension = isEmptyExplicitTableRequired ? "用法与语义" : "权限拒绝";
   const closure = buildRepairClosure({
-    failureDimension: "权限拒绝",
+    failureDimension: denialFailureDimension,
     candidates: evidence,
     availableCandidates: allow.sources
   });
@@ -10181,23 +10211,42 @@ async function buildDenialRepairPayload(
   // copy-pasteable tool-args JSON per visible candidate (only verifiable
   // field combinations; no invented columns, no hidden sources).
   const examples: Array<{ source: string; args: Record<string, unknown> }> = [];
-  if (reason === "explicit_table_required:<empty>"
+  if (isEmptyExplicitTableRequired
       && (toolName === "lucy_query" || toolName === "lucy_explain_query")
       && originalArgs && typeof originalArgs === "object" && !Array.isArray(originalArgs)) {
+    const requestedConnectionId = firstStringValue(
+      originalArgs,
+      ["connectionId", "connection_id", "connection"]
+    );
+    const normalizedRequestedConnection = requestedConnectionId
+      ? normalizeSourceRef(requestedConnectionId)
+      : undefined;
     const candidateSources = (resolved.permissions.sources ?? [])
       .filter((source) => allow.sources.includes(source.sourceName))
+      .filter((source) => !normalizedRequestedConnection
+        || normalizeSourceRef(source.connectionId ?? "") === normalizedRequestedConnection)
+      .filter((source) => Boolean(source.connectionId?.trim() && source.sourceName?.trim()))
       .slice(0, 6);
     for (const candidate of candidateSources) {
       const example = inferSingleSourceQueryArgs({ sources: [candidate] } as EffectivePermissions, originalArgs);
-      examples.push({ source: candidate.sourceName, args: example.args });
-      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(example.args)}`);
+      const exampleArgs: Record<string, unknown> = { ...example.args };
+      exampleArgs.connectionId = firstStringValue(
+        exampleArgs,
+        ["connectionId", "connection_id", "connection"]
+      ) ?? requestedConnectionId ?? candidate.connectionId;
+      exampleArgs.sourceName = firstStringValue(
+        exampleArgs,
+        ["sourceName", "source_name", "source", "table"]
+      ) ?? candidate.sourceName;
+      examples.push({ source: candidate.sourceName, args: exampleArgs });
+      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(exampleArgs)}`);
     }
   }
   return {
     text: parts.length > 0 ? ` ${parts.join(" ")}` : "",
     payload: {
       reason,
-      failureDimension: "权限拒绝",
+      failureDimension: denialFailureDimension,
       ...(examples.length > 0 ? { examples } : {})
     }
   };
@@ -10538,6 +10587,11 @@ async function buildDenialRepairPayload(
         ...requestMeta,
         ...meta,
       });
+      const aclTraceArgsSummary = errorMsg === "field_exposure_unavailable"
+        ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
+            stage: "planning"
+          }))
+        : argsSummary;
       recordMcpTraceForTool({
         traceId,
         identity,
@@ -10547,7 +10601,7 @@ async function buildDenialRepairPayload(
         turnId: requestMeta.lucyTurnId ?? null,
         sessionId: requestMeta.lucySessionId ?? null,
         requestId,
-        argsSummary,
+        argsSummary: aclTraceArgsSummary,
         allowed: false,
         reason: errorMsg,
         matchedRule: decision.reason
@@ -13246,7 +13300,7 @@ async function buildDenialRepairPayload(
       }
       // 重验成功已改写 toolArgs/params/argsSummary（含目录护栏复判）；继续既有流程。
     } else if (guard.action === "stop") {
-      if (FILTER_FIELD_VALIDATION_REASONS.has(guard.reason)) {
+      if (QUERY_GUARD_INPUT_REASONS.has(guard.reason)) {
         // REQ-0291 / REQ-0279 — deterministic input validation shares the same
         // envelope as other pre-dispatch argument failures: retryable=false,
         // not-executed audit evidence, and a stable repair hint.
@@ -13802,7 +13856,13 @@ async function buildDenialRepairPayload(
         : prepared.auditDetail
           ? { reason: prepared.denyReason, detail: prepared.auditDetail }
           : undefined;
-      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit);
+      const traceDetailExecution = prepared.denyReason === "field_exposure_unavailable"
+        ? buildFieldExposureRejectionDetailExecution({
+            stage: "planning",
+            detailReason: prepared.detailReason
+          })
+        : undefined;
+      await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit, traceDetailExecution);
       return;
     }
     toolArgs = prepared.args;
@@ -13888,7 +13948,11 @@ async function buildDenialRepairPayload(
         "field_exposure_unavailable",
         hintForDetailGrainDenial(reason),
         await detailFailureData(identity, argsBeforeRewrite ?? toolArgs, reason),
-        audit
+        audit,
+        buildFieldExposureRejectionDetailExecution({
+          stage: "view",
+          detailReason: reason
+        })
       );
       return;
     }
@@ -15242,13 +15306,24 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const diagPath = req.url?.split("?", 1)[0] ?? "";
     const diagRoute = MCP_ACCESS_LOG_ROUTES.has(diagPath.replace(/\/+$/, "") || "/") ? diagPath.replace(/\/+$/, "") || "/" : "<other>";
     const diagRequestId = randomUUID();
-    let diagSettled = false;
+    let responseSettled = false;
+    let tracksDemand = false;
+    let liveIngressId: string | undefined;
     try {
       registerInFlight({ requestId: diagRequestId, route: diagRoute, method: req.method ?? "GET", startMs: diagStartMs });
     } catch { /* ignore */ }
-    const settleDiag = () => {
-      if (diagSettled) return;
-      diagSettled = true;
+    // One transport lifetime for access logs, live receipts and channel demand.
+    // Actual work and commit settlement remain independent of client close.
+    const settleTransport = () => {
+      if (responseSettled) return;
+      responseSettled = true;
+      res.off("finish", settleTransport);
+      res.off("close", settleTransport);
+      if (tracksDemand) {
+        pendingMcpCalls -= 1;
+        setChannelDemand("mcp", pendingMcpCalls > 0);
+      }
+      if (liveIngressId) markIngressSettled(liveIngressId);
       try {
         unregisterInFlight(diagRequestId);
         const durationMs = Date.now() - diagStartMs;
@@ -15264,8 +15339,8 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }));
       } catch { /* ignore */ }
     };
-    res.once("finish", settleDiag);
-    res.once("close", settleDiag);
+    res.once("finish", settleTransport);
+    res.once("close", settleTransport);
 
     if (req.method === "POST") {
       const pending = waitForTableReload(res);
@@ -15368,9 +15443,6 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const ingressIdentity = allocateIngressIdentity({ endpointId: "mcp-http", operationPrefix: "mcp" });
       ingress = ingressIdentity;
       readWait.ingressId = ingressIdentity.operationId;
-      // REQ-0219 D4 — remove from the in-flight set on response end or close.
-      res.once("finish", () => markIngressSettled(ingressIdentity.operationId));
-      res.once("close", () => markIngressSettled(ingressIdentity.operationId));
       const admitted = await admitMcpRequest(req, res, ADMISSION_AUDIT, {
         skillsPassthroughEnabled,
         identifyBearer,
@@ -15410,6 +15482,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           if (!appended.ok) return { ok: false, reason: appended.reason };
           // REQ-0219 D4 — a committed `received` enters the process in-flight set.
           markIngressLive(ingressIdentity.operationId);
+          // Share the transport diagnostics listener. A close can precede
+          // the durable receipt while admission waits for the store.
+          liveIngressId = ingressIdentity.operationId;
+          if (responseSettled) markIngressSettled(liveIngressId);
           // U12：仅在 received 已提交后回传三项审计关联头。
           const headers = buildCorrelationHeaders(ingressIdentity);
           for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
@@ -15445,18 +15521,10 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // beginGuardedRequest synchronously releases the pending admission
       // and installs its own close/finish guard. Retire the old listener now.
       res.off("close", authorizationStamp.release);
-      if (req.method === "POST" && shape.method === "tools/call") {
+      if (!responseSettled && req.method === "POST" && shape.method === "tools/call") {
+        tracksDemand = true;
         pendingMcpCalls += 1;
         setChannelDemand("mcp", true);
-        let tracked = true;
-        const releaseDemand = () => {
-          if (!tracked) return;
-          tracked = false;
-          pendingMcpCalls -= 1;
-          setChannelDemand("mcp", pendingMcpCalls > 0);
-        };
-        res.once("finish", releaseDemand);
-        res.once("close", releaseDemand);
       }
       const context: ReleaseOperationContext = {
         // 复用入口分配的 operation_id —— `received` 与 `request_admitted` 属同一操作。
