@@ -279,6 +279,7 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
     pageIds: [
       "runtime-status-checklist",
       "access-governance",
+      "user-portal",
       "role-list-preview",
       "row-level-policy",
       "mcp-session-upstream",
