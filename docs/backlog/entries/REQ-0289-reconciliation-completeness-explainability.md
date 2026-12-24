@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0289` |
 | 类型 | `需求`（审计对账可解释性；不入既有核心分母） |
 | 优先级 | `P1`（2026-12-18 裁定确认；现场 P0–01 的关闭证据仍按 P0 执行优先级处理） |
-| 阶段 | `S4.2`（v0.6 终稿已确权，暂不实施，[0.44.2 r3 源码复验失败](../../qa/uat/suites/reconciliation-closure-pack/runs/2026-12-24-0442-r3-source/report.md)，现场 P0–01 仍开放） |
+| 阶段 | `S3`（v0.6 终稿已确权；2026-12-24 委托人开发授权已获得，实施中，[S3 授权登记](../../reviews/2026-12-24-req0289-s3-authorization.md)。0.44.2 r3 源码复验历史 FAIL 保留，现场 P0–01 仍开放） |
 | 目标版本 | `—`（2026-12-18 裁定：不挂 `v0.44.0`，待排期） |
-| 授权边界 | 2026-12-24 委托人正式确权 v0.6，仅完成本版 S2，暂不授予 S3。此前 v0.2 合同的补缺与复验授权不扩展至本版。12 月 20 日原始授权待核，详见[授权时间线](../../reviews/2026-12-24-req0289-authorization-history.md) |
+| 授权边界 | 2026-12-24 委托人正式确权 v0.6 后明示「授权开发，推进到 s5」，S3 开发授权已获得，详见[授权时间线](../../reviews/2026-12-24-req0289-authorization-history.md)与 [S3 授权登记](../../reviews/2026-12-24-req0289-s3-authorization.md)。发布／出包仍须另获授权 |
 | 历史交付 | [#174](https://github.com/Forrest219/project-lucy/pull/174) 已合入（`24802da1`），v0.44.0 起发布。原排期与实际发布分别记录 |
 | 核对材料 | [时间线](../../reviews/2026-12-24-req0289-authorization-history.md) · [合同评审](../../reviews/2026-12-24-req0289-contract-review.md) · [历史证据](../../qa/uat/suites/reconciliation-closure-pack/evidence.md) |
 

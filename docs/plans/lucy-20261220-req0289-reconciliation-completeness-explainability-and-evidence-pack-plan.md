@@ -9,8 +9,8 @@
 | 本次优化计划版本 | 待排期 |
 | 优先级 | P1（现场 P0–01 关闭证据按 P0 执行；不入既有核心分母） |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 |
-| 状态 | S4.2｜v0.6 终稿已由委托人明确确权。[独立终审与确权记录](../reviews/2026-12-24-req0289-v06-review.md) · 定向设计阻断 0 项。实施暂缓，须另获开发授权。0.44.2 r3 源码与本地候选均未通过，增补验收尚未执行 |
-| 授权边界 | 2026-12-24 仅确权 v0.6 终稿。既往 v0.2 补缺及复验授权仅作历史记录，不延续到本版。运行代码、执行架构、共享模块改造及实跑均须另获授权 |
+| 状态 | S3｜v0.6 终稿已由委托人明确确权，2026-12-24 开发授权已获得，实施中。[S3 授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)。0.44.2 r3 源码与本地候选历史 FAIL 保留，增补验收进行中 |
+| 授权边界 | 2026-12-24 委托人在确权 v0.6 后另行明示「授权开发，推进到 s5」：允许按 v0.6 R1–R4、Plan §2.3 与配套 UAT 修改运行代码、共享调度／排空／权限路径并实跑验证；仍受[授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)所列红线约束 |
 | 验收 | Spec SC-01–SC-05（完整性可解释、关单证据包、fail-closed 与权限不退化、P0–01 关单覆盖、既有回归与可观测）。复用历史证据，按授权补齐缺口 |
 | 2026-12-24 复核 | [终稿确权与授权记录](../reviews/2026-12-24-req0289-contract-review.md) · [历史时间线](../reviews/2026-12-24-req0289-authorization-history.md) · [验收用例](../qa/uat/suites/reconciliation-closure-pack/cases.md) |
 | 主 Spec | [lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) |
