@@ -4,7 +4,7 @@ import type {
   SourceSummary,
   SourcesResponse
 } from "./types";
-import { MCP_TOKEN_PLACEHOLDER } from "./mcpEndpoint";
+import { clientServerName, MCP_TOKEN_PLACEHOLDER } from "./mcpEndpoint";
 
 export type SetupStep = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -378,11 +378,10 @@ export function buildClientConfigs(
   endpointUrl: string,
   token: string = MCP_TOKEN_PLACEHOLDER,
   connectionId?: string,
-  brandSlug: string = "lucy"
+  brandSlug?: string
 ): Record<ClientType, ClientConfigItem> {
   const safeEndpoint = endpointUrl.trim() || MCP_ENDPOINT_PLACEHOLDER;
-  const slug = brandSlug.trim() || "lucy";
-  const serverName = connectionId ? `${slug}-${connectionId}` : `${slug}-data-agent`;
+  const serverName = clientServerName(brandSlug, connectionId);
 
   const cursorJson = JSON.stringify(
     {

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { DEFAULT_BRAND_SLUG } from "../../shared/brand-slug";
 import { apiGet } from "./apiClient";
 import {
   BRANDING_QUERY_KEY,
@@ -12,7 +13,7 @@ const FALLBACK: BrandingInfo = {
   productName: "Lucy",
   productTitle: "Lucy WebUI",
   tagline: "可信 Agent 数据层",
-  brandSlug: "lucy",
+  brandSlug: DEFAULT_BRAND_SLUG,
   productNameOverride: "",
   productTitleOverride: "",
   taglineOverride: "",
@@ -27,7 +28,7 @@ const FALLBACK: BrandingInfo = {
     productName: "Lucy",
     productTitle: "Lucy WebUI",
     tagline: "可信 Agent 数据层",
-    brandSlug: "lucy"
+    brandSlug: DEFAULT_BRAND_SLUG
   }
 };
 
