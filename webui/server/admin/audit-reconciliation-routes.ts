@@ -94,6 +94,7 @@ import {
   ReconciliationExecutionTimeoutError,
   ReconciliationResourceLimitError,
   ReconciliationWorkerReadError,
+  runReconciliationControlPermit,
   runReconciliationPageJob
 } from "./reconciliation-read-worker-client.js";
 import {
@@ -441,6 +442,14 @@ export async function openReconciliationContext(input: {
   entry?: CursorEndpoint;
   actor?: ReconciliationActorBinding;
   cursor?: unknown;
+  /** R2：可选把投影追平包进许可/预算控制；缺省直接调用 waitUntilProjectionCovers。 */
+  catchUp?: (args: {
+    store: import("../security/store.js").SecurityStore;
+    target: import("better-sqlite3").Database;
+    watermarkSeq: number;
+    deadlineMs: number;
+    signal?: AbortSignal;
+  }) => Promise<import("./reconciliation-context.js").ProjectionCoverageResult>;
 }): Promise<ReconciliationContextBundle> {
   const entry = input.entry ?? "usage";
   const windowHoursResult = resolveReconciliationWindowHours(input.filter);
@@ -530,12 +539,15 @@ export async function openReconciliationContext(input: {
   const dbGeneration = await dbGenerationOf(database);
   if (payload && payload.dbGeneration !== dbGeneration) throw new InvalidReconciliationCursor();
 
-  const coverage = await waitUntilProjectionCovers({
+  const coverageArgs = {
     store: security.value,
     target: database,
     watermarkSeq,
     deadlineMs: RECONCILIATION_PROJECTION_DEADLINE_MS
-  });
+  };
+  const coverage = input.catchUp
+    ? await input.catchUp(coverageArgs)
+    : await waitUntilProjectionCovers(coverageArgs);
 
   const reasons: string[] = [];
   if (!coverage.covered) reasons.push(`projection_not_covered:${coverage.reason}`);
@@ -958,6 +970,42 @@ function makeRequestAbortSignal(reply: FastifyReply): {
   };
 }
 
+/**
+ * R2/F13 — 打开对账上下文（含投影追平）在 audit_export 许可与重验控制下执行。
+ * 续页冻结 S 时若已覆盖则只做一次轻确认；未覆盖时逐批追平并检查截止/取消。
+ */
+async function openContextWithCatchUp(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  guardActor: ReturnType<typeof trustedActorFromRequest>,
+  input: Parameters<typeof openReconciliationContext>[0]
+): Promise<ReconciliationContextBundle> {
+  return openReconciliationContext({
+    ...input,
+    catchUp: async (args) => {
+      const abort = makeRequestAbortSignal(reply);
+      try {
+        return await runReconciliationControlPermit({
+          identity: actorPermitIdentity(guardActor),
+          signal: abort.signal,
+          revalidate: () => revalidateAuditReadAuthority(request),
+          run: async ({ remainingMs, signal }) => {
+            const coverage = await waitUntilProjectionCovers({
+              ...args,
+              deadlineMs: Math.min(args.deadlineMs, remainingMs()),
+              signal
+            });
+            if (signal.aborted) throw new Error("reconciliation control aborted");
+            return coverage;
+          }
+        });
+      } finally {
+        abort.dispose();
+      }
+    }
+  });
+}
+
 function sendReconciliationFailure(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -1085,7 +1133,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         }
         turnId = resolved;
       }
-      const bundle = await openReconciliationContext({
+      const bundle = await openContextWithCatchUp(request, reply, guard.actor, {
         filter: { turnId },
         metricUnit: "tool_call",
         mode,
@@ -1152,7 +1200,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
 
     const mode = readMode(request.query.mode);
     try {
-      const bundle = await openReconciliationContext({
+      const bundle = await openContextWithCatchUp(request, reply, guard.actor, {
         filter: request.query,
         metricUnit: "tool_call",
         mode,
@@ -1285,7 +1333,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       };
     }
     try {
-      const bundle = await openReconciliationContext({
+      const bundle = await openContextWithCatchUp(request, reply, guard.actor, {
         filter: request.query,
         metricUnit: "tool_call",
         mode,

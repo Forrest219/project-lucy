@@ -12,6 +12,12 @@ import { readFile } from "node:fs/promises";
 export const MIB = 1024 * 1024;
 export const RECONCILIATION_PAGE_HARD_DEADLINE_MS = 90_000;
 export const RECONCILIATION_REVALIDATE_BUDGET_MS = 500;
+
+/** 可调（测试/校准）：有界重验预算，默认 500 ms，计入等待 5 s。 */
+export function reconciliationRevalidateBudgetMs(): number {
+  const raw = Number(process.env.LUCY_RECONCILIATION_REVALIDATE_BUDGET_MS);
+  return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : RECONCILIATION_REVALIDATE_BUDGET_MS;
+}
 export const RECONCILIATION_WAIT_DEADLINE_MS = 5_000;
 export const RECONCILIATION_SAMPLE_MAX_AGE_MS = 2_000;
 export const BACKGROUND_HELPER_RESERVE_BYTES = 110 * MIB;

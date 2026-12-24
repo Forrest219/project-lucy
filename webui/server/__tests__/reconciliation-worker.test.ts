@@ -46,6 +46,11 @@ import {
   withBackgroundSlot
 } from "../runtime/background-slot.js";
 import { resetHeavyWorkCapacityForTests } from "../runtime/heavy-work-capacity.js";
+import {
+  beginInstanceShutdown,
+  markProcessServing,
+  resetProcessDrainForTests
+} from "../runtime/process-drain.js";
 
 function auditSchema(db: SqliteDatabase): void {
   db.exec(`
@@ -357,8 +362,13 @@ describe("REQ-0289 Plan §2.1/R3.2 内存准入与预算", () => {
     if (!denied.ok) expect(denied.reason).toBe("tree_gate_exceeded");
 
     delete process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES;
+    const savedVitest = process.env.VITEST;
     delete process.env.VITEST;
-    expect(await resolveReconciliationMemoryProfile()).toBeNull();
+    try {
+      expect(await resolveReconciliationMemoryProfile()).toBeNull();
+    } finally {
+      if (savedVitest !== undefined) process.env.VITEST = savedVitest;
+    }
   });
 });
 
@@ -633,5 +643,101 @@ describe("REQ-0289 F09 后台辅助任务与对账双向准入", () => {
     expect(denied).toBe(false);
     expect(ranAgain).toBe(false);
     expect(backgroundSlotBusy()).toBe(false);
+  });
+});
+
+describe("REQ-0289 F11/F13 交付前复核、重验截止与排空取消", () => {
+  let tmpDir: string;
+  let dbPath: string;
+  let db: SqliteDatabase;
+
+  beforeEach(async () => {
+    resetHeavyWorkCapacityForTests();
+    resetReconciliationMemoryBudgetForTests();
+    resetReconciliationIsolationForTests();
+    resetProcessDrainForTests();
+    tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-recon-f1113-"));
+    dbPath = path.join(tmpDir, "audit.sqlite");
+    db = new Database(dbPath);
+    auditSchema(db);
+    db.prepare(
+      `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, primary_status, ledger_seq)
+       VALUES (1, ?, 'u1', 'lucy_query', 'req-1', 'ok', 'succeeded', 0)`
+    ).run(new Date(Date.now() - 60_000).toISOString());
+  });
+
+  afterEach(async () => {
+    try {
+      db.close();
+    } catch {
+      /* ignore */
+    }
+    resetHeavyWorkCapacityForTests();
+    resetReconciliationMemoryBudgetForTests();
+    resetReconciliationIsolationForTests();
+    resetProcessDrainForTests();
+    delete process.env.LUCY_RECONCILIATION_REVALIDATE_BUDGET_MS;
+    delete process.env.LUCY_RECONCILIATION_AUTH_RECHECK_MS;
+    await rm(tmpDir, { recursive: true, force: true });
+  });
+
+  const usageJob = (): ReconciliationWorkerJob => ({
+    kind: "usage",
+    context: makeContext(),
+    configured: CONFIGURED,
+    limit: 2,
+    position: null,
+    expectedScopeDigest: null
+  });
+
+  it("F11 交付前权限失效：即使任务已算出结果也拒绝交付 401", async () => {
+    process.env.LUCY_RECONCILIATION_AUTH_RECHECK_MS = "5";
+    let calls = 0;
+    await expect(
+      runReconciliationPageJob({
+        job: usageJob(),
+        database: db,
+        identity: "account:test",
+        revalidate: async () => {
+          calls += 1;
+          return calls === 1
+            ? { ok: true }
+            : { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+        }
+      })
+    ).rejects.toMatchObject({ statusCode: 401, code: "AUTH_REQUIRED" });
+    expect(calls).toBeGreaterThanOrEqual(2);
+  });
+
+  it("F13 重验悬停：500 ms 先到返回 503 AUTH_STATE_UNAVAILABLE，不启动 Worker/不占预留", async () => {
+    process.env.LUCY_RECONCILIATION_REVALIDATE_BUDGET_MS = "5";
+    let release: (() => void) | undefined;
+    const hanging = new Promise<{ ok: true }>((resolve) => {
+      release = () => resolve({ ok: true });
+    });
+    await expect(
+      runReconciliationPageJob({
+        job: usageJob(),
+        database: db,
+        identity: "account:test",
+        revalidate: () => hanging as never
+      })
+    ).rejects.toMatchObject({ statusCode: 503, code: "AUTH_STATE_UNAVAILABLE" });
+    expect(reconciliationReservedBytes()).toBe(0);
+    release?.();
+  });
+
+  it("F10 排空先于完成：同步通知取消运行中任务，未提交返回 503 SERVICE_DRAINING", async () => {
+    markProcessServing();
+    const pending = runReconciliationPageJob({
+      job: usageJob(),
+      database: db,
+      identity: "account:test",
+      revalidate: async () => ({ ok: true })
+    });
+    const shutdown = beginInstanceShutdown({ drainBudgetMs: 50 });
+    await expect(pending).rejects.toMatchObject({ statusCode: 503, code: "SERVICE_DRAINING" });
+    await shutdown;
+    expect(reconciliationReservedBytes()).toBe(0);
   });
 });

@@ -29,7 +29,7 @@ import {
 } from "./reconciliation-execution-core.js";
 import {
   RECONCILIATION_PAGE_HARD_DEADLINE_MS,
-  RECONCILIATION_REVALIDATE_BUDGET_MS,
+  reconciliationRevalidateBudgetMs,
   reserveReconciliationMemory
 } from "./reconciliation-memory-budget.js";
 import {
@@ -41,6 +41,11 @@ import {
   reconciliationIsolationCount
 } from "./reconciliation-isolation.js";
 import { validateReconciliationWorkerOutcome } from "./reconciliation-result-validator.js";
+import {
+  SERVICE_DRAINING,
+  SERVICE_DRAINING_MESSAGE,
+  getProcessDrain
+} from "../runtime/process-drain.js";
 
 export class ReconciliationControlError extends Error {
   readonly statusCode: number;
@@ -101,6 +106,82 @@ export type ReconciliationWorkerHandle = {
 };
 
 let workerJobSeq = 0;
+const RECONCILIATION_CLEANUP_RESERVE_MS = 2_000;
+function authRecheckIntervalMs(): number {
+  const raw = Number(process.env.LUCY_RECONCILIATION_AUTH_RECHECK_MS);
+  return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 100;
+}
+
+const activeJobControllers = new Set<AbortController>();
+let drainListenerTarget: ReturnType<typeof getProcessDrain> | null = null;
+
+function installDrainCancellation(): void {
+  const current = getProcessDrain();
+  if (drainListenerTarget === current) return;
+  drainListenerTarget = current;
+  current.registerDrainingSyncListener(() => {
+    for (const controller of [...activeJobControllers]) {
+      try {
+        controller.abort("draining");
+      } catch {
+        /* ignore */
+      }
+    }
+  });
+}
+
+function drainingError(): ReconciliationControlError {
+  return new ReconciliationControlError(503, SERVICE_DRAINING, SERVICE_DRAINING_MESSAGE);
+}
+
+function mapReconciliationError(error: unknown, signal?: AbortSignal): Error {
+  if (error instanceof WorkloadCapacityBusyError) {
+    return new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务较多，请稍后重试。", {
+      retryAfterSeconds: 1,
+      detail: { reason: "capacity" }
+    });
+  }
+  if (error instanceof ReconciliationControlError) {
+    if (error.statusCode === 499 && signal?.aborted) {
+      if (signal.reason === "draining") return drainingError();
+      return error;
+    }
+    return error;
+  }
+  if (
+    error instanceof ReconciliationExecutionTimeoutError ||
+    error instanceof ReconciliationResourceLimitError ||
+    error instanceof ReconciliationWorkerReadError
+  ) {
+    return error;
+  }
+  if (signal?.aborted || (error as { code?: string })?.code === "HEAVY_WORK_ABORTED") {
+    if (signal?.reason === "draining") return drainingError();
+    return new ReconciliationControlError(499, "HEAVY_WORK_ABORTED", "请求已取消，请重试。");
+  }
+  if ((error as { code?: string })?.code === "RECONCILIATION_RESOURCE_LIMIT") {
+    return new ReconciliationResourceLimitError(error instanceof Error ? error.message : "对账工作量超限");
+  }
+  return new ReconciliationWorkerReadError(error instanceof Error ? error.message : "对账只读执行失败");
+}
+
+async function boundedRevalidate(
+  revalidate: () => Promise<RevalidateOutcome>,
+  budgetMs: number
+): Promise<{ kind: "result"; outcome: RevalidateOutcome } | { kind: "timeout" }> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      revalidate().then((outcome) => ({ kind: "result" as const, outcome })),
+      new Promise<{ kind: "timeout" }>((resolve) => {
+        timer = setTimeout(() => resolve({ kind: "timeout" }), Math.max(1, budgetMs));
+        timer.unref?.();
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 function isOutOfMemoryError(error: Error): boolean {
   return /out of memory|heap|allocation failed|Invalid array length/i.test(error.message);
@@ -379,6 +460,7 @@ export async function runReconciliationPageJob(input: {
   revalidate: () => Promise<RevalidateOutcome>;
   hardDeadlineMs?: number;
 }): Promise<ReconciliationWorkerJobResult> {
+  installDrainCancellation();
   if (reconciliationIsolationCount() > 0) {
     throw new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务资源暂不可用，请稍后重试。", {
       retryAfterSeconds: 1,
@@ -386,8 +468,13 @@ export async function runReconciliationPageJob(input: {
     });
   }
   const hardDeadlineMs = input.hardDeadlineMs ?? RECONCILIATION_PAGE_HARD_DEADLINE_MS;
-  const startedAt = performance.now();
-  const deadlineAt = startedAt + hardDeadlineMs;
+  const enqueueAt = performance.now();
+  const deadlineAt = enqueueAt + hardDeadlineMs;
+  const jobController = new AbortController();
+  activeJobControllers.add(jobController);
+  const forwardAbort = () => jobController.abort(input.signal?.reason ?? "aborted");
+  if (input.signal?.aborted) forwardAbort();
+  else input.signal?.addEventListener("abort", forwardAbort, { once: true });
 
   try {
     return await submitHeavyWork({
@@ -409,41 +496,57 @@ export async function runReconciliationPageJob(input: {
           markSettled?.();
           markSettled = null;
         };
+        const onCoordinatorAbort = () => {
+          if (!jobController.signal.aborted) jobController.abort("cancelled");
+        };
+        ctx.signal.addEventListener("abort", onCoordinatorAbort, { once: true });
 
         let admission: Awaited<ReturnType<typeof reserveReconciliationMemory>> | null = null;
         let handle: ReconciliationWorkerHandle | null = null;
         let primaryError: unknown = null;
         let outcome: ReconciliationWorkerJobResult | null = null;
+        const authState: { failure: RevalidateOutcome | null } = { failure: null };
+        let watcherBusy = false;
+        let watcher: NodeJS.Timeout | undefined;
 
         try {
           if (deadlineAt - performance.now() <= 0) {
             throw new ReconciliationExecutionTimeoutError();
           }
 
-          // 1) 无副作用、可取消的有界只读重验（≤500 ms，计入等待预算）。
-          const revalidateBudgetMs = Math.min(
-            RECONCILIATION_REVALIDATE_BUDGET_MS,
-            Math.max(1, deadlineAt - performance.now())
+          // 1) F13 有界重验截止 = min(入队+5 s, 占位+500 ms, 硬截止−清理预留)。
+          const occupiedAt = performance.now();
+          const waitDeadlineAt = enqueueAt + HEAVY_WAIT_DEADLINE_MS;
+          const revalidateDeadlineAt = occupiedAt + reconciliationRevalidateBudgetMs();
+          const hardRevalidateDeadlineAt = deadlineAt - RECONCILIATION_CLEANUP_RESERVE_MS;
+          const effectiveRevalidateDeadline = Math.min(
+            waitDeadlineAt,
+            revalidateDeadlineAt,
+            hardRevalidateDeadlineAt
           );
-          let timer: NodeJS.Timeout | undefined;
-          const revalidated = await Promise.race([
-            input.revalidate(),
-            new Promise<RevalidateOutcome>((resolve) => {
-              timer = setTimeout(
-                () =>
-                  resolve({
-                    ok: false,
-                    status: 503,
-                    code: "AUTH_STATE_UNAVAILABLE",
-                    message: "认证状态暂不可用，请稍后重试或联系部署人员"
-                  }),
-                revalidateBudgetMs
-              );
-              timer.unref?.();
-            })
-          ]);
-          if (timer) clearTimeout(timer);
-          if (ctx.signal.aborted) {
+          const raced = await boundedRevalidate(
+            input.revalidate,
+            effectiveRevalidateDeadline - performance.now()
+          );
+          if (raced.kind === "timeout") {
+            if (
+              hardRevalidateDeadlineAt <= waitDeadlineAt &&
+              hardRevalidateDeadlineAt <= revalidateDeadlineAt
+            ) {
+              throw new ReconciliationExecutionTimeoutError();
+            }
+            if (waitDeadlineAt <= revalidateDeadlineAt) {
+              throw new WorkloadCapacityBusyError();
+            }
+            throw new ReconciliationControlError(
+              503,
+              "AUTH_STATE_UNAVAILABLE",
+              "认证状态暂不可用，请稍后重试或联系部署人员"
+            );
+          }
+          const revalidated = raced.outcome;
+          if (jobController.signal.aborted) {
+            if (jobController.signal.reason === "draining") throw drainingError();
             throw new ReconciliationControlError(499, "HEAVY_WORK_ABORTED", "请求已取消，请重试。");
           }
           if (deadlineAt - performance.now() <= 0) {
@@ -458,6 +561,26 @@ export async function runReconciliationPageJob(input: {
               detail: { reason: "paused", gate: "slot_isolated" }
             });
           }
+
+          // F11：运行期间每 ≤100 ms 复核权限；失效即取消任务、在交付前拒绝。
+          watcher = setInterval(() => {
+            if (watcherBusy || jobController.signal.aborted) return;
+            watcherBusy = true;
+            void (async () => {
+              try {
+                const next = await input.revalidate();
+                if (!next.ok) {
+                  authState.failure = next;
+                  jobController.abort("auth");
+                }
+              } catch {
+                /* 瞬时读取异常：下一次复核继续 */
+              } finally {
+                watcherBusy = false;
+              }
+            })();
+          }, authRecheckIntervalMs());
+          watcher.unref?.();
 
           // 2) 分档内存准入与预留；不满足则 429 WORKLOAD_CAPACITY_BUSY（paused）。
           admission = await reserveReconciliationMemory();
@@ -479,7 +602,7 @@ export async function runReconciliationPageJob(input: {
               job: input.job,
               timeoutMs: remainingMs,
               maxOldGenerationSizeMb: admission.profile.workerMaxHeapMb,
-              signal: ctx.signal
+              signal: jobController.signal
             });
           } else {
             handle = runInMemoryTransport(input.database, input.job);
@@ -492,6 +615,8 @@ export async function runReconciliationPageJob(input: {
         } catch (error) {
           primaryError = error;
         } finally {
+          if (watcher) clearInterval(watcher);
+          ctx.signal.removeEventListener("abort", onCoordinatorAbort);
           const finishingHandle = handle;
           const reserved = admission;
           if (finishingHandle) {
@@ -515,8 +640,12 @@ export async function runReconciliationPageJob(input: {
           }
         }
 
+        if (jobController.signal.reason === "draining") throw drainingError();
+        if (authState.failure && !authState.failure.ok) {
+          const failure = authState.failure;
+          throw new ReconciliationControlError(failure.status, failure.code, failure.message);
+        }
         if (reconciliationIsolationCount() > 0) {
-          // 本任务或并发任务处于隔离：不得交付成功结果。
           if (primaryError) throw primaryError;
           throw new ReconciliationControlError(503, "RECONCILIATION_RESOURCE_LIMIT", "对账任务停工未确认，槽位已隔离", {
             detail: { reason: "isolated" }
@@ -524,30 +653,96 @@ export async function runReconciliationPageJob(input: {
         }
         if (primaryError) throw primaryError;
         if (!outcome) throw new ReconciliationWorkerReadError("对账 Worker 未返回结果");
+        // 交付前最后一次权威复核（同一同步交付点之前）。
+        const finalAuth = await input.revalidate();
+        if (!finalAuth.ok) {
+          throw new ReconciliationControlError(finalAuth.status, finalAuth.code, finalAuth.message);
+        }
+        if (jobController.signal.reason === "draining") throw drainingError();
         return outcome;
       }
     });
   } catch (error) {
-    if (error instanceof WorkloadCapacityBusyError) {
-      throw new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务较多，请稍后重试。", {
-        retryAfterSeconds: 1,
-        detail: { reason: "capacity" }
-      });
-    }
-    if ((error as { code?: string })?.code === "HEAVY_WORK_ABORTED" || input.signal?.aborted) {
-      throw new ReconciliationControlError(499, "HEAVY_WORK_ABORTED", "请求已取消，请重试。");
-    }
-    if (error instanceof ReconciliationControlError) throw error;
-    if (error instanceof ReconciliationExecutionTimeoutError) throw error;
-    if (error instanceof ReconciliationResourceLimitError) throw error;
-    if ((error as { code?: string })?.code === "RECONCILIATION_RESOURCE_LIMIT") {
-      throw new ReconciliationResourceLimitError(
-        error instanceof Error ? error.message : "对账工作量超限"
-      );
-    }
-    if (error instanceof ReconciliationWorkerReadError) throw error;
-    throw new ReconciliationWorkerReadError(
-      error instanceof Error ? error.message : "对账只读执行失败"
-    );
+    throw mapReconciliationError(error, jobController.signal);
+  } finally {
+    activeJobControllers.delete(jobController);
+    input.signal?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+/**
+ * R2/F13 — 控制型许可（投影追平等主进程有界步骤也用同一 audit_export 运行位）。
+ * 不做内存预留或 Worker；只做同步停工承诺登记、≤500 ms 重验、截止与取消。
+ */
+export async function runReconciliationControlPermit<T>(input: {
+  identity: string;
+  signal?: AbortSignal;
+  revalidate: () => Promise<RevalidateOutcome>;
+  hardDeadlineMs?: number;
+  run: (control: { remainingMs: () => number; signal: AbortSignal }) => Promise<T>;
+}): Promise<T> {
+  installDrainCancellation();
+  if (reconciliationIsolationCount() > 0) {
+    throw new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务资源暂不可用，请稍后重试。", {
+      retryAfterSeconds: 1,
+      detail: { reason: "paused", gate: "slot_isolated" }
+    });
+  }
+  const deadlineAt = performance.now() + (input.hardDeadlineMs ?? RECONCILIATION_PAGE_HARD_DEADLINE_MS);
+  const controller = new AbortController();
+  activeJobControllers.add(controller);
+  const forwardAbort = () => controller.abort(input.signal?.reason ?? "aborted");
+  if (input.signal?.aborted) forwardAbort();
+  else input.signal?.addEventListener("abort", forwardAbort, { once: true });
+  try {
+    return await submitHeavyWork({
+      class: "audit_export",
+      identity: input.identity,
+      deadlineMs: HEAVY_WAIT_DEADLINE_MS,
+      signal: input.signal,
+      run: async (ctx) => {
+        const settleRef: { fn: (() => void) | null } = { fn: null };
+        const settled = new Promise<void>((resolve) => {
+          settleRef.fn = resolve;
+        });
+        ctx.registerSettle(() => settled);
+        const onCoordinatorAbort = () => {
+          if (!controller.signal.aborted) controller.abort("cancelled");
+        };
+        ctx.signal.addEventListener("abort", onCoordinatorAbort, { once: true });
+        try {
+          const raced = await boundedRevalidate(
+            input.revalidate,
+            Math.min(reconciliationRevalidateBudgetMs(), deadlineAt - performance.now())
+          );
+          if (raced.kind === "timeout") {
+            throw new ReconciliationControlError(
+              503,
+              "AUTH_STATE_UNAVAILABLE",
+              "认证状态暂不可用，请稍后重试或联系部署人员"
+            );
+          }
+          if (!raced.outcome.ok) {
+            throw new ReconciliationControlError(raced.outcome.status, raced.outcome.code, raced.outcome.message);
+          }
+          if (controller.signal.aborted) {
+            if (controller.signal.reason === "draining") throw drainingError();
+            throw new ReconciliationControlError(499, "HEAVY_WORK_ABORTED", "请求已取消，请重试。");
+          }
+          return await input.run({
+            remainingMs: () => Math.max(1, deadlineAt - performance.now()),
+            signal: controller.signal
+          });
+        } finally {
+          ctx.signal.removeEventListener("abort", onCoordinatorAbort);
+          settleRef.fn?.();
+        }
+      }
+    });
+  } catch (error) {
+    throw mapReconciliationError(error, controller.signal);
+  } finally {
+    activeJobControllers.delete(controller);
+    input.signal?.removeEventListener("abort", forwardAbort);
   }
 }
