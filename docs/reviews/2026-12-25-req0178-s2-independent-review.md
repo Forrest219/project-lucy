@@ -2,20 +2,20 @@
 
 | 字段 | 内容 |
 |---|---|
-| 评审日期 | 2026-12-25 |
-| 评审对象 | [REQ-0178 Spec v0.3](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [Plan v0.3](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
-| 基线锚点 | `main @ 2a8feae9` · 上游已定稿 [REQ-0251 v0.2 (S2)](../specs/lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4 (S2)](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) · [REQ-0177 v0.3](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |
+| 评审日期 | 2026-12-25（二轮源码级交叉复核闭合） |
+| 评审对象 | [REQ-0178 Spec v0.4](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [Plan v0.4](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
+| 基线锚点 | `main @ 2a8feae9` · 上游已定稿 [REQ-0251 v0.2 (S2)](../specs/lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4 (S2)](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) · [REQ-0177 v0.4 (S2)](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |
 | 评审结论 | **READY（可推进至 S2 终稿确权；未授予 S3 开发授权）** |
-| 剩余 Major 阻塞 | 无（0 项） |
+| 剩余 Major 阻塞 | 无（0 项；二轮源码级复核检出的 4 项 Major 均已在 v0.4 闭合） |
 
-## 核对结论
+## 二轮源码级复核闭合清单（v0.3 → v0.4）
 
-1. **高危隔离与 `REQ-0262` 内置角色双 ID 保护**：`lucy_ops_agent_apply` 与 `lucy_ops_token_issue` 仅限委托上限内的普通窄包目标；宽包、控制面写角色及 `REQ-0262` §2.3 内置高权／遥测角色（新旧双 ID 等价拦截）一律返回 `OWNER_REQUIRED` 且零明文输出；`issue`/`renew`/`revoke`/启停/绑定逐动作独立授权；§7.2.2 完整保留原 SC-06–08 的 Owner WebUI 正向＋MCP 高危负控双臂模型。
-2. **明文单次交付与幂等重放边界**：明文仅在首次持久且运行确认完成的 `issue` 响应中交付一次、永不落盘；回包丢失后的同 `idempotency_key` 重放（绑定 `(delegate_agent_id, action, target_agent_id, candidate_fingerprint)`，复用 `REQ-0252`/`wal-operation-claims.ts`）仅返回脱敏回执（`token_id`、`token_display_hint`、`plaintext_already_delivered: true`），严禁回显或静默重生第二把钥匙；明文丢失唯一恢复路径为显式 `revoke` + 新键 `issue`。
-3. **委托权威统一**：与 `REQ-0177` §8.2.1／`REQ-0251` v0.2 共享同一 `admins.yaml` `duty_policy.mcp_delegations`、`digest`/CAS 与零僵尸委托交集裁决。
+1. **工具命名、逐动作授权与 `renew` 语义冻结（Major-1 已闭合）**：正式冻结只读工具 `gov_agent_read`（别名 `lucy_ops_agent_read`）、`gov_token_read`（别名 `lucy_ops_token_read`）及写工具 `gov_agent_apply`（别名 `lucy_ops_agent_apply`）、`gov_token_apply`（对齐总纲 L344，别名 `lucy_ops_token_issue`）；扩展 `allow.ops[].actions` 显式拆分 `bind`/`toggle`/`constraints` 与 `issue`/`renew`/`revoke`（缺 `actions` 一律 fail-closed）；对照 `tokens.ts:1466-1716` 冻结 `renew` 仅严延展 `expires_at` 不轮换密钥、不产生明文。
+2. **个人行限制现网 Schema 边界闭合（Major-2 已闭合）**：核验 `agent-constraints.ts:134-179` 中 `User.constraints` 仅支持内联 v1 谓词、不支持模板引用。v0.4 冻结仅允许在委托白名单 `(connection, source, column, allowed_values_subset)` 内做等值/`IN` 收窄（或 S3 扩展 `template_ref` 展开白名单静态模板），严禁任意谓词或放宽既有 `constraints`。
+3. **单轨唯一幂等权威与键映射（Major-3 已闭合）**：消除 `audit.sqlite` `ops_operations` 与 Access WAL `idempotency_keys` 双库裂脑风险，冻结 WAL 模式以 `idempotency_keys` 为唯一源、legacy 模式以 `ops_operations` 为唯一源；固化确定性 UUIDv8 `operation_id`、`actor = "mcp:" + delegate_agent_id`、`request_digest`（角色 ID 先按 `REQ-0262` §2.3 规范化再哈希）及同键异参 `409 IDEMPOTENCY_CONFLICT`。
+4. **封堵 3 处现网安全盲区（Major-4 已闭合）**：① 强制 C3 `issue` 必须持久提交且 `runtimeAck === true` 才返回一次明文，禁止沿用 `tokens.ts:1001-1025, 1120-1155` 普通分支放宽逻辑；② 强制高危启停／删除判定采用 `rolesTouchAllEnabledWidePackage`（`some` 语义），修复现网 `agents.ts:2909,3450` `every` 漏防混合 `[宽包, 窄包]` 角色；③ 明确 S3 补齐 `DELETE .../tokens/:label`（`tokens.ts:1171`）的 `dryRun` 预览能力；同步清理 Plan 残留 `S0`/`未终稿确权` 旧文案。
 
-## S3 实施期参考提示（Minor，非 S2 阻塞）
+## S3 开工硬前置（非 S2 阻塞）
 
-1. 同 `idempotency_key` 携带不同 `(delegate_agent_id, action, target_agent_id, candidate_fingerprint)` 时显式返回 `IDEMPOTENCY_CONFLICT`（`409`），而非回放旧回执。
-2. 在 S3 明确 `renew` 仅延展过期元数据还是可能轮换密钥；若涉及新密钥生成，须严格绑定同一单次明文交付与 `plaintext_already_delivered: true` 重放契约。
-3. 计算 `candidate_fingerprint` 前先对角色 ID 执行 `REQ-0262` §2.3 规范化，防止中性 ID 与旧 ID 别名产生不同幂等指纹。
+1. 先等待 `REQ-0251` 与 `REQ-0177` 底座（`admins-store.ts` 根级保留/CAS、`allow.ops` 双轨与 `actions` 白名单、`all-enabled-wide-package.ts` 补齐）就绪。
+2. S3 实施中须对 `tokens.ts` 普通分支 `runtimeAck === false` 负控与混合 `[宽包, 窄包]` Agent 启停负控落地自动化阻断测试。

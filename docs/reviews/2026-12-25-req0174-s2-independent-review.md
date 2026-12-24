@@ -2,23 +2,20 @@
 
 | 字段 | 内容 |
 |---|---|
-| 评审日期 | 2026-12-25 |
-| 评审对象 | [REQ-0174 Spec v0.2](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) · [Plan v0.2](../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) |
-| 基线锚点 | `main @ 2a8feae9` · 上游已定稿 [REQ-0251 v0.2 (S2)](../specs/lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4 (S2)](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) |
+| 评审日期 | 2026-12-25（二轮源码级交叉复核闭合） |
+| 评审对象 | [REQ-0174 Spec v0.3](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) · [Plan v0.3](../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) |
+| 基线锚点 | `main @ 2a8feae9` · 上游已定稿 [REQ-0251 v0.2 (S2)](../specs/lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4 (S2)](../specs/lucy-20261212-system-contracts-decodenaming-spec.md)（含 `9f724c78` `builtin_id_schema_version: 3` 与 WAL 同步合同） |
 | 评审结论 | **READY（可推进至 S2 终稿确权；未授予 S3 开发授权）** |
-| 剩余 Major 阻塞 | 无（0 项） |
+| 剩余 Major 阻塞 | 无（0 项；二轮源码级复核检出的 4 项 Major 均已在 v0.3 闭合） |
 
-## 核对结论
+## 二轮源码级复核闭合清单（v0.2 → v0.3）
 
-1. **原 §6 四项待决设计项全部闭合**：
-   - **五类权威载体与写冻结参与方（D1）**：精确锚定 `main @ 2a8feae9`（`admins.yaml`/`admins-store.ts`/`bootstrap.ts`、`access-store` WAL、`semantic-assets`/`publish-authority`、`metric-store.ts` `.metric-move-*.json`、`budget`/`audit`），要求捕获前收敛或拒绝未决跨域移动日志。
-   - **独立带外安全基线（D4）**：冻结 `security_baseline.json`（备份归档外 `0700`/`0600` 私有目录），按单调 `duty_policy.generation`/`policy_revision` 与完整性摘要比较，杜绝循环自证与 wall clock 推断。
-   - **SC-05 既有合法 Owner 恢复入口可达性（D4）**：`isolated` 态下导入历史 MCP Token/Session 全部 fail-closed，同时保留现有 `/admin/{accounts,tokens,agents,roles}` 及 `REQ-0251` v0.2 Owner 可信治理支路仅供带外核验确认的活跃 Owner 完成持久吊销与显式重签，严禁自动重开 `bootstrap.ts`。
-   - **任务账本与格式兼容（D1/D2）**：任务账本独立于被捕获业务状态边界之外（防止自我突变），manifest 锁定 `schema_version: 1` 严格拒收未知主版本并登记 `REQ-0262` §2.3 双 ID 兼容矩阵。
-2. **有界冻结与一致副本**：30s 默认／60s 上限有界冻结与超时释放自有锁；SQLite 采用 Online Backup API / `VACUUM INTO` 一致副本（不直接复制热文件漏 WAL）；恢复仅写独立空目标卷。
+1. **全仓权威载体与 6 个 SQLite 库闭环分类（Major-1 已闭合）**：补齐原稿致命遗漏的 **`.ktx-ui/security.sqlite`**（`bootstrap_state`/`admin_sessions`/`admin_account_state`/`security_events`/`wiki_access_*`，防重建空库静默重开 bootstrap）、`ktx.yaml`、两处数据库连接密码目录、卷外 OIDC/SMTP/bootstrap 私有材料引用、`<contentRoot>` 业务资产（`wiki`/`skills`/`caliber-bindings`/`semantic-tasks`/`evals`/`branding`）、发布状态文件（含 `field-exposure/serving-generation.json`）及全部 6 个 SQLite 库归类（4 个必纳权威 + `detail-fetch.sqlite`/`.ktx/db.sqlite` 显式排除／重建）；同时修正 `question-budget-lifecycle.ts`、`sqlite-metadata.ts`、`compiled-manifest-store.ts` 三处错配代码锚点。
+2. **跨进程／多线程写冻结与解包权限硬校验（Major-2 已闭合）**：D2 明确冻结屏障覆盖 `lucy-control-plane`、split-process `lucy-mcp-proxy`、`ktx-daemon`、独立子进程 `wal-role-commit-worker.ts`（并记 S3 修复其硬编码 `/data/lucy/.ktx-ui/wal-worker.log`）、写入/维护 `worker_threads`、后台定时器及排空阻断 WAL checkpoint 的只读 workers；D3 强制 `db.backup()`/`VACUUM INTO`、清 `-wal`/`-shm`、禁硬链接（`nlink === 1`）、恢复 `0700`/`0600` 权限并执行 `sync_runtime_mirror` + KTX reload + `serving-generation.json` 校验。
+3. **历史 WebUI Session 零复活双保险与 SC-05 本地密码 Owner 恢复路径（Major-3 已闭合）**：将原 Minor 升格为强制正文合同——恢复目标卷时严禁继承旧 `.ktx-ui/webui-session-secret`（并核验外部 `LUCY_WEBUI_SESSION_SECRET` 已轮换）**且**离线 SQL 吊销目标 `security.sqlite` 全部 `admin_sessions` 并递增 `admin_account_state.session_epoch`；明确 `isolated` 态阻断历史 MCP Token 与历史 Cookie，同时允许带外确认的当前有效本地密码 Owner 新鲜登录控制面完成持久吊销与重签。
+4. **实例 ID 统一与操作账本 `restore_epoch`（Major-4 已闭合）**：`logical_instance_id` 统一复用现网 `.ktx-ui/semantic-instance-id`（`semantic-release-snapshots.ts:25,115-141`）；`audit.sqlite` 操作历史保留只读追溯并引入 `restore_epoch` 参与 `instance_binding`，防止跨恢复点 `idempotency_key` 碰撞；`security_baseline.json` 明确采用 temp-write + `fsync` + rename 原子替换。
 
-## S3 实施期参考提示（Minor，非 S2 阻塞）
+## S3 开工硬前置（非 S2 阻塞）
 
-1. SC-05 恢复启动时须明确轮换／失效从归档导入的 WebUI Session 签名密钥与历史 Cookie，确保带外确认的活跃 Owner 必须经过恢复后的新鲜认证。
-2. 在 S3 明确 `REQ-0252` SQLite 操作账本／回执的恢复边界（纳入恢复点或随新 `instance_binding`/epoch 隔离），防止恢复后旧 `idempotency_key` 发生回执冲突。
-3. 带外 `security_baseline.json` 写入须采用 temp-write + `fsync` + rename 原子替换，且文件缺失或不可解析时严格进入 `isolated` fail-closed 模式。
+1. 先待 `REQ-0251` 改造 `webui/server/auth/admins-store.ts` 支持根级字段保留（防现有写路径静默擦除 `duty_policy`），再落地 `security_baseline.json` 导出与恢复准入比较器。
+2. 独立卷恢复 E2E 须使用隔离目录验证 `wal-role-commit-worker.ts` 日志路径隔离及 `wal-location.ts` `0700`/`0600`/`nlink===1` 硬校验。

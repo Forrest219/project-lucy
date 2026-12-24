@@ -2,20 +2,20 @@
 
 | 字段 | 内容 |
 |---|---|
-| 评审日期 | 2026-12-25 |
-| 评审对象 | [REQ-0253 Spec v0.2](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) · [Plan v0.2](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) |
-| 基线锚点 | `main @ 2a8feae9` · 上游已定稿 [REQ-0251 v0.2 (S2)](../specs/lucy-20261212-ops-duty-separation-spec.md) · [REQ-0252 (S5)](../specs/lucy-20261212-mcp-tool-registry-and-operation-authority-spec.md) · [REQ-0262 v0.4 (S2)](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) |
+| 评审日期 | 2026-12-25（二轮源码级交叉复核闭合） |
+| 评审对象 | [REQ-0253 Spec v0.3](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) · [Plan v0.3](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) |
+| 基线锚点 | `main @ 2a8feae9` · 上游已定稿 [REQ-0251 v0.2 (S2)](../specs/lucy-20261212-ops-duty-separation-spec.md)（含 `9f724c78` 241 路由分类前置）· [REQ-0252 (S5)](../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) · [REQ-0262 v0.4 (S2)](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) |
 | 评审结论 | **READY（可推进至 S2 终稿确权；未授予 S3 开发授权）** |
-| 剩余 Major 阻塞 | 无（0 项） |
+| 剩余 Major 阻塞 | 无（0 项；二轮源码级复核检出的 4 项 Major 均已在 v0.3 闭合） |
 
-## 核对结论
+## 二轮源码级复核闭合清单（v0.2 → v0.3）
 
-1. **上游职责与命名契约对齐**：WebUI 主体锁定不可变 `account_uid`（`webui/server/auth/admins-store.ts`、`account-state.ts:65,116-142`），采用 `REQ-0251` v0.2 单条 grant 原子匹配后再逻辑 OR 公式（禁笛卡尔拼接、禁静默提升 `view`）；`source.metadata`（`list/read`, `metric_binding`）消费 `REQ-0262` §2.3 规范 `connection_id` 并阻止 `platform-telemetry`／`lucy-ops` 隐式暴露为业务指标绑定候选。
-2. **代码现状与 S3 激活前置校准**：已修正原草案对 `webui/server/metric-store.ts` 的陈旧假设，实核 `PendingMoveJournal`（`.metric-move-<id>.json`, `L380–L582`）与进程内 `activeMove`/`moveGeneration`（`L390–L391, L590–L632, L853–L945`），并将三项剩余缺口（与 `REQ-0252` 共享操作账本 `operation_id` 交叉对账且禁静默 `unlink`、多进程已提交目录代次快照、`.corrupt`/混合态受控恢复入口）锁定为 S3 启用前硬门禁。
-3. **线级一致性与回执**：强 ETag `If-Match`／`If-None-Match: *`、lookup 先于新操作 CAS、以及 `?operation_id=<id>` 先于列表／对象存在性分派（确保已删除指标仍可查脱敏回执）闭环。
+1. **独立站点能力注册表与 MCP `TOOL_REGISTRY` 边界（Major-1 已闭合）**：核验 `webui/server/mcp/tool-registry.ts:634-694` 强制 MCP 工具前缀且被下游作为 MCP 工具全集遍历。v0.3 明确 WebUI-only 指标能力与 `source.metadata` 落在 `REQ-0251` 独立站点端点能力注册表，不污染 MCP `TOOL_REGISTRY`。
+2. **跨面共享操作账本物理载体与命名空间对齐（Major-2 已闭合）**：核验 `operationNamespaceForTool()` 在 `main @ 2a8feae9` 为 0 处调用且现存三张操作表均强绑定子域。v0.3 在 `.ktx-ui/audit.sqlite` 冻结跨面共享操作表 `shared_operations`/`shared_operation_plans`，并对齐 `webui/server/security/request-actor.ts:123-127` 将 WebUI 主体命名空间统一为 `account:<account_uid>`（替代 `webui:<account_uid>`，同时明确 `open` 模式落入 `legacy`）。
+3. **`metrics.ts` 数据源与 `PUT` 防误清改造契约（Major-3 已闭合）**：核验 `metrics.ts:105-218`/`metric-checks.ts:235-320` 现网直扫磁盘且未排除 `lucy-ops`、`healthCache` 为全局缓存、`PUT` 省略 `binding` 会被 Schema 默认值清空。v0.3 强制 S3 切至 committed source map（`loadSourceMapSnapshot()`）、按 `REQ-0262` 先规范化再排除 `platform-telemetry`/`lucy-ops`、按主体隔离 `healthCache`、区分保留占位与显式解绑并接入 `config_change_log`。
+4. **跨进程目录代与恢复协议＋设计态 Q1–Q6（Major-4 已闭合）**：在 `metric-store.ts` 现有单进程 `PendingMoveJournal` 上冻结跨进程合作文件锁 `.ktx-ui/locks/metric-domain-<domain>.lock`、`fsync`、`.ktx-ui/metric-catalog-generation.json` 与 `.corrupt` 受控恢复入口；补齐路径段穿越校验与设计态交互评审 Q1–Q6，并修复本审阅记录中 `REQ-0252` 原错误文件名链接。
 
-## S3 实施期参考提示（Minor，非 S2 阻塞）
+## S3 开工硬前置（非 S2 阻塞）
 
-1. 在 S3 中将 `REQ-0252` 幂等键严格绑定规范请求指纹，防止同 `idempotency_key` 换 body/ETag 时误返回旧回执（须返回 `409 Conflict`），并校验 `?operation_id` 调用者仍具当前范围或 `receipt.read`。
-2. 域路径边界匹配前拒绝 `<domain>.<name>` 中的路径分隔符、穿越字符、百分号编码及空段；导入批次在 S3 明确全拒（越权）与 I/O 部分终态的区分回执结构。
-3. `source.metadata` 过滤器在判定排除 `platform-telemetry` 前先执行 `REQ-0262` §2.3 别名规范化，避免旧 `lucy-ops` 缓存载荷绕过过滤。
+1. 先等待 `REQ-0251`（含 `admins.yaml` `duty_policy`、站点端点能力注册表与 241 路由分类）与 `REQ-0262` Wave P0 落地，并创建 `audit.sqlite` `shared_operations`/`shared_operation_plans` 底座。
+2. 补齐 `publicAdminView`/`ownerAdminView` 暴露只读 `accountUid`，并在激活 `enforced` 写面前取得三处局部故障注入与跨进程并发验证证据。

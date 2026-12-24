@@ -3,9 +3,9 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 实施 Plan |
-| 版本 / 日期 | v0.2 / 2026-12-25 |
-| 状态 | S2｜终稿已确权（v0.2，2026-12-25 独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md)）；设计冻结，未获开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 委托人批准 0.45 第二批套件推进至 S2 定稿；未获 S3 开发授权前不得修改运行代码、导航 IA、设计系统正文或页面实现 |
+| 版本 / 日期 | v0.3 / 2026-12-25 |
+| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md)）；设计冻结，未获开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 授权边界 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；未获 S3 开发授权前不得修改运行代码、导航 IA、设计系统正文或页面实现 |
 | 验收 | 按配对 Spec 的 SC-01–SC-08 与 `UAT-SUITE-GLOBAL-SHELL` 验收；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
 
 ## 目标
@@ -21,26 +21,22 @@
 
 ## 实施步骤
 
-1. 壳层盘点：逐项记录 `webui/src/app/navigation.ts` 28 个入口的 PageHeader、H1、面包屑、动作数量、primary 数量与空／加载／错误态。
-2. 共享原语盘点：列出 `ui/Button`、`ui/ModalDialog`／`ui/SideDrawer`／`ui/ConfirmDialog`、`ui/DataGrid`、`MetricCard`、`AsyncRegion`、`ui/EmptyState`、`ui/StatusPill`（含存量 `StatusBadge` 收敛）、Toast 与 FilterInput 的存量偏差。
-3. 壳层统一：先改 AppFrame／PageHeader／侧栏视觉与动作预算，不改导航项与路由。
-4. 原语迁移：按页面批次把自写浮层、表格、指标卡、筛选输入迁到共享原语。
-5. 状态统一：把空／加载／错误／0 条态收敛到共享模式，补可执行下一步。
-6. 可访问性补齐：浮层名称、焦点进入／归还、键盘关闭、控件名称。
-7. 逐页 Plan：每个页面或强相关页面组写交互合同、元素清单与浏览器验证。
-8. 结构层验证：跑 `cd webui && npm run e2e:release-ux`，确认侧栏入口与页头结构覆盖。
+1. 壳层与原语底座修复：修复 `PageHeader.tsx:55-61` ReactNode 标题同名面包屑抑制失效 Bug；为 `ui/ModalDialog.tsx` 补齐 `closeDisabled`；将 `ui/StatusPill.tsx:31` `size="xs"` 升级为 ≥ 12px 对齐 1/4 Token；将 `MetricCard` 纳入 `ui/index.ts`。
+2. 5 个基准页原语与浮层收敛（`/admin/tokens`、`/catalog`、`/skills`、`/connections/enabled-tables`、`/admin/agents`）：替换 4 页非 Radix 手写浮层（`Tokens.tsx:526`、`RenewTokenDialog.tsx:59`、`CatalogBatchPanel.tsx:170`、`TableWhitelist.tsx:1513`、`AgentList.tsx:506`）；迁移 `Catalog.tsx` 并删除 `StatusBadge.tsx`；收敛 `SkillList.tsx` 局部状态标签与裸加载/错误态。
+3. 存量债务基线登记：盘点并向 `lint:design-system` 补齐 17 个 `pl-drawer-backdrop`、7 个 `pl-modal-backdrop`、12 个 `pl-wiki-preflight-*` 及 5 处局部状态标签的只减不增基线，剩余 23 页逐页迁移清单移交 3/4 与 4/4 子 Plan。
+4. 多视口与 IA 冻结门禁补齐：扩展 `e2e:release-ux` 覆盖 `1440×900` 与 `1280×800` 横向溢出、同 action group 单 primary 与 5 基准页浮层键盘/焦点闭环，并运行 `navigation.test.ts` 锁定 7 分组／28 入口零漂移。
+5. 前台浏览器复核与计时：在 5 个基准页执行真实前台浏览器复核与即时计时（页面与 API 耗时分列），完成 28 入口双视口检查。
 
 ## 验收
 
 - `node scripts/lint-spec-docs.mjs --file docs/specs/lucy-20261207-global-shell-and-primitives-spec.md`
-- `cd webui && npm run lint:design-system`
+- `cd webui && npm run lint:design-system`（含新增非 Radix 浮层与 `StatusBadge` 门禁）
 - `cd webui && npm run lint:terminology`
-- `cd webui && npm run lint:ia-boundary`
+- `cd webui && npm run lint:ia-boundary`（文案越界）＋ `cd webui && npm run test -- src/__tests__/navigation.test.ts`（7 分组／28 入口冻结锁定）
 - `cd webui && npm run lint:url-driven-input`
 - `cd webui && npm run lint:copy-surfaces && npm run lint:button-feedback`
-- `cd webui && npm run e2e:release-ux`
-- 28 个入口的 1440×900 与 1280×800 浏览器复核
-- 5 个基准页的浮层键盘与焦点复核
+- `cd webui && npm run e2e:release-ux`（S3 扩展覆盖 `1920×1080` + `1440×900` + `1280×800`）
+- 28 个入口在 `1440×900` 与 `1280×800` 下无横向溢出；5 个基准页（`/admin/tokens`、`/catalog`、`/skills`、`/connections/enabled-tables`、`/admin/agents`）浮层键盘／焦点与前台浏览器计时留证
 
 ## 完成定义
 

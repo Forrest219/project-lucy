@@ -4,10 +4,10 @@
 |---|---|
 | 文档类型 | 功能 Spec |
 | 稳定 ID | REQ-0253 |
-| 版本 | v0.2 |
+| 版本 | v0.3 |
 | 日期 | 2026-12-25 |
 | 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.2，2026-12-25 独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0253-s2-independent-review.md)）；设计冻结，未获本功能运行开发授权；未执行 UAT |
+| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0253-s2-independent-review.md)）；设计冻结，未获本功能运行开发授权；未执行 UAT |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
@@ -38,11 +38,11 @@ CIO-03对应授予与执行分离；OPS-01／02／04对应Excel字典导入、�
 
 ## 主体、对象 scope 与完整读取面
 
-以下仅在 [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) 的 `enforced` 策略代启用；0.42／legacy 接口和既有授权继续按原合同。WebUI 主体是经过原认证与 CSRF 校验的不可变 `account_uid`（代码锚点：`webui/server/auth/admins-store.ts` 与 `webui/server/auth/account-state.ts:65,116-142`），从 REQ-0251 已提交 `duty_grants` 匹配不可拆的 `(capability_id, action, view, scope)`，严格遵循 REQ-0251 v0.2 的**单条 grant 原子匹配后再逻辑 OR** 公式（禁止跨 grant 拼出 `grantA.capability × grantB.scope` 或静默提升 `view`）；不替账号虚构 Agent，不把其范围拼到某个 Agent 的行权限中。实际能力及 action/view 对应由 REQ-0252 注册表（`webui/server/mcp/tool-registry.ts:766-774`）声明，未登记不放行。
+以下仅在 [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) 的 `enforced` 策略代启用；0.42／legacy 接口（含 `authMode === "open"` 且 `accountUid === null` 的本地开发态）和既有授权继续按原合同。WebUI 主体是经过原认证与 CSRF 校验的不可变 `account_uid`（代码锚点：`webui/server/auth/admins-store.ts`、`webui/server/auth/account-state.ts:65,116-142` 与 `webui/server/security/request-actor.ts:73`，S3 在 `publicAdminView`/`ownerAdminView` 补齐只读 `accountUid` 展示），从 REQ-0251 已提交 `duty_grants` 匹配不可拆的 `(capability_id, action, view, scope)`，严格遵循 REQ-0251 v0.2 的**单条 grant 原子匹配后再逻辑 OR** 公式（禁止跨 grant 拼出 `grantA.capability × grantB.scope` 或静默提升 `view`）；不替账号虚构 Agent，不把其范围拼到某个 Agent 的行权限中。**注册表边界（避免污染 MCP 工具集）**：`webui/server/mcp/tool-registry.ts` 的 `TOOL_REGISTRY`（`validateToolRegistry` 强校验 MCP 前缀并被下游视为 MCP 全集）专属于 MCP 工具面，不得将 WebUI-only 指标维护能力直接塞入 `TOOL_REGISTRY`；本条 WebUI 端点能力登记在 **`REQ-0251` S3 冻结的独立站点端点能力注册表**（全量受保护 REST 路由 `(method, route) → (capability_id, action, view, scopeExtractor)` 映射）中，仅复用 `REQ-0252` 的规范命名体系，未登记不放行。
 
-规范指标对象是当前模型的 `<domain>.<name>`；`key` 在本条只指此完整 ID，不指显示名。对象范围编码为 `metrics/<domain>/<name>`；域范围必须显式声明 `metrics/<domain>/` 的路径段边界，不以字符串前缀、空 scope 或 `*` 表示全部。创建尚不存在的对象时仍以声明目标的规范键及域边界完整授权；重命名／跨域移动同时授权原键和目标键，不能因目标不存在跳过。现行路由锚点：`webui/server/metrics.ts`（含 `L286` `/api/metrics/binding-options`、`L293` `/api/metrics/health` 及列表／详情／写入／导入路由）。
+规范指标对象是当前模型的 `<domain>.<name>`；`key` 在本条只指此完整 ID，不指显示名。对象范围编码为 `metrics/<domain>/<name>`；域范围必须显式声明 `metrics/<domain>/` 的路径段边界，匹配前必须拒绝 `<domain>`/`<name>` 中的 `/`, `\`, `..`, `%`, 空段与控制字符，不以字符串前缀、空 scope 或 `*` 表示全部。创建尚不存在的对象时仍以声明目标的规范键及域边界完整授权；重命名／跨域移动同时授权原键和目标键，不能因目标不存在跳过。现行路由锚点：`webui/server/metrics.ts`（含 `L286` `/api/metrics/binding-options`、`L293` `/api/metrics/health` 及列表／详情／写入／导入 8 条路由）。
 
-绑定来源为 committed source map 的 `(connection_id, canonical_source_key)`，其中 `connection_id` 遵循 [REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 冻结映射（平台遥测连接 `platform-telemetry`／`lucy-ops` 不得隐式暴露为业务指标绑定候选）。WebUI 使用站点职责中的独立来源元数据能力（注册表契约名 `source.metadata`，动作 `list/read`，视图 `metric_binding`）及显式 connection/source 对象范围，不使用账号到 Agent 的隐式映射。来源元数据权限只提供列、度量、维度等获授结构，不执行 SQL、不返回事实行，不自动产生 MCP／业务查询权限。指标写范围与来源元数据范围是两个必要条件：每个条件各有一条完整 grant 覆盖对应能力／动作／对象，禁止拆拼某一条件的 capability、连接和对象片段。
+绑定来源为 **committed source map**（`loadSourceMapSnapshot()`，对齐 `webui/server/admin/roles.ts:299`）的 `(connection_id, canonical_source_key)`，**S3 必须改造现行 `metrics.ts:105-218` 与 `metric-checks.ts:235-320` 直扫磁盘 `semantic-layer/` 的行为**；其中 `connection_id` 必须先执行 [REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 规范化映射，再强制排除平台遥测连接（`platform-telemetry`／`lucy-ops` 不得隐式暴露为业务指标绑定候选）。WebUI 使用站点职责中的独立来源元数据能力（站点能力注册表契约名 `source.metadata`，动作 `list/read`，视图 `metric_binding`）及显式 connection/source 对象范围，不使用账号到 Agent 的隐式映射。`GET /api/metrics/health` 的 `healthCache`（`metric-checks.ts:65`）在 `enforced` 模式下须改为按主体可见范围键控或实时投影，严禁复用全局未过滤缓存导致跨主体信息泄露。来源元数据权限只提供列、度量、维度等获授结构，不执行 SQL、不返回事实行，不自动产生 MCP／业务查询权限。指标写范围与来源元数据范围是两个必要条件：每个条件各有一条完整 grant 覆盖对应能力／动作／对象，禁止拆拼某一条件的 capability、连接和对象片段。
 
 | 现有端点／读取面 | enforced 目标投影与授权 | 无权／缺证行为 |
 |---|---|---|
@@ -52,7 +52,7 @@ CIO-03对应授予与执行分离；OPS-01／02／04对应Excel字典导入、�
 | `GET /api/metrics/binding-options` | 以 `metricId`（编辑）或 `targetDomain/targetName`（新建）的query参数确定指标上下文；先核对该对象的read或create／binding.apply权限，再只投影source.metadata的list/read范围，列／度量／段均同源裁剪 | 没有指标上下文或相应通道为结构化400／403；有指标权限而没有来源候选则返回授权内空候选，不暴露全连接清单；缺元数据仍保留draft+unbound保存。手填source不能绕过服务端相同检查 |
 | 现有详情／列表query的回执模式 | 下节定义的receipt查询先独立处理，不以指标是否仍存在决定能否查回 | 仅当前合法主体可读其授权范围内操作回执，不因知道operation_id泄露目标或结果 |
 
-任何详情／健康输出中的 SQL、绑定源字段和错误均经同一投影，不能由下载、深链接、浏览器缓存或手填对象绕过。未授来源的绑定占位使现有全量 PUT 无法安全保留该字段时，UI明确禁止改写绑定并提示补授来源元数据；不把占位或缺失字段当成unbound覆盖旧绑定。已有未修改的绑定可在服务端按本次对象revision核对后原样保留，普通业务字段修改不隐含清除绑定。权限已证但来源运行不可用时，按 REQ-0240／0242 的软引用／健康合同披露，不要求数据库在线才可保存纯口径草稿。
+任何详情／健康输出中的 SQL、绑定源字段和错误均经同一投影，不能由下载、深链接、浏览器缓存或手填对象绕过。**现行 `PUT /api/metrics/:id` 绑定防误清改造**：现网 `MetricItemSchema`（`webui/shared/metric-schema.ts:203`）在请求省略 `binding` 时默认填入 `{ status: "unbound" }` 并全量覆盖旧对象；`enforced` 模式下服务端必须区分「未传 `binding` 或原绑定受限占位（按当前 revision 原样保留旧绑定，不触动 `binding.apply`）」与「显式提交解除／变更绑定（必须带 `binding_action: "clear" | "replace"` 或完整差异且具备 `metric.binding.apply`）」；未授来源的绑定占位使 UI 明确禁止改写绑定并提示补授来源元数据，不把占位或缺失字段当成 `unbound` 覆盖旧绑定。所有 `enforced` 写路由须接入 `config_change_log` 审计闭环。权限已证但来源运行不可用时，按 REQ-0240／0242 的软引用／健康合同披露，不要求数据库在线才可保存纯口径草稿。
 
 ## 能力、对象与完整生命周期矩阵
 
@@ -93,9 +93,13 @@ CIO-03对应授予与执行分离；OPS-01／02／04对应Excel字典导入、�
 
 ## 线级预演、CAS、幂等及回执
 
-### 固定命名空间与记录
+### 固定命名空间与记录（冻结物理载体与命名空间对齐）
 
-复用 REQ-0252 的共享持久operation权威，不能在metrics路由另起幂等库。稳定键固定为 `(instance_binding, original_actor_namespace, operation_namespace_id, idempotency_key)`；WebUI主体命名空间为`webui:<account_uid>`，指标变更统一映射到注册表显式配置的`metric_maintenance` operation_namespace_id。action、schema版本、对象及有效参数进入受校验指纹，不进入另一组键；同key换动作／对象／参数为409冲突。未来别名／schema映射和旧格式decoder遵循0252，不能靠换路由名或别名再次执行。
+**现网事实与共享操作账本物理载体**：`main @ 2a8feae9` 仅在 `tool-registry.ts:731-733` 声明了 `operationNamespaceForTool()`（生产代码 0 处调用），现存 `ops_operations`（`audit.sqlite`，仅服务 MCP 批量工具）、`idempotency_keys`（Access WAL，强外键绑定 `policy_revisions`）与 `pending_operations`（`security.sqlite`）均强绑定各自子域。因此 S3 实施本条时，**在 `.ktx-ui/audit.sqlite` 新增跨面共享操作表 `shared_operations` 与 `shared_operation_plans`**（遵循 `REQ-0252` 命名规范，不复用强绑定 `policy_revisions` 的 Access WAL 表，也不在 `metrics.ts` 另起独立 SQLite 库）。稳定唯一键固定为 `(instance_binding, original_actor_namespace, operation_namespace_id, idempotency_key)`，其中：
+- `instance_binding`：绑定 `.ktx-ui/semantic-instance-id` + 当前 `restore_epoch`（对齐 `REQ-0174`）；
+- `original_actor_namespace`：**对齐现网 `webui/server/security/request-actor.ts:123-127` 规范，统一使用 `account:<account_uid>`**（禁止另造 `webui:<account_uid>` 导致与现有审计/WAL 键分裂）；
+- `operation_namespace_id`：指标维护统一固定为 `op.metric.maintenance`；
+- action、schema 版本、对象及有效参数（含 `If-Match`/`If-None-Match` 规范化控制字段）进入受校验请求指纹，不进入另一组键；同 `idempotency_key` 换动作／对象／参数一律返回 `409 Conflict`。未来别名／schema 映射和旧格式 decoder 遵循 `REQ-0252`，不能靠换路由名或别名再次执行。
 
 预演记录含operation_id、主体UID、规范动作集合、旧／新对象键、业务候选指纹、对象与涉及域的base revision、引用依赖摘要、duty generation/digest、expiry、confirm_digest；摘要按版本化规范字节生成，不信客户端重算。记录预演只写受控操作元数据，不改指标业务文件或绑定进度。过期前执行、过期后仅可查终态，不能重放业务效果。
 
@@ -127,17 +131,18 @@ CIO-03对应授予与执行分离；OPS-01／02／04对应Excel字典导入、�
 
 ## 持久意图、跨域效果与中断恢复
 
-**现状锚点与剩余缺口（`main @ 2a8feae9` 实核）：** 现行 `webui/server/metric-store.ts` 已在单进程内实现跨域移动回滚日志 `PendingMoveJournal`（`.metric-move-<id>.json`，`L380–L582` 含 `writeMoveJournal`/`markMoveJournalStatus`/`recoverPendingMoveJournals`/`ensurePendingMovesRecovered`）及进程内 `activeMove`/`moveGeneration` 读者重试（`L390–L391`、`L590–L632`、`L853–L945`）。但它仍**不构成**满足本条 `enforced` 模式的跨载体事务底座，剩余三项硬缺口为：（1）`PendingMoveJournal` 未与 `REQ-0252` 共享 SQLite 操作账本绑定 `operation_id`，崩溃回滚若静默 `unlink` 日志会丢失操作终态追踪；（2）`moveGeneration` 为进程内变量，无法向外部读者或多进程提供已提交目录代次快照；（3）损坏日志被改名为 `.corrupt`（`L516`/`L538`）后尚无受控恢复入口与隔离态反馈。本条 `enforced` 变更激活前必须补齐并验证以下跨载体持久意图／恢复协议，否则新写面不激活，legacy 既有范围不变。
+**现状锚点与剩余缺口（`main @ 2a8feae9` 实核）：** 现行 `webui/server/metric-store.ts` 已在单进程内实现基于前像回滚的 `PendingMoveJournal`（`.metric-move-<id>.json`，`L366–L568` 含 `writeMoveJournal`/`markMoveJournalStatus`/`recoverPendingMoveJournals`/`ensurePendingMovesRecovered`）及进程内 `activeMove`/`moveGeneration` 读者重试（`L376–L378`、`L603–L615`、`L696–L711`、`L876–L943`）。但它仍**不构成**满足本条 `enforced` 模式的跨载体事务底座，剩余四项硬缺口为：（1）`domainLocks`/`activeJournalIds`/`moveGeneration` 均为单进程内存态，split-process 下跨进程恢复可能误回滚在途移动；（2）`writeMetricDomainFileAtomic`（`L342-L357`）与 `writeMoveJournal`（`L418-L436`）无 `fsync`（且 journal 直接 `writeFile` 非原子）；（3）`PendingMoveJournal` 未与共享操作账本 `shared_operations` 绑定 `operation_id` 与后像摘要，崩溃回滚静默 `unlink` 会丢失操作终态追踪；（4）损坏日志改名为 `.corrupt`（`L496`/`L518`）后尚无受控恢复入口与隔离态反馈。本条 `enforced` 变更激活前必须完整落地并验证以下冻结的跨进程持久意图／恢复协议，否则新写面不激活，legacy 既有范围不变。
 
-后续存储协议必须满足以下顺序，不以“写锁内”冒充跨SQLite操作账本和YAML文件的原子提交：
+**冻结的跨进程存储与恢复协议（不以“写锁内”冒充跨 SQLite 操作账本和 YAML 文件的原子提交）：**
 
-1. 持有共享操作归属及有序域锁，在权威复核后，先在 `REQ-0252` 共享持久操作账本中唯一认领 `operation_id` 与写意图（before/after 摘要、staging 文件、写集、目标顺序、已完成组与恢复版本），并在 `.metric-move-<id>.json` 中写入同一 `operation_id` 引用；认领唯一约束与兼容索引同事务。事务失败时不写业务文件；意图已持久后也不返回业务成功。
-2. 准备并校验完整后像，按基础存储协议落盘与持久记录效果。所有读者只消费最后确认的目录代；存在未确认的相关写集时，使用可证明安全的已提交快照，或对受影响读取返回可重试恢复中状态，不能让普通列表／MCP读取半移动结果。不受影响问数继续沿原路径。
-3. 全部后像、源删除与目录代发布均确认后，先在共享操作账本持久记录 `persisted` 和最终回执，再清理 `.metric-move-<id>.json`；只有回执写入也确认才能返回完成。文件效果已发生但终态未落盘时保留 `pending`／`recovery_required`，不伪装 `not_applied`，不退回 legacy 授权或重新认领另一个 operation。
-4. 重启及再次写入前，恢复协调器必须将 `.metric-move-*.json`（含 `.corrupt` 隔离件）与共享操作账本中的持久意图交叉对账，核对每个目标实际 before／after 摘要。全部后像成立时只补终态，不重做效果；全部前像且确认无效果时先在账本记 `not_applied` 再清理日志，禁止静默 `unlink` 抹除操作踪迹。混合、未知或出现第三种内容时隔离相关写集并给同 operation 恢复路径，不根据客户端重试猜成功。受控恢复在原锁／当前权威下使用意图中的可验证前后像完成或还原；失去写权不授权原调用方继续，合法数据责任人经已有授权与恢复入口接手。未恢复前不开放第二写者或隐藏部分终态。
-5. 原导入允许的I/O部分结果仍如实按组返回，持久记录已成功组，重放跳过其效果；授权越界不是可部分成功类型，必须在第一笔写前整批拒绝。原子跨域移动不允许以“部分导入”终态掩盖半移动。
+1. **跨进程域锁与 `fsync` 落盘**：进程间写锁改用字典序合作文件锁 `.ktx-ui/locks/metric-domain-<domain>.lock`（复用 `publish-coordinator.ts` 的 `O_EXCL` + lease + stale reclaim 语义）替代纯内存 `domainLocks`；所有域 YAML 文件与 `.metric-move-<operation_id>.json`（tmp+`fsync`+rename＋父目录 `fsync`）强制持久化。
+2. **先认领共享操作账本再写文件**：持有共享操作归属及有序域锁，在权威复核后，先在 `audit.sqlite` 的 `shared_operations` 中唯一认领 `operation_id` 与写意图（含 `before_digest`/`after_digest`、staging 文件、写集、目标顺序、已完成组与恢复版本），并在 `.metric-move-<operation_id>.json` 写入同一 `operation_id` 与前后像摘要；认领唯一约束与兼容索引同事务。事务失败时不写业务文件；意图已持久后也不返回业务成功。
+3. **跨进程已提交目录代次快照**：新增原子落盘的 `.ktx-ui/metric-catalog-generation.json`（含单调 `generation`、`committed_at`、`last_operation_id`、`in_flight_operation_id?`）替代纯内存 `moveGeneration`/`activeMove`。全部后像、源删除确认后原子发布新目录代；存在未确认相关写集时，多进程读者消费最后确认快照或返回可重试 `503 METRIC_READ_UNSTABLE`，不暴露半移动结果；不受影响问数继续沿原路径。
+4. **终态先落账本再清日志**：目录代发布确认后，先在 `shared_operations` 持久记录 `persisted` 与最终回执，再清理 `.metric-move-<operation_id>.json`；只有回执写入也确认才能返回完成。文件效果已发生但终态未落盘时保留 `pending`／`recovery_required`，不伪装 `not_applied`，不退回 legacy 授权或重新认领另一个 operation。
+5. **交叉对账与受控恢复入口**：重启及再次写入前，恢复协调器将 `.metric-move-*.json`（含 `.corrupt` 隔离件）与 `shared_operations` 交叉对账并核对每个目标实际 before／after 摘要。全部后像成立时只补终态不重做；全部前像且确认无效果时先在账本记 `not_applied` 再清理日志，禁止静默 `unlink` 抹除操作踪迹。混合、未知或 `.corrupt` 隔离件锁止受影响域并通过 `GET /api/metrics?operation_id=<id>` 暴露 `recovery_required` 诊断，由具目标完整写权的数据责任人或有效 Owner 经受控恢复动作（携带 `operation_id` + 期望恢复方向 `complete | rollback`）在原锁／当前权威下完成或还原；失去写权不授权原调用方继续。
+6. **导入分组语义**：原导入允许的 I/O 部分结果仍如实按组返回，在 `shared_operations` 持久记录已成功组，重放跳过其效果；授权越界不是可部分成功类型，必须在第一笔写前整批拒绝，回执结构明确区分 `error_code: "METRIC_IMPORT_SCOPE_DENIED"`（整批零写）与 `partial_io_receipt`（合法行 I/O 部分终态）。原子跨域移动不允许以“部分导入”终态掩盖半移动。
 
-S3 实施开工前（启用前置，非 S2 设计阻塞）必须在配对 Plan 落盘跨载体意图对账接口、已提交目录代读写者清单与恢复入口验证证据；没有该证据不得判定 SC-04／SC-07 通过或激活 `enforced` 写面。
+本协议已在本条 S2 冻结；S3 实现验收时须取得三处局部故障注入与跨进程并发验证证据，缺失证据不得判定 SC-04／SC-07 通过或激活 `enforced` 写面。
 
 ## 核心流程（伪代码）
 
@@ -155,7 +160,7 @@ else:
     projectAllMetricReadSurfacesAndSourceMetadata(visibleMetrics)
     return withoutFactRows()
   normalized = decodeBusinessAndControlsWithoutTrustingClaimedState()
-  namespace = registry.metricMaintenanceNamespace(instance, webuiAccountUid, key)
+  namespace = sharedOpNamespace(instanceBinding, "account:" + accountUid, "op.metric.maintenance", key)
   under shared operation identity lock:
     prior = lookupCanonicalAndCompatibilityIndexes(namespace)
     if prior:
@@ -228,7 +233,7 @@ New terms:
 无；不新增一级分组、二级菜单或分页 Tab。
 
 ### Follow-up Needed
-交互六问仍未评；仅文档，不执行浏览器。实现后须 `lint:design-system` 及真实前台浏览器计时。
+S2 已完成设计态交互六问评审；仅文档，不执行浏览器。S3 实现后须通过 `cd webui && npm run lint:design-system` 及真实前台浏览器计时（SC-08）。
 
 ## 交互合同
 
@@ -256,22 +261,27 @@ New terms:
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
+
+## 交互评审说明
+
+- Q1–Q6 均已于 2026-12-25 完成设计态评审：沿用现有 `/metrics` 入口与基准页 `/admin/agents` 同源组件（`PageHeader`/`AsyncRegion`/`Button`/`ConfirmDialog`/`SideDrawer`/`ModalDialog`），页头与各 Drawer/Modal 动作组各自至多一个 primary，E2/E4/E5 均在面板内说明原因并保留草稿与重试／补授下一步，E9 完整展示操作者 `accountUid`、对象范围、动作集合、预演差异与实际终态，新增术语已登记于 Terminology Compliance。实际前台浏览器验证与即时计时在 S3 实现后执行（SC-08）。
 
 ## 启用前置（S3 实施与激活门禁）
 
-- 上游契约已完成设计冻结：`REQ-0251` v0.2（S2）已冻结 `account_uid`、`duty_grants` 单条原子匹配＋逻辑 OR 公式及 `enforced` 切换合同；`REQ-0252`（S5）已冻结稳定能力身份与共享操作命名空间；`REQ-0262` v0.4（S2）已冻结中性连接 ID 映射。
-- 运行时启用前置（S3 必验）：将 `webui/server/metric-store.ts` 现有 `PendingMoveJournal` 扩展为与 `REQ-0252` 共享操作账本对账的跨载体持久意图协议、已提交目录代次快照及 `.corrupt`/混合态受控恢复入口；未取得局部故障证据前不得激活 `enforced` 写面。
-- 本条处于设计定稿推进阶段，未获 S3 运行开发授权、未实现、未执行 UAT；新增接口模式与控制字段在实现验收前不得宣称现行可调用。
+- **上游契约与代码落地前置**：`REQ-0251` v0.2（S2，须先完成 S3 落地含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与 241 条路由分类）、`REQ-0262` v0.4（S2，须先完成 Wave P0 连接 ID 规范化落地）及 `audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`（采用 `account:<account_uid>` 命名空间，对齐 `request-actor.ts:123-127`）。
+- **运行时激活前置（S3 必验）**：完成 `metrics.ts`（`binding-options`/`health` 切 committed source map、排除 `platform-telemetry`/`lucy-ops`、按主体隔离 `healthCache`、`PUT` 防省略 `binding` 误清、`config_change_log`）与 `metric-store.ts` 跨进程域锁＋`fsync`＋`metric-catalog-generation.json`＋`shared_operations` 交叉对账及 `.corrupt` 受控恢复入口；未取得局部故障证据前不得激活 `enforced` 写面。
+- 本条处于 S2 设计定稿阶段，未获 S3 运行开发授权、未实现、未执行 UAT；新增接口模式与控制字段在实现验收前不得宣称现行可调用。
 
 ## 修订记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.2 | 2026-12-25 | 补齐头部「架构对齐」字段并衔接已 S2 定稿的 REQ-0251 v0.2／REQ-0262 v0.4；对照 `main @ 2a8feae9` 修正 `webui/server/metric-store.ts` `PendingMoveJournal` 现状锚点与 `metrics.ts` 路由锚点，明确日志与共享操作账本交叉对账、防静默 `unlink` 与多 grant 原子匹配公式；经独立终审裁决 READY 后推进至 **S2 终稿确权**（未获 S3 开发授权） |
+| v0.3 | 2026-12-25 | 按二轮源码级独立审阅（`main @ 2a8feae9`）闭合 4 项 Major：① 明确 WebUI-only 指标能力落在 `REQ-0251` 独立站点能力注册表（不污染 MCP `TOOL_REGISTRY`）；② 在 `audit.sqlite` 冻结跨面共享操作表 `shared_operations`/`shared_operation_plans` 并对齐 `request-actor.ts` `account:<account_uid>` 命名空间（替代空泛复用假设）；③ 补齐 `metrics.ts` `binding-options`/`health` 切 committed source map、排除 `lucy-ops`、`healthCache` 主体隔离与 `PUT` 防省略 `binding` 误清改造契约；④ 冻结 `metric-store.ts` 跨进程域锁、`fsync`、`metric-catalog-generation.json` 与 `.corrupt` 恢复协议，并完成设计态交互评审 Q1–Q6；二轮独立终审裁决 READY 并维持 **S2 终稿确权**（未获 S3 开发授权） |
+| v0.2 | 2026-12-25 | 补齐头部「架构对齐」字段并衔接已 S2 定稿的 REQ-0251 v0.2／REQ-0262 v0.4；修正 `metric-store.ts` `PendingMoveJournal` 现状锚点与 `metrics.ts` 路由锚点；经一轮独立终审推进至 S2 |
 | v0.1-draft | 2026-12-12 | 承接已批准建议，起草P0功能合同，计划v0.45.0；本次仅文档，无实现、无UAT |

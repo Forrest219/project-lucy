@@ -2,20 +2,19 @@
 
 | 字段 | 内容 |
 |---|---|
-| 评审日期 | 2026-12-25 |
-| 评审对象 | [REQ-0214 (2/4) Spec v0.2](../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [Plan v0.2](../plans/lucy-20261207-global-shell-and-primitives-plan.md) |
-| 基线锚点 | `main @ 2a8feae9` (`webui/src/app/navigation.ts`, `webui/package.json`) · 前置已定稿 [REQ-0214 (1/4) v0.2 (S2)](../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) |
+| 评审日期 | 2026-12-25（二轮源码级交叉复核闭合） |
+| 评审对象 | [REQ-0214 (2/4) Spec v0.3](../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [Plan v0.3](../plans/lucy-20261207-global-shell-and-primitives-plan.md) |
+| 基线锚点 | `main @ 2a8feae9` (`webui/src/app/navigation.ts`, `App.tsx`, `webui/package.json`) · 前置已定稿 [REQ-0214 (1/4) v0.2 (S2)](../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) |
 | 评审结论 | **READY（可推进至 S2 终稿确权；未授予 S3 开发授权）** |
-| 剩余 Major 阻塞 | 无（0 项） |
+| 剩余 Major 阻塞 | 无（0 项；二轮源码级复核检出的 4 项缺口均已在 v0.3 闭合） |
 
-## 核对结论
+## 二轮源码级复核闭合清单（v0.2 → v0.3）
 
-1. **IA 入口数与前置基线校准**：已将陈旧的 `27 入口` 精确校准为 `main @ 2a8feae9` `webui/src/app/navigation.ts` 实值 **7 分组／28 入口**（`4 + 2 + 4 + 2 + 5 + 8 + 3 = 28`，含 `运行状态` 下 `/admin/ops-steps`）；清除 Plan 中过时的 `v0.40.0` 五道闸前置，衔接已 S2 定稿的 `REQ-0214 (1/4)` v0.2 Token 合同。
-2. **共享原语与 Token 消费对齐**：锚定现行壳层与 `webui/src/components/ui/` 共享原语，明确 `StatusBadge.tsx` 向 `ui/StatusPill.tsx` 收敛并消费 `1/4` v0.2 语义 Token（零硬编码色值）；验证命令全部校准至 `cd webui && npm run ...` 真实脚本。
-3. **交互合同豁免合规**：规则定义层尚未改动页面，逐页交互合同与元素清单由后续分批实施 Plan 及 3/4、4/4 子项承接。
+1. **原语字号冲突与组件缺陷裁决（缺口 1 已闭合）**：核验 `ui/StatusPill.tsx:31` `size="xs"` 为 `text-[10px]` 与 1/4 最小字号 12px 冲突、`ui/ModalDialog.tsx` 缺 `closeDisabled`、`PageHeader.tsx:55-61` 对 ReactNode 标题（`/admin/ops-steps`、`/admin/tokens`）同名面包屑抑制失效。v0.3 明确将 `StatusPill size="xs"` 升为 ≥ 12px、`ModalDialog` 补 `closeDisabled`、修复 `PageHeader` 面包屑抑制、`MetricCard` 纳入 `ui/index.ts`，且 `StatusBadge.tsx` 迁完 `Catalog.tsx` 后即移除。
+2. **Toast／FilterInput 真实锚点与设计文档补齐（缺口 2 已闭合）**：明确 Toast 为 `sonner` + `App.tsx:733` `<Toaster richColors position="bottom-right" />`、FilterInput 协议为 `webui/src/lib/useUrlMirroredField.ts` + `.pl-input` + `lint:url-driven-input`；`Referenced Specs` 补引 `16-patterns-states.md`；同步将 `REQ-0214` 伞形需求正文从 `27 入口` 校准为 `28 入口`。
+3. **2/4 与 3/4、4/4 的 S3 交付边界与路由分层（缺口 3 已闭合）**：消除“交互合同豁免 vs 改页面”歧义，明确 2/4 S3 交付共享壳层／原语修复＋显式钉死的 **5 个基准页**（`/admin/tokens`、`/catalog`、`/skills`、`/connections/enabled-tables`、`/admin/agents`，含其 4 页手写非 Radix 浮层收敛与前台浏览器即时计时）＋全站 28 入口多视口结构门禁；实盘其余 23 页存量债务（17 `pl-drawer-backdrop`、7 `pl-modal-backdrop`、12 `pl-wiki-preflight-*`、5 处局部状态标签）建立只减不增基线交由 3/4、4/4 清零；明确侧栏外 6 个独立功能页、10 条详情子路由、`/login` 与 `/wiki` 编辑态规则。
+4. **门禁与验收脚本盲区补齐（缺口 4 已闭合）**：明确 `lint:ia-boundary` 仅验文案越界，7 分组／28 入口零漂移由 `navigation.test.ts` + `e2e:release-ux` 共同锁定；S3 扩展 `e2e:release-ux` 覆盖 `1440×900` 与 `1280×800` 横向溢出、同 action group 单 primary 及 5 基准页浮层键盘焦点，并向 `lint:design-system` 补齐 `StatusBadge` 与非 Radix 手写浮层只减不增基线。
 
-## S3 实施期参考提示（Minor，非 S2 阻塞）
+## S3 开工前置（非 S2 阻塞）
 
-1. 在 S3 逐页 Plan 中钉死 5 个基准页路由路径，并将 `PageHeader` 动作数 ≤ 3 / 单 primary、`FilterInput` IME 组合安全（`compositionstart`/`compositionend`）与 Toast 避让 `PageHeader` 动作纳入可机检断言。
-2. 在 S3 IA 门禁中一并明确禁止同数量下的重排、跨组挪动、未登记路由别名以及 `CommandPalette`/`breadcrumbs` 与 `navigation.ts` 标签漂移，并注明动态详情子路由的 H1 规则。
-3. S3 实施时对全部壳层与共享原语统一执行零硬编码色值/间距检查（明确 `StatusBadge.tsx` 过渡弃用或移除门槛，以及 `BrandMark.tsx` SVG 若有品牌色豁免则显式登记）。
+1. 等待前置 `REQ-0214 (1/4)` Token 合同合入 `main` 后，本条为 5 份 Spec 中**最先可获批 S3 开发**的条目。

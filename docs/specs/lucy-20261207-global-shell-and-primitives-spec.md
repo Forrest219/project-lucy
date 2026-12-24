@@ -2,12 +2,12 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Spec（功能合同）／**v0.2** |
+| 文档类型 / 版本 | Spec（功能合同）／**v0.3** |
 | 日期 / 目标版本 | 2026-12-25／`v0.45.0` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 2/4）／`P1` |
 | 台账号 | 无 |
 | 阶段 | **S2** |
-| 状态 | S2｜终稿已确权（v0.2，2026-12-25 独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md)）；设计冻结，未获开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
+| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审闭合 4 项缺口后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md)）；设计冻结，未获开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 前置基座 | [设计基座与 Token Spec (1/4, S2 v0.2)](lucy-20261207-ux-foundation-and-tokens-spec.md) · IA 冻结边界（`webui/src/app/navigation.ts` 7 分组／28 入口） |
 | 独立审阅 | [2026-12-25-req0214-global-shell-s2-independent-review.md](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md) |
 | 授权边界 | 委托人批准 0.45 第二批套件推进至 S2 定稿；不得修改运行代码、导航 IA、设计系统正文或页面实现。未来施工须逐项取得 S3 开发授权 |
@@ -18,9 +18,9 @@
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：在冻结 `main @ 2a8feae9` 现有 7 个一级分组与 28 个导航入口（`webui/src/app/navigation.ts`，含 `运行状态` 下已落地的 `/admin/ops-steps` 运维步骤入口）的前提下，承接已 S2 定稿的 `REQ-0214 (1/4)` 设计基座与 Token 合同，统一全局壳层与共享组件原语的使用规则，使同类页面使用同一套页头、导航、按钮、表格、指标卡、浮层、Toast、筛选输入和状态表达。
+- 本条承诺：在冻结 `main @ 2a8feae9` 现有 7 个一级分组与 28 个导航入口（`webui/src/app/navigation.ts`，含 `运行状态` 下已落地的 `/admin/ops-steps` 运维步骤入口）的前提下，承接已 S2 定稿的 `REQ-0214 (1/4)` 设计基座与 Token 合同，**冻结全局壳层与共享组件原语的统一规则，并在 S3 交付共享壳层／原语底座修复与 5 个基准页的原语收敛＋全站 28 入口壳层结构门禁**（其余 23 个入口的逐页存量浮层／视觉迁移由 3/4 与 4/4 分批承接）。
 - 本条出口：SC-01–SC-08。
-- 不在本条出口：28 个入口的逐页像素级视觉精修（3/4 与 4/4 子项承接）、整库旅程、发布取证、客户环境。
+- 不在本条出口：其余 23 个入口的逐页像素级视觉精修与存量浮层清零（3/4 与 4/4 子项承接）、整库旅程、发布取证、客户环境。
 - 上线关系：本条收口不表示可上线。
 
 ## Terminology Compliance
@@ -41,6 +41,7 @@ New terms:
 - `webui/docs/design-system/13-components-toast.md`
 - `webui/docs/design-system/14-components-filter-input.md`
 - `webui/docs/design-system/15-components-overlay.md`
+- `webui/docs/design-system/16-patterns-states.md`
 - `webui/docs/design-system/20-patterns-page-layout.md`
 - `webui/docs/design-system/25-new-page-blueprint.md`
 - `webui/docs/design-system/30-pr-compliance-template.md`
@@ -64,8 +65,12 @@ New terms:
 
 ## 交互合同豁免
 
-- 原因：本 Spec 仅定义全局壳层与共享原语规则，不改变用户可见 WebUI 表面；具体页面改动由子 Plan 承载交互合同。
-- 不改变：现有路由、导航项、页面元素与交互结构。
+- 原因：本 Spec 在 S2 阶段仅冻结壳层／共享原语规则与 S3 交付范围，不改变用户可见 WebUI 表面；S3 实际触达 5 个基准页与其余 23 页时由各自实施子 Plan 承载交互合同与前台浏览器计时。
+- 不改变：现有路由、导航项（7 分组／28 入口）、页面业务操作与交互结构。
+
+## S3 交付边界说明
+
+- **消除与 3/4、4/4 的重叠**：本条 S3 实施仅负责：① 修复共享原语／壳层自身缺陷（`PageHeader.tsx:55-61` ReactNode 标题同名面包屑抑制失效、`ui/ModalDialog.tsx` 补 `closeDisabled` 对齐 1/4 §3.6、`ui/StatusPill.tsx:31` `size="xs"` 从 `text-[10px]` 升级为 `12px` 对齐 1/4 最小字号、`MetricCard` 纳入 `ui/index.ts`）；② 完成 **5 个基准页**（`/admin/tokens`、`/catalog`、`/skills`、`/connections/enabled-tables`、`/admin/agents`）的非 Radix 手写浮层、旧 `StatusBadge.tsx`（仅 `Catalog.tsx` 使用，迁完即删）及局部状态标签／裸错误态收敛，并按 1/4 SC-08 执行 5 个基准页前台浏览器＋即时计时；③ 建立全站 28 入口壳层结构多视口门禁与存量非 Radix 浮层只减不增基线（其余 23 页逐页交互合同与存量迁移由 3/4、4/4 分批子 Plan 承载）。
 
 ## 受影响画像
 
@@ -97,36 +102,38 @@ Lucy WebUI 现行 `webui/src/app/navigation.ts`（`main @ 2a8feae9`）共有 7 �
 
 | 层 | 内容与现行代码锚点（`main @ 2a8feae9`） |
 |---|---|
-| 全局壳层 | 侧栏 7 分组、28 入口（`webui/src/app/navigation.ts`）、品牌区（`BrandMark.tsx`）、命令面板（`CommandPalette.tsx`）、账户菜单（`SidebarAccountMenu.tsx`）、`PageHeader.tsx`、面包屑 |
-| 页面骨架 | 列表页、概览页、配置页、编辑页、详情页 |
-| 共享原语 | `ui/Button.tsx`、`ui/ModalDialog.tsx`／`ui/SideDrawer.tsx`／`ui/ConfirmDialog.tsx`、`ui/DataGrid.tsx`、`MetricCard.tsx`、`AsyncRegion.tsx`、`ui/EmptyState.tsx`、`ui/StatusPill.tsx`（收敛存量 `StatusBadge.tsx`）、共享 Toast 宿主与 FilterInput 合同 |
-| 状态表达 | 首访、空、加载、错误、0 条、成功、部分 |
+| 全局壳层 | 侧栏 7 分组、28 入口（`webui/src/app/navigation.ts`）、品牌区（`BrandMark.tsx`，品牌 SVG 色值按设计系统显式豁免）、命令面板（`CommandPalette.tsx`）、账户菜单（`SidebarAccountMenu.tsx`）、`PageHeader.tsx`（S3 修复 `L55-61` ReactNode 标题面包屑抑制失效 Bug）、面包屑 |
+| 路由分层边界 | ① **28 个侧栏主入口**：默认首屏须唯一 H1 且与 `navigation.ts` 侧栏同名（`/wiki` 同路由编辑态 `WikiEditor.tsx:1710-1718` 切为编辑态标题，SC-01 侧栏同名针对默认首屏视图）；② **6 个侧栏外独立／兼容功能页**（`/help`、`/connections/test`、`/admin/row-policy-templates`、`/admin/authorization-summary`、`/admin/audit-reconciliation`）与 **10 条详情／编辑子路由**：同样使用统一 `PageHeader`（唯一 H1）与无横向溢出，H1 按实体／页内语境命名，不强求与侧栏父项同名；③ **壳外认证页 `/login`**：不进 `AppFrame`／`PageHeader` |
+| 5 个基准页（显式钉死） | Token 凭据（`/admin/tokens`）、语义资产（`/catalog`）、业务 Skill（`/skills`）、启用表范围（`/connections/enabled-tables`）、Agent 列表（`/admin/agents`）——与 1/4 SC-08 保持 1:1 一致；其中 4 页存量非 Radix 浮层（`Tokens.tsx:526`、`RenewTokenDialog.tsx:59`、`CatalogBatchPanel.tsx:170`、`TableWhitelist.tsx:1513`、`AgentList.tsx:506`）、`Catalog.tsx` 唯一旧 `StatusBadge.tsx` 及 `SkillList.tsx:327,365,392,536` 局部状态／裸错误态均纳入本条 2/4 S3 首批收敛 |
+| 共享原语 | `ui/Button.tsx`、`ui/ModalDialog.tsx`（S3 补 `closeDisabled` prop 对齐 1/4 §3.6）／`ui/SideDrawer.tsx`／`ui/ConfirmDialog.tsx`、`ui/DataGrid.tsx`、`MetricCard.tsx`（S3 纳入 `ui/index.ts`）、`AsyncRegion.tsx`、`ui/EmptyState.tsx`、`ui/StatusPill.tsx`（**裁定：`size="xs"` 由 `text-[10px]` 升为 `12px`，消除与 1/4 最小字号冲突；迁完 `Catalog.tsx` 后删除 `StatusBadge.tsx`**）、**Toast 唯一宿主**（第三方 `sonner`，`webui/src/app/App.tsx:733` `<Toaster richColors position="bottom-right" />`，不另造 `Toast.tsx`）、**FilterInput 真实协议**（`webui/src/lib/useUrlMirroredField.ts` Hook + `.pl-input` 样式合同＋`lint:url-driven-input`，不强制新建第二套输入组件） |
+| 存量债务基线（3/4 & 4/4 分批清零） | `main @ 2a8feae9` 实盘：17 个手写 `pl-drawer-backdrop`、7 个手写 `pl-modal-backdrop`、12 个 `pl-wiki-preflight-*` 及 5 处局部自写状态标签；本条 S3 在 `lint:design-system` 建立只减不增基线并先清零 5 个基准页，其余 23 页由 3/4、4/4 分批清零 |
+| 状态表达 | 首访、空、加载、错误、0 条、成功、部分（对齐 `16-patterns-states.md`） |
 | 动作预算 | 页头可见动作 ≤ 3；同一 action group 至多一个 primary |
-| 可访问性 | 浮层名称、焦点进入与归还、键盘关闭、无名称控件 |
+| 可访问性 | 浮层名称、焦点进入与归还、键盘关闭（提交中 `closeDisabled` 除外）、无名称控件 |
 
 ## 3. 统一规则
 
-1. 每个路由恰好一个 H1 与一个 `PageHeader`；H1 与 `webui/src/app/navigation.ts` 侧栏名称一致。
-2. 同类列表页统一使用 `pl-data-grid`（`ui/DataGrid.tsx`）、`MetricCard`、`AsyncRegion` 与共享筛选输入。
+1. 每个壳内路由恰好一个 H1 与一个 `PageHeader`；28 个侧栏主入口的默认首屏 H1 与 `webui/src/app/navigation.ts` 侧栏名称一致，且 `PageHeader` 对 string 与 ReactNode（带翻译防御 JSX）标题一致抑制末项同名面包屑。
+2. 同类列表页统一使用 `pl-data-grid`（`ui/DataGrid.tsx`）、`MetricCard`、`AsyncRegion` 与 `useUrlMirroredField`（`.pl-input`）共享筛选输入合同。
 3. 页头动作超过 3 个时下沉到页内 action group；不在页头堆按钮。
-4. 浮层统一 Radix 基座（`ui/ModalDialog.tsx`、`ui/SideDrawer.tsx`、`ui/ConfirmDialog.tsx`）；打开后焦点进入，`Esc` 关闭，关闭后焦点归还；破坏性确认框必须有可访问名称。
-5. Toast 固定落点，避让页头动作。
-6. 状态标签收敛至 `ui/StatusPill.tsx` 语义 tone（并消费 `REQ-0214 (1/4)` v0.2 Token，不得新增硬编码色值）；同一状态维度不得互相否定。
-7. 空态必须在面板内使用 `ui/EmptyState.tsx` 写明原因，并给出可执行下一步。
-8. 侧栏与路由保持 `webui/src/app/navigation.ts` 现有 7 分组／28 入口；任何 IA 变更不得在本 Spec 内顺手实施。
+4. 浮层统一 Radix 基座（`ui/ModalDialog.tsx`、`ui/SideDrawer.tsx`、`ui/ConfirmDialog.tsx`）；打开后焦点进入，`Esc` 关闭（`closeDisabled` 提交通道除外），关闭后焦点归还；破坏性确认框必须有可访问名称。
+5. Toast 统一通过 `sonner` 挂载于 `App.tsx:733` `<Toaster richColors position="bottom-right" />` 固定右下角落点，天然避让页头动作。
+6. 状态标签收敛至 `ui/StatusPill.tsx` 语义 tone（`size="xs"` 统一 ≥ 12px，消费 `REQ-0214 (1/4)` v0.2 Token，零硬编码色值）；迁完 `Catalog.tsx` 后删除 `StatusBadge.tsx`；同一状态维度不得互相否定。
+7. 空态必须在面板内使用 `ui/EmptyState.tsx`（对齐 `16-patterns-states.md`）写明原因，并给出可执行下一步。
+8. 侧栏与路由保持 `webui/src/app/navigation.ts` 现有 7 分组／28 入口；禁止同数量下的重排、跨组挪动、未登记路由别名或 `CommandPalette`/面包屑标签漂移；由 `navigation.test.ts` + `e2e:release-ux` 共同锁定（不依赖仅查文案越界的 `lint:ia-boundary`）。
 
 ## 4. 验收
 
 | 编号 | 条件 |
 |---|---|
-| SC-01 | 28 个入口均使用统一 `PageHeader`，唯一 H1，H1 与 `navigation.ts` 侧栏同名 |
-| SC-02 | 页头可见动作 ≤ 3，且同一 action group 至多一个 primary |
-| SC-03 | 列表页统一使用 `pl-data-grid`、`MetricCard`、`AsyncRegion` 与共享筛选输入 |
-| SC-04 | 空／加载／错误／0 条态在面板内写明原因，并提供可执行下一步 |
-| SC-05 | 浮层使用 Radix 基座，具备名称、焦点进入／归还与键盘关闭 |
-| SC-06 | 表单控件均有可访问名称；筛选输入符合 URL 跟随与 IME 规则 |
-| SC-07 | 状态标签收敛至 `StatusPill` 且与 Token 状态色语义一致；同状态维度不互相否定 |
-| SC-08 | 28 个入口在 1440×900 与 1280×800 下无文档级横向溢出；壳层结构通过 `cd webui && npm run e2e:release-ux` 发版结构层 |
+| SC-01 | 28 个侧栏主入口默认首屏均使用统一 `PageHeader`，唯一 H1 且与 `navigation.ts` 侧栏同名（含带翻译防御 JSX 的 `/admin/ops-steps` 与 `/admin/tokens` 不出现同名重复面包屑）；侧栏外 6 个独立功能页与 10 条详情子路由使用统一 `PageHeader` 与唯一 H1 |
+| SC-02 | 28 个入口页头可见动作 ≤ 3，且同一 action group 至多一个 primary（由结构测试机检） |
+| SC-03 | 5 个基准页列表／数据视图全部统一使用 `pl-data-grid`、`MetricCard`、`AsyncRegion` 与 `useUrlMirroredField` 共享筛选输入；全站存量偏差纳入只减不增基线 |
+| SC-04 | 5 个基准页空／加载／错误／0 条态均在面板内写明原因（遵循 `16-patterns-states.md`），并提供可执行下一步 |
+| SC-05 | 5 个基准页全部浮层（含 `Tokens`、`RenewTokenDialog`、`CatalogBatchPanel`、`TableWhitelist`、`AgentList.NewAgentModal`）收敛至 Radix `ui/{ModalDialog,SideDrawer,ConfirmDialog}`，具备可访问名称、焦点进入／归还、`Esc` 关闭与 `closeDisabled` 提交保护；全站非 Radix 手写浮层纳入 `lint:design-system` 只减不增基线 |
+| SC-06 | 5 个基准页表单控件均有可访问名称；筛选输入通过 `lint:url-driven-input` 与 IME 组合安全校验 |
+| SC-07 | `ui/StatusPill` `size="xs"` 升级为 ≥ 12px 且消费 1/4 Token，`StatusBadge.tsx` 迁移并移除；5 个基准页状态标签全收敛至 `StatusPill` 且同状态维度不互相否定 |
+| SC-08 | 28 个侧栏入口（及 5 个基准页前台浏览器＋即时计时，页面与 API 耗时分列）在 `1440×900` 与 `1280×800` 视口下无文档级横向溢出；S3 扩展 `e2e:release-ux`（覆盖 `1920×1080` + `1440×900` + `1280×800`）并通过 `cd webui && npm run test -- src/__tests__/navigation.test.ts` 锁定 7 分组／28 入口零漂移 |
 
 ## 5. 非目标
 
@@ -139,5 +146,6 @@ Lucy WebUI 现行 `webui/src/app/navigation.ts`（`main @ 2a8feae9`）共有 7 �
 
 | 版本 | 变更 |
 |---|---|
-| v0.2 | 2026-12-25：对照 `main @ 2a8feae9` `webui/src/app/navigation.ts` 校准入口数（7 分组／28 入口，含 `/admin/ops-steps`）；衔接已 S2 定稿的 `REQ-0214 (1/4)` v0.2 Token 合同并补齐共享原语代码锚点与 `StatusBadge` → `StatusPill` 收敛口径；经独立终审裁决 READY 后推进至 **S2 终稿确权**（未获 S3 开发授权） |
+| v0.3 | 2026-12-25：按二轮源码级独立审阅（`main @ 2a8feae9`）闭合 4 项缺口：① 裁定 `ui/StatusPill.tsx:31` `size="xs"` 升为 ≥ 12px 对齐 1/4 Token、`ModalDialog` 补 `closeDisabled`、`PageHeader.tsx:55-61` 修复 ReactNode 标题面包屑抑制 Bug、`StatusBadge.tsx` 迁完 `Catalog.tsx` 即移除；② 显式锚定 Toast（`sonner` + `App.tsx:733`）与 FilterInput（`useUrlMirroredField.ts` + `.pl-input`）真实实现，补引 `16-patterns-states.md`；③ 明确 2/4 S3 交付边界（共享原语底座＋5 个基准页名单及自身 4 页非 Radix 浮层收敛＋全站 28 入口多视口结构门禁；其余 23 页存量债务由 3/4、4/4 分批清零），并界定侧栏外 6 页、10 条子路由、`/login` 与 `/wiki` 编辑态规则；④ 补齐 `navigation.test.ts` IA 冻结断言、`e2e:release-ux` 扩展 `1440×900`/`1280×800` 横向溢出与 `lint:design-system` 非 Radix 浮层只减不增基线；二轮独立终审裁决 READY 并维持 **S2 终稿确权**（未获 S3 开发授权） |
+| v0.2 | 2026-12-25：对照 `main @ 2a8feae9` `webui/src/app/navigation.ts` 校准入口数（7 分组／28 入口，含 `/admin/ops-steps`）；衔接 `REQ-0214 (1/4)` v0.2 Token 合同；经一轮独立终审推进至 S2 |
 | v0.1-draft | 2026-12-07：首版草案；只落盘，不授权代码 |
