@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0310 | `LUCY-042` | 需求 | P1（待排期；不入既有核心分母） | 企业价值核心指标体系（首批 8 项）与 `lucy-ops` 数据面扩展 | S2 | — | [正文](entries/REQ-0310-enterprise-value-kpi-and-lucy-ops-extension.md) · [Spec](../specs/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-spec.md) v0.3 · [Plan](../plans/lucy-20261223-req0310-enterprise-value-kpi-and-lucy-ops-extension-plan.md) v0.3 · [终审](../reviews/2026-12-24-req0310-v03-s2-final-review.md) · [UAT](../qa/uat/suites/enterprise-value-kpi-lucy-ops/suite.md)（NOT RUN）；2026-12-24 完成源码级独立终审并升级至 S2 v0.3 终稿（闭合交付前复审 11 项），待 REQ-0230 依赖及独立开发、实跑授权，未改运行代码 |
 | REQ-0303 | — | 体验修复 | P3（待排期；不入既有核心分母） | 事件循环卡顿抓拍区分宿主挂起 | S0｜ | — | [正文](entries/REQ-0303-event-loop-stall-host-suspend-disambiguation.md)；2026-12-22 由 REQ-0297 UAT 观察项登记入池；未立 Spec，未获开发授权 |
 | REQ-0302 | — | 体验修复 | P2（待排期；不入既有核心分母） | 新建连接遇执行层重载 503 后策略未重编译 | S0｜ | — | [正文](entries/REQ-0302-connection-create-policy-lag-after-reload-503.md)；2026-12-22 由 REQ-0296 `AAGC-07` UAT 观察项登记入池；未立 Spec，未获开发授权 |
 | REQ-0301 | — | 需求 | P1（待排期；不入既有核心分母） | 调用审计增强读（traceSchema=1）移出主线程 | S0｜ | — | [正文](entries/REQ-0301-audit-trace-read-off-main-thread.md)；2026-12-22 由 REQ-0296 规模臂 UAT（`AAGC-04` 页面真实路径）登记入池，委托人同日决定另立；未立 Spec，未获开发授权 |
