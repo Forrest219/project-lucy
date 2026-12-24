@@ -1810,6 +1810,18 @@
         "status": "exempt",
         "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION": {
+      "dir": "req0314-audit-sql-pagination",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0314 面向管理端访问日志 SQL 下推分页、前端 readToken 翻页与全站管理面大窗口读/流式导出治理，不改变 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活并保留真实前台浏览器与 API 分列计时。"
+      }
     }
   }
 }
