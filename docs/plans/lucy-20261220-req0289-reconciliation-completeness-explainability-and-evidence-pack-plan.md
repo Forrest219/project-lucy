@@ -153,3 +153,19 @@
 2. 获准才从届时 main 独立开工，逐项比对 ca8037ab、bd365701、a3c25537 的对账差异。先过 SC-01a、02a–d、03a–d 和 05a。不能照搬未合入补丁或修改其他需求。
 3. 先做 SC-04d 分档预检，再同源种子比较 A/B，各采冷首及后续 10 页，再做极值和故障试验。校准预算须另留原值、测量与裁定。同条件选满足所有门且总成本低的一案。候选冻结后重新交验 S4.1，Day-0 的 5–10 分钟仅做拒绝、合法恢复、小集和大集前两组冒烟。**另跑完整 SC-04a–d 和 F01–F13**，不把冒烟算全量。若逐页全扫，每轮至少 104,978 × 422 = 44,300,716 行次。
 4. 必测失败保留前缀、回 S4.2，必要时撤回候选并废弃其续读链，保留既有缺陷说明。全项核验并更新三台账后另判阶段和发布。页面行为受影响时加真实前台和 API 分列计时。
+
+## 2026-12-24 S3 第一批实施记录（进行中，未收口）
+
+开工基线 `f824e664`（v0.6 终稿文档合入 `main`），分支 `fix/req0289-v06-reconciliation`。授权登记见 [S3 授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)。
+
+- 已完成（本地提交 `5f0806aa`，定向 vitest 82/82 + `tsc --noEmit` 通过，尚无隔离 Docker HTTP 证据）：
+  - R1 跨页冻结与游标：新增 `webui/server/admin/reconciliation-cursor.ts`（AES-256-GCM 进程密钥封存游标、进程代次、实例/入口/包型/模式/稳定身份/筛选/窗口/规则版本绑定、排他位置切片与成员校验、AUTOINCREMENT＋`sqlite_sequence` 行上界 B、库文件身份与进程内代次、版本化稳定摘要）；续页只恢复首屏 S/B/时间窗/快照，不再新捕获水位或时间；篡改、旧格式、错入口/筛选/身份/模式/规则/换代/非法位置一律 400 `RECONCILIATION_CURSOR_INVALID`；续页重建原集合并核对摘要，不符时正式 409、诊断 200 且不续发。
+  - R1.3：usage 首屏签发 `data.calls.closureCursor`，仅启动同范围同模式 `closure_v1` 第 1 页；closure 页面游标只续本端；`closure_v1` 诊断包 manifest 恒 `complete=false`。
+  - SC-01a 部分：`covers.course` 补齐；三端点整列缺 `ledger_seq` 的 409 均带 `completenessExplanation` detail；诊断模式解释显式列 `ledger_seq_unavailable`。
+  - 新增测试：`webui/server/__tests__/audit-reconciliation-routes.test.ts` 追加 v0.6 R1/R2 用例（页间新增 S+1 与 id>B 调用不混入旧链、新首页可见、游标错配/篡改/跨模式 400、成员删除后续页 409/诊断不续发、usage→closure 同 S 链、整列缺列解释、无 AUTOINCREMENT 500）。
+- 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
+  - R2 单页 Worker 执行（专用 Worker、只读私有连接、显式事务、分片/预算/取消、可转移缓冲交接、主进程校验）；当前仍在主进程同步执行。
+  - R3 活性、取消与回收、排空同步通知、结算与隔离；F05/F08/F10/F13。
+  - R4 required 模式实时 UID/授权代次、会话绝对与空闲到期单一快照、交付顺序与 ≤100 ms 复核、访问日志白名单脱敏；F02/F06/F11/F12。
+  - R1.1 完整摘要尚需纳入来源/修订有效版本的逐键编码与高 ID 依赖判定；inquiries 入口尚无链式续读契约验证。
+  - Plan §2.1 分档校准、A/B 对照、SC-04a 422 页全链（104,978×422）与并发故障矩阵尚未执行；测试台仍为历史 FAIL。
