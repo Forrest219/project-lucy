@@ -39,6 +39,7 @@ type FetchOptions = {
   tokenResponse?: { token: string; label: string; expires_at?: string; runtimeAck?: boolean };
   projectError?: boolean;
   brandingProductTitle?: string;
+  brandSlug?: string;
 };
 
 const DEFAULT_MCP_ENDPOINT: McpEndpointStub = {
@@ -93,11 +94,11 @@ function stubNewTokenFetch(opts: FetchOptions = {}) {
               productName: "Lucy",
               productTitle: opts.brandingProductTitle ?? "Lucy WebUI",
               tagline: "可信 Agent 数据层",
-              brandSlug: "lucy",
+              brandSlug: opts.brandSlug ?? "semantic",
               productNameOverride: "",
               productTitleOverride: "",
               taglineOverride: "",
-              brandSlugOverride: "",
+              brandSlugOverride: opts.brandSlug ?? "",
               hasCustomLogo: false,
               logoUrl: null,
               logoContentType: null,
@@ -108,7 +109,7 @@ function stubNewTokenFetch(opts: FetchOptions = {}) {
                 productName: "Lucy",
                 productTitle: "Lucy WebUI",
                 tagline: "可信 Agent 数据层",
-                brandSlug: "lucy"
+                brandSlug: "semantic"
               }
             }
           })
@@ -271,6 +272,7 @@ describe("NewToken", () => {
     expect(firstCall[0]).toMatch(/^合众问数-token-zhangsan-\d{8}-\d{6}\.txt$/);
     expect(firstCall[0].endsWith(".txt")).toBe(true);
     expect(firstCall[1]).toBe(hermesBody);
+    expect(Object.keys(JSON.parse(firstCall[1]).mcpServers)).toEqual(["semantic-data-agent"]);
 
     fireEvent.click(screen.getByRole("tab", { name: "Codex" }));
     const codexBody = screen.getByTestId("snippet-active").textContent ?? "";
@@ -282,6 +284,24 @@ describe("NewToken", () => {
     const secondCall = downloadSpy.mock.calls[1] as [string, string];
     expect(secondCall[0]).toBe(firstCall[0]);
     expect(secondCall[1]).toBe(codexBody);
+    expect(secondCall[1]).toContain("[mcp_servers.semantic-data-agent]");
+  });
+
+  it("uses the saved customer prefix for every client download", async () => {
+    stubNewTokenFetch({ brandSlug: "mj" });
+    const download = vi.spyOn(tokenConfigDownload, "downloadTextFile").mockReturnValue({ ok: true });
+    renderNewToken();
+    fireEvent.change(screen.getByLabelText(/Token 标签/), { target: { value: "client" } });
+    fireEvent.click(screen.getByRole("button", { name: "生成 Token" }));
+    const button = await screen.findByTestId("snippet-download-button");
+    for (const name of ["Hermes", "Claude Code", "Codex", "通用客户端"]) {
+      fireEvent.click(screen.getByRole("tab", { name }));
+      fireEvent.click(button);
+      const content = download.mock.lastCall![1];
+      if (name === "Codex") expect(content).toContain("[mcp_servers.mj-data-agent]");
+      else expect(Object.keys(JSON.parse(content).mcpServers)).toEqual(["mj-data-agent"]);
+    }
+    expect(download).toHaveBeenCalledTimes(4);
   });
 
   it("REQ-0283: failed download shows a guided error toast instead of failing silently", async () => {
