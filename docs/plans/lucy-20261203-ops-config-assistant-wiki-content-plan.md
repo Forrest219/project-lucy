@@ -19,9 +19,10 @@
 
 ## 开工前置（开发授权后）
 
-1. Spec 终稿确权（S2）；委托人另发 `v0.45.0` 开发授权（S3）。  
-2. 隔离 Docker `lean`（复用已有 named volume）；配置助手与问数对照 Agent。  
-3. 可恢复 Wiki 夹具；0161 §5.2.1 写权夹具可验 SC-10。
+1. Spec 终稿确权（S2）；委托人另发 `v0.45.0` 开发授权（S3），并在 S3 授权时显式确认 `gov_wiki_access_apply`（SC-05／06）是「同波纳入」还是「明确集外」（本波默认聚焦正文写工具 `gov_wiki_content_apply`）。
+2. 独立开工解耦：若 `REQ-0251` 尚未完成运行时落地，本条可先在 `legacy` 站点模式下按 `allow.ops` 独立运行与验收，不阻塞于 `REQ-0251` 运行时实现（后续 `enforced` 启用时复用同一 `allow.ops` 隔离契约）。
+3. 隔离 Docker `lean`（复用已有 named volume）；配置助手与问数对照 Agent。
+4. 可恢复 Wiki 夹具；0161 §5.2.1 写权夹具可验 SC-10。
 
 ## 实施步骤（授权后）
 
@@ -54,7 +55,7 @@ SC-01–SC-17 同候选证据；测试台可记结果。开发台状态按 DEVEL
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-本次只完成 [Spec §10](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) 的合同优化，不执行以下实施／验证；当前处于 S1 候选终稿（待独立终审后推进 S2）、UAT NOT RUN。`v0.45.0` 是优化计划版本，不是运行授权。
+本次只完成 [Spec §10](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) 的合同优化与 S2 定稿，不执行以下实施／验证；当前处于 **S2｜终稿已确权**（配对 Spec v0.5，待 S3 开发授权）、UAT NOT RUN。`v0.45.0` 是优化计划版本，不是运行授权。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|

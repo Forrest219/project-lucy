@@ -22,10 +22,11 @@
 
 1. **O1／O2／O3 已闭合（2026-11-13）＝建议包 S**（[决策纸](../reviews/2026-11-13-p0-6-o1-o3-decision-package.md)）；Spec §4 已回写。
 2. 配对 Spec 获得 **S2 独立终审通过（R2-F）** 并落盘审阅记录。
-3. 明确委托人 `v0.45.0` **开发授权（S3）**。D4／D11／D12／D13／D14 已冻结，授权后按冻结合同实现。
-4. 最低充分夹具档 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），复用已有 Docker named volume，配合自建小型五域骨架 YAML 与单测夹具验证，不触发万表重灌或 CI 全量 LLM。
-5. 与 019／020 评审对齐：本条只依赖其 **最小面** SC；完整 WebUI 不得阻塞本条收口定义。
-6. 基线：`npm run lint:spec-docs` 绿；已于 2026-12-25 按 `main @ 2a8feae9` 确认现网 runner 仍支持两型 regex 断言（`eval-runner.mjs:751-754`）。
+3. 明确委托人 `v0.45.0` **开发授权（S3）**，并在开工前登记独立 UAT 套件（当前 `e2e-ledger.md` 为 `not_registered`）。D4／D11／D12／D13／D14 已冻结，授权后按冻结合同实现。
+4. **跨 Spec 实施顺序依赖（`REQ-0262` Wave P0-B）**：Spec §5.1 五域骨架已采用中性协议键 `eval_schema_version`／`kind: eval_suite`，而现网 `webui/server/eval/suite-schema.ts:132` 与 `scripts/eval/lucy-eval-runner.mjs:65` 当前仅识别 `lucy_eval_schema_version`／`lucy_eval_suite`；因此 S3 实施须**先合入 `REQ-0262` Wave P0-B（Eval Schema 双读单写解析器）**，或在本任务首个子提交优先落地该双读解析器，避免五域新骨架 YAML 在现网解析报错。
+5. 最低充分夹具档 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），复用已有 Docker named volume，配合自建小型五域骨架 YAML 与单测夹具验证，不触发万表重灌或 CI 全量 LLM。
+6. 与 019／020 评审对齐：本条只依赖其 **最小面** SC；完整 WebUI 不得阻塞本条收口定义。
+7. 基线：`npm run lint:spec-docs` 绿；已于 2026-12-25 按 `main @ 2a8feae9` 确认现网 runner 仍支持两型 regex 断言（`eval-runner.mjs:751-754`）。
 
 ## 3. 文件结构
 
@@ -53,11 +54,12 @@
 | v0.3-draft | 与 Spec v0.3 对齐；建议包 S；冻结落地 |
 | v0.4-draft | 对齐 Spec v0.4：D13／`review_status`；决策纸链入；门禁声明（非 R2-F／非 R4／不可闭口）；S2／S4 措辞收窄。**不构成 R2-F／R3／R4** |
 | v0.4-draft（O 闭合） | **R3（2026-11-13）**：委托人会话批准整包采纳建议包 S；开工前置 §2 与 Spec §4 同句。**待 R2-F**；未授权实现。**不构成 R2-F／R4** |
+| v0.5 | **2026-12-25 S2／R2-F 终稿确权**：目标版本更新为 `v0.45.0`；补齐 `lean` 夹具档、独立 UAT 套件前置与 `REQ-0262` Wave P0-B 双读解析器先后依赖；R2-F 独立终审 READY 并推进至 S2，待委托人 S3 开发授权 |
 
 ### S0：决策闭合与基线声明草稿
 
 - O1／O2／O3 已闭合（建议包 S，2026-11-13）；决策纸已签署。起草 `source-select-v1-post-leak-fix` 基线说明；标注 chatbi_intl 历史不可信。
-- **验证**：Spec §4 O 行状态为已闭合；**仍待 R2-F／R4 方可实现**；SC-13 文稿就绪。
+- **验证**：Spec §4 O 行状态与 R2-F 终审均已闭合（S2 v0.5）；**仍待委托人 S3 开发授权方可实现**；SC-13 文稿就绪。
 
 ### S1：composeQuestion 去泄漏＋域分支
 

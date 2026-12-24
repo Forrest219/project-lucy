@@ -25,11 +25,14 @@
   - `webui/server/mcp/tool-registry.ts:766-774`（`CANONICAL_CONTROL_PLANE_TOOLS`、`CANONICAL_OPS_CONTROL_PLANE_TOOLS`）
   - `webui/server/ops/control-plane.ts:55`（`CONTROL_PLANE_TOOLS`）、`webui/server/ops/ops-grants.ts`
 
-## 3. S3 实施阶段非阻断观察项
+## 3. S3 实施阶段硬前置（2026-12-25 独立复核补正）
 
-- S3 启动前须登记独立 UAT 套件（当前勾连表为 `not_registered`），并在正式申请开发授权前完成交互评审 `Q1–Q6` 核验。
-- 本条作为 `v0.45.0` 最大扇出根节点，S2 定稿后直接为 `REQ-0175`（同批 S2）及后续 `REQ-0253`／`REQ-0177`／`REQ-0178`／`REQ-0174` 提供冻结的 `duty_policy / duty_grants` 权威契约。
+本条 S2 设计合同已足够冻结，可直接解锁下游 `REQ-0253`／`REQ-0177`／`REQ-0178`／`REQ-0174` 的 S2 审阅；但**正式放行 S3 运行代码开发前，须先闭环以下三项硬前置**（已同步写入 Spec 与 Plan）：
+
+1. **交互评审签字**：完成 `/admin/accounts` 交互合同 `E1–E9` 的 `Q1–Q6` 正式评审签字（当前仍全「未评」）。
+2. **241 条 REST 路由全量分类基线**：`lint:spec` 实测现网已注册 241 条 REST 路由，开工前须冻结全量受保护端点的 `(method, route) → (capability_id, action, view, scopeExtractor)` 分类映射清单与未分类 fail-closed 自动化门禁。
+3. **测试台登记与 `REQ-0177` Phase 1/2 解耦**：登记独立 UAT 套件（当前勾连表为 `not_registered`），并按 **Phase 1 本体**（站点 `duty_policy`/`duty_grants` + 241 路由映射 + `legacy→enforced` 迁移与恢复）与 **Phase 2 跨条联验**（SC-02 中依赖 `REQ-0177 SC-16/18` 的 `mcp_delegations` 联验）解耦交付，防止仍在 `S0` 的 `REQ-0177` 反向阻塞本条本体收口。
 
 ## 4. 终审判定
 
-**READY（S2 终稿确权）**。全部 4 项 Major 阻断项已闭合，Spec／Plan v0.2 达成内部一致。S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线。
+**READY（S2 终稿确权，附 S3 三项硬前置）**。全部 4 项 Major 阻断项与独立复核 S3 硬前置已闭合写入 Spec／Plan v0.2。S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线。

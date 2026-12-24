@@ -25,8 +25,9 @@
 - `webui/src/pages/publish/PublishWorkbench.tsx:434,1228-1231`（`postPublishEvalDomains`）
 - `webui/src/pages/eval/RunList.tsx:43`（本地 `useState("")`，尚无 `useSearchParams` 消费 `?domain=`）
 
-## 3. S3 实施阶段非阻断观察项
+## 3. S3 实施阶段观察项与独立复核补正（2026-12-25 Round 3）
 
+- **独立复核闭环**：① 清理 Spec §4 与 Plan S0 残留的「不是 R2-F」「待 R2-F」旧门禁句；② 在 Plan §2 明确与 `REQ-0262` Wave P0-B 的代码实施先后依赖——由于现网 `suite-schema.ts:132` 与 `lucy-eval-runner.mjs:65` 当前仅识别 `lucy_eval_schema_version`／`lucy_eval_suite`，S3 须先合入 `REQ-0262` Wave P0-B 双读单写解析器（或同任务首个子提交优先落地），再创建采用 `eval_schema_version` 的五域新骨架 YAML。
 - S3 启动前须登记独立 UAT 套件（当前勾连表为 `not_registered`），严格遵守 `lean` 档位与禁止在 CI 中触发 full LLM Eval 的约束（D10）。
 - SC-10／SC-11 涉及 `RunList`／`CaseEditor` WebUI 最小面时，须在真实前台浏览器核验 `?domain=` 联动并与 API 耗时分列。
 

@@ -24,6 +24,7 @@
   - 工具 `gov_wiki_content_apply` 登记至 `REQ-0252` 单一工具注册表（`webui/server/mcp/tool-registry.ts:766-774` `CANONICAL_CONTROL_PLANE_TOOLS` 与 `webui/server/ops/control-plane.ts:55` `CONTROL_PLANE_TOOLS`），按集合路由而非 `lucy_ops_` 前缀。
   - 参考模板对齐 `REQ-0262` §2.3 `template_config_operator`（兼容期别名 `lucy_config`）。
 
-## 3. 终审判定
+## 3. 终审判定与独立复核补正（2026-12-25 Round 3）
 
-**READY（S2 终稿确权）**。全部 3 项 Major 阻断项已闭合，Spec／Plan v0.5 达成内部一致，且已具备升入常青池活跃主表的全部条件。S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线。
+- **独立复核闭环**：① 修正配对 Plan §v0.45.0 残留的「当前处于 S1 候选终稿」自相矛盾句，统一为 `S2｜终稿已确权`；② 明确 S3 默认聚焦正文写工具 `gov_wiki_content_apply`，可选同波 `gov_wiki_access_apply`（SC-05/06）须在委托人 S3 授权时显式勾选「同波纳入」或「明确集外」；③ 明确若 `REQ-0251` 尚未落地，本条可先在 `legacy` 站点模式下按 `allow.ops` 独立运行验收。
+- **终审判定**：**READY（S2 终稿确权）**。全部 3 项 Major 阻断项与独立复核补正项均已闭合，Spec／Plan v0.5 达成内部一致，且已具备升入常青池活跃主表与进入 S3 第一梯队候选的全部条件。S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线。

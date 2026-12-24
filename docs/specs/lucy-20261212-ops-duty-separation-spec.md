@@ -48,7 +48,7 @@
    - **Digest 覆盖面、跨 REQ 并发控制与零僵尸委托**：`duty_policy.digest` 必须对规范化后的 `{duty_policy(不含digest), duty_grants, duty_policy.mcp_delegations}` 整体计算；REQ-0251／0177／0178 全部写入方共享乐观并发控制（CAS 校验 `expected_generation` 与单条 `revision`），每次成功写入递增 `generation` 并重算 `digest`；`mcp_delegations` 在运行时与主体 `subject_account_uid` 的现行 `duty_grants` 取**交集**裁决，撤回或收窄基础 grant 立即生效，严禁残留僵尸委托。
 3. Agent仍使用既有Access Role、数据能力元组、对象ACL、`allow.ops`完整grant与授权代次；站点duty不自动生成Agent、Token或把人的范围拼接到Agent。MCP不要求控制台登录会话；Explorer额外获授后仍按真实Agent范围调用。
 4. 系统运维默认仅健康／版本／已存脱敏诊断；敏感原问询、业务事实、Wiki正文／跨ACL库存、平台用量（`platform-telemetry`／`lucy-ops`）另授。canary、reload与Eval执行为单列action，不继承peek权限。数据治理默认明确的连接数据范围／语义／知识／指标维护；业务行读取和发权独立。普通窄包授权管理若委托，须独立列可授能力上限，不能自授另一职责。
-5. WebUI的每个受保护业务端点与MCP的每项能力均映射到已落地的 `REQ-0252` 单一工具注册表（`webui/server/mcp/tool-registry.ts:766-774` `CANONICAL_CONTROL_PLANE_TOOLS` 与 `webui/server/ops/control-plane.ts:55` `CONTROL_PLANE_TOOLS`）的稳定capability/action及scope解析；激活前必须有完整端点清单，未分类的受保护业务端点拒绝而非按owner/operator放行。公开health/help、登录与原有恢复路径不被新职责拦截；账户及高危授予沿原owner硬门禁。**原 Owner 治理 return 支路最小权与防单点**：该支路仅白名单放行账户治理、高危发权、`duty_policy`/`duty_grants` 检视编辑及 `activation` 显式中止，**明确禁止**借该支路执行普通系统运维动作或数据治理写入；系统禁止停用／撤除最后一位具备治理资格的有效 Owner（防止死锁单点）。页面和按钮只是投影，API、重放、下载、导入与后台提交都重验。
+5. WebUI的每个受保护业务端点与MCP的每项能力均映射到已落地的 `REQ-0252` 单一工具注册表（`webui/server/mcp/tool-registry.ts:766-774` `CANONICAL_CONTROL_PLANE_TOOLS` 与 `webui/server/ops/control-plane.ts:55` `CONTROL_PLANE_TOOLS`）的稳定capability/action及scope解析；**S3 路由分类硬前置**：`lint:spec` 实测现网已注册 241 条 REST 路由，S3 开发启动前必须先冻结全量受保护端点的 `(method, route) → (capability_id, action, view, scopeExtractor)` 分类映射清单与未分类 fail-closed 自动化门禁测试，防止切入 `enforced` 时误伤合法管理端主路径或漏网放行。公开health/help、登录与原有恢复路径不被新职责拦截；账户及高危授予沿原owner硬门禁。**原 Owner 治理 return 支路最小权与防单点**：该支路仅白名单放行账户治理、高危发权、`duty_policy`/`duty_grants` 检视编辑及 `activation` 显式中止，**明确禁止**借该支路执行普通系统运维动作或数据治理写入；系统禁止停用／撤除最后一位具备治理资格的有效 Owner（防止死锁单点）。页面和按钮只是投影，API、重放、下载、导入与后台提交都重验。
 6. **多 grant 有效权限组合公式（防笛卡尔扩权）**：每个目标需要至少一条完整 `duty_grant` 同时覆盖 `(capability_id, action, view)` 与该目标 `scope`；同一主体持有多条 grant 或兼岗双职责包时，按**单条 grant 原子匹配后再做逻辑 OR 合并**（禁止跨 grant 拼出 `grantA.capability × grantB.scope` 或将低级 `view` 静默提升为敏感 `view`；未声明字段一律 fail-closed）。数据能力仍按元组OR并在外叠加个人行限制AND。作用域路径先规范化，再做边界匹配；编码、`..`、同名前缀和不存在对象不能绕过。
 7. 预演返回目标、能力、影响、policy generation／digest；提交在共同写锁内重读权威并复核实际差异，陈旧预演给明确重做路径。新代激活后旧会话不能凭缓存继续越权；未收窄范围的并发请求继续成交。复用现有授权屏障和首次获写转换，不重定义撤权事务。
 
@@ -98,7 +98,7 @@ activation:
 | ID | 后续必须核对的行为（本次未执行） |
 |---|---|
 | SC-01 | 同样Ops站点档的李四只有技术读取，王五只有指定数据治理；各自合法任务成交，越界读取／写入／发权拒绝且无业务副作用。 |
-| SC-02 | 新实例空duty的合法首位Owner可经可信治理支路给本人／他人明确授范围，该支路不再要求普通duty；普通业务调用仍无自动豁免。Owner有限委托创建／撤销及受托Agent正向路径按REQ-0177 SC-16／18联验；本人MCP无业务grant不能全库查询，明确授予后可完成原任务。 |
+| SC-02 | **Phase 1 本体**：新实例空duty的合法首位Owner可经可信治理支路给本人／他人明确授范围，该支路不再要求普通duty；普通业务调用仍无自动豁免；本人MCP无业务grant不能全库查询，明确授予后可完成原任务。**Phase 2 跨条联验（解耦于 `REQ-0177`）**：Owner 有限委托创建／撤销及受托 Agent 正向路径随 `REQ-0177` S2 终稿确权后按 `REQ-0177 SC-16／18` 联验，不阻塞本条 Phase 1 本体交付与收口。 |
 | SC-03 | 同人／同Agent组合两职责和独立业务读取均可用，跨角色或跨grant不得拼出未授工具×对象；Explorer合法额外授予不因称呼被拒。 |
 | SC-04 | legacy原用户继续工作且如实标示未隔离；预检列完整影响，补齐保留范围／接手路径后可切enforced；失败无半切换，同一纯MCP身份可重试。 |
 | SC-05 | 账户同名重建UID变化不继承；缺UID、路径穿越、未知能力、未知受保护业务端点、缺省scope和伪造包名均不放行。 |
@@ -183,5 +183,5 @@ New terms:
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
-| v0.2 | 2026-12-25 | 补齐头部「架构对齐」字段并复核 MCP 总纲 `v0.10-draft`／`ADJ-004`／`ADJ-005`；对照 `main @ 2a8feae9` 补齐 `account_uid` 与 `REQ-0252` ToolRegistry 代码锚点；同步消费 `REQ-0262` Wave P0 冻结中性角色／遥测连接 ID 映射；经独立终审闭合 4 项 Major（多 grant 防笛卡尔扩权、digest/CAS 与零僵尸委托、`pending_runtime` 显式中止回退与 ACK 绑定、Owner 治理支路最小权与防单点）后推进至 **S2 终稿确权**（未获 S3 开发授权） |
+| v0.2 | 2026-12-25 | 补齐头部「架构对齐」字段并复核 MCP 总纲 `v0.10-draft`／`ADJ-004`／`ADJ-005`；对照 `main @ 2a8feae9` 补齐 `account_uid` 与 `REQ-0252` ToolRegistry 代码锚点；同步消费 `REQ-0262` Wave P0 冻结中性角色／遥测连接 ID 映射；经独立终审闭合 4 项 Major（多 grant 防笛卡尔扩权、digest/CAS 与零僵尸委托、`pending_runtime` 显式中止回退与 ACK 绑定、Owner 治理支路最小权与防单点），并经独立复核明确 S3 施工三项硬前置（`/admin/accounts` 交互评审 `Q1–Q6`、241 条 REST 路由分类映射表与 fail-closed 单测门禁、SC-02 Phase 1 本体与 `REQ-0177` Phase 2 联验解耦）后推进至 **S2 终稿确权**（解锁下游 Spec 审阅；未获 S3 开发授权） |
 | v0.1-draft | 2026-12-12 | 承接已批准建议，起草P0功能合同，计划v0.45.0；本次仅文档，无实现、无UAT |
