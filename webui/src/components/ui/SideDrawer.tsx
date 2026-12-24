@@ -1,5 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, type ReactNode } from "react";
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 
 export type SideDrawerSize = "sm" | "md" | "lg";
 
@@ -39,6 +40,7 @@ export function SideDrawer({
 }: SideDrawerProps) {
   const descId = useId();
   const hasDescription = description != null;
+  const focusReturn = useOverlayFocusReturn();
 
   return (
     <Dialog.Root
@@ -54,6 +56,8 @@ export function SideDrawer({
           data-testid={testId}
           data-size={size}
           aria-describedby={hasDescription ? descId : undefined}
+          onOpenAutoFocus={focusReturn.onOpenAutoFocus}
+          onCloseAutoFocus={focusReturn.onCloseAutoFocus}
         >
           <header className="pl-drawer-header">
             <div className="grid min-w-0 gap-1">

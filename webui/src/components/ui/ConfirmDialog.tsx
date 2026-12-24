@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "./Button";
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 
 export type ConfirmDialogTone = "danger" | "warning";
 
@@ -39,6 +40,7 @@ export function ConfirmDialog({
   "data-testid": testId = "confirm-dialog"
 }: ConfirmDialogProps) {
   const descId = useId();
+  const focusReturn = useOverlayFocusReturn();
   const [typed, setTyped] = useState("");
   const matchOk = !requireTextMatch || typed === requireTextMatch;
   const confirmVariant = tone === "danger" ? "danger" : "primary";
@@ -58,9 +60,10 @@ export function ConfirmDialog({
           className="pl-dialog-content"
           data-testid={testId}
           aria-describedby={descId}
-          onOpenAutoFocus={(event) => {
-            // Keep focus on the dialog; Radix will focus the first tabbable.
-            void event;
+          onOpenAutoFocus={focusReturn.onOpenAutoFocus}
+          onCloseAutoFocus={focusReturn.onCloseAutoFocus}
+          onEscapeKeyDown={(event) => {
+            if (pending) event.preventDefault();
           }}
         >
           <Dialog.Title className="text-base font-semibold text-fg-default">{title}</Dialog.Title>

@@ -17,10 +17,10 @@
 ## 目录
 
 - `00-principles.md`：设计原则与验收基线
-- `01-foundations-color.md`：颜色语义与状态映射
+- `01-foundations-color.md`：颜色语义、对比度与状态色 strong token 规则（v1.1，`REQ-0214`）
 - `02-foundations-grid-spacing.md`：网格、间距与断点
-- `03-foundations-typography.md`：字体层级与可读性规范
-- `10-components-button.md`：按钮组件规范（v1.1：选中分离、Header 预算、`pl-icon-btn`；见 Spec 101）
+- `03-foundations-typography.md`：字体层级、12px 最小字号与例外登记（v1.1，`REQ-0214`）
+- `10-components-button.md`：按钮组件规范（v1.5：选中分离、Header 预算、`pl-icon-btn`、24×24 点击区、焦点与浮层合同）
 - `11-components-data-grid.md`：数据网格规范（字体、对齐、列宽、密度、测试契约）
 - `12-components-metric-card.md`：列表页 KPI Metric Card（Connections 基准、必有 ⓘ；见 Spec 103）
 - `13-components-toast.md`：Toast 落点与语义（默认 `bottom-right`，避让 PageHeader；见 Spec 120）

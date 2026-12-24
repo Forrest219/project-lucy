@@ -1,11 +1,14 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, type ReactNode } from "react";
+import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
 
 export type ModalDialogSize = "sm" | "md" | "lg";
 
 export type ModalDialogProps = {
   open: boolean;
   onClose: () => void;
+  /** Blocks Esc / close-button / overlay dismissal while a submit is in flight. */
+  closeDisabled?: boolean;
   size?: ModalDialogSize;
   title: ReactNode;
   description?: ReactNode;
@@ -27,6 +30,7 @@ const SIZE_CLASS: Record<ModalDialogSize, string> = {
 export function ModalDialog({
   open,
   onClose,
+  closeDisabled = false,
   size = "md",
   title,
   description,
@@ -36,12 +40,16 @@ export function ModalDialog({
 }: ModalDialogProps) {
   const descId = useId();
   const hasDescription = description != null;
+  const focusReturn = useOverlayFocusReturn();
 
   return (
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next) {
+          if (closeDisabled) return;
+          onClose();
+        }
       }}
     >
       <Dialog.Portal>
@@ -51,8 +59,13 @@ export function ModalDialog({
           data-testid={testId}
           data-size={size}
           aria-describedby={hasDescription ? descId : undefined}
+          onOpenAutoFocus={focusReturn.onOpenAutoFocus}
+          onCloseAutoFocus={focusReturn.onCloseAutoFocus}
+          onEscapeKeyDown={(event) => {
+            if (closeDisabled) event.preventDefault();
+          }}
         >
-          <Dialog.Title className="text-base font-semibold text-fg-default">{title}</Dialog.Title>
+          <Dialog.Title className="pr-10 text-base font-semibold text-fg-default">{title}</Dialog.Title>
           {hasDescription ? (
             <Dialog.Description id={descId} className="text-sm text-fg-muted">
               {description}
@@ -60,6 +73,15 @@ export function ModalDialog({
           ) : null}
           {children != null ? <div className="pl-dialog-body min-h-0 flex-1 overflow-y-auto">{children}</div> : null}
           {footer != null ? <div className="pl-dialog-actions">{footer}</div> : null}
+          <Dialog.Close
+            type="button"
+            disabled={closeDisabled}
+            className="pl-dialog-close"
+            aria-label="关闭"
+            data-testid={`${testId}-close`}
+          >
+            ×
+          </Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
