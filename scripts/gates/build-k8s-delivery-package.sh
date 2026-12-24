@@ -100,6 +100,7 @@ if [[ -n "${LUCY_PACKAGE_COMMIT:-}" ]]; then
   case "${VERSION_SUFFIX}|${IMAGE_TAG}" in
     "20261215-r5|project-lucy:customer-amd64-0.42.3-20261215-cdca3651") ;;
     "20261223-r1|project-lucy:customer-amd64-0.44.1-20261223-e8b531a4") ;;
+    "20261224-r1|project-lucy:customer-amd64-0.44.2-20261224-6f59e66d") ;;
     *)
       echo "FAIL: unexpected packaging inputs for ${VERSION_SUFFIX}" >&2
       exit 1
