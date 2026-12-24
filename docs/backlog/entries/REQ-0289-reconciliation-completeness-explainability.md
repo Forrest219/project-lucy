@@ -6,11 +6,13 @@
 | 稳定 ID | `REQ-0289` |
 | 类型 | `需求`（审计对账可解释性；不入既有核心分母） |
 | 优先级 | `P1`（2026-12-18 裁定确认；现场 P0–01 的关闭证据仍按 P0 执行优先级处理） |
-| 阶段 | `S1`（2026-12-20 起草 Spec v0.1-draft＋Plan v0.1-draft；待独立评审 S2 与开发授权 S3；未改运行代码；≠ 可上线） |
+| 阶段 | `S4.2`（v0.6 终稿已确权，暂不实施，[0.44.2 r3 源码复验失败](../../qa/uat/suites/reconciliation-closure-pack/runs/2026-12-24-0442-r3-source/report.md)，现场 P0–01 仍开放） |
 | 目标版本 | `—`（2026-12-18 裁定：不挂 `v0.44.0`，待排期） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-18 入池；2026-12-20 完成 Spec/Plan v0.1-draft 起草（仅文档）；未获终稿确权与开发授权，不改运行代码；进入开发前须完成 S2 与 S3 |
+| 授权边界 | 2026-12-24 委托人正式确权 v0.6，仅完成本版 S2，暂不授予 S3。此前 v0.2 合同的补缺与复验授权不扩展至本版。12 月 20 日原始授权待核，详见[授权时间线](../../reviews/2026-12-24-req0289-authorization-history.md) |
+| 历史交付 | [#174](https://github.com/Forrest219/project-lucy/pull/174) 已合入（`24802da1`），v0.44.0 起发布。原排期与实际发布分别记录 |
+| 核对材料 | [时间线](../../reviews/2026-12-24-req0289-authorization-history.md) · [合同评审](../../reviews/2026-12-24-req0289-contract-review.md) · [历史证据](../../qa/uat/suites/reconciliation-closure-pack/evidence.md) |
 
-## 来源与背景
+## 来源与背景（入池时）
 
 - 提出日期 / 来源：2026-12-18 复测 QA–043–B6EE54B1 与 12-16 专项验收 V1.2 的 P0–01；材料位于 `.../20-现场故障与取证/20261218-升级后明细与问答复测/` 下 `检查报告.md`、`证据/对账.json` 与 `20261218-产品能力提升计划.md`。
 - 现场事实：
@@ -21,7 +23,7 @@
   - 12-16 P0–01 的源码推断修复已随 PR #122 合入候选（`fa2d060c`，见 `BUG-TRACKER.md` LUCY-021 段）。
   - REQ-0219（输入输出完整留痕与超时自查）、REQ-0220（访问日志问询追踪）提供留痕与追踪底座；尚无专门的需求条目承接「`complete=false` 的成因与关单证据可解释」。
 
-## 期望方向（非实现承诺）
+## 入池时的期望方向（现行范围见配对 Spec）
 
 1. **完整性可解释**：正式/诊断对账响应在 `complete=false` 或返回 409 时，给出可操作的非敏感原因分类与范围（如：时间窗口分页/返回上限、投影水位尚未追平、归属修订/聚合缺口、账本上界与查询上限），明确「当前结果覆盖什么、缺少什么、如何补齐」；不泄露未授权对象或原始数据行。
 2. **关单证据包**：在冻结的账本上界下，提供按业务方、助手、表、资产的明细与汇总对账输出/导出（或可复核的分组清单，沿用现有导出与游标分页协议），使现场可用同一份证据关闭 P0–01；不把正式对账结果与诊断视图混写。
@@ -32,7 +34,7 @@
 
 - 不把本条当成财务对账或业务口径仲裁；不改写 12-16/12-18 的原始报告与证据。
 - 不放宽 as-of S 证明或 `complete` 声明；不新增导航 IA。
-- P0–01 的现场逐项对账执行属于测试/取证活动，可由 QA 先独立完成；本条只承接产品侧可解释性与导出能力（是否立项由委托人裁定）。
+- P0–01 的现场逐项对账执行属于测试/取证活动，可由 QA 先独立完成；本条只承接产品侧可解释性与导出能力。
 
 ## 关联
 
@@ -40,4 +42,8 @@
 - 关联需求：REQ-0219、REQ-0220、REQ-0136（审计异步写入与分层）、REQ-0209
 - 关联 Spec：`docs/specs/lucy-20261024-v0p25-audit-reconciliation-view-spec.md`、`docs/specs/lucy-20261020-v2p5-audit-increment-spec.md`
 - 现场证据：`证据/对账.json`、12-16 V1.2 报告 §3.1 P0–01 与 `证据/现场.json`/`复核.json`/`交叉.json`
-- 配对 Spec / Plan：[Spec v0.1-draft](../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan v0.1-draft](../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) · [Wave 3 排期核对](../../reviews/2026-12-20-wave3-p0-triage.md)
+- 配对 Spec / Plan：[Spec v0.6](../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan v0.6](../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) · [Wave 3 排期核对](../../reviews/2026-12-20-wave3-p0-triage.md)
+
+## 2026-12-24 · 0.44.2 复核后的返工范围
+
+治理人员连续翻页时须能核清同一批调用，运维人员须能证明导出不会触发进程替换。r3 产品源码小集混入新行，大集第 2 页断连。[历史版本核查](../../reviews/2026-12-24-req0289-0442-repair-review.md)与[增补验收矩阵](../../qa/uat/suites/reconciliation-closure-pack/cases.md)沿用原 ID。保留 v0.2 的既有约定和历史失败，[v0.6](../../reviews/2026-12-24-req0289-v06-review.md) 为本次确权的终稿，补齐辅助进程准入、排空顺序、到期判据、锁等待和出队重验。SC-03 按现有管理员模型验收，不新增 ACL，未指定修复版本，未批准执行架构调整。
