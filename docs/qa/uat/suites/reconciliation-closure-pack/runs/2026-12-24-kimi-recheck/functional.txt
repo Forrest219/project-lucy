@@ -1,0 +1,171 @@
+[Initial matrix digests]
+access_log 7 b494e0ad21dfa2ee9dccad7d9dd29cd6190130ce87ebd1dbbd1c5d7bb730318f
+access_log_sources 6 6f7144fa353f2fcc94678b0fe1e183834272986c6d0af595cf9b9e19994f5e0d
+access_log_attribution_mutations 1 2407e27c7da7520d6cd45fbed82934b4a5efcb7b10d89390e6cbfa44db5c8526
+[Main]
+START ram-end-matrix 2026-12-24T10:47:21Z
+ok usage? complete 200 undefined complete  none 1
+ok usage? diagnostic 200 undefined complete  none 1
+ok inquiries/mx289-ok? complete 200 undefined complete  none -
+ok inquiries/mx289-ok? diagnostic 200 undefined complete  none -
+ok export?pack=closure_v1& complete 200 undefined complete  none 1
+ok export?pack=closure_v1& diagnostic 200 undefined complete  none 1
+fact usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+fact usage? diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1 contact_governance 0
+fact inquiries/mx289-fact? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+fact inquiries/mx289-fact? diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1 contact_governance -
+fact export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+fact export?pack=closure_v1& diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1 contact_governance 0
+rev usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+rev usage? diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1 contact_governance 1
+rev inquiries/mx289-rev? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+rev inquiries/mx289-rev? diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1 contact_governance -
+rev export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+rev export?pack=closure_v1& diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1 contact_governance 1
+rel usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+rel usage? diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1 contact_governance 1
+rel inquiries/mx289-rel? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+rel inquiries/mx289-rel? diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1 contact_governance -
+rel export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1 use_diagnostic -
+rel export?pack=closure_v1& diagnostic 200 undefined diagnostic_incomplete as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1 contact_governance 1
+matrix usage? complete 200 undefined complete  none 3
+matrix usage? diagnostic 200 undefined complete  none 3
+matrix inquiries/mx289-matrix? complete 200 undefined complete  none -
+matrix inquiries/mx289-matrix? diagnostic 200 undefined complete  none -
+matrix export?pack=closure_v1& complete 200 undefined complete  none 3
+closure-summary.csv 11 false true
+closure-business-party.csv 3 false true
+closure-assistant.csv 3 false false
+closure-table.csv 3 false false
+closure-asset.csv 4 false false
+manifest schemaVersion,pack,context,generatedAt,files,relationKeys,dimensionMappings,exclusions,page,completeness,completenessExplanation
+business_party [["=evil",1,null],["mx289-matrix",1,null],["unknown",1,"not_collected"]] 3
+assistant [["demo",2,null],["unknown",1,"not_collected"]] 3
+table [["[\"alpha\",\"sales\",\"orders\"]",1,null],["[\"beta\",\"sales\",\"orders\"]",1,null],["unknown",1,"not_collected"]] 3
+asset [["customers",1,null],["orders",2,null],["unknown",1,"not_collected"]] 4
+matrix export?pack=closure_v1& diagnostic 200 undefined complete  none 3
+matrix export? complete 200 undefined complete  none -
+inquiry-summary.csv 1 false false
+complete-table-list.csv 2 false false
+calls-attempts.csv 3 false false
+token-reconciliation.csv 4 false false
+difference-sets.csv 8 false false
+manifest schemaVersion,context,generatedAt,files,relationKeys,exclusions,completeness,completenessExplanation
+matrix export? diagnostic 200 undefined complete  none -
+otherPack 400
+create 200
+first 200 200 another-actor 400
+revoked 200 re-use 401 fresh 200
+START ram-end-uat289-green 2026-12-24T10:47:23Z
+unauth 401
+page usage 1 44 c1dd35b65ae02e92a223ec78533b465b1707716da76d7c1dfa8355500156ec8c 50 partial_page 55
+page usage 2 44 c1dd35b65ae02e92a223ec78533b465b1707716da76d7c1dfa8355500156ec8c 50 partial_page 55
+page usage 3 44 c1dd35b65ae02e92a223ec78533b465b1707716da76d7c1dfa8355500156ec8c 5 complete 0
+usage S 44 SQL=105/105, fresh=106, 3 invalid denied, CSV 0 groups 0
+page export 1 51 a8e6c5934eb334e9a9a5d7a1aa73bc44fa9a7e93d1e7af0828e0723d0612a3e8 50 partial_page 55
+page export 2 51 a8e6c5934eb334e9a9a5d7a1aa73bc44fa9a7e93d1e7af0828e0723d0612a3e8 50 partial_page 55
+page export 3 51 a8e6c5934eb334e9a9a5d7a1aa73bc44fa9a7e93d1e7af0828e0723d0612a3e8 5 complete 0
+export S 51 SQL=105/105, fresh=106, 3 invalid denied, CSV 15 groups 12
+usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed
+usage? diagnostic 200 undefined diagnostic_incomplete
+export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed
+export?pack=closure_v1& diagnostic 200 undefined diagnostic_incomplete
+START ram-end-column 2026-12-24T10:47:26Z
+usage? complete 409 RECONCILIATION_LEDGER_SEQ_UNAVAILABLE fail_closed [ 'ledger_seq_unavailable' ] contact_governance
+usage? diagnostic 200 undefined diagnostic_incomplete [
+  'ledger_seq_unavailable',
+  'as_of_proof_missing_base_facts',
+  'as_of_proof_missing_aggregates'
+] contact_governance
+export?pack=closure_v1& complete 409 RECONCILIATION_LEDGER_SEQ_UNAVAILABLE fail_closed [ 'ledger_seq_unavailable' ] contact_governance
+export?pack=closure_v1& diagnostic 200 undefined diagnostic_incomplete [
+  'ledger_seq_unavailable',
+  'as_of_proof_missing_base_facts',
+  'as_of_proof_missing_aggregates'
+] contact_governance
+inquiries/uat-placeholder? complete 409 RECONCILIATION_LEDGER_SEQ_UNAVAILABLE fail_closed [ 'ledger_seq_unavailable' ] contact_governance
+inquiries/uat-placeholder? diagnostic 200 undefined diagnostic_incomplete [ 'ledger_seq_unavailable' ] contact_governance
+restored 200
+START detail289 2026-12-24T10:47:27Z
+mx289-ok complete 71 1 1 complete complete true
+mx289-matrix complete 73 3 3 complete complete true
+mx289-ok diagnostic 78 1 1 complete diagnostic_incomplete false
+mx289-matrix diagnostic 80 3 3 complete diagnostic_incomplete false
+mx289-rev diagnostic 82 1 1 diagnostic_incomplete diagnostic_incomplete false
+mx289-rel diagnostic 84 1 1 diagnostic_incomplete diagnostic_incomplete false
+mx289-fact diagnostic 86 0 0 diagnostic_incomplete diagnostic_incomplete false
+START finalfault 2026-12-24T10:47:27Z
+lag usage? complete 409 RECONCILIATION_PROJECTION_NOT_COVERED fail_closed projection_lag wait_projection
+lag inquiries/mx289-ok? diagnostic 200 undefined diagnostic_incomplete projection_lag wait_projection
+lag inquiries/mx289-ok? complete 409 RECONCILIATION_PROJECTION_NOT_COVERED fail_closed projection_lag wait_projection
+lag export?pack=closure_v1& complete 409 RECONCILIATION_PROJECTION_NOT_COVERED fail_closed projection_lag wait_projection
+lag export?pack=closure_v1& diagnostic 200 undefined diagnostic_incomplete projection_lag wait_projection
+lag usage? diagnostic 200 undefined diagnostic_incomplete projection_lag wait_projection
+lag restored 3x200
+meta usage? complete 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta export?pack=closure_v1& complete 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta inquiries/mx289-ok? complete 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta restored 3x200
+config digests unchanged
+access_log 7 b494e0ad21dfa2ee9dccad7d9dd29cd6190130ce87ebd1dbbd1c5d7bb730318f
+access_log_sources 6 6f7144fa353f2fcc94678b0fe1e183834272986c6d0af595cf9b9e19994f5e0d
+access_log_attribution_mutations 1 2407e27c7da7520d6cd45fbed82934b4a5efcb7b10d89390e6cbfa44db5c8526
+functional-done
+
+[Additional checks]
+normal ok usage? complete 200 - complete none
+normal ok usage? diagnostic 200 - complete none
+normal ok inquiries/mx289-ok? complete 200 - complete none
+normal ok inquiries/mx289-ok? diagnostic 200 - complete none
+normal ok export?pack=closure_v1& complete 200 - complete none
+normal ok export?pack=closure_v1& diagnostic 200 - complete none
+normal fact usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal fact usage? diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal fact inquiries/mx289-fact? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal fact inquiries/mx289-fact? diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal fact export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal fact export?pack=closure_v1& diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal rev usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1
+normal rev usage? diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1
+normal rev inquiries/mx289-rev? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1
+normal rev inquiries/mx289-rev? diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1
+normal rev export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1
+normal rev export?pack=closure_v1& diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_revisions=1,as_of_proof_missing_aggregates=1
+normal rel usage? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1
+normal rel usage? diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1
+normal rel inquiries/mx289-rel? complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1
+normal rel inquiries/mx289-rel? diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1
+normal rel export?pack=closure_v1& complete 409 RECONCILIATION_AS_OF_S_UNPROVABLE fail_closed use_diagnostic as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1
+normal rel export?pack=closure_v1& diagnostic 200 - diagnostic_incomplete contact_governance as_of_proof_missing_relations=1,as_of_proof_missing_aggregates=1
+column ok usage? complete 409 RECONCILIATION_LEDGER_SEQ_UNAVAILABLE fail_closed contact_governance ledger_seq_unavailable=undefined
+column ok usage? diagnostic 200 - diagnostic_incomplete contact_governance ledger_seq_unavailable=undefined,as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+column ok inquiries/mx289-ok? complete 409 RECONCILIATION_LEDGER_SEQ_UNAVAILABLE fail_closed contact_governance ledger_seq_unavailable=undefined
+column ok inquiries/mx289-ok? diagnostic 200 - diagnostic_incomplete contact_governance ledger_seq_unavailable=undefined,as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+column ok export?pack=closure_v1& complete 409 RECONCILIATION_LEDGER_SEQ_UNAVAILABLE fail_closed contact_governance ledger_seq_unavailable=undefined
+column ok export?pack=closure_v1& diagnostic 200 - diagnostic_incomplete contact_governance ledger_seq_unavailable=undefined,as_of_proof_missing_base_facts=1,as_of_proof_missing_aggregates=1
+normal ok usage? complete 200 - complete none
+normal ok usage? diagnostic 200 - complete none
+normal ok inquiries/mx289-ok? complete 200 - complete none
+normal ok inquiries/mx289-ok? diagnostic 200 - complete none
+normal ok export?pack=closure_v1& complete 200 - complete none
+normal ok export?pack=closure_v1& diagnostic 200 - complete none
+meta ok usage? complete 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta ok usage? diagnostic 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta ok inquiries/mx289-ok? complete 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta ok inquiries/mx289-ok? diagnostic 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta ok export?pack=closure_v1& complete 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+meta ok export?pack=closure_v1& diagnostic 503 RECONCILIATION_READ_REFUSED undefined undefined undefined
+normal ok usage? complete 200 - complete none
+normal ok usage? diagnostic 200 - complete none
+normal ok inquiries/mx289-ok? complete 200 - complete none
+normal ok inquiries/mx289-ok? diagnostic 200 - complete none
+normal ok export?pack=closure_v1& complete 200 - complete none
+normal ok export?pack=closure_v1& diagnostic 200 - complete none
+assertion_failures []
+
+[Vitest]
+
+ Test Files  17 passed (17)
+      Tests  251 passed (251)
+   Start at  18:48:34
+   Duration  4.55s (transform 989ms, setup 570ms, import 1.66s, tests 1.45s, environment 1ms)
