@@ -45,7 +45,7 @@ import {
 import { buildTokenDisplayHint, isValidTokenDisplayHint } from "./token-display-hint.js";
 import { resolveMcpEndpoint } from "../runtime-config.js";
 import { buildClientConfigs } from "../../src/lib/setupAssistant.js";
-import { readBrandingState } from "../branding.js";
+import { DEFAULT_BRAND_SLUG, readBrandingState } from "../branding.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import type { WalTokenChange } from "../access-store/wal-joint-rows.js";
 
@@ -59,7 +59,7 @@ async function brandedClientConfigs(endpoint: string, token: string) {
   const projectRoot = await resolveProjectRoot();
   const state = await readBrandingState(projectRoot);
   const brandSlug =
-    state.status === "corrupted" || state.status === "unreadable" ? "lucy" : state.view.brandSlug;
+    state.status === "corrupted" || state.status === "unreadable" ? DEFAULT_BRAND_SLUG : state.view.brandSlug;
   return buildClientConfigs(endpoint, token, undefined, brandSlug);
 }
 
