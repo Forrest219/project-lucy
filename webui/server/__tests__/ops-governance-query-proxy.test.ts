@@ -400,6 +400,23 @@ describe("REQ-0230 proxy source / ACL gates", { timeout: 20_000 }, () => {
       expect(knownText).not.toMatch(/ops_governance_/);
       expect(unknownText).not.toMatch(/ops_governance_/);
       expect(visibleOf(knownBody)).toBe(visibleOf(unknownBody));
+      expect(reasonOf(knownBody)).toBe("unknown_or_forbidden_connection");
+      expect(reasonOf(unknownBody)).toBe("unknown_or_forbidden_connection");
+      expect(hits.count).toBe(0);
+      expect(listGovernanceReaderBindingIdsForTests()).toEqual([]);
+    });
+  });
+
+  it("keeps existing ACL deny machine code when a readonly identity queries lucy-ops without sourceName", async () => {
+    await withProxy(async (port, hits) => {
+      const res = await callTool(port, NO_OPS_TOKEN, "mip-deny", "lucy_query", {
+        connectionId: "lucy-ops",
+        measures: ["ops_calls.call_count"],
+        filters: []
+      });
+      const body = await res.json();
+      expect(reasonOf(body)).toBe("unknown_or_forbidden_connection");
+      expect(JSON.stringify(body)).not.toMatch(/ops_governance_/);
       expect(hits.count).toBe(0);
       expect(listGovernanceReaderBindingIdsForTests()).toEqual([]);
     });

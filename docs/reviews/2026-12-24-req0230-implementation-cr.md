@@ -6,7 +6,7 @@
 | 评审类型 | 实现自 CR（对照 Spec D1–D4 与 Plan T2–T5）。**不是** UAT，**不是** S5 收口 |
 | 评审对象 | [Spec](../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) v1.0 · [Plan](../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · 运行代码与单测 |
 | 授权 | 2026-12-24 委托人授权 S3 运行代码开发，推进到 CR 并进入 UAT 状态；暂不进行 Docker 验证 |
-| 结论 | **CR 通过（代码可进入测试台待测）**。P0／P1 实现缺口已闭合。UAT **NOT RUN**。Docker T1／T6 按委托人指示 **SKIPPED**。OQ-01 维持 P1；OQ-02 影响版本保持未知 |
+| 结论 | **CR 通过（代码可进入测试台待测）**。P0／P1 实现缺口已闭合（含 CI 暴露的 Pre-parse ACL 信封）。UAT **NOT RUN**。Docker T1／T6 按委托人指示 **SKIPPED**。OQ-01 维持 P1；OQ-02 影响版本保持未知 |
 
 ## 1. 合同对照
 
@@ -31,14 +31,14 @@
 | CR-02 | P1 | 治理绑定后强制过滤若优先 `decision.normalizedArgs`，行策略改写可能丢掉 snapshot 合取；若完全忽略 `normalizedArgs` 又会丢掉行策略改写 | 保留 `normalizedArgs`，合取缺失时再注入 snapshot 过滤，再套强制过滤 |
 | CR-03 | P1 | `OPS_EVIDENCE_GOVERNANCE_UNREADY` 未进入反馈已知公开码／分类表，D4 要求保持 `governance`／`local` | 已登记小写别名与 `category=governance` |
 | CR-04 | P1 | Hive／明细规划等物化后的早退路径原先主要依赖 `res.close` 释放绑定 | 早退路径显式 `releaseGovernanceBind()`，与 `finally`／`close` 幂等协同 |
-| CR-05 | P2 | Pre-parse ACL 拒绝信封走 `jsonRpcToolResult`，与主路径 `renderFailureBody` 形状不完全相同 | 已知／未知源拒绝仍不可区分且不含 `ops_governance_*`。本轮不改信封形状，留待 UAT 观察 |
+| CR-05 | P1 | Pre-parse ACL 拒绝信封走 `jsonRpcToolResult`，公开失败体只有 `data.feedback`、没有 `data.reason`。MIP `DENIAL_READONLY_OPS_WARM` 因此把既有 ACL 拒绝记成 crash（CI `mcp-inquiry-performance-pr` 20／20） | 已改为走主路径 `renderFailureBody`＋`data.reason=publicFailureCode(...)`；单测覆盖无 `sourceName` 的只读拒绝。MIP Docker 复跑交 CI |
 | CR-06 | — | 成功绑定读数、三代、冷启动、性能对照依赖真实 Docker／独立真值 | 按委托人指示不跑 Docker／UAT；不得把单测记为 UAT PASS |
 
 ## 3. 测试证据（本机，非 Docker）
 
 | 命令 | 结果 |
 |---|---|
-| `ops-governance-query.test.ts`＋`ops-governance-query-proxy.test.ts` | 35／35 通过 |
+| `ops-governance-query.test.ts`＋`ops-governance-query-proxy.test.ts` | 36／36 通过（CI 修复后含无 `sourceName` 的 ACL 机器码断言） |
 | 既有 `ops-evidence-governance-s1`／`s2`／`closure`（与上两项合跑时 67／67；CR 后 REQ-0230 两文件复跑 35／35） | 通过 |
 | `mcp-proxy-smoke.test.ts`＋`mcp-proxy-acl.test.ts`＋`inquiry-feedback.test.ts` | 133／133 通过 |
 | `webui` `tsc --noEmit` | 通过 |

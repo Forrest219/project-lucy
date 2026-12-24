@@ -9602,6 +9602,63 @@ async function handlePostTraced(
   }
 
   // REQ-0230 — lucy-ops：连接别名、Pre-parse ACL、严格来源解析；物化延后到细粒度 ACL 之后。
+  const respondExistingAclDeny = async (reason: string): Promise<void> => {
+    const denial = toolName && DENIAL_REPAIR_TOOLS.has(toolName)
+      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined)
+      : null;
+    const tracked = await trackRejection(traceContext, reason);
+    const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+    const visibleDenial = `Access denied: ${reason}${denial?.text ?? ""}${repeatText}`;
+    const denialData = { ...(denial?.payload ?? {}), reason: publicFailureCode(reason) };
+    const mappedDenialCategory = classifyLocalReasonCategory(reason);
+    const denialCategory: "input" | "governance" | "authorization" =
+      mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+        ? mappedDenialCategory
+        : "authorization";
+    const responseBody = renderFailureBody(
+      {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: visibleDenial }],
+          data: denialData
+        }
+      },
+      {
+        origin: "local",
+        reason,
+        category: denialCategory,
+        traceId
+      },
+      {
+        visiblePrefix: [denial?.text?.trim(), repeatText.trim()].filter(Boolean).join(" ") || undefined
+      }
+    );
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "lucy_query",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "denied",
+      decisionReason: reason,
+      errorDetail: reason,
+      executionEvidence: executionEvidenceFromObservation({
+        notExecuted: true,
+        authorizationDenied: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, reason))
+    });
+  };
   let governanceBindId: string | undefined;
   let pendingOpsGovernance:
     | {
@@ -9688,34 +9745,7 @@ async function handlePostTraced(
       if (connectionId === OPS_EVIDENCE_CONNECTION_ID) {
         const channel = await checkToolChannelOnly(identity, toolName);
         if (!channel.allowed) {
-          const reason = channel.reason ?? "denied";
-          const responseBody = jsonRpcToolResult(requestId, `Access denied: ${reason}`, {
-            isError: true,
-            feedback: { origin: "local", category: "authorization", reason: publicFailureCode(reason), traceId }
-          });
-          res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-          res.end(responseBody);
-          recordRequestAudit({
-            ts: new Date().toISOString(),
-            userId: identity.userId,
-            client: identity.client,
-            tool: toolName ?? "lucy_query",
-            tables: queryTables.length > 0 ? queryTables : undefined,
-            argsSummary,
-            ...queryMeta,
-            outcome: "denied",
-            decisionReason: reason,
-            errorDetail: reason,
-            executionEvidence: executionEvidenceFromObservation({
-              notExecuted: true,
-              authorizationDenied: true
-            }),
-            durationMs: Date.now() - start,
-            responseBytes: Buffer.byteLength(responseBody),
-            requestId,
-            ...requestMeta,
-            ...(await auditMeta(identity, reason))
-          });
+          await respondExistingAclDeny(channel.reason ?? "denied");
           return;
         }
         const perms = await effectivePermissions(identity).catch(() => null);
@@ -9728,33 +9758,7 @@ async function handlePostTraced(
           const reason = !hasOpsConnection
             ? `unknown_or_forbidden_connection:${OPS_EVIDENCE_CONNECTION_ID}`
             : "explicit_table_required:<empty>";
-          const responseBody = jsonRpcToolResult(requestId, `Access denied: ${reason}`, {
-            isError: true,
-            feedback: { origin: "local", category: "authorization", reason: publicFailureCode(reason), traceId }
-          });
-          res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-          res.end(responseBody);
-          recordRequestAudit({
-            ts: new Date().toISOString(),
-            userId: identity.userId,
-            client: identity.client,
-            tool: toolName ?? "lucy_query",
-            tables: queryTables.length > 0 ? queryTables : undefined,
-            argsSummary,
-            ...queryMeta,
-            outcome: "denied",
-            decisionReason: reason,
-            errorDetail: reason,
-            executionEvidence: executionEvidenceFromObservation({
-              notExecuted: true,
-              authorizationDenied: true
-            }),
-            durationMs: Date.now() - start,
-            responseBytes: Buffer.byteLength(responseBody),
-            requestId,
-            ...requestMeta,
-            ...(await auditMeta(identity, reason))
-          });
+          await respondExistingAclDeny(reason);
           return;
         }
       }
