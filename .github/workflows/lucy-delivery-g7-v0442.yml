@@ -1,0 +1,52 @@
+name: delivery-g7-v0.44.2
+
+# One-shot evidence workflow: native amd64 archive verification (K6/G7) of the PUBLISHED asset
+# for delivery package 0.44.2 / 20261224-r1. Lives only on branch evidence/v0.44.2-g7.
+on:
+  push:
+    branches: [evidence/v0.44.2-g7]
+
+permissions:
+  contents: read
+
+env:
+  REV: 20261224-r1
+  OUTER_SHA256: c0e4ab164202340011295d6ad3b6bf7435b04b95c0cda17cac9d1ff2426337b0
+  HELM_SHA256: 34b338e762580d8b5787c70fa70ccf7751d8134880ac3db1537e964ac7ab6c2a
+
+jobs:
+  g7:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112 # v4.3.0
+        with:
+          version: v3.16.4
+      - name: Download published assets and compare with the recorded hashes
+        run: |
+          set -euo pipefail
+          base="https://github.com/Forrest219/lucy-customer-delivery/releases/download/${REV}"
+          tar_name="lucy-k8s-integration-delivery-${REV}.tar.gz"
+          mkdir -p pkg && cd pkg
+          for f in "${tar_name}" "${tar_name}.sha256" "lucy-helm-v261224-r1.tgz" "lucy-helm-v261224-r1.tgz.sha256"; do
+            curl -fL --retry 5 -o "$f" "${base}/${f}"
+          done
+          echo "${OUTER_SHA256}  ${tar_name}" | sha256sum -c -
+          echo "${HELM_SHA256}  lucy-helm-v261224-r1.tgz" | sha256sum -c -
+          sha256sum -c "${tar_name}.sha256"
+          ls -l
+      - name: K6/G7 full archive verification (native amd64, ktx executed)
+        run: |
+          set -euo pipefail
+          bash scripts/gates/verify-k8s-package.sh \
+            --tar "pkg/lucy-k8s-integration-delivery-${REV}.tar.gz" \
+            --outer-sha256 "pkg/lucy-k8s-integration-delivery-${REV}.tar.gz.sha256" 2>&1 | tee g7-native.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: g7-native-evidence
+          path: g7-native.log
+          if-no-files-found: ignore
