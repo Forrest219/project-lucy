@@ -1,0 +1,98 @@
+name: delivery-h3-v0.44.2
+
+# One-shot evidence workflow for delivery package 0.44.2 / 20261224-r1.
+# Lives only on branch evidence/v0.44.2-h3 (never merged to main).
+# N   = native amd64 CI candidate, pulled by digest (the image that will be shipped).
+# N-1 = images and charts taken from already published delivery packages.
+on:
+  push:
+    branches: [evidence/v0.44.2-h3]
+
+permissions:
+  contents: read
+
+env:
+  N_IMAGE: ghcr.io/forrest219/project-lucy@sha256:ac991f7cef8dfcc12f7d628f43ebb04e4bf99f293da7c92e48e32e3f4e48e212
+  N_CONFIG_ID: sha256:2ffa4e6815d61916208440727396af7356b7ce0ccb6ec1437eeee49ff8d305f0
+  KTX_VERSION: "0.16.0"
+
+jobs:
+  h3:
+    name: h3-h4 / N-1 ${{ matrix.rev }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        rev: ["20261223-r1", "20261215-r5"]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112 # v4.3.0
+        with:
+          version: v3.16.4
+      - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3 # v1.12.0
+        with:
+          install_only: true
+      - name: Fetch N-1 delivery package and verify its own hash
+        run: |
+          set -euo pipefail
+          rev='${{ matrix.rev }}'
+          asset="lucy-k8s-integration-delivery-${rev}.tar.gz"
+          mkdir -p "$RUNNER_TEMP/n1"
+          curl -fL --retry 5 -o "$RUNNER_TEMP/${asset}" \
+            "https://github.com/Forrest219/lucy-customer-delivery/releases/download/${rev}/${asset}"
+          sha256sum "$RUNNER_TEMP/${asset}" | tee "$RUNNER_TEMP/n1-package.sha256"
+          tar -xzf "$RUNNER_TEMP/${asset}" -C "$RUNNER_TEMP/n1"
+          pkg="$(find "$RUNNER_TEMP/n1" -mindepth 1 -maxdepth 1 -type d | head -1)"
+          echo "PKG=$pkg" >> "$GITHUB_ENV"
+          ls "$pkg" "$pkg/image"
+      - name: Load N-1 image and pull N candidate by digest
+        run: |
+          set -euo pipefail
+          n1_tar="$(ls "$PKG"/image/*.tar | head -1)"
+          docker load -i "$n1_tar"
+          n1_repo="$(tr -d '[:space:]' < "$PKG/image/image-repository.txt")"
+          n1_tag="$(tr -d '[:space:]' < "$PKG/image/image-tag.txt")"
+          want_cfg="$(tr -d '[:space:]' < "$PKG/image/image-config-id.txt")"
+          got_cfg="$(docker image inspect "${n1_repo}:${n1_tag}" --format '{{.Id}}')"
+          echo "N-1 ${n1_repo}:${n1_tag} want=${want_cfg} got=${got_cfg}"
+          [ "$want_cfg" = "$got_cfg" ]
+          docker tag "${n1_repo}:${n1_tag}" project-lucy:ci-n-1
+          docker pull --platform linux/amd64 "$N_IMAGE"
+          got_n="$(docker image inspect "$N_IMAGE" --format '{{.Id}}')"
+          echo "N   want=${N_CONFIG_ID} got=${got_n}"
+          [ "$got_n" = "$N_CONFIG_ID" ] || [ "$got_n" = "${N_IMAGE#*@}" ]
+          docker tag "$N_IMAGE" project-lucy:ci-n
+          docker image inspect project-lucy:ci-n --format 'arch={{.Os}}/{{.Architecture}}'
+          docker image inspect project-lucy:ci-n-1 --format 'arch={{.Os}}/{{.Architecture}}'
+      - name: H3/H4 kind in-place upgrade and rollback (N-1 package -> N candidate)
+        env:
+          K8S_GATE_SKIP_BUILD: "1"
+        run: |
+          set -euo pipefail
+          export K8S_GATE_N1_CHART="$PKG/helm/lucy"
+          export K8S_GATE_N1_REF="published-package-${{ matrix.rev }}"
+          npm run gate:k8s-kind-h3
+      - name: Record identities
+        if: always()
+        run: |
+          set -u
+          d="$(ls -d inbox/k8s-h3-evidence-* 2>/dev/null | tail -1)"
+          [ -n "$d" ] || exit 0
+          {
+            echo "n1_package_rev=${{ matrix.rev }}"
+            cat "$RUNNER_TEMP/n1-package.sha256"
+            echo "n_image=$N_IMAGE"
+            echo "n_config_id=$N_CONFIG_ID"
+            echo "workflow_sha=$GITHUB_SHA"
+            echo "chart_n_version=$(awk '/^version:/{print $2; exit}' deploy/k8s/helm/lucy/Chart.yaml)"
+          } > "$d/delivery-identities.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: k8s-h3-evidence-${{ matrix.rev }}
+          path: inbox/k8s-h3-evidence-*
+          if-no-files-found: ignore
