@@ -111,8 +111,10 @@ export type UsageRow = {
  */
 export function collectUsageRows(
   database: import("better-sqlite3").Database,
-  context: ReconciliationContext
+  context: ReconciliationContext,
+  budgetOptions?: ReconciliationExecutionBudgetOptions
 ): { rows: UsageRow[]; protocolEventCount: number; scopeRows: AccessLogRow[]; unplaceableRowIds: number[] } {
+  const budget = createExecutionBudget(budgetOptions);
   const info = probeColumns(database, "access_log");
   // 审计库尚无 access_log 表（新库 / 未初始化）：返回空集合而不是 500。
   if (!info.has("id")) return { rows: [], protocolEventCount: 0, scopeRows: [], unplaceableRowIds: [] };
@@ -151,6 +153,9 @@ export function collectUsageRows(
   params.rowBound = context.rowBoundAccessLogId;
   appendAsOfBound(conditions, params, info, context);
   const unplaceableRowIds = collectUnplaceableRows(database, filterConditions, params, info);
+  if (unplaceableRowIds.length > RECONCILIATION_MAX_CALLS_PER_PAGE) {
+    throw new ReconciliationWorkBudgetError("unplaceable_row_count_exceeded");
+  }
 
   // REQ-0289 closure pack needs the verifiable identity / primary-status
   // columns from the same frozen scope rows; missing columns stay NULL.
@@ -194,11 +199,56 @@ export function collectUsageRows(
   ]
     .map((column) => (info.has(column) ? column : `NULL AS ${column}`))
     .join(", ");
-  const rows = database
-    .prepare(
-      `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} ORDER BY ts ASC, id ASC`
-    )
-    .all(params) as Array<Record<string, unknown>>;
+  // R2：分批扫描（每批 ≤500 行；下一批大小按上一批平均行宽自适应以贴合 ≤1 MiB），
+  // 单行 ≤1 MiB、全页 ≤125,000 调用，批间检查读事务 ≤15 s。
+  const rows: Array<Record<string, unknown>> = [];
+  let fetchSize = RECONCILIATION_SCAN_BATCH_ROWS;
+  let afterTs: string | null = null;
+  let afterId: number | null = null;
+  let scanned = 0;
+  for (;;) {
+    const batchConditions = [...conditions];
+    const batchParams: Record<string, unknown> = { ...params };
+    if (afterTs !== null && afterId !== null) {
+      batchConditions.push("(ts > @afterTs OR (ts = @afterTs AND id > @afterId))");
+      batchParams.afterTs = afterTs;
+      batchParams.afterId = afterId;
+    }
+    const batch = database
+      .prepare(
+        `SELECT ${projection} FROM access_log WHERE ${batchConditions.join(" AND ")} ORDER BY ts ASC, id ASC LIMIT ${fetchSize}`
+      )
+      .all(batchParams) as Array<Record<string, unknown>>;
+    if (batch.length === 0) break;
+    let batchBytes = 0;
+    for (const row of batch) {
+      const rowBytes = Buffer.byteLength(JSON.stringify(row), "utf8");
+      if (rowBytes > RECONCILIATION_MAX_ROW_BYTES) {
+        throw new ReconciliationWorkBudgetError("row_bytes_exceeded");
+      }
+      batchBytes += rowBytes;
+      scanned += 1;
+      if (scanned > RECONCILIATION_MAX_CALLS_PER_PAGE) {
+        throw new ReconciliationWorkBudgetError("call_count_exceeded");
+      }
+      rows.push(row);
+    }
+    assertReadTxnBudget(budget);
+    const avgRowBytes = Math.max(1, Math.floor(batchBytes / batch.length));
+    fetchSize = Math.max(
+      1,
+      Math.min(
+        RECONCILIATION_SCAN_BATCH_ROWS,
+        Math.floor(RECONCILIATION_SCAN_BATCH_BYTES / avgRowBytes) || 1
+      )
+    );
+    const last = batch[batch.length - 1]!;
+    afterTs = String(last.ts);
+    afterId = Number(last.id);
+    if (batch.length < fetchSize && batch.length < RECONCILIATION_SCAN_BATCH_ROWS) {
+      // 已不足本次请求上限：可能结束，也可能上一批缩小了 fetchSize；由下一轮空结果结束。
+    }
+  }
 
   // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
   const projected = projectAttributionAsOfS(
@@ -292,6 +342,73 @@ export function buildTokenReconciliationInput(
   return { active, unknownIdentity };
 }
 
+
+// ── R2 工作量与读事务预算（Plan §2.2 / §2.3）──────────────────────────────────
+export const RECONCILIATION_SCAN_BATCH_ROWS = 500;
+export const RECONCILIATION_SCAN_BATCH_BYTES = 1024 * 1024;
+export const RECONCILIATION_MAX_ROW_BYTES = 1024 * 1024;
+export const RECONCILIATION_MAX_CALLS_PER_PAGE = 125_000;
+export const RECONCILIATION_MAX_GROUPS_PER_DIM = 125_000;
+export const RECONCILIATION_MAX_MEMBERS_TOTAL = 750_000;
+export const RECONCILIATION_READ_TXN_BUDGET_MS = 15_000;
+
+export class ReconciliationWorkBudgetError extends Error {
+  readonly code = "RECONCILIATION_RESOURCE_LIMIT";
+  readonly statusCode = 503;
+  readonly reason: string;
+  constructor(reason: string) {
+    super(`对账工作量超限：${reason}`);
+    this.name = "ReconciliationWorkBudgetError";
+    this.reason = reason;
+  }
+}
+
+export type ReconciliationExecutionBudget = {
+  startedAt: number;
+  readTxnBudgetMs: number;
+  now: () => number;
+};
+
+export type ReconciliationExecutionBudgetOptions = {
+  startedAt?: number;
+  readTxnBudgetMs?: number;
+  now?: () => number;
+};
+
+function createExecutionBudget(
+  options?: ReconciliationExecutionBudgetOptions
+): ReconciliationExecutionBudget {
+  const now = options?.now ?? (() => performance.now());
+  return {
+    startedAt: options?.startedAt ?? now(),
+    readTxnBudgetMs: options?.readTxnBudgetMs ?? RECONCILIATION_READ_TXN_BUDGET_MS,
+    now
+  };
+}
+
+function assertReadTxnBudget(budget: ReconciliationExecutionBudget): void {
+  if (budget.now() - budget.startedAt > budget.readTxnBudgetMs) {
+    throw new ReconciliationWorkBudgetError("read_transaction_budget_exceeded");
+  }
+}
+
+function enforceClosureWorkBounds(summary: ClosureSummaryRow[]): void {
+  const groupsPerDim = new Map<string, number>();
+  let members = 0;
+  for (const row of summary) {
+    const dimension = String(row.dimension);
+    const count = (groupsPerDim.get(dimension) ?? 0) + 1;
+    groupsPerDim.set(dimension, count);
+    if (count > RECONCILIATION_MAX_GROUPS_PER_DIM) {
+      throw new ReconciliationWorkBudgetError("group_count_exceeded");
+    }
+    const callCount = Number((row as { callCount?: unknown }).callCount ?? 0);
+    if (Number.isFinite(callCount) && callCount > 0) members += callCount;
+    if (members > RECONCILIATION_MAX_MEMBERS_TOTAL) {
+      throw new ReconciliationWorkBudgetError("member_count_exceeded");
+    }
+  }
+}
 
 export type ReconciliationScopeBinding = {
   watermarkSeq: number;
@@ -401,11 +518,14 @@ export type ReconciliationWorkerJobResult =
 
 export function executeReconciliationWorkerJob(
   database: Database.Database,
-  job: ReconciliationWorkerJob
+  job: ReconciliationWorkerJob,
+  budgetOptions?: ReconciliationExecutionBudgetOptions
 ): ReconciliationWorkerJobResult {
+  const budget = createExecutionBudget(budgetOptions);
   return withFrozenAuditSnapshot(database, () => {
+    assertReadTxnBudget(budget);
     if (job.kind === "usage") {
-      const rows = collectUsageRows(database, job.context);
+      const rows = collectUsageRows(database, job.context, budget);
       const tokenInput = buildTokenReconciliationInput(rows.rows, rows.protocolEventCount);
       const tokenReconciliation = reconcileTokens({
         context: job.context,
@@ -459,7 +579,7 @@ export function executeReconciliationWorkerJob(
     }
 
     if (job.kind === "closure_v1") {
-      const usage = collectUsageRows(database, job.context);
+      const usage = collectUsageRows(database, job.context, budget);
       const sourcesAll = groupSourceRowsByCall(
         readSourceRowsForCalls(
           database,
@@ -513,6 +633,8 @@ export function executeReconciliationWorkerJob(
         sourcesByCall: sourcesAll,
         differences
       });
+      enforceClosureWorkBounds(summary);
+      assertReadTxnBudget(budget);
       const detail = buildClosureDetail({
         context: job.context,
         rows: slice.items,
@@ -534,7 +656,7 @@ export function executeReconciliationWorkerJob(
     }
 
     if (job.kind === "export") {
-      const usage = collectUsageRows(database, job.context);
+      const usage = collectUsageRows(database, job.context, budget);
       const tokenInput = buildTokenReconciliationInput(usage.rows, usage.protocolEventCount);
       const tokenReconciliation = reconcileTokens({
         context: job.context,

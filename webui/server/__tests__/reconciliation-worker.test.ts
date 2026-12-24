@@ -1,6 +1,6 @@
 /** REQ-0289 v0.6 R2/R3 — 只读单页 Worker、许可预算与内存准入测试。 */
 import Database, { type Database as SqliteDatabase } from "better-sqlite3";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -25,7 +25,14 @@ import {
   resetReconciliationIsolationForTests
 } from "../admin/reconciliation-isolation.js";
 import { validateReconciliationWorkerOutcome } from "../admin/reconciliation-result-validator.js";
-import { executeReconciliationWorkerJob } from "../admin/reconciliation-execution-core.js";
+import {
+  executeReconciliationWorkerJob,
+  ReconciliationWorkBudgetError
+} from "../admin/reconciliation-execution-core.js";
+import {
+  closeReconciliationSecurityStore,
+  getReconciliationSecurityStore
+} from "../security/instance.js";
 import {
   MIB,
   reconciliationReservedBytes,
@@ -459,5 +466,66 @@ describe("REQ-0289 R2 主进程结果校验与 R3 隔离回收", () => {
     });
     expect(error.retryAfterSeconds).toBe(1);
     expect(error.detail).toEqual({ reason: "capacity" });
+  });
+});
+
+describe("REQ-0289 R2 工作量预算与 F12 专用零等待句柄", () => {
+  it("单行超过 1 MiB 与读事务超过 15 s 预算均抛资源超限", () => {
+    const db = new Database(":memory:");
+    auditSchema(db);
+    const job: ReconciliationWorkerJob = {
+      kind: "usage",
+      context: makeContext(),
+      configured: CONFIGURED,
+      limit: 2,
+      position: null,
+      expectedScopeDigest: null
+    };
+    const big = "x".repeat(MIB + 16);
+    db.prepare(
+      `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, primary_status, ledger_seq)
+       VALUES (1, ?, ?, 'lucy_query', 'req-big', 'ok', 'succeeded', 0)`
+    ).run(new Date(Date.now() - 60_000).toISOString(), big);
+    try {
+      executeReconciliationWorkerJob(db, job);
+      throw new Error("expected budget error");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ReconciliationWorkBudgetError);
+      expect((error as ReconciliationWorkBudgetError).code).toBe("RECONCILIATION_RESOURCE_LIMIT");
+      expect((error as ReconciliationWorkBudgetError).reason).toBe("row_bytes_exceeded");
+    }
+
+    db.prepare("DELETE FROM access_log").run();
+    try {
+      executeReconciliationWorkerJob(db, job, {
+        startedAt: performance.now() - 16_000,
+        readTxnBudgetMs: 15_000
+      });
+      throw new Error("expected budget error");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ReconciliationWorkBudgetError);
+      expect((error as ReconciliationWorkBudgetError).reason).toBe("read_transaction_budget_exceeded");
+    }
+    db.close();
+  });
+
+  it("F12：对账专用安全库句柄以 busy_timeout=0 打开并独立于默认句柄", async () => {
+    const tmp = await mkdtemp(path.join(os.tmpdir(), "lucy-f12-store-"));
+    await writeFile(path.join(tmp, "ktx.yaml"), "connections: {}\n", "utf8");
+    const previousRoot = process.env.KTX_PROJECT_ROOT;
+    process.env.KTX_PROJECT_ROOT = tmp;
+    try {
+      const opened = await getReconciliationSecurityStore();
+      expect(opened.ok).toBe(true);
+      if (opened.ok) {
+        const busy = opened.value.database.pragma("busy_timeout", { simple: true });
+        expect(Number(busy)).toBe(0);
+      }
+    } finally {
+      closeReconciliationSecurityStore();
+      if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+      else process.env.KTX_PROJECT_ROOT = previousRoot;
+      await rm(tmp, { recursive: true, force: true });
+    }
   });
 });

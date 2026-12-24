@@ -27,7 +27,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { getAuditDb } from "./audit.js";
 import { resolveTurnCorrelationKey } from "./audit-inquiry-serial.js";
-import { getSecurityStore } from "../security/instance.js";
+import { getReconciliationSecurityStore } from "../security/instance.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { findAdminByUid, loadAdminsConfig } from "../auth/admins-store.js";
@@ -253,7 +253,7 @@ async function revalidateAuditReadAuthority(request: FastifyRequest): Promise<Au
     ) {
       return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
     }
-    const security = await getSecurityStore();
+    const security = await getReconciliationSecurityStore();
     if (!security.ok) {
       return {
         ok: false,
@@ -327,7 +327,7 @@ async function requireAdminAuditRead(
     return { ok: false };
   }
 
-  const security = await getSecurityStore();
+  const security = await getReconciliationSecurityStore();
   if (!security.ok) {
     reply.code(503);
     await reply.send({
@@ -508,7 +508,7 @@ export async function openReconciliationContext(input: {
     ? { ...payload.timeRange }
     : buildReconciliationTimeRange(filter, Date.now(), windowHours);
 
-  const security = await getSecurityStore();
+  const security = await getReconciliationSecurityStore();
   if (!security.ok) {
     const error = new Error("security_store_unavailable") as Error & { code?: string };
     error.code = "RECONCILIATION_SECURITY_STORE_UNAVAILABLE";

@@ -540,6 +540,11 @@ export async function runReconciliationPageJob(input: {
     if (error instanceof ReconciliationControlError) throw error;
     if (error instanceof ReconciliationExecutionTimeoutError) throw error;
     if (error instanceof ReconciliationResourceLimitError) throw error;
+    if ((error as { code?: string })?.code === "RECONCILIATION_RESOURCE_LIMIT") {
+      throw new ReconciliationResourceLimitError(
+        error instanceof Error ? error.message : "对账工作量超限"
+      );
+    }
     if (error instanceof ReconciliationWorkerReadError) throw error;
     throw new ReconciliationWorkerReadError(
       error instanceof Error ? error.message : "对账只读执行失败"

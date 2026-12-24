@@ -51,7 +51,8 @@ vi.mock("../admin/audit.js", () => ({
 }));
 
 vi.mock("../security/instance.js", () => ({
-  getSecurityStore: async () => storeResult
+  getSecurityStore: async () => storeResult,
+  getReconciliationSecurityStore: async () => storeResult
 }));
 
 vi.mock("../security/request-actor.js", async (importOriginal) => {
