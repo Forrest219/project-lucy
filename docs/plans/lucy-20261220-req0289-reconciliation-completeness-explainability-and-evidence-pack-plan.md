@@ -178,10 +178,15 @@
   - 核心结果新增 `scopeBinding`，摘要不符时强制 `complete=false` 且不续发 `nextPosition`。
   - R3 隔离回收：新增 `reconciliation-isolation.ts`（隔离登记幂等、计数、解除、告警日志，`LUCY_RECONCILIATION_STOP_CONFIRM_MS` 默认 2 s、`confirmReconciliationStop`）；任务在 2 s 内未确认真实退出时保留许可/预留/排空票、标记隔离槽位，新同类任务 429 `WORKLOAD_CAPACITY_BUSY`（paused, gate=slot_isolated），迟到退出确认仅释放一次并解除隔离；隔离期间不交付成功结果；客户端断开 499 不向已关闭/已提交响应追加错误体。
   - 新增测试：校验器接受真实核心产出并拒绝 kind/范围/S/B/工作量/分页溢出/摘要/证明上界篡改；隔离幂等、隔离中 429 paused、迟到解除；停工确认 true/false；断开错误不写已关闭响应路径。
+- 已完成（本地提交 `b6cb190a`，定向 vitest 133/133 + `tsc --noEmit` 通过）：
+  - R2 工作量上限：`collectUsageRows` 改为 keyset 分批扫描（每批 ≤500 行、按平均行宽自适应贴合 ≤1 MiB、单行 >1 MiB 拒绝、全页 >125,000 调用拒绝、批间检查读事务 ≤15 s）；closure 汇总校验每维组数 ≤125,000、总成员 ≤750,000；未定位行数越限拒绝；超限统一 503 `RECONCILIATION_RESOURCE_LIMIT`。
+  - Worker 预算：读前检查数据库卷可用 ≥1 GiB、`temp_store=MEMORY`、`cache_size=-8192`、读期 WAL 增量 ≤128 MiB（前后对比）、把 15 s 读事务预算传入核心。
+  - F12 专用句柄：`security/instance.ts` 新增 `getReconciliationSecurityStore`/`closeReconciliationSecurityStore`（同库同规则，`busyTimeoutMs: 0`，懒准备并随主句柄关闭）；对账路由的实时身份复核、meta-audit、取 S 与投影改用该句柄，锁忙立即失败映射 503 而非阻塞事件循环。
+  - 测试：单行 >1 MiB、读事务超预算均抛 `RECONCILIATION_RESOURCE_LIMIT`；专用安全库句柄 `busy_timeout=0`。
 - 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
-  - R2 尚欠：扫描分批（每批 ≤500 行/≤1 MiB）、单行/组数/成员/WAL/临时空间上限；90 s 内各分段独立计时与取消（当前只有整页硬截止）；投影追平未迁入受控执行器（仍在 openReconciliationContext 主进程路径）；结果字节上限按文件 CSV 计，JSON 元数据字节由分片传输总字节上限兜底。
+  - R2 尚欠：90 s 内各分段独立计时与取消（当前只有整页硬截止 + 读事务 15 s 检查点）；投影追平未迁入受控执行器（仍在 openReconciliationContext 主进程路径同步 runProjection）；首批 fetch 大小在未知行宽时可能超过 1 MiB（后续自适应）；磁盘门依赖平台 statfs（不可用时为未验证）；JSON 元数据字节由分片总字节上限兜底而非独立预算。
   - R3 尚欠：`queued→admitted→…→settled` 显式状态机枚举与对外可观测时序记录、终因首次锁定的完整矩阵、隔离状态的监督端接管/跨进程退出核验、Worker 强制终止合作性细粒度观测、F05/F08/F10/F13 并发故障矩阵与真实隔离注入用例。
-  - F09 尚欠：后台辅助进程（diagnostic/状态探测/维护线程）与对账共用预留表的双向准入；F11 按块（≤64 KiB/≤100 ms）权限复核（当前为每请求受理/出队/启动前复核，响应非流式）；F12 主进程入口守卫/审计/取 S/投影的专用零锁等待句柄（Worker 侧已 busy_timeout 0，主进程仍用既有 store 连接）；`runtime/background-slot.ts` 等生产者清单未接。
+  - F09 尚欠：后台辅助进程（diagnostic/状态探测/维护线程）与对账共用预留表的双向准入；F11 按块（≤64 KiB/≤100 ms）权限复核（当前为每请求受理/出队/启动前复核，响应非流式）；F12 已补安全库专用零等待句柄（认证读取、审计写、取 S、投影源读），但审计目标库写连接仍为既有共享连接（未做专用零等待写句柄），同步段 ≤50 ms 未量化验证；`runtime/background-slot.ts` 等生产者清单未接。
   - R4 required 模式实时 UID/授权代次、会话绝对与空闲到期单一快照、交付顺序、访问日志白名单脱敏已完成初版；缺按块复核与流式交付边界。
   - R1.1 完整摘要尚需纳入来源/修订有效版本的逐键编码与高 ID 依赖判定；inquiries 入口尚无链式续读契约验证。
   - Plan §2.1 分档校准、A/B 对照、SC-04a 422 页全链（104,978×422）与并发故障矩阵尚未执行；测试台仍为历史 FAIL。
