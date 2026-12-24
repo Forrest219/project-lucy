@@ -173,9 +173,14 @@
   - 三端点与问询详情全部经许可客户端执行；客户端断开触发 AbortController；open 上下文不再在许可外跑 COUNT（快照标识改由实例/筛选/S/B 决定）。
   - Plan §2.1 内存准入初版：`reconciliation-memory-budget.ts`（L/S 档 384/192 MiB、`C+Pc+R ≤ 0.75M`、预留表按 jobId 幂等归还、分离控制面近似树门 576/640、容器限额/用量读 cgroup 或测试环境变量、不可读拒绝启用）。
   - 新增测试 `reconciliation-worker.test.ts`：真实文件库冷启 Worker 产出摘要与证明、非法位置 cursorInvalid、超时错误、取消终止、L 档边界（等于可进、+1 字节拒）、Pc 在途预留竞争、S 档 383/384 树门、无容器限额拒绝。
+- 已完成（本地提交 `ad6010df`，定向 vitest 131/131 + `tsc --noEmit` 通过）：
+  - R2 主进程校验：Worker 将结果序列化一次并限定 ≤32 MiB，按 ≤1 MiB `ArrayBuffer` 分片经 `transferList` 传输，先发 `meta{totalBytes,totalChunks,sha256}` 再发 `chunk`/`done`；主进程逐帧校验序号/重复/越界/字节累计、分片数与总字节、sha256 摘要、JSON、schema、范围绑定（S/B/snapshot/metricUnit）、分页计数与 ≤125,000 工作量上限，未通过不交付并映射 500/503；内存库测试传输适配器复用同一校验器。
+  - 核心结果新增 `scopeBinding`，摘要不符时强制 `complete=false` 且不续发 `nextPosition`。
+  - R3 隔离回收：新增 `reconciliation-isolation.ts`（隔离登记幂等、计数、解除、告警日志，`LUCY_RECONCILIATION_STOP_CONFIRM_MS` 默认 2 s、`confirmReconciliationStop`）；任务在 2 s 内未确认真实退出时保留许可/预留/排空票、标记隔离槽位，新同类任务 429 `WORKLOAD_CAPACITY_BUSY`（paused, gate=slot_isolated），迟到退出确认仅释放一次并解除隔离；隔离期间不交付成功结果；客户端断开 499 不向已关闭/已提交响应追加错误体。
+  - 新增测试：校验器接受真实核心产出并拒绝 kind/范围/S/B/工作量/分页溢出/摘要/证明上界篡改；隔离幂等、隔离中 429 paused、迟到解除；停工确认 true/false；断开错误不写已关闭响应路径。
 - 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
-  - R2 尚欠：主进程对 Worker 结果的 schema/数量/字节/摘要完整校验与可转移缓冲分片交接（当前为结构化克隆，未做 ≤32 MiB IPC 定额与 ≤1 MiB 分片）；扫描分批（每批 ≤500 行/≤1 MiB）、单行/组数/成员/WAL/临时空间上限；90 s 内各分段独立计时与取消（当前只有整页硬截止）；投影追平未迁入受控执行器（仍在 openReconciliationContext 主进程路径）；`inquiries`/旧 export 的大结果未做输出预算。
-  - R3 尚欠：`queued→admitted→…→settled` 显式状态机、终因首次锁定、超时未合作终止的 2 s 停工核验与隔离槽位（当前仅等 exit 事件，缺隔离与拒绝新同类任务）、断连不追加错误体、F05/F08/F10/F13 并发故障矩阵。
+  - R2 尚欠：扫描分批（每批 ≤500 行/≤1 MiB）、单行/组数/成员/WAL/临时空间上限；90 s 内各分段独立计时与取消（当前只有整页硬截止）；投影追平未迁入受控执行器（仍在 openReconciliationContext 主进程路径）；结果字节上限按文件 CSV 计，JSON 元数据字节由分片传输总字节上限兜底。
+  - R3 尚欠：`queued→admitted→…→settled` 显式状态机枚举与对外可观测时序记录、终因首次锁定的完整矩阵、隔离状态的监督端接管/跨进程退出核验、Worker 强制终止合作性细粒度观测、F05/F08/F10/F13 并发故障矩阵与真实隔离注入用例。
   - F09 尚欠：后台辅助进程（diagnostic/状态探测/维护线程）与对账共用预留表的双向准入；F11 按块（≤64 KiB/≤100 ms）权限复核（当前为每请求受理/出队/启动前复核，响应非流式）；F12 主进程入口守卫/审计/取 S/投影的专用零锁等待句柄（Worker 侧已 busy_timeout 0，主进程仍用既有 store 连接）；`runtime/background-slot.ts` 等生产者清单未接。
   - R4 required 模式实时 UID/授权代次、会话绝对与空闲到期单一快照、交付顺序、访问日志白名单脱敏已完成初版；缺按块复核与流式交付边界。
   - R1.1 完整摘要尚需纳入来源/修订有效版本的逐键编码与高 ID 依赖判定；inquiries 入口尚无链式续读契约验证。
