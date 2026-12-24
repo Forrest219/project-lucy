@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | Plan／**v1.2** |
 | 阶段 | S5.func |
-| 状态 | S5.func｜v1.2；保留配对 Spec v1.0 的既有收口登记。UAT-CSCP 首轮 **PASS WITH FINDINGS**（Phase B P95 13ms；[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。S5 证据缺口＝Phase A 快照命中、Phase C 慢盘实时清理及管理员诊断 HTTP 端点；`maxBytes` 已复现失效，v0.43.0 配套修复／补证尚未执行，不把既有登记当作全合同已通过。≠ 可上线 |
+| 状态 | S5.func｜v1.2；保留配对 Spec v1.0 的既有收口登记。UAT-CSCP 首轮 **PASS WITH FINDINGS**（Phase B P95 13ms；[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。S5 证据缺口＝Phase A 快照命中、Phase C 慢盘实时清理及管理员诊断 HTTP 端点；`maxBytes` 门禁已由 `08d9ec20` 修复，[单测通过，正式补证待执行](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md)，不把既有登记当作全合同已通过。≠ 可上线 |
 | 当前目标 | `v0.43.0` 配套修复／补证（2026-12-12，见 [范围单](../releases/v0.43.0-scope.md)）；不重开全部 Phase、不新增 SC、不扩大既有开发授权 |
 | 主 Spec | [`docs/specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md`](../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md) |
 | 授权边界 | **开发授权已获得**（2026-11-30）。Phase A/B/C 独立验收；禁止捆绑宣称整条 S5 |

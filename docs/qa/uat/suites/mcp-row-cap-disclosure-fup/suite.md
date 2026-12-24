@@ -50,3 +50,13 @@
 已执行用例使用同一 Hive 正式跑次，仍按本套件判据分别验收。
 
 Hive 正式跑次补齐 `RCD-F03` 的聚合、授权视图及受控注入臂、`RCD-F08` 的文档及握手文本、`RCD-F09` 工具定义和改前解析器兼容对照，并记录冒烟中 REQ-0205 的既有差异。 [分用例跑次](runs/2026-12-10-hive-upgrade-shared/report.md)
+
+### RCD-F05–07 补充证据与缺口（2026-12-25 对账）
+
+[12 月 10 日共用跑次](runs/2026-12-10-hive-upgrade-shared/report.md)仅部分覆盖这三项。[12 月 11 日 HPT-03／04](../hive-partition-upgrade/runs/2026-12-11-keyword-permissions-hpt/report.md)使用 `1ecb0c95` 加未提交改动。[原始回执](../hive-partition-upgrade/runs/2026-12-11-keyword-permissions-hpt/hpt-arms.json)可用于核对以下行为，FUP 保留 **BLOCKED**。
+
+| 用例 | 已有证据 | 仍需验收 |
+|---|---|---|
+| RCD-F05 | 纯 MCP 两分区合查触及全局上限 | 真实 ksxc 三次内不将截断误报为完整，保留主键对账、去重和全局 Top-N 记录 |
+| RCD-F06 | HPT 复合键返回 5 行、无效键被拒。`09b9d225` 的[复合键单测](../../../../../webui/server/__tests__/row-cap-disclosure.test.ts#L355)通过 | 已发布复合键来源实测 `batchHintUnavailable=composite_key`、无值泄漏，核对改前权限和结果 |
+| RCD-F07 | HPT 两条宽行共 10,000,000 字节，缩批与并发重放一致，超大单行返回 `row_too_wide` | 单载体 ≤600 字节、三载体合计 ≤1800 字节，临界背压与改前对照、同游标缩批重试及超长标识符降级 |

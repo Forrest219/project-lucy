@@ -8,7 +8,7 @@
 | 功能编号 / 优先级 | **REQ-0133**／**P0**。补齐规模评估中历史已复现但无对应修复的三处单机长尾黑洞（冷编译 83.63s、独立 `lucy_catalog` 77–87s、50 万行 `trace_events` 同步清理抖动）。**三条失败域分期出口，禁止捆绑宣称整条 S5** |
 | 台账号 | 无。挂常青需求池 `REQ-0133` |
 | 阶段 | S5.func |
-| 状态 | S5.func｜**v1.0；保留 2026-11-30 功能合同收口登记**。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。**S5 证据缺口**：Phase A 快照命中、Phase C 慢盘实时清理与管理员诊断 HTTP 端点待补；2026-12-12 已复现 `maxBytes` 门禁失效，纳入 v0.43.0 配套修复／补证。既有登记不构成全合同已通过；本次不重开全部 Phase，不新增 UAT 判定。≠ 可上线 |
+| 状态 | S5.func｜**v1.0；保留 2026-11-30 功能合同收口登记**。UAT-CSCP 首轮 **PASS WITH FINDINGS**（[跑次](../qa/uat/suites/cold-start-catalog-trace-purge/runs/2026-11-30-kscc-cscp-first.md)；[收口](../reviews/2026-11-30-req0133-s5-closure-record.md)）。**S5 证据缺口**：Phase A 快照命中、Phase C 慢盘实时清理与管理员诊断 HTTP 端点待补；2026-12-12 复现的`maxBytes` 门禁已由 `08d9ec20` 修复，[单测通过，正式补证待执行](../qa/uat/suites/cold-start-catalog-trace-purge/suite.md)。既有登记不构成全合同已通过；本次不重开全部 Phase，不新增 UAT 判定。≠ 可上线 |
 | 需求来源 | 委托人 2026-11-30：3 个月 500+ Agent / 3,000+ 表 / 200 RLS 表 / 万级日调用评估，以及 `docs/lessons/2026-11-20-agent-summary-cold-compile-cost.md`、`docs/lessons/2026-11-23-roster-busy-and-mcp-latency.md` |
 | 实施主体 | 策略编译与启动预热模块（`webui/server/proxy/`）、`lucy_catalog` 富化与缓存模块（`webui/server/proxy/mcp-proxy.ts` 等）、`webui/server/trace/evidence.ts` 及运行指标暴露；不改 KTX 源码；不改导航 IA |
 | 配对计划 | [`docs/plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md`](../plans/lucy-20261130-cold-start-catalog-tail-and-trace-purge-plan.md) |
