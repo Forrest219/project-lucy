@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0289` |
 | 类型 | `需求`（审计对账可解释性；不入既有核心分母） |
 | 优先级 | `P1`（2026-12-18 裁定确认；现场 P0–01 的关闭证据仍按 P0 执行优先级处理） |
-| 阶段 | `S4.2`（v0.2 已确权，[0.44.2 r3 源码复验失败](../../qa/uat/suites/reconciliation-closure-pack/runs/2026-12-24-0442-r3-source/report.md)，现场 P0–01 仍开放） |
+| 阶段 | `S4.2`（v0.6 终稿已确权，暂不实施，[0.44.2 r3 源码复验失败](../../qa/uat/suites/reconciliation-closure-pack/runs/2026-12-24-0442-r3-source/report.md)，现场 P0–01 仍开放） |
 | 目标版本 | `—`（2026-12-18 裁定：不挂 `v0.44.0`，待排期） |
-| 授权边界 | 2026-12-24 开发授权已获得，限本合同后续补缺与复验。12 月 20 日原始授权待核，详见[裁定记录](../../reviews/2026-12-24-req0289-contract-review.md) |
+| 授权边界 | 2026-12-24 委托人正式确权 v0.6，仅完成本版 S2，暂不授予 S3。此前 v0.2 合同的补缺与复验授权不扩展至本版。12 月 20 日原始授权待核，详见[授权时间线](../../reviews/2026-12-24-req0289-authorization-history.md) |
 | 历史交付 | [#174](https://github.com/Forrest219/project-lucy/pull/174) 已合入（`24802da1`），v0.44.0 起发布。原排期与实际发布分别记录 |
 | 核对材料 | [时间线](../../reviews/2026-12-24-req0289-authorization-history.md) · [合同评审](../../reviews/2026-12-24-req0289-contract-review.md) · [历史证据](../../qa/uat/suites/reconciliation-closure-pack/evidence.md) |
 
@@ -42,8 +42,8 @@
 - 关联需求：REQ-0219、REQ-0220、REQ-0136（审计异步写入与分层）、REQ-0209
 - 关联 Spec：`docs/specs/lucy-20261024-v0p25-audit-reconciliation-view-spec.md`、`docs/specs/lucy-20261020-v2p5-audit-increment-spec.md`
 - 现场证据：`证据/对账.json`、12-16 V1.2 报告 §3.1 P0–01 与 `证据/现场.json`/`复核.json`/`交叉.json`
-- 配对 Spec / Plan：[Spec v0.2](../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan v0.2](../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) · [Wave 3 排期核对](../../reviews/2026-12-20-wave3-p0-triage.md)
+- 配对 Spec / Plan：[Spec v0.6](../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan v0.6](../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) · [Wave 3 排期核对](../../reviews/2026-12-20-wave3-p0-triage.md)
 
 ## 2026-12-24 · 0.44.2 复核后的返工范围
 
-治理人员连续翻页时须能核清同一批调用，运维人员须能证明导出不会触发进程替换。r3 产品源码小集混入新行，大集第 2 页断连。[版本核查及待审事项](../../reviews/2026-12-24-req0289-0442-repair-review.md)与[增补验收矩阵](../../qa/uat/suites/reconciliation-closure-pack/cases.md)沿用原 ID。保留 v0.2 与历史失败，[v0.6](../../reviews/2026-12-24-req0289-v06-review.md) 为修复定稿候选，补齐辅助进程准入、排空顺序、到期判据、锁等待和出队重验。SC-03 按现有管理员模型验收，不新增 ACL，未指定修复版本，未批准执行架构调整。
+治理人员连续翻页时须能核清同一批调用，运维人员须能证明导出不会触发进程替换。r3 产品源码小集混入新行，大集第 2 页断连。[历史版本核查](../../reviews/2026-12-24-req0289-0442-repair-review.md)与[增补验收矩阵](../../qa/uat/suites/reconciliation-closure-pack/cases.md)沿用原 ID。保留 v0.2 的既有约定和历史失败，[v0.6](../../reviews/2026-12-24-req0289-v06-review.md) 为本次确权的终稿，补齐辅助进程准入、排空顺序、到期判据、锁等待和出队重验。SC-03 按现有管理员模型验收，不新增 ACL，未指定修复版本，未批准执行架构调整。

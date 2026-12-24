@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | REQ-0289 正式对账完整性可解释与关单证据包 Spec |
-| 文档类型 / 版本 | Spec / v0.2 终稿，附 v0.6 修复定稿候选 |
+| 文档类型 / 版本 | Spec / v0.6 终稿 |
 | 日期 / 目标版本 | 2026-12-24 定稿 / —（原排期，实际自 v0.44.0 发布） |
 | 功能编号 / 优先级 | **REQ-0289** / 现场 P0-01 / 关联 `LUCY-021` / **P1**（现场 P0-01 关闭证据按 P0 执行优先级；不入既有核心分母） |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜v0.2 终稿已确权，合同内补缺与复验已获授权。0.44.2 r3 源码与本地候选均未通过。[v0.6 大窗口修复定稿候选与终审](../reviews/2026-12-24-req0289-v06-review.md)，定向设计终审无阻断，候选待确权，本轮仅文档 |
+| 状态 | S4.2｜v0.6 终稿已由委托人明确确权。[独立终审与确权记录](../reviews/2026-12-24-req0289-v06-review.md) · 定向设计阻断 0 项。实施暂缓，须另获开发授权。0.44.2 r3 源码与本地候选均未通过，增补验收尚未执行 |
 | 撰写日期 | 2026-12-20 |
 | 撰写人 | Claude Code（草案） |
 | 委托人 | xingchen |
@@ -27,7 +27,7 @@
 
 - 层级：功能合同
 - 本条承诺：在不放宽 as-of S 证明、不把不完整结果冒充完整、不把正式对账与诊断视图混写的前提下，补齐现场 P0–01 所需的两项能力：① 对现有只读对账响应（含 `complete=false`、诊断不完整与 409 拒绝）输出机器可判定、非敏感的**完整性解释**，明确当前结果覆盖什么、缺少什么、为何不完整及如何补齐（特别区分分页未翻完与 as-of S 证明不完整）；② 提供冻结账本上界 S 下的**关单对账证据包**，按业务方、助手、表、资产四个维度输出可复核的汇总与明细（沿用既有 CSV／Manifest／游标分页与审计权限合同）。
-- 本条出口：SC-01–SC-05。既有实现与未覆盖项分列于合同评审，后续按授权复验。
+- 本条出口：SC-01–SC-05，并按 §8 和配套用例核验增补要求。既有实现与未覆盖项分列于合同评审。实施与复验须另获授权。
 - 不在本条出口：放宽或改写 as-of S 证明、`complete` 声明与 `projection_lag` fail-closed；新增财务/业务口径仲裁；改写审计事实源或补造缺失数据；替代 QA 对 P0–01 的现场逐项对账执行；生产客户环境操作；导航 IA 与 WebUI 新页面。
 - 上线关系：本条收口不表示可上线。
 
@@ -40,7 +40,7 @@
 - 仓库现状（2026-12-20 核对）：已有 `GET /api/admin/audit/reconciliation/usage`、`/inquiries/:turnId`、`/export`（admin audit 权限 + meta-audit 只读）；响应已包含 `reconciliationContext`、`projectionCoverage`、`asOfProof`、`diagnosticIncomplete`、`calls.complete/nextCursor/totalMatched/returned`、`tables.complete/incomplete/unknownBucket`、`tokenReconciliation`；export 已有五类 CSV（问询摘要、完整表清单、调用/尝试、Token 对账、差异集合）与 manifest。
 - 起草时的缺口：当时的 `complete`／`asOfProof`／`projectionCoverage` 字段分散在不同对象，调用方（如 P0–01 现场记录）容易把分页未翻完的 `calls.complete=false` 误读为证明不完整；409 错误体只给笼统文案，不给出可操作原因分类；现有五类 CSV 未按业务方／助手／表／资产提供关单所需的分组汇总与明细视图。
 
-## 2. 关键设计（v0.2）
+## 2. 关键设计（沿用 v0.2）
 
 | 编号 | 设计 | 约束／边界 |
 |---|---|---|
@@ -142,10 +142,11 @@ New terms: none（沿用「问询」「工具调用数」「汇总主状态」�
 | v0.4 草案 | 2026-12-24 | 补只读任务、预算、权限边界及并发故障验收，[复审要求修订](../reviews/2026-12-24-req0289-v04-review.md) |
 | v0.5 草案 | 2026-12-24 | 修订分档准入、集合边界、停工确认和撤权时序。委托人明确 SC-03 适用范围，沿用管理员模型，不新增 ACL |
 | v0.6 定稿候选 | 2026-12-24 | 落实 [v0.5 复审](../reviews/2026-12-24-req0289-v05-review.md) 的辅助进程预留、排空、到期、锁等待和重验超时约束，保留现行合同与阶段 |
+| v0.6 终稿 | 2026-12-24 | 委托人明示确权。以 `198df601` 被审合同及 `d75e17a9` 终审记录为准。仅完成本版 S2，未授予本版 S3，现阶段保持 S4.2 |
 
-## 8. v0.6 修复定稿候选 · 大窗口对账连续性
+## 8. v0.6 终稿 · 大窗口对账连续性
 
-2026-12-24，供[定向独立终审](../reviews/2026-12-24-req0289-v06-review.md)。沿用 v0.2 的 D1–D4、SC-01–05 和四画像，保留[交付差异](../reviews/2026-12-24-req0289-0442-repair-review.md)。本节及[计划预算](../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md)、[增补用例](../qa/uat/suites/reconciliation-closure-pack/cases.md)均待裁定。未批准 Worker 实施、跨模块改造或新权限模型。
+2026-12-24，委托人在[定向独立终审](../reviews/2026-12-24-req0289-v06-review.md)后正式确权。沿用 v0.2 的 D1–D4、SC-01–05 和四画像，保留[交付差异](../reviews/2026-12-24-req0289-0442-repair-review.md)。本节及[计划预算](../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md)、[增补用例](../qa/uat/suites/reconciliation-closure-pack/cases.md)共同构成 v0.6 终稿。资源数字仍为待校准的实验上限。暂不授权实施或实跑，不新增 ACL，不推进 S5。
 
 治理人员要把 168h 用量与四维证据逐调用核齐。运维人员要能区分缺证、翻页、资源拒绝及中断。问数和合法管理员仍可使用既有入口。无新增页面、导航、表结构、KTX 或客户环境操作。
 

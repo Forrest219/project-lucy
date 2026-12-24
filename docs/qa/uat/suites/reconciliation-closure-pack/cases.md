@@ -10,7 +10,7 @@
 | SC-04 | 用 168h 集在相同 S 下将 usage、导出明细和独立 SQL 按键对照，再引入缺证 | 首屏 50/104978，证明成立时明确仅分页未完。全量键集合一致，表三元组分离，未知带原因，每组八桶合计闭合，多值资产按成员核对。缺证后正式读取拒绝 |
 | SC-05 | 回放既有五类 CSV、三端点、v0.25 回归，检查状态与原因日志 | 字段兼容，日志只含允许的脱敏信息，不引入第二事实源。保留定向测试结果与实际 API 证据 |
 
-## v0.6 大窗口增补用例（定稿候选，未执行）
+## v0.6 大窗口增补用例（终稿，未执行）
 
 沿用上表。按 [Spec §8](../../../../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) 和 [Plan §预算表](../../../../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) 判定。每个分号分隔的故障单独跑，另跑指定并发组合。不得用单测替代 HTTP、真实退出与外部观测。
 
