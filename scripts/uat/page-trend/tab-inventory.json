@@ -156,6 +156,16 @@
         { "key": "yaml" },
         { "key": "validate" }
       ]
+    },
+    {
+      "source": "webui/src/pages/me/MePermissions.tsx",
+      "tablist": "我的权限分页",
+      "mode": "deferred",
+      "reason": "该 tablist 位于成员门户 /me/permissions（数据权限／工具权限）。v1 页面趋势只测 Owner 侧栏 28 页序列，成员门户 tab 延期。",
+      "tabs": [
+        { "key": "data", "select": "[data-testid=me-permissions-tab-data]" },
+        { "key": "tools", "select": "[data-testid=me-permissions-tab-tools]" }
+      ]
     }
   ]
 }
