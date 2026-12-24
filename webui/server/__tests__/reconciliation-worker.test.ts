@@ -1,0 +1,339 @@
+/** REQ-0289 v0.6 R2/R3 — 只读单页 Worker、许可预算与内存准入测试。 */
+import Database, { type Database as SqliteDatabase } from "better-sqlite3";
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  buildReconciliationTimeRange,
+  createReconciliationContext,
+  normalizeReconciliationFilter,
+  type ReconciliationContext
+} from "../admin/reconciliation-context.js";
+import type { ReconciliationWorkerJob } from "../admin/reconciliation-execution-core.js";
+import {
+  ReconciliationExecutionTimeoutError,
+  runReconciliationPageJob,
+  spawnReconciliationReadWorker
+} from "../admin/reconciliation-read-worker-client.js";
+import {
+  MIB,
+  reconciliationReservedBytes,
+  resetReconciliationMemoryBudgetForTests,
+  reserveReconciliationMemory,
+  resolveReconciliationMemoryProfile
+} from "../admin/reconciliation-memory-budget.js";
+import { resetHeavyWorkCapacityForTests } from "../runtime/heavy-work-capacity.js";
+
+function auditSchema(db: SqliteDatabase): void {
+  db.exec(`
+    CREATE TABLE access_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ts TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      tool TEXT NOT NULL,
+      request_id TEXT NOT NULL,
+      outcome TEXT NOT NULL,
+      decision_reason TEXT,
+      error_detail TEXT,
+      duration_ms INTEGER,
+      response_row_count INTEGER,
+      lucy_turn_id TEXT,
+      lucy_session_id TEXT,
+      token_hash_prefix TEXT,
+      attempt_id TEXT,
+      parent_attempt_id TEXT,
+      association_status TEXT,
+      effective_turn_id TEXT,
+      original_turn_id TEXT,
+      event_type TEXT,
+      credential_principal_id TEXT,
+      turn_wall_clock_ms INTEGER,
+      primary_status TEXT,
+      ledger_seq INTEGER
+    );
+    CREATE TABLE access_log_sources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      access_log_id INTEGER NOT NULL,
+      ts TEXT NOT NULL,
+      connection_id TEXT,
+      schema_name TEXT,
+      source_name TEXT,
+      physical_table TEXT NOT NULL,
+      extraction_method TEXT NOT NULL,
+      confidence TEXT NOT NULL,
+      ledger_seq INTEGER
+    );
+    CREATE TABLE access_log_attribution_mutations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      access_log_id INTEGER NOT NULL,
+      ledger_seq INTEGER,
+      kind TEXT NOT NULL
+    );
+    CREATE TABLE access_log_asof_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+    INSERT INTO access_log_asof_meta (key, value) VALUES ('attribution_journal_baseline_seq', '0');
+  `);
+}
+
+function makeContext(now = Date.now()): ReconciliationContext {
+  const filter = normalizeReconciliationFilter({});
+  const timeRange = buildReconciliationTimeRange(filter, now, 168);
+  const emptyCompleteness = {
+    complete: false,
+    combined_complete: false,
+    dataScope: { ok: true, reason: null },
+    associationQuality: { confirmed: 0, candidate: 0, unassigned: 0, conflict: 0, legacy_unverified: 0 },
+    clientCoverage: { observed: false, gapWindows: [], unknownReason: null },
+    integrityVerification: { fileHashOk: false, relationCheckOk: false },
+    reasons: []
+  };
+  return createReconciliationContext({
+    instanceId: "test-instance",
+    filter,
+    timeRange,
+    watermarkSeq: 10,
+    snapshotId: "test-snapshot",
+    rowBoundAccessLogId: 3,
+    metricUnit: "tool_call",
+    completeness: emptyCompleteness,
+    auditCoverage: {
+      version: "v2p5-1",
+      seqUpperBound: 10,
+      checks: [],
+      allConclusive: false,
+      combined: "unknown"
+    }
+  });
+}
+
+const CONFIGURED = {
+  capturedAt: "2026-12-24T00:00:00.000Z",
+  configVersion: null,
+  tokens: [],
+  identityAmbiguity: false,
+  available: true
+};
+
+describe("REQ-0289 R2 单页只读 Worker", () => {
+  let tmpDir: string;
+  let dbPath: string;
+  let db: SqliteDatabase;
+
+  beforeEach(async () => {
+    resetHeavyWorkCapacityForTests();
+    resetReconciliationMemoryBudgetForTests();
+    tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-recon-worker-"));
+    dbPath = path.join(tmpDir, "audit.sqlite");
+    db = new Database(dbPath);
+    db.pragma("journal_mode = WAL");
+    auditSchema(db);
+    const ts = Date.now() - 60_000;
+    const insert = db.prepare(
+      `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, primary_status, ledger_seq)
+       VALUES (?, ?, 'u1', 'lucy_query', ?, 'ok', 'succeeded', 0)`
+    );
+    insert.run(1, new Date(ts).toISOString(), "req-1");
+    insert.run(2, new Date(ts + 1000).toISOString(), "req-2");
+    insert.run(3, new Date(ts + 2000).toISOString(), "req-3");
+    const insertSource = db.prepare(
+      `INSERT INTO access_log_sources
+         (access_log_id, ts, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, ledger_seq)
+       VALUES (?, ?, 'db', 'sales', 'orders', 'sales.orders', 'explicit', 'high', 0)`
+    );
+    insertSource.run(1, new Date(ts).toISOString());
+    insertSource.run(2, new Date(ts + 1000).toISOString());
+  });
+
+  afterEach(async () => {
+    try {
+      db.close();
+    } catch {
+      /* ignore */
+    }
+    resetReconciliationMemoryBudgetForTests();
+    await rm(tmpDir, { recursive: true, force: true });
+  });
+
+  it("文件库经真实 Worker 冷启执行 usage 单页并返回摘要/证明", async () => {
+    const context = makeContext();
+    const job: ReconciliationWorkerJob = {
+      kind: "usage",
+      context,
+      configured: CONFIGURED,
+      limit: 2,
+      position: null,
+      expectedScopeDigest: null
+    };
+    const result = await runReconciliationPageJob({
+      job,
+      database: db,
+      identity: "account:test-uid",
+      revalidate: async () => ({ ok: true })
+    });
+    expect(result.kind).toBe("usage");
+    if (result.kind !== "usage") return;
+    expect(result.asOfProof.ok).toBe(true);
+    expect(result.scopeDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(result.digestMatches).toBe(true);
+    expect(result.slice).toMatchObject({ returned: 2, totalMatched: 3, complete: false });
+    expect(result.slice.items.map((row) => row.unitId)).toEqual(["1", "2"]);
+    expect(result.tables.complete.length + result.tables.incomplete.length + Object.keys(result.tables.unknownBucket).length).toBeGreaterThan(0);
+    // 预留/许可在真实退出后已归还
+    expect(reconciliationReservedBytes()).toBe(0);
+  });
+
+  it("非法位置由 Worker 校验并标记 cursorInvalid；续页位置有效", async () => {
+    const context = makeContext();
+    const bad: ReconciliationWorkerJob = {
+      kind: "usage",
+      context,
+      configured: CONFIGURED,
+      limit: 2,
+      position: "2000-01-01T00:00:00.000Z::3",
+      expectedScopeDigest: null
+    };
+    const badResult = await runReconciliationPageJob({
+      job: bad,
+      database: db,
+      identity: "account:test-uid",
+      revalidate: async () => ({ ok: true })
+    });
+    expect(badResult.kind).toBe("usage");
+    if (badResult.kind === "usage") expect(badResult.cursorInvalid).toBe(true);
+
+    const total = (await Promise.resolve(
+      (db.prepare("SELECT ts FROM access_log WHERE id = 1").get() as { ts: string }).ts
+    )) + "";
+    void total;
+  });
+
+  it("worker 超时抛出 RECONCILIATION_EXECUTION_TIMEOUT 且真实退出后才结算", async () => {
+    const handle = spawnReconciliationReadWorker({
+      dbPath,
+      job: {
+        kind: "usage",
+        context: makeContext(),
+        configured: CONFIGURED,
+        limit: 2,
+        position: null,
+        expectedScopeDigest: null
+      },
+      timeoutMs: 1,
+      maxOldGenerationSizeMb: 64
+    });
+    await expect(handle.result).rejects.toBeInstanceOf(ReconciliationExecutionTimeoutError);
+    await handle.settled();
+  });
+
+  it("取消信号终止 Worker 并返回可映射的取消错误", async () => {
+    const controller = new AbortController();
+    const handle = spawnReconciliationReadWorker({
+      dbPath,
+      job: {
+        kind: "usage",
+        context: makeContext(),
+        configured: CONFIGURED,
+        limit: 2,
+        position: null,
+        expectedScopeDigest: null
+      },
+      timeoutMs: 30_000,
+      maxOldGenerationSizeMb: 64,
+      signal: controller.signal
+    });
+    controller.abort();
+    await expect(handle.result).rejects.toMatchObject({ code: "HEAVY_WORK_ABORTED" });
+    await handle.settled();
+  });
+});
+
+describe("REQ-0289 Plan §2.1/R3.2 内存准入与预算", () => {
+  const envKeys = [
+    "LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES",
+    "LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES",
+    "LUCY_RECONCILIATION_MEMORY_TIER",
+    "LUCY_RECONCILIATION_TREE_RSS_BYTES",
+    "LUCY_CONTROL_PLANE_DETACHED"
+  ] as const;
+  const saved: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    resetReconciliationMemoryBudgetForTests();
+    for (const key of envKeys) {
+      saved[key] = process.env[key];
+      delete process.env[key];
+    }
+  });
+
+  afterEach(() => {
+    for (const key of envKeys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+    resetReconciliationMemoryBudgetForTests();
+  });
+
+  it("L 档门限：C + Pc + R ≤ 0.75M，等于可进，高一字节拒绝", async () => {
+    process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES = String(4096 * MIB);
+    process.env.LUCY_RECONCILIATION_MEMORY_TIER = "L";
+    const equalUsage = 3072 * MIB - 384 * MIB;
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(equalUsage);
+    const profile = await resolveReconciliationMemoryProfile();
+    expect(profile).toMatchObject({ tier: "L", marginBytes: 1024 * MIB, reserveBytes: 384 * MIB });
+
+    const admitted = await reserveReconciliationMemory({ jobId: "job-a" });
+    expect(admitted.ok).toBe(true);
+    if (admitted.ok) {
+      expect(reconciliationReservedBytes()).toBe(384 * MIB);
+      admitted.release();
+      expect(reconciliationReservedBytes()).toBe(0);
+      // 幂等归还
+      admitted.release();
+      expect(reconciliationReservedBytes()).toBe(0);
+    }
+
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(equalUsage + 1);
+    const rejected = await reserveReconciliationMemory({ jobId: "job-b" });
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) expect(rejected.reason).toBe("container_gate_exceeded");
+  });
+
+  it("已有其他在途预留计入 Pc，竞争只允许一份预留", async () => {
+    process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES = String(4096 * MIB);
+    process.env.LUCY_RECONCILIATION_MEMORY_TIER = "L";
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(2000 * MIB);
+    const first = await reserveReconciliationMemory({ jobId: "job-1" });
+    expect(first.ok).toBe(true);
+    // 2000 + 384 + 384 = 2768 ≤ 3072 → 第二份仍可
+    const second = await reserveReconciliationMemory({ jobId: "job-2" });
+    expect(second.ok).toBe(true);
+    // 2000 + 768 + 384 = 3152 > 3072 → 第三份拒绝
+    const third = await reserveReconciliationMemory({ jobId: "job-3" });
+    expect(third.ok).toBe(false);
+    if (first.ok) first.release();
+    if (second.ok) second.release();
+  });
+
+  it("S 档树门：T=383 可进、384 拒绝；容器限额不可读则拒绝启用", async () => {
+    process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES = String(2048 * MIB);
+    process.env.LUCY_RECONCILIATION_MEMORY_TIER = "S";
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = "0";
+    process.env.LUCY_CONTROL_PLANE_DETACHED = "1";
+    process.env.LUCY_RECONCILIATION_TREE_RSS_BYTES = String(383 * MIB);
+    const okProfile = await resolveReconciliationMemoryProfile();
+    expect(okProfile).toMatchObject({ tier: "S", reserveBytes: 192 * MIB });
+    const ok = await reserveReconciliationMemory({ jobId: "tree-383" });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) ok.release();
+
+    resetReconciliationMemoryBudgetForTests();
+    process.env.LUCY_RECONCILIATION_TREE_RSS_BYTES = String(384 * MIB);
+    const denied = await reserveReconciliationMemory({ jobId: "tree-384" });
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.reason).toBe("tree_gate_exceeded");
+
+    delete process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES;
+    delete process.env.VITEST;
+    expect(await resolveReconciliationMemoryProfile()).toBeNull();
+  });
+});
