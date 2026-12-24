@@ -44,13 +44,14 @@ in this repository is a **supported delivery artifact** — not a reference snap
 | `0.2.10` | `0.42.2` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | Tagged patch v0.42.2 |
 | `0.2.10` | `0.42.3` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | Maintenance tag v0.42.3 on release/0.42 |
 | `0.2.10` | `0.43.0` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | Tagged v0.43.0 on main. Chart package unchanged. |
-| `0.2.10` | `0.44.1` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | **Current**. Development baseline on main. Chart package unchanged. |
+| `0.2.10` | `0.44.2` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | **Current**. Development baseline on main. Chart package unchanged. |
+| `0.2.10` | `0.44.1` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | Tagged v0.44.1 on main. Chart package unchanged. |
 | `0.2.10` | `0.44.0` | `0.16.0` | same probe contract as 0.2.9/0.2.10 | Tagged v0.44.0 on main. Chart package unchanged. |
 
 Image tags must be **immutable**. Recommended form:
 
 ```text
-project-lucy:customer-amd64-0.44.1-YYYYMMDD-<gitShortSha>
+project-lucy:customer-amd64-0.44.2-YYYYMMDD-<gitShortSha>
 ```
 
 Record the digest in `image/image-digest.txt` and pin via Helm `image.digest` when possible.
@@ -165,7 +166,7 @@ Preflight belongs in post-deploy scripts or Helm test Jobs, not in the pod start
 |---|---|---|
 | `KTX_PROJECT_ROOT` | yes | `/data/lucy` |
 | `POSTHOG_DISABLED` | yes | `"1"` |
-| `LUCY_VERSION` | yes | Lucy product version; current baseline `0.44.1`. This is not the source commit. Commit identity is the image file `/app/BUILD_REVISION` (`gitSha` on `/api/health`). Do not add `LUCY_GIT_SHA` to the chart or Pod env. |
+| `LUCY_VERSION` | yes | Lucy product version; current baseline `0.44.2`. This is not the source commit. Commit identity is the image file `/app/BUILD_REVISION` (`gitSha` on `/api/health`). Do not add `LUCY_GIT_SHA` to the chart or Pod env. |
 | `LUCY_BUNDLED_KTX_VERSION` | yes | Bundled KTX identity; current baseline `0.16.0` |
 | `LUCY_PUBLIC_MCP_URL` | yes (non-local) | Externally reachable MCP URL; chart fails render if empty for customer registry |
 | `LUCY_ALLOW_PLACEHOLDER_KTX` | prod: empty | `"1"` only for demo seed |

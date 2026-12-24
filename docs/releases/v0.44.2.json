@@ -1,0 +1,101 @@
+{
+  "productVersion": "0.44.2",
+  "releaseTag": "v0.44.2",
+  "commit": "PENDING",
+  "releasedAt": "2026-12-24",
+  "deliveryPackage": null,
+  "noDeliveryReason": "v0.44.2 tag is not cut yet; this ledger is in pre-tag PENDING state. The only scoped item REQ-0310 is implemented and merged to main via PR #214 (4cde1889, ecc8211c), but functional UAT RS-00 to RS-13 and version gates RG-01 to RG-07 are NOT RUN. No customer amd64 image or Helm delivery package exists for 0.44.2. Tag push, image build, GitHub Release, Latest, customer packaging and deploy are separate authorized steps. productionReady=false.",
+  "gates": [
+    {
+      "name": "Required main checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.44.2 tag not cut yet; release commit is PENDING. Latest main push run 51475666808 (fc966935) passed; version identity PR and tag-run gates will be recorded after merge and tag."
+    },
+    {
+      "name": "Required tag checks",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "v0.44.2 tag not cut; tag-run gates not executed."
+    },
+    {
+      "name": "customer-amd64-native",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Customer package G1-G8 build is a separate authorized step after the tag."
+    },
+    {
+      "name": "real-e2e",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "Blocked until a frozen candidate digest exists; no self-hosted runner is registered."
+    },
+    {
+      "name": "customer-release-readiness",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No delivery package identity yet."
+    },
+    {
+      "name": "release-package",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No GitHub release-package chain for 0.44.2; deliveryPackage is null in this pre-tag placeholder."
+    },
+    {
+      "name": "customer delivery gates",
+      "status": "notExecuted",
+      "required": false,
+      "reason": "No customer delivery package SHA/digest for 0.44.2."
+    },
+    {
+      "name": "RG-01 fault attribution",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-01 尚未执行；候选 SHA/镜像摘要/配置尚未冻结（docs/releases/v0.44.2-scope.md）。"
+    },
+    {
+      "name": "RG-02 three-version comparison",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-02 三版本对照尚未执行；候选 SHA/镜像摘要/配置尚未冻结。"
+    },
+    {
+      "name": "RG-03 continuity",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-03 连续性长测尚未执行；候选 SHA/镜像摘要/配置尚未冻结。"
+    },
+    {
+      "name": "RG-04 recovery and rollback",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-04 恢复与回退尚未执行；候选 SHA/镜像摘要/配置尚未冻结。"
+    },
+    {
+      "name": "RG-05 formal release",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：REQ-0310 功能收口（RS-00 至 RS-13）未收口，正式 release / 升级 PRE／POST 与 customer-amd64-native、real-e2e、customer-release-readiness 三项均未对候选执行。"
+    },
+    {
+      "name": "RG-06 Tencent Cloud",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-06 腾讯云隔离环境实测尚未执行，主机授权与环境归属未核实。"
+    },
+    {
+      "name": "RG-07 CI enforcement",
+      "status": "notExecuted",
+      "required": true,
+      "reason": "NOT RUN：v0.44.2 范围单 RG-07 预构建/标签前置核验与负控尚未实施与验证。"
+    }
+  ],
+  "runs": [],
+  "notes": [
+    "2026-12-24 pre-tag: version identity bumped to 0.44.2 in a dedicated commit (VERSION and projections). REQ-0310 implementation is already on main via PR #214 (4cde1889, ecc8211c); functional UAT RS-00 to RS-13 and version gates RG-01 to RG-07 are NOT RUN.",
+    "This ledger keeps commit=PENDING until tag v0.44.2 is cut. After the tag exists, backfill commit from the tag deref (scripts/release/fill-ledger-commit.sh) and attach the tag workflow run id and gate results truthfully.",
+    "Tag push (image write permission), GitHub Release, Latest, customer delivery package and deployment are separately authorized steps.",
+    "productionReady=false. This ledger is not a release claim."
+  ]
+}

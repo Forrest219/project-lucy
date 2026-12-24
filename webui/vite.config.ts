@@ -23,7 +23,7 @@ function readLucyVersion(): string {
   try {
     fromFile = readFileSync(resolve(here, "../VERSION"), "utf8");
   } catch {
-    return "0.44.1";
+    return "0.44.2";
   }
   return requireLucyVersion(fromFile, "VERSION");
 }
