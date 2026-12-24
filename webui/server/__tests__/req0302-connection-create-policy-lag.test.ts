@@ -126,7 +126,8 @@ setup:
     - warehouse
 `;
 
-let projectRoot: string;
+let projectRoot = "";
+let activeServer: ReturnType<typeof import("../index").buildServer> | undefined;
 let previousRoot: string | undefined;
 let previousContentRoot: string | undefined;
 let previousAuditDb: string | undefined;
@@ -156,7 +157,8 @@ async function makeProject(connectionIds: string[]) {
 
 async function buildFreshServer() {
   const { buildServer } = await import("../index");
-  return buildServer();
+  activeServer = buildServer();
+  return activeServer;
 }
 
 async function policySyncHealth(app: Awaited<ReturnType<typeof buildFreshServer>>) {
@@ -181,14 +183,29 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
-  else process.env.KTX_PROJECT_ROOT = previousRoot;
-  if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
-  else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
-  if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
-  else process.env.LUCY_AUDIT_DB = previousAuditDb;
-  if (projectRoot) await rm(projectRoot, { recursive: true, force: true });
+  const root = projectRoot;
+  const app = activeServer;
+  activeServer = undefined;
+  projectRoot = "";
   vi.useRealTimers();
+  try {
+    if (app) {
+      // Stop the reconciler and await the diagnostic collector before draining its file writes.
+      await app.close();
+      const { getOpsStepJournal } = await import("../runtime/ops-step-journal.js");
+      await getOpsStepJournal().closeForTests();
+      const { resetAuditDbForTests } = await import("../admin/audit.js");
+      resetAuditDbForTests();
+    }
+  } finally {
+    if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+    else process.env.KTX_PROJECT_ROOT = previousRoot;
+    if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
+    else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
+    if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+    else process.env.LUCY_AUDIT_DB = previousAuditDb;
+    if (root) await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
 });
 
 describe("REQ-0302 policySync tracker — unit", () => {

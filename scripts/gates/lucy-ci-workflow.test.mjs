@@ -434,6 +434,47 @@ describe("release workflow (lucy-release.yml)", () => {
     assert.deepEqual(writers.sort(), ["customer-amd64-native", "release-package"]);
   });
 
+  it("pulls and tags the exact MIP candidate, rejecting a missing or mismatched digest before Docker", (t) => {
+    const job = release.workflow.jobs["mcp-inquiry-performance-release"];
+    const step = job.steps.find((s) => s.id === "candidate");
+    const cwd = mkdtempSync(path.join(tmpdir(), "lucy-mip-candidate-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    mkdirSync(path.join(cwd, "release"));
+    const digest = "sha256:" + "a".repeat(64);
+    const ref = `ghcr.io/example/project-lucy@${digest}`;
+    const output = path.join(cwd, "output");
+    // Run the YAML shell itself. Even a quiet pull prints a reference on stdout.
+    const run = (imageDigest) => {
+      writeFileSync(path.join(cwd, "release/candidate-identity.json"), JSON.stringify({ imageDigest }));
+      writeFileSync(output, "");
+      writeFileSync(path.join(cwd, "calls"), "");
+      return spawnSync("bash", ["-c", `
+        docker() {
+          echo "$*" >> calls
+          case "$1" in
+            pull) echo "$2" ;;
+            image) echo "sha256:local-id" ;;
+            tag) test "$2" = "sha256:local-id" && test "$3" = project-lucy:demo ;;
+            *) return 1 ;;
+          esac
+        }
+        ${step.run}`], { cwd, env: { PATH: process.env.PATH, CANDIDATE_REF: ref, GITHUB_OUTPUT: output }, encoding: "utf8" });
+    };
+    const ok = run(digest);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(job.permissions.packages, "read");
+    assert.equal(step.env.CANDIDATE_REF, "${{ needs.customer-amd64-native.outputs.image_ref }}");
+    assert.equal(readFileSync(output, "utf8"), `digest=${digest}\n`);
+    assert.deepEqual(readFileSync(path.join(cwd, "calls"), "utf8").trim().split("\n"), [
+      `pull ${ref} --quiet`, `image inspect ${ref} --format {{.Id}}`, "tag sha256:local-id project-lucy:demo"
+    ]);
+    for (const bad of [undefined, "sha256:" + "b".repeat(64)]) {
+      assert.notEqual(run(bad).status, 0);
+      assert.equal(readFileSync(path.join(cwd, "calls"), "utf8"), "");
+      assert.equal(readFileSync(output, "utf8"), "");
+    }
+  });
+
   it("passes the manual release tag through the environment, never as shell source", () => {
     for (const [name, job] of Object.entries(release.workflow.jobs)) {
       for (const step of job.steps ?? []) {
