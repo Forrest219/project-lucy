@@ -27,10 +27,13 @@ import { fileURLToPath } from "node:url";
 import type { ContentPaths } from "../paths.js";
 import {
   OPS_EVIDENCE_ASSET_DIR,
+  OPS_EVIDENCE_ASSET_DIR_CANONICAL,
   OPS_EVIDENCE_FROZEN,
   OPS_EVIDENCE_SKILL_NAME,
   OPS_EVIDENCE_SOURCE_NAMES
 } from "./contract.js";
+import { parseDocument } from "yaml";
+import { BUILTIN_ID_SCHEMA_VERSION, builtinIdSchemaVersionOf } from "../../src/lib/builtinIds.js";
 import { isOpsEvidenceStockDigest, sha256Hex } from "./stock-digests.js";
 
 /** `webui/` 根目录（`webui/server/ops-evidence/` → 上两级）。 */
@@ -67,14 +70,14 @@ export interface OpsEvidenceAssetResult {
  * 语义层的文件名跟着 T0 的冻结值走：Manifest 是 `_schema/<schema>.yaml`，
  * overlay 是 `<sourceName>.yaml`。
  */
-export function opsEvidenceAssetSpecs(): OpsEvidenceAssetSpec[] {
+export function opsEvidenceAssetSpecs(assetDir: string = OPS_EVIDENCE_ASSET_DIR): OpsEvidenceAssetSpec[] {
   const specs: OpsEvidenceAssetSpec[] = [];
 
   specs.push({
     id: "semantic-layer/_schema",
     contentDir: "semanticLayer",
     templateRelPath: `semantic-layer/${OPS_EVIDENCE_ASSET_DIR}/_schema/${OPS_EVIDENCE_FROZEN.schema}.yaml`,
-    contentRelPath: `${OPS_EVIDENCE_ASSET_DIR}/_schema/${OPS_EVIDENCE_FROZEN.schema}.yaml`
+    contentRelPath: `${assetDir}/_schema/${OPS_EVIDENCE_FROZEN.schema}.yaml`
   });
 
   for (const source of OPS_EVIDENCE_SOURCE_NAMES) {
@@ -83,7 +86,7 @@ export function opsEvidenceAssetSpecs(): OpsEvidenceAssetSpec[] {
       id: `semantic-layer/${sourceName}`,
       contentDir: "semanticLayer",
       templateRelPath: `semantic-layer/${OPS_EVIDENCE_ASSET_DIR}/${sourceName}.yaml`,
-      contentRelPath: `${OPS_EVIDENCE_ASSET_DIR}/${sourceName}.yaml`
+      contentRelPath: `${assetDir}/${sourceName}.yaml`
     });
   }
 
@@ -91,17 +94,43 @@ export function opsEvidenceAssetSpecs(): OpsEvidenceAssetSpec[] {
     id: "skills/ops-questioning",
     contentDir: "skills",
     templateRelPath: `skills/${OPS_EVIDENCE_ASSET_DIR}/${OPS_EVIDENCE_SKILL_NAME}.md`,
-    contentRelPath: `${OPS_EVIDENCE_ASSET_DIR}/${OPS_EVIDENCE_SKILL_NAME}.md`
+    contentRelPath: `${assetDir}/${OPS_EVIDENCE_SKILL_NAME}.md`
   });
 
   specs.push({
     id: "wiki/ops-questioning",
     contentDir: "wiki",
     templateRelPath: `wiki/${OPS_EVIDENCE_ASSET_DIR}/${OPS_EVIDENCE_SKILL_NAME}.md`,
-    contentRelPath: `${OPS_EVIDENCE_ASSET_DIR}/${OPS_EVIDENCE_SKILL_NAME}.md`
+    contentRelPath: `${assetDir}/${OPS_EVIDENCE_SKILL_NAME}.md`
   });
 
   return specs;
+}
+
+/**
+ * REQ-0262 Wave P0-A — choose the telemetry asset directory for the active
+ * project: canonical when already migrated (dir or root v3), legacy otherwise.
+ */
+export async function resolveOpsEvidenceAssetDir(
+  projectRoot: string,
+  contentPaths: ContentPaths
+): Promise<string> {
+  const { lstat } = await import("node:fs/promises");
+  const exists = async (target: string) => {
+    try { await lstat(target); return true; } catch { return false; }
+  };
+  if (await exists(path.join(contentPaths.semanticLayer, OPS_EVIDENCE_ASSET_DIR_CANONICAL)) ||
+      await exists(path.join(contentPaths.skills, OPS_EVIDENCE_ASSET_DIR_CANONICAL)) ||
+      await exists(path.join(contentPaths.wiki, OPS_EVIDENCE_ASSET_DIR_CANONICAL))) {
+    return OPS_EVIDENCE_ASSET_DIR_CANONICAL;
+  }
+  try {
+    const raw = await readFile(path.join(projectRoot, "webui", "config", "access.yaml"), "utf8");
+    if (builtinIdSchemaVersionOf(parseDocument(raw).toJS()) === BUILTIN_ID_SCHEMA_VERSION) {
+      return OPS_EVIDENCE_ASSET_DIR_CANONICAL;
+    }
+  } catch { /* default legacy */ }
+  return OPS_EVIDENCE_ASSET_DIR;
 }
 
 /**

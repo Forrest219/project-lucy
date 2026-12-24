@@ -85,7 +85,18 @@ import {
   businessConnectionIds,
   roleIsAllEnabledWidePackage
 } from "./all-enabled-wide-package.js";
-import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
+import { expandTemplate, isDeleteProtectedRole, ROLE_TEMPLATES } from "./role-templates.js";
+import {
+  BUILTIN_ID_SCHEMA_VERSION,
+  CANONICAL_BUILTIN_ROLE_IDS,
+  LEGACY_BUILTIN_ROLE_IDS,
+  builtinIdSchemaVersionOf,
+  connectionIdsEquivalent,
+  isBuiltinRoleId,
+  isCatalogExplorerRoleId,
+  isTemplateConfigOperatorRoleId,
+  LUCY_CONFIG_ROLE_ID_LEGACY
+} from "../../src/lib/builtinIds.js";
 import {
   ACCESS_YAML_REL,
   ROLE_ID_RE,
@@ -823,7 +834,7 @@ async function requireOwnerForAllEnabledWidePackageIfNeeded(
 // 被规范化成写授权，一律按来源不可用拒绝。省略、替换、新增 grant 或混入数据面
 // 授权都不允许；来源或连接在预览与提交之间漂移时在共享窗口内拒写。
 
-const LUCY_CONFIG_ROLE_ID = "lucy_config";
+const LUCY_CONFIG_ROLE_ID = LUCY_CONFIG_ROLE_ID_LEGACY;
 
 type LucyConfigCopyVerdict =
   | { ok: true; ops: YamlOpsGrant[] }
@@ -1541,10 +1552,10 @@ async function resolveRoleForWrite(
   const inlineNormalization = await normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
   migrated.value = inlineNormalization.role;
   const allow = migrated.value.allow;
-  if (allow?.connections?.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) {
-    return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin", status: 400 };
+  if (allow?.connections?.includes("*") && !isCatalogExplorerRoleId(roleId)) {
+    return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin / system_catalog_explorer", status: 400 };
   }
-  if (roleId === LUCY_ADMIN_ROLE_ID && allow?.source_scope === "catalog_bound" && allow) {
+  if (isCatalogExplorerRoleId(roleId) && allow?.source_scope === "catalog_bound" && allow) {
     migrated.value = { ...migrated.value, allow: { ...allow, connections: ["*"] } };
   }
   const resolved = await previewRolePermissionsForAdmin(roleId, {
@@ -1617,6 +1628,14 @@ function templateConnectionIds(role: { allow?: { connections?: string[]; tableSe
   return [...ids];
 }
 
+function templateIdsForConfig(config: YamlAccessConfig): string[] {
+  const nonBuiltin = Object.keys(ROLE_TEMPLATES).filter((id) => !isBuiltinRoleId(id));
+  const builtin = builtinIdSchemaVersionOf(config as unknown) === BUILTIN_ID_SCHEMA_VERSION
+    ? [...CANONICAL_BUILTIN_ROLE_IDS]
+    : [...LEGACY_BUILTIN_ROLE_IDS];
+  return [...builtin, ...nonBuiltin];
+}
+
 function roleListEntries(
   config: YamlAccessConfig,
   includeTemplates: boolean,
@@ -1626,12 +1645,12 @@ function roleListEntries(
     .filter(([, role]) => role.allow !== undefined)
     .map(([id, role]) => ({ id, role, source: "yaml" as const }));
   const templateEntries: ResolvedRole[] = includeTemplates
-    ? Object.keys(ROLE_TEMPLATES).flatMap((id) => {
+    ? templateIdsForConfig(config).flatMap((id) => {
         if (config.roles?.[id]?.allow) return [];
         const expanded = expandTemplate(id);
         if (!expanded) return [];
         const required = templateConnectionIds(expanded);
-        if (required.some((connectionId) => !presentConnections.has(connectionId))) return [];
+        if (required.some((connectionId) => ![...presentConnections].some((present) => connectionIdsEquivalent(connectionId, present)))) return [];
         return [{ id, role: expanded, source: "template" as const }];
       })
     : [];
@@ -3409,7 +3428,7 @@ async function handleWalRoleCopy(
     return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${sourceRoleId}' not found` } });
   }
   // REQ-0161 §5.3 — 配置运维复制合同入口识别与所有者门禁，同 legacy。
-  const isConfigCopy = sourceRoleId === LUCY_CONFIG_ROLE_ID;
+  const isConfigCopy = isTemplateConfigOperatorRoleId(sourceRoleId);
   if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
   const description = typeof body.description === "string" ? body.description : undefined;
   const clonedRole: YamlRole = body.role === undefined
@@ -5511,7 +5530,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     // 现有权限范围，但控制面写复制动作不开放（服务端是最终口径）。
     // 按同 ID 识别而非「源恰好带 ops」：畸形（缺失／越域）的同 ID 正式源也必须走
     // 本合同并被来源门禁拒绝（409 CONFIG_ROLE_SOURCE_CHANGED），不得回落通用复制。
-    const isConfigCopy = request.params.roleId === LUCY_CONFIG_ROLE_ID;
+    const isConfigCopy = isTemplateConfigOperatorRoleId(request.params.roleId);
     if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
     const clonedRole: YamlRole = role === undefined
       ? {

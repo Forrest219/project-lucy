@@ -2342,10 +2342,17 @@ export type EvalRunCompare = {
 
 export const EVAL_SUITE_SCHEMA_VERSION = 1 as const;
 export const EVAL_SUITE_SCHEMA_VERSIONS = [1, 2] as const;
-export const EVAL_SUITE_KIND = "lucy_eval_suite" as const;
+/** REQ-0262 Wave P0-B — canonical (neutral) Eval protocol keys and values. */
+export const EVAL_SUITE_SCHEMA_KEY = "eval_schema_version" as const;
+export const EVAL_SUITE_SCHEMA_LEGACY_KEY = "lucy_eval_schema_version" as const;
+export const EVAL_SUITE_KIND = "eval_suite" as const;
+export const EVAL_SUITE_KIND_LEGACY = "lucy_eval_suite" as const;
 export const EVAL_RESULT_VERSION = 1 as const;
 export const EVAL_RESULT_VERSIONS = [1, 2] as const;
-export const OFFLINE_BATCH_RUNNER_KIND = "lucy_offline_batch" as const;
+export const EVAL_RESULT_VERSION_KEY = "eval_result_version" as const;
+export const EVAL_RESULT_VERSION_LEGACY_KEY = "lucy_eval_result_version" as const;
+export const OFFLINE_BATCH_RUNNER_KIND = "offline_batch" as const;
+export const OFFLINE_BATCH_RUNNER_KIND_LEGACY = "lucy_offline_batch" as const;
 
 export type EvalSuiteSnapshot = {
   mode: "live_readonly" | "snapshot";
@@ -2429,8 +2436,8 @@ export type EvalExecutable = {
 };
 
 export type EvalSuite = {
-  lucy_eval_schema_version: 1 | 2;
-  kind: "lucy_eval_suite";
+  eval_schema_version: 1 | 2;
+  kind: "eval_suite";
   /** Globally stable ID, matches `[a-z0-9][a-z0-9_-]*`. */
   suite_id: string;
   domain: string;
@@ -2473,7 +2480,7 @@ export type EvalResultRunner = {
 export type EvalAnswerOutcome = "answered_ok" | "answered_wrong" | "not_answered";
 
 export type EvalResultImport = {
-  lucy_eval_result_version: 1 | 2;
+  eval_result_version: 1 | 2;
   complete?: boolean;
   role_id?: string;
   as_of?: string;

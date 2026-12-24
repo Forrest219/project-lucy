@@ -6,17 +6,36 @@ import { createHash } from "node:crypto";
 import { parseDocument, isMap, isSeq } from "yaml";
 import {
   EVAL_RESULT_VERSION,
+  EVAL_RESULT_VERSION_KEY,
+  EVAL_RESULT_VERSION_LEGACY_KEY,
   EVAL_SUITE_KIND,
+  EVAL_SUITE_KIND_LEGACY,
+  EVAL_SUITE_SCHEMA_KEY,
+  EVAL_SUITE_SCHEMA_LEGACY_KEY,
   EVAL_SUITE_SCHEMA_VERSION,
+  OFFLINE_BATCH_RUNNER_KIND,
+  OFFLINE_BATCH_RUNNER_KIND_LEGACY,
   type EvalResultImport,
   type EvalSuite,
   type EvalSuiteCase
 } from "../../src/lib/types.js";
 
+export {
+  EVAL_RESULT_VERSION_KEY,
+  EVAL_RESULT_VERSION_LEGACY_KEY,
+  EVAL_SUITE_KIND,
+  EVAL_SUITE_KIND_LEGACY,
+  EVAL_SUITE_SCHEMA_KEY,
+  EVAL_SUITE_SCHEMA_LEGACY_KEY,
+  OFFLINE_BATCH_RUNNER_KIND,
+  OFFLINE_BATCH_RUNNER_KIND_LEGACY
+};
+
 // ─── error model ──────────────────────────────────────────────────────────────
 
 export type SuiteSchemaErrorCode =
   | "INVALID_YAML"
+  | "CONFLICTING_SCHEMA_ALIAS"
   | "SCHEMA_VERSION_MISMATCH"
   | "KIND_MISMATCH"
   | "REQUIRED_FIELD_MISSING"
@@ -56,8 +75,193 @@ function err(code: SuiteSchemaErrorCode, path: string, message: string): SuiteSc
   return { code, path, message };
 }
 
+/** YAML duplicate `kind` keys carrying both canonical/legacy values are an alias conflict. */
+function detectDuplicateKindAliasConflict(text: string): SuiteSchemaError | null {
+  const values = [...text.matchAll(/^kind:\s*["']?([^\n#]+?)["']?\s*(?:#.*)?$/gm)]
+    .map((match) => match[1]?.trim())
+    .filter((value): value is string => Boolean(value));
+  if (values.length < 2) return null;
+  if (new Set(values).size < 2) return null;
+  if (!values.every((value) => value === EVAL_SUITE_KIND || value === EVAL_SUITE_KIND_LEGACY)) return null;
+  return err(
+    "CONFLICTING_SCHEMA_ALIAS",
+    "kind",
+    `Conflicting schema aliases: duplicate kind values ${JSON.stringify(values)}; keep only one spelling`
+  );
+}
+
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+// ─── REQ-0262 Wave P0-B: dual-read / single-write alias resolution ───────────
+
+/**
+ * Frozen legacy protocol-key aliases (REQ-0262 §2.1). Kept as an explicit table
+ * so the codename-freeze inventory still accounts for every legacy spelling the
+ * compatibility window accepts.
+ */
+export const EVAL_SCHEMA_ALIAS_TABLE = {
+  "lucy_eval_schema_version": "eval_schema_version",
+  "lucy_eval_result_version": "eval_result_version"
+} as const;
+
+/**
+ * Value aliases carried by a single key (e.g. `kind: eval_suite` vs
+ * `kind: lucy_eval_suite`), as opposed to two spellings of the same key.
+ */
+export type AliasValuePair = { canonical: string; legacy: string };
+
+export type AliasPairResolution =
+  | {
+      ok: true;
+      present: boolean;
+      value: unknown;
+      source: "canonical" | "legacy" | "both" | "none";
+      canonicalKey: string;
+    }
+  | {
+      ok: false;
+      error: SuiteSchemaError;
+      canonicalKey: string;
+      legacyKey: string;
+    };
+
+function hasOwn(obj: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function aliasValuesEqual(a: unknown, b: unknown): boolean {
+  // "含显式空值／类型不同" must conflict: never coerce (1 vs "1" differs,
+  // null vs absent was already excluded by hasOwn, null vs 1 differs).
+  return typeof a === typeof b && Object.is(a, b);
+}
+
+/**
+ * Resolves a canonical/legacy alias pair.
+ *
+ * Two forms are supported (Spec REQ-0262 §2.1):
+ *  - key pair: `resolveAliasPair(doc, "eval_schema_version", "lucy_eval_schema_version")`
+ *  - value pair: `resolveAliasPair(doc, "kind", { canonical: "eval_suite", legacy: "lucy_eval_suite" })`
+ *
+ * When both legacy and canonical fields are present in the same document:
+ *  - semantically equivalent values are accepted (compat read) and folded to
+ *    the canonical value;
+ *  - non-equivalent values (including explicit null or different types) fail
+ *    closed with `CONFLICTING_SCHEMA_ALIAS`. No silent side selection.
+ */
+export class ConflictingSchemaAliasError extends Error {
+  readonly code = "CONFLICTING_SCHEMA_ALIAS";
+  readonly path: string;
+  readonly canonicalKey: string;
+  readonly legacyKey: string;
+  readonly error: SuiteSchemaError;
+
+  constructor(error: SuiteSchemaError, canonicalKey: string, legacyKey: string) {
+    super(error.message);
+    this.name = "ConflictingSchemaAliasError";
+    this.path = error.path;
+    this.canonicalKey = canonicalKey;
+    this.legacyKey = legacyKey;
+    this.error = error;
+  }
+}
+
+/**
+ * Public resolver: returns the canonical value (or `undefined` when absent)
+ * and throws `ConflictingSchemaAliasError` (code `CONFLICTING_SCHEMA_ALIAS`)
+ * when both spellings are present with non-equivalent values.
+ */
+export function resolveAliasPair(
+  doc: Record<string, unknown>,
+  canonicalKey: string,
+  legacyKeyOrValues: string | AliasValuePair
+): unknown {
+  const resolved = resolveAliasPairDetailed(doc, canonicalKey, legacyKeyOrValues);
+  if (!resolved.ok) {
+    throw new ConflictingSchemaAliasError(resolved.error, resolved.canonicalKey, resolved.legacyKey);
+  }
+  return resolved.value;
+}
+
+export function resolveAliasPairDetailed(
+  doc: Record<string, unknown>,
+  canonicalKey: string,
+  legacyKeyOrValues: string | AliasValuePair
+): AliasPairResolution {
+  if (typeof legacyKeyOrValues === "object" && legacyKeyOrValues !== null) {
+    const values = legacyKeyOrValues;
+    if (!hasOwn(doc, canonicalKey)) {
+      return { ok: true, present: false, value: undefined, source: "none", canonicalKey };
+    }
+    const raw = doc[canonicalKey];
+    if (raw === values.canonical) {
+      return { ok: true, present: true, value: values.canonical, source: "canonical", canonicalKey };
+    }
+    if (raw === values.legacy) {
+      return { ok: true, present: true, value: values.canonical, source: "legacy", canonicalKey };
+    }
+    // Leave unrecognized values untouched so the caller reports its typed
+    // mismatch error (KIND_MISMATCH / RESULT_REQUIRED_FIELD).
+    return { ok: true, present: true, value: raw, source: "canonical", canonicalKey };
+  }
+
+  const legacyKey = legacyKeyOrValues;
+  const hasCanonical = hasOwn(doc, canonicalKey);
+  const hasLegacy = hasOwn(doc, legacyKey);
+  if (hasCanonical && hasLegacy) {
+    const canonicalValue = doc[canonicalKey];
+    const legacyValue = doc[legacyKey];
+    if (!aliasValuesEqual(canonicalValue, legacyValue)) {
+      return {
+        ok: false,
+        canonicalKey,
+        legacyKey,
+        error: err(
+          "CONFLICTING_SCHEMA_ALIAS",
+          canonicalKey,
+          `Conflicting schema aliases: ${canonicalKey}=${JSON.stringify(canonicalValue)} vs ${legacyKey}=${JSON.stringify(legacyValue)}; keep only one spelling or make both values equal`
+        )
+      };
+    }
+    return { ok: true, present: true, value: canonicalValue, source: "both", canonicalKey };
+  }
+  if (hasCanonical) {
+    return { ok: true, present: true, value: doc[canonicalKey], source: "canonical", canonicalKey };
+  }
+  if (hasLegacy) {
+    return { ok: true, present: true, value: doc[legacyKey], source: "legacy", canonicalKey };
+  }
+  return { ok: true, present: false, value: undefined, source: "none", canonicalKey };
+}
+
+/**
+ * Normalizes legacy alias keys/values to their canonical neutral spelling
+ * before canonical hashing or single-write serialization.
+ */
+export function normalizeSuiteAliases<T extends Record<string, unknown>>(suite: T): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...suite };
+  if (!hasOwn(out, EVAL_SUITE_SCHEMA_KEY) && hasOwn(out, EVAL_SUITE_SCHEMA_LEGACY_KEY)) {
+    out[EVAL_SUITE_SCHEMA_KEY] = out[EVAL_SUITE_SCHEMA_LEGACY_KEY];
+  }
+  delete out[EVAL_SUITE_SCHEMA_LEGACY_KEY];
+  if (out.kind === EVAL_SUITE_KIND_LEGACY) out.kind = EVAL_SUITE_KIND;
+  return out;
+}
+
+/** Normalizes a Result JSON document to canonical neutral fields (single-write). */
+export function normalizeResultAliases<T extends Record<string, unknown>>(result: T): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...result };
+  if (!hasOwn(out, EVAL_RESULT_VERSION_KEY) && hasOwn(out, EVAL_RESULT_VERSION_LEGACY_KEY)) {
+    out[EVAL_RESULT_VERSION_KEY] = out[EVAL_RESULT_VERSION_LEGACY_KEY];
+  }
+  delete out[EVAL_RESULT_VERSION_LEGACY_KEY];
+  if (isPlainObject(out.runner)) {
+    const runner = { ...(out.runner as Record<string, unknown>) };
+    if (runner.kind === OFFLINE_BATCH_RUNNER_KIND_LEGACY) runner.kind = OFFLINE_BATCH_RUNNER_KIND;
+    out.runner = runner;
+  }
+  return out;
 }
 
 // ─── safe id / domain checks ──────────────────────────────────────────────────
@@ -118,6 +322,10 @@ export function parseEvalSuite(text: string): ParseEvalSuiteResult {
     return { ok: false, errors };
   }
 
+  const duplicateKindConflict = detectDuplicateKindAliasConflict(text);
+  if (duplicateKindConflict) {
+    return { ok: false, errors: [duplicateKindConflict] };
+  }
   const doc = parseDocument(text, { prettyErrors: true });
   if (doc.errors.length > 0) {
     errors.push(err("INVALID_YAML", "", `YAML parse error: ${doc.errors[0].message}`));
@@ -129,23 +337,34 @@ export function parseEvalSuite(text: string): ParseEvalSuiteResult {
     return { ok: false, errors };
   }
 
-  // lucy_eval_schema_version
-  const schemaVersion = root.lucy_eval_schema_version;
-  if (schemaVersion === undefined || schemaVersion === null) {
-    errors.push(err("REQUIRED_FIELD_MISSING", "lucy_eval_schema_version", "lucy_eval_schema_version is required"));
+  // eval_schema_version ← lucy_eval_schema_version (dual-read, conflict-closed)
+  const versionResolution = resolveAliasPairDetailed(root, EVAL_SUITE_SCHEMA_KEY, EVAL_SUITE_SCHEMA_LEGACY_KEY);
+  if (!versionResolution.ok) {
+    return { ok: false, errors: [versionResolution.error] };
+  }
+  const schemaVersion = versionResolution.value;
+  if (!versionResolution.present || schemaVersion === undefined || schemaVersion === null) {
+    errors.push(err("REQUIRED_FIELD_MISSING", EVAL_SUITE_SCHEMA_KEY, `${EVAL_SUITE_SCHEMA_KEY} is required`));
   } else if (schemaVersion !== 1 && schemaVersion !== 2) {
     errors.push(
       err(
         "SCHEMA_VERSION_MISMATCH",
-        "lucy_eval_schema_version",
-        `lucy_eval_schema_version must be 1 or 2 (got ${JSON.stringify(schemaVersion)})`
+        EVAL_SUITE_SCHEMA_KEY,
+        `${EVAL_SUITE_SCHEMA_KEY} must be 1 or 2 (got ${JSON.stringify(schemaVersion)})`
       )
     );
   }
 
-  // kind
-  const kind = root.kind;
-  if (kind === undefined || kind === null) {
+  // kind: eval_suite ← lucy_eval_suite
+  const kindResolution = resolveAliasPairDetailed(root, "kind", {
+    canonical: EVAL_SUITE_KIND,
+    legacy: EVAL_SUITE_KIND_LEGACY
+  });
+  if (!kindResolution.ok) {
+    return { ok: false, errors: [kindResolution.error] };
+  }
+  const kind = kindResolution.value;
+  if (!kindResolution.present || kind === undefined || kind === null) {
     errors.push(err("REQUIRED_FIELD_MISSING", "kind", "kind is required"));
   } else if (kind !== EVAL_SUITE_KIND) {
     errors.push(
@@ -279,15 +498,15 @@ export function parseEvalSuite(text: string): ParseEvalSuiteResult {
   // yaml's parseDocument preserves comments / ordering for round-trip; we only need
   // canonical JSON for hashing and a structured EvalSuite for the caller.
   const suite: EvalSuite = {
-    lucy_eval_schema_version: schemaVersion as 1 | 2,
+    eval_schema_version: schemaVersion as 1 | 2,
     kind: EVAL_SUITE_KIND,
     suite_id: root.suite_id as string,
     domain: root.domain as string,
     title: root.title as string,
-    snapshot: isPlainObject(root.snapshot) ? (root.snapshot as EvalSuite["snapshot"]) : undefined,
-    runner_hints: isPlainObject(root.runner_hints) ? (root.runner_hints as EvalSuite["runner_hints"]) : undefined,
     cases: casesNode as EvalSuiteCase[]
   };
+  if (isPlainObject(root.snapshot)) suite.snapshot = root.snapshot as EvalSuite["snapshot"];
+  if (isPlainObject(root.runner_hints)) suite.runner_hints = root.runner_hints as EvalSuite["runner_hints"];
   return { ok: true, suite };
 }
 
@@ -352,8 +571,8 @@ export function classifyEvalYaml(text: string): "canonical" | "legacy" | "unknow
     .map((l) => l.trimEnd())
     .filter((l) => l.length > 0)
     .slice(0, 12);
-  const hasSchema = firstLines.some((l) => /^lucy_eval_schema_version:\s*\S+/.test(l));
-  const hasKind = firstLines.some((l) => /^kind:\s*lucy_eval_suite\b/.test(l));
+  const hasSchema = firstLines.some((l) => /^(?:lucy_)?eval_schema_version:\s*\S+/.test(l));
+  const hasKind = firstLines.some((l) => /^kind:\s*(?:lucy_)?eval_suite\b/.test(l));
   if (hasSchema && hasKind) {
     return "canonical";
   }
@@ -365,7 +584,12 @@ export function classifyEvalYaml(text: string): "canonical" | "legacy" | "unknow
     const doc = parseDocument(text);
     if (!doc.errors.length) {
       const json = doc.toJSON();
-      if (isPlainObject(json) && json.lucy_eval_schema_version === undefined && Array.isArray(json.cases)) {
+      if (
+        isPlainObject(json) &&
+        json[EVAL_SUITE_SCHEMA_KEY] === undefined &&
+        json[EVAL_SUITE_SCHEMA_LEGACY_KEY] === undefined &&
+        Array.isArray(json.cases)
+      ) {
         return "legacy";
       }
     }
@@ -390,7 +614,9 @@ const HASH_IGNORED_TOP_KEYS = new Set(["suite_hash"]);
  * the same suite_hash.
  */
 export function canonicalizeSuite(suite: EvalSuite): unknown {
-  return canonicalizeInner(suite);
+  // Normalize legacy alias keys/values to the neutral spelling BEFORE hashing so
+  // pre-REQ-0262 YAML and neutral YAML produce the same content hash.
+  return canonicalizeInner(normalizeSuiteAliases(suite as unknown as Record<string, unknown>));
 }
 
 function canonicalizeInner(value: unknown): unknown {
@@ -477,13 +703,18 @@ export function parseEvalResultImport(text: string): ParseEvalResultResult {
     return { ok: false, errors };
   }
 
-  const version = json.lucy_eval_result_version;
-  if (version !== 1 && version !== 2) {
+  // eval_result_version ← lucy_eval_result_version (dual-read, conflict-closed)
+  const versionResolution = resolveAliasPairDetailed(json, EVAL_RESULT_VERSION_KEY, EVAL_RESULT_VERSION_LEGACY_KEY);
+  if (!versionResolution.ok) {
+    return { ok: false, errors: [versionResolution.error] };
+  }
+  const version = versionResolution.value;
+  if (!versionResolution.present || (version !== 1 && version !== 2)) {
     errors.push(
       err(
         "RESULT_VERSION_MISMATCH",
-        "lucy_eval_result_version",
-        `lucy_eval_result_version must be 1 or 2 (got ${JSON.stringify(version)})`
+        EVAL_RESULT_VERSION_KEY,
+        `${EVAL_RESULT_VERSION_KEY} must be 1 or 2 (got ${JSON.stringify(version)})`
       )
     );
   }
@@ -524,11 +755,21 @@ export function parseEvalResultImport(text: string): ParseEvalResultResult {
   }
 
   const runner = json.runner;
-  if (!isPlainObject(runner) || typeof runner.kind !== "string" || runner.kind.length === 0) {
+  const runnerKindResolution = isPlainObject(runner)
+    ? resolveAliasPairDetailed(runner, "kind", {
+        canonical: OFFLINE_BATCH_RUNNER_KIND,
+        legacy: OFFLINE_BATCH_RUNNER_KIND_LEGACY
+      })
+    : null;
+  if (runnerKindResolution && !runnerKindResolution.ok) {
+    return { ok: false, errors: [runnerKindResolution.error] };
+  }
+  const runnerKind = runnerKindResolution?.ok ? runnerKindResolution.value : undefined;
+  if (!isPlainObject(runner) || typeof runnerKind !== "string" || runnerKind.length === 0) {
     errors.push(err("RESULT_REQUIRED_FIELD", "runner", "runner.kind is required and must be a non-empty string"));
   } else if (version === 2) {
-    if (runner.kind !== "lucy_offline_batch") {
-      errors.push(err("RESULT_REQUIRED_FIELD", "runner.kind", "runner.kind must be lucy_offline_batch"));
+    if (runnerKind !== OFFLINE_BATCH_RUNNER_KIND) {
+      errors.push(err("RESULT_REQUIRED_FIELD", "runner.kind", `runner.kind must be ${OFFLINE_BATCH_RUNNER_KIND}`));
     }
     if (typeof runner.model === "string" && runner.model.length > 0) {
       errors.push(err("RESULT_REQUIRED_FIELD", "runner.model", "runner.model must be empty"));
@@ -593,7 +834,12 @@ export function parseEvalResultImport(text: string): ParseEvalResultResult {
   if (errors.length > 0) {
     return { ok: false, errors };
   }
-  return { ok: true, result: json as EvalResultImport };
+  // Single-write contract: always hand callers the canonical neutral shape.
+  const normalized = normalizeResultAliases(json as Record<string, unknown>);
+  if (isPlainObject(runner)) {
+    normalized.runner = { ...(runner as Record<string, unknown>), kind: runnerKind };
+  }
+  return { ok: true, result: normalized as unknown as EvalResultImport };
 }
 
 // ─── export internal helpers for tests ───────────────────────────────────────
