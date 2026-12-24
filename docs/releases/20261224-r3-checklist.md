@@ -1,6 +1,6 @@
 # Lucy 0.44.2 · 20261224-r3 出包验收
 
-2026-12-24 · 操作及交叉复核由 Codex 执行，未另设人工复核。适用客户离线集成验证。未发布、未部署，productionReady=false。原产品标签 v0.44.2 仍指向 6f59e66d，公开交付 r1 保留。产品 Latest 为 v0.44.1，交付 Latest 为 20261211-r2。
+2026-12-24 · 操作及交叉复核由 Codex 执行，未另设人工复核。适用客户离线集成验证。已在客户仓公开，未部署，productionReady=false。原产品标签 v0.44.2 仍指向 6f59e66d，公开交付 r1 保留。产品 Latest 为 v0.44.1，交付 Latest 已从 20261211-r2 切至 20261224-r3。
 
 [r2 首败](20261224-r2-checklist.md) 已保留。本批补齐 WebUI 依赖，将封包预演客户端固定为与历史包相同的 kubectl 1.33.9，再于构建前运行全部部署和出包回归。没有复用旧镜像或旧回执。
 
@@ -47,7 +47,7 @@
 | C19 | r3 另占修订，r2 无成品。同日同提交按统一工具生成同名本地标签，临时机构建互相隔离，两次配置 ID 不同。只采用 r3 摘要。 |
 | 现场验证 | H5、R01–R10、真实用户端到端未执行。RS-00 至 RS-13 及 RG-01 至 RG-07 未完成。旧标签 spec-and-webui 和正式性能作业失败。客户回退人和实例备份须在现场操作前确定。 |
 | 已知差异 | 缺少 0.42.3 的五个维护线提交。归档 CUSTOMER-UPGRADE.md 第 3 行沿用旧版本 0.40.0，已在外部说明勘误。未演练 r1 到 r3。 |
-| 分发 | 公开双入口、下载复验、客户部署均未执行。未调整产品标签或 Latest。 |
+| 分发 | 按委托人单独授权发布客户双入口，分别回读七件并验证摘要。仅短入口设为客户仓 Latest，保留长入口和原有批次。未改产品标签，未部署。 |
 
 | 历史批次 | 旧卷 | 升级前 | 升级后 | 回滚与升级前 |
 |---|---|---|---|---|
@@ -55,3 +55,10 @@
 | 20261223-r1 | uid10001 | `docker.io/library/import-2026-12-24@sha256:475d3f0f30cbb70e9ecf6fe1ef37f06717fa15d4f6d05ecdec8150ca8211f1ce` | `docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4` | 一致 |
 | 20261215-r5 | uid0 | `docker.io/library/import-2026-12-24@sha256:66de5926e15570f4a93bbcb0e6c32c25e5db8546cf0b63d0179f1eb8a2c802d9` | `docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4` | 一致 |
 | 20261215-r5 | uid10001 | `docker.io/library/import-2026-12-24@sha256:66de5926e15570f4a93bbcb0e6c32c25e5db8546cf0b63d0179f1eb8a2c802d9` | `docker.io/library/import-2026-12-24@sha256:32e4083eb98c5e9887b30bb7e8d700ac7d0d295bd007510fc71a4b0f569ed8f4` | 一致 |
+
+## 公开分发复核
+
+- [20261224-r3](https://github.com/Forrest219/lucy-customer-delivery/releases/tag/20261224-r3) · [七件匿名下载校验与原生归档复验](https://github.com/Forrest219/project-lucy/actions/runs/51536503376/job/159274949504) PASS。
+- [lucy-k8s-integration-20261224-r3](https://github.com/Forrest219/lucy-customer-delivery/releases/tag/lucy-k8s-integration-20261224-r3) · [七件匿名下载校验与原生归档复验](https://github.com/Forrest219/project-lucy/actions/runs/51536503376/job/159274949819) PASS。
+
+20261224-r3-offline.json 和 offlineDeliveryPreparation 保留生成时快照。公开状态以 v0.44.2.json 的 customerPublication 记录为准。Latest 只标识客户验证包下载入口，生产放行限制继续生效。
