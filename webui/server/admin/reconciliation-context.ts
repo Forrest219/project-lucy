@@ -416,6 +416,8 @@ export async function waitUntilProjectionCovers(input: {
   pollIntervalMs?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** 批间让出事件循环（默认 setImmediate）；不让出时逐批同步追平可能阻塞主线程。 */
+  yieldToLoop?: () => Promise<void>;
   onAttempt?: (status: ProjectionStatus) => void;
 }): Promise<ProjectionCoverageResult> {
   const now = input.now ?? (() => Date.now());
@@ -423,6 +425,8 @@ export async function waitUntilProjectionCovers(input: {
   const pollIntervalMs = input.pollIntervalMs ?? RECONCILIATION_PROJECTION_POLL_MS;
   const sleep =
     input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const yieldToLoop =
+    input.yieldToLoop ?? (() => new Promise<void>((resolve) => setImmediate(resolve)));
   const startedAt = now();
   const deadlineAt = startedAt + deadlineMs;
 
@@ -443,9 +447,12 @@ export async function waitUntilProjectionCovers(input: {
     }
 
     // 追平：把账本事件投影进审计库（与 `admin/audit.ts` 读路径同一模式）。
+    // R2/F12：每次只投影 1 批（≤ SLICE_EVENTS），批间让出事件循环并重查截止，
+    // 避免单次追平长时间占住主线程。
     if (lastStatus.cursor < input.watermarkSeq) {
+      const beforeCursor = lastStatus.cursor;
       try {
-        runProjection(input.store, input.target);
+        runProjection(input.store, input.target, { maxBatches: 1 });
       } catch {
         lastStatus = {
           ...lastStatus,
@@ -464,6 +471,24 @@ export async function waitUntilProjectionCovers(input: {
         };
       }
       lastStatus = projectionStatus(input.store, input.target, now);
+      if (lastStatus.cursor < input.watermarkSeq) {
+        if (now() >= deadlineAt) {
+          input.onAttempt?.(lastStatus);
+          return {
+            covered: false,
+            reason: "deadline_exceeded",
+            watermarkSeq: input.watermarkSeq,
+            cursor: lastStatus.cursor,
+            latestSeq: lastStatus.latestSeq,
+            lag: lastStatus.lag,
+            waitedMs: now() - startedAt,
+            status: lastStatus
+          };
+        }
+        if (lastStatus.cursor === beforeCursor) await sleep(pollIntervalMs);
+        else await yieldToLoop();
+        continue;
+      }
     }
 
     input.onAttempt?.(lastStatus);

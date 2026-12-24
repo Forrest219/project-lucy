@@ -38,8 +38,13 @@ import {
   reconciliationReservedBytes,
   resetReconciliationMemoryBudgetForTests,
   reserveReconciliationMemory,
-  resolveReconciliationMemoryProfile
+  resolveReconciliationMemoryProfile,
+  tryReserveBackgroundHelper
 } from "../admin/reconciliation-memory-budget.js";
+import {
+  backgroundSlotBusy,
+  withBackgroundSlot
+} from "../runtime/background-slot.js";
 import { resetHeavyWorkCapacityForTests } from "../runtime/heavy-work-capacity.js";
 
 function auditSchema(db: SqliteDatabase): void {
@@ -527,5 +532,106 @@ describe("REQ-0289 R2 工作量预算与 F12 专用零等待句柄", () => {
       else process.env.KTX_PROJECT_ROOT = previousRoot;
       await rm(tmp, { recursive: true, force: true });
     }
+  });
+});
+
+describe("REQ-0289 F09 后台辅助任务与对账双向准入", () => {
+  const keys = [
+    "LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES",
+    "LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES",
+    "LUCY_RECONCILIATION_MEMORY_TIER",
+    "LUCY_RECONCILIATION_TREE_RSS_BYTES",
+    "LUCY_CONTROL_PLANE_DETACHED",
+    "LUCY_BACKGROUND_HELPER_RESERVE_BYTES"
+  ] as const;
+  const saved: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    resetReconciliationMemoryBudgetForTests();
+    for (const key of keys) {
+      saved[key] = process.env[key];
+      delete process.env[key];
+    }
+    process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES = String(4096 * MIB);
+    process.env.LUCY_RECONCILIATION_MEMORY_TIER = "S"; // R=192, H=110
+  });
+
+  afterEach(() => {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+    resetReconciliationMemoryBudgetForTests();
+  });
+
+  it("先对账再后台：预留计入 Pc；额度恰好等于可进，高 1 字节拒绝辅助任务", async () => {
+    // 2770 + R(192) + H(110) = 3072 = 0.75 * 4096
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(2770 * MIB);
+    const reconcile = await reserveReconciliationMemory({ jobId: "r1" });
+    expect(reconcile.ok).toBe(true);
+    const helper = await tryReserveBackgroundHelper("diag");
+    expect(helper.ok).toBe(true);
+    if (helper.ok) helper.release();
+    if (reconcile.ok) reconcile.release();
+
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(2770 * MIB + 1);
+    const reconcile2 = await reserveReconciliationMemory({ jobId: "r2" });
+    expect(reconcile2.ok).toBe(true);
+    const helperDenied = await tryReserveBackgroundHelper("diag");
+    expect(helperDenied.ok).toBe(false);
+    if (!helperDenied.ok) expect(helperDenied.reason).toBe("container_gate_exceeded");
+    if (reconcile2.ok) reconcile2.release();
+  });
+
+  it("先后台再对账：辅助预留反向计入对账准入；树门使用 H 替代 R", async () => {
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(2770 * MIB);
+    const helper = await tryReserveBackgroundHelper("diag");
+    expect(helper.ok).toBe(true);
+    if (helper.ok) expect(helper.reservation.bytes).toBe(110 * MIB);
+    const reconcile = await reserveReconciliationMemory({ jobId: "r3" });
+    expect(reconcile.ok).toBe(true);
+    if (helper.ok) helper.release();
+    if (reconcile.ok) reconcile.release();
+
+    // 分离控制面树门：T=380, H=110 → 490 < 576；T=466 → 576 拒绝
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = "0";
+    process.env.LUCY_CONTROL_PLANE_DETACHED = "1";
+    process.env.LUCY_RECONCILIATION_TREE_RSS_BYTES = String(466 * MIB);
+    const treeOk = await tryReserveBackgroundHelper("diag");
+    expect(treeOk.ok).toBe(true);
+    if (treeOk.ok) treeOk.release();
+  });
+
+  it("对账预留占满额度时 withBackgroundSlot 不启动辅助任务，释放后在重试内推进", async () => {
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(2771 * MIB);
+    const reconcile = await reserveReconciliationMemory({ jobId: "r4" });
+    expect(reconcile.ok).toBe(true);
+    let ran = false;
+    const pending = withBackgroundSlot(
+      async () => {
+        ran = true;
+      },
+      { retryMs: 5, maxAttempts: 40 }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(ran).toBe(false);
+    if (reconcile.ok) reconcile.release();
+    await expect(pending).resolves.toBe(true);
+    expect(ran).toBe(true);
+    expect(backgroundSlotBusy()).toBe(false);
+    expect(reconciliationReservedBytes()).toBe(0);
+
+    // 永远无额度：尝试上限后返回 false，槽位不残留
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = String(3060 * MIB);
+    let ranAgain = false;
+    const denied = await withBackgroundSlot(
+      async () => {
+        ranAgain = true;
+      },
+      { retryMs: 5, maxAttempts: 2 }
+    );
+    expect(denied).toBe(false);
+    expect(ranAgain).toBe(false);
+    expect(backgroundSlotBusy()).toBe(false);
   });
 });

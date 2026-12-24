@@ -14,6 +14,7 @@ export const RECONCILIATION_PAGE_HARD_DEADLINE_MS = 90_000;
 export const RECONCILIATION_REVALIDATE_BUDGET_MS = 500;
 export const RECONCILIATION_WAIT_DEADLINE_MS = 5_000;
 export const RECONCILIATION_SAMPLE_MAX_AGE_MS = 2_000;
+export const BACKGROUND_HELPER_RESERVE_BYTES = 110 * MIB;
 
 export type ReconciliationMemoryTier = "L" | "S";
 
@@ -137,6 +138,72 @@ export async function resolveReconciliationMemoryProfile(): Promise<Reconciliati
 }
 
 let jobSeq = 0;
+let helperSeq = 0;
+
+export function backgroundHelperReserveBytes(): number {
+  const raw = Number(process.env.LUCY_BACKGROUND_HELPER_RESERVE_BYTES);
+  if (Number.isFinite(raw) && raw > 0) return Math.floor(raw);
+  return BACKGROUND_HELPER_RESERVE_BYTES;
+}
+
+export type BackgroundHelperAdmission =
+  | { ok: true; reservation: ReconciliationReservation; release: () => void; gate: "container" | "detached" }
+  | { ok: false; reason: string };
+
+/**
+ * REQ-0289 Plan §2.3 A / F09 — 后台辅助进程与对账双向准入。
+ *
+ * 辅助任务启动前把拟新增量 H 代入同一容器门（及分离控制面树门，用 H 替代 R），
+ * 在 Pc/Pt 中保留已准入对账的预留；与对账共用同一预留表，双向互不超发。
+ */
+export async function tryReserveBackgroundHelper(
+  label = "background-helper",
+  options: { helperBytes?: number; now?: number } = {}
+): Promise<BackgroundHelperAdmission> {
+  const profile = await resolveReconciliationMemoryProfile();
+  if (!profile) return { ok: false, reason: "container_limit_unreadable" };
+  const usage = await readContainerMemoryUsageBytes(profile.containerLimitBytes);
+  if (usage === null) return { ok: false, reason: "container_usage_unavailable" };
+  const tree = sampleTreeRssBytes(options.now);
+  if (!tree || tree.ageMs > RECONCILIATION_SAMPLE_MAX_AGE_MS) {
+    return { ok: false, reason: "tree_sample_stale" };
+  }
+  const helperBytes = options.helperBytes ?? backgroundHelperReserveBytes();
+  if (!Number.isFinite(helperBytes) || helperBytes <= 0) {
+    return { ok: false, reason: "helper_size_unknown" };
+  }
+  const reservedOther = reconciliationReservedBytes();
+  const gateLimit = Math.floor(profile.containerLimitBytes * 0.75);
+  if (usage + reservedOther + helperBytes > gateLimit) {
+    return { ok: false, reason: "container_gate_exceeded" };
+  }
+  if (profile.detachedControlPlane) {
+    const treeMiB = tree.rssBytes / MIB;
+    const otherMiB = reservedOther / MIB;
+    const helperMiB = helperBytes / MIB;
+    // 树门：已准入对账 R 已计入 reservedOther（保守计全额）。
+    if (treeMiB + otherMiB + helperMiB >= 576) return { ok: false, reason: "tree_gate_exceeded" };
+    if (640 - 16 - 4 - treeMiB - otherMiB < helperMiB) {
+      return { ok: false, reason: "isolated_plane_gate_exceeded" };
+    }
+  }
+  const reservation: ReconciliationReservation = {
+    jobId: `bg-${label}-${++helperSeq}`,
+    bytes: helperBytes
+  };
+  activeReservations.set(reservation.jobId, reservation);
+  let released = false;
+  return {
+    ok: true,
+    reservation,
+    gate: profile.detachedControlPlane ? "detached" : "container",
+    release: () => {
+      if (released) return;
+      released = true;
+      activeReservations.delete(reservation.jobId);
+    }
+  };
+}
 
 /**
  * 申请一次单页任务的内存准入与预留。

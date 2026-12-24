@@ -1,4 +1,5 @@
 import { heavyWriteActive } from "./heavy-write-activity.js";
+import { tryReserveBackgroundHelper } from "../admin/reconciliation-memory-budget.js";
 
 /**
  * One slot for the control plane's periodic helpers that add a child process
@@ -38,12 +39,19 @@ export async function withBackgroundSlot(run: () => Promise<unknown>, options: S
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const release = tryAcquireBackgroundSlot();
     if (release) {
-      try {
-        await run();
-        return true;
-      } finally {
-        release();
+      // REQ-0289 Plan §2.3 A / F09：先取得槽，再做与对账共享的内存预留；
+      // 预留失败立即退槽，不 fork，按原重试节奏延期。
+      const admission = await tryReserveBackgroundHelper("background-slot");
+      if (admission.ok) {
+        try {
+          await run();
+          return true;
+        } finally {
+          admission.release();
+          release();
+        }
       }
+      release();
     }
     await new Promise<void>((resolve) => setTimeout(resolve, retryMs).unref());
   }

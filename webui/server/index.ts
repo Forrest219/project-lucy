@@ -56,6 +56,7 @@ import { SCHEMA_REQUEST_TIMEOUT_MS } from "./schema-read-deadline.js";
 import { CALL_BUDGET_MS, parseRequestedTables } from "./schema-structure-batch";
 import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "./runtime/heavy-work-capacity.js";
 import { serializeRequestForLog } from "./runtime/log-redaction.js";
+import { tryReserveBackgroundHelper } from "./admin/reconciliation-memory-budget.js";
 import { hashSessionJti } from "./security/store.js";
 import {
   addSchema,
@@ -1252,9 +1253,21 @@ export function buildServer(options: {
       // tick gate and here, do not fork a parallel helper; keep the last snapshot.
       const release = options.splitReadOnlyTest ? tryAcquireBackgroundSlot() : undefined;
       if (options.splitReadOnlyTest && !release) throw new WorkloadCapacityBusyError();
+      let releaseBudget: (() => void) | undefined;
+      if (release) {
+        // REQ-0289 F09: the diagnostic helper shares the single memory reserve
+        // table with reconciliation pages; no fork when admission is denied.
+        const admission = await tryReserveBackgroundHelper("diagnostic_collector");
+        if (!admission.ok) {
+          release();
+          throw new WorkloadCapacityBusyError();
+        }
+        releaseBudget = admission.release;
+      }
       try {
         return await collectDependencyDiagnostics(signal, uatTrigger);
       } finally {
+        releaseBudget?.();
         release?.();
       }
     }
