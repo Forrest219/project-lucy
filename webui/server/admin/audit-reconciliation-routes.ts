@@ -967,6 +967,12 @@ function sendReconciliationFailure(
   fallbackCode: "RECONCILIATION_READ_FAILED" | "RECONCILIATION_EXPORT_FAILED"
 ): unknown {
   if (error instanceof ReconciliationControlError) {
+    if (error.statusCode === 499) {
+      // 客户端断开后无可发状态码：不向已关闭/已提交响应追加错误体。
+      if (reply.raw.destroyed || reply.raw.writableEnded || reply.sent) return undefined;
+      reply.code(499);
+      return { ok: false, error: { code: error.code, message: error.message } };
+    }
     reply.code(error.statusCode);
     if (error.retryAfterSeconds) reply.header("Retry-After", String(error.retryAfterSeconds));
     return {

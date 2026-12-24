@@ -6,11 +6,15 @@
  *   2. run 入口同步登记只完成不拒绝的停工承诺（registerSettle）；
  *   3. 在 500 ms 预算内做有界只读重验（不占额外等待预算）；
  *   4. 通过后做分档内存准入与预留；未通过不启动 Worker/投影；
- *   5. 每页冷启一个专用 Worker；结果返回后终止并等待真实 exit 才结算归还。
+ *   5. 每页冷启一个专用 Worker；Worker 结果按 ≤1 MiB 可转移分片发送，
+ *      主进程校验字节/摘要/schema/范围/数量后才交付；
+ *   6. 2 s 内未确认真实退出 → 隔离槽位、保留许可与预留、拒新同类任务；
+ *      迟到退出确认到达后仅释放一次并解除隔离。
  *
  * 内存库（单测）走同进程调用同一纯核心的传输适配器，生产文件库一律走 Worker。
  */
 
+import { createHash } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import type Database from "better-sqlite3";
 import {
@@ -28,6 +32,15 @@ import {
   RECONCILIATION_REVALIDATE_BUDGET_MS,
   reserveReconciliationMemory
 } from "./reconciliation-memory-budget.js";
+import {
+  RECONCILIATION_RESULT_CHUNK_BYTES,
+  RECONCILIATION_RESULT_MAX_BYTES,
+  clearReconciliationIsolation,
+  confirmReconciliationStop,
+  markReconciliationIsolated,
+  reconciliationIsolationCount
+} from "./reconciliation-isolation.js";
+import { validateReconciliationWorkerOutcome } from "./reconciliation-result-validator.js";
 
 export class ReconciliationControlError extends Error {
   readonly statusCode: number;
@@ -82,6 +95,7 @@ export type RevalidateOutcome =
   | { ok: false; status: 401 | 503; code: string; message: string };
 
 export type ReconciliationWorkerHandle = {
+  jobId: string;
   result: Promise<ReconciliationWorkerJobResult>;
   settled: () => Promise<void>;
 };
@@ -92,9 +106,18 @@ function isOutOfMemoryError(error: Error): boolean {
   return /out of memory|heap|allocation failed|Invalid array length/i.test(error.message);
 }
 
+function mapOutcomeValidationFailure(
+  validation: { reason: string; resourceLimit?: boolean }
+): Error {
+  return validation.resourceLimit
+    ? new ReconciliationResourceLimitError(`对账结果校验未通过：${validation.reason}`)
+    : new ReconciliationWorkerReadError(`对账结果校验未通过：${validation.reason}`);
+}
+
 /**
  * 冷启单页 Worker：只读库定位与任务参数经消息传入；不传凭据、会话或签发密钥。
- * `settled()` 仅在 Worker 进程真实退出后 resolve（异常退出/terminate 亦然）。
+ * 结果以 ≤1 MiB 可转移 ArrayBuffer 分片发送；主进程校验字节上限、摘要、帧完整
+ * 与 schema 后才交付。`settled()` 仅在 Worker 进程真实退出后 resolve。
  */
 export function spawnReconciliationReadWorker(input: {
   dbPath: string;
@@ -123,6 +146,10 @@ export function spawnReconciliationReadWorker(input: {
   let finished = false;
   let terminating = false;
   let abortHandler: (() => void) | undefined;
+  let meta: { totalBytes: number; totalChunks: number; sha256: string } | null = null;
+  const chunks: Array<Uint8Array | undefined> = [];
+  let receivedChunks = 0;
+  let receivedBytes = 0;
 
   const terminate = (): void => {
     if (terminating) return;
@@ -144,29 +171,112 @@ export function spawnReconciliationReadWorker(input: {
   }, Math.max(1, input.timeoutMs));
   timer.unref?.();
 
+  function protocolError(reason: string): void {
+    finish(() => resultReject?.(new ReconciliationWorkerReadError(`对账 Worker 帧协议错误：${reason}`)));
+    terminate();
+  }
+
   worker.on("message", (message: {
     type?: string;
     jobId?: string;
+    totalBytes?: number;
+    totalChunks?: number;
+    sha256?: string;
+    index?: number;
+    buffer?: ArrayBuffer | Uint8Array;
     outcome?: ReconciliationWorkerJobResult;
     error?: { message?: string; code?: string };
   }) => {
     if (message?.jobId !== jobId) return;
-    if (message?.type === "outcome" && message.outcome) {
-      const outcome = message.outcome;
-      finish(() => resultResolve?.(outcome));
+
+    if (message?.type === "meta") {
+      if (meta) return protocolError("duplicate meta");
+      const totalBytes = message.totalBytes;
+      const totalChunks = message.totalChunks;
+      if (
+        typeof totalBytes !== "number" ||
+        typeof totalChunks !== "number" ||
+        !Number.isInteger(totalBytes) ||
+        !Number.isInteger(totalChunks) ||
+        totalBytes <= 0 ||
+        totalBytes > RECONCILIATION_RESULT_MAX_BYTES ||
+        totalChunks < 1 ||
+        totalChunks !== Math.max(1, Math.ceil(totalBytes / RECONCILIATION_RESULT_CHUNK_BYTES)) ||
+        typeof message.sha256 !== "string" ||
+        !/^[0-9a-f]{64}$/.test(message.sha256)
+      ) {
+        return protocolError("meta invalid");
+      }
+      meta = { totalBytes, totalChunks, sha256: message.sha256 };
+      chunks.length = totalChunks;
+      return;
+    }
+
+    if (message?.type === "chunk") {
+      if (!meta) return protocolError("chunk before meta");
+      const index = message.index;
+      if (
+        typeof index !== "number" ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index >= meta.totalChunks ||
+        chunks[index] !== undefined
+      ) {
+        return protocolError("chunk index");
+      }
+      const raw = message.buffer;
+      let bytes: Uint8Array;
+      if (raw instanceof ArrayBuffer) bytes = new Uint8Array(raw);
+      else if (ArrayBuffer.isView(raw)) bytes = new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength);
+      else return protocolError("chunk buffer");
+      if (bytes.byteLength > RECONCILIATION_RESULT_CHUNK_BYTES) return protocolError("chunk too large");
+      receivedBytes += bytes.byteLength;
+      if (receivedBytes > meta.totalBytes || receivedBytes > RECONCILIATION_RESULT_MAX_BYTES) {
+        return protocolError("chunk bytes overflow");
+      }
+      chunks[index] = bytes;
+      receivedChunks += 1;
+      return;
+    }
+
+    if (message?.type === "done") {
+      if (!meta) return protocolError("done before meta");
+      if (receivedChunks !== meta.totalChunks || receivedBytes !== meta.totalBytes) {
+        return protocolError("incomplete chunks");
+      }
+      const whole = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk!)));
+      if (whole.length !== meta.totalBytes) return protocolError("assembled size mismatch");
+      if (createHash("sha256").update(whole).digest("hex") !== meta.sha256) {
+        return protocolError("digest mismatch");
+      }
+      let outcome: unknown;
+      try {
+        outcome = JSON.parse(whole.toString("utf8"));
+      } catch {
+        return protocolError("outcome json");
+      }
+      const validation = validateReconciliationWorkerOutcome(input.job, outcome);
+      if (!validation.ok) {
+        finish(() => resultReject?.(mapOutcomeValidationFailure(validation)));
+        terminate();
+        return;
+      }
+      finish(() => resultResolve?.(outcome as ReconciliationWorkerJobResult));
       terminate();
       return;
     }
+
     if (message?.type === "error") {
       const code = message.error?.code;
       const err =
-        code === "SQLITE_BUSY" || code === "SQLITE_LOCKED"
-          ? new ReconciliationWorkerReadError(message.error?.message ?? "读取库忙")
+        code === "RECONCILIATION_RESOURCE_LIMIT"
+          ? new ReconciliationResourceLimitError(message.error?.message ?? "对账 Worker 资源超限")
           : new ReconciliationWorkerReadError(message.error?.message ?? "对账 Worker 执行失败");
       finish(() => resultReject?.(err));
       terminate();
       return;
     }
+
     finish(() => resultReject?.(new ReconciliationWorkerReadError("对账 Worker 返回无效消息")));
     terminate();
   });
@@ -215,7 +325,7 @@ export function spawnReconciliationReadWorker(input: {
     worker.postMessage({ jobId, dbPath: input.dbPath, job: input.job });
   }
 
-  return { result, settled: () => settledPromise };
+  return { jobId, result, settled: () => settledPromise };
 }
 
 function isFileAuditDb(database: Database.Database): string | null {
@@ -224,16 +334,29 @@ function isFileAuditDb(database: Database.Database): string | null {
   return name;
 }
 
+function validateInMemoryOutcome(
+  job: ReconciliationWorkerJob,
+  outcome: ReconciliationWorkerJobResult
+): ReconciliationWorkerJobResult {
+  const validation = validateReconciliationWorkerOutcome(job, outcome);
+  if (!validation.ok) throw mapOutcomeValidationFailure(validation);
+  return outcome;
+}
+
 function runInMemoryTransport(
   database: Database.Database,
   job: ReconciliationWorkerJob
 ): ReconciliationWorkerHandle {
+  const jobId = `recon-mem-${++workerJobSeq}`;
   let settledResolve: (() => void) | undefined;
   const settledPromise = new Promise<void>((resolve) => {
     settledResolve = resolve;
   });
-  const result = Promise.resolve().then(() => executeReconciliationWorkerJob(database, job));
+  const result = Promise.resolve().then(() =>
+    validateInMemoryOutcome(job, executeReconciliationWorkerJob(database, job))
+  );
   return {
+    jobId,
     result,
     settled: async () => {
       try {
@@ -246,7 +369,7 @@ function runInMemoryTransport(
 }
 
 /**
- * 执行一次对账只读任务（带许可、重验、内存准入、Worker 生命周期与预算）。
+ * 执行一次对账只读任务（带许可、重验、内存准入、Worker 生命周期、主进程校验与隔离）。
  */
 export async function runReconciliationPageJob(input: {
   job: ReconciliationWorkerJob;
@@ -256,6 +379,12 @@ export async function runReconciliationPageJob(input: {
   revalidate: () => Promise<RevalidateOutcome>;
   hardDeadlineMs?: number;
 }): Promise<ReconciliationWorkerJobResult> {
+  if (reconciliationIsolationCount() > 0) {
+    throw new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务资源暂不可用，请稍后重试。", {
+      retryAfterSeconds: 1,
+      detail: { reason: "paused", gate: "slot_isolated" }
+    });
+  }
   const hardDeadlineMs = input.hardDeadlineMs ?? RECONCILIATION_PAGE_HARD_DEADLINE_MS;
   const startedAt = performance.now();
   const deadlineAt = startedAt + hardDeadlineMs;
@@ -273,13 +402,19 @@ export async function runReconciliationPageJob(input: {
         });
         // 占位后同步登记真实停工承诺（先登记，再做有界重验/资源准入）。
         ctx.registerSettle(() => settlePromise);
-        const finishSettle = () => {
+        let settledCredited = false;
+        const creditSettleOnce = () => {
+          if (settledCredited) return;
+          settledCredited = true;
           markSettled?.();
           markSettled = null;
         };
 
         let admission: Awaited<ReturnType<typeof reserveReconciliationMemory>> | null = null;
         let handle: ReconciliationWorkerHandle | null = null;
+        let primaryError: unknown = null;
+        let outcome: ReconciliationWorkerJobResult | null = null;
+
         try {
           if (deadlineAt - performance.now() <= 0) {
             throw new ReconciliationExecutionTimeoutError();
@@ -291,7 +426,7 @@ export async function runReconciliationPageJob(input: {
             Math.max(1, deadlineAt - performance.now())
           );
           let timer: NodeJS.Timeout | undefined;
-          const outcome = await Promise.race([
+          const revalidated = await Promise.race([
             input.revalidate(),
             new Promise<RevalidateOutcome>((resolve) => {
               timer = setTimeout(
@@ -314,16 +449,24 @@ export async function runReconciliationPageJob(input: {
           if (deadlineAt - performance.now() <= 0) {
             throw new ReconciliationExecutionTimeoutError();
           }
-          if (!outcome.ok) {
-            throw new ReconciliationControlError(outcome.status, outcome.code, outcome.message);
+          if (!revalidated.ok) {
+            throw new ReconciliationControlError(revalidated.status, revalidated.code, revalidated.message);
+          }
+          if (reconciliationIsolationCount() > 0) {
+            throw new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务资源暂不可用，请稍后重试。", {
+              retryAfterSeconds: 1,
+              detail: { reason: "paused", gate: "slot_isolated" }
+            });
           }
 
           // 2) 分档内存准入与预留；不满足则 429 WORKLOAD_CAPACITY_BUSY（paused）。
           admission = await reserveReconciliationMemory();
           if (!admission.ok) {
+            const denied = admission;
+            admission = null;
             throw new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "对账任务资源暂不可用，请稍后重试。", {
               retryAfterSeconds: 1,
-              detail: { reason: "paused", gate: admission.reason }
+              detail: { reason: "paused", gate: denied.reason }
             });
           }
 
@@ -341,17 +484,47 @@ export async function runReconciliationPageJob(input: {
           } else {
             handle = runInMemoryTransport(input.database, input.job);
           }
-          return await handle.result;
-        } finally {
-          const finishing = handle;
-          const reserved = admission;
           try {
-            if (finishing) await finishing.settled();
-          } finally {
+            outcome = await handle.result;
+          } catch (error) {
+            primaryError = error;
+          }
+        } catch (error) {
+          primaryError = error;
+        } finally {
+          const finishingHandle = handle;
+          const reserved = admission;
+          if (finishingHandle) {
+            // R3：结果、HTTP 完成、真实停工分开。2 s 内未确认真实退出 → 隔离槽位。
+            const stopped = await confirmReconciliationStop(finishingHandle.settled());
+            if (stopped) {
+              if (reserved && reserved.ok) reserved.release();
+              creditSettleOnce();
+            } else {
+              markReconciliationIsolated(finishingHandle.jobId, "stop_unconfirmed");
+              void finishingHandle.settled().then(() => {
+                // 迟到确认：只释放一次并解除隔离；监控端可据此恢复。
+                if (reserved && reserved.ok) reserved.release();
+                creditSettleOnce();
+                clearReconciliationIsolation(finishingHandle.jobId);
+              });
+            }
+          } else {
             if (reserved && reserved.ok) reserved.release();
-            finishSettle();
+            creditSettleOnce();
           }
         }
+
+        if (reconciliationIsolationCount() > 0) {
+          // 本任务或并发任务处于隔离：不得交付成功结果。
+          if (primaryError) throw primaryError;
+          throw new ReconciliationControlError(503, "RECONCILIATION_RESOURCE_LIMIT", "对账任务停工未确认，槽位已隔离", {
+            detail: { reason: "isolated" }
+          });
+        }
+        if (primaryError) throw primaryError;
+        if (!outcome) throw new ReconciliationWorkerReadError("对账 Worker 未返回结果");
+        return outcome;
       }
     });
   } catch (error) {

@@ -293,6 +293,22 @@ export function buildTokenReconciliationInput(
 }
 
 
+export type ReconciliationScopeBinding = {
+  watermarkSeq: number;
+  rowBoundAccessLogId: number;
+  snapshotId: string;
+  metricUnit: string;
+};
+
+export function reconciliationScopeBinding(context: ReconciliationContext): ReconciliationScopeBinding {
+  return {
+    watermarkSeq: context.watermarkSeq,
+    rowBoundAccessLogId: context.rowBoundAccessLogId,
+    snapshotId: context.snapshotId,
+    metricUnit: context.metricUnit
+  };
+}
+
 export type ReconciliationWorkerJob =
   | {
       kind: "usage";
@@ -328,10 +344,12 @@ function sliceOrInvalid<T>(
   digestMatches: boolean
 ): { cursorInvalid: boolean; slice: PageSlice<T> } {
   try {
-    return {
-      cursorInvalid: false,
-      slice: sliceByPosition({ items, keyOf, position, limit })
-    };
+    const slice = sliceByPosition({ items, keyOf, position, limit });
+    if (!digestMatches) {
+      // 原集合已变化：不续发失真链（诊断模式仅披露当页与缺口）。
+      return { cursorInvalid: false, slice: { ...slice, complete: false, nextPosition: null } };
+    }
+    return { cursorInvalid: false, slice };
   } catch (error) {
     if (!(error instanceof InvalidReconciliationCursor)) throw error;
     if (digestMatches) return { cursorInvalid: true, slice: { items: [], nextPosition: null, complete: false, totalMatched: items.length, returned: 0 } };
@@ -346,6 +364,7 @@ function sliceOrInvalid<T>(
 export type ReconciliationWorkerJobResult =
   | {
       kind: "usage";
+      scopeBinding: ReconciliationScopeBinding;
       tokenReconciliation: TokenReconciliation;
       tables: TableEvidenceSet;
       asOfProof: AsOfSProof;
@@ -356,6 +375,7 @@ export type ReconciliationWorkerJobResult =
     }
   | {
       kind: "closure_v1";
+      scopeBinding: ReconciliationScopeBinding;
       asOfProof: AsOfSProof;
       scopeDigest: string;
       digestMatches: boolean;
@@ -367,12 +387,14 @@ export type ReconciliationWorkerJobResult =
     }
   | {
       kind: "export";
+      scopeBinding: ReconciliationScopeBinding;
       tokenReconciliation: TokenReconciliation;
       asOfProof: AsOfSProof;
       bundleFiles: ReconciliationCsvBundle;
     }
   | {
       kind: "inquiries";
+      scopeBinding: ReconciliationScopeBinding;
       inquiry: InquiryReconciliation;
       asOfProof: AsOfSProof;
     };
@@ -425,6 +447,7 @@ export function executeReconciliationWorkerJob(
       );
       return {
         kind: "usage",
+        scopeBinding: reconciliationScopeBinding(job.context),
         tokenReconciliation,
         tables,
         asOfProof,
@@ -498,6 +521,7 @@ export function executeReconciliationWorkerJob(
       const files = buildClosureCsvFiles({ context: job.context, summary, detail });
       return {
         kind: "closure_v1",
+        scopeBinding: reconciliationScopeBinding(job.context),
         asOfProof,
         scopeDigest,
         digestMatches,
@@ -550,7 +574,13 @@ export function executeReconciliationWorkerJob(
         usage.scopeRows,
         usage.unplaceableRowIds
       );
-      return { kind: "export", tokenReconciliation, asOfProof, bundleFiles };
+      return {
+        kind: "export",
+        scopeBinding: reconciliationScopeBinding(job.context),
+        tokenReconciliation,
+        asOfProof,
+        bundleFiles
+      };
     }
 
     // inquiries
@@ -560,6 +590,11 @@ export function executeReconciliationWorkerJob(
       turnId: job.turnId
     });
     const asOfProof = proveInquiryAsOfS(database, job.context, job.turnId);
-    return { kind: "inquiries", inquiry, asOfProof };
+    return {
+      kind: "inquiries",
+      scopeBinding: reconciliationScopeBinding(job.context),
+      inquiry,
+      asOfProof
+    };
   });
 }

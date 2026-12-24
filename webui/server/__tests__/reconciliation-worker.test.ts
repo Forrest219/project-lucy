@@ -12,10 +12,20 @@ import {
 } from "../admin/reconciliation-context.js";
 import type { ReconciliationWorkerJob } from "../admin/reconciliation-execution-core.js";
 import {
+  ReconciliationControlError,
   ReconciliationExecutionTimeoutError,
   runReconciliationPageJob,
   spawnReconciliationReadWorker
 } from "../admin/reconciliation-read-worker-client.js";
+import {
+  clearReconciliationIsolation,
+  confirmReconciliationStop,
+  markReconciliationIsolated,
+  reconciliationIsolationCount,
+  resetReconciliationIsolationForTests
+} from "../admin/reconciliation-isolation.js";
+import { validateReconciliationWorkerOutcome } from "../admin/reconciliation-result-validator.js";
+import { executeReconciliationWorkerJob } from "../admin/reconciliation-execution-core.js";
 import {
   MIB,
   reconciliationReservedBytes,
@@ -122,6 +132,7 @@ describe("REQ-0289 R2 单页只读 Worker", () => {
   beforeEach(async () => {
     resetHeavyWorkCapacityForTests();
     resetReconciliationMemoryBudgetForTests();
+    resetReconciliationIsolationForTests();
     tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-recon-worker-"));
     dbPath = path.join(tmpDir, "audit.sqlite");
     db = new Database(dbPath);
@@ -151,6 +162,7 @@ describe("REQ-0289 R2 单页只读 Worker", () => {
       /* ignore */
     }
     resetReconciliationMemoryBudgetForTests();
+    resetReconciliationIsolationForTests();
     await rm(tmpDir, { recursive: true, force: true });
   });
 
@@ -335,5 +347,117 @@ describe("REQ-0289 Plan §2.1/R3.2 内存准入与预算", () => {
     delete process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES;
     delete process.env.VITEST;
     expect(await resolveReconciliationMemoryProfile()).toBeNull();
+  });
+});
+
+describe("REQ-0289 R2 主进程结果校验与 R3 隔离回收", () => {
+  it("校验器接受真实 Worker 核心产出并拒绝范围/数量/摘要篡改", async () => {
+    const db = new Database(":memory:");
+    auditSchema(db);
+    db.prepare(
+      `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, primary_status, ledger_seq)
+       VALUES (1, ?, 'u1', 'lucy_query', 'req-1', 'ok', 'succeeded', 0)`
+    ).run(new Date(Date.now() - 60_000).toISOString());
+    const job: ReconciliationWorkerJob = {
+      kind: "usage",
+      context: makeContext(),
+      configured: CONFIGURED,
+      limit: 2,
+      position: null,
+      expectedScopeDigest: null
+    };
+    const outcome = executeReconciliationWorkerJob(db, job);
+    expect(validateReconciliationWorkerOutcome(job, outcome)).toEqual({ ok: true });
+
+    const clone = () => JSON.parse(JSON.stringify(outcome));
+    expect(validateReconciliationWorkerOutcome(job, clone())).toEqual({ ok: true });
+
+    const wrongKind = clone();
+    wrongKind.kind = "export";
+    expect(validateReconciliationWorkerOutcome(job, wrongKind).ok).toBe(false);
+
+    const bound = clone();
+    bound.scopeBinding.watermarkSeq = 11;
+    expect(validateReconciliationWorkerOutcome(job, bound)).toMatchObject({
+      ok: false,
+      reason: "scope_binding_watermarkSeq"
+    });
+
+    const workBound = clone();
+    workBound.slice.totalMatched = 125_001;
+    expect(validateReconciliationWorkerOutcome(job, workBound)).toMatchObject({
+      ok: false,
+      reason: "work_bound_exceeded",
+      resourceLimit: true
+    });
+
+    const overflow = clone();
+    overflow.slice.items.push(overflow.slice.items[0]);
+    overflow.slice.returned = 3;
+    expect(validateReconciliationWorkerOutcome(job, overflow).ok).toBe(false);
+
+    const badDigest = clone();
+    badDigest.scopeDigest = "not-a-digest";
+    expect(validateReconciliationWorkerOutcome(job, badDigest).ok).toBe(false);
+
+    const badProofSeq = clone();
+    badProofSeq.asOfProof.seqUpperBound = 99;
+    expect(validateReconciliationWorkerOutcome(job, badProofSeq)).toMatchObject({
+      ok: false,
+      reason: "asOfProof_seq_bound"
+    });
+    db.close();
+  });
+
+  it("隔离登记幂等，隔离中拒绝新同类任务 429 paused，迟到停工可解除", async () => {
+    resetReconciliationIsolationForTests();
+    markReconciliationIsolated("job-x", "stop_unconfirmed", 1000);
+    markReconciliationIsolated("job-x", "again", 2000);
+    expect(reconciliationIsolationCount()).toBe(1);
+
+    await expect(
+      runReconciliationPageJob({
+        job: {
+          kind: "usage",
+          context: makeContext(),
+          configured: CONFIGURED,
+          limit: 2,
+          position: null,
+          expectedScopeDigest: null
+        },
+        database: {} as never,
+        identity: "account:test",
+        revalidate: async () => ({ ok: true })
+      })
+    ).rejects.toMatchObject({
+      statusCode: 429,
+      code: "WORKLOAD_CAPACITY_BUSY",
+      detail: { reason: "paused", gate: "slot_isolated" }
+    });
+
+    expect(clearReconciliationIsolation("job-x")).toBe(true);
+    expect(clearReconciliationIsolation("job-x")).toBe(false);
+    expect(reconciliationIsolationCount()).toBe(0);
+    resetReconciliationIsolationForTests();
+  });
+
+  it("停工确认：2 s 内真实退出返回 true，超时未确认返回 false", async () => {
+    let resolveLate: (() => void) | undefined;
+    const late = new Promise<void>((resolve) => {
+      resolveLate = resolve;
+    });
+    expect(await confirmReconciliationStop(late, 5)).toBe(false);
+    resolveLate?.();
+    expect(await confirmReconciliationStop(late, 5)).toBe(true);
+    expect(await confirmReconciliationStop(Promise.resolve(), 5)).toBe(true);
+  });
+
+  it("客户端控制错误可携带 retryAfter/detail", () => {
+    const error = new ReconciliationControlError(429, "WORKLOAD_CAPACITY_BUSY", "busy", {
+      retryAfterSeconds: 1,
+      detail: { reason: "capacity" }
+    });
+    expect(error.retryAfterSeconds).toBe(1);
+    expect(error.detail).toEqual({ reason: "capacity" });
   });
 });
