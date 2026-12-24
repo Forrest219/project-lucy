@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { PageHeader } from "../../components/PageHeader";
 import { BrandMark } from "../../components/BrandMark";
 import { apiDelete, apiGet, apiPut, ApiError } from "../../lib/apiClient";
+import { DEFAULT_BRAND_SLUG, deriveBrandSlug, stripTrailingConsoleSuffix } from "../../../shared/brand-slug";
+import { clientServerName } from "../../lib/mcpEndpoint";
 import { BRANDING_QUERY_KEY, type BrandingInfo } from "../../lib/branding";
 
 async function fileToBase64(file: File): Promise<string> {
@@ -96,8 +98,9 @@ export function BrandingSettings() {
   const defaultProductName = branding?.defaults.productName ?? "Lucy";
   const defaultProductTitle = branding?.defaults.productTitle ?? "Lucy WebUI";
   const defaultTagline = branding?.defaults.tagline ?? "可信 Agent 数据层";
-  const defaultBrandSlug = branding?.defaults.brandSlug ?? "lucy";
-  const previewSlug = brandSlug.trim() || branding?.brandSlug || defaultBrandSlug;
+  const defaultBrandSlug = branding?.defaults.brandSlug ?? DEFAULT_BRAND_SLUG;
+  const customName = productName.trim() || stripTrailingConsoleSuffix(productTitle);
+  const previewSlug = brandSlug.trim() || deriveBrandSlug(customName, defaultBrandSlug);
   const isTextDirty = Boolean(
     branding &&
       (productName !== branding.productNameOverride ||
@@ -333,13 +336,13 @@ export function BrandingSettings() {
                   id="branding-slug-help"
                   data-testid="branding-slug-help"
                 >
-                  仅小写字母、数字与连字符，2–32 位。留空默认值：
+                  连接名前缀为 2–32 位小写字母、数字或连字符。留空时从自定义产品名或标题生成，无法生成时使用{" "}
                   <span className="notranslate" translate="no">
                     {defaultBrandSlug}
                   </span>
-                  。将生成客户端服务键名{" "}
+                  。通用连接名为{" "}
                   <span className="notranslate" translate="no">
-                    {previewSlug}-data-agent
+                    {clientServerName(previewSlug)}
                   </span>
                   。
                 </p>
