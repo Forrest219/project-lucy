@@ -146,7 +146,11 @@ const PAGE = {
   branding: { pageKey: "admin-branding", label: "品牌外观", menuId: "admin-branding", groupId: "system-settings" },
   admins: { pageKey: "admin-accounts", label: "登录账户", menuId: "admin-accounts", groupId: "system-settings" },
   version: { pageKey: "admin-version", label: "版本信息", menuId: "admin-version", groupId: "system-settings" },
-  help: { pageKey: "help", label: "帮助中心", menuId: null, groupId: null }
+  help: { pageKey: "help", label: "帮助中心", menuId: null, groupId: null },
+  meOverview: { pageKey: "me-overview", label: "概览", menuId: null, groupId: null },
+  meTokens: { pageKey: "me-tokens", label: "我的凭证", menuId: null, groupId: null },
+  mePermissions: { pageKey: "me-permissions", label: "我的权限", menuId: null, groupId: null },
+  meAudit: { pageKey: "me-audit", label: "我的访问日志", menuId: null, groupId: null }
 } as const satisfies Record<string, UiPageDefinition>;
 
 /** Unique pages for the ranking. Route variants that share a page key appear once. */
@@ -227,7 +231,11 @@ const EXACT_PAGES = new Map<string, UiPageDefinition>([
   ["/admin/branding", PAGE.branding],
   ["/admin/accounts", PAGE.admins],
   ["/admin/version", PAGE.version],
-  ["/help", PAGE.help]
+  ["/help", PAGE.help],
+  ["/me", PAGE.meOverview],
+  ["/me/tokens", PAGE.meTokens],
+  ["/me/permissions", PAGE.mePermissions],
+  ["/me/audit", PAGE.meAudit]
 ]);
 
 const REDIRECT_EXACT = new Set([

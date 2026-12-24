@@ -355,6 +355,10 @@ async function apiRequest<T>(path: string, init: RequestInit, options: ApiReques
     ...(headers ? { headers } : {}),
     ...(options.signal ? { signal: options.signal } : {})
   });
+  if (response.status === 204) {
+    if (startedAuthEpoch !== authEpoch) throw staleResponse();
+    return undefined as T;
+  }
   const contentType = responseHeader(response, "content-type") ?? "";
   if (isGatewayHtmlResponse(response.status, contentType)) {
     await response.text();

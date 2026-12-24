@@ -36,7 +36,13 @@ export function displayReadContext(request: FastifyRequest): { principal: Displa
     if (open) return true;
     if (!admin) return false;
     const state = await authenticateSession(request);
-    return state.kind === "ok" && state.admin.id === admin.id && state.admin.role === admin.role && state.admin.enabled;
+    return (
+      state.kind === "ok" &&
+      Boolean(state.admin) &&
+      state.admin!.id === admin.id &&
+      state.admin!.role === admin.role &&
+      state.admin!.enabled
+    );
   };
   return { principal, authorize };
 }

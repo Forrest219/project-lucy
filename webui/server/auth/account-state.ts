@@ -21,6 +21,8 @@ import {
 import { getSecurityStore } from "../security/instance.js";
 import { hashSessionJti, type SecurityStore } from "../security/store.js";
 import type { SecurityFailure } from "../security/types.js";
+import { findPortalAccountByUid, type PortalAccount } from "../portal/store.js";
+import { isGovernanceWalAvailable } from "../portal/eligibility.js";
 
 /**
  * Durable admin session + account state (Spec §3.2, §2 admin_account_state / admin_sessions).
@@ -36,7 +38,8 @@ const TOUCH_INTERVAL_MS = 60 * 1000;
 export type AuthState =
   | { kind: "none" }
   | { kind: "unavailable" }
-  | { kind: "ok"; claims: SessionClaims; admin: WebuiAdminRecord };
+  | { kind: "ok"; claims: SessionClaims; admin: WebuiAdminRecord; member?: undefined }
+  | { kind: "ok"; claims: SessionClaims; admin: null; member: PortalAccount };
 
 async function openStore(): Promise<SecurityStore | null> {
   const store = await getSecurityStore();
@@ -76,12 +79,27 @@ export async function authenticateSession(request: FastifyRequest): Promise<Auth
   } catch {
     return { kind: "none" }; // corrupt/unreadable admins config: nobody is authenticated (fail closed)
   }
-  if (!admin || !admin.enabled) return { kind: "none" };
+  if (admin) {
+    if (!admin.enabled) return { kind: "none" };
+    if (now - session.lastSeenAt >= TOUCH_INTERVAL_MS && !store.touchSession(jtiHash).ok) {
+      return { kind: "unavailable" };
+    }
+    return { kind: "ok", claims, admin };
+  }
+
+  if (!(await isGovernanceWalAvailable())) return { kind: "none" };
+  let member: PortalAccount | undefined;
+  try {
+    member = await findPortalAccountByUid(claims.uid);
+  } catch {
+    return { kind: "unavailable" };
+  }
+  if (!member || !member.enabled) return { kind: "none" };
 
   if (now - session.lastSeenAt >= TOUCH_INTERVAL_MS && !store.touchSession(jtiHash).ok) {
     return { kind: "unavailable" };
   }
-  return { kind: "ok", claims, admin };
+  return { kind: "ok", claims, admin: null, member };
 }
 
 export type IssueOutcome =
@@ -109,6 +127,21 @@ const credentialFingerprint = (passwordHash: string) =>
 function localPasswordHash(admin: WebuiAdminRecord, input: IssueSessionInput): string | undefined {
   if (input.credential?.kind === "local_password") return input.credential.passwordHash;
   return admin.password_hash;
+}
+
+export async function issueMemberSession(member: { id: string; account_uid: string; password_hash?: string }, input: IssueSessionInput = {}): Promise<IssueOutcome> {
+  return issueSession(
+    {
+      id: member.id,
+      account_uid: member.account_uid,
+      display_name: member.id,
+      password_hash: member.password_hash,
+      role: "operator",
+      enabled: true,
+      created_at: new Date().toISOString()
+    },
+    input
+  );
 }
 
 /** Persist a new session row (and the account row if needed), then sign the cookie that points at it. */

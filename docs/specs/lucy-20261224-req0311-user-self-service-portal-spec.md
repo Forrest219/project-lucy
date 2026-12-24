@@ -5,14 +5,14 @@
 | 文档类型 | 功能合同 Spec |
 | 稳定 ID | `REQ-0311` |
 | 版本 | `v0.2` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，导航 IA 已独立确认，未获开发授权，未改运行代码） |
+| 阶段 | S3 |
+| 状态 | S3｜终稿已确权，开发授权已获得，实施中。见[S3 开发授权记录](../reviews/2026-12-24-req0311-s3-auth.md)。UAT NOT RUN；≠ 功能合同收口；≠ 可上线 |
 | 目标版本 | `v0.46.0` |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-07 · AUTH-08 · 治理面 §2 |
 | 关联 Backlog | [`REQ-0311`](../backlog/entries/REQ-0311-user-self-service-portal.md) |
 | 关联 Plan | [`lucy-20261224-req0311-user-self-service-portal-plan.md`](../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |
 | 关联 UAT | [`UAT-SUITE-USER-SELF-SERVICE-PORTAL`](../qa/uat/suites/user-self-service-portal/suite.md) |
-| 确权依据 | 2026-12-24 · [S2 终稿确权与导航独立确认记录](../reviews/2026-12-24-req0311-s2-final-review.md) |
+| 确权依据 | 2026-12-24 · [S2 终稿确权与导航独立确认记录](../reviews/2026-12-24-req0311-s2-final-review.md) · [S3 开发授权记录](../reviews/2026-12-24-req0311-s3-auth.md) |
 | 最后更新 | 2026-12-24 |
 | 独立审阅 | [S1 v0.1 审阅记录](../reviews/2026-12-24-req0311-s1-review.md) · [v0.2 复审](../reviews/2026-12-24-req0311-s1-v02-review.md) |
 
@@ -234,7 +234,7 @@ async function closeBinding(owner, expected) {
 
 ## 交互合同
 
-- 路由：新路由：/me、新路由：/me/tokens、新路由：/me/permissions、新路由：/me/audit、/admin/accounts
+- 路由：/me、/me/tokens、/me/permissions、/me/audit、/admin/accounts
 - 基准页：/admin/tokens
 - 一件事：让由管理员预先 1:1 绑定 Agent 的普通用户在隔离的自助工作台内自主签发与管理个人 MCP Token、核验个人数据与工具权限、排查个人访问日志，并让管理员在账号管理页安全维护 1:1 绑定关系。
 - 状态：首访：首次登录可签发且尚未签发任何 Token 时在 /me 展示接入引导摘要与直达签发入口，在 /me/tokens 展示首次签发引导；空：尚无个人有效 Token、尚未被授予任何数据或工具权限、或本批凭证尚未产生可归属调用日志时在面板内写明原因与联系管理员路径；加载：请求 /api/me/* 或账号列表期间在面板内展示骨架屏或加载占位并禁用重复提交；错误：网络异常、权限被拒（403）、绑定冲突（409）或后端异常时在面板内展示可读错误原因与重试动作；0 条：日志筛选条件、权限关键字或账号筛选无匹配结果时在面板内提示无匹配项并提供重置筛选入口；成功：各页完整渲染有效 Token 列表、只读权限明细、个人访问日志及账号绑定关系，Token 签发成功后一次性展示明文与客户端配置片段；部分：当绑定的 Agent 已被禁用、被赋予高权限、未绑定或参数日志发生截断时，展示按 §3.2 区分操作的降级横幅并明确说明受限范围与原因。
@@ -294,9 +294,9 @@ async function closeBinding(owner, expected) {
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过

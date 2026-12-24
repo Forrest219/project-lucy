@@ -274,6 +274,10 @@ import { startDiscoveryWorker } from "./live-table-worker.js";
 import { registerGovernanceObservabilityRoutes } from "./admin/governance-observability.js";
 import { registerUiUsageRoutes } from "./admin/ui-usage.js";
 import { registerAuthRoutes, registerAdminAccountRoutes } from "./auth/routes.js";
+import { registerPortalRoutes } from "./portal/routes.js";
+import { bindPortalWalPort, isGovernanceWalAvailable } from "./portal/eligibility.js";
+import { registerPortalAdminRoutes } from "./portal/admin-routes.js";
+import { openPortalStore } from "./portal/store.js";
 import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
@@ -1089,23 +1093,31 @@ const SPLIT_WAL_ADDITIONAL_READS = [
   // 上述重读与其他治理读一样受控制准入暂停约束。
   /^\/api\/admin\/governance\/agents$/,
   /^\/api\/connections\/[^/]+\/live-schemas$/,
-  /^\/api\/sources(?:\/[^/]+\/[^/]+\/[^/]+(?:\/versions(?:\/[^/]+)?)?)?$/
+  /^\/api\/sources(?:\/[^/]+\/[^/]+\/[^/]+(?:\/versions(?:\/[^/]+)?)?)?$/,
+  /^\/api\/me(?:\/.*)?$/,
+  /^\/api\/admin\/admins(?:\/bindable-agents|\/[A-Za-z0-9_-]+)?$/
 ];
 const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
   POST: [
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
-    /^\/api\/admin\/row-policy\/templates(?:\/(?:batch|validate))?$/
+    /^\/api\/admin\/row-policy\/templates(?:\/(?:batch|validate))?$/,
+    /^\/api\/me\/tokens$/,
+    /^\/api\/admin\/admins$/
   ],
   PATCH: [
     /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/,
-    /^\/api\/admin\/row-policy\/templates\/[^/]+$/
+    /^\/api\/admin\/row-policy\/templates\/[^/]+$/,
+    /^\/api\/me\/tokens\/[^/]+\/renew$/,
+    /^\/api\/admin\/admins\/[A-Za-z0-9_-]+$/
   ],
   DELETE: [
     /^\/api\/admin\/(roles|agents)\/[A-Za-z0-9_-]+$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens\/[^/]+$/,
-    /^\/api\/admin\/row-policy\/templates\/[^/]+$/
+    /^\/api\/admin\/row-policy\/templates\/[^/]+$/,
+    /^\/api\/me\/tokens\/[^/]+$/,
+    /^\/api\/admin\/admins\/[A-Za-z0-9_-]+$/
   ]
 };
 
@@ -4674,7 +4686,21 @@ export function buildServer(options: {
 
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);
-  registerAdminAccountRoutes(app);
+  bindPortalWalPort(options.splitWalWrite?.tokens);
+  app.addHook("onReady", async () => {
+    if (!(await isGovernanceWalAvailable())) return;
+    try {
+      await openPortalStore();
+    } catch {
+      // Portal writes stay fail-closed until the WAL authority file is readable.
+    }
+  });
+  app.addHook("onClose", async () => {
+    bindPortalWalPort(undefined);
+  });
+  registerPortalAdminRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
+  registerAdminAccountRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
+  registerPortalRoutes(app, options.splitWalWrite?.tokens ? { wal: options.splitWalWrite.tokens } : undefined);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);

@@ -5,9 +5,9 @@
 | 稳定 ID | `REQ-0311` |
 | Jira / 追踪号 | 待分配 |
 | 类型 | 需求 |
-| 优先级 | `P1`（规划 `v0.46.0`；S2 已确权，待开发授权） |
-| 阶段 | `S2` |
-| 状态 | `S2｜终稿已确权（设计冻结，导航 IA 已独立确认，未获开发授权，未改运行代码）` |
+| 优先级 | `P1`（规划 `v0.46.0`；S3 开发授权已获得） |
+| 阶段 | `S3` |
+| 状态 | `S3｜终稿已确权，开发授权已获得，实施中。UAT NOT RUN；≠ 功能合同收口；≠ 可上线` |
 | 目标版本 | `v0.46.0` |
 | 关联 Spec | [`docs/specs/lucy-20261224-req0311-user-self-service-portal-spec.md`](../../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |
 | 关联 Plan | [`docs/plans/lucy-20261224-req0311-user-self-service-portal-plan.md`](../../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |
@@ -40,5 +40,5 @@ Project Lucy 作为围绕 `@kaelio/ktx` 构建的 MCP 服务，目前 WebUI 仅�
 
 ## 治理状态
 
-- **S2 终稿已确权**。v0.2 设计冻结，UAT 与 MIP 未执行。
-- **零运行代码变更**：尚未获得 S3 开发授权。
+- **S3 开发授权已获得**（2026-12-24）。见[S3 开发授权记录](../../reviews/2026-12-24-req0311-s3-auth.md)。
+- 实施中；UAT 与 MIP 尚未作为验收跑次完成。≠ 功能合同收口；≠ 可上线。

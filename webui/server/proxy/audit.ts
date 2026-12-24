@@ -102,6 +102,8 @@ export interface AccessLogEntry {
   userId: string;
   tokenLabel?: string;
   tokenHashPrefix?: string;
+  tokenId?: string;
+  argsTruncated?: boolean;
   lucySessionId?: string;
   lucyTurnId?: string;
   turnAttributionMode?: "explicit" | "session_bound" | "identity_inferred" | "unassigned";
@@ -744,7 +746,10 @@ export const ACCESS_LOG_COLUMNS = [
   // REQ-0219 v1.2/v1.3：有界超时与上游证据诊断投影列（历史行 NULL）。
   ["timeout_diagnostics_json", "TEXT"],
   // REQ-0257：nullable additive 采集 JSON；历史行不回填。
-  ["cost_capture_json", "TEXT"]
+  ["cost_capture_json", "TEXT"],
+  // REQ-0311 — opaque portal ownership and structured truncation facts. Historical rows stay NULL.
+  ["token_id", "TEXT"],
+  ["args_truncated", "INTEGER"]
 ] as const;
 export type AccessLogColumnName = (typeof ACCESS_LOG_COLUMNS)[number][0];
 
@@ -1892,9 +1897,9 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     const inserted = insertStmt.run(rowParams);
     if (inserted.changes === 0 && entry.operationId) {
       const existing = operationIdStmt!.get(entry.operationId) as { id: number } | undefined;
-      if (existing) return Number(existing.id);
+      if (existing) return attachPortalAuditFields(database, Number(existing.id), entry);
     }
-    return Number(inserted.lastInsertRowid);
+    return attachPortalAuditFields(database, Number(inserted.lastInsertRowid), entry);
   }
   // P1-36 D4：行与全部 span 同一事务提交；任一失败整笔回滚（无孤儿行 / 孤儿 span）。
   // REQ-0218 D15：问询级接入类别与调用行在同一事务更新（probe 只升不降）。
@@ -1925,9 +1930,39 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     if (auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)) {
       throw new AuditTestFaultError("audit_tx_abort_failure");
     }
-    return accessLogId;
+    return attachPortalAuditFields(database, accessLogId, entry);
   });
   return writeAll.immediate();
+}
+
+function attachPortalAuditFields(
+  database: import("better-sqlite3").Database,
+  accessLogId: number,
+  entry: AccessLogEntry
+): number {
+  if (!accessLogId) return accessLogId;
+  const tokenId = typeof entry.tokenId === "string" && entry.tokenId.trim() ? entry.tokenId.trim() : null;
+  const truncated =
+    typeof entry.argsTruncated === "boolean"
+      ? entry.argsTruncated
+        ? 1
+        : 0
+      : typeof entry.responseTruncated === "boolean"
+        ? entry.responseTruncated
+          ? 1
+          : 0
+        : null;
+  if (tokenId == null && truncated == null) return accessLogId;
+  try {
+    database.prepare("UPDATE access_log SET token_id = COALESCE(?, token_id), args_truncated = COALESCE(?, args_truncated) WHERE id = ?").run(
+      tokenId,
+      truncated,
+      accessLogId
+    );
+  } catch {
+    // Columns are additive; a fixture without the migration must not fail the call path.
+  }
+  return accessLogId;
 }
 
 /** Ensures the idempotent access-log migration completed before returning Skill bodies. */

@@ -6,13 +6,29 @@ import { markLoggedOut } from "./logoutSignal";
 
 export type AuthMode = "open" | "bootstrap" | "required" | "unavailable";
 
+export type AuthBoundAgent = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  eligible_for_self_service?: boolean;
+};
+
 export type AuthMe = {
   id: string;
   displayName: string;
-  role: "owner" | "operator";
+  role: "owner" | "operator" | "member";
   enabled: boolean;
   createdAt: string | null;
+  bound_agent?: AuthBoundAgent | null;
 };
+
+export function isMemberRole(role: AuthMe["role"] | undefined | null): boolean {
+  return role === "member";
+}
+
+export function isControlPlaneRole(role: AuthMe["role"] | undefined | null): boolean {
+  return role === "owner" || role === "operator";
+}
 
 export type AuthStatus = {
   mode: AuthMode;

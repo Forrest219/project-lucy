@@ -213,6 +213,25 @@
           "reason": "REQ-0220 步骤详情 SQL 复制复用共享 copyTextWithToast 合同；随 ATU-v043 前台浏览器 UAT 复验"
         }
       ]
+    },
+    "src/pages/me/MeTokens.tsx": {
+      "callSites": 2,
+      "surfaces": [
+        {
+          "id": "me-token-plaintext",
+          "label": "我的凭证：复制 Token 明文",
+          "route": "/me/tokens",
+          "coverage": "helper-only",
+          "reason": "REQ-0311 Wave 3 复用共享 copyTextWithToast 合同；浏览器 UAT 属后续波次"
+        },
+        {
+          "id": "me-token-snippet",
+          "label": "我的凭证：复制客户端配置",
+          "route": "/me/tokens",
+          "coverage": "helper-only",
+          "reason": "REQ-0311 Wave 3 复用共享 copyTextWithToast 合同；浏览器 UAT 属后续波次"
+        }
+      ]
     }
   }
 }

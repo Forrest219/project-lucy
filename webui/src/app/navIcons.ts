@@ -19,6 +19,7 @@ import {
   Rows3,
   ScrollText,
   Share2,
+  Shield,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -59,5 +60,7 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   configAudit: ShieldCheck,
   admins: Users,
   branding: Image,
-  versionInfo: Info
+  versionInfo: Info,
+  help: CircleHelp,
+  memberPermissions: Shield
 };

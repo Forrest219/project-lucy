@@ -10,10 +10,12 @@ import { authenticateSession } from "./account-state.js";
 import type { SessionClaims } from "./session.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { diagnoseApiRoute } from "./api-route-diagnosis.js";
+import type { PortalAccount } from "../portal/store.js";
 
 export type RequestAdminContext = {
   session: SessionClaims | null;
   admin: WebuiAdminRecord | null;
+  member?: PortalAccount | null;
   /** True when a session cookie was presented but the durable session state could not be consulted. */
   stateUnavailable: boolean;
   /** Set by `requireWebuiAuthHook`; lets the trusted actor tell open mode from an unauthenticated request. */
@@ -66,8 +68,8 @@ export async function attachAdminContext(request: FastifyRequest): Promise<Reque
   const state = await authenticateSession(request);
   const ctx: RequestAdminContext =
     state.kind === "ok"
-      ? { session: state.claims, admin: state.admin, stateUnavailable: false }
-      : { session: null, admin: null, stateUnavailable: state.kind === "unavailable" };
+      ? { session: state.claims, admin: state.admin, member: state.member ?? null, stateUnavailable: false }
+      : { session: null, admin: null, member: null, stateUnavailable: state.kind === "unavailable" };
   request.lucyAdmin = ctx;
   return ctx;
 }
@@ -121,8 +123,43 @@ export async function requireWebuiAuthHook(
   const ctx = await attachAdminContext(request);
   const mode = await resolveAuthMode();
   ctx.authMode = mode;
+  const pathOnly = request.url.split("?")[0] ?? request.url;
+  const isMeApi = pathOnly.startsWith("/api/me/");
+  if (isMeApi) {
+    reply.header("Cache-Control", "private, no-store");
+    if (mode === "unavailable") {
+      return reply.status(503).send({
+        ok: false,
+        error: { code: "AUTH_CONFIG_UNAVAILABLE", message: "管理员配置不可用，请联系部署人员修复后重试" }
+      });
+    }
+    if (mode !== "required") {
+      return reply.status(403).send({
+        ok: false,
+        error: { code: "PORTAL_MEMBER_ONLY", message: "仅 required 模式下的普通用户可访问自助工作台" }
+      });
+    }
+    if (ctx.stateUnavailable) return reply.status(503).send(AUTH_STATE_UNAVAILABLE);
+    if (!ctx.member && !ctx.admin) {
+      return reply.status(401).send({ ok: false, error: { code: "AUTH_REQUIRED", message: "需要登录" } });
+    }
+    if (ctx.admin) {
+      return reply.status(403).send({
+        ok: false,
+        error: { code: "PORTAL_MEMBER_ONLY", message: "仅普通用户可访问自助工作台" }
+      });
+    }
+    return;
+  }
   if (mode === "open") return;
   if (isPublicApi(request.method, request.url)) return;
+  if (ctx.member) {
+    if (request.method.toUpperCase() === "GET" && pathOnly === "/api/auth/me") return;
+    return reply.status(403).send({
+      ok: false,
+      error: { code: "FORBIDDEN_CONTROL_PLANE", message: "普通用户不能访问控制面" }
+    });
+  }
 
   if (mode === "unavailable") {
     return reply.status(503).send({

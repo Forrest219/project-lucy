@@ -161,7 +161,7 @@ export function SidebarAccountMenu({ me, onLogout }: { me: AuthMe; onLogout: () 
           <div className="pl-account-summary">
             <strong className="notranslate" translate="no">{me.id}</strong>
             {me.displayName && me.displayName !== me.id ? <span className="notranslate" translate="no">{me.displayName}</span> : null}
-            <span>{me.role === "owner" ? "所有者" : "运维"}</span>
+            <span>{me.role === "owner" ? "所有者" : me.role === "member" ? "普通用户" : "运维"}</span>
           </div>
           <div id={menuId} role="menu" aria-label="账户菜单" onKeyDown={onMenuKeyDown}>
             <Link
