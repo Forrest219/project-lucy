@@ -1,0 +1,286 @@
+name: Lucy offline customer delivery
+run-name: offline ${{ inputs.mode }} ${{ inputs.revision }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [prepare, repack, publish, verify, latest]
+        required: true
+      sha:
+        description: Finalized main SHA (40 hex)
+        required: true
+      revision:
+        description: YYYYMMDD-rN
+        required: true
+      source_run:
+        description: Original preparation run ID for recovery or publication
+        required: false
+      fingerprint:
+        description: Reviewed seven-file manifest SHA256
+        required: false
+      previous:
+        description: Expected current customer Latest for publish or latest
+        required: false
+      confirm:
+        description: Exact operation and identity per delivery SOP
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: offline-${{ (inputs.mode == 'latest' || inputs.mode == 'publish') && 'customer-writes' || inputs.revision }}
+  cancel-in-progress: false
+
+env:
+  MODE: ${{ inputs.mode }}
+  SHA: ${{ inputs.sha }}
+  REV: ${{ inputs.revision }}
+  SOURCE: ${{ inputs.source_run }}
+  FINGERPRINT: ${{ inputs.fingerprint }}
+  PREVIOUS: ${{ inputs.previous }}
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Lock source, authorization, daily CI and batch
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/release/offline/control.py
+
+  candidate:
+    needs: guard
+    if: inputs.mode == 'prepare' || inputs.mode == 'repack'
+    runs-on: ubuntu-24.04
+    environment: lucy-customer-build
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require encryption before building
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+        run: |
+          [[ "${#LUCY_DELIVERY_KEY}" -ge 32 && "$LUCY_DELIVERY_KEY" != *$'\n'* ]]
+          gpg --version
+      - uses: ./.github/actions/offline-tools
+        with:
+          dependencies: 'true'
+      - name: Restore candidate
+        if: inputs.mode == 'repack'
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ inputs.source_run }}
+        run: bash scripts/release/offline/transfer.sh restore "candidate" "$FROM_RUN"
+      - run: python3 -B scripts/release/offline/prepare.py candidate
+      - name: Encrypt candidate
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+        run: bash scripts/release/offline/transfer.sh seal "candidate" inbox/candidate.json inbox/image.tar inbox/delivery
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate
+          path: inbox/candidate.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  upgrade:
+    needs: candidate
+    runs-on: ubuntu-24.04
+    environment: lucy-customer-build
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1]
+    env:
+      SLOT: ${{ matrix.slot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/offline-tools
+        with:
+          kind: 'true'
+      - name: Restore candidate
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ github.run_id }}
+        run: bash scripts/release/offline/transfer.sh restore "candidate" "$FROM_RUN"
+      - run: python3 -B scripts/release/offline/prepare.py upgrade
+      - name: Encrypt path-${{ matrix.slot }}
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+        run: bash scripts/release/offline/transfer.sh seal "path-$SLOT" "inbox/path-$SLOT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: path-${{ matrix.slot }}
+          path: inbox/path-${{ matrix.slot }}.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  package:
+    needs: upgrade
+    runs-on: ubuntu-24.04
+    environment: lucy-customer-build
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/offline-tools
+        with:
+          dependencies: 'true'
+      - name: Restore candidate
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ github.run_id }}
+        run: bash scripts/release/offline/transfer.sh restore "candidate" "$FROM_RUN"
+      - name: Restore path-0
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ github.run_id }}
+        run: bash scripts/release/offline/transfer.sh restore "path-0" "$FROM_RUN"
+      - name: Restore path-1
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ github.run_id }}
+        run: bash scripts/release/offline/transfer.sh restore "path-1" "$FROM_RUN"
+      - run: python3 -B scripts/release/offline/prepare.py package
+      - name: Encrypt bundle
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+        run: bash scripts/release/offline/transfer.sh seal "bundle" --exclude='inbox/delivery/*/*.tar.gz' inbox/public inbox/candidate.json inbox/delivery
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: bundle
+          path: inbox/bundle.gpg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: manifest
+          path: inbox/receipt.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: guard
+    if: inputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    environment: lucy-customer-publish
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch reviewed hashes
+        if: inputs.source_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$SOURCE" -n manifest -D inbox
+      - name: Restore bundle
+        env:
+          LUCY_DELIVERY_KEY: ${{ secrets.LUCY_DELIVERY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ inputs.source_run }}
+        run: bash scripts/release/offline/transfer.sh restore "bundle" "$FROM_RUN"
+      - name: Write only to customer delivery
+        env:
+          GH_TOKEN: ${{ secrets.LUCY_CUSTOMER_TOKEN }}
+        run: python3 -B scripts/release/offline/release.py
+
+  readback:
+    needs: [guard, publish]
+    if: >-
+      !cancelled() && needs.guard.result == 'success' &&
+      (inputs.mode == 'verify' || inputs.mode == 'latest' ||
+       (inputs.mode == 'publish' && needs.publish.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [0, 1]
+    env:
+      SLOT: ${{ matrix.slot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/offline-tools
+      - name: Fetch reviewed hashes
+        if: inputs.source_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$SOURCE" -n manifest -D inbox
+      - name: Anonymous seven-file download and native K6/G7
+        run: python3 -B scripts/release/offline/release.py
+
+  latest:
+    needs: [guard, readback]
+    if: >-
+      !cancelled() && inputs.mode == 'latest' && needs.guard.result == 'success' &&
+      needs.readback.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: lucy-customer-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch reviewed hashes
+        if: inputs.source_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$SOURCE" -n manifest -D inbox
+      - name: Write only to customer delivery
+        env:
+          GH_TOKEN: ${{ secrets.LUCY_CUSTOMER_TOKEN }}
+        run: python3 -B scripts/release/offline/release.py
+
+  ledger:
+    needs: [readback, latest]
+    if: >-
+      !cancelled() && needs.readback.result == 'success' &&
+      (inputs.mode != 'latest' || needs.latest.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch reviewed hashes
+        if: inputs.source_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$SOURCE" -n manifest -D inbox
+      - name: Record both public URLs, verification jobs and timing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/release/offline/ledger.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: customer-publication
+          path: inbox/customer-publication.json
+          if-no-files-found: error
+          retention-days: 30

@@ -220,3 +220,58 @@ test("packaging-commit exception is a closed table of approved revisions", t => 
   run(["plan", "0.44.1", "e8b531a486d167e0d058999580952ad032e9750f", "20261223-r2"],
     /not approved/, { LUCY_PACKAGE_COMMIT: child });
 });
+
+test("impact separates keeping the original release, same-commit repack and a new build", t => {
+  const { git, run, sha, put } = fixture(t);
+  const impact = () => run(["impact", version, git("rev-parse", "HEAD"), rev, "--base", sha]);
+  const commit = () => {
+    git("add", ".");
+    git("-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "-qm", "change");
+  };
+  assert.equal(impact().requestedPackage, "L1");
+  put("docs/reviews/note.md", "reviewed");
+  commit();
+  const docs = impact();
+  assert.equal(docs.existingRelease, "L0");
+  assert.equal(docs.requestedPackage, "L2");
+  assert.equal(docs.authorization, false);
+  put("docs/user-guide/customer.md", "user help");
+  commit();
+  assert.deepEqual(impact().reviewRequired, ["docs/user-guide/customer.md"]);
+  assert.equal(impact().existingRelease, null);
+  git("mv", "docs/user-guide/customer.md", "docs/reviews/moved.md");
+  const previous = git("rev-parse", "HEAD");
+  commit();
+  assert.equal(run(["impact", version, git("rev-parse", "HEAD"), rev, "--base", previous]).existingRelease, null);
+  run(["impact", version, git("rev-parse", "HEAD"), rev, "--base", "bad"], /full SHA/);
+});
+
+test("offline delivery binds both upgrades, failed-batch reuse and dual publication to reviewed assets", () => {
+  execFileSync("python3", ["-B", "scripts/release/offline/check_contract.py"], { cwd: root });
+});
+
+test("offline workflow keeps manual authorization and both matrix joins", async () => {
+  const { parse } = await import("yaml");
+  const workflow = parse(readFileSync(join(root, ".github/workflows/lucy-offline-delivery.yml"), "utf8"));
+  assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
+  assert.deepEqual(workflow.permissions, { contents: "read", actions: "read" });
+  const jobs = workflow.jobs;
+  for (const id of ["upgrade", "readback"]) {
+    assert.deepEqual(jobs[id].strategy.matrix.slot, [0, 1]);
+    assert.equal(jobs[id].strategy["fail-fast"], false);
+  }
+  assert.equal(jobs.package.needs, "upgrade");
+  assert.equal(jobs.upgrade.needs, "candidate");
+  assert.deepEqual(jobs.latest.needs, ["guard", "readback"]);
+  for (const [id, job] of Object.entries(jobs)) {
+    if (["latest", "publish"].includes(id)) {
+      assert.equal(job.environment, "lucy-customer-" + id);
+      assert.match(job.if, new RegExp("inputs.mode == '" + id + "'"));
+    } else {
+      assert.doesNotMatch(JSON.stringify(job), /LUCY_CUSTOMER_TOKEN/);
+    }
+    for (const step of job.steps.filter(s => s.uses?.startsWith("actions/upload-artifact@"))) {
+      assert.match(step.with.path, /^inbox\/(?:[^/]+\.gpg|receipt\.json|customer-publication\.json)$/);
+    }
+  }
+});

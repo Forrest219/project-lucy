@@ -1,0 +1,37 @@
+name: Lucy offline delivery tools
+description: Reproduce the native amd64 packaging environment
+inputs:
+  kind:
+    description: Install kind for upgrade and rollback
+    default: 'false'
+  dependencies:
+    description: Install both lockfiles for the deployment regressions
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '22'
+    - uses: azure/setup-helm@b9e51907a09c216f16ebe8536097933489208112
+      with:
+        version: v3.16.4
+    - if: inputs.kind == 'true'
+      uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3
+      with:
+        install_only: true
+    - shell: bash
+      run: |
+        set -euo pipefail
+        test "$(uname -sm)" = "Linux x86_64"
+        mkdir "$RUNNER_TEMP/lucy-cli"
+        cli="$RUNNER_TEMP/lucy-cli/kubectl"
+        curl -fsSL --retry 5 https://dl.k8s.io/release/v1.33.9/bin/linux/amd64/kubectl -o "$cli"
+        echo "9e33e3234c0842cd44a12c13e334b4ce930145ea84b855ce7cc0a7b6bc670c22  $cli" | sha256sum -c -
+        chmod 755 "$cli"
+        echo "$RUNNER_TEMP/lucy-cli" >> "$GITHUB_PATH"
+    - if: inputs.dependencies == 'true'
+      shell: bash
+      run: |
+        npm ci --no-audit --no-fund
+        npm ci --prefix webui --no-audit --no-fund

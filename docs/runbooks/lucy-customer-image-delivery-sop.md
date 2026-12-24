@@ -1,5 +1,7 @@
 # Lucy 客户镜像出包 SOP
 
+定稿 main 可按[客户包快速流程](lucy-offline-fast-delivery.md)评估原包复用、前置回归、并行升级验收、云端双 Release 与独立 Latest。先确认授权范围和受保护环境，沿用下列门禁。
+
 适用于同事、Codex、Claude Code、Cursor 和其他 Agent。由 [REQ-0269](../backlog/entries/REQ-0269-unified-delivery.md) 将 0.42 出包计划 v0.2 中的通用步骤提炼为长期流程。每批复制一份[执行 Checklist](lucy-customer-image-delivery-checklist.md)。技术判据仍以[镜像构建清单](customer-amd64-image-build-checklist.md)、[升级交付清单](customer-v2-upgrade-release-checklist.md)及 [K8s 契约](../../deploy/k8s/K8S_CONTRACT.md)为准。发现冲突先停止并记录，不能选择更宽松的路径。
 
 ## 唯一入口
