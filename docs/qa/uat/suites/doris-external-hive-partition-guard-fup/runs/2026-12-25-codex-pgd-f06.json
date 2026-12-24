@@ -1,0 +1,98 @@
+{
+  "archive_manifest_sha256": "3aa5a1efb649164f1106c6bebc56414755d9cd06d55be417121bb100784b71d9",
+  "receipts_sha256": "e0f58839131093b9639f60ce3c2c87c55874731d1f1f752fe270dc0a7d125714",
+  "image": "sha256:8370078ae2116a48396e27269cecec305eda2d03092553acb59a2cbc77ac8ec2 arm64",
+  "source_sha256": {
+    "webui/server/proxy/mcp-proxy.ts": "4a035694359df350519161d018c7ed919822983a9879a4c4041d59085b32c967",
+    "webui/server/proxy/acl.ts": "8b299e7b7eadf82de88af89000f67559feb0302bf5bb441925360817336f2310",
+    "webui/server/proxy/catalog-cache.ts": "811e9011ebe1039d2bf6d2495a6fc9c75dc4d78264bd34e454ed0e2a25b378a7",
+    "webui/server/proxy/detail-grain.ts": "09e6314e904234248f07151c0aa709f5fb1e10812b6037244391527a560f5854",
+    "webui/server/proxy/query-guardrails.ts": "a91e32937deb3a715b01b3e874d1cb9f7d906597b2fe49571a81d69d3e0684e9"
+  },
+  "runs": {
+    "ledger": {
+      "version": {
+        "gitSha": "257144616080ea40b05dd203424837f73d76e4b4",
+        "dirty": false,
+        "lucy": "0.44.2",
+        "ktx": "0.16.0",
+        "ready": true
+      },
+      "LUCY_CATALOG_CACHE_DISABLED": false,
+      "authority": {
+        "hidden-authority": {
+          "state": "proven"
+        }
+      },
+      "transitions": [
+        {
+          "state": "hidden",
+          "kind": "ledger",
+          "id": "rel_20261224_170114_061_881be454",
+          "status": "published",
+          "activation": "confirmed"
+        },
+        {
+          "state": "restored",
+          "kind": "ledger",
+          "id": "rel_20261224_170152_061_900bec99",
+          "status": "published",
+          "activation": "confirmed"
+        }
+      ],
+      "summary_sha256": "6e3ec53a8aa29fa6616518ceb72aaf2c7e867851ef94f0accbd2fdfcd390105e",
+      "probe_sha256": "63dc842efd4f8bd8f723703b8333e94adf2967a45c1455aba16bf9c080dd94c4"
+    },
+    "nocache": {
+      "version": {
+        "gitSha": "257144616080ea40b05dd203424837f73d76e4b4",
+        "dirty": false,
+        "lucy": "0.44.2",
+        "ktx": "0.16.0",
+        "ready": true
+      },
+      "LUCY_CATALOG_CACHE_DISABLED": true,
+      "authority": {
+        "hidden-authority": {
+          "state": "proven"
+        },
+        "initial-authority": {
+          "state": "proven"
+        },
+        "restored-authority": {
+          "state": "proven"
+        }
+      },
+      "transitions": [
+        {
+          "state": "hidden",
+          "kind": "ledger",
+          "id": "rel_20261224_170433_348_ae45a04e",
+          "status": "published",
+          "activation": "confirmed"
+        },
+        {
+          "state": "restored",
+          "kind": "ledger",
+          "id": "rel_20261224_170509_900_0f9a0d51",
+          "status": "published",
+          "activation": "confirmed"
+        }
+      ],
+      "summary_sha256": "60c31f5fbccdb8ce74e5380804b9c5a6bd790d9d27fedf40b50c88436d58bb71",
+      "probe_sha256": "3731965560b1987711b1ce85d36fa791b067ba68050193ef815b1509d76a859d"
+    }
+  },
+  "unit_log_excerpt": [
+    "Terminology lint passed (1496 files scanned).",
+    "IA boundary lint passed.",
+    "URL-driven input lint passed (194 files scanned).",
+    "Copy surfaces lint passed (16 files, 18 call sites registered).",
+    "Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0).",
+    "> vitest run --maxWorkers=1 server/__tests__/partition-guard.test.ts server/__tests__/mcp-proxy-catalog-cache.test.ts server/__tests__/field-exposure-proxy-sc04-sc06.test.ts server/proxy/detail-compile-source.test.ts server/__tests__/doris-partition-profile.test.ts",
+    "Test Files  5 passed (5)",
+    "Tests  65 passed (65)"
+  ],
+  "unit_log_sha256": "872934a84ed1dcc3c39539c834975fdf7e69c59c8b89cd82822fae51e0e2ce4d",
+  "fixture_method": "Synthetic rows via SQLite and MySQL protocol, not real Doris/Hive. No per-call cache-hit telemetry."
+}
