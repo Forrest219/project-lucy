@@ -168,9 +168,15 @@
   - SC-05a：新增 `webui/server/runtime/log-redaction.ts`，在 `index.ts` 创建 Fastify logger 时接入 `req` 序列化器：对账路径查询参数仅保留安全枚举（`pack=closure_v1`、`mode`、`hours`、`includeProtocol`），游标/身份/筛选值及其他路径的 token/password/secret 等一律 `[redacted]`；日志不再出现原游标或凭据。
   - R1.1：续页遇 `sqlite_sequence` 回退/序号重置 → 400 拒旧链（首屏才 500）。
   - Plan §2.3 B：`process-drain.ts` 在 DRAINING 切换同一 tick 内同步调用进程级排空监听器并停止重任务调度，先于 `exitTestament`/`writeDrainAck` 首个 await；新增 `registerDrainingSyncListener` 与顺序/隔离测试。
+- 已完成（本地提交 `af4cb96d`，定向 vitest 127/127 + `tsc --noEmit` 通过，含真实文件库 Worker 用例）：
+  - R2 单页只读 Worker：新增 `reconciliation-execution-core.ts`（usage／export／closure_v1／inquiries 纯核心，主进程与 Worker 共用）、`reconciliation-read-worker.mjs`（每页冷启、`readonly:true, fileMustExist:true`、`busy_timeout=0`、`query_only=ON`、显式事务、结束关闭连接；消息不含签发密钥/会话）、`reconciliation-read-worker-client.ts`（`audit_export` 许可 → run 入口先登记停工承诺 → ≤500 ms 有界重验 → 内存准入预留 → 启动 Worker → 真实退出后释放；映射 429 `WORKLOAD_CAPACITY_BUSY`（区分 capacity/paused、Retry-After 1）、503 `RECONCILIATION_EXECUTION_TIMEOUT`/`RECONCILIATION_RESOURCE_LIMIT`、500 `RECONCILIATION_READ_FAILED`、494→499 取消）。
+  - 三端点与问询详情全部经许可客户端执行；客户端断开触发 AbortController；open 上下文不再在许可外跑 COUNT（快照标识改由实例/筛选/S/B 决定）。
+  - Plan §2.1 内存准入初版：`reconciliation-memory-budget.ts`（L/S 档 384/192 MiB、`C+Pc+R ≤ 0.75M`、预留表按 jobId 幂等归还、分离控制面近似树门 576/640、容器限额/用量读 cgroup 或测试环境变量、不可读拒绝启用）。
+  - 新增测试 `reconciliation-worker.test.ts`：真实文件库冷启 Worker 产出摘要与证明、非法位置 cursorInvalid、超时错误、取消终止、L 档边界（等于可进、+1 字节拒）、Pc 在途预留竞争、S 档 383/384 树门、无容器限额拒绝。
 - 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
-  - R2 单页 Worker 执行（专用 Worker、只读私有连接、显式事务、分片/预算/取消、可转移缓冲交接、主进程校验）；当前仍在主进程同步执行。
-  - R3 活性、取消与回收、排空同步通知、结算与隔离；F05/F08/F10/F13。
-  - R4 required 模式实时 UID/授权代次、会话绝对与空闲到期单一快照、交付顺序与 ≤100 ms 复核、访问日志白名单脱敏；F02/F06/F11/F12。
+  - R2 尚欠：主进程对 Worker 结果的 schema/数量/字节/摘要完整校验与可转移缓冲分片交接（当前为结构化克隆，未做 ≤32 MiB IPC 定额与 ≤1 MiB 分片）；扫描分批（每批 ≤500 行/≤1 MiB）、单行/组数/成员/WAL/临时空间上限；90 s 内各分段独立计时与取消（当前只有整页硬截止）；投影追平未迁入受控执行器（仍在 openReconciliationContext 主进程路径）；`inquiries`/旧 export 的大结果未做输出预算。
+  - R3 尚欠：`queued→admitted→…→settled` 显式状态机、终因首次锁定、超时未合作终止的 2 s 停工核验与隔离槽位（当前仅等 exit 事件，缺隔离与拒绝新同类任务）、断连不追加错误体、F05/F08/F10/F13 并发故障矩阵。
+  - F09 尚欠：后台辅助进程（diagnostic/状态探测/维护线程）与对账共用预留表的双向准入；F11 按块（≤64 KiB/≤100 ms）权限复核（当前为每请求受理/出队/启动前复核，响应非流式）；F12 主进程入口守卫/审计/取 S/投影的专用零锁等待句柄（Worker 侧已 busy_timeout 0，主进程仍用既有 store 连接）；`runtime/background-slot.ts` 等生产者清单未接。
+  - R4 required 模式实时 UID/授权代次、会话绝对与空闲到期单一快照、交付顺序、访问日志白名单脱敏已完成初版；缺按块复核与流式交付边界。
   - R1.1 完整摘要尚需纳入来源/修订有效版本的逐键编码与高 ID 依赖判定；inquiries 入口尚无链式续读契约验证。
   - Plan §2.1 分档校准、A/B 对照、SC-04a 422 页全链（104,978×422）与并发故障矩阵尚未执行；测试台仍为历史 FAIL。
