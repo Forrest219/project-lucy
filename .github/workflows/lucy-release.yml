@@ -671,6 +671,9 @@ jobs:
     # Fail-closed: without an accepted baseline (LATEST.json) the release tier is
     # BLOCKED — releaseReady stays false unless a D22 waiver covers the candidate.
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
     timeout-minutes: 240
     needs:
       - customer-amd64-native
@@ -691,13 +694,25 @@ jobs:
         with:
           name: customer-amd64-native-evidence
           path: release/
+      - name: Log in to the candidate registry (pull only)
+        uses: docker/login-action@74a5d142397b4f367a81961eba4e8cd7edddf772 # v3.4.0
+        with:
+          registry: ${{ vars.LUCY_IMAGE_REGISTRY || 'ghcr.io' }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Resolve the candidate digest and pull the exact candidate image
         id: candidate
+        env:
+          CANDIDATE_REF: ${{ needs.customer-amd64-native.outputs.image_ref }}
         run: |
           set -euo pipefail
-          DIGEST="$(node -e 'const c=JSON.parse(require("fs").readFileSync("release/candidate-identity.json","utf8"));process.stdout.write(c.imageDigest))')"
-          REPO="$(node -e 'const c=JSON.parse(require("fs").readFileSync("release/candidate-identity.json","utf8"));process.stdout.write(c.imageRepository||c.repository||""))')"
-          IMAGE="$(docker pull "${REPO}@${DIGEST}" --quiet && docker image inspect "${REPO}@${DIGEST}" --format '{{.Id}}')"
+          DIGEST="$(node -p 'require("./release/candidate-identity.json").imageDigest')"
+          if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ || "$CANDIDATE_REF" != ?*@"$DIGEST" ]]; then
+            echo "Candidate image reference does not match the recorded digest" >&2
+            exit 1
+          fi
+          docker pull "${CANDIDATE_REF}" --quiet
+          IMAGE="$(docker image inspect "${CANDIDATE_REF}" --format '{{.Id}}')"
           docker tag "${IMAGE}" project-lucy:demo
           echo "digest=${DIGEST}" >> "$GITHUB_OUTPUT"
       - name: Seed isolated stack (full fixtures, scale gates, R0 self-check)
