@@ -192,10 +192,14 @@
   - F11 预交付复核：任务运行期间每 ≤100 ms（`LUCY_RECONCILIATION_AUTH_RECHECK_MS` 可调）异步重验权限，失效立即取消 Worker；交付前再做一次权威复核，失效返回 401/503 且不交付结果。当前响应为单次 JSON（非分块流式），块级 ≤64 KiB 边界需适配裁定。
   - F10 运行中排空：活动对账任务登记 AbortController；进程 DRAINING 同步监听器立即取消它们，未提交响应映射 503 `SERVICE_DRAINING`（监听按排空协调器实例安装，测试重置后可恢复）。
   - 测试：`LUCY_RECONCILIATION_REVALIDATE_BUDGET_MS`/`AUTH_RECHECK_MS` 环境可调；交付前失效 401、重验悬停 503 AUTH_STATE_UNAVAILABLE 且预留归零、排空先于完成 503 SERVICE_DRAINING 且预留归零。
+- 已完成（本地提交 `e20dd400`）：
+  - F09 接线补全：诊断采集器在所有路径（不再仅 split-plane 测试模式）执行前先申请 `tryReserveBackgroundHelper("diagnostic_collector")`，拒绝即不 fork 并释放后台槽（若持有）；生产者清单初核：ktx 状态探测与 trace 维护经 `withBackgroundSlot` 已接预算；诊断采集已接；投影调度在主线程分批写；其余 on-demand Worker（trace-read/agent-statistics/yaml-parse/audit-summary/rebuild）目前走各自 heavy-work 类或请求路径，尚未接入本预留表（列为余项）。
+  - Plan §2.1 分档校准工具：新增 `reconciliation-budget-calibration.ts`（窗口采样汇总、P95、静态最坏向量 L=384/S=192 MiB、实测峰值增量×1.2 向上取整到 MiB 推导、超档位上限判该档失败）与 `scripts/calibrate-reconciliation-budget.ts` CLI；新增 6 个校准单测。
+  - 冒烟：本地 macOS 短窗（1 s 空载 + 1 s 共载、250 ms 采样）CLI 可产出 `req0289-budget-calibration/v1` 报告，推导 L 档 384 MiB withinCeiling=true；此仅验证工具链路，**不是**正式 5 min 分档校准证据（容器 memory.current 不可读，notes 已标注）。
 - 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
   - R2 尚欠：投影追平与单页 Worker 目前是先后两个 `audit_export` 许可（顺序不嵌套），未做到同一许可覆盖投影+读页；90 s 内各分段独立计时与取消仅部分（整页硬截止 + 重验/读事务检查点，清理预留未单独计时）；首批 fetch 大小在未知行宽时可能超过 1 MiB（后续自适应）；磁盘门依赖平台 statfs（不可用时为未验证）；JSON 元数据字节由分片总字节上限兜底而非独立预算。
   - R3 尚欠：`queued→admitted→…→settled` 显式状态机枚举与对外可观测时序记录、终因首次锁定的完整矩阵、隔离状态的监督端接管/跨进程退出核验、Worker 强制终止合作性细粒度观测、F05/F08/F10/F13 并发故障矩阵与真实隔离注入用例。
-  - F09 尚欠：生产者清单全量接线核对（`runtime/start-split-test-plane.ts` 维护线程已走 `withBackgroundSlot`，仍需逐一核对冷启动/其他辅助 fork 入口）、按实测 H 校准与真实周期重叠观测；F11 运行期 ≤100 ms 复核与交付前复核已补；块级交付（≤64 KiB/背压/恢复重验）因当前三端点返回单次 JSON 尚未实现，需先出适配裁定（是否流式分块或按单块≤? 证明）；F12 已补安全库专用零等待句柄（认证读取、审计写、取 S、投影源读），但审计目标库写连接仍为既有共享连接（未做专用零等待写句柄），同步段 ≤50 ms 未量化验证；`runtime/background-slot.ts` 等生产者清单未接。
+  - F09 尚欠：其他 on-demand heavy-work 类（trace-read/agent-statistics/diagnostic_bundle/audit_summary/audit_rebuild、yaml-parse、WAL 写 fork）尚未共用本内存预留表（现仅后台槽、诊断采集与对账共用）；按实测 H 校准与真实周期重叠观测未做；F11 运行期 ≤100 ms 复核与交付前复核已补；块级交付（≤64 KiB/背压/恢复重验）因当前三端点返回单次 JSON 尚未实现，需先出适配裁定（是否流式分块或按单块≤? 证明）；F12 已补安全库专用零等待句柄（认证读取、审计写、取 S、投影源读），但审计目标库写连接仍为既有共享连接（未做专用零等待写句柄），同步段 ≤50 ms 未量化验证；`runtime/background-slot.ts` 等生产者清单未接。
   - R4 required 模式实时 UID/授权代次、会话绝对与空闲到期单一快照、交付顺序、访问日志白名单脱敏已完成初版；缺按块复核与流式交付边界。
   - R1.1 完整摘要尚需纳入来源/修订有效版本的逐键编码与高 ID 依赖判定；inquiries 入口尚无链式续读契约验证。
   - Plan §2.1 分档校准、A/B 对照、SC-04a 422 页全链（104,978×422）与并发故障矩阵尚未执行；测试台仍为历史 FAIL。
