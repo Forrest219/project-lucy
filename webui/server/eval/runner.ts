@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { resolveProjectRoot } from "../project.js";
 import { getEvalDb, type EvalRunCaseRow, type EvalRunRow } from "./db.js";
 import { listCases, type EvalCase } from "./cases.js";
+import { selectRunnable } from "./selection.js";
 
 // ─── types ──────────────────────────────────────────────────────────────────
 
@@ -259,15 +260,19 @@ export function mapSummaryCaseToRunCase(
 
 // ─── runner launch ───────────────────────────────────────────────────────────
 
+export type EvalRunTrigger = "manual" | "publish_smoke";
+
 export async function spawnEvalRun(
   projectRoot: string,
   domain: string,
   caseSelection: CaseSelection,
   ktxMcpUrl: string,
   triggerReason: string | undefined,
-  triggeredBy: string
+  triggeredBy: string,
+  options: { trigger?: EvalRunTrigger; spawnImpl?: typeof spawn } = {}
 ): Promise<number> {
   const db = await getEvalDb();
+  const trigger: EvalRunTrigger = options.trigger === "publish_smoke" ? "publish_smoke" : "manual";
 
   // Check for concurrent run
   const running = db.prepare("SELECT id FROM eval_run WHERE status = 'running' OR status = 'queued'").get() as { id: number } | undefined;
@@ -304,12 +309,31 @@ export async function spawnEvalRun(
   if (caseSelection.mode === "failed_in_last" && caseIds.length === 0) {
     throw new NoCasesSelectedError("No failed cases found in the last succeeded run");
   }
+  let effectiveSelection: CaseSelection = caseSelection;
+  if (trigger === "publish_smoke") {
+    // D13 / SC-15 — publish smoke must actively exclude `needs_review` cases,
+    // never relying on the CLI runner to filter them. Always pass explicit ids
+    // so the runner cannot execute a non-runnable case by falling back to all.
+    const runnable = selectRunnable(allCases);
+    const runnableIds = new Set(runnable.map((item) => item.id));
+    if (caseSelection.mode === "ids") {
+      caseIds = caseIds.filter((id) => runnableIds.has(id));
+    } else if (caseSelection.mode === "failed_in_last") {
+      caseIds = caseIds.filter((id) => runnableIds.has(id));
+    } else if (caseSelection.mode === "all") {
+      caseIds = runnable.map((item) => item.id);
+    }
+    if (caseIds.length === 0) {
+      throw new NoCasesSelectedError("No runnable cases for publish smoke");
+    }
+    effectiveSelection = { mode: "ids", ids: caseIds };
+  }
   const totalPlanned = caseIds.length > 0 ? caseIds.length : allCases.length;
 
   const insertResult = db.prepare(`
     INSERT INTO eval_run (domain, started_at, status, triggered_by, trigger, trigger_reason, ktx_mcp_url, case_selection, total_cases)
-    VALUES (?, ?, 'running', ?, 'manual', ?, ?, ?, 0)
-  `).run(domain, startedAt, triggeredBy, triggerReason ?? null, ktxMcpUrl, JSON.stringify(caseSelection));
+    VALUES (?, ?, 'running', ?, ?, ?, ?, ?, 0)
+  `).run(domain, startedAt, triggeredBy, trigger, triggerReason ?? null, ktxMcpUrl, JSON.stringify(effectiveSelection));
 
   const runId = insertResult.lastInsertRowid as number;
 
@@ -332,7 +356,7 @@ export async function spawnEvalRun(
     LUCY_EVAL_AGENT_ADAPTER: agentAdapter
   };
 
-  const child = spawn("node", args, { cwd: projectRoot, env });
+  const child = (options.spawnImpl ?? spawn)("node", args, { cwd: projectRoot, env });
   activeChildren.set(runId, child);
 
   db.prepare("UPDATE eval_run SET runner_pid = ?, log_path = ?, json_path = ? WHERE id = ?").run(

@@ -50,6 +50,16 @@ export interface OpsToolSpec {
    * 调用授权必须同源判定——**工具名∈grant.tools 且域被覆盖**才列出（见 `matchOpsGrantForTarget`）。
    */
   probe?: boolean;
+  /**
+   * REQ-0175：Wiki 目标域工具。授权除工具＋`wiki` 域外，还要求同一条 grant 的
+   * 精确 `wiki_keys` / `wiki_path_prefixes` 覆盖目标；缺省即 fail-closed。
+   */
+  wikiScoped?: boolean;
+  /**
+   * REQ-0175：ACL 授权工具（`gov_wiki_access_apply`）。除 Wiki 目标范围外，还要求
+   * 同一条 grant 的 `allowed_target_roles` 覆盖本次授予的目标角色集合。
+   */
+  accessRoleScoped?: boolean;
 }
 
 export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
@@ -224,6 +234,33 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     write: false,
     atomicity: "batch_all_or_nothing",
     probe: true
+  },
+  {
+    name: "gov_wiki_content_apply",
+    title: "Wiki 正文批量写入",
+    description:
+      "REQ-0175 — 包装既有 Wiki upload / 单篇 create·update / 版本 restore 写服务（preview → commit）。" +
+      "不改对象 ACL；落盘前全量展开校验（all-or-nothing），越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    atomicity: "batch_all_or_nothing",
+    wikiScoped: true
+  },
+  {
+    name: "gov_wiki_access_apply",
+    title: "Wiki 对象访问授权批量变更",
+    description:
+      "REQ-0175 — 包装既有 /api/wiki/access/batch/preview|commit（preview → commit）。" +
+      "与正文写工具严格分授；受 allowed_target_roles 目标角色上限与 expected/hash 乐观并发约束。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    atomicity: "batch_all_or_nothing",
+    wikiScoped: true,
+    accessRoleScoped: true
   }
 ];
 

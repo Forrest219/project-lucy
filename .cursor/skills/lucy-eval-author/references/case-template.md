@@ -3,8 +3,8 @@
 这是可解析的最小示例，示例 source／日期／工具映射应按目标实例替换并冻结；不包含真实业务结果。原事件题保留原参数，参数化题另列。离线示例不填未发现的工具断言；实例绑定后才按下文增加 required_tool。它只记录已确认的精确工具名，不能单独证明业务断言成立。
 
 ```yaml
-lucy_eval_schema_version: 1
-kind: lucy_eval_suite
+eval_schema_version: 1
+kind: eval_suite
 suite_id: partition_detail_example_v1
 domain: partition_detail_example
 title: 分区明细任务示例

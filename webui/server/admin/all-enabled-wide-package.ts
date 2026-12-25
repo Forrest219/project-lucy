@@ -6,8 +6,8 @@
  * 业务连接的 catalog_bound **不**自动升为宽包。
  */
 
-import { LUCY_ADMIN_ROLE_ID } from "./role-templates.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "../ops-evidence/contract.js";
+import { isCatalogExplorerRoleId, isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 
 export const ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE =
   "仅所有者可创建／复制／绑定全启用表或等价全启用表宽包，或为其 Agent 签发／续期／吊销 Token";
@@ -29,7 +29,7 @@ export interface WidePackageDetectOptions {
 
 /** Drop the ops-evidence connection from a connection id list. */
 export function businessConnectionIds(connectionIds: readonly string[]): string[] {
-  return connectionIds.filter((id) => id !== OPS_EVIDENCE_CONNECTION_ID);
+  return connectionIds.filter((id) => !isTelemetryConnectionId(id) && id !== OPS_EVIDENCE_CONNECTION_ID);
 }
 
 /**
@@ -58,7 +58,7 @@ export function roleIsAllEnabledWidePackage(
   role: WidePackageRoleView | undefined,
   options: WidePackageDetectOptions = {}
 ): boolean {
-  if (roleId === LUCY_ADMIN_ROLE_ID) return true;
+  if (isCatalogExplorerRoleId(roleId)) return true;
   const allow = role?.allow;
   if (!allow) return false;
   if (allow.source_scope !== "catalog_bound") return false;

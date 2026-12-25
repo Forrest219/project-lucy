@@ -1,7 +1,13 @@
 import type { RoleDetail, RoleOpsGrant } from "./types";
+import {
+  isTemplateConfigOperatorRoleId,
+  LUCY_CONFIG_ROLE_ID_LEGACY,
+  TEMPLATE_CONFIG_OPERATOR_ROLE_ID
+} from "./builtinIds";
 
-/** REQ-0161 §5.3 — 配置运维（控制面授权）正式 Role / 参考模板的 ID。 */
-export const LUCY_CONFIG_ROLE_ID = "lucy_config";
+/** REQ-0161 §5.3 — 配置运维（控制面授权）正式 Role / 参考模板的 ID（新旧 ID 同权）。 */
+export const LUCY_CONFIG_ROLE_ID = LUCY_CONFIG_ROLE_ID_LEGACY;
+export const LUCY_CONFIG_ROLE_ID_CANONICAL = TEMPLATE_CONFIG_OPERATOR_ROLE_ID;
 
 /**
  * 配置运维复制合同的固定授权面（前端镜像）。
@@ -17,7 +23,7 @@ export const LUCY_CONFIG_FIXED_GRANTS: ReadonlyArray<RoleOpsGrant> = [
 ];
 
 export function isLucyConfigRoleId(roleId: string | null | undefined): boolean {
-  return roleId === LUCY_CONFIG_ROLE_ID;
+  return isTemplateConfigOperatorRoleId(roleId);
 }
 
 /**

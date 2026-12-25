@@ -21,8 +21,8 @@ const baseCase: EvalSuiteCase = {
 };
 
 const baseSuite = (): EvalSuite => ({
-  lucy_eval_schema_version: 1,
-  kind: "lucy_eval_suite",
+  eval_schema_version: 1,
+  kind: "eval_suite",
   suite_id: "kx_financial_v2026_08",
   domain: "kx_financial",
   title: "KX Financial Eval Suite",
@@ -92,10 +92,10 @@ describe("parseEvalSuite — error localization", () => {
     if (!out.ok) return out.errors;
     throw new Error("expected errors");
   }
-  it("reports missing lucy_eval_schema_version", () => {
+  it("reports missing eval_schema_version", () => {
     const yaml = `kind: lucy_eval_suite\nsuite_id: x\ndomain: x\ntitle: x\ncases: [{id: a, case_type: single_turn, question: q, expected_source: semantic_layer}]\n`;
     const errors = errorsFor(yaml);
-    expect(errors.some((e) => e.path === "lucy_eval_schema_version" && e.code === "REQUIRED_FIELD_MISSING")).toBe(true);
+    expect(errors.some((e) => e.path === "eval_schema_version" && e.code === "REQUIRED_FIELD_MISSING")).toBe(true);
   });
   it("reports SCHEMA_VERSION_MISMATCH for v3", () => {
     const yaml = `lucy_eval_schema_version: 3\nkind: lucy_eval_suite\nsuite_id: x\ndomain: x\ntitle: x\ncases: [{id: a, case_type: single_turn, question: q, expected_source: semantic_layer}]\n`;
@@ -106,7 +106,7 @@ describe("parseEvalSuite — error localization", () => {
     const yaml = `lucy_eval_schema_version: 2\nkind: lucy_eval_suite\nsuite_id: spend_v1\ndomain: growth\ntitle: 花费\ncases:\n  - id: spend-by-platform\n    case_type: single_turn\n    question: 本月各平台花费\n    expected_source: semantic_layer\n    review_status: active\n    as_of_binding:\n      kind: this_month\n    executable:\n      required_measures: [spend]\n      grain: [platform]\n      required_columns: [platform, spend]\n      required_filters:\n        - field: date\n          bind: as_of_window\n`;
     const result = parseEvalSuite(yaml);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.suite.lucy_eval_schema_version).toBe(2);
+    if (result.ok) expect(result.suite.eval_schema_version).toBe(2);
   });
   it("reports kind mismatch", () => {
     const yaml = `lucy_eval_schema_version: 1\nkind: lucy_eval\nsuite_id: x\ndomain: x\ntitle: x\ncases: [{id: a, case_type: single_turn, question: q, expected_source: semantic_layer}]\n`;
@@ -181,11 +181,11 @@ describe("canonicalizeSuite + computeSuiteHash stability", () => {
     const b: EvalSuite = {
       // intentionally shuffled keys
       title: "KX Financial Eval Suite",
-      kind: "lucy_eval_suite",
+      kind: "eval_suite",
       domain: "kx_financial",
       cases: [baseCase],
       suite_id: "kx_financial_v2026_08",
-      lucy_eval_schema_version: 1
+      eval_schema_version: 1
     };
     expect(computeSuiteHash(a)).toBe(computeSuiteHash(b));
   });

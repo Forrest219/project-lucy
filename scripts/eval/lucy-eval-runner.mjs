@@ -6,7 +6,12 @@ import { listAdapters, normalizeAdapterName, resolveAdapter } from "./adapters/i
 
 const RESULT_VERSION = 1;
 const SUITE_VERSION = 1;
-const SUITE_KIND = "lucy_eval_suite";
+// REQ-0262 Wave P0-B: neutral canonical protocol fields, legacy aliases dual-read.
+const SUITE_SCHEMA_KEY = "eval_schema_version";
+const SUITE_SCHEMA_LEGACY_KEY = "lucy_eval_schema_version";
+const SUITE_KIND = "eval_suite";
+const SUITE_KIND_LEGACY = "lucy_eval_suite";
+const RESULT_VERSION_KEY = "eval_result_version";
 
 const USAGE = `Usage: node scripts/eval/lucy-eval-runner.mjs --suite <eval.yaml> --output <result.json> [options]
 
@@ -38,6 +43,40 @@ function parseArgs(argv) {
   return out;
 }
 
+function hasOwnKey(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function resolveKeyAliasPair(doc, canonicalKey, legacyKey) {
+  const hasCanonical = hasOwnKey(doc, canonicalKey);
+  const hasLegacy = hasOwnKey(doc, legacyKey);
+  if (hasCanonical && hasLegacy) {
+    const canonicalValue = doc[canonicalKey];
+    const legacyValue = doc[legacyKey];
+    if (typeof canonicalValue !== typeof legacyValue || !Object.is(canonicalValue, legacyValue)) {
+      return {
+        conflict: true,
+        message: `CONFLICTING_SCHEMA_ALIAS: ${canonicalKey}=${JSON.stringify(canonicalValue)} vs ${legacyKey}=${JSON.stringify(legacyValue)}`
+      };
+    }
+    return { present: true, value: canonicalValue };
+  }
+  if (hasCanonical) return { present: true, value: doc[canonicalKey] };
+  if (hasLegacy) return { present: true, value: doc[legacyKey] };
+  return { present: false, value: undefined };
+}
+
+function normalizeSuiteAliases(suite) {
+  if (!suite || typeof suite !== "object" || Array.isArray(suite)) return suite;
+  const out = { ...suite };
+  if (!hasOwnKey(out, SUITE_SCHEMA_KEY) && hasOwnKey(out, SUITE_SCHEMA_LEGACY_KEY)) {
+    out[SUITE_SCHEMA_KEY] = out[SUITE_SCHEMA_LEGACY_KEY];
+  }
+  delete out[SUITE_SCHEMA_LEGACY_KEY];
+  if (out.kind === SUITE_KIND_LEGACY) out.kind = SUITE_KIND;
+  return out;
+}
+
 function stable(value) {
   if (value === null || value === undefined) return null;
   if (Array.isArray(value)) return value.map(stable);
@@ -52,7 +91,8 @@ function stable(value) {
 }
 
 function suiteHash(suite) {
-  return `sha256:${createHash("sha256").update(JSON.stringify(stable(suite)), "utf8").digest("hex")}`;
+  // Hash the neutralized shape so legacy YAML and neutral YAML hash identically.
+  return `sha256:${createHash("sha256").update(JSON.stringify(stable(normalizeSuiteAliases(suite))), "utf8").digest("hex")}`;
 }
 
 function safeId(value) {
@@ -62,8 +102,19 @@ function safeId(value) {
 function validateSuite(suite) {
   const errors = [];
   if (!suite || typeof suite !== "object" || Array.isArray(suite)) errors.push("suite root must be an object");
-  if (suite?.lucy_eval_schema_version !== SUITE_VERSION) errors.push(`lucy_eval_schema_version must be ${SUITE_VERSION}`);
-  if (suite?.kind !== SUITE_KIND) errors.push(`kind must be ${SUITE_KIND}`);
+  if (suite && typeof suite === "object" && !Array.isArray(suite)) {
+    const version = resolveKeyAliasPair(suite, SUITE_SCHEMA_KEY, SUITE_SCHEMA_LEGACY_KEY);
+    if (version.conflict) {
+      errors.push(version.message);
+    } else if (!version.present || version.value !== SUITE_VERSION) {
+      errors.push(`${SUITE_SCHEMA_KEY} must be ${SUITE_VERSION}`);
+    }
+    const kind = suite.kind === SUITE_KIND_LEGACY ? SUITE_KIND : suite.kind;
+    if (kind !== SUITE_KIND) errors.push(`kind must be ${SUITE_KIND}`);
+  } else {
+    errors.push(`${SUITE_SCHEMA_KEY} must be ${SUITE_VERSION}`);
+    errors.push(`kind must be ${SUITE_KIND}`);
+  }
   if (!safeId(suite?.suite_id)) errors.push("suite_id must be a safe id");
   if (!safeId(suite?.domain)) errors.push("domain must be a safe id");
   if (!Array.isArray(suite?.cases) || suite.cases.length === 0) errors.push("cases must be a non-empty array");
@@ -149,10 +200,20 @@ async function main() {
   }
 
   const suiteText = await readFile(args.suite, "utf8");
+  const duplicateKinds = [...suiteText.matchAll(/^kind:\s*["']?([^\n#]+?)["']?\s*(?:#.*)?$/gm)]
+    .map((match) => match[1]?.trim())
+    .filter(Boolean);
+  if (duplicateKinds.length > 1 && new Set(duplicateKinds).size > 1
+      && duplicateKinds.every((value) => value === SUITE_KIND || value === SUITE_KIND_LEGACY)) {
+    throw new Error(`Invalid Eval YAML (CONFLICTING_SCHEMA_ALIAS):\n- conflicting duplicate kind values ${JSON.stringify(duplicateKinds)}`);
+  }
   const suite = parseYaml(suiteText);
   const errors = validateSuite(suite);
   if (errors.length > 0) {
-    throw new Error(`Invalid Eval YAML:\n${errors.map((e) => `- ${e}`).join("\n")}`);
+    const code = errors.some((line) => line.includes("CONFLICTING_SCHEMA_ALIAS"))
+      ? "CONFLICTING_SCHEMA_ALIAS"
+      : "INVALID_EVAL_SUITE";
+    throw new Error(`Invalid Eval YAML (${code}):\n${errors.map((e) => `- ${e}`).join("\n")}`);
   }
 
   const computedHash = suiteHash(suite);
@@ -164,7 +225,7 @@ async function main() {
   const finishedAt = new Date().toISOString();
 
   const result = {
-    lucy_eval_result_version: RESULT_VERSION,
+    [RESULT_VERSION_KEY]: RESULT_VERSION,
     suite_id: suite.suite_id,
     suite_hash: suite.suite_hash || computedHash,
     domain: suite.domain,

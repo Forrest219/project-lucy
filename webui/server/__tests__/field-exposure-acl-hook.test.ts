@@ -103,7 +103,7 @@ describe("authorizeAndRewrite field-exposure insertion locks", () => {
     const src = await readFile(INDEX_PATH, "utf8");
     const routeIdx = src.indexOf('"/api/semantic-assets/reindex"');
     expect(routeIdx).toBeGreaterThan(0);
-    const routeBody = src.slice(routeIdx, routeIdx + 9000);
+    const routeBody = src.slice(routeIdx, routeIdx + 12000);
     const armIdx = routeBody.indexOf("await armSharedIndexMutationBarrier({ projectRoot })");
     const reindexIdx = routeBody.indexOf("await reindexProject(projectRoot");
     expect(armIdx).toBeGreaterThan(0);
