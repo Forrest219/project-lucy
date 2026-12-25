@@ -65,4 +65,15 @@ describe("D10 write registry", () => {
     attachD10Ticket(res, pinD10Ticket());
     expect(d10SendAllowed(d10TicketOf(res))).toBe(true);
   });
+
+  it("allows a rebuilt safe response only after the ticket is pinned again", () => {
+    resetD10RegistryForTests();
+    const res = {} as import("node:http").ServerResponse;
+    attachD10Ticket(res);
+    const op = beginD10Write(["policy"]);
+    finishD10Write(op);
+    expect(d10SendAllowed(d10TicketOf(res))).toBe(false);
+    attachD10Ticket(res);
+    expect(d10SendAllowed(d10TicketOf(res))).toBe(true);
+  });
 });

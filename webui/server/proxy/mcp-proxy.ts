@@ -11036,6 +11036,17 @@ async function buildDenialRepairPayload(
         tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
         projectRoot
       });
+      // 显式提交的回执在本次写入之后生成。写前钉住的票据会被这次写入作废；
+      // 发送前按当前代次重新钉住，回执本身仍受撤权屏障约束。并发的后续写入仍会使新票据失效。
+      if (
+        WAVE_A_OPS_WRITE_TOOL_NAMES.includes(toolName) &&
+        opsArgs.dry_run === false &&
+        typeof opsArgs.idempotency_key === "string" && opsArgs.idempotency_key.trim() !== "" &&
+        typeof opsArgs.plan_id === "string" && opsArgs.plan_id.trim() !== "" &&
+        typeof opsArgs.confirm_digest === "string" && opsArgs.confirm_digest.trim() !== ""
+      ) {
+        attachD10Ticket(res);
+      }
       const isError = envelope.ok === false;
       const payload = envelope.ok ? envelope.data : envelope.error;
       const responseBody = renderFailureBody({
@@ -14355,6 +14366,8 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    // 基础指引在代次变化后重新生成，不含旧名单。写前票据已失效，发送前按当前代次重新钉住。
+    if (decision.kind === "basic") attachD10Ticket(res);
     const initResult = await writeInitializeResponse(
       upstream,
       upstreamBody,
