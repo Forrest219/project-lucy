@@ -2,15 +2,15 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / v0.6 终稿 |
-| 日期 | 2026-12-20 起草，2026-12-24 定稿 |
+| 文档类型 / 版本 | Plan / v0.6.1 终稿（路线 A） |
+| 日期 | 2026-12-20 起草，2026-12-26 路线 A 定稿 |
 | 稳定 ID | REQ-0289（现场 P0–01 / LUCY-021） |
 | 目标版本 | —（原排期，实际发布见下） |
 | 本次优化计划版本 | 待排期 |
 | 优先级 | P1（现场 P0–01 关闭证据按 P0 执行；不入既有核心分母） |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 |
-| 状态 | S3｜v0.6 终稿已由委托人明确确权，2026-12-24 开发授权已获得，实施中。[S3 授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)。0.44.2 r3 源码与本地候选历史 FAIL 保留，增补验收进行中 |
-| 授权边界 | 2026-12-24 委托人在确权 v0.6 后另行明示「授权开发，推进到 s5」：允许按 v0.6 R1–R4、Plan §2.3 与配套 UAT 修改运行代码、共享调度／排空／权限路径并实跑验证；仍受[授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)所列红线约束 |
+| 状态 | S3｜v0.6.1 路线 A 终稿已由委托人明确确权（最低配置 `2C/4Gi`），2026-12-24 / 2026-12-26 开发授权已获得，实施中。[S3 授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)。0.44.2 r3 源码与本地候选历史 FAIL 保留，增补验收进行中 |
+| 授权边界 | 2026-12-24 / 2026-12-26 委托人明示「授权修正仓库规范最低配置为 2C/4Gi、确认选路线 A、授权修复 spec 套件后进入开发，推进至 S5，授权调用 Claude Code 完成开发与 UAT，CR 与验收确认后 commit 并推送 PR」；仍受[授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)所列红线约束 |
 | 验收 | Spec SC-01–SC-05（完整性可解释、关单证据包、fail-closed 与权限不退化、P0–01 关单覆盖、既有回归与可观测）。复用历史证据，按授权补齐缺口 |
 | 2026-12-24 复核 | [终稿确权与授权记录](../reviews/2026-12-24-req0289-contract-review.md) · [历史时间线](../reviews/2026-12-24-req0289-authorization-history.md) · [验收用例](../qa/uat/suites/reconciliation-closure-pack/cases.md) |
 | 主 Spec | [lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) |
