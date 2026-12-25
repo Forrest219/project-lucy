@@ -686,6 +686,7 @@ let auditSourcesPrewarmPromise: Promise<void> | null = null;
  */
 export function prewarmAuditSourcesDefaultCache(): Promise<void> {
   if (auditSourcesPrewarmPromise) return auditSourcesPrewarmPromise;
+  const startedAt = Date.now();
   auditSourcesPrewarmPromise = (async () => {
     try {
       const database = await getAuditDb();
@@ -707,6 +708,7 @@ export function prewarmAuditSourcesDefaultCache(): Promise<void> {
       });
       const result = await handle.result;
       setAuditSourcesInCache(cacheKey, result);
+      console.info(`[audit-sources] startup prewarm ready in ${Date.now() - startedAt}ms`);
     } catch {
       /* prewarm is best-effort */
     }
@@ -4218,7 +4220,7 @@ export async function renderTurnCsvYielding(rows: TurnEntry[]): Promise<string> 
  * 250 rows keeps one synchronous SQLite + formatting tick well under the
  * event-loop stall threshold on 2C/2Gi (~15–30 ms per batch).
  */
-export const AUDIT_EXPORT_BATCH_SIZE = 250;
+export const AUDIT_EXPORT_BATCH_SIZE = 100;
 /**
  * REQ-0314 PR2 ASPG-10: turns/export hydrates each turn's linked calls in the
  * same tick, so a smaller 100-turn batch bounds that work (~15–30 ms).
@@ -5774,7 +5776,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       const pageSize = Math.min(Math.max(parseInt(q.limit ?? "", 10) || auditExportMaxRows(), 1), auditExportMaxRows());
       const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
       // Fetch one extra row to learn whether a next page exists without
-      // dropping the overflow. REQ-0314 PR2 ASPG-10: keyset-batched in 250-row
+      // dropping the overflow. REQ-0314 PR2 ASPG-10: keyset-batched in 100-row
       // slices with a macrotask yield between slices so `/api/livez` stays
       // responsive while a 10k-row page is materialized.
       const fetchLimit = pageSize + 1;
@@ -5953,7 +5955,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         await writer.appendChunk(
           `﻿id,access_log_id,ts,user_id,tool,connection_id,schema_name,source_name,physical_table,extraction_method,confidence\n`
         );
-        for (const idChunk of chunksOf(sortedIds, 400)) {
+        for (const idChunk of chunksOf(sortedIds, 150)) {
           const sourceRows = database
             .prepare(
               `SELECT id, access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence
@@ -5962,7 +5964,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
                 ORDER BY access_log_id, id`
             )
             .all(JSON.stringify(idChunk)) as Array<Record<string, unknown>>;
-          if (sourceRows.length === 0) continue;
+          if (sourceRows.length === 0) {
+            await yieldToEventLoop();
+            continue;
+          }
           let chunk = "";
           for (const s of sourceRows) {
             sourceAccessLogIds.add(Number(s.access_log_id));
@@ -5992,7 +5997,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const foundSnapshotHashes = new Set<string>();
         let snapshotsCount = 0;
         await writer.beginFile("permission_snapshots.jsonl");
-        for (const hashChunk of chunksOf(hashList, 400)) {
+        for (const hashChunk of chunksOf(hashList, 150)) {
           const snapRows = database
             .prepare(
               `SELECT hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version
@@ -6000,7 +6005,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
                 WHERE hash IN (SELECT value FROM json_each(?))`
             )
             .all(JSON.stringify(hashChunk)) as Array<Record<string, unknown>>;
-          if (snapRows.length === 0) continue;
+          if (snapRows.length === 0) {
+            await yieldToEventLoop();
+            continue;
+          }
           let chunk = "";
           for (const snap of snapRows) {
             foundSnapshotHashes.add(String(snap.hash));
@@ -6044,7 +6052,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         await writer.appendChunk(
           `﻿id,ts,reason,client_ip,user_agent,token_hash_prefix,user_id,token_label,request_id\n`
         );
-        for (const slice of chunksOf(authRows, 1000)) {
+        for (const slice of chunksOf(authRows, 200)) {
           let chunk = "";
           for (const a of slice) {
             chunk +=
@@ -6085,7 +6093,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
           )
           .all(...maintenanceParams) as Array<Record<string, unknown>>;
         await writer.beginFile("audit_maintenance_log.jsonl");
-        for (const slice of chunksOf(maintenanceRows, 1000)) {
+        for (const slice of chunksOf(maintenanceRows, 200)) {
           await writer.appendChunk(slice.map((row) => `${JSON.stringify(row)}\n`).join(""));
           await yieldToEventLoop();
         }

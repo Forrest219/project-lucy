@@ -1554,3 +1554,116 @@ describe("PR2 scale fix EXPLAIN QUERY PLAN guardrails", () => {
     db.close();
   });
 });
+
+// ─── PR2 R3 inquiry-pack full-table-scan fix ───────────────────────────────
+
+describe("R3 inquiry-pack matched-id temp table (no 1M-row access_log scan)", () => {
+  function seedInquiryPackDb() {
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        lucy_turn_id TEXT
+      );
+      CREATE INDEX idx_al_lucy_turn_id ON access_log(lucy_turn_id);
+      CREATE TABLE inferred_turn_access_logs (
+        inferred_turn_id TEXT NOT NULL,
+        access_log_id INTEGER NOT NULL,
+        PRIMARY KEY (inferred_turn_id, access_log_id)
+      );
+    `);
+    const insLog = db.prepare(
+      "INSERT INTO access_log (ts, user_id, tool, lucy_turn_id) VALUES (?, ?, ?, ?)"
+    );
+    const insLink = db.prepare(
+      "INSERT OR IGNORE INTO inferred_turn_access_logs (inferred_turn_id, access_log_id) VALUES (?, ?)"
+    );
+    // Direct match, inferred-only match, both (must be deduped), tie on ts, out-of-order ids.
+    insLog.run("2026-12-01T00:00:01Z", "u1", "lucy_query", "lucy_1"); // 1 direct
+    insLog.run("2026-12-01T00:00:02Z", "u1", "lucy_query", "lucy_x"); // 2 inferred
+    insLog.run("2026-12-01T00:00:03Z", "u1", "lucy_query", "lucy_1"); // 3 both
+    insLog.run("2026-12-01T00:00:03Z", "u1", "lucy_query", "lucy_1"); // 4 both, ts tie
+    insLog.run("2026-12-01T00:00:04Z", "u2", "lucy_query", "lucy_other"); // 5 unrelated
+    insLog.run("2026-12-01T00:00:05Z", "u2", "lucy_query", null); // 6 NULL turn
+    insLog.run("2026-12-01T00:00:06Z", "u2", "lucy_query", "inf_1"); // 7 inferred
+    insLink.run("inf_1", 2);
+    insLink.run("inf_1", 3);
+    insLink.run("inf_1", 4);
+    insLink.run("inf_1", 7);
+    return db;
+  }
+
+  it("iterateInquiryPackCallRowsBatches yields identical deduped rows ordered (ts DESC, id DESC)", async () => {
+    const { iterateInquiryPackCallRowsBatches, selectInquiryPackCallRows } = await import(
+      "../admin/audit-inquiry-pack-rows.js"
+    );
+    const db = seedInquiryPackDb();
+    const turnIds = ["lucy_1", "inf_1"];
+    const expected = selectInquiryPackCallRows(db, { conditions: [], params: {} }, turnIds);
+    expect(expected.map((r) => r.id)).toEqual([7, 4, 3, 2, 1]);
+
+    for (const batchSize of [1, 2, 3, 100]) {
+      const batched: Array<{ id: number }> = [];
+      for (const batch of iterateInquiryPackCallRowsBatches(
+        db,
+        { conditions: [], params: {} },
+        turnIds,
+        batchSize
+      )) {
+        expect(batch.length).toBeLessThanOrEqual(batchSize);
+        batched.push(...batch);
+      }
+      expect(batched).toEqual(expected);
+    }
+
+    // Extra filter + empty-string inquiry id semantics still hold through batching.
+    const emptyExpected = selectInquiryPackCallRows(
+      db,
+      { conditions: ["user_id = @user"], params: { user: "u1" } },
+      ["", "lucy_1"]
+    );
+    const emptyBatched: Array<{ id: number }> = [];
+    for (const batch of iterateInquiryPackCallRowsBatches(
+      db,
+      { conditions: ["user_id = @user"], params: { user: "u1" } },
+      ["", "lucy_1"],
+      2
+    )) {
+      emptyBatched.push(...batch);
+    }
+    expect(emptyBatched).toEqual(emptyExpected);
+    expect(emptyBatched.map((r) => r.id)).toEqual([4, 3, 1]);
+    db.close();
+  });
+
+  it("both INSERT OR IGNORE statements use indexes and never SCAN access_log", async () => {
+    const {
+      INQUIRY_PACK_REPORTED_TURN_INSERT_SQL,
+      INQUIRY_PACK_INFERRED_TURN_INSERT_SQL
+    } = await import("../admin/audit-inquiry-pack-rows.js");
+    const db = seedInquiryPackDb();
+    db.exec(`
+      CREATE TEMP TABLE inquiry_pack_turn_ids (id TEXT PRIMARY KEY) WITHOUT ROWID;
+      CREATE TEMP TABLE inquiry_pack_matched_ids (access_log_id INTEGER PRIMARY KEY) WITHOUT ROWID;
+      INSERT INTO temp.inquiry_pack_turn_ids (id) VALUES ('lucy_1'), ('inf_1');
+    `);
+    const plan = (sql: string) =>
+      (db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as Array<{ detail: string }>)
+        .map((row) => row.detail)
+        .join(" | ");
+
+    const reportedPlan = plan(INQUIRY_PACK_REPORTED_TURN_INSERT_SQL);
+    expect(reportedPlan).toContain("idx_al_lucy_turn_id");
+    expect(reportedPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+
+    const inferredPlan = plan(INQUIRY_PACK_INFERRED_TURN_INSERT_SQL);
+    // `ital` may be scanned via its covering PK index; what matters is the turn-id probe
+    // and that `access_log` is never touched at all.
+    expect(inferredPlan).toMatch(/ital/);
+    expect(inferredPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+    db.close();
+  });
+});

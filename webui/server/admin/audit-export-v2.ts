@@ -538,7 +538,7 @@ type ExportV2CsvSink = {
 export type ExportV2EngineResult = Omit<ExportV2Result, "csv"> & { csvHash: string };
 
 /** REQ-0314 PR2 ASPG-10: keyset batch size for the v2 export CSV/proof stream. */
-export const AUDIT_EXPORT_V2_BATCH_SIZE = 250;
+export const AUDIT_EXPORT_V2_BATCH_SIZE = 100;
 
 async function runExportV2Engine(
   options: ExportV2Options,
@@ -622,7 +622,7 @@ async function runExportV2Engine(
   }
 
   // 命中同一筛选、但账本位置不可判定的行：它们落在请求范围内却无法定位到 S。
-  // REQ-0314 PR2 ASPG-10: keyset-batched (250 rows + macrotask yield) so a
+  // REQ-0314 PR2 ASPG-10: keyset-batched (100 rows + macrotask yield) so a
   // filtered window never full-table-scans 1M rows in one synchronous tick.
   const unplaceableRowIds: number[] = [];
   if (hasLedgerSeq) {
