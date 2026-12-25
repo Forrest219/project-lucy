@@ -9,7 +9,7 @@
 | 范围 | 5 个基准页：Token `/admin/tokens`、语义资产 `/catalog`、业务 Skill `/skills`、启用表范围 `/connections/enabled-tables`、Agent 列表 `/admin/agents`；共享基座 CSS/原语、静态 lint、单测；1440×900 与 1280×800 桌面视口 |
 | 自动化 | `scripts/uat/ux-foundation-browser-uat.mjs`（真实前台浏览器审计＋截图＋JSON 证据）；`webui/src/__tests__/ux-foundation-tokens.test.tsx`；`webui/scripts/lint-design-system.mjs` |
 | 最低夹具档 | `lean`（引用 [scale-baseline §0](../../scale-baseline.md#0-环境档位选型leanscale)），复用本机 Docker named volume；不要求万表造数 |
-| 状态 | NOT RUN（阶段 3 由编排者在隔离 Docker 真实浏览器统一执行；开发阶段仅完成套件定义与脚本准备） |
+| 状态 | **PASS**（2026-12-25 隔离 Docker `lean` 真实前台 Chrome `159.0.8154.113` 10/10 页面×视口通过；6/6 可触发浮层焦点合同通过；2 处 `/skills` 可选预检浮层 skipped；[跑次报告](runs/2026-12-25-req0214-lean-browser/report.md)） |
 | 边界 | 本套件是功能合同验收，≠ 可上线，≠ 发布取证；不修改导航 IA、不新增路由、不引入第二套视觉 token |
 
 ## 必做用例

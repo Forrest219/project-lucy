@@ -4,9 +4,9 @@
 |---|---|
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v0.2 / 2026-12-25 |
-| 状态 | S2｜配对 Spec v0.2 终稿已确权（OQ-01–OQ-03 已闭合，[独立终审](../reviews/2026-12-25-req0214-ux-foundation-s2-independent-review.md) `READY`）；未获开发授权；UAT NOT RUN |
-| 授权边界 | 仅方案定稿与评审；未获委托人开发授权前不得修改运行代码、设计系统正文或页面实现 |
-| 验收 | 按配对 Spec 的 SC-01–SC-08 与 `UAT-SUITE-UX-FOUNDATION` 验收；全部未执行 |
+| 状态 | S5｜配对 Spec v0.2 功能合同已收口（2026-12-25 隔离 Docker `lean` 真实前台 Chrome 10/10 PASS，见[收口记录](../reviews/2026-12-25-req0214-ux-foundation-s5-closure-record.md)）；≠ 可上线 |
+| 授权边界 | 2026-12-25 委托人已授予 v0.45.0 梯队 A S3 开发授权，已完成实现、CR 与真浏览器 UAT 收口 |
+| 验收 | 已按 SC-01–SC-08 与 `UAT-SUITE-UX-FOUNDATION` 实跑通过（[跑次报告](../qa/uat/suites/ux-foundation-and-tokens/runs/2026-12-25-req0214-lean-browser/report.md)） |
 
 ## 目标
 

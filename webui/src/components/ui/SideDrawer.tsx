@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useId, type ReactNode } from "react";
-import { useOverlayFocusReturn } from "./useOverlayFocusReturn";
+import { useOverlayFocusReturn, type OverlayReturnFocusTarget } from "./useOverlayFocusReturn";
 
 export type SideDrawerSize = "sm" | "md" | "lg";
 
@@ -14,6 +14,8 @@ export type SideDrawerProps = {
   description?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
+  /** Explicit opener to focus on close (for async-opened overlays whose trigger loses focus). */
+  returnFocusTo?: OverlayReturnFocusTarget;
   "data-testid"?: string;
 };
 
@@ -36,11 +38,12 @@ export function SideDrawer({
   description,
   footer,
   children,
+  returnFocusTo,
   "data-testid": testId = "side-drawer"
 }: SideDrawerProps) {
   const descId = useId();
   const hasDescription = description != null;
-  const focusReturn = useOverlayFocusReturn();
+  const focusReturn = useOverlayFocusReturn(returnFocusTo);
 
   return (
     <Dialog.Root
@@ -55,6 +58,7 @@ export function SideDrawer({
           className={["pl-drawer-panel", SIZE_CLASS[size]].filter(Boolean).join(" ")}
           data-testid={testId}
           data-size={size}
+          aria-modal="true"
           aria-describedby={hasDescription ? descId : undefined}
           onOpenAutoFocus={focusReturn.onOpenAutoFocus}
           onCloseAutoFocus={focusReturn.onCloseAutoFocus}

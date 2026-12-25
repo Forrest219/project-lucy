@@ -389,7 +389,7 @@ export function Tokens() {
                         <div className="grid gap-0.5">
                           <Link
                             to={`/admin/agents/${encodeURIComponent(token.agent.id)}`}
-                            className="font-medium text-accent hover:underline notranslate"
+                            className="pl-inline-link font-medium text-accent hover:underline notranslate"
                             translate="no"
                           >
                             {token.agent.name}

@@ -748,7 +748,7 @@
 
   .pl-policy-degrade-notice-actions { @apply ml-2 inline-flex flex-wrap gap-x-3; }
 
-  .pl-policy-degrade-notice-actions a { @apply text-accent underline; }
+  .pl-policy-degrade-notice-actions a { @apply inline-flex min-h-6 items-center text-accent underline; }
 
   .pl-policy-degrade-notice-foot { @apply text-xs text-fg-muted; }
 
@@ -758,7 +758,7 @@
   .pl-policy-degrade-metric-expand { @apply grid gap-2; }
 
   .pl-policy-degrade-metric-toggle {
-      @apply justify-self-start text-xs font-medium text-accent underline;
+      @apply inline-flex min-h-6 items-center justify-self-start text-xs font-medium text-accent underline;
     }
 
   .pl-policy-degrade-metric-panel { @apply m-0; }

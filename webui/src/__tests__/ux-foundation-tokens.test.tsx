@@ -9,7 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog, ModalDialog, SideDrawer, StatusPill } from "../components/ui";
 
@@ -134,6 +134,11 @@ describe("REQ-0214 SC-02/SC-04/SC-05 shared CSS contracts", () => {
     expect(primitivesCss).toMatch(/\.pl-checkbox-hit\s*\{[^}]*min-h-6 min-w-6/);
     expect(primitivesCss).toMatch(/\.pl-chip-remove::after\s*\{[^}]*inset:\s*-4px/);
     expect(skillsCss).toMatch(/\.pl-agent-role-chip-remove::after\s*\{[^}]*inset:\s*-4px/);
+    // Policy-degrade inline actions/toggle must meet the 24px hit target.
+    expect(primitivesCss).toMatch(
+      /\.pl-policy-degrade-metric-toggle\s*\{[^}]*inline-flex[^}]*min-h-6[^}]*items-center/
+    );
+    expect(primitivesCss).toMatch(/\.pl-policy-degrade-notice-actions a\s*\{[^}]*min-h-6/);
   });
 
   it("uses strong status tokens for status text and keeps warning/danger hover AA", () => {
@@ -243,6 +248,36 @@ function ModalHarness({ closeDisabled = false }: { closeDisabled?: boolean }) {
   );
 }
 
+function AsyncDrawerHarness() {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [phase, setPhase] = useState<"idle" | "pending" | "open">("idle");
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={phase === "pending"}
+        data-testid="async-drawer-trigger"
+        onClick={() => setPhase("pending")}
+      >
+        打开异步抽屉
+      </button>
+      <button type="button" data-testid="async-resolve" onClick={() => setPhase("open")}>
+        完成请求
+      </button>
+      <SideDrawer
+        open={phase === "open"}
+        onClose={() => setPhase("idle")}
+        returnFocusTo={triggerRef}
+        title="异步抽屉"
+        data-testid="async-drawer"
+      >
+        内容
+      </SideDrawer>
+    </>
+  );
+}
+
 function DrawerHarness({ closeDisabled = false }: { closeDisabled?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
@@ -271,6 +306,8 @@ describe("REQ-0214 SC-05 overlay focus / Esc / focus return", () => {
     fireEvent.click(trigger);
 
     const dialog = await screen.findByTestId("test-modal");
+    expect(dialog).toHaveAttribute("role", "dialog");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
 
     fireEvent.keyDown(document.activeElement ?? dialog, { key: "Escape" });
@@ -300,6 +337,8 @@ describe("REQ-0214 SC-05 overlay focus / Esc / focus return", () => {
     fireEvent.click(trigger);
 
     const drawer = await screen.findByTestId("test-drawer");
+    expect(drawer).toHaveAttribute("role", "dialog");
+    expect(drawer).toHaveAttribute("aria-modal", "true");
     await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
     fireEvent.keyDown(document.activeElement ?? drawer, { key: "Escape" });
     await waitFor(() => expect(screen.queryByTestId("test-drawer")).not.toBeInTheDocument());
@@ -315,6 +354,28 @@ describe("REQ-0214 SC-05 overlay focus / Esc / focus return", () => {
     expect(screen.getByTestId("test-drawer-close")).toBeDisabled();
   });
 
+  it("returns focus to the opener when an async-opened drawer's trigger was disabled before mount", async () => {
+    render(<AsyncDrawerHarness />);
+    const trigger = screen.getByTestId("async-drawer-trigger");
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(trigger).toBeDisabled();
+    // Real browsers drop focus to <body> when the focused button becomes disabled.
+    // jsdom ignores blur() on a disabled element, so move focus to <body> explicitly.
+    document.body.setAttribute("tabindex", "-1");
+    document.body.focus();
+    document.body.removeAttribute("tabindex");
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.click(screen.getByTestId("async-resolve"));
+    const drawer = await screen.findByTestId("async-drawer");
+    await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
+
+    fireEvent.keyDown(document.activeElement ?? drawer, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("async-drawer")).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
   it("blocks Esc while ConfirmDialog pending is true and allows it otherwise", () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(
@@ -328,6 +389,8 @@ describe("REQ-0214 SC-05 overlay focus / Esc / focus return", () => {
         onOpenChange={onOpenChange}
       />
     );
+    expect(screen.getByTestId("confirm-dialog")).toHaveAttribute("role", "dialog");
+    expect(screen.getByTestId("confirm-dialog")).toHaveAttribute("aria-modal", "true");
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByTestId("confirm-dialog-cancel")).toBeDisabled();

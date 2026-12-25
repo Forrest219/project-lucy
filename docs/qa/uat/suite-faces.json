@@ -1798,6 +1798,17 @@
         "status": "exempt",
         "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-UX-FOUNDATION": {
+      "dir": "ux-foundation-and-tokens",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 子项 1/4 仅涉及设计系统 token、共享浮层原语与基准页样式/焦点可访问性，不触及 MCP 协议面或查询执行路径。"
+      }
     }
   }
 }
