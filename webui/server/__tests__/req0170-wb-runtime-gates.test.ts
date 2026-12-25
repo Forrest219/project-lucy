@@ -13,9 +13,12 @@ import {
   agentOnlyCarriesAllEnabledWidePackage,
   businessConnectionIds,
   resolveWidePackageBusinessConnectionIds,
+  resolveWidePackageOptions,
   roleIsAllEnabledWidePackage,
   roleIsStructurallyAllEnabledWidePackage,
-  rolesTouchAllEnabledWidePackage
+  roleTableSelectorsCoverAllBusinessEnabledTables,
+  rolesTouchAllEnabledWidePackage,
+  widePackageOptionsFromConnections
 } from "../admin/all-enabled-wide-package.js";
 import { parseAccessConfigText } from "../proxy/identity.js";
 import {
@@ -157,9 +160,124 @@ describe("REQ-0170 SC-06 all-enabled wide package detect", () => {
     expect(agentOnlyCarriesAllEnabledWidePackage(roles, ["lucy_admin", "sales"], {
       businessConnectionIds: ["demo-mysql"]
     })).toBe(false);
+    // REQ-0178 S3 — 混合角色（宽包 + 窄包）按 some 语义命中宽包门禁。
     expect(rolesTouchAllEnabledWidePackage(roles, ["lucy_admin", "sales"], {
       businessConnectionIds: ["demo-mysql"]
     })).toBe(true);
+    expect(rolesTouchAllEnabledWidePackage(roles, ["sales"], {
+      businessConnectionIds: ["demo-mysql"]
+    })).toBe(false);
+  });
+});
+
+describe("REQ-0177 S3 — manual tableSelectors equivalent wide package", () => {
+  const options = {
+    businessConnectionIds: ["demo-mysql", "poc"],
+    enabledTablesByConnection: {
+      "demo-mysql": ["public.orders", "public.customers"],
+      poc: ["data_agent_poc.metric_a"],
+      "lucy-ops": ["ops.calls"]
+    }
+  };
+
+  it("treats manual selectors covering every enabled business table as wide", () => {
+    const allow = {
+      connections: ["demo-mysql", "poc"],
+      tableSelectors: [
+        { connection: "demo-mysql", schema: "public", names: ["orders", "customers"] },
+        { connection: "poc", schema: "data_agent_poc", names: ["metric_a"] }
+      ],
+      tools: ["lucy_query"]
+    };
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(allow, options)).toBe(true);
+    expect(roleIsAllEnabledWidePackage("manual_wide", { allow }, options)).toBe(true);
+    // 无启用表上下文时不得误判为结构宽包。
+    expect(roleIsStructurallyAllEnabledWidePackage("manual_wide", { allow })).toBe(false);
+  });
+
+  it("does not treat a narrow selector subset as wide", () => {
+    const allow = {
+      connections: ["demo-mysql", "poc"],
+      tableSelectors: [
+        { connection: "demo-mysql", schema: "public", names: ["orders"] },
+        { connection: "poc", schema: "data_agent_poc", names: ["metric_a"] }
+      ],
+      tools: ["lucy_query"]
+    };
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(allow, options)).toBe(false);
+    expect(roleIsAllEnabledWidePackage("manual_narrow", { allow }, options)).toBe(false);
+  });
+
+  it("excludes lucy-ops tables from the coverage requirement", () => {
+    const allow = {
+      connections: ["demo-mysql", "poc"],
+      tableSelectors: [
+        { connection: "demo-mysql", schema: "public", names: ["public.orders", "public.customers"] },
+        { connection: "poc", schema: "data_agent_poc", prefix: "metric_" }
+      ],
+      tools: ["lucy_query"]
+    };
+    // lucy-ops 未在手选器里，但已启用表覆盖判定必须按 businessConnectionIds 口径排除它。
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(allow, options)).toBe(true);
+  });
+
+  it("requires the connection to be declared and a valid matcher to exist", () => {
+    const missingDeclared = {
+      connections: ["demo-mysql"],
+      tableSelectors: [
+        { connection: "poc", schema: "data_agent_poc", names: ["metric_a"] }
+      ],
+      tools: ["lucy_query"]
+    };
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(missingDeclared, options)).toBe(false);
+    // 只有 schema 没有 names/prefix 的选择器在 ACL 中不匹配任何表。
+    const noMatcher = {
+      connections: ["demo-mysql", "poc"],
+      tableSelectors: [
+        { connection: "demo-mysql", schema: "public" },
+        { connection: "poc", schema: "data_agent_poc", names: ["metric_a"] }
+      ],
+      tools: ["lucy_query"]
+    };
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(noMatcher, options)).toBe(false);
+  });
+
+  it("empty enabled-table discovery never stands in for a wide package", () => {
+    const allow = {
+      connections: ["demo-mysql"],
+      tableSelectors: [{ connection: "demo-mysql", names: ["orders"] }],
+      tools: ["lucy_query"]
+    };
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(allow, {
+      businessConnectionIds: ["demo-mysql"],
+      enabledTablesByConnection: { "demo-mysql": [] }
+    })).toBe(false);
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(allow, {
+      businessConnectionIds: [],
+      enabledTablesByConnection: { "demo-mysql": ["public.orders"] }
+    })).toBe(false);
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables(allow, {
+      businessConnectionIds: ["demo-mysql"]
+    })).toBe(false);
+  });
+
+  it("builds options from connections and fails closed on discovery errors", async () => {
+    const built = widePackageOptionsFromConnections([
+      { id: "demo-mysql", enabledTables: ["public.orders"] },
+      { id: "lucy-ops", enabledTables: ["ops.calls"] }
+    ]);
+    expect(built.businessConnectionIds).toEqual(["demo-mysql"]);
+    expect(built.enabledTablesByConnection).toEqual({ "demo-mysql": ["public.orders"] });
+
+    const resolved = await resolveWidePackageOptions(async () => [
+      { id: "demo-mysql", enabledTables: ["public.orders"] }
+    ]);
+    expect(resolved.ok).toBe(true);
+
+    const failed = await resolveWidePackageOptions(async () => {
+      throw new Error("ktx unavailable");
+    });
+    expect(failed).toEqual({ ok: false });
   });
 });
 

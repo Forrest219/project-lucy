@@ -35,6 +35,8 @@ export {
 
 export { EmptyState, type EmptyStateKind, type EmptyStateProps } from "./EmptyState";
 
+export { MetricCard, type MetricCardProps, type MetricCardTone } from "../MetricCard";
+
 export {
   ModalDialog,
   type ModalDialogProps,

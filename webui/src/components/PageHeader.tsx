@@ -1,5 +1,27 @@
 import { isValidElement, type ReactNode } from "react";
 
+/**
+ * Recursively extract the plain text of a ReactNode title.
+ *
+ * Wrapper elements (notably the `translate="no"` span used by the translation
+ * defense) are ignored as markup; only their text content participates in the
+ * comparison against the last breadcrumb.
+ */
+function extractReactNodeText(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractReactNodeText).join("");
+  if (isValidElement(node)) {
+    const props = node.props as { children?: ReactNode };
+    return extractReactNodeText(props.children);
+  }
+  return "";
+}
+
+function normalizeTitleText(node: ReactNode): string {
+  return extractReactNodeText(node).replace(/\s+/g, " ").trim();
+}
+
 export type PageHeaderProps = {
   /**
    * H1 标题，左下区域。
@@ -8,8 +30,9 @@ export type PageHeaderProps = {
   /**
    * 面包屑路径，左上区域。从首段到当前页逐级渲染。
    *
-   * 当 `backAction` 存在时整条面包屑被抑制；当 `title` 是字符串且与
-   * `breadcrumbs` 末项同名时也整条抑制（避免重复标题）。
+   * 当 `backAction` 存在时整条面包屑被抑制；当 `title`（字符串或取纯文本后的
+   * ReactNode，忽略 `translate="no"` 等包裹元素）与 `breadcrumbs` 末项同名时也整条抑制
+   * （避免重复标题）。
    */
   breadcrumbs?: string[];
   /**
@@ -52,9 +75,17 @@ export function PageHeader({
   backAction
 }: PageHeaderProps) {
   const isStringTitle = typeof title === "string";
+  // String titles keep the exact-equality rule; ReactNode titles compare the
+  // extracted plain text so JSX titles with translation-defense spans also
+  // suppress a duplicate trailing breadcrumb.
+  const titleText = isStringTitle ? (title as string) : normalizeTitleText(title);
+  const lastBreadcrumb = breadcrumbs && breadcrumbs.length > 0 ? breadcrumbs[breadcrumbs.length - 1] : undefined;
+  const titleMatchesLastBreadcrumb = isStringTitle
+    ? lastBreadcrumb === title
+    : titleText.length > 0 && lastBreadcrumb != null && lastBreadcrumb.trim() === titleText;
   const trimmedBreadcrumbs =
     breadcrumbs && breadcrumbs.length > 0
-      ? isStringTitle && breadcrumbs[breadcrumbs.length - 1] === title
+      ? titleMatchesLastBreadcrumb
         ? undefined
         : breadcrumbs
       : undefined;

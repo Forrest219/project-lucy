@@ -245,7 +245,7 @@ describe("Catalog density (M- Catalog table refactor)", () => {
     }
   });
 
-  it("maps completion status to a distinct status badge class for each state", async () => {
+  it("maps completion status to a distinct StatusPill tone for each state", async () => {
     renderCatalog([
       makeSummary({ table: "done_table", schema: "dataforai", completion: "done" }),
       makeSummary({ table: "partial_table", schema: "dataforai", completion: "partial" }),
@@ -254,17 +254,16 @@ describe("Catalog density (M- Catalog table refactor)", () => {
     ]);
 
     const done = await screen.findByTestId("catalog-row-done_table");
-    expect(within(done).getByText("已完成").className).toContain("pl-status-done");
-    expect(within(done).getByText("已完成").className).toContain("pl-status-badge");
+    expect(within(done).getByText("已完成")).toHaveAttribute("data-tone", "success");
 
     const partial = await screen.findByTestId("catalog-row-partial_table");
-    expect(within(partial).getByText("部分完成").className).toContain("pl-status-partial");
+    expect(within(partial).getByText("部分完成")).toHaveAttribute("data-tone", "warning");
 
     const notStarted = await screen.findByTestId("catalog-row-not_started_table");
-    expect(within(notStarted).getByText("未开始").className).toContain("pl-status-not_started");
+    expect(within(notStarted).getByText("未开始")).toHaveAttribute("data-tone", "neutral");
 
     const failed = await screen.findByTestId("catalog-row-failed_table");
-    expect(within(failed).getByText("校验失败").className).toContain("pl-status-validation_failed");
+    expect(within(failed).getByText("校验失败")).toHaveAttribute("data-tone", "danger");
   });
 });
 

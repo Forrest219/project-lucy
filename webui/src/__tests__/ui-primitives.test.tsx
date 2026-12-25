@@ -103,7 +103,7 @@ describe("StatusPill", () => {
     expect(soft).toHaveClass("rounded-pill");
     expect(soft).toHaveClass("bg-warning-soft");
     expect(soft).toHaveClass("text-warning-strong");
-    expect(soft).toHaveClass("text-[10px]");
+    expect(soft).toHaveClass("text-xs");
 
     rerender(
       <StatusPill tone="info" variant="outline" size="sm" data-testid="pill">
@@ -135,6 +135,45 @@ describe("SideDrawer / ModalDialog smoke", () => {
     expect(screen.getByTestId("modal-demo")).toHaveAttribute("data-size", "lg");
     expect(screen.getByText("内容")).toBeInTheDocument();
     expect(screen.getByText("主体")).toBeInTheDocument();
+    expect(screen.getByTestId("modal-demo-close")).toBeInTheDocument();
+  });
+
+  it("closes ModalDialog with Esc and the close button when closeDisabled is false", () => {
+    const onClose = vi.fn();
+    render(
+      <ModalDialog open title="可关闭对话框" onClose={onClose} data-testid="modal-closable">
+        主体
+      </ModalDialog>
+    );
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId("modal-closable-close"));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores Esc, overlay dismissal and the close button when closeDisabled is true", () => {
+    const onClose = vi.fn();
+    render(
+      <ModalDialog
+        open
+        title="提交中对话框"
+        onClose={onClose}
+        closeDisabled
+        data-testid="modal-locked"
+      >
+        主体
+      </ModalDialog>
+    );
+    const closeButton = screen.getByTestId("modal-locked-close");
+    expect(closeButton).toBeDisabled();
+    fireEvent.click(closeButton);
+    fireEvent.keyDown(document, { key: "Escape" });
+    // Overlay is rendered as a sibling outside the content; pointerdown outside must not dismiss.
+    const overlay = document.querySelector(".pl-dialog-overlay");
+    expect(overlay).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    fireEvent.pointerDown(overlay!);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
 

@@ -82,8 +82,8 @@ import {
 } from "./req0161-first-grant.js";
 import {
   ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
-  businessConnectionIds,
-  roleIsAllEnabledWidePackage
+  roleIsAllEnabledWidePackage,
+  widePackageOptionsFromConnections
 } from "./all-enabled-wide-package.js";
 import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
 import {
@@ -800,10 +800,7 @@ async function requireOwnerForAllEnabledWidePackageIfNeeded(
 ): Promise<boolean> {
   if (input.dryRun) return true;
   const projectRoot = await resolveProjectRoot();
-  const configured = businessConnectionIds(
-    (await readConnections(projectRoot)).map((connection) => connection.id)
-  );
-  const options = { businessConnectionIds: configured };
+  const options = widePackageOptionsFromConnections(await readConnections(projectRoot));
   const sourceIsWide = input.sourceRoleId
     ? roleIsAllEnabledWidePackage(input.sourceRoleId, input.sourceRole, options)
     : false;

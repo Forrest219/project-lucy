@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   Button,
   DataGridShell,
+  ModalDialog,
   SortableTh,
   StatusPill,
   requestConfirm,
@@ -503,17 +504,42 @@ function NewAgentModal({
   const showOpsEvidenceWarning = selectedRoles.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID);
 
   return (
-    <div className="pl-modal-backdrop">
-      <div className="pl-modal-panel pl-agent-create-modal flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden" data-testid="new-agent-modal">
-        <h2 className="mb-4 shrink-0 text-lg font-semibold">新建 <span className="notranslate" translate="no">Agent</span></h2>
+    <ModalDialog
+      open
+      onClose={() => {
+        void closeCreation();
+      }}
+      closeDisabled={saveMutation.isPending || Boolean(pendingOperation)}
+      size="md"
+      title={<span>新建 <span className="notranslate" translate="no">Agent</span></span>}
+      footer={
+        step === "form" ? (
+          <>
+            <button type="button" className="pl-btn pl-btn--ghost" onClick={() => { void closeCreation(); }}>取消</button>
+            <button type="button" className="pl-btn pl-btn--primary" onClick={handlePreview} disabled={!canSubmit || previewMutation.isPending}>
+              {previewMutation.isPending ? "生成中…" : "下一步：预览配置"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
+            <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
+              {saveMutation.isPending ? "保存中…" : "确认创建"}
+            </button>
+          </>
+        )
+      }
+      data-testid="new-agent-modal"
+    >
+      <div className="pl-agent-create-modal grid gap-4">
         {saveNotice ? (
-          <p className="mb-3 rounded-md border border-warning-strong bg-warning-soft p-2 text-sm text-warning-strong" role="alert" data-testid="agent-create-save-notice">
+          <p className="rounded-md border border-warning-strong bg-warning-soft p-2 text-sm text-warning-strong" role="alert" data-testid="agent-create-save-notice">
             {saveNotice}
           </p>
         ) : null}
         {step === "form" ? (
           <>
-            <div className="grid min-h-0 gap-4 overflow-y-auto">
+            <div className="grid gap-4">
               <div className="pl-agent-create-basics" data-testid="new-agent-basics-row">
                 <label className="grid gap-1">
                   <span className="text-sm font-medium">用户 ID <span className="text-danger">*</span></span>
@@ -581,16 +607,10 @@ function NewAgentModal({
                 <span className="text-xs text-warning">至少选择 1 个有效角色，并填写用户 ID 和显示名后显示数据能力</span>
               )}
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-border-default pt-3">
-              <button type="button" className="pl-btn pl-btn--ghost" onClick={closeCreation}>取消</button>
-              <button type="button" className="pl-btn pl-btn--primary" onClick={handlePreview} disabled={!canSubmit || previewMutation.isPending}>
-                {previewMutation.isPending ? "生成中…" : "下一步：预览配置"}
-              </button>
-            </div>
           </>
         ) : (
           <>
-            <div className="grid min-h-0 gap-4 overflow-y-auto">
+            <div className="grid gap-4">
               <p className="text-sm text-fg-muted notranslate" translate="no">以下改动将写入 access.yaml：</p>
               <AccessWriteRecoveryPanel pending={pendingOperation}
                 onRecheckStatus={() => { if (pendingOperation) void recheckCreation(pendingOperation.operationId); }}
@@ -602,16 +622,10 @@ function NewAgentModal({
                 {preview?.diff}
               </pre>
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-border-default pt-3">
-              <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
-              <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
-                {saveMutation.isPending ? "保存中…" : "确认创建"}
-              </button>
-            </div>
           </>
         )}
       </div>
-    </div>
+    </ModalDialog>
   );
 }
 

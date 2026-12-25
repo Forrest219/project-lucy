@@ -6,6 +6,8 @@ export type ModalDialogSize = "sm" | "md" | "lg";
 export type ModalDialogProps = {
   open: boolean;
   onClose: () => void;
+  /** Disables the close button and ignores Esc / overlay dismissal while an action is in flight. */
+  closeDisabled?: boolean;
   size?: ModalDialogSize;
   title: ReactNode;
   description?: ReactNode;
@@ -27,6 +29,7 @@ const SIZE_CLASS: Record<ModalDialogSize, string> = {
 export function ModalDialog({
   open,
   onClose,
+  closeDisabled = false,
   size = "md",
   title,
   description,
@@ -41,7 +44,7 @@ export function ModalDialog({
     <Dialog.Root
       open={open}
       onOpenChange={(next) => {
-        if (!next) onClose();
+        if (!next && !closeDisabled) onClose();
       }}
     >
       <Dialog.Portal>
@@ -52,12 +55,25 @@ export function ModalDialog({
           data-size={size}
           aria-describedby={hasDescription ? descId : undefined}
         >
-          <Dialog.Title className="text-base font-semibold text-fg-default">{title}</Dialog.Title>
-          {hasDescription ? (
-            <Dialog.Description id={descId} className="text-sm text-fg-muted">
-              {description}
-            </Dialog.Description>
-          ) : null}
+          <header className="pl-dialog-header">
+            <div className="grid min-w-0 gap-1">
+              <Dialog.Title className="text-base font-semibold text-fg-default">{title}</Dialog.Title>
+              {hasDescription ? (
+                <Dialog.Description id={descId} className="text-sm text-fg-muted">
+                  {description}
+                </Dialog.Description>
+              ) : null}
+            </div>
+            <Dialog.Close
+              type="button"
+              disabled={closeDisabled}
+              className="pl-btn pl-btn--ghost pl-drawer-close"
+              aria-label="关闭"
+              data-testid={`${testId}-close`}
+            >
+              ×
+            </Dialog.Close>
+          </header>
           {children != null ? <div className="pl-dialog-body min-h-0 flex-1 overflow-y-auto">{children}</div> : null}
           {footer != null ? <div className="pl-dialog-actions">{footer}</div> : null}
         </Dialog.Content>

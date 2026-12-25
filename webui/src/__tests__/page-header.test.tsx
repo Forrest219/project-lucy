@@ -32,15 +32,36 @@ describe("PageHeader", () => {
     expect(screen.getByRole("heading", { level: 1, name: "访问日志" })).toBeInTheDocument();
   });
 
-  it("does not suppress breadcrumbs when title is a ReactNode (string compare is unsafe)", () => {
+  it("does not suppress breadcrumbs when the ReactNode title text differs from the last breadcrumb", () => {
     renderInRouter(
       <PageHeader
         title={<>维护关联关系：<span>orders</span></>}
         breadcrumbs={["语义建模", "关联关系", "orders"]}
       />
     );
-    // ReactNode title 跳过同名抑制，面包屑照常渲染
+    // 标题纯文本「维护关联关系：orders」不等于末项「orders」，面包屑照常渲染
     expect(screen.getByRole("navigation", { name: "面包屑" })).toBeInTheDocument();
+  });
+
+  it("suppresses breadcrumbs when a ReactNode title with translation-defense spans matches the last item", () => {
+    renderInRouter(
+      <PageHeader
+        title={<><span className="notranslate" translate="no">Token</span> 凭据</>}
+        breadcrumbs={["访问治理", "Token 凭据"]}
+      />
+    );
+    expect(screen.queryByRole("navigation", { name: "面包屑" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Token 凭据" })).toBeInTheDocument();
+  });
+
+  it("suppresses breadcrumbs when a single-element ReactNode title matches the last item", () => {
+    renderInRouter(
+      <PageHeader
+        title={<span className="notranslate" translate="no">运维步骤</span>}
+        breadcrumbs={["运行状态", "运维步骤"]}
+      />
+    );
+    expect(screen.queryByRole("navigation", { name: "面包屑" })).not.toBeInTheDocument();
   });
 
   it("renders backAction above title and suppresses breadcrumbs", () => {

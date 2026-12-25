@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Fastify from "fastify";
@@ -351,5 +351,79 @@ describe("REQ-0172 SC-05 — 批量端点一次基座 + 每规范来源一次目
     expect(body.missingCount).toBe(2);
     expect(compileSpy).toHaveBeenCalledTimes(2);
     await app.close();
+  });
+});
+
+describe("REQ-0177 S3 B5 — row-policy template writes require owner", () => {
+  function buildOperatorApp() {
+    const app = Fastify();
+    app.addHook("onRequest", async (request) => {
+      request.lucyAdmin = {
+        session: null,
+        admin: {
+          id: "op_a",
+          account_uid: "uid_op_a",
+          display_name: "Op A",
+          role: "operator",
+          enabled: true,
+          created_at: "2026-01-01T00:00:00.000Z"
+        },
+        stateUnavailable: false,
+        authMode: "required"
+      };
+    });
+    registerRowPolicyTemplateRoutes(app);
+    return app;
+  }
+
+  it("rejects Ops create/patch/delete with 403 OWNER_REQUIRED and zero writes; owner still previews", async () => {
+    projectRoot = await makeProject(accessYaml({ templates: TEMPLATE_BY_REGION }));
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    const accessPath = path.join(projectRoot, "webui", "config", "access.yaml");
+    const before = await readFile(accessPath, "utf8");
+
+    const opApp = buildOperatorApp();
+    await opApp.ready();
+    const create = await opApp.inject({
+      method: "POST",
+      url: "/api/admin/row-policy/templates",
+      payload: { name: "by_status", predicates: [{ field: "status", op: "eq", value: "SETTLED" }] }
+    });
+    expect(create.statusCode).toBe(403);
+    expect(create.json().error.code).toBe("OWNER_REQUIRED");
+
+    const patch = await opApp.inject({
+      method: "PATCH",
+      url: "/api/admin/row-policy/templates/by_region",
+      payload: { description: "changed" }
+    });
+    expect(patch.statusCode).toBe(403);
+    expect(patch.json().error.code).toBe("OWNER_REQUIRED");
+
+    const del = await opApp.inject({
+      method: "DELETE",
+      url: "/api/admin/row-policy/templates/by_region"
+    });
+    expect(del.statusCode).toBe(403);
+    expect(del.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await readFile(accessPath, "utf8")).toBe(before);
+    await opApp.close();
+
+    // 对照：Owner 仍可预览模板写入（open/owner 主路径不被误杀）。
+    const ownerApp = buildApp();
+    registerRowPolicyTemplateRoutes(ownerApp);
+    await ownerApp.ready();
+    const ownerPreview = await ownerApp.inject({
+      method: "POST",
+      url: "/api/admin/row-policy/templates",
+      payload: {
+        dryRun: true,
+        name: "by_status",
+        predicates: [{ field: "status", op: "eq", value: "SETTLED" }]
+      }
+    });
+    expect(ownerPreview.statusCode).toBe(200);
+    expect(ownerPreview.json().data.dryRun).toBe(true);
+    await ownerApp.close();
   });
 });

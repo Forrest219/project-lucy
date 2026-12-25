@@ -19,8 +19,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.4，2026-12-25 二轮源码级独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0178-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（v0.4，2026-12-25 委托人批准 S3 开发；Wave-1 现网安全盲区已封堵：`agents.ts` 混合角色启停/删除 `some` 语义、`tokens.ts` 普通 Token 强制 `runtimeAck === true` 交明文、`DELETE .../tokens/:label` `dryRun` 预览、`admins-store.ts` 根级键透传；MCP 工具与单轨幂等待后续波次）；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0178](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

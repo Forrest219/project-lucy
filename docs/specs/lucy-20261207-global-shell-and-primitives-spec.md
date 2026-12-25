@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-12-25／`v0.45.0` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 2/4）／`P1` |
 | 台账号 | 无 |
-| 阶段 | **S2** |
-| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审闭合 4 项缺口后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md)）；设计冻结，未获开发授权；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
+| 阶段 | **S3** |
+| 状态 | S3｜开发授权已获得（v0.3，2026-12-25 委托人批准 S3 开发；Wave-1 共享原语与壳层底座修复已落地：`PageHeader` ReactNode 面包屑抑制、`ModalDialog` `closeDisabled`、`StatusPill` `size="xs"` 12px、`MetricCard` 导出、`Catalog` 迁移并移除 `StatusBadge.tsx`、3 处基准页浮层 Radix 化；其余基准页抽屉与浏览器 UAT 待后续）；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
 | 前置基座 | [设计基座与 Token Spec (1/4, S2 v0.2)](lucy-20261207-ux-foundation-and-tokens-spec.md) · IA 冻结边界（`webui/src/app/navigation.ts` 7 分组／28 入口） |
 | 独立审阅 | [2026-12-25-req0214-global-shell-s2-independent-review.md](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md) |
 | 授权边界 | 委托人批准 0.45 第二批套件推进至 S2 定稿；不得修改运行代码、导航 IA、设计系统正文或页面实现。未来施工须逐项取得 S3 开发授权 |
