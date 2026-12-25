@@ -989,7 +989,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
           }))
         });
       }
-      return { agents: agentsOut };
+      return { agents: agentsOut, roles: (config.roles ?? {}) as Record<string, unknown> };
     },
 
     async mutateToken(mutation): Promise<WalTokenMutationOutcome> {

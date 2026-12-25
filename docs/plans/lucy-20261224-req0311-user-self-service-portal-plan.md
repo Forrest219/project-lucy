@@ -5,11 +5,11 @@
 | 文档类型 | 实施计划 Plan |
 | 稳定 ID | `REQ-0311` |
 | 版本 | `v0.2` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，导航 IA 已独立确认，未获开发授权，未改运行代码） |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜终稿已确权，开发授权已获得。2026-12-24 隔离 Docker lean UAT **FAIL**（[跑次](../qa/uat/suites/user-self-service-portal/runs/2026-12-24-cursor-req0311-lean-docker/report.md)）：USP-01／USP-15 失败，其余未全量或 BLOCKED；UAT-MIP NOT RUN。≠ 功能合同收口；≠ 可上线 |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-07 · AUTH-08 · 治理面 §2 |
 | 目标版本 | `v0.46.0` |
-| 授权边界 | 本次仅完成 S2 文档确权及台账同步。未获 S3 开发授权，禁止修改运行代码与配置 |
+| 授权边界 | 2026-12-24 开发授权已获得。按 Wave 1–4 实施运行代码、配置与已确认导航；合并、发版与上线另行确认 |
 | 验收 | 完成 4 个实施波次、单测/集成测试、`UAT-SUITE-USER-SELF-SERVICE-PORTAL` 全量通过及 1440×900 浏览器逐项核验后，方可申请收口 |
 | 关联 Spec | [`lucy-20261224-req0311-user-self-service-portal-spec.md`](../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |
 | 关联 UAT | [`UAT-SUITE-USER-SELF-SERVICE-PORTAL`](../qa/uat/suites/user-self-service-portal/suite.md) |
@@ -24,7 +24,7 @@
 ## 2. 开工前置
 
 - 2026-12-24 已完成 S2 终稿确权，冻结 v0.2 全部设计取舍。委托人已独立确认 Spec §5 的四入口、帮助复用及数据权限和工具权限两个 Tab。
-- 尚需 S3 开发授权。以下波次均未启动。
+- 2026-12-24 委托人已授予 S3 开发授权。分支 `cursor/req0311-user-portal-s3-f7d4`，开工基线 `origin/main` `5008bb58`，随后合入 `cef9262a` 与 `70c4ddc1`。
 - 从最新 origin/main 建单任务短分支，PR 回 main。核对权限 v1.0、治理面 v1.1、MCP v0.10-draft 及 ADR、ADJ 漂移。先验证原管理员、OIDC、既有纯 MCP 和治理门禁。
 - Docker lean 复用隔离 named volume，小批量新建专用数据。mip linked，按[性能套件](../qa/uat/suites/mcp-inquiry-performance/suite.md)另核权限路径所需基线，开工及合入前复核，不把门户夹具当性能基线。
 
@@ -68,7 +68,7 @@ SC-01–16 全部有证据。套件全通过，受影响 MIP 场景已实测且�
 
 ## 浏览器验证
 
-- 路由：新路由：/me、新路由：/me/tokens、新路由：/me/permissions、新路由：/me/audit、/admin/accounts
+- 路由：/me、/me/tokens、/me/permissions、/me/audit、/admin/accounts
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18、E19、E20、E21、E22、E23、E24、E25、E26、E27、E28、E29、E30、E31、E32、E33、E34、E35、E36、E37、E38、E39、E40、E41、E42、E43、E44、E45
 - 证据：未执行

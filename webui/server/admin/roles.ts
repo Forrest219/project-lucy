@@ -23,6 +23,7 @@ import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.j
 import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
 import { filterRolesListBySearch, normalizeAdminListSearchQuery } from "./admin-list-search.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
+import { refuseIfRoleBindingActive } from "../portal/binding-guard.js";
 import { getAuditDb } from "./audit.js";
 import {
   expandSelectorSourceNames,
@@ -4666,6 +4667,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       rowPolicyConfirmation?: unknown;
     };
   }>("/api/admin/roles/:roleId", async (request, reply) => {
+    if (request.body?.patch && Object.prototype.hasOwnProperty.call(request.body.patch, "allow")) {
+      if (await refuseIfRoleBindingActive(reply, request.params.roleId, undefined, request.body.patch.allow)) return;
+    }
     // REQ-0171 T09 — 单独显式开关存在时，正式 Role 的 description-only PATCH
     // 走 WAL 唯一写者链；本模块其余变更及 legacy 原路径完全不受影响。
     if (options?.splitWalRoleWrite) {
@@ -5326,6 +5330,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     async (request, reply) => {
       const dryRun = request.body?.dryRun !== false;
       const projectRoot = await resolveProjectRoot();
+      if (await refuseIfRoleBindingActive(reply, request.params.roleId)) return;
       // REQ-0171 T09 full route slice — WAL 投影上的 delete。
       if (options?.walRoleRoutes) {
         return handleWalRoleDelete(options.walRoleRoutes, request.params.roleId, request.body, request, reply);

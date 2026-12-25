@@ -48,6 +48,8 @@ import { buildClientConfigs } from "../../src/lib/setupAssistant.js";
 import { DEFAULT_BRAND_SLUG, readBrandingState } from "../branding.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import type { WalTokenChange } from "../access-store/wal-joint-rows.js";
+import { getActiveBindingByAgentId } from "../portal/store.js";
+import { isGovernanceWalAvailable } from "../portal/eligibility.js";
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
 
@@ -257,6 +259,8 @@ export interface WalTokenSnapshotAgent {
 
 export interface WalTokenSnapshot {
   readonly agents: readonly WalTokenSnapshotAgent[];
+  /** Committed role specs for privilege re-evaluation. WAL authority does not rewrite access.yaml. */
+  readonly roles?: Record<string, unknown>;
 }
 
 export interface WalTokenPolicyAck {
@@ -718,6 +722,12 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       override?: AccessGovernanceOverrideRequest;
     };
   }>("/api/admin/agents/:userId/tokens", async (request, reply) => {
+    if ((await isGovernanceWalAvailable()) && (await getActiveBindingByAgentId(request.params.userId))) {
+      return reply.status(409).send({
+        ok: false,
+        error: { code: "BINDING_ACTIVE", message: "该 Agent 已绑定普通用户，绑定期间不能另行代签" }
+      });
+    }
     const t0 = Date.now();
     const { userId } = request.params;
     const { label } = request.body ?? {};
@@ -1472,6 +1482,12 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       override?: AccessGovernanceOverrideRequest;
     };
   }>("/api/admin/agents/:userId/tokens/:label/renew", async (request, reply) => {
+    if ((await isGovernanceWalAvailable()) && (await getActiveBindingByAgentId(request.params.userId))) {
+      return reply.status(409).send({
+        ok: false,
+        error: { code: "BINDING_ACTIVE", message: "该 Agent 已绑定普通用户，绑定期间不能经管理路径续期" }
+      });
+    }
     const { userId, label } = request.params;
     const dryRun = request.body?.dryRun === true;
     const repairRequested = request.body?.repair === true;

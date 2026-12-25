@@ -1,6 +1,6 @@
 # UAT-SUITE-USER-SELF-SERVICE-PORTAL 测试夹具
 
-S2 v0.2，NOT RUN。功能用 Docker lean，项目名 lucy-req0311-uat，复用专属 named volume，小批量自建。使用 docker compose -p lucy-req0311-uat -f deploy/compose/docker-compose.demo.yml -f deploy/compose/docker-compose.demo.split.yml -f deploy/compose/docker-compose.demo.split-wal.yml 作为统一前缀。一次性任务 run --rm，结束同前缀 down 保留卷。先核验 WAL 写入配置和 required，其他模式在隔离副本分别验证。UAT-MIP 使用自身基线与规模要求。
+S2 v0.2。2026-12-24 跑次使用 Docker lean 隔离栈 `lucy-req0311-uat`。当次只建成 required 模式、lean `superstore_orders` 单表和部分门户账号；两表行策略、真宽包、委托 Agent、OIDC 与故障注入未按下列合同夹具齐备。功能用 Docker lean，项目名 lucy-req0311-uat，复用专属 named volume，小批量自建。使用 docker compose -p lucy-req0311-uat -f deploy/compose/docker-compose.demo.yml -f deploy/compose/docker-compose.demo.split.yml -f deploy/compose/docker-compose.demo.split-wal.yml 作为统一前缀。一次性任务 run --rm，结束同前缀 down 保留卷。先核验 WAL 写入配置和 required，其他模式在隔离副本分别验证。UAT-MIP 使用自身基线与规模要求。
 
 ## 账号与起点
 

@@ -93,7 +93,13 @@ export function LoginPage() {
     return <Navigate to="/overview" replace />;
   }
   if (!loading && status?.mode === "required" && status.me) {
-    const redirectTo = redirectedFrom || "/overview";
+    const member = status.me.role === "member";
+    const from = redirectedFrom;
+    const redirectTo = member
+      ? from === "/me" || from.startsWith("/me/")
+        ? from
+        : "/me"
+      : from || "/overview";
     return <Navigate to={redirectTo} replace />;
   }
 

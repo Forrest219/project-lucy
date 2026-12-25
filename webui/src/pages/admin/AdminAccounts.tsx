@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { PageHeader } from "../../components/PageHeader";
-import { requestConfirm } from "../../components/ui";
+import { ConfirmDialog, requestConfirm } from "../../components/ui";
 import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from "../../lib/apiClient";
 import { useAuth } from "../../lib/auth";
 import {
@@ -14,6 +14,15 @@ import {
 import { normalizeAccountEmail } from "../../lib/account-email";
 
 type AdminRole = "owner" | "operator";
+type SiteRole = AdminRole | "member";
+
+type BindableAgent = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  bindable: boolean;
+  reason: string | null;
+};
 
 const ACCOUNT_EMAIL_HINT =
   "选填。不能包含空格；英文字母不区分大小写，保存为小写；需要包含 @ 和域名后缀（如 .com）。不用于登录。";
@@ -22,9 +31,15 @@ type AdminRow = {
   id: string;
   displayName: string;
   email?: string | null;
-  role: AdminRole;
+  role: SiteRole;
   enabled: boolean;
   createdAt: string | null;
+  boundAgentId?: string | null;
+  boundAgentName?: string | null;
+  bindingId?: string | null;
+  tokenSetVersion?: number | null;
+  unrevokedTokenCount?: number | null;
+  sessionVersion?: number | null;
   /**
    * Owner-only view fields (L25-06). The backend owns the exact field names
    * (`loginMethods` is fixed by Spec §5.3; the binding detail field name is
@@ -122,7 +137,7 @@ function accountErrorCopy(error: unknown): string {
 }
 
 /** REQ-0170 SC-02 — site-role display names (Admin／Ops); API enums stay owner／operator. */
-function SiteRoleLabel({ role }: { role: AdminRole }) {
+function SiteRoleLabel({ role }: { role: SiteRole }) {
   if (role === "owner") {
     return (
       <span data-testid="site-role-label-owner">
@@ -130,6 +145,16 @@ function SiteRoleLabel({ role }: { role: AdminRole }) {
           Admin
         </span>
         （所有者）
+      </span>
+    );
+  }
+  if (role === "member") {
+    return (
+      <span data-testid="site-role-label-member">
+        <span className="notranslate" translate="no">
+          Member
+        </span>
+        （普通用户）
       </span>
     );
   }
@@ -143,8 +168,20 @@ function SiteRoleLabel({ role }: { role: AdminRole }) {
   );
 }
 
-function siteRoleOptionLabel(role: AdminRole): string {
-  return role === "owner" ? "Admin（所有者）" : "Ops（运维）";
+function siteRoleOptionLabel(role: SiteRole): string {
+  if (role === "owner") return "Admin（所有者）";
+  if (role === "member") return "Member（普通用户）";
+  return "Ops（运维）";
+}
+
+function bindReasonCopy(reason: string | null): string {
+  if (!reason) return "";
+  if (reason === "BOUND_AGENT_DISABLED") return "已禁用";
+  if (reason === "AGENT_PRIVILEGED_FOR_SELF_SERVICE") return "高权限，不能绑定";
+  if (reason === "ACCOUNT_AGENT_ALREADY_BOUND") return "已绑定其他普通用户";
+  if (reason === "AGENT_HAS_EXISTING_TOKENS") return "仍有未撤销凭证";
+  if (reason === "AGENT_PRIVILEGE_UNAVAILABLE") return "无法判定资格";
+  return reason;
 }
 
 function loginMethodLabel(row: AdminRow): string {
@@ -255,7 +292,19 @@ export function AdminAccounts() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiDelete(`/api/admin/admins/${id}`),
+    mutationFn: (id: string) => {
+      const row = rows.find((item) => item.id === id);
+      if (row?.role === "member" && row.bindingId) {
+        return apiDelete(`/api/admin/admins/${id}`, {
+          impact: {
+            confirmed: true,
+            tokenSetVersion: row.tokenSetVersion,
+            bindingId: row.bindingId
+          }
+        });
+      }
+      return apiDelete(`/api/admin/admins/${id}`);
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin-accounts"] });
     }
@@ -301,6 +350,10 @@ export function AdminAccounts() {
             ／
             <span className="notranslate" translate="no">
               Ops
+            </span>
+            ／
+            <span className="notranslate" translate="no">
+              Member
             </span>
             ）。站点角色管登录与高危发权；授权角色在「角色权限」页配置，二者不是同一概念。
           </>
@@ -425,7 +478,7 @@ export function AdminAccounts() {
       )}
       {authRequired && (
         <p className="text-xs text-fg-muted" data-testid="admin-accounts-required-dual-roles">
-          当前为需登录模式：站点角色仅{" "}
+          当前为需登录模式：控制台站点角色仅{" "}
           <span className="notranslate" translate="no">
             Admin
           </span>
@@ -433,7 +486,15 @@ export function AdminAccounts() {
           <span className="notranslate" translate="no">
             Ops
           </span>
-          （运维）两档；高危发权与账户治理走所有者路径，日常治理走运维路径。不为{" "}
+          （运维）两档；高危发权与账户治理走所有者路径，日常治理走运维路径。所有者还可创建{" "}
+          <span className="notranslate" translate="no">
+            Member
+          </span>
+          （普通用户）并 1:1 绑定{" "}
+          <span className="notranslate" translate="no">
+            Agent
+          </span>
+          。不为{" "}
           <span className="notranslate" translate="no">
             Explorer
           </span>
@@ -456,6 +517,11 @@ export function AdminAccounts() {
                 <th>邮箱</th>
                 <th>显示名</th>
                 <th>站点角色</th>
+                {ownerView && (
+                  <th>
+                    绑定 <span className="notranslate" translate="no">Agent</span>
+                  </th>
+                )}
                 <th>状态</th>
                 {ownerView && <th>登录方式</th>}
                 {ownerView && <th>操作</th>}
@@ -482,6 +548,11 @@ export function AdminAccounts() {
                   <td data-testid={`admin-account-site-role-${row.id}`}>
                     <SiteRoleLabel role={row.role} />
                   </td>
+                  {ownerView && (
+                    <td className="notranslate" translate="no" data-testid={`admin-account-bound-agent-${row.id}`}>
+                      {row.role === "member" ? row.boundAgentName || row.boundAgentId || "未绑定" : "—"}
+                    </td>
+                  )}
                   <td>{row.enabled ? "启用" : "已禁用"}</td>
                   {ownerView && (
                     <td data-testid={`admin-login-methods-${row.id}`}>{loginMethodLabel(row)}</td>
@@ -579,7 +650,8 @@ function CreateAccountDialog({
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<AdminRole>("operator");
+  const [role, setRole] = useState<SiteRole>("operator");
+  const [boundAgentId, setBoundAgentId] = useState("");
   const [bindChecked, setBindChecked] = useState(false);
   const [bindingIssuer, setBindingIssuer] = useState("");
   const [bindingSub, setBindingSub] = useState("");
@@ -597,6 +669,12 @@ function CreateAccountDialog({
       ? { issuer: bindingIssuer.trim(), sub: bindingSub.trim(), email: bindingEmail.trim() }
       : null;
 
+  const bindableQuery = useQuery({
+    queryKey: ["admin-bindable-agents"],
+    queryFn: () => apiGet<{ agents: BindableAgent[] }>("/api/admin/admins/bindable-agents"),
+    enabled: role === "member"
+  });
+
   const createMutation = useMutation({
     mutationFn: (normalizedEmail: string | null) =>
       apiPost<{ admin: AdminRow }>("/api/admin/admins", {
@@ -604,8 +682,9 @@ function CreateAccountDialog({
         displayName: displayName || undefined,
         password: password || undefined,
         role,
-        ...(normalizedEmail ? { email: normalizedEmail } : {}),
-        ...(bindingDraft ? { oidcBinding: bindingDraft } : {})
+        ...(role === "member" ? { bound_agent_id: boundAgentId } : {}),
+        ...(role !== "member" && normalizedEmail ? { email: normalizedEmail } : {}),
+        ...(role !== "member" && bindingDraft ? { oidcBinding: bindingDraft } : {})
       }),
     onSuccess: async () => {
       setFormError(null);
@@ -616,6 +695,15 @@ function CreateAccountDialog({
 
   function onCreate(event: FormEvent) {
     event.preventDefault();
+    if (role === "member") {
+      if (!boundAgentId) {
+        setFormError("普通用户必须绑定一个 Agent 身份");
+        return;
+      }
+      setFormError(null);
+      createMutation.mutate(null);
+      return;
+    }
     const checked = normalizeAccountEmail(email);
     if (!checked.ok) {
       setFormError(checked.message);
@@ -653,6 +741,7 @@ function CreateAccountDialog({
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </label>
+          {role === "member" ? null : (
           <div className="grid gap-1">
             <label className="text-sm font-medium" htmlFor="admin-new-email">
               邮箱
@@ -670,6 +759,7 @@ function CreateAccountDialog({
             />
             <span className="text-xs text-fg-muted">{ACCOUNT_EMAIL_HINT}</span>
           </div>
+          )}
           {/* The role select must NOT stay inside the <label>: a label's text content
               also captures the control's own option text and the help text below it, so
               the accessible name of the select became a long blob. The label now names
@@ -683,11 +773,16 @@ function CreateAccountDialog({
               className="pl-input notranslate"
               translate="no"
               value={role}
-              onChange={(e) => setRole(e.target.value as AdminRole)}
+              onChange={(e) => {
+                const next = e.target.value as SiteRole;
+                setRole(next);
+                if (next === "member") setBindChecked(false);
+              }}
               data-testid="admin-create-site-role"
             >
               <option value="operator">{siteRoleOptionLabel("operator")}</option>
               <option value="owner">{siteRoleOptionLabel("owner")}</option>
+              <option value="member">{siteRoleOptionLabel("member")}</option>
             </select>
             <span className="text-xs text-fg-muted">
               <span className="notranslate" translate="no">
@@ -709,13 +804,60 @@ function CreateAccountDialog({
               <span className="notranslate" translate="no">
                 Admin
               </span>
-              （所有者）：另含登录账户治理。站点三档中的{" "}
+              （所有者）：另含登录账户治理              。
+              <span className="notranslate" translate="no">
+                Member
+              </span>
+              （普通用户）：登录自助工作台，须 1:1 绑定唯一{" "}
+              <span className="notranslate" translate="no">
+                Agent
+              </span>
+              。站点三档中的{" "}
               <span className="notranslate" translate="no">
                 Explorer
               </span>{" "}
               通常无登录账户，不在本页勾选。
             </span>
           </div>
+          {role === "member" ? (
+            <div className="grid gap-1">
+              <p className="text-xs text-fg-muted" data-testid="admin-create-member-bind-hint">
+                普通用户与绑定 <span className="notranslate" translate="no">Agent</span> 为 1:1。禁用、已绑定、有存量凭证或持有高权限的{" "}
+                <span className="notranslate" translate="no">Agent</span> 不能选择。
+              </p>
+              <label className="text-sm font-medium" htmlFor="admin-new-bound-agent">
+                绑定 <span className="notranslate" translate="no">Agent</span>
+              </label>
+              <select
+                id="admin-new-bound-agent"
+                className="pl-input notranslate"
+                translate="no"
+                value={boundAgentId}
+                onChange={(e) => setBoundAgentId(e.target.value)}
+                required
+                data-testid="admin-create-bound-agent"
+              >
+                <option value="">请选择可绑定身份</option>
+                {(bindableQuery.data?.agents ?? []).map((agent) => (
+                  <option key={agent.id} value={agent.id} disabled={!agent.bindable}>
+                    {agent.name || agent.id}
+                    {agent.bindable ? "" : `（${bindReasonCopy(agent.reason)}）`}
+                  </option>
+                ))}
+              </select>
+              {bindableQuery.isError ? (
+                <span className="text-xs text-danger">
+                  无法加载可绑定 <span className="notranslate" translate="no">Agent</span>，请稍后重试。
+                </span>
+              ) : null}
+              {role === "member" && (bindableQuery.data?.agents ?? []).every((agent) => !agent.bindable) && bindableQuery.isSuccess ? (
+                <span className="text-xs text-fg-muted">
+                  当前没有合规可绑定的 <span className="notranslate" translate="no">Agent</span>。请先准备启用、无存量凭证且非高权限的{" "}
+                  <span className="notranslate" translate="no">Agent</span>。
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <label className="grid gap-1">
             <span className="text-sm font-medium">初始密码</span>
             <input
@@ -732,7 +874,7 @@ function CreateAccountDialog({
               </span>
             )}
           </label>
-          {oidcEnabled && (
+          {oidcEnabled && role !== "member" && (
             <div className="grid gap-2">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input
@@ -845,7 +987,16 @@ function AccountDrawer({
   const [passwordSaved, setPasswordSaved] = useState(false);
   const [email, setEmail] = useState(row.email ?? "");
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [unbindOpen, setUnbindOpen] = useState(false);
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [rebindAgentId, setRebindAgentId] = useState("");
   const roleReasonId = useId();
+  const isMember = row.role === "member";
+  const bindableQuery = useQuery({
+    queryKey: ["admin-bindable-agents"],
+    queryFn: () => apiGet<{ agents: BindableAgent[] }>("/api/admin/admins/bindable-agents"),
+    enabled: isMember && !row.boundAgentId
+  });
 
   useEffect(() => {
     setEmail(row.email ?? "");
@@ -866,11 +1017,28 @@ function AccountDrawer({
     !(row.role === "owner" && row.enabled && localOwners.length === 1);
 
   function onRoleChange(next: AdminRole) {
+    if (isMember) return;
     if (next === "operator" && demoteBlocked) {
       // The 运维 option is disabled; a blocked change never reaches the interface.
       return;
     }
     onPatch({ role: next });
+  }
+
+  function confirmUnbind() {
+    if (!row.bindingId || row.tokenSetVersion == null || row.sessionVersion == null) return;
+    onPatch(
+      {
+        bound_agent_id: null,
+        sessionVersion: row.sessionVersion,
+        impact: {
+          confirmed: true,
+          tokenSetVersion: row.tokenSetVersion,
+          bindingId: row.bindingId
+        }
+      },
+      () => setUnbindOpen(false)
+    );
   }
 
   return (
@@ -910,6 +1078,7 @@ function AccountDrawer({
         )}
 
         <div className="pl-drawer-body">
+          {isMember ? null : (
           <section className="grid gap-1">
             <label className="text-sm font-medium" htmlFor={`admin-account-email-${row.id}`}>
               邮箱
@@ -953,11 +1122,18 @@ function AccountDrawer({
               </button>
             </div>
           </section>
+          )}
 
           <section className="grid gap-1">
             <label className="text-sm font-medium" htmlFor={`admin-account-role-${row.id}`}>
               站点角色
             </label>
+            {isMember ? (
+              <p className="text-sm" data-testid={`admin-account-role-select-${row.id}`}>
+                <SiteRoleLabel role="member" />
+                。不能跨主体类别改角色，须先关闭并移除原账号再新建。
+              </p>
+            ) : (
             <select
               id={`admin-account-role-${row.id}`}
               className="pl-input notranslate"
@@ -972,6 +1148,7 @@ function AccountDrawer({
               </option>
               <option value="owner">{siteRoleOptionLabel("owner")}</option>
             </select>
+            )}
             {demoteBlocked ? (
               <span
                 id={roleReasonId}
@@ -982,6 +1159,54 @@ function AccountDrawer({
               </span>
             ) : null}
           </section>
+
+          {isMember ? (
+            <section className="grid gap-2" data-testid={`admin-account-binding-${row.id}`}>
+              <span className="text-sm font-medium">
+                绑定 <span className="notranslate" translate="no">Agent</span>
+              </span>
+              <p className="text-sm notranslate" translate="no">
+                {row.boundAgentName || row.boundAgentId || "未绑定"}
+              </p>
+              {row.boundAgentId ? (
+                <button
+                  type="button"
+                  className="pl-btn pl-btn--danger-ghost"
+                  onClick={() => setUnbindOpen(true)}
+                  data-testid={`admin-account-unbind-${row.id}`}
+                >
+                  解绑
+                </button>
+              ) : (
+                <div className="grid gap-2">
+                  <select
+                    className="pl-input notranslate"
+                    translate="no"
+                    value={rebindAgentId}
+                    onChange={(e) => setRebindAgentId(e.target.value)}
+                    data-testid={`admin-account-rebind-${row.id}`}
+                  >
+                    <option value="">请选择可绑定身份</option>
+                    {(bindableQuery.data?.agents ?? []).map((agent) => (
+                      <option key={agent.id} value={agent.id} disabled={!agent.bindable}>
+                        {agent.name || agent.id}
+                        {agent.bindable ? "" : `（${bindReasonCopy(agent.reason)}）`}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="pl-btn pl-btn--primary"
+                    disabled={!rebindAgentId}
+                    onClick={() => onPatch({ bound_agent_id: rebindAgentId, sessionVersion: row.sessionVersion ?? undefined })}
+                    data-testid={`admin-account-rebind-save-${row.id}`}
+                  >
+                    保存绑定
+                  </button>
+                </div>
+              )}
+            </section>
+          ) : null}
 
           <section className="grid gap-1">
             <span className="text-sm font-medium">状态</span>
@@ -996,7 +1221,13 @@ function AccountDrawer({
                 <button
                   type="button"
                   className="pl-btn pl-btn--ghost"
-                  onClick={() => onPatch({ enabled: false })}
+                  onClick={() => {
+                    if (isMember && row.bindingId) {
+                      setDisableOpen(true);
+                      return;
+                    }
+                    onPatch({ enabled: false });
+                  }}
                   data-testid={`admin-account-toggle-${row.id}`}
                 >
                   禁用
@@ -1074,6 +1305,7 @@ function AccountDrawer({
             ) : null}
           </section>
 
+          {isMember ? null : (
           <section className="grid gap-1">
             <span className="text-sm font-medium">身份绑定</span>
             <OidcBindingSection
@@ -1083,6 +1315,7 @@ function AccountDrawer({
               onChanged={onChanged}
             />
           </section>
+          )}
         </div>
 
         <footer className="flex justify-end">
@@ -1105,6 +1338,47 @@ function AccountDrawer({
           )}
         </footer>
       </div>
+      <ConfirmDialog
+        open={unbindOpen}
+        tone="danger"
+        title="确认解绑"
+        description="解绑将关闭当前绑定批次，并撤销该批次下尚未撤销的凭证。请确认影响后继续。"
+        impactItems={[
+          `登录账户 ${row.id}`,
+          `绑定身份 ${row.boundAgentName || row.boundAgentId || "—"}`,
+          `将撤销本批尚未撤销的凭证 ${row.unrevokedTokenCount ?? 0} 枚`
+        ]}
+        confirmLabel="确认解绑"
+        onConfirm={confirmUnbind}
+        onOpenChange={setUnbindOpen}
+        data-testid={`admin-account-unbind-confirm-${row.id}`}
+      />
+      <ConfirmDialog
+        open={disableOpen}
+        tone="danger"
+        title="确认禁用普通用户"
+        description="禁用将关闭当前绑定批次，并撤销该批次下尚未撤销的凭证。重新启用不会自动恢复绑定。"
+        impactItems={[
+          `登录账户 ${row.id}`,
+          "将关闭绑定批次并撤销本批凭证"
+        ]}
+        confirmLabel="确认禁用"
+        onConfirm={() => {
+          onPatch(
+            {
+              enabled: false,
+              sessionVersion: row.sessionVersion ?? undefined,
+              impact: {
+                confirmed: true,
+                tokenSetVersion: row.tokenSetVersion,
+                bindingId: row.bindingId
+              }
+            },
+            () => setDisableOpen(false)
+          );
+        }}
+        onOpenChange={setDisableOpen}
+      />
     </div>
   );
 }
@@ -1134,6 +1408,9 @@ function DeleteAccountConfirm({
         <h2 className="mb-2 text-lg font-semibold">删除登录账户</h2>
         <p className="text-sm text-fg-muted">
           输入该登录账户以确认删除。此操作不可撤销。
+          {row.role === "member" && row.bindingId
+            ? " 删除普通用户将关闭绑定批次并撤销本批凭证。"
+            : ""}
         </p>
         <label className="mt-3 grid gap-1">
           <span className="text-sm font-medium">登录账户</span>

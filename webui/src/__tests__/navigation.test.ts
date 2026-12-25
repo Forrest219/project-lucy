@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { NAV_ICONS } from "../app/navIcons";
 import {
   findGroupIdForPathname,
+  memberNavItems,
   navGroups,
   topLevelEntry,
   type NavIconKey,
@@ -249,5 +250,20 @@ describe("navigation (shared sidebar config)", () => {
       expect(findGroupIdForPathname("/admin/accounts")).toBe("system-settings");
       expect(findGroupIdForPathname("/admin/version")).toBe("system-settings");
     });
+  });
+
+  it("keeps member portal navigation outside the 7-group control-plane sidebar", () => {
+    expect(memberNavItems.map((item) => item.to)).toEqual([
+      "/me",
+      "/me/tokens",
+      "/me/permissions",
+      "/me/audit",
+      "/help"
+    ]);
+    const controlPlaneRoutes = new Set(navGroups.flatMap((group) => group.items.map((item) => item.to)));
+    for (const item of memberNavItems) {
+      if (item.to === "/help") continue;
+      expect(controlPlaneRoutes.has(item.to)).toBe(false);
+    }
   });
 });

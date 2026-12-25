@@ -77,7 +77,9 @@ export type NavIconKey =
   | "configAudit"
   | "admins"
   | "branding"
-  | "versionInfo";
+  | "versionInfo"
+  | "help"
+  | "memberPermissions";
 
 /**
  * Spec 143: overview is no longer a pinned top-level entry. Kept as a named
@@ -425,6 +427,67 @@ export const navGroups: Array<{
 ];
 
 /**
+ * REQ-0311 普通用户自助工作台侧栏。独立导出，不得并入 `navGroups`。
+ * 管理员控制面仍是 7 组 / 28 项。
+ */
+export const memberNavItems: NavItem[] = [
+  {
+    id: "me-overview",
+    label: "概览",
+    to: "/me",
+    handbookSection: "user-portal",
+    iconKey: "overview",
+    active: (path) => path === "/me",
+    description: "查看绑定 Agent、凭证配额与近期调用摘要。",
+    keywords: ["自助工作台", "User Portal", "普通用户"]
+  },
+  {
+    id: "me-tokens",
+    label: "我的凭证",
+    to: "/me/tokens",
+    handbookSection: "user-portal-tokens",
+    iconKey: "tokens",
+    active: (path) => path === "/me/tokens" || path.startsWith("/me/tokens/"),
+    description: "签发、续期与吊销本人本批 MCP Token。",
+    keywords: ["Token", "凭证", "MCP"]
+  },
+  {
+    id: "me-permissions",
+    label: "我的权限",
+    to: "/me/permissions",
+    handbookSection: "user-portal-permissions",
+    iconKey: "memberPermissions",
+    active: (path) => path === "/me/permissions" || path.startsWith("/me/permissions/"),
+    description: "只读核验个人数据权限与工具权限。",
+    keywords: ["权限", "数据权限", "工具权限"]
+  },
+  {
+    id: "me-audit",
+    label: "我的访问日志",
+    to: "/me/audit",
+    handbookSection: "user-portal-audit",
+    iconKey: "audit",
+    active: (path) => path === "/me/audit" || path.startsWith("/me/audit/"),
+    description: "查询本人本批凭证产生的 MCP 调用记录。",
+    keywords: ["访问日志", "审计", "调用"]
+  },
+  {
+    id: "me-help",
+    label: "帮助",
+    to: "/help",
+    handbookSection: "user-portal",
+    iconKey: "help",
+    active: (path) => path === "/help" || path.startsWith("/help/"),
+    description: "打开内置系统手册与操作说明。",
+    keywords: ["手册", "帮助", "Help"]
+  }
+];
+
+export function isMemberPortalPath(pathname: string): boolean {
+  return pathname === "/me" || pathname.startsWith("/me/");
+}
+
+/**
  * Find the canonical sidebar group id that owns a given pathname. Used by
  * `AppFrame` to auto-expand the group that contains the active route so
  * users never get stranded with an empty collapsed section. Returns
@@ -443,6 +506,9 @@ export function findGroupIdForPathname(pathname: string): string | undefined {
 /** Browser tab label. Overview first screen uses productTitle only. */
 export function findPageLabelForPathname(pathname: string): string | null {
   if (pathname === "/overview" || pathname === "/") return null;
+  for (const item of memberNavItems) {
+    if (item.to !== "/help" && item.active(pathname)) return item.label;
+  }
   for (const group of navGroups) {
     for (const item of group.items) {
       if (item.active(pathname)) {

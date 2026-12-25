@@ -116,6 +116,8 @@ export interface Identity {
   evalMark?: boolean;
   /** REQ-0119 — resolved from Agent config on each admission (hot-read). */
   workloadClass?: "interactive" | "integration";
+  /** REQ-0311 — opaque portal token_id after full-hash match. Never inferred from prefix. */
+  tokenId?: string;
 }
 
 export type IdentifyFailureReason =
@@ -413,11 +415,24 @@ export function createConfirmedTokenHashResolver(
 }
 
 /** Immutable Bearer lookup for a single confirmed authority snapshot. */
+async function attachPortalTokenId(result: IdentifyResult, tokenHash: string): Promise<IdentifyResult> {
+  if (!result.ok) return result;
+  try {
+    const { lookupTokenIdByHash } = await import("../portal/store.js");
+    const tokenId = await lookupTokenIdByHash(tokenHash);
+    if (tokenId) result.identity.tokenId = tokenId;
+  } catch {
+    // Portal store unavailable: leave tokenId unset so personal logs stay empty rather than guessed.
+  }
+  return result;
+}
+
 export function createConfirmedBearerResolver(config: AccessConfig, revokedTokenHashes: Iterable<string>): IdentifyBearer {
   const resolve = createConfirmedTokenHashResolver(config, revokedTokenHashes);
   return async (authHeader, sessionId) => {
     const tokenHash = hashRequestBearer(authHeader);
-    return tokenHash ? resolve(tokenHash, sessionId) : { ok: false, reason: "missing_bearer" };
+    if (!tokenHash) return { ok: false, reason: "missing_bearer" };
+    return attachPortalTokenId(resolve(tokenHash, sessionId), tokenHash);
   };
 }
 
@@ -441,10 +456,13 @@ export async function identifyRequestDetailed(
       const hashHit = hashes.some((candidate) => candidate === tokenHash || candidate.toLowerCase() === tokenHash);
       const legacyHit = !hashHit && plaintextTokenMatches(t.value, token);
       if (!hashHit && !legacyHit) continue;
-      return identifyMatchedToken(
-        { userId: user.id, token: t, workloadClass: user.workloadClass },
-        tokenHashPrefix,
-        sessionId
+      return attachPortalTokenId(
+        identifyMatchedToken(
+          { userId: user.id, token: t, workloadClass: user.workloadClass },
+          tokenHashPrefix,
+          sessionId
+        ),
+        tokenHash
       );
     }
   }

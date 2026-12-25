@@ -5,11 +5,12 @@
 | 套件 ID | `UAT-SUITE-USER-SELF-SERVICE-PORTAL` |
 | 关联需求 | `REQ-0311` |
 | 目标版本 | `v0.46.0` |
-| 当前状态 | `NOT RUN`（S2 v0.2 终稿已确权，导航 IA 已独立确认，未获开发授权） |
+| 当前状态 | `FAIL`（[2026-12-24 跑次](runs/2026-12-24-cursor-req0311-lean-docker/report.md)；USP-01／USP-15 失败，其余未全量或 BLOCKED；UAT-MIP NOT RUN） |
 | 关联 Spec | [`lucy-20261224-req0311-user-self-service-portal-spec.md`](../../../../specs/lucy-20261224-req0311-user-self-service-portal-spec.md) |
 | 关联 Plan | [`lucy-20261224-req0311-user-self-service-portal-plan.md`](../../../../plans/lucy-20261224-req0311-user-self-service-portal-plan.md) |
 | 用例清单 | [`cases.md`](cases.md) |
 | 测试夹具 | [`fixtures.md`](fixtures.md) |
+| 跑次 | [`runs/README.md`](runs/README.md) |
 | 确权依据 | [S2 终稿确权与导航独立确认记录](../../../../reviews/2026-12-24-req0311-s2-final-review.md) |
 | 最后更新 | 2026-12-24 |
 

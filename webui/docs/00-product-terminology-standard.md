@@ -228,6 +228,13 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | WebUI Admin | 登录账户 | WebUI 控制面账户 | 超管（除非专指所有者）、用户（易与 Agent 混淆） | WO-62：本地登录主体，非 MCP Agent |
 | WebUI Admin Owner | 所有者 | 所有者 | 超管（主术语）、管理者（可用作叙述同义） | 可管理其他登录账户 |
 | WebUI Admin Operator | 运维 | 运维人员 | 管理员（易与所有者混淆）、普通用户 | 日常连接 / 语义 / Eval / Agent Role；不可管登录账户 |
+| Binding Period | 绑定批次 | Binding Period | 会话、登录批次 | 从一次绑定成功到该绑定结束的个人访问范围 |
+| User Portal | 自助工作台 | User Portal | 管理控制台、运维控制台（作门户主称） | 面向终端普通用户的独立自助 WebUI 区域（`/me*`） |
+| Member | 普通用户 | Member | 运维、Explorer、问数 Agent | 非控制面终端使用者的账号角色（`role = "member"`），由管理员预先与 1 个 Agent 建立 1:1 绑定 |
+| Bound Agent | 绑定 Agent | Bound Agent | 所属 Agent（作门户主称） | 由管理员预先分配并与普通用户账号 1:1 关联的唯一 MCP Agent 身份 |
+| My Tokens | 我的凭证 | My Tokens | Token 凭据（管理页主称） | 普通用户管理个人绑定 Agent 名下 MCP Token 的自助页面（`/me/tokens`） |
+| My Permissions | 我的权限 | My Permissions | 角色权限（管理页主称） | 普通用户只读核验个人数据权限与工具调用权限的自助页面（`/me/permissions`） |
+| My Access Logs | 我的访问日志 | My Access Logs | 访问日志（管理页主称） | 普通用户只读查询与排查个人 MCP 调用记录的自助页面（`/me/audit`） |
 | WebUI Login | 登录 | 控制面登录 | Sign in 裸用 | `/login` |
 | Customer Branding | 品牌外观 | 客户品牌 | 白标、换皮、皮肤（作导航/标题） | Spec 126：`/admin/branding` |
 | Deployment License | 部署许可 | 软件许可、License | 授权（与数据 ACL 混淆）、激活（与语义生效混淆） | 历史对照。Spec 175 v0.2 起从产品移除，不再作为交付概念 |
@@ -1155,6 +1162,18 @@ Protected terms（DOM 须 `translate="no"` + `notranslate`）：`Admin`、`Ops`�
 | Metric Sidecar Discovery | 指标旁路发现 | 指标执行引擎、强制口径路由 | 受 `LUCY_METRICS_MCP_ENABLED` 与既有 ACL 门控的只读 MCP 工具（`lucy_metric_search` / `lucy_metric_read`），仅服务已认证指标发现，不改查数主路径 |
 
 - **Protected terms（保留英文原词，不做生硬直译）**：`metrics/`、`YAML`、`CSV`、`SQL`、`.xlsx`、工作表名、单元格地址、文件名、`measure_ref`、`binding`、`status`、`domain`、`name`、`dryRun`、`allowPartial`、`lucy_metric_search`、`lucy_metric_read`、`LUCY_METRICS_MCP_ENABLED`。
+
+### 4.19 自助工作台（REQ-0311）
+
+| Canonical Term | UI 主术语 | 允许补充说法 | 禁止文案 | 说明 |
+|---|---|---|---|---|
+| Binding Period | 绑定批次 | Binding Period | 会话、登录批次 | 从一次绑定成功到该绑定结束的个人访问范围 |
+| User Portal | 自助工作台 | User Portal | 管理控制台 | `/me*` 独立导航壳层 |
+| Member | 普通用户 | Member | 运维、普通管理员 | `role = "member"` |
+| Bound Agent | 绑定 Agent | Bound Agent | 所属用户 | 与普通用户 1:1 |
+| My Tokens | 我的凭证 | — | Token 凭据 | `/me/tokens` |
+| My Permissions | 我的权限 | — | 角色权限 | `/me/permissions`；页内 Tab 为数据权限 / 工具权限 |
+| My Access Logs | 我的访问日志 | — | 访问日志 | `/me/audit` |
 
 ## 5. 新术语登记流程
 

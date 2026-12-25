@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LoginPage } from "../pages/Login";
-import { AuthProvider, useAuth, useAuthOptional } from "../lib/auth";
+import { AuthProvider, isControlPlaneRole, isMemberRole, useAuth, useAuthOptional } from "../lib/auth";
 import { ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
@@ -29,7 +29,7 @@ import { setDisplayWriteBeginHandler, setDisplayWriteSettledHandler } from "../l
 import { catalogReloadsQueryOptions, DISPLAY_SCOPE_QUERY_KEYS, mcpRuntimeStatusQueryOptions, projectQueryOptions, sourcesQueryOptions } from "../lib/displayQueryOptions";
 import { prefetchAdminGovernanceListQueries } from "../lib/adminGovernanceListPrefetch";
 import { isChunkLoadError, lazyRoute, type LazyRoute } from "../lib/routeChunkRecovery";
-import { findGroupIdForPathname, findPageLabelForPathname, navGroups } from "./navigation";
+import { findGroupIdForPathname, findPageLabelForPathname, isMemberPortalPath, memberNavItems, navGroups } from "./navigation";
 import { NAV_ICONS } from "./navIcons";
 
 // Spec 174 §6 — business pages and large drawers load lazily; AuthProvider, the
@@ -79,6 +79,10 @@ const ConnectionTestRoute = lazyRoute(() => import("../pages/connections/Connect
 const HelpCenterRoute = lazyRoute(() => import("../pages/HelpCenter"), "HelpCenter");
 const CallMonitorRoute = lazyRoute(() => import("../pages/ops/CallMonitor"), "CallMonitor");
 const ObjectDetailDrawerRoute = lazyRoute(() => import("../components/ObjectDetailDrawer"), "ObjectDetailDrawer");
+const MeOverviewRoute = lazyRoute(() => import("../pages/me/MeOverview"), "MeOverview");
+const MeTokensRoute = lazyRoute(() => import("../pages/me/MeTokens"), "MeTokens");
+const MePermissionsRoute = lazyRoute(() => import("../pages/me/MePermissions"), "MePermissions");
+const MeAuditRoute = lazyRoute(() => import("../pages/me/MeAudit"), "MeAudit");
 
 const {
   Catalog,
@@ -122,7 +126,11 @@ const {
   ConnectionTest,
   HelpCenter,
   CallMonitor,
-  ObjectDetailDrawer
+  ObjectDetailDrawer,
+  MeOverview,
+  MeTokens,
+  MePermissions,
+  MeAudit
 } = {
   Catalog: CatalogRoute.Component,
   JoinEditor: JoinEditorRoute.Component,
@@ -165,7 +173,11 @@ const {
   ConnectionTest: ConnectionTestRoute.Component,
   HelpCenter: HelpCenterRoute.Component,
   CallMonitor: CallMonitorRoute.Component,
-  ObjectDetailDrawer: ObjectDetailDrawerRoute.Component
+  ObjectDetailDrawer: ObjectDetailDrawerRoute.Component,
+  MeOverview: MeOverviewRoute.Component,
+  MeTokens: MeTokensRoute.Component,
+  MePermissions: MePermissionsRoute.Component,
+  MeAudit: MeAuditRoute.Component
 };
 
 /** Route path → chunk + display queries that may start in parallel with the chunk. */
@@ -194,7 +206,11 @@ const ROUTE_PRELOADS: Array<{ match: (path: string) => boolean; route: LazyRoute
   { match: (p) => p === "/ops/calls", route: CallMonitorRoute },
   { match: (p) => p === "/wiki", route: WikiEditorRoute },
   { match: (p) => p === "/skills", route: SkillListRoute },
-  { match: (p) => p === "/metrics" || p.startsWith("/metrics/"), route: MetricsRoute }
+  { match: (p) => p === "/metrics" || p.startsWith("/metrics/"), route: MetricsRoute },
+  { match: (p) => p === "/me", route: MeOverviewRoute },
+  { match: (p) => p === "/me/tokens", route: MeTokensRoute },
+  { match: (p) => p === "/me/permissions", route: MePermissionsRoute },
+  { match: (p) => p === "/me/audit", route: MeAuditRoute }
 ];
 
 function preloadRouteChunk(pathname: string): void {
@@ -373,6 +389,8 @@ export function AppFrame() {
   const { data: branding } = useBranding();
   useBrandingDocumentHead(findPageLabelForPathname(location.pathname));
   const isHelpRoute = location.pathname === "/help" || location.pathname.startsWith("/help/");
+  const isMember = isMemberRole(auth?.status?.me?.role);
+  const homePath = isMember ? "/me" : "/overview";
   const appShellClass = [
     "pl-app-shell",
     isHelpRoute ? "pl-app-shell--help" : ""
@@ -443,12 +461,12 @@ export function AppFrame() {
       <div className={appShellClass}>
         <aside className="pl-sidebar">
         <Link
-          to="/overview"
+          to={homePath}
           className="pl-brand-block notranslate"
           translate="no"
           data-testid="sidebar-brand"
-          aria-label="返回系统概览"
-          title="返回系统概览"
+          aria-label={isMember ? "返回概览" : "返回系统概览"}
+          title={isMember ? "返回概览" : "返回系统概览"}
         >
           <BrandMark productTitle={productTitle} logoUrl={logoUrl} />
           <div className="pl-brand-text">
@@ -488,8 +506,31 @@ export function AppFrame() {
           </button>
         </div>
 
-        <nav className="pl-nav" aria-label="主导航">
-          {navGroups.map((group) => {
+        <nav className="pl-nav" aria-label={isMember ? "自助工作台导航" : "主导航"}>
+          {isMember ? (
+            <section className="pl-nav-section" data-testid="nav-group-member-portal" data-open="true">
+              <div className="pl-nav-group-items" data-testid="nav-group-items-member-portal">
+                {memberNavItems.map((item) => {
+                  const active = item.active(location.pathname);
+                  const ItemIcon = NAV_ICONS[item.iconKey];
+                  return (
+                    <Link
+                      aria-current={active ? "page" : undefined}
+                      className={navLinkClass(active, "child")}
+                      key={item.id}
+                      to={item.to}
+                      data-testid={`nav-link-${item.id}`}
+                      onMouseEnter={() => preloadRouteChunk(item.to)}
+                      onFocus={() => preloadRouteChunk(item.to)}
+                    >
+                      <ItemIcon aria-hidden="true" className="size-4" />
+                      <span className="notranslate" translate="no">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ) : navGroups.map((group) => {
             const isOpen = !collapsedGroups.has(group.id);
             const GroupIcon = GROUP_ICONS[group.id];
             return (
@@ -564,6 +605,10 @@ export function AppFrame() {
             <RouteChunkBoundary resetKey={location.pathname}>
             <Suspense fallback={<RouteChunkFallback />}>
             <Routes>
+            <Route path="/me" element={<MeOverview />} />
+            <Route path="/me/tokens" element={<MeTokens />} />
+            <Route path="/me/permissions" element={<MePermissions />} />
+            <Route path="/me/audit" element={<MeAudit />} />
             <Route path="/overview" element={<Onboarding />} />
             <Route path="/ops/calls" element={<CallMonitor />} />
             <Route path="/onboarding" element={<OnboardingRedirect />} />
@@ -637,6 +682,7 @@ export function AppFrame() {
         <CommandPalette
           open={commandPaletteOpen}
           onClose={() => setCommandPaletteOpen(false)}
+          scope={isMember ? "member" : "admin"}
         />
       </div>
     </div>
@@ -683,6 +729,30 @@ function RequireAuth({ children }: { children: ReactNode }) {
   }
   if (status?.mode === "bootstrap" || status?.mode === "unavailable") {
     return <Navigate to="/login" replace />;
+  }
+  return <RoleRouteGate>{children}</RoleRouteGate>;
+}
+
+function isHelpUiPath(pathname: string): boolean {
+  return pathname === "/help" || pathname.startsWith("/help/");
+}
+
+/** Members stay on `/me*` + `/help`; control-plane roles cannot open `/me*`. */
+function RoleRouteGate({ children }: { children: ReactNode }) {
+  const { status, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return <>{children}</>;
+  const memberPath = isMemberPortalPath(location.pathname);
+  const helpPath = isHelpUiPath(location.pathname);
+  if (!status?.me) {
+    if (memberPath) return <Navigate to="/overview" replace />;
+    return <>{children}</>;
+  }
+  if (isMemberRole(status.me.role) && !memberPath && !helpPath) {
+    return <Navigate to="/me" replace />;
+  }
+  if (isControlPlaneRole(status.me.role) && memberPath) {
+    return <Navigate to="/overview" replace />;
   }
   return <>{children}</>;
 }

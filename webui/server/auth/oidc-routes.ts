@@ -1,7 +1,9 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { findOidcBinding, loadAdminsConfig, resolveAuthMode } from "./admins-store.js";
-import { ensureAccountUid, issueSession, revokeUndeliveredSession } from "./account-state.js";
+import { ensureAccountUid, issueMemberSession, issueSession, revokeUndeliveredSession } from "./account-state.js";
+import { findPortalAccountByOidc } from "../portal/store.js";
+import { isGovernanceWalAvailable } from "../portal/eligibility.js";
 import { exchangeAuthorizationCode, verifyIdToken } from "./oidc-client.js";
 import { getStartupOidcRuntimeView } from "./oidc-runtime.js";
 import { OidcTransactionStore } from "./oidc-transactions.js";
@@ -297,6 +299,35 @@ export function registerOidcRoutes(app: FastifyInstance): void {
       return redirectLoginError(reply, "OIDC_ACCOUNT_UNAVAILABLE");
     }
     const match = findOidcBinding(config, claims.iss, claims.sub);
+    const portalMatch = !match && (await isGovernanceWalAvailable())
+      ? await findPortalAccountByOidc(claims.iss, claims.sub)
+      : undefined;
+    if (!match && portalMatch) {
+      if (!portalMatch.enabled) {
+        await recordAuthEvent({
+          kind: "login_failure",
+          request,
+          actor: "anonymous",
+          actorType: "anonymous",
+          summary: { method: "oidc", reason: "account_unavailable", targetId: portalMatch.id }
+        });
+        return redirectLoginError(reply, "OIDC_ACCOUNT_UNAVAILABLE");
+      }
+      const session = await issueMemberSession(portalMatch);
+      if (!session.ok) {
+        return redirectLoginError(reply, session.status === 401 ? "OIDC_ACCOUNT_UNAVAILABLE" : "AUTH_STATE_UNAVAILABLE");
+      }
+      if (!(await recordAuthEvent({ kind: "login_success", request, actor: portalMatch.id, summary: { method: "oidc" } }))) {
+        await revokeUndeliveredSession(session.token);
+        return redirectLoginError(reply, "AUTH_STATE_UNAVAILABLE");
+      }
+      reply.header("Set-Cookie", [
+        transactionClearCookie(cookiePath),
+        buildSessionCookie(session.token, session.exp)
+      ]);
+      const dest = tx.returnTo === "/overview" ? "/me" : tx.returnTo;
+      return reply.code(303).header("Location", dest).send();
+    }
     if (!match) {
       await recordAuthEvent({
         kind: "login_failure",

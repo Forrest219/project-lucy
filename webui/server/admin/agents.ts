@@ -24,6 +24,7 @@ import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
 import { stringifySafe } from "../yaml-safe";
 import { parseAccessConfigText } from "../proxy/identity.js";
+import { refuseIfAgentBindingActive, refuseIfAgentPrivilegeChangeActive } from "../portal/binding-guard.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   accessWriteResponseBody,
@@ -2819,6 +2820,23 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (versionMode.mode === "object") return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "目标 Agent 已删除或变化，请保留草稿并读取最新状态。" } });
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
     }
+    const privilegePatch = request.body?.patch ?? {};
+    if (
+      privilegePatch.roles !== undefined ||
+      privilegePatch.role !== undefined ||
+      privilegePatch.delegated_from !== undefined
+    ) {
+      const currentUser = config.users[userIndex];
+      const nextUser = {
+        ...currentUser,
+        ...(privilegePatch.roles !== undefined ? { roles: privilegePatch.roles as string[] } : {}),
+        ...(privilegePatch.role !== undefined ? { role: privilegePatch.role as string } : {}),
+        ...(privilegePatch.delegated_from !== undefined
+          ? { delegated_from: privilegePatch.delegated_from as string | undefined }
+          : {})
+      };
+      if (await refuseIfAgentPrivilegeChangeActive(reply, request.params.userId, nextUser)) return;
+    }
     if (versionMode.mode === "object") {
       try {
         assertAgentObjectBaseline(config, request.params.userId, versionMode.baseObjectVersion);
@@ -3438,6 +3456,7 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (request.body?.baseObjectVersion) return reply.status(409).send({ ok: false, error: { code: "OBJECT_TARGET_CHANGED", message: "目标 Agent 已删除或变化，请保留草稿并读取最新状态。" } });
       return reply.status(404).send({ ok: false, error: { code: "AGENT_NOT_FOUND", message: `Agent '${request.params.userId}' not found` } });
     }
+    if (await refuseIfAgentBindingActive(reply, request.params.userId)) return;
 
     // REQ-0161 §5.1／§5.2.1 + REQ-0170 SC-06 — 删除绑定控制面写或仅承载宽包的 Agent ⇒ owner。
     {

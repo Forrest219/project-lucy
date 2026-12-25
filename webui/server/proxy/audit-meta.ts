@@ -13,6 +13,7 @@ export async function buildAccessLogAuditMeta(
   const tokenMeta: Partial<AccessLogEntry> = {
     tokenLabel: identity.tokenLabel,
     tokenHashPrefix: identity.tokenHashPrefix,
+    ...(identity.tokenId ? { tokenId: identity.tokenId } : {}),
     clientVersion: identity.clientVersion,
     decisionReason,
     policyVersion: runtimePv,

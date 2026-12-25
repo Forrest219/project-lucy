@@ -46,6 +46,17 @@ import {
 } from "./account-state.js";
 import { getStartupOidcRuntimeView } from "./oidc-runtime.js";
 import { runAsPublicEntry } from "../public-entry-surface.js";
+import { findPortalAccountById, findPortalAccountByOidc } from "../portal/store.js";
+import { isGovernanceWalAvailable } from "../portal/eligibility.js";
+import { getActiveBindingByAccountUid } from "../portal/store.js";
+import { issueMemberSession } from "./account-state.js";
+import {
+  createMemberAccount,
+  deleteMemberAccount,
+  listOwnerPortalAccounts,
+  patchMemberAccount
+} from "../portal/admin-routes.js";
+import type { WalTokenRoutePort } from "../admin/tokens.js";
 
 // Verified against when the account is unknown/disabled so both paths cost one scrypt (no existence oracle).
 let dummyHash: Promise<string> | null = null;
@@ -63,11 +74,14 @@ const AUTH_CONFIG_UNAVAILABLE = {
 
 export function registerAuthRoutes(app: FastifyInstance): void {
   // P1-84 类 B：Session 感知读在标记上下文内服务（每请求鉴权结论；禁共享缓存）。
-  app.get("/api/auth/status", async (request) => runAsPublicEntry(async () => {
+  app.get("/api/auth/status", async (request, reply) => runAsPublicEntry(async () => {
+    reply.header("Cache-Control", "private, no-store");
     const mode = await resolveAuthMode();
     const me = request.lucyAdmin?.admin
       ? publicAdminView(request.lucyAdmin.admin)
-      : null;
+      : request.lucyAdmin?.member
+        ? await memberPublicView(request.lucyAdmin.member)
+        : null;
     // Derived from the startup cache; the unauthenticated path never reads a file.
     const runtime = await getStartupOidcRuntimeView();
     const methods = mode === "required" && runtime.enabled ? ["local", "oidc"] : ["local"];
@@ -83,6 +97,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   }));
 
   app.get("/api/auth/me", async (request, reply) => {
+    reply.header("Cache-Control", "private, no-store");
     const mode = await resolveAuthMode();
     if (mode === "open") {
       return {
@@ -98,6 +113,9 @@ export function registerAuthRoutes(app: FastifyInstance): void {
           }
         }
       };
+    }
+    if (request.lucyAdmin?.member) {
+      return { ok: true, data: { mode, me: await memberPublicView(request.lucyAdmin.member) } };
     }
     if (!request.lucyAdmin?.admin) {
       return reply.status(401).send({
@@ -144,6 +162,39 @@ export function registerAuthRoutes(app: FastifyInstance): void {
 
     const config = await loadAdminsConfig({ fresh: true });
     const found = findAdmin(config, adminId);
+    let portalHit;
+    try {
+      portalHit = (await isGovernanceWalAvailable()) ? await findPortalAccountById(adminId) : undefined;
+    } catch {
+      portalHit = undefined;
+    }
+    if (found && portalHit) {
+      return reply.status(401).send(AUTH_INVALID);
+    }
+    if (!found && portalHit) {
+      const member = portalHit.enabled ? portalHit : undefined;
+      const memberVerified = await verifyPassword(password, member?.password_hash || (await getDummyHash()));
+      if (!member?.password_hash || !memberVerified) {
+        await recordAuthEvent({
+          kind: "login_failure",
+          request,
+          actor: "anonymous",
+          actorType: "anonymous",
+          summary: { method: "local", reason: "invalid_credentials", attemptedIdDigest: attemptedIdDigest(adminId) }
+        });
+        return reply.status(401).send(AUTH_INVALID);
+      }
+      await clearLoginFailures(request, adminId);
+      const session = await issueMemberSession(member);
+      if (!session.ok) {
+        return session.status === 401 ? reply.status(401).send(AUTH_INVALID) : reply.status(503).send(AUTH_STATE_UNAVAILABLE);
+      }
+      if (!(await recordAuthEvent({ kind: "login_success", request, actor: member.id, summary: { method: "local" } }))) {
+        return reply.status(503).send(AUTH_STATE_UNAVAILABLE);
+      }
+      setSessionCookie(reply, session.token, session.exp);
+      return { ok: true, data: { me: await memberPublicView(member) } };
+    }
     const admin = found?.enabled ? found : undefined;
     const verified = await verifyPassword(password, admin?.password_hash || (await getDummyHash()));
     if (!admin?.password_hash || !verified) {
@@ -351,7 +402,20 @@ function recoveryOwnerFloorBroken(config: AdminsConfig): boolean {
   return countEnabledOwnersWithLocalPassword(config) < 1;
 }
 
-export function registerAdminAccountRoutes(app: FastifyInstance): void {
+async function memberPublicView(member: { id: string; display_name: string; enabled: boolean; created_at: string; account_uid: string }) {
+  const binding = await getActiveBindingByAccountUid(member.account_uid);
+  return {
+    id: member.id,
+    displayName: member.display_name,
+    role: "member" as const,
+    enabled: member.enabled,
+    createdAt: member.created_at,
+    bound_agent: binding ? { id: binding.bound_agent_id, name: binding.bound_agent_id, enabled: true } : null
+  };
+}
+
+export function registerAdminAccountRoutes(app: FastifyInstance, options?: { wal?: WalTokenRoutePort }): void {
+  const wal = options?.wal;
   app.get("/api/admin/admins", async (request, reply) => {
     const mode = await resolveAuthMode();
     if (mode === "open") {
@@ -380,11 +444,13 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     const config = await loadAdminsConfig({ fresh: true });
     // Owners see the login methods and the identity bindings; operators do not.
     const isOwner = request.lucyAdmin?.admin?.role === "owner";
+    const admins = config.admins.map((admin) => (isOwner ? ownerAdminView(admin) : publicAdminView(admin)));
+    const members = isOwner ? await listOwnerPortalAccounts() : [];
     return {
       ok: true,
       data: {
         mode,
-        admins: config.admins.map((admin) => (isOwner ? ownerAdminView(admin) : publicAdminView(admin)))
+        admins: [...admins, ...members]
       }
     };
   });
@@ -394,8 +460,9 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
       adminId?: string;
       displayName?: string;
       password?: string;
-      role?: WebuiAdminRole | "admin" | "";
+      role?: WebuiAdminRole | "admin" | "member" | "";
       email?: string | null;
+      bound_agent_id?: string;
       oidcBinding?: { issuer?: string; sub?: string; email?: string };
     };
   }>("/api/admin/admins", async (request, reply) => {
@@ -406,6 +473,16 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
       });
     }
     if (!(await requireOwner(request, reply))) return;
+
+    if (request.body?.role === "member") {
+      return createMemberAccount(request, reply, wal);
+    }
+    if (request.body?.bound_agent_id) {
+      return reply.status(400).send({
+        ok: false,
+        error: { code: "BOUND_AGENT_MEMBER_ONLY", message: "只有普通用户可以设置绑定" }
+      });
+    }
 
     const adminId = request.body?.adminId?.trim() ?? "";
     const displayName = request.body?.displayName?.trim() || adminId;
@@ -546,10 +623,13 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     Body: {
       displayName?: string;
       password?: string;
-      role?: WebuiAdminRole | "admin" | "";
+      role?: WebuiAdminRole | "admin" | "member" | "";
       enabled?: boolean;
       removeLocalPassword?: boolean;
       email?: string | null;
+      bound_agent_id?: string | null;
+      sessionVersion?: number;
+      impact?: { confirmed?: boolean; tokenSetVersion?: number; bindingId?: string };
     };
   }>("/api/admin/admins/:adminId", async (request, reply) => {
     if ((await resolveAuthMode()) !== "required") {
@@ -561,6 +641,8 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     if (!(await requireOwner(request, reply))) return;
 
     const { adminId } = request.params;
+    const memberPatched = await patchMemberAccount(request as never, reply, wal);
+    if (reply.sent || memberPatched !== undefined) return memberPatched;
     return withAdminsWrite(async () => {
     const config = await loadAdminsConfig({ fresh: true });
     const index = config.admins.findIndex((a) => a.id === adminId);
@@ -749,6 +831,8 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
     if (!(await requireOwner(request, reply))) return;
 
     const { adminId } = request.params;
+    const memberDeleted = await deleteMemberAccount(request as never, reply, wal);
+    if (reply.sent || memberDeleted !== undefined) return memberDeleted;
     return withAdminsWrite(async () => {
     const config = await loadAdminsConfig({ fresh: true });
     const target = findAdmin(config, adminId);
