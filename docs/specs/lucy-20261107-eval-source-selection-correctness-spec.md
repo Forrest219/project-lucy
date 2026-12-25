@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-11-07（v0.5 终稿 2026-12-25）/ **`v0.45.0`**（原 `0.30.0` P0-6 迁入 `v0.45.0` 飞轮核心轨道） |
 | 台账号 | 无 |
 | 功能编号 / 优先级 | 需求池 **REQ-030-025**（原清单 **P0-6**）／**P1（0.45 飞轮核心）**；最小面挂 **REQ-030-019**／**REQ-030-020** |
-| 状态 | S2｜终稿已确权（v0.5，2026-12-25 R2-F 独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req030-025-s2-independent-review.md)）；设计冻结，未获运行开发授权；UAT NOT RUN |
-| 阶段 | S2 |
+| 状态 | S5｜功能合同已收口（v0.5，2026-12-25 隔离 Docker `lean` 11/11 全 PASS，真实前台 Chrome 分列计时通过；见[收口记录](../reviews/2026-12-25-req030-025-s5-closure-record.md)）；≠ 可上线 |
+| 阶段 | S5 |
 | 授权边界 | 本文件**不授权改代码**。S2 终稿确权 ≠ 开发授权；改运行代码须另获委托人 `v0.45.0` 开发授权（S3） |
 | 决策来源 | 2026-11-06 CFO 选表误报（**检出缺口**）＋ 2026-11-07 沟通实录：五域（损益／资金／资产／Token／GPU）日跑测评承诺；误报防线 **G6＋G8** |
 | 需求来源 | [需求池 REQ-030-025](../plans/lucy-20261102-lucy-0-30-0-requirement-pool-plan.md)；[误报防线 §4.6 G6／§4.8 G8](../plans/lucy-20261107-misreport-defense-and-stored-user-experience-plan.md)；[功能清单池 P0-6](../plans/lucy-20261107-lucy-0-30-feature-inventory-pool.md)；[019 Spec](lucy-20261107-eval-tool-assertion-authoring-spec.md)；[020 Spec](lucy-20261107-audit-journey-eval-case-draft-spec.md)；[REQ-0262 非 MCP 契约去代号](lucy-20261212-system-contracts-decodenaming-spec.md) |

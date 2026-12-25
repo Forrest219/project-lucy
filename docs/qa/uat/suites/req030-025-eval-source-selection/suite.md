@@ -9,7 +9,7 @@
 | 硬禁区 | **禁止在 CI 或本套件触发 full LLM Eval**（仅用 `needs_review` 五域骨架、`skipped_empty_active_set` 空可执行集路径与本地单测夹具；不交付宿主机 cron）；smoke FAIL 绝不自动回滚 Publish（D10）；不修改共享台账（`INDEX.md` 由编排者收口） |
 | 前台浏览器 | `RunList` `?domain=` 联动与 `CaseEditor` 019 最小面必须在**真实前台浏览器**核验；**浏览器耗时与 API 耗时分列记录**（见 [UAT 约定](../../CONVENTIONS.md)「WebUI：浏览器＋计时强制」） |
 | 驱动脚本 | [`scripts/uat/req030-025-eval-uat.mjs`](../../../../../scripts/uat/req030-025-eval-uat.mjs) |
-| 状态 | 已登记套件定义与驱动脚本；隔离 Docker `lean` 跑次待 CR 通过后由编排者统一调度（本轮禁止启动 Docker，**不声称 UAT PASS**） |
+| 状态 | **PASS**（2026-12-25 隔离 Docker `lean` 11/11 全 PASS，0 FAIL，0 BLOCKED，未触发 full LLM Eval；真实前台 Chrome `ELS-10`/`ELS-11` 分列计时通过；[跑次报告](runs/2026-12-25-req030-025-lean/report.md)） |
 
 ## 环境与前置（最低充分档 `lean`）
 

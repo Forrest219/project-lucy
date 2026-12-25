@@ -298,7 +298,9 @@ async function runApiChecks() {
     const runsBefore = await http("GET", "/api/eval/runs?domain=asset");
     const beforeIds = new Set((runsBefore.json?.data?.runs ?? []).map((run) => run.id));
 
-    dockerExec(`mkdir -p ${PROJECT_ROOT}/wiki/asset && printf '# REQ-030-025 UAT smoke fixture\\n' > ${PROJECT_ROOT}/${wikiRel}`);
+    // Under A2 content layout (LUCY_CONTENT_ROOT=/data/lucy/config), authoring wiki lives under config/wiki/.
+    const wikiBase = dockerExec(`test -d ${PROJECT_ROOT}/config/wiki && echo ${PROJECT_ROOT}/config || echo ${PROJECT_ROOT}`);
+    dockerExec(`mkdir -p ${wikiBase}/wiki/asset && printf '# REQ-030-025 UAT smoke fixture\\n' > ${wikiBase}/${wikiRel}`);
     const diffRes = await http("GET", "/api/diff");
     const evalDomains = diffRes.json?.data?.evalDomains ?? [];
     const diffMappingOk =
@@ -352,7 +354,7 @@ async function runApiChecks() {
     record("ELS-09", "SC-09", "BLOCKED", `publish smoke error: ${error.message}`);
   } finally {
     try {
-      dockerExec(`rm -f ${PROJECT_ROOT}/${wikiRel}`);
+      dockerExec(`rm -f ${PROJECT_ROOT}/config/${wikiRel} ${PROJECT_ROOT}/${wikiRel}`);
     } catch {
       /* best effort cleanup */
     }
