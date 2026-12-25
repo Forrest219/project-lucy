@@ -8,36 +8,100 @@ import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync, readFileSync, appendFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
+import {
+  captureProcessContinuityHttp,
+  evaluateProcessContinuity,
+  resolveEffectiveSinceMs,
+} from "./lib/process-continuity-gate.mjs";
 
 const require = createRequire(import.meta.url);
-const { chromium } = createRequire(new URL("../../webui/package.json", import.meta.url))("playwright");
 
 const PRIV = "/private/tmp/lucy-p168-ops-step-uat";
 const OUT = path.resolve("inbox/uat-ops-step-20261122");
 const RUN = path.join(OUT, "run.json");
-const WEB = process.env.LUCY_WEBUI_URL || "http://127.0.0.1:55176";
+const WEB = process.env.LUCY_WEBUI_URL || process.env.LUCY_DEMO_WEBUI || "http://127.0.0.1:55176";
 const MCP = process.env.LUCY_MCP_URL || "http://127.0.0.1:57881/mcp";
 const CONTAINER = process.env.LUCY_CONTAINER || "compose-lucy-1";
 const MYSQL_ROOT_PASSWORD = process.env.LUCY_DEMO_MYSQL_ROOT_PASSWORD || "lucy_demo_root";
 const RELOAD_TABLE = "dataforai.uat_ops_step_reload";
 const SENTINEL_TABLE = "uat_ops_step_sentinel";
 
-mkdirSync(OUT, { recursive: true });
+let chromium = null;
+async function loadChromium() {
+  if (!chromium) {
+    ({ chromium } = createRequire(new URL("../../webui/package.json", import.meta.url))("playwright"));
+  }
+  return chromium;
+}
 
-const login = JSON.parse(readFileSync(path.join(PRIV, "login.json"), "utf8"));
-const bearerOps = readFileSync(path.join(PRIV, "mcp-bearer"), "utf8").trim();
-const bearerQuery = existsSync(path.join(PRIV, "mcp-bearer-query"))
-  ? readFileSync(path.join(PRIV, "mcp-bearer-query"), "utf8").trim()
-  : bearerOps;
-const only = new Set(
-  (process.argv.find((a) => a.startsWith("--only="))?.slice(7) || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-);
-const skipAge = process.argv.includes("--skip-age");
+export function parseOnlyArg(argv = process.argv.slice(2)) {
+  const only = new Set();
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg.startsWith("--only=")) {
+      for (const part of arg.slice(7).split(",")) {
+        const id = part.trim();
+        if (id) only.add(id);
+      }
+    } else if (arg === "--only" && argv[i + 1] && !argv[i + 1].startsWith("--")) {
+      for (const part of String(argv[i + 1]).split(",")) {
+        const id = part.trim();
+        if (id) only.add(id);
+      }
+      i += 1;
+    }
+  }
+  return only;
+}
+
+function parseLoginFile(filePath) {
+  const raw = readFileSync(filePath, "utf8");
+  try {
+    const json = JSON.parse(raw);
+    if (json?.adminId && json?.password) return { adminId: json.adminId, password: json.password };
+  } catch {
+    // fall through to line parser
+  }
+  const text = raw.replace(/^\uFEFF/, "");
+  const namedId = text.match(/(?:姓名|adminId|账号|登录账户|登录账号)[：:]\s*(\S+)/i)?.[1];
+  const namedPw = text.match(/(?:密码|password|登录密码)[：:]\s*(\S+)/i)?.[1];
+  if (namedId && namedPw) return { adminId: namedId, password: namedPw };
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length >= 2) return { adminId: lines[0], password: lines[1] };
+  throw new Error(`login file unparseable: ${filePath}`);
+}
+
+export function resolveOpsStepLogin(env = process.env) {
+  const envId = (env.LUCY_DEMO_ADMIN_ID || "").trim();
+  const envPw = env.LUCY_DEMO_ADMIN_PASSWORD || "";
+  if (envId && envPw) return { adminId: envId, password: envPw };
+  const loginFile = (env.LUCY_DEMO_LOGIN_FILE || "").trim();
+  if (loginFile && existsSync(loginFile)) return parseLoginFile(loginFile);
+  return parseLoginFile(path.join(PRIV, "login.json"));
+}
+
+let login = null;
+let bearerOps = "";
+let bearerQuery = "";
+let only = new Set();
+let skipAge = false;
+
+function initRuntimeFromArgv(argv = process.argv.slice(2), env = process.env) {
+  mkdirSync(OUT, { recursive: true });
+  login = resolveOpsStepLogin(env);
+  const bearerPath = path.join(PRIV, "mcp-bearer");
+  bearerOps = existsSync(bearerPath) ? readFileSync(bearerPath, "utf8").trim() : "";
+  bearerQuery = existsSync(path.join(PRIV, "mcp-bearer-query"))
+    ? readFileSync(path.join(PRIV, "mcp-bearer-query"), "utf8").trim()
+    : bearerOps;
+  only = parseOnlyArg(argv);
+  skipAge = argv.includes("--skip-age");
+  mcpState.ops.bearer = bearerOps;
+  mcpState.query.bearer = bearerQuery;
+}
 
 const report = {
   suite: "UAT-SUITE-OPS-STEP",
@@ -49,6 +113,7 @@ const report = {
 };
 
 function save() {
+  mkdirSync(OUT, { recursive: true });
   writeFileSync(RUN, JSON.stringify(report, null, 2));
 }
 
@@ -82,6 +147,7 @@ async function api(pathname, { method = "GET", body, timeoutMs = 60000 } = {}) {
 }
 
 async function doLogin() {
+  if (!login) login = resolveOpsStepLogin();
   const r = await api("/api/auth/login", {
     method: "POST",
     body: { adminId: login.adminId, password: login.password }
@@ -451,8 +517,9 @@ async function case03() {
   const dryRows = await stdoutSince(dryCursor, null);
   const dryClean = dry.status === 200 && dryRows.filter((r) => r.op === "enabled_tables_save").length === 0;
 
-  const browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() =>
-    chromium.launch({ headless: true })
+  const pw = await loadChromium();
+  const browser = await pw.launch({ headless: true, channel: "chrome" }).catch(() =>
+    pw.launch({ headless: true })
   );
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   const cookies = cookie.split("; ").map((c) => {
@@ -507,8 +574,9 @@ async function case03() {
 }
 
 async function case04() {
-  const browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() =>
-    chromium.launch({ headless: true })
+  const pw = await loadChromium();
+  const browser = await pw.launch({ headless: true, channel: "chrome" }).catch(() =>
+    pw.launch({ headless: true })
   );
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await ctx.addCookies(
@@ -572,8 +640,9 @@ async function case04() {
 async function case05({ runAge }) {
   await api("/api/admin/ops-step-uat/background", { method: "POST", body: { enabled: false } });
   await api("/api/admin/ops-step-uat/reset", { method: "POST", body: {} });
-  const browser = await chromium.launch({ headless: true, channel: "chrome" }).catch(() =>
-    chromium.launch({ headless: true })
+  const pw = await loadChromium();
+  const browser = await pw.launch({ headless: true, channel: "chrome" }).catch(() =>
+    pw.launch({ headless: true })
   );
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
   await ctx.addCookies(
@@ -669,21 +738,55 @@ async function case06() {
   });
 }
 
+export function evaluateCase07({
+  stdoutFailureError,
+  stdoutFailureShort,
+  syncSection = [],
+  opsSteps,
+} = {}) {
+  const reasons = [];
+  if (stdoutFailureError?.status !== 200) reasons.push(`stdout-failure error status=${stdoutFailureError?.status}`);
+  if (stdoutFailureShort?.status !== 200) reasons.push(`stdout-failure short status=${stdoutFailureShort?.status}`);
+  if (syncSection.length !== 3 || syncSection.some((r) => r.status !== 202)) {
+    reasons.push(`sync-section statuses=${syncSection.map((r) => r.status).join(",")}`);
+  }
+  const data = opsSteps?.json?.data;
+  if (opsSteps?.status !== 200) reasons.push(`ops-steps status=${opsSteps?.status}`);
+  if (!data || typeof data !== "object") reasons.push("ops-steps data missing");
+  else {
+    if (typeof data.stdoutWriteFailed !== "boolean") reasons.push("stdoutWriteFailed not boolean");
+    if (typeof data.stdoutDroppedCount !== "number") reasons.push("stdoutDroppedCount not number");
+    if (!["ok", "error", "unknown"].includes(data.fileWritable)) reasons.push(`fileWritable=${data.fileWritable}`);
+    if (!(data.stdoutWriteFailed === true && data.stdoutDroppedCount > 0)) {
+      reasons.push("stdoutWriteFailed/stdoutDroppedCount not asserted after injection");
+    }
+  }
+  return {
+    verdict: reasons.length === 0 ? "PASS" : "FAIL",
+    reasons,
+    data: data ?? null,
+  };
+}
+
 async function case07() {
-  // stdout error injection
-  await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "error" } });
+  const stdoutFailureError = await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "error" } });
   const e1 = await api("/api/admin/ops-step-uat/sync-section", { method: "POST", body: { holdMs: 0 } });
   await sleep(300);
-  // stdout short
-  await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "short" } });
+  const stdoutFailureShort = await api("/api/admin/ops-step-uat/stdout-failure", { method: "POST", body: { mode: "short" } });
   const e2 = await api("/api/admin/ops-step-uat/sync-section", { method: "POST", body: { holdMs: 0 } });
   await sleep(300);
   const e3 = await api("/api/admin/ops-step-uat/sync-section", { method: "POST", body: { holdMs: 0 } });
   const model = await api("/api/admin/ops-steps");
-  const health = model.json?.data?.writeHealth || model.json?.data || {};
-  const ok = e1.status < 500 && e2.status < 500 && e3.status < 500;
-  record("UAT-OPS-STEP-07", ok ? "PASS" : "FAIL", {
-    summary: `error/short/suppress exercised; writeHealth keys=${Object.keys(health).slice(0, 12).join(",")}`,
+  const evaluated = evaluateCase07({
+    stdoutFailureError,
+    stdoutFailureShort,
+    syncSection: [e1, e2, e3],
+    opsSteps: model,
+  });
+  record("UAT-OPS-STEP-07", evaluated.verdict, {
+    summary: evaluated.reasons.join("; ") || "stdout-failure 200, sync-section 202, flattened write fields ok",
+    reasons: evaluated.reasons,
+    data: evaluated.data,
     note: "Linux full-pipe 100ms + 16MiB double rotation + UID append-deny require dedicated follow-up if not already covered by vitest automation evidence"
   });
 }
@@ -723,8 +826,14 @@ async function case08() {
 }
 
 async function main() {
+  initRuntimeFromArgv();
   save();
   await doLogin();
+  const continuityBefore = await captureProcessContinuityHttp({
+    baseUrl: WEB,
+    cookie,
+    sinceMs: Date.now(),
+  });
   const order = ["R0", "01", "02", "03", "04", "05", "06", "07", "08"];
   const map = {
     R0: caseR0,
@@ -745,17 +854,30 @@ async function main() {
       record(`UAT-OPS-STEP-${id}`, "FAIL", { summary: String(e).slice(0, 300) });
     }
   }
+  const continuityAfter = await captureProcessContinuityHttp({
+    baseUrl: WEB,
+    cookie,
+    sinceMs: resolveEffectiveSinceMs(continuityBefore, continuityBefore.sinceMs),
+  });
+  const processContinuity = evaluateProcessContinuity(continuityBefore, continuityAfter, {
+    sinceMs: resolveEffectiveSinceMs(continuityBefore, continuityBefore.sinceMs),
+  });
+  report.processContinuity = processContinuity;
   report.finishedAt = new Date().toISOString();
   const vals = Object.values(report.cases).map((c) => c.verdict);
   report.verdict = vals.includes("FAIL") ? "FAIL" : vals.includes("BLOCKED") ? "BLOCKED" : vals.length ? "PASS" : "NOT_RUN";
+  if (!processContinuity.pass) report.verdict = "FAIL";
   save();
   console.log("FINAL", report.verdict, RUN);
   process.exit(report.verdict === "PASS" ? 0 : 1);
 }
 
-main().catch((e) => {
-  console.error(e);
-  report.fatal = String(e);
-  save();
-  process.exit(2);
-});
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  main().catch((e) => {
+    console.error(e);
+    report.fatal = String(e);
+    save();
+    process.exit(2);
+  });
+}

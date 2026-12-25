@@ -1844,6 +1844,56 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/process-continuity-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic continuity snapshots in memory",
+      "command": "node --test scripts/uat/__tests__/process-continuity-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0296-0297-scale-uat.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic AAGC-04 samples in memory",
+      "command": "node --test scripts/uat/__tests__/req0296-0297-scale-uat.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/roles-agent-scale-stress.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic role-stress samples in memory",
+      "command": "node --test scripts/uat/__tests__/roles-agent-scale-stress.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/ops-step-suite.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "none; evaluates synthetic ops-step case07 samples in memory",
+      "command": "node --test scripts/uat/__tests__/ops-step-suite.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/lint/uat-anti-greenwash-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only synthetic fixtures under a temporary directory",
+      "command": "node --test scripts/lint/uat-anti-greenwash-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/stability-sentinel.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

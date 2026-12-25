@@ -14,6 +14,7 @@ import {
   parseArgs,
   runSentinel,
 } from "../stability-sentinel.mjs";
+import { buildSoakSentinelArgs } from "../lib/soak-sentinel-companion.mjs";
 
 function makeSample(overrides = {}) {
   const base = {
@@ -37,12 +38,19 @@ function makeSample(overrides = {}) {
     },
     mcp: { status: 401, ms: 15, error: null },
     login: { status: 200, ms: 40, ok: true, error: null },
+    runtime: {
+      processRunId: "run-stable",
+      uncleanExitCount: 0,
+      lastUncleanExitDetectedAt: null,
+      serverNowMs: Date.parse("2026-11-26T03:00:00.000Z"),
+    },
   };
   return {
     ...base,
     ...overrides,
     livez: { ...base.livez, ...(overrides.livez || {}) },
     readyz: { ...base.readyz, ...(overrides.readyz || {}) },
+    runtime: overrides.runtime === null ? null : { ...base.runtime, ...(overrides.runtime || {}) },
     health: {
       ...base.health,
       ...(overrides.health || {}),
@@ -65,11 +73,24 @@ test("parseArgs：observe/gate 默认间隔与非法参数拒绝", () => {
   assert.equal(obs.mode, "observe");
   assert.equal(obs.intervalMs, 30_000);
 
-  const gate = parseArgs(["--mode=gate", "--samples=5", "--p99-threshold-ms=200"], {});
+  const gate = parseArgs(["--mode=gate", "--samples=5", "--p99-threshold-ms=200", "--allow-unauthenticated-no-continuity"], {});
   assert.equal(gate.mode, "gate");
   assert.equal(gate.intervalMs, 15_000);
   assert.equal(gate.samples, 5);
   assert.equal(gate.p99ThresholdMs, 200);
+  assert.equal(gate.allowUnauthenticatedNoContinuity, true);
+
+  const missingCreds = parseArgs(["--mode=gate", "--samples=1"], {});
+  assert.ok(missingCreds.error);
+  assert.match(missingCreds.error, /凭据|continuity|container|admin/i);
+
+  const containerMissing = parseArgs(["--mode=gate", "--continuity-mode=container", "--allow-unauthenticated-no-continuity"], {});
+  assert.ok(containerMissing.error);
+
+  const containerOk = parseArgs(["--mode=gate", "--continuity-mode=container", "--container=lucy-1"], {});
+  assert.equal(containerOk.continuityMode, "container");
+  assert.equal(containerOk.container, "lucy-1");
+  assert.ok(!containerOk.error);
 
   assert.ok(parseArgs(["--mode=bad"], {}).error);
   assert.ok(parseArgs(["--samples=0"], {}).error);
@@ -103,9 +124,10 @@ test("evaluateGate：全绿样本 PASS；0 样本 FAIL", () => {
   const pass = evaluateGate([
     makeSample({ tick: 0, health: { snapshot: { uptimeS: 100 } } }),
     makeSample({ tick: 1, health: { snapshot: { uptimeS: 115 } } }),
-  ]);
+  ], DEFAULT_GATE_THRESHOLDS, { requireContinuity: true, anchorStartMs: Date.parse("2026-11-26T02:00:00.000Z") });
   assert.equal(pass.verdict, "PASS");
   assert.equal(pass.violations.length, 0);
+  assert.equal(pass.continuityVerified, true);
 
   const empty = evaluateGate([]);
   assert.equal(empty.verdict, "FAIL");
@@ -183,19 +205,20 @@ test("classifyTick：observe 模式准确标注 crit/warn 与 flags", () => {
 
 test("runSentinel（B5）：睡眠期间收到停止信号立刻唤醒退出，不等待整轮 intervalMs", async () => {
   const mockFetchOk = async (url) => {
-    const body = url.endsWith("/api/health")
+    const body = String(url).endsWith("/api/health")
       ? { ok: true, data: { status: "ok", gitSha: "f5f2eb95c600", uptimeS: 100, eventLoop: { p99Ms: 21, maxMs: 80 }, selfHeal: { enabled: true, phase: "normal", restartSuppressed: false }, displayBusy: { busy: 0, graceServes: 0, recent: [] } } }
       : { ok: true, data: { status: "ok" } };
     return { status: 200, text: async () => JSON.stringify(body) };
   };
   const ac = new AbortController();
-  const opts = parseArgs(["--mode=gate", "--interval-ms=60000", "--samples=10", "--quiet"], {});
+  const opts = parseArgs(["--mode=gate", "--interval-ms=60000", "--samples=10", "--quiet", "--allow-unauthenticated-no-continuity"], {});
   const started = performance.now();
   setTimeout(() => ac.abort(), 30);
   const res = await runSentinel(opts, { fetch: mockFetchOk, registerSignals: false, stopSignal: ac.signal }, { log: () => {}, error: () => {} });
   const elapsed = performance.now() - started;
   assert.equal(res.exitCode, 0);
   assert.equal(res.summary.sampleCount, 1);
+  assert.equal(res.summary.continuityVerified, false);
   assert.ok(elapsed < 1000, `期望可中断睡眠在 <1s 内退出，实际 ${elapsed}ms`);
 });
 
@@ -209,10 +232,11 @@ test("runSentinel：gate 模式全绿返回 exit 0，故障返回 exit 1；obser
   const mockFetch503 = async () => ({ status: 503, text: async () => "503 Service Temporarily Unavailable" });
 
   const io = { log: () => {}, error: () => {} };
-  const okOpts = parseArgs(["--mode=gate", "--samples=2", "--interval-ms=1", "--quiet"], {});
+  const okOpts = parseArgs(["--mode=gate", "--samples=2", "--interval-ms=1", "--quiet", "--allow-unauthenticated-no-continuity"], {});
   const okRes = await runSentinel(okOpts, { fetch: mockFetchOk, sleep: async () => {}, registerSignals: false }, io);
   assert.equal(okRes.exitCode, 0);
   assert.equal(okRes.summary.verdict, "PASS");
+  assert.equal(okRes.summary.continuityVerified, false);
 
   const failRes = await runSentinel(okOpts, { fetch: mockFetch503, sleep: async () => {}, registerSignals: false }, io);
   assert.equal(failRes.exitCode, 1);
@@ -223,3 +247,193 @@ test("runSentinel：gate 模式全绿返回 exit 0，故障返回 exit 1；obser
   assert.equal(obsRes.exitCode, 0);
   assert.equal(obsRes.summary.verdict, "FAIL");
 });
+
+test("evaluateGate：requireContinuity 时缺失 runtime / processRunId / uncleanExitCount 判 continuity_unverified", () => {
+  const missing = evaluateGate([makeSample({ runtime: null })], DEFAULT_GATE_THRESHOLDS, { requireContinuity: true });
+  assert.equal(missing.verdict, "FAIL");
+  assert.ok(missing.violations.some((v) => v.rule === "continuity_unverified"));
+
+  const noId = evaluateGate(
+    [makeSample({ runtime: { processRunId: null, uncleanExitCount: 0 } })],
+    DEFAULT_GATE_THRESHOLDS,
+    { requireContinuity: true },
+  );
+  assert.ok(noId.violations.some((v) => v.rule === "continuity_unverified"));
+  assert.equal(noId.continuityVerified, false);
+});
+
+test("evaluateGate：processRunId 漂移与 unclean_exit_detected / lastUncleanExitDetectedAt 判 FAIL", () => {
+  const changed = evaluateGate([
+    makeSample({ tick: 0, runtime: { processRunId: "run-a", uncleanExitCount: 0 } }),
+    makeSample({ tick: 1, runtime: { processRunId: "run-b", uncleanExitCount: 0 } }),
+  ], DEFAULT_GATE_THRESHOLDS, { requireContinuity: true, anchorStartMs: Date.parse("2026-11-26T02:00:00.000Z") });
+  assert.equal(changed.verdict, "FAIL");
+  assert.ok(changed.violations.some((v) => v.rule === "process_run_id_changed"));
+
+  const unclean = evaluateGate(
+    [makeSample({ runtime: { processRunId: "run-a", uncleanExitCount: 2 } })],
+    DEFAULT_GATE_THRESHOLDS,
+    { requireContinuity: true, anchorStartMs: Date.parse("2026-11-26T02:00:00.000Z") },
+  );
+  assert.ok(unclean.violations.some((v) => v.rule === "unclean_exit_detected"));
+
+  const last = evaluateGate(
+    [makeSample({
+      runtime: {
+        processRunId: "run-a",
+        uncleanExitCount: 0,
+        lastUncleanExitDetectedAt: Date.parse("2026-11-26T03:00:00.000Z"),
+      },
+    })],
+    DEFAULT_GATE_THRESHOLDS,
+    { requireContinuity: true, anchorStartMs: Date.parse("2026-11-26T02:00:00.000Z") },
+  );
+  assert.ok(last.violations.some((v) => v.rule === "unclean_exit_detected"));
+});
+
+test("runSentinel：诊断 500 判 continuity_unverified；带凭据全绿则 continuityVerified true", async () => {
+  const healthBody = {
+    ok: true,
+    data: {
+      status: "ok",
+      gitSha: "f5f2eb95c600",
+      uptimeS: 100,
+      eventLoop: { p99Ms: 21, maxMs: 80 },
+      selfHeal: { enabled: true, phase: "normal", restartSuppressed: false },
+      displayBusy: { busy: 0, graceServes: 0, recent: [] },
+    },
+  };
+  const summaryOk = {
+    ok: true,
+    data: {
+      processRunId: "run-live",
+      startedAt: "2026-12-25T06:00:00.000Z",
+      uptimeS: 100,
+      window: { until: "2026-12-25T07:00:00.000Z", hours: 1 },
+      lastUncleanExit: null,
+    },
+  };
+  const makeFetch = ({ diagStatus = 200 } = {}) => async (url, init = {}) => {
+    const u = String(url);
+    if (u.endsWith("/api/auth/login")) {
+      return {
+        status: 200,
+        headers: { getSetCookie: () => ["lucy_admin_session=abc; Path=/"] },
+        text: async () => JSON.stringify({ ok: true }),
+      };
+    }
+    if (u.includes("/api/admin/diagnostics/")) {
+      if (diagStatus !== 200) return { status: diagStatus, text: async () => JSON.stringify({ ok: false }) };
+      if (u.includes("runtime-summary")) return { status: 200, text: async () => JSON.stringify(summaryOk) };
+      return { status: 200, text: async () => JSON.stringify({ ok: true, data: { entries: [], totalMatched: 0, processRunId: "run-live" } }) };
+    }
+    if (u.endsWith("/api/health")) return { status: 200, text: async () => JSON.stringify(healthBody) };
+    return { status: 200, text: async () => JSON.stringify({ ok: true, data: { status: "ok" } }) };
+  };
+
+  const io = { log: () => {}, error: () => {} };
+  const opts = parseArgs([
+    "--mode=gate", "--samples=1", "--interval-ms=1", "--quiet",
+    "--admin-id=owner",
+  ], { LUCY_SENTINEL_ADMIN_PASSWORD: "pw" });
+  assert.equal(opts.error, undefined);
+
+  const fail = await runSentinel(opts, { fetch: makeFetch({ diagStatus: 500 }), sleep: async () => {}, registerSignals: false }, io);
+  assert.equal(fail.exitCode, 1);
+  assert.ok(fail.summary.violations.some((v) => v.rule === "continuity_unverified"));
+
+  const ok = await runSentinel(opts, { fetch: makeFetch(), sleep: async () => {}, registerSignals: false }, io);
+  assert.equal(ok.exitCode, 0);
+  assert.equal(ok.summary.continuityVerified, true);
+  assert.deepEqual(ok.summary.observedProcessRunIds, ["run-live"]);
+});
+
+test("runSentinel：401 当轮即时重登；成功复采，失败落 login_availability + continuity_unverified", async () => {
+  const healthBody = {
+    ok: true,
+    data: {
+      status: "ok", gitSha: "x", uptimeS: 50,
+      eventLoop: { p99Ms: 10, maxMs: 20 },
+      selfHeal: { enabled: true, phase: "normal", restartSuppressed: false },
+      displayBusy: { busy: 0, graceServes: 0, recent: [] },
+    },
+  };
+  let diagCalls = 0;
+  let loginCalls = 0;
+  const fetchReloginOk = async (url) => {
+    const u = String(url);
+    if (u.endsWith("/api/health")) return { status: 200, text: async () => JSON.stringify(healthBody) };
+    if (u.endsWith("/api/auth/login")) {
+      loginCalls += 1;
+      return {
+        status: 200,
+        headers: { getSetCookie: () => ["lucy_admin_session=fresh; Path=/"] },
+        text: async () => JSON.stringify({ ok: true }),
+      };
+    }
+    if (u.includes("/api/admin/diagnostics/")) {
+      diagCalls += 1;
+      if (diagCalls <= 2) return { status: 401, text: async () => JSON.stringify({ ok: false }) };
+      if (u.includes("runtime-summary")) {
+        return {
+          status: 200,
+          text: async () => JSON.stringify({
+            ok: true,
+            data: {
+              processRunId: "run-after-restart",
+              window: { until: "2026-12-25T07:00:01.000Z" },
+              lastUncleanExit: { detectedAt: "2026-12-25T07:00:00.500Z" },
+            },
+          }),
+        };
+      }
+      return {
+        status: 200,
+        text: async () => JSON.stringify({
+          ok: true,
+          data: { entries: [{ kind: "unclean_exit_detected", tsMs: Date.parse("2026-12-25T07:00:00.500Z") }], totalMatched: 1 },
+        }),
+      };
+    }
+    return { status: 200, text: async () => JSON.stringify({ ok: true, data: { status: "ok" } }) };
+  };
+
+  const opts = parseArgs(["--mode=gate", "--samples=1", "--interval-ms=1", "--quiet", "--login-every=99", "--admin-id=owner"], { LUCY_SENTINEL_ADMIN_PASSWORD: "pw" });
+  assert.equal(opts.error, undefined);
+  const io = { log: () => {}, error: () => {} };
+  const restarted = await runSentinel(opts, { fetch: fetchReloginOk, sleep: async () => {}, registerSignals: false }, io);
+  assert.equal(restarted.exitCode, 1);
+  assert.ok(loginCalls >= 1);
+  assert.ok(restarted.summary.violations.some((v) => v.rule === "unclean_exit_detected" || v.rule === "continuity_unverified" || v.rule === "process_run_id_changed"));
+
+  let loginFailCalls = 0;
+  const fetchReloginFail = async (url) => {
+    const u = String(url);
+    if (u.endsWith("/api/health")) return { status: 200, text: async () => JSON.stringify(healthBody) };
+    if (u.endsWith("/api/auth/login")) {
+      loginFailCalls += 1;
+      return { status: 503, headers: { getSetCookie: () => [] }, text: async () => JSON.stringify({ ok: false }) };
+    }
+    if (u.includes("/api/admin/diagnostics/")) return { status: 401, text: async () => JSON.stringify({ ok: false }) };
+    return { status: 200, text: async () => JSON.stringify({ ok: true, data: { status: "ok" } }) };
+  };
+  const failed = await runSentinel(opts, { fetch: fetchReloginFail, sleep: async () => {}, registerSignals: false }, io);
+  assert.equal(failed.exitCode, 1);
+  assert.ok(loginFailCalls >= 1);
+  assert.ok(failed.summary.violations.some((v) => v.rule === "login_availability"));
+  assert.ok(failed.summary.violations.some((v) => v.rule === "continuity_unverified"));
+});
+
+test("buildSoakSentinelArgs：透传 continuityMode / container / allowUnauthenticatedNoContinuity", () => {
+  const args = buildSoakSentinelArgs({
+    baseUrl: "http://127.0.0.1:9",
+    outPath: "/tmp/s.json",
+    continuityMode: "container",
+    container: "lucy-x",
+    allowUnauthenticatedNoContinuity: true,
+  });
+  assert.ok(args.includes("--continuity-mode=container"));
+  assert.ok(args.includes("--container=lucy-x"));
+  assert.ok(args.includes("--allow-unauthenticated-no-continuity"));
+});
+

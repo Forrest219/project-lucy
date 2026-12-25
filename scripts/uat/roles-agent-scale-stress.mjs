@@ -21,7 +21,12 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+  captureProcessContinuityHttp,
+  evaluateProcessContinuity,
+  resolveEffectiveSinceMs,
+} from "./lib/process-continuity-gate.mjs";
 
 const WEB = process.env.LUCY_DEMO_WEBUI || "http://127.0.0.1:55176";
 const LOGIN_FILE =
@@ -49,8 +54,6 @@ const RPS = Number(opt("rps", 10));
 const DURATION_SEC = Number(opt("duration-sec", 60));
 const SESSIONS = Number(opt("sessions", 5));
 const BURST_N = Number(opt("concurrency", 50));
-
-mkdirSync(OUT_DIR, { recursive: true });
 
 function resolveCred() {
   const envId = process.env.LUCY_DEMO_ADMIN_ID?.trim();
@@ -107,14 +110,56 @@ async function api(path, { method = "GET", cookie, body, timeoutMs = 30000 } = {
   return { path, method, status: res.status, ms, serverTiming: res.headers.get("server-timing"), json };
 }
 
-async function apiRetry(path, opts = {}, attempts = 5) {
+export async function apiRetry(path, opts = {}, attempts = 5) {
+  const apiFn = opts.apiFn ?? ((p, o) => api(p, o));
+  const sleepFn = opts.sleepFn ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  const callOpts = { ...opts };
+  delete callOpts.apiFn;
+  delete callOpts.sleepFn;
   let last;
+  let firstStatus = null;
+  let retried5xx = 0;
+  let retried429 = 0;
+  let attemptsUsed = 0;
   for (let i = 0; i < attempts; i++) {
-    last = await api(path, opts);
-    if (last.status !== 429 && last.status < 500) return last;
-    await new Promise((r) => setTimeout(r, Math.min(2000, 300 * 2 ** i)));
+    last = await apiFn(path, callOpts);
+    attemptsUsed += 1;
+    if (firstStatus === null) firstStatus = last.status;
+    if (last.status !== 429 && last.status < 500) { // anti-greenwash-allow: broad-lt-500 (seed/cleanup retry backoff only)
+      return { ...last, firstStatus, attemptsUsed, retried5xx, retried429 };
+    }
+    if (last.status === 429) retried429 += 1;
+    else if (last.status >= 500) retried5xx += 1;
+    await sleepFn(Math.min(2000, 300 * 2 ** i));
   }
-  return last;
+  return { ...last, firstStatus, attemptsUsed, retried5xx, retried429 };
+}
+
+function emptyRetryTotals() {
+  return { retried5xx: 0, retried429: 0, firstAttemptNon200: 0 };
+}
+
+function addRetryTotals(totals, row) {
+  totals.retried5xx += row.retried5xx ?? 0;
+  totals.retried429 += row.retried429 ?? 0;
+  if ((row.firstStatus ?? row.status) !== 200) totals.firstAttemptNon200 += 1;
+}
+
+async function captureContinuityWindow(cookie, sinceMs) {
+  const before = await captureProcessContinuityHttp({ baseUrl: WEB, cookie, sinceMs });
+  return {
+    before,
+    async finish() {
+      const after = await captureProcessContinuityHttp({
+        baseUrl: WEB,
+        cookie,
+        sinceMs: resolveEffectiveSinceMs(before, sinceMs),
+      });
+      return evaluateProcessContinuity(before, after, {
+        sinceMs: resolveEffectiveSinceMs(before, sinceMs),
+      });
+    },
+  };
 }
 
 async function login() {
@@ -200,13 +245,104 @@ function summarize(records) {
 }
 
 function writeJson(name, data) {
+  mkdirSync(OUT_DIR, { recursive: true });
   const p = join(OUT_DIR, name);
   writeFileSync(p, JSON.stringify(data, null, 2));
   return p;
 }
 
+export function evaluateVerify({ roles, agents, continuity }) {
+  const roleList = roles?.json?.data?.roles ?? roles?.json?.roles ?? [];
+  const agentList = agents?.json?.data?.agents ?? agents?.json?.agents ?? [];
+  const payloadOk = Array.isArray(roleList) && Array.isArray(agentList);
+  const httpOk = roles?.status === 200 && agents?.status === 200;
+  const pass = httpOk && payloadOk && continuity?.pass === true;
+  return {
+    verdict: pass ? "PASS" : "FAIL",
+    exitCode: pass ? 0 : 1,
+    httpOk,
+    payloadOk,
+    continuity,
+    roleCount: Array.isArray(roleList) ? roleList.length : 0,
+    agentCount: Array.isArray(agentList) ? agentList.length : 0,
+  };
+}
+
+export function evaluateLoad({ records = [], planTotal, completed, continuity }) {
+  const non200Count = records.filter((r) => r.status !== 200).length;
+  const done = completed ?? records.length;
+  const pass = non200Count === 0 && done === planTotal && continuity?.pass === true;
+  return {
+    verdict: pass ? "PASS" : "FAIL",
+    exitCode: pass ? 0 : 1,
+    non200Count,
+    completed: done,
+    planTotal,
+    continuity,
+  };
+}
+
+export function evaluateBurst({ results = [], continuity }) {
+  const non200Count = results.filter((r) => r.status !== 200).length;
+  const pass = non200Count === 0 && continuity?.pass === true;
+  return {
+    verdict: pass ? "PASS" : "FAIL",
+    exitCode: pass ? 0 : 1,
+    non200Count,
+    continuity,
+  };
+}
+
+export async function runLoadLoop({
+  planTotal,
+  intervalMs,
+  sessions,
+  routes,
+  apiFn,
+  safetyTimeoutMs,
+}) {
+  const records = [];
+  let planned = 0;
+  let dropped = 0;
+  await new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    const timer = setInterval(() => {
+      if (planned >= planTotal) {
+        clearInterval(timer);
+        return;
+      }
+      const idx = planned++;
+      const route = routes(idx);
+      const cookie = sessions[idx % sessions.length];
+      const start = performance.now();
+      apiFn(route.path, { cookie, timeoutMs: 15000 })
+        .then((r) => records.push({ seq: idx, key: route.key, status: r.status, ms: Math.round((performance.now() - start) * 100) / 100, serverTiming: r.serverTiming }))
+        .catch((e) => records.push({ seq: idx, key: route.key, status: 0, ms: Math.round((performance.now() - start) * 100) / 100, error: String(e?.name || e) }))
+        .finally(() => {
+          if (records.length + dropped >= planTotal) {
+            clearInterval(timer);
+            finish();
+          }
+        });
+    }, intervalMs);
+    setTimeout(() => {
+      clearInterval(timer);
+      finish();
+    }, safetyTimeoutMs);
+  });
+  return { records, planned, dropped };
+}
+
 async function cmdSeed() {
   const cookie = await login();
+  const sinceMs = Date.now();
+  const contWin = await captureContinuityWindow(cookie, sinceMs);
+  const retryTotals = emptyRetryTotals();
   const report = {
     at: new Date().toISOString(),
     web: WEB,
@@ -215,28 +351,36 @@ async function cmdSeed() {
     roleCreates: [],
     agentCreates: [],
     tokenIssues: [],
-    failures: []
+    failures: [],
+    retryTotals,
   };
   console.log(`seed prefix=${PREFIX}`);
   const tStart = performance.now();
 
-  // roles
   for (let i = 1; i <= ROLE_COUNT; i++) {
     const r = await apiRetry("/api/admin/roles", { method: "POST", cookie, body: roleBody(i) });
-    report.roleCreates.push({ i, ms: r.ms, status: r.status, code: r.json?.error?.code ?? null });
+    const row = {
+      i, ms: r.ms, status: r.status, code: r.json?.error?.code ?? null,
+      firstStatus: r.firstStatus, attemptsUsed: r.attemptsUsed, retried5xx: r.retried5xx, retried429: r.retried429,
+    };
+    report.roleCreates.push(row);
+    addRetryTotals(retryTotals, row);
     if (r.status !== 200) report.failures.push({ step: "role", i, status: r.status, code: r.json?.error?.code });
     if (i % 50 === 0) console.log(`roles ${i}/${ROLE_COUNT} (${Math.round(performance.now() - tStart)}ms elapsed)`);
   }
 
-  // agents
   for (let i = 1; i <= AGENT_COUNT; i++) {
     const r = await apiRetry("/api/admin/agents", { method: "POST", cookie, body: agentBody(i) });
-    report.agentCreates.push({ i, ms: r.ms, status: r.status, code: r.json?.error?.code ?? null });
+    const row = {
+      i, ms: r.ms, status: r.status, code: r.json?.error?.code ?? null,
+      firstStatus: r.firstStatus, attemptsUsed: r.attemptsUsed, retried5xx: r.retried5xx, retried429: r.retried429,
+    };
+    report.agentCreates.push(row);
+    addRetryTotals(retryTotals, row);
     if (r.status !== 200) report.failures.push({ step: "agent", i, status: r.status, code: r.json?.error?.code });
     if (i % 20 === 0) console.log(`agents ${i}/${AGENT_COUNT}`);
   }
 
-  // tokens
   const totalTokens = AGENT_COUNT * TPA;
   let issued = 0;
   for (let a = 1; a <= AGENT_COUNT; a++) {
@@ -247,50 +391,63 @@ async function cmdSeed() {
         { method: "POST", cookie, body: { label: `stress-${String(t).padStart(2, "0")}`, expires_in: "30d", device_name: "uat-racs-stress" } }
       );
       issued++;
-      report.tokenIssues.push({ a, t, ms: r.ms, status: r.status, code: r.json?.error?.code ?? null });
+      const row = {
+        a, t, ms: r.ms, status: r.status, code: r.json?.error?.code ?? null,
+        firstStatus: r.firstStatus, attemptsUsed: r.attemptsUsed, retried5xx: r.retried5xx, retried429: r.retried429,
+      };
+      report.tokenIssues.push(row);
+      addRetryTotals(retryTotals, row);
       if (r.status !== 200) report.failures.push({ step: "token", a, t, status: r.status, code: r.json?.error?.code });
     }
     if (a % 10 === 0) console.log(`tokens agent ${a}/${AGENT_COUNT} (issued ${issued}/${totalTokens})`);
   }
 
+  report.continuity = await contWin.finish();
   report.elapsedMs = Math.round(performance.now() - tStart);
   report.summary = {
     roles: summarize(report.roleCreates.map((r) => ({ key: "POST /api/admin/roles", ...r }))),
     agents: summarize(report.agentCreates.map((r) => ({ key: "POST /api/admin/agents", ...r }))),
     tokens: summarize(report.tokenIssues.map((r) => ({ key: "POST /api/admin/agents/:id/tokens", ...r })))
   };
+  report.verdict = report.failures.length === 0 && report.continuity.pass ? "PASS" : "FAIL";
   const p = writeJson(`seed-${Date.now()}.json`, report);
-  console.log(JSON.stringify({ out: p, failures: report.failures.length, elapsedMs: report.elapsedMs, summary: report.summary }, null, 2));
-  return report.failures.length === 0 ? 0 : 1;
+  console.log(JSON.stringify({ out: p, failures: report.failures.length, elapsedMs: report.elapsedMs, retryTotals, continuity: report.continuity, summary: report.summary }, null, 2));
+  return report.verdict === "PASS" ? 0 : 1;
 }
 
 async function cmdVerify() {
   const cookie = await login();
-  // 写入风暴期读取可能 503 DISPLAY_SNAPSHOT_BUSY；退避重试至 30 秒
-  const roles = await apiRetry("/api/admin/roles", { cookie, timeoutMs: 30000 }, 10);
-  const agents = await apiRetry("/api/admin/agents?view=roster", { cookie, timeoutMs: 30000 }, 10);
+  const sinceMs = Date.now();
+  const contWin = await captureContinuityWindow(cookie, sinceMs);
+  const roles = await api("/api/admin/roles", { cookie, timeoutMs: 30000 });
+  const agents = await api("/api/admin/agents?view=roster", { cookie, timeoutMs: 30000 });
+  const continuity = await contWin.finish();
+  const evaluated = evaluateVerify({ roles, agents, continuity });
   const roleList = roles.json?.data?.roles ?? roles.json?.roles ?? [];
   const agentList = agents.json?.data?.agents ?? agents.json?.agents ?? [];
   if (!Array.isArray(roleList) || !Array.isArray(agentList)) {
     console.error("unreadable envelope:", JSON.stringify(roles.json ?? roles.status).slice(0, 200), JSON.stringify(agents.json ?? agents.status).slice(0, 200));
-    return 2;
   }
-  const fixtureRoles = roleList.filter((r) => String(r.id ?? r.roleId ?? "").startsWith(`${PREFIX}_`));
-  const fixtureAgents = agentList.filter((a) => String(a.id ?? a.userId ?? "").startsWith(`${PREFIX}_`));
+  const fixtureRoles = (Array.isArray(roleList) ? roleList : []).filter((r) => String(r.id ?? r.roleId ?? "").startsWith(`${PREFIX}_`));
+  const fixtureAgents = (Array.isArray(agentList) ? agentList : []).filter((a) => String(a.id ?? a.userId ?? "").startsWith(`${PREFIX}_`));
   const result = {
     at: new Date().toISOString(),
     prefix: PREFIX,
-    totalRoles: roleList.length,
-    totalAgents: agentList.length,
+    verdict: evaluated.verdict,
+    rolesStatus: roles.status,
+    agentsStatus: agents.status,
+    continuity,
+    totalRoles: Array.isArray(roleList) ? roleList.length : 0,
+    totalAgents: Array.isArray(agentList) ? agentList.length : 0,
     fixtureRoles: fixtureRoles.length,
     fixtureAgents: fixtureAgents.length,
-    baselineRoles: roleList.length - fixtureRoles.length,
-    baselineAgents: agentList.length - fixtureAgents.length
+    baselineRoles: (Array.isArray(roleList) ? roleList.length : 0) - fixtureRoles.length,
+    baselineAgents: (Array.isArray(agentList) ? agentList.length : 0) - fixtureAgents.length
   };
   console.log(JSON.stringify(result, null, 2));
   const p = writeJson(`verify-${Date.now()}.json`, result);
   console.log(p);
-  return 0;
+  return evaluated.exitCode;
 }
 
 async function cmdLoad() {
@@ -299,12 +456,11 @@ async function cmdLoad() {
     cookies.push(await login());
     console.log(`session ${s + 1}/${SESSIONS} logged in`);
   }
-  const records = [];
   const planTotal = RPS * DURATION_SEC;
-  let planned = 0;
-  let dropped = 0;
   const t0 = performance.now();
   const interval = 1000 / RPS;
+  const sinceMs = Date.now();
+  const contWin = await captureContinuityWindow(cookies[0], sinceMs);
 
   const routes = (i) => {
     // 角色 50%；Agent 相关 50%（full 25 / roster 12.5 / statistics 12.5）
@@ -317,64 +473,61 @@ async function cmdLoad() {
     return { key: `GET /api/admin/agents/statistics?range=${range}`, path: `/api/admin/agents/statistics?range=${range}` };
   };
 
-  await new Promise((resolve) => {
-    const timer = setInterval(() => {
-      if (planned >= planTotal) {
-        clearInterval(timer);
-        resolve();
-        return;
-      }
-      const idx = planned++;
-      const route = routes(idx);
-      const cookie = cookies[idx % cookies.length];
-      const start = performance.now();
-      api(route.path, { cookie, timeoutMs: 15000 })
-        .then((r) => records.push({ seq: idx, key: route.key, status: r.status, ms: Math.round((performance.now() - start) * 100) / 100, serverTiming: r.serverTiming }))
-        .catch((e) => records.push({ seq: idx, key: route.key, status: 0, ms: Math.round((performance.now() - start) * 100) / 100, error: String(e?.name || e) }))
-        .finally(() => {
-          if (records.length + dropped >= planTotal) {
-            clearInterval(timer);
-            resolve();
-          }
-        });
-    }, interval);
-    // 安全兜底：到时长结束即收口（超时样本保留真实截止时长，不删样本）
-    setTimeout(() => {
-      clearInterval(timer);
-      resolve();
-    }, DURATION_SEC * 1000 + 20000);
+  const loop = await runLoadLoop({
+    planTotal,
+    intervalMs: interval,
+    sessions: cookies,
+    routes,
+    apiFn: (p, o) => api(p, o),
+    safetyTimeoutMs: DURATION_SEC * 1000 + 20000,
+  });
+  const records = loop.records;
+  const continuity = await contWin.finish();
+  const evaluated = evaluateLoad({
+    records,
+    planTotal,
+    completed: records.length,
+    continuity,
   });
 
   const elapsed = Math.round(performance.now() - t0);
-  const sent = planned;
+  const sent = loop.planned;
   const completed = records.length;
   const summary = summarize(records);
   const report = {
     at: new Date().toISOString(),
     web: WEB,
+    verdict: evaluated.verdict,
     load: { rps: RPS, durationSec: DURATION_SEC, sessions: SESSIONS, planTotal },
-    actual: { planned: sent, completed, dropped, actualRps: Math.round((completed / (elapsed / 1000)) * 100) / 100, elapsedMs: elapsed },
+    actual: { planned: sent, completed, dropped: loop.dropped, actualRps: Math.round((completed / (elapsed / 1000)) * 100) / 100, elapsedMs: elapsed },
+    continuity,
     summary,
     records
   };
   const p = writeJson(`load-rps${RPS}-${Date.now()}.json`, report);
-  console.log(JSON.stringify({ out: p, actual: report.actual, summary }, null, 2));
-  return 0;
+  console.log(JSON.stringify({ out: p, verdict: report.verdict, actual: report.actual, summary, continuity }, null, 2));
+  return evaluated.exitCode;
 }
 
 async function cmdBurst() {
   const cookie = await login();
+  const sinceMs = Date.now();
+  const contWin = await captureContinuityWindow(cookie, sinceMs);
   const t0 = performance.now();
   const results = await Promise.all(
     Array.from({ length: BURST_N }, () => api("/api/admin/roles", { cookie }))
   );
+  const continuity = await contWin.finish();
+  const evaluated = evaluateBurst({ results, continuity });
   const ms = results.map((r) => r.ms).sort((a, b) => a - b);
   const statuses = {};
   for (const r of results) statuses[r.status] = (statuses[r.status] ?? 0) + 1;
   const report = {
     at: new Date().toISOString(),
+    verdict: evaluated.verdict,
     concurrency: BURST_N,
     statuses,
+    continuity,
     p50: pct(ms, 0.5),
     p95: pct(ms, 0.95),
     p99: pct(ms, 0.99),
@@ -384,12 +537,13 @@ async function cmdBurst() {
   };
   const p = writeJson(`burst-${BURST_N}x-${Date.now()}.json`, report);
   console.log(JSON.stringify({ out: p, ...report }, null, 2));
-  return 0;
+  return evaluated.exitCode;
 }
 
 async function cmdCleanup() {
   const cookie = await login();
-  const report = { at: new Date().toISOString(), prefix: PREFIX, agentDeletes: [], roleDeletes: [], failures: [] };
+  const retryTotals = emptyRetryTotals();
+  const report = { at: new Date().toISOString(), prefix: PREFIX, agentDeletes: [], roleDeletes: [], failures: [], retryTotals };
   const tStart = performance.now();
 
   const agents = await api("/api/admin/agents?view=roster", { cookie });
@@ -407,7 +561,9 @@ async function cmdCleanup() {
   for (const id of agentList) {
     // 与创建一致：DELETE 默认 dryRun=true，必须显式 dryRun:false 才真删
     const r = await apiRetry(`/api/admin/agents/${encodeURIComponent(id)}`, { method: "DELETE", cookie, body: { dryRun: false } });
-    report.agentDeletes.push({ id, ms: r.ms, status: r.status });
+    const row = { id, ms: r.ms, status: r.status, firstStatus: r.firstStatus, attemptsUsed: r.attemptsUsed, retried5xx: r.retried5xx, retried429: r.retried429 };
+    report.agentDeletes.push(row);
+    addRetryTotals(retryTotals, row);
     if (r.status !== 200 && r.status !== 404) report.failures.push({ step: "agent-delete", id, status: r.status, code: r.json?.error?.code });
   }
   console.log(`deleted ${report.agentDeletes.length} agents`);
@@ -415,7 +571,9 @@ async function cmdCleanup() {
   for (const id of roleList) {
     // 与创建一致：DELETE 默认 dryRun=true，必须显式 dryRun:false 才真删
     const r = await apiRetry(`/api/admin/roles/${encodeURIComponent(id)}`, { method: "DELETE", cookie, body: { dryRun: false } });
-    report.roleDeletes.push({ id, ms: r.ms, status: r.status });
+    const row = { id, ms: r.ms, status: r.status, firstStatus: r.firstStatus, attemptsUsed: r.attemptsUsed, retried5xx: r.retried5xx, retried429: r.retried429 };
+    report.roleDeletes.push(row);
+    addRetryTotals(retryTotals, row);
     if (r.status !== 200 && r.status !== 404) report.failures.push({ step: "role-delete", id, status: r.status, code: r.json?.error?.code });
   }
   console.log(`deleted ${report.roleDeletes.length} roles`);
@@ -437,12 +595,13 @@ async function cmdCleanup() {
   };
   report.elapsedMs = Math.round(performance.now() - tStart);
   const p = writeJson(`cleanup-${Date.now()}.json`, report);
-  console.log(JSON.stringify({ out: p, failures: report.failures.length, verify: report.verify }, null, 2));
+  console.log(JSON.stringify({ out: p, failures: report.failures.length, retryTotals, verify: report.verify }, null, 2));
   return report.failures.length === 0 ? 0 : 1;
 }
 
-const commands = { seed: cmdSeed, load: cmdLoad, burst: cmdBurst, verify: cmdVerify, cleanup: cmdCleanup };
-try {
+async function main() {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const commands = { seed: cmdSeed, load: cmdLoad, burst: cmdBurst, verify: cmdVerify, cleanup: cmdCleanup };
   let code = 0;
   if (cmd === "all") {
     for (const c of [cmdSeed, cmdLoad, cmdBurst, cmdCleanup]) code = (await c()) || code;
@@ -450,7 +609,12 @@ try {
     code = await commands[cmd]();
   }
   process.exit(code ?? 0);
-} catch (err) {
-  console.error(String(err?.stack || err));
-  process.exit(2);
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  main().catch((err) => {
+    console.error(String(err?.stack || err));
+    process.exit(2);
+  });
 }
