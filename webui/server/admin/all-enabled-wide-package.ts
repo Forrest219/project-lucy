@@ -46,6 +46,11 @@ export interface WidePackageDetectOptions {
    * business enabled table; absent ⇒ only structural / catalog_bound wides.
    */
   enabledTablesByConnection?: WidePackageEnabledTables;
+  /**
+   * Configured schemas per connection (from `ktx.yaml` `schemas`). Used when
+   * `enabled_tables` entries are bare names without schema prefixes (e.g. SQLite/DuckDB).
+   */
+  schemasByConnection?: WidePackageEnabledTables;
 }
 
 /** Same normalization as ACL `normalizeRef` (trim, strip quotes, lower-case). */
@@ -78,21 +83,30 @@ export async function resolveWidePackageBusinessConnectionIds(
 export interface WidePackageConnectionInput {
   id: string;
   enabledTables?: readonly string[];
+  schemas?: readonly string[];
 }
 
 /** Build detect options from configured connections (business ids + enabled tables). */
 export function widePackageOptionsFromConnections(
   connections: readonly WidePackageConnectionInput[]
-): WidePackageDetectOptions & { businessConnectionIds: string[]; enabledTablesByConnection: Record<string, readonly string[]> } {
+): WidePackageDetectOptions & {
+  businessConnectionIds: string[];
+  enabledTablesByConnection: Record<string, readonly string[]>;
+  schemasByConnection: Record<string, readonly string[]>;
+} {
   const configured = businessConnectionIds(connections.map((connection) => connection.id));
   const allowed = new Set(configured.map(normalizeWideRef));
   const enabledTablesByConnection: Record<string, readonly string[]> = {};
+  const schemasByConnection: Record<string, readonly string[]> = {};
   for (const connection of connections) {
     const key = normalizeWideRef(connection.id);
     if (!allowed.has(key)) continue;
     enabledTablesByConnection[key] = Array.isArray(connection.enabledTables) ? connection.enabledTables : [];
+    if (Array.isArray(connection.schemas) && connection.schemas.length > 0) {
+      schemasByConnection[key] = connection.schemas;
+    }
   }
-  return { businessConnectionIds: configured, enabledTablesByConnection };
+  return { businessConnectionIds: configured, enabledTablesByConnection, schemasByConnection };
 }
 
 /**
@@ -109,18 +123,19 @@ export async function resolveWidePackageOptions(
   }
 }
 
-function normalizedEnabledTables(options: WidePackageDetectOptions): Map<string, readonly string[]> {
-  const input = options.enabledTablesByConnection;
+function normalizedMapByConnection(
+  input: WidePackageEnabledTables | undefined
+): Map<string, readonly string[]> {
   const out = new Map<string, readonly string[]>();
   if (!input) return out;
   if (input instanceof Map) {
-    for (const [connectionId, tables] of input.entries()) {
-      out.set(normalizeWideRef(String(connectionId)), Array.isArray(tables) ? tables : []);
+    for (const [connectionId, entries] of input.entries()) {
+      out.set(normalizeWideRef(String(connectionId)), Array.isArray(entries) ? entries : []);
     }
     return out;
   }
-  for (const [connectionId, tables] of Object.entries(input)) {
-    out.set(normalizeWideRef(connectionId), Array.isArray(tables) ? tables : []);
+  for (const [connectionId, entries] of Object.entries(input)) {
+    out.set(normalizeWideRef(connectionId), Array.isArray(entries) ? entries : []);
   }
   return out;
 }
@@ -134,7 +149,8 @@ function normalizedEnabledTables(options: WidePackageDetectOptions): Map<string,
 function selectorCoversEnabledTable(
   selector: unknown,
   connectionId: string,
-  normalizedTable: string
+  normalizedTable: string,
+  configuredSchemas?: readonly string[]
 ): boolean {
   if (!selector || typeof selector !== "object" || Array.isArray(selector)) return false;
   const raw = selector as WidePackageSelectorLike;
@@ -147,7 +163,13 @@ function selectorCoversEnabledTable(
   const leaf = parts[parts.length - 1] ?? normalizedTable;
   if (typeof raw.schema === "string") {
     const selectorSchema = normalizeWideRef(raw.schema);
-    if (selectorSchema !== schema && selectorSchema !== leadingDatabase) return false;
+    if (schema !== undefined) {
+      if (selectorSchema !== schema && selectorSchema !== leadingDatabase) return false;
+    } else if (configuredSchemas && configuredSchemas.length > 0) {
+      if (!configuredSchemas.some((item) => normalizeWideRef(item) === selectorSchema)) {
+        return false;
+      }
+    }
   }
   if (typeof raw.prefix === "string" && raw.prefix) {
     const prefix = normalizeWideRef(raw.prefix);
@@ -171,10 +193,11 @@ function selectorCoversEnabledTable(
  */
 export function roleTableSelectorsCoverAllBusinessEnabledTables(
   allow: WidePackageRoleAllow | undefined,
-  options: Pick<WidePackageDetectOptions, "businessConnectionIds" | "enabledTablesByConnection"> = {}
+  options: Pick<WidePackageDetectOptions, "businessConnectionIds" | "enabledTablesByConnection" | "schemasByConnection"> = {}
 ): boolean {
   if (!Array.isArray(allow?.tableSelectors) || allow.tableSelectors.length === 0) return false;
-  const enabledByConnection = normalizedEnabledTables(options);
+  const enabledByConnection = normalizedMapByConnection(options.enabledTablesByConnection);
+  const schemasByConnection = normalizedMapByConnection(options.schemasByConnection);
   if (enabledByConnection.size === 0) return false;
   const declaredRaw = Array.isArray(allow.connections) ? allow.connections : [];
   const declared = new Set(
@@ -195,13 +218,14 @@ export function roleTableSelectorsCoverAllBusinessEnabledTables(
     const tables = enabledByConnection.get(connectionId);
     if (!tables || tables.length === 0) continue;
     if (!declared.has(connectionId)) return false;
+    const configuredSchemas = schemasByConnection.get(connectionId);
     for (const rawTable of tables) {
       if (typeof rawTable !== "string") return false;
       const table = normalizeWideRef(rawTable);
       if (!table) continue;
       tableCount += 1;
       const covered = allow.tableSelectors.some((selector) =>
-        selectorCoversEnabledTable(selector, connectionId, table)
+        selectorCoversEnabledTable(selector, connectionId, table, configuredSchemas)
       );
       if (!covered) return false;
     }

@@ -279,6 +279,25 @@ describe("REQ-0177 S3 — manual tableSelectors equivalent wide package", () => 
     });
     expect(failed).toEqual({ ok: false });
   });
+
+  it("detects manual selectors covering bare enabled_tables (e.g. sqlite) when selector carries configured schema", () => {
+    const sqliteOptions = widePackageOptionsFromConnections([
+      { id: "sqlite-demo", enabledTables: ["orders", "people"], schemas: ["main"] },
+      { id: "lucy-ops", enabledTables: ["ops_calls"], schemas: ["main"] }
+    ]);
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables({
+      connections: ["sqlite-demo"],
+      tableSelectors: [{ connection: "sqlite-demo", schema: "main", names: ["orders", "people"] }]
+    }, sqliteOptions)).toBe(true);
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables({
+      connections: ["sqlite-demo"],
+      tableSelectors: [{ connection: "sqlite-demo", schema: "wrong_schema", names: ["orders", "people"] }]
+    }, sqliteOptions)).toBe(false);
+    expect(roleTableSelectorsCoverAllBusinessEnabledTables({
+      connections: ["sqlite-demo"],
+      tableSelectors: [{ connection: "sqlite-demo", schema: "main", names: ["orders"] }]
+    }, sqliteOptions)).toBe(false);
+  });
 });
 
 describe("REQ-0170 SC-21 unified first-write + no data/ops mutual exclusion", () => {
