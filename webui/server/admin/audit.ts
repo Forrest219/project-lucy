@@ -4217,15 +4217,15 @@ export async function renderTurnCsvYielding(rows: TurnEntry[]): Promise<string> 
 
 /**
  * REQ-0314 PR2 ASPG-10: keyset batch size for streaming call/row exports.
- * 250 rows keeps one synchronous SQLite + formatting tick well under the
- * event-loop stall threshold on 2C/2Gi (~15–30 ms per batch).
+ * 50 rows keeps one synchronous SQLite + formatting tick well under the
+ * event-loop stall threshold on 2C/2Gi (~5–15 ms per batch).
  */
-export const AUDIT_EXPORT_BATCH_SIZE = 100;
+export const AUDIT_EXPORT_BATCH_SIZE = 50;
 /**
  * REQ-0314 PR2 ASPG-10: turns/export hydrates each turn's linked calls in the
- * same tick, so a smaller 100-turn batch bounds that work (~15–30 ms).
+ * same tick, so a smaller 30-turn batch bounds that work (<100 ms per tick).
  */
-export const TURN_EXPORT_BATCH_SIZE = 100;
+export const TURN_EXPORT_BATCH_SIZE = 30;
 
 /**
  * REQ-0314 T8 — keyset batched turn iteration for CSV/ZIP exports.
@@ -4261,7 +4261,12 @@ export async function* auditTurnExportBatches(
   const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
   const user = (q.user ?? "").trim();
 
-  if (!turnIdRaw && !tableNeedle && !summaryNeedle && !outcomeFilter) {
+  // REQ-0314 PR2 R4: `turnId` deep-links (e.g. `?turnId=lucy_...`) used to fall
+  // back to the synchronous paged loader (33k turns materialized on the main
+  // thread, >8s livez stall). Exact/serial turn ids are now resolved in SQL via
+  // the PKs; only non-ASCII fuzzy substrings keep the legacy fallback.
+  const fastTurnId = !/[^\x00-\x7F]/.test(turnIdRaw);
+  if (!tableNeedle && !summaryNeedle && !outcomeFilter && fastTurnId) {
     // Fast SQL keyset path (supports the common `user` filter too).
     const since = q.since ?? ctx.sinceDefault;
     const until = q.until ?? null;
@@ -4272,6 +4277,34 @@ export async function* auditTurnExportBatches(
       sessionVisitPrefix: `${SESSION_VISIT_SUMMARY_PREFIX}%`
     };
     if (user) bindBase.user = user;
+
+    // Mirror `matchesTurnIdFilter` semantics exactly:
+    //  - pure digits -> `inquiryNo === Number(raw)`, where inquiryNo is the
+    //    stored `inquiry_no` column falling back to `inquiry_correlation_serial`
+    //    for rows whose column is still NULL (same COALESCE as buildLightTurnCandidates)
+    //  - contains `lucy_` or `inf_` -> exact turn id (PK lookup)
+    //  - otherwise -> case-insensitive substring match on the turn id
+    let inferredTurnIdClause = "";
+    let reportedTurnIdClause = "";
+    if (turnIdRaw) {
+      if (/^\d+$/.test(turnIdRaw)) {
+        bindBase.turnIdNum = Number(turnIdRaw);
+        const serialClause = (idColumn: string) =>
+          `(inquiry_no = @turnIdNum OR (inquiry_no IS NULL AND ${idColumn} IN (` +
+          `SELECT correlation_key FROM inquiry_correlation_serial WHERE inquiry_no = @turnIdNum)))`;
+        inferredTurnIdClause = ` AND ${serialClause("inferred_turn_id")}`;
+        reportedTurnIdClause = ` AND ${serialClause("turn_id")}`;
+      } else if (turnIdRaw.includes("lucy_") || turnIdRaw.includes("inf_")) {
+        bindBase.turnIdExact = turnIdRaw;
+        inferredTurnIdClause = " AND inferred_turn_id = @turnIdExact";
+        reportedTurnIdClause = " AND turn_id = @turnIdExact";
+      } else {
+        bindBase.turnIdNeedle = turnIdRaw.toLowerCase();
+        inferredTurnIdClause = " AND instr(lower(inferred_turn_id), @turnIdNeedle) > 0";
+        reportedTurnIdClause = " AND instr(lower(turn_id), @turnIdNeedle) > 0";
+      }
+    }
+
     const timeClause = (col: string) =>
       [
         `${col} >= @since`,
@@ -4290,14 +4323,14 @@ export async function* auditTurnExportBatches(
           : kindFilter === "session_visit"
             ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
                FROM inferred_turns
-               WHERE ${timeClause(inferredTime)} AND ${sqlSessionVisitPredicate("question_summary")}`
+               WHERE ${timeClause(inferredTime)}${inferredTurnIdClause} AND ${sqlSessionVisitPredicate("question_summary")}`
             : kindFilter === "unreported_query" || kindFilter === "management"
               ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
                  FROM inferred_turns
-                 WHERE ${timeClause(inferredTime)} AND NOT (${sqlSessionVisitPredicate("question_summary")})`
+                 WHERE ${timeClause(inferredTime)}${inferredTurnIdClause} AND NOT (${sqlSessionVisitPredicate("question_summary")})`
               : `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
                  FROM inferred_turns
-                 WHERE ${timeClause(inferredTime)}`;
+                 WHERE ${timeClause(inferredTime)}${inferredTurnIdClause}`;
     const reportedVisible =
       source === "inferred"
         ? "0"
@@ -4305,7 +4338,7 @@ export async function* auditTurnExportBatches(
           ? "0"
           : `SELECT turn_id AS id, 'reported' AS source, ${reportedTime} AS started_at
              FROM conversation_turns
-             WHERE ${timeClause(reportedTime)}`;
+             WHERE ${timeClause(reportedTime)}${reportedTurnIdClause}`;
     const unionParts = [inferredVisible, reportedVisible].filter((part) => part !== "0");
     if (unionParts.length === 0) return;
     const unionSql = unionParts.join(" UNION ALL ");
@@ -5955,7 +5988,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         await writer.appendChunk(
           `﻿id,access_log_id,ts,user_id,tool,connection_id,schema_name,source_name,physical_table,extraction_method,confidence\n`
         );
-        for (const idChunk of chunksOf(sortedIds, 150)) {
+        for (const idChunk of chunksOf(sortedIds, 75)) {
           const sourceRows = database
             .prepare(
               `SELECT id, access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence
@@ -5997,7 +6030,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const foundSnapshotHashes = new Set<string>();
         let snapshotsCount = 0;
         await writer.beginFile("permission_snapshots.jsonl");
-        for (const hashChunk of chunksOf(hashList, 150)) {
+        for (const hashChunk of chunksOf(hashList, 75)) {
           const snapRows = database
             .prepare(
               `SELECT hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version
@@ -6348,7 +6381,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         const turnHeader = TURN_CSV_HEADERS.join(",");
         await writer.beginFile("turns.csv");
         await writer.appendChunk(`\uFEFF${turnHeader}`);
-        for await (const batch of auditTurnExportBatches(database, q, AUDIT_EXPORT_BATCH_SIZE)) {
+        for await (const batch of auditTurnExportBatches(database, q, TURN_EXPORT_BATCH_SIZE)) {
           if (batch.length === 0) continue;
           for (const entry of batch) turnIds.push(entry.id);
           const rendered = renderTurnCsv(batch);

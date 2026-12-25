@@ -18,9 +18,18 @@ import {
 import { closeAuditDb, writeAccessLogSources, writeConversationTurn, writeLog } from "../proxy/audit.js";
 import {
   buildBandED,
+  countUnconfirmedCalls,
+  loadCandidateRowsWithSources,
+  passesAccessGrade,
   resolveTurn,
-  resolveTurnsBatch
+  resolveTurnsBatch,
+  type EchoFilter
 } from "../admin/access-map-echo.js";
+import {
+  inquiryKindMatches,
+  inquiryKindOfTurn
+} from "../admin/audit-inquiry-kind.js";
+import { SESSION_VISIT_SUMMARY_PREFIX } from "../audit-session-visit-summary.js";
 import {
   buildAccessMap,
   buildGrantLayer,
@@ -46,7 +55,7 @@ import {
   sha256Hex,
   ZipSizeLimitExceededError
 } from "../proxy/zip-store.js";
-import { auditTurnExportBatches } from "../admin/audit.js";
+import { auditTurnExportBatches, turnListProbe } from "../admin/audit.js";
 import { buildExportPackV2 } from "../admin/audit-export-v2.js";
 import { clientFamily } from "../eval/monitor.js";
 import { resetEvalDb } from "../eval/db.js";
@@ -1666,4 +1675,355 @@ describe("R3 inquiry-pack matched-id temp table (no 1M-row access_log scan)", ()
     expect(inferredPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
     db.close();
   });
+});
+
+// ─── PR2 R4 surgical fixes: access-map unconfirmed index + turnId fast export ─
+
+function captureAuditDb(db: Database.Database): {
+  db: Database.Database;
+  sqls: string[];
+  arrayPayloads: string[];
+} {
+  const sqls: string[] = [];
+  const arrayPayloads: string[] = [];
+  const recordPayloads = (params: unknown[]): void => {
+    for (const param of params) {
+      if (typeof param === "string" && param.trimStart().startsWith("[")) {
+        arrayPayloads.push(param);
+      }
+    }
+  };
+  const proxy = new Proxy(db, {
+    get(target, prop) {
+      if (prop === "prepare") {
+        return (sql: string) => {
+          sqls.push(sql);
+          const stmt = target.prepare(sql) as unknown as Record<string, unknown>;
+          return new Proxy(stmt, {
+            get(stmtTarget, stmtProp) {
+              const stmtValue = Reflect.get(stmtTarget, stmtProp, stmtTarget);
+              if (stmtProp === "all" || stmtProp === "run" || stmtProp === "get") {
+                return (...params: unknown[]) => {
+                  recordPayloads(params);
+                  return (stmtValue as (...args: unknown[]) => unknown).apply(stmtTarget, params);
+                };
+              }
+              return typeof stmtValue === "function"
+                ? (stmtValue as (...args: unknown[]) => unknown).bind(stmtTarget)
+                : stmtValue;
+            }
+          });
+        };
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    }
+  }) as Database.Database;
+  return { db: proxy, sqls, arrayPayloads };
+}
+
+describe("R4 surgical fixes — access-map unconfirmed scan + turnId fast export", () => {
+  const WINDOW_START = "2026-10-18T00:00:00.000Z";
+  const WINDOW_END = "2026-10-25T00:00:00.000Z";
+  const ROW_TS = "2026-10-19T00:00:00.000Z";
+
+  function seedEchoFixture(db: Database.Database) {
+    const insertTurn = db.prepare(
+      `INSERT INTO conversation_turns (turn_id, question_source, question_summary)
+       VALUES (?, 'reported_tool', ?)`
+    );
+    for (const turnId of ["t1", "t3", "t4", "t6"]) {
+      insertTurn.run(turnId, `question ${turnId}`);
+    }
+    const insertInferred = db.prepare(
+      `INSERT INTO inferred_turns (inferred_turn_id, question_summary) VALUES (?, ?)`
+    );
+    insertInferred.run("inf_1", "normal inferred question");
+    insertInferred.run("inf_sv", `${SESSION_VISIT_SUMMARY_PREFIX}client`);
+    const insertLog = db.prepare(
+      `INSERT INTO access_log (ts, user_id, tool, outcome, association_status, lucy_turn_id)
+       VALUES (?, 'agent_a', ?, 'allow', ?, ?)`
+    );
+    const insertSource = db.prepare(
+      `INSERT INTO access_log_sources (access_log_id, connection_id, schema_name, source_name)
+       VALUES (?, 'mysql_main', 'finance', 'orders')`
+    );
+    const insertLink = db.prepare(
+      `INSERT INTO inferred_turn_access_logs (inferred_turn_id, access_log_id) VALUES (?, ?)`
+    );
+    const addRow = (
+      tool: string,
+      association: string | null,
+      turn: string | null,
+      options: { source?: boolean; inferredTurn?: string } = {}
+    ): number => {
+      const id = Number(
+        insertLog.run(ROW_TS, tool, association, turn).lastInsertRowid
+      );
+      if (options.source !== false) insertSource.run(id);
+      if (options.inferredTurn) insertLink.run(options.inferredTurn, id);
+      return id;
+    };
+    const ids = {
+      confirmed: addRow("lucy_query", "confirmed", "t1"),
+      unconfirmedQueryReal: addRow("lucy_query", "candidate", "t3"),
+      ask: addRow("lucy_begin_question", "candidate", "t4"),
+      inferredQuery: addRow("lucy_query", null, null, { inferredTurn: "inf_1" }),
+      connect: addRow("initialize", "candidate", "t6"),
+      unresolved: addRow("lucy_query", "candidate", null),
+      sessionVisit: addRow("lucy_query", "candidate", null, { inferredTurn: "inf_sv" })
+    };
+    // Unconfirmed row with no access_log_sources (must not be a candidate).
+    addRow("lucy_query", "candidate", "t3", { source: false });
+    return ids;
+  }
+
+  function baseFilter(
+    accessGrade: string,
+    inquiryKind: EchoFilter["inquiryKind"]
+  ): EchoFilter {
+    return {
+      window: { startIso: WINDOW_START, endIso: WINDOW_END },
+      trust: "confirmed",
+      inquiryKind,
+      accessGrade,
+      tokenLabel: null
+    };
+  }
+
+  it("loadCandidateRowsWithSources uses idx_al_ts for unconfirmed and idx_al_assoc_ts for confirmed", () => {
+    const db = createAccessMapDb();
+    db.exec(`
+      CREATE INDEX idx_al_ts ON access_log(ts);
+      CREATE INDEX idx_al_assoc_ts ON access_log(association_status, ts, id);
+      CREATE INDEX idx_als_log ON access_log_sources(access_log_id);
+    `);
+    seedEchoFixture(db);
+
+    const filter = baseFilter("all", "all");
+    const unconfirmed = captureAuditDb(db);
+    const unconfirmedRows = loadCandidateRowsWithSources(
+      filter,
+      unconfirmed.db as unknown as Parameters<typeof loadCandidateRowsWithSources>[1],
+      "unconfirmed"
+    );
+    expect(unconfirmedRows).toHaveLength(6);
+    const unconfirmedSql = unconfirmed.sqls.find((sql) => sql.includes("FROM access_log al"));
+    expect(unconfirmedSql).toBeDefined();
+    expect(unconfirmedSql).toContain("INDEXED BY idx_al_ts");
+    expect(unconfirmedSql).not.toContain("idx_al_assoc_ts");
+    const unconfirmedPlan = db
+      .prepare(`EXPLAIN QUERY PLAN ${unconfirmedSql!}`)
+      .all(WINDOW_START, WINDOW_END) as Array<{ detail: string }>;
+    const unconfirmedPlanText = unconfirmedPlan.map((row) => row.detail).join(" | ");
+    expect(unconfirmedPlanText).toMatch(/SEARCH al USING INDEX idx_al_ts/i);
+    expect(unconfirmedPlanText).not.toMatch(/idx_al_assoc_ts/i);
+    expect(unconfirmedPlanText).not.toMatch(/\bSCAN al\b/i);
+
+    const confirmed = captureAuditDb(db);
+    const confirmedRows = loadCandidateRowsWithSources(
+      filter,
+      confirmed.db as unknown as Parameters<typeof loadCandidateRowsWithSources>[1],
+      "confirmed"
+    );
+    expect(confirmedRows).toHaveLength(1);
+    const confirmedSql = confirmed.sqls.find((sql) => sql.includes("FROM access_log al"));
+    expect(confirmedSql).toContain("INDEXED BY idx_al_assoc_ts");
+    const confirmedPlanText = (db
+      .prepare(`EXPLAIN QUERY PLAN ${confirmedSql!}`)
+      .all(WINDOW_START, WINDOW_END) as Array<{ detail: string }>)
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(confirmedPlanText).toMatch(/SEARCH al USING INDEX idx_al_assoc_ts/i);
+    db.close();
+  });
+
+  it("countUnconfirmedCalls pre-filters accessGrade before resolveTurnsBatch with identical counts", () => {
+    const db = createAccessMapDb();
+    seedEchoFixture(db);
+
+    const legacyCount = (filter: EchoFilter): number => {
+      const candidates = loadCandidateRowsWithSources(filter, db, "unconfirmed");
+      const turnsById =
+        filter.inquiryKind === "all"
+          ? null
+          : resolveTurnsBatch(
+              candidates.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
+              db
+            );
+      const ids = new Set<string>();
+      for (const row of candidates) {
+        if (!row.id) continue;
+        if (!passesAccessGrade(row.tool, filter.accessGrade)) continue;
+        if (filter.inquiryKind !== "all") {
+          const turn = turnsById?.get(row.id) ?? null;
+          if (turn == null) continue;
+          if (!inquiryKindMatches(inquiryKindOfTurn(turn), filter.inquiryKind)) continue;
+        }
+        ids.add(row.id);
+      }
+      return ids.size;
+    };
+
+    const grades = ["all", "query", "exclude_connect", "ask", "connect"];
+    const kinds: EchoFilter["inquiryKind"][] = [
+      "all",
+      "management",
+      "real",
+      "unreported_query",
+      "session_visit"
+    ];
+    for (const accessGrade of grades) {
+      for (const inquiryKind of kinds) {
+        const filter = baseFilter(accessGrade, inquiryKind);
+        expect(countUnconfirmedCalls(filter, db)).toBe(legacyCount(filter));
+      }
+    }
+    expect(countUnconfirmedCalls(baseFilter("all", "all"), db)).toBe(6);
+    expect(countUnconfirmedCalls(baseFilter("query", "management"), db)).toBe(2);
+    expect(countUnconfirmedCalls(baseFilter("query", "real"), db)).toBe(1);
+    // ask (t4) and query (t3) both have kind=real; only the connect row is excluded.
+    expect(countUnconfirmedCalls(baseFilter("exclude_connect", "real"), db)).toBe(2);
+
+    // Proof of pre-filtering: grade-excluded rows never reach resolveTurnsBatch.
+    const capture = captureAuditDb(db);
+    expect(
+      countUnconfirmedCalls(
+        baseFilter("query", "management"),
+        capture.db as unknown as Parameters<typeof countUnconfirmedCalls>[1]
+      )
+    ).toBe(2);
+    const flat = capture.arrayPayloads.flatMap((payload) => JSON.parse(payload) as Array<string | number>);
+    expect(flat).toContain("t3");
+    expect(flat).toEqual(expect.arrayContaining(["inf_1", "inf_sv"]));
+    // ask row (turn t4) and connect row (turn t6) are dropped before SQL.
+    expect(flat).not.toContain("t4");
+    expect(flat).not.toContain("t6");
+    for (const row of db.prepare(`SELECT id, tool, lucy_turn_id FROM access_log`).all() as Array<{
+      id: number;
+      tool: string;
+      lucy_turn_id: string | null;
+    }>) {
+      if (passesAccessGrade(row.tool, "query")) continue;
+      expect(flat).not.toContain(row.id);
+      if (row.lucy_turn_id) expect(flat).not.toContain(row.lucy_turn_id);
+    }
+    db.close();
+  });
+
+  it("auditTurnExportBatches resolves lucy_/inf_ turnId in the fast SQL path, matching the paged route", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-r4-turnid-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB
+    };
+    try {
+      await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: []\n", "utf8");
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      resetAuditDbForTests();
+      closeAuditDb();
+      const db = await getAuditDb();
+      const now = Date.now();
+      const reportedTarget = "lucy_req0314_t_29999";
+      const inferredTarget = "inf_req0314_t_29999";
+      const insertInferred = db.prepare(
+        `INSERT INTO inferred_turns (
+           inferred_turn_id, user_id, started_at, ended_at, call_count, business_call_count,
+           tool_summary, source_summary, question_summary, confidence, evidence_json, created_at, updated_at
+         ) VALUES (?, 'turns-user', ?, ?, 0, 0, '[]', '[]', ?, 'high', '{}', ?, ?)`
+      );
+      const isoAgo = (ms: number) => new Date(now - ms).toISOString();
+      for (let index = 0; index < 40; index += 1) {
+        const at = isoAgo(index * 1000);
+        insertInferred.run(`inf_decoy_${index}`, at, at, `inferred ${index}`, at, at);
+      }
+      const targetAt = isoAgo(120_000);
+      insertInferred.run(inferredTarget, targetAt, targetAt, "target inferred", targetAt, targetAt);
+      for (let index = 0; index < 40; index += 1) {
+        await writeConversationTurn({
+          turnId: `lucy_decoy_${index}`,
+          userId: "turns-user",
+          questionSummary: `reported ${index}`,
+          questionSource: "reported_tool"
+        });
+      }
+      await writeConversationTurn({
+        turnId: reportedTarget,
+        userId: "turns-user",
+        questionSummary: "target reported",
+        questionSource: "reported_tool"
+      });
+
+      for (const target of [reportedTarget, inferredTarget]) {
+        const capture = captureAuditDb(db);
+        turnListProbe.lastEnrichedTurnCount = -1;
+        const collected: string[] = [];
+        for await (const batch of auditTurnExportBatches(capture.db, {
+          turnId: target,
+          user: "turns-user",
+          hours: "168"
+        })) {
+          collected.push(...batch.map((entry) => entry.id));
+        }
+        expect(collected).toEqual([target]);
+        // Fast SQL keyset path ran: exact PK predicates in SQL, no paged window load.
+        expect(capture.sqls.some((sql) => sql.includes("turn_id = @turnIdExact"))).toBe(true);
+        expect(capture.sqls.some((sql) => sql.includes("inferred_turn_id = @turnIdExact"))).toBe(true);
+        // Paged loader (full-window `loadWindowInferredRows/ReportedRows`) ends in a bare
+        // `ORDER BY <time> DESC`; the fast path only uses `ORDER BY <time> DESC, id DESC`
+        // on the keyset page query plus `WHERE id IN (json_each(...))` id loaders.
+        expect(capture.sqls.some((sql) => /ORDER BY started_at DESC\s*$/.test(sql))).toBe(false);
+        expect(capture.sqls.some((sql) => /ORDER BY created_at DESC\s*$/.test(sql))).toBe(false);
+        expect(turnListProbe.lastEnrichedTurnCount).toBe(-1);
+      }
+
+      // Numeric `turnId` is an inquiry serial (`matchesTurnIdFilter`), also SQL-resolved.
+      const reportedInquiryNo = (
+        db
+          .prepare(`SELECT inquiry_no FROM conversation_turns WHERE turn_id = ?`)
+          .get(reportedTarget) as { inquiry_no: number }
+      ).inquiry_no;
+      const numericCollected: string[] = [];
+      for await (const batch of auditTurnExportBatches(db, {
+        turnId: String(reportedInquiryNo),
+        user: "turns-user",
+        hours: "168"
+      })) {
+        numericCollected.push(...batch.map((entry) => entry.id));
+      }
+      expect(numericCollected).toEqual([reportedTarget]);
+
+      const app = buildServer();
+      await app.ready();
+      try {
+        for (const target of [reportedTarget, inferredTarget]) {
+          const response = await request(app.server)
+            .get(
+              `/api/admin/audit/turns?turnId=${encodeURIComponent(target)}&user=turns-user&hours=168`
+            )
+            .expect(200);
+          const ids = (response.body.data.entries as Array<{ id: string }>).map((entry) => entry.id);
+          expect(ids).toEqual([target]);
+        }
+      } finally {
+        await app.close();
+      }
+    } finally {
+      resetAuditDbForTests();
+      closeAuditDb();
+      for (const [key, value] of [
+        ["KTX_PROJECT_ROOT", saved.root],
+        ["LUCY_CONTENT_ROOT", saved.content],
+        ["LUCY_AUDIT_DB", saved.db]
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

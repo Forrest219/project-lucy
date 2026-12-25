@@ -119,7 +119,7 @@ export type EchoRebuildFn = (input: { db: EchoDb; userIds: string[] }) => Promis
 export const NOOP_INQUIRY_REBUILD: EchoRebuildFn = async () => undefined;
 
 /** Batch size for chunked IN (...) turn resolution (keeps SQLite bindings bounded). */
-export const RESOLVE_TURNS_CHUNK_SIZE = 400;
+export const RESOLVE_TURNS_CHUNK_SIZE = 2000;
 
 function chunkList<T>(items: readonly T[], size: number): T[][] {
   const chunks: T[][] = [];
@@ -365,11 +365,19 @@ export function loadCandidateRowsWithSources(
   const tokenClause = f.tokenLabel !== null ? " AND al.token_label = ?" : "";
   const params: unknown[] = [f.window.startIso, f.window.endIso];
   if (f.tokenLabel !== null) params.push(f.tokenLabel);
-  // ASPG-08: force the association_status + ts index when present so wide
-  // windows never fall back to a full heap scan under ANALYZE stats.
-  const indexHint = sqliteHasIndex(db, "idx_al_assoc_ts")
-    ? " INDEXED BY idx_al_assoc_ts"
-    : "";
+  // ASPG-08: `idx_al_assoc_ts (association_status, ts, id)` gives an equality
+  // seek on the leading column ONLY for `= 'confirmed'`. `IS NOT 'confirmed'`
+  // cannot seek that column, so forcing it scans the whole 1M-entry index;
+  // unconfirmed must instead drive from `idx_al_ts (ts)` for the [start, end)
+  // range. Only emit the matching hint when the index actually exists.
+  const indexHint =
+    association === "confirmed"
+      ? sqliteHasIndex(db, "idx_al_assoc_ts")
+        ? " INDEXED BY idx_al_assoc_ts"
+        : ""
+      : sqliteHasIndex(db, "idx_al_ts")
+        ? " INDEXED BY idx_al_ts"
+        : "";
   // `EXISTS` keeps the dedupe semantics of the old JOIN + DISTINCT while
   // letting SQLite drive from idx_al_ts (DISTINCT/GROUP BY over the join made
   // the planner fall back to a full SCAN of access_log).
@@ -439,17 +447,20 @@ export function computeBandED(f: EchoFilter, db: EchoDb): BandED {
   const E = new Set<string>();
   const D = new Set<string>();
   const candidates = loadCandidateRowsWithSources(f, db);
+  // ASPG-08: accessGrade is a pure per-row check — drop ineligible rows before
+  // the batched turn lookup so large windows don't resolve turns they discard.
+  const eligible = candidates.filter(
+    (row) => row.id && passesAccessGrade(row.tool, f.accessGrade)
+  );
   const turnsById =
     f.inquiryKind === "all"
       ? null
       : resolveTurnsBatch(
-          candidates.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
+          eligible.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
           db
         );
 
-  for (const row of candidates) {
-    if (!row.id) continue;
-    if (!passesAccessGrade(row.tool, f.accessGrade)) continue;
+  for (const row of eligible) {
     if (f.inquiryKind !== "all") {
       const turn = turnsById?.get(row.id) ?? null;
       if (turn == null) continue;
@@ -485,16 +496,19 @@ export async function buildBandED(
 export function countUnconfirmedCalls(f: EchoFilter, db: EchoDb): number {
   const ids = new Set<string>();
   const candidates = loadCandidateRowsWithSources(f, db, "unconfirmed");
+  // ASPG-08: filter accessGrade before resolving turns (83k-row windows used to
+  // resolve every unconfirmed row before discarding grade-ineligible ones).
+  const eligible = candidates.filter(
+    (row) => row.id && passesAccessGrade(row.tool, f.accessGrade)
+  );
   const turnsById =
     f.inquiryKind === "all"
       ? null
       : resolveTurnsBatch(
-          candidates.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
+          eligible.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
           db
         );
-  for (const row of candidates) {
-    if (!row.id) continue;
-    if (!passesAccessGrade(row.tool, f.accessGrade)) continue;
+  for (const row of eligible) {
     if (f.inquiryKind !== "all") {
       const turn = turnsById?.get(row.id) ?? null;
       if (turn == null) continue;
