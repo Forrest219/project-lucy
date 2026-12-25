@@ -3,6 +3,18 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG": {
+      "dir": "req0316-runtime-stall-watchdog",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0316 属运行时主线程防阻塞、Watchdog 止血、监听器清理与遥测净化局部修复，不改变共享并发池或权限模型，随功能用例记录纯 MCP 局部计时对照即可。"
+      }
+    },
     "UAT-SUITE-QUERY-FILTER-FIELD-VALIDATION": {
       "dir": "query-filter-field-validation",
       "faces": [
@@ -1844,6 +1856,30 @@
       "mip": {
         "status": "exempt",
         "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
+      }
+    },
+    "UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION": {
+      "dir": "req0319-reload-zero-disruption",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0319 改动 mcp-proxy.ts 与 mcp-process-work.ts 共享准入与热重载热路径，须执行受影响场景 UAT-MIP 确认无性能回退。"
+      }
+    },
+    "UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT": {
+      "dir": "req0318-async-detail-export",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0318 新增全站协商压缩中间件与令牌级双泳道并发调度热路径，须执行受影响场景 UAT-MIP 确认交互式问询无回退。"
       }
     }
   }

@@ -1,0 +1,24 @@
+# UAT Suite: `UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION`
+
+| 字段 | 内容 |
+| --- | --- |
+| 套件编号 | `UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION` |
+| 目录 | `docs/qa/uat/suites/req0319-reload-zero-disruption/` |
+| 对应需求 | [REQ-0319](../../../backlog/entries/REQ-0319-reload-zero-disruption-and-session-resilience.md) |
+| 对应 Spec | [REQ-0319 Spec](../../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.0，S2） |
+| 对应 Plan | [REQ-0319 Plan](../../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.0，S2） |
+| 目标版本 | `v0.45.0` |
+| 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
+| 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
+| 状态 | S2｜终稿已确权（NOT RUN，待 `REQ-0316` 合入及 S3 开发授权后执行） |
+
+## 套件文件
+
+- [用例清单（cases.md）](cases.md)
+- [夹具与环境档位（fixtures.md）](fixtures.md)
+
+## 验收范围与退出准则
+
+- **第一梯队 Day-0（隔离 Docker `lean` 栈）**：`UAT-0319-R0` 及 `UAT-0319-01`–`05` 全部 `PASS`，短重载期间严格 **100% HTTP 200（`503 = 0`）**、`subscription_closed_before_finish = 0`，`UAT-0319-01`/`03` 进程连续性门禁 `PASS`。
+- **第二梯队**：多管理员高频并发混部压测（挂接 `stability-sentinel --mode=gate`）及受影响场景 [UAT-MIP](../mcp-inquiry-performance/suite.md) 无性能回退。
+- 跑次脱敏报告落本目录 `runs/` 并同步登记 `docs/qa/uat/INDEX.md`。
