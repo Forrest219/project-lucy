@@ -21,9 +21,13 @@ function sample(rssMiB: number, containerMiB: number | null, reservedMiB = 0, tM
   };
 }
 
-function summary(rss: number[], container: number[] | null): CalibrationWindowSummary {
+function summary(
+  rss: number[],
+  container: number[] | null,
+  reserved: number[] | null = null
+): CalibrationWindowSummary {
   const samples = rss.map((value, index) =>
-    sample(value, container ? container[index]! : null, 0, index)
+    sample(value, container ? container[index]! : null, reserved ? reserved[index]! : 0, index)
   );
   return summarizeCalibrationWindow(samples, 1000, 100);
 }
@@ -45,42 +49,59 @@ describe("分档预算校准", () => {
     expect(result.containerCurrentPeakBytes).toBe(490 * CALIBRATION_MIB);
   });
 
-  it("静态最坏占优时取档位上限向量；增量×1.2 向上取整到 MiB", () => {
-    const idle = summary([100, 110], [100, 110]);
-    const low = deriveCalibratedReserveMiB({
-      tier: "L",
-      idle,
-      coLoad: summary([120, 150], [120, 150])
-    });
-    expect(low.calibratedReserveMiB).toBe(384);
-    expect(low.withinCeiling).toBe(true);
-
-    // tree 增量 111 MiB：111 * 1.2 = 133.2 → 134 MiB
-    const idle2 = summary([100, 100], [100, 100]);
-    const withDelta = deriveCalibratedReserveMiB({
-      tier: "S",
-      idle: idle2,
-      coLoad: summary([100, 211], [100, 211])
-    });
-    expect(withDelta.peakDeltaMiB).toBe(111);
-    expect(withDelta.peakDeltaWithMarginMiB).toBe(134);
-    expect(withDelta.calibratedReserveMiB).toBe(192);
-    expect(withDelta.withinCeiling).toBe(true);
+  it("评审口径：按 reservedBytes 拆分页活跃/辅助基线，取 P50 基线与峰值增量", () => {
+    const idle = summary([100, 100], [100, 100]);
+    // 共载：off=[100,110]（基线 P50=100），on=[110,211]（峰值 211）→ 增量 111 MiB
+    const coLoad = summary(
+      [100, 110, 110, 211],
+      [100, 110, 110, 211],
+      [0, 0, 384, 384]
+    );
+    const result = deriveCalibratedReserveMiB({ tier: "S", idle, coLoad });
+    expect(result.pageActiveSamples).toBe(2);
+    expect(result.pageOffSamples).toBe(2);
+    expect(result.baselineTreeP50Bytes).toBe(100 * CALIBRATION_MIB);
+    expect(result.taskTreeDeltaBytes).toBe(111 * CALIBRATION_MIB);
+    expect(result.taskContainerDeltaBytes).toBe(111 * CALIBRATION_MIB);
+    expect(result.peakDeltaMiB).toBe(111);
+    // 111 * 1.2 = 133.2 → 134 MiB；S 静态最坏 192 占优，容器门余量充足
+    expect(result.peakDeltaWithMarginMiB).toBe(134);
+    expect(result.calibratedReserveMiB).toBe(192);
+    expect(result.withinCeiling).toBe(true);
+    expect(result.containerGateOk).toBe(true);
   });
 
-  it("增量 1.2 倍超过档位候选上限时判该档失败（不压低预留）", () => {
-    const idle = summary([100, 100], null);
-    const result = deriveCalibratedReserveMiB({
+  it("页活跃/辅助基线样本缺失或容器门越线时判失败", () => {
+    const idle = summary([100, 100], [100, 100]);
+    const noPageOn = summary([100, 110], [100, 110], [0, 0]);
+    const missingOn = deriveCalibratedReserveMiB({ tier: "L", idle, coLoad: noPageOn });
+    expect(missingOn.withinCeiling).toBe(false);
+    expect(missingOn.notes).toEqual(expect.arrayContaining(["page_active_samples_missing"]));
+
+    const noBaseline = summary([110, 211], [110, 211], [384, 384]);
+    const missingOff = deriveCalibratedReserveMiB({ tier: "L", idle, coLoad: noBaseline });
+    expect(missingOff.withinCeiling).toBe(false);
+    expect(missingOff.notes).toEqual(expect.arrayContaining(["helper_baseline_samples_missing"]));
+
+    // 增量 180 MiB → 216 > S 上限 192
+    const overS = deriveCalibratedReserveMiB({
       tier: "S",
       idle,
-      coLoad: summary([100, 280], null)
+      coLoad: summary([100, 100, 100, 280], [100, 100, 100, 280], [0, 0, 384, 384])
     });
-    expect(result.peakDeltaWithMarginMiB).toBe(216); // 180 * 1.2
-    expect(result.calibratedReserveMiB).toBe(216);
-    expect(result.withinCeiling).toBe(false);
-    expect(result.notes).toEqual(
-      expect.arrayContaining(["container_current_missing_tree_delta_only", "exceeds_plan_ceiling_stop_tier"])
-    );
+    expect(overS.peakDeltaWithMarginMiB).toBe(216);
+    expect(overS.calibratedReserveMiB).toBe(216);
+    expect(overS.withinCeiling).toBe(false);
+    expect(overS.notes).toContain("exceeds_plan_ceiling_stop_tier");
+
+    // 容器门：基线 P95 + R 超过 0.75M（4GiB 门限 3072MiB；3100+384>3072）
+    const gateFail = deriveCalibratedReserveMiB({
+      tier: "L",
+      idle,
+      coLoad: summary([100, 100, 120, 140], [3100, 3100, 3100, 3100], [0, 0, 384, 384])
+    });
+    expect(gateFail.containerGateOk).toBe(false);
+    expect(gateFail.notes).toContain("container_gate_exceeded");
   });
 
   it("采样窗口产出逐样本并可回调共载启停", async () => {
@@ -108,7 +129,7 @@ describe("分档预算校准", () => {
       }
     });
     expect(seen).toEqual(["start", "stop"]);
-    expect(report.schemaVersion).toBe("req0289-budget-calibration/v1");
+    expect(report.schemaVersion).toBe("req0289-budget-calibration/v2");
     expect(report.idle.sampleCount).toBeGreaterThanOrEqual(1);
     expect(report.coLoad.sampleCount).toBeGreaterThanOrEqual(1);
     expect(report.derivation.tier).toBe("L");

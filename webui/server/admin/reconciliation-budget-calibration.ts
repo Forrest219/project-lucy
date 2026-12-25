@@ -23,10 +23,14 @@ export type CalibrationWindowSummary = {
   intervalMs: number;
   sampleCount: number;
   treeRssMinBytes: number;
+  treeRssP50Bytes: number;
   treeRssPeakBytes: number;
   treeRssP95Bytes: number;
   containerCurrentMinBytes: number | null;
+  containerCurrentP50Bytes: number | null;
+  containerCurrentP95Bytes: number | null;
   containerCurrentPeakBytes: number | null;
+  containerLimitBytes: number | null;
   reservedPeakBytes: number;
   samples: CalibrationSample[];
 };
@@ -96,10 +100,15 @@ export function summarizeCalibrationWindow(
     intervalMs,
     sampleCount: samples.length,
     treeRssMinBytes: tree[0]!,
+    treeRssP50Bytes: percentile(tree, 0.5),
     treeRssPeakBytes: tree[tree.length - 1]!,
     treeRssP95Bytes: percentile(tree, 0.95),
     containerCurrentMinBytes: container.length > 0 ? container[0]! : null,
+    containerCurrentP50Bytes: container.length > 0 ? percentile(container, 0.5) : null,
+    containerCurrentP95Bytes: container.length > 0 ? percentile(container, 0.95) : null,
     containerCurrentPeakBytes: container.length > 0 ? container[container.length - 1]! : null,
+    containerLimitBytes:
+      samples.find((sample) => sample.containerLimitBytes !== null)?.containerLimitBytes ?? null,
     reservedPeakBytes: Math.max(...samples.map((sample) => sample.reservedBytes)),
     samples
   };
@@ -132,65 +141,126 @@ export async function collectCalibrationWindow(options: {
 export type CalibrationDerivation = {
   tier: CalibrationTier;
   staticWorstMiB: number;
+  /** 共载窗口按 reservedBytes 拆分的样本数（对账页活跃 / 辅助基线）。 */
+  pageActiveSamples: number;
+  pageOffSamples: number;
+  /** 任务增量 = 页活跃峰值 − 辅助基线 P50；树 RSS 为主，容器 current 并列报告。 */
+  taskTreeDeltaBytes: number;
+  taskContainerDeltaBytes: number | null;
+  baselineTreeP50Bytes: number | null;
+  pageActiveTreePeakBytes: number | null;
+  baselineContainerP50Bytes: number | null;
+  pageActiveContainerPeakBytes: number | null;
   peakDeltaBytes: number;
   peakDeltaMiB: number;
   peakDeltaWithMarginMiB: number;
   calibratedReserveMiB: number;
   ceilingMiB: number;
   withinCeiling: boolean;
+  /** 准入容器门：共载辅助基线 P95 + 预留 ≤ 0.75M（C+Pc+R 门）。 */
+  containerGateOk: boolean | null;
+  containerGateHeadroomBytes: number | null;
   notes: string[];
 };
 
 /**
- * 分项推导：同时覆盖静态最坏估算与实测增量峰值的 1.2 倍，向上取整到 MiB。
- * 超出档位候选上限 → withinCeiling=false（停该档，不压低预留凑通过）。
+ * 评审后口径（2026-12-25）：
+ * - 任务增量与共载辅助基线分离：共载窗口按 sample.reservedBytes > 0（对账页在途）
+ *   与 = 0（常驻/周期辅助基线）拆分，基线取 P50（不受空闲页缓存漂移/预热最低点影响）；
+ * - 任务增量取树 RSS 与容器 memory.current 的「页活跃峰值 − 辅助基线 P50」较大者，
+ *   ×1.2 向上取整到 MiB，与静态最坏估算取大，超档位候选上限即停该档；
+ * - 准入容器门独立核对：辅助基线 P95 + 预留 ≤ floor(0.75 × 容器限额)。
  */
 export function deriveCalibratedReserveMiB(input: {
   tier: CalibrationTier;
   idle: CalibrationWindowSummary;
   coLoad: CalibrationWindowSummary;
+  reserveBytes?: number;
 }): CalibrationDerivation {
   const staticWorst = TIER_STATIC_WORST[input.tier];
   const notes: string[] = [];
-  const treeDelta = Math.max(0, input.coLoad.treeRssPeakBytes - input.idle.treeRssMinBytes);
-  let containerDelta = 0;
-  if (
-    input.coLoad.containerCurrentPeakBytes !== null &&
-    input.idle.containerCurrentMinBytes !== null
-  ) {
-    containerDelta = Math.max(
-      0,
-      input.coLoad.containerCurrentPeakBytes - input.idle.containerCurrentMinBytes
-    );
-  } else {
-    notes.push("container_current_missing_tree_delta_only");
-  }
-  const peakDeltaBytes = Math.max(treeDelta, containerDelta);
-  // 向上取整到 MiB（避免浮点误差：乘 1.2 用 6/5 精确计算）
+  const reserveBytes =
+    input.reserveBytes ?? staticWorst.ceilingMiB * CALIBRATION_MIB;
+  const pageOn = input.coLoad.samples.filter((sample) => sample.reservedBytes > 0);
+  const pageOff = input.coLoad.samples.filter((sample) => sample.reservedBytes === 0);
+  if (pageOn.length === 0) notes.push("page_active_samples_missing");
+  if (pageOff.length === 0) notes.push("helper_baseline_samples_missing");
+
+  const treeOff = pageOff.map((sample) => sample.treeRssBytes).sort((a, b) => a - b);
+  const treeOn = pageOn.map((sample) => sample.treeRssBytes).sort((a, b) => a - b);
+  const contOff = pageOff
+    .map((sample) => sample.containerCurrentBytes)
+    .filter((value): value is number => value !== null)
+    .sort((a, b) => a - b);
+  const contOn = pageOn
+    .map((sample) => sample.containerCurrentBytes)
+    .filter((value): value is number => value !== null)
+    .sort((a, b) => a - b);
+
+  const baselineTreeP50 = treeOff.length > 0 ? percentile(treeOff, 0.5) : null;
+  const pageActiveTreePeak = treeOn.length > 0 ? treeOn[treeOn.length - 1]! : null;
+  const baselineContainerP50 = contOff.length > 0 ? percentile(contOff, 0.5) : null;
+  const pageActiveContainerPeak = contOn.length > 0 ? contOn[contOn.length - 1]! : null;
+
+  const taskTreeDeltaBytes =
+    baselineTreeP50 !== null && pageActiveTreePeak !== null
+      ? Math.max(0, pageActiveTreePeak - baselineTreeP50)
+      : 0;
+  const taskContainerDeltaBytes =
+    baselineContainerP50 !== null && pageActiveContainerPeak !== null
+      ? Math.max(0, pageActiveContainerPeak - baselineContainerP50)
+      : null;
+  const peakDeltaBytes = Math.max(taskTreeDeltaBytes, taskContainerDeltaBytes ?? 0);
   const peakDeltaWithMarginBytes = Math.ceil((peakDeltaBytes * 6) / 5);
   const peakDeltaWithMarginMiB = Math.ceil(peakDeltaWithMarginBytes / CALIBRATION_MIB);
   const calibratedReserveMiB = Math.max(staticWorst.staticWorstMiB, peakDeltaWithMarginMiB);
   if (!Number.isFinite(calibratedReserveMiB) || calibratedReserveMiB <= 0) {
     notes.push("derivation_invalid");
   }
-  const withinCeiling =
-    calibratedReserveMiB > 0 && calibratedReserveMiB <= staticWorst.ceilingMiB;
+  let withinCeiling = calibratedReserveMiB > 0 && calibratedReserveMiB <= staticWorst.ceilingMiB;
+  if (pageOn.length === 0 || pageOff.length === 0) withinCeiling = false;
   if (!withinCeiling) notes.push("exceeds_plan_ceiling_stop_tier");
+
+  const limitBytes =
+    input.coLoad.containerLimitBytes ?? input.idle.containerLimitBytes ?? null;
+  let containerGateOk: boolean | null = null;
+  let containerGateHeadroomBytes: number | null = null;
+  if (limitBytes === null) {
+    notes.push("container_limit_missing");
+  } else if (input.coLoad.containerCurrentP95Bytes === null) {
+    notes.push("container_current_missing");
+  } else {
+    const gateLimit = Math.floor(limitBytes * 0.75);
+    containerGateHeadroomBytes = gateLimit - (input.coLoad.containerCurrentP95Bytes + reserveBytes);
+    containerGateOk = containerGateHeadroomBytes >= 0;
+    if (!containerGateOk) notes.push("container_gate_exceeded");
+  }
+
   return {
     tier: input.tier,
     staticWorstMiB: staticWorst.staticWorstMiB,
+    pageActiveSamples: pageOn.length,
+    pageOffSamples: pageOff.length,
+    taskTreeDeltaBytes,
+    taskContainerDeltaBytes,
+    baselineTreeP50Bytes: baselineTreeP50,
+    pageActiveTreePeakBytes: pageActiveTreePeak,
+    baselineContainerP50Bytes: baselineContainerP50,
+    pageActiveContainerPeakBytes: pageActiveContainerPeak,
     peakDeltaBytes,
     peakDeltaMiB: Math.round((peakDeltaBytes / CALIBRATION_MIB) * 100) / 100,
     peakDeltaWithMarginMiB,
     calibratedReserveMiB,
     ceilingMiB: staticWorst.ceilingMiB,
     withinCeiling,
+    containerGateOk,
+    containerGateHeadroomBytes,
     notes
   };
 }
 
 export type ReconciliationBudgetCalibrationReport = {
-  schemaVersion: "req0289-budget-calibration/v1";
+  schemaVersion: "req0289-budget-calibration/v2";
   tier: CalibrationTier;
   generatedAt: string;
   idleWindowMs: number;
@@ -229,7 +299,7 @@ export async function runReconciliationBudgetCalibration(options: {
     await options.stopCoLoad?.();
   }
   return {
-    schemaVersion: "req0289-budget-calibration/v1",
+    schemaVersion: "req0289-budget-calibration/v2",
     tier: options.tier,
     generatedAt: new Date().toISOString(),
     idleWindowMs: options.idleMs,
