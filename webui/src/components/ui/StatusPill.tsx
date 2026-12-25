@@ -28,7 +28,7 @@ const OUTLINE_TONE: Record<StatusPillTone, string> = {
 };
 
 const SIZE_CLASS: Record<StatusPillSize, string> = {
-  xs: "px-1.5 py-0.5 text-[10px] font-semibold",
+  xs: "px-1.5 py-0.5 text-xs font-semibold",
   sm: "px-2 py-0.5 text-xs font-medium"
 };
 

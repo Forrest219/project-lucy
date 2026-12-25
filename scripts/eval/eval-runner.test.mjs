@@ -15,6 +15,7 @@ import {
   chooseBestCandidate,
   checkTextResponse,
   normalizeText,
+  deterministicNeutralSort,
   composeQuestion,
   matchApprox,
   matchListOfObjects,
@@ -717,6 +718,99 @@ function assert(name, cond, detail) {
   });
   assert('composeQuestion KX semantic layer routes to sl_read/sl_search', q.includes('sl_read_source') && q.includes('sl_search'), q);
   assert('composeQuestion KX semantic layer warns against is_deleted', q.includes('不要套用 superstore') && q.includes('is_deleted'), q);
+}
+
+// ── REQ-030-025 composeQuestion da-leak + neutral template (SC-01–SC-02) ──
+{
+  const q = composeQuestion({
+    question: '本月各品类销售额是多少？',
+    domain: 'superstore',
+    expected_source: 'semantic_layer',
+    expected_measures: ['weighted_discount', 'profit_margin'],
+  });
+  assert('SC-01 composeQuestion never injects expected_measures as <table>.<measure>', !q.includes('superstore_orders.weighted_discount') && !q.includes('superstore_orders.profit_margin'), q);
+  assert('SC-01 composeQuestion never leaks a gold table prefix at all', !q.includes('superstore_orders'), q);
+}
+{
+  const q = composeQuestion({
+    question: 'DAU 是多少？',
+    domain: 'chatbi_intl',
+    expected_source: 'semantic_layer',
+    expected_measures: ['dau'],
+  });
+  assert('SC-02 chatbi_intl never falls into superstore_orders branch', !q.includes('superstore_orders'), q);
+  assert('SC-02 chatbi_intl uses neutral template', q.includes('中性选表模板') && q.includes('未提供候选 Source 列表'), q);
+
+  const unknown = composeQuestion({ question: '随便问问', domain: 'unknown_domain' });
+  assert('SC-02 unknown domain never contains superstore_orders', !unknown.includes('superstore_orders'), unknown);
+
+  const missingDomain = composeQuestion({ question: '没有 domain 字段' });
+  assert('SC-02 missing domain never falls back to superstore_orders', !missingDomain.includes('superstore_orders'), missingDomain);
+}
+{
+  const sorted = deterministicNeutralSort(['z_table', 'a_table', 'a_table', '  b_table  ', '', null]);
+  assert('deterministicNeutralSort de-duplicates and sorts lexicographically', JSON.stringify(sorted) === JSON.stringify(['a_table', 'b_table', 'z_table']), JSON.stringify(sorted));
+
+  const q = composeQuestion({
+    question: '资产的数量是多少？',
+    domain: 'asset',
+    expected_source: 'semantic_layer',
+    expected_measures: ['gold_measure'],
+    candidate_sources: ['z_gold_table', 'a_candidate_table', 'm_candidate_table'],
+  });
+  const idxA = q.indexOf('a_candidate_table');
+  const idxM = q.indexOf('m_candidate_table');
+  const idxZ = q.indexOf('z_gold_table');
+  assert('O2 candidates are read from candidate_sources and neutral-sorted (no first-entry bias)', idxA >= 0 && idxM > idxA && idxZ > idxM, q);
+  assert('O2 expected_measures is not rendered anywhere', !q.includes('gold_measure'), q);
+  assert('O2 no superstore_orders in neutral template', !q.includes('superstore_orders'), q);
+}
+
+// ── REQ-030-025 tool assertion regex validation + matching (SC-03/04/15) ──
+{
+  const calls = [
+    { name: 'mcp__ktx__sl_read_source', input: { sourceName: 'mysql-aliyun.asset_finance.asset_ledger' } },
+    { name: 'mcp__ktx__sl_query', input: { connectionId: 'mysql-aliyun', measures: ['asset_ledger.count'] } },
+  ];
+  const requiredOk = checkToolAssertions(calls, [
+    { type: 'required_tool_input_regex', value: 'asset_ledger', reason: 'must hit gold source' },
+  ]);
+  assert('SC-03 required_tool_input_regex true path passes', requiredOk.ok === true && requiredOk.requiredHits.includes('asset_ledger'), JSON.stringify(requiredOk));
+
+  const requiredFail = checkToolAssertions(calls, [
+    { type: 'required_tool_input_regex', value: 'never_called_source', reason: 'must hit gold source' },
+  ]);
+  assert('SC-03 required_tool_input_regex false path fails', requiredFail.ok === false && requiredFail.failures.some((f) => f.includes('required tool input regex missing')), JSON.stringify(requiredFail));
+
+  const forbiddenFail = checkToolAssertions(calls, [
+    { type: 'forbidden_tool_input_regex', value: 'asset_ledger', reason: 'must not hit wrong source' },
+  ]);
+  assert('SC-04 forbidden_tool_input_regex hit path fails', forbiddenFail.ok === false && forbiddenFail.forbiddenHits.includes('asset_ledger'), JSON.stringify(forbiddenFail));
+
+  const forbiddenOk = checkToolAssertions(calls, [
+    { type: 'forbidden_tool_input_regex', value: 'gpu_cost_table', reason: 'must not hit wrong source' },
+  ]);
+  assert('SC-04 forbidden_tool_input_regex miss path passes', forbiddenOk.ok === true, JSON.stringify(forbiddenOk));
+
+  const withTool = checkToolAssertions(calls, [
+    { type: 'required_tool_input_regex', tool: 'mcp__ktx__sl_query', value: 'asset_ledger', reason: 'tool unsupported' },
+  ]);
+  assert('SC-15 regex assertion declaring tool fails closed', withTool.ok === false && withTool.failures.some((f) => f.includes('must not declare tool')), JSON.stringify(withTool));
+
+  const patternOnly = checkToolAssertions(calls, [
+    { type: 'required_tool_input_regex', pattern: 'asset_ledger', reason: 'wrong field name' },
+  ]);
+  assert('SC-15 regex assertion using pattern without value fails closed', patternOnly.ok === false && patternOnly.failures.some((f) => f.includes('pattern')), JSON.stringify(patternOnly));
+
+  const emptyValue = checkToolAssertions(calls, [
+    { type: 'required_tool_input_regex', value: '', reason: 'empty regex would match anything' },
+  ]);
+  assert('SC-15 empty regex value fails closed (no always-true green)', emptyValue.ok === false && emptyValue.failures.some((f) => f.includes('non-empty string value')), JSON.stringify(emptyValue));
+
+  const invalidRegex = checkToolAssertions(calls, [
+    { type: 'forbidden_tool_input_regex', value: '([unclosed', reason: 'invalid syntax' },
+  ]);
+  assert('SC-15 invalid regex syntax fails closed', invalidRegex.ok === false && invalidRegex.failures.some((f) => f.includes('invalid regex')), JSON.stringify(invalidRegex));
 }
 
 // ── summarize ──────────────────────────────────────────────────────────────

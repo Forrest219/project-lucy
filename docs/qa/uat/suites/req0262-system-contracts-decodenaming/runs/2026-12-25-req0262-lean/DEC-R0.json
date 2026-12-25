@@ -1,0 +1,31 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "health 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 88
+      }
+    },
+    {
+      "name": "container exec reachable",
+      "pass": true,
+      "detail": {
+        "accessBytes": 4758,
+        "ktxBytes": 1279
+      }
+    },
+    {
+      "name": "baseline builtin_id_schema_version=2 (v2 fixture precondition)",
+      "pass": true,
+      "detail": {
+        "status": "ok",
+        "projectRoot": "/data/lucy",
+        "version": 2,
+        "source": "access.yaml"
+      }
+    }
+  ]
+}

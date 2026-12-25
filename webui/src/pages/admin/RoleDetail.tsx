@@ -51,11 +51,13 @@ import {
   type TableGrant,
 } from "../../lib/rolePermissionDraft";
 import { isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID } from "../../lib/lucyAdminRole";
+import { isCatalogExplorerRoleId } from "../../lib/builtinIds";
 import {
   LUCY_CONFIG_ROLE_ID,
   buildConfigCopyRolePayload,
   canCopyControlPlaneRole,
-  configCopyFixedGrants
+  configCopyFixedGrants,
+  isLucyConfigRoleId
 } from "../../lib/lucyConfigRole";
 import { useAuthOptional } from "../../lib/auth";
 import { isOpsEvidenceRole, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
@@ -362,7 +364,7 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
   const prefix = expandLegacyPrefixes(detail);
   const partitioned = partitionGrantableTools(detail.role.allow.tools ?? []);
   const catalogBound = detail.role.allow.source_scope === "catalog_bound";
-  const adminCatalog = catalogBound && detail.id === LUCY_ADMIN_ROLE_ID && mode !== "copy";
+  const adminCatalog = catalogBound && isCatalogExplorerRoleId(detail.id) && mode !== "copy";
   const catalogConnections = adminCatalog ? ["*"] : [...(detail.role.allow.connections ?? [])].filter((id) => id !== "*");
   const scope: RolePermissionDraft["scope"] = catalogBound
     ? { mode: "catalog_bound", connections: catalogConnections }
@@ -371,7 +373,7 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
     roleId: detail.id,
     description: detail.role.description ?? "",
     scope: catalogBound
-      ? { mode: "catalog_bound", connections: detail.id === LUCY_ADMIN_ROLE_ID ? ["*"] : catalogConnections }
+      ? { mode: "catalog_bound", connections: isCatalogExplorerRoleId(detail.id) ? ["*"] : catalogConnections }
       : { mode: "names", tables: explicitTables(detail.role.allow.tableSelectors) },
     tools: [...(detail.role.allow.tools ?? [])],
   };
@@ -384,7 +386,7 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
       tools: partitioned.grantable,
       // REQ-0161 §5.3 — 配置运维复制：授权连接初始待选（空），由所有者显式选择。
       // 按同 ID 识别（源授权面畸形时同样进入合同路径，由专用恢复显示拦下）。
-      ...(mode === "copy" && detail.id === LUCY_CONFIG_ROLE_ID ? { opsConnections: [] as string[] } : {}),
+      ...(mode === "copy" && isLucyConfigRoleId(detail.id) ? { opsConnections: [] as string[] } : {}),
     },
     rejectedTools: partitioned.rejected,
     migrationBlocked: prefix.blocked,
@@ -420,7 +422,7 @@ export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
   const partitioned = partitionGrantableTools(draft.tools);
   let allow: RoleAllowPayload;
   if (draft.scope.mode === "catalog_bound") {
-    const connections = draft.roleId === LUCY_ADMIN_ROLE_ID
+    const connections = isCatalogExplorerRoleId(draft.roleId)
       ? ["*"]
       : draft.scope.connections.filter((id) => id !== "*");
     allow = {
@@ -575,7 +577,7 @@ function RoleBoundarySummary({
   expectingContextAccess?: boolean;
 }) {
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
-  const followsAllConnections = draft.roleId === LUCY_ADMIN_ROLE_ID && draft.scope.mode === "catalog_bound";
+  const followsAllConnections = isCatalogExplorerRoleId(draft.roleId) && draft.scope.mode === "catalog_bound";
   const connections = followsAllConnections
     ? []
     : draft.scope.mode === "catalog_bound"
@@ -697,7 +699,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   // REQ-0161 §5.3 — 配置运维复制按同 ID 源识别：正式 Role 同 ID 覆盖参考模板；
   // 同 ID 正式源的授权面畸形（缺失／越域）时不落回通用复制——固定授权校验失败，
   // 基本信息区进入本合同的专用恢复显示（先修复正式 Role 或改用参考模板）。
-  const isConfigCopy = mode === "copy" && detail?.id === LUCY_CONFIG_ROLE_ID;
+  const isConfigCopy = mode === "copy" && isLucyConfigRoleId(detail?.id);
   const configGrants = useMemo(() => (isConfigCopy ? configCopyFixedGrants(detail) : null), [isConfigCopy, detail]);
   const auth = useAuthOptional();
   // 运维可查看列表、详情与现有权限范围；控制面写复制动作不开放（服务端仍是最终口径）。
@@ -1667,7 +1669,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
               ) : (
                 <>
                   {connectionsQuery.isError ? <p className="text-sm text-warning-strong">连接候选暂不可用，不能修改表范围。</p> : null}
-                  <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={draft.roleId === LUCY_ADMIN_ROLE_ID} />
+                  <RoleTableGrants value={draft.scope} connections={connectionCandidates.map((connection) => ({ id: connection.id, schemas: connection.schemas ?? [] }))} candidateTablesByKey={candidateTablesByKey} candidatesLoaded={candidatesLoaded} failedConnectionIds={failedConnectionIds} onChange={(scope) => updateDraft({ ...draft, scope })} disabled={isReadOnlyTemplate || connectionsQuery.isError} grantAllConnections={isCatalogExplorerRoleId(draft.roleId)} />
                 </>
               )}
             </div>

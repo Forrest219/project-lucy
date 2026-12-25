@@ -1,7 +1,17 @@
 import type { Role } from "./types";
+import {
+  isCatalogExplorerRoleId,
+  LUCY_ADMIN_ROLE_ID_LEGACY,
+  SYSTEM_CATALOG_EXPLORER_ROLE_ID
+} from "./builtinIds";
 
-/** Spec 131 / REQ-0170 — All Enabled Tables access-role id (not site Admin). */
-export const LUCY_ADMIN_ROLE_ID = "lucy_admin";
+/**
+ * Spec 131 / REQ-0170 — All Enabled Tables access-role id (not site Admin).
+ * REQ-0262 Wave P0-A — canonical v3 ID is `system_catalog_explorer`; the
+ * legacy `lucy_admin` spelling stays accepted during the compatibility window.
+ */
+export const LUCY_ADMIN_ROLE_ID = LUCY_ADMIN_ROLE_ID_LEGACY;
+export const LUCY_ADMIN_ROLE_ID_CANONICAL = SYSTEM_CATALOG_EXPLORER_ROLE_ID;
 
 /** Outward primary name (REQ-0170 SC-08); machine id remains lucy_admin. */
 export const ALL_ENABLED_TABLES_ROLE_LABEL = "全启用表";
@@ -20,9 +30,9 @@ export const PERSONAL_CONSTRAINT_CATALOG_BOUND_HELP =
 export const PERSONAL_CONSTRAINT_CAVEAT =
   "配置成功只表示编译通过，不表示行级取数已生效。";
 
-/** Formal yaml Role with this id must not be deleted via Admin UI. */
+/** Formal yaml Role with this id must not be deleted via Admin UI (新旧 ID 同权). */
 export function isDeleteProtectedRole(roleId: string | null | undefined): boolean {
-  return roleId === LUCY_ADMIN_ROLE_ID;
+  return isCatalogExplorerRoleId(roleId);
 }
 
 /** Spec 131 — high-privilege ops data-plane Role (not WebUI login admin). */
@@ -30,5 +40,5 @@ export function isLucyAdminDataPlaneRole(
   role: Pick<Role, "id" | "source_scope"> | null | undefined
 ): boolean {
   if (!role) return false;
-  return role.id === LUCY_ADMIN_ROLE_ID || role.source_scope === "catalog_bound";
+  return isCatalogExplorerRoleId(role.id) || role.source_scope === "catalog_bound";
 }
