@@ -31,6 +31,7 @@ import { isSqliteReadOnlySql } from "./sqlite-readonly-guard.js";
 import { isSqlServerReadOnlySql } from "./sqlserver-readonly-guard.js";
 import { isAnalyticalReadOnlySql } from "./analytical-readonly-guard.js";
 import { loadContentPaths } from "../paths.js";
+import { beginD10Write, finishD10Write, withD10Write } from "./d10-write-registry.js";
 import { readCatalogYaml } from "../catalog-yaml-cache.js";
 import { normalizeSourceRef } from "../source-name-registry.js";
 import {
@@ -5643,7 +5644,7 @@ export async function prepareAccessCandidateOutsideLock(input: {
 }
 
 function queueEffectivePolicyCommit(staged?: StagedPolicyCommit, prepareRolesOnly = false, confirmedReadOnlyContent?: string): Promise<PolicyRuntimeStatus> {
-  const run = commitTail.then(() => commitEffectivePolicyUnlocked(staged, prepareRolesOnly, confirmedReadOnlyContent));
+  const run = commitTail.then(() => withD10Write(["policy"], () => commitEffectivePolicyUnlocked(staged, prepareRolesOnly, confirmedReadOnlyContent)));
   commitTail = run.then(
     () => undefined,
     () => undefined
@@ -5894,7 +5895,12 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
-  effectivePolicyRef = nextPolicy;
+  const policyOp = beginD10Write(["policy"]);
+  try {
+    effectivePolicyRef = nextPolicy;
+  } finally {
+    finishD10Write(policyOp);
+  }
   registerWarmupAgents({
     totalAgents: agentIndex.size,
     compiledAgentIds: [],

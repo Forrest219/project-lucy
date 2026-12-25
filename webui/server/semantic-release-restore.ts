@@ -827,7 +827,8 @@ export async function submitSemanticRestore(
         }
         if (target.action === "delete") {
           const abs = path.resolve(contentPaths.configDir, target.targetPath);
-          await rm(abs, { force: true });
+          const { withD10Write } = await import("./proxy/d10-write-registry.js");
+          await withD10Write(["exposure"], () => rm(abs, { force: true }));
           if (!sameSurface) {
             await deleteMirrorTargetAndVerify(projectRoot, contentPaths, target.targetPath);
           }

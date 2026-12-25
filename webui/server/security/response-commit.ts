@@ -20,6 +20,7 @@ import {
   stringifyInquiryResponse,
   type InquiryFailureCategory
 } from "../proxy/inquiry-feedback.js";
+import { attachD10Ticket, d10SendAllowed, d10TicketOf } from "../proxy/d10-write-registry.js";
 
 /**
  * T07 / Spec §5.1 — "durable first, release after".
@@ -216,6 +217,7 @@ export async function beginGatedResponse(res: ServerResponse, input: GatedRespon
 
 /** Wrap a finite response after its caller already received a durable admission. */
 export function installGatedResponseForAdmittedRequest(res: ServerResponse, input: GatedResponseInput): void {
+  attachD10Ticket(res);
   new ResponseGate(res, input);
 }
 
@@ -430,6 +432,12 @@ class ResponseGate {
     if (!this.input.isCurrent()) {
       this.fail("authorization_revoked_after_prepare", 403,
         errorBody(this.input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked"));
+      return;
+    }
+    if (!d10SendAllowed(d10TicketOf(this.res))) {
+      this.fail("d10_version_changed", 503, errorBody(
+        this.input.requestId, -32004, "Authorization changed before delivery; retry the request", "d10_version_changed"
+      ), { "cache-control": "no-store", "retry-after": "1" });
       return;
     }
     this.settled = true;

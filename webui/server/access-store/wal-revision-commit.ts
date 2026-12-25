@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { readPendingCutoffAtRevision } from "./wal-runtime-receipts.js";
 import { hasOtherPendingCatalogGuard } from "./wal-guard-authority.js";
 import type { PolicyDependencies, PolicyRevisionNotice } from "./policy-revisions.js";
+import { beginD10Write, finishD10Write } from "../proxy/d10-write-registry.js";
 
 type AuthorityRevisions = Readonly<{
   policyRev: number;
@@ -67,6 +68,15 @@ function sameRevisions(left: AuthorityRevisions, right: WalCommitBaseline): bool
 }
 
 export function commitPreparedWalRevision(db: Database.Database, change: PreparedWalChange): WalCommitOutcome {
+  const opId = beginD10Write(["policy"]);
+  try {
+    return commitPreparedWalRevisionUnregistered(db, change);
+  } finally {
+    finishD10Write(opId);
+  }
+}
+
+function commitPreparedWalRevisionUnregistered(db: Database.Database, change: PreparedWalChange): WalCommitOutcome {
   if (db.inTransaction) return { status: "not_committed", code: "INCONSISTENT_AUTHORITY" };
   const { operationId, actor, requestDigest, expected, deps, guardGeneration } = change;
   const started = performance.now();
