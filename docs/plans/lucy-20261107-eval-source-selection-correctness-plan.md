@@ -3,30 +3,30 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | 实施计划（Plan） |
-| 版本 / 日期 | v0.4-draft / 2026-11-13 |
-| 状态 | S1｜**v0.4-draft；Cursor 过程对抗已修订（2026-11-13）；O1–O3 已闭合（2026-11-13）＝建议包 S；待 R2-F；终稿未确权；冻结落地；未授权实现**。配套 Spec v0.4-draft。本阶段只评审与修订本 Plan，**暂不执行任何实现 Task**。**不是** R2-F，**不是** R4，**不可功能合同收口** |
-| 授权边界 | **不授权改代码**。须满足功能清单池 §2.2：R1 形态 → R2 对抗式评审 → R2-F 终稿确权 → R3 开放决策闭合 → R4 委托人开发授权 |
+| 版本 / 日期 | v0.5 / 2026-12-25 |
+| 状态 | S5｜功能合同已收口（配对 Spec v0.5，2026-12-25 隔离 Docker `lean` 11/11 全 PASS，见[收口记录](../reviews/2026-12-25-req030-025-s5-closure-record.md)）；≠ 可上线 |
+| 授权边界 | **不授权改代码**。仅允许文档定稿与 S2 独立终审；改运行代码须另获委托人 `v0.45.0` 开发授权（S3） |
 | 验收 | Spec SC-01–SC-15 逐条有证据；`npm run lint:spec-docs` 退出 0；相关单测全绿。**不构成发布取证，不表示可上线** |
-| 台账号 | 无（`0.30` 台账未建立；待 PM 指派后再登记） |
-| 目标分支 / 产品线 | `lucy-v0.30` / `0.30.0` |
-| 需求来源 | 清单 P0-6；需求池 REQ-030-025（最小面挂 019／020） |
+| 台账号 | 无 |
+| 目标版本 | `v0.45.0`（原 `0.30.0` P0-6 迁入 `v0.45.0` AI 飞轮核心轨道） |
+| 需求来源 | 需求池 REQ-030-025（原清单 P0-6；最小面挂 019／020）；对齐 [REQ-0262](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) |
 | Spec | [lucy-20261107-eval-source-selection-correctness-spec.md](../specs/lucy-20261107-eval-source-selection-correctness-spec.md) |
-| 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md) 落盘清单与 Plan Mode |
+| 落位依据 | [`docs/governance/spec-and-ledger-governance.md`](../governance/spec-and-ledger-governance.md) 落盘清单与 Plan Mode |
 | 并行 Spec | [019](../specs/lucy-20261107-eval-tool-assertion-authoring-spec.md)／[020](../specs/lucy-20261107-audit-journey-eval-case-draft-spec.md) — 本 Plan 只收窄 **最小面** 任务，不替代其完整面 Plan |
 
 ## 1. 目标
 
-让选表错误可被 Eval 测出：去掉 prompt 金标泄漏、用上 regex 选表断言、立五域骨架、修 chatbi_intl 错分支、接通发布后咨询性 smoke 与 domain 映射，并声明新基线。
+让选表错误可被 Eval 测出：去掉 prompt 金标泄漏、用上 regex 选表断言、立五域骨架（YAML 协议键对齐 `REQ-0262` Wave P0）、修 chatbi_intl 错分支、接通发布后咨询性 smoke 与 domain 映射，并声明新基线。
 
 ## 2. 开工前置
 
-1. **O1／O2／O3 已闭合（2026-11-13）＝建议包 S**（[决策纸](../reviews/2026-11-13-p0-6-o1-o3-decision-package.md)）；Spec §4 已回写。**仍待 R2-F**；未获 R4 前不得实现这三支。
-2. Spec 获得 **R2-F**（Codex CLI 终审，或委托人明示确权）。过程修订到 v0.4-draft **不等于**终稿。
-3. 明确 **R4 开发授权**。D4／D11／D12／D13／D14 已冻结，授权后按冻结合同实现，不再另选。
-4. 与 019／020 评审对齐：本条只依赖其 **最小面** SC；完整 WebUI 不得阻塞本条收口定义（可并行，但范围隔离）。
-5. 基线：`npm run lint:spec-docs` 绿；确认现网 runner 仍支持两型 regex 断言。
-
-> **门禁声明**：本 Plan 现行 **O1–O3 已闭合（建议包 S）；待 R2-F**。**不是 R2-F、不是 R4、不可功能合同收口**，直至 R2-F 完成并另获 R4。
+1. **O1／O2／O3 已闭合（2026-11-13）＝建议包 S**（[决策纸](../reviews/2026-11-13-p0-6-o1-o3-decision-package.md)）；Spec §4 已回写。
+2. 配对 Spec 获得 **S2 独立终审通过（R2-F）** 并落盘审阅记录。
+3. 明确委托人 `v0.45.0` **开发授权（S3）**，并在开工前登记独立 UAT 套件（当前 `e2e-ledger.md` 为 `not_registered`）。D4／D11／D12／D13／D14 已冻结，授权后按冻结合同实现。
+4. **跨 Spec 实施顺序依赖（`REQ-0262` Wave P0-B）**：Spec §5.1 五域骨架已采用中性协议键 `eval_schema_version`／`kind: eval_suite`，而现网 `webui/server/eval/suite-schema.ts:132` 与 `scripts/eval/lucy-eval-runner.mjs:65` 当前仅识别 `lucy_eval_schema_version`／`lucy_eval_suite`；因此 S3 实施须**先合入 `REQ-0262` Wave P0-B（Eval Schema 双读单写解析器）**，或在本任务首个子提交优先落地该双读解析器，避免五域新骨架 YAML 在现网解析报错。
+5. 最低充分夹具档 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），复用已有 Docker named volume，配合自建小型五域骨架 YAML 与单测夹具验证，不触发万表重灌或 CI 全量 LLM。
+6. 与 019／020 评审对齐：本条只依赖其 **最小面** SC；完整 WebUI 不得阻塞本条收口定义。
+7. 基线：`npm run lint:spec-docs` 绿；已于 2026-12-25 按 `main @ 2a8feae9` 确认现网 runner 仍支持两型 regex 断言（`eval-runner.mjs:751-754`）。
 
 ## 3. 文件结构
 
@@ -54,11 +54,12 @@
 | v0.3-draft | 与 Spec v0.3 对齐；建议包 S；冻结落地 |
 | v0.4-draft | 对齐 Spec v0.4：D13／`review_status`；决策纸链入；门禁声明（非 R2-F／非 R4／不可闭口）；S2／S4 措辞收窄。**不构成 R2-F／R3／R4** |
 | v0.4-draft（O 闭合） | **R3（2026-11-13）**：委托人会话批准整包采纳建议包 S；开工前置 §2 与 Spec §4 同句。**待 R2-F**；未授权实现。**不构成 R2-F／R4** |
+| v0.5 | **2026-12-25 S2／R2-F 终稿确权**：目标版本更新为 `v0.45.0`；补齐 `lean` 夹具档、独立 UAT 套件前置与 `REQ-0262` Wave P0-B 双读解析器先后依赖；R2-F 独立终审 READY 并推进至 S2，待委托人 S3 开发授权 |
 
 ### S0：决策闭合与基线声明草稿
 
 - O1／O2／O3 已闭合（建议包 S，2026-11-13）；决策纸已签署。起草 `source-select-v1-post-leak-fix` 基线说明；标注 chatbi_intl 历史不可信。
-- **验证**：Spec §4 O 行状态为已闭合；**仍待 R2-F／R4 方可实现**；SC-13 文稿就绪。
+- **验证**：Spec §4 O 行状态与 R2-F 终审均已闭合（S2 v0.5）；**仍待委托人 S3 开发授权方可实现**；SC-13 文稿就绪。
 
 ### S1：composeQuestion 去泄漏＋域分支
 

@@ -4,6 +4,7 @@ import { readPublishPendingSnapshot, type PublishPendingSnapshot } from "./publi
 import { listExecutionRuntimeObservations, readKtxYamlDigest } from "./mcp-runtime-state.js";
 import { peekExecutionProbe } from "./admin/mcp-runtime.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
+import { isTelemetryConnectionId } from "../src/lib/builtinIds.js";
 import { readReloadState } from "./admin/mcp-runtime-reload.js";
 import {
   buildDetailReadinessReport,
@@ -205,7 +206,7 @@ async function readLocalExecutionHealthReadOnly(
   // Mirror `summarizeExecution`: the internal ops-evidence connection is not a
   // business connection and must not skew the business execution health.
   const businessConnectionIds = [...new Set(
-    configuredConnectionIds.filter((id) => id !== OPS_EVIDENCE_CONNECTION_ID)
+    configuredConnectionIds.filter((id) => !isTelemetryConnectionId(id) && id !== OPS_EVIDENCE_CONNECTION_ID)
   )];
   const configuredSet = new Set(businessConnectionIds);
   const observations = digest
@@ -281,7 +282,7 @@ export async function runDetailReadinessSelfCheck(
     ]);
 
     const businessConnectionIds = projectInfo.connectionIds.filter(
-      (id) => id !== OPS_EVIDENCE_CONNECTION_ID
+      (id) => !isTelemetryConnectionId(id) && id !== OPS_EVIDENCE_CONNECTION_ID
     );
     const configuredConnections = businessConnectionIds.length;
     const probe: Partial<ExecutionHealthSnapshotInput> = deps?.peekExecutionHealth

@@ -40,6 +40,7 @@ import {
 } from "../../lib/lucyAdminRole";
 import { LucyAdminRoleWarning } from "../../lib/LucyAdminRoleWarning";
 import { OPS_EVIDENCE_ROLE_ID, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
+import { isCatalogExplorerRoleId, isUsageAnalystRoleId } from "../../lib/builtinIds";
 import { queryKeys } from "../../lib/queryKeys";
 import { AccessWriteRecoveryPanel } from "../../components/admin/AccessWriteRecoveryPanel";
 import {
@@ -337,7 +338,7 @@ function usesCatalogBoundContext(
   formalRoles: Role[]
 ): boolean {
   return selectedRoleIds.some((roleId) => {
-    if (roleId === LUCY_ADMIN_ROLE_ID) return true;
+    if (isCatalogExplorerRoleId(roleId)) return true;
     const match = formalRoles.find((role) => role.id === roleId);
     return isLucyAdminDataPlaneRole(match) || match?.source_scope === "catalog_bound";
   });
@@ -1011,10 +1012,10 @@ export function AgentDetail() {
     : [];
   const showLucyAdminWarning = selectedRoleIds.some((roleId) => {
     const match = formalRoles.find((role) => role.id === roleId);
-    return isLucyAdminDataPlaneRole(match) || roleId === "lucy_admin";
+    return isLucyAdminDataPlaneRole(match) || isCatalogExplorerRoleId(roleId);
   });
   // Spec 149 §6 / SC-23 — 绑定运维问数角色时的警示。
-  const showOpsEvidenceWarning = selectedRoleIds.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID);
+  const showOpsEvidenceWarning = selectedRoleIds.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID || isUsageAnalystRoleId(roleId));
   const effective = editRoles !== null
     ? roleCapabilityQuery.data?.effectivePermissions
     : agent.effectivePermissions;

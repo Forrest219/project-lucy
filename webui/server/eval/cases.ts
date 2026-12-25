@@ -10,6 +10,7 @@ import { getPolicyRuntimeStatus } from "../proxy/acl.js";
 import { loadContentPaths } from "../paths.js";
 import { auditedWriteFile } from "../admin/config-audit-write.js";
 import { auditActorFields, trustedActorFromRequest, type TrustedActor } from "../security/request-actor.js";
+import { validateToolAssertions, type ToolAssertion } from "./tool-assertions.js";
 
 // ─── types ──────────────────────────────────────────────────────────────────
 
@@ -41,8 +42,11 @@ export type EvalCase = {
   model_id?: string;
   expected_source?: string;
   expected_measures?: string[];
+  /** REQ-030-025 O2 — candidate sources are the only prompt candidate input. */
+  candidate_sources?: string[];
   linked_quiz_questions?: string[];
   sql_assertions?: SqlAssertion[];
+  tool_assertions?: ToolAssertion[];
   result_assertions?: ResultAssertion[];
   context_assertions?: unknown;
   snapshot_date?: string;
@@ -257,7 +261,9 @@ export async function markStaleCases(projectRoot: string, domain: string): Promi
   if (!current) return cases;
   const stale = cases.filter((item) => item.semantic_version_seen && item.semantic_version_seen !== current && item.review_status !== "needs_review");
   for (const item of stale) {
-    await updateCase(projectRoot, domain, item.id, { ...item, review_status: "needs_review" }, false);
+    await updateCase(projectRoot, domain, item.id, { ...item, review_status: "needs_review" }, false, undefined, {
+      internalRewrite: true
+    });
   }
   return stale.length > 0 ? listCases(projectRoot, domain) : cases;
 }
@@ -291,6 +297,10 @@ export async function addCase(
   if (!caseData.question?.trim()) {
     throw new InvalidCaseSchemaError("问法不能为空");
   }
+  const toolProblems = validateToolAssertions(caseData.tool_assertions);
+  if (toolProblems.length > 0) {
+    throw new InvalidCaseSchemaError(toolProblems.join("；"));
+  }
   upsertCaseInDoc(doc, caseData, true);
   const proposedYaml = doc.toString({ lineWidth: 0 });
   const diff = previewDiff(text, proposedYaml, relPath);
@@ -315,7 +325,8 @@ export async function updateCase(
   caseId: string,
   caseData: EvalCase,
   dryRun: boolean,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  options: { internalRewrite?: boolean } = {}
 ): Promise<{ diff: string; proposedYaml: string } | { written: true }> {
   const { doc, text, relPath } = await readCasesDoc(projectRoot, domain);
   const cases = extractCases(doc);
@@ -324,6 +335,12 @@ export async function updateCase(
   }
   if (!caseData.question?.trim()) {
     throw new InvalidCaseSchemaError("问法不能为空");
+  }
+  // REQ-030-019 D4 / D5 — fail closed on user saves; internal rewrites (e.g.
+  // markStaleCases) must not make a domain listing fail on legacy dirty data.
+  const toolProblems = validateToolAssertions(caseData.tool_assertions);
+  if (toolProblems.length > 0 && !options.internalRewrite) {
+    throw new InvalidCaseSchemaError(toolProblems.join("；"));
   }
   upsertCaseInDoc(doc, caseData, false);
   const proposedYaml = doc.toString({ lineWidth: 0 });

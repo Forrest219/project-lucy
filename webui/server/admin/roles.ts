@@ -49,6 +49,12 @@ import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/
 import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
+import {
+  grantHasWikiTargetScope,
+  normalizeOpsTargetRoles,
+  normalizeOpsWikiDirectoryPrefix,
+  normalizeOpsWikiKey
+} from "../ops/ops-grants.js";
 import { requireOwnerForOps } from "../auth/guard.js";
 import { yieldToEventLoop } from "./yield-slices.js";
 import {
@@ -85,7 +91,18 @@ import {
   businessConnectionIds,
   roleIsAllEnabledWidePackage
 } from "./all-enabled-wide-package.js";
-import { expandTemplate, isDeleteProtectedRole, LUCY_ADMIN_ROLE_ID, ROLE_TEMPLATES } from "./role-templates.js";
+import { expandTemplate, isDeleteProtectedRole, ROLE_TEMPLATES } from "./role-templates.js";
+import {
+  BUILTIN_ID_SCHEMA_VERSION,
+  CANONICAL_BUILTIN_ROLE_IDS,
+  LEGACY_BUILTIN_ROLE_IDS,
+  builtinIdSchemaVersionOf,
+  connectionIdsEquivalent,
+  isBuiltinRoleId,
+  isCatalogExplorerRoleId,
+  isTemplateConfigOperatorRoleId,
+  LUCY_CONFIG_ROLE_ID_LEGACY
+} from "../../src/lib/builtinIds.js";
 import {
   ACCESS_YAML_REL,
   ROLE_ID_RE,
@@ -823,7 +840,7 @@ async function requireOwnerForAllEnabledWidePackageIfNeeded(
 // 被规范化成写授权，一律按来源不可用拒绝。省略、替换、新增 grant 或混入数据面
 // 授权都不允许；来源或连接在预览与提交之间漂移时在共享窗口内拒写。
 
-const LUCY_CONFIG_ROLE_ID = "lucy_config";
+const LUCY_CONFIG_ROLE_ID = LUCY_CONFIG_ROLE_ID_LEGACY;
 
 type LucyConfigCopyVerdict =
   | { ok: true; ops: YamlOpsGrant[] }
@@ -1185,7 +1202,15 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         return { ok: false, reason: "allow.ops entry must be an object" };
       }
       for (const key of Object.keys(raw)) {
-        if (key !== "tools" && key !== "asset_kinds" && key !== "connections" && key !== "instance_scope") {
+        if (
+          key !== "tools"
+          && key !== "asset_kinds"
+          && key !== "connections"
+          && key !== "instance_scope"
+          && key !== "wiki_keys"
+          && key !== "wiki_path_prefixes"
+          && key !== "allowed_target_roles"
+        ) {
           return { ok: false, reason: `allow.ops entry ${key} is not allowed` };
         }
       }
@@ -1233,11 +1258,63 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
           return { ok: false, reason: `allow.ops instance_scope read_only cannot grant write tool ${writeTool}` };
         }
       }
+      // REQ-0175 — 精确 Wiki 目标范围与 ACL 目标角色上限（fail-closed，无隐式实例级）。
+      let wikiKeys: string[] | undefined;
+      if (raw.wiki_keys !== undefined) {
+        if (!Array.isArray(raw.wiki_keys) || raw.wiki_keys.length === 0) {
+          return { ok: false, reason: "allow.ops wiki_keys must be a non-empty string array" };
+        }
+        const normalized = new Set<string>();
+        for (const item of raw.wiki_keys) {
+          const value = normalizeOpsWikiKey(item);
+          if (!value) return { ok: false, reason: "allow.ops wiki_keys contains an invalid wiki key" };
+          normalized.add(value);
+        }
+        wikiKeys = [...normalized].sort();
+      }
+      let wikiPrefixes: string[] | undefined;
+      if (raw.wiki_path_prefixes !== undefined) {
+        if (!Array.isArray(raw.wiki_path_prefixes) || raw.wiki_path_prefixes.length === 0) {
+          return { ok: false, reason: "allow.ops wiki_path_prefixes must be a non-empty string array" };
+        }
+        const normalized = new Set<string>();
+        for (const item of raw.wiki_path_prefixes) {
+          const value = normalizeOpsWikiDirectoryPrefix(item);
+          if (!value) return { ok: false, reason: "allow.ops wiki_path_prefixes contains an invalid directory prefix" };
+          normalized.add(value);
+        }
+        wikiPrefixes = [...normalized].sort();
+      }
+      let allowedTargetRoles: string[] | undefined;
+      if (raw.allowed_target_roles !== undefined) {
+        const normalized = normalizeOpsTargetRoles(raw.allowed_target_roles);
+        if (!normalized) {
+          return { ok: false, reason: "allow.ops allowed_target_roles must be a non-empty valid role id array" };
+        }
+        allowedTargetRoles = normalized;
+      }
+      for (const tool of grantTools) {
+        const spec = getOpsToolSpec(tool);
+        if (spec?.wikiScoped) {
+          if (!grantHasWikiTargetScope({
+            ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+            ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {})
+          })) {
+            return { ok: false, reason: `allow.ops tool ${tool} requires wiki_keys or wiki_path_prefixes` };
+          }
+          if (spec.accessRoleScoped && (!allowedTargetRoles || allowedTargetRoles.length === 0)) {
+            return { ok: false, reason: `allow.ops tool ${tool} requires allowed_target_roles` };
+          }
+        }
+      }
       built.push({
         tools: grantTools,
         asset_kinds: assetKinds,
         ...(grantConnections ? { connections: grantConnections } : {}),
-        ...(instanceScope ? { instance_scope: instanceScope } : {})
+        ...(instanceScope ? { instance_scope: instanceScope } : {}),
+        ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+        ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {}),
+        ...(allowedTargetRoles ? { allowed_target_roles: allowedTargetRoles } : {})
       });
     }
     ops = built;
@@ -1541,10 +1618,10 @@ async function resolveRoleForWrite(
   const inlineNormalization = await normalizeInlineRowPolicyPredicatesOfRole(migrated.value);
   migrated.value = inlineNormalization.role;
   const allow = migrated.value.allow;
-  if (allow?.connections?.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) {
-    return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin", status: 400 };
+  if (allow?.connections?.includes("*") && !isCatalogExplorerRoleId(roleId)) {
+    return { ok: false, code: "INVALID_ROLE", message: "connections '*' is only valid on lucy_admin / system_catalog_explorer", status: 400 };
   }
-  if (roleId === LUCY_ADMIN_ROLE_ID && allow?.source_scope === "catalog_bound" && allow) {
+  if (isCatalogExplorerRoleId(roleId) && allow?.source_scope === "catalog_bound" && allow) {
     migrated.value = { ...migrated.value, allow: { ...allow, connections: ["*"] } };
   }
   const resolved = await previewRolePermissionsForAdmin(roleId, {
@@ -1617,6 +1694,14 @@ function templateConnectionIds(role: { allow?: { connections?: string[]; tableSe
   return [...ids];
 }
 
+function templateIdsForConfig(config: YamlAccessConfig): string[] {
+  const nonBuiltin = Object.keys(ROLE_TEMPLATES).filter((id) => !isBuiltinRoleId(id));
+  const builtin = builtinIdSchemaVersionOf(config as unknown) === BUILTIN_ID_SCHEMA_VERSION
+    ? [...CANONICAL_BUILTIN_ROLE_IDS]
+    : [...LEGACY_BUILTIN_ROLE_IDS];
+  return [...builtin, ...nonBuiltin];
+}
+
 function roleListEntries(
   config: YamlAccessConfig,
   includeTemplates: boolean,
@@ -1626,12 +1711,12 @@ function roleListEntries(
     .filter(([, role]) => role.allow !== undefined)
     .map(([id, role]) => ({ id, role, source: "yaml" as const }));
   const templateEntries: ResolvedRole[] = includeTemplates
-    ? Object.keys(ROLE_TEMPLATES).flatMap((id) => {
+    ? templateIdsForConfig(config).flatMap((id) => {
         if (config.roles?.[id]?.allow) return [];
         const expanded = expandTemplate(id);
         if (!expanded) return [];
         const required = templateConnectionIds(expanded);
-        if (required.some((connectionId) => !presentConnections.has(connectionId))) return [];
+        if (required.some((connectionId) => ![...presentConnections].some((present) => connectionIdsEquivalent(connectionId, present)))) return [];
         return [{ id, role: expanded, source: "template" as const }];
       })
     : [];
@@ -3409,7 +3494,7 @@ async function handleWalRoleCopy(
     return reply.status(404).send({ ok: false, error: { code: "ROLE_NOT_FOUND", message: `role '${sourceRoleId}' not found` } });
   }
   // REQ-0161 §5.3 — 配置运维复制合同入口识别与所有者门禁，同 legacy。
-  const isConfigCopy = sourceRoleId === LUCY_CONFIG_ROLE_ID;
+  const isConfigCopy = isTemplateConfigOperatorRoleId(sourceRoleId);
   if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
   const description = typeof body.description === "string" ? body.description : undefined;
   const clonedRole: YamlRole = body.role === undefined
@@ -5511,7 +5596,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     // 现有权限范围，但控制面写复制动作不开放（服务端是最终口径）。
     // 按同 ID 识别而非「源恰好带 ops」：畸形（缺失／越域）的同 ID 正式源也必须走
     // 本合同并被来源门禁拒绝（409 CONFIG_ROLE_SOURCE_CHANGED），不得回落通用复制。
-    const isConfigCopy = request.params.roleId === LUCY_CONFIG_ROLE_ID;
+    const isConfigCopy = isTemplateConfigOperatorRoleId(request.params.roleId);
     if (isConfigCopy && !(await requireOwnerForOps(request, reply, "仅所有者可复制配置运维角色（控制面授权）"))) return;
     const clonedRole: YamlRole = role === undefined
       ? {

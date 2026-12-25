@@ -45,7 +45,10 @@
     "perf:release-baseline": "tsx scripts/release-perf-baseline.mts",
     "perf:event-loop-relief": "tsx scripts/event-loop-relief-perf.mts",
     "sweep:event-loop": "tsx scripts/page-event-loop-sweep.mts",
-    "sweep:event-loop:gate": "SWEEP_GATE=1 tsx scripts/page-event-loop-sweep.mts"
+    "sweep:event-loop:gate": "SWEEP_GATE=1 tsx scripts/page-event-loop-sweep.mts",
+    "builtin-ids:migrate": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts migrate",
+    "builtin-ids:rollback": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts rollback",
+    "builtin-ids:status": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts status"
   },
   "keywords": [],
   "author": "",

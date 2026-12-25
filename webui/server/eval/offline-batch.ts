@@ -1,4 +1,5 @@
 import { computeSuiteHash } from "./suite-schema.js";
+import { OFFLINE_BATCH_RUNNER_KIND } from "../../src/lib/types.js";
 import type { EvalExecutable, EvalResultImport, EvalSuite, EvalSuiteCase } from "../../src/lib/types.js";
 
 export const ROW_COUNT_MEASURES = new Set(["physical_rows", "row_count", "row_cnt", "records", "行数"]);
@@ -190,14 +191,14 @@ export async function runOfflineBatch(input: {
   const present = new Set(results.map((item) => item.case_id));
   if (runnableIds.some((id) => !present.has(id))) missingRunnable = true;
   return {
-    lucy_eval_result_version: 2,
+    eval_result_version: 2,
     complete: !missingRunnable,
     role_id: input.roleId,
     as_of: input.asOf,
     suite_id: input.suite.suite_id,
     suite_hash: input.suite.suite_hash ?? computeSuiteHash(input.suite),
     domain: input.suite.domain,
-    runner: { kind: "lucy_offline_batch", version: "2", model: "" },
+    runner: { kind: OFFLINE_BATCH_RUNNER_KIND, version: "2", model: "" },
     started_at: new Date().toISOString(),
     finished_at: new Date().toISOString(),
     results

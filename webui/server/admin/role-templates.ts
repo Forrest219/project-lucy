@@ -3,9 +3,24 @@ import { DATA_PLANE_TOOLS, META_TOOLS } from "../proxy/acl.js";
 import { DATA_HANDOFF_PREPARE_TOOL } from "../modules/data-modeling/config.js";
 import {
   OPS_EVIDENCE_CONNECTION_ID,
+  OPS_EVIDENCE_CONNECTION_ID_CANONICAL,
   OPS_EVIDENCE_FROZEN,
   OPS_EVIDENCE_ROLE_ID
 } from "../ops-evidence/contract.js";
+import {
+  isCatalogExplorerRoleId,
+  isTemplateConfigOperatorRoleId,
+  isTemplateOpsObserverRoleId,
+  isUsageAnalystRoleId,
+  LUCY_ADMIN_ROLE_ID_LEGACY,
+  LUCY_CONFIG_ROLE_ID_LEGACY,
+  LUCY_OPS_PROBE_READER_ROLE_ID_LEGACY,
+  LUCY_OPS_READER_ROLE_ID_LEGACY,
+  SYSTEM_CATALOG_EXPLORER_ROLE_ID,
+  SYSTEM_USAGE_ANALYST_ROLE_ID,
+  TEMPLATE_CONFIG_OPERATOR_ROLE_ID,
+  TEMPLATE_OPS_OBSERVER_ROLE_ID
+} from "../../src/lib/builtinIds.js";
 
 export interface RoleTemplate extends YamlRole {
   id: string;
@@ -63,14 +78,34 @@ export const LUCY_ADMIN_TOOLS = [
 ];
 
 /** Spec 131 preset ops data-plane Role id; formal yaml instance must not be deleted via Admin. */
-export const LUCY_ADMIN_ROLE_ID = "lucy_admin";
+export const LUCY_ADMIN_ROLE_ID = LUCY_ADMIN_ROLE_ID_LEGACY;
 
+/** REQ-0262 Wave P0-A — canonical v3 built-in role IDs. */
+export {
+  SYSTEM_CATALOG_EXPLORER_ROLE_ID,
+  SYSTEM_USAGE_ANALYST_ROLE_ID,
+  TEMPLATE_CONFIG_OPERATOR_ROLE_ID,
+  TEMPLATE_OPS_OBSERVER_ROLE_ID
+};
+
+/** Delete protection applies equally to legacy and canonical built-in IDs. */
 export function isDeleteProtectedRole(roleId: string): boolean {
-  return roleId === LUCY_ADMIN_ROLE_ID;
+  return isCatalogExplorerRoleId(roleId);
+}
+
+/** Whether a role id is a built-in reference template (old or new spelling). */
+export function isBuiltinTemplateRoleId(roleId: string): boolean {
+  const template = ROLE_TEMPLATES[roleId];
+  if (!template) return false;
+  return isCatalogExplorerRoleId(roleId)
+    || isUsageAnalystRoleId(roleId)
+    || isTemplateConfigOperatorRoleId(roleId)
+    || isTemplateOpsObserverRoleId(roleId)
+    || roleId in ROLE_TEMPLATES;
 }
 
 export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
-  lucy_admin: {
+  [LUCY_ADMIN_ROLE_ID_LEGACY]: {
     id: LUCY_ADMIN_ROLE_ID,
     // REQ-0170 SC-08 — outward primary name 全启用表; machine id lucy_admin retained.
     description:
@@ -206,8 +241,8 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
    * 待实例选择；现有通用匹配唯有精确连接命中才授权（fail-closed），未填写前
    * 不授予任何目标。纯配置模板省略数据面 `allow.tools`、数据连接与通配符。
    */
-  lucy_config: {
-    id: "lucy_config",
+  [LUCY_CONFIG_ROLE_ID_LEGACY]: {
+    id: LUCY_CONFIG_ROLE_ID_LEGACY,
     // REQ-0170 SC-09 — config-assistant capability pack, not a fourth site role.
     description:
       "配置助手能力包（授权角色，非第四站点角色）：经 allow.ops 在授权连接执行配置写入——lucy_ops_connection_tables 设置启用表范围、移除 Schema；lucy_ops_source_import 导入表语义、恢复历史版本。授权连接待实例选择。",
@@ -232,8 +267,8 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
    * （复制）创建同名或自选名的正式角色后才能绑定 Agent；不自动 ensure、不自动绑定、
    * 不依赖统计连接。后续切片新增的探针由对应切片另行追加 grant。
    */
-  lucy_ops_probe_reader: {
-    id: "lucy_ops_probe_reader",
+  [LUCY_OPS_PROBE_READER_ROLE_ID_LEGACY]: {
+    id: LUCY_OPS_PROBE_READER_ROLE_ID_LEGACY,
     description:
       "运维探针只读能力包（授权角色，非站点角色）：经 allow.ops 只读查询实例运行状态、发布状态、连接状态，以及语义层／Skill 文件计数。不含 Wiki 页面清单（须显式追加 wiki 域授权）与任何数据面能力，不写配置。需由所有者复制为正式角色后绑定 Agent。",
     allow: {
@@ -269,6 +304,55 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
     }
   }
 };
+
+/**
+ * REQ-0262 Wave P0-A — canonical (v3) built-in reference templates.
+ *
+ * Kept non-enumerable so existing admin template listings and legacy seeds do
+ * not suddenly duplicate every built-in role, while `ROLE_TEMPLATES.<newId>`
+ * and `expandTemplate("<newId>")` resolve with the canonical machine ID and
+ * canonical telemetry connection ID.
+ */
+const CANONICAL_ALIAS_TEMPLATES: Record<string, RoleTemplate> = {
+  [SYSTEM_CATALOG_EXPLORER_ROLE_ID]: {
+    ...structuredClone(ROLE_TEMPLATES[LUCY_ADMIN_ROLE_ID_LEGACY]),
+    id: SYSTEM_CATALOG_EXPLORER_ROLE_ID
+  },
+  [SYSTEM_USAGE_ANALYST_ROLE_ID]: (() => {
+    const base = structuredClone(ROLE_TEMPLATES[OPS_EVIDENCE_ROLE_ID]) as RoleTemplate;
+    base.id = SYSTEM_USAGE_ANALYST_ROLE_ID;
+    if (base.allow) {
+      base.allow.connections = (base.allow.connections ?? []).map((id) =>
+        id === OPS_EVIDENCE_CONNECTION_ID ? OPS_EVIDENCE_CONNECTION_ID_CANONICAL : id
+      );
+      for (const selector of base.allow.tableSelectors ?? []) {
+        if (selector.connection === OPS_EVIDENCE_CONNECTION_ID) {
+          selector.connection = OPS_EVIDENCE_CONNECTION_ID_CANONICAL;
+        }
+      }
+    }
+    return base;
+  })(),
+  [TEMPLATE_CONFIG_OPERATOR_ROLE_ID]: {
+    ...structuredClone(ROLE_TEMPLATES[LUCY_CONFIG_ROLE_ID_LEGACY]),
+    id: TEMPLATE_CONFIG_OPERATOR_ROLE_ID
+  },
+  [TEMPLATE_OPS_OBSERVER_ROLE_ID]: {
+    ...structuredClone(ROLE_TEMPLATES[LUCY_OPS_PROBE_READER_ROLE_ID_LEGACY]),
+    id: TEMPLATE_OPS_OBSERVER_ROLE_ID
+  }
+};
+
+for (const [canonicalId, template] of Object.entries(CANONICAL_ALIAS_TEMPLATES)) {
+  if (!(canonicalId in ROLE_TEMPLATES)) {
+    Object.defineProperty(ROLE_TEMPLATES, canonicalId, {
+      value: template,
+      enumerable: false,
+      configurable: false,
+      writable: false
+    });
+  }
+}
 
 export function expandTemplate(templateId: string): YamlRole | undefined {
   const template = ROLE_TEMPLATES[templateId];

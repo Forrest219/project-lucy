@@ -4,6 +4,7 @@ import path from "node:path";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { readCatalogReloads } from "../catalog-reload.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "../ops-evidence/contract.js";
+import { isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 import {
   getExecutionRuntimeObservation,
   listExecutionRuntimeObservations,
@@ -364,7 +365,7 @@ function summarizeExecution(
   // business identities cannot see or query. Its lack of evidence must not
   // hold the business-visible execution status at `unknown`/`stale`.
   const businessConnectionIds = [...new Set(
-    connectionIds.filter((id) => id !== OPS_EVIDENCE_CONNECTION_ID)
+    connectionIds.filter((id) => !isTelemetryConnectionId(id) && id !== OPS_EVIDENCE_CONNECTION_ID)
   )].sort();
   const configured = new Set(businessConnectionIds);
   const observations = listExecutionRuntimeObservations(configDigest)

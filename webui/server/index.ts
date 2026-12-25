@@ -346,6 +346,9 @@ import { registerSuiteImportRoutes } from "./eval/suite-import.js";
 import { registerRunnerRoutes } from "./eval/runner.js";
 import { registerMonitorRoutes } from "./eval/monitor.js";
 import { registerFieldQuestionRoutes } from "./eval/field-questions.js";
+import { registerJourneyDraftRoutes } from "./eval/journey-drafts.js";
+import { mapImpactToEvalDomains } from "./eval/domain-mapping.js";
+import { enqueuePublishSmoke } from "./eval/publish-smoke.js";
 import { registerR1ObservabilityRoutes } from "./observability.js";
 import { registerCallMonitorRoutes } from "./ops/call-monitor.js";
 import { safeWrite } from "./fs-safe.js";
@@ -2087,6 +2090,9 @@ export function buildServer(options: {
     const scan = await scanPublishContent(projectRoot, contentPaths);
     const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
     const impact = await buildPublishImpactSafely(projectRoot, snapshot);
+    // REQ-030-025 D5 / O3 — real Eval domain ids from the server-side mapping.
+    // Never expose raw physical table names as domains and never fall back to "all".
+    const evalDomains = mapImpactToEvalDomains(impact);
     return {
       ok: true,
       data: {
@@ -2095,6 +2101,7 @@ export function buildServer(options: {
         baselineState: snapshot.baselineState,
         baselineGeneration: snapshot.baselineGeneration,
         impact,
+        evalDomains,
         mirrorOnlySemanticFiles,
         mirrorDriftTruncated
       }
@@ -4249,6 +4256,19 @@ export function buildServer(options: {
     const consumedFiles = writtenFiles.slice();
     const consumedSourceEntries = [...changedSources.entries()];
     const attemptId = `att_manual_${randomUUID()}`;
+    // Capture the pre-sync Eval domain mapping BEFORE the index consumes the
+    // pending set. Mapping errors degrade to no smoke; they never affect sync.
+    let evalDomains: ReturnType<typeof mapImpactToEvalDomains> = [];
+    try {
+      const preSnapshot = await readPublishPendingSnapshot(projectRoot);
+      const preImpact = await buildPublishImpactSafely(projectRoot, preSnapshot);
+      evalDomains = mapImpactToEvalDomains(preImpact);
+      if (evalDomains.length === 0) {
+        evalDomains = mapImpactToEvalDomains(preSnapshot.changes.map((change) => change.logicalPath));
+      }
+    } catch {
+      evalDomains = mapImpactToEvalDomains(consumedFiles.map((file) => file.filePath));
+    }
     try {
       // The history record is part of the same critical section as the index
       // (L25-11 §7.2). Writing it after the coordinator returns would let
@@ -4518,6 +4538,24 @@ export function buildServer(options: {
         });
       }
       const readinessReport = await runDetailReadinessSelfCheck(projectRoot);
+      // REQ-030-025 D5/D10/D14/O3 — post-publish advisory smoke enqueue.
+      // Failure here is recorded and never rolls back the successful sync.
+      let publishSmoke: Awaited<ReturnType<typeof enqueuePublishSmoke>> | null = null;
+      if (outcome.reindexRecord.ok && evalDomains.length > 0) {
+        try {
+          publishSmoke = await enqueuePublishSmoke({
+            projectRoot,
+            domains: evalDomains,
+            triggerReason: "post-publish advisory smoke",
+            triggeredBy: actorIdFromRequest(request)
+          });
+        } catch (smokeError) {
+          console.error(
+            "[lucy-eval] publish smoke enqueue failed (advisory; publish is not rolled back):",
+            smokeError instanceof Error ? smokeError.message : smokeError
+          );
+        }
+      }
       return {
         ok: true,
         data: {
@@ -4532,7 +4570,9 @@ export function buildServer(options: {
           ...reconfirmationMeta,
           updatedCount: counts.updatedCount,
           deletedCount: counts.deletedCount,
-          readinessReport
+          readinessReport,
+          evalDomains,
+          ...(publishSmoke ? { publishSmoke } : {})
         }
       };
     } catch (error) {
@@ -4788,6 +4828,7 @@ export function buildServer(options: {
   registerRunnerRoutes(app);
   registerMonitorRoutes(app);
   registerFieldQuestionRoutes(app);
+  registerJourneyDraftRoutes(app);
   registerR1ObservabilityRoutes(app);
   registerCallMonitorRoutes(app);
   registerRiskReviewRoutes(app);

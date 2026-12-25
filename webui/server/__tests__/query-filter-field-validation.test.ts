@@ -61,6 +61,56 @@ function guardQuery(
 }
 
 describe("REQ-0291 filter field validation (catalog + segments)", () => {
+  const duplicate = collectAmbiguityFacts([
+    {
+      relative: "primary/orders.yaml",
+      parsed: {
+        name: "orders",
+        columns: [{ name: "day" }],
+        segments: [{ name: "valid_rows" }],
+        measures: [{ name: "sales", expr: "sum(amount)" }]
+      }
+    },
+    {
+      relative: "secondary/orders.yaml",
+      parsed: { name: "orders", columns: [{ name: "valid_rows" }, { name: "secondary_only" }] }
+    }
+  ]);
+  function checkDuplicate(field: string, connectionId?: string, visibleGrant = FULL_GRANT) {
+    return applyLucyCallGuard({
+      toolName: "lucy_query",
+      args: { connectionId, sourceName: "orders", filters: [{ field, op: "=", value: 1 }] },
+      catalog: duplicate,
+      visibleGrant
+    });
+  }
+
+  it.each(["", "orders."])("uses the requested connection for %s filter refs", (prefix) => {
+    expect(checkDuplicate(prefix + "valid_rows", "primary")).toMatchObject({
+      action: "stop", reason: "filter_field_is_segment"
+    });
+    expect(checkDuplicate(prefix + "valid_rows", "secondary").action).toBe("allow");
+    expect(checkDuplicate(prefix + "secondary_only", "primary")).toMatchObject({
+      action: "stop", reason: "invalid_filter_field"
+    });
+    expect(checkDuplicate(prefix + "sales", "primary").action).toBe("allow");
+  });
+
+  it("leaves ambiguous fields to existing resolution, but honors an explicit source prefix", () => {
+    expect(checkDuplicate("orders.unknown").action).toBe("allow");
+    expect(checkDuplicate("primary.orders.valid_rows")).toMatchObject({
+      action: "stop", reason: "filter_field_is_segment"
+    });
+  });
+
+  it("does not use a visible namesake to diagnose an inaccessible connection", () => {
+    const grant = visibleSourceGrantFromNames(new Set(["primary.orders"]));
+    expect(checkDuplicate("orders.valid_rows", "secondary", grant).action).toBe("allow");
+    expect(checkDuplicate("orders.valid_rows", undefined, grant)).toMatchObject({
+      action: "stop", reason: "filter_field_is_segment"
+    });
+  });
+
   it("collects segment names from overlay and manifest into the catalog", () => {
     const names = (items: ReadonlyArray<{ name?: string } | string> | undefined) =>
       (items ?? []).map((item) => (typeof item === "string" ? item : item.name ?? ""));

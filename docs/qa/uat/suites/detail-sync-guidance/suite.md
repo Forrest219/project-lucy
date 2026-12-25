@@ -3,10 +3,17 @@
 | 元数据 | 内容 |
 |---|---|
 | 需求 | REQ-0212 · [Spec](../../../../specs/lucy-20261218-detail-query-sync-index-guidance-spec.md) · [Plan](../../../../plans/lucy-20261218-detail-query-sync-index-guidance-plan.md) |
-| 当前判定 | **NOT RUN** · v0.3-draft（按 REQ-0284 v0.6-draft §2.6 联合合同与 R5 评审修订，已与 REQ-0286 划清边界；未获开发授权） |
+| 当前判定 | **NOT RUN**（独立 DSG-R0、DSG-01–08 未单独执行） |
+| 合同与授权 | v1.0 已授权开发并合入（[REQ-0212](../../../../backlog/entries/REQ-0212-detail-query-needs-sync-index-guidance.md)）。[S5 收口](../../../../reviews/2026-12-20-req0286-req0212-s5-closure-record.md)仅覆盖与 REQ-0286 联合验证的范围。 |
 | 必做面 | MCP · WebUI · strict · Docker lean |
 | 性能 | `mip local` · 保留同身份同数据改前/候选 MCP 与 WebUI 交互耗时/调用次数/错误/恢复对照（MCP 与 API 分列）；若 diff 触及共享授权屏障/全局响应提交则升级 `mip linked` |
 | cases / fixtures | [cases.md](cases.md) · [fixtures.md](fixtures.md) |
+
+## 联合跑次与独立验收的边界
+
+2026-12-20 [URD 首轮](../upgrade-restart-detail-readiness/runs/2026-12-20-req0286-lean-docker/report.md)通过 URD-R0、01–04、07，05／06 首轮失败。[第二轮](../upgrade-restart-detail-readiness/runs/2026-12-20-req0286-urd05-06-rerun/report.md)按 D1／D2 裁决复验 05／06 通过。联合跑次验证了重启后的明细拦截、聚合对照、显式同步与重放，回归臂 99/99。
+
+独立套件仍需按[用例](cases.md)冻结 DSG-R0 基线，逐项取证。DSG-01–04 覆盖新表或变更后未同步时的零 SQL、聚合真值、四类拒绝原因和 explain 对照。DSG-05–08 覆盖真实前台分权提示、零自动同步、显式同步后原请求恢复，以及真实表权、列权和字段暴露负控。联合结果不逐项代填。
 
 ## 执行顺序
 

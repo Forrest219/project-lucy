@@ -42,6 +42,11 @@ import {
   OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_RUNTIME_NOT_READY
 } from "../ops-evidence/contract.js";
+import {
+  connectionIdsEquivalent,
+  isCatalogExplorerRoleId,
+  isTelemetryConnectionId
+} from "../../src/lib/builtinIds.js";
 import { isAccessRecoveryRequired, readAccessRecoveryMarkerState } from "../access-recovery.js";
 import { sha256Hex, stableJson as canonicalStableJson } from "../config-digest.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
@@ -437,10 +442,18 @@ function roleOpsToolNames(role: { allow?: { ops?: unknown } } | undefined): stri
     for (const tool of grant.tools) {
       // 只有登记在案的控制面工具才算授予；未知工具名一律忽略（fail-closed）。
       if (!isControlPlaneTool(tool)) continue;
-      // REQ-0228 A1.0：只读探针的 `tools/list` 可见性与调用授权同一判定——工具名∈该条
-      // grant.tools **且**域被同一条 grant 覆盖才算授予（与 `matchOpsGrantForTarget` 同口径）。
+      // REQ-0228 A1.0 / REQ-0175：只读探针与 Wiki 控制面写工具的 `tools/list` 可见性与
+      // 调用授权同一判定——工具名∈该条 grant.tools **且**域被同一条 grant 覆盖才算授予
+      // （与 `matchOpsGrantForTarget` 同口径）。
       const spec = getOpsToolSpec(tool);
-      if (spec?.probe && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      if ((spec?.probe || spec?.wikiScoped) && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      // REQ-0175 — Wiki 工具可见性与调用授权同源：缺精确 Wiki 目标范围（或 ACL 工具缺
+      // allowed_target_roles）的畸形 grant 不授予工具可见性（fail-closed）。
+      if (spec?.wikiScoped) {
+        const hasTargets = (grant.wiki_keys?.length ?? 0) > 0 || (grant.wiki_path_prefixes?.length ?? 0) > 0;
+        if (!hasTargets) continue;
+        if (spec.accessRoleScoped && (grant.allowed_target_roles?.length ?? 0) === 0) continue;
+      }
       names.add(tool);
     }
   }
@@ -1456,7 +1469,7 @@ function compileSelectorMatcher(
   const prefix = selector.prefix ? normalizeRef(selector.prefix) : undefined;
   const names = Array.isArray(selector.names) ? new Set(selector.names.map(normalizeRef)) : undefined;
   return (entry) => {
-    if (connection && entry.connectionId !== connection) return false;
+    if (connection && !connectionIdsEquivalent(connection, entry.connectionId)) return false;
     if (schema && entry.schema !== schema) return false;
     if (prefix) return entry.sourceName.startsWith(prefix);
     if (names) return names.has(entry.sourceName) || names.has(entry.physicalTable);
@@ -1891,17 +1904,23 @@ export async function loadEnabledTablesByConnection(): Promise<Map<string, Set<s
   return map;
 }
 
-/** lucy_admin follows every configured connection, including ones added later. */
-const LUCY_ADMIN_ROLE_ID = "lucy_admin";
+/**
+ * lucy_admin (legacy) / system_catalog_explorer (canonical) follows every
+ * configured connection, including ones added later (see `isCatalogExplorerRoleId`).
+ */
 
 /**
- * Spec 149 §6 — 运维问数连接（`lucy-ops`）只认**显式列出**。
- *
- * `*`（含 `lucy_admin` 的通配）与 `catalog_bound` 都不算显式写出，
- * 因此编译期就把该连接从通配 / 目录绑定路径里剔除。
+ * Spec 149 §6 / REQ-0262 — the telemetry connection (`lucy-ops` legacy,
+ * `platform-telemetry` canonical) only accepts explicit connection grants.
+ * `*` and `catalog_bound` never grant it implicitly. Both spellings share one
+ * normalized check.
  */
 function isOpsEvidenceConnection(connectionId: string): boolean {
-  return normalizeRef(connectionId) === OPS_EVIDENCE_CONNECTION_ID;
+  return isTelemetryConnectionId(normalizeRef(connectionId));
+}
+
+function declaredConnectionIncludes(declared: readonly string[], connectionId: string): boolean {
+  return declared.some((id) => connectionIdsEquivalent(normalizeRef(id), connectionId));
 }
 
 /**
@@ -1928,10 +1947,10 @@ function resolveCatalogConnections(
   enabledByConnection: Map<string, Set<string>>
 ): { ok: true; connections: string[] } | { ok: false; reason: string } {
   const wildcard = declaredConnections.includes("*");
-  if (wildcard && roleId !== LUCY_ADMIN_ROLE_ID) {
+  if (wildcard && !isCatalogExplorerRoleId(roleId)) {
     return { ok: false, reason: `role_resolution_failed:${roleId}:catalog_bound_wildcard_forbidden` };
   }
-  if (roleId === LUCY_ADMIN_ROLE_ID) {
+  if (isCatalogExplorerRoleId(roleId)) {
     // Spec 149 §6 — `lucy-ops` 不随通配生效：运维问数连接只认显式列出的 Role。
     return {
       ok: true,
@@ -1962,10 +1981,9 @@ function catalogBoundSources(
   state: SourceMapState,
   enabledByConnection: Map<string, Set<string>>
 ): EffectiveSource[] {
-  const allowedConnections = new Set(declaredConnections);
   const matches: EffectiveSource[] = [];
   for (const entry of state.forward.values()) {
-    if (!allowedConnections.has(entry.connectionId)) continue;
+    if (!declaredConnectionIncludes(declaredConnections, entry.connectionId)) continue;
     // Spec 149 §6 — `catalog_bound` 不构成对运维问数连接的显式授权。
     if (isOpsEvidenceConnection(entry.connectionId)) continue;
     if (!isInEnabledTableRange(entry, enabledByConnection)) continue;
@@ -2696,7 +2714,7 @@ async function compileRole(
     recordStep({ status: "failed", code: "role_resolution_failed:catalog_bound_selectors_forbidden", stage: "source_scope" });
     return { ok: false, reason: `role_resolution_failed:${roleId}:catalog_bound_selectors_forbidden` };
   }
-  const adminFollowsAll = catalogBound && roleId === LUCY_ADMIN_ROLE_ID;
+  const adminFollowsAll = catalogBound && isCatalogExplorerRoleId(roleId);
   if ((catalogBound || selectors.length > 0 || roleToolsTouchTables(roleTools, policy)) && declaredConnections.length === 0 && !adminFollowsAll) {
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "source_scope" });
     return failed;
@@ -2817,7 +2835,8 @@ async function compileRole(
       for (const entry of matches) {
         await touchCompileRoleSlice();
         // U-CAP-04: a capability source on an undeclared connection is a compile failure.
-        if (!declaredConnections.includes(entry.connectionId)) {
+        // REQ-0262 — telemetry connection old/new spellings compare equivalent.
+        if (!declaredConnectionIncludes(declaredConnections, entry.connectionId)) {
           selectorHadUndeclaredConnection = true;
           break;
         }
@@ -4876,8 +4895,8 @@ function expandableScopeSourceKeys(
     if (scope === "catalog_bound") {
       if (modelVersion.version !== 2 || !enabledByConnection) continue;
       const declaredConnections = configList(role?.allow?.connections, [], { normalize: true });
-      if (declaredConnections.includes("*") && roleId !== LUCY_ADMIN_ROLE_ID) continue;
-      const resolved = roleId === LUCY_ADMIN_ROLE_ID
+      if (declaredConnections.includes("*") && !isCatalogExplorerRoleId(roleId)) continue;
+      const resolved = isCatalogExplorerRoleId(roleId)
         ? [...enabledByConnection.keys()]
         : declaredConnections;
       if (resolved.length === 0) continue;
