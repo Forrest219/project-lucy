@@ -649,6 +649,39 @@ describe("T7 — /api/admin/audit/sources bounded window, SQL GROUP BY, cache", 
       } finally {
         await app.close();
       }
+
+      // Regression: a new server instance built after rows are replaced on the
+      // same process-level audit DB must not inherit the closed server's cache.
+      const db = await getAuditDb();
+      db.exec("DELETE FROM access_log_sources");
+      db.exec("DELETE FROM access_log");
+      const freshId = await writeLog({
+        ts: new Date().toISOString(),
+        userId: "u2",
+        tool: "lucy_query",
+        tables: ["dataforai.kx_fact"],
+        outcome: "ok",
+        durationMs: 4,
+        requestId: "t7-fresh"
+      });
+      await writeAccessLogSources(freshId, new Date().toISOString(), "u2", "lucy_query", [
+        {
+          connectionId: "conn_fresh",
+          schemaName: "dataforai",
+          sourceName: "kx_fact",
+          physicalTable: "kx_fact",
+          extractionMethod: "declared",
+          confidence: "high"
+        }
+      ]);
+      const app2 = buildServer();
+      await app2.ready();
+      try {
+        const refreshed = await request(app2.server).get("/api/admin/audit/sources").expect(200);
+        expect(refreshed.body.data.connections).toEqual([{ connection: "conn_fresh", calls: 1 }]);
+      } finally {
+        await app2.close();
+      }
     } finally {
       resetAuditDbForTests();
       closeAuditDb();

@@ -1498,7 +1498,7 @@ function opsEvidenceSelfExclusionSql(alias: string): string {
     SELECT 1 FROM access_log_sources AS self
     WHERE self.access_log_id = ${alias}.id
       AND (
-        self.connection_id = 'lucy-ops'
+        self.connection_id IN ('lucy-ops', 'platform-telemetry')
         OR (
           COALESCE(self.connection_id, '') = ''
           AND self.physical_table IN (${physicalList})

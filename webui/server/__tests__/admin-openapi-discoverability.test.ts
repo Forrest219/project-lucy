@@ -56,7 +56,7 @@ type Operation = {
 type OpenApiDocument = {
   openapi: string;
   info: { version: string; description?: string };
-  components: { securitySchemes: Record<string, { type: string; in: string; name: string }> };
+  components: { securitySchemes: Record<string, { type: string; in: string; name: string; description?: string }> };
   paths: Record<string, Record<string, Operation> & { parameters?: Operation["parameters"] }>;
 };
 
@@ -167,14 +167,15 @@ describe("admin OpenAPI discoverability", () => {
     await app.ready();
     const doc = (await app.inject({ method: "GET", url: "/api/openapi.json" })).json() as OpenApiDocument;
     const cookie = doc.components.securitySchemes.lucyAdminSession;
-    expect(cookie).toMatchObject({ type: "apiKey", in: "cookie", name: "lucy_admin_session" });
+    expect(cookie).toMatchObject({ type: "apiKey", in: "cookie", name: "console_admin_session" });
+    expect(cookie.description).toContain("lucy_admin_session");
 
     const login = doc.paths["/api/auth/login"]?.post;
     expect(login?.security).toEqual([]);
     expect(login?.requestBody?.required).toBe(true);
     expect(bodySchema(login!)?.required).toEqual(expect.arrayContaining(["adminId", "password"]));
     expect(login?.responses?.["200"]?.headers?.["Set-Cookie"]).toBeTruthy();
-    expect(login?.description).toContain("lucy_admin_session");
+    expect(login?.description).toContain("console_admin_session");
 
     const issue = doc.paths["/api/admin/agents/{userId}/tokens"]?.post;
     expect(issue?.security).toEqual([{ lucyAdminSession: [] }]);

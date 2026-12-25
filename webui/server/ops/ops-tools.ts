@@ -48,8 +48,23 @@ import {
 } from "./concepts-adapter.js";
 import { invokeConceptReadTool, rejectConceptRootOverrides } from "./concepts-read.js";
 import type { OpsPlan } from "./ops-batch.js";
-import { loadPlanRow } from "./ops-idempotency.js";
+import {
+  getOpsDatabase,
+  loadOperationMembers,
+  loadOperationRow,
+  loadPlanRow,
+  operationKey,
+  type OpsTargetRecord
+} from "./ops-idempotency.js";
 import { invokeProbeTool, probeDescriptors } from "./probes/registry.js";
+import {
+  OPS_TOOL_WIKI_ACCESS,
+  OPS_TOOL_WIKI_CONTENT,
+  OpsWikiAccessAdapter,
+  OpsWikiContentAdapter,
+  WIKI_OPS_WRITE_TOOL_NAMES,
+  wikiCommitRequestMatchesPlan
+} from "./wiki-adapter.js";
 
 export const OPS_TOOL_CONNECTION_TABLES = "lucy_ops_connection_tables";
 export const OPS_TOOL_SOURCE_IMPORT = "lucy_ops_source_import";
@@ -88,6 +103,8 @@ export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
 const ADAPTERS = new Map<string, OpsToolAdapter>([
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
   [OPS_TOOL_SOURCE_IMPORT, new OpsSourceImportAdapter()],
+  [OPS_TOOL_WIKI_CONTENT, new OpsWikiContentAdapter()],
+  [OPS_TOOL_WIKI_ACCESS, new OpsWikiAccessAdapter()],
   ...conceptWriteAdapters.map((adapter) => [adapter.toolName, adapter] as const)
 ]);
 
@@ -243,6 +260,96 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         additionalProperties: false
       }
     },
+    {
+      name: OPS_TOOL_WIKI_CONTENT,
+      description:
+        "配置助手 Wiki 正文写工具（preview → commit）：upload（对齐 /api/wiki/upload/*）、" +
+        "单篇 create/update（对齐 PUT /api/wiki/:key）、指定版本 restore。不改对象 ACL；" +
+        "落盘前全量展开校验（all-or-nothing），任一越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。" +
+        "新建不存在的 key 必须显式传 expected: null（或 must_not_exist: true）。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          operation: { type: "string", enum: ["upload", "create", "update", "restore"] },
+          targets: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                key: { type: "string" },
+                operation: { type: "string", enum: ["upload", "create", "update", "restore"] },
+                markdown: { type: "string" },
+                content: { type: "string" },
+                frontmatter: { type: "object" },
+                mode: { type: "string", enum: ["create", "replace"] },
+                expected: { type: ["string", "null"] },
+                expected_version: { type: "string" },
+                must_not_exist: { type: "boolean" },
+                version_id: { type: "string" },
+                source_file_name: { type: "string" },
+                entry_type: { type: "string", enum: ["file"] },
+                confirmed_empty: { type: "boolean" },
+                confirmed_all: { type: "boolean" }
+              },
+              required: ["key"],
+              additionalProperties: true
+            }
+          },
+          dry_run: { type: "boolean" },
+          idempotency_key: { type: "string" },
+          plan_id: { type: "string" },
+          confirm_digest: { type: "string" }
+        },
+        required: ["targets"],
+        additionalProperties: false
+      }
+    },
+    {
+      name: OPS_TOOL_WIKI_ACCESS,
+      description:
+        "配置助手 Wiki 对象访问授权批量变更（preview → commit）：包装 " +
+        "/api/wiki/access/batch/preview|commit。与正文写工具严格分授；受 Grant 的 " +
+        "allowed_target_roles 上限与每篇 expected_version 乐观并发约束；扩权为所有角色可见" +
+        "须显式 confirmed_all。",
+      inputSchema: {
+        type: "object",
+        properties: {
+          items: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                key: { type: "string" },
+                expected_version: { type: "string" }
+              },
+              required: ["key", "expected_version"],
+              additionalProperties: false
+            }
+          },
+          action: {
+            type: "object",
+            properties: {
+              mode: { type: "string", enum: ["add", "replace"] },
+              role_ids: { type: "array", items: { type: "string" } },
+              allowed_roles: { type: "array", items: { type: "string" } }
+            },
+            required: ["mode"],
+            additionalProperties: false
+          },
+          confirmed_empty: { type: "boolean" },
+          confirmed_all: { type: "boolean" },
+          operation_id: { type: "string" },
+          dry_run: { type: "boolean" },
+          idempotency_key: { type: "string" },
+          plan_id: { type: "string" },
+          confirm_digest: { type: "string" }
+        },
+        required: ["items", "action"],
+        additionalProperties: false
+      }
+    },
     ...probeDescriptors()
   ];
 }
@@ -354,7 +461,12 @@ export interface OpsWriteConfirmationInput {
   /** 本次提交的工具（逐对象完整匹配的判定对象）。 */
   tool: OpsToolSpec;
   /** 本组本次 attempt 认领成员的授权判定目标。 */
-  targets: ReadonlyArray<{ id: string; connectionId: string }>;
+  targets: ReadonlyArray<{
+    id: string;
+    connectionId: string;
+    wikiKey?: string;
+    targetRoles?: readonly string[];
+  }>;
 }
 
 /** `createSnapshotOpsAuthority` 的输入：一份已通过冷读证明验证的快照原文。 */
@@ -680,10 +792,15 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   const authTargets =
     !dryRun && invocation.toolName === OPS_TOOL_CONCEPT_SCAN
       ? requestTargetIds.map((id) => ({ id, connectionId: "" }))
-      : targets.map((target) => ({
-          id: adapter.targetId(target),
-          connectionId: adapter.connectionId(target)
-        }));
+      : targets.map((target) => {
+          const targetAuth = adapter.targetAuth?.(target);
+          return {
+            id: adapter.targetId(target),
+            connectionId: adapter.connectionId(target),
+            ...(targetAuth?.wikiKey === undefined ? {} : { wikiKey: targetAuth.wikiKey }),
+            ...(targetAuth?.targetRoles === undefined ? {} : { targetRoles: targetAuth.targetRoles })
+          };
+        });
 
   const authorization = authorizeOpsTargets(grants, spec, authTargets);
   if (!authorization.ok) {
@@ -714,6 +831,38 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     }
     if (typeof args.confirm_digest !== "string" || !args.confirm_digest.trim()) {
       return opsDeny(OPS_TOOL_CODES.confirmDigestRequired);
+    }
+  }
+
+  // REQ-0175 SC-15 — 同幂等键异参拒绝：在认领/执行之前，将本次提交请求与既有
+  // 已持久化计划（或新计划）的请求参数逐项比对；不一致即拒绝，绝不重放或写入。
+  if (!dryRun && WIKI_OPS_WRITE_TOOL_NAMES.includes(invocation.toolName)) {
+    try {
+      const checkDb = await getOpsDatabase();
+      const checkOpRec = loadOperationRow(checkDb, operationKey(idempotencyKey, invocation.toolName));
+      const planId = (args.plan_id as string).trim();
+      const storedPlan =
+        checkOpRec?.plan ??
+        (loadPlanRow(checkDb, planId)?.plan as Record<string, unknown> | undefined);
+      const perTarget = Array.isArray(storedPlan?.perTarget)
+        ? (storedPlan.perTarget as Array<{ payload?: unknown }>)
+        : [];
+      if (perTarget.length > 0) {
+        const payloads = perTarget.map((target) =>
+          target && typeof target.payload === "object" && target.payload !== null
+            ? (target.payload as Record<string, unknown>)
+            : {}
+        );
+        if (!wikiCommitRequestMatchesPlan(invocation.toolName, args, payloads)) {
+          return opsDeny(
+            "ops_idempotency_conflict",
+            { reason: "request_mismatch" },
+            "同一幂等键携带了不同的提交参数。"
+          );
+        }
+      }
+    } catch {
+      // Plan lookup failure falls through to runOpsCommit's own fail-closed checks.
     }
   }
 
@@ -773,7 +922,85 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
       annotateWaveAWriteReceipt(committed.data as Record<string, unknown>, idempotencyKey)
     );
   }
+  // REQ-0175 — Wiki 控制面写工具：成功回执标注 persisted/runtimeAck/operationId；
+  // 冲突/校验失败从已持久化的目标结果中提取稳定原因码与 HTTP 状态（409/428 等），
+  // 不把「失败」包装成完整成功。
+  if (committed.ok && WIKI_OPS_WRITE_TOOL_NAMES.includes(invocation.toolName)) {
+    return finalizeWikiOpsCommit(committed.data as Record<string, unknown>, invocation.toolName, idempotencyKey);
+  }
   return committed;
+}
+
+/** Read a stable wiki failure code/status from the persisted target outcome. */
+function extractWikiFailure(
+  rows: readonly OpsTargetRecord[]
+): { code: string; status: number; detail?: unknown } | null {
+  for (const row of rows) {
+    const result = row.result as
+      | { code?: unknown; detail?: { original_failure?: { detail?: unknown } | unknown; code?: unknown; status?: unknown } }
+      | null
+      | undefined;
+    if (!result || typeof result !== "object") continue;
+    const original = result.detail?.original_failure;
+    const payload =
+      original && typeof original === "object" && "detail" in (original as Record<string, unknown>)
+        ? (original as { detail?: unknown }).detail
+        : original ?? result.detail;
+    const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : undefined;
+    const code =
+      typeof record?.code === "string" && record.code
+        ? record.code
+        : typeof result.code === "string" && result.code && result.code !== "ops_group_rolled_back"
+          ? result.code
+          : undefined;
+    if (!code) continue;
+    const status =
+      typeof record?.status === "number"
+        ? record.status
+        : code === "wiki_write_conflict" || code === "wiki_batch_preview_stale" || code === "wiki_upload_preview_stale"
+          ? 409
+          : code === "wiki_expected_version_required" || code === "wiki_expected_null_required"
+            ? 428
+            : code === "ops_grant_unmatched" || code === "ops_not_granted"
+              ? 403
+              : 400;
+    return {
+      code,
+      status,
+      ...(record && Object.keys(record).length > 0 ? { detail: record } : {})
+    };
+  }
+  return null;
+}
+
+async function finalizeWikiOpsCommit(
+  summary: Record<string, unknown>,
+  toolName: string,
+  idempotencyKey: string
+): Promise<OpsEnvelope> {
+  const state = summary.operation_state;
+  if (state === "failed") {
+    try {
+      const database = await getOpsDatabase();
+      const rows = loadOperationMembers(database, operationKey(idempotencyKey, toolName));
+      const failure = extractWikiFailure(rows);
+      if (failure) {
+        return opsDeny(failure.code, {
+          http_status: failure.status,
+          operation_state: state,
+          per_target: summary.per_target,
+          ...(failure.detail ? { detail: failure.detail } : {})
+        });
+      }
+    } catch {
+      // fall through to the generic failure body below
+    }
+    return opsDeny("ops_wiki_apply_failed", {
+      operation_state: state,
+      per_target: summary.per_target
+    });
+  }
+  return opsOk(annotateWaveAWriteReceipt(summary, idempotencyKey));
 }
 
 /**

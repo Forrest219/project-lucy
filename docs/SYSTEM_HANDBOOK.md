@@ -3857,6 +3857,8 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
 | `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
+| `gov_wiki_content_apply` | 控制面·Wiki 正文 | 预览→提交批量上传／新建／更新／恢复 Wiki 正文；严禁改 ACL；`allow.ops`＋精确 `wiki_keys` 或 `wiki_path_prefixes` |
+| `gov_wiki_access_apply` | 控制面·Wiki 访问范围 | 预览→提交批量变更 Wiki 对象级 `allowed_roles`；严禁改正文；`allow.ops`＋Wiki 范围＋`allowed_target_roles` |
 | `lucy_ops_diagnose` | 控制面·可观测探针 | 只读按 request_id 或有界 time_window 查因果诊断记录（ODC）；无记录披露 coverage unknown |
 
 > **这张表是机器校验的。** 运行时新增或下线工具而本表未同步，`npm run lint:handbook-tool-surface` 会失败。事实源是 `webui/server/proxy/acl.ts` 的 `DATA_PLANE_TOOLS` / `META_TOOLS` / `CONTEXT_TOOLS` 与 `webui/server/ops/control-plane.ts` 的 `CONTROL_PLANE_TOOLS`。

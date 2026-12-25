@@ -1,0 +1,145 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "conflicting bootstrap headers → 400 AMBIGUOUS_PROTOCOL_HEADER",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "error": {
+          "code": "AMBIGUOUS_PROTOCOL_HEADER",
+          "message": "协议头取值冲突，请求已拒绝",
+          "detail": {
+            "canonicalHeader": "X-Gateway-Bootstrap-Token",
+            "legacyHeader": "x-lucy-bootstrap-token"
+          }
+        }
+      }
+    },
+    {
+      "name": "conflict response does not echo either token value",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "bodyBytes": 180
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Turn-Id single-new succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 679
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Turn-Id single-old succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 476
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Turn-Id dual-equal succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 477
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Turn-Id conflicting values → 400 AMBIGUOUS_PROTOCOL_HEADER",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "code": "AMBIGUOUS_PROTOCOL_HEADER"
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Turn-Id conflict omits both header values",
+      "pass": true,
+      "detail": {
+        "status": 400
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Session-Id single-new succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 134
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Session-Id single-old succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 143
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Session-Id dual-equal succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 467
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Session-Id conflicting values → 400 AMBIGUOUS_PROTOCOL_HEADER",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "code": "AMBIGUOUS_PROTOCOL_HEADER"
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Session-Id conflict omits both header values",
+      "pass": true,
+      "detail": {
+        "status": 400
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Platform single-new succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 205
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Platform single-old succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 489
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Platform dual-equal succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ms": 245
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Platform conflicting values → 400 AMBIGUOUS_PROTOCOL_HEADER",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "code": "AMBIGUOUS_PROTOCOL_HEADER"
+      }
+    },
+    {
+      "name": "MCP X-Gateway-Platform conflict omits both header values",
+      "pass": true,
+      "detail": {
+        "status": 400
+      }
+    }
+  ]
+}

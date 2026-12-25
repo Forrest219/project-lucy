@@ -2,8 +2,10 @@ import { useSyncExternalStore } from "react";
 
 /**
  * P1-75 X5 — client side of the degraded display read (frozen carrier, X3):
- * response headers `X-Lucy-Display-State` (grace|stale|pending), `-Age-Ms`, `-Generation`,
+ * response headers `X-Console-Display-State` (grace|stale|pending), `-Age-Ms`, `-Generation`,
  * `-Pending-Ms`, `-Prolonged: 1`; `pending` answers 200 `{ ok: true, data: null, display }`.
+ * REQ-0262 SC-02: reads the canonical `X-Console-Display-*` first and falls back to
+ * legacy `X-Lucy-Display-*` during the compatibility window.
  *
  * The internal state words live here only. User-visible copy is owned by
  * DisplayDegradedNotice (terminology standard §4.6.1) and never shows them.
@@ -32,16 +34,25 @@ function finiteNumber(value: unknown): number | undefined {
 
 type HeaderSource = { get(name: string): string | null } | undefined | null;
 
+/** Canonical header first, legacy `x-lucy-*` fallback when the canonical is absent/empty. */
+function readDisplayHeader(headers: HeaderSource, canonical: string, legacy: string): string | null {
+  for (const name of [canonical, legacy]) {
+    const value = headers?.get?.(name);
+    if (value != null && value.trim() !== "") return value;
+  }
+  return null;
+}
+
 /** Parse the frozen response headers; null = fresh (no or unknown state header). */
 export function parseDisplayHeaders(headers: HeaderSource): DisplayInfo | null {
-  const state = headers?.get?.("x-lucy-display-state")?.trim().toLowerCase();
+  const state = readDisplayHeader(headers, "x-console-display-state", "x-lucy-display-state")?.trim().toLowerCase();
   if (!state || !STATES.includes(state)) return null;
   return {
     state: state as DisplayDegradedState,
-    ageMs: finiteNumber(headers?.get?.("x-lucy-display-age-ms")),
-    generation: headers?.get?.("x-lucy-display-generation") ?? undefined,
-    pendingMs: finiteNumber(headers?.get?.("x-lucy-display-pending-ms")),
-    prolonged: headers?.get?.("x-lucy-display-prolonged")?.trim() === "1"
+    ageMs: finiteNumber(readDisplayHeader(headers, "x-console-display-age-ms", "x-lucy-display-age-ms")),
+    generation: readDisplayHeader(headers, "x-console-display-generation", "x-lucy-display-generation") ?? undefined,
+    pendingMs: finiteNumber(readDisplayHeader(headers, "x-console-display-pending-ms", "x-lucy-display-pending-ms")),
+    prolonged: readDisplayHeader(headers, "x-console-display-prolonged", "x-lucy-display-prolonged")?.trim() === "1"
   };
 }
 

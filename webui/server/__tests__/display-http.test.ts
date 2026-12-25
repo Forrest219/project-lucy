@@ -55,6 +55,11 @@ describe("P1-75 X3 — HTTP carrier of the degraded read", () => {
     expect(res.headers["x-lucy-display-pending-ms"]).toBeDefined();
     expect(res.headers["x-lucy-display-age-ms"]).toBeUndefined();
     expect(res.headers["x-lucy-busy-reason"]).toBe("build_capacity");
+    // REQ-0262 SC-02: canonical X-Console-* headers dual-written equal to legacy.
+    expect(res.headers["x-console-display-state"]).toBe(res.headers["x-lucy-display-state"]);
+    expect(res.headers["x-console-display-generation"]).toBe(res.headers["x-lucy-display-generation"]);
+    expect(res.headers["x-console-display-pending-ms"]).toBe(res.headers["x-lucy-display-pending-ms"]);
+    expect(res.headers["x-console-busy-reason"]).toBe(res.headers["x-lucy-busy-reason"]);
     expect(String(res.headers["server-timing"])).toContain("degraded;desc=pending");
   });
 

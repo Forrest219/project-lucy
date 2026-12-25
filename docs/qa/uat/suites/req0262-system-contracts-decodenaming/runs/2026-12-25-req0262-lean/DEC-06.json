@@ -1,0 +1,49 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "system_catalog_explorer delete protection (403 PROTECTED_ROLE)",
+      "pass": true,
+      "detail": {
+        "status": 403,
+        "error": {
+          "code": "PROTECTED_ROLE",
+          "message": "role 'system_catalog_explorer' is a protected system role and cannot be deleted"
+        }
+      }
+    },
+    {
+      "name": "role list exposes system_catalog_explorer",
+      "pass": true,
+      "detail": {
+        "ids": [
+          "demo_readonly",
+          "system_usage_analyst",
+          "template_config_operator",
+          "system_catalog_explorer",
+          "template_ops_observer",
+          "wiki_only"
+        ]
+      }
+    },
+    {
+      "name": "template_config_operator copy contract rejects incomplete allow.ops",
+      "pass": true,
+      "detail": {
+        "status": 400,
+        "error": {
+          "code": "CONFIG_ROLE_OPS_CONTRACT_INVALID",
+          "message": "配置运维复制品的 allow.ops grant 必须与固定授权面完全一致（两项工具及各自资产种类），不允许替换、新增或删减"
+        }
+      }
+    },
+    {
+      "name": "template_config_operator copy contract accepts fixed grant set",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "error": null
+      }
+    }
+  ]
+}

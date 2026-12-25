@@ -14,9 +14,9 @@
 export const LARGE_DOWNLOAD_BYTES = 100 * 1024 * 1024;
 
 export type DownloadApiFileHeaders = {
-  /** `X-Lucy-Export-Row-Count` (rows in this page), when present. */
+  /** `X-Audit-Export-Row-Count` (legacy `X-Lucy-Export-Row-Count`), rows in this page. */
   rowCount: number | null;
-  /** `X-Lucy-Export-Next-Cursor`, when this page has more rows. */
+  /** `X-Audit-Export-Next-Cursor` (legacy `X-Lucy-Export-Next-Cursor`), when this page has more rows. */
   nextCursor: string | null;
   /** `X-Export-Max-Id`, the frozen snapshot upper edge. */
   maxId: string | null;
@@ -27,9 +27,18 @@ export type DownloadApiFileResult =
   | { ok: true; native: true; filename: string; size?: undefined; headers?: DownloadApiFileHeaders; href?: string }
   | { ok: false; message: string; status?: number };
 
+function readHeaderWithFallback(headers: Headers, canonical: string, legacy: string): string | null {
+  for (const name of [canonical, legacy]) {
+    const value = headers.get(name);
+    if (value !== null && value.trim() !== "") return value;
+  }
+  return null;
+}
+
 function readExportHeaders(response: Response): DownloadApiFileHeaders | undefined {
-  const rowCountRaw = response.headers.get("x-lucy-export-row-count");
-  const nextCursor = response.headers.get("x-lucy-export-next-cursor");
+  // REQ-0262 SC-02: canonical X-Audit-* first, legacy X-Lucy-* fallback.
+  const rowCountRaw = readHeaderWithFallback(response.headers, "x-audit-export-row-count", "x-lucy-export-row-count");
+  const nextCursor = readHeaderWithFallback(response.headers, "x-audit-export-next-cursor", "x-lucy-export-next-cursor");
   const maxId = response.headers.get("x-export-max-id");
   const rowCount = rowCountRaw !== null && /^\d+$/.test(rowCountRaw.trim()) ? Number(rowCountRaw.trim()) : null;
   if (rowCount === null && !nextCursor && !maxId) return undefined;

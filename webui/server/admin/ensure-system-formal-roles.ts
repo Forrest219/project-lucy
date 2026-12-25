@@ -15,6 +15,24 @@ import { assertAccessWritesAllowed, readAccessRecoveryState } from "../access-re
 import { OPS_EVIDENCE_FROZEN, OPS_EVIDENCE_ROLE_ID } from "../ops-evidence/contract.js";
 import type { YamlRole } from "./access-config.js";
 import { expandTemplate, LUCY_ADMIN_ROLE_ID, LUCY_ADMIN_TOOLS } from "./role-templates.js";
+import {
+  BUILTIN_ID_SCHEMA_VERSION,
+  LUCY_ADMIN_ROLE_ID_LEGACY,
+  LUCY_OPS_READER_ROLE_ID_LEGACY,
+  SYSTEM_CATALOG_EXPLORER_ROLE_ID,
+  SYSTEM_USAGE_ANALYST_ROLE_ID,
+  builtinIdSchemaVersionOf,
+  isCatalogExplorerRoleId,
+  isUsageAnalystRoleId
+} from "../../src/lib/builtinIds.js";
+
+/** Pick the ID spelling to ensure: preserve an existing alias; otherwise follow the document's schema version. */
+function ensureRoleIdForDoc(doc: AccessDoc, legacyId: string, canonicalId: string): string {
+  const roles = isRecord(doc.roles) ? doc.roles : undefined;
+  if (roles && Object.prototype.hasOwnProperty.call(roles, canonicalId)) return canonicalId;
+  if (roles && Object.prototype.hasOwnProperty.call(roles, legacyId)) return legacyId;
+  return builtinIdSchemaVersionOf(doc) === BUILTIN_ID_SCHEMA_VERSION ? canonicalId : legacyId;
+}
 
 const ACCESS_YAML_REL = "webui/config/access.yaml";
 const LOG = "system_ensure_formal_roles";
@@ -65,15 +83,15 @@ export async function accessWritesAllowed(projectRoot: string): Promise<boolean>
   }
 }
 
-export function normativeLucyAdminRole(): YamlRole {
-  const role = expandTemplate(LUCY_ADMIN_ROLE_ID);
+export function normativeLucyAdminRole(roleId: string = LUCY_ADMIN_ROLE_ID): YamlRole {
+  const role = expandTemplate(isCatalogExplorerRoleId(roleId) ? roleId : LUCY_ADMIN_ROLE_ID);
   if (!role?.allow) throw new Error("lucy_admin template missing");
   delete (role as { id?: string }).id;
   return role;
 }
 
-export function normativeLucyOpsReaderRole(): YamlRole {
-  const role = expandTemplate(OPS_EVIDENCE_ROLE_ID);
+export function normativeLucyOpsReaderRole(roleId: string = OPS_EVIDENCE_ROLE_ID): YamlRole {
+  const role = expandTemplate(isUsageAnalystRoleId(roleId) ? roleId : OPS_EVIDENCE_ROLE_ID);
   if (!role?.allow?.tableSelectors || role.allow.tableSelectors.length !== 1) {
     throw new Error("lucy_ops_reader template missing");
   }
@@ -195,13 +213,14 @@ async function ensureLucyAdminFormalRoleUnlogged(input: {
     const roles = ensureRoles(parsed.doc);
     if (!roles) return invalid("access.yaml roles is not a map; lucy_admin was not written");
 
-    const existing = roles[LUCY_ADMIN_ROLE_ID];
+    const adminRoleId = ensureRoleIdForDoc(parsed.doc, LUCY_ADMIN_ROLE_ID_LEGACY, SYSTEM_CATALOG_EXPLORER_ROLE_ID);
+    const existing = roles[adminRoleId];
     if (existing === undefined) {
-      const normative = normativeLucyAdminRole();
-      if (!sameValue(normative, expandTemplate(LUCY_ADMIN_ROLE_ID))) {
+      const normative = normativeLucyAdminRole(adminRoleId);
+      if (!sameValue(normative, expandTemplate(adminRoleId))) {
         return invalid("lucy_admin normative block drifted from the template; not written");
       }
-      roles[LUCY_ADMIN_ROLE_ID] = normative;
+      roles[adminRoleId] = normative;
       return await writeIfChanged(filePath, before, parsed.doc, "A", "created");
     }
 
@@ -257,18 +276,19 @@ async function ensureLucyOpsReaderFormalRoleUnlogged(input: {
     const before = structuredClone(parsed.doc);
     const roles = ensureRoles(parsed.doc);
     if (!roles) return invalid("access.yaml roles is not a map; lucy_ops_reader was not written");
-    if (Object.prototype.hasOwnProperty.call(roles, OPS_EVIDENCE_ROLE_ID)) {
+    const opsRoleId = ensureRoleIdForDoc(parsed.doc, LUCY_OPS_READER_ROLE_ID_LEGACY, SYSTEM_USAGE_ANALYST_ROLE_ID);
+    if (Object.prototype.hasOwnProperty.call(roles, opsRoleId)) {
       return { wrote: false, reason: "exists", branch: "D" };
     }
 
-    const normative = normativeLucyOpsReaderRole();
+    const normative = normativeLucyOpsReaderRole(opsRoleId);
     if (normative.allow?.source_scope !== undefined) {
       return invalid("lucy_ops_reader normative block set source_scope; not written");
     }
-    if (!sameValue(normative, expandTemplate(OPS_EVIDENCE_ROLE_ID))) {
+    if (!sameValue(normative, expandTemplate(opsRoleId))) {
       return invalid("lucy_ops_reader normative block drifted from the frozen template; not written");
     }
-    roles[OPS_EVIDENCE_ROLE_ID] = normative;
+    roles[opsRoleId] = normative;
     return await writeIfChanged(filePath, before, parsed.doc, "C", "created");
   } catch (error) {
     warnEnsure(`lucy_ops_reader ensure failed: ${errorText(error)}`);

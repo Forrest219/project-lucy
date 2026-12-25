@@ -10,6 +10,7 @@ import {
 } from "../../lib/lucyRevision";
 
 type HealthVersion = {
+  productVersion?: string;
   lucyVersion?: string;
   gitSha?: string;
   gitDirty?: boolean;
@@ -26,7 +27,14 @@ export function VersionInfo() {
   const gitSha = typeof data?.gitSha === "string" ? data.gitSha : "unknown";
   const isRecorded = isRecordedCommit(gitSha);
   const visibleSha = formatVisibleBuildCommit(gitSha);
-  const productVersion = formatLucyVersionLabel(typeof data?.lucyVersion === "string" ? data.lucyVersion : "");
+  // REQ-0262 SC-04: prefer canonical productVersion, fall back to legacy lucyVersion.
+  const rawVersion =
+    typeof data?.productVersion === "string" && data.productVersion.trim() !== ""
+      ? data.productVersion
+      : typeof data?.lucyVersion === "string"
+        ? data.lucyVersion
+        : "";
+  const productVersion = formatLucyVersionLabel(rawVersion);
   const ktxVersion = formatBundledKtxVersion(data?.bundledKtxVersion);
 
   async function copySha() {

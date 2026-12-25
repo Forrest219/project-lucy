@@ -8,7 +8,11 @@
 | 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP |
 | 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
-| 结果 | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
+| 结果 | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，[12-25 专项](runs/2026-12-25-codex-pgd-f06.md)复现目录泄露，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
+
+## P1 · D10 目录权限（SC-06／PGD-F06）
+
+[最新专项](runs/2026-12-25-codex-pgd-f06.md)复现于 0.44.2 主干测试镜像，原列车、核心 S5 与 FUP FAIL 保留。按[修复验收矩阵](d10-acceptance.md)分开记录修前观测、修后待验和整套判定。D10 补件已于 2026-12-25 经委托人[正式确权](../../../../reviews/2026-12-25-req0222-d10-kimi-review.md)，未授权实施，修后 D10-01–12 均为 NOT RUN。
 
 ## 范围
 

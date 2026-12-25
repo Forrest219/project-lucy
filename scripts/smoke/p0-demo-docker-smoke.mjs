@@ -113,8 +113,8 @@ async function bootstrapWebuiSession(secretDir) {
   }
   const setCookie = res.headers.getSetCookie?.() ?? [];
   webuiCookie = setCookie.map((entry) => entry.split(";")[0]).join("; ");
-  if (!webuiCookie.includes("lucy_admin_session")) {
-    throw new Error("POST /api/auth/bootstrap did not set lucy_admin_session");
+  if (!webuiCookie.includes("console_admin_session")) {
+    throw new Error("POST /api/auth/bootstrap did not set console_admin_session");
   }
   console.log("[p0-demo-smoke] bootstrapped WebUI owner ci-demo");
 }

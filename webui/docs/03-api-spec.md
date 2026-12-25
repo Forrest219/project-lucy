@@ -139,6 +139,7 @@ POST   /api/eval/security-candidates/:id/promote
 GET    /api/eval/field-questions
 POST   /api/eval/field-questions/extract
 POST   /api/eval/field-questions/:id/promote
+POST   /api/eval/drafts/from-journey
 
 POST   /api/connections/probe
 
@@ -962,6 +963,10 @@ Field Questions：
 - `GET /api/eval/field-questions`（返回 `field_question` 表全部记录，按 `updated_at` 倒序）
 - `POST /api/eval/field-questions/extract`（请求体为现场提问包；抽取分组后落库，拒绝抽取时返回 `422`，成功返回 `data.inserted`）
 - `POST /api/eval/field-questions/:id/promote`（返回用例草稿 `data.draft`；⚠️ 当前只返回内存草稿，**不写入 eval case**，用例仍需人工落地）
+
+Journey Draft（REQ-030-020 最小面 / REQ-030-025 D9）：
+
+- `POST /api/eval/drafts/from-journey`（请求体 `{ turnId }` 或 `{ journey }`，可选 `domain` / `write: true`；从审计问询旅程确定性反推 `tool_assertions`（含选表 regex 断言槽），题干为脱敏合成文本，`review_status: needs_review`；仅写 `inbox/eval-drafts/<domain>/<id>.yaml`，绝不自进 `evals/**` 或跑批；返回 `data.draft_yaml` / `data.draft_path` / `data.assertion_count` / `data.review_status` / `data.auto_registered: false` / `data.auto_batched: false`）
 
 常见错误码：`RUNNER_BUSY` `RUN_NOT_FOUND` `RUNNER_PRECHECK_FAILED` `NO_CASES_SELECTED` `UNSUPPORTED_SELECTION_MODE`。
 
