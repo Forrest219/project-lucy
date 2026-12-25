@@ -1,0 +1,257 @@
+{
+  "case": "AST-03",
+  "ranAt": "2026-12-25T20:28:48.351Z",
+  "web": "http://127.0.0.1:55321",
+  "container": "lucy-req0321-scale-lucy-1",
+  "verdict": "FAIL",
+  "durationMs": 60000,
+  "concurrency": 4,
+  "windows": [
+    "24h",
+    "7d",
+    "30d"
+  ],
+  "modes": [
+    "explicit-ms-rolling",
+    "open-right-boundary"
+  ],
+  "auditCalls": {
+    "n": 44,
+    "statuses": {
+      "200": 35,
+      "503": 9
+    },
+    "perWindow": {
+      "24h": {
+        "n": 15,
+        "statuses": {
+          "200": 12,
+          "503": 3
+        },
+        "errorCodes": [
+          "AUDIT_QUERY_BUSY"
+        ],
+        "summaryDegraded": 0,
+        "totalDegraded": 0,
+        "p50Ms": 3734,
+        "p95Ms": 6269,
+        "maxMs": 6269,
+        "sampleTotal": 12794
+      },
+      "7d": {
+        "n": 16,
+        "statuses": {
+          "200": 12,
+          "503": 4
+        },
+        "errorCodes": [
+          "AUDIT_QUERY_BUSY"
+        ],
+        "summaryDegraded": 0,
+        "totalDegraded": 0,
+        "p50Ms": 6232,
+        "p95Ms": 9921,
+        "maxMs": 9921,
+        "sampleTotal": 98649
+      },
+      "30d": {
+        "n": 13,
+        "statuses": {
+          "200": 11,
+          "503": 2
+        },
+        "errorCodes": [
+          "AUDIT_QUERY_BUSY"
+        ],
+        "summaryDegraded": 1,
+        "totalDegraded": 1,
+        "p50Ms": 7796,
+        "p95Ms": 10214,
+        "maxMs": 10214,
+        "sampleTotal": 200204
+      }
+    },
+    "perMode": {
+      "explicit-ms-rolling": {
+        "n": 23,
+        "statuses": {
+          "200": 20,
+          "503": 3
+        },
+        "errorCodes": [
+          "AUDIT_QUERY_BUSY"
+        ],
+        "summaryDegraded": 1,
+        "totalDegraded": 1,
+        "p50Ms": 5597,
+        "p95Ms": 9223,
+        "maxMs": 10207,
+        "sampleTotal": 12794
+      },
+      "open-right-boundary": {
+        "n": 21,
+        "statuses": {
+          "200": 15,
+          "503": 6
+        },
+        "errorCodes": [
+          "AUDIT_QUERY_BUSY"
+        ],
+        "summaryDegraded": 0,
+        "totalDegraded": 0,
+        "p50Ms": 6269,
+        "p95Ms": 10214,
+        "maxMs": 10214,
+        "sampleTotal": 98649
+      }
+    }
+  },
+  "livez": {
+    "samples": 171,
+    "statuses": {
+      "200": 171
+    },
+    "p50Ms": 110,
+    "p95Ms": 621,
+    "p99Ms": 946,
+    "maxMs": 1415
+  },
+  "processRunId": "12038d6b-b809-4b61-8ee4-36e38ea508cd",
+  "containerState": {
+    "before": {
+      "startedAt": "2026-12-25T20:14:57.547429472Z",
+      "restartCount": 0,
+      "running": true
+    },
+    "after": {
+      "startedAt": "2026-12-25T20:14:57.547429472Z",
+      "restartCount": 0,
+      "running": true
+    }
+  },
+  "heartbeat": {
+    "before": {
+      "processRunId": "12038d6b-b809-4b61-8ee4-36e38ea508cd",
+      "pid": 340,
+      "startedAt": "2026-12-25T20:17:07.729Z",
+      "updatedAt": "2026-12-25T20:27:37.251Z",
+      "uptimeS": 629.5,
+      "cleanExit": false,
+      "eventLoopP99Ms": 229.9,
+      "eventLoopMaxMs": 664.273
+    },
+    "after": {
+      "processRunId": "12038d6b-b809-4b61-8ee4-36e38ea508cd",
+      "pid": 340,
+      "startedAt": "2026-12-25T20:17:07.729Z",
+      "updatedAt": "2026-12-25T20:28:43.862Z",
+      "uptimeS": 696.1,
+      "cleanExit": false,
+      "eventLoopP99Ms": 443.023,
+      "eventLoopMaxMs": 1501.561
+    }
+  },
+  "uncleanExitCount": 0,
+  "checks": [
+    {
+      "name": "0 x 503 AUDIT_QUERY_BUSY",
+      "pass": false,
+      "detail": {
+        "count": 9
+      }
+    },
+    {
+      "name": "0 x 502",
+      "pass": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "all audit calls HTTP 200",
+      "pass": false,
+      "detail": {
+        "200": 35,
+        "503": 9
+      }
+    },
+    {
+      "name": "/api/livez 100% 200",
+      "pass": true,
+      "detail": {
+        "samples": 171,
+        "statuses": {
+          "200": 171
+        },
+        "p50Ms": 110,
+        "p95Ms": 621,
+        "p99Ms": 946,
+        "maxMs": 1415
+      }
+    },
+    {
+      "name": "/api/livez P99 < 200ms",
+      "pass": false,
+      "detail": {
+        "p99Ms": 946
+      }
+    },
+    {
+      "name": "processRunId constant",
+      "pass": true,
+      "detail": {
+        "before": {
+          "state": {
+            "startedAt": "2026-12-25T20:14:57.547429472Z",
+            "restartCount": 0,
+            "running": true
+          },
+          "hb": {
+            "processRunId": "12038d6b-b809-4b61-8ee4-36e38ea508cd",
+            "pid": 340,
+            "startedAt": "2026-12-25T20:17:07.729Z",
+            "updatedAt": "2026-12-25T20:27:37.251Z",
+            "uptimeS": 629.5,
+            "cleanExit": false,
+            "eventLoopP99Ms": 229.9,
+            "eventLoopMaxMs": 664.273
+          }
+        },
+        "after": {
+          "state": {
+            "startedAt": "2026-12-25T20:14:57.547429472Z",
+            "restartCount": 0,
+            "running": true
+          },
+          "hb": {
+            "processRunId": "12038d6b-b809-4b61-8ee4-36e38ea508cd",
+            "pid": 340,
+            "startedAt": "2026-12-25T20:17:07.729Z",
+            "updatedAt": "2026-12-25T20:28:43.862Z",
+            "uptimeS": 696.1,
+            "cleanExit": false,
+            "eventLoopP99Ms": 443.023,
+            "eventLoopMaxMs": 1501.561
+          }
+        }
+      }
+    },
+    {
+      "name": "uncleanExitCount = 0 for run",
+      "pass": true,
+      "detail": {
+        "forRun": 0,
+        "newDuringRun": 0,
+        "totalInLog": 0
+      }
+    },
+    {
+      "name": "both request modes exercised",
+      "pass": true,
+      "detail": {
+        "explicit": 23,
+        "open": 21
+      }
+    }
+  ]
+}

@@ -138,7 +138,7 @@ const PROTOCOL_CONDITION = protocolConditionSql().sql;
 /** The same condition, qualified for the `access_log al` alias. */
 const PROTOCOL_CONDITION_AL = protocolConditionSql("al").sql;
 
-type AccessLogFilterQuery = {
+export type AccessLogFilterQuery = {
   user?: string;
   tokenHashPrefix?: string;
   tool?: string;
@@ -298,12 +298,13 @@ function chunksOf<T>(items: T[], size = 400): T[][] {
   return chunks;
 }
 
-function buildAccessLogFilter(
+export function buildAccessLogFilter(
   q: AccessLogFilterQuery,
   options: { applyAccessGrade?: boolean } = {}
 ): {
   conditions: string[];
   baseConditions: string[];
+  listExtraConditions: string[];
   params: Record<string, string | null>;
   includeProtocol: boolean;
 } {
@@ -394,18 +395,49 @@ function buildAccessLogFilter(
 
   const includeProtocol = q.includeProtocol === "true" || callSource === "playground";
   const turnScoped = Boolean((q.turnId && q.turnId.trim()) || (q.key && q.key.trim()));
-  const conditions = [...baseConditions];
+  const listExtraConditions: string[] = [];
   // Spec 172: a turn-id search must return that visit's handshake. The unfiltered list stays quiet.
-  if (!includeProtocol && !turnScoped) conditions.push(`NOT ${PROTOCOL_CONDITION}`);
+  if (!includeProtocol && !turnScoped) listExtraConditions.push(`NOT ${PROTOCOL_CONDITION}`);
   // Access grade runs after the protocol gate. Packs opt out so linked handshakes stay.
   if (options.applyAccessGrade !== false) {
     const grade = parseAccessGradeFilter(q.accessGrade);
     const expr = accessGradeSql().sql;
-    if (grade === "exclude_connect") conditions.push(`(${expr}) <> 'connect'`);
-    else if (grade !== "all") conditions.push(`(${expr}) = '${grade}'`);
+    if (grade === "exclude_connect") listExtraConditions.push(`(${expr}) <> 'connect'`);
+    else if (grade !== "all") listExtraConditions.push(`(${expr}) = '${grade}'`);
   }
+  const conditions = [...baseConditions, ...listExtraConditions];
 
-  return { conditions, baseConditions, params, includeProtocol };
+  return { conditions, baseConditions, listExtraConditions, params, includeProtocol };
+}
+
+/**
+ * REQ-0321 D2 — single-pass grouped aggregate SQL.
+ *
+ * Scans `access_log ${baseWhere}` once and groups by `(primary_status, outcome)`.
+ * `protocol_calls` / `business_calls` / `denied_calls` / `data_bearing_calls` are
+ * summed over the base filter (same scope as the legacy `sumSql` / `groupBySql`),
+ * while `list_total_cnt` applies the protocol/grade list extras so folding it
+ * yields the exact `countSql` total over `${where}`.
+ */
+export function buildAuditSummarySinglePassSql(
+  baseWhere: string,
+  listExtraConditions: readonly string[] = []
+): string {
+  const listExtraPredicateSql =
+    listExtraConditions.length > 0
+      ? `(${listExtraConditions.map((condition) => `(${condition})`).join(" AND ")})`
+      : "1";
+  return `SELECT
+    primary_status,
+    outcome,
+    COUNT(*) AS group_cnt,
+    SUM(CASE WHEN ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS protocol_calls,
+    SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS business_calls,
+    SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) AS denied_calls,
+    SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} AND (tables IS NOT NULL) THEN 1 ELSE 0 END) AS data_bearing_calls,
+    SUM(CASE WHEN ${listExtraPredicateSql} THEN 1 ELSE 0 END) AS list_total_cnt
+  FROM access_log ${baseWhere}
+  GROUP BY primary_status, outcome`;
 }
 
 const CSV_FORMULA_RE = /^[=+\-@]/;
@@ -479,15 +511,34 @@ function windowSpanDays(since: string, until: string): number {
 
 // ─── Audit summary in-memory TTL cache ───────────────────────────────────────
 
-type AuditSummaryCache = {
-  data: AuditSummaryWorkerResult;
-  expiresAt: number;
+const AUDIT_SUMMARY_CACHE_MAX_ENTRIES = 64;
+const AUDIT_SUMMARY_DEFAULT_BUCKET_MS = 10_000;
+const AUDIT_SUMMARY_DEFAULT_DEGRADED_TTL_MS = 10_000;
+const AUDIT_SUMMARY_ROLLING_MIN_SPAN_MS = 3_600_000;
+
+type AuditSummaryCacheEntry =
+  | { kind: "fresh"; data: AuditSummaryWorkerResult; expiresAt: number }
+  | { kind: "degraded"; expiresAt: number };
+
+type AuditSummaryCacheLookup =
+  | { kind: "fresh"; data: AuditSummaryWorkerResult }
+  | { kind: "degraded" }
+  | { kind: "miss" };
+
+/** (since|until|filterHash) → cached summary or short degraded cooldown. */
+const auditSummaryCache = new Map<string, AuditSummaryCacheEntry>();
+
+type InFlightSummaryEntry = {
+  controller: AbortController;
+  promise: Promise<AuditSummaryWorkerResult>;
+  waiters: number;
+  settled: boolean;
 };
 
-/** (since|until|filterHash) → cached summary. Module-level singleton. */
-const auditSummaryCache = new Map<string, AuditSummaryCache>();
+/** cacheKey → in-flight coalesced summary request. */
+const inFlightSummaries = new Map<string, InFlightSummaryEntry>();
 
-function getSummaryTtlMs(): number {
+export function getSummaryTtlMs(): number {
   const env = process.env.LUCY_AUDIT_SUMMARY_CACHE_TTL_MS;
   return env ? (parseInt(env, 10) || 30_000) : 30_000;
 }
@@ -497,27 +548,246 @@ function getSummaryTimeoutMs(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 5000;
 }
 
+function getSummaryBucketMs(): number {
+  const raw = process.env.LUCY_AUDIT_SUMMARY_CACHE_BUCKET_MS;
+  const parsed = raw !== undefined && raw.trim() !== "" ? Number(raw) : NaN;
+  const value =
+    Number.isFinite(parsed) && parsed > 0 ? parsed : AUDIT_SUMMARY_DEFAULT_BUCKET_MS;
+  // Bucket width never exceeds the success TTL.
+  return Math.max(1, Math.min(value, getSummaryTtlMs()));
+}
+
+/** Degraded cooldown TTL; `0` disables the cooldown. Never exceeds success TTL. */
+function getSummaryDegradedTtlMs(): number {
+  const raw = process.env.LUCY_AUDIT_SUMMARY_DEGRADED_TTL_MS;
+  if (raw === undefined || raw.trim() === "") return AUDIT_SUMMARY_DEFAULT_DEGRADED_TTL_MS;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) return AUDIT_SUMMARY_DEFAULT_DEGRADED_TTL_MS;
+  return Math.min(parsed, getSummaryTtlMs());
+}
+
 function makeSummaryCacheKey(since: string, until: string, filterHash: string): string {
   return `${since}|${until}|${filterHash}`;
 }
 
-function getSummaryFromCache(key: string): AuditSummaryWorkerResult | null {
-  const slot = auditSummaryCache.get(key);
-  if (!slot) return null;
-  if (Date.now() > slot.expiresAt) {
-    auditSummaryCache.delete(key);
-    return null;
+export type AuditSummaryWindow = { since: string; until: string };
+
+/**
+ * REQ-0321 D3.2 — bucket the summary window on the right edge (ceil).
+ *
+ * - Open right boundary (no `until`): ceil `until` so the last 0–bucketMs of
+ *   freshly written rows stay in the summary; defaulted `since` follows as
+ *   `bucketedUntil - 24h`, and an explicit near-31d `since` is clamped to
+ *   `since + 31d`.
+ * - Rolling near-realtime large window (explicit `since` + `until` with
+ *   `|until - now| <= bucketMs` and span >= 1h): ceil `until` in the same
+ *   bucket and shift `since` by the same delta to keep the span.
+ * - Historical fixed windows and short windows keep their exact values.
+ */
+export function bucketAuditSummaryWindow(
+  effectiveWindow: AuditEffectiveWindow,
+  rawSince?: string | null,
+  rawUntil?: string | null,
+  options: { bucketMs?: number; nowMs?: number } = {}
+): AuditSummaryWindow {
+  const exact = { since: effectiveWindow.since, until: effectiveWindow.until };
+  const sinceMs = new Date(effectiveWindow.since).getTime();
+  const untilMs = new Date(effectiveWindow.until).getTime();
+  if (!Number.isFinite(sinceMs) || !Number.isFinite(untilMs)) return exact;
+
+  const bucketMs = options.bucketMs ?? getSummaryBucketMs();
+  if (!Number.isFinite(bucketMs) || bucketMs <= 0) return exact;
+  const nowMs = options.nowMs ?? Date.now();
+  const ceilToBucket = (ms: number) => Math.ceil(ms / bucketMs) * bucketMs;
+
+  const hasRawSince = Boolean(rawSince);
+  const hasRawUntil = Boolean(rawUntil);
+
+  if (!hasRawUntil) {
+    let bucketedUntil = ceilToBucket(untilMs);
+    if (hasRawSince) {
+      const maxUntil = sinceMs + AUDIT_MAX_WINDOW_DAYS * 86_400_000;
+      if (bucketedUntil > maxUntil) bucketedUntil = maxUntil;
+      return {
+        since: new Date(sinceMs).toISOString(),
+        until: new Date(bucketedUntil).toISOString()
+      };
+    }
+    // Defaulted 24h window follows the bucketed open right edge.
+    return {
+      since: new Date(bucketedUntil - AUDIT_DEFAULT_WINDOW_HOURS * 3_600_000).toISOString(),
+      until: new Date(bucketedUntil).toISOString()
+    };
   }
-  return slot.data;
+
+  if (!hasRawSince) return exact;
+
+  const spanMs = untilMs - sinceMs;
+  if (
+    Math.abs(untilMs - nowMs) <= bucketMs &&
+    spanMs >= AUDIT_SUMMARY_ROLLING_MIN_SPAN_MS
+  ) {
+    const bucketedUntil = ceilToBucket(untilMs);
+    // Round the span to bucketMs so 1-2ms drift between two `Date.now()` calls
+    // in the caller (e.g. `until = new Date()`, `since = Date.now() - 30d`)
+    // still produces the exact same canonical cache key.
+    const roundedSpan = Math.max(
+      bucketMs,
+      Math.min(
+        Math.round(spanMs / bucketMs) * bucketMs,
+        AUDIT_MAX_WINDOW_DAYS * 86_400_000
+      )
+    );
+    return {
+      since: new Date(bucketedUntil - roundedSpan).toISOString(),
+      until: new Date(bucketedUntil).toISOString()
+    };
+  }
+  return exact;
 }
 
-function setSummaryInCache(key: string, data: AuditSummaryWorkerResult): void {
+function lookupSummaryCache(key: string): AuditSummaryCacheLookup {
+  const slot = auditSummaryCache.get(key);
+  if (!slot) return { kind: "miss" };
+  if (Date.now() > slot.expiresAt) {
+    auditSummaryCache.delete(key);
+    return { kind: "miss" };
+  }
+  return slot.kind === "fresh" ? { kind: "fresh", data: slot.data } : { kind: "degraded" };
+}
+
+function storeSummaryCacheEntry(key: string, entry: AuditSummaryCacheEntry): void {
   // Evict oldest entries to cap memory usage.
-  while (auditSummaryCache.size >= 64) {
+  while (auditSummaryCache.size >= AUDIT_SUMMARY_CACHE_MAX_ENTRIES) {
     const oldest = auditSummaryCache.keys().next().value;
     if (oldest !== undefined) auditSummaryCache.delete(oldest);
   }
-  auditSummaryCache.set(key, { data, expiresAt: Date.now() + getSummaryTtlMs() });
+  auditSummaryCache.set(key, entry);
+}
+
+function setSummaryInCache(key: string, data: AuditSummaryWorkerResult): void {
+  storeSummaryCacheEntry(key, {
+    kind: "fresh",
+    data,
+    expiresAt: Date.now() + getSummaryTtlMs()
+  });
+}
+
+function setSummaryDegradedInCache(key: string): void {
+  const ttl = getSummaryDegradedTtlMs();
+  if (ttl <= 0) return;
+  storeSummaryCacheEntry(key, { kind: "degraded", expiresAt: Date.now() + ttl });
+}
+
+/** Test helper: clear cached entries and abort/coalesced in-flight requests. */
+export function resetAuditSummaryCacheForTest(): void {
+  auditSummaryCache.clear();
+  for (const entry of inFlightSummaries.values()) {
+    if (!entry.settled) {
+      try {
+        entry.controller.abort();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  inFlightSummaries.clear();
+}
+
+// ─── In-flight coalescing (single-flight) ────────────────────────────────────
+
+function createHeavyWorkAbortedError(): Error & { code: string; statusCode: number } {
+  return Object.assign(new Error("audit summary request aborted"), {
+    code: "HEAVY_WORK_ABORTED",
+    statusCode: 499
+  });
+}
+
+function startOrJoinInFlightSummary(
+  cacheKey: string,
+  run: (sharedSignal: AbortSignal) => Promise<AuditSummaryWorkerResult>
+): InFlightSummaryEntry {
+  const existing = inFlightSummaries.get(cacheKey);
+  if (existing && !existing.settled) return existing;
+
+  const controller = new AbortController();
+  const entry: InFlightSummaryEntry = {
+    controller,
+    promise: Promise.resolve() as unknown as Promise<AuditSummaryWorkerResult>,
+    waiters: 0,
+    settled: false
+  };
+  const promise = (async () => {
+    try {
+      return await run(controller.signal);
+    } finally {
+      entry.settled = true;
+      if (inFlightSummaries.get(cacheKey) === entry) {
+        inFlightSummaries.delete(cacheKey);
+      }
+    }
+  })();
+  // Every waiter may detach/abort; keep any late rejection from going unhandled.
+  promise.catch(() => undefined);
+  entry.promise = promise;
+  inFlightSummaries.set(cacheKey, entry);
+  return entry;
+}
+
+function releaseInFlightWaiter(entry: InFlightSummaryEntry): void {
+  if (entry.settled) return;
+  entry.waiters = Math.max(0, entry.waiters - 1);
+  if (entry.waiters === 0) {
+    try {
+      entry.controller.abort();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/**
+ * Wait for the shared in-flight summary; a single caller abort only detaches
+ * that caller. The shared task is aborted only once every waiter has left.
+ */
+async function awaitInFlightSummary(
+  entry: InFlightSummaryEntry,
+  requestSignal: AbortSignal | undefined
+): Promise<AuditSummaryWorkerResult> {
+  if (entry.settled) return entry.promise;
+  entry.waiters += 1;
+  let active = true;
+  let onAbort: (() => void) | undefined;
+
+  const detach = () => {
+    if (!active) return;
+    active = false;
+    if (requestSignal && onAbort) {
+      requestSignal.removeEventListener("abort", onAbort);
+      onAbort = undefined;
+    }
+  };
+
+  try {
+    if (!requestSignal) return await entry.promise;
+    if (requestSignal.aborted) {
+      detach();
+      releaseInFlightWaiter(entry);
+      throw createHeavyWorkAbortedError();
+    }
+    const abortedPromise = new Promise<never>((_resolve, reject) => {
+      onAbort = () => {
+        detach();
+        releaseInFlightWaiter(entry);
+        reject(createHeavyWorkAbortedError());
+      };
+      requestSignal.addEventListener("abort", onAbort, { once: true });
+    });
+    void entry.promise.then(detach, detach);
+    return await Promise.race([entry.promise, abortedPromise]);
+  } finally {
+    detach();
+  }
 }
 
 // ─── Config-audit helpers (exported for incident bundle integration) ──────────
@@ -838,6 +1108,10 @@ export async function getAuditDb(): Promise<Database.Database> {
     -- Built by the existing audit warmup before HTTP listening, never on first UI read.
     CREATE INDEX IF NOT EXISTS idx_al_agent_window_cover
       ON access_log(user_id, ts, token_hash_prefix, tool, outcome, eval_mark, args_summary, tables, client_ip);
+    -- REQ-0321 D2: ts-leading covering index for the single-pass summary aggregate
+    -- and the includeSummary=0 count query. Built by the startup warmup (idempotent).
+    CREATE INDEX IF NOT EXISTS idx_al_ts_summary_cover
+      ON access_log(ts, tool, outcome, primary_status, (tables IS NOT NULL));
     CREATE INDEX IF NOT EXISTS idx_al_ts_token ON access_log(ts, token_hash_prefix);
     CREATE INDEX IF NOT EXISTS idx_al_lucy_turn_id ON access_log(lucy_turn_id);
     CREATE INDEX IF NOT EXISTS idx_ital_access_log ON inferred_turn_access_logs(access_log_id);
@@ -4952,7 +5226,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
 
     const database = await getAuditDb();
     const resolved = resolveCallIdentityQuery(database, qWithWindow);
-    const { conditions, baseConditions, params } = buildAccessLogFilter(resolved);
+    const { conditions, baseConditions, listExtraConditions, params } = buildAccessLogFilter(resolved);
     const baseWhere = baseConditions.length > 0 ? `WHERE ${baseConditions.join(" AND ")}` : "";
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
@@ -4979,65 +5253,95 @@ export function registerAuditRoutes(app: FastifyInstance) {
     };
     let summary: AuditSummaryShape | null = null;
     let summaryDegraded = false;
+    let totalDegraded = false;
+
+    const applySummaryResult = (workerResult: AuditSummaryWorkerResult): void => {
+      if (typeof workerResult.total !== "number" || !Number.isFinite(workerResult.total)) {
+        throw new Error("audit_summary_worker_missing_total");
+      }
+      total = workerResult.total;
+      const pc = countPrimaryStatusesFromAggregates(workerResult.primaryStatusGroups);
+      summary = {
+        protocolCalls: workerResult.summaryRow.protocol_calls ?? 0,
+        businessCalls: workerResult.summaryRow.business_calls ?? 0,
+        deniedCalls: workerResult.summaryRow.denied_calls ?? 0,
+        dataBearingCalls: workerResult.summaryRow.data_bearing_calls ?? 0,
+        primaryStatus: pc.counts,
+        primaryStatusClosed: pc.closed,
+        legacyOutcome: pc.legacyOutcomeCounts
+      };
+    };
+
+    const markSummaryDegraded = (): void => {
+      // Honest degradation: never fabricate total (0 or entries.length).
+      summaryDegraded = true;
+      totalDegraded = true;
+      total = null;
+      summary = null;
+    };
 
     if (q.includeSummary === "1" && effectiveWindow !== null) {
+      const summaryWindow = bucketAuditSummaryWindow(effectiveWindow, q.since, q.until);
       // Build a filterHash from the params (excluding window, which is already in the cache key).
       const filterHash = createHash("sha256")
         .update(JSON.stringify({ ...params, since: undefined, until: undefined, where }))
         .digest("hex")
         .slice(0, 16);
-      const cacheKey = makeSummaryCacheKey(effectiveWindow.since, effectiveWindow.until, filterHash);
-      const cached = getSummaryFromCache(cacheKey);
+      const cacheKey = makeSummaryCacheKey(summaryWindow.since, summaryWindow.until, filterHash);
+      const cached = lookupSummaryCache(cacheKey);
 
-      if (cached) {
-        total = cached.total ?? null;
-        const pc = countPrimaryStatusesFromAggregates(cached.primaryStatusGroups);
-        summary = {
-          protocolCalls: cached.summaryRow.protocol_calls ?? 0,
-          businessCalls: cached.summaryRow.business_calls ?? 0,
-          deniedCalls: cached.summaryRow.denied_calls ?? 0,
-          dataBearingCalls: cached.summaryRow.data_bearing_calls ?? 0,
-          primaryStatus: pc.counts,
-          primaryStatusClosed: pc.closed,
-          legacyOutcome: pc.legacyOutcomeCounts
-        };
+      if (cached.kind === "fresh") {
+        applySummaryResult(cached.data);
+      } else if (cached.kind === "degraded") {
+        markSummaryDegraded();
       } else {
+        const summaryParams: Record<string, string | null> = {
+          ...params,
+          since: summaryWindow.since,
+          until: summaryWindow.until
+        };
         const dbPath = (database as unknown as { name: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
-        const sumSql = `SELECT
-          SUM(CASE WHEN ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS protocol_calls,
-          SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} THEN 1 ELSE 0 END) AS business_calls,
-          SUM(CASE WHEN outcome = 'denied' THEN 1 ELSE 0 END) AS denied_calls,
-          SUM(CASE WHEN NOT ${PROTOCOL_CONDITION} AND tables IS NOT NULL THEN 1 ELSE 0 END) AS data_bearing_calls
-          FROM access_log ${baseWhere}`;
-        const groupBySql = `SELECT primary_status, outcome, COUNT(*) AS cnt
-          FROM access_log ${baseWhere}
-          GROUP BY primary_status, outcome`;
+        const summarySql = buildAuditSummarySinglePassSql(baseWhere, listExtraConditions);
 
         try {
           const actor = trustedActorFromRequest(request);
-          const workerResult = await withHeavyWorkPermit({
-            class: "audit_summary",
-            identity: actor.actorId,
-            deadlineMs: 5000,
-            signal: request.signal,
-            run: () => runAuditSummaryInWorker(
-              { dbPath, sumSql, groupBySql, countSql, params, busyTimeoutMs: 4000 },
-              getSummaryTimeoutMs()
-            )
-          });
+          const entry = startOrJoinInFlightSummary(cacheKey, (sharedSignal) =>
+            withHeavyWorkPermit({
+              class: "audit_summary",
+              identity: actor.actorId,
+              deadlineMs: 5000,
+              signal: sharedSignal,
+              run: (ctx) =>
+                runAuditSummaryInWorker(
+                  { dbPath, sql: summarySql, params: summaryParams, busyTimeoutMs: 4000 },
+                  getSummaryTimeoutMs(),
+                  {
+                    signal: ctx.signal,
+                    onSettle: (settle) => ctx.registerSettle(() => settle)
+                  }
+                )
+            })
+          );
+          const workerResult = await awaitInFlightSummary(entry, request.signal);
+          applySummaryResult(workerResult);
           setSummaryInCache(cacheKey, workerResult);
-          total = workerResult.total ?? null;
-          const pc = countPrimaryStatusesFromAggregates(workerResult.primaryStatusGroups);
-          summary = {
-            protocolCalls: workerResult.summaryRow.protocol_calls ?? 0,
-            businessCalls: workerResult.summaryRow.business_calls ?? 0,
-            deniedCalls: workerResult.summaryRow.denied_calls ?? 0,
-            dataBearingCalls: workerResult.summaryRow.data_bearing_calls ?? 0,
-            primaryStatus: pc.counts,
-            primaryStatusClosed: pc.closed,
-            legacyOutcome: pc.legacyOutcomeCounts
-          };
         } catch (err) {
+          // Caller disconnected: detach only; never write a degraded cooldown.
+          if (
+            request.signal?.aborted ||
+            (err as { code?: string } | null | undefined)?.code === "HEAVY_WORK_ABORTED"
+          ) {
+            reply.code(499);
+            reply.header("Cache-Control", "private, no-store");
+            return {
+              ok: false,
+              error: {
+                code: "HEAVY_WORK_ABORTED",
+                message: "请求已取消，请重试。",
+                detail: {}
+              }
+            };
+          }
           if (err instanceof WorkloadCapacityBusyError) {
             const retryAfter = 3;
             reply.code(503);
@@ -5053,16 +5357,16 @@ export function registerAuditRoutes(app: FastifyInstance) {
             };
           }
           if (err instanceof AuditSummaryTimeoutError) {
-            summaryDegraded = true;
-          } else {
-            // Unexpected error: degrade instead of surfacing 500.
-            summaryDegraded = true;
+            setSummaryDegradedInCache(cacheKey);
           }
+          // Timeout or unexpected worker error: degrade honestly. Strictly skip
+          // the main-thread synchronous countSql fallback below.
+          markSummaryDegraded();
         }
       }
     }
 
-    if (total === null) {
+    if (total === null && !summaryDegraded) {
       total = (database.prepare(countSql).get(params) as { cnt: number }).cnt;
     }
 
@@ -5184,6 +5488,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       ok: true,
       data: {
         total,
+        totalDegraded,
         projection,
         entries: merged,
         authFailureCount,

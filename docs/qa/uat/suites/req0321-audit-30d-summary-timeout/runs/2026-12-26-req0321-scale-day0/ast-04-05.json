@@ -1,0 +1,257 @@
+{
+  "case": "AST-04-05",
+  "ast04": {
+    "ranAt": "2026-12-25T20:35:34.156Z",
+    "web": "http://127.0.0.1:55321",
+    "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A35%3A32.231Z",
+    "timeoutEnvMs": 1,
+    "first": {
+      "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A35%3A32.231Z",
+      "status": 200,
+      "ms": 840,
+      "summaryDegraded": true,
+      "totalDegraded": true,
+      "total": null,
+      "summaryPresent": false,
+      "summaryDegradedFieldPresent": true,
+      "totalDegradedFieldPresent": true,
+      "entriesCount": 50,
+      "effectiveWindow": {
+        "since": "2026-11-25T20:35:32.231Z",
+        "until": "2026-12-25T20:35:32.431Z",
+        "defaulted": false
+      },
+      "errorCode": null,
+      "primaryStatusClosed": null,
+      "primaryStatusKeys": null
+    },
+    "second": {
+      "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A35%3A32.231Z",
+      "status": 200,
+      "ms": 634,
+      "summaryDegraded": true,
+      "totalDegraded": true,
+      "total": null,
+      "summaryPresent": false,
+      "summaryDegradedFieldPresent": true,
+      "totalDegradedFieldPresent": true,
+      "entriesCount": 50,
+      "effectiveWindow": {
+        "since": "2026-11-25T20:35:32.231Z",
+        "until": "2026-12-25T20:35:33.452Z",
+        "defaulted": false
+      },
+      "errorCode": null,
+      "primaryStatusClosed": null,
+      "primaryStatusKeys": null
+    },
+    "livez": {
+      "samples": 13,
+      "statuses": {
+        "200": 13
+      },
+      "p50Ms": 47,
+      "p99Ms": 676,
+      "maxMs": 676
+    },
+    "checks": [
+      {
+        "name": "first request HTTP 200",
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "errorCode": null
+        }
+      },
+      {
+        "name": "first summaryDegraded=true",
+        "pass": true,
+        "detail": {
+          "value": true
+        }
+      },
+      {
+        "name": "first summary=null",
+        "pass": true,
+        "detail": {
+          "present": false
+        }
+      },
+      {
+        "name": "first total=null",
+        "pass": true,
+        "detail": {
+          "total": null
+        }
+      },
+      {
+        "name": "first totalDegraded=true",
+        "pass": true,
+        "detail": {
+          "value": true
+        }
+      },
+      {
+        "name": "first does not block main thread (ms < 1500, livez OK)",
+        "pass": false,
+        "detail": {
+          "firstMs": 840,
+          "livez": {
+            "samples": 13,
+            "statuses": {
+              "200": 13
+            },
+            "p50Ms": 47,
+            "p99Ms": 676,
+            "maxMs": 676
+          }
+        }
+      },
+      {
+        "name": "cooldown second request HTTP 200 degraded",
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "summaryDegraded": true,
+          "totalDegraded": true,
+          "total": null,
+          "summaryPresent": false
+        }
+      },
+      {
+        "name": "cooldown second request < 50ms",
+        "pass": false,
+        "detail": {
+          "ms": 634
+        }
+      },
+      {
+        "name": "/api/livez 100% 200",
+        "pass": true,
+        "detail": {
+          "samples": 13,
+          "statuses": {
+            "200": 13
+          },
+          "p50Ms": 47,
+          "p99Ms": 676,
+          "maxMs": 676
+        }
+      }
+    ],
+    "verdict": "FAIL"
+  },
+  "ast05": {
+    "ranAt": "2026-12-25T20:46:13.540Z",
+    "web": "http://127.0.0.1:55321",
+    "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A46%3A10.871Z",
+    "timeoutEnvMs": 5000,
+    "first": {
+      "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A46%3A10.871Z",
+      "status": 200,
+      "ms": 2491,
+      "summaryDegraded": false,
+      "totalDegraded": false,
+      "total": 200167,
+      "summaryPresent": true,
+      "summaryDegradedFieldPresent": true,
+      "totalDegradedFieldPresent": true,
+      "entriesCount": 50,
+      "effectiveWindow": {
+        "since": "2026-11-25T20:46:10.871Z",
+        "until": "2026-12-25T20:46:11.041Z",
+        "defaulted": false
+      },
+      "errorCode": null,
+      "primaryStatusClosed": true,
+      "primaryStatusKeys": [
+        "succeeded",
+        "failed",
+        "denied",
+        "budget_stopped",
+        "cancelled",
+        "timeout",
+        "indeterminate",
+        "unknown"
+      ]
+    },
+    "hot": {
+      "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A46%3A10.871Z",
+      "status": 200,
+      "ms": 151,
+      "summaryDegraded": false,
+      "totalDegraded": false,
+      "total": 200167,
+      "summaryPresent": true,
+      "summaryDegradedFieldPresent": true,
+      "totalDegradedFieldPresent": true,
+      "entriesCount": 50,
+      "effectiveWindow": {
+        "since": "2026-11-25T20:46:10.871Z",
+        "until": "2026-12-25T20:46:13.461Z",
+        "defaulted": false
+      },
+      "errorCode": null,
+      "primaryStatusClosed": true,
+      "primaryStatusKeys": [
+        "succeeded",
+        "failed",
+        "denied",
+        "budget_stopped",
+        "cancelled",
+        "timeout",
+        "indeterminate",
+        "unknown"
+      ]
+    },
+    "checks": [
+      {
+        "name": "recovered request HTTP 200",
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "errorCode": null
+        }
+      },
+      {
+        "name": "recovered summaryDegraded=false",
+        "pass": true,
+        "detail": {
+          "value": false
+        }
+      },
+      {
+        "name": "recovered totalDegraded=false",
+        "pass": true,
+        "detail": {
+          "value": false
+        }
+      },
+      {
+        "name": "recovered summary!==null",
+        "pass": true,
+        "detail": {
+          "present": true
+        }
+      },
+      {
+        "name": "recovered total exact number > 0",
+        "pass": true,
+        "detail": {
+          "total": 200167
+        }
+      },
+      {
+        "name": "hot follow-up full summary",
+        "pass": true,
+        "detail": {
+          "status": 200,
+          "total": 200167,
+          "summaryDegraded": false
+        }
+      }
+    ],
+    "verdict": "PASS"
+  },
+  "verdict": "FAIL"
+}

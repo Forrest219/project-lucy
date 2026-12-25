@@ -28,13 +28,24 @@ vi.mock("../runtime/heavy-work-capacity", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../runtime/heavy-work-capacity")>();
   return {
     ...actual,
-    withHeavyWorkPermit: vi.fn(async <T>(options: { class: string; run: () => Promise<T> }) => {
-      mockPermit.callCount += 1;
-      if (mockPermit.shouldBusy) {
-        throw new actual.WorkloadCapacityBusyError("injected busy");
+    withHeavyWorkPermit: vi.fn(
+      async <T>(options: {
+        class: string;
+        run: (ctx: {
+          signal: AbortSignal;
+          registerSettle: (settle: () => Promise<void>) => void;
+        }) => Promise<T>;
+      }) => {
+        mockPermit.callCount += 1;
+        if (mockPermit.shouldBusy) {
+          throw new actual.WorkloadCapacityBusyError("injected busy");
+        }
+        return options.run({
+          signal: new AbortController().signal,
+          registerSettle: () => undefined
+        });
       }
-      return options.run();
-    })
+    )
   };
 });
 
@@ -63,7 +74,8 @@ vi.mock("../admin/audit-summary-worker-client", async (importOriginal) => {
         primaryStatusGroups: [
           { primary_status: "succeeded", outcome: "ok", cnt: 2 },
           { primary_status: null, outcome: "ok", cnt: 1 }
-        ]
+        ],
+        total: 3
       };
     })
   };
@@ -85,8 +97,8 @@ beforeEach(async () => {
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
   process.env.LUCY_AUDIT_DB = auditDbPath;
-  // Use a very short cache TTL so tests run independently
-  process.env.LUCY_AUDIT_SUMMARY_CACHE_TTL_MS = "50";
+  // Short TTL/bucket so tests stay fast while identical-window requests share the key.
+  process.env.LUCY_AUDIT_SUMMARY_CACHE_TTL_MS = "5000";
 });
 
 afterEach(async () => {
@@ -149,7 +161,7 @@ describe("SC-03: cache hit on repeated call with same window", () => {
 });
 
 describe("SC-03: worker timeout → summaryDegraded=true with list still returned", () => {
-  it("returns 200 with summaryDegraded=true and entries when worker times out", async () => {
+  it("returns 200 with honest degraded fields when worker times out (no main-thread countSql)", async () => {
     mockWorker.shouldTimeout = true;
     const { writeLog } = await import("../proxy/audit");
     await writeLog({
@@ -163,8 +175,16 @@ describe("SC-03: worker timeout → summaryDegraded=true with list still returne
     const since = new Date(Date.now() - 3600_000).toISOString();
     const until = new Date().toISOString();
     const { buildServer } = await import("../index");
+    const { getAuditDb } = await import("../admin/audit");
     const app = buildServer();
     await app.ready();
+    const db = await getAuditDb();
+    const originalPrepare = db.prepare.bind(db);
+    const countSqlCalls: string[] = [];
+    const prepareSpy = vi.spyOn(db, "prepare").mockImplementation(((sql: string) => {
+      if (/SELECT COUNT\(\*\) AS cnt FROM access_log/i.test(sql)) countSqlCalls.push(sql);
+      return originalPrepare(sql);
+    }) as unknown as typeof db.prepare);
     try {
       const res = await request(app.server)
         .get(`/api/admin/audit?includeSummary=1&since=${encodeURIComponent(since)}&until=${encodeURIComponent(until)}&limit=5`)
@@ -172,10 +192,14 @@ describe("SC-03: worker timeout → summaryDegraded=true with list still returne
       expect(res.body.ok).toBe(true);
       expect(res.body.data.summaryDegraded).toBe(true);
       expect(res.body.data.summary).toBeNull();
+      // Honest degradation: total must not be fabricated nor computed on the main thread.
+      expect(res.body.data.total).toBeNull();
+      expect(res.body.data.totalDegraded).toBe(true);
+      expect(countSqlCalls).toHaveLength(0);
       // List must still be returned
       expect(res.body.data.entries).toBeDefined();
-      expect(res.body.data.total).toBeGreaterThanOrEqual(0);
     } finally {
+      prepareSpy.mockRestore();
       await app.close();
     }
   });

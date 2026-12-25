@@ -567,19 +567,41 @@ export function heavyWorkTicketCounts() {
 /**
  * Convenience wrapper for route adapters whose result promise is also settle
  * (in-process work with no separate subprocess handle).
+ *
+ * `run` may register extra settle handles through `ctx.registerSettle` (for
+ * example a worker terminate() promise when a timed-out handle is abandoned).
+ * Those extra handles are awaited after the result settles before the permit is
+ * released.
  */
 export async function withHeavyWorkPermit<T>(
-  options: Omit<HeavyWorkSubmitOptions<T>, "run"> & { run: () => Promise<T> }
+  options: Omit<HeavyWorkSubmitOptions<T>, "run"> & {
+    run: (ctx: HeavyWorkRunContext) => Promise<T>;
+  }
 ): Promise<T> {
   return submitHeavyWork({
     ...options,
     run: (ctx) => {
-      const result = options.run();
-      const settle = () =>
-        result.then(
+      const extraSettles: Array<() => Promise<void>> = [];
+      const scopedCtx: HeavyWorkRunContext = {
+        signal: ctx.signal,
+        registerSettle: (settle) => {
+          extraSettles.push(settle);
+        }
+      };
+      const result = options.run(scopedCtx);
+      const settle = async () => {
+        await result.then(
           () => undefined,
           () => undefined
         );
+        for (const extra of extraSettles) {
+          try {
+            await extra();
+          } catch {
+            /* settle errors do not leak the permit */
+          }
+        }
+      };
       ctx.registerSettle(settle);
       return { result, actuallySettledAndResourcesClosed: settle };
     }

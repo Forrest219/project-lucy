@@ -199,6 +199,7 @@ import {
   sanitizePolicySyncErrorSummary
 } from "./proxy/policy-sync-state.js";
 import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
+import { closeAuditSummaryWorker } from "./admin/audit-summary-worker-client.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
 import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
@@ -1261,6 +1262,10 @@ export function buildServer(options: {
   });
   app.addHook("onClose", async () => {
     stopHealthObservability();
+  });
+  app.addHook("onClose", async () => {
+    // REQ-0321 D3: reclaim the resident readonly audit-summary worker.
+    await closeAuditSummaryWorker();
   });
   app.addHook("onReady", async () => {
     if (inferredMaintainer) return;

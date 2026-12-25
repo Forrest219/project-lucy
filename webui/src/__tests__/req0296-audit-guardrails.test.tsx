@@ -93,18 +93,24 @@ describe("REQ-0296 — 调用审计护栏", () => {
     expect(screen.queryByTestId("audit-query-error-notice")).not.toBeInTheDocument();
   });
 
-  it("E7: summaryDegraded=true 时展示降级通知", async () => {
+  it("E7: summaryDegraded=true 时展示降级通知（total: null, totalDegraded: true 诚实降级）", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.includes("/api/admin/audit/turns")) return makeTurnsResponse();
-        // 列表请求返回 summaryDegraded
+        // 汇总请求返回诚实降级（不回退主线程计数）
         if (url.includes("includeSummary=1")) {
           return new Response(
             JSON.stringify({
               ok: true,
-              data: { total: 0, entries: [], summaryDegraded: true, summary: null }
+              data: {
+                total: null,
+                totalDegraded: true,
+                entries: [],
+                summaryDegraded: true,
+                summary: null
+              }
             })
           );
         }
@@ -118,6 +124,9 @@ describe("REQ-0296 — 调用审计护栏", () => {
       expect(screen.getByTestId("audit-summary-degraded-notice")).toBeInTheDocument();
     });
     expect(screen.getByTestId("audit-summary-degraded-notice")).toHaveTextContent("汇总统计暂缓");
+    // 列表仍可用，降级不应误报请求错误
+    expect(screen.getByTestId("audit-calls-grid-frame")).toBeInTheDocument();
+    expect(screen.queryByTestId("audit-query-error-notice")).not.toBeInTheDocument();
   });
 
   it("E4: AUDIT_TIME_RANGE_EXCEEDED 400 内联错误（不静默重试）", async () => {

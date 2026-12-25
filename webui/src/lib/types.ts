@@ -2047,7 +2047,10 @@ export type AuditProjectionStatus = {
 };
 
 export type AuditResponse = {
-  total: number;
+  /** 精确全窗总数；includeSummary=1 降级且未回退主线程计数时为 null。 */
+  total: number | null;
+  /** 当 total 因汇总降级而无法给出精确值时 true（严格诚实降级）。 */
+  totalDegraded?: boolean;
   /** 独立鉴权失败记录总数（当时间线合表包含 auth_failure 时由后端返回）。 */
   authFailureCount?: number;
   entries: AuditLogEntry[];
@@ -2063,18 +2066,20 @@ export type AuditResponse = {
    * 此时 summary 为 null，前端须顶部展示降级通知。
    */
   summaryDegraded?: boolean;
-  summary?: {
-    protocolCalls: number;
-    businessCalls: number;
-    deniedCalls: number;
-    dataBearingCalls: number;
-    /** B27：八桶主状态汇总（与列表 / CSV / v2 导出同源同函数）。 */
-    primaryStatus?: Record<AuditPrimaryStatus, number>;
-    /** 闭合断言：八桶之和 == 集合总数。 */
-    primaryStatusClosed?: boolean;
-    /** 旧 outcome 直方图，单列，不作为新执行状态。 */
-    legacyOutcome?: Record<string, number>;
-  };
+  summary?:
+    | {
+        protocolCalls: number;
+        businessCalls: number;
+        deniedCalls: number;
+        dataBearingCalls: number;
+        /** B27：八桶主状态汇总（与列表 / CSV / v2 导出同源同函数）。 */
+        primaryStatus?: Record<AuditPrimaryStatus, number>;
+        /** 闭合断言：八桶之和 == 集合总数。 */
+        primaryStatusClosed?: boolean;
+        /** 旧 outcome 直方图，单列，不作为新执行状态。 */
+        legacyOutcome?: Record<string, number>;
+      }
+    | null;
 };
 
 export type AuditTurnOutcomeSummary = {

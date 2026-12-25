@@ -552,3 +552,4 @@
 - [无度量明细限定字段引用止血](specs/lucy-20261210-mcp-qualified-detail-field-spec.md)
 
 - [ORC 明细重复保留与稳定取全增量（REQ-0244）](specs/lucy-20261211-hezhou-detail-gap-closure-spec.md)：S5，20题＋六类取全及SC-01–08本机PASS，可进入正式镜像产出门禁。[跑次](qa/uat/suites/hive-partition-upgrade/runs/2026-12-11-req0244-orbstack/report.md) · [配置说明](runbooks/frozen-detail-config.md)
+- [管理端审计 30d 汇总（`includeSummary=1`）超时降级、主线程回退与缓存穿透治理（REQ-0321）](specs/lucy-20261225-req0321-admin-audit-30d-summary-timeout-degradation-spec.md)：S4.2｜UAT FAIL 返工（v1.1，T1–T3 与 53/53 单测通过；2026-12-26 隔离 `scale` UAT 首轮 FAIL）；[Plan](plans/lucy-20261225-req0321-admin-audit-30d-summary-timeout-degradation-plan.md) · [S2 终审](reviews/2026-12-25-req0321-s2-independent-review.md)。

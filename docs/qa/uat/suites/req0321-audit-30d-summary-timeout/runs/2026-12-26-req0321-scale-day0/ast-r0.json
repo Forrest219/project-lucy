@@ -1,0 +1,313 @@
+{
+  "case": "AST-R0",
+  "ranAt": "2026-12-25T20:21:17.757Z",
+  "web": "http://127.0.0.1:55321",
+  "container": "lucy-req0321-scale-lucy-1",
+  "version": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "lucyVersion": "0.44.2",
+        "gitSha": "6534318ef4b352565910aa60b383334982b043e1",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    }
+  },
+  "health": {
+    "status": 200,
+    "ok": true,
+    "data": {
+      "lucyVersion": "0.44.2",
+      "gitSha": "6534318ef4b352565910aa60b383334982b043e1",
+      "gitDirty": true,
+      "status": "degraded",
+      "uptimeS": 108,
+      "selfHeal": {
+        "enabled": true,
+        "phase": "normal",
+        "since": null,
+        "failingForMs": 0,
+        "lastProbe": {
+          "display": {
+            "ok": true,
+            "ms": 0
+          },
+          "mcp": {
+            "ok": true,
+            "ms": 17
+          },
+          "at": "2026-12-25T20:18:07.446Z"
+        },
+        "lastEvent": null,
+        "restartSuppressed": false,
+        "stuckDomain": null
+      },
+      "eventLoop": {
+        "p99Ms": 1631.584,
+        "maxMs": 3682.599,
+        "windowSeconds": 60
+      }
+    }
+  },
+  "livez": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "image": {
+    "candidateTag": "project-lucy:req0321-uat",
+    "id": "sha256:63e914d326ea46fd971c99293a4500ed9446bace89535fbb00d04432fa4aabc6",
+    "repoDigests": [
+      "project-lucy@sha256:63e914d326ea46fd971c99293a4500ed9446bace89535fbb00d04432fa4aabc6"
+    ],
+    "created": "2026-12-26T01:17:21.972481396+08:00",
+    "envVersion": [
+      "LUCY_VERSION=0.44.2",
+      "LUCY_BUNDLED_KTX_VERSION=0.16.0"
+    ]
+  },
+  "inspect": {
+    "image": "sha256:63e914d326ea46fd971c99293a4500ed9446bace89535fbb00d04432fa4aabc6",
+    "imageId": "project-lucy:req0321-uat",
+    "nanoCpus": 2000000000,
+    "memoryBytes": 2147483648,
+    "cpuQuota": 0,
+    "cpuPeriod": 0,
+    "startedAt": "2026-12-25T20:14:57.547429472Z",
+    "restartCount": 0,
+    "running": true
+  },
+  "dbStats": {
+    "total": 1001238,
+    "window30": 200218,
+    "cutoff": "2026-11-25T20:18:17.034Z",
+    "index": {
+      "name": "idx_al_ts_summary_cover",
+      "sql": "CREATE INDEX idx_al_ts_summary_cover\n      ON access_log(ts, tool, outcome, primary_status, (tables IS NOT NULL))"
+    },
+    "xinfo": [
+      {
+        "seqno": 0,
+        "cid": 1,
+        "name": "ts",
+        "desc": 0,
+        "coll": "BINARY",
+        "key": 1
+      },
+      {
+        "seqno": 1,
+        "cid": 9,
+        "name": "tool",
+        "desc": 0,
+        "coll": "BINARY",
+        "key": 1
+      },
+      {
+        "seqno": 2,
+        "cid": 16,
+        "name": "outcome",
+        "desc": 0,
+        "coll": "BINARY",
+        "key": 1
+      },
+      {
+        "seqno": 3,
+        "cid": 90,
+        "name": "primary_status",
+        "desc": 0,
+        "coll": "BINARY",
+        "key": 1
+      },
+      {
+        "seqno": 4,
+        "cid": -2,
+        "name": null,
+        "desc": 0,
+        "coll": "BINARY",
+        "key": 1
+      },
+      {
+        "seqno": 5,
+        "cid": -1,
+        "name": null,
+        "desc": 0,
+        "coll": "BINARY",
+        "key": 0
+      }
+    ],
+    "pageCount": 200378,
+    "pageSize": 4096,
+    "walSize": 74192,
+    "shmSize": 32768,
+    "dbSize": 820748288
+  },
+  "baseline": {
+    "exitCode": 0,
+    "log": "ast-r0-baseline-check.log",
+    "summaryTail": [
+      "MySQL 夹具表数 | >=1200 | 1201 | PASS | uat_scale_mysql",
+      "MySQL 宽表 w_1000 列数 | >=1000 | 1000 | PASS |",
+      "业务种子 superstore_orders | >=1000 | 1000 | PASS |",
+      "业务种子 superstore_returns | >=60 | 60 | PASS |",
+      "业务种子 superstore_people | >=4 | 4 | PASS |",
+      "Hive 夹具表数 | >=600 | - | SKIPPED | lucy-uat-hive-hs2 未运行",
+      "Hive 宽表档 | 1500/1999/2000/3000/5000 列 | - | SKIPPED | 同上",
+      "正式角色数 | >=200 | 200 | PASS | access.yaml roles，模板另算",
+      "配置 Agent 人口 | >=500 | 503 | PASS | access.yaml users 全集，含未启用",
+      "足凭据 Agent（≥3） | >=500 | 503 | PASS | 总凭据 1509",
+      "凭据总量 | >=1500 | 1509 | PASS |",
+      "Wiki 页数 | >=300 | 301 | PASS |",
+      "Skill 数 | >=100 | 101 | PASS | frontmatter 含 name 的 .md/.markdown，递归口径同 loader",
+      "审计调用行（全历史） | >=1000000 | 1001238 | PASS | 未达标归 RACS 造数，不判 FAIL",
+      "审计调用行（30 天） | >=200000 | 200211 | PASS |",
+      "30 天活跃 Agent | >=100 | 499 | PASS | ops_calls 视图 distinct agent_id",
+      "",
+      "[scale-baseline] 已检查项全部达标（2 项 SKIPPED） → PASS",
+      "BASELINE_EXIT=0"
+    ]
+  },
+  "startup": {
+    "steady": {
+      "ranAt": "2026-12-25T20:17:54.455Z",
+      "mode": "up --force-recreate --no-deps (normal timeout default 5000ms)",
+      "startedAtWall": "2026-12-25T20:14:57.547429472Z",
+      "upCommandMs": 13960,
+      "firstHealthOkMs": 159044,
+      "readyzOkMs": 183085,
+      "healthCode": 200,
+      "readyCode": 200,
+      "inspect": "2026-12-25T20:14:57.547429472Z 0 true",
+      "schemaReady": [
+        {
+          "schemaReadyMs": 111,
+          "foreignKeyCheckMs": 3454
+        }
+      ],
+      "replacements": [],
+      "prewarmFailures": [],
+      "keyLines": [
+        "ktx MCP server listening at http://127.0.0.1:7878/mcp",
+        "[lucy-audit] schema ready in 111ms (foreign_key_check 3454ms)",
+        "[lucy-acl] preview source map warm in 38ms (15 sources, version bb0f011a48e8)",
+        "{\"level\":30,\"time\":1798229845241,\"pid\":340,\"hostname\":\"94f1a8c7b2f9\",\"msg\":\"Server listening at http://127.0.0.1:5174\"}",
+        "{\"level\":30,\"time\":1798229845243,\"pid\":340,\"hostname\":\"94f1a8c7b2f9\",\"msg\":\"Server listening at http://192.168.156.2:5174\"}"
+      ]
+    },
+    "note": "idx_al_ts_summary_cover was dropped before container startup; startup warmup recreated it automatically (present after startup). Under the emulated OrbStack CPU on this host the unmodified 55s supervisor startup_deadline could not complete; the isolated override mounts a copy of docker-entrypoint.sh with the deadline raised to 240s (candidate image untouched)."
+  },
+  "checks": [
+    {
+      "name": "/api/version HTTP 200 and carries branch commit",
+      "pass": true,
+      "detail": {
+        "lucyVersion": "0.44.2",
+        "gitSha": "6534318ef4b352565910aa60b383334982b043e1",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0"
+      }
+    },
+    {
+      "name": "/api/health HTTP 200 ok=true",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "ok": true,
+        "healthStatus": "degraded"
+      }
+    },
+    {
+      "name": "container resource limits 2C / 2Gi",
+      "pass": true,
+      "detail": {
+        "nanoCpus": 2000000000,
+        "memoryBytes": 2147483648
+      }
+    },
+    {
+      "name": "check-uat-scale-baseline.mjs exit 0",
+      "pass": true,
+      "detail": {
+        "exitCode": 0
+      }
+    },
+    {
+      "name": "access_log full >= 1,000,000",
+      "pass": true,
+      "detail": {
+        "total": 1001238
+      }
+    },
+    {
+      "name": "access_log 30d window >= 200,000",
+      "pass": true,
+      "detail": {
+        "window30": 200218,
+        "cutoff": "2026-11-25T20:18:17.034Z"
+      }
+    },
+    {
+      "name": "idx_al_ts_summary_cover auto-created on startup",
+      "pass": true,
+      "detail": {
+        "index": {
+          "name": "idx_al_ts_summary_cover",
+          "sql": "CREATE INDEX idx_al_ts_summary_cover\n      ON access_log(ts, tool, outcome, primary_status, (tables IS NOT NULL))"
+        },
+        "xinfo": [
+          {
+            "seqno": 0,
+            "cid": 1,
+            "name": "ts",
+            "desc": 0,
+            "coll": "BINARY",
+            "key": 1
+          },
+          {
+            "seqno": 1,
+            "cid": 9,
+            "name": "tool",
+            "desc": 0,
+            "coll": "BINARY",
+            "key": 1
+          },
+          {
+            "seqno": 2,
+            "cid": 16,
+            "name": "outcome",
+            "desc": 0,
+            "coll": "BINARY",
+            "key": 1
+          },
+          {
+            "seqno": 3,
+            "cid": 90,
+            "name": "primary_status",
+            "desc": 0,
+            "coll": "BINARY",
+            "key": 1
+          },
+          {
+            "seqno": 4,
+            "cid": -2,
+            "name": null,
+            "desc": 0,
+            "coll": "BINARY",
+            "key": 1
+          },
+          {
+            "seqno": 5,
+            "cid": -1,
+            "name": null,
+            "desc": 0,
+            "coll": "BINARY",
+            "key": 0
+          }
+        ]
+      }
+    }
+  ],
+  "verdict": "PASS"
+}

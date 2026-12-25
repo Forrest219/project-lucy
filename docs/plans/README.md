@@ -425,3 +425,4 @@ e Lucy 202608 Enterprise Governance & Observability iteration across Admin, Trac
 
 - [无度量明细限定字段引用止血](lucy-20261210-mcp-qualified-detail-field-plan.md)
 - [问数原文采集止血与落地 Plan](lucy-20261214-question-verbatim-capture-fix-plan.md)：REQ-030-115（P0 止血，目标 v0.43.0）＋钩子/ingest 立项建议＋P3 并入 REQ-0218 P1-B；S0 草案，2026-12-14 委托人确认未修复部分落 `lucy-v0.43`，不走 hotfix；≠ 开发授权。
+- [管理端审计 30d 汇总超时降级、主线程回退与缓存穿透治理 Plan（REQ-0321）](lucy-20261225-req0321-admin-audit-30d-summary-timeout-degradation-plan.md)：v1.1，S4.2｜UAT FAIL 返工（T1–T3 与 53/53 单测通过，首轮隔离 `scale` UAT FAIL）；配对 [Spec](../specs/lucy-20261225-req0321-admin-audit-30d-summary-timeout-degradation-spec.md) · [S2 终审](../reviews/2026-12-25-req0321-s2-independent-review.md)。

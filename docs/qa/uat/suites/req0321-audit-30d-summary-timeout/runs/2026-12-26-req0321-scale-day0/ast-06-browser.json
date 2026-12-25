@@ -1,0 +1,428 @@
+{
+  "case": "AST-06",
+  "degraded": {
+    "browser": {
+      "channel": "chrome",
+      "headless": false,
+      "headed": true,
+      "version": "159.0.8154.113",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "focus": {
+        "hasFocus": true,
+        "visibilityState": "visible",
+        "screen": {
+          "width": 1440,
+          "height": 900
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "devicePixelRatio": 1
+      }
+    },
+    "ranAt": "2026-12-25T20:42:57.478Z",
+    "web": "http://127.0.0.1:55321",
+    "adminId": "req0321admin",
+    "phase": "degraded",
+    "result": {
+      "window": "30d",
+      "browserMs": 41188,
+      "apiMs": 1291,
+      "status": 200,
+      "response": {
+        "summaryDegraded": true,
+        "totalDegraded": true,
+        "total": null,
+        "summaryPresent": false,
+        "primaryStatusClosed": null,
+        "primaryStatusKeys": null,
+        "entriesCount": 50
+      },
+      "noticeText": "汇总统计暂缓，已先展示明细列表",
+      "rowsBefore": 50,
+      "rowsAfter": 0,
+      "paginationBefore": "1 / 804",
+      "paginationAfter": "2 / 1",
+      "nextEnabled": true,
+      "page2Status": 400,
+      "page2ErrorCode": "AUDIT_TRACE_QUERY_INVALID",
+      "screenshot": "audit-30d-degraded.png"
+    },
+    "checks": [
+      {
+        "name": "degraded response HTTP 200",
+        "pass": true,
+        "detail": {
+          "status": 200
+        }
+      },
+      {
+        "name": "degraded summaryDegraded=true / summary=null / total=null / totalDegraded=true",
+        "pass": true,
+        "detail": {
+          "summaryDegraded": true,
+          "totalDegraded": true,
+          "total": null,
+          "summaryPresent": false,
+          "primaryStatusClosed": null,
+          "primaryStatusKeys": null,
+          "entriesCount": 50
+        }
+      },
+      {
+        "name": "audit-summary-degraded-notice visible",
+        "pass": true,
+        "detail": {
+          "noticeText": "汇总统计暂缓，已先展示明细列表"
+        }
+      },
+      {
+        "name": "detail list usable (rows > 0)",
+        "pass": true,
+        "detail": {
+          "rowsBefore": 50
+        }
+      },
+      {
+        "name": "pagination usable (1 / N -> 2 / N)",
+        "pass": false,
+        "detail": {
+          "nextEnabled": true,
+          "paginationBefore": "1 / 804",
+          "paginationAfter": "2 / 1",
+          "rowsBefore": 50,
+          "rowsAfter": 0,
+          "page2Status": 400,
+          "page2ErrorCode": "AUDIT_TRACE_QUERY_INVALID"
+        }
+      },
+      {
+        "name": "browserMs and apiMs recorded separately",
+        "pass": true,
+        "detail": {
+          "browserMs": 41188,
+          "apiMs": 1291
+        }
+      }
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "pageErrors": [],
+    "verdict": "FAIL"
+  },
+  "verdict": "FAIL",
+  "normal": {
+    "browser": {
+      "channel": "chrome",
+      "headless": false,
+      "headed": true,
+      "version": "159.0.8154.113",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "focus": {
+        "hasFocus": true,
+        "visibilityState": "visible",
+        "screen": {
+          "width": 1440,
+          "height": 900
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "devicePixelRatio": 1
+      }
+    },
+    "ranAt": "2026-12-25T20:46:18.929Z",
+    "web": "http://127.0.0.1:55321",
+    "adminId": "req0321admin",
+    "phase": "normal",
+    "results": [
+      {
+        "window": "24h",
+        "action": "initial-load",
+        "browserMs": 11309,
+        "apiMs": 242,
+        "status": 200,
+        "response": {
+          "summaryDegraded": false,
+          "totalDegraded": false,
+          "total": 5310,
+          "summaryPresent": true,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "entriesCount": 50
+        },
+        "summaryCardVisible": true,
+        "summaryText": "主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 5310\n旧 outcome（legacy）：旧：成功 5041 · 旧：拒绝 269",
+        "callsSummaryText": "1–50 / 共 5310 条",
+        "degradedNoticeVisible": false
+      },
+      {
+        "window": "7d",
+        "action": "preset-switch",
+        "browserMs": 23346,
+        "apiMs": 4452,
+        "status": 200,
+        "response": {
+          "summaryDegraded": false,
+          "totalDegraded": false,
+          "total": 39557,
+          "summaryPresent": true,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "entriesCount": 50
+        },
+        "summaryCardVisible": true,
+        "summaryText": "主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 39557\n旧 outcome（legacy）：旧：成功 37651 · 旧：拒绝 1906",
+        "callsSummaryText": "1–50 / 共 39557 条",
+        "degradedNoticeVisible": false,
+        "summaryUrl": "http://127.0.0.1:55321/api/admin/audit?user=uat_agent_001&since=2026-12-18T20%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&includeSummary=1"
+      },
+      {
+        "window": "30d",
+        "action": "preset-switch",
+        "browserMs": 23736,
+        "apiMs": 1142,
+        "status": 200,
+        "response": {
+          "summaryDegraded": false,
+          "totalDegraded": false,
+          "total": 40161,
+          "summaryPresent": true,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "entriesCount": 50
+        },
+        "summaryCardVisible": true,
+        "summaryText": "主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 40161\n旧 outcome（legacy）：旧：成功 38232 · 旧：拒绝 1929",
+        "callsSummaryText": "1–50 / 共 40161 条",
+        "degradedNoticeVisible": false,
+        "summaryUrl": "http://127.0.0.1:55321/api/admin/audit?user=uat_agent_001&since=2026-11-26T16%3A00%3A00.000Z&includeProtocol=false&accessClass=all&limit=50&offset=0&includeSummary=1",
+        "screenshot": "audit-30d-normal.png"
+      }
+    ],
+    "checks": [
+      {
+        "name": "24h response HTTP 200",
+        "pass": true,
+        "detail": {
+          "status": 200
+        }
+      },
+      {
+        "name": "24h summaryDegraded=false / totalDegraded=false / summary present / total number",
+        "pass": true,
+        "detail": {
+          "summaryDegraded": false,
+          "totalDegraded": false,
+          "total": 5310,
+          "summaryPresent": true,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "entriesCount": 50
+        }
+      },
+      {
+        "name": "24h summary card rendered",
+        "pass": true,
+        "detail": {
+          "summaryText": "主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 5310\n旧 outcome（legacy）：旧：成功 5041 · 旧：拒绝 269"
+        }
+      },
+      {
+        "name": "24h no degraded notice",
+        "pass": true,
+        "detail": {
+          "degradedNoticeVisible": false
+        }
+      },
+      {
+        "name": "24h browserMs and apiMs recorded separately",
+        "pass": true,
+        "detail": {
+          "browserMs": 11309,
+          "apiMs": 242
+        }
+      },
+      {
+        "name": "7d response HTTP 200",
+        "pass": true,
+        "detail": {
+          "status": 200
+        }
+      },
+      {
+        "name": "7d summaryDegraded=false / totalDegraded=false / summary present / total number",
+        "pass": true,
+        "detail": {
+          "summaryDegraded": false,
+          "totalDegraded": false,
+          "total": 39557,
+          "summaryPresent": true,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "entriesCount": 50
+        }
+      },
+      {
+        "name": "7d summary card rendered",
+        "pass": true,
+        "detail": {
+          "summaryText": "主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 39557\n旧 outcome（legacy）：旧：成功 37651 · 旧：拒绝 1906"
+        }
+      },
+      {
+        "name": "7d no degraded notice",
+        "pass": true,
+        "detail": {
+          "degradedNoticeVisible": false
+        }
+      },
+      {
+        "name": "7d browserMs and apiMs recorded separately",
+        "pass": true,
+        "detail": {
+          "browserMs": 23346,
+          "apiMs": 4452
+        }
+      },
+      {
+        "name": "30d response HTTP 200",
+        "pass": true,
+        "detail": {
+          "status": 200
+        }
+      },
+      {
+        "name": "30d summaryDegraded=false / totalDegraded=false / summary present / total number",
+        "pass": true,
+        "detail": {
+          "summaryDegraded": false,
+          "totalDegraded": false,
+          "total": 40161,
+          "summaryPresent": true,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "entriesCount": 50
+        }
+      },
+      {
+        "name": "30d summary card rendered",
+        "pass": true,
+        "detail": {
+          "summaryText": "主状态：\n执行成功 0\n执行失败 0\n已拒绝 0\n预算终止 0\n已取消 0\n超时 0\n结果未定 0\n未知 40161\n旧 outcome（legacy）：旧：成功 38232 · 旧：拒绝 1929"
+        }
+      },
+      {
+        "name": "30d no degraded notice",
+        "pass": true,
+        "detail": {
+          "degradedNoticeVisible": false
+        }
+      },
+      {
+        "name": "30d browserMs and apiMs recorded separately",
+        "pass": true,
+        "detail": {
+          "browserMs": 23736,
+          "apiMs": 1142
+        }
+      },
+      {
+        "name": "30d summary card complete (primaryStatus keys)",
+        "pass": true,
+        "detail": {
+          "keys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ]
+        }
+      }
+    ],
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: the server responded with a status of 409 (Conflict)"
+    ],
+    "pageErrors": [],
+    "verdict": "PASS"
+  },
+  "note": "Normal phase used URL filter user=uat_agent_001 (30d filtered rows 40,161 / 7d 39,557 / 24h 5,310) because unfiltered 7d/30d traceSchema list exceeds REQ-0301 maxRows=50,000 (400 AUDIT_TRACE_WINDOW_TOO_LARGE). Degraded phase pagination page 2 returned 400 AUDIT_TRACE_QUERY_INVALID (missing readToken in Audit.tsx trace pagination)."
+}

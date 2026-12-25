@@ -1,0 +1,424 @@
+{
+  "case": "AST-02",
+  "ranAt": "2026-12-25T20:24:24.325Z",
+  "web": "http://127.0.0.1:55321",
+  "mode": "open-right-boundary (explicit since, no until)",
+  "results": [
+    {
+      "window": "24h",
+      "since": "2026-12-24T20:24:10.121Z",
+      "cold": {
+        "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-12-24T20%3A24%3A10.121Z",
+        "status": 200,
+        "ms": 2267,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 12819,
+        "summaryPresent": true,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 12819,
+          "deniedCalls": 633,
+          "dataBearingCalls": 0,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "primaryStatusSum": 12819,
+          "legacyOutcomeKeys": [
+            "denied",
+            "ok"
+          ]
+        },
+        "entriesCount": 50,
+        "effectiveWindow": {
+          "since": "2026-12-24T20:24:10.121Z",
+          "until": "2026-12-25T20:24:10.368Z",
+          "defaulted": false
+        },
+        "errorCode": null
+      },
+      "hot": {
+        "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-12-24T20%3A24%3A10.121Z",
+        "status": 200,
+        "ms": 321,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 12819,
+        "summaryPresent": true,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 12819,
+          "deniedCalls": 633,
+          "dataBearingCalls": 0,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "primaryStatusSum": 12819,
+          "legacyOutcomeKeys": [
+            "denied",
+            "ok"
+          ]
+        },
+        "entriesCount": 50,
+        "effectiveWindow": {
+          "since": "2026-12-24T20:24:10.121Z",
+          "until": "2026-12-25T20:24:12.449Z",
+          "defaulted": false
+        },
+        "errorCode": null
+      }
+    },
+    {
+      "window": "7d",
+      "since": "2026-12-18T20:24:12.739Z",
+      "cold": {
+        "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-12-18T20%3A24%3A12.739Z",
+        "status": 200,
+        "ms": 3192,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 98685,
+        "summaryPresent": true,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 98685,
+          "deniedCalls": 4875,
+          "dataBearingCalls": 0,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "primaryStatusSum": 98685,
+          "legacyOutcomeKeys": [
+            "denied",
+            "ok"
+          ]
+        },
+        "entriesCount": 50,
+        "effectiveWindow": {
+          "since": "2026-12-18T20:24:12.739Z",
+          "until": "2026-12-25T20:24:12.888Z",
+          "defaulted": false
+        },
+        "errorCode": null
+      },
+      "hot": {
+        "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-12-18T20%3A24%3A12.739Z",
+        "status": 200,
+        "ms": 248,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 98685,
+        "summaryPresent": true,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 98685,
+          "deniedCalls": 4875,
+          "dataBearingCalls": 0,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "primaryStatusSum": 98685,
+          "legacyOutcomeKeys": [
+            "denied",
+            "ok"
+          ]
+        },
+        "entriesCount": 50,
+        "effectiveWindow": {
+          "since": "2026-12-18T20:24:12.739Z",
+          "until": "2026-12-25T20:24:16.082Z",
+          "defaulted": false
+        },
+        "errorCode": null
+      }
+    },
+    {
+      "window": "30d",
+      "since": "2026-11-25T20:24:16.203Z",
+      "cold": {
+        "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A24%3A16.203Z",
+        "status": 200,
+        "ms": 4806,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 200208,
+        "summaryPresent": true,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 200208,
+          "deniedCalls": 9954,
+          "dataBearingCalls": 0,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "primaryStatusSum": 200208,
+          "legacyOutcomeKeys": [
+            "denied",
+            "ok"
+          ]
+        },
+        "entriesCount": 50,
+        "effectiveWindow": {
+          "since": "2026-11-25T20:24:16.203Z",
+          "until": "2026-12-25T20:24:16.233Z",
+          "defaulted": false
+        },
+        "errorCode": null
+      },
+      "hot": {
+        "url": "http://127.0.0.1:55321/api/admin/audit?limit=50&includeSummary=1&since=2026-11-25T20%3A24%3A16.203Z",
+        "status": 200,
+        "ms": 3290,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 200208,
+        "summaryPresent": true,
+        "summary": {
+          "protocolCalls": 0,
+          "businessCalls": 200208,
+          "deniedCalls": 9954,
+          "dataBearingCalls": 0,
+          "primaryStatusClosed": true,
+          "primaryStatusKeys": [
+            "succeeded",
+            "failed",
+            "denied",
+            "budget_stopped",
+            "cancelled",
+            "timeout",
+            "indeterminate",
+            "unknown"
+          ],
+          "primaryStatusSum": 200208,
+          "legacyOutcomeKeys": [
+            "denied",
+            "ok"
+          ]
+        },
+        "entriesCount": 50,
+        "effectiveWindow": {
+          "since": "2026-11-25T20:24:16.203Z",
+          "until": "2026-12-25T20:24:21.163Z",
+          "defaulted": false
+        },
+        "errorCode": null
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "24h cold HTTP 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "errorCode": null
+      }
+    },
+    {
+      "name": "24h cold summaryDegraded=false",
+      "pass": true,
+      "detail": {
+        "value": false
+      }
+    },
+    {
+      "name": "24h cold totalDegraded=false",
+      "pass": true,
+      "detail": {
+        "value": false
+      }
+    },
+    {
+      "name": "24h cold summary!==null",
+      "pass": true,
+      "detail": {
+        "present": true
+      }
+    },
+    {
+      "name": "24h cold total exact number > 0",
+      "pass": true,
+      "detail": {
+        "total": 12819
+      }
+    },
+    {
+      "name": "24h hot HTTP 200 / full summary",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 12819
+      }
+    },
+    {
+      "name": "24h hot <= 150ms",
+      "pass": false,
+      "detail": {
+        "ms": 321
+      }
+    },
+    {
+      "name": "7d cold HTTP 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "errorCode": null
+      }
+    },
+    {
+      "name": "7d cold summaryDegraded=false",
+      "pass": true,
+      "detail": {
+        "value": false
+      }
+    },
+    {
+      "name": "7d cold totalDegraded=false",
+      "pass": true,
+      "detail": {
+        "value": false
+      }
+    },
+    {
+      "name": "7d cold summary!==null",
+      "pass": true,
+      "detail": {
+        "present": true
+      }
+    },
+    {
+      "name": "7d cold total exact number > 0",
+      "pass": true,
+      "detail": {
+        "total": 98685
+      }
+    },
+    {
+      "name": "7d hot HTTP 200 / full summary",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 98685
+      }
+    },
+    {
+      "name": "7d hot <= 150ms",
+      "pass": false,
+      "detail": {
+        "ms": 248
+      }
+    },
+    {
+      "name": "30d cold HTTP 200",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "errorCode": null
+      }
+    },
+    {
+      "name": "30d cold summaryDegraded=false",
+      "pass": true,
+      "detail": {
+        "value": false
+      }
+    },
+    {
+      "name": "30d cold totalDegraded=false",
+      "pass": true,
+      "detail": {
+        "value": false
+      }
+    },
+    {
+      "name": "30d cold summary!==null",
+      "pass": true,
+      "detail": {
+        "present": true
+      }
+    },
+    {
+      "name": "30d cold total exact number > 0",
+      "pass": true,
+      "detail": {
+        "total": 200208
+      }
+    },
+    {
+      "name": "30d hot HTTP 200 / full summary",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "summaryDegraded": false,
+        "totalDegraded": false,
+        "total": 200208
+      }
+    },
+    {
+      "name": "30d hot <= 150ms",
+      "pass": false,
+      "detail": {
+        "ms": 3290
+      }
+    },
+    {
+      "name": "30d cold <= 1500ms",
+      "pass": false,
+      "detail": {
+        "ms": 4806
+      }
+    },
+    {
+      "name": "30d cold <= 800ms (target)",
+      "pass": false,
+      "detail": {
+        "ms": 4806
+      }
+    }
+  ],
+  "verdict": "FAIL"
+}

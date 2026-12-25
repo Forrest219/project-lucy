@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0321` |
 | 类型 | `稳定性修复` |
 | 优先级 | `P1`（待排期；不入既有核心分母） |
-| 阶段 | `S0`（2026-12-25 由 `REQ-0317` `scale` UAT 实测发现 Product Finding `F-01` 登记入池；未立 Spec，未获开发授权） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须按 `DEVELOPMENT.md` 完成：需求澄清 → 独立 Spec → 配对 Plan → 终稿确权（S2） → 委托人另发开发授权（S3）；本阶段禁止修改任何运行代码 |
+| 阶段 | `S4.2`（2026-12-26 完成 v1.1 Spec 修订、T1–T3 代码实现与 53/53 单测通过；首轮隔离 Docker `scale` UAT 判定 FAIL，如实登记 `S4.2` 返工，待原生速率 2C/2Gi 复验与既有分页缺口收口后推进 S5） |
+| 授权边界 | 2026-12-26 已获委托人 S3 开发授权并完成代码实现与首轮 UAT；按治理规则测试台 FAIL 登记 `S4.2`（≠ UAT PASS；≠ 可上线） |
 
 ## 来源与背景
 
@@ -58,7 +58,7 @@
 - **与 [`REQ-0301`](REQ-0301-audit-trace-read-off-main-thread.md)（S5 已收口）的边界**：`REQ-0301` 聚焦 `traceSchema=1` 增强读路径移出主线程，不覆盖 legacy `includeSummary=1` 汇总 Worker 与 `audit.ts` L5065–L5067 主线程 `countSql` 回退。
 - **与 `REQ-0314`（独立在途条目，访问日志 `traceSchema=1` SQL 下推分页与全站大窗口隐患治理）的边界**：`REQ-0314` 核心解决 `traceSchema=1` 去 5 万行硬上限及全站无界 `.all()` 治理（其列表汇总侧仍依赖既有 `audit_summary` 缓存与降级机制）；本条目独立聚焦 `GET /api/admin/audit?includeSummary=1` 的 30d 汇总查询性能、索引/预聚合、超时不回退主线程及缓存穿透问题。后续立项时应与 `REQ-0314` 对齐共享索引与汇总核，避免重复建设。
 - **与 `REQ-0317`（独立工程治理条目，UAT 防 503 洗绿与进程连续性硬门禁）的边界**：`REQ-0317` 仅治理测试门禁脚本、严禁改产品运行时代码；本条目作为 `REQ-0317` `UGCG-03` 发现 `F-01` 的独立产品侧需求承接，不混入工程治理门禁。
-- 本阶段（`S0`）不改任何运行代码、不增删索引、不修改限流配置或默认超时阈值。
+- 本阶段（`S4.2`）已完成 T1–T3 代码落地与 53/53 单测，首轮隔离 `scale` UAT 报告已落盘，待原生速率 2C/2Gi 复验后推进 S5。
 
 ## 关联
 
@@ -68,4 +68,4 @@
 - 前序基线：[REQ-0296](REQ-0296-admin-audit-guardrails-and-config-compile-relief.md) · [REQ-0301](REQ-0301-audit-trace-read-off-main-thread.md)
 - 关联在途条目（独立分支/待合入，以稳定 ID 互指）：`REQ-0314`（`traceSchema=1` SQL 下推分页与全站大窗口治理）· `REQ-0317`（`UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE` / `UGCG-03` Finding `F-01` 来源）
 - 关键源码位置：[`webui/server/admin/audit.ts`](../../../webui/server/admin/audit.ts) · [`webui/server/admin/audit-summary-worker-client.ts`](../../../webui/server/admin/audit-summary-worker-client.ts) · [`webui/server/admin/audit-summary-worker.mjs`](../../../webui/server/admin/audit-summary-worker.mjs) · [`webui/server/runtime/heavy-work-capacity.ts`](../../../webui/server/runtime/heavy-work-capacity.ts)
-- 配对 Spec / Plan：待立项
+- 配对 Spec / Plan / 独立终审 / UAT：[Spec](../../specs/lucy-20261225-req0321-admin-audit-30d-summary-timeout-degradation-spec.md)（v1.1） · [Plan](../../plans/lucy-20261225-req0321-admin-audit-30d-summary-timeout-degradation-plan.md)（v1.1） · [S2 终审](../../reviews/2026-12-25-req0321-s2-independent-review.md) · [UAT 套件](../../qa/uat/suites/req0321-audit-30d-summary-timeout/suite.md) · [2026-12-26 跑次](../../qa/uat/suites/req0321-audit-30d-summary-timeout/runs/2026-12-26-req0321-scale-day0/report.md)

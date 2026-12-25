@@ -1,25 +1,65 @@
-// Readonly audit summary worker.
-// Receives a single job via workerData, runs the aggregate queries on a
-// readonly better-sqlite3 connection, and posts the result back.
+// Resident readonly audit summary worker (REQ-0321 D3).
+//
+// Pure ESM: no tsx/esm registration. The parent keeps one long-lived worker
+// and reuses a single readonly better-sqlite3 connection per dbPath.
+// Messages:
+//   { taskId, dbPath, sql, params, busyTimeoutMs }  → { taskId, rows } | { taskId, error }
+//   { type: "close" }                               → closes the readonly connection
 // No schema migration, writes, or runtime policy here.
-import { register } from "tsx/esm/api";
-register();
-
-import { workerData, parentPort } from "node:worker_threads";
+import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 
-const { dbPath, sumSql, groupBySql, countSql, params, busyTimeoutMs } = workerData;
+let openDbPath = null;
+let openDb = null;
 
-try {
-  const db = new Database(dbPath, { readonly: true, fileMustExist: true, timeout: busyTimeoutMs ?? 4000 });
-  db.pragma(`busy_timeout = ${busyTimeoutMs ?? 4000}`);
+function closeConnection() {
+  if (openDb) {
+    try {
+      openDb.close();
+    } catch {
+      /* ignore close errors on teardown */
+    }
+  }
+  openDb = null;
+  openDbPath = null;
+}
 
-  const summaryRow = db.prepare(sumSql).get(params);
-  const primaryStatusGroups = db.prepare(groupBySql).all(params);
-  const total = countSql ? db.prepare(countSql).get(params).cnt : undefined;
-  db.close();
+function ensureConnection(dbPath, busyTimeoutMs) {
+  const timeout = Number.isFinite(busyTimeoutMs) ? busyTimeoutMs : 4000;
+  if (openDb && openDbPath === dbPath) {
+    openDb.pragma(`busy_timeout = ${timeout}`);
+    return openDb;
+  }
+  closeConnection();
+  openDb = new Database(dbPath, {
+    readonly: true,
+    fileMustExist: true,
+    timeout
+  });
+  openDb.pragma(`busy_timeout = ${timeout}`);
+  openDbPath = dbPath;
+  return openDb;
+}
 
-  parentPort.postMessage({ result: { summaryRow, primaryStatusGroups, total } });
-} catch (error) {
-  parentPort.postMessage({ error: error instanceof Error ? error.message : String(error) });
+if (parentPort) {
+  parentPort.on("message", (message) => {
+    if (!message || typeof message !== "object") return;
+
+    if (message.type === "close") {
+      closeConnection();
+      return;
+    }
+
+    const { taskId, dbPath, sql, params, busyTimeoutMs } = message;
+    try {
+      const db = ensureConnection(dbPath, busyTimeoutMs);
+      const rows = db.prepare(sql).all(params ?? {});
+      parentPort.postMessage({ taskId, rows });
+    } catch (error) {
+      parentPort.postMessage({
+        taskId,
+        error: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
 }

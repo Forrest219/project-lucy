@@ -1,0 +1,12 @@
+{
+  "case": "AST-01",
+  "ranAt": "2026-12-25T17:07:00.000Z",
+  "command": "vitest run --maxWorkers=1 req0321-audit-30d-summary.test.ts admin-audit-worker-permit.test.ts admin-audit-worker-real.test.ts req0296-audit-guardrails.test.tsx",
+  "testFiles": 4,
+  "testsPassed": 23,
+  "testFilesFailed": 0,
+  "vitestExit": 0,
+  "tscCommand": "tsc --noEmit --incremental false -p tsconfig.json",
+  "tscExit": 0,
+  "verdict": "PASS"
+}
