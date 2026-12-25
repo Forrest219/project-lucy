@@ -44,6 +44,7 @@ import { RowMoreMenu } from "../../components/RowMoreMenu";
 import { isLucyAdminDataPlaneRole } from "../../lib/lucyAdminRole";
 import { LucyAdminRoleWarning } from "../../lib/LucyAdminRoleWarning";
 import { OPS_EVIDENCE_ROLE_ID, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
+import { isCatalogExplorerRoleId, isUsageAnalystRoleId } from "../../lib/builtinIds";
 import {
   DISPLAY_REGION_PATHS,
   formatListLoadError
@@ -499,9 +500,9 @@ function NewAgentModal({
     saveMutation.mutate({ dryRun: false, agent: buildAgent() });
   }
 
-  const showLucyAdminWarning = selectedRoles.some((roleId) => isLucyAdminDataPlaneRole(formalRoles.find((item) => item.id === roleId)) || roleId === "lucy_admin");
+  const showLucyAdminWarning = selectedRoles.some((roleId) => isLucyAdminDataPlaneRole(formalRoles.find((item) => item.id === roleId)) || isCatalogExplorerRoleId(roleId));
   // Spec 149 §6 / SC-23 — 绑定运维问数角色时的警示。
-  const showOpsEvidenceWarning = selectedRoles.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID);
+  const showOpsEvidenceWarning = selectedRoles.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID || isUsageAnalystRoleId(roleId));
 
   const submitting = saveMutation.isPending || previewMutation.isPending;
   const footer = step === "form" ? (

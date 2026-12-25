@@ -1799,6 +1799,18 @@
         "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
     },
+    "UAT-SUITE-REQ0262-DECODENAMING": {
+      "dir": "req0262-system-contracts-decodenaming",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
+      }
+    },
     "UAT-SUITE-UX-FOUNDATION": {
       "dir": "ux-foundation-and-tokens",
       "faces": [
@@ -1808,6 +1820,18 @@
       "mip": {
         "status": "exempt",
         "reason": "REQ-0214 子项 1/4 仅涉及设计系统 token、共享浮层原语与基准页样式/焦点可访问性，不触及 MCP 协议面或查询执行路径。"
+      }
+    },
+    "UAT-SUITE-REQ030-025-EVAL-SOURCE-SELECTION": {
+      "dir": "req030-025-eval-source-selection",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
       }
     }
   }

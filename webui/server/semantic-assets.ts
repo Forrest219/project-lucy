@@ -120,6 +120,8 @@ import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
 import { CALIBER_BINDINGS_DIR_NAME, caliberBindingsPath, resolveContentPaths } from "./paths";
 import { recordConfigChange } from "./admin/audit.js";
+import { mapImpactToEvalDomains } from "./eval/domain-mapping.js";
+import { enqueuePublishSmoke } from "./eval/publish-smoke.js";
 import { isSemanticLayerJunkName } from "./semantic-layer-junk";
 import { sanitizeSemanticSourceYaml } from "./semantic-overlay-sanitize";
 import {
@@ -4852,6 +4854,29 @@ export async function publishSemanticAssets(
         // index ran, the newer evidence wins and this attempt is marked
         // uncertain instead of overwriting it.
         await commitPublishConsumptionEvidence(projectRoot, attemptId, releaseId, consumption);
+        // REQ-030-025 D5/D10/D14/O3 — 正式发布成功后的咨询性 publish smoke；
+        // 入队失败或 smoke FAIL 绝不回滚已发布 YAML。
+        try {
+          const smokeDomains = mapImpactToEvalDomains(releaseFiles.map((file) => file.targetPath));
+          if (smokeDomains.length > 0) {
+            void enqueuePublishSmoke({
+              projectRoot,
+              domains: smokeDomains,
+              triggerReason: "post-publish advisory smoke",
+              triggeredBy: actor
+            }).catch((smokeError) => {
+              console.error(
+                "[lucy-eval] publish smoke enqueue failed (advisory; publish is not rolled back):",
+                smokeError instanceof Error ? smokeError.message : smokeError
+              );
+            });
+          }
+        } catch (smokeError) {
+          console.error(
+            "[lucy-eval] publish smoke mapping failed (advisory; publish is not rolled back):",
+            smokeError instanceof Error ? smokeError.message : smokeError
+          );
+        }
         // REQ-0148 — 正式发布终态：索引确认之后自动装载一次执行层。
         // 重载窗从停止前握到内部读回结束；失败只留下问数面失败，不把索引
         // 打回未确认，也不回滚已发布 YAML。无定义且无描述变化时不重载。

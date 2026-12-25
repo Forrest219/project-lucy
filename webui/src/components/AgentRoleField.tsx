@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ALL_ENABLED_TABLES_ROLE_LABEL, LUCY_ADMIN_ROLE_ID } from "../lib/lucyAdminRole";
+import { isCatalogExplorerRoleId } from "../lib/builtinIds";
 import type { EffectivePermissionsPreview, Role } from "../lib/types";
 
 /** Short previews stay inline. Longer ones (lucy_admin catalog scope) stay collapsed. */
@@ -45,7 +46,7 @@ type RoleGroup = {
 };
 
 function isBulkSelectableBusinessRole(role: RoleOption): boolean {
-  return !role.invalid && !role.carriesOps && role.id !== LUCY_ADMIN_ROLE_ID;
+  return !role.invalid && !role.carriesOps && !isCatalogExplorerRoleId(role.id);
 }
 
 export function deriveRolePrefix(roleId: string): string | null {
@@ -157,11 +158,11 @@ export function AgentRoleField({
   }, [roles, extraIds]);
 
   const business = useMemo(
-    () => options.filter((role) => role.id !== LUCY_ADMIN_ROLE_ID),
+    () => options.filter((role) => !isCatalogExplorerRoleId(role.id)),
     [options]
   );
   const ops = useMemo(
-    () => options.filter((role) => role.id === LUCY_ADMIN_ROLE_ID),
+    () => options.filter((role) => isCatalogExplorerRoleId(role.id)),
     [options]
   );
 
@@ -256,7 +257,7 @@ export function AgentRoleField({
     const disabled = role.invalid && !checked;
     const metaParts: string[] = [];
     if (role.carriesOps) metaParts.push("控制面");
-    if (typeof role.sourceCount === "number" && role.id !== LUCY_ADMIN_ROLE_ID) {
+    if (typeof role.sourceCount === "number" && !isCatalogExplorerRoleId(role.id)) {
       metaParts.push(`${role.sourceCount} 表`);
     }
     if (role.description) metaParts.push(role.description);
@@ -276,7 +277,7 @@ export function AgentRoleField({
           <span className="pl-agent-role-id notranslate" translate="no">
             {role.id}
           </span>
-          {role.id === LUCY_ADMIN_ROLE_ID ? (
+          {isCatalogExplorerRoleId(role.id) ? (
             <span className="pl-status-badge pl-status-partial shrink-0">
               {ALL_ENABLED_TABLES_ROLE_LABEL}
             </span>

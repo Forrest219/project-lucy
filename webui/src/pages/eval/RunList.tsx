@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { apiGet, apiPost } from "../../lib/apiClient";
 import { buildObjectDetailSearch } from "../../lib/objectDetail";
@@ -39,16 +39,25 @@ const STATUS_CLASS: Record<string, string> = {
 export function RunList() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlDomain = searchParams.get("domain") ?? "";
 
-  const [domain, setDomain] = useState("");
+  // REQ-030-025 D6 / SC-10 — initialise the filter AND the trigger form from
+  // the URL `?domain=` (e.g. links coming from the publish workbench).
+  const [domain, setDomain] = useState(urlDomain);
   const [showTrigger, setShowTrigger] = useState(false);
   const [triggerForm, setTriggerForm] = useState({
-    domain: "",
+    domain: urlDomain,
     caseSelectionMode: "all",
     selectedCaseId: "",
     ktxMcpUrl: "http://localhost:7878/mcp",
     triggerReason: ""
   });
+
+  useEffect(() => {
+    setDomain(urlDomain);
+    setTriggerForm((prev) => (urlDomain ? { ...prev, domain: urlDomain } : prev));
+  }, [urlDomain]);
   const [sortState, setSortState] = useDataGridSortState();
 
   const { data: domainsData } = useQuery({
@@ -125,7 +134,11 @@ export function RunList() {
             type="button"
             className="pl-btn pl-btn--ghost text-sm"
             onClick={() => {
-              setTriggerForm((p) => ({ ...p, domain: domains[0]?.domain ?? "", selectedCaseId: "" }));
+              setTriggerForm((p) => ({
+                ...p,
+                domain: domain || domains[0]?.domain || "",
+                selectedCaseId: ""
+              }));
               setShowTrigger(true);
             }}
           >
@@ -142,6 +155,7 @@ export function RunList() {
             <label className="text-sm font-medium">评测域 <span className="text-danger-strong">*</span></label>
             <select
               className="pl-input"
+              data-testid="eval-runs-trigger-domain"
               value={triggerForm.domain}
               onChange={(e) => setTriggerForm((p) => ({ ...p, domain: e.target.value, selectedCaseId: "" }))}
             >
@@ -215,7 +229,20 @@ export function RunList() {
 
       {/* Filter */}
       <div className="flex gap-3">
-        <select className="pl-input w-40" value={domain} onChange={(e) => setDomain(e.target.value)} aria-label="评测域">
+        <select
+          className="pl-input w-40"
+          data-testid="eval-runs-domain-filter"
+          value={domain}
+          onChange={(e) => {
+            const next = e.target.value;
+            setDomain(next);
+            const nextParams = new URLSearchParams(searchParams);
+            if (next) nextParams.set("domain", next);
+            else nextParams.delete("domain");
+            setSearchParams(nextParams, { replace: true });
+          }}
+          aria-label="评测域"
+        >
           <option value="">全部评测域</option>
           {domains.map((d) => (
             <option key={d.domain} value={d.domain} className="notranslate" translate="no">

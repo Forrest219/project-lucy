@@ -1,0 +1,29 @@
+{
+  "pass": false,
+  "results": [
+    {
+      "name": "conflicting roles refused (non-zero + BUILTIN_ID_CONFLICT)",
+      "pass": false,
+      "detail": {
+        "status": "refused",
+        "code": "BUILTIN_ID_ACCESS_RECOVERY_REQUIRED",
+        "message": "access recovery gate blocks migration: 访问控制配置处于待恢复状态，已阻断后续写入。原因：recovery_state_unprovable:audit_store_unreachable。请先完成恢复核验。"
+      }
+    },
+    {
+      "name": "conflict output includes actionable diff",
+      "pass": false,
+      "detail": {
+        "conflicts": null
+      }
+    },
+    {
+      "name": "original file bytes untouched on conflict",
+      "pass": true,
+      "detail": {
+        "beforeDigest": "e4f1287d702a3648f9bc17eab9ef7563f97313b1a2bedddbb0e408227d972402",
+        "afterDigest": "e4f1287d702a3648f9bc17eab9ef7563f97313b1a2bedddbb0e408227d972402"
+      }
+    }
+  ]
+}
