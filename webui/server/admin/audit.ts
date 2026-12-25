@@ -1108,6 +1108,8 @@ export function resetAuditDbForTests(): void {
     db.close();
     db = null;
   }
+  auditSourcesCache.clear();
+  auditSummaryCache.clear();
 }
 
 // ─── T06b: POST /api/agent-audit/events (受控客户端 observation) ───────────
@@ -4919,6 +4921,17 @@ export function forcedUatProjectionLag(headers: { [key: string]: string | string
 }
 
 export function registerAuditRoutes(app: FastifyInstance) {
+  // Isolate in-memory TTL caches per Fastify server lifecycle so a newly
+  // created server instance (e.g. across test cases sharing the process-level
+  // audit DB) never serves stale responses cached by a closed server.
+  // Production calls `registerAuditRoutes` once before `listen()` + prewarm.
+  auditSourcesCache.clear();
+  auditSummaryCache.clear();
+  app.addHook("onClose", async () => {
+    auditSourcesCache.clear();
+    auditSummaryCache.clear();
+  });
+
   app.get<{
     Querystring: {
       requestId?: string;
