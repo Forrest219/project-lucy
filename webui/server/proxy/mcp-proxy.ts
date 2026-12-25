@@ -4051,6 +4051,8 @@ interface DataQaInstructionsStatus {
   lastError: string | null;
   /** When the cached value was last successfully loaded. */
   loadedAt: string | null;
+  /** Times the loader fell through to the builtin template. */
+  fallbackTotal: number;
 }
 
 let cachedDataQaInstructions: string | undefined;
@@ -4089,8 +4091,31 @@ export function getDataQaInstructionsStatus(): DataQaInstructionsStatus {
     source: cachedDataQaInstructionsSource,
     length: cachedDataQaInstructions?.length ?? 0,
     lastError: cachedDataQaInstructionsError,
-    loadedAt: cachedDataQaInstructionsLoadedAt
+    loadedAt: cachedDataQaInstructionsLoadedAt,
+    fallbackTotal: dataQaInstructionsFallbackTotal
   };
+}
+
+async function dataQaInstructionsPathExists(filePath: string): Promise<boolean> {
+  try {
+    await stat(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function cachedDataQaInstructionsStillCurrent(): Promise<boolean> {
+  if (!cachedDataQaInstructions || !cachedDataQaInstructionsLoadedAt) return false;
+  const projectRoot = await resolveProjectRoot();
+  const projectFilePath = path.join(projectRoot, "webui", "config", "data-qa-instructions.md");
+  const mirrorFilePath = dataQaInstructionsMirrorOverride ?? DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR;
+  const projectExists = await dataQaInstructionsPathExists(projectFilePath);
+  const mirrorExists = await dataQaInstructionsPathExists(mirrorFilePath);
+  if (cachedDataQaInstructionsSource === "project") return projectExists;
+  if (cachedDataQaInstructionsSource === "mirror") return !projectExists && mirrorExists;
+  if (cachedDataQaInstructionsSource === "builtin_fallback") return !projectExists && !mirrorExists;
+  return false;
 }
 
 async function readDataQaInstructionsFile(filePath: string): Promise<string> {
@@ -4100,7 +4125,7 @@ async function readDataQaInstructionsFile(filePath: string): Promise<string> {
 }
 
 export async function loadDataQaInstructions(): Promise<string | undefined> {
-  if (cachedDataQaInstructions && cachedDataQaInstructionsLoadedAt) return cachedDataQaInstructions;
+  if (await cachedDataQaInstructionsStillCurrent()) return cachedDataQaInstructions;
   const projectRoot = await resolveProjectRoot();
   const projectFilePath = path.join(projectRoot, "webui", "config", "data-qa-instructions.md");
   const mirrorFilePath = dataQaInstructionsMirrorOverride ?? DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR;

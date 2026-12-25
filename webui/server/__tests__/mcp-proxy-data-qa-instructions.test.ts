@@ -135,6 +135,25 @@ describe("T9 data-qa-instructions loader", { timeout: 20_000 }, () => {
     expect(mcp.getDataQaInstructionsFallbackTotal()).toBeGreaterThan(0);
   });
 
+  it("reloads to builtin fallback when cached project and mirror files disappear", async () => {
+    await writeFile(path.join(mirrorRoot, "data-qa-instructions.md"), MIRROR_TEXT, "utf8");
+
+    const mcp = await importLoader();
+    const first = await mcp.loadDataQaInstructions();
+    expect(first).toBe(MIRROR_TEXT.trim());
+    expect(mcp.getDataQaInstructionsStatus().source).toBe("mirror");
+
+    await rm(path.join(mirrorRoot, "data-qa-instructions.md"), { force: true });
+    const second = await mcp.loadDataQaInstructions();
+    expect(second).toBeTruthy();
+    expect((second ?? "").length).toBeGreaterThan(0);
+    expect(second).not.toBe(MIRROR_TEXT.trim());
+    const status = mcp.getDataQaInstructionsStatus();
+    expect(status.source).toBe("builtin_fallback");
+    expect(status.length).toBeGreaterThan(0);
+    expect(mcp.getDataQaInstructionsFallbackTotal()).toBeGreaterThan(0);
+  });
+
   it("rejects an empty project file and falls through to the mirror", async () => {
     await writeFile(path.join(projectRoot, "webui", "config", "data-qa-instructions.md"), "   \n", "utf8");
     await writeFile(path.join(mirrorRoot, "data-qa-instructions.md"), MIRROR_TEXT, "utf8");

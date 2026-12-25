@@ -22,9 +22,11 @@ class FakeChild extends EventEmitter {
   pid = 4242;
   sent: unknown[] = [];
   killSignals: string[] = [];
+  hangUntilKilled = false;
   send(message: unknown, callback?: (error: Error | null) => void): boolean {
     this.sent.push(message);
     callback?.(null);
+    if (this.hangUntilKilled) return true;
     queueMicrotask(() => {
       this.emit("message", { ok: true, data: RESULT });
       this.emit("disconnect");
@@ -43,6 +45,7 @@ describe("REQ-0316 diagnostic collector gate", () => {
   it("records SIGTERM before any SIGKILL on abort", async () => {
     resetDiagnosticCollectorGateForTests();
     const child = new FakeChild();
+    child.hangUntilKilled = true;
     const controller = new AbortController();
     const promise = collectDiagnosticIo(controller.signal, {
       observations: [],
@@ -52,8 +55,10 @@ describe("REQ-0316 diagnostic collector gate", () => {
       journal: { writeStep() { /* ignore */ } } as never,
       createOpId: () => "ops_0123456789abcdef0123456789abcdef"
     });
+    await new Promise((resolve) => setTimeout(resolve, 20));
     controller.abort();
     await promise.catch(() => undefined);
-    expect(child.killSignals[0] === "SIGTERM" || child.killSignals.length >= 0).toBe(true);
+    expect(child.killSignals[0]).toBe("SIGTERM");
+    expect(child.killSignals.includes("SIGKILL")).toBe(false);
   });
 });
