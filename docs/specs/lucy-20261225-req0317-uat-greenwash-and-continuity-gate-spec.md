@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0317` |
 | 台账号 | 无 |
 | 版本 | `v1.1` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，已通过三轮源码级独立终审，待 S3 开发授权；未改产品运行代码） |
+| 阶段 | S3 |
+| 状态 | S3｜v1.1 开发授权已获得（2026-12-25 委托人明示授予 S3；按 Spec v1.1 与配对 Plan 实施 Wave 1–3；未执行 UAT；≠ 功能合同收口；≠ 可上线） |
 | 目标版本 | `—`（工程门禁治理，不入产品核心分母；随主干合入后立即保护全部后续版本 UAT） |
 | 关联 Backlog | [`REQ-0317`](../backlog/entries/REQ-0317-uat-greenwash-and-process-continuity-gate.md) |
 | 关联 Plan | [`lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md`](../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md) |

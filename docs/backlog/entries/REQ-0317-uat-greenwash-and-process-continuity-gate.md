@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0317` |
 | 类型 | `工程治理` |
 | 优先级 | `P0（不入核心分母）` |
-| 阶段 | `S2`（终稿已确权，待 S3 开发授权；以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S3`（开发授权已获得；以配对 Spec 头部「阶段」格为唯一事实源） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入 S3 开发实施前须完成独立终审（S2 终稿确权）并取得委托人明示开发授权 |
 
 ## 来源与背景
@@ -34,7 +34,7 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 错题本：[2026-12-25 UAT 洗绿与缺 processRunId 门禁](../../lessons/2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md)
-- 配对 Spec：[lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md](../../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md)（v1.1，S2）
-- 配对 Plan：[lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md](../../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md)（v1.1，S2）
+- 配对 Spec：[lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md](../../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md)（v1.1，S3）
+- 配对 Plan：[lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md](../../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md)（v1.1，S3）
 - 独立终审：[2026-12-25 REQ-0317 S2 独立对抗终审记录](../../reviews/2026-12-25-req0317-s2-final-review.md)
 - 测试台套件：[UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE](../../qa/uat/suites/uat-greenwash-and-continuity-gate/suite.md)

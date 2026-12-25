@@ -6,11 +6,11 @@
 | --- | --- |
 | 套件 ID | `UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE` |
 | 归属与来源 | **`REQ-0317`**（工程治理 P0，不入产品核心分母；错题 [`2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md`](../../../../lessons/2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md)；关联 `REQ-0296` `AAGC-04` 与 `REQ-0310` 进程连续性门禁） |
-| 关联合同 | [Spec v1.1（S2）](../../../../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md) · [Plan v1.1（S2）](../../../../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md) · [S2 终审](../../../../reviews/2026-12-25-req0317-s2-final-review.md) · [正文](../../../../backlog/entries/REQ-0317-uat-greenwash-and-process-continuity-gate.md) |
+| 关联合同 | [Spec v1.1（S3）](../../../../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md) · [Plan v1.1（S3）](../../../../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md) · [S2 终审](../../../../reviews/2026-12-25-req0317-s2-final-review.md) · [正文](../../../../backlog/entries/REQ-0317-uat-greenwash-and-process-continuity-gate.md) |
 | 验收面 | `api`（`tier: strict`，`mip exempt`；不修改 `webui/server/` 与 `webui/src/` 产品运行时代码，不触及 MCP 问询热路径） |
 | 依赖夹具 | [fixtures.md](./fixtures.md) |
 | 用例清单 | [cases.md](./cases.md)（`UGCG-R0`, `UGCG-01`–`UGCG-08`） |
-| 当前状态 | **NOT RUN**（套件已随 `REQ-0317` Spec/Plan v1.1 通过三轮独立终审冻结至 **S2** 并登记三台账；待 S3 获授权实施并通过 CI 契约后，在隔离 Docker `lean` / `scale` 实栈执行并落盘 `runs/`） |
+| 当前状态 | **NOT RUN**（`REQ-0317` 已获 S3 开发授权；实施并通过 CI 契约后，在隔离 Docker `lean` / `scale` 实栈执行并落盘 `runs/`） |
 
 ## 验收目标
 
