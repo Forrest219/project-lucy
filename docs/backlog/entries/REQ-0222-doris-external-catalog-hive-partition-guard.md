@@ -7,8 +7,18 @@
 | 类型 | `需求` |
 | 优先级 | `P1`（不入既有核心分母） |
 | 阶段 | `S5`（开立 Spec 后以 Spec 头部「阶段」格为唯一事实源；2026-12-10 scoped 核心收口） |
-| 目标版本 | 待委托人裁定 |
+| 目标版本 | v0.41.0（原列车非核心跟踪）。本次 D10 修复未排新版 |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。进入开发前须完成：Spec／Plan 评审 → 终稿确权 → 委托人另发开发授权。委托人 2026-12-09 授权起草 Spec／Plan／UAT 套件；**2026-12-09 委托人明示「授权使用 KSCC 完成 221、222 的开发」**（KSCC 实施，Cursor 负责拆解、评审与验收）；仅限一期，二期 `require` 不在授权内。**二期（`require` 拒绝）不在本条授权与出口范围** |
+
+## 2026-12-25 · P1 修复跟踪（D10／PGD-F06）
+
+有表权限的纯 MCP 问数方在 `warn` 下仍能从目录看到被收回的分区键名、类型和位置。[专项复验](../../qa/uat/suites/doris-external-hive-partition-guard-fup/runs/2026-12-25-codex-pgd-f06.md)覆盖缓存开关、三入口和授权恢复，24 次违规披露。查询拒绝已生效，合法路径可用。事故范围限定为目录元数据。
+
+沿用本需求和一期 SC-06。原核心 S5、PASS WITH FINDINGS 与 FUP FAIL 分列保留。委托人本次授权登记、补写 [Spec](../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md)／[Plan](../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md)、[验收矩阵](../../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md)、归档证据及 [Kimi CLI 独立评审和监督复核](../../reviews/2026-12-25-req0222-d10-kimi-review.md)。首次补件为草案，续批修订为终稿候选。原一期授权不扩展到本批，未安排版本或上线。
+
+2026-12-25 续批授权优化 D10 三个设计阻断并委托 Kimi CLI 独立终审。补入现有权限模型对照、撤权顺序模型和容量取证，见[设计验证](../../reviews/2026-12-25-req0222-d10-design-evidence.md)与[终审记录](../../reviews/2026-12-25-req0222-d10-kimi-review.md)。不改变核心、外延判定或运行范围。
+
+**2026-12-25 正式确权**。委托人明示确权 D10／PGD-F06 修复终稿，仅冻结补件设计（S2），未授权实施（无新增 S3）。原 REQ-0222 核心保持 S5／PASS WITH FINDINGS，外延保持 FUP FAIL。修后 D10-01–12 全部 NOT RUN。见[确权记录](../../reviews/2026-12-25-req0222-d10-kimi-review.md)。
 
 ## 来源与背景
 

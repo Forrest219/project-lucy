@@ -7,15 +7,19 @@
  *    用户可持多个角色，多角色的 ops grant 取并集。
  * 2. **逐对象完整匹配（R03 / N02）**：对任一目标对象，必须存在**一条 grant 自身同时满足**
  *    ① 工具在 `g.tools` 内；② `g.asset_kinds` 覆盖该工具的适用域集合；
- *    ③ 工具为 `connection_scoped` 时 `g.connections` 存在且覆盖该对象所在的连接。
- *    - 禁止跨 grant 拼接（不得用 A grant 的域配 B grant 的连接）。
+ *    ③ 工具为 `connection_scoped` 时 `g.connections` 存在且覆盖该对象所在的连接；
+ *    ④ REQ-0175：Wiki 工具要求同一条 grant 显式给出精确 `wiki_keys` / 目录段
+ *       `wiki_path_prefixes` 覆盖该目标；ACL 工具另要求 `allowed_target_roles`
+ *       覆盖本次授予的角色集合。
+ *    - 禁止跨 grant 拼接（不得用 A grant 的域配 B grant 的连接或 Wiki 目标）。
  *    - 禁止要求单条 grant 覆盖整批（grant A 只授连接 A、grant B 只授连接 B 时，
  *      两个对象各自被其自身完整匹配的 grant 授权，合并调用必须放行）。
- * 3. **连接域缺省即拒绝**（fail-closed），不回落为「全部允许」。
+ * 3. **缺省即拒绝**（fail-closed），不回落为「全部允许」或隐式实例级 Wiki 放行。
  *
  * 仅走 `user.allow` 旧式直配的用户（`hasLegacyDirectAllow`）**不获得任何 ops 授权**。
  */
 
+import { normalizeWikiDirectoryPathCore, normalizeWikiKey } from "../wiki-key.js";
 import {
   CONTROL_PLANE_TOOLS, getOpsToolSpec, isOpsAssetKind, type OpsAssetKind, type OpsToolSpec
 } from "./control-plane.js";
@@ -27,6 +31,22 @@ export interface OpsGrant {
   connections?: string[];
   /** 实例级范围（首期只有 `read_only`）；不得用于写类工具。 */
   instance_scope?: string;
+  /**
+   * REQ-0175 — 精确 Wiki key 集合（规范化后，NFC）。缺省/空集 = 不覆盖任何
+   * Wiki 目标（fail-closed；无隐式实例级放行）。
+   */
+  wiki_keys?: string[];
+  /**
+   * REQ-0175 — Wiki 目录前缀集合（规范目录段，NFC，无尾部 `/`）。前缀按规范
+   * 目录段边界匹配：`finance` 仅匹配 `finance/...`，严禁匹配 `finance-old/...`。
+   */
+  wiki_path_prefixes?: string[];
+  /**
+   * REQ-0175 — `gov_wiki_access_apply` 可变更的目标角色上限。缺省/空集 =
+   * 不允许任何 ACL 授予（fail-closed）。`"*"` 表示显式允许全体角色（高风险，
+   * 仅 Owner/Admin 可授予该 grant；提交端仍强制 `confirmed_all`）。
+   */
+  allowed_target_roles?: string[];
 }
 
 export type OpsGrantRejectReason =
@@ -34,7 +54,10 @@ export type OpsGrantRejectReason =
   | "ops_grant_tools_invalid"
   | "ops_grant_asset_kinds_invalid"
   | "ops_grant_connections_invalid"
-  | "ops_grant_instance_scope_invalid";
+  | "ops_grant_instance_scope_invalid"
+  | "ops_grant_wiki_keys_invalid"
+  | "ops_grant_wiki_path_prefixes_invalid"
+  | "ops_grant_allowed_target_roles_invalid";
 
 export type OpsGrantNormalization =
   | { ok: true; value: OpsGrant }
@@ -50,6 +73,139 @@ function stringList(value: unknown): string[] | undefined {
     out.push(trimmed);
   }
   return out;
+}
+
+// ─── REQ-0175 — 严格 Wiki 目标 / 角色上限规范化 ─────────────────────────────
+
+const CONTROL_OR_NUL = /[\u0000-\u001f\u007f]/;
+/** 通配 / 正则元字符一律拒绝：Wiki 授权只接受字面量 key 与目录段前缀。 */
+const WIKI_METACHARS = /[\\*?\[\]{}()|+^$]/;
+const ENCODED_PATH_MARKER = /%(?:2e|2f|5c|00)/i;
+const ROLE_METACHARS = /[\\*?\[\]{}()|+^$\/]/;
+
+function hasUnsafeWikiRaw(value: string): boolean {
+  if (CONTROL_OR_NUL.test(value)) return true;
+  if (WIKI_METACHARS.test(value)) return true;
+  if (value.includes("\\")) return true;
+  if (ENCODED_PATH_MARKER.test(value)) return true;
+  return false;
+}
+
+/**
+ * REQ-0175 — strict canonical Wiki key for grant scopes and tool targets.
+ *
+ * Wraps the ONE existing `normalizeWikiKey` (Wiki service addressing), adds:
+ * Unicode NFC, rejection of `..`, `%2e%2e` (and other encoded traversal),
+ * `\`, `//`, root `/`, `./`, `*`/regex wildcards, NUL bytes and pure-whitespace
+ * input. The canonical result must equal the input (no silent rewrite to a
+ * different target).
+ */
+export function normalizeOpsWikiKey(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  if (!raw || raw.trim() !== raw) return null;
+  if (hasUnsafeWikiRaw(raw)) return null;
+  const nfc = raw.normalize("NFC");
+  if (
+    nfc.startsWith("/") ||
+    nfc.startsWith("./") ||
+    nfc.includes("//") ||
+    nfc.includes("/./") ||
+    nfc.includes("/../") ||
+    nfc === "." ||
+    nfc === ".." ||
+    nfc.startsWith("../")
+  ) {
+    return null;
+  }
+  const segments = nfc.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === ".." || segment.trim() !== segment)) {
+    return null;
+  }
+  if (!nfc.endsWith(".md")) return null;
+  try {
+    const normalized = normalizeWikiKey(nfc);
+    if (normalized !== nfc) return null;
+    if (normalized.startsWith("/") || normalized.includes("//") || normalized.includes("\\")) return null;
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * REQ-0175 — strict canonical Wiki directory prefix (no trailing `/`).
+ * Reuses `normalizeWikiDirectoryPathCore` (the body of the Wiki service's
+ * `normalizeWikiDirectoryPath`) plus Unicode NFC and the same unsafe-input
+ * rejections. A single trailing `/` is accepted and stripped; `//` is not.
+ */
+export function normalizeOpsWikiDirectoryPrefix(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  if (!raw || raw.trim() !== raw) return null;
+  if (hasUnsafeWikiRaw(raw)) return null;
+  const nfc = raw.normalize("NFC");
+  if (nfc === "/" || nfc.startsWith("/") || nfc.includes("//")) return null;
+  const candidate = nfc.endsWith("/") ? nfc.slice(0, -1) : nfc;
+  if (!candidate || candidate === "." || candidate === "..") return null;
+  if (candidate.startsWith("./") || candidate.includes("/./") || candidate.includes("/../")) return null;
+  const segments = candidate.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === ".." || segment.trim() !== segment)) {
+    return null;
+  }
+  try {
+    const normalized = normalizeWikiDirectoryPathCore(candidate);
+    if (normalized !== candidate) return null;
+    return normalized;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * REQ-0175 — strict role cap list for `allowed_target_roles`.
+ * `"*"` is accepted only as an exact entry; wildcards/regex/paths are rejected.
+ */
+export function normalizeOpsTargetRoles(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const out = new Set<string>();
+  for (const item of raw) {
+    if (typeof item !== "string") return null;
+    if (!item || item.trim() !== item) return null;
+    const nfc = item.normalize("NFC");
+    if (CONTROL_OR_NUL.test(nfc)) return null;
+    if (nfc === "*") {
+      out.add("*");
+      continue;
+    }
+    if (ROLE_METACHARS.test(nfc) || /\s/.test(nfc)) return null;
+    out.add(nfc);
+  }
+  if (out.size === 0) return null;
+  if (out.has("*") && out.size > 1) return null;
+  return [...out].sort();
+}
+
+/** True when the grant declares at least one Wiki target (exact key or prefix). */
+export function grantHasWikiTargetScope(grant: Pick<OpsGrant, "wiki_keys" | "wiki_path_prefixes">): boolean {
+  return (grant.wiki_keys?.length ?? 0) > 0 || (grant.wiki_path_prefixes?.length ?? 0) > 0;
+}
+
+/** Directory-segment boundary prefix match (`finance` matches `finance/a.md`, never `finance-old/a.md`). */
+export function wikiKeyWithinPrefix(wikiKey: string, prefix: string): boolean {
+  return wikiKey.startsWith(`${prefix}/`);
+}
+
+/** Same-grant Wiki target coverage (key/prefix). Input key is normalized defensively. */
+export function grantCoversWikiKey(
+  grant: Pick<OpsGrant, "wiki_keys" | "wiki_path_prefixes">,
+  wikiKey: string
+): boolean {
+  const normalized = normalizeOpsWikiKey(wikiKey);
+  if (!normalized) return false;
+  if (grant.wiki_keys?.includes(normalized)) return true;
+  for (const prefix of grant.wiki_path_prefixes ?? []) {
+    if (wikiKeyWithinPrefix(normalized, prefix)) return true;
+  }
+  return false;
 }
 
 /**
@@ -95,13 +251,51 @@ export function normalizeOpsGrant(raw: unknown): OpsGrantNormalization {
     instanceScope = source.instance_scope.trim();
   }
 
+  let wikiKeys: string[] | undefined;
+  if (source.wiki_keys !== undefined && source.wiki_keys !== null) {
+    if (!Array.isArray(source.wiki_keys) || source.wiki_keys.length === 0) {
+      return { ok: false, reason: "ops_grant_wiki_keys_invalid" };
+    }
+    const normalized = new Set<string>();
+    for (const item of source.wiki_keys) {
+      const key = normalizeOpsWikiKey(item);
+      if (!key) return { ok: false, reason: "ops_grant_wiki_keys_invalid" };
+      normalized.add(key);
+    }
+    wikiKeys = [...normalized].sort();
+  }
+
+  let wikiPrefixes: string[] | undefined;
+  if (source.wiki_path_prefixes !== undefined && source.wiki_path_prefixes !== null) {
+    if (!Array.isArray(source.wiki_path_prefixes) || source.wiki_path_prefixes.length === 0) {
+      return { ok: false, reason: "ops_grant_wiki_path_prefixes_invalid" };
+    }
+    const normalized = new Set<string>();
+    for (const item of source.wiki_path_prefixes) {
+      const prefix = normalizeOpsWikiDirectoryPrefix(item);
+      if (!prefix) return { ok: false, reason: "ops_grant_wiki_path_prefixes_invalid" };
+      normalized.add(prefix);
+    }
+    wikiPrefixes = [...normalized].sort();
+  }
+
+  let allowedTargetRoles: string[] | undefined;
+  if (source.allowed_target_roles !== undefined && source.allowed_target_roles !== null) {
+    const roles = normalizeOpsTargetRoles(source.allowed_target_roles);
+    if (!roles) return { ok: false, reason: "ops_grant_allowed_target_roles_invalid" };
+    allowedTargetRoles = roles;
+  }
+
   return {
     ok: true,
     value: {
       tools,
       asset_kinds: kinds as OpsAssetKind[],
       ...(connections ? { connections } : {}),
-      ...(instanceScope ? { instance_scope: instanceScope } : {})
+      ...(instanceScope ? { instance_scope: instanceScope } : {}),
+      ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+      ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {}),
+      ...(allowedTargetRoles ? { allowed_target_roles: allowedTargetRoles } : {})
     }
   };
 }
@@ -153,7 +347,11 @@ export type OpsGrantMismatchReason =
   | "kind_not_covered"
   | "connection_scope_absent"
   | "connection_out_of_scope"
-  | "read_only_scope";
+  | "read_only_scope"
+  | "wiki_scope_absent"
+  | "wiki_scope_out_of_scope"
+  | "access_role_scope_absent"
+  | "target_role_out_of_scope";
 
 export interface OpsGrantMatch {
   /** 是否存在一条 grant 自身完整覆盖该对象。 */
@@ -162,15 +360,24 @@ export interface OpsGrantMatch {
   reasons: OpsGrantMismatchReason[];
 }
 
+export interface OpsGrantTargetOptions {
+  /** Wiki key（仅 Wiki 域工具使用；缺省即 fail-closed）。 */
+  wikiKey?: string;
+  /** ACL 工具要授予/替换到的目标角色集合。 */
+  targetRoles?: readonly string[];
+}
+
 /**
  * 逐对象完整匹配（Spec §3.2.2 规则 4）。
  *
  * @param connectionId 该对象所在的连接；非连接域工具可传空串。
+ * @param options      REQ-0175 Wiki 目标 / ACL 目标角色（Wiki 工具缺省即拒绝）。
  */
 export function matchOpsGrantForTarget(
   grants: readonly OpsGrant[],
   tool: OpsToolSpec,
-  connectionId: string
+  connectionId: string,
+  options?: OpsGrantTargetOptions
 ): OpsGrantMatch {
   const reasons: OpsGrantMismatchReason[] = [];
   for (const grant of grants) {
@@ -198,6 +405,38 @@ export function matchOpsGrantForTarget(
         continue;
       }
     }
+    if (tool.wikiScoped) {
+      if (!grantHasWikiTargetScope(grant)) {
+        reasons.push("wiki_scope_absent");
+        continue;
+      }
+      if (!options?.wikiKey) {
+        reasons.push("wiki_scope_absent");
+        continue;
+      }
+      if (!grantCoversWikiKey(grant, options.wikiKey)) {
+        reasons.push("wiki_scope_out_of_scope");
+        continue;
+      }
+      if (tool.accessRoleScoped) {
+        if (!grant.allowed_target_roles || grant.allowed_target_roles.length === 0) {
+          reasons.push("access_role_scope_absent");
+          continue;
+        }
+        // `undefined` = caller did not declare the target roles at all (fail-closed).
+        // An explicit empty list is a narrowing to 无人可见: no role is granted,
+        // so the cap is vacuously satisfied.
+        if (options.targetRoles === undefined) {
+          reasons.push("access_role_scope_absent");
+          continue;
+        }
+        const normalizedRoles = options.targetRoles.map((role) => role.normalize("NFC"));
+        if (!normalizedRoles.every((role) => grant.allowed_target_roles!.includes(role))) {
+          reasons.push("target_role_out_of_scope");
+          continue;
+        }
+      }
+    }
     return { matched: true, reasons: [] };
   }
   return { matched: false, reasons };
@@ -212,14 +451,24 @@ export interface OpsAuthorizationDecision {
   denied: Array<{ targetId: string; reasons: OpsGrantMismatchReason[] }>;
 }
 
+export interface OpsAuthorizationTarget {
+  id: string;
+  connectionId: string;
+  wikiKey?: string;
+  targetRoles?: readonly string[];
+}
+
 export function authorizeOpsTargets(
   grants: readonly OpsGrant[],
   tool: OpsToolSpec,
-  targets: ReadonlyArray<{ id: string; connectionId: string }>
+  targets: ReadonlyArray<OpsAuthorizationTarget>
 ): OpsAuthorizationDecision {
   const denied: OpsAuthorizationDecision["denied"] = [];
   for (const target of targets) {
-    const match = matchOpsGrantForTarget(grants, tool, target.connectionId);
+    const match = matchOpsGrantForTarget(grants, tool, target.connectionId, {
+      ...(target.wikiKey === undefined ? {} : { wikiKey: target.wikiKey }),
+      ...(target.targetRoles === undefined ? {} : { targetRoles: target.targetRoles })
+    });
     if (!match.matched) denied.push({ targetId: target.id, reasons: match.reasons });
   }
   return { ok: denied.length === 0, denied };
@@ -275,9 +524,9 @@ export function hasWaveAWriteGrant(
 
 /**
  * REQ-0161 §5.2.1 — 完整有效控制面写集合：登记表中任一 `write: true` 工具
- * （Wave-1 连接写 **与** 已登记概念写）经同一精确 grant 匹配即视为「已有写权」。
- * 仅概念只读／`write: false` 不算。供共同提交首次／扩权／失权重授谓词复用；
- * Wave-1 专用门禁继续用 `hasWaveAWriteGrant`。
+ * （Wave-1 连接写、概念写 **与** REQ-0175 Wiki 正文/ACL 写）经同一精确 grant
+ * 匹配即视为「已有写权」。仅概念只读／`write: false` 不算。供共同提交首次／
+ * 扩权／失权重授谓词复用；Wave-1 专用门禁继续用 `hasWaveAWriteGrant`。
  */
 export function controlPlaneWriteTools(): OpsToolSpec[] {
   const tools: OpsToolSpec[] = [];
@@ -285,6 +534,33 @@ export function controlPlaneWriteTools(): OpsToolSpec[] {
     if (tool.write) tools.push(tool);
   }
   return tools;
+}
+
+/**
+ * 一条 grant 是否自身构成有效的 Wiki 写范围（供无具体目标的写权谓词使用）。
+ * 缺目标集 / 空 ACL 角色上限 / 列了 `*` 但未在 `allowed_target_roles` 显式给出
+ * 的 grant 一律不算有效写权。
+ */
+function grantSatisfiesWikiWriteTool(grant: OpsGrant, tool: OpsToolSpec): boolean {
+  if (!grant.tools.includes(tool.name)) return false;
+  if (grant.instance_scope === "read_only" && tool.write) return false;
+  if (!tool.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) return false;
+  if (!grantHasWikiTargetScope(grant)) return false;
+  const declaredKeys = [
+    ...(grant.wiki_keys ?? []),
+    ...(grant.wiki_path_prefixes ?? []).map((prefix) => `${prefix}/__ops_probe__.md`)
+  ];
+  if (declaredKeys.length === 0) return false;
+  if (tool.accessRoleScoped) {
+    if (!grant.allowed_target_roles || grant.allowed_target_roles.length === 0) return false;
+    // 以 grant 自身声明的目标角色做完整匹配（任一角色上限即可证明存在可写目标）。
+    const declaredRoles = grant.allowed_target_roles.slice(0, 1);
+    return matchOpsGrantForTarget([grant], tool, "", {
+      wikiKey: declaredKeys[0],
+      targetRoles: declaredRoles
+    }).matched;
+  }
+  return matchOpsGrantForTarget([grant], tool, "", { wikiKey: declaredKeys[0] }).matched;
 }
 
 export function hasEffectiveControlPlaneWriteGrant(
@@ -299,6 +575,12 @@ export function hasEffectiveControlPlaneWriteGrant(
     for (const connection of grant.connections ?? []) declared.add(connection);
   }
   for (const tool of controlPlaneWriteTools()) {
+    if (tool.wikiScoped) {
+      // REQ-0175 — Wiki 写权按「同一条 grant + 同工具 + wiki 域 + 显式目标范围」
+      // 精确判定；缺目标集或空 ACL 角色上限的 grant 不构成有效写权。
+      if (grants.some((grant) => grantSatisfiesWikiWriteTool(grant, tool))) return true;
+      continue;
+    }
     const candidates = tool.connectionScoped ? connectionIds ?? [...declared].sort() : [""];
     for (const connectionId of candidates) {
       if (matchOpsGrantForTarget(grants, tool, connectionId).matched) return true;

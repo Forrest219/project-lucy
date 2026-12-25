@@ -1,0 +1,1201 @@
+{
+  "suite": "UAT-SUITE-OPS-CA-WIKI",
+  "req": "REQ-0175",
+  "runId": "rmy29jrn1",
+  "startedAt": "2026-12-25T00:39:40.717Z",
+  "webui": "http://127.0.0.1:55175",
+  "mcp": "http://127.0.0.1:57175/mcp",
+  "container": "lucy-req0175-uat-lucy-1",
+  "scopeDecision": "gov_wiki_access_apply co-delivered (SC-05/06/14)",
+  "cases": [
+    {
+      "id": "CAW-R0",
+      "spec": [
+        "前置"
+      ],
+      "status": "PASS",
+      "ms": 6,
+      "detail": {
+        "health": {
+          "status": 200,
+          "lucyVersion": "0.44.2",
+          "gitSha": "f08d38a03c0b55aee27f264ba9e9bcae832c00f3",
+          "gitDirty": false
+        },
+        "ownerVia": "bootstrap",
+        "queryAgentAvailable": false,
+        "operatorAvailable": true
+      }
+    },
+    {
+      "id": "CAW-01",
+      "spec": [
+        "SC-01"
+      ],
+      "status": "PASS",
+      "ms": 1570,
+      "detail": {
+        "writerTools": [
+          "gov_wiki_content_apply"
+        ],
+        "accessTools": [
+          "gov_wiki_access_apply"
+        ],
+        "plainTools": []
+      }
+    },
+    {
+      "id": "CAW-02",
+      "spec": [
+        "SC-02"
+      ],
+      "status": "PASS",
+      "ms": 1340,
+      "detail": {
+        "key": "finance/req0175-rmy29jrn1-content.md",
+        "versionsBefore": 1,
+        "versionsAfterReplay": 1,
+        "replayReplayed": true,
+        "consumerRead": true
+      }
+    },
+    {
+      "id": "CAW-08",
+      "spec": [
+        "SC-08"
+      ],
+      "status": "PASS",
+      "ms": 887,
+      "detail": {
+        "key": "finance/req0175-rmy29jrn1-content.md",
+        "markerMatched": true
+      }
+    },
+    {
+      "id": "CAW-03",
+      "spec": [
+        "SC-03"
+      ],
+      "status": "PASS",
+      "ms": 2707,
+      "detail": {
+        "key": "finance/req0175-rmy29jrn1-restore.md",
+        "restoredVersionId": "20261225T004001476Z-20345bea"
+      }
+    },
+    {
+      "id": "CAW-04",
+      "spec": [
+        "SC-04",
+        "SC-13"
+      ],
+      "status": "PASS",
+      "ms": 1387,
+      "detail": {
+        "siblingCollisionDenied": true,
+        "antiEnumeration": true,
+        "batchRejected": true,
+        "badRoleRejected": true
+      }
+    },
+    {
+      "id": "CAW-05",
+      "spec": [
+        "SC-05"
+      ],
+      "status": "PASS",
+      "ms": 1233,
+      "detail": {
+        "key": "finance/req0175-rmy29jrn1-acl.md",
+        "updated": true
+      }
+    },
+    {
+      "id": "CAW-06",
+      "spec": [
+        "SC-06",
+        "SC-14"
+      ],
+      "status": "PASS",
+      "ms": 2081,
+      "detail": {
+        "separation": true,
+        "roleCap": true,
+        "publicConfirmGate": true,
+        "contentNeverChangesAcl": true
+      }
+    },
+    {
+      "id": "CAW-14",
+      "spec": [
+        "SC-14"
+      ],
+      "status": "PASS",
+      "ms": 1135,
+      "detail": {
+        "publicConfirmed": true,
+        "aclRestored": true
+      }
+    },
+    {
+      "id": "CAW-07",
+      "spec": [
+        "SC-07"
+      ],
+      "status": "PASS",
+      "ms": 157,
+      "detail": {
+        "operatorRoleDenied": 403,
+        "operatorTokenDenied": 403
+      }
+    },
+    {
+      "id": "CAW-09",
+      "spec": [
+        "SC-09"
+      ],
+      "status": "FAIL",
+      "ms": 0,
+      "error": "query agent token unavailable"
+    },
+    {
+      "id": "CAW-17",
+      "spec": [
+        "SC-17"
+      ],
+      "status": "PASS",
+      "ms": 4133,
+      "detail": {
+        "explorerVisible": true,
+        "plainNoWrite": true,
+        "stitchNoWrite": true,
+        "combinedScopeLimited": true,
+        "firstGrantBlockedUntilRevoked": true,
+        "expansionKeptOriginalKey": true
+      }
+    },
+    {
+      "id": "CAW-10",
+      "spec": [
+        "SC-10"
+      ],
+      "status": "PASS",
+      "ms": 213,
+      "detail": {
+        "firstGrantBlocked": true,
+        "expansionNoReRevoke": true
+      }
+    },
+    {
+      "id": "CAW-15",
+      "spec": [
+        "SC-15"
+      ],
+      "status": "PASS",
+      "ms": 830,
+      "detail": {
+        "staleConflictZeroWrite": true,
+        "rePreviewOk": true
+      }
+    },
+    {
+      "id": "CAW-12",
+      "spec": [
+        "SC-12"
+      ],
+      "status": "PASS",
+      "ms": 0,
+      "detail": {
+        "scopeStatement": "本条为配置助手 C1a（Wiki 正文 MCP + 同波对象 ACL），不宣称完整配置助手已就绪",
+        "terminologyGate": "run `node webui/scripts/lint-terminology.mjs`"
+      }
+    },
+    {
+      "id": "CAW-11/16",
+      "spec": [
+        "SC-11",
+        "SC-16"
+      ],
+      "status": "PASS",
+      "detail": {
+        "steps": [
+          {
+            "kind": "entry-visible",
+            "testid": "wiki-upload-button",
+            "visible": true
+          },
+          {
+            "kind": "entry-visible",
+            "testid": "wiki-upload-replace-button",
+            "visible": true
+          },
+          {
+            "kind": "entry-visible",
+            "testid": "wiki-edit-button",
+            "visible": true
+          },
+          {
+            "kind": "entry-visible",
+            "testid": "wiki-version-button",
+            "visible": true
+          },
+          {
+            "kind": "entry-visible",
+            "testid": "wiki-manage-access-button",
+            "visible": true
+          },
+          {
+            "kind": "consumer-search-read",
+            "ok": true,
+            "marker": "browser-updated-rmy29jrn1"
+          },
+          {
+            "kind": "unauthorized-read-denied",
+            "ok": true
+          }
+        ],
+        "pageTimings": [
+          {
+            "step": "open-wiki-library",
+            "ms": 455.05,
+            "visibilityState": "visible",
+            "hasFocus": true
+          },
+          {
+            "step": "open-wiki-page",
+            "ms": 875.51,
+            "visibilityState": "visible",
+            "hasFocus": true
+          },
+          {
+            "step": "ui-upload-replace",
+            "ms": 1228.85,
+            "ok": true
+          }
+        ],
+        "networkTimings": [
+          {
+            "step": "ui-upload-preview",
+            "url": "/api/wiki/upload/preview",
+            "status": 200
+          },
+          {
+            "step": "ui-upload-commit",
+            "url": "/api/wiki/upload/commit",
+            "status": 200
+          }
+        ],
+        "apiTimings": [
+          {
+            "step": "api-read-after-ui",
+            "ms": 101.96
+          }
+        ],
+        "manualConfirmationPoint": "独立消费者经原对象 ACL 搜索并读取修后正文；业务规则题采用需人工确认并记录于跑次报告"
+      }
+    }
+  ],
+  "browserTimings": [
+    {
+      "case": "CAW-11/16",
+      "page": [
+        {
+          "step": "open-wiki-library",
+          "ms": 455.05,
+          "visibilityState": "visible",
+          "hasFocus": true
+        },
+        {
+          "step": "open-wiki-page",
+          "ms": 875.51,
+          "visibilityState": "visible",
+          "hasFocus": true
+        },
+        {
+          "step": "ui-upload-replace",
+          "ms": 1228.85,
+          "ok": true
+        }
+      ],
+      "api": [
+        {
+          "step": "api-read-after-ui",
+          "ms": 101.96
+        }
+      ],
+      "network": [
+        {
+          "step": "ui-upload-preview",
+          "url": "/api/wiki/upload/preview",
+          "status": 200
+        },
+        {
+          "step": "ui-upload-commit",
+          "url": "/api/wiki/upload/commit",
+          "status": 200
+        }
+      ]
+    }
+  ],
+  "apiTimings": [
+    {
+      "method": "GET",
+      "route": "/api/health",
+      "status": 200,
+      "ms": 33.02
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 553.96
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 1067.49
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 260.58
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 707.66
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 190.41
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 621.21
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 153.69
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 554.52
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 186.46
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 587.71
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 215.78
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 609.92
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 160.47
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 651.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 165.41
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 690.98
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 153.66
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 644.18
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 468.42
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 449.2
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 589.19
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 410.04
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 433.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 539.46
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 577.22
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 797.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_writer_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 485.53
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_access_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 467.16
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_access_public_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 267.88
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_reader_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 303.09
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_plain_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 324.87
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_stitch_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 247.03
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/explorer_r75_cmb_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 269.17
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 400,
+      "ms": 44.65
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins",
+      "status": 200,
+      "ms": 192.49
+    },
+    {
+      "method": "GET",
+      "route": "/api/livez",
+      "status": 200,
+      "ms": 6.03
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md",
+      "status": 200,
+      "ms": 31.1
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md/versions",
+      "status": 200,
+      "ms": 22.54
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md/versions",
+      "status": 200,
+      "ms": 36
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md",
+      "status": 200,
+      "ms": 52.97
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md",
+      "status": 200,
+      "ms": 25.18
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md",
+      "status": 200,
+      "ms": 71.12
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md",
+      "status": 200,
+      "ms": 70.28
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md",
+      "status": 200,
+      "ms": 67.61
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md/versions",
+      "status": 200,
+      "ms": 36.92
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md",
+      "status": 200,
+      "ms": 39.99
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/preview",
+      "status": 200,
+      "ms": 76.08
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/commit",
+      "status": 200,
+      "ms": 187.38
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-batch-should-not-exist.md",
+      "status": 200,
+      "ms": 33.27
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 400,
+      "ms": 25.59
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 400,
+      "ms": 41.91
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/preview",
+      "status": 200,
+      "ms": 84.34
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/commit",
+      "status": 200,
+      "ms": 184.1
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 29.61
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 53.72
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 22.53
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 90.5
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 75.71
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 35.67
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 72.33
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 23.66
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 45.06
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 74.86
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 403,
+      "ms": 121.74
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_writer_rmy29jrn1/tokens",
+      "status": 403,
+      "ms": 34.44
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 360.21
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1",
+      "status": 409,
+      "ms": 327.41
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1/tokens/req0175-rmy29jrn1-conv",
+      "status": 200,
+      "ms": 315.62
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1",
+      "status": 200,
+      "ms": 775.92
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1/tokens",
+      "status": 200,
+      "ms": 274.98
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1",
+      "status": 200,
+      "ms": 578.1
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/preview",
+      "status": 200,
+      "ms": 55.37
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/commit",
+      "status": 200,
+      "ms": 127.29
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-toctou.md",
+      "status": 200,
+      "ms": 11.95
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/preview",
+      "status": 200,
+      "ms": 44.27
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/commit",
+      "status": 200,
+      "ms": 147.43
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-toctou.md",
+      "status": 200,
+      "ms": 33.2
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/preview",
+      "status": 200,
+      "ms": 253.2
+    },
+    {
+      "method": "POST",
+      "route": "/api/wiki/upload/commit",
+      "status": 200,
+      "ms": 373.23
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-browser.md",
+      "status": 200,
+      "ms": 101.93
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki",
+      "status": 200,
+      "ms": 198.68
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance-old%2Freq0175-rmy29jrn1-existing.md",
+      "status": 200,
+      "ms": 30.26
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/wiki/finance-old%2Freq0175-rmy29jrn1-existing.md?expected_version=sha256%3A46c748172961e0510e1e0f83694c8cab6b02b2aced0b3dafab5c7025e7ae7f45",
+      "status": 200,
+      "ms": 78.75
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md",
+      "status": 200,
+      "ms": 9.55
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-acl.md?expected_version=sha256%3A1ab1cadf45848dc238d9c953646bfb3915b5dd76ce0e675fcb7744abfc0b996b",
+      "status": 200,
+      "ms": 73.19
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-browser.md",
+      "status": 200,
+      "ms": 26.44
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-browser.md?expected_version=sha256%3A327ae1591bf32e63e7c1424270623bbb4a4645eb38ae30c2489c636b85719253",
+      "status": 200,
+      "ms": 38.23
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md",
+      "status": 200,
+      "ms": 35.18
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-content.md?expected_version=sha256%3Ab849406dbbb7a8ce185a20efd50a9af261fec0b43efeb1d8976197bd65c6dbd8",
+      "status": 200,
+      "ms": 37.86
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md",
+      "status": 200,
+      "ms": 8.99
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-restore.md?expected_version=sha256%3A25173df3e9710f90e07889ce254315157586d3e35031d67b150e0dc4f272e99b",
+      "status": 200,
+      "ms": 66.47
+    },
+    {
+      "method": "GET",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-toctou.md",
+      "status": 200,
+      "ms": 13.68
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/wiki/finance%2Freq0175-rmy29jrn1-toctou.md?expected_version=sha256%3A2d88f4d1e8e113bde5869d5eb4be18543e3641cf5def3dce3c4722c5c5b7b2a0",
+      "status": 200,
+      "ms": 29.07
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_writer_rmy29jrn1/tokens/req0175-rmy29jrn1-writer",
+      "status": 200,
+      "ms": 222.45
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_access_rmy29jrn1/tokens/req0175-rmy29jrn1-access",
+      "status": 200,
+      "ms": 233.01
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_access_public_rmy29jrn1/tokens/req0175-rmy29jrn1-access-public",
+      "status": 200,
+      "ms": 283.01
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_reader_rmy29jrn1/tokens/req0175-rmy29jrn1-reader",
+      "status": 200,
+      "ms": 170.59
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_plain_rmy29jrn1/tokens/req0175-rmy29jrn1-plain",
+      "status": 200,
+      "ms": 182.57
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_stitch_rmy29jrn1/tokens/req0175-rmy29jrn1-stitch",
+      "status": 200,
+      "ms": 141.02
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/explorer_r75_cmb_rmy29jrn1/tokens/req0175-rmy29jrn1-combined",
+      "status": 200,
+      "ms": 117.52
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1/tokens/req0175-rmy29jrn1-conv2",
+      "status": 200,
+      "ms": 175.99
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_writer_rmy29jrn1",
+      "status": 200,
+      "ms": 503.63
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_access_rmy29jrn1",
+      "status": 200,
+      "ms": 717.64
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_access_public_rmy29jrn1",
+      "status": 200,
+      "ms": 1693.02
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_reader_rmy29jrn1",
+      "status": 200,
+      "ms": 1964.51
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_plain_rmy29jrn1",
+      "status": 200,
+      "ms": 3070.28
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_stitch_rmy29jrn1",
+      "status": 200,
+      "ms": 1668.4
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/explorer_r75_cmb_rmy29jrn1",
+      "status": 200,
+      "ms": 1431.76
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/r75_conversion_rmy29jrn1",
+      "status": 200,
+      "ms": 1302.58
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/admins/req0175op_rmy29jrn1",
+      "status": 200,
+      "ms": 451.42
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_content_rmy29jrn1",
+      "status": 200,
+      "ms": 932.31
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_access_rmy29jrn1",
+      "status": 200,
+      "ms": 946.89
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_access_public_rmy29jrn1",
+      "status": 200,
+      "ms": 330.26
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_reader_rmy29jrn1",
+      "status": 200,
+      "ms": 421.82
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_other_rmy29jrn1",
+      "status": 200,
+      "ms": 318.94
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_stitch_a_rmy29jrn1",
+      "status": 200,
+      "ms": 241.42
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_stitch_b_rmy29jrn1",
+      "status": 200,
+      "ms": 415.93
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_plain_rmy29jrn1",
+      "status": 200,
+      "ms": 244.17
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/uat0175_combined_rmy29jrn1",
+      "status": 200,
+      "ms": 296.45
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "uat0175_content_rmy29jrn1",
+      "uat0175_access_rmy29jrn1",
+      "uat0175_access_public_rmy29jrn1",
+      "uat0175_reader_rmy29jrn1",
+      "uat0175_other_rmy29jrn1",
+      "uat0175_stitch_a_rmy29jrn1",
+      "uat0175_stitch_b_rmy29jrn1",
+      "uat0175_plain_rmy29jrn1",
+      "uat0175_combined_rmy29jrn1"
+    ],
+    "agents": [
+      "r75_writer_rmy29jrn1",
+      "r75_access_rmy29jrn1",
+      "r75_access_public_rmy29jrn1",
+      "r75_reader_rmy29jrn1",
+      "r75_plain_rmy29jrn1",
+      "r75_stitch_rmy29jrn1",
+      "explorer_r75_cmb_rmy29jrn1",
+      "r75_conversion_rmy29jrn1"
+    ],
+    "tokens": [
+      {
+        "agentId": "r75_writer_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-writer"
+      },
+      {
+        "agentId": "r75_access_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-access"
+      },
+      {
+        "agentId": "r75_access_public_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-access-public"
+      },
+      {
+        "agentId": "r75_reader_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-reader"
+      },
+      {
+        "agentId": "r75_plain_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-plain"
+      },
+      {
+        "agentId": "r75_stitch_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-stitch"
+      },
+      {
+        "agentId": "explorer_r75_cmb_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-combined"
+      },
+      {
+        "agentId": "r75_conversion_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-conv"
+      },
+      {
+        "agentId": "r75_conversion_rmy29jrn1",
+        "label": "req0175-rmy29jrn1-conv2"
+      }
+    ],
+    "pages": [
+      "finance/req0175-rmy29jrn1-content.md",
+      "finance/req0175-rmy29jrn1-restore.md",
+      "finance-old/req0175-rmy29jrn1-existing.md",
+      "finance/req0175-rmy29jrn1-acl.md",
+      "finance/req0175-rmy29jrn1-toctou.md",
+      "finance/req0175-rmy29jrn1-browser.md"
+    ],
+    "operatorAdmins": [
+      "req0175op_rmy29jrn1"
+    ]
+  },
+  "cleanup": {
+    "pages": [
+      "finance-old/req0175-rmy29jrn1-existing.md",
+      "finance/req0175-rmy29jrn1-acl.md",
+      "finance/req0175-rmy29jrn1-browser.md",
+      "finance/req0175-rmy29jrn1-content.md",
+      "finance/req0175-rmy29jrn1-restore.md",
+      "finance/req0175-rmy29jrn1-toctou.md"
+    ],
+    "tokens": [
+      "req0175-rmy29jrn1-writer",
+      "req0175-rmy29jrn1-access",
+      "req0175-rmy29jrn1-access-public",
+      "req0175-rmy29jrn1-reader",
+      "req0175-rmy29jrn1-plain",
+      "req0175-rmy29jrn1-stitch",
+      "req0175-rmy29jrn1-combined",
+      "req0175-rmy29jrn1-conv2"
+    ],
+    "agents": [
+      "r75_writer_rmy29jrn1",
+      "r75_access_rmy29jrn1",
+      "r75_access_public_rmy29jrn1",
+      "r75_reader_rmy29jrn1",
+      "r75_plain_rmy29jrn1",
+      "r75_stitch_rmy29jrn1",
+      "explorer_r75_cmb_rmy29jrn1",
+      "r75_conversion_rmy29jrn1"
+    ],
+    "roles": [
+      "uat0175_content_rmy29jrn1",
+      "uat0175_access_rmy29jrn1",
+      "uat0175_access_public_rmy29jrn1",
+      "uat0175_reader_rmy29jrn1",
+      "uat0175_other_rmy29jrn1",
+      "uat0175_stitch_a_rmy29jrn1",
+      "uat0175_stitch_b_rmy29jrn1",
+      "uat0175_plain_rmy29jrn1",
+      "uat0175_combined_rmy29jrn1"
+    ],
+    "operatorAdmins": [
+      "req0175op_rmy29jrn1"
+    ],
+    "errors": []
+  },
+  "health": {
+    "status": 200,
+    "lucyVersion": "0.44.2",
+    "gitSha": "f08d38a03c0b55aee27f264ba9e9bcae832c00f3",
+    "gitDirty": false
+  },
+  "ownerVia": "bootstrap",
+  "queryAgent": {
+    "id": "self",
+    "available": false,
+    "reason": "role preview uat0175_qry_rmy29jrn1 failed: 400 INVALID_ROLE"
+  },
+  "operatorAccount": {
+    "created": true
+  },
+  "finishedAt": "2026-12-25T00:40:43.682Z",
+  "summary": {
+    "total": 16,
+    "pass": 15,
+    "fail": 1,
+    "blocked": 0
+  }
+}

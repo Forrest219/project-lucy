@@ -579,6 +579,10 @@ Connection (连接)
 | As-of Date | 截止日期 | 快照日期（与本字段混用） | 跑批参数，用来绑定相对时间 |
 | Needs Review | 待复核 | 待审定（审定留给现场提问和安全评测候选） | 语义版本变化后，用例暂停进入通过率 |
 | Client Family | 脚本客户端 / 对话客户端 / 其他 | 把 curl 或 undici 并进脚本客户端或对话客户端 | 趋势监控现场区块的分行；读取时分类，不落库 |
+| Source-Selection Correctness | 选表正确性 | 数值正确性、口径自动正确 | Eval 能否测出 Agent 是否选用了业务要求的 Source；不等于数值或口径自动正确（REQ-030-025，Spec v0.5 D1） |
+| Gold Source Leak | 金标表名泄漏 | 候选表提示、选表辅助 | `composeQuestion` 把正确答案表名（如 `<table>.<measure>`）写进 prompt 的缺陷；去泄漏后基线见 `source-select-v1-post-leak-fix`（REQ-030-025 D1/D4/D8） |
+| Domain Skeleton | 域评测骨架 | 五域全量金标、内容完备 | 五域（`pl`／`cash`／`asset`／`token`／`gpu`）各自最小可跑用例集，允许全部 `review_status: needs_review`，不代表客户内容承诺完备（REQ-030-025 D3/D13/O1） |
+| Publish Smoke Enqueue | 发布后 Smoke 入队 | 门禁阻断发布、发布回滚 | 发布成功后对受影响 Eval domain 触发咨询性 smoke；FAIL 或入队异常不自动回滚 Publish，不把空可执行集记为 PASS（REQ-030-025 D5/D10/D14/O3） |
 
 ### 4.5 访问治理 / 使用概况
 

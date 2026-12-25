@@ -223,7 +223,10 @@
     "perf:page-trend:writes": "node scripts/uat/page-trend/writes.mjs",
     "perf:page-trend:seed": "node scripts/uat/page-trend/seed.mjs",
     "uat:ctx-default:convert": "node scripts/uat/context-default-adoption-run.mjs convert",
-    "uat:ctx-default:run": "node scripts/uat/context-default-adoption-run.mjs run"
+    "uat:ctx-default:run": "node scripts/uat/context-default-adoption-run.mjs run",
+    "builtin-ids:migrate": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts migrate",
+    "builtin-ids:rollback": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts rollback",
+    "builtin-ids:status": "webui/node_modules/.bin/tsx webui/server/config/migrate-builtin-ids-cli.ts status"
   },
   "dependencies": {
     "better-sqlite3": "^12.11.1",

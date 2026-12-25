@@ -4,11 +4,13 @@
 |---|---|
 | 文档名称 | Doris／SelectDB 外部 Catalog 上 Hive 分区表的分区元数据与分区谓词披露 Spec |
 | 文档类型 / 版本 | 产品功能合同（表结构读取＋MCP Proxy 查询披露）／**v0.4** |
-| 日期 / 目标版本 | 2026-12-09／待委托人裁定 |
+| 日期 / 目标版本 | 2026-12-09／v0.41.0（原范围，D10 修复未排新版） |
 | 功能编号 / 优先级 | **REQ-0222**／**P1（不入既有核心分母）** |
 | 阶段 | S5 |
 | 收口范围 | scoped：核心套件 PGD-R0／01／05／06／07；不含 FUP（PGD-F01–F10）、SC 余臂、二期 `require`；FUP 挂 v0.41.0 |
 | 状态 | S5｜v0.4；功能合同已收口（2026-12-10，scoped：核心套件；一期仅 `off`／`warn`）。证据＝合入后跑次 [2026-12-10-v041-s5-core](../qa/uat/suites/doris-external-hive-partition-guard/runs/2026-12-10-v041-s5-core/report.md)（镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`）＋[收口记录](../reviews/2026-12-10-req0221-0222-s5-closure-record.md)。测试台核心 PASS WITH FINDINGS；FUP FAIL（挂 `v0.41.0`）。不入核心分母。≠ 可上线 |
+| P1 修复补件 | D10／PGD-F06 终稿于 2026-12-25 经委托人明示确权（仅补件 S2），未授权实施。原 v0.4 核心 S5／PASS WITH FINDINGS、FUP FAIL 不变。[专项复验](../qa/uat/suites/doris-external-hive-partition-guard-fup/runs/2026-12-25-codex-pgd-f06.md) · [验收矩阵](../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md) · [终审与确权记录](../reviews/2026-12-25-req0222-d10-kimi-review.md) |
+| 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 |
 | 需求来源 | 委托人 2026-12-09 授权起草；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md) E7；承接 [2026-11-26 外部目录分区边界 Spike 证据评审](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md)；[评审记录](../reviews/2026-12-09-rowcap-partition-guard-suite-codex-review.md) |
 | 实施主体 | 预期：`webui/server/catalog-show.ts`（白名单）、`webui/server/catalog-database.ts`、`webui/server/schema-structure-batch.ts`、`webui/server/hive/partition-profile.ts`（复用三态）、`webui/server/proxy/mcp-proxy.ts`（`tools/call` 处理器内注入前快照挂载点）、`webui/server/proxy/answer-verifiability.ts`、`docs/specs/lucy-20261107-answer-verifiability-spec.md`（增补可选字段）（待开发授权后复核） |
 | 实施计划 | [Plan](../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) |
@@ -143,3 +145,84 @@ New terms:
 ## 0.41 同代分区披露修正（实施中）
 
 2026-12-11 OrbStack 发现：目录上传并同步索引新增分区元数据后，`warn` 查询在重启前仍省略披露，重启后恢复。查询出口必须按当前已验证的生效发布代读取分区证据，而不能依赖未随发布更新的旧权限来源快照。发布证据不可用或来源身份不一致时降级 `unknown`，保持查询可用；`off` 不产块。新增验收：无需重启，从无元数据更新为分区、改变键及恢复后，纯 MCP 立刻反映 `unfiltered`／`filtered`／`unknown`，并核验字段隐藏与权限拒绝。
+
+## D10 目录权限修复补件（P1 终稿已确权，2026-12-25）
+
+适用一期 D10、SC-06 和 FUP PGD-F06。原 v0.4 核心合同、0.41 的 S5 和历史跑次均保留。[修前专项](../qa/uat/suites/doris-external-hive-partition-guard-fup/runs/2026-12-25-codex-pgd-f06.md)在合成上游复现目录元数据泄露。下列是修复后的要求，非现有能力声明。逐条验收见[矩阵](../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md)。
+
+### D10-A · 适用面与最小披露
+
+1. 覆盖纯 MCP `lucy_catalog`、公开名 `data_catalog_list`、兼容入口 `kx_catalog`，包括热缓存、重建、显式禁用和并发合并请求。沿用当前工具授权、连接、表、行、列限制。调用人原本不可见的来源不得因分区处理出现。`connection_list` 不增加分区字段。Hive 直连仅在连接身份与引擎已证实时维持既有行为。其他无关引擎与合法字段不变。
+2. 从已授权的目录结果做**每请求独立副本**。默认对全部来源先去掉 `partitionKeys`、`partition_keys`、`partitionStatus`、`partition_status`。读取 `connectionId` 或 `connection_id`，两者并存须规范化后一致。按连接、schema、逻辑名和物理映射唯一匹配当前已发布视图，禁止跨连接／同名表借用。缺 ID、冲突、查无连接、来源不明都不得恢复分区字段。对已证实的 Hive 直连（权威 origin 或 engine 为 hive 且无矛盾）和已证实不属本范围的其他引擎，按原引擎既有授权与输出合同从同一来源独立恢复，原本省略的项继续省略，禁止直接拷回原始 Manifest。其余引擎不适用 mysql 模式切换。引擎证据冲突或无法证明原投影已获授权时不恢复。mysql 驱动／协议包括 engine 为 doris、apache-doris 的外部目录（本次 driver=mysql、engine=doris、database=hive.lab），按连接能力判定，禁止根据表名或 SQL 猜测引擎。`off`（含缺省、非法）保持无四项，`warn` 只按下表重新构建。缓存、共享结果与其他等待者不得被改写。
+3. 校验以**当前请求同一份有效授权及发布快照**为准。按已有规范化规则逐键同时证明来源授权、语义字段映射唯一、未受 overlay 隐藏或台账排除，并可用于此身份的用户过滤。真实过滤准入采用同一策略的只读判断，不执行探测 SQL，不用宽角色身份，不将可作维度推断成可过滤。未配置但权威确认为全暴露的来源仍须检查其余条件。不增加 ACL 语法或默认放宽。严格按以下字段级定义裁决。
+
+#### 字段资格（终稿）
+
+这里的“可过滤”指同一调用身份能在该来源的普通 `lucy_query` 中引用这个物理列作为用户过滤字段，不保证任意运算符、取值、口径或查询都能执行。不得更改查询执行、具体口径、行策略或上下文约束。校验在 D8 与 D10 共用，D8 使用该请求适用的更严限制。以下三项全部肯定才披露。
+
+1. 来源已经对该身份可发现。按既有别名、凭据、有效角色和绝对拒绝规则解析 `lucy_query × 当前规范物理来源` 的有效能力，严格核实 schema、逻辑名和行授权有效性。只有 read_source、其他来源的 query、行策略内部引用或宽角色持有都不能替代。行授权允许受限查询时保留限制，不执行行探测。
+2. 已生效 Manifest 唯一真实列，映射到同一可见语义字段，overlay 不排除，查询字段目录明确包含该列。仅度量、segment、未知／歧义、键列表不完整或重复、无法解析位置与类型均不能作正证。按实际查询规范化后，字段引用必须能从维度及结构化用户 filter 两个入口各解析一次，且各自恰好命中该列。
+3. 两条引用分别通过同一代 `lucy_query` 字段暴露判定，状态必须明确全暴露或已裁剪且不排除。对当前生效的字段级限制取交集。缺失／跳过校验、空引用、授权代未知均不得记允许。当前普通查询的两种载体共享排除集，没有独立的逐列过滤授权位。故以“目录可见但该来源无查询能力”和“该来源可查但该列被排除”两个可表达负控分别实证。若目标版本存在独立限制，必须再测同列可取不可过滤，不能用前两项替代。详见[模型对照](../reviews/2026-12-25-req0222-d10-design-evidence.md)。
+
+| `warn` 证据 | 可返回的分区元数据 |
+|---|---|
+| 同代 `partitioned`，全部键符合条件 | 状态与规范键数组，仅 `name/position/type`，按 Manifest 顺序，不含值 |
+| 任一键隐藏、不可过滤、不可判定或别名冲突 | 只保留可独立证明的状态，整体省略键数组及位置、类型，避免多级分区残余位置泄露。本补件采用整组省略，多键全合格才恢复，D7 的多键状态算法不变 |
+| 已证明 `unpartitioned` 或 `unknown` | 仅相应状态，无键数组。查询侧沿用 D8 非分区无块、未知有块 |
+| 仅分区证据缺失、畸形、跨代、读取失败或预算用尽 | 省略无法证明的全部分区信息，合法目录仍可用。不得原样返回含键对象。连接类型未证实时不得猜测 Hive 直连 |
+| 身份、表授权或目录整体安全性不可证 | 沿用既有拒绝或暂不可用路径，禁止输出失效目录。禁止用空成功伪装撤权 |
+
+只处理结构化分区披露，同时验证别名、示例、错误与诊断未新增隐藏元数据旁路。禁止把键名、取值或凭据写入新增审计字段。目录和 D8 共用同一只读键资格判定，维度可读或校验未报错均不得视为可过滤证明。D8 既有状态算法和业务结果保持，资格不足仅省略键名。若需要修订现有查询执行或授权语义，须先另报范围，不引入 `require`、额外查询拒绝或 WebUI 变更。
+
+### D10-B · 一致性与发送
+
+- 在目录构建或命中前固定身份、有效权限代、来源映射、字段暴露和已生效发布代、连接模式及对应变更序号。拒用跨代组合和未提交草稿。任何等待者在拿到共享数据后独立判断。读取期间若变更，先丢弃旧副本。在原取消与时限内至多从新授权重新构建一次，仍有版本变化时丢弃本轮并受控失败，不能退回旧目录。仅局部分区证据缺失且基础授权稳定时按 D10-A 降级。
+- 发送边界是响应提交层把首字节交给传输之前。投影至序列化、审计 prepare 等待期间的收权、字段隐藏、模式或来源变更都必须先于旧内容放行生效。最后一次有效性检查到交付之间无异步间隙，按主仓支持的单进程边界，由同一事件循环内的同步交付段保证顺序。仅比较首尾值无法识别 A→B→A。先交付后变更不追溯已交付内容，下一请求立即按新状态。
+- prepare 之后失效即丢弃已准备响应，沿用撤权拒绝或可重试失败，禁止在原摘要下改写正文或二次发送。断连、取消和审计失败照旧终结，释放等待与引用。保留实际执行与交付结果的区别。守护不可用时不得释放有风险的字节。
+
+本补件采用[Plan 的进程内写前登记和同步发送协议](../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md)。每次影响当前服务的变更在生效前同步登记，重启后重新完成现有权威恢复才能接流。最终放行必须在同一排序域内同步复核整个响应依赖，覆盖目录和携带 D8 的成功响应。交付点为原始传输接口接受响应，不能承诺已入传输的内容可追回。仅适用主仓支持的单实例、单副本。保留已有守卫，不增加跨进程锁、持久协调库或分布式部署承诺。共享提交路径改动尚未授权。
+
+资源受[Plan 的容量表和水位规则](../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md)约束。独立副本指请求独占的逻辑输出，可用只读输入加顺序编码形成，禁止先构建不受限的全量深拷贝。目录、D8 一致性检查均不得为获取证明增加上游 SQL。
+
+主仓 2C／4 GiB 为本机性能门禁档，另在 2C／2 GiB 做低配兼容对照，不提高原有产品资源要求。两档均须保持正常授权的 20 路主路径及原响应大小上限，见 Plan。容量不足、配额或水位不可证时不得绕开裁剪。仅分区局部缺证时保留安全的目录主体；无法分配安全输出时受控返回繁忙和重试指引。禁止回退到未裁剪的 warn。目标环境无法满足合法负载时阻断该候选，须重新设计，现有风险按 Plan 的 off 验证与升级方案处理，不声称其他环境已经适配。
+
+#### D10 核心流程（伪代码）
+
+以下接口表示所需语义，当前实现未提供完整的 `pin` 和发送保护。每次等待后、每个批次、编码与最终提交前检查同一截止点和取消信号，任何提前终止都归还本请求资源。基础身份或整体授权取证异常时拒绝，局部分区证明异常仅降级该来源。
+
+```text
+deadline = fixed_at_admission(original_remaining_time, projection_limit)
+reserve_shared_capacity_before_catalog_or_busy(deadline)  # 贯穿请求，所有终态按实际释放归还
+for attempt in [0, 1]:                                          # 07–10
+    if cancelled_or_expired(deadline): return stop_without_old_payload()
+    ctx = pin(request identity, grant, mapping, release, exposure, mode, write epochs)
+    base = authorized_catalog_with_matching_provenance(ctx, existing_budget, cancel)       # 01–04
+    if not authorized(base, ctx): return existing_denial
+    out = independent_copy_stripping_four_fields_on_all_sources(base)
+    if malformed_or_copy_failed(out): return existing_safe_failure
+    for source in out.sources:                            # 02–06, 09
+        if not unique_current_source(ctx, source): continue
+        if proven_native_hive_or_unrelated_engine(ctx, source):
+            restore_only_original_authorized_projection_if_proven(ctx, source); continue
+        if not proven_mysql_warn(ctx, source): continue
+        proof = same_generation_profile_or_absent(ctx, source)
+        if not proven(proof): continue
+        source.partitionStatus = proof.status
+        if partitioned(proof) and all_keys_proven_visible_and_filterable(ctx, proof):
+            source.partitionKeys = canonical_copy(proof.keys)
+    # 局部异常清除当前来源四项；整体异常丢弃派生数据并受控失败，禁止返回原对象
+    if cancelled_or_expired(deadline): return stop_without_old_payload()
+    if stale(ctx) and attempt == 0 and live_within_same_budget(deadline):
+        discard_first_attempt_and_release_its_resources()
+        continue
+    if stale(ctx): return controlled_retryable_failure_or_existing_denial()
+    encoded = bounded_encode_or_safe_failure(out, deadline, remaining_bytes)
+    if failed(encoded): return existing_size_timeout_or_cancel_path()
+    if not valid_before_prepare(ctx, deadline): return discard_and_fail()
+    prepare_once(encoded) or return existing_audit_failure
+    return guarded_commit_or_discard(ctx, deadline)                       # 无摘要替换，原子校验至交付
+```
+
+### D10-C · 可用性与出口
+
+P1 问数方合法可见且可过滤键仍可发现，受限用户可用其余字段继续查询（D10-01–06）。P2 治理方收权、恢复与回退即时生效（07–09）。P3 运维方按脱敏原因、耗时和失败计数排查（09–11）。P4 管理层只读真实结论，遵守核心和外延分列（12）。不新增导航、角色或数据源权限。本补件仅完成终稿确权，实施须另获委托人授权。

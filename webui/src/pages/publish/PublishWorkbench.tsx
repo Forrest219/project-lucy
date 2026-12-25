@@ -155,6 +155,18 @@ export function impactedTableNames(filePaths: string[]): string[] {
   return [...new Set(impactedSemanticTables(filePaths).map((item) => item.table))].sort();
 }
 
+/**
+ * REQ-030-025 O3 — resolves the real Eval domain ids supplied by the server.
+ * Never derives a domain from a table name and never falls back to "all".
+ */
+export function resolvePostPublishEvalDomains(
+  reindexDomains?: readonly string[],
+  diffDomains?: readonly string[]
+): string[] {
+  const source = Array.isArray(reindexDomains) ? reindexDomains : (diffDomains ?? []);
+  return [...new Set(source.filter((domain) => typeof domain === "string" && domain.trim() && domain !== "all"))];
+}
+
 export function fileChangeStatusLabel(status: string): string {
   const normalized = status.trim().toLowerCase();
   if (normalized === "w" || normalized === "m" || normalized === "modified") return "已修改";
@@ -431,8 +443,12 @@ export function PublishWorkbench() {
       source: findSourceForTable(sources, item.conn, item.table)
     }));
   }, [impactedTables, sourcesQuery.data]);
-  const postPublishEvalDomains =
-    impactedTables.length > 0 ? [...new Set(impactedTables.map((item) => item.table))] : ["all"];
+  // REQ-030-025 D5/D10/O3 — the server maps impact → real Eval domain ids.
+  // Never derive a domain from a physical table name and never fall back to "all".
+  const postPublishEvalDomains = useMemo(
+    () => resolvePostPublishEvalDomains(reindexMutation.data?.evalDomains, diffQuery.data?.evalDomains),
+    [reindexMutation.data, diffQuery.data]
+  );
   const reindexSucceeded = reindexMutation.data?.reindex.ok === true;
   const reindexFinished = reindexSucceeded && publishGate.state !== "ready";
   const reindexFailed = reindexMutation.data ? !reindexMutation.data.reindex.ok : false;
@@ -1218,25 +1234,31 @@ export function PublishWorkbench() {
                 <span className="notranslate" translate="no">
                   KTX
                 </span>{" "}
-                索引。建议立即触发相关 domain 的{" "}
+                索引。受影响评测域已由服务端映射并触发发布后{" "}
                 <span className="notranslate" translate="no">
-                  eval run
-                </span>
-                ，确认语义变更没有引入回归。
+                  Smoke
+                </span>{" "}
+                入队（咨询性，不阻断也不回滚发布）；可继续在运行历史查看。
               </p>
-              <div className="flex flex-wrap gap-2">
-                {postPublishEvalDomains.map((domain) => (
-                  <Link
-                    key={domain}
-                    to={`/eval/runs?domain=${encodeURIComponent(domain)}`}
-                    className="pl-btn pl-btn--secondary text-sm notranslate"
-                    translate="no"
-                    data-testid={`publish-post-eval-${domain}`}
-                  >
-                    触发 {domain} Run →
-                  </Link>
-                ))}
-              </div>
+              {postPublishEvalDomains.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {postPublishEvalDomains.map((domain) => (
+                    <Link
+                      key={domain}
+                      to={`/eval/runs?domain=${encodeURIComponent(domain)}`}
+                      className="pl-btn pl-btn--secondary text-sm notranslate"
+                      translate="no"
+                      data-testid={`publish-post-eval-${domain}`}
+                    >
+                      查看 {domain} Run →
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="pl-notice text-xs" data-testid="publish-post-eval-empty">
+                  本次同步未映射到 Eval 域，未入队发布后 Smoke。
+                </p>
+              )}
             </section>
           ) : null}
 

@@ -29,7 +29,7 @@ test('author Eval example is accepted by the current canonical parser and an omi
     import { parseEvalSuite } from ${JSON.stringify(pathToFileURL(resolve(root, 'webui/server/eval/suite-schema.ts')).href)};
     const text = ${JSON.stringify(yaml)};
     const good = parseEvalSuite(text);
-    const missingHeader = parseEvalSuite(text.replace(/^lucy_eval_schema_version:.*\\n/m, ''));
+    const missingHeader = parseEvalSuite(text.replace(/^eval_schema_version:.*\\n/m, ''));
     process.stdout.write(JSON.stringify({good, missingHeader}));
   `;
   const result = spawnSync(process.execPath, ['--import', resolve(root, 'webui/node_modules/tsx/dist/loader.mjs'), '--input-type=module', '-e', script], {
@@ -39,7 +39,7 @@ test('author Eval example is accepted by the current canonical parser and an omi
   const parsed = JSON.parse(result.stdout);
   assert.equal(parsed.good.ok, true, JSON.stringify(parsed.good));
   assert.equal(parsed.missingHeader.ok, false);
-  assert.ok(parsed.missingHeader.errors.some(e => e.code === 'REQUIRED_FIELD_MISSING' && e.path === 'lucy_eval_schema_version'));
+  assert.ok(parsed.missingHeader.errors.some(e => e.code === 'REQUIRED_FIELD_MISSING' && e.path === 'eval_schema_version'));
   assert.equal(parsed.good.suite.cases[0].tool_assertions, undefined, 'Offline template must not invent undiscovered tools');
   assert.equal(parsed.good.suite.safety_contract, undefined, 'Canonical parser is not an execution safety gate');
   assert.equal(parsed.good.suite.metadata, undefined);

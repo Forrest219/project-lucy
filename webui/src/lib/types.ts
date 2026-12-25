@@ -545,6 +545,8 @@ export type ChangedFilesResponse = {
   baselineGeneration?: number;
   /** The server-computed impact of this batch — never re-derived in the browser. */
   impact?: PublishImpact;
+  /** REQ-030-025 O3 — real Eval domain ids mapped on the server (never raw table names). */
+  evalDomains?: string[];
 };
 
 /**
@@ -2250,8 +2252,11 @@ export type EvalCase = {
   model_id?: string;
   expected_source?: string;
   expected_measures?: string[];
+  /** REQ-030-025 O2 — the only prompt candidate input. */
+  candidate_sources?: string[];
   linked_quiz_questions?: string[];
   sql_assertions?: SqlAssertion[];
+  tool_assertions?: ToolAssertion[];
   result_assertions?: ResultAssertion[];
   context_assertions?: unknown;
   snapshot_date?: string;
@@ -2355,10 +2360,17 @@ export type EvalRunCompare = {
 
 export const EVAL_SUITE_SCHEMA_VERSION = 1 as const;
 export const EVAL_SUITE_SCHEMA_VERSIONS = [1, 2] as const;
-export const EVAL_SUITE_KIND = "lucy_eval_suite" as const;
+/** REQ-0262 Wave P0-B — canonical (neutral) Eval protocol keys and values. */
+export const EVAL_SUITE_SCHEMA_KEY = "eval_schema_version" as const;
+export const EVAL_SUITE_SCHEMA_LEGACY_KEY = "lucy_eval_schema_version" as const;
+export const EVAL_SUITE_KIND = "eval_suite" as const;
+export const EVAL_SUITE_KIND_LEGACY = "lucy_eval_suite" as const;
 export const EVAL_RESULT_VERSION = 1 as const;
 export const EVAL_RESULT_VERSIONS = [1, 2] as const;
-export const OFFLINE_BATCH_RUNNER_KIND = "lucy_offline_batch" as const;
+export const EVAL_RESULT_VERSION_KEY = "eval_result_version" as const;
+export const EVAL_RESULT_VERSION_LEGACY_KEY = "lucy_eval_result_version" as const;
+export const OFFLINE_BATCH_RUNNER_KIND = "offline_batch" as const;
+export const OFFLINE_BATCH_RUNNER_KIND_LEGACY = "lucy_offline_batch" as const;
 
 export type EvalSuiteSnapshot = {
   mode: "live_readonly" | "snapshot";
@@ -2371,11 +2383,25 @@ export type EvalRunnerHints = {
   supported_runners: string[];
 };
 
+export type ToolAssertionType =
+  | "required_tool"
+  | "forbidden_tool"
+  | "required_tool_input_regex"
+  | "forbidden_tool_input_regex"
+  | "max_total_tool_calls"
+  | "max_tool_calls"
+  | "max_repeated_tool_input"
+  | "max_tool_calls_by_input";
+
 export type ToolAssertion = {
-  type: "required_tool" | "forbidden_tool" | "required_tool_input_regex" | "forbidden_tool_input_regex";
+  type: ToolAssertionType;
   /** Tool name or regex against tool input. Use `|` to separate multiple tools. */
-  value: string;
+  value?: string | number;
   reason: string;
+  tool?: string;
+  input_path?: string;
+  max?: number;
+  max_per_value?: number;
 };
 
 export type ContextAssertion = {
@@ -2401,6 +2427,8 @@ export type EvalSuiteCase = {
   turns?: EvalSuiteCaseTurn[];
   expected_source: "semantic_layer" | "raw_sql_fallback" | "manual_debug_only";
   expected_measures?: string[];
+  /** REQ-030-025 O2 — candidate sources are the only prompt candidate input. */
+  candidate_sources?: string[];
   model_id?: string;
   skill_version?: string;
   semantic_version?: string;
@@ -2442,8 +2470,8 @@ export type EvalExecutable = {
 };
 
 export type EvalSuite = {
-  lucy_eval_schema_version: 1 | 2;
-  kind: "lucy_eval_suite";
+  eval_schema_version: 1 | 2;
+  kind: "eval_suite";
   /** Globally stable ID, matches `[a-z0-9][a-z0-9_-]*`. */
   suite_id: string;
   domain: string;
@@ -2486,7 +2514,7 @@ export type EvalResultRunner = {
 export type EvalAnswerOutcome = "answered_ok" | "answered_wrong" | "not_answered";
 
 export type EvalResultImport = {
-  lucy_eval_result_version: 1 | 2;
+  eval_result_version: 1 | 2;
   complete?: boolean;
   role_id?: string;
   as_of?: string;
@@ -3192,6 +3220,15 @@ export type SemanticAssetManualReindexResponse = {
   pendingDigest?: string;
   baselineState?: PublishBaselineState;
   baselineGeneration?: number;
+  /** REQ-030-025 O3 — real Eval domain ids mapped from the sync impact. */
+  evalDomains?: string[];
+  /** Advisory post-publish smoke enqueue summary (never a publish gate). */
+  publishSmoke?: {
+    domains: string[];
+    enqueued: Array<{ domain: string; runId: number; caseIds: string[] }>;
+    skipped: Array<{ domain: string; reason: string; totalCases: number }>;
+    failed: Array<{ domain: string; error: string }>;
+  };
 };
 
 export type SemanticAssetExportRequest = {
