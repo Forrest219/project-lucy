@@ -4,11 +4,11 @@
 | --- | --- |
 | 文档类型 / 版本 | Plan / v1.0 |
 | 稳定 ID | `REQ-0314` |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 日期 | 2026-12-25 |
 | 目标版本 | `v0.45.0` |
 | 架构对齐 | 治理面 §3 · 治理面 §4 · 治理面 §5 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（PR1 Wave 1–2 `72c10c48` 与 PR2 Wave 3 `3396c511` 均已完成隔离 scale UAT 与真实前台 Chrome `E1`–`E18` 验收，测试台判定 `PASS WITH GAP`；仅余 PR3 Wave 4 `ASPG-12` P2 长尾清理；≠ 可上线） |
+| 状态 | S5｜v1.0 UAT PASS 已收口（PR1 Wave 1–2 `72c10c48`、PR2 Wave 3 `3396c511`、PR3 Wave 4 `a52e44f9` 全波次完成并通过 `ASPG-R0`/`ASPG-01`–`ASPG-12` 与真实前台 Chrome `E1`–`E18` 验收，测试台判定 `PASS`；≠ 可上线） |
 | 授权边界 | 已取得委托人 S2 终稿确权与 S3 开发授权，按 PR1→PR2→PR3 串行实施与隔离 UAT；不改导航 IA；≠ 可上线 |
 | 验收 | 对齐配对 Spec `SC-01`–`SC-14` 与测试台套件 [`UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION`](../qa/uat/suites/req0314-audit-sql-pagination/suite.md)（`ASPG-R0`、`ASPG-01`–`ASPG-12`）；`lean` 功能等价单测 + `scale`（2C/2Gi，复用 100 万审计行卷，30 天 ≥ 200,000 行）Day-0 快验与第二梯队 5 分钟并发稳态压测，`/api/livez` P99 < 200ms、无 OOM、前端 1920×1080 浏览器分列计时全通过 |
 | 关联 | [REQ-0314 正文](../backlog/entries/REQ-0314-audit-sql-pagination-and-large-window-guardrails.md) · [REQ-0314 Spec](../specs/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md) · [R1 交叉审阅](../reviews/2026-12-25-req0314-spec-suite-cross-review.md) · [S2/S3 确权](../reviews/2026-12-25-req0314-s2-s3-confirmation.md) · [UAT 套件](../qa/uat/suites/req0314-audit-sql-pagination/suite.md) · [v0.45.0 发版范围单](../releases/v0.45.0-scope.md) · 前序基线：[REQ-0301 Plan](lucy-20261222-req0301-audit-trace-read-off-main-thread-plan.md) · [REQ-0296 Plan](lucy-20261222-req0296-admin-audit-guardrails-and-config-compile-relief-plan.md) · [REQ-0153 Plan](lucy-20261201-admin-audit-turns-first-page-plan.md) |
