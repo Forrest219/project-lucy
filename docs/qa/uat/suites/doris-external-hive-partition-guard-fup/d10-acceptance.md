@@ -2,7 +2,7 @@
 
 [Spec D10-A–C](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [FUP FAIL](suite.md) · [修前专项](runs/2026-12-25-codex-pgd-f06.md) · [独立评审](../../../../reviews/2026-12-25-req0222-d10-kimi-review.md)
 
-2026-12-25 委托人正式确权 D10-01–12 验收合同，未授权实施。**修复后各项均为 NOT RUN**。核心 S5／PASS WITH FINDINGS、FUP FAIL 不变。仅验证本次文档无需独立 MIP。未来改动触及权限热路径、共享目录缓存或响应提交，按高风险 `mip linked` 跟踪，合入前必须通过 D10-11，按[治理规则](../../../../governance/spec-and-ledger-governance.md)在开工与合入前按实际差异独立复核。
+2026-12-25 委托人正式确权 D10-01–12 验收合同。同日委托人明示「授权开发」，D10 补件开发授权已获得。**修复后各项均为 NOT RUN**。核心 S5／PASS WITH FINDINGS、FUP FAIL 不变。接入前须先跑受影响场景的 A 基线 MIP。未来改动触及权限热路径、共享目录缓存或响应提交，按高风险跟踪，合入前必须通过 D10-11，按[治理规则](../../../../governance/spec-and-ledger-governance.md)在开工与合入前按实际差异独立复核。
 
 ## 执行与证据
 
