@@ -65,6 +65,9 @@
 
   .pl-checkbox { @apply size-4 cursor-pointer accent-primary; }
 
+/* REQ-0214 / SC-04: wrap a 16px native checkbox to get a 24x24 hit target. */
+.pl-checkbox-hit { @apply inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center align-middle; }
+
   .pl-metric-value--success { color: var(--token-color-success-strong); }
 
   .pl-metric-value--danger { color: var(--token-color-danger-strong); }
@@ -131,7 +134,10 @@
     }
 
 /* 按钮 */
-.pl-btn { @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium; }
+.pl-btn { @apply inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium; }
+
+/* REQ-0214 / 10 §4: keyboard focus must be clearly visible and never clipped. */
+.pl-btn:focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2; }
 
   .pl-btn--primary { @apply bg-primary text-primary-fg hover:bg-primary-hover border border-transparent; }
 
@@ -139,7 +145,13 @@
 
   .pl-btn--ghost { @apply text-fg-default hover:bg-bg-muted; }
 
-  .pl-btn--danger { @apply border border-danger-strong bg-danger-soft text-danger-strong hover:bg-danger hover:text-fg-inverse; }
+/* REQ-0214 / SC-02: hover fill stays >= 4.5:1 with inverse text. */
+.pl-btn--danger { @apply border border-danger-strong bg-danger-soft text-danger-strong hover:bg-danger-strong hover:text-fg-inverse; }
+
+/* Icon-only tool action (10-components-button). Minimum 24x24 hit target. */
+.pl-icon-btn { @apply inline-flex shrink-0 items-center justify-center rounded-sm; min-width: 24px; min-height: 24px; }
+
+.pl-icon-btn:focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2; }
 
   .pl-btn--danger-ghost { @apply border border-transparent bg-transparent text-danger-strong hover:bg-danger-soft; }
 
@@ -161,7 +173,7 @@
      `:disabled` — translucent, not-allowed cursor. */
 .pl-btn[aria-disabled="true"] { @apply opacity-50 cursor-not-allowed; }
 
-  .pl-row-action-link { @apply inline-flex cursor-pointer items-center whitespace-nowrap rounded-sm text-sm font-normal text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
+  .pl-row-action-link { @apply inline-flex min-h-6 cursor-pointer items-center whitespace-nowrap rounded-sm text-sm font-normal text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
 
 /* M39 polish: lightweight text-link CTA used by the snapshot / risk /
      action-required cards on the ops dashboard. Replaces the ad-hoc
@@ -169,13 +181,18 @@
      `↗` link uses the same 12px / 500 / accent colour treatment and
      stays visually subordinate to the panel's primary action button. */
 .pl-card-cta {
-    @apply inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+    @apply inline-flex min-h-6 items-center gap-1 whitespace-nowrap text-xs font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
   }
 
 /* M31: lightweight inline link used for row actions (查看语义) and toolbar
      batch selectors (全选 / 反选). Renders as a link, not a button. */
 .pl-inline-link {
-    @apply inline-flex cursor-pointer items-center whitespace-nowrap rounded-sm text-sm font-normal text-primary underline-offset-4 no-underline;
+    @apply inline-flex min-h-6 cursor-pointer items-center whitespace-nowrap rounded-sm text-sm font-normal text-primary underline-offset-4 no-underline;
+  }
+
+/* Small text action (link-styled button). Meets the 24px inline hit target. */
+.pl-text-action {
+    @apply inline-flex min-h-6 cursor-pointer items-center rounded-sm text-xs text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
   }
 
   .pl-inline-link:hover,
@@ -200,7 +217,7 @@
 
   .pl-step { @apply inline-flex items-center gap-1.5 rounded-sm px-1.5 py-1; }
 
-  .pl-step-index { @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border-default bg-bg-surface text-[11px] font-semibold; }
+  .pl-step-index { @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border-default bg-bg-surface text-xs font-semibold; }
 
   .pl-step--active { @apply font-semibold text-fg-default; }
 
@@ -291,12 +308,12 @@
     }
 
   .pl-data-grid-sort-btn {
-      @apply inline-flex max-w-full items-center gap-1 rounded-sm text-left text-xs font-semibold tracking-wide text-fg-muted hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30;
+      @apply inline-flex min-h-6 max-w-full items-center gap-1 rounded-sm text-left text-xs font-semibold tracking-wide text-fg-muted hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
     }
 
   .pl-data-grid-sort-btn::after {
       content: "↕";
-      @apply shrink-0 text-[10px] font-normal text-fg-muted;
+      @apply shrink-0 text-xs font-normal text-fg-muted;
     }
 
   th[aria-sort="ascending"] .pl-data-grid-sort-btn::after { content: "↑"; }
@@ -318,13 +335,13 @@
 /* 行内 More 菜单（lucide-react MoreHorizontal） */
 .pl-row-more { @apply relative inline-block; }
 
-  .pl-row-more-trigger { @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-bg-surface text-fg-muted transition hover:border-border-strong hover:text-fg-default; }
+  .pl-row-more-trigger { @apply inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-default bg-bg-surface text-fg-muted transition hover:border-border-strong hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
 
   .pl-row-more-icon { @apply h-4 w-4; }
 
   .pl-row-more-menu { @apply absolute right-0 top-full z-20 mt-1 min-w-[160px] rounded-md border border-border-default bg-bg-surface py-1 shadow-card; }
 
-  .pl-row-more-item { @apply block w-full px-3 py-1.5 text-left text-sm text-fg-default no-underline transition hover:bg-bg-muted focus:bg-bg-muted focus:outline-none; }
+  .pl-row-more-item { @apply block w-full px-3 py-1.5 text-left text-sm text-fg-default no-underline transition hover:bg-bg-muted focus:bg-bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset; }
 
   .pl-row-more-item-reason { @apply mt-0.5 block max-w-[14rem] whitespace-normal text-xs font-normal leading-4 text-fg-muted; }
 
@@ -396,7 +413,7 @@
 
   .pl-row-action-more > summary::-webkit-details-marker { display: none; }
 
-  .pl-row-action-more > summary::after { content: "▾"; @apply ml-1 text-[10px] text-fg-muted; }
+  .pl-row-action-more > summary::after { content: "▾"; @apply ml-1 text-xs text-fg-muted; }
 
   .pl-row-action-more[open] > summary::after { content: "▴"; }
 
@@ -571,7 +588,7 @@
 
   .pl-status-badge--pending { @apply bg-warning-soft text-warning-strong; }
 
-  .pl-status-badge--semantic-pending { @apply bg-accent/15 text-accent; }
+  .pl-status-badge--semantic-pending { @apply bg-info-soft text-info-strong; }
 
   .pl-status-badge--disabled { @apply bg-bg-muted text-fg-muted; }
 
@@ -714,7 +731,7 @@
 
   .pl-raw-log-frame pre:last-child { @apply mb-0; }
 
-  .pl-raw-log-frame pre span { @apply mb-1 block font-sans text-[11px] font-semibold uppercase tracking-wider text-terminal-muted; }
+  .pl-raw-log-frame pre span { @apply mb-1 block font-sans text-xs font-semibold uppercase tracking-wider text-terminal-muted; }
 
   .pl-raw-log-placeholder { @apply text-terminal-muted; }
 
@@ -731,7 +748,7 @@
 
   .pl-policy-degrade-notice-actions { @apply ml-2 inline-flex flex-wrap gap-x-3; }
 
-  .pl-policy-degrade-notice-actions a { @apply text-accent underline; }
+  .pl-policy-degrade-notice-actions a { @apply inline-flex min-h-6 items-center text-accent underline; }
 
   .pl-policy-degrade-notice-foot { @apply text-xs text-fg-muted; }
 
@@ -741,7 +758,7 @@
   .pl-policy-degrade-metric-expand { @apply grid gap-2; }
 
   .pl-policy-degrade-metric-toggle {
-      @apply justify-self-start text-xs font-medium text-accent underline;
+      @apply inline-flex min-h-6 items-center justify-self-start text-xs font-medium text-accent underline;
     }
 
   .pl-policy-degrade-metric-panel { @apply m-0; }
@@ -750,7 +767,7 @@
       @apply border-danger-strong/40 bg-danger-soft/70;
     }
 
-  .pl-error { @apply text-sm text-danger; }
+  .pl-error { @apply text-sm text-danger-strong; }
 
 /* Spec 174 — static region placeholder / local error (DS 99 临时模式). No animation. */
 .pl-async-region { @apply grid content-start gap-2 rounded-xl border border-border-default bg-bg-surface p-4; }
@@ -794,8 +811,13 @@
     }
 
   .pl-meta-badge {
-      @apply inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[11px] font-medium;
+      @apply inline-flex items-center rounded-sm border px-1.5 py-0.5 text-xs font-medium;
     }
+
+/* Generic neutral badge (registered in 01-foundations-color; replaces ad-hoc pl-badge usage). */
+.pl-badge {
+    @apply inline-flex items-center rounded-sm border border-border-default bg-bg-muted px-1.5 py-0.5 text-xs font-mono text-fg-default;
+  }
 
   .pl-meta-badge--muted { @apply border-border-default bg-bg-muted text-fg-muted; }
 
@@ -1028,15 +1050,15 @@
 
 /* Overlay write-hint badge (M9) — used for grain/measures/segments. */
 .pl-overlay-badge {
-    @apply inline-flex items-center gap-1 rounded-sm border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-accent uppercase;
+    @apply inline-flex items-center gap-1 rounded-sm border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-xs font-semibold tracking-wider text-accent uppercase;
     cursor: help;
   }
 
-  .pl-diff-added { @apply text-success bg-[var(--token-color-diff-added-bg)]; }
+  .pl-diff-added { @apply text-success-strong bg-[var(--token-color-diff-added-bg)]; }
 
-  .pl-diff-removed { @apply text-danger bg-[var(--token-color-diff-removed-bg)]; }
+  .pl-diff-removed { @apply text-danger-strong bg-[var(--token-color-diff-removed-bg)]; }
 
-  .pl-diff-hunk { @apply text-warning; }
+  .pl-diff-hunk { @apply text-warning-strong; }
 
   .pl-yaml-preview { @apply rounded-md border border-border-default bg-bg-base p-3 font-mono text-xs leading-relaxed overflow-auto whitespace-pre-wrap; }
 
@@ -1140,7 +1162,7 @@
 
 /* M21: stable 32x32 close button. `whitespace-nowrap` keeps the two glyphs of
      "关闭" on one line so it never stacks vertically. */
-.pl-drawer-close { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center whitespace-nowrap rounded-sm; }
+.pl-drawer-close { @apply inline-flex h-8 w-8 shrink-0 items-center justify-center whitespace-nowrap rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
 
   .pl-drawer-close--prominent { @apply w-auto min-w-16 border border-border-default bg-bg-muted px-3 text-sm font-medium shadow-card hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
 
@@ -1240,9 +1262,9 @@
 
   .pl-trace-detail-policy { @apply grid gap-1 rounded border border-border-default bg-bg-muted p-2; }
 
-  .pl-trace-detail-policy-allowed { @apply font-semibold text-success; }
+  .pl-trace-detail-policy-allowed { @apply font-semibold text-success-strong; }
 
-  .pl-trace-detail-policy-denied { @apply font-semibold text-danger; }
+  .pl-trace-detail-policy-denied { @apply font-semibold text-danger-strong; }
 
   .pl-trace-detail-policy-row { @apply grid grid-cols-[80px_1fr] gap-2; }
 
@@ -1256,7 +1278,7 @@
 
   .pl-trace-detail-meta-value { @apply break-all font-mono; }
 
-  .pl-trace-detail-meta-redacted { @apply inline-flex items-center rounded bg-warning/10 px-1.5 py-0.5 font-mono text-warning; }
+  .pl-trace-detail-meta-redacted { @apply inline-flex items-center rounded bg-warning/10 px-1.5 py-0.5 font-mono text-warning-strong; }
 
   .pl-trace-detail-hash { @apply inline-flex items-center gap-1 rounded bg-bg-muted px-1.5 py-0.5 font-mono; }
 
@@ -1371,7 +1393,14 @@
   .pl-chip-label { @apply min-w-0 truncate font-medium; }
 
   .pl-chip-remove {
-      @apply inline-flex size-4 items-center justify-center rounded-pill text-base leading-none text-fg-muted hover:bg-bg-muted;
+      @apply relative inline-flex size-4 items-center justify-center rounded-pill text-base leading-none text-fg-muted hover:bg-bg-muted;
+    }
+
+  /* REQ-0214 / SC-04: keep the 16px visual glyph, expand the hit target to 24x24. */
+  .pl-chip-remove::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
     }
 
   .pl-chip-link {
@@ -1562,6 +1591,11 @@
   .pl-dialog-content {
       @apply fixed left-1/2 top-1/2 grid max-h-[85vh] w-[min(720px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-auto rounded-md border border-border-default bg-bg-surface p-6 shadow-lg;
       z-index: var(--z-modal);
+    }
+
+  /* REQ-0214 / SC-05: overlay close affordance, 32x32 hit target. */
+  .pl-dialog-close {
+      @apply absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-sm text-base leading-none text-fg-muted hover:bg-bg-muted hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
     }
 
   .pl-dialog-content--sm { width: min(420px, calc(100vw - 48px)); }

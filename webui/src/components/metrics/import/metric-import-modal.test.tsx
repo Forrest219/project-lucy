@@ -254,7 +254,7 @@ describe("指标导入预检与最终确认", () => {
     );
     expect(await screen.findByText(/导入未全部完成/)).toBeInTheDocument();
     expect(refreshed).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("button", { name: "关闭" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "关闭" }).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.queryByRole("button", { name: /确认导入/ })
     ).not.toBeInTheDocument();

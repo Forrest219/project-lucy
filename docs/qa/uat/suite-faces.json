@@ -1810,6 +1810,17 @@
         "status": "exempt",
         "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
       }
+    },
+    "UAT-SUITE-UX-FOUNDATION": {
+      "dir": "ux-foundation-and-tokens",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 子项 1/4 仅涉及设计系统 token、共享浮层原语与基准页样式/焦点可访问性，不触及 MCP 协议面或查询执行路径。"
+      }
     }
   }
 }
