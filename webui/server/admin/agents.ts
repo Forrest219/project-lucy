@@ -331,7 +331,8 @@ async function readAccessYaml(projectRoot: string): Promise<{ config: YamlAccess
   const s = await stat(filePath);
   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
   const version = `${s.mtimeMs.toFixed(0)}-${hash}`;
-  const config = parse(raw) as YamlAccessConfig;
+  const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
   if (!config.users) config.users = [];
   return { config, raw, version };
 }
@@ -485,7 +486,8 @@ async function writeAccessYamlInBarrier(
       tokens: u.tokens.map(({ ...t }) => t)
     }))
   };
-  const content = stringifySafe(toWrite, { lineWidth: 0 });
+  const { stringifyAccessYamlDocument } = await import("../yaml-parse-async.js");
+  const content = await stringifyAccessYamlDocument(toWrite);
   // Bound inside the publish window, before it is released. Do not re-read
   // the file after the window to pair a newer version with this agent.
   let capturedAfter: AgentAccessWriteResult["after"];
@@ -2811,7 +2813,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
     }
 
-    const config = parse(raw) as YamlAccessConfig;
+    const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+    const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existingRoles = config.roles;
     const userIndex = config.users.findIndex((u) => u.id === request.params.userId);

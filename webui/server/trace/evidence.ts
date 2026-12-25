@@ -899,6 +899,28 @@ let lastAutoVacuumWarnAtMs = 0;
 let lastPurgeDurationMs: number | null = null;
 let eventLoopDelayMonitor: ReturnType<typeof monitorEventLoopDelay> | null = null;
 const auxiliaryTraceByteCounters = new WeakMap<Database.Database, number>();
+const auxiliaryTraceByteSeeds = new WeakMap<Database.Database, Promise<number>>();
+const purgeChains = new WeakMap<Database.Database, Promise<unknown>>();
+const AUXILIARY_BYTE_SEED_PAGE = 250;
+
+const TRACE_PAYLOAD_BYTES_SQL = `
+  LENGTH(IFNULL(trace_id, '')) + LENGTH(IFNULL(session_id, '')) +
+  LENGTH(IFNULL(turn_id, '')) + LENGTH(IFNULL(span_id, '')) +
+  LENGTH(IFNULL(parent_span_id, '')) + LENGTH(IFNULL(span_type, '')) +
+  LENGTH(IFNULL(actor_kind, '')) + LENGTH(IFNULL(actor_id, '')) +
+  LENGTH(IFNULL(status, '')) + LENGTH(IFNULL(started_at, '')) +
+  LENGTH(IFNULL(ended_at, '')) + LENGTH(IFNULL(request_id, '')) +
+  LENGTH(IFNULL(policy_decision_json, '')) + LENGTH(IFNULL(artifact_hashes_json, '')) +
+  LENGTH(IFNULL(metadata_json, '')) + LENGTH(IFNULL(created_at, ''))
+`;
+
+const EVIDENCE_PAYLOAD_BYTES_SQL = `
+  LENGTH(IFNULL(trace_id, '')) + LENGTH(IFNULL(evidence_kind, '')) +
+  LENGTH(IFNULL(evidence_ref, '')) + LENGTH(IFNULL(evidence_version, '')) +
+  LENGTH(IFNULL(evidence_hash, '')) + LENGTH(IFNULL(relation, '')) +
+  LENGTH(IFNULL(reviewer_json, '')) + LENGTH(IFNULL(metadata_json, '')) +
+  LENGTH(IFNULL(created_at, ''))
+`;
 
 function utf8Bytes(value: string | null | undefined): number {
   return value ? Buffer.byteLength(value) : 0;
@@ -910,39 +932,77 @@ function addAuxiliaryTraceBytes(database: Database.Database, delta: number): voi
   auxiliaryTraceByteCounters.set(database, Math.max(0, current + delta));
 }
 
-function seedAuxiliaryTraceBytes(database: Database.Database): number {
+async function seedAuxiliaryTraceBytes(database: Database.Database): Promise<number> {
+  let bytes = 0;
   try {
-    const row = database
-      .prepare(
-        `SELECT
-           COALESCE((
-             SELECT SUM(
-               LENGTH(IFNULL(trace_id, '')) + LENGTH(IFNULL(session_id, '')) +
-               LENGTH(IFNULL(turn_id, '')) + LENGTH(IFNULL(span_id, '')) +
-               LENGTH(IFNULL(parent_span_id, '')) + LENGTH(IFNULL(span_type, '')) +
-               LENGTH(IFNULL(actor_kind, '')) + LENGTH(IFNULL(actor_id, '')) +
-               LENGTH(IFNULL(status, '')) + LENGTH(IFNULL(started_at, '')) +
-               LENGTH(IFNULL(ended_at, '')) + LENGTH(IFNULL(request_id, '')) +
-               LENGTH(IFNULL(policy_decision_json, '')) + LENGTH(IFNULL(artifact_hashes_json, '')) +
-               LENGTH(IFNULL(metadata_json, '')) + LENGTH(IFNULL(created_at, ''))
-             ) FROM trace_events
-           ), 0) +
-           COALESCE((
-             SELECT SUM(
-               LENGTH(IFNULL(trace_id, '')) + LENGTH(IFNULL(evidence_kind, '')) +
-               LENGTH(IFNULL(evidence_ref, '')) + LENGTH(IFNULL(evidence_version, '')) +
-               LENGTH(IFNULL(evidence_hash, '')) + LENGTH(IFNULL(relation, '')) +
-               LENGTH(IFNULL(reviewer_json, '')) + LENGTH(IFNULL(metadata_json, '')) +
-               LENGTH(IFNULL(created_at, ''))
-             ) FROM evidence_events
-           ), 0) AS bytes`
-      )
-      .get() as { bytes: number } | undefined;
-    const bytes = Number(row?.bytes ?? 0);
-    return Number.isFinite(bytes) ? Math.max(0, bytes) : 0;
+    const tracePage = database.prepare(
+      `SELECT id, (${TRACE_PAYLOAD_BYTES_SQL}) AS bytes
+         FROM trace_events
+        WHERE id > ?
+        ORDER BY id ASC
+        LIMIT ?`
+    );
+    let cursor = 0;
+    while (true) {
+      const rows = tracePage.all(cursor, AUXILIARY_BYTE_SEED_PAGE) as Array<{ id: number; bytes: number }>;
+      if (rows.length === 0) break;
+      for (const row of rows) {
+        bytes += Number(row.bytes) || 0;
+        cursor = row.id;
+      }
+      if (rows.length < AUXILIARY_BYTE_SEED_PAGE) break;
+      await yieldToEventLoop();
+    }
+    const evidencePage = database.prepare(
+      `SELECT id, (${EVIDENCE_PAYLOAD_BYTES_SQL}) AS bytes
+         FROM evidence_events
+        WHERE id > ?
+        ORDER BY id ASC
+        LIMIT ?`
+    );
+    cursor = 0;
+    while (true) {
+      const rows = evidencePage.all(cursor, AUXILIARY_BYTE_SEED_PAGE) as Array<{ id: number; bytes: number }>;
+      if (rows.length === 0) break;
+      for (const row of rows) {
+        bytes += Number(row.bytes) || 0;
+        cursor = row.id;
+      }
+      if (rows.length < AUXILIARY_BYTE_SEED_PAGE) break;
+      await yieldToEventLoop();
+    }
   } catch {
     return 0;
   }
+  return Number.isFinite(bytes) ? Math.max(0, bytes) : 0;
+}
+
+async function ensureAuxiliaryTraceBytesSeeded(database: Database.Database): Promise<void> {
+  if (auxiliaryTraceByteCounters.has(database)) return;
+  const pending = auxiliaryTraceByteSeeds.get(database);
+  if (pending) {
+    await pending;
+    return;
+  }
+  const seed = seedAuxiliaryTraceBytes(database).then((bytes) => {
+    if (!auxiliaryTraceByteCounters.has(database)) {
+      auxiliaryTraceByteCounters.set(database, bytes);
+    }
+    auxiliaryTraceByteSeeds.delete(database);
+    return bytes;
+  });
+  auxiliaryTraceByteSeeds.set(database, seed);
+  await seed;
+}
+
+function payloadBytesForTrace(database: Database.Database, traceId: string): number {
+  const trace = database
+    .prepare(`SELECT COALESCE(SUM(${TRACE_PAYLOAD_BYTES_SQL}), 0) AS bytes FROM trace_events WHERE trace_id = ?`)
+    .get(traceId) as { bytes: number } | undefined;
+  const evidence = database
+    .prepare(`SELECT COALESCE(SUM(${EVIDENCE_PAYLOAD_BYTES_SQL}), 0) AS bytes FROM evidence_events WHERE trace_id = ?`)
+    .get(traceId) as { bytes: number } | undefined;
+  return (Number(trace?.bytes) || 0) + (Number(evidence?.bytes) || 0);
 }
 
 function readAuxiliaryTraceBytes(
@@ -951,11 +1011,8 @@ function readAuxiliaryTraceBytes(
   freeBytes: number | null
 ): number | null {
   if (storeBytes === null) return null;
-  let estimated = auxiliaryTraceByteCounters.get(database);
-  if (estimated === undefined) {
-    estimated = seedAuxiliaryTraceBytes(database);
-    auxiliaryTraceByteCounters.set(database, estimated);
-  }
+  const estimated = auxiliaryTraceByteCounters.get(database);
+  if (estimated === undefined) return null;
   const usedBytes = freeBytes === null ? storeBytes : Math.max(0, storeBytes - freeBytes);
   // Keep auxiliary strictly below whole-store when obligation tables occupy pages.
   const capped = Math.min(estimated, usedBytes);
@@ -1125,44 +1182,92 @@ export function migrateAuditAutoVacuumIfSafe(database: Database.Database): {
   }
 }
 
+async function collectDistinctTraceIds(
+  database: Database.Database,
+  options: {
+    cutoff?: string;
+    limit: number;
+    protectedSet: Set<string>;
+  }
+): Promise<string[]> {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  let cursorCreated = "";
+  let cursorTrace = "";
+  const pageSize = 250;
+  const agedPage = database.prepare(
+    `SELECT trace_id AS traceId, created_at AS createdAt
+       FROM trace_events
+       WHERE created_at < ?
+         AND (created_at > ? OR (created_at = ? AND trace_id > ?))
+       ORDER BY created_at ASC, trace_id ASC
+       LIMIT ?`
+  );
+  const allPage = database.prepare(
+    `SELECT trace_id AS traceId, created_at AS createdAt
+       FROM trace_events
+       WHERE created_at > ? OR (created_at = ? AND trace_id > ?)
+       ORDER BY created_at ASC, trace_id ASC
+       LIMIT ?`
+  );
+  while (ids.length < options.limit) {
+    const rows = (options.cutoff
+      ? agedPage.all(options.cutoff, cursorCreated, cursorCreated, cursorTrace, pageSize)
+      : allPage.all(cursorCreated, cursorCreated, cursorTrace, pageSize)) as Array<{
+      traceId: string;
+      createdAt: string;
+    }>;
+    if (rows.length === 0) break;
+    for (const row of rows) {
+      cursorCreated = row.createdAt;
+      cursorTrace = row.traceId;
+      if (!row.traceId || seen.has(row.traceId)) continue;
+      seen.add(row.traceId);
+      if (options.protectedSet.has(row.traceId)) continue;
+      ids.push(row.traceId);
+      if (ids.length >= options.limit) break;
+    }
+    if (rows.length < pageSize) break;
+    await yieldToEventLoop();
+  }
+  return ids;
+}
+
 async function selectPurgeCandidates(
   database: Database.Database,
   params: PurgeSelectionParams
 ): Promise<PurgeSelection> {
   const pageLimit = Math.max(1, Math.min(PURGE_SELECT_PAGE_LIMIT, params.pageLimit ?? PURGE_SELECT_PAGE_LIMIT));
-  const agedRows = database
-    .prepare(
-      `SELECT DISTINCT trace_id AS traceId
-       FROM trace_events
-       WHERE created_at < ?
-       ORDER BY created_at ASC, trace_id ASC
-       LIMIT ?`
-    )
-    .all(params.cutoff, pageLimit) as Array<{ traceId: string }>;
-  const agedIds = new Set(
-    agedRows.map((row) => row.traceId).filter((id) => id && !params.protectedSet.has(id))
-  );
+  await yieldToEventLoop();
+  // Index order on created_at avoids a full-table GROUP BY on the event loop.
+  const agedTraceIds = await collectDistinctTraceIds(database, {
+    cutoff: params.cutoff,
+    limit: pageLimit,
+    protectedSet: params.protectedSet
+  });
+  const agedIds = new Set(agedTraceIds);
 
+  await yieldToEventLoop();
   const totalRows = countTraceStoreRows(database);
   const capacity = params.capacity;
   const overBytes = capacity.storeBytes === null ? null : capacity.storeBytes > params.maxBytes;
 
-  const oldestOrder = database
-    .prepare(
-      `SELECT trace_id AS traceId, MIN(created_at) AS firstSeen
-       FROM trace_events
-       GROUP BY trace_id
-       ORDER BY firstSeen ASC
-       LIMIT ?`
-    )
-    .all(pageLimit) as Array<{ traceId: string }>;
+  await yieldToEventLoop();
+  const oldestOrder = await collectDistinctTraceIds(database, {
+    limit: pageLimit,
+    protectedSet: params.protectedSet
+  });
 
   const candidates: PurgeCandidate[] = [];
   let remainingRows = totalRows;
   let agedSeen = 0;
-  for (const row of oldestOrder) {
-    if (!row.traceId || params.protectedSet.has(row.traceId)) continue;
-    const isAged = agedIds.has(row.traceId);
+  const countRows = database.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM trace_events WHERE trace_id = ?) +
+       (SELECT COUNT(*) FROM evidence_events WHERE trace_id = ?) AS cnt`
+  );
+  for (const traceId of oldestOrder) {
+    const isAged = agedIds.has(traceId);
     if (isAged) agedSeen += 1;
     const needCapacity = remainingRows > params.maxRows || overBytes === true;
     if (!isAged && !needCapacity) {
@@ -1170,17 +1275,12 @@ async function selectPurgeCandidates(
       continue;
     }
 
-    const counts = database
-      .prepare(
-        `SELECT
-           (SELECT COUNT(*) FROM trace_events WHERE trace_id = ?) +
-           (SELECT COUNT(*) FROM evidence_events WHERE trace_id = ?) AS cnt`
-      )
-      .get(row.traceId, row.traceId) as { cnt: number };
+    const counts = countRows.get(traceId, traceId) as { cnt: number };
     const traceRows = Number(counts?.cnt ?? 0);
-    candidates.push({ traceId: row.traceId, rows: traceRows });
+    candidates.push({ traceId, rows: traceRows });
     remainingRows -= traceRows;
     if (candidates.length >= pageLimit) break;
+    if (candidates.length % 25 === 0) await yieldToEventLoop();
   }
 
   await yieldToEventLoop();
@@ -1332,8 +1432,10 @@ async function deletePurgeChunks(
         | undefined;
       if (span?.firstSeen && (from === null || span.firstSeen < from)) from = span.firstSeen;
       if (span?.lastSeen && (to === null || span.lastSeen > to)) to = span.lastSeen;
+      const removedBytes = payloadBytesForTrace(database, candidate.traceId);
       deletedEvidenceEvents += deleteEvidence.run(candidate.traceId).changes;
       deletedTraceEvents += deleteTraces.run(candidate.traceId).changes;
+      addAuxiliaryTraceBytes(database, -removedBytes);
     }
     return {
       deletedEvidenceEvents,
@@ -1351,9 +1453,6 @@ async function deletePurgeChunks(
     const chunkResult = runChunk(chunks[index]);
     deletedEvidenceEvents += chunkResult.deletedEvidenceEvents;
     deletedTraceEvents += chunkResult.deletedTraceEvents;
-    if (chunkResult.deletedEvidenceEvents > 0 || chunkResult.deletedTraceEvents > 0) {
-      auxiliaryTraceByteCounters.delete(database);
-    }
     if (chunkResult.evictedTraceRange) {
       const { from, to } = chunkResult.evictedTraceRange;
       if (evictedFrom === null || from < evictedFrom) evictedFrom = from;
@@ -1393,7 +1492,29 @@ export async function purgeTraceEvidence(
   database: Database.Database,
   options: PurgeTraceEvidenceOptions = {}
 ): Promise<PurgeTraceEvidenceResult> {
+  const previous = purgeChains.get(database) ?? Promise.resolve();
+  let release: () => void = () => {};
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  purgeChains.set(
+    database,
+    previous.then(() => current, () => current)
+  );
+  await previous.catch(() => undefined);
+  try {
+    return await purgeTraceEvidenceUnlocked(database, options);
+  } finally {
+    release();
+  }
+}
+
+async function purgeTraceEvidenceUnlocked(
+  database: Database.Database,
+  options: PurgeTraceEvidenceOptions = {}
+): Promise<PurgeTraceEvidenceResult> {
   ensureTraceEvidenceSchema(database);
+  await ensureAuxiliaryTraceBytesSeeded(database);
   const purgeStartedAt = performance.now();
   const now = options.now ?? new Date();
   const retentionDays = options.retentionDays ?? TRACE_RETENTION_DAYS;
@@ -1484,7 +1605,9 @@ export async function purgeTraceEvidence(
               ? "capacity_unavailable"
               : "mixed";
 
-  // Re-measure after deletion, with no iterator active.
+  // Re-measure after deletion, with no iterator active. The byte counter
+  // stays incremental; a full payload rescan would stall the event loop.
+  await ensureAuxiliaryTraceBytesSeeded(database);
   const postCapacity = measureTraceStoreCapacity(database);
   const hasMore =
     countTraceStoreRows(database) > maxRows

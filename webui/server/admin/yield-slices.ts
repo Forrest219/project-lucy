@@ -24,7 +24,26 @@ function timersAreFake(): boolean {
  * first. Vitest fake timers swallow `setImmediate`, so the fake-timer path resolves in the
  * callback and the promise cannot stay pending.
  */
+let compileSliceYieldHook: (() => void) | null = null;
+let compileSliceResumeHook: (() => void) | null = null;
+
+/** Compile tracker closes the current sync slice whenever the loop is yielded. */
+export function setCompileSliceYieldHook(hook: (() => void) | null, resume?: (() => void) | null): void {
+  compileSliceYieldHook = hook;
+  compileSliceResumeHook = resume ?? null;
+}
+
+export function closeCompileSlice(): void {
+  compileSliceYieldHook?.();
+}
+
+/** Drop await/I/O wait from the sync slice clock after an awaited catalog read. */
+export function resumeCompileSlice(): void {
+  compileSliceResumeHook?.();
+}
+
 export function yieldToEventLoop(): Promise<void> {
+  compileSliceYieldHook?.();
   return new Promise<void>((resolve) => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {

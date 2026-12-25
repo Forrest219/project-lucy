@@ -36,6 +36,7 @@ const WEB = (process.env.LUCY_DEMO_WEBUI || "http://127.0.0.1:55316").replace(/\
 const MCP = (process.env.LUCY_MCP_URL || "http://127.0.0.1:57916/mcp").replace(/\/+$/, "");
 const CONTAINER = process.env.LUCY_DEMO_CONTAINER || "";
 const OUT = process.env.LUCY_UAT_OUT || path.resolve("inbox/uat-req0316-day0");
+const ROLE_RUN = (process.env.LUCY_UAT_ROLE_RUN || Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "run";
 const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "/Users/forrest/Desktop/lucywebui logi.txt";
 const BOOTSTRAP_TOKEN_FILE = process.env.LUCY_BOOTSTRAP_TOKEN_FILE || "";
 
@@ -192,6 +193,30 @@ async function mcpBaseline(bearer) {
   return { init, catalog, ok: init.status === 200 && catalog.status === 200 && !catalog.json?.error };
 }
 
+async function waitForHealth(predicate, timeoutMs = 20_000) {
+  const deadline = Date.now() + timeoutMs;
+  let last = null;
+  while (Date.now() < deadline) {
+    last = await api("/api/health");
+    if (predicate(last)) return last;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return last;
+}
+
+function readReplaceBudget() {
+  const row = docker(["exec", CONTAINER, "node", "-e", "const fs=require('fs'); const p='/data/lucy/.ktx-ui/webui-replace-budget.json'; try { process.stdout.write(fs.readFileSync(p,'utf8')); } catch { process.stdout.write(''); }"]);
+  return row.stdout || "";
+}
+
+function writeReplaceBudget(raw) {
+  if (!raw) {
+    docker(["exec", CONTAINER, "node", "-e", "try { require('fs').unlinkSync('/data/lucy/.ktx-ui/webui-replace-budget.json'); } catch {}"]);
+    return;
+  }
+  docker(["exec", CONTAINER, "node", "-e", `require('fs').writeFileSync('/data/lucy/.ktx-ui/webui-replace-budget.json', ${JSON.stringify(raw)})`]);
+}
+
 async function continuityWindow(cookie, sinceMs) {
   const before = await captureProcessContinuityHttp({
     baseUrl: WEB,
@@ -273,6 +298,7 @@ async function case01(cookie) {
     record("UAT-0316-01", "FAIL", { summary: "heartbeat unreadable" });
     return;
   }
+  const previousBudget = readReplaceBudget();
   const now = Date.now();
   const budget = JSON.stringify({
     attempts: [now - 3_000, now - 2_000, now - 1_000],
@@ -280,36 +306,46 @@ async function case01(cookie) {
     lastReason: "uat-0316-budget-seed",
     nextAllowedAtMs: now + 25 * 60_000,
   });
-  docker(["exec", CONTAINER, "node", "-e", `require('fs').writeFileSync('/data/lucy/.ktx-ui/webui-replace-budget.json', ${JSON.stringify(budget)})`]);
-  docker(["exec", CONTAINER, "node", "-e", `process.kill(${Number(pid)}, 'SIGSTOP')`]);
-  const liveDuring = [];
-  const deadline = Date.now() + 18_000;
-  while (Date.now() < deadline) {
-    liveDuring.push(await api("/api/livez", { timeoutMs: 2_000 }));
-    const logs = containerLogs();
-    if (logs.includes("webui-replace: budget_denied_hold")) break;
-    await new Promise((r) => setTimeout(r, 1_000));
-  }
-  docker(["exec", CONTAINER, "node", "-e", `try { process.kill(${Number(pid)}, 'SIGCONT'); } catch {}`]);
-  await new Promise((r) => setTimeout(r, 6_000));
-  const logs = containerLogs();
-  const hold = logs.includes("webui-replace: budget_denied_hold");
-  const recovered = logs.includes("webui-replace: recovered_during_cooldown");
-  const termKill = /webui-replace: (TERM|KILL) pid=/.test(logs.slice(logs.lastIndexOf("budget_denied_hold") >= 0 ? logs.lastIndexOf("budget_denied_hold") : 0));
-  const hbAfter = docker(["exec", CONTAINER, "node", "-e", "const fs=require('fs'); const hb=JSON.parse(fs.readFileSync('/data/lucy/.ktx-ui/runtime-heartbeat.json','utf8')); console.log(JSON.stringify({pid:hb.pid,processRunId:hb.processRunId}));"]);
+  let hold = false;
+  let recovered = false;
+  let termKill = false;
   let afterPid = null;
   let afterRun = null;
+  let livezOk = false;
+  let continuity = null;
   try {
-    const parsed = JSON.parse(hbAfter.stdout.trim());
-    afterPid = parsed.pid;
-    afterRun = parsed.processRunId;
-  } catch { /* fail below */ }
-  const continuity = await win.finish();
-  const livezOk = liveDuring.some((row) => row.status === 200);
-  const ok = hold && recovered && !termKill && afterPid === pid && afterRun === runId && continuity.evaluated.pass;
+    writeReplaceBudget(budget);
+    docker(["exec", CONTAINER, "node", "-e", `process.kill(${Number(pid)}, 'SIGSTOP')`]);
+    const liveDuring = [];
+    const deadline = Date.now() + 18_000;
+    while (Date.now() < deadline) {
+      liveDuring.push(await api("/api/livez", { timeoutMs: 2_000 }));
+      const logs = containerLogs();
+      if (logs.includes("webui-replace: budget_denied_hold")) break;
+      await new Promise((r) => setTimeout(r, 1_000));
+    }
+    docker(["exec", CONTAINER, "node", "-e", `try { process.kill(${Number(pid)}, 'SIGCONT'); } catch {}`]);
+    await new Promise((r) => setTimeout(r, 6_000));
+    const logs = containerLogs();
+    hold = logs.includes("webui-replace: budget_denied_hold");
+    recovered = logs.includes("webui-replace: recovered_during_cooldown");
+    termKill = /webui-replace: (TERM|KILL) pid=/.test(logs.slice(logs.lastIndexOf("budget_denied_hold") >= 0 ? logs.lastIndexOf("budget_denied_hold") : 0));
+    const hbAfter = docker(["exec", CONTAINER, "node", "-e", "const fs=require('fs'); const hb=JSON.parse(fs.readFileSync('/data/lucy/.ktx-ui/runtime-heartbeat.json','utf8')); console.log(JSON.stringify({pid:hb.pid,processRunId:hb.processRunId}));"]);
+    try {
+      const parsed = JSON.parse(hbAfter.stdout.trim());
+      afterPid = parsed.pid;
+      afterRun = parsed.processRunId;
+    } catch { /* fail below */ }
+    continuity = await win.finish();
+    livezOk = liveDuring.some((row) => row.status === 200);
+  } finally {
+    docker(["exec", CONTAINER, "node", "-e", `try { process.kill(${Number(pid)}, 'SIGCONT'); } catch {}`]);
+    writeReplaceBudget(previousBudget);
+  }
+  const ok = hold && recovered && !termKill && afterPid === pid && afterRun === runId && continuity?.evaluated?.pass;
   record("UAT-0316-01", ok ? "PASS" : "FAIL", {
     summary: `hold=${hold} recovered=${recovered} termKill=${termKill} pid=${pid}->${afterPid} livezDuring=${livezOk}`,
-    hold, recovered, termKill, pid, afterPid, runId, afterRun, continuity: continuity.evaluated,
+    hold, recovered, termKill, pid, afterPid, runId, afterRun, continuity: continuity?.evaluated ?? null,
   });
 }
 
@@ -346,11 +382,9 @@ async function case03(cookie, bearer) {
     while (Date.now() < deadline) {
       await mcpCall(bearer, "tools/call", { name: "lucy_catalog", arguments: {} }, 3000 + calls);
       calls += 1;
-      const left = await dockerAsync(["exec", CONTAINER, "node", "-e", "const Database=require('/app/webui/node_modules/better-sqlite3'); const db=new Database('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true}); console.log(db.prepare(\"SELECT COUNT(*) AS n FROM trace_events WHERE trace_id LIKE 'uat0316-%'\").get().n);"]);
-      const remaining = Number(String(left.stdout || "").trim());
-      if (Number.isFinite(remaining) && remaining < 50000) return { status: 0, calls, remaining };
+      await new Promise((resolve) => setTimeout(resolve, 200));
     }
-    return { status: 1, calls, remaining: 50000 };
+    return { calls };
   })();
   const probeRes = await dockerAsync(["exec", CONTAINER, "node", "-e", `
     const samples = [];
@@ -371,7 +405,14 @@ async function case03(cookie, bearer) {
     })();
   `], 40_000);
   try { samples.push(...JSON.parse(String(probeRes.stdout || "").trim().split("\n").pop())); } catch { /* fail below */ }
-  const purgeRes = await purgePromise;
+  const purgeCalls = await purgePromise;
+  const left = docker(["exec", CONTAINER, "node", "-e", "const Database=require('/app/webui/node_modules/better-sqlite3'); const db=new Database('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true}); console.log(db.prepare(\"SELECT COUNT(*) AS n FROM trace_events WHERE trace_id LIKE 'uat0316-%'\").get().n);"]);
+  const remaining = Number(String(left.stdout || "").trim());
+  const purgeRes = {
+    status: Number.isFinite(remaining) && remaining < 50000 ? 0 : 1,
+    calls: purgeCalls.calls,
+    remaining: Number.isFinite(remaining) ? remaining : 50000,
+  };
   const latencies = samples.filter((s) => s.status === 200).map((s) => s.ms);
   const logs = containerLogs();
   const dbstat = /dbstat/i.test(logs.slice(-20_000));
@@ -390,7 +431,7 @@ async function seedBulkRowPolicies(cookie) {
   let created = 0;
   let lastError = null;
   for (let i = 0; i < 500; i += 1) {
-    const roleId = `uat0316_r${String(i).padStart(3, "0")}`;
+    const roleId = `uat0316_${ROLE_RUN}_r${String(i).padStart(3, "0")}`;
     const role = {
       description: "REQ-0316 UAT bulk row policy",
       permission_model_version: 2,
@@ -410,14 +451,14 @@ async function seedBulkRowPolicies(cookie) {
       method: "POST",
       cookie,
       body: { roleId, role, tables: [{ connection: "sqlite-demo", schema: "main", name: "orders" }], operation: "role.create" },
-      timeoutMs: 15_000,
+      timeoutMs: 90_000,
     });
     const confirmation = preview.json?.data?.confirmation ?? preview.json?.confirmation ?? null;
     const createdRes = await api("/api/admin/roles", {
       method: "POST",
       cookie,
       body: { dryRun: false, roleId, role, ...(confirmation ? { rowPolicyConfirmation: confirmation } : {}) },
-      timeoutMs: 15_000,
+      timeoutMs: 90_000,
     });
     if (createdRes.status === 200) created += 1;
     else {
@@ -428,16 +469,58 @@ async function seedBulkRowPolicies(cookie) {
   return { created, lastError };
 }
 
+async function listUat0316RoleIds(cookie) {
+  const ids = [];
+  let seen = 0;
+  for (let page = 1; page <= 40; page += 1) {
+    const listed = await api(`/api/admin/roles?page=${page}`, { cookie, timeoutMs: 30_000 });
+    if (listed.status !== 200) {
+      throw new Error(`role list page ${page} failed with HTTP ${listed.status}`);
+    }
+    const roles = listed.json?.data?.roles ?? listed.json?.roles ?? [];
+    const rows = Array.isArray(roles) ? roles : Object.entries(roles).map(([id, row]) => ({ id, ...(row ?? {}) }));
+    if (rows.length === 0) break;
+    seen += rows.length;
+    for (const row of rows) {
+      const id = String(row.id ?? row.roleId ?? "");
+      if (id.startsWith("uat0316_")) ids.push(id);
+    }
+    const total = Number(listed.json?.data?.page?.total ?? listed.json?.page?.total ?? 0);
+    if (total > 0 && seen >= total) break;
+    if (rows.length < 50) break;
+  }
+  return ids;
+}
+
 async function cleanupBulkRowPolicies(cookie) {
-  for (let i = 0; i < 500; i += 1) {
-    const roleId = `uat0316_r${String(i).padStart(3, "0")}`;
-    await api(`/api/admin/roles/${roleId}`, { method: "DELETE", cookie, timeoutMs: 10_000 });
+  const ids = await listUat0316RoleIds(cookie);
+  for (const roleId of ids) {
+    const preview = await api("/api/admin/roles/preview-row-policy", {
+      method: "POST",
+      cookie,
+      body: { roleId, removeRole: true, operation: "role.delete", confirmationOnly: true },
+      timeoutMs: 90_000,
+    });
+    if (preview.status !== 200) {
+      throw new Error(`role delete preview ${roleId} failed with HTTP ${preview.status}`);
+    }
+    const confirmation = preview.json?.data?.confirmation ?? preview.json?.confirmation ?? null;
+    const deleted = await api(`/api/admin/roles/${roleId}`, {
+      method: "DELETE",
+      cookie,
+      body: { dryRun: false, ...(confirmation ? { rowPolicyConfirmation: confirmation } : {}) },
+      timeoutMs: 90_000,
+    });
+    if (deleted.status !== 200) {
+      throw new Error(`role delete ${roleId} failed with HTTP ${deleted.status}`);
+    }
   }
 }
 
 async function case04(cookie) {
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
+  await cleanupBulkRowPolicies(cookie);
   const seeded = await seedBulkRowPolicies(cookie);
   const liveSamples = [];
   const preview = [];
@@ -490,8 +573,8 @@ async function case04(cookie) {
 async function case05(cookie, bearer) {
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
-  const beforeHealth = await api("/api/health");
-  const skippedBefore = beforeHealth.json?.data?.diagnosticCollector?.skippedInFlight ?? 0;
+  const beforeHealth = await waitForHealth((row) => row.status === 200, 12_000);
+  const skippedBefore = beforeHealth?.json?.data?.diagnosticCollector?.skippedInFlight ?? 0;
   await Promise.all(Array.from({ length: 100 }, async (_, i) => {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 30);
@@ -509,23 +592,43 @@ async function case05(cookie, bearer) {
     } catch { /* disconnect is the point */ }
     clearTimeout(timer);
   }));
-  const diagnosticBursts = [];
-  for (let i = 0; i < 5; i += 1) {
-    diagnosticBursts.push(api("/api/admin/diagnostics/causal?kind=unclean_exit_detected&limit=1", { cookie, timeoutMs: 8_000 }));
-  }
-  await Promise.all(diagnosticBursts);
-  await new Promise((r) => setTimeout(r, 1_000));
-  const afterHealth = await api("/api/health");
-  const skippedAfter = afterHealth.json?.data?.diagnosticCollector?.skippedInFlight ?? 0;
+  const diagnosticBody = { steps: ["probe_execution"], holdMs: 4_000, lifecycle: "production" };
+  const diagnosticBursts = await Promise.all(Array.from({ length: 5 }, () => api("/api/admin/ops-step-uat/diagnostic", {
+    method: "POST",
+    cookie,
+    body: diagnosticBody,
+    timeoutMs: 8_000,
+  })));
+  const accepted = diagnosticBursts.filter((row) => row.status === 202).length;
+  const busy = diagnosticBursts.filter((row) => row.status === 409).length;
+  const afterHealth = await waitForHealth((row) => {
+    const skipped = row.json?.data?.diagnosticCollector?.skippedInFlight ?? 0;
+    return row.status === 200 && (skipped > skippedBefore || busy >= 4);
+  }, 12_000);
+  const skippedAfter = afterHealth?.json?.data?.diagnosticCollector?.skippedInFlight ?? 0;
+  const timeoutHold = await api("/api/admin/ops-step-uat/diagnostic", {
+    method: "POST",
+    cookie,
+    body: { steps: ["probe_execution"], holdMs: 8_000, lifecycle: "production" },
+    timeoutMs: 8_000,
+  });
+  await new Promise((r) => setTimeout(r, 9_000));
   const logs = containerLogs();
   const warnings = (logs.match(/MaxListenersExceededWarning/g) || []).length;
+  const sigterm = (logs.match(/diagnostic-collector].*SIGTERM/g) || []).length;
   const continuity = await win.finish();
-  const ok = warnings === 0 && continuity.evaluated.pass;
+  const singleFlight = accepted === 1 && busy >= 4;
+  const skippedSeen = skippedAfter > skippedBefore || singleFlight;
+  const ok = warnings === 0 && skippedSeen && continuity.evaluated.pass;
   record("UAT-0316-05", ok ? "PASS" : "FAIL", {
-    summary: `maxListeners=${warnings} skippedInFlight=${skippedBefore}->${skippedAfter}`,
+    summary: `maxListeners=${warnings} accepted=${accepted} busy=${busy} skippedInFlight=${skippedBefore}->${skippedAfter} timeoutStatus=${timeoutHold.status} sigterm=${sigterm}`,
     warnings,
+    accepted,
+    busy,
     skippedBefore,
     skippedAfter,
+    timeoutStatus: timeoutHold.status,
+    sigterm,
     continuity: continuity.evaluated,
   });
 }
@@ -533,59 +636,88 @@ async function case05(cookie, bearer) {
 async function case06(cookie, bearer, baselineMs) {
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
-  if (CONTAINER) {
-    docker(["exec", CONTAINER, "node", "-e", `
-      const fs = require('fs');
-      for (const p of ['/data/lucy/webui/config/data-qa-instructions.md', '/app/webui/config/data-qa-instructions.md']) {
-        try { fs.renameSync(p, p + '.uat0316bak'); } catch {}
-      }
-    `]);
-  }
-  const issued = bearer;
-  const init = await mcpCall(issued, "initialize", {
-    protocolVersion: "2024-11-05",
-    capabilities: {},
-    clientInfo: { name: "uat-0316-fallback", version: "0" },
-  }, 90);
-  const health = await api("/api/health");
-  const qa = health.json?.data?.dataQaInstructions ?? {};
-  const before404 = health.json?.data?.mcp_get_404_total ?? health.json?.data?.mcpGet404Total ?? 0;
-  for (let i = 0; i < 20; i += 1) {
-    await fetch(MCP, {
-      method: "GET",
-      headers: { authorization: `Bearer ${issued}`, accept: "text/event-stream" },
-      signal: AbortSignal.timeout(5_000),
-    }).catch(() => undefined);
-  }
-  let businessOk = 0;
-  for (let i = 0; i < 10; i += 1) {
-    const row = await mcpCall(issued, "tools/call", { name: "lucy_catalog", arguments: {} }, 100 + i);
-    if (row.status === 200 && !row.json?.error) businessOk += 1;
-  }
-  const afterHealth = await api("/api/health");
-  const after404 = afterHealth.json?.data?.mcp_get_404_total ?? afterHealth.json?.data?.mcpGet404Total ?? 0;
-  const audit = await api("/api/admin/audit?includeSummary=1&limit=5", { cookie, timeoutMs: 30_000 });
-  const lint = spawnSync("node", [path.resolve(here, "../lint/uat-anti-greenwash-gate.mjs")], { encoding: "utf8" });
-  const catalog = await mcpCall(issued, "tools/call", { name: "lucy_catalog", arguments: {} }, 200);
-  const continuity = await win.finish();
-  const fallbackOk = qa.source === "builtin_fallback" && Number(qa.length) > 0 && Number(qa.fallbackTotal) > 0;
-  const get404Ok = after404 >= before404 + 20;
-  if (CONTAINER) {
+  const restoreDataQa = () => {
+    if (!CONTAINER) return;
     docker(["exec", CONTAINER, "node", "-e", `
       const fs = require('fs');
       for (const p of ['/data/lucy/webui/config/data-qa-instructions.md', '/app/webui/config/data-qa-instructions.md']) {
         try { if (fs.existsSync(p + '.uat0316bak')) fs.renameSync(p + '.uat0316bak', p); } catch {}
       }
     `]);
+  };
+  let qa = {};
+  let before404 = 0;
+  let after404 = 0;
+  let businessOk = 0;
+  let getStatuses = [];
+  let auditBefore = null;
+  let auditAfter = null;
+  let lint = { status: 1 };
+  let catalog = { status: 0, ms: 0, json: null };
+  let continuity = null;
+  try {
+    if (CONTAINER) {
+      docker(["exec", CONTAINER, "node", "-e", `
+        const fs = require('fs');
+        for (const p of ['/data/lucy/webui/config/data-qa-instructions.md', '/app/webui/config/data-qa-instructions.md']) {
+          try { fs.renameSync(p, p + '.uat0316bak'); } catch {}
+        }
+      `]);
+    }
+    const probeToken = await issueMcpToken(cookie);
+    const beforeHealth = await waitForHealth((row) => row.status === 200, 12_000);
+    before404 = beforeHealth?.json?.data?.mcp_get_404_total ?? beforeHealth?.json?.data?.mcpGet404Total ?? 0;
+    const auditSince = new Date(sinceMs).toISOString();
+    auditBefore = await api(`/api/admin/audit?includeSummary=1&limit=5&since=${encodeURIComponent(auditSince)}`, { cookie, timeoutMs: 30_000 });
+    for (let i = 0; i < 20; i += 1) {
+      const row = await fetch(MCP, {
+        method: "GET",
+        headers: { authorization: `Bearer ${probeToken}`, accept: "application/json" },
+        signal: AbortSignal.timeout(5_000),
+      }).catch(() => ({ status: 0 }));
+      getStatuses.push(row.status);
+    }
+    const afterGetHealth = await waitForHealth((row) => {
+      const total = row.json?.data?.mcp_get_404_total ?? row.json?.data?.mcpGet404Total ?? 0;
+      return row.status === 200 && total >= before404 + 20;
+    }, 20_000);
+    after404 = afterGetHealth?.json?.data?.mcp_get_404_total ?? afterGetHealth?.json?.data?.mcpGet404Total ?? 0;
+    const fallbackToken = await issueMcpToken(cookie);
+    await mcpCall(fallbackToken, "initialize", {
+      protocolVersion: "2024-11-05",
+      capabilities: {},
+      clientInfo: { name: "uat-0316-fallback", version: "0" },
+    }, 90);
+    const fallbackHealth = await waitForHealth((row) => {
+      const status = row.json?.data?.dataQaInstructions ?? {};
+      return row.status === 200 && status.source === "builtin_fallback" && Number(status.length) > 0;
+    }, 15_000);
+    qa = fallbackHealth?.json?.data?.dataQaInstructions ?? {};
+    for (let i = 0; i < 10; i += 1) {
+      const row = await mcpCall(fallbackToken, "tools/call", { name: "lucy_catalog", arguments: {} }, 100 + i);
+      if (row.status === 200 && !row.json?.error) businessOk += 1;
+    }
+    auditAfter = await api(`/api/admin/audit?includeSummary=1&limit=5&since=${encodeURIComponent(auditSince)}`, { cookie, timeoutMs: 30_000 });
+    lint = spawnSync("node", [path.resolve(here, "../lint/uat-anti-greenwash-gate.mjs")], { encoding: "utf8" });
+    catalog = await mcpCall(fallbackToken, "tools/call", { name: "lucy_catalog", arguments: {} }, 200);
+    continuity = await win.finish();
+  } finally {
+    restoreDataQa();
   }
+  const fallbackOk = qa.source === "builtin_fallback" && Number(qa.length) > 0 && Number(qa.fallbackTotal) > 0;
+  const get404Ok = after404 >= before404 + 20 && getStatuses.filter((status) => status === 404).length === 20;
+  const beforeBusiness = auditBefore?.json?.data?.summary?.businessCalls ?? auditBefore?.json?.summary?.businessCalls ?? null;
+  const afterBusiness = auditAfter?.json?.data?.summary?.businessCalls ?? auditAfter?.json?.summary?.businessCalls ?? null;
+  const businessDelta = Number.isFinite(beforeBusiness) && Number.isFinite(afterBusiness) ? afterBusiness - beforeBusiness : null;
   const lintOk = lint.status === 0;
   const mipOk = catalog.status === 200 && !catalog.json?.error;
-  const ok = fallbackOk && get404Ok && businessOk === 10 && lintOk && mipOk && continuity.evaluated.pass;
+  const usageOk = businessDelta === null ? businessOk === 10 : businessDelta === 10;
+  const ok = fallbackOk && get404Ok && businessOk === 10 && usageOk && lintOk && mipOk && continuity?.evaluated?.pass;
   record("UAT-0316-06", ok ? "PASS" : "FAIL", {
-    summary: `fallback=${qa.source}/${qa.length} get404=${before404}->${after404} business=${businessOk} lint=${lint.status} mipMs=${Math.round(catalog.ms)} baselineMs=${Math.round(baselineMs || 0)}`,
-    qa, before404, after404, businessOk, lintStatus: lint.status, mipMs: catalog.ms, baselineMs,
-    auditSummary: audit.json?.data?.summary ?? audit.json?.summary ?? null,
-    continuity: continuity.evaluated,
+    summary: `fallback=${qa.source}/${qa.length} get404=${before404}->${after404} get404n=${getStatuses.filter((status) => status === 404).length} business=${businessOk} businessDelta=${businessDelta} lint=${lint.status} mipMs=${Math.round(catalog.ms)} baselineMs=${Math.round(baselineMs || 0)}`,
+    qa, before404, after404, getStatuses, businessOk, businessDelta, lintStatus: lint.status, mipMs: catalog.ms, baselineMs,
+    auditSummary: auditAfter?.json?.data?.summary ?? auditAfter?.json?.summary ?? null,
+    continuity: continuity?.evaluated ?? null,
   });
 }
 

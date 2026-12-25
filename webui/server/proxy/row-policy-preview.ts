@@ -38,6 +38,7 @@ import {
   buildAgentMeta,
   buildAdminPermissionContext,
   compileRoleForPreview,
+  readLastCompileSliceMaxMs,
   computePolicyVersion,
   createPreviewRoleCompileMemo,
   resolvePreviewAgentFinalRows,
@@ -1257,6 +1258,7 @@ export async function compileCandidateRoles(
   }
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
+    await yieldToEventLoop();
     const synthesized = synthesizeAllGrantSourceRefs(
       candidate.roles?.[id] as { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined,
       sourceMapIndex
@@ -2001,6 +2003,8 @@ function unmatchedDisplayOutcome(table: RequestedTableIdentity): RowPolicyPrevie
  *
  * The confirmation is signed ONLY when every affected table succeeded.
  */
+export { readLastCompileSliceMaxMs };
+
 export async function previewRowPolicyDraft(
   request: RowPolicyPreviewRequest
 ): Promise<RowPolicyPreviewOutcome> {

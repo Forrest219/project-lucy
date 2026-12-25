@@ -17,7 +17,7 @@ import { preparationWallBudgetMsFromEnv } from "../runtime/authorization-write-l
 import { beginGovernanceListRead, endGovernanceListRead, isValidClientOperationId, noteGovernanceReadServed } from "./access-write-status.js";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { randomUUID } from "node:crypto";
-import { stringifySafe } from "../yaml-safe.js";
+import { parseAccessYamlDocument, stringifyAccessYamlDocument } from "../yaml-parse-async.js";
 import { timeAsync, withRequestTiming } from "../entry-performance-timing.js";
 import { canSendWritePendingSnapshot, displayBudgetFor } from "../display-http.js";
 import { ADMIN_LIST_PAGE_SIZE, adminListPageErrorBody, parseAdminListPageQuery, sliceAdminListPage } from "./admin-list-pagination.js";
@@ -42,7 +42,7 @@ import {
   type RoleCompileMemo,
   type SourceMapState
 } from "../proxy/acl.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { parseAccessConfigTextAsync } from "../proxy/identity.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/row-policy.js";
@@ -2017,9 +2017,9 @@ function walChangedAgentIds(config: YamlAccessConfig, roleId: string): string[] 
 }
 
 /** Candidate raw bytes + digest through the exact re-proof path (route-computed, service-verified). */
-function walCandidateAccessDigest(config: YamlAccessConfig): { raw: string; digest: string } {
-  const raw = stringifySafe(config, { lineWidth: 0 });
-  return { raw, digest: computeAccessConfigDigest(parseAccessConfigText(raw)) };
+async function walCandidateAccessDigest(config: YamlAccessConfig): Promise<{ raw: string; digest: string }> {
+  const raw = await stringifyAccessYamlDocument(config);
+  return { raw, digest: computeAccessConfigDigest(await parseAccessConfigTextAsync(raw)) };
 }
 
 /** Read failure reply shared by the WAL-profile routes (writes distinguish recovery from outage). */
@@ -2269,7 +2269,7 @@ async function permissionBindingFromLockInternalBaseline(
   try {
     const access = await readAccessYaml(projectRoot);
     const accessContentDigest = computeAccessConfigDigest(
-      parseAccessConfigText(access.raw)
+      access.config as Parameters<typeof computeAccessConfigDigest>[0]
     );
     const prepared = captureCommittedAclPreparation();
     const enabledTablesDigest =
@@ -2411,9 +2411,8 @@ async function handleSplitWalRoleDescriptionPatch(
         error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
       });
     }
-    const proposedYaml = stringifySafe(
-      { ...snapshot.config, roles: { ...(snapshot.config.roles ?? {}), [roleId]: { ...existing, description } } },
-      { lineWidth: 0 }
+    const proposedYaml = await stringifyAccessYamlDocument(
+      { ...snapshot.config, roles: { ...(snapshot.config.roles ?? {}), [roleId]: { ...existing, description } } }
     );
     return {
       ok: true,
@@ -2659,7 +2658,7 @@ async function handleWalRolePatch(
     if (templateDiagnostics.blocking) {
       return { kind: "template_error" as const, blocking: templateDiagnostics.blocking };
     }
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(initial.raw, proposedYaml);
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
@@ -2955,7 +2954,7 @@ async function handleWalRolePatch(
       fresh.config,
       operationId
     );
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const command: WalRoleRouteWriteCommand = {
       kind: "patch",
       roleId,
@@ -3228,7 +3227,7 @@ async function handleWalRoleCreate(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const proposedYaml = await stringifyAccessYamlDocument(newConfig);
   const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
@@ -3394,7 +3393,7 @@ async function handleWalRoleCreate(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "create",
       roleId,
@@ -3574,7 +3573,7 @@ async function handleWalRoleCopy(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+  const proposedYaml = await stringifyAccessYamlDocument(newConfig);
   const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
@@ -3755,7 +3754,7 @@ async function handleWalRoleCopy(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(freshConfigWithRole);
+    const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "copy",
       roleId: newRoleId,
@@ -3965,7 +3964,7 @@ async function handleWalRoleDelete(
         Object.entries(snapshot.config.roles ?? {}).filter(([id]) => id !== roleId)
       )
     };
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(snapshot.raw, proposedYaml);
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
@@ -4054,7 +4053,7 @@ async function handleWalRoleDelete(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, effectiveReply);
     if (!operationId) return;
-    const candidate = walCandidateAccessDigest(newConfig);
+    const candidate = await walCandidateAccessDigest(newConfig);
     const outcome = await port.commitRoleWrite({
       kind: "delete",
       roleId,
@@ -4387,7 +4386,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       });
     }
     // re-stringify via the same stringify used by write
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(raw, proposedYaml);
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
@@ -4469,7 +4468,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         return reply.status(503).send({ ok: false, error: recovery });
       }
       const fresh = await readAccessYamlVersion(projectRoot);
-      const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+      const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
       if (!freshConfig.users) freshConfig.users = [];
       if (freshConfig.roles?.[roleId]) {
         return reply.status(409).send({
@@ -4542,7 +4541,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [roleId]: validated.value }
       };
-      const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
+      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         roleId,
         undefined,
@@ -4694,7 +4693,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (versionMode.mode === "legacy" && request.body?.version && request.body.version !== currentVersion) {
       return reply.status(409).send({ ok: false, error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" } });
     }
-    const config = (await import("yaml")).parse(raw) as YamlAccessConfig;
+    const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
     if (!config.users) config.users = [];
     const existing = config.roles?.[request.params.roleId];
     if (!existing || !existing.allow) {
@@ -4795,7 +4794,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
       });
     }
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(raw, proposedYaml);
 
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
@@ -4912,7 +4911,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
         });
       }
-      const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+      const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
       if (!freshConfig.users) freshConfig.users = [];
       if (versionMode.mode === "object") {
         try {
@@ -5106,7 +5105,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // have finished; release parsed manifests and field Sets BEFORE YAML
       // serialization, disk write, and runtime reload (counts remain readable).
       phaseWindow.dispose();
-      const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
+      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
         freshExisting,
@@ -5396,7 +5395,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
           });
         }
-        const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+        const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
         // REQ-0172 (B-1): admit a carried previewProof — post auth + RACS
         // receipt replay, post fresh CAS decode, before the durable intent.
         const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
@@ -5457,7 +5456,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
           Object.entries(config.roles ?? {}).filter(([id]) => id !== request.params.roleId)
         )
       };
-      const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+      const proposedYaml = await stringifyAccessYamlDocument(newConfig);
       const diff = makeDiff(raw, proposedYaml);
 
       // Access Governance Gate — Role deletion: an empty `allow` placeholder
@@ -5677,7 +5676,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
       });
     }
-    const proposedYaml = stringifySafe(newConfig, { lineWidth: 0 });
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
     const diff = makeDiff(raw, proposedYaml);
 
     // Access Governance Gate — copy is treated as a Role create with the
@@ -5751,7 +5750,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         return reply.status(503).send({ ok: false, error: recovery });
       }
       const fresh = await readAccessYamlVersion(projectRoot);
-      const freshConfig = (await import("yaml")).parse(fresh.raw) as YamlAccessConfig;
+      const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
       if (!freshConfig.users) freshConfig.users = [];
       if (freshConfig.roles?.[newRoleId]) {
         return reply.status(409).send({
@@ -5839,7 +5838,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [newRoleId]: validated.value }
       };
-      const freshDiff = makeDiff(fresh.raw, stringifySafe(freshConfigWithRole, { lineWidth: 0 }));
+      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
 
       const freshGuard = await guardRoleIdForCreate(newRoleId, request.body?.acknowledgeContextReferences === true);
       if (freshGuard) {

@@ -10,7 +10,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { parse, stringify } from "yaml";
+import { stringify } from "yaml";
+import { parseAccessYamlDocument } from "../yaml-parse-async.js";
 import { assertAccessWritesAllowed, readAccessRecoveryState } from "../access-recovery.js";
 import { OPS_EVIDENCE_FROZEN, OPS_EVIDENCE_ROLE_ID } from "../ops-evidence/contract.js";
 import type { YamlRole } from "./access-config.js";
@@ -122,9 +123,9 @@ async function readAccessText(
   }
 }
 
-function parseAccessDoc(raw: string): { ok: true; doc: AccessDoc } | { ok: false } {
+async function parseAccessDoc(raw: string): Promise<{ ok: true; doc: AccessDoc } | { ok: false }> {
   try {
-    const parsed = raw.trim().length === 0 ? {} : parse(raw);
+    const parsed = raw.trim().length === 0 ? {} : await parseAccessYamlDocument(raw);
     if (parsed == null) return { ok: true, doc: {} };
     if (!isRecord(parsed)) {
       warnEnsure("access.yaml root is not a map");
@@ -206,7 +207,7 @@ async function ensureLucyAdminFormalRoleUnlogged(input: {
     const filePath = accessPath(input.projectRoot);
     const read = await readAccessText(filePath);
     if (!read.ok) return { wrote: false, reason: read.reason, branch: "D" };
-    const parsed = parseAccessDoc(read.raw);
+    const parsed = await parseAccessDoc(read.raw);
     if (!parsed.ok) return { wrote: false, reason: "parse_failed", branch: "D" };
 
     const before = structuredClone(parsed.doc);
@@ -270,7 +271,7 @@ async function ensureLucyOpsReaderFormalRoleUnlogged(input: {
     const filePath = accessPath(input.projectRoot);
     const read = await readAccessText(filePath);
     if (!read.ok) return { wrote: false, reason: read.reason, branch: "D" };
-    const parsed = parseAccessDoc(read.raw);
+    const parsed = await parseAccessDoc(read.raw);
     if (!parsed.ok) return { wrote: false, reason: "parse_failed", branch: "D" };
 
     const before = structuredClone(parsed.doc);

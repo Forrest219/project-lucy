@@ -4543,6 +4543,9 @@ async function decideInitializeInstructions(
   );
 
   if (ctx.clientSignal.aborted) return conclude({ kind: "disconnected" });
+  // SC-06: initialize must refresh loader status even when the role-aware
+  // path serves generated guidance and never reads the markdown body.
+  await loadDataQaInstructions();
   // 既有本地协议回退（上游握手不可用）走同一决策：不起动态工作，直接基础指引。
   if (ctx.protocolFallback) return basic("protocol_fallback");
   const remainingMs = deadlineMonoMs - questionBudget.monoNow();
@@ -14380,6 +14383,7 @@ async function buildDenialRepairPayload(
       resolveWorkloadClass(identity.workloadClass) === "integration";
     let decision: InstructionsDecision;
     if (integrationStatic) {
+      await loadDataQaInstructions();
       decision = {
         kind: "basic",
         text: buildBasicInstructions(),

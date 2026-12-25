@@ -119,7 +119,7 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { coldStartSliceSpent, pauseAfterStretch, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
+import { coldStartSliceSpent, pauseAfterStretch, setCompileSliceYieldHook, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
@@ -2313,6 +2313,23 @@ const compileSlices = new AsyncLocalStorage<CompileSliceTracker>();
 let policyRoleCompileInvocationCount = 0;
 let policyCompileGeneration = 0;
 
+function closeCompileRoleSlice(): void {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  const elapsed = performance.now() - tracker.sliceStartedMs;
+  tracker.maxObservedSliceMs = Math.max(tracker.maxObservedSliceMs, elapsed);
+  if (elapsed > COMPILE_SLICE_MAX_MS) tracker.sliceOverrun = true;
+  tracker.sliceStartedMs = performance.now();
+}
+
+function resumeCompileRoleSlice(): void {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  tracker.sliceStartedMs = performance.now();
+}
+
+setCompileSliceYieldHook(closeCompileRoleSlice, resumeCompileRoleSlice);
+
 async function touchCompileRoleSlice(): Promise<void> {
   const tracker = compileSlices.getStore();
   if (!tracker) return;
@@ -2335,9 +2352,16 @@ function createCompileSliceTracker(): CompileSliceTracker {
   };
 }
 
+let lastCompileSliceMaxMs = 0;
+
+export function readLastCompileSliceMaxMs(): number {
+  return lastCompileSliceMaxMs;
+}
+
 function recordCompileSlices(tracker: CompileSliceTracker, origin: string, evidence: Record<string, unknown> = {}): void {
   const totalCompileMs = performance.now() - tracker.sessionStartedMs;
   const sliceOverrun = tracker.sliceOverrun;
+  lastCompileSliceMaxMs = Math.max(lastCompileSliceMaxMs, tracker.maxObservedSliceMs);
   if (tracker.maxObservedSliceMs > 100) {
     console.warn(
       `[acl] policy compile maxSliceMs=${Math.round(tracker.maxObservedSliceMs)} exceeded 100ms origin=${origin}`
@@ -2704,12 +2728,14 @@ async function compileRole(
   // into the same `predicates` list an inline policy uses, right before the existing
   // compiler reads the selectors. The configuration object is NOT rewritten here.
   await touchCompileRoleSlice();
+  closeCompileRoleSlice();
   const templateExpansion = await expandTemplateSelectorsForCompile(
     roleId,
     Array.isArray(role.allow.tableSelectors) ? role.allow.tableSelectors : [],
     templates,
     modelVersion.version
   );
+  resumeCompileRoleSlice();
   if (!templateExpansion.ok) {
     recordStep({ status: "failed", code: `role_resolution_failed:${templateExpansion.reason}`, stage: "row_grant" });
     return { ok: false, reason: `role_resolution_failed:${roleId}:${templateExpansion.reason}` };
@@ -2732,9 +2758,11 @@ async function compileRole(
 
   // Spec 182 — load enabled_tables for both `catalog_bound` and plain
   // `tableSelectors` paths so the membership check uses the same input.
+  closeCompileRoleSlice();
   const enabledByConnection = enabledTables ?? (selectors.length > 0 || catalogBound
     ? await loadEnabledTablesByConnection()
     : new Map<string, Set<string>>());
+  resumeCompileRoleSlice();
 
   if (catalogBound) {
     await touchCompileRoleSlice();
@@ -2809,6 +2837,7 @@ async function compileRole(
       const rowAccess = typeof selector.row_access === "string" ? normalizeRef(selector.row_access) : "all";
       let multiScoped: Extract<RowGrant, { kind: "scoped" }> | undefined;
       if (rowAccess === "scoped") {
+        closeCompileRoleSlice();
         const compiled = await compileScopedRowGrant(
           selector.row_policy,
           matches.map((entry) => ({
@@ -2819,6 +2848,7 @@ async function compileRole(
           })),
           catalogPhase ? { catalogPhase } : undefined
         );
+        resumeCompileRoleSlice();
         if (!compiled.ok) {
           // Lucy v0.25 (L25-14 §3.5) — the failure reason carries the four-tuple
           // (connection / schema / table / field) and the R5 attribution code, so an
@@ -5161,7 +5191,8 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      parsed = parse(content);
+      const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+      parsed = await parseAccessYamlDocument(content);
     } catch (err) {
       throw err;
     }
@@ -5607,7 +5638,8 @@ export async function prepareAccessCandidateOutsideLock(input: {
   if (!roleId) return { ok: true };
   const raw = await readFile(path.join(input.projectRoot, "webui/config/access.yaml"), "utf8");
   if (input.aborted?.()) return { ok: false, aborted: true };
-  const config = parseAccessConfigText(raw);
+  const { parseAccessConfigTextAsync } = await import("./identity.js");
+  const config = await parseAccessConfigTextAsync(raw);
   const previous = config.roles?.[roleId];
   if (!previous) return { ok: true };
   const role = {

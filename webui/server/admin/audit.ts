@@ -33,7 +33,7 @@ import { ActorUnresolvedError, trustedActorFromRequest } from "../security/reque
 import { hashSessionJti } from "../security/store.js";
 import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
 import { runAuditSummaryInWorker, AuditSummaryTimeoutError, type AuditSummaryWorkerResult } from "./audit-summary-worker-client.js";
-import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
+import { redactAuditDiff, redactAuditDiffAsync, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, ensureInquiryCaptureSchema, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
 import { ensureModelUsageFactsSchema } from "../proxy/model-usage-facts.js";
 import { redactGeneratedSqlForAudit, redactRowPolicyAuditSummary } from "../proxy/audit-privacy.js";
@@ -1101,11 +1101,14 @@ export type ConfigChangeInput = {
  */
 export function insertConfigChangeRow(
   database: Database.Database,
-  input: ConfigChangeInput
+  input: ConfigChangeInput,
+  options: { diffAlreadyRedacted?: boolean } = {}
 ): number | undefined {
   const oldSummaryJson = serializeAuditSummary(input.changeType, input.oldSummary);
   const newSummaryJson = serializeAuditSummary(input.changeType, input.newSummary);
-  const redactedDiff = input.diff ? redactAuditDiff(input.diff) : undefined;
+  const redactedDiff = input.diff
+    ? (options.diffAlreadyRedacted ? input.diff : redactAuditDiff(input.diff))
+    : undefined;
   const safeDiff = redactedDiff
     ? Buffer.byteLength(redactedDiff, "utf8") > CONFIG_AUDIT_DIFF_MAX_BYTES
       ? `${redactedDiff.slice(0, CONFIG_AUDIT_DIFF_MAX_BYTES)}\n...[TRUNCATED]`
@@ -1167,6 +1170,14 @@ export function insertConfigChangeRow(
 
 export async function recordConfigChange(input: ConfigChangeInput): Promise<number | undefined> {
   const database = await getAuditDb();
+  // Large diffs redact and hash on the main thread. A cached audit DB resolves
+  // `getAuditDb()` as a microtask, so the preceding diff redaction and this
+  // insert would otherwise share one synchronous stretch.
+  if ((input.diff?.length ?? 0) >= 64 * 1024) {
+    const diff = await redactAuditDiffAsync(input.diff!);
+    await yieldToEventLoop();
+    return insertConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
+  }
   return insertConfigChangeRow(database, input);
 }
 
@@ -1185,13 +1196,16 @@ export type ConfigChangeStatusInput = {
  */
 export function updateConfigChangeRow(
   database: Database.Database,
-  input: ConfigChangeStatusInput
+  input: ConfigChangeStatusInput,
+  options: { diffAlreadyRedacted?: boolean } = {}
 ): void {
   const row = database.prepare("SELECT change_type FROM config_change_log WHERE id = ?").get(input.id) as
     | { change_type: string }
     | undefined;
   const changeType = row?.change_type ?? "";
-  const redactedDiff = input.diff ? redactAuditDiff(input.diff) : input.diff;
+  const redactedDiff = input.diff
+    ? (options.diffAlreadyRedacted ? input.diff : redactAuditDiff(input.diff))
+    : input.diff;
   const safeDiff = redactedDiff
     ? Buffer.byteLength(redactedDiff, "utf8") > CONFIG_AUDIT_DIFF_MAX_BYTES
       ? `${redactedDiff.slice(0, CONFIG_AUDIT_DIFF_MAX_BYTES)}\n...[TRUNCATED]`
@@ -1217,6 +1231,12 @@ export function updateConfigChangeRow(
 
 export async function updateConfigChangeStatus(input: ConfigChangeStatusInput): Promise<void> {
   const database = await getAuditDb();
+  if ((input.diff?.length ?? 0) >= 64 * 1024) {
+    const diff = await redactAuditDiffAsync(input.diff!);
+    await yieldToEventLoop();
+    updateConfigChangeRow(database, { ...input, diff }, { diffAlreadyRedacted: true });
+    return;
+  }
   updateConfigChangeRow(database, input);
 }
 

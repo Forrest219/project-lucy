@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
 import { parse, parseDocument } from "yaml";
-import { buildProxy, getDataQaInstructionsStatus } from "./proxy/mcp-proxy.js";
+import { buildProxy, getDataQaInstructionsStatus, loadDataQaInstructions } from "./proxy/mcp-proxy.js";
 import { setWebUiListeningForPolicy } from "./proxy/policy-warmup.js";
 import { serveStaticAsset } from "./static-assets";
 import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./entry-performance-timing";
@@ -1265,6 +1265,10 @@ export function buildServer(options: {
   let stopHealthObservability: () => void = () => undefined;
   app.addHook("onReady", async () => {
     stopHealthObservability = startHealthObservabilityRefresh();
+    // SC-06 startup self-check: publish loader status before the first initialize.
+    void loadDataQaInstructions().catch((error) => {
+      app.log.warn({ err: error }, "[lucy-proxy] data-qa-instructions startup load failed");
+    });
   });
   app.addHook("onClose", async () => {
     stopHealthObservability();

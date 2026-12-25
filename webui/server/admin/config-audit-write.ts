@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { assertReadable, safeRemove, safeWriteAtomic } from "../fs-safe.js";
 import { loadContentPaths } from "../paths.js";
-import { auditDiffForContent } from "../security/redaction.js";
+import { auditDiffForContentAsync } from "../security/redaction.js";
 import {
   recordConfigChange,
   updateConfigChangeStatus,
@@ -73,7 +73,7 @@ export async function beginConfigAuditIntent(
   if (!auditIntent?.enabled) return { intentId: undefined };
 
   const oldText = await readTextIfExists(projectRoot, relPath);
-  const diff = auditDiffForContent({
+  const diff = await auditDiffForContentAsync({
     assetKind: auditIntent.assetKind,
     relPath,
     oldText,
@@ -284,7 +284,7 @@ export async function auditedWriteFile(
 
   const previous = await readExistingContent(projectRoot, relPath);
   const oldText = previous.text;
-  const diff = auditDiffForContent({
+  const diff = await auditDiffForContentAsync({
     assetKind: auditIntent?.assetKind,
     relPath,
     oldText,
@@ -356,7 +356,7 @@ export async function auditedRemoveFile(
 
   const previous = await readExistingContent(projectRoot, relPath);
   const oldText = previous.text;
-  const diff = auditDiffForContent({
+  const diff = await auditDiffForContentAsync({
     assetKind: auditIntent?.assetKind,
     relPath,
     oldText,
