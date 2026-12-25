@@ -765,6 +765,13 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
   // ── C0. 先定位已有 operation，再决定是否加载计划 ─────────────────────────
   let opRec: OpsOperationRecord | undefined = loadOperationRow(database, opKey);
 
+  // REQ-0264 F-03 / SC-07 — 已存在幂等键归属于其他 actor 时，先给出
+  // `ops_idempotency_actor_mismatch`（而不是用既有 operation 的持久计划做 C1
+  // actor 校验误报 `ops_plan_actor_mismatch`）。
+  if (opRec && opRec.actor !== options.actor) {
+    return opsDeny(OPS_DENIAL_CODES.idempotencyActorMismatch);
+  }
+
   // ── C1. 计划自身校验 ─────────────────────────────────────────────────────
   let plan: OpsPlan;
   if (!opRec) {
@@ -837,7 +844,6 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
     attempt = 1;
   } else {
     if (opRec.planDigest !== plan.planDigest) return opsDeny(OPS_DENIAL_CODES.idempotencyConflict);
-    if (opRec.actor !== options.actor) return opsDeny(OPS_DENIAL_CODES.idempotencyActorMismatch);
 
     let opState: OpsPersistentState;
     try {

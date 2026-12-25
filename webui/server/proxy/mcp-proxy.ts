@@ -4828,6 +4828,8 @@ const OPS_NO_EFFECT_DENIAL_CODES = new Set<string>([
   "SCHEMA_APPEND_UNKNOWN_KEY",
   "YAML_PARSE_ERROR",
   "SOURCE_NOT_FOUND",
+  // REQ-0264 F-05 — 同连接跨 Schema 短表名冲突写前拒绝（source_ambiguous）。
+  "source_ambiguous",
   // REQ-0264 — 控制面写前拒绝码（权威契约 / 外部修改 / 单表语义只读）。
   "ops_external_modification_detected",
   "ops_authority_contract_unsupported",

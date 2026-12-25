@@ -25,6 +25,7 @@ import {
   type SchemaAppendPlan
 } from "../schema-manifest-append.js";
 import { readYamlDocument, valueAsRecord } from "../semantic-layer.js";
+import { createOpsStepId, getOpsStepJournal } from "../runtime/ops-step-journal.js";
 import type { TrustedActor } from "../security/request-actor.js";
 import { withOpsWriteLocks } from "./ops-locks.js";
 import { stableStringify } from "./ops-idempotency.js";
@@ -70,15 +71,21 @@ export class OpsSchemaManifestError extends Error {
   readonly code: string;
   readonly statusCode: number;
   readonly nextSteps: string[];
-  readonly data: { nextSteps: string[] };
+  readonly data: { nextSteps: string[] } & Record<string, unknown>;
 
-  constructor(code: string, message: string, nextSteps: string[] = [], statusCode = 400) {
+  constructor(
+    code: string,
+    message: string,
+    nextSteps: string[] = [],
+    statusCode = 400,
+    extraData: Record<string, unknown> = {}
+  ) {
     super(message);
     this.name = "OpsSchemaManifestError";
     this.code = code;
     this.statusCode = statusCode;
     this.nextSteps = nextSteps;
-    this.data = { nextSteps };
+    this.data = { ...extraData, nextSteps };
   }
 }
 
@@ -109,6 +116,10 @@ export function schemaAppendNextSteps(code: string, existing?: unknown): string[
       return ["使用精确大小写的 schema_name 消除歧义"];
     case "TABLE_ALREADY_EXISTS":
       return ["POST /api/sources/<conn>/<schema>/<table>/import"];
+    case "source_ambiguous":
+      return [
+        "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+      ];
     case "TABLE_NAME_MISMATCH":
       return ["确认表节点 table 字段的末尾物理表名段与路径 table 一致"];
     case "OVERLAY_ONLY_KEY":
@@ -137,15 +148,31 @@ function toOpsSchemaError(error: unknown): OpsSchemaManifestError {
         ? 400
         : 422;
   const message = error instanceof Error ? error.message : String(error);
-  return new OpsSchemaManifestError(code, message, schemaAppendNextSteps(code, candidate?.data), status);
+  const candidateData = isPlainRecord(candidate?.data) ? candidate.data : {};
+  const extraData: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(candidateData)) {
+    if (key !== "nextSteps") extraData[key] = value;
+  }
+  return new OpsSchemaManifestError(
+    code,
+    message,
+    schemaAppendNextSteps(code, candidate?.data),
+    status,
+    extraData
+  );
 }
 
 function preWriteFailure(error: unknown, stage: string): Error & { opsOutcome: OpsOutcome } {
   const mapped = toOpsSchemaError(error);
+  const extraDetail: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(mapped.data)) {
+    if (key !== "nextSteps") extraDetail[key] = value;
+  }
   return Object.assign(mapped, {
     opsOutcome: Outcome.failed(mapped.code, {
       stage,
       detail: {
+        ...extraDetail,
         code: mapped.code,
         message: mapped.message,
         nextSteps: mapped.nextSteps,
@@ -371,6 +398,10 @@ export class OpsSchemaManifestApplyAdapter implements OpsToolAdapter {
     const expectedBefore = isPlainRecord(member.before)
       ? member.before.before_image_digest
       : undefined;
+    // REQ-0264 F-04 / SC-08 — 提交执行同步写入 ops-step 账（`/admin/ops-steps` 可见）。
+    const journal = getOpsStepJournal();
+    const stepOpId = createOpsStepId();
+    const stepOp = OPS_TOOL_SCHEMA_MANIFEST_APPLY;
 
     return await withOpsWriteLocks(
       {
@@ -474,55 +505,66 @@ export class OpsSchemaManifestApplyAdapter implements OpsToolAdapter {
         };
 
         const writeAndPublish = async (): Promise<void> => {
-          await writeSchemaManifestAppendLocked(
-            ctx.projectRoot,
-            conn,
-            normalizedSchema,
-            table,
-            plan,
-            mcpActor(ctx.actor),
-            { auditMode: "caller_owned" }
-          );
+          await journal.runStep({
+            op: stepOp,
+            opId: stepOpId,
+            step: "write_config",
+            body: () =>
+              writeSchemaManifestAppendLocked(
+                ctx.projectRoot,
+                conn,
+                normalizedSchema,
+                table,
+                plan,
+                mcpActor(ctx.actor),
+                { auditMode: "caller_owned" }
+              )
+          });
           state.wrote = true;
           ctx.setEffectPhase(member.id, "written");
 
           try {
-            await reloadCatalog(ctx.projectRoot);
+            await journal.runStep({
+              op: stepOp,
+              opId: stepOpId,
+              step: "catalog_reload",
+              body: () => reloadCatalog(ctx.projectRoot)
+            });
           } catch (error) {
             throw makeRecoveryError("reloadCatalog", error);
           }
 
-          let rawValidation: ValidationResult;
+          let rawValidation: ValidationResult | undefined;
+          let publishStage = "validateSource";
           try {
-            rawValidation = await validateSource(ctx.projectRoot, conn, normalizedSchema, table);
-          } catch (error) {
-            throw makeRecoveryError("validateSource", error);
-          }
-          if (isPlainRecord(rawValidation) && rawValidation.ok === false) {
-            validation = rawValidation;
-            throw makeRecoveryError("validateSource", new Error("validateSource 返回 ok=false"));
-          }
+            await journal.runStep({
+              op: stepOp,
+              opId: stepOpId,
+              step: "policy_commit",
+              body: async () => {
+                publishStage = "validateSource";
+                rawValidation = await validateSource(ctx.projectRoot, conn, normalizedSchema, table);
+                if (isPlainRecord(rawValidation) && rawValidation.ok === false) {
+                  validation = rawValidation;
+                  throw new Error("validateSource 返回 ok=false");
+                }
 
-          try {
-            validation = await applySharedSemanticLegality(
-              ctx.projectRoot,
-              { connectionId: conn, schema: normalizedSchema, table },
-              rawValidation!
-            );
-          } catch (error) {
-            throw makeRecoveryError("applySharedSemanticLegality", error);
-          }
-          if (isPlainRecord(validation) && validation.ok === false) {
-            throw makeRecoveryError(
-              "applySharedSemanticLegality",
-              new Error("applySharedSemanticLegality 返回 ok=false")
-            );
-          }
+                publishStage = "applySharedSemanticLegality";
+                validation = await applySharedSemanticLegality(
+                  ctx.projectRoot,
+                  { connectionId: conn, schema: normalizedSchema, table },
+                  rawValidation!
+                );
+                if (isPlainRecord(validation) && validation.ok === false) {
+                  throw new Error("applySharedSemanticLegality 返回 ok=false");
+                }
 
-          try {
-            changedFileDiffs = await changedFiles(ctx.projectRoot, [{ filePath: relPath }]);
+                publishStage = "changedFiles";
+                changedFileDiffs = await changedFiles(ctx.projectRoot, [{ filePath: relPath }]);
+              }
+            });
           } catch (error) {
-            throw makeRecoveryError("changedFiles", error);
+            throw makeRecoveryError(publishStage, error);
           }
         };
 

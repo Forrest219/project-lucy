@@ -22,7 +22,8 @@ export type OpsOperation =
   | "runtime_reload"
   | "enabled_tables_save"
   | "schema_structure_read"
-  | "sync_section";
+  | "sync_section"
+  | "gov_schema_manifest_apply";
 
 export type OpsStepName =
   | "read_project"
@@ -142,7 +143,8 @@ const OPERATIONS = new Set<OpsOperation>([
   "runtime_reload",
   "enabled_tables_save",
   "schema_structure_read",
-  "sync_section"
+  "sync_section",
+  "gov_schema_manifest_apply"
 ]);
 const STEPS = new Set<OpsStepName>([
   "read_project",

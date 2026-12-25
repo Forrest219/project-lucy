@@ -9,7 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
 import { previewDiff } from "./diff";
@@ -37,6 +37,7 @@ import {
   TABLE_KEYS
 } from "./semantic-layer";
 import { runSourceWriteGates, type TableIdentityWarning } from "./semantic-table-name";
+import { normalizeSourceRef } from "./source-name-registry";
 
 /** P1-89 D8 — 非阻断告警统一 `warnings: [{ code, ... }]` 形态。 */
 export type SchemaAppendWarning = {
@@ -60,6 +61,33 @@ export class TableAlreadyExistsError extends Error {
     super(message);
     this.name = "TableAlreadyExistsError";
     this.data = { nextSteps };
+  }
+}
+
+/**
+ * 跨 Schema 短表名冲突（REQ-0264 F-05 / SC-09）——写前拒绝，禁止自动消歧。
+ *
+ * 同连接下多个 `_schema/<schema>.yaml` 若声明同一短表名（大小写不敏感），
+ * SourceMap 编译会以 `duplicate_source_name` 失败并污染全实例策略；因此必须在
+ * 预演与锁内重演阶段（任何写盘之前）以既有 `source_ambiguous` 语义拒绝。
+ */
+export class SourceAmbiguousError extends Error {
+  code = "source_ambiguous";
+  statusCode = 409;
+  data: { conflicting_schemas: string[]; nextSteps: string[] };
+
+  constructor(table: string, conflictingSchemas: string[]) {
+    super(
+      `短表名 ${table} 已由同连接其他 Schema 定义：${conflictingSchemas.join("、")}（source_ambiguous）；` +
+        "不自动消歧，请改用同连接内唯一的短表名，或对既有表走 import"
+    );
+    this.name = "SourceAmbiguousError";
+    this.data = {
+      conflicting_schemas: [...conflictingSchemas],
+      nextSteps: [
+        "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+      ]
+    };
   }
 }
 
@@ -141,6 +169,53 @@ export async function detectExistingStandaloneShadow(conn: string, table: string
   return [];
 }
 
+/**
+ * REQ-0264 F-05 — 同连接其他 `_schema/*.yaml` 短表名冲突预检（大小写不敏感）。
+ *
+ * 与 SourceMap 编译的 `duplicate_source_name` 判定同口径（按 Manifest 表键
+ * `normalizeSourceRef`）；命中任一其他 Schema 即返回冲突 Schema 名（文件 stem）。
+ * 解析失败的无关 Manifest 不视为冲突（与 SourceMap 容错一致）；IO 错误 fail-closed。
+ */
+async function findConflictingShortNameSchemas(
+  projectRoot: string,
+  conn: string,
+  targetRelPath: string,
+  table: string
+): Promise<string[]> {
+  const paths = await loadContentPaths();
+  const schemaDir = path.join(paths.semanticLayer, conn, "_schema");
+  let entries: Array<{ isFile: () => boolean; name: string }>;
+  try {
+    entries = await readdir(schemaDir, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+  const needle = normalizeSourceRef(table);
+  if (!needle) return [];
+  const targetBasename = path.posix.basename(targetRelPath).toLowerCase();
+  const conflicts = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    if (!/\.ya?ml$/i.test(entry.name)) continue;
+    if (entry.name.toLowerCase() === targetBasename) continue;
+    const relPath = path.posix.join("semantic-layer", conn, "_schema", entry.name);
+    let doc;
+    try {
+      ({ doc } = await readYamlDocument(projectRoot, relPath));
+    } catch (error) {
+      if (error instanceof YamlParseError) continue;
+      throw error;
+    }
+    const tables = valueAsRecord(valueAsRecord(doc.toJSON()).tables);
+    const hit = Object.keys(tables).some((key) => normalizeSourceRef(key) === needle);
+    if (hit) {
+      conflicts.add(entry.name.replace(/\.ya?ml$/i, ""));
+    }
+  }
+  return [...conflicts].sort((a, b) => a.localeCompare(b));
+}
+
 export async function planSchemaManifestAppend(
   projectRoot: string,
   conn: string,
@@ -200,6 +275,12 @@ export async function planSchemaManifestAppend(
       `表已存在于 Schema Manifest：${conn}/${schema}/${table}；更新既有表请走 import`,
       [`POST /api/sources/${conn}/${schema}/${table}/import`]
     );
+  }
+
+  // REQ-0264 F-05 / SC-09 — 跨 Schema 短表名冲突写前拒绝（零磁盘写入）。
+  const conflictingSchemas = await findConflictingShortNameSchemas(projectRoot, conn, relPath, table);
+  if (conflictingSchemas.length > 0) {
+    throw new SourceAmbiguousError(table, conflictingSchemas);
   }
 
   // REQ-0246 D1/D4 — 发布前门禁（SQL Server 物理名段数 + StarRocks 反引号）。

@@ -752,17 +752,88 @@ export interface OpsToolInvocation {
  * P1-27：概念工具读写分支均不得向外抛（含 actor／DB／owner／模块加载）。
  */
 export async function invokeOpsTool(invocation: OpsToolInvocation): Promise<OpsEnvelope> {
+  let envelope: OpsEnvelope;
   try {
-    return await invokeOpsToolInner(invocation);
+    envelope = await invokeOpsToolInner(invocation);
   } catch (err) {
     const code = (err as { code?: string }).code;
     const errorData = (err as { data?: unknown }).data;
-    return opsDeny(
+    envelope = opsDeny(
       typeof code === "string" ? code : "ops_tool_failed",
       errorData,
       err instanceof Error ? err.message : String(err)
     );
   }
+  // REQ-0264 F-02 / SC-06 — `gov_schema_manifest_apply` 的写前拒绝信封统一透出
+  // 双阶段字段（persisted:false, runtimeAck:false）；计划级拒绝补重新预演指引。
+  if (
+    invocation.toolName === OPS_TOOL_SCHEMA_MANIFEST_APPLY &&
+    !envelope.ok &&
+    !isAuthorizationDenialCode(envelope.error.code)
+  ) {
+    return normalizeSchemaManifestDenial(envelope.error);
+  }
+  return envelope;
+}
+
+/** 授权类拒绝保持既有信封形状（`detail` 缺省），不附加双阶段字段。 */
+function isAuthorizationDenialCode(code: string): boolean {
+  return (
+    code.startsWith("ops_not_granted:") ||
+    code === "ops_grant_unmatched" ||
+    code === "ops_agent_disabled" ||
+    code === "tool_not_control_plane"
+  );
+}
+
+const SCHEMA_APPEND_REPREVIEW_CODES = new Set<string>([
+  "ops_plan_not_found",
+  "ops_plan_expired",
+  "ops_plan_digest_mismatch",
+  "ops_plan_actor_mismatch",
+  "ops_plan_tool_mismatch",
+  "ops_confirm_digest_mismatch",
+  "ops_plan_blocked",
+  "ops_plan_target_set_mismatch",
+  "ops_plan_param_target_mismatch"
+]);
+
+const SCHEMA_APPEND_POST_WRITE_STATE_CODES = new Set<string>([
+  "ops_operation_recovery_required",
+  "ops_operation_pending_activation"
+]);
+
+function normalizeSchemaManifestDenial(error: {
+  code: string;
+  message?: string;
+  detail?: unknown;
+}): OpsEnvelope {
+  const existing = isRecord(error.detail) ? error.detail : {};
+  const isPostWriteState = SCHEMA_APPEND_POST_WRITE_STATE_CODES.has(error.code);
+  const isInFlight = error.code === "ops_operation_in_flight";
+  const detail: Record<string, unknown> = {
+    ...(error.detail !== undefined && !isRecord(error.detail)
+      ? { original_detail: error.detail }
+      : {}),
+    ...existing
+  };
+  if (typeof existing.persisted !== "boolean") {
+    if (isPostWriteState) detail.persisted = true;
+    else if (!isInFlight) detail.persisted = false;
+  }
+  if (typeof existing.runtimeAck !== "boolean") {
+    detail.runtimeAck = false;
+  }
+  if (SCHEMA_APPEND_REPREVIEW_CODES.has(error.code)) {
+    detail.next_action = "re_preview";
+    if (detail.nextSteps === undefined) {
+      detail.nextSteps = schemaAppendNextSteps(error.code, existing);
+    }
+    if (detail.next_steps === undefined) {
+      detail.next_steps = detail.nextSteps;
+    }
+  }
+  return opsDeny(error.code, detail, error.message);
 }
 
 async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnvelope> {
@@ -962,6 +1033,11 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     try {
       const checkDb = await getOpsDatabase();
       const checkOpRec = loadOperationRow(checkDb, operationKey(idempotencyKey, invocation.toolName));
+      // F-03: if another actor owns this idempotency key, let runOpsCommit return
+      // ops_idempotency_actor_mismatch instead of leaking parameter mismatch via ops_idempotency_conflict.
+      if (checkOpRec && checkOpRec.actor !== actor) {
+        // fall through to runOpsCommit
+      } else {
       const planId = (args.plan_id as string).trim();
       const storedPlan =
         checkOpRec?.plan ??
@@ -997,6 +1073,7 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
             );
           }
         }
+      }
       }
     } catch {
       // Plan lookup failure falls through to runOpsCommit's own fail-closed checks.
@@ -1193,6 +1270,9 @@ function finalizeSchemaManifestCommit(
     ) as Record<string, unknown> | undefined;
     const detail = failed && isRecord(failed.detail) ? failed.detail : {};
     const original = isRecord(detail.original_failure) ? detail.original_failure : detail;
+    const conflictingSchemas = Array.isArray(original.conflicting_schemas)
+      ? original.conflicting_schemas
+      : undefined;
     const candidateCodes = [
       original.code,
       failed?.failure_code,
@@ -1225,6 +1305,7 @@ function finalizeSchemaManifestCommit(
         nextSteps,
         next_steps: nextSteps,
         next_action: "re_preview",
+        ...(conflictingSchemas ? { conflicting_schemas: conflictingSchemas } : {}),
         per_target: data.per_target,
         succeeded: data.succeeded,
         failed: data.failed,

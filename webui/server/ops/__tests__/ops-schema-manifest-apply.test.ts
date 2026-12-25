@@ -230,6 +230,7 @@ beforeEach(async () => {
   await writeFile(path.join(projectRoot, "ktx.yaml"), KTX_YAML, "utf8");
   await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), ACCESS_YAML, "utf8");
   await writeFile(path.join(projectRoot, MANIFEST_REL), manifestYaml(), "utf8");
+  await rm(path.join(projectRoot, "semantic-layer", "conn_a", "_schema", "altview.yaml"), { force: true });
   await rm(path.join(projectRoot, "semantic-layer", "conn_a", "new_orders.yaml"), { force: true });
   await rm(path.join(projectRoot, ".ktx-ui", "table-yaml-history"), { recursive: true, force: true });
   const database = await getOpsDatabase();
@@ -1085,5 +1086,171 @@ describe("REQ-0264 gov_schema_manifest_apply — idempotency, audit & post-write
       failed_stage: "split_runtime_activation"
     });
     expect(await readFile(path.join(projectRoot, MANIFEST_REL), "utf8")).toContain("split_orders");
+  });
+});
+
+describe("REQ-0264 UAT regressions — F-05/F-04/F-03/F-02", () => {
+  const ALTVIEW_REL = "semantic-layer/conn_a/_schema/altview.yaml";
+  const ALTVIEW_CONFLICT = `tables:
+  New_Orders:
+    table: s1.new_orders
+    columns:
+      - name: id
+        type: number
+`;
+
+  afterEach(async () => {
+    await rm(path.join(projectRoot, ALTVIEW_REL), { force: true });
+  });
+
+  it("F-05: rejects cross-schema short-name conflicts pre-write with source_ambiguous and zero disk write", async () => {
+    const before = await readFile(path.join(projectRoot, MANIFEST_REL), "utf8");
+
+    // 预演阶段：同连接另一 Schema 已定义同名短表（大小写不敏感）→ source_ambiguous。
+    await writeFile(path.join(projectRoot, ALTVIEW_REL), ALTVIEW_CONFLICT, "utf8");
+    const previewErr = expectErr(
+      await invoke(OPS_TOOL_SCHEMA_MANIFEST_APPLY, {
+        connection_id: CONN,
+        schema_name: SCHEMA,
+        table: "new_orders",
+        yaml: NEW_TABLE_YAML
+      }),
+      "source_ambiguous"
+    );
+    expect(previewErr.message).toContain("altview");
+    expect(previewErr.detail).toMatchObject({
+      persisted: false,
+      runtimeAck: false,
+      conflicting_schemas: ["altview"],
+      nextSteps: expect.any(Array)
+    });
+    await expect(readFile(path.join(projectRoot, MANIFEST_REL), "utf8")).resolves.toBe(before);
+
+    // 提交阶段竞态：预演通过后、提交前另一 Schema 出现冲突定义 → 锁内重演拒绝、零写盘。
+    await rm(path.join(projectRoot, ALTVIEW_REL), { force: true });
+    const preview = await previewNew();
+    await writeFile(path.join(projectRoot, ALTVIEW_REL), ALTVIEW_CONFLICT, "utf8");
+    const commitErr = expectErr(
+      await invoke(OPS_TOOL_SCHEMA_MANIFEST_APPLY, {
+        connection_id: CONN,
+        schema_name: SCHEMA,
+        table: "new_orders",
+        yaml: NEW_TABLE_YAML,
+        dry_run: false,
+        idempotency_key: "req0264-f05-race",
+        plan_id: preview.plan_id,
+        confirm_digest: preview.confirm_digest
+      }),
+      "source_ambiguous"
+    );
+    expect(commitErr.message).toContain("altview");
+    expect(commitErr.detail).toMatchObject({
+      persisted: false,
+      runtimeAck: false,
+      next_action: "re_preview",
+      conflicting_schemas: ["altview"],
+      nextSteps: expect.any(Array)
+    });
+    await expect(readFile(path.join(projectRoot, MANIFEST_REL), "utf8")).resolves.toBe(before);
+    await expect(readFile(path.join(projectRoot, ALTVIEW_REL), "utf8")).resolves.toBe(ALTVIEW_CONFLICT);
+  });
+
+  it("F-02: plan-level pre-write denials expose persisted/runtimeAck and re-preview guidance", async () => {
+    const preview = await previewNew();
+    const before = await readFile(path.join(projectRoot, MANIFEST_REL), "utf8");
+
+    const wrongDigest = expectErr(
+      await invoke(OPS_TOOL_SCHEMA_MANIFEST_APPLY, {
+        connection_id: CONN,
+        schema_name: SCHEMA,
+        table: "new_orders",
+        yaml: NEW_TABLE_YAML,
+        dry_run: false,
+        idempotency_key: "req0264-f02-digest",
+        plan_id: preview.plan_id,
+        confirm_digest: "sha256:deadbeef"
+      }),
+      "ops_confirm_digest_mismatch"
+    );
+    expect(wrongDigest.detail).toMatchObject({
+      persisted: false,
+      runtimeAck: false,
+      next_action: "re_preview",
+      nextSteps: expect.any(Array),
+      next_steps: expect.any(Array)
+    });
+
+    const database = await getOpsDatabase();
+    database
+      .prepare("UPDATE ops_plans SET expires_at = ? WHERE plan_id = ?")
+      .run(new Date(Date.now() - 60_000).toISOString(), preview.plan_id);
+    const expired = expectErr(
+      await invoke(OPS_TOOL_SCHEMA_MANIFEST_APPLY, {
+        connection_id: CONN,
+        schema_name: SCHEMA,
+        table: "new_orders",
+        yaml: NEW_TABLE_YAML,
+        dry_run: false,
+        idempotency_key: "req0264-f02-expired",
+        plan_id: preview.plan_id,
+        confirm_digest: preview.confirm_digest
+      }),
+      "ops_plan_expired"
+    );
+    expect(expired.detail).toMatchObject({
+      persisted: false,
+      runtimeAck: false,
+      next_action: "re_preview",
+      nextSteps: expect.any(Array)
+    });
+    await expect(readFile(path.join(projectRoot, MANIFEST_REL), "utf8")).resolves.toBe(before);
+  });
+
+  it("F-03: cross-actor reuse of an existing idempotency key returns ops_idempotency_actor_mismatch", async () => {
+    const { preview, commit } = await commitNew({ key: "req0264-f03" });
+    expectOk(commit);
+
+    const err = expectErr(
+      await invoke(
+        OPS_TOOL_SCHEMA_MANIFEST_APPLY,
+        {
+          connection_id: CONN,
+          schema_name: SCHEMA,
+          table: "new_orders",
+          yaml: NEW_TABLE_YAML,
+          dry_run: false,
+          idempotency_key: "req0264-f03",
+          plan_id: preview.plan_id,
+          confirm_digest: preview.confirm_digest
+        },
+        "writer_agent_2"
+      ),
+      "ops_idempotency_actor_mismatch"
+    );
+    expect(err.detail).toMatchObject({ persisted: false, runtimeAck: false });
+  });
+
+  it("F-04: records gov_schema_manifest_apply commit steps in the ops-step journal", async () => {
+    const { getOpsStepJournal } = await import("../../runtime/ops-step-journal.js");
+    const journal = getOpsStepJournal();
+    const existingOpIds = new Set(journal.read().history.map((row) => row.opId));
+
+    const { commit } = await commitNew({ key: "req0264-f04" });
+    expectOk(commit);
+
+    const rows = journal
+      .read()
+      .history.filter(
+        (row) => row.op === "gov_schema_manifest_apply" && !existingOpIds.has(row.opId)
+      );
+    expect(rows.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(rows.map((row) => row.opId)).size).toBe(1);
+    expect(rows.map((row) => row.step).sort()).toEqual(
+      expect.arrayContaining(["write_config", "catalog_reload", "policy_commit"])
+    );
+    for (const row of rows) {
+      expect(row.state).toBe("ended");
+      expect(row.result).toBe("ok");
+    }
   });
 });
