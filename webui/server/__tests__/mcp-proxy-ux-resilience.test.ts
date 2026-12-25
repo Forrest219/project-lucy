@@ -525,7 +525,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
         const measures = args?.measures;
         expect(Array.isArray(measures) && measures.length).toBeTruthy();
         const first = measures![0] as { expr?: string; name?: string };
-        expect(first.name).toBe("_lucy_detail_count");
+        expect(first.name).toBe("_detail_row_count");
         expect(String(first.expr)).toContain("count(superstore_orders.row_id)");
         const dimFields = (args?.dimensions ?? []).map((d) => d.field);
         expect(dimFields).toContain("superstore_orders.row_id");
@@ -553,7 +553,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       expect(upstream.length).toBe(1);
       const measures = (upstream[0]!.args as { measures?: unknown[] }).measures;
       const first = measures![0] as { expr?: string; name?: string };
-      expect(first.name).toBe("_lucy_detail_count");
+      expect(first.name).toBe("_detail_row_count");
       expect(String(first.expr)).toContain("count(superstore_orders.region)");
     } finally {
       await proxy.close();
@@ -624,7 +624,7 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       expect(upstream.length).toBe(1);
       const args = upstream[0]!.args as { measures?: unknown[]; dimensions?: Array<{ field?: string }> };
       const first = args.measures![0] as { expr?: string; name?: string };
-      expect(first.name).toBe("_lucy_detail_count");
+      expect(first.name).toBe("_detail_row_count");
       expect(String(first.expr)).toContain("count(superstore_orders.row_id)");
       const dimFields = (args.dimensions ?? []).map((d) => d.field);
       expect(dimFields).toContain("superstore_orders.row_id");

@@ -609,11 +609,16 @@ export function registerSuiteImportRoutes(app: FastifyInstance) {
   app.get<{ Params: { domain: string } }>("/api/eval/suites/:domain/download", async (request, reply) => {
     const projectRoot = await resolveProjectRoot();
     const { suite, yaml, runnerCommand } = await downloadEvalSuiteYaml(projectRoot, request.params.domain);
+    const suiteHash = suite.suite_hash ?? computeSuiteHash(suite);
     reply
       .header("Content-Type", "text/yaml; charset=utf-8")
       .header("Content-Disposition", `attachment; filename="${suite.domain}-eval-suite.yaml"`)
+      // REQ-0262 SC-02: canonical X-Eval-* headers dual-written with legacy X-Lucy-*.
+      .header("X-Eval-Suite-Id", suite.suite_id)
       .header("X-Lucy-Suite-Id", suite.suite_id)
-      .header("X-Lucy-Suite-Hash", suite.suite_hash ?? computeSuiteHash(suite))
+      .header("X-Eval-Suite-Hash", suiteHash)
+      .header("X-Lucy-Suite-Hash", suiteHash)
+      .header("X-Eval-Runner-Command", runnerCommand)
       .header("X-Lucy-Runner-Command", runnerCommand);
     return reply.send(yaml);
   });

@@ -389,6 +389,7 @@ import {
   buildMatchableSourcesForGate,
   checkSourceAmbiguityGate,
   admitHostConfirmRequest,
+  GATEWAY_HOST_ATTESTATION_HEADER,
   LUCY_HOST_ATTESTATION_HEADER,
   repairEvidenceIdentityKey,
   sourceAmbiguityGateAppliesToTool,
@@ -399,12 +400,20 @@ import {
 } from "./source-ambiguity-gate.js";
 import { SOURCE_COUNT_CAP, toSelectionDisclosure, type SourceSelectionDisclosure } from "./source-selection-tolerance.js";
 import { notePublicEntryHeavyWork } from "../public-entry-surface.js";
+import {
+  AMBIGUOUS_PROTOCOL_HEADER,
+  AmbiguousProtocolHeaderError,
+  ambiguousHeaderLogFields,
+  assertNoAmbiguousInboundGatewayHeaders,
+  resolveHeaderPairOrReject400
+} from "../http-protocol-headers.js";
 
 export { registerPublishedVersion };
 export {
   admitHostConfirmRequest,
   attestSourceConfirmation,
   hostConfirmCallerAllowed,
+  GATEWAY_HOST_ATTESTATION_HEADER,
   LUCY_HOST_ATTESTATION_HEADER
 } from "./source-ambiguity-gate.js";
 
@@ -1653,8 +1662,10 @@ async function auditMeta(
 
 function correlationMeta(headers: IncomingMessage["headers"]): Partial<Parameters<typeof writeLog>[0]> {
   return {
-    lucySessionId: normalizeHeader(headers["x-lucy-session-id"]) || normalizeHeader(headers["mcp-session-id"]),
-    lucyPlatform: normalizeHeader(headers["x-lucy-platform"])
+    lucySessionId:
+      resolveHeaderPairOrReject400(headers, "X-Gateway-Session-Id", "x-lucy-session-id")
+      || normalizeHeader(headers["mcp-session-id"]),
+    lucyPlatform: resolveHeaderPairOrReject400(headers, "X-Gateway-Platform", "x-lucy-platform") ?? undefined
   };
 }
 
@@ -3137,7 +3148,8 @@ const LUCY_QUERY_DETAIL_OR_MEASURES_HINT =
 const LUCY_QUERY_DETAIL_TRUE_ROWS_HINT =
   "True detail retrieval requires a governed source grain (overlay grain or manifest primary-key grain). Declare grain on the source, or pass business measures for analysis. Legacy aggregate technical projection is available only with LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1.";
 
-const LUCY_DETAIL_COUNT_MEASURE_NAME = "_lucy_detail_count";
+/** REQ-0262 SC-08 — neutral compiled technical count column (stripped before response). */
+const DETAIL_ROW_COUNT_MEASURE_NAME = "_detail_row_count";
 
 type LucyDetailGrainOrigin = DetailGrainOrigin;
 
@@ -3330,7 +3342,7 @@ function prepareLucyQueryForUpstream(
   if (lucyDetailTechnicalProjectionEnabled()) {
     const injectedMeasure = {
       expr: `count(${parts.source}.${parts.column})`,
-      name: LUCY_DETAIL_COUNT_MEASURE_NAME
+      name: DETAIL_ROW_COUNT_MEASURE_NAME
     };
     return {
       args: {
@@ -3377,7 +3389,7 @@ function prepareLucyQueryForUpstream(
   const grainAnchor = grainFields[0]!;
   const injectedMeasure = {
     expr: `count(${grainAnchor})`,
-    name: LUCY_DETAIL_COUNT_MEASURE_NAME
+    name: DETAIL_ROW_COUNT_MEASURE_NAME
   };
   return {
     args: {
@@ -4336,7 +4348,7 @@ export function staticCoreRuleLines(options: {
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
-    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_lucy_detail_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
+    "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
@@ -8678,7 +8690,7 @@ async function handlePostTraced(
   circuitAttempt: { permit?: ConnectionCircuitPermit }
 ): Promise<void> {
   const sessionId = normalizeHeader(req.headers["mcp-session-id"]);
-  const explicitTurnId = normalizeHeader(req.headers["x-lucy-turn-id"]);
+  const explicitTurnId = resolveHeaderPairOrReject400(req.headers, "X-Gateway-Turn-Id", "x-lucy-turn-id") ?? undefined;
   const { identity, body } = admitted;
   let requestContextTask: string | undefined;
   const networkMeta = extractRequestClientMeta(req);
@@ -11169,7 +11181,7 @@ async function buildDenialRepairPayload(
       let budgetDecision = await questionBudget.consumePersisted(
         executionTurnId,
         Date.now(),
-        normalizeHeader(req.headers["x-lucy-question-continue"]),
+        resolveHeaderPairOrReject400(req.headers, "X-Gateway-Question-Continue", "x-lucy-question-continue") ?? undefined,
         budgetScope,
         consumeOpts
       );
@@ -15151,7 +15163,7 @@ async function handleSourceAmbiguityHostConfirm(
   }
   const sessionHeader =
     normalizeHeader(req.headers["mcp-session-id"])
-    || normalizeHeader(req.headers["x-lucy-session-id"]);
+    || (resolveHeaderPairOrReject400(req.headers, "X-Gateway-Session-Id", "x-lucy-session-id") ?? undefined);
   const identify = await identifyBearer(req.headers.authorization, sessionHeader);
   if (!identify.ok) {
     const body = JSON.stringify({ error: "Unauthorized" });
@@ -15159,7 +15171,13 @@ async function handleSourceAmbiguityHostConfirm(
     res.end(body);
     return true;
   }
-  const hostAttestation = normalizeHeader(req.headers[LUCY_HOST_ATTESTATION_HEADER]);
+  const hostAttestation =
+    resolveHeaderPairOrReject400(
+      req.headers,
+      GATEWAY_HOST_ATTESTATION_HEADER,
+      LUCY_HOST_ATTESTATION_HEADER,
+      { sensitive: true }
+    ) ?? undefined;
   const hostAdmit = admitHostConfirmRequest({
     identity: identify.identity,
     hostAttestationHeader: hostAttestation
@@ -15168,7 +15186,7 @@ async function handleSourceAmbiguityHostConfirm(
     const body = JSON.stringify({
       error: "Forbidden",
       reason: hostAdmit.reason,
-      detail: "Source confirmation requires actorKind=person and x-lucy-host-attestation"
+      detail: "Source confirmation requires actorKind=person and X-Gateway-Host-Attestation"
     });
     res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
     res.end(body);
@@ -15342,6 +15360,32 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     };
     res.once("finish", settleTransport);
     res.once("close", settleTransport);
+
+    // REQ-0262 SC-02: conflicting canonical/legacy inbound gateway headers fail
+    // closed before admission. Error body/log carry header names + code only.
+    try {
+      assertNoAmbiguousInboundGatewayHeaders(req.headers);
+    } catch (error) {
+      if (error instanceof AmbiguousProtocolHeaderError) {
+        console.warn("[mcp-proxy] AMBIGUOUS_PROTOCOL_HEADER", ambiguousHeaderLogFields(error));
+        const body = JSON.stringify({
+          ok: false,
+          error: {
+            code: AMBIGUOUS_PROTOCOL_HEADER,
+            message: "协议头取值冲突，请求已拒绝",
+            detail: error.detail
+          }
+        });
+        res.writeHead(400, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+          "content-length": Buffer.byteLength(body)
+        });
+        res.end(body);
+        return;
+      }
+      throw error;
+    }
 
     if (req.method === "POST") {
       const pending = waitForTableReload(res);

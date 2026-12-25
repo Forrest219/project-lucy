@@ -31,7 +31,7 @@ export class ApiError extends Error {
   requestId?: string;
   serverTiming?: string;
   retryAfterSeconds?: number;
-  /** `X-Lucy-Busy-Reason` of a 503 (fixed enum, diagnostics only — never user-visible). */
+  /** `X-Console-Busy-Reason` (legacy `X-Lucy-Busy-Reason`) of a 503 (fixed enum, diagnostics only). */
   busyReason?: string;
 
   constructor(error: ApiFailure["error"], data?: unknown) {
@@ -111,7 +111,9 @@ function attachResponseMeta(error: ApiError, response: Response): ApiError {
   error.serverTiming = responseHeader(response, "server-timing") ?? undefined;
   const retryAfter = parseRetryAfterSeconds(responseHeader(response, "retry-after"));
   if (retryAfter !== undefined) error.retryAfterSeconds = retryAfter;
-  const busyReason = responseHeader(response, "x-lucy-busy-reason")?.trim();
+  const busyReason =
+    responseHeader(response, "x-console-busy-reason")?.trim()
+    || responseHeader(response, "x-lucy-busy-reason")?.trim();
   if (busyReason) error.busyReason = busyReason;
   return error;
 }
