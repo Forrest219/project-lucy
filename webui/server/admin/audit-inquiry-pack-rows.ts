@@ -57,7 +57,7 @@ export function* iterateInquiryPackCallRowsBatches(
   database: Database.Database,
   filter: { conditions: readonly string[]; params: Record<string, unknown> },
   turnIds: readonly string[],
-  batchSize = 1500
+  batchSize = 250
 ): Generator<QueryRow[], void, unknown> {
   if (turnIds.length === 0) return;
   const matchesReportedTurn = turnIds.includes("")

@@ -13,7 +13,8 @@ const INDEX_DEFINITIONS = {
   idx_al_ts_duration: `CREATE INDEX IF NOT EXISTS idx_al_ts_duration ON access_log(ts, duration_ms)`,
   idx_al_probe_turn: `CREATE INDEX IF NOT EXISTS idx_al_probe_turn ON access_log(lucy_turn_id, id) WHERE call_access_class = 'probe'`,
   idx_al_probe_id: `CREATE INDEX IF NOT EXISTS idx_al_probe_id ON access_log(id) WHERE call_access_class = 'probe'`,
-  idx_al_trace_cover: `CREATE INDEX IF NOT EXISTS idx_al_trace_cover ON access_log(ts, id, tool, outcome, primary_status, call_access_class, sql_sent, sql_exec, response_truncated, lucy_platform, (tables IS NOT NULL))`
+  idx_al_trace_cover: `CREATE INDEX IF NOT EXISTS idx_al_trace_cover ON access_log(ts, id, tool, outcome, primary_status, call_access_class, sql_sent, sql_exec, response_truncated, lucy_platform, (tables IS NOT NULL))`,
+  idx_al_assoc_ts: `CREATE INDEX IF NOT EXISTS idx_al_assoc_ts ON access_log(association_status, ts, id)`
 };
 
 const startedAt = Date.now();
@@ -47,6 +48,12 @@ try {
     try {
       console.log(`[audit-index-maintenance] start ${indexName} on ${dbPath}`);
       database.exec(sql);
+      // Planner stats for the new index (bounded to this index, not the whole DB).
+      try {
+        database.exec(`ANALYZE ${indexName}`);
+      } catch {
+        /* optional */
+      }
       created.push(indexName);
       console.log(`[audit-index-maintenance] complete ${indexName} in ${Date.now() - startedAt}ms`);
     } catch (error) {

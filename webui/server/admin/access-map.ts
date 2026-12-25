@@ -71,7 +71,7 @@ import { buildMetricWindow, type MetricWindow } from "./metric-window.js";
 import {
   ACCESS_MAP_DEFAULT_ACCESS_GRADE,
   ACCESS_MAP_DEFAULT_INQUIRY_KIND,
-  defaultEnsureInquiryRebuild,
+  NOOP_INQUIRY_REBUILD,
   isAccessGradeFilterParam,
   isInquiryKindFilterParam,
   runAccessMapInquiryRebuild,
@@ -2249,13 +2249,14 @@ export function createAdminAccessMapProvider(
   options: AdminAccessMapProviderOptions = {}
 ): AccessMapProvider {
   const customCompileRole = options.compileRole;
-  const ensureInquiryRebuild: EchoRebuildFn =
+  // Production (no injected DB/hook) passes `undefined` so
+  // `runAccessMapInquiryRebuild` uses `defaultEnsureInquiryRebuild` directly and
+  // skips the main-thread `SELECT DISTINCT user_id` window scan.
+  const ensureInquiryRebuild: EchoRebuildFn | undefined =
     options.ensureInquiryRebuild ??
     (options.openAuditDb
-      ? async () => {
-          /* Injected audit DB owns inferred_* rows; production uses defaultEnsureInquiryRebuild. */
-        }
-      : defaultEnsureInquiryRebuild);
+      ? NOOP_INQUIRY_REBUILD
+      : undefined);
 
   return {
     async loadGrantSide(): Promise<AccessMapGrantSide> {

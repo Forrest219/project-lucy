@@ -21,6 +21,7 @@ import {
   countUnconfirmedCalls,
   resolveTurnsBatch,
   RESOLVE_TURNS_CHUNK_SIZE,
+  sqliteHasIndex,
   type EchoFilter
 } from "./access-map-echo.js";
 import type { AccessMapAuditRow, AccessMapPermissionSnapshot } from "./access-map.js";
@@ -183,14 +184,20 @@ export function runAccessMapReadCore(
   const tokenClause = input.tokenLabel !== null ? " AND al.token_label = ?" : "";
   const rowQueryParams: unknown[] = [input.window.startIso, input.window.endIso];
   if (input.tokenLabel !== null) rowQueryParams.push(input.tokenLabel);
+  // ASPG-08: CROSS JOIN pins `al` as the driving table; `INDEXED BY` (when the
+  // maintenance index exists) guarantees the association_status + ts range scan
+  // instead of a 250k-row heap scan under wide-window ANALYZE stats.
+  const indexHint = sqliteHasIndex(db as unknown as Parameters<typeof sqliteHasIndex>[0], "idx_al_assoc_ts")
+    ? " INDEXED BY idx_al_assoc_ts"
+    : "";
   const rawRows = db
     .prepare(
       `SELECT al.id AS call_id, al.user_id, al.matched_role_id, al.role_ids,
               al.token_label, al.outcome, al.ts, al.permission_snapshot_hash,
               al.capability_digest, al.eval_mark, al.tool, al.lucy_turn_id,
               als.connection_id, als.schema_name, als.source_name
-       FROM access_log al
-       JOIN access_log_sources als ON als.access_log_id = al.id
+       FROM access_log al${indexHint}
+       CROSS JOIN access_log_sources als ON als.access_log_id = al.id
        WHERE al.ts >= ? AND al.ts < ?
          AND al.association_status = 'confirmed'${tokenClause}`
     )
@@ -216,7 +223,7 @@ export function runAccessMapReadCore(
   const tokenRawRows = db
     .prepare(
       `SELECT token_label, COUNT(DISTINCT id) AS calls, MAX(ts) AS last_used
-       FROM access_log
+       FROM access_log${indexHint}
        WHERE ts >= ? AND ts < ?
          AND association_status = 'confirmed'
          AND token_label IS NOT NULL

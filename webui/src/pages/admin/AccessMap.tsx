@@ -824,22 +824,25 @@ export function AccessMap() {
               />
             </>
           ) : response.nodes.length === 0 ? (
-            <div className="pl-notice" data-testid="access-map-empty">
-              {hasScopeFilter ? (
-                <p className="text-sm notranslate" translate="no">
-                  当前筛选范围内没有匹配的关系。
-                </p>
-              ) : (
-                <>
+            <>
+              <div className="pl-notice" data-testid="access-map-empty">
+                {hasScopeFilter ? (
                   <p className="text-sm notranslate" translate="no">
-                    尚无 Agent 授权关系。
+                    当前筛选范围内没有匹配的关系。
                   </p>
-                  <Link to="/admin/agents" className="mt-1 inline-block underline notranslate" translate="no">
-                    前往 Agent 凭据
-                  </Link>
-                </>
-              )}
-            </div>
+                ) : (
+                  <>
+                    <p className="text-sm notranslate" translate="no">
+                      尚无 Agent 授权关系。
+                    </p>
+                    <Link to="/admin/agents" className="mt-1 inline-block underline notranslate" translate="no">
+                      前往 Agent 凭据
+                    </Link>
+                  </>
+                )}
+              </div>
+              {residentLine}
+            </>
           ) : (
             <>
               <AccessMapLegend />

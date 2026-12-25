@@ -7,6 +7,9 @@
  * - `idx_al_probe_turn` — partial covering index for reported turn probe checks
  * - `idx_al_probe_id` — partial covering index for inferred turn probe checks
  * - `idx_al_trace_cover` — covering index for calls summary + native facets
+ * - `idx_al_assoc_ts` — association-status + window scans for the access map
+ *   (REQ-0314 PR2 ASPG-08: avoids 4× full-heap scans over `association_status`
+ *   + `ts` windows)
  *
  * Small audit DBs (<= 50,000 access_log rows / `:memory:`) create missing
  * indexes synchronously. Large existing DBs defer creation to a single
@@ -22,6 +25,8 @@ export const TS_DURATION_INDEX_NAME = "idx_al_ts_duration";
 export const PROBE_TURN_INDEX_NAME = "idx_al_probe_turn";
 export const PROBE_ID_INDEX_NAME = "idx_al_probe_id";
 export const TRACE_COVER_INDEX_NAME = "idx_al_trace_cover";
+/** REQ-0314 PR2 ASPG-08: access-map window scans by association_status + ts. */
+export const ASSOC_TS_INDEX_NAME = "idx_al_assoc_ts";
 /** REQ-0314 T7: bounded-window `/api/admin/audit/sources` GROUP BY index. */
 export const SOURCES_TS_INDEX_NAME = "idx_als_ts";
 
@@ -47,6 +52,10 @@ export const AUDIT_TRACE_INDEX_DEFINITIONS: readonly AuditTraceIndexDefinition[]
   {
     name: TRACE_COVER_INDEX_NAME,
     sql: `CREATE INDEX IF NOT EXISTS ${TRACE_COVER_INDEX_NAME} ON access_log(ts, id, tool, outcome, primary_status, call_access_class, sql_sent, sql_exec, response_truncated, lucy_platform, (tables IS NOT NULL))`
+  },
+  {
+    name: ASSOC_TS_INDEX_NAME,
+    sql: `CREATE INDEX IF NOT EXISTS ${ASSOC_TS_INDEX_NAME} ON access_log(association_status, ts, id)`
   }
 ];
 
@@ -114,6 +123,13 @@ function createIndexesSynchronously(
   for (const definition of definitions) {
     try {
       database.exec(definition.sql);
+      // Give the planner stats for the newly created index so it can pick it
+      // over a full heap scan on the very next query.
+      try {
+        database.exec(`ANALYZE ${definition.name}`);
+      } catch {
+        /* ANALYZE is optional; index remains usable without stats */
+      }
     } catch (error) {
       console.warn(
         `[audit-index-maintenance] sync create failed for ${definition.name}: ${error instanceof Error ? error.message : String(error)}`

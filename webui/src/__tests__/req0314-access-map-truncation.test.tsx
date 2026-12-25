@@ -217,4 +217,22 @@ describe("REQ-0314 E16 — AccessMap truncation disclosure", () => {
     expect(error.textContent).toContain("访问关系图计算任务较多");
     expect(screen.getByTestId("access-map-error-retry")).toBeInTheDocument();
   });
+
+  it("renders the resident decision line in the empty-node map state (E18)", async () => {
+    stubAccessMap(
+      makeResponse({
+        nodes: [],
+        edges: [],
+        render: { nodes: [], edges: [], folded: { nodes: 0, edges: 0 } }
+      })
+    );
+    renderPage("/admin/access-map?window=720h");
+    await screen.findByTestId("access-map-empty");
+    const resident = await screen.findByTestId("access-map-resident-line");
+    expect(resident.textContent).toContain("2026-10-18T00:00:00.000Z");
+    expect(resident.textContent).toContain("2026-10-25T00:00:00.000Z");
+    expect(resident.textContent).toContain("cfg-1");
+    expect(resident.textContent).toContain("pol-1");
+    expect(screen.getByTestId("access-map-window-range")).toBeInTheDocument();
+  });
 });

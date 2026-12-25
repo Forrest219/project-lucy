@@ -1320,4 +1320,78 @@ users:
     expect(scopeRows.every((row) => row.user_id === "agent-1")).toBe(true);
     db.close();
   });
+
+  it("reconciliation keyset SQL uses idx_al_ts and never full-table scans access_log", async () => {
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY,
+        ts TEXT NOT NULL,
+        ledger_seq INTEGER
+      );
+      CREATE INDEX idx_al_ts ON access_log(ts);
+    `);
+    const insert = db.prepare(
+      `INSERT INTO access_log (id, ts, ledger_seq) VALUES (?, ?, ?)`
+    );
+    db.transaction(() => {
+      for (let index = 1; index <= 40; index += 1) {
+        insert.run(
+          index,
+          new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString(),
+          index
+        );
+      }
+    })();
+    db.exec("ANALYZE");
+
+    const start = new Date(Date.UTC(2026, 0, 1, 0, 0, 0)).toISOString();
+    const end = new Date(Date.UTC(2026, 0, 1, 0, 1, 0)).toISOString();
+    const captured: Array<{ sql: string; args: unknown[] }> = [];
+    const originalPrepare = db.prepare.bind(db);
+    (db as unknown as { prepare: (sql: string) => unknown }).prepare = (sql: string) => {
+      const statement = originalPrepare(sql);
+      const originalAll = statement.all.bind(statement);
+      (statement as unknown as { all: (...args: unknown[]) => unknown }).all = (
+        ...args: unknown[]
+      ) => {
+        captured.push({ sql, args });
+        return originalAll(...args);
+      };
+      return statement;
+    };
+    try {
+      await selectAccessLogRowsBatched(db, {
+        where: "ts >= ? AND ts < ?",
+        params: [start, end],
+        rowBound: 100,
+        watermarkSeq: 100,
+        batchSize: 2
+      });
+      await collectUnplaceableRowIdsBatched(db, {
+        where: "ts >= ? AND ts < ?",
+        params: [start, end],
+        columns: new Set<string>(ACCESS_LOG_SELECT_COLUMNS),
+        batchSize: 2
+      });
+    } finally {
+      (db as unknown as { prepare: typeof originalPrepare }).prepare = originalPrepare;
+    }
+
+    const unique = new Map<string, unknown[]>();
+    for (const entry of captured) {
+      if (/\bFROM access_log\b/i.test(entry.sql)) unique.set(entry.sql, entry.args);
+    }
+    expect([...unique.keys()].some((sql) => /ledger_seq\s*<=\s*\?/.test(sql))).toBe(true);
+    expect([...unique.keys()].some((sql) => /ledger_seq\s+IS\s+NULL/i.test(sql))).toBe(true);
+    for (const [sql, args] of unique) {
+      const planRows = originalPrepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args) as Array<{
+        detail: string;
+      }>;
+      const planText = planRows.map((row) => row.detail).join(" | ");
+      expect(planText, sql).toContain("USING INDEX idx_al_ts");
+      expect(planText, sql).not.toMatch(/\bSCAN\s+access_log\b/i);
+    }
+    db.close();
+  });
 });

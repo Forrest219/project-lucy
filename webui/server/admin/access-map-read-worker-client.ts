@@ -63,7 +63,7 @@ export function accessMapReadWorkerMaxHeapMb(): number {
 
 export function accessMapReadWorkerTimeoutMs(): number {
   const raw = Number(process.env.LUCY_ACCESS_MAP_WORKER_TIMEOUT_MS);
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 10_000;
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 20_000;
 }
 
 function createWorker(maxOldGenerationSizeMb: number, onExit: () => void): Worker {

@@ -5,6 +5,7 @@
  * 本模块不另造口径。分母＝截止序号 S 以内、`derivation_version = 'v2p5-2'` 的行。
  */
 import type Database from "better-sqlite3";
+import { yieldToEventLoop } from "./yield-slices.js";
 import { createHash } from "node:crypto";
 import {
   SPAN_DERIVATION_VERSION,
@@ -37,8 +38,6 @@ export type SpansCsv = { csv: string; rowCount: number; sha256: string; unsequen
 
 /** 每块处理的流水行数；块与块之间让出事件循环（10 万 trace 下单块阻塞需远低于 `/api/livez` 门槛）。 */
 export const SPAN_EXPORT_CHUNK_ROWS = 2000;
-
-const yieldToEventLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 type ChunkOptions = { chunkSize?: number };
 

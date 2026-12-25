@@ -115,6 +115,9 @@ type EchoDb = {
 
 export type EchoRebuildFn = (input: { db: EchoDb; userIds: string[] }) => Promise<void>;
 
+/** Injected-DB no-op rebuild (owns its own inferred_* rows); ignores `userIds`. */
+export const NOOP_INQUIRY_REBUILD: EchoRebuildFn = async () => undefined;
+
 /** Batch size for chunked IN (...) turn resolution (keeps SQLite bindings bounded). */
 export const RESOLVE_TURNS_CHUNK_SIZE = 400;
 
@@ -315,6 +318,19 @@ export function resolveTurnsBatch(
   return result;
 }
 
+/** Probe for an index so `INDEXED BY` is only emitted when it actually exists. */
+export function sqliteHasIndex(db: EchoDb, name: string): boolean {
+  try {
+    return (
+      db
+        .prepare("SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = ? LIMIT 1")
+        .get(name) !== undefined
+    );
+  } catch {
+    return false;
+  }
+}
+
 function collectWindowUserIds(db: EchoDb, startIso: string): string[] {
   const cutoff = new Date(
     Date.now() - INFERRED_TURN_REBUILD_LOOKBACK_HOURS * 60 * 60 * 1000
@@ -339,20 +355,28 @@ export function loadCandidateRowsWithSources(
 ): EchoCandidateRow[] {
   // 两个片段都是常量，不拼接外部输入。token 过滤按需拼接：
   // `(? IS NULL OR al.token_label = ?)` 会阻止 SQLite 使用 idx_al_ts 时间范围索引。
+  // `IS NOT 'confirmed'` is true for NULL and any non-confirmed value (same
+  // semantics as `IS NULL OR <> 'confirmed'`) and lets SQLite use
+  // `idx_al_assoc_ts (association_status, ts, id)` instead of a heap scan.
   const associationClause =
     association === "confirmed"
       ? "al.association_status = 'confirmed'"
-      : "(al.association_status IS NULL OR al.association_status <> 'confirmed')";
+      : "al.association_status IS NOT 'confirmed'";
   const tokenClause = f.tokenLabel !== null ? " AND al.token_label = ?" : "";
   const params: unknown[] = [f.window.startIso, f.window.endIso];
   if (f.tokenLabel !== null) params.push(f.tokenLabel);
+  // ASPG-08: force the association_status + ts index when present so wide
+  // windows never fall back to a full heap scan under ANALYZE stats.
+  const indexHint = sqliteHasIndex(db, "idx_al_assoc_ts")
+    ? " INDEXED BY idx_al_assoc_ts"
+    : "";
   // `EXISTS` keeps the dedupe semantics of the old JOIN + DISTINCT while
   // letting SQLite drive from idx_al_ts (DISTINCT/GROUP BY over the join made
   // the planner fall back to a full SCAN of access_log).
   const rows = db
     .prepare(
       `SELECT al.id AS call_id, al.user_id, al.tool, al.outcome, al.lucy_turn_id
-       FROM access_log al
+       FROM access_log al${indexHint}
        WHERE al.ts >= ? AND al.ts < ?
          AND ${associationClause}${tokenClause}
          AND EXISTS (
@@ -389,7 +413,15 @@ export async function runAccessMapInquiryRebuild(
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   const ensure = ensureInquiryRebuild ?? defaultEnsureInquiryRebuild;
   try {
-    const userIds = collectWindowUserIds(db, f.window.startIso);
+    // REQ-0314 PR2 ASPG-08: the production default rebuild (and the injected-DB
+    // no-op) is watermark-driven and ignores `userIds`. Collecting
+    // `SELECT DISTINCT user_id ... WHERE ts >= ?` on the 2C/2Gi scale DB ran a
+    // 250k-row synchronous scan on the main event loop before the read-only
+    // worker was even dispatched (stalling `/api/livez`). Only an injected
+    // rebuild hook that actually consumes userIds pays for collection.
+    const consumesUserIds =
+      ensureInquiryRebuild !== undefined && ensureInquiryRebuild !== NOOP_INQUIRY_REBUILD;
+    const userIds = consumesUserIds ? collectWindowUserIds(db, f.window.startIso) : [];
     await ensure({ db, userIds });
     return { ok: true };
   } catch {

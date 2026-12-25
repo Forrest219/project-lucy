@@ -67,6 +67,7 @@ import {
   proveInquiryAsOfS,
   readSourceRowsForCalls,
   reconcileTokens,
+  type SourceRow,
   type AccessLogRow,
   type ActiveTokenObservation,
   type ConfiguredTokenIdentity,
@@ -79,6 +80,7 @@ import {
   inquirySummaryRowFrom,
   tableListRowsFrom
 } from "./reconciliation-csv.js";
+import { yieldToEventLoop } from "./yield-slices.js";
 import {
   buildCompletenessExplanation,
   type CompletenessExplanationInput
@@ -94,6 +96,29 @@ import {
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 500;
+
+/**
+ * REQ-0314 PR2 ASPG-11: chunked + macrotask-yielding wrapper around
+ * `readSourceRowsForCalls` so a wide reconciliation window never issues 65
+ * synchronous `IN (...)` source queries in a single event-loop tick.
+ */
+async function readSourceRowsForCallsYielding(
+  database: import("better-sqlite3").Database,
+  callIds: number[],
+  seqUpperBound?: number
+): Promise<SourceRow[]> {
+  if (callIds.length === 0) return [];
+  const rows: SourceRow[] = [];
+  const CHUNK = 250;
+  for (let start = 0; start < callIds.length; start += CHUNK) {
+    rows.push(
+      ...readSourceRowsForCalls(database, callIds.slice(start, start + CHUNK), seqUpperBound)
+    );
+    await yieldToEventLoop();
+  }
+  rows.sort((a, b) => a.id - b.id);
+  return rows;
+}
 
 type ReconciliationMode = "complete" | "diagnostic";
 
@@ -602,7 +627,7 @@ async function collectUsageRows(
         protocol: isProtocolTool(tool)
       });
     }
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    await yieldToEventLoop();
   }
 
   return {
@@ -804,14 +829,14 @@ async function buildClosureExportData(input: {
       limit
     });
     const sourcesAll = groupSourceRowsByCall(
-      readSourceRowsForCalls(
+      await readSourceRowsForCallsYielding(
         database,
         usage.scopeRows.map((row) => row.id),
         bundle.context.watermarkSeq
       )
     );
     const sourcesPage = groupSourceRowsByCall(
-      readSourceRowsForCalls(
+      await readSourceRowsForCallsYielding(
         database,
         page.items.map((row) => row.id),
         bundle.context.watermarkSeq
@@ -1067,7 +1092,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         // 完整表排行（Spec §3.4／§4.2）：与问询详情共用同一份表身份推导。
         // 读的是**同一批已筛选、已回放的范围行**，不另起一次查询，也不另造一套口径。
         const sourcesByCall = groupSourceRowsByCall(
-          readSourceRowsForCalls(
+          await readSourceRowsForCallsYielding(
             database,
             rows.scopeRows.map((row) => row.id),
             bundle.context.watermarkSeq

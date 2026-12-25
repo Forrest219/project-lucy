@@ -56,7 +56,7 @@ let jobSeq = 0;
 
 export function auditSourcesWorkerTimeoutMs(): number {
   const raw = Number(process.env.LUCY_AUDIT_SOURCES_WORKER_TIMEOUT_MS);
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 8_000;
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 15_000;
 }
 
 function createWorker(maxOldGenerationSizeMb: number, onExit: () => void): Worker {

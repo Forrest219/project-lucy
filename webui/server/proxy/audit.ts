@@ -1366,6 +1366,36 @@ async function getDb(): Promise<Database.Database> {
     -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
+  // REQ-0314 PR2 ASPG-08: access-map window index
+  // `idx_al_assoc_ts ON access_log(association_status, ts, id)`.
+  // Small/new DBs build it synchronously; large existing DBs (> 50k rows)
+  // leave it to `ensureAuditTraceIndexes`, which schedules the unref'd
+  // background index worker so startup stays non-blocking.
+  try {
+    const exists =
+      db
+        .prepare(
+          "SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = 'idx_al_assoc_ts' LIMIT 1"
+        )
+        .get() !== undefined;
+    if (!exists) {
+      const sample = db
+        .prepare("SELECT COUNT(*) AS cnt FROM (SELECT 1 FROM access_log LIMIT 50001)")
+        .get() as { cnt?: number } | undefined;
+      if (Number(sample?.cnt ?? 0) <= 50_000) {
+        db.exec(
+          "CREATE INDEX IF NOT EXISTS idx_al_assoc_ts ON access_log(association_status, ts, id)"
+        );
+        try {
+          db.exec("ANALYZE idx_al_assoc_ts");
+        } catch {
+          /* ANALYZE optional */
+        }
+      }
+    }
+  } catch {
+    /* index maintenance below retries the definition */
+  }
   // REQ-0314 T3 (OQ-2 option A): small DBs build synchronously; large DBs
   // schedule an unref'd worker so startup/readyz stay non-blocking.
   ensureAuditTraceIndexes(db, dbPath);

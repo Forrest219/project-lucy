@@ -6,10 +6,15 @@ import { safeWrite } from "../fs-safe.js";
 import { getEvalDb } from "./db.js";
 import { loadContentPaths } from "../paths.js";
 import { getAuditDb } from "../admin/audit.js";
-import { defaultUsageConditionSql } from "../proxy/usage-classification.js";
+import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
+import { clientFamily, runMonitorFieldCore } from "./monitor-field-core.js";
+import {
+  MonitorFieldOverloadedError,
+  MonitorFieldTimeoutError,
+  spawnMonitorFieldWorker
+} from "./monitor-field-worker-client.js";
 
-/** Spec 189 §4.1 — the single Default Usage condition. */
-const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
+export { clientFamily };
 
 export type MonitorThreshold = {
   domain: string;
@@ -247,60 +252,67 @@ export function registerMonitorRoutes(app: FastifyInstance) {
     return { ok: true, data: { written: true } };
   });
 
-  app.get<{ Querystring: { domain?: string; days?: string } }>("/api/eval/monitor/field", async (request) => {
-    const projectRoot = await resolveProjectRoot();
-    const config = await readMonitorConfig(projectRoot);
-    const domain = request.query.domain ?? "";
-    const roleIds = config.domains[domain]?.roleIds ?? [];
-    if (roleIds.length === 0) {
-      return { ok: true, data: { bound: false, message: "尚未为该评测域绑定角色", rows: [] } };
+  app.get<{ Querystring: { domain?: string; days?: string } }>(
+    "/api/eval/monitor/field",
+    async (request, reply) => {
+      const projectRoot = await resolveProjectRoot();
+      const config = await readMonitorConfig(projectRoot);
+      const domain = request.query.domain ?? "";
+      const roleIds = config.domains[domain]?.roleIds ?? [];
+      if (roleIds.length === 0) {
+        return { ok: true, data: { bound: false, message: "尚未为该评测域绑定角色", rows: [] } };
+      }
+      const days = Math.min(parseInt(request.query.days ?? "30", 10) || 30, 365);
+      const since = new Date(Date.now() - days * 86400_000).toISOString();
+      const auditDb = await getAuditDb();
+      const rawDbPath = (auditDb as unknown as { name?: unknown }).name;
+      const dbPath = typeof rawDbPath === "string" ? rawDbPath : "";
+      const isMemoryDb =
+        !dbPath ||
+        dbPath === ":memory:" ||
+        Boolean((auditDb as unknown as { memory?: unknown }).memory);
+      // Spec 189 §6 — the 「现场」panel counts Default Usage Calls: protocol
+      // events and default-view-excluded eval probes leave the panel, while the
+      // domain-bound Role population, the client-family aggregation, the empty
+      // state and the trend lines stay untouched.
+      // REQ-0314 PR2 ASPG-11: aggregate by (user_agent, outcome) in SQL inside
+      // a read-only Worker so a 365-day 1M-row GROUP BY never runs on the main
+      // event loop; `:memory:` fixtures fall back in-process.
+      const input = { since, roleIds };
+      try {
+        const rows = await withHeavyWorkPermit({
+          class: "audit_summary",
+          identity: "eval-monitor-field",
+          deadlineMs: 5_000,
+          ...(request.signal ? { signal: request.signal } : {}),
+          run: () =>
+            isMemoryDb
+              ? Promise.resolve(runMonitorFieldCore(input, auditDb))
+              : spawnMonitorFieldWorker({ dbPath, input }, { signal: request.signal }).result
+        });
+        return { ok: true, data: { bound: true, rows } };
+      } catch (error) {
+        if (
+          error instanceof WorkloadCapacityBusyError ||
+          error instanceof MonitorFieldTimeoutError ||
+          error instanceof MonitorFieldOverloadedError ||
+          (error as { code?: string })?.code === "HEAVY_WORK_ABORTED"
+        ) {
+          const retryAfter = 3;
+          reply.code(503);
+          reply.header("Retry-After", String(retryAfter));
+          reply.header("Cache-Control", "private, no-store");
+          return {
+            ok: false,
+            error: {
+              code: "EVAL_MONITOR_FIELD_BUSY",
+              message: "评测现场统计任务较多，请稍后重试。",
+              detail: { retryAfterSeconds: retryAfter }
+            }
+          };
+        }
+        throw error;
+      }
     }
-    const days = Math.min(parseInt(request.query.days ?? "30", 10) || 30, 365);
-    const since = new Date(Date.now() - days * 86400_000).toISOString();
-    const auditDb = await getAuditDb();
-    const placeholders = roleIds.map(() => "role_ids LIKE ?").join(" OR ");
-    const params = roleIds.map((roleId) => `%${roleId}%`);
-    // Spec 189 §6 — the 「现场」panel counts Default Usage Calls: protocol
-    // events and default-view-excluded eval probes leave the panel, while the
-    // domain-bound Role population, the client-family aggregation, the empty
-    // state and the trend lines stay untouched.
-    // REQ-0314 T9: aggregate by (user_agent, outcome) in SQL first; the JS
-    // layer only folds the small distinct set through `clientFamily()`.
-    const calls = auditDb.prepare(`
-      SELECT COALESCE(user_agent, '') AS user_agent,
-             COALESCE(outcome, '') AS outcome,
-             COUNT(*) AS cnt
-      FROM access_log
-      WHERE ts >= ? AND (${placeholders})
-        AND ${DEFAULT_USAGE_CONDITION}
-      GROUP BY 1, 2
-    `).all(since, ...params) as Array<{ user_agent: string; outcome: string; cnt: number }>;
-    const buckets = new Map<string, { calls: number; errors: number; denies: number }>();
-    for (const call of calls) {
-      const count = Number(call.cnt ?? 0);
-      if (count <= 0) continue;
-      const family = clientFamily(call.user_agent ?? "");
-      const bucket = buckets.get(family) ?? { calls: 0, errors: 0, denies: 0 };
-      bucket.calls += count;
-      if (call.outcome === "error") bucket.errors += count;
-      if (call.outcome === "denied") bucket.denies += count;
-      buckets.set(family, bucket);
-    }
-    const rows = [...buckets.entries()]
-      .filter(([, bucket]) => bucket.calls > 0)
-      .map(([family, bucket]) => ({
-        family,
-        calls: bucket.calls,
-        errorRate: bucket.calls > 0 ? bucket.errors / bucket.calls : 0,
-        denyRate: bucket.calls > 0 ? bucket.denies / bucket.calls : 0
-      }));
-    return { ok: true, data: { bound: true, rows } };
-  });
-}
-
-export function clientFamily(userAgent: string): "脚本客户端" | "对话客户端" | "其他" {
-  if (/^python/i.test(userAgent.trim())) return "脚本客户端";
-  const token = userAgent.trim().split(/[/\s]/)[0] ?? "";
-  if (token === "WorkBuddy" || token === "Codex" || token === "kscc-code" || token === "Claude") return "对话客户端";
-  return "其他";
+  );
 }

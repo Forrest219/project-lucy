@@ -25,6 +25,7 @@
  */
 
 import type Database from "better-sqlite3";
+import { yieldToEventLoop as yieldToEventLoopMacrotask } from "./yield-slices.js";
 import { isMcpProtocolMethod } from "../proxy/usage-classification.js";
 import { isQuestionDataTool } from "../proxy/question-experience.js";
 import type { AssociationStatus } from "../proxy/turn-correlation.js";
@@ -378,16 +379,12 @@ export function selectAccessLogRows(
 
 // ─── REQ-0314 T9: keyset batched cursor iteration + streaming as-of S proof ──
 
-export const RECONCILIATION_BATCH_SIZE = 1500;
+export const RECONCILIATION_BATCH_SIZE = 250;
 
 type BatchParams = readonly unknown[] | Record<string, unknown>;
 
 function isRecordParams(params: BatchParams): params is Record<string, unknown> {
   return !Array.isArray(params);
-}
-
-function yieldToEventLoopImmediate(): Promise<void> {
-  return new Promise((resolve) => setImmediate(resolve));
 }
 
 export type AccessLogBatchQueryOptions = {
@@ -470,8 +467,8 @@ export async function* iterateAccessLogRowsBatched(
     yield rows;
     const last = rows[rows.length - 1]!;
     cursor = { ts: String(last.ts), id: Number(last.id) };
+    await yieldToEventLoopMacrotask();
     if (rows.length < batchSize) break;
-    await yieldToEventLoopImmediate();
   }
 }
 
@@ -503,6 +500,12 @@ export async function selectAccessLogRowsBatched(
 /**
  * Keyset-batched version of "matched the filter but ledger position is
  * undeterminable" (`ledger_seq IS NULL`).
+ *
+ * REQ-0314 PR2 ASPG-11: iterate by `(ts ASC, id ASC)` over the window-filtered
+ * set so SQLite drives from `idx_al_ts` / the filter's time index. Ordering by
+ * `id ASC` with `id > ?` searched `INTEGER PRIMARY KEY` and scanned every row
+ * of a 1M-row DB when no unplaceable rows existed (the 15.9s stall). Returned
+ * ids are sorted numerically to preserve the previous output contract.
  */
 export async function collectUnplaceableRowIdsBatched(
   db: Database.Database,
@@ -517,33 +520,49 @@ export async function collectUnplaceableRowIdsBatched(
   const batchSize = input.batchSize ?? RECONCILIATION_BATCH_SIZE;
   const recordParams = isRecordParams(input.params);
   const ids: number[] = [];
-  let cursorId = 0;
+  let cursor: { ts: string; id: number } | null = null;
   while (true) {
-    let rows: Array<{ id: number }>;
+    let rows: Array<{ id: number; ts: string }>;
     if (recordParams) {
+      const params: Record<string, unknown> = {
+        ...(input.params as Record<string, unknown>),
+        batchLimit: batchSize
+      };
+      const cursorClause = cursor
+        ? " AND (ts > @cursorTs OR (ts = @cursorTs AND id > @cursorId))"
+        : "";
+      if (cursor) {
+        params.cursorTs = cursor.ts;
+        params.cursorId = cursor.id;
+      }
       rows = db
         .prepare(
-          `SELECT id FROM access_log
-            WHERE (${input.where}) AND ledger_seq IS NULL AND id > @cursorId
-            ORDER BY id ASC LIMIT @batchLimit`
+          `SELECT id, ts FROM access_log
+            WHERE (${input.where}) AND ledger_seq IS NULL${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT @batchLimit`
         )
-        .all({ ...(input.params as Record<string, unknown>), cursorId, batchLimit: batchSize }) as Array<{ id: number }>;
+        .all(params) as Array<{ id: number; ts: string }>;
     } else {
-      const params = input.params as readonly unknown[];
+      const params: unknown[] = [...(input.params as readonly unknown[])];
+      const cursorClause = cursor ? " AND (ts > ? OR (ts = ? AND id > ?))" : "";
+      if (cursor) params.push(cursor.ts, cursor.ts, cursor.id);
+      params.push(batchSize);
       rows = db
         .prepare(
-          `SELECT id FROM access_log
-            WHERE (${input.where}) AND ledger_seq IS NULL AND id > ?
-            ORDER BY id ASC LIMIT ?`
+          `SELECT id, ts FROM access_log
+            WHERE (${input.where}) AND ledger_seq IS NULL${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT ?`
         )
-        .all(...params, cursorId, batchSize) as Array<{ id: number }>;
+        .all(...params) as Array<{ id: number; ts: string }>;
     }
     if (rows.length === 0) break;
     for (const row of rows) ids.push(Number(row.id));
-    cursorId = Number(rows[rows.length - 1]!.id);
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    await yieldToEventLoopMacrotask();
     if (rows.length < batchSize) break;
-    await yieldToEventLoopImmediate();
   }
+  ids.sort((a, b) => a - b);
   return ids;
 }
 

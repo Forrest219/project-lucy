@@ -9,7 +9,7 @@
  */
 
 import { createHash, randomUUID } from "node:crypto";
-import { open, unlink } from "node:fs/promises";
+import { open, readdir, stat, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -172,6 +172,50 @@ export const DEFAULT_STREAMING_ZIP_MAX_BYTES = 64 * 1024 * 1024;
 export function newAuditExportTempZipPath(prefix = "lucy-audit-export-"): string {
   const dir = process.env.LUCY_AUDIT_EXPORT_TMP_DIR?.trim() || tmpdir();
   return path.join(dir, `${prefix}${randomUUID()}.zip`);
+}
+
+export const AUDIT_EXPORT_ORPHAN_MAX_AGE_MS = 60 * 60 * 1000;
+const AUDIT_EXPORT_TEMP_PATTERN = /^lucy-audit-export-.*\.zip$/;
+
+/**
+ * REQ-0314 PR2 ASPG-10: best-effort async sweep of stale `lucy-audit-export-*.zip`
+ * files left behind by a killed process (e.g. supervisor confirmed_stall).
+ * Uses only `node:fs/promises` (no sync I/O), never throws, and returns the
+ * number of removed files.
+ */
+export async function sweepStaleAuditExportTempZips(options: {
+  dirs?: readonly string[];
+  maxAgeMs?: number;
+  now?: () => number;
+} = {}): Promise<number> {
+  const dirs = new Set<string>(options.dirs ?? [tmpdir()]);
+  const envDir = process.env.LUCY_AUDIT_EXPORT_TMP_DIR?.trim();
+  if (envDir) dirs.add(envDir);
+  const maxAgeMs = options.maxAgeMs ?? AUDIT_EXPORT_ORPHAN_MAX_AGE_MS;
+  const now = options.now ?? Date.now;
+  let removed = 0;
+  for (const dir of dirs) {
+    let entries: string[];
+    try {
+      entries = await readdir(dir);
+    } catch {
+      continue;
+    }
+    for (const name of entries) {
+      if (!AUDIT_EXPORT_TEMP_PATTERN.test(name)) continue;
+      const full = path.join(dir, name);
+      try {
+        const info = await stat(full);
+        if (!info.isFile()) continue;
+        if (now() - info.mtimeMs < maxAgeMs) continue;
+        await unlink(full);
+        removed += 1;
+      } catch {
+        /* best-effort best-effort sweep: ignore races / permissions */
+      }
+    }
+  }
+  return removed;
 }
 
 const LOCAL_HEADER_SIZE = 30;

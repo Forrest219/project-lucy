@@ -2606,7 +2606,7 @@ function loadLinkedHandshakeRowsByTurnIds(
 function sendTempZipStream(
   reply: {
     send: (payload: unknown) => unknown;
-    raw?: { once?: (event: string, listener: () => void) => unknown };
+    raw?: { once?: (event: string, listener: () => void) => unknown; destroyed?: boolean };
   },
   tmpPath: string
 ): unknown {
@@ -2621,6 +2621,12 @@ function sendTempZipStream(
   stream.once("close", cleanup);
   stream.once("error", cleanup);
   reply.raw?.once?.("close", cleanup);
+  // Client already disconnected while the pack was being built: drop it now.
+  if (reply.raw?.destroyed) {
+    stream.destroy();
+    cleanup();
+    return undefined;
+  }
   try {
     return reply.send(stream);
   } catch (error) {
@@ -3955,11 +3961,19 @@ export async function buildTurnCsvForPackExport(
   };
   if (selectedAccessLogIds.length === 0) return headerOnly();
 
-  const rawCallRows = rowsByJsonEach<QueryRow>(
-    database,
-    `SELECT * FROM access_log WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id ASC`,
-    [...selectedAccessLogIds]
-  );
+  // REQ-0314 PR2 ASPG-10: read selected calls in 250-row batches with a
+  // macrotask yield between so large evidence packs stay off the stall path.
+  const rawCallRows: QueryRow[] = [];
+  for (let start = 0; start < selectedAccessLogIds.length; start += AUDIT_EXPORT_BATCH_SIZE) {
+    rawCallRows.push(
+      ...rowsByJsonEach<QueryRow>(
+        database,
+        `SELECT * FROM access_log WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id ASC`,
+        selectedAccessLogIds.slice(start, start + AUDIT_EXPORT_BATCH_SIZE)
+      )
+    );
+    await yieldToEventLoop();
+  }
   const selectedSet = new Set(selectedAccessLogIds);
   const turnIds = new Set<string>();
   for (const row of rawCallRows) {
@@ -3969,14 +3983,17 @@ export async function buildTurnCsvForPackExport(
     if (record.original_turn_id) turnIds.add(record.original_turn_id);
   }
   try {
-    const links = rowsByJsonEach<{ inferred_turn_id: string }>(
-      database,
-      `SELECT DISTINCT inferred_turn_id FROM inferred_turn_access_logs
-       WHERE access_log_id IN (SELECT value FROM json_each(?))`,
-      [...selectedAccessLogIds]
-    );
-    for (const link of links) {
-      if (link.inferred_turn_id) turnIds.add(link.inferred_turn_id);
+    for (let start = 0; start < selectedAccessLogIds.length; start += AUDIT_EXPORT_BATCH_SIZE) {
+      const links = rowsByJsonEach<{ inferred_turn_id: string }>(
+        database,
+        `SELECT DISTINCT inferred_turn_id FROM inferred_turn_access_logs
+         WHERE access_log_id IN (SELECT value FROM json_each(?))`,
+        selectedAccessLogIds.slice(start, start + AUDIT_EXPORT_BATCH_SIZE)
+      );
+      for (const link of links) {
+        if (link.inferred_turn_id) turnIds.add(link.inferred_turn_id);
+      }
+      await yieldToEventLoop();
     }
   } catch {
     // inferred join table optional on minimal audit fixtures
@@ -4024,7 +4041,10 @@ export async function buildTurnCsvForPackExport(
   const filterFacts = (facts: AccessFact[]) => facts.filter((f) => selectedSet.has(f.id));
   const built: TurnEntry[] = [];
 
+  let builtIndex = 0;
   for (const row of inferredRows) {
+    builtIndex += 1;
+    if (builtIndex % AUDIT_EXPORT_BATCH_SIZE === 0) await yieldToEventLoop();
     const facts = filterFacts(bundle.inferred.get(row.inferred_turn_id) ?? []);
     if (facts.length === 0) continue;
     built.push(
@@ -4051,7 +4071,10 @@ export async function buildTurnCsvForPackExport(
       )
     );
   }
+  let reportedIndex = 0;
   for (const row of reportedRows) {
+    reportedIndex += 1;
+    if (reportedIndex % AUDIT_EXPORT_BATCH_SIZE === 0) await yieldToEventLoop();
     const facts = filterFacts(bundle.reportedByTurn.get(row.turn_id) ?? []);
     if (facts.length === 0) continue;
     const accessLogIds = facts.map((fact) => fact.id);
@@ -4133,8 +4156,17 @@ export async function renderTurnCsvYielding(rows: TurnEntry[]): Promise<string> 
   return [header, ...bodies].join("\n");
 }
 
-/** REQ-0314 T8: keyset batch size for streaming turn/export iteration. */
-export const AUDIT_EXPORT_BATCH_SIZE = 1500;
+/**
+ * REQ-0314 PR2 ASPG-10: keyset batch size for streaming call/row exports.
+ * 250 rows keeps one synchronous SQLite + formatting tick well under the
+ * event-loop stall threshold on 2C/2Gi (~15–30 ms per batch).
+ */
+export const AUDIT_EXPORT_BATCH_SIZE = 250;
+/**
+ * REQ-0314 PR2 ASPG-10: turns/export hydrates each turn's linked calls in the
+ * same tick, so a smaller 100-turn batch bounds that work (~15–30 ms).
+ */
+export const TURN_EXPORT_BATCH_SIZE = 100;
 
 /**
  * REQ-0314 T8 — keyset batched turn iteration for CSV/ZIP exports.
@@ -4145,7 +4177,7 @@ export const AUDIT_EXPORT_BATCH_SIZE = 1500;
 export async function* auditTurnExportBatches(
   database: Database.Database,
   q: TurnFilterQuery,
-  batchSize = AUDIT_EXPORT_BATCH_SIZE
+  batchSize = TURN_EXPORT_BATCH_SIZE
 ): AsyncGenerator<TurnEntry[]> {
   const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
   const windowHours = parseWindowHours(q.hours);
@@ -4258,8 +4290,8 @@ export async function* auditTurnExportBatches(
       yield attachPresentedInquiries(database, built);
       const lastRow = pageRows[pageRows.length - 1]!;
       cursor = { startedAt: lastRow.startedAt, id: lastRow.id };
-      if (pageRows.length < batchSize) break;
       await yieldToEventLoop();
+      if (pageRows.length < batchSize) break;
     }
     return;
   }
@@ -4271,8 +4303,8 @@ export async function* auditTurnExportBatches(
     if (page.entries.length === 0) break;
     yield page.entries;
     offset += batchSize;
-    if (page.entries.length < batchSize || offset >= page.total) break;
     await yieldToEventLoop();
+    if (page.entries.length < batchSize || offset >= page.total) break;
   }
 }
 
@@ -5067,7 +5099,15 @@ export function registerAuditRoutes(app: FastifyInstance) {
     const database = await getAuditDb();
     const dbPath =
       (database as unknown as { name?: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
-    const cacheKey = `${dbPath}|${effectiveWindow.since}|${effectiveWindow.until}`;
+    // REQ-0314 PR2 scale UAT (ASPG-09): a defaulted window resolves `until` to
+    // `new Date().toISOString()` with millisecond precision, so keying by the
+    // resolved timestamps made every default-window call a cache miss. Key the
+    // default window by its fixed length instead; explicit windows still key
+    // by exact `since|until`.
+    const defaultDays = AUDIT_SOURCES_DEFAULT_WINDOW_HOURS / 24;
+    const cacheKey = effectiveWindow.defaulted
+      ? `${dbPath}|default|${defaultDays}d`
+      : `${dbPath}|${effectiveWindow.since}|${effectiveWindow.until}`;
 
     let result = getAuditSourcesFromCache(cacheKey);
     if (!result) {
@@ -5670,12 +5710,33 @@ export function registerAuditRoutes(app: FastifyInstance) {
       // row of the previous page so the second page can read row 10,001.
       const pageSize = Math.min(Math.max(parseInt(q.limit ?? "", 10) || auditExportMaxRows(), 1), auditExportMaxRows());
       const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
-      const where = resumed.conditions.length > 0 ? `WHERE ${resumed.conditions.join(" AND ")}` : "";
       // Fetch one extra row to learn whether a next page exists without
-      // dropping the overflow.
-      const fetched = database
-        .prepare(`SELECT * FROM access_log ${where} ORDER BY ts DESC, id DESC LIMIT @pageSizePlusOne`)
-        .all({ ...resumed.params, pageSizePlusOne: pageSize + 1 }) as QueryRow[];
+      // dropping the overflow. REQ-0314 PR2 ASPG-10: keyset-batched in 250-row
+      // slices with a macrotask yield between slices so `/api/livez` stays
+      // responsive while a 10k-row page is materialized.
+      const fetchLimit = pageSize + 1;
+      const fetched: QueryRow[] = [];
+      let exportCursor: { ts: string; id: number } | null = null;
+      while (fetched.length < fetchLimit) {
+        const batchConds = [...resumed.conditions];
+        const batchLimit = Math.min(AUDIT_EXPORT_BATCH_SIZE, fetchLimit - fetched.length);
+        const batchParams: Record<string, unknown> = { ...resumed.params, batchLimit };
+        if (exportCursor) {
+          batchConds.push("(ts < @cursorTs OR (ts = @cursorTs AND id < @cursorId))");
+          batchParams.cursorTs = exportCursor.ts;
+          batchParams.cursorId = exportCursor.id;
+        }
+        const batchWhere = batchConds.length > 0 ? `WHERE ${batchConds.join(" AND ")}` : "";
+        const batchRows = database
+          .prepare(`SELECT * FROM access_log ${batchWhere} ORDER BY ts DESC, id DESC LIMIT @batchLimit`)
+          .all(batchParams) as QueryRow[];
+        if (batchRows.length === 0) break;
+        fetched.push(...batchRows);
+        const lastBatch = batchRows[batchRows.length - 1]!;
+        exportCursor = { ts: String(lastBatch.ts), id: Number(lastBatch.id) };
+        await yieldToEventLoop();
+        if (batchRows.length < batchLimit) break;
+      }
       const hasMore = fetched.length > pageSize;
       const rows = await presentCallRowsYielding(database, hasMore ? fetched.slice(0, pageSize) : fetched);
       const last = fetched[pageSize - 1] ?? fetched[fetched.length - 1];
@@ -5691,8 +5752,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
         (async function* () {
           if (withBom) yield "\uFEFF";
           yield header;
-          for (let index = 0; index < rows.length; index += 500) {
-            const slice = rows.slice(index, index + 500);
+          for (let index = 0; index < rows.length; index += AUDIT_EXPORT_BATCH_SIZE) {
+            const slice = rows.slice(index, index + AUDIT_EXPORT_BATCH_SIZE);
             const rendered = renderAccessLogCsv(slice);
             yield `\n${rendered.slice(headerLen + 1)}`;
             await yieldToEventLoop();
@@ -5803,8 +5864,8 @@ export function registerAuditRoutes(app: FastifyInstance) {
           rowCount += presented.length;
           const last = rawBatch[rawBatch.length - 1]!;
           cursor = { ts: String(last.ts), id: Number(last.id) };
-          if (rawBatch.length < AUDIT_EXPORT_BATCH_SIZE) break;
           await yieldToEventLoop();
+          if (rawBatch.length < AUDIT_EXPORT_BATCH_SIZE) break;
         }
         if (!includeProtocol && turnIds.size > 0) {
           const handshakeRaw = loadLinkedHandshakeRowsByTurnIds(database, turnIds, selectedIdSet);
@@ -6185,7 +6246,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         (async function* () {
           if (withBom) yield "\uFEFF";
           yield header;
-          for await (const batch of auditTurnExportBatches(database, q, AUDIT_EXPORT_BATCH_SIZE)) {
+          for await (const batch of auditTurnExportBatches(database, q, TURN_EXPORT_BATCH_SIZE)) {
             if (batch.length === 0) continue;
             const rendered = renderTurnCsv(batch);
             yield `\n${rendered.slice(headerLen + 1)}`;

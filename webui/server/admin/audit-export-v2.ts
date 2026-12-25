@@ -509,8 +509,8 @@ type ExportV2CsvSink = {
 
 export type ExportV2EngineResult = Omit<ExportV2Result, "csv"> & { csvHash: string };
 
-/** REQ-0314 T8: keyset batch size for the v2 export CSV/proof stream. */
-export const AUDIT_EXPORT_V2_BATCH_SIZE = 1500;
+/** REQ-0314 PR2 ASPG-10: keyset batch size for the v2 export CSV/proof stream. */
+export const AUDIT_EXPORT_V2_BATCH_SIZE = 250;
 
 async function runExportV2Engine(
   options: ExportV2Options,
@@ -592,17 +592,57 @@ async function runExportV2Engine(
   }
 
   // 命中同一筛选、但账本位置不可判定的行：它们落在请求范围内却无法定位到 S。
+  // REQ-0314 PR2 ASPG-10: keyset-batched (250 rows + macrotask yield) so a
+  // filtered window never full-table-scans 1M rows in one synchronous tick.
   const unplaceableRowIds: number[] = [];
   if (hasLedgerSeq) {
-    const unplaceable = db
-      .prepare(
-        `SELECT id FROM access_log
-           ${filterConditions.length > 0 ? `WHERE ${filterConditions.join(" AND ")} AND` : "WHERE"}
-             ledger_seq IS NULL
-          ORDER BY id ASC`
-      )
-      .all(...filterParams) as Array<{ id: number }>;
-    for (const row of unplaceable) unplaceableRowIds.push(Number(row.id));
+    const hasTsFilter = filterConditions.some((condition) => condition.startsWith("ts "));
+    let cursorTs: string | null = null;
+    let cursorId = 0;
+    while (true) {
+      const conds = [...filterConditions, "ledger_seq IS NULL"];
+      const queryParams: unknown[] = [...filterParams];
+      if (hasTsFilter) {
+        if (cursorTs !== null) {
+          conds.push("(ts > ? OR (ts = ? AND id > ?))");
+          queryParams.push(cursorTs, cursorTs, cursorId);
+        }
+        queryParams.push(batchSize);
+        const rows = db
+          .prepare(
+            `SELECT id, ts FROM access_log
+              ${conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : ""}
+              ORDER BY ts ASC, id ASC LIMIT ?`
+          )
+          .all(...queryParams) as Array<{ id: number; ts: string }>;
+        if (rows.length === 0) break;
+        for (const row of rows) unplaceableRowIds.push(Number(row.id));
+        const last = rows[rows.length - 1]!;
+        cursorTs = String(last.ts);
+        cursorId = Number(last.id);
+        await yieldToEventLoop();
+        if (rows.length < batchSize) break;
+      } else {
+        if (cursorId > 0) {
+          conds.push("id > ?");
+          queryParams.push(cursorId);
+        }
+        queryParams.push(batchSize);
+        const rows = db
+          .prepare(
+            `SELECT id FROM access_log
+              ${conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : ""}
+              ORDER BY id ASC LIMIT ?`
+          )
+          .all(...queryParams) as Array<{ id: number }>;
+        if (rows.length === 0) break;
+        for (const row of rows) unplaceableRowIds.push(Number(row.id));
+        cursorId = Number(rows[rows.length - 1]!.id);
+        await yieldToEventLoop();
+        if (rows.length < batchSize) break;
+      }
+    }
+    unplaceableRowIds.sort((a, b) => a - b);
   }
 
   const prover = createAsOfSStreamProver({
@@ -660,8 +700,8 @@ async function runExportV2Engine(
     csvHashState.update(chunk);
     await sink.onBatch(chunk);
     cursorId = Number(batch[batch.length - 1]!.id);
-    if (batch.length < batchSize) break;
     await yieldToEventLoop();
+    if (batch.length < batchSize) break;
   }
 
   const asOfProof = prover.finalize();
