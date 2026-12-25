@@ -2,6 +2,8 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- [公开 MCP 接入首页（`/start`）Spec](specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) · REQ-0320（P1，待排期）· S1｜v0.1 草案（待独立终审与 S2 确权；未获开发授权；未改运行代码）。[正文](backlog/entries/REQ-0320-public-mcp-start-intro.md) · [Plan](plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) · [UAT](qa/uat/suites/req0320-public-mcp-start-intro/suite.md)（NOT RUN）。
+
 - [周期问询与管理端并发下的服务连续性 Spec](specs/lucy-20261224-req0310-runtime-stability-spec.md) · REQ-0310（P0，v0.44.2）· S3｜v1.0 · [Plan](plans/lucy-20261224-req0310-runtime-stability-plan.md) · [现场基线](reviews/2026-12-24-req0310-incident-baseline.md)
 - [执行层重载同步刷新明细就绪缓存、单源受阻口径校准与 field_exposure_unavailable trace 补齐 Spec](specs/lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-spec.md)：REQ-0309（P1，`v0.44.1` 稳定性修复），S5｜v1.0 功能合同已收口（PR #204 已合入 `main`，2026-12-23 隔离 Docker `lean` UAT PASS；≠ 可上线）。[正文](backlog/entries/REQ-0309-detail-readiness-reload-cache-and-trace-parity.md) · [Plan](plans/lucy-20261223-req0309-detail-readiness-reload-cache-and-trace-parity-plan.md) · [S5 收口](reviews/2026-12-23-req0309-s5-closure-record.md)。
 - [REQ-0299 MySQL 原生明细直查受控选项诊断枚举、安全兼容与隔离夹具收口 Spec](specs/lucy-20261223-req0308-mysql-raw-detail-option-diagnostics-and-compat-spec.md)：REQ-0308（P0，`v0.44.1` 随 `REQ-0299` 收口），S5｜v1.0 功能合同已收口（PR #203 已合入 `main`，2026-12-23 隔离 Docker `lean` MySQL 8.4 纯 MCP UAT PASS；≠ 可上线）。[正文](backlog/entries/REQ-0308-mysql-raw-detail-option-diagnostics-and-compat.md) · [Plan](plans/lucy-20261223-req0308-mysql-raw-detail-option-diagnostics-and-compat-plan.md) · [S5 收口](reviews/2026-12-23-req0308-s5-closure-record.md)。

@@ -1845,6 +1845,18 @@
         "status": "exempt",
         "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
       }
+    },
+    "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {
+      "dir": "req0320-public-mcp-start-intro",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0320 只新增公开接入首页与只读 Advertise 展示，不改变 MCP 问询执行行为。WebUI 仍做前台浏览器及 API 分列计时。若未来主张问数暖态性能，须另挂专项，缺证不得主张该性能收口。"
+      }
     }
   }
 }
