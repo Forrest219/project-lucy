@@ -660,13 +660,13 @@ export function hiveScopeContradiction(
 
 /**
  * Technical count measure name injected for single-source Hive detail queries
- * (`measures: []` with non-empty `dimensions`). Mirrors the KTX detail adapter
- * convention, but without a leading underscore: Hive's parser rejects
- * `AS _lucy_detail_count` as a selection-target alias (verified on HS2 4.0.0),
- * while `AS lucy_detail_count` parses and executes. Keeps
+ * (`measures: []` with non-empty `dimensions`). Mirrors the KTX neutral
+ * `_detail_row_count` convention, but without a leading underscore: Hive's
+ * parser rejects leading-underscore selection-target aliases (verified on HS2
+ * 4.0.0), while `detail_row_count` parses and executes. Keeps
  * `predefinedMeasuresOnly: true` strictly enforced for agent-supplied measures.
  */
-export const HIVE_DETAIL_COUNT_MEASURE_NAME = "lucy_detail_count";
+export const HIVE_DETAIL_COUNT_MEASURE_NAME = "detail_row_count";
 
 export type HiveDetailAdaptationResult =
   | {

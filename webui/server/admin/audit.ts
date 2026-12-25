@@ -1554,7 +1554,7 @@ const ACCESS_LOG_FIELD_METADATA: Record<(typeof ACCESS_LOG_CSV_HEADERS)[number],
   ingress_event_id: {
     label: "入口事件 ID",
     format: "string|null",
-    description: "已提交 received 事件的 event_id；响应头 x-lucy-event-id 回传同一值。",
+    description: "已提交 received 事件的 event_id；响应头 X-Gateway-Event-Id（兼容旧名 x-lucy-event-id）回传同一值。",
     trigger: "v2p5-1 后写入。"
   },
   endpoint_id: {
@@ -5346,8 +5346,13 @@ export function registerAuditRoutes(app: FastifyInstance) {
       reply.header("Cache-Control", "private, no-store");
       // The resume cursor rides in headers so a plain CSV download can be paged
       // without switching client.
+      // REQ-0262 SC-02: canonical X-Audit-* headers dual-written with legacy X-Lucy-*.
+      reply.header("X-Audit-Export-Row-Count", String(rows.length));
       reply.header("X-Lucy-Export-Row-Count", String(rows.length));
-      if (nextCursor) reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+      if (nextCursor) {
+        reply.header("X-Audit-Export-Next-Cursor", nextCursor);
+        reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+      }
       const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
       reply.header("X-Export-Max-Id", String(responseMaxId));
       return reply.send(withBom);
@@ -5595,7 +5600,10 @@ export function registerAuditRoutes(app: FastifyInstance) {
     reply.header("Content-Type", "application/zip");
     reply.header("Content-Disposition", `attachment; filename="${packFilenameStamp()}"`);
     reply.header("Cache-Control", "private, no-store");
-    if (nextCursor) reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+    if (nextCursor) {
+      reply.header("X-Audit-Export-Next-Cursor", nextCursor);
+      reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+    }
     return reply.send(zip);
     });
   });
@@ -5708,6 +5716,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // 供外部 UAT 脚本断言「只 enrich 当前页」；生产默认不带该头。
     // 值来自本次请求的返回对象（enrichedTurnCount），不读跨请求共享的全局探针。
     if (process.env.LUCY_AUDIT_LIST_PROBE_HEADERS === "1" && enrichedTurnCount != null) {
+      reply.header("X-Audit-Enriched-Turns", String(enrichedTurnCount));
       reply.header("X-Lucy-Audit-Enriched-Turns", String(enrichedTurnCount));
     }
 
@@ -6454,6 +6463,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             };
           }
           reply.header("content-type", "text/csv; charset=utf-8");
+          reply.header("X-Audit-Upper-Seq", String(result.upperSeq));
           reply.header("x-lucy-audit-upper-seq", String(result.upperSeq));
           return result.csv;
         } catch (err) {
@@ -6555,6 +6565,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             };
           }
           reply.header("content-type", "application/zip");
+          reply.header("X-Audit-Upper-Seq", String(pack.manifest.ledgerUpperSeq));
           reply.header("x-lucy-audit-upper-seq", String(pack.manifest.ledgerUpperSeq));
           return reply.send(pack.zip);
         } catch (err) {
