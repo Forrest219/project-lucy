@@ -372,8 +372,8 @@
       ],
       "tier": "strict",
       "mip": {
-        "status": "exempt",
-        "reason": "REQ-0222 外延：表形态矩阵／T-H／B＋L／D10；目标列车 v0.41.0（同列车非核心跟踪）；不含二期 require；不含问数暖态时延基线。"
+        "status": "linked",
+        "reason": "D10 触及权限热路径、共享目录缓存和响应提交。按主干 MIP 分级关联受影响场景的 PR 档 MIP；功能验收仍用 lean 纯 MCP。nightly、release、SOAK 和 LONG_FOLLOW 不在本套件功能收口出口。"
       }
     },
     "UAT-SUITE-INQUIRY-QUESTION-CAPTURE": {
