@@ -13,7 +13,9 @@ import {
   hashArtifact,
   listTraceEvents,
   prepareTraceDatabase,
+  migrateAuditAutoVacuumIfSafe,
   purgeTraceEvidence,
+  readAutoVacuumDiagnostic,
   recordMcpToolsCall,
   writeEvidenceEvents,
   writeTraceEvent
@@ -959,5 +961,49 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
     expect(second.deletedEvidenceEvents).toBe(0);
     expect(second.maintenanceLogId).toBeNull();
     expect((db.prepare(`SELECT COUNT(*) AS cnt FROM audit_maintenance_log`).get() as { cnt: number }).cnt).toBe(1);
+  });
+});
+
+describe("trace/evidence — REQ-0316 G-02", () => {
+  it("does not query dbstat on the capacity hot path", async () => {
+    const source = await import("node:fs/promises").then((fs) =>
+      fs.readFile(new URL("../trace/evidence.ts", import.meta.url), "utf8")
+    );
+    expect(source).not.toMatch(/FROM dbstat/);
+  });
+
+  it("exposes a readonly auto_vacuum diagnostic and keeps purge bounded", async () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const diagnostic = readAutoVacuumDiagnostic(db);
+      expect(diagnostic.incremental).toBe(true);
+      writeTraceEvent(db, {
+        traceId: "trace-g02",
+        spanId: "span-g02",
+        spanType: "mcp_tools_call",
+        actorKind: "agent",
+        actorId: "a1",
+        status: "ok",
+        startedAt: new Date().toISOString()
+      });
+      const result = await purgeTraceEvidence(db, { now: new Date(), pageLimit: 200, roundBudgetMs: 150 });
+      expect(result.capacity.storeBytes).not.toBeNull();
+      const metrics = await getTraceDiagnosticMetrics(db);
+      expect(metrics.autoVacuumIncremental).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("startup migration failure does not throw", () => {
+    const db = new Database(":memory:");
+    try {
+      db.pragma("auto_vacuum = NONE");
+      db.exec("CREATE TABLE t (id INTEGER)");
+      const result = migrateAuditAutoVacuumIfSafe(db);
+      expect(result).toHaveProperty("migrated");
+    } finally {
+      db.close();
+    }
   });
 });

@@ -224,6 +224,7 @@ export function ensureTraceEvidenceSchema(database: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_trace_events_trace ON trace_events(trace_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_trace_events_turn ON trace_events(turn_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_trace_events_type_status ON trace_events(span_type, status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_trace_events_created ON trace_events(created_at, trace_id);
 
     CREATE TABLE IF NOT EXISTS evidence_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -332,6 +333,25 @@ export function writeTraceEvent(
         metadata_json: JSON.stringify(sanitizedMetadata),
         created_at: now
       });
+    addAuxiliaryTraceBytes(
+      database,
+      utf8Bytes(input.traceId) +
+        utf8Bytes(input.sessionId) +
+        utf8Bytes(input.turnId) +
+        utf8Bytes(input.spanId) +
+        utf8Bytes(input.parentSpanId) +
+        utf8Bytes(input.spanType) +
+        utf8Bytes(input.actorKind) +
+        utf8Bytes(input.actorId) +
+        utf8Bytes(input.status) +
+        utf8Bytes(input.startedAt) +
+        utf8Bytes(input.endedAt) +
+        utf8Bytes(input.requestId) +
+        utf8Bytes(policyDecision === null ? null : JSON.stringify(policyDecision)) +
+        utf8Bytes(JSON.stringify(artifactHashes)) +
+        utf8Bytes(JSON.stringify(sanitizedMetadata)) +
+        utf8Bytes(now)
+    );
   } catch (error) {
     noteAuditWriteFailure("trace_events");
     throw error;
@@ -381,6 +401,18 @@ export function writeEvidenceEvents(
         metadata_json: JSON.stringify(sanitizeMetadata(entry.metadata ?? {})),
         created_at: now
       });
+      addAuxiliaryTraceBytes(
+        database,
+        utf8Bytes(entry.traceId) +
+          utf8Bytes(entry.evidenceKind) +
+          utf8Bytes(entry.evidenceRef) +
+          utf8Bytes(entry.evidenceVersion) +
+          utf8Bytes(entry.evidenceHash) +
+          utf8Bytes(entry.relation) +
+          utf8Bytes(entry.reviewer ? JSON.stringify(sanitizeMetadata(entry.reviewer)) : null) +
+          utf8Bytes(JSON.stringify(sanitizeMetadata(entry.metadata ?? {}))) +
+          utf8Bytes(now)
+      );
       ids.push(
         typeof result.lastInsertRowid === "number"
           ? result.lastInsertRowid
@@ -800,6 +832,10 @@ export interface PurgeTraceEvidenceOptions {
   chunkSize?: number;
   /** Max rows deleted per transaction (REQ-0133 Phase C). Default 1000. */
   maxRowsPerChunk?: number;
+  /** Candidate page size. Default 200. */
+  pageLimit?: number;
+  /** Per-round wall budget. Default 150ms. */
+  roundBudgetMs?: number;
 }
 
 /** REQ-0133 D12 — shared eviction maintenance log identity (REQ-0219 D12 owns the log contract). */
@@ -853,10 +889,78 @@ const PURGE_CHUNK_TRACE_LIMIT = 50;
 const PURGE_CHUNK_ROW_LIMIT = 1000;
 const PURGE_VACUUM_STEP_PAGES = 32;
 const PURGE_VACUUM_STEP_PAGE_CAP = 32;
+const PURGE_SELECT_PAGE_LIMIT = 200;
+const PURGE_ROUND_BUDGET_MS = 150;
+const AUTO_VACUUM_WARN_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const AUTO_VACUUM_MIGRATE_MAX_BYTES = 512 * 1024 * 1024;
 
 let warnedPurgeVacuumUnavailable = false;
+let lastAutoVacuumWarnAtMs = 0;
 let lastPurgeDurationMs: number | null = null;
 let eventLoopDelayMonitor: ReturnType<typeof monitorEventLoopDelay> | null = null;
+const auxiliaryTraceByteCounters = new WeakMap<Database.Database, number>();
+
+function utf8Bytes(value: string | null | undefined): number {
+  return value ? Buffer.byteLength(value) : 0;
+}
+
+function addAuxiliaryTraceBytes(database: Database.Database, delta: number): void {
+  const current = auxiliaryTraceByteCounters.get(database);
+  if (current === undefined) return;
+  auxiliaryTraceByteCounters.set(database, Math.max(0, current + delta));
+}
+
+function seedAuxiliaryTraceBytes(database: Database.Database): number {
+  try {
+    const row = database
+      .prepare(
+        `SELECT
+           COALESCE((
+             SELECT SUM(
+               LENGTH(IFNULL(trace_id, '')) + LENGTH(IFNULL(session_id, '')) +
+               LENGTH(IFNULL(turn_id, '')) + LENGTH(IFNULL(span_id, '')) +
+               LENGTH(IFNULL(parent_span_id, '')) + LENGTH(IFNULL(span_type, '')) +
+               LENGTH(IFNULL(actor_kind, '')) + LENGTH(IFNULL(actor_id, '')) +
+               LENGTH(IFNULL(status, '')) + LENGTH(IFNULL(started_at, '')) +
+               LENGTH(IFNULL(ended_at, '')) + LENGTH(IFNULL(request_id, '')) +
+               LENGTH(IFNULL(policy_decision_json, '')) + LENGTH(IFNULL(artifact_hashes_json, '')) +
+               LENGTH(IFNULL(metadata_json, '')) + LENGTH(IFNULL(created_at, ''))
+             ) FROM trace_events
+           ), 0) +
+           COALESCE((
+             SELECT SUM(
+               LENGTH(IFNULL(trace_id, '')) + LENGTH(IFNULL(evidence_kind, '')) +
+               LENGTH(IFNULL(evidence_ref, '')) + LENGTH(IFNULL(evidence_version, '')) +
+               LENGTH(IFNULL(evidence_hash, '')) + LENGTH(IFNULL(relation, '')) +
+               LENGTH(IFNULL(reviewer_json, '')) + LENGTH(IFNULL(metadata_json, '')) +
+               LENGTH(IFNULL(created_at, ''))
+             ) FROM evidence_events
+           ), 0) AS bytes`
+      )
+      .get() as { bytes: number } | undefined;
+    const bytes = Number(row?.bytes ?? 0);
+    return Number.isFinite(bytes) ? Math.max(0, bytes) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function readAuxiliaryTraceBytes(
+  database: Database.Database,
+  storeBytes: number | null,
+  freeBytes: number | null
+): number | null {
+  if (storeBytes === null) return null;
+  let estimated = auxiliaryTraceByteCounters.get(database);
+  if (estimated === undefined) {
+    estimated = seedAuxiliaryTraceBytes(database);
+    auxiliaryTraceByteCounters.set(database, estimated);
+  }
+  const usedBytes = freeBytes === null ? storeBytes : Math.max(0, storeBytes - freeBytes);
+  // Keep auxiliary strictly below whole-store when obligation tables occupy pages.
+  const capped = Math.min(estimated, usedBytes);
+  return usedBytes > 0 && capped >= usedBytes ? Math.max(0, usedBytes - 1) : capped;
+}
 
 interface PurgeCandidate {
   traceId: string;
@@ -869,6 +973,7 @@ interface PurgeSelectionParams {
   maxRows: number;
   maxBytes: number;
   capacity: TraceCapacityMeasurement;
+  pageLimit?: number;
 }
 
 interface PurgeSelection {
@@ -938,37 +1043,9 @@ function measureTraceStoreCapacity(database: Database.Database): TraceCapacityMe
     freeBytes = null;
   }
 
-  try {
-    // Only pages owned by auxiliary trace tables/indexes count as reclaimable
-    // auxiliary bytes. Obligation tables and freelist pages are excluded.
-    const objects = database
-      .prepare(
-        `SELECT name FROM sqlite_master
-         WHERE tbl_name IN ('trace_events', 'evidence_events')
-           AND type IN ('table', 'index')
-           AND name IS NOT NULL`
-      )
-      .all() as Array<{ name: string }>;
-    const names = objects.map((row) => row.name).filter(Boolean);
-    if (names.length === 0) {
-      auxiliaryTraceBytes = 0;
-    } else {
-      const placeholders = names.map(() => "?").join(", ");
-      const row = database
-        .prepare(`SELECT COALESCE(SUM(pgsize), 0) AS bytes FROM dbstat WHERE name IN (${placeholders})`)
-        .get(...names) as { bytes: number } | undefined;
-      const bytes = Number(row?.bytes ?? 0);
-      if (Number.isFinite(bytes)) {
-        auxiliaryTraceBytes = bytes;
-      } else if (readError === null) {
-        readError = "auxiliary_bytes_invalid";
-      }
-    }
-  } catch (error) {
-    if (readError === null) {
-      readError = `auxiliary_bytes_unreadable: ${errorMessage(error)}`;
-    }
-  }
+  // REQ-0316 G-02: never scan dbstat on the hot path. Auxiliary occupancy comes
+  // from an incremental payload-byte counter (seeded once per connection).
+  auxiliaryTraceBytes = readAuxiliaryTraceBytes(database, storeBytes, freeBytes);
 
   return { storeBytes, auxiliaryTraceBytes, freeBytes, readError };
 }
@@ -1000,41 +1077,85 @@ function collectProtectedTraceIds(
   return protectedSet;
 }
 
-function selectPurgeCandidates(
+function warnAutoVacuumUnavailable(nowMs = Date.now()): void {
+  if (lastAutoVacuumWarnAtMs !== 0 && nowMs - lastAutoVacuumWarnAtMs < AUTO_VACUUM_WARN_INTERVAL_MS) {
+    return;
+  }
+  lastAutoVacuumWarnAtMs = nowMs;
+  warnedPurgeVacuumUnavailable = true;
+  // eslint-disable-next-line no-console
+  console.warn(
+    "[trace-evidence] purge skips incremental_vacuum because the audit database is not in " +
+      "auto_vacuum=INCREMENTAL mode; freed pages stay on the freelist until a full VACUUM migration."
+  );
+}
+
+export function readAutoVacuumDiagnostic(database: Database.Database): {
+  autoVacuum: number | string;
+  incremental: boolean;
+} {
+  const current = (database.pragma("auto_vacuum", { simple: true }) as unknown) as number | string;
+  return { autoVacuum: current, incremental: isIncrementalVacuumMode(database) };
+}
+
+/**
+ * Startup / maintenance migration. VACUUM runs only when the file is smaller
+ * than 512 MiB or `LUCY_TRACE_VACUUM_MAINTENANCE=1`. Failures never throw.
+ */
+export function migrateAuditAutoVacuumIfSafe(database: Database.Database): {
+  migrated: boolean;
+  reason: string;
+} {
+  try {
+    if (isIncrementalVacuumMode(database)) return { migrated: false, reason: "already_incremental" };
+    const pageCount = Number(database.pragma("page_count", { simple: true }));
+    const pageSize = Number(database.pragma("page_size", { simple: true }));
+    const bytes = Number.isFinite(pageCount) && Number.isFinite(pageSize) ? pageCount * pageSize : Number.POSITIVE_INFINITY;
+    const maintenance = process.env.LUCY_TRACE_VACUUM_MAINTENANCE === "1";
+    if (!maintenance && bytes >= AUTO_VACUUM_MIGRATE_MAX_BYTES) {
+      warnAutoVacuumUnavailable();
+      return { migrated: false, reason: "too_large" };
+    }
+    database.pragma("auto_vacuum = INCREMENTAL");
+    database.exec("VACUUM");
+    return { migrated: isIncrementalVacuumMode(database), reason: "migrated" };
+  } catch (error) {
+    warnAutoVacuumUnavailable();
+    return { migrated: false, reason: `migrate_failed:${errorMessage(error)}` };
+  }
+}
+
+async function selectPurgeCandidates(
   database: Database.Database,
   params: PurgeSelectionParams
-): PurgeSelection {
-  const agedIds = new Set(
-    (
-      database
-        .prepare(
-          `SELECT DISTINCT trace_id AS traceId
-           FROM trace_events
-           WHERE created_at < ?`
-        )
-        .all(params.cutoff) as Array<{ traceId: string }>
+): Promise<PurgeSelection> {
+  const pageLimit = Math.max(1, Math.min(PURGE_SELECT_PAGE_LIMIT, params.pageLimit ?? PURGE_SELECT_PAGE_LIMIT));
+  const agedRows = database
+    .prepare(
+      `SELECT DISTINCT trace_id AS traceId
+       FROM trace_events
+       WHERE created_at < ?
+       ORDER BY created_at ASC, trace_id ASC
+       LIMIT ?`
     )
-      .map((row) => row.traceId)
-      .filter((id) => id && !params.protectedSet.has(id))
+    .all(params.cutoff, pageLimit) as Array<{ traceId: string }>;
+  const agedIds = new Set(
+    agedRows.map((row) => row.traceId).filter((id) => id && !params.protectedSet.has(id))
   );
 
-  // Read row count and capacity BEFORE opening the streaming iterator below.
-  // The previous order opened `.iterate()` first, then `PRAGMA page_count`
-  // failed with SQLITE_BUSY and was swallowed as 0, disabling the byte gate.
   const totalRows = countTraceStoreRows(database);
   const capacity = params.capacity;
   const overBytes = capacity.storeBytes === null ? null : capacity.storeBytes > params.maxBytes;
 
-  // Streamed, not materialised: at the row cap this list holds every trace id and
-  // an `.all()` here cost the maintenance worker ~250 MiB of heap every minute.
   const oldestOrder = database
     .prepare(
       `SELECT trace_id AS traceId, MIN(created_at) AS firstSeen
        FROM trace_events
        GROUP BY trace_id
-       ORDER BY firstSeen ASC`
+       ORDER BY firstSeen ASC
+       LIMIT ?`
     )
-    .iterate() as IterableIterator<{ traceId: string }>;
+    .all(pageLimit) as Array<{ traceId: string }>;
 
   const candidates: PurgeCandidate[] = [];
   let remainingRows = totalRows;
@@ -1043,10 +1164,8 @@ function selectPurgeCandidates(
     if (!row.traceId || params.protectedSet.has(row.traceId)) continue;
     const isAged = agedIds.has(row.traceId);
     if (isAged) agedSeen += 1;
-    // Unknown capacity is never treated as under-cap for deletion decisions.
     const needCapacity = remainingRows > params.maxRows || overBytes === true;
     if (!isAged && !needCapacity) {
-      // Capacity need only shrinks and every aged id is behind us: nothing later qualifies.
       if (agedSeen >= agedIds.size) break;
       continue;
     }
@@ -1061,7 +1180,10 @@ function selectPurgeCandidates(
     const traceRows = Number(counts?.cnt ?? 0);
     candidates.push({ traceId: row.traceId, rows: traceRows });
     remainingRows -= traceRows;
+    if (candidates.length >= pageLimit) break;
   }
+
+  await yieldToEventLoop();
 
   return {
     candidates,
@@ -1229,6 +1351,9 @@ async function deletePurgeChunks(
     const chunkResult = runChunk(chunks[index]);
     deletedEvidenceEvents += chunkResult.deletedEvidenceEvents;
     deletedTraceEvents += chunkResult.deletedTraceEvents;
+    if (chunkResult.deletedEvidenceEvents > 0 || chunkResult.deletedTraceEvents > 0) {
+      auxiliaryTraceByteCounters.delete(database);
+    }
     if (chunkResult.evictedTraceRange) {
       const { from, to } = chunkResult.evictedTraceRange;
       if (evictedFrom === null || from < evictedFrom) evictedFrom = from;
@@ -1288,13 +1413,8 @@ export async function purgeTraceEvidence(
   if (vacuumStepPages > 0) {
     if (isIncrementalVacuumMode(database)) {
       incrementalVacuumReady = true;
-    } else if (!warnedPurgeVacuumUnavailable) {
-      warnedPurgeVacuumUnavailable = true;
-      // eslint-disable-next-line no-console
-      console.warn(
-        "[trace-evidence] purge skips incremental_vacuum because the audit database is not in " +
-          "auto_vacuum=INCREMENTAL mode; freed pages stay on the freelist until a full VACUUM migration."
-      );
+    } else {
+      warnAutoVacuumUnavailable();
     }
   }
 
@@ -1303,7 +1423,18 @@ export async function purgeTraceEvidence(
   // Capacity is read first (before any streaming iterator exists) and exposed
   // as whole-store vs auxiliary-trace bytes. Unreadable capacity stays `null`.
   const capacity = measureTraceStoreCapacity(database);
-  const selection = selectPurgeCandidates(database, { cutoff, protectedSet, maxRows, maxBytes, capacity });
+  const roundBudgetMs = Math.max(1, Math.floor(options.roundBudgetMs ?? PURGE_ROUND_BUDGET_MS));
+  const selection = await selectPurgeCandidates(database, {
+    cutoff,
+    protectedSet,
+    maxRows,
+    maxBytes,
+    capacity,
+    pageLimit: options.pageLimit
+  });
+  if (performance.now() - purgeStartedAt >= roundBudgetMs && selection.candidates.length > 0) {
+    selection.candidates = selection.candidates.slice(0, Math.max(1, Math.min(selection.candidates.length, PURGE_SELECT_PAGE_LIMIT)));
+  }
 
   if (selection.candidates.length === 0) {
     lastPurgeDurationMs = performance.now() - purgeStartedAt;
@@ -1358,7 +1489,8 @@ export async function purgeTraceEvidence(
   const hasMore =
     countTraceStoreRows(database) > maxRows
     || postCapacity.storeBytes === null
-    || postCapacity.storeBytes > maxBytes;
+    || postCapacity.storeBytes > maxBytes
+    || selection.candidates.length >= (options.pageLimit ?? PURGE_SELECT_PAGE_LIMIT);
   const maintenanceLogId =
     deleted.deletedTraceEvents > 0 || deleted.deletedEvidenceEvents > 0
       ? writeTraceEvictionMaintenanceLog(database, {
@@ -1392,6 +1524,8 @@ export interface TraceDiagnosticMetrics {
   traceRowsCount: number;
   lastPurgeDurationMs: number | null;
   catalogCacheHitRate: number | null;
+  autoVacuumIncremental: boolean;
+  autoVacuum: number | string;
 }
 
 function readEventLoopP99Ms(): number {
@@ -1434,11 +1568,14 @@ export async function getTraceDiagnosticMetrics(
   database: Database.Database
 ): Promise<TraceDiagnosticMetrics> {
   ensureTraceEvidenceSchema(database);
+  const vacuum = readAutoVacuumDiagnostic(database);
   return {
     eventLoopP99Ms: readEventLoopP99Ms(),
     auditSqliteWalBytes: await readAuditWalBytes(database),
     traceRowsCount: countTraceStoreRows(database),
     lastPurgeDurationMs,
-    catalogCacheHitRate: null
+    catalogCacheHitRate: null,
+    autoVacuumIncremental: vacuum.incremental,
+    autoVacuum: vacuum.autoVacuum
   };
 }

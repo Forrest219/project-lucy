@@ -167,7 +167,7 @@ describe("SC-08／08f／08i／09 — map structure from builder", () => {
         id INTEGER PRIMARY KEY,
         ts TEXT, user_id TEXT, token_label TEXT, tool TEXT,
         outcome TEXT, duration_ms INTEGER, eval_mark INTEGER,
-        args_summary TEXT, request_id TEXT
+        args_summary TEXT, request_id TEXT, ingress_kind TEXT, error_detail TEXT
       );
       CREATE TABLE access_log_sources (
         access_log_id INTEGER, connection_id TEXT, physical_table TEXT
@@ -517,7 +517,7 @@ describe("SC-18／20／20b — pointer／bind", () => {
     db.exec(`
       CREATE TABLE access_log (
         id INTEGER PRIMARY KEY, ts TEXT, user_id TEXT, token_label TEXT, tool TEXT,
-        outcome TEXT, duration_ms INTEGER, eval_mark INTEGER, args_summary TEXT, request_id TEXT
+        outcome TEXT, duration_ms INTEGER, eval_mark INTEGER, args_summary TEXT, request_id TEXT, ingress_kind TEXT, error_detail TEXT
       );
       CREATE TABLE access_log_sources (access_log_id INTEGER, connection_id TEXT, physical_table TEXT);
       CREATE TABLE conversation_turns (

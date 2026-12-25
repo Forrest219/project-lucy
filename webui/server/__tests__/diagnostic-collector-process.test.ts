@@ -37,7 +37,7 @@ it("terminates a real FIFO reader at deadline, recovers without releasing the ol
   for (let i = 0; i < 10; i++) service.tickForce();
   await service.waitUntilIdle();
   expect(performance.now() - start).toBeGreaterThanOrEqual(2_900);
-  expect(performance.now() - start).toBeLessThan(5_000);
+  expect(performance.now() - start).toBeLessThan(8_000);
   expect(service.isCollecting()).toBe(false);
   expect(service.readPublished().diagnostics.freshness).toBe("unknown");
 

@@ -239,7 +239,8 @@ import {
 } from "./admin/mcp-runtime.js";
 import { markExecutionRuntimePending } from "./admin/mcp-runtime-reload.js";
 import { readKtxYamlDigest, snapshotExecutionRuntimeObservations } from "./mcp-runtime-state.js";
-import { collectDiagnosticIo, type DiagnosticStepHold } from "./runtime/diagnostic-collector.js";
+import { collectDiagnosticIo, readDiagnosticCollectorGate, type DiagnosticStepHold } from "./runtime/diagnostic-collector.js";
+import { getMcpGet404Total } from "./proxy/mcp-get-404-counter.js";
 import {
   createOpsStepId,
   getOpsStepJournal,
@@ -986,6 +987,9 @@ async function collectDependencyDiagnostics(
     },
     execution: io.execution,
     dataQaInstructions: getDataQaInstructionsStatus(),
+    mcpGet404Total: getMcpGet404Total(),
+    mcp_get_404_total: getMcpGet404Total(),
+    diagnosticCollector: readDiagnosticCollectorGate(),
     ...(contentLayout ? { contentLayout } : {})
   };
 }
@@ -1034,7 +1038,10 @@ function unknownDiagnosticData(processIdentity: {
       healthy: policyHealthy
     },
     execution,
-    dataQaInstructions: getDataQaInstructionsStatus()
+    dataQaInstructions: getDataQaInstructionsStatus(),
+    mcpGet404Total: getMcpGet404Total(),
+    mcp_get_404_total: getMcpGet404Total(),
+    diagnosticCollector: readDiagnosticCollectorGate()
   };
 }
 

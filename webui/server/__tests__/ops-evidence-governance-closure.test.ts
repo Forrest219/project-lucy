@@ -104,7 +104,7 @@ describe("SC-03／04／05／05b／06 — 人口、事件集、沉默", () => {
         id INTEGER PRIMARY KEY,
         ts TEXT, user_id TEXT, token_label TEXT, tool TEXT,
         outcome TEXT, duration_ms INTEGER, eval_mark INTEGER,
-        args_summary TEXT, request_id TEXT
+        args_summary TEXT, request_id TEXT, ingress_kind TEXT, error_detail TEXT
       );
       CREATE TABLE access_log_sources (
         access_log_id INTEGER, connection_id TEXT, physical_table TEXT
@@ -321,7 +321,7 @@ describe("SC-21 — 构建中途改 access.yaml 不发布", () => {
     await writeFile(path.join(root, ACCESS_YAML_REL), ACCESS_YAML, "utf8");
     db = new Database(":memory:");
     db.exec(`
-      CREATE TABLE access_log (id INTEGER PRIMARY KEY, ts TEXT, user_id TEXT, token_label TEXT, tool TEXT, outcome TEXT, duration_ms INTEGER, eval_mark INTEGER, args_summary TEXT, request_id TEXT);
+      CREATE TABLE access_log (id INTEGER PRIMARY KEY, ts TEXT, user_id TEXT, token_label TEXT, tool TEXT, outcome TEXT, duration_ms INTEGER, eval_mark INTEGER, args_summary TEXT, request_id TEXT, ingress_kind TEXT, error_detail TEXT);
       CREATE TABLE access_log_sources (access_log_id INTEGER, connection_id TEXT, physical_table TEXT);
       CREATE TABLE conversation_turns (turn_id TEXT PRIMARY KEY, session_id TEXT, user_id TEXT NOT NULL, question_source TEXT NOT NULL, created_at TEXT NOT NULL);
     `);

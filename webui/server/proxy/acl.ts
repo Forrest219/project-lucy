@@ -2311,6 +2311,7 @@ type CompileSliceTracker = {
 
 const compileSlices = new AsyncLocalStorage<CompileSliceTracker>();
 let policyRoleCompileInvocationCount = 0;
+let policyCompileGeneration = 0;
 
 async function touchCompileRoleSlice(): Promise<void> {
   const tracker = compileSlices.getStore();
@@ -2337,18 +2338,23 @@ function createCompileSliceTracker(): CompileSliceTracker {
 function recordCompileSlices(tracker: CompileSliceTracker, origin: string, evidence: Record<string, unknown> = {}): void {
   const totalCompileMs = performance.now() - tracker.sessionStartedMs;
   const sliceOverrun = tracker.sliceOverrun;
+  if (tracker.maxObservedSliceMs > 100) {
+    console.warn(
+      `[acl] policy compile maxSliceMs=${Math.round(tracker.maxObservedSliceMs)} exceeded 100ms origin=${origin}`
+    );
+  }
   if (!compileDiagnosticDue({ sliceOverrun, totalCompileMs })) return;
   const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
   console.warn(
-    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)}`
+    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)} maxSliceMs=${Math.round(tracker.maxObservedSliceMs)}`
   );
   void recordCausalDiagnostic({
     kind: "policy_compile",
     faultDomain: "local_congestion",
     origin,
     outcome: "slice",
-    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs },
-    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount }
+    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs, maxSliceMs: tracker.maxObservedSliceMs },
+    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount, maxSliceMs: tracker.maxObservedSliceMs }
   });
 }
 
@@ -5144,6 +5150,7 @@ async function commitEffectivePolicyUnlocked(
   prepareRolesOnly = false,
   confirmedReadOnlyContent?: string
 ): Promise<PolicyRuntimeStatus> {
+  const compileGeneration = ++policyCompileGeneration;
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
@@ -5471,6 +5478,9 @@ async function commitEffectivePolicyUnlocked(
     expandableScopeSourceKeys: expandableScopeKeys
   };
   if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));
+  if (compileGeneration !== policyCompileGeneration) {
+    return getPolicyRuntimeStatus();
+  }
   effectivePolicyRef = nextPolicy;
   if (staged) primeAccessConfigCache(config, configPath);
 
@@ -5894,6 +5904,14 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
+  if (policyCompileGeneration !== 0) {
+    // A newer compile started after this prepared snapshot was captured.
+    const current = effectivePolicyRef;
+    if (current && current.policyVersion !== prepared.policyVersion && current.accessConfigDigest !== prepared.accessConfigDigest) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  }
+  policyCompileGeneration += 1;
   effectivePolicyRef = nextPolicy;
   registerWarmupAgents({
     totalAgents: agentIndex.size,

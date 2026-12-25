@@ -2431,7 +2431,8 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
   const rows = database.prepare(`
     SELECT ts, user_id, token_label, token_hash_prefix, tool, outcome, duration_ms, request_id,
            role_ids, matched_role_id, decision_reason, query_operation, query_preview, tables,
-           actor_id, actor_kind, client, args_summary, eval_mark, turn_wall_clock_ms, response_row_count
+           actor_id, actor_kind, client, args_summary, eval_mark, turn_wall_clock_ms, response_row_count,
+           ingress_kind, error_detail
     FROM access_log
     WHERE ts >= ?
     ORDER BY ts DESC, id DESC
@@ -2457,9 +2458,18 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
     eval_mark: number | null;
     turn_wall_clock_ms: number | null;
     response_row_count: number | null;
+    ingress_kind: string | null;
+    error_detail: string | null;
   }>;
 
-  const businessRows = rows.filter((row) => !isMcpProtocolMethod(row.tool));
+  const businessRows = rows.filter((row) => classifyUsage({
+    tool: row.tool,
+    outcome: row.outcome,
+    ingressKind: row.ingress_kind,
+    errorDetail: row.error_detail,
+    evalMark: row.eval_mark === 1,
+    args: parseJsonObject(row.args_summary)
+  }) !== "protocol");
   // Spec 162 §7.6 / SC-16 — the default view drops protocol traffic and probe
   // calls that are BOTH name-matched and explicitly eval-marked. Raw rows stay
   // in access_log; only this default view is split.
@@ -2469,9 +2479,19 @@ export async function readR1AuditObservability(options: { hours?: number; slowMs
   // the probe set by subtracting a 3-method protocol list from an 8-method
   // one, so every protocol event outside that 3-method list was counted as
   // an eval probe.
-  const usageClass = (row: { tool: string; eval_mark: number | null; args_summary: string | null }) =>
+  const usageClass = (row: {
+    tool: string;
+    eval_mark: number | null;
+    args_summary: string | null;
+    outcome?: string | null;
+    ingress_kind?: string | null;
+    error_detail?: string | null;
+  }) =>
     classifyUsage({
       tool: row.tool,
+      outcome: row.outcome,
+      ingressKind: row.ingress_kind,
+      errorDetail: row.error_detail,
       evalMark: row.eval_mark === 1,
       args: parseJsonObject(row.args_summary)
     });
@@ -2714,7 +2734,7 @@ export async function readCallMonitorSnapshot(options: {
 
   const rows = database.prepare(`
     SELECT id, ts, user_id, tool, outcome, duration_ms, request_id, trace_id, decision_reason,
-           eval_mark, args_summary
+           eval_mark, args_summary, ingress_kind, error_detail
     FROM access_log
     WHERE ts >= ? AND ts <= ?
     ORDER BY ts DESC, id DESC
@@ -2730,6 +2750,8 @@ export async function readCallMonitorSnapshot(options: {
     decision_reason: string | null;
     eval_mark: number | null;
     args_summary: string | null;
+    ingress_kind: string | null;
+    error_detail: string | null;
   }>;
 
   // Spec 189 §5.3 — every KPI, bucket, tool ranking, recent failure and
@@ -2738,6 +2760,9 @@ export async function readCallMonitorSnapshot(options: {
   const businessRows = rows.filter((row) =>
     classifyUsage({
       tool: row.tool,
+      outcome: row.outcome,
+      ingressKind: row.ingress_kind,
+      errorDetail: row.error_detail,
       evalMark: row.eval_mark === 1,
       args: parseJsonObject(row.args_summary)
     }) === "default_usage"

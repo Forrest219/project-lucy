@@ -181,12 +181,35 @@ export function probeArgsFeature(
  * The tool name is authoritative so historical rows with an empty or stale
  * `event_type` are still classified correctly.
  */
+export function isMcpGet404Probe(row: {
+  tool?: string | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
+}): boolean {
+  const method = (row.httpMethod ?? row.tool ?? "").toUpperCase();
+  if (method !== "GET") return false;
+  const ingress = (row.ingressKind ?? "").toLowerCase();
+  if (ingress && ingress !== "stream" && ingress !== "admission_reject") return false;
+  if (row.statusCode === 404) return true;
+  const detail = (row.errorDetail ?? "").toLowerCase();
+  return detail.includes("404") || detail.includes("unknown mcp session") || detail.includes("no session");
+}
+
 export function classifyUsage(row: {
   tool?: string | null;
   evalMark?: boolean | null;
   connectionName?: string | null;
   args?: Record<string, unknown> | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
 }): UsageClass {
+  if (isMcpGet404Probe(row)) return "protocol";
   if (isMcpProtocolMethod(row.tool)) return "protocol";
   if (isEvalProbeCall(row)) return "eval_probe";
   return "default_usage";
@@ -202,6 +225,11 @@ export function defaultUsageExcluded(row: {
   evalMark?: boolean | null;
   connectionName?: string | null;
   args?: Record<string, unknown> | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
 }): boolean {
   return classifyUsage(row) !== "default_usage";
 }
@@ -214,8 +242,13 @@ export function isRawBusinessCall(row: {
   evalMark?: boolean | null;
   connectionName?: string | null;
   args?: Record<string, unknown> | null;
+  httpMethod?: string | null;
+  ingressKind?: string | null;
+  outcome?: string | null;
+  errorDetail?: string | null;
+  statusCode?: number | null;
 }): boolean {
-  return !isMcpProtocolMethod(row.tool);
+  return classifyUsage(row) !== "protocol";
 }
 
 // ---------------------------------------------------------------------------
@@ -253,10 +286,23 @@ function qualifier(alias: string | undefined): string {
  * exactly — SQLite's `LIKE` would be case-insensitive and therefore
  * disagree with the TS path.
  */
+export function mcpGet404ConditionSql(alias?: string): SqlCondition {
+  const q = qualifier(alias);
+  return {
+    sql: `(${q}tool = 'GET' AND COALESCE(${q}outcome, '') IN ('error', 'denied') AND (
+      COALESCE(${q}ingress_kind, 'stream') IN ('stream', 'admission_reject', '')
+    ) AND (
+      instr(lower(COALESCE(${q}error_detail, '')), '404') > 0
+      OR instr(lower(COALESCE(${q}error_detail, '')), 'unknown mcp session') > 0
+      OR instr(lower(COALESCE(${q}error_detail, '')), 'no session') > 0
+    ))`
+  };
+}
+
 export function protocolConditionSql(alias?: string): SqlCondition {
   const q = qualifier(alias);
   return {
-    sql: `(${q}tool IN (${protocolMethodSqlList()}) OR substr(${q}tool, 1, ${MCP_SERVER_METHOD_PREFIX.length}) = '${MCP_SERVER_METHOD_PREFIX}')`
+    sql: `(${q}tool IN (${protocolMethodSqlList()}) OR substr(${q}tool, 1, ${MCP_SERVER_METHOD_PREFIX.length}) = '${MCP_SERVER_METHOD_PREFIX}' OR ${mcpGet404ConditionSql(alias).sql})`
   };
 }
 

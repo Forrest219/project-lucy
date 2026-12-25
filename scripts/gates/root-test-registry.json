@@ -2204,6 +2204,16 @@
       "reason": null
     },
     {
+      "path": "scripts/runtime/webui-replace-watchdog.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads entrypoint sources and runs bash helper fixtures; no Docker",
+      "command": "node --test scripts/runtime/webui-replace-watchdog.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run smoke:p0:docker-entrypoint:test",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/ior-v043-runner.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

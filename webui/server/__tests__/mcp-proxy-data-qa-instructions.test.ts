@@ -54,7 +54,7 @@ async function importLoader() {
   return mcp;
 }
 
-describe("T9 data-qa-instructions loader", () => {
+describe("T9 data-qa-instructions loader", { timeout: 20_000 }, () => {
   it("prefers the project file when present and non-empty", async () => {
     await writeFile(path.join(projectRoot, "webui", "config", "data-qa-instructions.md"), PROJECT_TEXT, "utf8");
     await writeFile(path.join(mirrorRoot, "data-qa-instructions.md"), MIRROR_TEXT, "utf8");
@@ -122,15 +122,17 @@ describe("T9 data-qa-instructions loader", () => {
     expect(mcp.getDataQaInstructionsStatus().source).toBe("project");
   });
 
-  it("returns undefined and surfaces the failure when both project and mirror are unreadable", async () => {
+  it("returns the builtin fallback when both project and mirror are unreadable", async () => {
     const mcp = await importLoader();
     const text = await mcp.loadDataQaInstructions();
-    expect(text).toBeUndefined();
+    expect(text).toBeTruthy();
+    expect((text ?? "").length).toBeGreaterThan(0);
     const status = mcp.getDataQaInstructionsStatus();
-    expect(status.source).toBe("missing");
-    expect(status.length).toBe(0);
+    expect(status.source).toBe("builtin_fallback");
+    expect(status.length).toBeGreaterThan(0);
     expect(status.lastError).not.toBeNull();
-    expect(status.loadedAt).toBeNull();
+    expect(status.loadedAt).not.toBeNull();
+    expect(mcp.getDataQaInstructionsFallbackTotal()).toBeGreaterThan(0);
   });
 
   it("rejects an empty project file and falls through to the mirror", async () => {

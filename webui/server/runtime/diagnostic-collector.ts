@@ -83,8 +83,69 @@ function asStepEvent(message: unknown): DiagnosticStepEvent | undefined {
   return record as DiagnosticStepEvent;
 }
 
+const DIAGNOSTIC_COLLECT_COOLDOWN_MS = 30_000;
+let diagnosticCollectInFlight: Promise<DiagnosticCollectorResult> | null = null;
+let diagnosticCollectLastResult: DiagnosticCollectorResult | undefined;
+let diagnosticCollectLastFinishedAt = 0;
+let diagnosticCollectSkippedInFlight = 0;
+
+export function readDiagnosticCollectorGate(): {
+  inFlight: boolean;
+  skippedInFlight: number;
+  lastFinishedAt: number;
+} {
+  return {
+    inFlight: diagnosticCollectInFlight !== null,
+    skippedInFlight: diagnosticCollectSkippedInFlight,
+    lastFinishedAt: diagnosticCollectLastFinishedAt
+  };
+}
+
+export function resetDiagnosticCollectorGateForTests(): void {
+  diagnosticCollectInFlight = null;
+  diagnosticCollectLastResult = undefined;
+  diagnosticCollectLastFinishedAt = 0;
+  diagnosticCollectSkippedInFlight = 0;
+}
+
 /** The permit's Promise settles on child close, never merely on abort/message. */
 export function collectDiagnosticIo(
+  signal: AbortSignal,
+  input: DiagnosticCollectorInput,
+  dependencies: DiagnosticCollectorDependencies = {}
+): Promise<DiagnosticCollectorResult> {
+  const productionGate = !dependencies.fork && !dependencies.journal;
+  if (productionGate) {
+    if (diagnosticCollectInFlight) {
+      diagnosticCollectSkippedInFlight += 1;
+      return diagnosticCollectInFlight;
+    }
+    if (
+      diagnosticCollectLastResult &&
+      Date.now() - diagnosticCollectLastFinishedAt < DIAGNOSTIC_COLLECT_COOLDOWN_MS
+    ) {
+      diagnosticCollectSkippedInFlight += 1;
+      return Promise.resolve(diagnosticCollectLastResult);
+    }
+  }
+  const run = collectDiagnosticIoUncoalesced(signal, input, dependencies);
+  if (!productionGate) return run;
+  diagnosticCollectInFlight = run.then(
+    (result) => {
+      diagnosticCollectLastResult = result;
+      diagnosticCollectLastFinishedAt = Date.now();
+      diagnosticCollectInFlight = null;
+      return result;
+    },
+    (error) => {
+      diagnosticCollectInFlight = null;
+      throw error;
+    }
+  );
+  return diagnosticCollectInFlight;
+}
+
+function collectDiagnosticIoUncoalesced(
   signal: AbortSignal,
   input: DiagnosticCollectorInput,
   dependencies: DiagnosticCollectorDependencies = {}
@@ -135,12 +196,21 @@ export function collectDiagnosticIo(
       return abortedAny;
     };
 
+    let killEscalation: ReturnType<typeof setTimeout> | undefined;
+    const signalChild = (signal: NodeJS.Signals) => {
+      if (child.pid && process.platform !== "win32") {
+        try { process.kill(-child.pid, signal); } catch { child.kill(signal); }
+      } else child.kill(signal);
+    };
     const stop = () => {
       aborted = true;
-      // Kill the private process group too: no orphaned CLI descendants.
-      if (child.pid && process.platform !== "win32") {
-        try { process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); }
-      } else child.kill("SIGKILL");
+      // REQ-0316 G-04: SIGTERM, wait 3s, then SIGKILL.
+      signalChild("SIGTERM");
+      if (killEscalation) clearTimeout(killEscalation);
+      killEscalation = setTimeout(() => {
+        if (!closed) signalChild("SIGKILL");
+      }, 3_000);
+      killEscalation.unref?.();
     };
     const failAndStop = () => {
       failed = true;
@@ -195,6 +265,7 @@ export function collectDiagnosticIo(
     });
     child.once("close", (code, terminationSignal) => {
       closed = true;
+      if (killEscalation) clearTimeout(killEscalation);
       if (abortOpenSteps()) failed = true;
       signal.removeEventListener("abort", onAbort);
       console.info(`[diagnostic-collector] closed pid=${child.pid} aborted=${aborted} code=${code} signal=${terminationSignal}`);
