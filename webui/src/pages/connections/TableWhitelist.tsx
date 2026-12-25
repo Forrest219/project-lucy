@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -282,6 +282,7 @@ export function TableWhitelist() {
   const [search, setSearch] = useState("");
   const [draftByConnection, setDraftByConnection] = useState<Record<string, string[]>>({});
   const [previewOpen, setPreviewOpen] = useState(false);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<"success" | "warning" | "danger" | null>(null);
   const [openDetails, setOpenDetails] = useState<Record<string, boolean>>({});
@@ -1490,6 +1491,7 @@ export function TableWhitelist() {
               放弃
             </button>
             <button
+              ref={previewTriggerRef}
               type="button"
               className="pl-btn pl-btn--secondary"
               onClick={() => previewMutation.mutate()}
@@ -1514,6 +1516,7 @@ export function TableWhitelist() {
         open={previewOpen && Boolean(previewMutation.data && previewMutation.data.length > 0)}
         onClose={() => setPreviewOpen(false)}
         size="md"
+        returnFocusTo={previewTriggerRef}
         title="YAML 预览"
         description={
           <span className="notranslate" translate="no">

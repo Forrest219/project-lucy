@@ -11,6 +11,7 @@ import {
   ModalDialog,
   requestConfirm,
   StatusPill,
+  type OverlayReturnFocusTarget,
   type StatusPillTone
 } from "../../components/ui";
 import { queryKeys } from "../../lib/queryKeys";
@@ -401,13 +402,14 @@ function SkillEditor({ draft, onChange, identityLocked, metadataOpen, onMetadata
   );
 }
 
-function PreflightDialog({ open, onClose, preview, canConfirm, confirming, onConfirm }: {
+function PreflightDialog({ open, onClose, preview, canConfirm, confirming, onConfirm, returnFocusTo }: {
   open: boolean;
   onClose: () => void;
   preview: SkillWritePreview | null;
   canConfirm: boolean;
   confirming: boolean;
   onConfirm: () => void;
+  returnFocusTo?: OverlayReturnFocusTarget;
 }) {
   return (
     <ModalDialog
@@ -415,6 +417,7 @@ function PreflightDialog({ open, onClose, preview, canConfirm, confirming, onCon
       onClose={onClose}
       closeDisabled={confirming}
       size="lg"
+      returnFocusTo={returnFocusTo}
       title="保存 Skill 前预检"
       description="确认本次写入的校验、状态和 Diff。"
       footer={
@@ -498,6 +501,7 @@ export function SkillList() {
   const [preview, setPreview] = useState<SkillWritePreview | null>(null);
   const [previewDraftVersion, setPreviewDraftVersion] = useState<string | null>(null);
   const sourceRef = useRef("");
+  const saveTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const summariesQuery = useQuery({ queryKey: queryKeys.skills, queryFn: fetchSkillSummaries, staleTime: 60_000 });
   const detailQuery = useQuery({ queryKey: selector ? queryKeys.skill(selector.domain, selector.name) : ["skills", "none"], queryFn: () => fetchSkillDetail(selector!.domain, selector!.name), enabled: Boolean(selector) });
@@ -615,9 +619,9 @@ export function SkillList() {
         error={summariesQuery.error}
         onRetry={() => void summariesQuery.refetch()}
       >
-        <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <StatusPill tone="warning" size="xs" data-testid="skill-dirty">有未保存修改</StatusPill> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { void (async () => { if (!(await confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"))) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } })(); }}>取消</button><button className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div>
+        <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <StatusPill tone="warning" size="xs" data-testid="skill-dirty">有未保存修改</StatusPill> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { void (async () => { if (!(await confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"))) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } })(); }}>取消</button><button ref={saveTriggerRef} className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div>
       </AsyncRegion>
-      <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onClose={() => setPreflightOpen(false)} open={preflightOpen} preview={preview} />
+      <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onClose={() => setPreflightOpen(false)} open={preflightOpen} preview={preview} returnFocusTo={saveTriggerRef} />
     </div>
   );
 }

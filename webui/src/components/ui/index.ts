@@ -59,3 +59,4 @@ export {
 
 export { PageHeader, type PageHeaderProps } from "../PageHeader";
 export { AsyncRegion, asyncStatus, useDelayedFlag, ASYNC_REGION_HINT_DELAY_MS, type AsyncRegionStatus } from "../AsyncRegion";
+export { useOverlayFocusReturn, type OverlayReturnFocusTarget } from "./useOverlayFocusReturn";
