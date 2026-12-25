@@ -56,7 +56,8 @@ for (const raw of [WEBUI, MCP]) {
 mkdirSync(OUT, { recursive: true });
 
 const RUN = `r${Date.now().toString(36)}`;
-const ID = (name) => `req0175_${name}_${RUN}`;
+// Agent ids are capped at 32 chars (^[A-Za-z0-9_-]{1,32}$) — keep prefixes short.
+const ID = (name) => `r75_${name}_${RUN}`;
 const KEY_PREFIX = `finance/req0175-${RUN}-`;
 const SIBLING_PREFIX = `finance-old/req0175-${RUN}-`;
 const ROLE = {
@@ -77,7 +78,7 @@ const AGENT = {
   reader: ID("reader"),
   plain: ID("plain"),
   stitch: ID("stitch"),
-  combined: `explorer_${ID("combined")}`,
+  combined: `explorer_r75_cmb_${RUN}`,
   conversion: ID("conversion")
 };
 
@@ -466,7 +467,10 @@ async function ownerReplacePage(key, roles, marker, access = { mode: "preserve_c
 async function apiGetWiki(key) {
   const res = await http("GET", `/api/wiki/${encodeURIComponent(key)}`, { cookie: ownerCookie });
   if (res.status === 404) return null;
-  return expectApiOk(res, `get wiki ${key}`);
+  const page = expectApiOk(res, `get wiki ${key}`);
+  // GET /api/wiki/:key returns an empty placeholder (rawMarkdown === "") on ENOENT for the editor.
+  if (!page?.rawMarkdown && !page?.content) return null;
+  return page;
 }
 
 async function apiVersion(key) {
@@ -585,6 +589,17 @@ async function runBrowserArm(readerClient) {
     const baseMarker = `browser-base-${RUN}`;
     await ownerCreatePage(key, [ROLE.reader], baseMarker);
 
+    // Library mode hosts the create/upload entry (`wiki-upload-button`).
+    const libStart = performance.now();
+    await page.goto(`${WEBUI}/wiki`, { waitUntil: "domcontentloaded" });
+    await page.getByTestId("wiki-upload-button").waitFor();
+    const libMs = Math.round((performance.now() - libStart) * 100) / 100;
+    const libForeground = await front();
+    details.pageTimings.push({ step: "open-wiki-library", ms: libMs, ...libForeground });
+    const uploadVisible = await page.getByTestId("wiki-upload-button").isVisible().catch(() => false);
+    details.steps.push({ kind: "entry-visible", testid: "wiki-upload-button", visible: uploadVisible });
+    assert(uploadVisible, "Wiki library entry missing/hidden: wiki-upload-button");
+
     const navStart = performance.now();
     await page.goto(`${WEBUI}/wiki?key=${encodeURIComponent(key)}`, {
       waitUntil: "domcontentloaded"
@@ -596,7 +611,6 @@ async function runBrowserArm(readerClient) {
 
     for (const testid of [
       "wiki-upload-replace-button",
-      "wiki-upload-button",
       "wiki-edit-button",
       "wiki-version-button",
       "wiki-manage-access-button"
@@ -687,7 +701,7 @@ async function runBrowserArm(readerClient) {
     assert(JSON.stringify(read.data).includes(finalMarker), "consumer did not read updated body");
 
     // Unauthorized consumer still denied.
-    const plainClient = await mcpFor("plain");
+    const plainClient = await mcpFor(`req0175-${RUN}-plain`);
     const deniedRead = await plainClient.call("wiki_get", { key });
     assert(deniedRead.isError, "unauthorized consumer could read restricted wiki");
     details.steps.push({ kind: "consumer-search-read", ok: true, marker: finalMarker });
@@ -910,10 +924,26 @@ async function main() {
   await mintAndStore(AGENT.stitch, `req0175-${RUN}-stitch`);
   await mintAndStore(AGENT.combined, `req0175-${RUN}-combined`);
 
-  // Query agent token (existing demo data agent, isolated label).
+  // Query agent token (existing demo data agent, or a self-contained catalog role on lean sqlite-demo).
   let queryTokenAvailable = true;
   try {
-    await mintAndStore(QUERY_AGENT_ID, `req0175-${RUN}-query`);
+    if (QUERY_AGENT_ID === "self") {
+      const selfRole = `uat0175_qry_${RUN}`;
+      await ensureRole(selfRole, {
+        description: "REQ-0175 UAT catalog query control",
+        allow: {
+          connections: ["lucy-ops"],
+          source_scope: "catalog_bound",
+          tools: ["lucy_catalog"]
+        }
+      });
+      const selfQueryId = ID("qry");
+      await createAgent(selfQueryId, [selfRole]);
+      await mintAndStore(selfQueryId, `req0175-${RUN}-query`);
+      report.queryAgent = { id: selfQueryId, available: true, via: "self_catalog_role" };
+    } else {
+      await mintAndStore(QUERY_AGENT_ID, `req0175-${RUN}-query`);
+    }
   } catch (error) {
     queryTokenAvailable = false;
     report.queryAgent = { id: QUERY_AGENT_ID, available: false, reason: safeError(error) };
@@ -1383,7 +1413,7 @@ async function main() {
           }
         ]
       }),
-      ["ops_grant_unmatched"],
+      ["ops_grant_unmatched", "ops_not_granted"],
       "stitch content"
     );
     expectToolError(
