@@ -999,6 +999,11 @@ function entryLabels(entry: RecoveryJournalEntry): string[] {
     labels.add(`${overlay[1]}.${overlay[2]}`);
     labels.add(overlay[2]!);
   }
+  const exposure = /^exposure\/([^/]+)\/([^/]+)\.yaml$/.exec(entry.targetPath);
+  if (exposure) {
+    labels.add(`${exposure[1]}.${exposure[2]}`);
+    labels.add(exposure[2]!);
+  }
   return [...labels];
 }
 

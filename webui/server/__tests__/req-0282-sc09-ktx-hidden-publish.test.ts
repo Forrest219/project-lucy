@@ -196,7 +196,7 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
     expect(terminal?.activationStatus).toBe("confirmed");
 
     const ledgerOnDisk = await readFile(
-      path.join(projectRoot, "semantic-layer", CONNECTION, "_exposure", `${SOURCE}.yaml`),
+      path.join(projectRoot, "exposure", CONNECTION, `${SOURCE}.yaml`),
       "utf8"
     );
     expect(ledgerOnDisk).toContain("customer_name");

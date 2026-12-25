@@ -35,7 +35,9 @@ import { chmod, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "no
 import path from "node:path";
 import {
   CALIBER_BINDINGS_DIR_NAME,
+  EXPOSURE_DIR_NAME,
   caliberBindingsPath,
+  exposurePath,
   resolveContentPaths,
   type ContentPaths
 } from "./paths";
@@ -331,9 +333,7 @@ const YAML_NAMES = /\.ya?ml$/i;
 
 function semanticKind(relWithinRoot: string): PublishContentKind {
   const parts = relWithinRoot.split("/");
-  // Spec D4：parts[0] 在 semantic-layer/<conn>/... 布局下通常是 conn，不是 _schema。
-  // _exposure 与 _schema 都按相对 semantic-layer 根的片段识别。
-  if (parts.includes("_exposure")) return "field_exposure";
+  // P1-26 SC-06：semantic-layer/**/_exposure/** 不再按权威 field_exposure 识别。
   if (parts[0] === "_schema" || parts.includes("_schema")) return "schema_manifest";
   return "semantic_overlay";
 }
@@ -375,6 +375,14 @@ function scanRoots(contentPaths: ContentPaths): ScanRoot[] {
       absolute: caliberBindingsPath(contentPaths),
       accept: (name) => YAML_NAMES.test(name),
       kind: () => "caliber_binding"
+    },
+    {
+      // P1-26（REQ-030-047 D1／D2）—— 字段暴露台账是一等发布种类，
+      // 权威落点在 `<contentRoot>/exposure/<conn>/<source>.yaml`，不进 KTX 镜像。
+      prefix: EXPOSURE_DIR_NAME,
+      absolute: exposurePath(contentPaths),
+      accept: (name) => YAML_NAMES.test(name),
+      kind: () => "field_exposure"
     }
   ];
 }
@@ -1039,8 +1047,9 @@ export function kindForLogicalPath(logicalPath: string): PublishContentKind {
   if (logicalPath.startsWith("wiki/")) return "wiki";
   // P0-1 —— 绑定文件的删除差异必须归到自己的种类，不能落到 semantic_overlay。
   if (logicalPath.startsWith(`${CALIBER_BINDINGS_DIR_NAME}/`)) return "caliber_binding";
+  // P1-26 D1／D3 —— 字段暴露台账权威目录为 exposure/<conn>/<source>.yaml。
+  if (logicalPath.startsWith(`${EXPOSURE_DIR_NAME}/`)) return "field_exposure";
   const parts = logicalPath.split("/");
-  if (parts[0] === "semantic-layer" && parts[2] === "_exposure") return "field_exposure";
   if (parts[0] === "semantic-layer" && parts[2] === "_schema") return "schema_manifest";
   return "semantic_overlay";
 }
@@ -1117,7 +1126,9 @@ async function readContentBytes(
     ["wiki/", paths.wiki],
     // P0-1 —— 绑定文件的内容快照字节必须能被读到，否则基线推进会因
     // 「发布基线引用的内容缺失」而失败。
-    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)]
+    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)],
+    // P1-26 —— 暴露台账的内容快照字节同样来自内容根 exposure/。
+    [`${EXPOSURE_DIR_NAME}/`, exposurePath(paths)]
   ];
   for (const [prefix, root] of roots) {
     if (!logicalPath.startsWith(prefix)) continue;

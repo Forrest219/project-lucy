@@ -29,6 +29,15 @@ export type ContentDirName = (typeof CONTENT_DIR_NAMES)[number];
  */
 export const CALIBER_BINDINGS_DIR_NAME = "caliber-bindings";
 
+/**
+ * P1-26（REQ-030-047 D1／D2）—— 字段暴露台账在内容根下的子目录名。
+ *
+ * **刻意不在 `CONTENT_DIR_NAMES` 里**：台账是一等发布种类（`field_exposure`），
+ * 但**不**进 KTX 内容镜像、不参与 KTX 上传与 `ktx sl validate`；Lucy 直接消费
+ * 权威内容根 `<contentRoot>/exposure/<conn>/<source>.yaml`。
+ */
+export const EXPOSURE_DIR_NAME = "exposure";
+
 export interface ContentPaths {
   /** Resolved absolute path to the content root. */
   configDir: string;
@@ -41,6 +50,11 @@ export interface ContentPaths {
    * 的调用方无需改动；缺失时由 {@link caliberBindingsPath} 从 `configDir` 推导。
    */
   caliberBindings?: string;
+  /**
+   * P1-26（REQ-030-047）—— 字段暴露台账目录。**可选**，缺失时由
+   * {@link exposurePath} 从 `configDir` 推导。
+   */
+  exposure?: string;
   /** Which resolution rule won. */
   source: "env" | "yaml" | "default";
 }
@@ -48,6 +62,11 @@ export interface ContentPaths {
 /** P0-1 —— 绑定目录的绝对路径（内容根下的 `caliber-bindings/`）。 */
 export function caliberBindingsPath(paths: Pick<ContentPaths, "configDir" | "caliberBindings">): string {
   return paths.caliberBindings ?? path.join(paths.configDir, CALIBER_BINDINGS_DIR_NAME);
+}
+
+/** P1-26 —— 字段暴露台账目录的绝对路径（内容根下的 `exposure/`）。 */
+export function exposurePath(paths: Pick<ContentPaths, "configDir" | "exposure">): string {
+  return paths.exposure ?? path.join(paths.configDir, EXPOSURE_DIR_NAME);
 }
 
 let cached: ContentPaths | null = null;
@@ -138,6 +157,7 @@ function build(
     evals: path.join(configDir, "evals"),
     skills: path.join(configDir, "skills"),
     caliberBindings: path.join(configDir, CALIBER_BINDINGS_DIR_NAME),
+    exposure: path.join(configDir, EXPOSURE_DIR_NAME),
     source
   };
 }

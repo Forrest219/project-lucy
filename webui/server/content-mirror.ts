@@ -25,19 +25,22 @@
 import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import type { ContentPaths } from "./paths";
+import { EXPOSURE_DIR_NAME, type ContentPaths } from "./paths";
 
 const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const;
 
 /**
- * REQ-0183 D-G8 — field-exposure ledgers are WebUI-serving state and must never
- * enter the ktx sibling view (ktx 0.16 fails to compile the whole connection).
- * The general mirror skips the `_exposure` dir; the publish-path targeted sync
- * must apply the same rule or a ledger publish poisons the runtime compose.
+ * REQ-0183 D-G8 / P1-26（REQ-030-047 D2）— field-exposure ledgers are
+ * WebUI-serving state (`exposure/<conn>/<source>.yaml`, plus legacy
+ * `semantic-layer/<conn>/_exposure/` for defensive cleanup) and must never
+ * enter the ktx sibling view.
  */
 export function isExposureLedgerRelPath(relPath: string): boolean {
   const parts = relPath.split("/");
-  return parts[0] === "semantic-layer" && parts.some((part) => part === "_exposure");
+  return (
+    parts[0] === EXPOSURE_DIR_NAME ||
+    (parts[0] === "semantic-layer" && parts.some((part) => part === "_exposure"))
+  );
 }
 
 export type ContentMirrorResult = {
