@@ -200,6 +200,9 @@
   - F09 余项接线：trace-read Worker（预留 256 MiB，Worker 真实停工后释放）、audit-summary Worker、diagnostic_bundle、旧 audit_export 均改为先申请共享预留、完成/失败后释放，拒绝映射既有 heavy-work 忙响应；仍余 agent-statistics Worker/yaml-parse/WAL 写 fork 未接入（列下表）。
   - R2 截止：单页 Worker 超时 = 总剩余 − 2 s 清理预留。
   - **L 档正式分档校准（首败）**：隔离容器 2 vCPU/4 GiB 运行 5 min 空载 + 5 min 共载（隔离 compose 项目名 `lucy-req0289-calib`，容器 Node 22.23.5，cgroup limit 4294967296 可读，denied=0）；结果推导 560 MiB > L 上限 384 MiB，`withinCeiling=false`，按 Plan §2.1 保留首败、**停 L 档**、退回口径/方案评审；S 档未校准。详见 [L 档校准首败记录](../reviews/2026-12-25-req0289-tier-calibration-L.md)。
+- 已完成（本地提交 `5f376734` 及本记录）：
+  - 评审后校准口径 v2：`reconciliation-budget-calibration.ts` 将共载样本按 `reservedBytes` 拆分为页活跃/辅助基线，基线取 P50，任务增量取树 RSS 与容器 current 峰值增量的较大者 ×1.2 向上取整到 MiB，静态最坏兜底，并独立核对容器门 `基线 P95 + R ≤ 0.75M`；报告 schema 升至 `req0289-budget-calibration/v2`；单测更新（缺失页活跃/基线样本、超上限、容器门越线均判失败）。
+  - 按 v2 口径重跑 L 与 S 档 5 min 空载 + 5 min 共载（独立容器 2vCPU/4GiB 与 2vCPU/2GiB，并发、独立 cgroup，denied=0）：**L 401 MiB > 384、S 222 MiB > 192，两档均 FAIL 停档**；容器门两档均通过。详见 [L/S 档重跑首败记录](../reviews/2026-12-25-req0289-tier-calibration-L-S-v2.md)。未启用任何分档准入，SC-04d 未通过。
 - 未完成（仍阻断 SC-04a–d、F01–F13 与 S5）：
   - R2 尚欠：投影追平与单页 Worker 目前是先后两个 `audit_export` 许可（顺序不嵌套），未做到同一许可覆盖投影+读页；90 s 内各分段独立计时与取消仅部分（整页硬截止 + 重验/读事务检查点，清理预留未单独计时）；首批 fetch 大小在未知行宽时可能超过 1 MiB（后续自适应）；磁盘门依赖平台 statfs（不可用时为未验证）；JSON 元数据字节由分片总字节上限兜底而非独立预算。
   - R3 尚欠：`queued→admitted→…→settled` 显式状态机枚举与对外可观测时序记录、终因首次锁定的完整矩阵、隔离状态的监督端接管/跨进程退出核验、Worker 强制终止合作性细粒度观测、F05/F08/F10/F13 并发故障矩阵与真实隔离注入用例。
