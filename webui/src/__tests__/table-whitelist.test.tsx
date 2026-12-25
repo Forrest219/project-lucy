@@ -642,6 +642,29 @@ describe("TableWhitelist", () => {
     expect(within(drawer).getByText("移除：dataforai.superstore_people")).toBeInTheDocument();
   });
 
+  it("closes the Radix YAML preview drawer through the close button and Escape", async () => {
+    stubWhitelistFetch(defaultHandlers());
+    renderWhitelist();
+
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
+    fireEvent.change(search, { target: { value: "returns" } });
+    await waitFor(() => expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument());
+    await clickBatchAction("全选");
+
+    fireEvent.click(screen.getByRole("button", { name: "预览 YAML" }));
+    const drawer = await screen.findByTestId("yaml-preview-drawer");
+    expect(screen.getByRole("dialog", { name: "YAML 预览" })).toBe(drawer);
+    expect(screen.getByTestId("preview-diff-mysql-aliyun")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("yaml-preview-drawer-close"));
+    await waitFor(() => expect(screen.queryByTestId("yaml-preview-drawer")).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "预览 YAML" }));
+    await screen.findByTestId("yaml-preview-drawer");
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("yaml-preview-drawer")).not.toBeInTheDocument());
+  });
+
   it("previews every changed connection before saving writes them", async () => {
     stubWhitelistFetch(
       defaultHandlers({

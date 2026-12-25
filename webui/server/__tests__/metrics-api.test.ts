@@ -423,4 +423,66 @@ describe("metrics API (REQ-0241 SC-01, SC-05, SC-06, SC-07)", () => {
     await denied.close();
     await app.close();
   });
+
+  it("REQ-0253: excludes internal telemetry connections from binding options and validates optional metric context", async () => {
+    const makeConn = async (connId: string, schema: string, table: string) => {
+      const dir = path.join(tmpRoot, "config", "semantic-layer", connId, "_schema");
+      await mkdir(dir, { recursive: true });
+      await writeFile(
+        path.join(dir, `${schema}.yaml`),
+        [
+          "tables:",
+          `  ${table}:`,
+          "    columns:",
+          "      - name: created_at",
+          "        type: time",
+          "      - name: amount",
+          "        type: number"
+        ].join("\n"),
+        "utf8"
+      );
+    };
+    await makeConn("pg_prod", "public", "orders");
+    await makeConn("lucy-ops", "public", "ops_calls");
+    await makeConn("platform-telemetry", "public", "telemetry_events");
+
+    const app = createTestApp("open");
+
+    // Legacy callers that omit every parameter still work.
+    const legacy = await app.inject({ method: "GET", url: "/api/metrics/binding-options" });
+    expect(legacy.statusCode).toBe(200);
+    expect(legacy.json().data.connections.map((c: { connection: string }) => c.connection)).toEqual(["pg_prod"]);
+
+    // Valid metric context is accepted.
+    const validContext = await app.inject({
+      method: "GET",
+      url: "/api/metrics/binding-options?metricId=sales.gmv&targetDomain=sales&targetName=gmv"
+    });
+    expect(validContext.statusCode).toBe(200);
+    expect(validContext.json().data.connections.map((c: { connection: string }) => c.connection)).toEqual(["pg_prod"]);
+
+    // Traversal / separator / percent / control characters are rejected with 400.
+    for (const url of [
+      "/api/metrics/binding-options?metricId=..%2Fevil",
+      "/api/metrics/binding-options?metricId=../evil",
+      "/api/metrics/binding-options?targetDomain=sales%2F..",
+      "/api/metrics/binding-options?targetDomain=a%5Cb",
+      "/api/metrics/binding-options?targetName=bad%25name",
+      "/api/metrics/binding-options?targetName=has..dots",
+      "/api/metrics/binding-options?targetDomain=sales%00x"
+    ]) {
+      const res = await app.inject({ method: "GET", url });
+      expect(res.statusCode, url).toBe(400);
+      expect(res.json().ok).toBe(false);
+    }
+    // Structurally invalid (but traversal-free) identifiers are also 400.
+    for (const url of [
+      "/api/metrics/binding-options?metricId=not-a-metric-id",
+      "/api/metrics/binding-options?targetDomain=BadDomain",
+      "/api/metrics/binding-options?targetName=BadName"
+    ]) {
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(400);
+    }
+    await app.close();
+  });
 });

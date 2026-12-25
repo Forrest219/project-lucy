@@ -76,14 +76,14 @@ describe("OpsSteps (/admin/ops-steps)", () => {
     vi.unstubAllGlobals();
   });
 
-  it("E1 首访显示运维步骤页头、面包屑和步骤列表", async () => {
+  it("E1 首访显示运维步骤页头、抑制同名冗余面包屑和步骤列表", async () => {
     const fetchMock = vi.fn(async () => successResponse(makeResponse({ inFlight: [makeRow()] })));
     vi.stubGlobal("fetch", fetchMock);
 
     renderOpsSteps();
 
     expect(await screen.findByRole("heading", { name: "运维步骤" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "面包屑" })).toHaveTextContent("运行状态/运维步骤");
+    expect(screen.queryByRole("navigation", { name: "面包屑" })).not.toBeInTheDocument();
     expect(screen.getByTestId("ops-steps-page")).toHaveTextContent("按操作号查看进行中、已结束的运维步骤及写入降级");
     expect(await screen.findByTestId("ops-steps-row-current:read_project:0")).toHaveTextContent("read_project");
     expect(screen.getByTestId("ops-steps-inflight-table")).toHaveClass("pl-data-grid", "pl-data-table");

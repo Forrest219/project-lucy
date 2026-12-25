@@ -286,6 +286,9 @@ const KTX_YAML = `connections:
       - app
     enabled_tables:
       - app.orders
+      # REQ-0177 S3：手工 tableSelectors 仅覆盖部分已启用表，plain_data 才是真正的
+      # 「普通问数」（非等价全集宽包），运维签发路径对照仍然成立。
+      - app.customers
 `;
 
 /** 只有 Wave-1 写工具的精确连接 grant 才构成 W-A 写授权。 */

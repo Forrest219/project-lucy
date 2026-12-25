@@ -35,6 +35,8 @@ export {
 
 export { EmptyState, type EmptyStateKind, type EmptyStateProps } from "./EmptyState";
 
+export { MetricCard, type MetricCardProps, type MetricCardTone } from "../MetricCard";
+
 export {
   ModalDialog,
   type ModalDialogProps,
@@ -57,3 +59,4 @@ export {
 
 export { PageHeader, type PageHeaderProps } from "../PageHeader";
 export { AsyncRegion, asyncStatus, useDelayedFlag, ASYNC_REGION_HINT_DELAY_MS, type AsyncRegionStatus } from "../AsyncRegion";
+export { useOverlayFocusReturn, type OverlayReturnFocusTarget } from "./useOverlayFocusReturn";

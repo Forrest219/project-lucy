@@ -2,6 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import type { MetricItem } from "../shared/metric-schema.js";
 import { readCatalogYaml } from "./catalog-yaml-cache.js";
+import { isTelemetryConnectionId } from "./metric-telemetry.js";
 import { loadMetricCatalog, resolveMetricsDir } from "./metric-store.js";
 import { resolveContentPaths } from "./paths.js";
 import { resolveProjectRoot } from "./project.js";
@@ -184,7 +185,12 @@ async function computeFingerprint(metricsDir: string, semanticLayerDir: string):
     parts.push(`s:${semStat.mtimeMs}`);
     const connEntries = await readdir(semanticLayerDir, { withFileTypes: true });
     const connDirs = connEntries
-      .filter((e) => e.isDirectory() && !e.name.startsWith("."))
+      .filter(
+        (e) =>
+          e.isDirectory() &&
+          !e.name.startsWith(".") &&
+          !isTelemetryConnectionId(e.name)
+      )
       .map((e) => e.name)
       .sort();
     const connFingerprints = await Promise.all(
@@ -244,7 +250,12 @@ async function buildSemanticIndex(semanticLayerDir: string): Promise<SemanticInd
   }
 
   const connDirs = connEntries
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        !entry.name.startsWith(".") &&
+        !isTelemetryConnectionId(entry.name)
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
 
   await Promise.all(

@@ -1,4 +1,5 @@
-import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,8 +9,12 @@ import {
   deleteMetric,
   getMetricById,
   loadMetricCatalog,
+  METRIC_CATALOG_GENERATION_REL,
   MetricStoreError,
-  updateMetric
+  metricDomainLockPath,
+  readMetricCatalogGeneration,
+  updateMetric,
+  withMetricDomainLock
 } from "../metric-store.js";
 
 const importWriteFault = vi.hoisted(() => ({ domain: "" }));
@@ -517,5 +522,141 @@ describe("metric-store (REQ-0240 SC-01..SC-08)", () => {
     expect(await readFile(path.join(metricsDir, "ecommerce.yaml"), "utf8")).toBe(sourceBefore);
     expect(await readFile(path.join(metricsDir, "finance.yaml"), "utf8")).toBe(destBefore);
     expect((await readdir(metricsDir)).filter((name) => name.startsWith(".metric-move-"))).toEqual([]);
+  });
+
+  it("REQ-0253: atomically increments and persists the cross-process catalog generation across all mutations", async () => {
+    const generationPath = path.join(tmpRoot, METRIC_CATALOG_GENERATION_REL);
+    expect((await readMetricCatalogGeneration(tmpRoot)).generation).toBe(0);
+
+    await createMetric(tmpRoot, {
+      name: "order_count",
+      display_name: "订单数",
+      domain: "ecommerce",
+      description: "订单数",
+      governance: { status: "draft", owner: "张敏" }
+    });
+    const afterCreate = await readMetricCatalogGeneration(tmpRoot);
+    expect(afterCreate.generation).toBe(1);
+    expect(Date.parse(afterCreate.committedAt!)).toBeGreaterThan(0);
+    expect(afterCreate.lastOperationId).toContain("metric-create:ecommerce.order_count");
+
+    await updateMetric(tmpRoot, "ecommerce.order_count", {
+      name: "order_count",
+      display_name: "订单数（更新）",
+      domain: "ecommerce",
+      description: "订单数",
+      governance: { status: "draft", owner: "张敏" }
+    });
+    expect((await readMetricCatalogGeneration(tmpRoot)).generation).toBe(2);
+
+    await updateMetric(tmpRoot, "ecommerce.order_count", {
+      name: "order_count",
+      display_name: "财务订单数",
+      domain: "finance",
+      description: "财务订单数",
+      governance: { status: "draft", owner: "李华" }
+    });
+    expect((await readMetricCatalogGeneration(tmpRoot)).generation).toBe(3);
+
+    const preview = await bulkUpsertDraftMetrics(tmpRoot, [{
+      row: 2,
+      input: {
+        name: "new_users",
+        display_name: "新增用户",
+        domain: "growth",
+        description: "新增用户数",
+        governance: { status: "draft", owner: "治理方" }
+      }
+    }], { dryRun: true, conflictPolicy: "skip" });
+    await bulkUpsertDraftMetrics(tmpRoot, [{
+      row: 2,
+      input: {
+        name: "new_users",
+        display_name: "新增用户",
+        domain: "growth",
+        description: "新增用户数",
+        governance: { status: "draft", owner: "治理方" }
+      }
+    }], { dryRun: false, conflictPolicy: "skip", previewToken: preview.previewToken });
+    expect((await readMetricCatalogGeneration(tmpRoot)).generation).toBe(4);
+
+    await deleteMetric(tmpRoot, "finance.order_count");
+    const afterDelete = await readMetricCatalogGeneration(tmpRoot);
+    expect(afterDelete.generation).toBe(5);
+    expect(afterDelete.lastOperationId).toContain("metric-delete:finance.order_count");
+
+    // Persisted snapshot is a private 0600 file and survives a fresh read (restart).
+    expect((await stat(generationPath)).mode & 0o777).toBe(0o600);
+    const raw = JSON.parse(await readFile(generationPath, "utf8")) as { generation: number; committedAt: string };
+    expect(raw.generation).toBe(5);
+    expect(raw.committedAt).toBe(afterDelete.committedAt);
+    // No temporary files are left behind by the atomic write.
+    const leftovers = (await readdir(path.dirname(generationPath))).filter((name) =>
+      name.includes(".tmp.")
+    );
+    expect(leftovers).toEqual([]);
+  });
+
+  it("REQ-0253: cross-process domain locks serialize writers and reclaim stale or dead-owner locks", async () => {
+    const domain = "sales";
+    const lockPath = metricDomainLockPath(tmpRoot, domain);
+
+    // 1) In-process serialization: two concurrent critical sections never overlap.
+    let active = 0;
+    let maxActive = 0;
+    await Promise.all([1, 2].map(() =>
+      withMetricDomainLock(domain, async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        active -= 1;
+      }, { projectRoot: tmpRoot })
+    ));
+    expect(maxActive).toBe(1);
+    expect((await readdir(path.join(tmpRoot, ".ktx-ui", "locks"))).filter((name) => name.endsWith(".lock"))).toEqual([]);
+
+    // 2) A provably live foreign process holds the lock: bounded wait reports busy.
+    const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
+    try {
+      await mkdir(path.dirname(lockPath), { recursive: true, mode: 0o700 });
+      await writeFile(lockPath, JSON.stringify({
+        kind: "metric-domain",
+        scope: domain,
+        pid: child.pid,
+        token: "live-holder",
+        acquiredAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 60_000).toISOString()
+      }), { mode: 0o600 });
+      const busy = await withMetricDomainLock(domain, async () => "unexpected", {
+        projectRoot: tmpRoot,
+        waitMs: 120,
+        staleAfterMs: 60_000
+      }).then(() => null, (error: unknown) => error);
+      expect(busy).toBeInstanceOf(MetricStoreError);
+      expect(busy).toMatchObject({ code: "METRIC_DOMAIN_LOCK_BUSY", statusCode: 503 });
+    } finally {
+      const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+      child.kill("SIGKILL");
+      await exited;
+    }
+
+    // 3) After the owning process dies, the next writer reclaims the dead-owner lock.
+    await expect(withMetricDomainLock(domain, async () => "reclaimed", {
+      projectRoot: tmpRoot,
+      waitMs: 1_000
+    })).resolves.toBe("reclaimed");
+    await expect(stat(lockPath)).rejects.toMatchObject({ code: "ENOENT" });
+
+    // 4) Expired lease with no pid is reclaimed (restart after crash).
+    await writeFile(lockPath, JSON.stringify({
+      kind: "metric-domain",
+      scope: domain,
+      acquiredAt: new Date(Date.now() - 120_000).toISOString(),
+      expiresAt: new Date(Date.now() - 60_000).toISOString()
+    }), { mode: 0o600 });
+    await expect(withMetricDomainLock(domain, async () => "lease-reclaimed", {
+      projectRoot: tmpRoot,
+      staleAfterMs: 1_000
+    })).resolves.toBe("lease-reclaimed");
   });
 });

@@ -7,14 +7,15 @@ import {
   type CatalogScopeConnectionNode
 } from "../components/CatalogScopeTree";
 import { SelectField } from "../components/SelectField";
-import { StatusBadge } from "../components/StatusBadge";
 import { PageHeader } from "../components/PageHeader";
 import { AsyncRegion, asyncStatus } from "../components/AsyncRegion";
 import {
   DataGridShell,
   SortableTh,
+  StatusPill,
   sortByDataGridState,
-  useDataGridSortState
+  useDataGridSortState,
+  type StatusPillTone
 } from "../components/ui";
 import { DisplayDegradedNotice, displayRefreshing } from "../components/DisplayDegradedNotice";
 import { DisplayRefreshNotice } from "../components/DisplayRefreshNotice";
@@ -48,6 +49,13 @@ const STATUS_LABELS: Record<CompletionStatus, string> = {
   partial: "部分完成",
   done: "已完成",
   validation_failed: "校验失败"
+};
+
+const COMPLETION_STATUS_TONE: Record<CompletionStatus, StatusPillTone> = {
+  not_started: "neutral",
+  partial: "warning",
+  done: "success",
+  validation_failed: "danger"
 };
 
 type StatusFilter = CompletionStatus | "all" | "incomplete";
@@ -759,17 +767,21 @@ export function Catalog() {
                           {table.table}
                         </CatalogFactLink>
                         {!table.enabled ? (
-                          <span className="pl-status-badge pl-status-partial" data-testid={`catalog-row-not-enabled-${table.table}`}>
+                          <StatusPill tone="warning" variant="soft" size="sm" data-testid={`catalog-row-not-enabled-${table.table}`}>
                             未启用，不对{" "}
                             <span className="notranslate" translate="no">
                               Agent
                             </span>{" "}
                             开放
-                          </span>
+                          </StatusPill>
                         ) : null}
                       </div>
                     </td>
-                    <td><StatusBadge status={table.completion} /></td>
+                    <td>
+                      <StatusPill tone={COMPLETION_STATUS_TONE[table.completion]} variant="soft" size="sm">
+                        {STATUS_LABELS[table.completion]}
+                      </StatusPill>
+                    </td>
                     <td className="pl-catalog-table-structure notranslate" translate="no">{structureLabel(table)}</td>
                     <td className="pl-catalog-table-agents" data-testid={`catalog-row-agents-${table.table}`}>
                       {agentCountsKnown ? agentReferenceLabel(table.authorizedAgentCount) : <span className="notranslate" translate="no" title="Agent 引用数暂无法确认">—</span>}

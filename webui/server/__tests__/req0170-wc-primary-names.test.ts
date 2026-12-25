@@ -8,7 +8,13 @@ import {
   siteRoleFromWebuiAdminRole,
   type WebuiAdminRole
 } from "../auth/admins-store.js";
-import { ROLE_TEMPLATES, expandTemplate, LUCY_ADMIN_ROLE_ID } from "../admin/role-templates.js";
+import {
+  DELETE_PROTECTED_ROLE_IDS,
+  ROLE_TEMPLATES,
+  expandTemplate,
+  isDeleteProtectedRole,
+  LUCY_ADMIN_ROLE_ID
+} from "../admin/role-templates.js";
 import { OPS_EVIDENCE_ROLE_ID } from "../ops-evidence/contract.js";
 
 describe("REQ-0170 W-C SC-08 — outward primary name 全启用表", () => {
@@ -43,6 +49,14 @@ describe("REQ-0170 W-C SC-09 — tool packs are not a fourth site role", () => {
     const description = ROLE_TEMPLATES.lucy_config.description ?? "";
     expect(description).toContain("配置助手");
     expect(description).toMatch(/授权角色|非第四站点角色/);
+  });
+
+  it("REQ-0177 S3 B6: delete protection covers lucy_admin and lucy_ops_reader", () => {
+    expect(DELETE_PROTECTED_ROLE_IDS).toEqual([LUCY_ADMIN_ROLE_ID, OPS_EVIDENCE_ROLE_ID]);
+    expect(isDeleteProtectedRole("lucy_admin")).toBe(true);
+    expect(isDeleteProtectedRole("lucy_ops_reader")).toBe(true);
+    expect(isDeleteProtectedRole("lucy_config")).toBe(false);
+    expect(isDeleteProtectedRole("analyst")).toBe(false);
   });
 });
 

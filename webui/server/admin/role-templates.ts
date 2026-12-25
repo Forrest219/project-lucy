@@ -65,8 +65,11 @@ export const LUCY_ADMIN_TOOLS = [
 /** Spec 131 preset ops data-plane Role id; formal yaml instance must not be deleted via Admin. */
 export const LUCY_ADMIN_ROLE_ID = "lucy_admin";
 
+/** Reserved delete-protected Role ids: 核心双 ID（lucy_admin / lucy_ops_reader）。 */
+export const DELETE_PROTECTED_ROLE_IDS: readonly string[] = [LUCY_ADMIN_ROLE_ID, OPS_EVIDENCE_ROLE_ID];
+
 export function isDeleteProtectedRole(roleId: string): boolean {
-  return roleId === LUCY_ADMIN_ROLE_ID;
+  return DELETE_PROTECTED_ROLE_IDS.includes(roleId);
 }
 
 export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {

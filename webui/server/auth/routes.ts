@@ -14,6 +14,7 @@ import {
   saveAdminsConfig,
   withAdminsWrite,
   ADMIN_ID_RE,
+  isReservedAdminId,
   type AdminsConfig,
   type OidcBinding,
   type WebuiAdminRecord,
@@ -432,6 +433,15 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
         error: {
           code: "ADMIN_ID_INVALID",
           message: "管理员 id 需为 2–32 位小写字母开头的字母数字/_/-"
+        }
+      });
+    }
+    if (isReservedAdminId(adminId)) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: "ADMIN_ID_RESERVED",
+          message: `管理员 id '${adminId}' 为系统保留，不能创建或重命名为此 id`
         }
       });
     }

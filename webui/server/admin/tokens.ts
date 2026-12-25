@@ -16,8 +16,8 @@ import { readConnections, resolveProjectRoot } from "../project.js";
 import { roleSetHasControlPlaneWriteBinding } from "./req0161-first-grant.js";
 import {
   ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
-  businessConnectionIds,
-  rolesTouchAllEnabledWidePackage
+  rolesTouchAllEnabledWidePackage,
+  widePackageOptionsFromConnections
 } from "./all-enabled-wide-package.js";
 import { getAuditDb } from "./audit.js";
 import type { TokenUsageSnapshot, YamlAccessConfig, YamlToken, YamlUser } from "./agents.js";
@@ -89,12 +89,8 @@ async function agentHoldsAllEnabledWidePackage(
   const resolved = resolveRoleIds(user);
   if (!resolved.ok || resolved.roleIds.length === 0) return false;
   const projectRoot = await resolveProjectRoot();
-  const configured = businessConnectionIds(
-    (await readConnections(projectRoot)).map((connection) => connection.id)
-  );
-  return rolesTouchAllEnabledWidePackage(config.roles, resolved.roleIds, {
-    businessConnectionIds: configured
-  });
+  const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+  return rolesTouchAllEnabledWidePackage(config.roles, resolved.roleIds, wideOptions);
 }
 
 /** access.yaml 当前字节是否仍等于写入前快照（先态可证明），用于区分「未落盘」与「未知闭环」。 */
@@ -437,7 +433,17 @@ async function callWalPortMutation(
 function walUnconfirmedMutationReply(reply: FastifyReply, operationId: string, persisted?: true) {
   return reply.status(503).send({
     ok: false,
-    error: { code: "WAL_TOKEN_WRITE_UNCONFIRMED", message: "凭据操作结果待确认，请使用操作编号核对。" },
+    error: {
+      code: "WAL_TOKEN_WRITE_UNCONFIRMED",
+      message: "凭据操作已持久但运行策略尚未确认，本次不交付明文；请使用操作编号核对后按恢复流程处理。",
+      detail: {
+        operationId,
+        ...(persisted ? { persisted: true } : {}),
+        runtimeAck: false,
+        recoveryRequired: true,
+        nextStep: "请使用 data.operationId 核对持久状态；确认未交付明文后，吊销该凭据并使用新幂等键重新签发。"
+      }
+    },
     data: { operationId, ...(persisted ? { persisted, runtimeAck: false } : {}) }
   });
 }
@@ -944,7 +950,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
           }
         });
         if ((outcome.status === "committed" || outcome.status === "replayed") &&
-            walAgent.holdsWaveAWrite && outcome.ack?.policyRuntimeAck !== true) {
+            outcome.ack?.policyRuntimeAck !== true) {
           return walUnconfirmedMutationReply(reply, outcome.operationId ?? identity.operationId, true);
         }
         if (outcome.status === "committed") {
@@ -996,163 +1002,120 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
       const content = stringifySafe(newConfig, { lineWidth: 0 });
 
-      // REQ-0161 §5.2.4（复审 3）— W-1 写授权凭据：先持久化意图，再写 ACL，再确认
-      // 运行态，最后写终态；运行确认前不交付明文（不回包 token/hash/clientConfigs、
-      // 不声明完成）。模糊失败分两类收束：写入字节级未落盘 ⇒ 先态可证明，按
-      // rolled_back 终态返回（不留凭据行）；磁盘已经为候选或不可证明 ⇒ 先持久精确
-      // 恢复标记、再写终态；标记未能持久化时保留原 durable pending 意图，重启后由
-      // pending 意图收束，任何路径都不交付明文。
-      if (holdsControlPlaneWrite) {
-        const oldSummary = { tokenCount: user.tokens.length };
-        const newSummary = {
-          tokenCount: updatedUser.tokens.length,
-          label,
-          device_name: deviceName,
-          hashPrefix: tokenHash.slice(0, 19),
-          token_hint: tokenHint,
-          expires_at
-        };
-        const intent = await beginConfigAuditIntent(
-          projectRoot,
-          ACCESS_YAML_REL,
-          {
-            enabled: true,
-            changeType: "token_create",
-            assetKind: "governance",
-            ...auditActorFields(trustedActorFromRequest(request)),
-            source: "admin_tokens_api",
-            targetId: userId,
-            oldSummary,
-            newSummary
-          },
-          { newText: content }
-        );
-        if (intent.intentId === undefined) {
-          return reply.status(500).send({
-            ok: false,
-            error: {
-              code: "AUDIT_INTENT_UNAVAILABLE",
-              message: "签发意图未能持久化，未写入任何凭据或配置"
-            }
-          });
-        }
-        const intentId = intent.intentId;
-        try {
-          const runtime = await withDisplayWriteBarrier(["P"], async () => {
-            await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
-              intentId,
-              deferTerminal: true
-            });
-            invalidateAccessConfigCache();
-            return commitPolicyRuntimeAck(content);
-          });
-          if (runtime.runtimeAck !== true) {
-            throw new Error("runtime ack not confirmed for Wave-1 credential issue");
-          }
-          await completeConfigAuditTerminal(intentId, { writeStatus: "committed", oldSummary, newSummary });
-          return {
-            ok: true,
-            data: {
-              written: true,
-              token: plainToken,
-              hash: tokenHash,
-              token_hint: tokenHint,
-              label,
-              device_name: deviceName,
-              created,
-              expires_at,
-              ...runtime,
-              gate,
-              ...(clientConfigEndpoint
-                ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
-                : {})
-            }
-          };
-        } catch (error) {
-          const reason = error instanceof Error ? error.message : String(error);
-          if (await accessYamlMatchesPriorBytes(projectRoot, raw)) {
-            // 写入未落盘：先态可证明，等价于可证明回滚，终态记 failed 即可。
-            await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
-              () => undefined
-            );
-            return reply.status(503).send({
-              ok: false,
-              error: {
-                code: "RUNTIME_ACK_FAILED",
-                message: "凭据未写入、配置保持签发前状态，明文未交付；请重试签发",
-                detail: { label, expires_at, runtimeAck: false }
-              }
-            });
-          }
-          const marked = await markWaveARecoveryOrKeepPending(projectRoot, `token_create_unconfirmed:${userId}:${label}`);
-          if (!marked) {
-            // 标记未持久化：保留 pending 意图，重启后凭 pending 收束。
-            return reply.status(503).send({
-              ok: false,
-              error: {
-                code: "ACCESS_RECOVERY_REQUIRED",
-                message: "凭据写入闭环不可证明且恢复标记未能持久化；实例已按待恢复处理，请完成既有恢复核验",
-                detail: { label, expires_at, runtimeAck: false, recoveryRequired: true }
-              }
-            });
-          }
-          await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
-            () => undefined
-          );
-          return reply.status(503).send({
-            ok: false,
-            error: {
-              code: "ACCESS_RECOVERY_REQUIRED",
-              message:
-                "凭据可能已写入但运行策略未确认，控制面写授权明文凭据不在未确认时交付；" +
-                "实例已标记访问配置待恢复，请完成既有恢复核验后吊销该凭据并由所有者重新签发",
-              detail: { label, expires_at, runtimeAck: false, recoveryRequired: true }
-            }
-          });
-        }
-      }
-
-      // Spec 174 §3.2 — display barrier spans write + runtime commit.
-      const runtime = await withDisplayWriteBarrier(["P"], async () => {
-        await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, {
+      // REQ-0161 §5.2.4（复审 3）+ REQ-0178 S3 — 所有普通凭据签发（含控制面写授权）：
+      // 先持久化意图，再写 ACL，再确认运行态，最后写终态；仅持久且 runtimeAck===true
+      // 时交付一次明文（不回包 token/hash/clientConfigs、不声明完成）。模糊失败分两类
+      // 收束：写入字节级未落盘 ⇒ 先态可证明，按 rolled_back 终态返回（不留凭据行）；
+      // 磁盘已经为候选或不可证明 ⇒ 先持久精确恢复标记、再写终态；标记未能持久化时保留
+      // 原 durable pending 意图，重启后由 pending 意图收束，任何路径都不交付明文。
+      const oldSummary = { tokenCount: user.tokens.length };
+      const newSummary = {
+        tokenCount: updatedUser.tokens.length,
+        label,
+        device_name: deviceName,
+        hashPrefix: tokenHash.slice(0, 19),
+        token_hint: tokenHint,
+        expires_at
+      };
+      const intent = await beginConfigAuditIntent(
+        projectRoot,
+        ACCESS_YAML_REL,
+        {
           enabled: true,
           changeType: "token_create",
           assetKind: "governance",
           ...auditActorFields(trustedActorFromRequest(request)),
           source: "admin_tokens_api",
           targetId: userId,
-          oldSummary: { tokenCount: user.tokens.length },
-          newSummary: {
-            tokenCount: updatedUser.tokens.length,
-            label,
-            device_name: deviceName,
-            hashPrefix: tokenHash.slice(0, 19),
-            token_hint: tokenHint,
-            expires_at
+          oldSummary,
+          newSummary
+        },
+        { newText: content }
+      );
+      if (intent.intentId === undefined) {
+        return reply.status(500).send({
+          ok: false,
+          error: {
+            code: "AUDIT_INTENT_UNAVAILABLE",
+            message: "签发意图未能持久化，未写入任何凭据或配置"
           }
         });
-        invalidateAccessConfigCache();
-        return commitPolicyRuntimeAck(content);
-      });
-
-      return {
-        ok: true,
-        data: {
-          written: true,
-          token: plainToken,
-          hash: tokenHash,
-          token_hint: tokenHint,
-          label,
-          device_name: deviceName,
-          created,
-          expires_at,
-          ...runtime,
-          gate,
-          ...(clientConfigEndpoint
-            ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
-            : {})
+      }
+      const intentId = intent.intentId;
+      try {
+        // Spec 174 §3.2 — display barrier spans write + runtime commit.
+        const runtime = await withDisplayWriteBarrier(["P"], async () => {
+          await auditedWriteFile(projectRoot, ACCESS_YAML_REL, content, undefined, {
+            intentId,
+            deferTerminal: true
+          });
+          invalidateAccessConfigCache();
+          return commitPolicyRuntimeAck(content);
+        });
+        if (runtime.runtimeAck !== true) {
+          throw new Error("runtime ack not confirmed for credential issue");
         }
-      };
+        await completeConfigAuditTerminal(intentId, { writeStatus: "committed", oldSummary, newSummary });
+        return {
+          ok: true,
+          data: {
+            written: true,
+            token: plainToken,
+            hash: tokenHash,
+            token_hint: tokenHint,
+            label,
+            device_name: deviceName,
+            created,
+            expires_at,
+            ...runtime,
+            gate,
+            ...(clientConfigEndpoint
+              ? { clientConfigs: await brandedClientConfigs(clientConfigEndpoint, plainToken) }
+              : {})
+          }
+        };
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        if (await accessYamlMatchesPriorBytes(projectRoot, raw)) {
+          // 写入未落盘：先态可证明，等价于可证明回滚，终态记 failed 即可。
+          await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+            () => undefined
+          );
+          return reply.status(503).send({
+            ok: false,
+            error: {
+              code: "RUNTIME_ACK_FAILED",
+              message: "凭据未写入、配置保持签发前状态，明文未交付；请重试签发",
+              detail: { label, expires_at, runtimeAck: false, retryable: true }
+            }
+          });
+        }
+        const marked = await markWaveARecoveryOrKeepPending(projectRoot, `token_create_unconfirmed:${userId}:${label}`);
+        if (!marked) {
+          // 标记未持久化：保留 pending 意图，重启后凭 pending 收束。
+          return reply.status(503).send({
+            ok: false,
+            error: {
+              code: "ACCESS_RECOVERY_REQUIRED",
+              message: "凭据写入闭环不可证明且恢复标记未能持久化；实例已按待恢复处理，请完成既有恢复核验",
+              detail: { label, expires_at, runtimeAck: false, recoveryRequired: true }
+            }
+          });
+        }
+        await completeConfigAuditTerminal(intentId, { writeStatus: "failed", errorReason: reason }).catch(
+          () => undefined
+        );
+        return reply.status(503).send({
+          ok: false,
+          error: {
+            code: "ACCESS_RECOVERY_REQUIRED",
+            message:
+              "凭据可能已写入但运行策略未确认，明文不在未确认时交付；" +
+              "实例已标记访问配置待恢复，请完成既有恢复核验后吊销该凭据并由所有者重新签发",
+            detail: { label, expires_at, runtimeAck: false, recoveryRequired: true }
+          }
+        });
+      }
     };
     // REQ-0161 §5.2 — 预览不进共享窗口；提交动作与 Role/Agent 共用 agent_save 发布窗口，
     // 窗口起于读取当前配置与委托 owner 复核之前，覆盖写盘与运行态确认。
@@ -1170,9 +1133,10 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
   // DELETE /api/admin/agents/:userId/tokens/:label
   app.delete<{
     Params: { userId: string; label: string };
-    Body?: { override?: AccessGovernanceOverrideRequest };
+    Body?: { dryRun?: boolean; override?: AccessGovernanceOverrideRequest };
   }>("/api/admin/agents/:userId/tokens/:label", async (request, reply) => {
     const { userId, label } = request.params;
+    const dryRun = request.body?.dryRun === true;
     const projectRoot = await resolveProjectRoot();
     const executeRevoke = async (reply: FastifyReply) => {
       let config: YamlAccessConfig;
@@ -1224,6 +1188,44 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
         targetKind: "token",
         targetId: `${userId}:${label}`
       });
+
+      // REQ-0178 S3 — revoke dryRun preview：不落盘、不写 revoked_tokens、不窄化
+      // 授权，只返回将被吊销的凭据身份与影响面（与 issue/renew 的 dryRun 风格一致）。
+      if (dryRun) {
+        const previewHashPrefix = tokenHashPrefixOf(token) ?? (token.hash ? token.hash.slice(0, 19) : null);
+        const tokenHint = isValidTokenDisplayHint(token.token_hint) ? token.token_hint : null;
+        const resolvedPreviewRoles = resolveRoleIds(user);
+        return {
+          ok: true,
+          data: {
+            dryRun: true,
+            gate,
+            proposed: {
+              userId,
+              label,
+              token_id: previewHashPrefix,
+              hashPrefix: previewHashPrefix,
+              token_hint: tokenHint,
+              created: token.created,
+              expires_at: token.expires_at ?? null,
+              device_name: token.device_name ?? null
+            },
+            impact: {
+              agentId: userId,
+              roles: resolvedPreviewRoles.ok ? resolvedPreviewRoles.roleIds : [],
+              holdsControlPlaneWrite,
+              holdsAllEnabledWidePackage: holdsWide,
+              revokedTokenHashes: previewHashPrefix ? [previewHashPrefix] : [],
+              narrowedSubjects: previewHashPrefix
+                ? { kind: "subjects", tokenHashes: [previewHashPrefix], agentIds: [] }
+                : { kind: "subjects", tokenHashes: [], agentIds: [userId] },
+              remainingTokenCount: Math.max(0, user.tokens.filter((candidate) => candidate.label !== label).length),
+              revokedRecordsWritten: false,
+              authorizationNarrowed: false
+            }
+          }
+        };
+      }
 
       if (gate.decision === "block") {
         await writeGateTrace(gate, undefined, undefined, defaultActor(request));
@@ -1453,12 +1455,14 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       return { ok: true, data: { written: true, revokedAt, ...runtime, gate } };
     };
     // REQ-0161 §5.2 — 吊销与 Role/Agent 共用 agent_save 发布窗口，覆盖吊销落盘、
-    // ACL 更新与运行态确认完成。
-    return runRolesAgentPublishWindow("agent_save", projectRoot, reply, async (deferred) => {
-      // REQ-0161 §5.2 — 共享窗口内先重读当前管理员权限与待恢复状态，再执行吊销。
-      if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
-      return executeRevoke(deferred);
-    });
+    // ACL 更新与运行态确认完成。REQ-0178 S3 — dryRun 预览不写盘，不进共享窗口。
+    return dryRun
+      ? executeRevoke(reply)
+      : runRolesAgentPublishWindow("agent_save", projectRoot, reply, async (deferred) => {
+          // REQ-0161 §5.2 — 共享窗口内先重读当前管理员权限与待恢复状态，再执行吊销。
+          if (!(await recheckRolesAgentWriteAccess(request, deferred, projectRoot))) return;
+          return executeRevoke(deferred);
+        });
   });
 
   // POST /api/admin/agents/:userId/tokens/:label/renew

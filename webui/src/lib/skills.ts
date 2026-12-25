@@ -204,18 +204,6 @@ export const SKILL_STATUS_LABELS: Record<SkillStatus, string> = {
   deprecated: "已停用"
 };
 
-export function skillStatusBadgeClass(status: SkillStatus): string {
-  switch (status) {
-    case "published":
-      return "pl-status-badge pl-status-done";
-    case "deprecated":
-      return "pl-status-badge pl-status-validation_failed";
-    case "draft":
-    default:
-      return "pl-status-badge pl-status-not_started";
-  }
-}
-
 export function rolesAllowedSummary(rolesAllowed: string[]): { label: string; roles: string[] } {
   if (rolesAllowed.includes("*")) {
     return { label: "所有角色可见", roles: [] };

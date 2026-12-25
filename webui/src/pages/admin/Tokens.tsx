@@ -15,7 +15,9 @@ import {
   asyncStatus,
   DataGridShell,
   EmptyState,
+  ModalDialog,
   SortableTh,
+  StatusPill,
   sortByDataGridState,
   useDataGridSortState
 } from "../../components/ui";
@@ -358,19 +360,19 @@ export function Tokens() {
                               {token.label}
                             </span>
                             {token.status === "available" && (
-                              <span className="pl-status-badge pl-status-done text-[10px] py-0 px-1.5">
+                              <StatusPill tone="success" variant="soft" size="xs">
                                 可用
-                              </span>
+                              </StatusPill>
                             )}
                             {token.status === "expired" && (
-                              <span className="pl-status-badge pl-status-failed text-[10px] py-0 px-1.5">
+                              <StatusPill tone="danger" variant="soft" size="xs">
                                 已过期
-                              </span>
+                              </StatusPill>
                             )}
                             {token.status === "agent_disabled" && (
-                              <span className="pl-status-badge pl-status-neutral text-[10px] py-0 px-1.5">
+                              <StatusPill tone="neutral" variant="soft" size="xs">
                                 <span className="notranslate" translate="no">Agent</span> 停用
-                              </span>
+                              </StatusPill>
                             )}
                           </div>
                           {token.device_name ? (
@@ -523,15 +525,25 @@ export function Tokens() {
 
       {/* Revoke Confirmation Modal */}
       {revokingToken && (
-        <div className="pl-modal-backdrop" role="dialog" aria-modal="true">
-          <div className="pl-modal-panel max-w-md">
-            <h3 className="text-lg font-semibold text-fg-default mb-2">
+        <ModalDialog
+          open
+          onClose={() => {
+            if (!revokeMutation.isPending) setRevokingToken(null);
+          }}
+          closeDisabled={revokeMutation.isPending}
+          size="sm"
+          title={
+            <>
               确认吊销 <span className="notranslate font-mono" translate="no">{revokingToken.label}</span>？
-            </h3>
-            <p className="text-sm text-fg-muted mb-4 leading-relaxed">
+            </>
+          }
+          description={
+            <>
               吊销后，使用此 <span className="notranslate" translate="no">Token</span> 的客户端请求将立即被 <span className="notranslate" translate="no">MCP Proxy</span> 拒绝（返回 401）。此操作不可撤销。
-            </p>
-            <div className="flex justify-end gap-2">
+            </>
+          }
+          footer={
+            <>
               <button
                 type="button"
                 className="pl-btn pl-btn--ghost"
@@ -548,9 +560,10 @@ export function Tokens() {
               >
                 {revokeMutation.isPending ? "吊销中…" : "确认吊销"}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+          data-testid="revoke-token-dialog"
+        />
       )}
 
       {renewingToken && (

@@ -1,0 +1,1722 @@
+{
+  "summary": {
+    "executedAt": "2026-12-25T05:51:06.689Z",
+    "browserMode": "foreground (headless: false, Google Chrome)",
+    "version": {
+      "lucyVersion": "0.44.2",
+      "gitSha": "44eb84c3c1118ba7bb9d6d33a1dd659db80c8ff6",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0"
+    },
+    "totalRouteChecks": 87,
+    "routePassCount": 87,
+    "routeFailCount": 0,
+    "overlayChecks": 10,
+    "overlayPassCount": 10,
+    "overlayFailCount": 0,
+    "overlaySkippedCount": 0,
+    "catalogBadgeViolations": 0,
+    "xsFontViolations": 0,
+    "pageErrors": []
+  },
+  "routeResults": [
+    {
+      "viewport": "1920x1080",
+      "path": "/overview",
+      "label": "系统概览",
+      "primaryReadyMs": 3911,
+      "apiDurationMs": 2142,
+      "hasPageHeader": true,
+      "h1s": [
+        "系统概览"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 3,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/ops/calls",
+      "label": "调用监控",
+      "primaryReadyMs": 1004.4,
+      "apiDurationMs": 307.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "调用监控"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/usage",
+      "label": "使用概况",
+      "primaryReadyMs": 1229.6,
+      "apiDurationMs": 196.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "使用概况"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/ops-steps",
+      "label": "运维步骤",
+      "primaryReadyMs": 1149.3,
+      "apiDurationMs": 515.9,
+      "hasPageHeader": true,
+      "h1s": [
+        "运维步骤"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 100,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/connections",
+      "label": "连接概览",
+      "primaryReadyMs": 1589.3,
+      "apiDurationMs": 579.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "连接概览"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/connections/enabled-tables",
+      "label": "启用表范围",
+      "primaryReadyMs": 2664.2,
+      "apiDurationMs": 757.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "启用表范围"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/catalog",
+      "label": "语义资产",
+      "primaryReadyMs": 414.2,
+      "apiDurationMs": 154.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "语义资产"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/wiki",
+      "label": "业务 Wiki",
+      "primaryReadyMs": 860.9,
+      "apiDurationMs": 449.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "业务 Wiki"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/skills",
+      "label": "业务 Skill",
+      "primaryReadyMs": 414.3,
+      "apiDurationMs": 123.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "业务 Skill"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/metrics",
+      "label": "指标清单",
+      "primaryReadyMs": 916.4,
+      "apiDurationMs": 307.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "指标清单"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 3,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/publish/workbench",
+      "label": "发布工作台",
+      "primaryReadyMs": 963.2,
+      "apiDurationMs": 448.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "发布工作台"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/publish/history",
+      "label": "发布记录",
+      "primaryReadyMs": 2385.4,
+      "apiDurationMs": 1035.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "发布记录"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/eval/cases",
+      "label": "评测用例",
+      "primaryReadyMs": 1110.3,
+      "apiDurationMs": 183.1,
+      "hasPageHeader": true,
+      "h1s": [
+        "评测用例"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/eval/runs",
+      "label": "运行历史",
+      "primaryReadyMs": 444.4,
+      "apiDurationMs": 119.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "运行历史"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/eval/monitor",
+      "label": "趋势监控",
+      "primaryReadyMs": 8358,
+      "apiDurationMs": 174.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "趋势监控"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/eval/field-questions",
+      "label": "现场提问",
+      "primaryReadyMs": 1133.2,
+      "apiDurationMs": 235.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "现场提问"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/eval/security-candidates",
+      "label": "安全评测候选",
+      "primaryReadyMs": 1045,
+      "apiDurationMs": 200.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "安全评测候选"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/agents",
+      "label": "Agent",
+      "primaryReadyMs": 1972.7,
+      "apiDurationMs": 1764.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "Agent"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/tokens",
+      "label": "Token 凭据",
+      "primaryReadyMs": 919,
+      "apiDurationMs": 330,
+      "hasPageHeader": true,
+      "h1s": [
+        "Token 凭据"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/roles",
+      "label": "角色权限",
+      "primaryReadyMs": 898.1,
+      "apiDurationMs": 403,
+      "hasPageHeader": true,
+      "h1s": [
+        "角色权限"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 12,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/row-policies",
+      "label": "行权限视图",
+      "primaryReadyMs": 2331.8,
+      "apiDurationMs": 922.9,
+      "hasPageHeader": true,
+      "h1s": [
+        "行权限视图"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/access-map",
+      "label": "访问关系图",
+      "primaryReadyMs": 1039.8,
+      "apiDurationMs": 166.9,
+      "hasPageHeader": true,
+      "h1s": [
+        "访问关系图"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/audit",
+      "label": "访问日志",
+      "primaryReadyMs": 4821.9,
+      "apiDurationMs": 4011.9,
+      "hasPageHeader": true,
+      "h1s": [
+        "访问日志"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 1,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/mcp-playground",
+      "label": "MCP 调试台",
+      "primaryReadyMs": 1178,
+      "apiDurationMs": 435.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "MCP 调试台"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/config-audit",
+      "label": "配置审计",
+      "primaryReadyMs": 1225.4,
+      "apiDurationMs": 475.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "配置审计"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 20,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/branding",
+      "label": "品牌外观",
+      "primaryReadyMs": 456.8,
+      "apiDurationMs": 179.1,
+      "hasPageHeader": true,
+      "h1s": [
+        "品牌外观"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/accounts",
+      "label": "登录账户",
+      "primaryReadyMs": 884.5,
+      "apiDurationMs": 304.9,
+      "hasPageHeader": true,
+      "h1s": [
+        "登录账户"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/admin/version",
+      "label": "版本信息",
+      "primaryReadyMs": 613.9,
+      "apiDurationMs": 124.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "版本信息"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1920x1080",
+      "path": "/help",
+      "label": "帮助手册",
+      "primaryReadyMs": 1144.6,
+      "apiDurationMs": 440.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "Lucy WebUI · 系统使用与运维手册"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/overview",
+      "label": "系统概览",
+      "primaryReadyMs": 601.2,
+      "apiDurationMs": 278.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "系统概览"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 3,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/ops/calls",
+      "label": "调用监控",
+      "primaryReadyMs": 399.8,
+      "apiDurationMs": 87.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "调用监控"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/usage",
+      "label": "使用概况",
+      "primaryReadyMs": 157.7,
+      "apiDurationMs": 36.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "使用概况"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/ops-steps",
+      "label": "运维步骤",
+      "primaryReadyMs": 440.5,
+      "apiDurationMs": 115.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "运维步骤"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 100,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/connections",
+      "label": "连接概览",
+      "primaryReadyMs": 262,
+      "apiDurationMs": 148.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "连接概览"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/connections/enabled-tables",
+      "label": "启用表范围",
+      "primaryReadyMs": 551.9,
+      "apiDurationMs": 118.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "启用表范围"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 14,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/catalog",
+      "label": "语义资产",
+      "primaryReadyMs": 266.4,
+      "apiDurationMs": 54.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "语义资产"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/wiki",
+      "label": "业务 Wiki",
+      "primaryReadyMs": 218.7,
+      "apiDurationMs": 42.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "业务 Wiki"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/skills",
+      "label": "业务 Skill",
+      "primaryReadyMs": 1190.2,
+      "apiDurationMs": 209.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "业务 Skill"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/metrics",
+      "label": "指标清单",
+      "primaryReadyMs": 533.5,
+      "apiDurationMs": 157,
+      "hasPageHeader": true,
+      "h1s": [
+        "指标清单"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 3,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/publish/workbench",
+      "label": "发布工作台",
+      "primaryReadyMs": 1006.7,
+      "apiDurationMs": 309.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "发布工作台"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/publish/history",
+      "label": "发布记录",
+      "primaryReadyMs": 1159.1,
+      "apiDurationMs": 434.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "发布记录"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/eval/cases",
+      "label": "评测用例",
+      "primaryReadyMs": 2225.1,
+      "apiDurationMs": 202.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "评测用例"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/eval/runs",
+      "label": "运行历史",
+      "primaryReadyMs": 717.3,
+      "apiDurationMs": 254.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "运行历史"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/eval/monitor",
+      "label": "趋势监控",
+      "primaryReadyMs": 8420.2,
+      "apiDurationMs": 210.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "趋势监控"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/eval/field-questions",
+      "label": "现场提问",
+      "primaryReadyMs": 1117.4,
+      "apiDurationMs": 300.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "现场提问"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/eval/security-candidates",
+      "label": "安全评测候选",
+      "primaryReadyMs": 448.1,
+      "apiDurationMs": 53.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "安全评测候选"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/agents",
+      "label": "Agent",
+      "primaryReadyMs": 1004,
+      "apiDurationMs": 631.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "Agent"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/tokens",
+      "label": "Token 凭据",
+      "primaryReadyMs": 1055.9,
+      "apiDurationMs": 502,
+      "hasPageHeader": true,
+      "h1s": [
+        "Token 凭据"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/roles",
+      "label": "角色权限",
+      "primaryReadyMs": 955.8,
+      "apiDurationMs": 905.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "角色权限"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 12,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/row-policies",
+      "label": "行权限视图",
+      "primaryReadyMs": 1418.7,
+      "apiDurationMs": 628.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "行权限视图"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/access-map",
+      "label": "访问关系图",
+      "primaryReadyMs": 1264,
+      "apiDurationMs": 366.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "访问关系图"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/audit",
+      "label": "访问日志",
+      "primaryReadyMs": 668.6,
+      "apiDurationMs": 316.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "访问日志"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/mcp-playground",
+      "label": "MCP 调试台",
+      "primaryReadyMs": 2489.4,
+      "apiDurationMs": 399.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "MCP 调试台"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/config-audit",
+      "label": "配置审计",
+      "primaryReadyMs": 756.3,
+      "apiDurationMs": 260.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "配置审计"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 20,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/branding",
+      "label": "品牌外观",
+      "primaryReadyMs": 588,
+      "apiDurationMs": 154.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "品牌外观"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/accounts",
+      "label": "登录账户",
+      "primaryReadyMs": 566.2,
+      "apiDurationMs": 58.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "登录账户"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/admin/version",
+      "label": "版本信息",
+      "primaryReadyMs": 135.5,
+      "apiDurationMs": 35.1,
+      "hasPageHeader": true,
+      "h1s": [
+        "版本信息"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1440x900",
+      "path": "/help",
+      "label": "帮助手册",
+      "primaryReadyMs": 881.6,
+      "apiDurationMs": 239.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "Lucy WebUI · 系统使用与运维手册"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/overview",
+      "label": "系统概览",
+      "primaryReadyMs": 1514.1,
+      "apiDurationMs": 733.9,
+      "hasPageHeader": true,
+      "h1s": [
+        "系统概览"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 3,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/ops/calls",
+      "label": "调用监控",
+      "primaryReadyMs": 966.7,
+      "apiDurationMs": 207.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "调用监控"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/usage",
+      "label": "使用概况",
+      "primaryReadyMs": 568.7,
+      "apiDurationMs": 154.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "使用概况"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/ops-steps",
+      "label": "运维步骤",
+      "primaryReadyMs": 2182.2,
+      "apiDurationMs": 932.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "运维步骤"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 100,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/connections",
+      "label": "连接概览",
+      "primaryReadyMs": 969.4,
+      "apiDurationMs": 615.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "连接概览"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/connections/enabled-tables",
+      "label": "启用表范围",
+      "primaryReadyMs": 3197.3,
+      "apiDurationMs": 1825,
+      "hasPageHeader": true,
+      "h1s": [
+        "启用表范围"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 14,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/catalog",
+      "label": "语义资产",
+      "primaryReadyMs": 511.4,
+      "apiDurationMs": 276.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "语义资产"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/wiki",
+      "label": "业务 Wiki",
+      "primaryReadyMs": 1154.8,
+      "apiDurationMs": 371.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "业务 Wiki"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/skills",
+      "label": "业务 Skill",
+      "primaryReadyMs": 1650.2,
+      "apiDurationMs": 666.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "业务 Skill"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/metrics",
+      "label": "指标清单",
+      "primaryReadyMs": 990.5,
+      "apiDurationMs": 179.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "指标清单"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 3,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/publish/workbench",
+      "label": "发布工作台",
+      "primaryReadyMs": 1281.2,
+      "apiDurationMs": 206.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "发布工作台"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/publish/history",
+      "label": "发布记录",
+      "primaryReadyMs": 4817.1,
+      "apiDurationMs": 1085.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "发布记录"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/eval/cases",
+      "label": "评测用例",
+      "primaryReadyMs": 1649.3,
+      "apiDurationMs": 1000.6,
+      "hasPageHeader": true,
+      "h1s": [
+        "评测用例"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/eval/runs",
+      "label": "运行历史",
+      "primaryReadyMs": 1405.8,
+      "apiDurationMs": 383,
+      "hasPageHeader": true,
+      "h1s": [
+        "运行历史"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/eval/monitor",
+      "label": "趋势监控",
+      "primaryReadyMs": 8440.4,
+      "apiDurationMs": 168,
+      "hasPageHeader": true,
+      "h1s": [
+        "趋势监控"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/eval/field-questions",
+      "label": "现场提问",
+      "primaryReadyMs": 672.5,
+      "apiDurationMs": 96.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "现场提问"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/eval/security-candidates",
+      "label": "安全评测候选",
+      "primaryReadyMs": 975.5,
+      "apiDurationMs": 258.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "安全评测候选"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/agents",
+      "label": "Agent",
+      "primaryReadyMs": 1154.2,
+      "apiDurationMs": 1071,
+      "hasPageHeader": true,
+      "h1s": [
+        "Agent"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/tokens",
+      "label": "Token 凭据",
+      "primaryReadyMs": 1017.9,
+      "apiDurationMs": 499.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "Token 凭据"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": 12,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/roles",
+      "label": "角色权限",
+      "primaryReadyMs": 1609.8,
+      "apiDurationMs": 1060.2,
+      "hasPageHeader": true,
+      "h1s": [
+        "角色权限"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 12,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/row-policies",
+      "label": "行权限视图",
+      "primaryReadyMs": 1411.3,
+      "apiDurationMs": 671.1,
+      "hasPageHeader": true,
+      "h1s": [
+        "行权限视图"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/access-map",
+      "label": "访问关系图",
+      "primaryReadyMs": 1405.2,
+      "apiDurationMs": 356.3,
+      "hasPageHeader": true,
+      "h1s": [
+        "访问关系图"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/audit",
+      "label": "访问日志",
+      "primaryReadyMs": 7580.3,
+      "apiDurationMs": 6635.5,
+      "hasPageHeader": true,
+      "h1s": [
+        "访问日志"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 1,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/mcp-playground",
+      "label": "MCP 调试台",
+      "primaryReadyMs": 2050.8,
+      "apiDurationMs": 1122.8,
+      "hasPageHeader": true,
+      "h1s": [
+        "MCP 调试台"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/config-audit",
+      "label": "配置审计",
+      "primaryReadyMs": 1693.1,
+      "apiDurationMs": 547.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "配置审计"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 20,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/branding",
+      "label": "品牌外观",
+      "primaryReadyMs": 386.8,
+      "apiDurationMs": 247.1,
+      "hasPageHeader": true,
+      "h1s": [
+        "品牌外观"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/accounts",
+      "label": "登录账户",
+      "primaryReadyMs": 393.5,
+      "apiDurationMs": 155.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "登录账户"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 1,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/admin/version",
+      "label": "版本信息",
+      "primaryReadyMs": 719.3,
+      "apiDurationMs": 89.4,
+      "hasPageHeader": true,
+      "h1s": [
+        "版本信息"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 0,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1280x800",
+      "path": "/help",
+      "label": "帮助手册",
+      "primaryReadyMs": 1678.4,
+      "apiDurationMs": 415.7,
+      "hasPageHeader": true,
+      "h1s": [
+        "Lucy WebUI · 系统使用与运维手册"
+      ],
+      "breadcrumbDup": false,
+      "overflowPx": 0,
+      "headerActionCount": 2,
+      "primaryViolations": [],
+      "statusBadges": 0,
+      "xsPillMinFontPx": null,
+      "status": "PASS"
+    }
+  ],
+  "overlayResults": [
+    {
+      "viewport": "1440x900",
+      "page": "/admin/tokens",
+      "kind": "tokens-revoke",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"revoke-token-dialog\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1440x900",
+      "page": "/admin/tokens",
+      "kind": "tokens-renew",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"renew-token-dialog\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1440x900",
+      "page": "/skills",
+      "kind": "skills-preflight",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"skill-preflight\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1440x900",
+      "page": "/connections/enabled-tables",
+      "kind": "whitelist-drawer",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"yaml-preview-drawer\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1440x900",
+      "page": "/admin/agents",
+      "kind": "agents-new",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"new-agent-modal\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1280x800",
+      "page": "/admin/tokens",
+      "kind": "tokens-revoke",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"revoke-token-dialog\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1280x800",
+      "page": "/admin/tokens",
+      "kind": "tokens-renew",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"renew-token-dialog\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1280x800",
+      "page": "/skills",
+      "kind": "skills-preflight",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"skill-preflight\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1280x800",
+      "page": "/connections/enabled-tables",
+      "kind": "whitelist-drawer",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"yaml-preview-drawer\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    },
+    {
+      "viewport": "1280x800",
+      "page": "/admin/agents",
+      "kind": "agents-new",
+      "status": "PASS",
+      "reason": null,
+      "dialogSelector": "[data-testid=\"new-agent-modal\"]",
+      "role": "dialog",
+      "ariaModal": "true",
+      "focusEntered": true,
+      "escClosed": true,
+      "focusReturned": true
+    }
+  ]
+}

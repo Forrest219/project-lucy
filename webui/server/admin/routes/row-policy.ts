@@ -83,6 +83,7 @@ import {
   type RowPolicyTemplateOperation
 } from "../row-policy-templates.js";
 import { adminListPageErrorBody, parseAdminListPageQuery } from "../admin-list-pagination.js";
+import { requireOwnerForOps } from "../../auth/guard.js";
 import {
   listRowPolicyFilterOptions,
   listRowPolicyTables,
@@ -853,6 +854,7 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance, options?: 
       predicates?: unknown;
     };
   }>("/api/admin/row-policy/templates", async (request, reply) => {
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可新建、修改或删除行策略模板"))) return;
     const name = typeof request.body?.name === "string" ? request.body.name : "";
     if (!name) return reply.status(400).send(errorBody("BAD_REQUEST", "name is required"));
     const projectRoot = await resolveProjectRoot();
@@ -890,6 +892,7 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance, options?: 
       predicates?: unknown;
     };
   }>("/api/admin/row-policy/templates/:name", async (request, reply) => {
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可新建、修改或删除行策略模板"))) return;
     const projectRoot = await resolveProjectRoot();
     const outcome = await runTemplateOperation({
       projectRoot,
@@ -919,6 +922,7 @@ export function registerRowPolicyTemplateRoutes(app: FastifyInstance, options?: 
     Params: { name: string };
     Body?: { dryRun?: boolean; version?: string; candidateDigest?: string };
   }>("/api/admin/row-policy/templates/:name", async (request, reply) => {
+    if (!(await requireOwnerForOps(request, reply, "仅所有者可新建、修改或删除行策略模板"))) return;
     const projectRoot = await resolveProjectRoot();
     const outcome = await runTemplateOperation({
       projectRoot,

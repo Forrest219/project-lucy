@@ -38,6 +38,7 @@ export function createWalRoleCommitWorkerClient(input: {
   // control plane down with it.
   const worker = fork(new URL("./wal-role-commit-worker.ts", import.meta.url).pathname, [], {
     execArgv: ["--import", "tsx"],
+    env: { ...process.env, KTX_PROJECT_ROOT: input.projectRoot },
     stdio: ["ignore", "inherit", "inherit", "ipc"]
   });
   let nextId = 1;

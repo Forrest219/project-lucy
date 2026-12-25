@@ -1798,6 +1798,18 @@
         "status": "exempt",
         "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-GLOBAL-SHELL": {
+      "dir": "global-shell-and-primitives",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 (2/4) 仅统一全局壳层、共享原语（PageHeader/ModalDialog/SideDrawer/ConfirmDialog/StatusPill/MetricCard）与 5 个基准页及 28 入口结构门禁，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP，真实前台 Chrome 三视口浏览器耗时与同窗口 API 耗时已在套件内分列实测。"
+      }
     }
   }
 }

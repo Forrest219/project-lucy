@@ -6,8 +6,8 @@
 | 稳定 ID | REQ-0253 |
 | 版本 | v0.3 |
 | 日期 | 2026-12-25 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0253-s2-independent-review.md)）；设计冻结，未获本功能运行开发授权；未执行 UAT |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（v0.3，2026-12-25 委托人批准 S3 开发；Wave-2 已落地：`metrics.ts`/`metric-checks.ts` 遥测连接排除与 `binding-options` 入参校验、`metric-store.ts` `fsync` 原子写、跨进程域锁与 `metric-catalog-generation.json`；`shared_operations` 与 `enforced` 写面待 `REQ-0251` 落地后接入）；未执行 UAT |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
