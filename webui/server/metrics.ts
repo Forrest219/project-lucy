@@ -2,6 +2,9 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
+  METRIC_DOMAIN_RE,
+  METRIC_NAME_RE,
+  parseMetricId,
   type MetricBindingStatus,
   type MetricGovernanceStatus,
   type MetricItemInput
@@ -19,6 +22,7 @@ import {
   updateMetric,
   type MetricBulkUpsertPolicy
 } from "./metric-store.js";
+import { isTelemetryConnectionId } from "./metric-telemetry.js";
 import { resolveContentPaths } from "./paths.js";
 import { resolveProjectRoot } from "./project.js";
 
@@ -107,10 +111,98 @@ function extractSegmentOptions(raw: unknown): Array<{ name: string; description?
   return items;
 }
 
+export { isTelemetryConnectionId };
+
+const TRAVERSAL_OR_CONTROL_RE = /[\u0000-\u001f\u007f/\\%]/;
+
+function assertBindingOptionQuerySegment(value: string, field: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  const hasTraversal = trimmed.includes("..") || TRAVERSAL_OR_CONTROL_RE.test(trimmed);
+  if (hasTraversal) {
+    throw new MetricStoreError(
+      "METRIC_PATH_TRAVERSAL",
+      `binding-options 参数 ${field} 含非法路径穿越或控制字符。`,
+      400
+    );
+  }
+  return trimmed;
+}
+
+/**
+ * REQ-0253: optional metric context for `GET /api/metrics/binding-options`.
+ * Callers that omit every parameter keep the legacy frontend behavior; when a
+ * parameter is supplied it is validated so traversal/control characters never
+ * reach file resolution.
+ */
+function readBindingOptionQueryValue(raw: unknown, field: string): string {
+  if (raw === undefined || raw === null) return "";
+  if (typeof raw !== "string") {
+    throw new MetricStoreError(
+      "METRIC_SCHEMA_INVALID",
+      `binding-options 参数 ${field} 必须为单个字符串。`,
+      400
+    );
+  }
+  return raw;
+}
+
+export function validateBindingOptionQuery(query: {
+  metricId?: string;
+  targetDomain?: string;
+  targetName?: string;
+}): { metricId?: string; targetDomain?: string; targetName?: string } {
+  const out: { metricId?: string; targetDomain?: string; targetName?: string } = {};
+  const metricId = assertBindingOptionQuerySegment(
+    readBindingOptionQueryValue(query.metricId, "metricId"),
+    "metricId"
+  );
+  if (metricId) {
+    if (!parseMetricId(metricId)) {
+      throw new MetricStoreError(
+        "METRIC_SCHEMA_INVALID",
+        "binding-options 参数 metricId 必须为合法的 <domain>.<name> 指标标识。",
+        400
+      );
+    }
+    out.metricId = metricId;
+  }
+  const targetDomain = assertBindingOptionQuerySegment(
+    readBindingOptionQueryValue(query.targetDomain, "targetDomain"),
+    "targetDomain"
+  );
+  if (targetDomain) {
+    if (!METRIC_DOMAIN_RE.test(targetDomain) || targetDomain.includes("..")) {
+      throw new MetricStoreError(
+        "METRIC_SCHEMA_INVALID",
+        "binding-options 参数 targetDomain 必须为合法的业务域标识。",
+        400
+      );
+    }
+    out.targetDomain = targetDomain;
+  }
+  const targetName = assertBindingOptionQuerySegment(
+    readBindingOptionQueryValue(query.targetName, "targetName"),
+    "targetName"
+  );
+  if (targetName) {
+    if (!METRIC_NAME_RE.test(targetName) || targetName.includes("..")) {
+      throw new MetricStoreError(
+        "METRIC_SCHEMA_INVALID",
+        "binding-options 参数 targetName 必须为合法的英文指标标识。",
+        400
+      );
+    }
+    out.targetName = targetName;
+  }
+  return out;
+}
+
 /**
  * Read-only scan of `<contentRoot>/semantic-layer/` via `catalog-yaml-cache.ts`.
  * Never mutates semantic assets or triggers KTX reload/publish.
  * On any unexpected error, degrades cleanly to `{ connections: [], degraded: true }`.
+ * Internal telemetry connections are excluded (REQ-0253).
  */
 export async function readBindingOptions(projectRoot: string): Promise<BindingOptionsResponse> {
   try {
@@ -128,7 +220,12 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
 
     const connections: BindingOptionConnection[] = [];
     const connDirs = connEntries
-      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+      .filter(
+        (entry) =>
+          entry.isDirectory() &&
+          !entry.name.startsWith(".") &&
+          !isTelemetryConnectionId(entry.name)
+      )
       .sort((a, b) => a.name.localeCompare(b.name));
 
     for (const connDir of connDirs) {
@@ -283,10 +380,17 @@ export function registerMetricRoutes(app: FastifyInstance): void {
   });
 
   // 2. GET /api/metrics/binding-options — read-only semantic-layer options (Admin & Ops read)
-  app.get("/api/metrics/binding-options", async (_request, reply) => {
-    const projectRoot = await resolveProjectRoot();
-    const data = await readBindingOptions(projectRoot);
-    return reply.send({ ok: true, data });
+  app.get<{
+    Querystring: { metricId?: string; targetDomain?: string; targetName?: string };
+  }>("/api/metrics/binding-options", async (request, reply) => {
+    try {
+      validateBindingOptionQuery(request.query ?? {});
+      const projectRoot = await resolveProjectRoot();
+      const data = await readBindingOptions(projectRoot);
+      return reply.send({ ok: true, data });
+    } catch (error) {
+      return sendMetricError(reply, error);
+    }
   });
 
   // 2b. GET /api/metrics/health — non-blocking static link & synonym health check (Admin & Ops read)

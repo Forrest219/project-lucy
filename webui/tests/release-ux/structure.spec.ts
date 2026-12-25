@@ -10,9 +10,18 @@ import {
   forbiddenPrimaryLabels,
   h1Violation,
   headerActionViolation,
+  horizontalOverflowViolation,
   pageHeaderViolation,
+  primaryActionViolations,
+  type ActionGroupFact,
   type DatetimeFact
 } from "./invariants";
+
+/** SC-08: narrow desktop viewports that must not overflow horizontally. */
+const NARROW_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 }
+] as const;
 
 interface PageFacts {
   h1s: string[];
@@ -21,6 +30,9 @@ interface PageFacts {
   datetime: DatetimeFact | null;
   pageHeader: boolean;
   headerActionCount: number | null;
+  scrollWidth: number;
+  innerWidth: number;
+  actionGroups: ActionGroupFact[];
 }
 
 async function factsFor(page: Page, scanLabels: boolean): Promise<PageFacts> {
@@ -73,15 +85,34 @@ async function factsFor(page: Page, scanLabels: boolean): Promise<PageFacts> {
         ? { presetSelected: selected, start: inputs[0]?.value ?? "", end: inputs[1]?.value ?? "" }
         : null;
 
+    const isVisible = (el: Element) => {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+
     const actions = document.querySelector("[data-testid='page-header-actions']");
     const headerActionCount = actions
-      ? [...actions.querySelectorAll("button, a")].filter((el) => {
-          const style = getComputedStyle(el);
-          if (style.display === "none" || style.visibility === "hidden") return false;
-          const rect = el.getBoundingClientRect();
-          return rect.width > 0 && rect.height > 0;
-        }).length
+      ? [...actions.querySelectorAll("button, a")].filter(isVisible).length
       : null;
+
+    const groupNodes = document.querySelectorAll(
+      "[data-testid='page-header-actions'], .pl-dialog-actions, .pl-drawer-footer, .pl-floating-dock, [role='group']"
+    );
+    const actionGroups = [...groupNodes]
+      .map((group) => {
+        const name =
+          group.getAttribute("aria-label") ||
+          group.getAttribute("data-testid") ||
+          group.className ||
+          group.tagName.toLowerCase();
+        const primaries = [...group.querySelectorAll("button, a")]
+          .filter((el) => isVisible(el) && el.classList.contains("pl-btn--primary"))
+          .map((el) => (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim());
+        return { name: String(name), primaries };
+      })
+      .filter((group) => group.primaries.length > 0);
 
     return {
       h1s,
@@ -89,7 +120,10 @@ async function factsFor(page: Page, scanLabels: boolean): Promise<PageFacts> {
       labels,
       datetime,
       pageHeader: Boolean(document.querySelector("[data-testid='page-header']")),
-      headerActionCount
+      headerActionCount,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      actionGroups
     };
   }, scanLabels);
 }
@@ -103,14 +137,38 @@ async function assertShell(page: Page, expectedLabel: string | null) {
   const datetime = datetimeViolation(facts.datetime);
   const header = expectedLabel === null ? null : pageHeaderViolation(facts.pageHeader);
   const actions = expectedLabel === null ? null : headerActionViolation(facts.headerActionCount);
-  expect({ h1, errors, forbidden, datetime, header, actions }, expectedLabel ?? "/help").toEqual({
+  const primaries = primaryActionViolations(facts.actionGroups);
+  const overflow = horizontalOverflowViolation(facts.scrollWidth, facts.innerWidth);
+  expect(
+    { h1, errors, forbidden, datetime, header, actions, primaries, overflow },
+    expectedLabel ?? "/help"
+  ).toEqual({
     h1: null,
     errors: [],
     forbidden: [],
     datetime: null,
     header: null,
-    actions: null
+    actions: null,
+    primaries: [],
+    overflow: null
   });
+}
+
+async function assertNarrowViewports(page: Page, context: string) {
+  for (const viewport of NARROW_VIEWPORTS) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    );
+    const metrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth
+    }));
+    expect(
+      horizontalOverflowViolation(metrics.scrollWidth, metrics.innerWidth),
+      `${context} @ ${viewport.width}x${viewport.height}`
+    ).toBeNull();
+  }
 }
 
 for (const group of navGroups) {
@@ -128,6 +186,7 @@ for (const group of navGroups) {
       await expect.poll(() => new URL(page.url()).pathname).toBe(item.to);
       await expect(page.getByTestId(`nav-link-${item.id}`)).toHaveAttribute("aria-current", "page");
       await assertShell(page, item.label);
+      await assertNarrowViewports(page, item.to);
     });
   }
 }
@@ -135,4 +194,5 @@ for (const group of navGroups) {
 test("menu shell /help has one non-empty h1", async ({ page }) => {
   await page.goto("/help");
   await assertShell(page, null);
+  await assertNarrowViewports(page, "/help");
 });

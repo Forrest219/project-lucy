@@ -8,7 +8,9 @@ import {
   forbiddenPrimaryLabels,
   h1Violation,
   headerActionViolation,
-  pageHeaderViolation
+  horizontalOverflowViolation,
+  pageHeaderViolation,
+  primaryActionViolations
 } from "../../tests/release-ux/invariants";
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
@@ -57,6 +59,20 @@ describe("release UX structure invariants", () => {
     expect(pageHeaderViolation(true)).toBeNull();
     expect(pageHeaderViolation(false)).toMatch(/page-header/);
   });
+
+  it("fails an action group with more than one primary button", () => {
+    expect(primaryActionViolations([{ name: "页面操作", primaries: ["新建 Skill"] }])).toEqual([]);
+    expect(primaryActionViolations([{ name: "页面操作", primaries: [] }])).toEqual([]);
+    expect(
+      primaryActionViolations([{ name: "页面操作", primaries: ["新建", "保存"] }])
+    ).toEqual(["页面操作: 2 primary actions (新建, 保存)"]);
+  });
+
+  it("fails document-level horizontal overflow at narrow desktop viewports", () => {
+    expect(horizontalOverflowViolation(1280, 1280)).toBeNull();
+    expect(horizontalOverflowViolation(1200, 1280)).toBeNull();
+    expect(horizontalOverflowViolation(1300, 1280)).toMatch(/scrollWidth 1300 exceeds viewport width 1280/);
+  });
 });
 
 describe("release UX suite boundary", () => {
@@ -81,6 +97,11 @@ describe("release UX suite boundary", () => {
     expect(suite).toContain("aria-current");
     expect(suite).toContain("pageHeaderViolation");
     expect(suite).toContain("headerActionViolation");
+    expect(suite).toContain("horizontalOverflowViolation");
+    expect(suite).toContain("primaryActionViolations");
+    expect(suite).toContain("1440, height: 900");
+    expect(suite).toContain("1280, height: 800");
+    expect(suite).toContain("document.documentElement.scrollWidth");
     expect(suite).not.toContain("E2E-NAV-");
     expect(smoke).not.toContain("E2E-NAV-01");
     expect(smoke).not.toContain("E2E-NAV-02");

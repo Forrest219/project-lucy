@@ -8,8 +8,10 @@
  * executes the SQLite transaction.
  */
 import { parentPort } from "node:worker_threads";
-import { appendFile } from "node:fs/promises";
+import { appendFile, mkdir } from "node:fs/promises";
+import path from "node:path";
 import { openPrivateAccessWriter } from "../access-store/wal-location.js";
+import { resolveWalWorkerLogPath, WAL_WORKER_LOG_PATH_ENV } from "./wal-worker-log-path.js";
 import {
   createWalAccessWriteService,
   type WalAccessWriteServicePort,
@@ -42,10 +44,13 @@ const port: WorkerPort = parentPort ?? {
     process.on("message", handler as (message: unknown) => void);
   }
 };
-const LOG_PATH = "/data/lucy/.ktx-ui/wal-worker.log";
+let logPath = resolveWalWorkerLogPath();
 function log(message: string): void {
   // Best-effort diagnostics only; never blocks the worker.
-  void appendFile(LOG_PATH, `${new Date().toISOString()} ${message}\n`).catch(() => undefined);
+  const target = logPath;
+  void mkdir(path.dirname(target), { recursive: true })
+    .then(() => appendFile(target, `${new Date().toISOString()} ${message}\n`))
+    .catch(() => undefined);
 }
 log("boot");
 
@@ -71,6 +76,11 @@ function reply(type: "result" | "error", id: number, value?: unknown, error?: st
 }
 
 async function init(message: InitMessage): Promise<void> {
+  // When neither an explicit path nor KTX_PROJECT_ROOT was inherited, bind the
+  // worker log to the project root carried by the init message.
+  if (!process.env[WAL_WORKER_LOG_PATH_ENV]?.trim() && !process.env.KTX_PROJECT_ROOT?.trim() && message.projectRoot) {
+    logPath = path.join(path.resolve(message.projectRoot), ".ktx-ui", "wal-worker.log");
+  }
   log(`init projectRoot=${message.projectRoot}`);
   const writer = await openPrivateAccessWriter(message.projectRoot);
   closeWriter = () => writer.close();

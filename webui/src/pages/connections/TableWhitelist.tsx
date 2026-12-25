@@ -14,6 +14,7 @@ import type {
 } from "../../lib/types";
 import { DiffViewer } from "../../components/DiffViewer";
 import { PageHeader } from "../../components/PageHeader";
+import { SideDrawer } from "../../components/ui";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import { DISPLAY_REGION_PATHS, sourcesQueryOptions } from "../../lib/displayQueryOptions";
 import { connectionTablesQueryOptions, connectionsQueryOptions } from "../../lib/connectionQueries";
@@ -1509,75 +1510,58 @@ export function TableWhitelist() {
         </div>
       )}
 
-      {previewOpen && previewMutation.data && previewMutation.data.length > 0 && (
-        <div
-          className="pl-drawer-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="YAML 预览"
-          data-testid="yaml-preview-drawer"
-        >
-          <div className="pl-drawer-panel">
-            <header className="pl-drawer-header">
-              <div>
-                <h2 className="pl-panel-title">YAML 预览</h2>
-                <p className="pl-notice notranslate" translate="no">
-                  写入 ktx.yaml 前的最终检查，共 {previewMutation.data.length} 个连接。
-                </p>
-              </div>
-              <button
-                type="button"
-                className="pl-btn pl-btn--ghost"
-                onClick={() => setPreviewOpen(false)}
-                aria-label="关闭 YAML 预览"
-              >
-                关闭
-              </button>
-            </header>
-            <div className="pl-drawer-body">
-              {previewMutation.data.map(({ connId, preview }) => (
-                <section className="pl-preview-section" key={connId}>
-                  <h3 className="text-sm font-semibold notranslate" translate="no">Connection: {connId}</h3>
-                  <p className="text-sm notranslate" translate="no">
-                    启用表范围：{preview.oldEnabledTables.length} -&gt;{" "}
-                    {preview.newEnabledTables.length}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {setDifference(
-                      preview.newEnabledTables,
-                      preview.oldEnabledTables
-                    ).map((t) => (
-                      <span
-                        key={`${connId}-add-${t}`}
-                        className="pl-status-badge pl-status-badge--included"
-                      >
-                        新增：{t}
-                      </span>
-                    ))}
-                    {setDifference(
-                      preview.oldEnabledTables,
-                      preview.newEnabledTables
-                    ).map((t) => (
-                      <span
-                        key={`${connId}-del-${t}`}
-                        className="pl-status-badge pl-status-badge--disabled"
-                      >
-                        移除：{t}
-                      </span>
-                    ))}
-                  </div>
-                  <details className="pl-preview-diff" data-testid={`preview-diff-${connId}`}>
-                    <summary className="text-xs font-medium text-fg-muted cursor-pointer">
-                      完整 YAML diff
-                    </summary>
-                    <DiffViewer diff={preview.diff} />
-                  </details>
-                </section>
+      <SideDrawer
+        open={previewOpen && Boolean(previewMutation.data && previewMutation.data.length > 0)}
+        onClose={() => setPreviewOpen(false)}
+        size="md"
+        title="YAML 预览"
+        description={
+          <span className="notranslate" translate="no">
+            写入 ktx.yaml 前的最终检查，共 {previewMutation.data?.length ?? 0} 个连接。
+          </span>
+        }
+        data-testid="yaml-preview-drawer"
+      >
+        {previewMutation.data?.map(({ connId, preview }) => (
+          <section className="pl-preview-section" key={connId}>
+            <h3 className="text-sm font-semibold notranslate" translate="no">Connection: {connId}</h3>
+            <p className="text-sm notranslate" translate="no">
+              启用表范围：{preview.oldEnabledTables.length} -&gt;{" "}
+              {preview.newEnabledTables.length}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {setDifference(
+                preview.newEnabledTables,
+                preview.oldEnabledTables
+              ).map((t) => (
+                <span
+                  key={`${connId}-add-${t}`}
+                  className="pl-status-badge pl-status-badge--included"
+                >
+                  新增：{t}
+                </span>
+              ))}
+              {setDifference(
+                preview.oldEnabledTables,
+                preview.newEnabledTables
+              ).map((t) => (
+                <span
+                  key={`${connId}-del-${t}`}
+                  className="pl-status-badge pl-status-badge--disabled"
+                >
+                  移除：{t}
+                </span>
               ))}
             </div>
-          </div>
-        </div>
-      )}
+            <details className="pl-preview-diff" data-testid={`preview-diff-${connId}`}>
+              <summary className="text-xs font-medium text-fg-muted cursor-pointer">
+                完整 YAML diff
+              </summary>
+              <DiffViewer diff={preview.diff} />
+            </details>
+          </section>
+        ))}
+      </SideDrawer>
 
     </div>
   );

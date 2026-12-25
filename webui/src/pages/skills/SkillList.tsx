@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MarkdownPreview } from "../../components/MarkdownPreview";
 import { ObjectAclField } from "../../components/ObjectAclField";
 import { PageHeader } from "../../components/PageHeader";
-import { EmptyState, requestConfirm } from "../../components/ui";
+import {
+  AsyncRegion,
+  asyncStatus,
+  EmptyState,
+  ModalDialog,
+  requestConfirm,
+  StatusPill,
+  type StatusPillTone
+} from "../../components/ui";
 import { queryKeys } from "../../lib/queryKeys";
 import { ensureUniqueHeadingId, slugifyHeading } from "../../lib/wiki";
 import {
@@ -16,7 +23,6 @@ import {
   previewCreateSkill,
   previewUpdateSkill,
   rolesAllowedSummary,
-  skillStatusBadgeClass,
   SKILL_STATUS_LABELS,
   updateSkill,
   type SkillAsset,
@@ -25,6 +31,12 @@ import {
   type SkillWritePayload,
   type SkillWritePreview
 } from "../../lib/skills";
+
+const SKILL_STATUS_TONE: Record<SkillStatus, StatusPillTone> = {
+  draft: "neutral",
+  published: "success",
+  deprecated: "danger"
+};
 
 type EditorMode = "view" | "edit" | "create";
 type StatusFilter = "all" | SkillStatus;
@@ -158,9 +170,9 @@ function extractSkillToc(content: string, title: string) {
 function ValidationCell({ skill }: { skill: Pick<SkillSummary, "validation"> }) {
   const warningCount = skill.validation.issues.filter((issue) => issue.type === "warning").length;
   if (skill.validation.valid) {
-    return <span data-testid="skill-validation"><span className="pl-status-badge pl-status-done">校验通过</span>{warningCount > 0 ? <span className="ml-1 text-xs text-fg-muted">{warningCount} 条警告</span> : null}</span>;
+    return <span data-testid="skill-validation"><StatusPill tone="success" size="xs">校验通过</StatusPill>{warningCount > 0 ? <span className="ml-1 text-xs text-fg-muted">{warningCount} 条警告</span> : null}</span>;
   }
-  return <span data-testid="skill-validation"><span className="pl-status-badge pl-status-validation_failed">校验未通过</span><span className="ml-1 text-xs text-fg-muted">{skill.validation.issues.length} 个问题</span></span>;
+  return <span data-testid="skill-validation"><StatusPill tone="danger" size="xs">校验未通过</StatusPill><span className="ml-1 text-xs text-fg-muted">{skill.validation.issues.length} 个问题</span></span>;
 }
 
 function DetailRow({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
@@ -324,15 +336,15 @@ function SkillOverview({ skills, domain, statusFilter, onStatusFilter, validatio
                     <span className="notranslate" translate="no">{skill.domain}</span>
                   </td>
                   <td>
-                    <span className={skillStatusBadgeClass(skill.status)} data-status={skill.status} data-testid="skill-status">
+                    <StatusPill tone={SKILL_STATUS_TONE[skill.status]} size="xs" data-status={skill.status} data-testid="skill-status">
                       {SKILL_STATUS_LABELS[skill.status]}
-                    </span>
+                    </StatusPill>
                   </td>
                   <td>
                     <span className="notranslate" translate="no">{skill.version}</span>
                   </td>
                   <td data-testid="skill-owner">
-                    {skill.owner_invalid ? <span className="pl-status-badge pl-status-partial">声明无效</span> : skill.owner || "未指定"}
+                    {skill.owner_invalid ? <StatusPill tone="warning" size="xs">声明无效</StatusPill> : skill.owner || "未指定"}
                   </td>
                   <td>
                     <ValidationCell skill={skill} />
@@ -362,9 +374,9 @@ function SkillReadView({ skill, onBack, onEdit, onDelete, deleting, confirmDelet
   return (
     <article className="pl-skill-main-card pl-skill-read" data-testid="skill-detail">
       <header className="pl-skill-detail-header"><div><button className="pl-inline-link" data-testid="skill-detail-back" type="button" onClick={onBack}>返回治理总览</button><span className="pl-eyebrow">业务 Skill</span><h2 data-testid="skill-detail-title">{skill.title || skill.name}</h2><code className="notranslate" translate="no">{skill.domain}/{skill.name}</code></div><div className="pl-skill-detail-actions"><button className="pl-btn pl-btn--primary text-sm" data-testid="skill-edit" type="button" onClick={onEdit}>编辑</button>{confirmDelete ? <button className="pl-btn pl-btn--danger text-sm" data-testid="skill-delete-confirm" disabled={deleting} type="button" onClick={onDelete}>确认删除</button> : <button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-delete" type="button" onClick={onArmDelete}>删除 Skill</button>}</div></header>
-      <div className="pl-skill-meta-strip"><span className={skillStatusBadgeClass(skill.status)}>{SKILL_STATUS_LABELS[skill.status]}</span><span>版本 <span className="notranslate" translate="no">{skill.version}</span></span><ValidationCell skill={skill} /></div>
-      <div className="pl-skill-detail-grid"><DetailRow label="Skill URI" testId="skill-detail-uri"><code className="notranslate" translate="no">{skill.uri}</code></DetailRow><DetailRow label="文件路径"><code className="notranslate" data-testid="skill-detail-path" translate="no">{skill.relativePath}</code></DetailRow><DetailRow label="可访问角色" testId="skill-detail-roles">{skill.roles_allowed_invalid ? "授权声明已损坏（无人可见，请编辑修复）" : rolesAllowedSummary(skill.roles_allowed).label || <span className="notranslate" translate="no">{skill.roles_allowed.join("、")}</span>}</DetailRow><DetailRow label="负责人" testId="skill-detail-owner">{skill.owner_invalid ? <span className="pl-status-badge pl-status-partial">负责人声明无效，请编辑修复</span> : (skill.owner || "未指定")}</DetailRow><DetailRow label="触发词" testId="skill-detail-triggers">{skill.triggers.length ? <span className="notranslate" translate="no">{skill.triggers.join("、")}</span> : "—"}</DetailRow><DetailRow label="前置依赖" testId="skill-detail-prerequisites">{prerequisiteGroups.length ? prerequisiteGroups.map((group) => <div key={group.label}>{group.label}：<span className="notranslate" translate="no">{group.values.join("、")}</span></div>) : "—"}</DetailRow></div>
-      {skill.validation.issues.length > 0 ? <section className="pl-skill-validation-panel" data-testid="skill-detail-validation-issues"><strong>校验问题</strong><ul>{skill.validation.issues.map((issue, index) => <li key={`${issue.code}-${index}`}><span className={issue.type === "error" ? "pl-status-badge pl-status-validation_failed" : "pl-status-badge pl-status-partial"}>{issue.type === "error" ? "错误" : "警告"}</span> <code className="notranslate" translate="no">{issue.field}</code> {issue.message}</li>)}</ul></section> : null}
+      <div className="pl-skill-meta-strip"><StatusPill tone={SKILL_STATUS_TONE[skill.status]} size="xs">{SKILL_STATUS_LABELS[skill.status]}</StatusPill><span>版本 <span className="notranslate" translate="no">{skill.version}</span></span><ValidationCell skill={skill} /></div>
+      <div className="pl-skill-detail-grid"><DetailRow label="Skill URI" testId="skill-detail-uri"><code className="notranslate" translate="no">{skill.uri}</code></DetailRow><DetailRow label="文件路径"><code className="notranslate" data-testid="skill-detail-path" translate="no">{skill.relativePath}</code></DetailRow><DetailRow label="可访问角色" testId="skill-detail-roles">{skill.roles_allowed_invalid ? "授权声明已损坏（无人可见，请编辑修复）" : rolesAllowedSummary(skill.roles_allowed).label || <span className="notranslate" translate="no">{skill.roles_allowed.join("、")}</span>}</DetailRow><DetailRow label="负责人" testId="skill-detail-owner">{skill.owner_invalid ? <StatusPill tone="warning" size="xs">负责人声明无效，请编辑修复</StatusPill> : (skill.owner || "未指定")}</DetailRow><DetailRow label="触发词" testId="skill-detail-triggers">{skill.triggers.length ? <span className="notranslate" translate="no">{skill.triggers.join("、")}</span> : "—"}</DetailRow><DetailRow label="前置依赖" testId="skill-detail-prerequisites">{prerequisiteGroups.length ? prerequisiteGroups.map((group) => <div key={group.label}>{group.label}：<span className="notranslate" translate="no">{group.values.join("、")}</span></div>) : "—"}</DetailRow></div>
+      {skill.validation.issues.length > 0 ? <section className="pl-skill-validation-panel" data-testid="skill-detail-validation-issues"><strong>校验问题</strong><ul>{skill.validation.issues.map((issue, index) => <li key={`${issue.code}-${index}`}><StatusPill tone={issue.type === "error" ? "danger" : "warning"} size="xs">{issue.type === "error" ? "错误" : "警告"}</StatusPill> <code className="notranslate" translate="no">{issue.field}</code> {issue.message}</li>)}</ul></section> : null}
       <div className={`pl-skill-read-layout${toc.length < 2 ? " pl-skill-read-layout--no-toc" : ""}`} data-testid="skill-detail-content"><div className="pl-skill-markdown"><MarkdownPreview markdown={skill.content} hideLeadingHeading={skill.title} /></div>{toc.length >= 2 ? <nav className="pl-skill-toc" aria-label="Skill 页内目录"><strong>页内目录</strong><ul>{toc.map((item) => <li className={item.level > 1 ? "pl-skill-toc-sub" : ""} key={item.id}><a href={`#${item.id}`}>{item.text}</a></li>)}</ul></nav> : null}</div>
     </article>
   );
@@ -389,15 +401,80 @@ function SkillEditor({ draft, onChange, identityLocked, metadataOpen, onMetadata
   );
 }
 
-function PreflightDialog({ open, onOpenChange, preview, canConfirm, confirming, onConfirm }: {
+function PreflightDialog({ open, onClose, preview, canConfirm, confirming, onConfirm }: {
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   preview: SkillWritePreview | null;
   canConfirm: boolean;
   confirming: boolean;
   onConfirm: () => void;
 }) {
-  return <Dialog.Root open={open} onOpenChange={onOpenChange}><Dialog.Portal><Dialog.Overlay className="pl-dialog-overlay" /><Dialog.Content className="pl-dialog-content pl-skill-preflight" data-testid="skill-preflight" aria-describedby="skill-preflight-description"><Dialog.Title className="pl-panel-title">保存 Skill 前预检</Dialog.Title><Dialog.Description className="text-sm text-fg-muted" id="skill-preflight-description">确认本次写入的校验、状态和 Diff。</Dialog.Description>{preview ? <><section className={preview.validation.valid ? "pl-notice" : "pl-skill-preflight-warning"}><strong>校验结果：{preview.validation.valid ? "通过" : `${preview.validation.issues.length} 个内容问题（允许保存）`}</strong>{preview.validation.issues.length ? <ul>{preview.validation.issues.map((issue, index) => <li key={`${issue.code}-${index}`}><code className="notranslate" translate="no">{issue.field}</code>：{issue.message}</li>)}</ul> : null}</section><dl className="pl-skill-preflight-impact"><div><dt>状态变化</dt><dd>{preview.impact.status.from ? SKILL_STATUS_LABELS[preview.impact.status.from] : "新建"} → {SKILL_STATUS_LABELS[preview.impact.status.to]}</dd></div><div data-testid="skill-preflight-owner"><dt>负责人</dt><dd>{preview.impact.owner.from || "未指定"} → {preview.impact.owner.to || "未指定"}</dd></div><div data-testid="skill-preflight-roles"><dt>可访问角色</dt><dd><span className="notranslate" translate="no">{formatRoles(preview.impact.rolesAllowed.from)} → {formatRoles(preview.impact.rolesAllowed.to)}</span>{preview.impact.enteredWildcard ? "（扩权：所有角色可见）" : ""}{preview.impact.affectedAgentCount > 0 ? `；影响 ${preview.impact.affectedAgentCount} 个 Agent` : ""}</dd></div></dl><section><strong>变更 Diff</strong><pre className="pl-skill-preflight-diff notranslate" data-testid="skill-preflight-diff" translate="no">{preview.diff || "没有文本差异。"}</pre></section></> : null}<footer className="pl-dialog-actions"><Dialog.Close asChild><button className="pl-btn pl-btn--ghost" type="button">返回编辑</button></Dialog.Close><button className="pl-btn pl-btn--primary" data-testid="skill-preflight-confirm" disabled={!canConfirm || confirming} type="button" onClick={onConfirm}>确认保存</button></footer></Dialog.Content></Dialog.Portal></Dialog.Root>;
+  return (
+    <ModalDialog
+      open={open}
+      onClose={onClose}
+      closeDisabled={confirming}
+      size="lg"
+      title="保存 Skill 前预检"
+      description="确认本次写入的校验、状态和 Diff。"
+      footer={
+        <>
+          <button className="pl-btn pl-btn--ghost" type="button" disabled={confirming} onClick={onClose}>
+            返回编辑
+          </button>
+          <button
+            className="pl-btn pl-btn--primary"
+            data-testid="skill-preflight-confirm"
+            disabled={!canConfirm || confirming}
+            type="button"
+            onClick={onConfirm}
+          >
+            确认保存
+          </button>
+        </>
+      }
+      data-testid="skill-preflight"
+    >
+      {preview ? (
+        <div className="grid gap-4">
+          <section className={preview.validation.valid ? "pl-notice" : "pl-skill-preflight-warning"}>
+            <strong>校验结果：{preview.validation.valid ? "通过" : `${preview.validation.issues.length} 个内容问题（允许保存）`}</strong>
+            {preview.validation.issues.length ? (
+              <ul>
+                {preview.validation.issues.map((issue, index) => (
+                  <li key={`${issue.code}-${index}`}>
+                    <code className="notranslate" translate="no">{issue.field}</code>：{issue.message}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+          <dl className="pl-skill-preflight-impact">
+            <div>
+              <dt>状态变化</dt>
+              <dd>{preview.impact.status.from ? SKILL_STATUS_LABELS[preview.impact.status.from] : "新建"} → {SKILL_STATUS_LABELS[preview.impact.status.to]}</dd>
+            </div>
+            <div data-testid="skill-preflight-owner">
+              <dt>负责人</dt>
+              <dd>{preview.impact.owner.from || "未指定"} → {preview.impact.owner.to || "未指定"}</dd>
+            </div>
+            <div data-testid="skill-preflight-roles">
+              <dt>可访问角色</dt>
+              <dd>
+                <span className="notranslate" translate="no">{formatRoles(preview.impact.rolesAllowed.from)} → {formatRoles(preview.impact.rolesAllowed.to)}</span>
+                {preview.impact.enteredWildcard ? "（扩权：所有角色可见）" : ""}
+                {preview.impact.affectedAgentCount > 0 ? `；影响 ${preview.impact.affectedAgentCount} 个 Agent` : ""}
+              </dd>
+            </div>
+          </dl>
+          <section>
+            <strong>变更 Diff</strong>
+            <pre className="pl-skill-preflight-diff notranslate" data-testid="skill-preflight-diff" translate="no">{preview.diff || "没有文本差异。"}</pre>
+          </section>
+        </div>
+      ) : null}
+    </ModalDialog>
+  );
 }
 
 export function SkillList() {
@@ -421,7 +498,6 @@ export function SkillList() {
   const [preview, setPreview] = useState<SkillWritePreview | null>(null);
   const [previewDraftVersion, setPreviewDraftVersion] = useState<string | null>(null);
   const sourceRef = useRef("");
-  const saveButtonRef = useRef<HTMLButtonElement>(null);
 
   const summariesQuery = useQuery({ queryKey: queryKeys.skills, queryFn: fetchSkillSummaries, staleTime: 60_000 });
   const detailQuery = useQuery({ queryKey: selector ? queryKeys.skill(selector.domain, selector.name) : ["skills", "none"], queryFn: () => fetchSkillDetail(selector!.domain, selector!.name), enabled: Boolean(selector) });
@@ -533,10 +609,15 @@ export function SkillList() {
   return (
     <div className="pl-page-stack" data-testid="skills-page">
       <PageHeader title="业务 Skill" breadcrumbs={["业务上下文", "业务 Skill"]} description="统一查看、编辑和预检受治理的业务 Skill 资产。" actions={<button className="pl-btn pl-btn--primary text-sm" data-testid="skills-create" type="button" onClick={openCreate}>新建 Skill</button>} />
-      {summariesQuery.isLoading ? <p className="pl-notice">正在加载业务 Skill…</p> : null}
-      {summariesQuery.error ? <p className="pl-error" data-testid="skills-error">业务 Skill 加载失败：{summariesQuery.error instanceof Error ? summariesQuery.error.message : "未知错误"}</p> : null}
-      {!summariesQuery.isLoading && !summariesQuery.error ? <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <span className="pl-status-badge pl-status-partial" data-testid="skill-dirty">有未保存修改</span> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { void (async () => { if (!(await confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"))) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } })(); }}>取消</button><button ref={saveButtonRef} className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div> : null}
-      <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onOpenChange={(open) => { setPreflightOpen(open); if (!open) window.setTimeout(() => saveButtonRef.current?.focus(), 0); }} open={preflightOpen} preview={preview} />
+      <AsyncRegion
+        status={asyncStatus(summariesQuery)}
+        label="业务 Skill"
+        error={summariesQuery.error}
+        onRetry={() => void summariesQuery.refetch()}
+      >
+        <div className="pl-editor-layout pl-skill-workbench" data-testid="skills-workbench"><SkillExplorer skills={skills} onSearch={setSearch} onSelectAll={openAll} onSelectDomain={openDomain} onSelectSkill={openSkill} search={search} selectedDomain={activeDomain} selectedSelector={selectorText} /><main className="pl-skill-main">{formError ? <p className="pl-error" data-testid="skill-form-error">{formError}</p> : null}{!creating && !selector ? <SkillOverview domain={domainParam} onOpenSkill={openSkill} onStatusFilter={setStatusFilter} onValidationFilter={setValidationFilter} skills={searchedSkills} statusFilter={statusFilter} validationFilter={validationFilter} /> : null}{selector && detailQuery.isLoading ? <p className="pl-notice">正在加载 Skill 详情…</p> : null}{selector && detailQuery.error ? <p className="pl-error">Skill 详情加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "未知错误"}</p> : null}{selector && selectedSkill && mode === "view" ? <SkillReadView confirmDelete={confirmDelete} deleting={deleteMutation.isPending} onArmDelete={() => setConfirmDelete(true)} onBack={backToDomain} onDelete={() => deleteMutation.mutate()} onEdit={() => { const next = draftFromSkill(selectedSkill); setDraft(next); setBaselineVersion(draftVersion(next)); setMetadataOpen(false); setMode("edit"); setFormError(null); }} skill={selectedSkill} /> : null}{editorActive ? <section className="pl-skill-main-card pl-skill-edit-shell"><header className="pl-skill-edit-header"><div><span className="pl-eyebrow">{mode === "create" ? "新建业务 Skill" : "编辑业务 Skill"}</span><h2>{mode === "create" ? "新建 Skill" : selectedSkill?.title || selectedSkill?.name}</h2>{dirty ? <StatusPill tone="warning" size="xs" data-testid="skill-dirty">有未保存修改</StatusPill> : null}</div><div><button className="pl-btn pl-btn--ghost text-sm" data-testid="skill-cancel-edit" type="button" onClick={() => { void (async () => { if (!(await confirmDiscard("当前编辑未保存。取消编辑会放弃未保存内容，是否继续？"))) return; if (mode === "create") { const next = new URLSearchParams(); if (domainParam) next.set("domain", domainParam); sourceRef.current = ""; setMode("view"); setSearchParams(next); } else if (selectedSkill) { const nextDraft = draftFromSkill(selectedSkill); setDraft(nextDraft); setBaselineVersion(draftVersion(nextDraft)); setMode("view"); } })(); }}>取消</button><button className="pl-btn pl-btn--primary text-sm" data-testid="skill-save" disabled={previewMutation.isPending} type="button" onClick={startPreflight}>{previewMutation.isPending ? "正在预检…" : "保存并预检"}</button></div></header><SkillEditor draft={draft} identityLocked={mode === "edit"} metadataOpen={metadataOpen} onChange={setDraft} onMetadataOpen={setMetadataOpen} /></section> : null}</main></div>
+      </AsyncRegion>
+      <PreflightDialog canConfirm={Boolean(preview) && previewDraftVersion === currentDraftVersion} confirming={saveMutation.isPending} onConfirm={() => saveMutation.mutate()} onClose={() => setPreflightOpen(false)} open={preflightOpen} preview={preview} />
     </div>
   );
 }
