@@ -5,14 +5,15 @@
 | 文档类型 | 实施计划 Plan（工程治理门禁） |
 | 稳定 ID | `REQ-0317` |
 | 版本 | `v1.1` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，已通过三轮源码级独立终审，待 S3 开发授权；未改产品运行代码） |
-| 授权边界 | 本次仅完成 S2 文档终稿确权及台账同步。**S2 确权提交严格仅含 `docs/`，严禁夹带工作树内任何 `scripts/uat/` 预研文件**；未获委托人 S3 开发授权前，禁止按本 Plan 实施或合入脚本代码；零产品运行代码（`webui/server/`、`webui/src/`）改动 |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS WITH FINDINGS 已收口（2026-12-25 Wave 1–3 全部落地、独立 CR PASS 与隔离 Docker `lean`+`scale` 实栈验收完成；零产品运行时改动；外置产品 Finding `F-01` 如实保留；≠ 可上线） |
+| 授权边界 | 2026-12-25 委托人明示授予 S3 开发授权，允许按本 Plan 实施 `scripts/uat/`、`scripts/lint/`、`scripts/gates/`、`package.json` 与测试门禁文档更新；**严格禁止修改 `webui/server/` 与 `webui/src/` 产品运行时代码** |
 | 验收 | 完成 3 个实施波次、全部单测与静态防回潮门禁、`npm run test:ci-workflow-contracts` 绿灯、隔离 Docker `lean` Day-0（`UGCG-R0/01/02/05/06/07/08`）与 `scale` 复验（`UGCG-03/04`）实跑并落盘 `runs/` 证据，测试台 `UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE` 判 `PASS` 后，方可申请 S5 收口 |
 | 关联 Backlog | [`REQ-0317`](../backlog/entries/REQ-0317-uat-greenwash-and-process-continuity-gate.md) |
 | 关联 Spec | [`lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md`](../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md) |
 | 关联 UAT | [`UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE`](../qa/uat/suites/uat-greenwash-and-continuity-gate/suite.md) |
 | 独立终审 | [S2 独立对抗终审记录（三轮闭环，裁决 READY）](../reviews/2026-12-25-req0317-s2-final-review.md) |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-25-req0317-s5-closure-record.md) · [2026-12-25 lean+scale 跑次报告](../qa/uat/suites/uat-greenwash-and-continuity-gate/runs/2026-12-25-req0317-lean-scale/report.md) |
 | 最后更新 | 2026-12-25 |
 
 ## 1. 目标

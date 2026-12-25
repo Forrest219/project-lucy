@@ -18,6 +18,10 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  captureProcessContinuityContainer,
+  captureProcessContinuityHttp,
+} from "./lib/process-continuity-gate.mjs";
 
 export const DEFAULT_GATE_THRESHOLDS = {
   p99ThresholdMs: 250,
@@ -44,6 +48,9 @@ export function parseArgs(argv, env = process.env) {
     outPath: "",
     logPath: "",
     quiet: false,
+    continuityMode: null,
+    container: (env.LUCY_SENTINEL_CONTAINER || "").trim(),
+    allowUnauthenticatedNoContinuity: false,
   };
 
   const nextVal = (i, flag) => {
@@ -79,6 +86,9 @@ export function parseArgs(argv, env = process.env) {
       else if (flag === "--max-event-loop-ms") opts.maxEventLoopMs = posInt(take(), flag);
       else if (flag === "--out") opts.outPath = take().trim();
       else if (flag === "--log") opts.logPath = take().trim();
+      else if (flag === "--continuity-mode") opts.continuityMode = take().trim();
+      else if (flag === "--container") opts.container = take().trim();
+      else if (flag === "--allow-unauthenticated-no-continuity") opts.allowUnauthenticatedNoContinuity = true;
       else if (flag === "--quiet") opts.quiet = true;
       else return { error: `未知参数：${arg}` };
     }
@@ -98,6 +108,38 @@ export function parseArgs(argv, env = process.env) {
     } catch (err) {
       return { error: `读取口令文件失败：${err instanceof Error ? err.message : String(err)}` };
     }
+  }
+
+  const hasCreds = Boolean(opts.adminId && opts.password);
+  if (!opts.continuityMode) {
+    opts.continuityMode = opts.mode === "gate" ? "http" : hasCreds ? "http" : "off";
+  }
+  if (!["http", "container", "off"].includes(opts.continuityMode)) {
+    return { error: `未知 continuity-mode：${opts.continuityMode}（可选：http、container、off）` };
+  }
+  if (opts.continuityMode === "container" && !opts.container) {
+    return { error: "--continuity-mode=container 须同时提供 --container=<name>" };
+  }
+  if (
+    opts.mode === "gate" &&
+    opts.continuityMode === "off" &&
+    !opts.allowUnauthenticatedNoContinuity
+  ) {
+    return {
+      error:
+        "--mode=gate 禁止 --continuity-mode=off：无连续性核验门禁须显式传 --allow-unauthenticated-no-continuity",
+    };
+  }
+  if (
+    opts.mode === "gate" &&
+    opts.continuityMode === "http" &&
+    !hasCreds &&
+    !opts.allowUnauthenticatedNoContinuity
+  ) {
+    return {
+      error:
+        "--mode=gate 默认要求进程连续性核验：需提供 --admin-id 与口令（环境变量或 --password-file），或改用 --continuity-mode=container --container=<name>；无凭据实况须显式传 --allow-unauthenticated-no-continuity",
+    };
   }
   return opts;
 }
@@ -137,9 +179,15 @@ export function extractHealthSnapshot(payload) {
     if (uptimes.length > 0) uptimeS = Math.max(...uptimes);
   }
 
+  const processRunId =
+    typeof data.processRunId === "string" && data.processRunId.trim()
+      ? data.processRunId.trim()
+      : null;
+
   return {
     status: typeof data.status === "string" ? data.status : null,
     gitSha: typeof data.gitSha === "string" ? data.gitSha : null,
+    processRunId,
     uptimeS,
     eventLoop: { p99Ms, maxMs },
     selfHeal,
@@ -170,10 +218,12 @@ async function probeHttp(fetchFn, url, init, timeoutMs) {
     } catch {
       json = null;
     }
+    const cookie = (res.headers?.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
     return {
       status: res.status,
       ms: Math.round(performance.now() - started),
       json,
+      cookie: cookie || null,
       error: null,
     };
   } catch (err) {
@@ -226,11 +276,122 @@ export async function runProbeTick(opts, tickIndex, deps = {}) {
       },
       opts.timeoutMs,
     );
+    if (res.status === 200 && res.json?.ok === true && res.cookie && deps.runtimeContext) {
+      deps.runtimeContext.cookie = res.cookie;
+    }
     login = {
       status: res.status,
       ms: res.ms,
       ok: res.status === 200 && res.json?.ok === true,
       error: res.error ?? (res.status !== 200 ? (res.json?.error?.code || `http_${res.status}`) : null),
+    };
+  }
+
+  let runtime = null;
+  const runtimeContext = deps.runtimeContext;
+  const continuityMode = opts.continuityMode ?? "off";
+  const anchorSinceMs =
+    runtimeContext?.anchorSinceMs ??
+    runtimeContext?.sinceMs ??
+    (deps.now ? deps.now() : Date.now());
+  const hasCreds = Boolean(opts.adminId && opts.password);
+  const captureHttp = deps.captureHttp ?? captureProcessContinuityHttp;
+  const captureContainer = deps.captureContainer ?? captureProcessContinuityContainer;
+
+  if (continuityMode === "http" && runtimeContext?.cookie) {
+    let cont = await captureHttp({
+      baseUrl: opts.baseUrl,
+      cookie: runtimeContext.cookie,
+      sinceMs: anchorSinceMs,
+      timeoutMs: opts.timeoutMs,
+      fetchFn,
+    });
+
+    if ((cont.summaryStatus === 401 || cont.causalStatus === 401) && hasCreds) {
+      // 401 当轮立即重登一次（不受 --login-every 间隔延迟），成功则复采，失败则落盘 login 违规。
+      const reloginRes = await probeHttp(
+        fetchFn,
+        `${opts.baseUrl}/api/auth/login`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ adminId: opts.adminId, password: opts.password }),
+        },
+        opts.timeoutMs,
+      );
+      const reloginOk =
+        reloginRes.status === 200 && reloginRes.json?.ok === true && Boolean(reloginRes.cookie);
+      if (reloginOk) {
+        runtimeContext.cookie = reloginRes.cookie;
+        cont = await captureHttp({
+          baseUrl: opts.baseUrl,
+          cookie: runtimeContext.cookie,
+          sinceMs: anchorSinceMs,
+          timeoutMs: opts.timeoutMs,
+          fetchFn,
+        });
+        if (login === null) {
+          login = { status: reloginRes.status, ms: reloginRes.ms, ok: true, error: null };
+        }
+      } else {
+        runtimeContext.cookie = "";
+        login = {
+          status: reloginRes.status,
+          ms: reloginRes.ms,
+          ok: false,
+          error:
+            reloginRes.error ??
+            (reloginRes.status !== 200
+              ? reloginRes.json?.error?.code || `http_${reloginRes.status}`
+              : "login_failed"),
+        };
+      }
+    }
+
+    if (runtimeContext.serverStartedAtMs == null && cont.summaryStatus === 200) {
+      const serverMs =
+        typeof cont.serverNowMs === "number" && Number.isFinite(cont.serverNowMs)
+          ? cont.serverNowMs
+          : null;
+      // 严禁回退到 cont.startedAt（服务端进程启动时间，可能早于本窗口数小时），
+      // 否则会把该进程启动时的历史 lastUncleanExit 误判为窗口内事件。
+      // serverNowMs 缺失时保持 null，由 evaluateGate 回退到哨兵启动时间 startedAt。
+      if (serverMs !== null) {
+        runtimeContext.serverStartedAtMs = serverMs;
+        runtimeContext.anchorSinceMs = serverMs;
+      }
+    }
+
+    runtime = {
+      processRunId: cont.processRunId,
+      uncleanExitCount: cont.uncleanExitCount,
+      lastUncleanExitDetectedAt: cont.lastUncleanExit?.detectedAt ?? null,
+      summaryStatus: cont.summaryStatus,
+      causalStatus: cont.causalStatus,
+      serverNowMs: cont.serverNowMs ?? null,
+    };
+  } else if (continuityMode === "container" && opts.container) {
+    // 容器通道仅以 serverNowMs 为锚点；无效时保持 null 回退哨兵启动时间。
+    const cont = await captureContainer(opts.container, anchorSinceMs);
+    if (
+      runtimeContext &&
+      runtimeContext.serverStartedAtMs == null &&
+      typeof cont.serverNowMs === "number" &&
+      Number.isFinite(cont.serverNowMs)
+    ) {
+      runtimeContext.serverStartedAtMs = cont.serverNowMs;
+      runtimeContext.anchorSinceMs = cont.serverNowMs;
+    }
+    runtime = {
+      processRunId: cont.processRunId,
+      uncleanExitCount: cont.uncleanExitCount,
+      lastUncleanExitDetectedAt: cont.lastUncleanExit?.detectedAt ?? null,
+      summaryStatus: cont.summaryStatus ?? null,
+      causalStatus: cont.causalStatus ?? null,
+      serverNowMs: cont.serverNowMs ?? null,
+      causalFileState: cont.causalFileState ?? null,
+      causalParseErrors: cont.causalParseErrors ?? 0,
+      prevHeartbeatUnclean: cont.prevHeartbeatUnclean === true,
     };
   }
 
@@ -246,6 +407,7 @@ export async function runProbeTick(opts, tickIndex, deps = {}) {
     health: { status: health.status, ms: health.ms, snapshot: healthSnap, error: health.error },
     mcp: opts.mcpUrl ? { status: mcp.status, ms: mcp.ms, error: mcp.error } : null,
     login,
+    runtime,
   };
 }
 
@@ -320,21 +482,43 @@ export function classifyTick(sample, state, thresholds = DEFAULT_GATE_THRESHOLDS
     }
   }
 
+  const runId = sample.runtime?.processRunId ?? snap?.processRunId ?? null;
+  if (runId) {
+    if (state.firstProcessRunId && state.firstProcessRunId !== runId) {
+      flags.push("process_run_id_changed");
+      escalate("crit");
+    }
+    if (!state.firstProcessRunId) state.firstProcessRunId = runId;
+  }
+  if (typeof sample.runtime?.uncleanExitCount === "number" && sample.runtime.uncleanExitCount > 0) {
+    flags.push("unclean_exit_detected");
+    escalate("crit");
+  }
+
   return { level, flags };
 }
 
-/** UAT 门禁汇总判定（4 类硬红线；B4：单纯 health.status=degraded 仅作观测统计不单独卡 gate）。 */
-export function evaluateGate(samples, thresholds = DEFAULT_GATE_THRESHOLDS) {
+/** UAT 门禁汇总判定（含 processRunId 恒定与 unclean_exit_detected == 0 硬红线；B4：单纯 health.status=degraded 仅作观测统计不单独卡 gate）。 */
+export function evaluateGate(samples, thresholds = DEFAULT_GATE_THRESHOLDS, gateOptions = {}) {
+  const requireContinuity = gateOptions.requireContinuity === true;
+  const anchorStartMs =
+    typeof gateOptions.anchorStartMs === "number" && Number.isFinite(gateOptions.anchorStartMs)
+      ? gateOptions.anchorStartMs
+      : null;
   const violations = [];
   let consecutiveP99 = 0;
   let maxConsecutiveP99 = 0;
   let maxObservedP99 = null;
   let maxObservedLoop = null;
   let lastUptimeS = null;
+  let baselineProcessRunId = null;
+  const observedProcessRunIds = new Set();
+  let continuityUnverifiedTicks = 0;
 
   let httpErrors = 0;
   let loginFailures = 0;
   let restartSignals = 0;
+  let uncleanExitSignals = 0;
   let selfHealTriggers = 0;
   let degradedTicks = 0;
 
@@ -363,6 +547,68 @@ export function evaluateGate(samples, thresholds = DEFAULT_GATE_THRESHOLDS) {
     }
 
     const snap = s.health.snapshot;
+
+    if (requireContinuity) {
+      const runtime = s.runtime;
+      const runIdRaw = runtime?.processRunId;
+      const runIdOk = typeof runIdRaw === "string" && runIdRaw.trim().length > 0;
+      const countOk = typeof runtime?.uncleanExitCount === "number" && Number.isFinite(runtime.uncleanExitCount);
+      if (!runtime || !runIdOk || !countOk) {
+        continuityUnverifiedTicks += 1;
+        violations.push({
+          rule: "continuity_unverified",
+          ts: s.ts,
+          detail:
+            runtime == null
+              ? "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+              : `processRunId=${runIdRaw ?? "null"} uncleanExitCount=${runtime.uncleanExitCount ?? "null"} summaryStatus=${runtime.summaryStatus ?? "n/a"} causalStatus=${runtime.causalStatus ?? "n/a"}`,
+        });
+      }
+    }
+
+    const runId = s.runtime?.processRunId ?? snap?.processRunId ?? null;
+    if (runId) {
+      observedProcessRunIds.add(runId);
+      if (baselineProcessRunId !== null && baselineProcessRunId !== runId) {
+        restartSignals += 1;
+        violations.push({
+          rule: "process_run_id_changed",
+          ts: s.ts,
+          detail: `processRunId 发生变更：${baselineProcessRunId} -> ${runId}`,
+        });
+      }
+      if (baselineProcessRunId === null) baselineProcessRunId = runId;
+    }
+
+    const uncleanCount =
+      typeof s.runtime?.uncleanExitCount === "number" && Number.isFinite(s.runtime.uncleanExitCount)
+        ? s.runtime.uncleanExitCount
+        : null;
+    const lastDetectedRaw =
+      s.runtime?.lastUncleanExitDetectedAt ?? s.runtime?.lastUncleanExit?.detectedAt ?? null;
+    const lastDetectedMs =
+      typeof lastDetectedRaw === "number"
+        ? lastDetectedRaw
+        : typeof lastDetectedRaw === "string"
+          ? Date.parse(lastDetectedRaw)
+          : NaN;
+    const uncleanByCount = uncleanCount !== null && uncleanCount > 0;
+    const uncleanByHeartbeat = s.runtime?.prevHeartbeatUnclean === true;
+    const uncleanByTimestamp =
+      Number.isFinite(lastDetectedMs) && anchorStartMs !== null && lastDetectedMs >= anchorStartMs;
+    if (uncleanByCount || uncleanByHeartbeat || uncleanByTimestamp) {
+      uncleanExitSignals += 1;
+      violations.push({
+        rule: "unclean_exit_detected",
+        ts: s.ts,
+        detail: uncleanByCount
+          ? `测试窗口内存在 ${uncleanCount} 次 unclean_exit_detected`
+          : uncleanByHeartbeat
+            ? "容器 runtime-heartbeat.prev.json 表明上一个进程非干净退出"
+            : `lastUncleanExit.detectedAt=${lastDetectedRaw} >= anchorStartMs=${anchorStartMs}`,
+      });
+    }
+
     if (!snap) continue;
 
     if (snap.status === "degraded" || snap.status === "unavailable" || s.readyz.dataStatus === "degraded" || s.readyz.dataStatus === "unavailable") {
@@ -426,15 +672,36 @@ export function evaluateGate(samples, thresholds = DEFAULT_GATE_THRESHOLDS) {
     }
   }
 
+  if (requireContinuity && observedProcessRunIds.size === 0) {
+    if (!violations.some((v) => v.rule === "continuity_unverified")) {
+      continuityUnverifiedTicks += 1;
+      violations.push({
+        rule: "continuity_unverified",
+        ts: samples[samples.length - 1]?.ts ?? null,
+        detail: "整程未观测到任何 processRunId",
+      });
+    }
+  }
+
+  const continuityRelevantFailed = violations.some((v) =>
+    ["continuity_unverified", "process_run_id_changed", "unclean_exit_detected"].includes(v.rule),
+  );
+  const continuityVerified =
+    requireContinuity && !continuityRelevantFailed && observedProcessRunIds.size > 0;
+
   const passed = samples.length > 0 && violations.length === 0;
   return {
     verdict: passed ? "PASS" : "FAIL",
     sampleCount: samples.length,
     thresholds,
+    continuityVerified,
     metrics: {
       httpErrors,
       loginFailures,
       restartSignals,
+      uncleanExitSignals,
+      continuityUnverifiedTicks,
+      observedProcessRunIds: [...observedProcessRunIds],
       selfHealTriggers,
       degradedTicks,
       maxObservedP99Ms: maxObservedP99,
@@ -497,12 +764,24 @@ export async function runSentinel(opts, deps = {}, io = { log: console.log, erro
 
   const startedAt = now();
   const samples = [];
-  const state = { lastUptimeS: null };
+  const state = { lastUptimeS: null, firstProcessRunId: null };
+  const runtimeContext =
+    deps.runtimeContext ?? {
+      cookie: "",
+      sinceMs: startedAt,
+      anchorSinceMs: startedAt,
+      serverStartedAtMs: null,
+    };
+  if (runtimeContext.cookie === undefined) runtimeContext.cookie = "";
+  if (typeof runtimeContext.sinceMs !== "number") runtimeContext.sinceMs = startedAt;
+  if (typeof runtimeContext.anchorSinceMs !== "number") runtimeContext.anchorSinceMs = runtimeContext.sinceMs;
+  if (runtimeContext.serverStartedAtMs === undefined) runtimeContext.serverStartedAtMs = null;
+  const tickDeps = { ...deps, runtimeContext };
   let tick = 0;
 
   try {
     while (!stopRequested) {
-      const sample = await runProbeTick(opts, tick, deps);
+      const sample = await runProbeTick(opts, tick, tickDeps);
       const tickVerdict = classifyTick(sample, state, thresholds);
       samples.push(sample);
       if (!opts.quiet) io.log(formatTickLine(sample, tickVerdict));
@@ -524,12 +803,25 @@ export async function runSentinel(opts, deps = {}, io = { log: console.log, erro
     }
   }
 
+  const hasCreds = Boolean(opts.adminId && opts.password);
+  const continuityMode = opts.continuityMode ?? "off";
+  const requireContinuity =
+    opts.mode === "gate" &&
+    continuityMode !== "off" &&
+    !(opts.allowUnauthenticatedNoContinuity && continuityMode === "http" && !hasCreds);
+  const anchorStartMs =
+    typeof runtimeContext.serverStartedAtMs === "number" &&
+    Number.isFinite(runtimeContext.serverStartedAtMs)
+      ? runtimeContext.serverStartedAtMs
+      : startedAt;
+
   const summary = {
     mode: opts.mode,
+    continuityMode,
     baseUrl: opts.baseUrl,
     startedAt: new Date(startedAt).toISOString(),
     endedAt: new Date(now()).toISOString(),
-    ...evaluateGate(samples, thresholds),
+    ...evaluateGate(samples, thresholds, { requireContinuity, anchorStartMs }),
   };
 
   if (opts.outPath) {

@@ -6,14 +6,15 @@
 | 稳定 ID | `REQ-0317` |
 | 台账号 | 无 |
 | 版本 | `v1.1` |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（设计冻结，已通过三轮源码级独立终审，待 S3 开发授权；未改产品运行代码） |
+| 阶段 | S5 |
+| 状态 | S5｜UAT PASS WITH FINDINGS 已收口（2026-12-25 完成 Wave 1–3、独立 CR PASS 与隔离 Docker `lean`+`scale` 实栈 UAT；零产品运行时代码改动；外置产品 Finding `F-01` 如实暴露未洗绿；≠ 可上线） |
 | 目标版本 | `—`（工程门禁治理，不入产品核心分母；随主干合入后立即保护全部后续版本 UAT） |
 | 关联 Backlog | [`REQ-0317`](../backlog/entries/REQ-0317-uat-greenwash-and-process-continuity-gate.md) |
 | 关联 Plan | [`lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md`](../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md) |
 | 关联 UAT | [`UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE`](../qa/uat/suites/uat-greenwash-and-continuity-gate/suite.md) |
 | 关联错题 | [`2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md`](../lessons/2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md) |
 | 独立终审 | [S2 独立对抗终审记录（三轮闭环，裁决 READY）](../reviews/2026-12-25-req0317-s2-final-review.md) |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-25-req0317-s5-closure-record.md) · [2026-12-25 lean+scale 跑次报告](../qa/uat/suites/uat-greenwash-and-continuity-gate/runs/2026-12-25-req0317-lean-scale/report.md) |
 | 最后更新 | 2026-12-25 |
 
 ## 闭口层级
