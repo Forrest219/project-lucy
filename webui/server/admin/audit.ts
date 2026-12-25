@@ -152,6 +152,17 @@ const PROTOCOL_CONDITION = protocolConditionSql().sql;
 /** The same condition, qualified for the `access_log al` alias. */
 const PROTOCOL_CONDITION_AL = protocolConditionSql("al").sql;
 
+/**
+ * REQ-0314 PR2 ASPG-10: indexed linked-handshake lookups (chunked by turn id).
+ * Keeping these as two plain indexed queries — no `IFNULL`, no `OR` — lets
+ * SQLite use `idx_al_lucy_turn_id` and the `inferred_turn_access_logs` PK
+ * instead of a full `SCAN access_log`.
+ */
+export const LINKED_HANDSHAKE_TURN_QUERY_SQL =
+  `SELECT * FROM access_log WHERE lucy_turn_id IN (SELECT value FROM json_each(?)) AND ${PROTOCOL_CONDITION}`;
+export const LINKED_HANDSHAKE_INFERRED_QUERY_SQL =
+  `SELECT al.* FROM inferred_turn_access_logs ital JOIN access_log al ON al.id = ital.access_log_id WHERE ital.inferred_turn_id IN (SELECT value FROM json_each(?)) AND ${PROTOCOL_CONDITION_AL}`;
+
 type AccessLogFilterQuery = {
   user?: string;
   tokenHashPrefix?: string;
@@ -406,7 +417,8 @@ function buildAccessLogFilter(
     baseConditions.push("lucy_platform = @platform");
   }
 
-  const includeProtocol = q.includeProtocol === "true" || callSource === "playground";
+  const includeProtocol =
+    q.includeProtocol === "true" || q.includeProtocol === "1" || callSource === "playground";
   const turnScoped = Boolean((q.turnId && q.turnId.trim()) || (q.key && q.key.trim()));
   const conditions = [...baseConditions];
   // Spec 172: a turn-id search must return that visit's handshake. The unfiltered list stays quiet.
@@ -662,6 +674,46 @@ function setAuditSourcesInCache(key: string, data: AuditSourcesCoreResult): void
 /** Test-only cache reset for `/api/admin/audit/sources`. */
 export function resetAuditSourcesCacheForTests(): void {
   auditSourcesCache.clear();
+}
+
+let auditSourcesPrewarmPromise: Promise<void> | null = null;
+
+/**
+ * REQ-0314 PR2 ASPG-09: warm the `audit-sources` read-only worker and the
+ * default 30-day cache after `listen()` so the first admin request does not pay
+ * the cold Worker spawn (~3.5 s). Fire-and-forget; failures are swallowed and
+ * never block startup or `/api/readyz`.
+ */
+export function prewarmAuditSourcesDefaultCache(): Promise<void> {
+  if (auditSourcesPrewarmPromise) return auditSourcesPrewarmPromise;
+  auditSourcesPrewarmPromise = (async () => {
+    try {
+      const database = await getAuditDb();
+      const dbPath =
+        (database as unknown as { name?: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
+      const isMemoryDb =
+        !dbPath ||
+        dbPath === ":memory:" ||
+        Boolean((database as unknown as { memory?: unknown }).memory);
+      if (isMemoryDb) return;
+      const parsed = resolveAuditSourcesWindow({});
+      if (!parsed.ok) return;
+      const defaultDays = AUDIT_SOURCES_DEFAULT_WINDOW_HOURS / 24;
+      const cacheKey = `${dbPath}|default|${defaultDays}d`;
+      if (getAuditSourcesFromCache(cacheKey)) return;
+      const handle = spawnAuditSourcesWorker({
+        dbPath,
+        input: { since: parsed.window.since, until: parsed.window.until }
+      });
+      const result = await handle.result;
+      setAuditSourcesInCache(cacheKey, result);
+    } catch {
+      /* prewarm is best-effort */
+    }
+  })().finally(() => {
+    auditSourcesPrewarmPromise = null;
+  });
+  return auditSourcesPrewarmPromise;
 }
 
 // ─── Config-audit helpers (exported for incident bundle integration) ──────────
@@ -2554,7 +2606,10 @@ export function presentCallRowsYielding(database: Database.Database, rows: Query
 }
 
 /** Spec 173: evidence packs include handshake rows already linked to the exported inquiries. */
-function linkedHandshakeRows(database: Database.Database, rows: QueryRow[]): QueryRow[] {
+async function linkedHandshakeRows(
+  database: Database.Database,
+  rows: QueryRow[]
+): Promise<QueryRow[]> {
   const present = new Set(rows.map((row) => row.id));
   const turnIds = new Set<string>();
   for (const row of rows) {
@@ -2564,37 +2619,39 @@ function linkedHandshakeRows(database: Database.Database, rows: QueryRow[]): Que
   return loadLinkedHandshakeRowsByTurnIds(database, turnIds, present);
 }
 
-/** REQ-0314 T8: chunked linked-handshake lookup for streaming exports. */
-function loadLinkedHandshakeRowsByTurnIds(
+/**
+ * REQ-0314 T8/PR2: chunked, yielding, indexed linked-handshake lookup for
+ * streaming exports. Chunk size 200 with a macrotask yield keeps each
+ * synchronous slice well under the liveness budget; both queries are plain
+ * indexed lookups (never `SCAN access_log`).
+ */
+async function loadLinkedHandshakeRowsByTurnIds(
   database: Database.Database,
   turnIds: Iterable<string>,
   present: ReadonlySet<number>
-): QueryRow[] {
+): Promise<QueryRow[]> {
   const ids = [...turnIds];
   if (ids.length === 0) return [];
   const seen = new Set<number>();
   const extra: QueryRow[] = [];
-  for (const chunk of chunksOf(ids, 400)) {
+  const directStmt = database.prepare(LINKED_HANDSHAKE_TURN_QUERY_SQL);
+  const inferredStmt = database.prepare(LINKED_HANDSHAKE_INFERRED_QUERY_SQL);
+  for (const chunk of chunksOf(ids, 200)) {
     const payload = JSON.stringify(chunk);
-    const rows = database
-      .prepare(
-        `SELECT * FROM access_log
-           WHERE ${PROTOCOL_CONDITION}
-             AND (
-               IFNULL(lucy_turn_id, '') IN (SELECT value FROM json_each(?))
-               OR EXISTS (
-                 SELECT 1 FROM inferred_turn_access_logs ital
-                  WHERE ital.access_log_id = access_log.id
-                    AND ital.inferred_turn_id IN (SELECT value FROM json_each(?))
-               )
-             )`
-      )
-      .all(payload, payload) as QueryRow[];
-    for (const row of rows) {
+    const direct = directStmt.all(payload) as QueryRow[];
+    for (const row of direct) {
       if (present.has(row.id) || seen.has(row.id)) continue;
       seen.add(row.id);
       extra.push(row);
     }
+    await yieldToEventLoop();
+    const inferred = inferredStmt.all(payload) as QueryRow[];
+    for (const row of inferred) {
+      if (present.has(row.id) || seen.has(row.id)) continue;
+      seen.add(row.id);
+      extra.push(row);
+    }
+    await yieldToEventLoop();
   }
   return extra;
 }
@@ -5110,6 +5167,12 @@ export function registerAuditRoutes(app: FastifyInstance) {
       : `${dbPath}|${effectiveWindow.since}|${effectiveWindow.until}`;
 
     let result = getAuditSourcesFromCache(cacheKey);
+    if (!result && auditSourcesPrewarmPromise) {
+      // Startup prewarm in flight: wait for it instead of spawning a second
+      // worker and paying the cold cost twice.
+      await auditSourcesPrewarmPromise.catch(() => undefined);
+      result = getAuditSourcesFromCache(cacheKey);
+    }
     if (!result) {
       const isMemoryDb =
         !dbPath ||
@@ -5868,9 +5931,9 @@ export function registerAuditRoutes(app: FastifyInstance) {
           if (rawBatch.length < AUDIT_EXPORT_BATCH_SIZE) break;
         }
         if (!includeProtocol && turnIds.size > 0) {
-          const handshakeRaw = loadLinkedHandshakeRowsByTurnIds(database, turnIds, selectedIdSet);
+          const handshakeRaw = await loadLinkedHandshakeRowsByTurnIds(database, turnIds, selectedIdSet);
           if (handshakeRaw.length > 0) {
-            const presented = presentCallRows(database, handshakeRaw).filter(
+            const presented = (await presentCallRowsYielding(database, handshakeRaw)).filter(
               (row) => !selectedIdSet.has(Number(row.id))
             );
             for (const row of presented) recordRow(row);

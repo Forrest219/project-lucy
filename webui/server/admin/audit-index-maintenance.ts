@@ -10,6 +10,10 @@
  * - `idx_al_assoc_ts` — association-status + window scans for the access map
  *   (REQ-0314 PR2 ASPG-08: avoids 4× full-heap scans over `association_status`
  *   + `ts` windows)
+ * - `idx_al_ledger_seq` — covering index for as-of-S `COUNT(*) WHERE ledger_seq <= ?`
+ *   (REQ-0314 PR2 ASPG-11: avoids a 1M-row full scan on reconciliation open)
+ * - `idx_al_monitor_field` — partial covering index for the eval field panel
+ *   (REQ-0314 PR2 ASPG-11: only rows bound to a role participate)
  *
  * Small audit DBs (<= 50,000 access_log rows / `:memory:`) create missing
  * indexes synchronously. Large existing DBs defer creation to a single
@@ -27,10 +31,19 @@ export const PROBE_ID_INDEX_NAME = "idx_al_probe_id";
 export const TRACE_COVER_INDEX_NAME = "idx_al_trace_cover";
 /** REQ-0314 PR2 ASPG-08: access-map window scans by association_status + ts. */
 export const ASSOC_TS_INDEX_NAME = "idx_al_assoc_ts";
+/** REQ-0314 PR2 ASPG-11: covering index for `ledger_seq <= S` reconciliation counts. */
+export const LEDGER_SEQ_INDEX_NAME = "idx_al_ledger_seq";
+/** REQ-0314 PR2 ASPG-11: partial covering index for `/api/eval/monitor/field`. */
+export const MONITOR_FIELD_INDEX_NAME = "idx_al_monitor_field";
 /** REQ-0314 T7: bounded-window `/api/admin/audit/sources` GROUP BY index. */
 export const SOURCES_TS_INDEX_NAME = "idx_als_ts";
 
-export type AuditTraceIndexDefinition = { name: string; sql: string };
+export type AuditTraceIndexDefinition = {
+  name: string;
+  sql: string;
+  /** Additive columns that must exist before this index can be created. */
+  requires?: readonly string[];
+};
 
 export const AUDIT_TRACE_INDEX_DEFINITIONS: readonly AuditTraceIndexDefinition[] = [
   {
@@ -56,6 +69,16 @@ export const AUDIT_TRACE_INDEX_DEFINITIONS: readonly AuditTraceIndexDefinition[]
   {
     name: ASSOC_TS_INDEX_NAME,
     sql: `CREATE INDEX IF NOT EXISTS ${ASSOC_TS_INDEX_NAME} ON access_log(association_status, ts, id)`
+  },
+  {
+    name: LEDGER_SEQ_INDEX_NAME,
+    sql: `CREATE INDEX IF NOT EXISTS ${LEDGER_SEQ_INDEX_NAME} ON access_log(ledger_seq)`,
+    requires: ["ledger_seq"]
+  },
+  {
+    name: MONITOR_FIELD_INDEX_NAME,
+    sql: `CREATE INDEX IF NOT EXISTS ${MONITOR_FIELD_INDEX_NAME} ON access_log(ts, role_ids, user_agent, outcome, tool, eval_mark) WHERE role_ids IS NOT NULL AND role_ids <> ''`,
+    requires: ["ts", "role_ids", "user_agent", "outcome", "tool", "eval_mark"]
   }
 ];
 
@@ -94,9 +117,26 @@ function indexExists(database: Database.Database, name: string): boolean {
   }
 }
 
+export function columnExists(database: Database.Database, table: string, column: string): boolean {
+  try {
+    const columns = database.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name?: string }>;
+    return columns.some((row) => row.name === column);
+  } catch {
+    return false;
+  }
+}
+
+function requiredColumnsPresent(
+  database: Database.Database,
+  definition: AuditTraceIndexDefinition
+): boolean {
+  if (!definition.requires || definition.requires.length === 0) return true;
+  return definition.requires.every((column) => columnExists(database, "access_log", column));
+}
+
 function missingTraceIndexes(database: Database.Database): AuditTraceIndexDefinition[] {
   const traceMissing = AUDIT_TRACE_INDEX_DEFINITIONS.filter(
-    (definition) => !indexExists(database, definition.name)
+    (definition) => requiredColumnsPresent(database, definition) && !indexExists(database, definition.name)
   );
   if (!tableExists(database, "access_log_sources")) return traceMissing;
   const sourcesMissing = AUDIT_SOURCES_INDEX_DEFINITIONS.filter(

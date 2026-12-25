@@ -198,7 +198,7 @@ import {
   readPolicySyncHealthSnapshot,
   sanitizePolicySyncErrorSummary
 } from "./proxy/policy-sync-state.js";
-import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
+import { getAuditDb, prewarmAuditSourcesDefaultCache, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
 import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
@@ -4991,6 +4991,12 @@ async function startColdControlPlane(options: {
   // REQ-0314 PR2 ASPG-11: warm the governance read-only worker off the listen
   // path so the first overview/agents/tokens request skips the cold tsx spawn.
   void prewarmGovernanceAuditWorker().catch(() => undefined);
+  // REQ-0314 PR2 ASPG-09: warm the audit-sources worker + default 30d cache off
+  // the listen path so the first default `/api/admin/audit/sources` call is a
+  // cache hit (cold worker spawn was 3.5 s). Skipped under Vitest.
+  if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
+    void prewarmAuditSourcesDefaultCache().catch(() => undefined);
+  }
   // P1-46 (REQ-030-067): do NOT markWebuiWarmupComplete here.
   // /api/readyz must stay 503 until the MCP proxy port is also listening.
   const t3 = performance.now();

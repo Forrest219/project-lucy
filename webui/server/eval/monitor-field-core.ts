@@ -9,9 +9,13 @@
  * Worker can open audit SQLite with `{ readonly: true, fileMustExist: true }`
  * and execute this exact function. `:memory:` test databases call it in-process.
  */
-import { defaultUsageConditionSql } from "../proxy/usage-classification.js";
+import {
+  evalProbeConditionSql,
+  protocolConditionSql
+} from "../proxy/usage-classification.js";
 
-const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
+const PROTOCOL_CONDITION = protocolConditionSql().sql;
+const EVAL_PROBE_CONDITION = evalProbeConditionSql().sql;
 
 type ReadDb = {
   prepare(sql: string): {
@@ -38,16 +42,37 @@ export function clientFamily(userAgent: string): "脚本客户端" | "对话客�
   return "其他";
 }
 
-/** Build the grouped SQL with one `role_ids LIKE ?` placeholder per configured role. */
-export function buildMonitorFieldSql(roleCount: number): string {
+/**
+ * Build the grouped SQL with one `role_ids LIKE ?` placeholder per configured role.
+ *
+ * REQ-0314 PR2 ASPG-11:
+ * - `role_ids IS NOT NULL AND role_ids <> ''` is semantically identical to
+ *   `role_ids LIKE ?` (NULL/empty never match) and unlocks the partial
+ *   `idx_al_monitor_field` index.
+ * - Default Usage = NOT protocol AND NOT (eval_mark=1 AND probe). Splitting the
+ *   `eval_mark=1` probe check into a second query keeps the bulk query free of
+ *   `args_summary`, so SQLite reports `USING COVERING INDEX idx_al_monitor_field`.
+ */
+export type MonitorFieldSqlVariant = "non_probe_marks" | "eval_mark_probe_check";
+
+export function buildMonitorFieldSql(
+  roleCount: number,
+  variant: MonitorFieldSqlVariant = "non_probe_marks"
+): string {
   const placeholders = Array.from({ length: Math.max(1, roleCount) }, () => "role_ids LIKE ?").join(" OR ");
+  const usagePredicate =
+    variant === "eval_mark_probe_check"
+      ? `COALESCE(eval_mark, 0) = 1 AND NOT ${EVAL_PROBE_CONDITION}`
+      : "COALESCE(eval_mark, 0) != 1";
   return `
     SELECT COALESCE(user_agent, '') AS user_agent,
            COALESCE(outcome, '') AS outcome,
            COUNT(*) AS cnt
     FROM access_log
     WHERE ts >= ? AND (${placeholders})
-      AND ${DEFAULT_USAGE_CONDITION}
+      AND role_ids IS NOT NULL AND role_ids <> ''
+      AND NOT ${PROTOCOL_CONDITION}
+      AND ${usagePredicate}
     GROUP BY 1, 2
   `;
 }
@@ -58,9 +83,14 @@ export function runMonitorFieldCore(
 ): MonitorFieldRow[] {
   if (input.roleIds.length === 0) return [];
   const params = input.roleIds.map((roleId) => `%${roleId}%`);
-  const calls = db
-    .prepare(buildMonitorFieldSql(input.roleIds.length))
-    .all(input.since, ...params) as Array<{ user_agent: string; outcome: string; cnt: number }>;
+  const calls = [
+    ...(db
+      .prepare(buildMonitorFieldSql(input.roleIds.length, "non_probe_marks"))
+      .all(input.since, ...params) as Array<{ user_agent: string; outcome: string; cnt: number }>),
+    ...(db
+      .prepare(buildMonitorFieldSql(input.roleIds.length, "eval_mark_probe_check"))
+      .all(input.since, ...params) as Array<{ user_agent: string; outcome: string; cnt: number }>)
+  ];
   const buckets = new Map<string, { calls: number; errors: number; denies: number }>();
   for (const call of calls) {
     const count = Number(call.cnt ?? 0);

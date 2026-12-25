@@ -1330,6 +1330,7 @@ users:
         ledger_seq INTEGER
       );
       CREATE INDEX idx_al_ts ON access_log(ts);
+      CREATE INDEX idx_al_ledger_seq ON access_log(ledger_seq);
     `);
     const insert = db.prepare(
       `INSERT INTO access_log (id, ts, ledger_seq) VALUES (?, ?, ?)`
@@ -1392,6 +1393,164 @@ users:
       expect(planText, sql).toContain("USING INDEX idx_al_ts");
       expect(planText, sql).not.toMatch(/\bSCAN\s+access_log\b/i);
     }
+
+    // REQ-0314 PR2 ASPG-11: `COUNT(*) WHERE ledger_seq <= ?` must ride the
+    // covering ledger_seq index instead of a 1M-row full scan.
+    const countPlan = (
+      originalPrepare("EXPLAIN QUERY PLAN SELECT COUNT(*) AS c FROM access_log WHERE ledger_seq <= ?").all(
+        100
+      ) as Array<{ detail: string }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(countPlan).toContain("COVERING INDEX idx_al_ledger_seq");
+    expect(countPlan).toMatch(/SEARCH\s+access_log/);
+    expect(countPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+    db.close();
+  });
+});
+
+// ─── PR2 R2 residual-defect EXPLAIN guardrails ─────────────────────────────
+
+describe("PR2 scale fix EXPLAIN QUERY PLAN guardrails", () => {
+  it("ASPG-10 v1 linked-handshake queries use indexes and never SCAN access_log", async () => {
+    const {
+      LINKED_HANDSHAKE_TURN_QUERY_SQL,
+      LINKED_HANDSHAKE_INFERRED_QUERY_SQL
+    } = await import("../admin/audit.js");
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT,
+        tool TEXT,
+        lucy_turn_id TEXT,
+        association_status TEXT
+      );
+      CREATE INDEX idx_al_lucy_turn_id ON access_log(lucy_turn_id);
+      CREATE TABLE inferred_turn_access_logs (
+        inferred_turn_id TEXT NOT NULL,
+        access_log_id INTEGER NOT NULL,
+        PRIMARY KEY (inferred_turn_id, access_log_id)
+      );
+      CREATE TABLE access_log_sources (
+        id INTEGER PRIMARY KEY,
+        access_log_id INTEGER,
+        ledger_seq INTEGER
+      );
+    `);
+    const payload = JSON.stringify(["lucy_turn_1", "inf_2"]);
+    const turnPlan = (
+      db.prepare(`EXPLAIN QUERY PLAN ${LINKED_HANDSHAKE_TURN_QUERY_SQL}`).all(payload) as Array<{
+        detail: string;
+      }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(turnPlan).toContain("SEARCH access_log USING INDEX idx_al_lucy_turn_id");
+    expect(turnPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+
+    const inferredPlan = (
+      db
+        .prepare(`EXPLAIN QUERY PLAN ${LINKED_HANDSHAKE_INFERRED_QUERY_SQL}`)
+        .all(payload) as Array<{ detail: string }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(inferredPlan).toMatch(/SEARCH\s+ital\s+USING (COVERING )?INDEX/);
+    expect(inferredPlan).toContain("SEARCH al USING INTEGER PRIMARY KEY");
+    expect(inferredPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+    db.close();
+  });
+
+  it("ASPG-10 v2 windowed keyset query drives from idx_al_ts, never PK/id scan", () => {
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT NOT NULL,
+        user_id TEXT,
+        ledger_seq INTEGER
+      );
+      CREATE INDEX idx_al_ts ON access_log(ts);
+      CREATE INDEX idx_al_ledger_seq ON access_log(ledger_seq);
+    `);
+    const firstPlan = (
+      db
+        .prepare(
+          `EXPLAIN QUERY PLAN
+           SELECT id, ts, user_id FROM access_log
+            WHERE ts >= ? AND ts <= ? AND +ledger_seq <= ?
+            ORDER BY ts ASC, id ASC LIMIT ?`
+        )
+        .all("2026-01-01", "2026-01-02", 100, 250) as Array<{ detail: string }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(firstPlan).toContain("USING INDEX idx_al_ts");
+    expect(firstPlan).toMatch(/SEARCH\s+access_log\s+USING INDEX idx_al_ts/i);
+    expect(firstPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+
+    const cursorPlan = (
+      db
+        .prepare(
+          `EXPLAIN QUERY PLAN
+           SELECT id, ts, user_id FROM access_log
+            WHERE ts >= ? AND ts <= ? AND +ledger_seq <= ?
+              AND (ts > ? OR (ts = ? AND id > ?))
+            ORDER BY ts ASC, id ASC LIMIT ?`
+        )
+        .all("2026-01-01", "2026-01-02", 100, "2026-01-01T12:00:00Z", "2026-01-01T12:00:00Z", 5, 250) as Array<{
+        detail: string;
+      }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(cursorPlan).toContain("SEARCH access_log USING INDEX idx_al_ts (ts>? AND ts<?)");
+    expect(cursorPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+    db.close();
+  });
+
+  it("ASPG-11 eval monitor field uses partial covering index on the bulk path", async () => {
+    const { buildMonitorFieldSql } = await import("../eval/monitor-field-core.js");
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts TEXT NOT NULL,
+        user_agent TEXT,
+        outcome TEXT,
+        tool TEXT,
+        eval_mark INTEGER,
+        args_summary TEXT,
+        role_ids TEXT
+      );
+      CREATE INDEX idx_al_monitor_field
+        ON access_log(ts, role_ids, user_agent, outcome, tool, eval_mark)
+        WHERE role_ids IS NOT NULL AND role_ids <> '';
+    `);
+    const bulkSql = buildMonitorFieldSql(1);
+    expect(bulkSql).toContain("role_ids IS NOT NULL AND role_ids <> ''");
+    const bulkPlan = (
+      db.prepare(`EXPLAIN QUERY PLAN ${bulkSql}`).all("2026-01-01", "%role_finance%") as Array<{
+        detail: string;
+      }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(bulkPlan).toContain("COVERING INDEX idx_al_monitor_field");
+    expect(bulkPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
+
+    const evalMarkSql = buildMonitorFieldSql(1, "eval_mark_probe_check");
+    const evalMarkPlan = (
+      db
+        .prepare(`EXPLAIN QUERY PLAN ${evalMarkSql}`)
+        .all("2026-01-01", "%role_finance%") as Array<{ detail: string }>
+    )
+      .map((row) => row.detail)
+      .join(" | ");
+    expect(evalMarkPlan).toContain("USING INDEX idx_al_monitor_field");
+    expect(evalMarkPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
     db.close();
   });
 });

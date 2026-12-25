@@ -368,10 +368,11 @@ export function selectAccessLogRows(
   // D-20: access_log.id and canonical ledger seq are different sequence spaces.
   // A production context always supplies S; legacy test fixtures without the
   // additive column retain their explicit row-bound diagnostic behavior.
+  // Unary `+` stops `idx_al_ledger_seq` from hijacking time-windowed scans.
   const asOf = columns.has("ledger_seq") && options.watermarkSeq !== undefined
-    ? "ledger_seq <= ?"
+    ? "+ledger_seq <= ?"
     : "id <= ?";
-  const bound = asOf === "ledger_seq <= ?" ? options.watermarkSeq! : options.rowBound;
+  const bound = asOf === "+ledger_seq <= ?" ? options.watermarkSeq! : options.rowBound;
   const sql = `SELECT ${projection} FROM access_log WHERE (${options.where}) AND ${asOf} ORDER BY ts ASC, id ASC`;
   const rows = db.prepare(sql).all(...options.params, bound) as AccessLogRow[];
   return { columns, rows };
@@ -432,7 +433,10 @@ export async function* iterateAccessLogRowsBatched(
         ...(options.params as Record<string, unknown>),
         batchLimit: batchSize
       };
-      const asOfClause = applyAsOf ? ` AND ${asOfColumn} <= @__asOfBound` : "";
+      // Unary `+` on ledger_seq keeps the time-windowed scan on `idx_al_ts`
+      // after `idx_al_ledger_seq` is introduced (REQ-0314 PR2 ASPG-11).
+      const asOfExpr = asOfColumn === "ledger_seq" ? "+ledger_seq" : "id";
+      const asOfClause = applyAsOf ? ` AND ${asOfExpr} <= @__asOfBound` : "";
       if (applyAsOf) params.__asOfBound = bound;
       const cursorClause = cursor
         ? " AND (ts > @cursorTs OR (ts = @cursorTs AND id > @cursorId))"
@@ -450,7 +454,8 @@ export async function* iterateAccessLogRowsBatched(
         .all(params) as AccessLogRow[];
     } else {
       const params: unknown[] = [...(options.params as readonly unknown[])];
-      const asOfClause = applyAsOf ? ` AND ${asOfColumn} <= ?` : "";
+      const asOfExpr = asOfColumn === "ledger_seq" ? "+ledger_seq" : "id";
+      const asOfClause = applyAsOf ? ` AND ${asOfExpr} <= ?` : "";
       if (applyAsOf) params.push(bound);
       const cursorClause = cursor ? " AND (ts > ? OR (ts = ? AND id > ?))" : "";
       if (cursor) params.push(cursor.ts, cursor.ts, cursor.id);
@@ -538,7 +543,7 @@ export async function collectUnplaceableRowIdsBatched(
       rows = db
         .prepare(
           `SELECT id, ts FROM access_log
-            WHERE (${input.where}) AND ledger_seq IS NULL${cursorClause}
+            WHERE (${input.where}) AND +ledger_seq IS NULL${cursorClause}
             ORDER BY ts ASC, id ASC LIMIT @batchLimit`
         )
         .all(params) as Array<{ id: number; ts: string }>;
@@ -550,7 +555,7 @@ export async function collectUnplaceableRowIdsBatched(
       rows = db
         .prepare(
           `SELECT id, ts FROM access_log
-            WHERE (${input.where}) AND ledger_seq IS NULL${cursorClause}
+            WHERE (${input.where}) AND +ledger_seq IS NULL${cursorClause}
             ORDER BY ts ASC, id ASC LIMIT ?`
         )
         .all(...params) as Array<{ id: number; ts: string }>;
@@ -653,7 +658,7 @@ export function proveInquiryAsOfS(
     const unplaceable = db
       .prepare(
         `SELECT id FROM access_log
-           WHERE (${where.where}) AND ledger_seq IS NULL
+           WHERE (${where.where}) AND +ledger_seq IS NULL
           ORDER BY id ASC`
       )
       .all(...where.params) as Array<{ id: number }>;
@@ -765,12 +770,12 @@ export type TableEvidenceSet = {
  *   - 缺项的来源引用进 `incomplete`，缺来源引用的调用进 `unknownBucket`；
  *   - 两者都不按名称相似度合并，也不猜表名。
  */
-export function buildTableEvidenceSet(
-  rows: AccessLogRow[],
-  sourcesByCall: Map<number, SourceRow[]>
-): TableEvidenceSet {
-  const tableMap = new Map<string, TableEvidence>();
-  const callsWithoutSource: string[] = [];
+function accumulateTableEvidence(
+  rows: readonly AccessLogRow[],
+  sourcesByCall: Map<number, SourceRow[]>,
+  tableMap: Map<string, TableEvidence>,
+  callsWithoutSource: string[]
+): void {
   for (const row of rows) {
     const sources = sourcesByCall.get(row.id) ?? [];
     if (sources.length === 0) {
@@ -826,7 +831,12 @@ export function buildTableEvidenceSet(
       });
     }
   }
+}
 
+function finishTableEvidence(
+  tableMap: Map<string, TableEvidence>,
+  callsWithoutSource: string[]
+): TableEvidenceSet {
   return {
     complete: [...tableMap.values()].filter((entry) => entry.identityComplete),
     incomplete: [...tableMap.values()].filter((entry) => !entry.identityComplete),
@@ -837,6 +847,35 @@ export function buildTableEvidenceSet(
       detail: "调用存在但没有可核验来源引用；来源未知，不从 SQL 文本无条件猜测"
     }
   };
+}
+
+export function buildTableEvidenceSet(
+  rows: AccessLogRow[],
+  sourcesByCall: Map<number, SourceRow[]>
+): TableEvidenceSet {
+  const tableMap = new Map<string, TableEvidence>();
+  const callsWithoutSource: string[] = [];
+  accumulateTableEvidence(rows, sourcesByCall, tableMap, callsWithoutSource);
+  return finishTableEvidence(tableMap, callsWithoutSource);
+}
+
+/** Same result as {@link buildTableEvidenceSet}, yielding every 250 rows. */
+export async function buildTableEvidenceSetYielding(
+  rows: AccessLogRow[],
+  sourcesByCall: Map<number, SourceRow[]>
+): Promise<TableEvidenceSet> {
+  const tableMap = new Map<string, TableEvidence>();
+  const callsWithoutSource: string[] = [];
+  for (let start = 0; start < rows.length; start += RECONCILIATION_BATCH_SIZE) {
+    accumulateTableEvidence(
+      rows.slice(start, start + RECONCILIATION_BATCH_SIZE),
+      sourcesByCall,
+      tableMap,
+      callsWithoutSource
+    );
+    await yieldToEventLoopMacrotask();
+  }
+  return finishTableEvidence(tableMap, callsWithoutSource);
 }
 
 export type CallEvidence = {

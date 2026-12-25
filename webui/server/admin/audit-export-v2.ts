@@ -44,7 +44,7 @@ import {
   createStreamingStoredZip,
   newAuditExportTempZipPath
 } from "../proxy/zip-store.js";
-import { computeSpanCoverage, countUnsequencedSpans, renderSpansCsv, type SpanCoverage } from "./audit-trace-export.js";
+import { computeSpanCoverage, countUnsequencedSpansYielding, renderSpansCsv, type SpanCoverage } from "./audit-trace-export.js";
 import { yieldToEventLoop } from "./yield-slices.js";
 
 export type ExportMode = "complete" | "diagnostic";
@@ -324,63 +324,105 @@ function buildClassification(row: Record<string, unknown>): string[] {
   return rowClassification(row);
 }
 
-function idList(ids: readonly number[]): { sql: string; params: [string] } {
-  // Keep the frozen selection in one JSON parameter. Expanding one placeholder
-  // per call fails once an export exceeds SQLite's bound-variable limit.
-  return { sql: "SELECT value FROM json_each(?)", params: [JSON.stringify(ids)] };
-}
-
 function tableColumns(db: Database.Database, table: string): Set<string> {
   const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
   return new Set(rows.map((row) => row.name));
 }
 
-function buildAssociationQuality(
+async function buildAssociationQuality(
   db: Database.Database,
   selectedIds: readonly number[]
-): ExportV2Manifest["associationQuality"] {
+): Promise<ExportV2Manifest["associationQuality"]> {
   const out = { confirmed: 0, candidate: 0, unassigned: 0, conflict: 0, legacyUnverified: 0 };
   if (selectedIds.length === 0) return out;
-  const ids = idList(selectedIds);
-  const rows = db
-    .prepare(
-      `SELECT COALESCE(association_status, 'unassigned') AS s, COUNT(*) AS n
-         FROM access_log
-        WHERE id IN (${ids.sql})
-        GROUP BY COALESCE(association_status, 'unassigned')`
-    )
-    .all(...ids.params) as Array<{ s: string; n: number }>;
-  for (const r of rows) {
-    if (r.s === "confirmed") out.confirmed = r.n;
-    else if (r.s === "candidate") out.candidate = r.n;
-    else if (r.s === "conflict") out.conflict = r.n;
-    else if (r.s === "legacy_unverified") out.legacyUnverified = r.n;
-    else out.unassigned += r.n;
+  const stmt = db.prepare(
+    `SELECT COALESCE(association_status, 'unassigned') AS s, COUNT(*) AS n
+       FROM access_log
+      WHERE id IN (SELECT value FROM json_each(?))
+      GROUP BY COALESCE(association_status, 'unassigned')`
+  );
+  for (let start = 0; start < selectedIds.length; start += 500) {
+    const rows = stmt.all(
+      JSON.stringify(selectedIds.slice(start, start + 500))
+    ) as Array<{ s: string; n: number }>;
+    for (const r of rows) {
+      if (r.s === "confirmed") out.confirmed += r.n;
+      else if (r.s === "candidate") out.candidate += r.n;
+      else if (r.s === "conflict") out.conflict += r.n;
+      else if (r.s === "legacy_unverified") out.legacyUnverified += r.n;
+      else out.unassigned += r.n;
+    }
+    await yieldToEventLoop();
   }
   return out;
 }
 
-function buildRelationCheck(
+async function buildRelationCheck(
   db: Database.Database,
   selectedIds: readonly number[]
-): { ok: boolean; counts: Record<string, number> } {
+): Promise<{ ok: boolean; counts: Record<string, number> }> {
   const accessLog = selectedIds.length;
-  const ids = idList(selectedIds);
-  const accessLogSources = accessLog === 0
-    ? 0
-    : (db.prepare(`SELECT COUNT(*) AS n FROM access_log_sources WHERE access_log_id IN (${ids.sql})`).get(...ids.params) as { n: number }).n;
+  let accessLogSources = 0;
   const accessColumns = tableColumns(db, "access_log");
   const snapshotColumns = tableColumns(db, "permission_snapshots");
   const hasSnapshotReferences = accessColumns.has("permission_snapshot_hash") && snapshotColumns.has("hash");
-  const permissionSnapshots = accessLog === 0 || !hasSnapshotReferences
-    ? 0
-    : (db.prepare(
-        `SELECT COUNT(*) AS n FROM permission_snapshots
-          WHERE hash IN (
-            SELECT DISTINCT permission_snapshot_hash FROM access_log
-             WHERE id IN (${ids.sql}) AND permission_snapshot_hash IS NOT NULL
-          )`
-      ).get(...ids.params) as { n: number }).n;
+  const snapshotHashes = new Set<string>();
+  let dangling = 0;
+  let danglingSources = 0;
+  if (accessLog > 0) {
+    const sourcesStmt = db.prepare(
+      `SELECT COUNT(*) AS n FROM access_log_sources
+        WHERE access_log_id IN (SELECT value FROM json_each(?))`
+    );
+    const hashStmt = hasSnapshotReferences
+      ? db.prepare(
+          `SELECT DISTINCT permission_snapshot_hash FROM access_log
+            WHERE id IN (SELECT value FROM json_each(?)) AND permission_snapshot_hash IS NOT NULL`
+        )
+      : null;
+    const danglingStmt = hasSnapshotReferences
+      ? db.prepare(
+          `SELECT COUNT(*) AS n
+             FROM access_log AS a
+             LEFT JOIN permission_snapshots AS p ON p.hash = a.permission_snapshot_hash
+            WHERE a.id IN (SELECT value FROM json_each(?))
+              AND a.permission_snapshot_hash IS NOT NULL
+              AND p.hash IS NULL`
+        )
+      : null;
+    const danglingSourcesStmt = db.prepare(
+      `SELECT COUNT(*) AS n
+         FROM access_log_sources AS s
+         LEFT JOIN access_log AS a ON a.id = s.access_log_id
+        WHERE s.access_log_id IN (SELECT value FROM json_each(?)) AND a.id IS NULL`
+    );
+    for (let start = 0; start < selectedIds.length; start += 500) {
+      const payload = JSON.stringify(selectedIds.slice(start, start + 500));
+      accessLogSources += (sourcesStmt.get(payload) as { n: number }).n;
+      if (hashStmt && danglingStmt) {
+        for (const row of hashStmt.all(payload) as Array<{ permission_snapshot_hash: string }>) {
+          snapshotHashes.add(row.permission_snapshot_hash);
+        }
+        dangling += (danglingStmt.get(payload) as { n: number }).n;
+      }
+      danglingSources += (danglingSourcesStmt.get(payload) as { n: number }).n;
+      await yieldToEventLoop();
+    }
+  }
+  let permissionSnapshots = 0;
+  if (accessLog > 0 && hasSnapshotReferences && snapshotHashes.size > 0) {
+    const hashes = [...snapshotHashes];
+    const snapCountStmt = db.prepare(
+      `SELECT COUNT(*) AS n FROM permission_snapshots
+        WHERE hash IN (SELECT value FROM json_each(?))`
+    );
+    for (let start = 0; start < hashes.length; start += 500) {
+      permissionSnapshots += (
+        snapCountStmt.get(JSON.stringify(hashes.slice(start, start + 500))) as { n: number }
+      ).n;
+      await yieldToEventLoop();
+    }
+  }
   const associationRevisions = (db.prepare("SELECT COUNT(*) AS n FROM association_revisions").get() as { n: number }).n;
   const maintenance = (db.prepare("SELECT COUNT(*) AS n FROM audit_maintenance_log").get() as { n: number }).n;
   const counts = {
@@ -394,23 +436,9 @@ function buildRelationCheck(
   // export. Do not fall back to every snapshot in the database.
   let referencesOk = accessLog === 0 || hasSnapshotReferences;
   if (accessLog > 0 && hasSnapshotReferences) {
-    const dangling = (db.prepare(
-      `SELECT COUNT(*) AS n
-         FROM access_log AS a
-         LEFT JOIN permission_snapshots AS p ON p.hash = a.permission_snapshot_hash
-        WHERE a.id IN (${ids.sql})
-          AND a.permission_snapshot_hash IS NOT NULL
-          AND p.hash IS NULL`
-    ).get(...ids.params) as { n: number }).n;
     referencesOk = dangling === 0;
   }
   if (accessLog > 0) {
-    const danglingSources = (db.prepare(
-      `SELECT COUNT(*) AS n
-         FROM access_log_sources AS s
-         LEFT JOIN access_log AS a ON a.id = s.access_log_id
-        WHERE s.access_log_id IN (${ids.sql}) AND a.id IS NULL`
-    ).get(...ids.params) as { n: number }).n;
     referencesOk = referencesOk && danglingSources === 0;
   }
   const ok = (accessLog === 0 || (accessLogSources > 0 && permissionSnapshots > 0)) && referencesOk;
@@ -585,7 +613,9 @@ async function runExportV2Engine(
   const params: unknown[] = [...filterParams];
   const hasLedgerSeq = present.has("ledger_seq");
   if (hasLedgerSeq) {
-    where.push("ledger_seq <= ?");
+    // Unary `+` keeps `idx_al_ledger_seq` from hijacking time-windowed scans
+    // that must drive from `idx_al_ts` (REQ-0314 PR2 ASPG-11).
+    where.push("+ledger_seq <= ?");
     params.push(upperSeq);
   } else {
     diagnosticIncomplete.push("ledger_seq_column_unavailable");
@@ -600,7 +630,7 @@ async function runExportV2Engine(
     let cursorTs: string | null = null;
     let cursorId = 0;
     while (true) {
-      const conds = [...filterConditions, "ledger_seq IS NULL"];
+      const conds = [...filterConditions, "+ledger_seq IS NULL"];
       const queryParams: unknown[] = [...filterParams];
       if (hasTsFilter) {
         if (cursorTs !== null) {
@@ -657,13 +687,28 @@ async function runExportV2Engine(
 
   const selectedAccessLogIds: number[] = [];
   let rowCount = 0;
+  // REQ-0314 PR2 ASPG-10: a time-windowed export must drive from `idx_al_ts`.
+  // Keyset-paginating by `id ASC` scanned every historical id before reaching
+  // `ts >= from` (9.79 s freeze on batch 1 of a 1M-row DB).
+  const windowedKeyset = Boolean(filter.from || filter.until);
+  let cursor: { ts: string; id: number } | null = null;
   let cursorId: number | null = null;
   while (true) {
     const conds = [...where];
     const queryParams: unknown[] = [...params];
-    if (cursorId !== null) {
-      conds.push("id > ?");
-      queryParams.push(cursorId);
+    let orderBy: string;
+    if (windowedKeyset) {
+      if (cursor !== null) {
+        conds.push("(ts > ? OR (ts = ? AND id > ?))");
+        queryParams.push(cursor.ts, cursor.ts, cursor.id);
+      }
+      orderBy = "ORDER BY ts ASC, id ASC";
+    } else {
+      if (cursorId !== null) {
+        conds.push("id > ?");
+        queryParams.push(cursorId);
+      }
+      orderBy = "ORDER BY id ASC";
     }
     queryParams.push(batchSize);
     const batch = db
@@ -671,10 +716,10 @@ async function runExportV2Engine(
         `SELECT ${selectList}
            FROM access_log
            ${conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : ""}
-          ORDER BY id ASC
+          ${orderBy}
           LIMIT ?`
       )
-      .all(...queryParams) as Array<Record<string, unknown> & { id: number }>;
+      .all(...queryParams) as Array<Record<string, unknown> & { id: number; ts?: string }>;
     if (batch.length === 0) break;
     const projected = projectAttributionAsOfS(db, batch, upperSeq);
     const asOfRows = projected.rows;
@@ -699,7 +744,12 @@ async function runExportV2Engine(
     const chunk = `${lines.join("\n")}\n`;
     csvHashState.update(chunk);
     await sink.onBatch(chunk);
-    cursorId = Number(batch[batch.length - 1]!.id);
+    const last = batch[batch.length - 1]!;
+    if (windowedKeyset) {
+      cursor = { ts: String(last.ts ?? ""), id: Number(last.id) };
+    } else {
+      cursorId = Number(last.id);
+    }
     await yieldToEventLoop();
     if (batch.length < batchSize) break;
   }
@@ -708,7 +758,7 @@ async function runExportV2Engine(
   const csvHash = csvHashState.digest("hex");
 
   // Relation + integrity checks
-  const relation = buildRelationCheck(db, selectedAccessLogIds);
+  const relation = await buildRelationCheck(db, selectedAccessLogIds);
   const projectionComplete = projectionLag === 0 && options.auditStoreAvailable && !catchUpExpired;
   const permissionSnapshotRows = relation.counts.permission_snapshots ?? 0;
   const sourceAssociationCheck = relation.ok ? "ok" : "missing";
@@ -792,7 +842,7 @@ async function runExportV2Engine(
       ok: projectionComplete,
       reason: projectionComplete ? undefined : catchUpExpired ? "catchup_deadline_exceeded" : "projection_lag"
     },
-    associationQuality: buildAssociationQuality(db, selectedAccessLogIds),
+    associationQuality: await buildAssociationQuality(db, selectedAccessLogIds),
     clientCoverage: { observed: false, gapWindows: [], unknownReason: "no_controlled_client" },
     integrityVerification: { fileHashOk, relationCheckOk },
     combinedComplete,
@@ -825,7 +875,7 @@ async function runExportV2Engine(
     files: [{ name: "calls-v2.csv", sha256: csvHash, rowCount }],
     catchUpDeadlineSeconds: AUDIT_WINDOWS.t3ExportCatchupSeconds,
     spanCoverage: await computeSpanCoverage(db, upperSeq),
-    spans: { ledgerUpperSeq: upperSeq, unsequenced: countUnsequencedSpans(db, selectedAccessLogIds) }
+    spans: { ledgerUpperSeq: upperSeq, unsequenced: await countUnsequencedSpansYielding(db, selectedAccessLogIds) }
   };
 
   if (mode === "complete" && !combinedComplete) {
@@ -912,57 +962,88 @@ function csvEscapeCell(value: unknown): string {
   return s;
 }
 
-function renderAccessLogSourcesCsv(
+async function renderAccessLogSourcesCsv(
   db: Database.Database,
   selectedIds: readonly number[],
   seqUpperBound?: number
-): { csv: string; rowCount: number } {
+): Promise<{ csv: string; rowCount: number }> {
   if (selectedIds.length === 0) return { csv: "", rowCount: 0 };
-  const ids = idList(selectedIds);
   // F-02：来源行同样受账本上界约束 —— 晚于 S 写入的来源行是 >S 的关联事实，
   // 不得混入 as-of S 的证据包。列不存在时无法施加该边界（由证明判为不可证明）。
   const hasLedgerSeq = tableColumns(db, "access_log_sources").has("ledger_seq");
   const boundClause = hasLedgerSeq && seqUpperBound !== undefined ? " AND ledger_seq <= ?" : "";
   const boundParams = hasLedgerSeq && seqUpperBound !== undefined ? [seqUpperBound] : [];
-  const rows = db
-    .prepare(
-      `SELECT id, access_log_id, ts, user_id, connection_id, schema_name, source_name,
-              physical_table, extraction_method, confidence
-         FROM access_log_sources
-        WHERE access_log_id IN (${ids.sql})${boundClause}
-        ORDER BY id ASC`
-    )
-    .all(...ids.params, ...boundParams) as Array<Record<string, unknown>>;
+  const stmt = db.prepare(
+    `SELECT id, access_log_id, ts, user_id, connection_id, schema_name, source_name,
+            physical_table, extraction_method, confidence
+       FROM access_log_sources
+      WHERE access_log_id IN (SELECT value FROM json_each(?))${boundClause}
+      ORDER BY id ASC`
+  );
+  const rows: Array<Record<string, unknown>> = [];
+  for (let start = 0; start < selectedIds.length; start += 500) {
+    rows.push(
+      ...(stmt.all(
+        JSON.stringify(selectedIds.slice(start, start + 500)),
+        ...boundParams
+      ) as Array<Record<string, unknown>>)
+    );
+    await yieldToEventLoop();
+  }
   if (rows.length === 0) return { csv: "", rowCount: 0 };
-  const headers = Object.keys(rows[0]);
+  rows.sort((a, b) => Number(a.id ?? 0) - Number(b.id ?? 0));
+  const headers = Object.keys(rows[0]!);
   const lines = [headers.join(",")];
-  for (const row of rows) {
-    lines.push(headers.map((h) => csvEscapeCell(row[h])).join(","));
+  for (let start = 0; start < rows.length; start += 500) {
+    for (const row of rows.slice(start, start + 500)) {
+      lines.push(headers.map((h) => csvEscapeCell(row[h])).join(","));
+    }
+    await yieldToEventLoop();
   }
   return { csv: lines.join("\n") + "\n", rowCount: rows.length };
 }
 
-function renderPermissionSnapshotsCsv(
+async function renderPermissionSnapshotsCsv(
   db: Database.Database,
   selectedIds: readonly number[]
-): { csv: string; rowCount: number } {
+): Promise<{ csv: string; rowCount: number }> {
   if (selectedIds.length === 0) return { csv: "", rowCount: 0 };
-  const ids = idList(selectedIds);
   const hasReferences = tableColumns(db, "access_log").has("permission_snapshot_hash") &&
     tableColumns(db, "permission_snapshots").has("hash");
   if (!hasReferences) return { csv: "", rowCount: 0 };
-  const rows = db.prepare(
+  const hashes = new Set<string>();
+  const hashStmt = db.prepare(
+    `SELECT DISTINCT permission_snapshot_hash FROM access_log
+      WHERE id IN (SELECT value FROM json_each(?)) AND permission_snapshot_hash IS NOT NULL`
+  );
+  for (let start = 0; start < selectedIds.length; start += 500) {
+    const found = hashStmt.all(
+      JSON.stringify(selectedIds.slice(start, start + 500))
+    ) as Array<{ permission_snapshot_hash: string }>;
+    for (const row of found) hashes.add(row.permission_snapshot_hash);
+    await yieldToEventLoop();
+  }
+  if (hashes.size === 0) return { csv: "", rowCount: 0 };
+  const hashList = [...hashes];
+  const snapStmt = db.prepare(
     `SELECT hash, created_at, roles_json, resolved_json, capability_digest,
             tool_classification_version
        FROM permission_snapshots
-      WHERE hash IN (
-        SELECT DISTINCT permission_snapshot_hash FROM access_log
-         WHERE id IN (${ids.sql}) AND permission_snapshot_hash IS NOT NULL
-      )
+      WHERE hash IN (SELECT value FROM json_each(?))
       ORDER BY created_at ASC`
-  ).all(...ids.params) as Array<Record<string, unknown>>;
+  );
+  const rows: Array<Record<string, unknown>> = [];
+  for (let start = 0; start < hashList.length; start += 400) {
+    rows.push(
+      ...(snapStmt.all(JSON.stringify(hashList.slice(start, start + 400))) as Array<
+        Record<string, unknown>
+      >)
+    );
+    await yieldToEventLoop();
+  }
   if (rows.length === 0) return { csv: "", rowCount: 0 };
-  const headers = Object.keys(rows[0]);
+  rows.sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")));
+  const headers = Object.keys(rows[0]!);
   const lines = [headers.join(",")];
   for (const row of rows) {
     lines.push(headers.map((h) => csvEscapeCell(row[h])).join(","));
@@ -1047,7 +1128,7 @@ export async function buildExportPackV2ToFile(
     const turns = await buildTurnCsvForPackExport(db, exportResult.selectedAccessLogIds);
     await addTextFile("turns.csv", turns.csv, turns.rowCount);
 
-    const sources = renderAccessLogSourcesCsv(
+    const sources = await renderAccessLogSourcesCsv(
       db,
       exportResult.selectedAccessLogIds,
       exportResult.upperSeq
@@ -1056,7 +1137,7 @@ export async function buildExportPackV2ToFile(
       await addTextFile("access_log_sources.csv", sources.csv, sources.rowCount);
     }
 
-    const snaps = renderPermissionSnapshotsCsv(db, exportResult.selectedAccessLogIds);
+    const snaps = await renderPermissionSnapshotsCsv(db, exportResult.selectedAccessLogIds);
     if (snaps.csv) {
       await addTextFile("permission_snapshots.csv", snaps.csv, snaps.rowCount);
     }
@@ -1066,20 +1147,27 @@ export async function buildExportPackV2ToFile(
       await addTextFile("spans.csv", spans.csv, spans.rowCount);
     }
 
-    const selected = idList(exportResult.selectedAccessLogIds);
-    const handshakeRows = exportResult.selectedAccessLogIds.length === 0
-      ? []
-      : (db
-          .prepare(
-            `SELECT id, ts, user_id, tool, lucy_turn_id, association_status
-               FROM access_log
-              WHERE id IN (${selected.sql})
-                AND event_type = 'protocol'
-                AND (association_status IN ('confirmed','legacy_unverified')
-                     OR association_status IS NULL)
-              ORDER BY id ASC`
-          )
-          .all(...selected.params) as Array<Record<string, unknown>>);
+    const handshakeRows: Array<Record<string, unknown>> = [];
+    if (exportResult.selectedAccessLogIds.length > 0) {
+      const handshakeStmt = db.prepare(
+        `SELECT id, ts, user_id, tool, lucy_turn_id, association_status
+           FROM access_log
+          WHERE id IN (SELECT value FROM json_each(?))
+            AND event_type = 'protocol'
+            AND (association_status IN ('confirmed','legacy_unverified')
+                 OR association_status IS NULL)
+          ORDER BY id ASC`
+      );
+      for (let start = 0; start < exportResult.selectedAccessLogIds.length; start += 500) {
+        handshakeRows.push(
+          ...(handshakeStmt.all(
+            JSON.stringify(exportResult.selectedAccessLogIds.slice(start, start + 500))
+          ) as Array<Record<string, unknown>>)
+        );
+        await yieldToEventLoop();
+      }
+      handshakeRows.sort((a, b) => Number(a.id ?? 0) - Number(b.id ?? 0));
+    }
     if (handshakeRows.length > 0) {
       const jsonl = handshakeRows.map((r) => JSON.stringify(r)).join("\n") + "\n";
       await addTextFile("linked_handshake_rows.jsonl", jsonl, handshakeRows.length);

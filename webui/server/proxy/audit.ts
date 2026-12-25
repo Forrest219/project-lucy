@@ -1366,28 +1366,54 @@ async function getDb(): Promise<Database.Database> {
     -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
-  // REQ-0314 PR2 ASPG-08: access-map window index
-  // `idx_al_assoc_ts ON access_log(association_status, ts, id)`.
-  // Small/new DBs build it synchronously; large existing DBs (> 50k rows)
-  // leave it to `ensureAuditTraceIndexes`, which schedules the unref'd
+  // REQ-0314 PR2 ASPG-08/11: access-map / reconciliation / eval-field indexes.
+  // Small/new DBs build them synchronously; large existing DBs (> 50k rows)
+  // leave them to `ensureAuditTraceIndexes`, which schedules the unref'd
   // background index worker so startup stays non-blocking.
+  // Additive-column guarded: old DBs may lack `ledger_seq` / `role_ids` etc.
   try {
-    const exists =
-      db
-        .prepare(
-          "SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = 'idx_al_assoc_ts' LIMIT 1"
-        )
-        .get() !== undefined;
-    if (!exists) {
+    const accessLogColumns = new Set(
+      (db.prepare("PRAGMA table_info(access_log)").all() as Array<{ name?: string }>).map(
+        (column) => column.name ?? ""
+      )
+    );
+    const quickIndexDefinitions: Array<{
+      name: string;
+      columns: readonly string[];
+      sql: string;
+    }> = [
+      {
+        name: "idx_al_assoc_ts",
+        columns: ["association_status", "ts", "id"],
+        sql: "CREATE INDEX IF NOT EXISTS idx_al_assoc_ts ON access_log(association_status, ts, id)"
+      },
+      {
+        name: "idx_al_ledger_seq",
+        columns: ["ledger_seq"],
+        sql: "CREATE INDEX IF NOT EXISTS idx_al_ledger_seq ON access_log(ledger_seq)"
+      },
+      {
+        name: "idx_al_monitor_field",
+        columns: ["ts", "role_ids", "user_agent", "outcome", "tool", "eval_mark"],
+        sql: "CREATE INDEX IF NOT EXISTS idx_al_monitor_field ON access_log(ts, role_ids, user_agent, outcome, tool, eval_mark) WHERE role_ids IS NOT NULL AND role_ids <> ''"
+      }
+    ];
+    for (const definition of quickIndexDefinitions) {
+      if (!definition.columns.every((column) => accessLogColumns.has(column))) continue;
+      const exists =
+        db
+          .prepare(
+            "SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = ? LIMIT 1"
+          )
+          .get(definition.name) !== undefined;
+      if (exists) continue;
       const sample = db
         .prepare("SELECT COUNT(*) AS cnt FROM (SELECT 1 FROM access_log LIMIT 50001)")
         .get() as { cnt?: number } | undefined;
       if (Number(sample?.cnt ?? 0) <= 50_000) {
-        db.exec(
-          "CREATE INDEX IF NOT EXISTS idx_al_assoc_ts ON access_log(association_status, ts, id)"
-        );
+        db.exec(definition.sql);
         try {
-          db.exec("ANALYZE idx_al_assoc_ts");
+          db.exec(`ANALYZE ${definition.name}`);
         } catch {
           /* ANALYZE optional */
         }

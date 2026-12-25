@@ -232,24 +232,31 @@ function queryOverviewLatencyCore(db: ReadDb, hours: number, now: Date): Governa
 
 function queryActiveTableCountCore(db: ReadDb, hours: number, now: Date): number | null {
   const win = buildMetricWindow(hours, now);
+  // REQ-0314 PR2 ASPG-11: deduplicate `tables` JSON strings BEFORE
+  // `json_each` so a 250k-row window invokes json_each once per distinct
+  // tables list (~4) instead of once per row.
   const row = db
     .prepare(
-      `SELECT COUNT(*) AS count FROM (
-        SELECT physical_table AS t
-        FROM access_log_sources
-        WHERE ts >= ? AND ts < ?
-          AND physical_table IS NOT NULL
-          AND physical_table != ''
-        UNION
-        SELECT j.value AS t
-        FROM access_log a, json_each(a.tables) j
-        WHERE a.ts >= ? AND a.ts < ?
-          AND a.tables IS NOT NULL
-          AND a.tables != ''
-          AND a.tables != '[]'
-          AND typeof(j.value) = 'text'
-          AND j.value != ''
-      )`
+      `WITH distinct_tables AS (
+         SELECT DISTINCT tables
+         FROM access_log
+         WHERE ts >= ? AND ts < ?
+           AND tables IS NOT NULL
+           AND tables != ''
+           AND tables != '[]'
+       )
+       SELECT COUNT(*) AS count FROM (
+         SELECT physical_table AS t
+         FROM access_log_sources
+         WHERE ts >= ? AND ts < ?
+           AND physical_table IS NOT NULL
+           AND physical_table != ''
+         UNION
+         SELECT j.value AS t
+         FROM distinct_tables, json_each(distinct_tables.tables) j
+         WHERE typeof(j.value) = 'text'
+           AND j.value != ''
+       )`
     )
     .get(win.startIso, win.endIso, win.startIso, win.endIso) as { count?: number } | undefined;
   return row?.count ?? 0;
@@ -285,22 +292,29 @@ function queryPopularTablesCore(
     return { rows: fromSources, tableStatsSource: "access_log_sources" };
   }
   try {
+    // REQ-0314 PR2 ASPG-11: GROUP BY tables (COUNT + MAX(ts)) BEFORE json_each
+    // so json_each runs once per distinct tables JSON string, not per row.
     const rows = db
       .prepare(
-        `SELECT
-          j.value AS "table",
-          COUNT(*) AS calls,
-          MAX(a.ts) AS lastSeen
-        FROM access_log a, json_each(a.tables) j
-        WHERE a.ts >= ? AND a.ts < ?
-          AND a.tables IS NOT NULL
-          AND a.tables != ''
-          AND a.tables != '[]'
-          AND typeof(j.value) = 'text'
-          AND j.value != ''
-        GROUP BY j.value
-        ORDER BY calls DESC, lastSeen DESC
-        LIMIT ?`
+        `WITH grouped AS (
+           SELECT tables, COUNT(*) AS calls, MAX(ts) AS last_ts
+           FROM access_log
+           WHERE ts >= ? AND ts < ?
+             AND tables IS NOT NULL
+             AND tables != ''
+             AND tables != '[]'
+           GROUP BY tables
+         )
+         SELECT
+           j.value AS "table",
+           SUM(grouped.calls) AS calls,
+           MAX(grouped.last_ts) AS lastSeen
+         FROM grouped, json_each(grouped.tables) j
+         WHERE typeof(j.value) = 'text'
+           AND j.value != ''
+         GROUP BY j.value
+         ORDER BY calls DESC, lastSeen DESC
+         LIMIT ?`
       )
       .all(win.startIso, win.endIso, POPULAR_TABLES_LIMIT) as GovernancePopularTableRow[];
     return { rows, tableStatsSource: "access_log.tables" };

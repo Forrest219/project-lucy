@@ -57,6 +57,7 @@ import {
 import {
   buildInquiryReconciliation,
   buildTableEvidenceSet,
+  buildTableEvidenceSetYielding,
   collectUnplaceableRowIdsBatched,
   getReconciliationPorts,
   iterateAccessLogRowsBatched,
@@ -199,7 +200,9 @@ function appendAsOfBound(
   context: ReconciliationContext
 ): void {
   if (columns.has("ledger_seq")) {
-    conditions.push("ledger_seq <= @watermarkSeq");
+    // Unary `+` keeps time-windowed scans on `idx_al_ts` instead of
+    // `idx_al_ledger_seq` (REQ-0314 PR2 ASPG-11).
+    conditions.push("+ledger_seq <= @watermarkSeq");
     params.watermarkSeq = context.watermarkSeq;
     return;
   }
@@ -641,41 +644,45 @@ async function collectUsageRows(
   };
 }
 
-function buildTokenReconciliationInput(
+async function buildTokenReconciliationInput(
   usageRows: UsageRow[],
   protocolEventCount: number
-): {
+): Promise<{
   active: ActiveTokenObservation[];
   unknownIdentity: UnknownIdentityObservation[];
-} {
+}> {
   const activeMap = new Map<string, ActiveTokenObservation>();
   const unknownRequests = new Set<string>();
   let unknownCallCount = 0;
   let unknownLastSeen: string | null = null;
 
-  for (const row of usageRows) {
-    if (row.protocol) continue; // 协议行不进入业务工具调用分母
-    if (!row.tokenIdentity) {
-      unknownCallCount += 1;
-      unknownRequests.add(row.unitId);
-      if (!unknownLastSeen || row.ts > unknownLastSeen) unknownLastSeen = row.ts;
-      continue;
+  for (let start = 0; start < usageRows.length; start += 250) {
+    const slice = usageRows.slice(start, start + 250);
+    for (const row of slice) {
+      if (row.protocol) continue; // 协议行不进入业务工具调用分母
+      if (!row.tokenIdentity) {
+        unknownCallCount += 1;
+        unknownRequests.add(row.unitId);
+        if (!unknownLastSeen || row.ts > unknownLastSeen) unknownLastSeen = row.ts;
+        continue;
+      }
+      const key = `${row.tokenIdentityKind ?? "hash_prefix"}:${row.tokenIdentity}`;
+      const existing = activeMap.get(key);
+      if (existing) {
+        existing.toolCallCount += 1;
+        if (!existing.firstSeenAt || row.ts < existing.firstSeenAt) existing.firstSeenAt = row.ts;
+        if (!existing.lastSeenAt || row.ts > existing.lastSeenAt) existing.lastSeenAt = row.ts;
+        continue;
+      }
+      activeMap.set(key, {
+        identity: row.tokenIdentity,
+        identityKind: row.tokenIdentityKind ?? "hash_prefix",
+        toolCallCount: 1,
+        firstSeenAt: row.ts,
+        lastSeenAt: row.ts
+      });
     }
-    const key = `${row.tokenIdentityKind ?? "hash_prefix"}:${row.tokenIdentity}`;
-    const existing = activeMap.get(key);
-    if (existing) {
-      existing.toolCallCount += 1;
-      if (!existing.firstSeenAt || row.ts < existing.firstSeenAt) existing.firstSeenAt = row.ts;
-      if (!existing.lastSeenAt || row.ts > existing.lastSeenAt) existing.lastSeenAt = row.ts;
-      continue;
-    }
-    activeMap.set(key, {
-      identity: row.tokenIdentity,
-      identityKind: row.tokenIdentityKind ?? "hash_prefix",
-      toolCallCount: 1,
-      firstSeenAt: row.ts,
-      lastSeenAt: row.ts
-    });
+    await yieldToEventLoop();
   }
 
   const active: ActiveTokenObservation[] = [...activeMap.values()].map((observation) => ({
@@ -1081,7 +1088,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       const configured = await readConfiguredTokenSnapshot();
       const usage = await withFrozenAuditSnapshotAsync(database, async () => {
         const rows = await collectUsageRows(database, bundle.context);
-        const tokenInput = buildTokenReconciliationInput(rows.rows, rows.protocolEventCount);
+        const tokenInput = await buildTokenReconciliationInput(rows.rows, rows.protocolEventCount);
         const tokenReconciliation = reconcileTokens({
           context: bundle.context,
           configured,
@@ -1098,7 +1105,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
             bundle.context.watermarkSeq
           )
         );
-        const tables = buildTableEvidenceSet(rows.scopeRows, sourcesByCall);
+        const tables = await buildTableEvidenceSetYielding(rows.scopeRows, sourcesByCall);
         // F-02：精确 as-of S 证明（范围 = 本次读到的同一批行）。
         const asOfProof = rows.asOfProof;
         return { tokenReconciliation, usageRows: rows.rows, tables, asOfProof };
@@ -1255,7 +1262,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
 
       const built = await withFrozenAuditSnapshotAsync(database, async () => {
         const usage = await collectUsageRows(database, bundle.context);
-        const tokenInput = buildTokenReconciliationInput(usage.rows, usage.protocolEventCount);
+        const tokenInput = await buildTokenReconciliationInput(usage.rows, usage.protocolEventCount);
         const tokenReconciliation = reconcileTokens({
           context: bundle.context,
           configured,
