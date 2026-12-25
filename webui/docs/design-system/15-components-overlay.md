@@ -4,8 +4,8 @@
 |---|---|
 | 文档名称 | Lucy WebUI 浮层组件（Drawer / Dialog / Modal） |
 | 文档类型 | Spec |
-| 版本 | v1.2 |
-| 撰写日期 | 2026-11-14（v1.1 同日：委托人裁决收敛方向；v1.2 同日：更正存量文件数为不含测试文件口径） |
+| 版本 | v1.3 |
+| 撰写日期 | 2026-11-14（v1.2 同日：更正存量文件数为不含测试文件口径；v1.3：2026-12-25 对齐 `REQ-0214` SC-05 原语实现） |
 | 撰写人 | Claude |
 | 委托人 | zhangxingchen |
 | 基于材料 | `webui/src/app/app.css`、`webui/src/components/*Drawer.tsx`、`*Dialog.tsx`、`13-components-toast.md`、`20-patterns-page-layout.md` §9、`inbox/20261114-0130-uiux-standard-audit.md` |
@@ -62,6 +62,8 @@
 - 有可访问名称（标题）；有说明文字时用 `aria-describedby` 关联。
 - 打开时焦点进入浮层；`Esc` 关闭（提交中除外）；关闭后焦点回到触发入口。
 - 关闭按钮可键盘操作；遮罩点击是否可关闭，须与是否有未保存内容一致，有未保存内容时不得静默关闭。
+- **原语实现（v1.3 / `REQ-0214`）**：`ModalDialog` 提供 `closeDisabled`（默认关闭按钮 32×32 顶右，提交中禁用并拦截 `Esc`/遮罩）；`SideDrawer` 使用既有 `closeDisabled`；`ConfirmDialog` 使用 `pending` 拦截。三者均基于 Radix Dialog，负责焦点陷阱与关闭后焦点归还。提交中关闭拦截、焦点进入与归还由 `ux-foundation-tokens.test.tsx` 与 `UAT-SUITE-UX-FOUNDATION` 浏览器脚本双重验证。
+- 基准页中遗留的手写浮层（`pl-modal-backdrop` / `pl-drawer-backdrop`）已在 5 个基准页迁移到上述共享原语；其余存量按逐页 Plan 迁移。
 
 ## 5. 验收清单
 

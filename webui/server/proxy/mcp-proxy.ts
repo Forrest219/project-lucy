@@ -229,6 +229,7 @@ import {
   OPS_EVIDENCE_CONNECTION_ID,
   OPS_EVIDENCE_GOVERNANCE_UNREADY
 } from "../ops-evidence/contract.js";
+import { isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 import {
   applyStrippedGovFilters,
   isGovFilterError,

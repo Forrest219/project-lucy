@@ -8,6 +8,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import type { ConnectionInfo } from "./model";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
+import { isTelemetryConnectionId } from "../src/lib/builtinIds.js";
 import { resolveSafeSqlitePath } from "./sqlite-path-guard";
 import {
   buildObjectTypeEvidence,
@@ -51,7 +52,7 @@ export async function openSqliteReadonly(
   // allowed directories. `lucy-ops` legitimately targets `.ktx-ui/audit.sqlite`
   // (Spec 149) and stays exempted.
   const absPath =
-    conn.id === OPS_EVIDENCE_CONNECTION_ID
+    (isTelemetryConnectionId(conn.id) || conn.id === OPS_EVIDENCE_CONNECTION_ID)
       ? (path.isAbsolute(rawPath) ? rawPath : path.resolve(projectRoot, rawPath))
       : (await resolveSafeSqlitePath(projectRoot, rawPath, process.env)).probeAbsolutePath;
   return new Database(absPath, { readonly: true, fileMustExist: true });

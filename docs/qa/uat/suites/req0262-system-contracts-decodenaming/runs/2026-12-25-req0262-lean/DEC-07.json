@@ -1,0 +1,109 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "rollback returns rolled_back + permissionsVerified",
+      "pass": true,
+      "detail": {
+        "status": "rolled_back",
+        "dryRun": false,
+        "fromVersion": 3,
+        "toVersion": 2,
+        "changedRoles": [
+          {
+            "from": "system_catalog_explorer",
+            "to": "lucy_admin",
+            "action": "rename"
+          },
+          {
+            "from": "system_usage_analyst",
+            "to": "lucy_ops_reader",
+            "action": "rename"
+          },
+          {
+            "from": "template_config_operator",
+            "to": "lucy_config",
+            "action": "rename"
+          }
+        ],
+        "changedAgents": [
+          {
+            "id": "demo_ops",
+            "from": {
+              "role": "system_usage_analyst"
+            },
+            "to": {
+              "role": "lucy_ops_reader"
+            }
+          },
+          {
+            "id": "demo_config",
+            "from": {
+              "role": "template_config_operator"
+            },
+            "to": {
+              "role": "lucy_config"
+            }
+          }
+        ],
+        "changedConnections": [
+          {
+            "from": "platform-telemetry",
+            "to": "lucy-ops"
+          },
+          {
+            "from": "platform-telemetry",
+            "to": "lucy-ops"
+          }
+        ],
+        "backupPath": "/data/lucy/webui/config/access.yaml.v3.2026-12-25T00-43-39-595Z.bak",
+        "backupLatestPath": "/data/lucy/webui/config/access.yaml.v3.bak",
+        "walSynced": false,
+        "auditId": 8,
+        "permissionsVerified": true,
+        "projectRoot": "/data/lucy"
+      }
+    },
+    {
+      "name": "access.yaml restored to v2 IDs",
+      "pass": true,
+      "detail": {
+        "excerpt": "roles:\n  demo_readonly:\n    description: Demo Superstore readonly agent\n    allow:\n      connections:\n        - demo-mysql\n      tableSelectors:\n        - connection: demo-mysql\n          schema: dataforai\n          names:\n            - sup"
+      }
+    },
+    {
+      "name": "ktx.yaml restored to lucy-ops",
+      "pass": true,
+      "detail": {
+        "excerpt": "connections:\n  demo-mysql:\n    driver: mysql\n    enabled_tables:\n      - dataforai.superstore_orders\n      - dataforai.superstore_returns\n      - dataforai.superstore_people\n    host: demo-db\n    port"
+      }
+    },
+    {
+      "name": "second rollback is idempotent noop",
+      "pass": true,
+      "detail": {
+        "status": "noop",
+        "dryRun": false,
+        "fromVersion": 2,
+        "toVersion": 2,
+        "changedRoles": [],
+        "changedAgents": [],
+        "changedConnections": [],
+        "walSynced": false,
+        "permissionsVerified": true,
+        "projectRoot": "/data/lucy"
+      }
+    },
+    {
+      "name": "original business token still succeeds after rollback",
+      "pass": true,
+      "detail": {
+        "restarted": {
+          "restarted": true,
+          "healthy": true
+        },
+        "ms": 167
+      }
+    }
+  ]
+}

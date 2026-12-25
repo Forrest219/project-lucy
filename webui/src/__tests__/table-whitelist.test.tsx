@@ -642,6 +642,51 @@ describe("TableWhitelist", () => {
     expect(within(drawer).getByText("移除：dataforai.superstore_people")).toBeInTheDocument();
   });
 
+  it("returns focus to the preview trigger after an async dry-run opens the drawer and Esc closes it", async () => {
+    const handlers = defaultHandlers();
+    const baseHandler = handlers["PUT /api/connections/mysql-aliyun/enabled-tables"];
+    let releaseDryRun: (() => void) | null = null;
+    handlers["PUT /api/connections/mysql-aliyun/enabled-tables"] = ((body: unknown, init?: RequestInit) => {
+      const dryRun = (body as { dryRun?: boolean }).dryRun === true;
+      if (!dryRun) return baseHandler(body, init);
+      return new Promise<Response>((resolve) => {
+        releaseDryRun = () => resolve(baseHandler(body, init));
+      });
+    }) as unknown as Handler;
+    stubWhitelistFetch(handlers);
+    renderWhitelist();
+
+    const search = await screen.findByPlaceholderText("搜索表名/描述…");
+    fireEvent.change(search, { target: { value: "returns" } });
+    await waitFor(() => {
+      expect(screen.getAllByText("已选 0/1 张表")[0]).toBeInTheDocument();
+    });
+
+    await clickBatchAction("全选");
+    const trigger = screen.getByRole("button", { name: "预览 YAML" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    await waitFor(() => expect(trigger).toBeDisabled());
+    // Real browsers drop focus to <body> when the focused button becomes disabled.
+    // jsdom ignores blur() on a disabled element, so move focus to <body> explicitly.
+    document.body.setAttribute("tabindex", "-1");
+    document.body.focus();
+    document.body.removeAttribute("tabindex");
+    expect(document.activeElement).toBe(document.body);
+
+    await waitFor(() => expect(releaseDryRun).not.toBeNull());
+    releaseDryRun!();
+
+    const drawer = await screen.findByRole("dialog", { name: "YAML 预览" });
+    await waitFor(() => expect(drawer.contains(document.activeElement)).toBe(true));
+
+    fireEvent.keyDown(document.activeElement ?? drawer, { key: "Escape" });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "YAML 预览" })).not.toBeInTheDocument()
+    );
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
   it("previews every changed connection before saving writes them", async () => {
     stubWhitelistFetch(
       defaultHandlers({

@@ -14,10 +14,13 @@
 
 import { ensureLucyAdminFormalRole, ensureLucyOpsReaderFormalRole } from "./ensure-system-formal-roles.js";
 import { resolveProjectRoot } from "../project.js";
+import { isCatalogExplorerRoleId, isUsageAnalystRoleId } from "../../src/lib/builtinIds.js";
 
 async function main(): Promise<number> {
   const which = process.argv[2];
-  if (which !== "lucy_admin" && which !== "lucy_ops_reader") {
+  const isAdmin = isCatalogExplorerRoleId(which);
+  const isOpsReader = isUsageAnalystRoleId(which);
+  if (!isAdmin && !isOpsReader) {
     console.error(`[system_ensure_formal_roles] unknown role: ${which ?? ""}`);
     return 1;
   }
@@ -31,7 +34,7 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  if (which === "lucy_admin") await ensureLucyAdminFormalRole({ projectRoot });
+  if (isAdmin) await ensureLucyAdminFormalRole({ projectRoot });
   else await ensureLucyOpsReaderFormalRole({ projectRoot });
   return 0;
 }

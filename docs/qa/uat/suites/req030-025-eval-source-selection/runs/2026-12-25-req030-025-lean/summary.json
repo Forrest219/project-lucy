@@ -1,0 +1,92 @@
+{
+  "suite": "UAT-SUITE-REQ030-025-EVAL-SOURCE-SELECTION",
+  "generatedAt": "2026-12-25T00:58:21.691Z",
+  "web": "http://127.0.0.1:55025",
+  "container": "lucy-req030-025-uat-lucy-1",
+  "tier": "lean",
+  "fullLlmTriggered": false,
+  "results": [
+    {
+      "id": "ELS-13",
+      "sc": "SC-13",
+      "status": "PASS",
+      "detail": "baseline declaration present=true"
+    },
+    {
+      "id": "ELS-14",
+      "sc": "SC-14",
+      "status": "PASS",
+      "detail": "gates={\"scripts/eval/eval-runner.test.mjs\":0,\"scripts/lint-spec.mjs\":0,\"scripts/lint-spec-docs.mjs\":0,\"scripts/gates/lint-codename-freeze.mjs\":0,\"webui/scripts/lint-terminology.mjs\":0,\"webui/scripts/lint-ia-boundary.mjs\":0,\"webui/scripts/lint-design-system.mjs\":0,\"webui/scripts/lint-url-driven-input.mjs\":0}"
+    },
+    {
+      "id": "ELS-05",
+      "sc": "SC-05",
+      "status": "PASS",
+      "detail": "domains=pl,cash,asset,token,gpu cases={\"pl\":1,\"cash\":1,\"asset\":1,\"token\":1,\"gpu\":1} allNeedsReview=true assertions=true",
+      "apiMs": 61
+    },
+    {
+      "id": "ELS-06",
+      "sc": "SC-06",
+      "status": "PASS",
+      "detail": "asset cross-table ambiguity forbidden regex present=true"
+    },
+    {
+      "id": "ELS-11",
+      "sc": "SC-11",
+      "status": "PASS",
+      "detail": "saveOk=true invalidRejected=5/5",
+      "apiMs": 16
+    },
+    {
+      "id": "ELS-12",
+      "sc": "SC-12",
+      "status": "PASS",
+      "detail": "draftPath=inbox/eval-drafts/asset/asset-journey-uat-hash-030025-20261225.yaml fileExists=true status=200",
+      "apiMs": 10
+    },
+    {
+      "id": "ELS-07",
+      "sc": "SC-07",
+      "status": "PASS",
+      "detail": "evalDomains=[\"asset\"] (never raw table / never all)",
+      "apiMs": 66
+    },
+    {
+      "id": "ELS-08",
+      "sc": "SC-08",
+      "status": "PASS",
+      "detail": "evalDomains=[\"asset\"] skippedEmptyActiveSet=true newPublishSmokeRuns=0",
+      "apiMs": 2669
+    },
+    {
+      "id": "ELS-09",
+      "sc": "SC-09",
+      "status": "PASS",
+      "detail": "publish sync response remains ok=true while smoke skipped (advisory; no rollback)"
+    },
+    {
+      "id": "ELS-10",
+      "sc": "SC-10",
+      "status": "PASS",
+      "detail": "filter=asset triggerDomain=asset browserMs=326 apiMs=4",
+      "browserMs": 326,
+      "apiMs": 4,
+      "kind": "webui-foreground"
+    },
+    {
+      "id": "ELS-11",
+      "sc": "SC-11",
+      "status": "PASS",
+      "detail": "savedToolAssertions=2 httpStatus=201 browserMs=75 apiMs=38",
+      "browserMs": 75,
+      "apiMs": 38,
+      "kind": "webui-foreground"
+    }
+  ],
+  "totals": {
+    "pass": 11,
+    "fail": 0,
+    "blocked": 0
+  }
+}
