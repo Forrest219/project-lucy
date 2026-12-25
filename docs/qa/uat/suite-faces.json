@@ -1798,6 +1798,18 @@
         "status": "exempt",
         "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
       }
+    },
+    "UAT-SUITE-REQ0262-DECODENAMING": {
+      "dir": "req0262-system-contracts-decodenaming",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
+      }
     }
   }
 }

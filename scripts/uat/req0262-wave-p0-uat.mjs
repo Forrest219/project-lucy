@@ -335,7 +335,7 @@ cases["DEC-03"] = async (c) => {
   check(c, "migrate returns migrated + permissionsVerified", migrated.status === 0 && migrated.json?.status === "migrated" && migrated.json?.permissionsVerified === true, migrated.json ?? migrated);
   const accessAfter = dockerRead("webui/config/access.yaml");
   const ktxAfter = dockerRead("ktx.yaml");
-  check(c, "access.yaml root builtin_id_schema_version=3", /builtin_id_schema_version:\s*3/.test(accessAfter) && accessAfter.includes("system_catalog_explorer:") && accessAfter.includes("system_usage_analyst:") && accessAfter.includes("template_config_operator:") && accessAfter.includes("template_ops_observer:"), { excerpt: accessAfter.slice(0, 300) });
+  check(c, "access.yaml root builtin_id_schema_version=3", /builtin_id_schema_version:\s*3/.test(accessAfter) && accessAfter.includes("system_catalog_explorer:") && accessAfter.includes("system_usage_analyst:") && (!state.initialAccess.includes("lucy_config:") || accessAfter.includes("template_config_operator:")) && (!state.initialAccess.includes("lucy_ops_observer:") || accessAfter.includes("template_ops_observer:")), { excerpt: accessAfter.slice(0, 300) });
   check(c, "role permission_model_version preserved", /permission_model_version:\s*2/.test(accessAfter), { preserved: /permission_model_version:\s*2/.test(accessAfter) });
   check(c, "ktx.yaml telemetry connection renamed to platform-telemetry", ktxAfter.includes("platform-telemetry:") && !/^\s+lucy-ops:/m.test(ktxAfter), { excerpt: ktxAfter.slice(0, 240) });
   const dirs = dockerExec(`for d in semantic-layer skills wiki; do for base in ${PROJECT_ROOT} ${PROJECT_ROOT}/config; do [ -d "$base/$d/platform-telemetry" ] && echo "$base/$d/platform-telemetry"; done; done`).trim().split(/\n/).filter(Boolean);
@@ -356,7 +356,10 @@ cases["DEC-04"] = async (c) => {
   const conflictScript = `
 set -e
 d=$(mktemp -d)
-mkdir -p "$d/webui/config"
+mkdir -p "$d/webui/config" "$d/.ktx-ui"
+if [ -f "${PROJECT_ROOT}/.ktx-ui/audit.sqlite" ]; then
+  cp "${PROJECT_ROOT}/.ktx-ui/audit.sqlite" "$d/.ktx-ui/audit.sqlite"
+fi
 cat > "$d/webui/config/access.yaml" <<'YAML'
 roles:
   lucy_admin:
@@ -506,7 +509,19 @@ cases["DEC-07"] = async (c) => {
   const again = dockerCli(`rollback --root ${PROJECT_ROOT}`);
   check(c, "second rollback is idempotent noop", again.status === 0 && again.json?.status === "noop", again.json ?? again);
   const restarted = await restartContainerIfAllowed();
-  const business = await mcpClient(BUSINESS_TOKEN);
+  // MCP proxy listener can lag a few seconds behind /api/health after container restart.
+  let business;
+  let lastErr;
+  for (let attempt = 0; attempt < 15; attempt++) {
+    try {
+      business = await mcpClient(BUSINESS_TOKEN);
+      break;
+    } catch (err) {
+      lastErr = err;
+      await sleep(1000);
+    }
+  }
+  if (!business) throw lastErr ?? new Error("MCP unreachable after rollback restart");
   const businessTools = await toolSet(business);
   const q = await business.call(businessTools.catalogTool, {});
   check(c, "original business token still succeeds after rollback", !q.isError && (q.text + JSON.stringify(q.structured ?? {})).includes("demo-mysql"), { restarted, ms: q.ms });

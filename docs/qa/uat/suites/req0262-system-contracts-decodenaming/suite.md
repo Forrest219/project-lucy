@@ -10,7 +10,7 @@
 | 必做面 | API · MCP · strict · Docker lean |
 | 性能 | 本轮不涉及 WebUI 导航 IA 与页面结构；API/MCP 记录原文与耗时；纯 MCP 路径按时延观测，不作为性能专项。 |
 | 驱动脚本 | [`scripts/uat/req0262-wave-p0-uat.mjs`](../../../../../scripts/uat/req0262-wave-p0-uat.mjs) |
-| 状态 | 已登记套件定义与本 PR 驱动脚本；隔离 Docker lean 跑次待 CR 通过后由编排者统一调度（本轮禁止启动 Docker，不声称 UAT PASS） |
+| 状态 | **PASS WITH FINDINGS**（Wave P0：2026-12-25 隔离 Docker `demo` 9/10 用例组全 PASS；`DEC-04` 无 WAL 临时目录先行 fail-closed 且文件未改；[跑次报告](runs/2026-12-25-req0262-lean/report.md)） |
 
 ## 环境与前置（最低充分档 `lean`）
 
