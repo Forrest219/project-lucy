@@ -25,7 +25,8 @@ export type DisplayCacheState = "hit" | "miss";
 /**
  * P1-75 §2.5.1 / OQ-3 — degraded-read marker. The semantic fields are frozen: state, data age
  * (milliseconds; `pending` has no age and reports the continuous pending time instead) and the
- * view generation. Carrier (frozen by X3): response headers `X-Lucy-Display-*` plus Server-Timing
+ * view generation. Carrier (frozen by X3): response headers `X-Console-Display-*` (dual-written
+ * with legacy `X-Lucy-Display-*` during the Wave P1 compatibility window) plus Server-Timing
  * `degraded;desc=<state>`. Never carries object names, paths or permissions.
  */
 export type DisplayDegradeState = "grace" | "stale" | "pending";
@@ -43,12 +44,20 @@ export type DisplayDegradeMark = {
   reason?: string;
 };
 
-export const DISPLAY_STATE_HEADER = "X-Lucy-Display-State";
-export const DISPLAY_REASON_HEADER = "X-Lucy-Display-Reason";
-export const DISPLAY_AGE_HEADER = "X-Lucy-Display-Age-Ms";
-export const DISPLAY_GENERATION_HEADER = "X-Lucy-Display-Generation";
-export const DISPLAY_PENDING_HEADER = "X-Lucy-Display-Pending-Ms";
-export const DISPLAY_PROLONGED_HEADER = "X-Lucy-Display-Prolonged";
+export const DISPLAY_STATE_HEADER = "X-Console-Display-State";
+export const DISPLAY_REASON_HEADER = "X-Console-Display-Reason";
+export const DISPLAY_AGE_HEADER = "X-Console-Display-Age-Ms";
+export const DISPLAY_GENERATION_HEADER = "X-Console-Display-Generation";
+export const DISPLAY_PENDING_HEADER = "X-Console-Display-Pending-Ms";
+export const DISPLAY_PROLONGED_HEADER = "X-Console-Display-Prolonged";
+
+/** REQ-0262 SC-02 compatibility aliases (dual-written during the transition window). */
+export const LEGACY_DISPLAY_STATE_HEADER = "X-Lucy-Display-State";
+export const LEGACY_DISPLAY_REASON_HEADER = "X-Lucy-Display-Reason";
+export const LEGACY_DISPLAY_AGE_HEADER = "X-Lucy-Display-Age-Ms";
+export const LEGACY_DISPLAY_GENERATION_HEADER = "X-Lucy-Display-Generation";
+export const LEGACY_DISPLAY_PENDING_HEADER = "X-Lucy-Display-Pending-Ms";
+export const LEGACY_DISPLAY_PROLONGED_HEADER = "X-Lucy-Display-Prolonged";
 const DEGRADE_RANK: Record<DisplayDegradeState, number> = { grace: 1, stale: 2, pending: 3 };
 
 const ALLOWED_NAMES = new Set<string>(SERVER_TIMING_NAMES);
@@ -161,14 +170,32 @@ export function markDisplayDegraded(kind: DisplayDegradeState | DisplayDegradeMa
   timing.degraded = timing.degradeMark.state;
 }
 
+/** Emit the canonical and legacy header names with the same value (dual-write). */
+function dualWriteHeader(
+  headers: Record<string, string>,
+  canonicalName: string,
+  legacyName: string,
+  value: string
+): void {
+  headers[canonicalName] = value;
+  headers[legacyName] = value;
+}
+
 /** Headers carrying the degraded-read marker (frozen contract; see {@link DisplayDegradeMark}). */
 export function degradeHeaders(mark: DisplayDegradeMark): Record<string, string> {
-  const headers: Record<string, string> = { [DISPLAY_STATE_HEADER]: mark.state };
-  if (mark.ageMs !== undefined && mark.state !== "pending") headers[DISPLAY_AGE_HEADER] = String(Math.max(0, Math.round(mark.ageMs)));
-  if (mark.generation) headers[DISPLAY_GENERATION_HEADER] = mark.generation;
-  if (mark.state === "pending" && mark.pendingMs !== undefined) headers[DISPLAY_PENDING_HEADER] = String(Math.max(0, Math.round(mark.pendingMs)));
-  if (mark.prolonged) headers[DISPLAY_PROLONGED_HEADER] = "1";
-  if (mark.reason) headers[DISPLAY_REASON_HEADER] = mark.reason;
+  const headers: Record<string, string> = {};
+  dualWriteHeader(headers, DISPLAY_STATE_HEADER, LEGACY_DISPLAY_STATE_HEADER, mark.state);
+  if (mark.ageMs !== undefined && mark.state !== "pending") {
+    dualWriteHeader(headers, DISPLAY_AGE_HEADER, LEGACY_DISPLAY_AGE_HEADER, String(Math.max(0, Math.round(mark.ageMs))));
+  }
+  if (mark.generation) {
+    dualWriteHeader(headers, DISPLAY_GENERATION_HEADER, LEGACY_DISPLAY_GENERATION_HEADER, mark.generation);
+  }
+  if (mark.state === "pending" && mark.pendingMs !== undefined) {
+    dualWriteHeader(headers, DISPLAY_PENDING_HEADER, LEGACY_DISPLAY_PENDING_HEADER, String(Math.max(0, Math.round(mark.pendingMs))));
+  }
+  if (mark.prolonged) dualWriteHeader(headers, DISPLAY_PROLONGED_HEADER, LEGACY_DISPLAY_PROLONGED_HEADER, "1");
+  if (mark.reason) dualWriteHeader(headers, DISPLAY_REASON_HEADER, LEGACY_DISPLAY_REASON_HEADER, mark.reason);
   return headers;
 }
 

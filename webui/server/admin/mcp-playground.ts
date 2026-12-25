@@ -6,7 +6,7 @@ import { resolveProjectRoot } from "../project.js";
 import { decisionReasonDetail, decisionReasonLabel } from "../../src/lib/decisionReasonLabels.js";
 
 const TABLE_SAMPLE_LIMIT = 12;
-/** Reserved `x-lucy-platform` / `lucy_platform` value for MCP 调试台受控试调. */
+/** Reserved `X-Gateway-Platform` / `lucy_platform` value for MCP 调试台受控试调. */
 export const MCP_PLAYGROUND_PLATFORM = "mcp-playground";
 let liveSmokeInFlight = false;
 
@@ -191,7 +191,7 @@ export function registerMcpPlaygroundRoutes(app: FastifyInstance) {
           accept: "application/json, text/event-stream",
           authorization: `Bearer ${bearerToken}`,
           // Attribution only — identity still comes from Bearer Token; Proxy copies into lucy_platform.
-          "x-lucy-platform": MCP_PLAYGROUND_PLATFORM
+          "X-Gateway-Platform": MCP_PLAYGROUND_PLATFORM
         },
         body: JSON.stringify(body),
         signal: controller.signal

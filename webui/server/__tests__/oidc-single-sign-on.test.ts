@@ -243,7 +243,7 @@ async function completeOidcLogin(base: string, idp: Oidp) {
     `${base}/api/auth/oidc/callback?code=the-code&state=${url.searchParams.get("state")}`,
     { redirect: "manual", headers: { cookie: start.transactionCookie } }
   );
-  return { callback, sessionCookie: cookieNamed(callback, "lucy_admin_session") };
+  return { callback, sessionCookie: cookieNamed(callback, "console_admin_session") };
 }
 
 /** One login attempt that may be refused: returns the redirect target. */
@@ -340,7 +340,7 @@ describe("L25-06 OIDC single sign-on", () => {
     expect(url.searchParams.get("nonce")).toBeTruthy();
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("code_challenge")).toBeTruthy();
-    expect(start.transactionCookie).toContain("lucy_oidc_transaction=");
+    expect(start.transactionCookie).toContain("console_oidc_transaction=");
   });
 
   it("OIDC-05/OIDC-17: a missing state, a wrong cookie and a replay all fail closed", async () => {
@@ -401,9 +401,10 @@ describe("L25-06 OIDC single sign-on", () => {
     expect(idp.state.lastTokenRequest?.client_secret).toBe(CLIENT_SECRET);
     expect(idp.state.lastTokenRequest?.redirect_uri).toBe("https://lucy.example.com/api/auth/oidc/callback");
 
-    const sessionCookie = cookieNamed(callback, "lucy_admin_session");
-    expect(sessionCookie).toContain("lucy_admin_session=");
+    const sessionCookie = cookieNamed(callback, "console_admin_session");
+    expect(sessionCookie).toContain("console_admin_session=");
     // The transaction cookie is cleared in the same response, not left behind.
+    expect(cookieNamed(callback, "console_oidc_transaction")).toBe("console_oidc_transaction=");
     expect(cookieNamed(callback, "lucy_oidc_transaction")).toBe("lucy_oidc_transaction=");
     const meRes = await api(lucy.baseUrl, "GET", "/api/auth/me", sessionCookie);
     const me = await meRes.json();
@@ -426,7 +427,7 @@ describe("L25-06 OIDC single sign-on", () => {
 
     const { callback, sessionCookie } = await completeOidcLogin(lucy.baseUrl, idp);
     expect(callback.status).toBe(303);
-    expect(sessionCookie).toContain("lucy_admin_session=");
+    expect(sessionCookie).toContain("console_admin_session=");
 
     const me = await (await api(lucy.baseUrl, "GET", "/api/auth/me", sessionCookie)).json();
     expect(me.data.me.role).toBe("operator");
@@ -680,7 +681,7 @@ describe("L25-06 OIDC single sign-on", () => {
     const ok = await completeOidcLogin(lucy.baseUrl, idp);
     expect(ok.callback.status).toBe(303);
     expect(ok.callback.headers.get("location")).toBe("/overview");
-    expect(ok.sessionCookie).toContain("lucy_admin_session=");
+    expect(ok.sessionCookie).toContain("console_admin_session=");
   });
 
   it("OIDC-17: a returnTo that leaves Lucy falls back to the overview", () => {
@@ -726,7 +727,7 @@ describe("L25-06 OIDC single sign-on", () => {
     expect(callback.status).toBe(303);
     expect(callback.headers.get("location")).toContain("oidc_error=OIDC_LOGIN_INVALID");
     // No session cookie at all: the failure closes the door.
-    expect(cookieNamed(callback, "lucy_admin_session")).toBe("");
+    expect(cookieNamed(callback, "console_admin_session")).toBe("");
   });
 
   it("OIDC-13: removing a binding revokes the session it issued, and the identity source no longer leads to the account", async () => {
@@ -803,7 +804,7 @@ describe("L25-06 OIDC single sign-on", () => {
       expect(callback.status).toBe(303);
       expect(callback.headers.get("location")).toContain("oidc_error=AUTH_STATE_UNAVAILABLE");
       // No session is handed out, so the account row cannot outlive the login.
-      expect(cookieNamed(callback, "lucy_admin_session")).toBe("");
+      expect(cookieNamed(callback, "console_admin_session")).toBe("");
     } finally {
       authEventHooks.fail = false;
     }
@@ -1051,6 +1052,88 @@ describe("L25-06 OIDC single sign-on", () => {
     await rm(files.secretPath, { force: true });
     const second = await (await fetch(`${lucy.baseUrl}/api/auth/status`)).json();
     expect(second.data.methods).toEqual(["local", "oidc"]);
+  });
+
+  it("OIDC-27: legacy transaction cookie continues the login and both names are cleared", async () => {
+    fx = await createAuthFixture({ secret: "env" });
+    idp = await startMockIdp();
+    const files = await writeOidcFiles({ idp });
+    dir = files.dir;
+    enableOidc(files.profilePath, files.secretPath);
+    lucy = await startLucy();
+    await writeBoundAdmins(fx, [{ id: "owner1", role: "owner", sub: SUB, password: true }]);
+
+    const start = await startLogin(lucy.baseUrl);
+    const url = new URL(start.authorizationUrl);
+    const state = url.searchParams.get("state") ?? "";
+    idp.state.expectedChallenge = url.searchParams.get("code_challenge") ?? "";
+    idp.state.expectedNonce = url.searchParams.get("nonce") ?? "";
+    const callback = await fetch(
+      `${lucy.baseUrl}/api/auth/oidc/callback?code=the-code&state=${state}`,
+      { redirect: "manual", headers: { cookie: `lucy_oidc_transaction=${encodeURIComponent(state)}` } }
+    );
+    expect(callback.status).toBe(303);
+    expect(callback.headers.get("location")).toBe("/overview");
+    expect(cookieNamed(callback, "console_admin_session")).toContain("console_admin_session=");
+    expect(cookieNamed(callback, "console_oidc_transaction")).toBe("console_oidc_transaction=");
+    expect(cookieNamed(callback, "lucy_oidc_transaction")).toBe("lucy_oidc_transaction=");
+  });
+
+  it("OIDC-28: equal dual transaction cookies succeed and both clear", async () => {
+    fx = await createAuthFixture({ secret: "env" });
+    idp = await startMockIdp();
+    const files = await writeOidcFiles({ idp });
+    dir = files.dir;
+    enableOidc(files.profilePath, files.secretPath);
+    lucy = await startLucy();
+    await writeBoundAdmins(fx, [{ id: "owner1", role: "owner", sub: SUB, password: true }]);
+
+    const start = await startLogin(lucy.baseUrl);
+    const url = new URL(start.authorizationUrl);
+    const state = url.searchParams.get("state") ?? "";
+    idp.state.expectedChallenge = url.searchParams.get("code_challenge") ?? "";
+    idp.state.expectedNonce = url.searchParams.get("nonce") ?? "";
+    const encoded = encodeURIComponent(state);
+    const callback = await fetch(
+      `${lucy.baseUrl}/api/auth/oidc/callback?code=the-code&state=${state}`,
+      {
+        redirect: "manual",
+        headers: { cookie: `console_oidc_transaction=${encoded}; lucy_oidc_transaction=${encoded}` }
+      }
+    );
+    expect(callback.status).toBe(303);
+    expect(callback.headers.get("location")).toBe("/overview");
+    expect(cookieNamed(callback, "console_admin_session")).toContain("console_admin_session=");
+    expect(cookieNamed(callback, "console_oidc_transaction")).toBe("console_oidc_transaction=");
+    expect(cookieNamed(callback, "lucy_oidc_transaction")).toBe("lucy_oidc_transaction=");
+  });
+
+  it("OIDC-29: conflicting dual transaction cookies fail closed and clear both", async () => {
+    fx = await createAuthFixture({ secret: "env" });
+    idp = await startMockIdp();
+    const files = await writeOidcFiles({ idp });
+    dir = files.dir;
+    enableOidc(files.profilePath, files.secretPath);
+    lucy = await startLucy();
+    await writeBoundAdmins(fx, [{ id: "owner1", role: "owner", sub: SUB, password: true }]);
+
+    const start = await startLogin(lucy.baseUrl);
+    const url = new URL(start.authorizationUrl);
+    const state = url.searchParams.get("state") ?? "";
+    const callback = await fetch(
+      `${lucy.baseUrl}/api/auth/oidc/callback?code=the-code&state=${state}`,
+      {
+        redirect: "manual",
+        headers: {
+          cookie: `console_oidc_transaction=${encodeURIComponent(state)}; lucy_oidc_transaction=${encodeURIComponent("different-state")}`
+        }
+      }
+    );
+    expect(callback.status).toBe(303);
+    expect(callback.headers.get("location")).toContain("oidc_error=OIDC_LOGIN_INVALID");
+    expect(cookieNamed(callback, "console_admin_session")).toBe("");
+    expect(cookieNamed(callback, "console_oidc_transaction")).toBe("console_oidc_transaction=");
+    expect(cookieNamed(callback, "lucy_oidc_transaction")).toBe("lucy_oidc_transaction=");
   });
 });
 

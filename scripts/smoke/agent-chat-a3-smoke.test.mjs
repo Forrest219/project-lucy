@@ -109,7 +109,7 @@ describe("agent-chat-a3-smoke helpers", () => {
     const calls = [];
     const responses = [
       mockResponse(200, { data: { mode: "required" } }),
-      mockResponse(200, { ok: true }, { "set-cookie-array": ["lucy_admin_session=private; HttpOnly"] })
+      mockResponse(200, { ok: true }, { "set-cookie-array": ["console_admin_session=private; HttpOnly"] })
     ];
     const fetchLogin = async (url, options) => {
       calls.push({ url, options });
@@ -247,7 +247,7 @@ describe("agent-chat-a3-smoke helpers", () => {
     });
     const r = await findUniqueTurnByCaseId({
       baseUrl: "http://example.test",
-      cookie: "lucy_admin_session=x",
+      cookie: "console_admin_session=x",
       validationCaseId: "A3_CASE:1",
       fetchImpl: fetchTwo
     });
