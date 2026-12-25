@@ -593,8 +593,11 @@ export async function runReconciliationPageJob(input: {
             });
           }
 
-          // 3) 启动单页 Worker（或内存库测试适配器）。
-          const remainingMs = Math.max(1, deadlineAt - performance.now());
+          // 3) 启动单页 Worker（或内存库测试适配器）；总剩余减去清理预留 ≤2 s。
+          const remainingMs = Math.max(
+            1,
+            deadlineAt - RECONCILIATION_CLEANUP_RESERVE_MS - performance.now()
+          );
           const dbPath = isFileAuditDb(input.database);
           if (dbPath) {
             handle = spawnReconciliationReadWorker({
