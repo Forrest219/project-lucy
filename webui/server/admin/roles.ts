@@ -49,6 +49,12 @@ import { exactDistinctRowPolicyPredicates, parseRowPolicyShape } from "../proxy/
 import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 // L25-16 — 控制面工具登记表（角色保存路径校验 `allow.ops` 用）。
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
+import {
+  grantHasWikiTargetScope,
+  normalizeOpsTargetRoles,
+  normalizeOpsWikiDirectoryPrefix,
+  normalizeOpsWikiKey
+} from "../ops/ops-grants.js";
 import { requireOwnerForOps } from "../auth/guard.js";
 import { yieldToEventLoop } from "./yield-slices.js";
 import {
@@ -1185,7 +1191,15 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         return { ok: false, reason: "allow.ops entry must be an object" };
       }
       for (const key of Object.keys(raw)) {
-        if (key !== "tools" && key !== "asset_kinds" && key !== "connections" && key !== "instance_scope") {
+        if (
+          key !== "tools"
+          && key !== "asset_kinds"
+          && key !== "connections"
+          && key !== "instance_scope"
+          && key !== "wiki_keys"
+          && key !== "wiki_path_prefixes"
+          && key !== "allowed_target_roles"
+        ) {
           return { ok: false, reason: `allow.ops entry ${key} is not allowed` };
         }
       }
@@ -1233,11 +1247,63 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
           return { ok: false, reason: `allow.ops instance_scope read_only cannot grant write tool ${writeTool}` };
         }
       }
+      // REQ-0175 — 精确 Wiki 目标范围与 ACL 目标角色上限（fail-closed，无隐式实例级）。
+      let wikiKeys: string[] | undefined;
+      if (raw.wiki_keys !== undefined) {
+        if (!Array.isArray(raw.wiki_keys) || raw.wiki_keys.length === 0) {
+          return { ok: false, reason: "allow.ops wiki_keys must be a non-empty string array" };
+        }
+        const normalized = new Set<string>();
+        for (const item of raw.wiki_keys) {
+          const value = normalizeOpsWikiKey(item);
+          if (!value) return { ok: false, reason: "allow.ops wiki_keys contains an invalid wiki key" };
+          normalized.add(value);
+        }
+        wikiKeys = [...normalized].sort();
+      }
+      let wikiPrefixes: string[] | undefined;
+      if (raw.wiki_path_prefixes !== undefined) {
+        if (!Array.isArray(raw.wiki_path_prefixes) || raw.wiki_path_prefixes.length === 0) {
+          return { ok: false, reason: "allow.ops wiki_path_prefixes must be a non-empty string array" };
+        }
+        const normalized = new Set<string>();
+        for (const item of raw.wiki_path_prefixes) {
+          const value = normalizeOpsWikiDirectoryPrefix(item);
+          if (!value) return { ok: false, reason: "allow.ops wiki_path_prefixes contains an invalid directory prefix" };
+          normalized.add(value);
+        }
+        wikiPrefixes = [...normalized].sort();
+      }
+      let allowedTargetRoles: string[] | undefined;
+      if (raw.allowed_target_roles !== undefined) {
+        const normalized = normalizeOpsTargetRoles(raw.allowed_target_roles);
+        if (!normalized) {
+          return { ok: false, reason: "allow.ops allowed_target_roles must be a non-empty valid role id array" };
+        }
+        allowedTargetRoles = normalized;
+      }
+      for (const tool of grantTools) {
+        const spec = getOpsToolSpec(tool);
+        if (spec?.wikiScoped) {
+          if (!grantHasWikiTargetScope({
+            ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+            ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {})
+          })) {
+            return { ok: false, reason: `allow.ops tool ${tool} requires wiki_keys or wiki_path_prefixes` };
+          }
+          if (spec.accessRoleScoped && (!allowedTargetRoles || allowedTargetRoles.length === 0)) {
+            return { ok: false, reason: `allow.ops tool ${tool} requires allowed_target_roles` };
+          }
+        }
+      }
       built.push({
         tools: grantTools,
         asset_kinds: assetKinds,
         ...(grantConnections ? { connections: grantConnections } : {}),
-        ...(instanceScope ? { instance_scope: instanceScope } : {})
+        ...(instanceScope ? { instance_scope: instanceScope } : {}),
+        ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
+        ...(wikiPrefixes ? { wiki_path_prefixes: wikiPrefixes } : {}),
+        ...(allowedTargetRoles ? { allowed_target_roles: allowedTargetRoles } : {})
       });
     }
     ops = built;

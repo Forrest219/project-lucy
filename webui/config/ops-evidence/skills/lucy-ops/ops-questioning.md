@@ -149,7 +149,7 @@ description: 运维问数 SOP：调用流水 + 可问治理面（人口、MECE�
 - 仅当用户**明确要求**排除控制面／运维调用时，才答「不含控制面调用榜」：对 `ops_calls` 明细要求 `tool` 不属于下列控制面登记工具。**使用显式名单，不用 `LIKE`**（`_` 是通配符，会误排除）。名单必须与实例的控制面登记表一致：
 
 <!-- control-plane-tools:start -->
-`lucy_ops_connection_tables`、`lucy_ops_source_import`、`lucy_ops_concept_list`、`lucy_ops_concept_show`、`lucy_ops_concept_summary`、`lucy_ops_concept_scan`、`lucy_ops_concept_set_canonical`、`lucy_ops_concept_reject`、`lucy_ops_runtime_status`、`lucy_ops_publish_status`、`lucy_ops_connection_status`、`lucy_ops_semantic_inventory`、`lucy_ops_skill_inventory`、`lucy_ops_wiki_inventory`、`lucy_ops_diagnose`
+`lucy_ops_connection_tables`、`lucy_ops_source_import`、`lucy_ops_concept_list`、`lucy_ops_concept_show`、`lucy_ops_concept_summary`、`lucy_ops_concept_scan`、`lucy_ops_concept_set_canonical`、`lucy_ops_concept_reject`、`lucy_ops_runtime_status`、`lucy_ops_publish_status`、`lucy_ops_connection_status`、`lucy_ops_semantic_inventory`、`lucy_ops_skill_inventory`、`lucy_ops_wiki_inventory`、`lucy_ops_diagnose`、`gov_wiki_content_apply`、`gov_wiki_access_apply`
 <!-- control-plane-tools:end -->
 
 - 答复带窗口、分组与事件范围。W1 的 Token／Agent 聚合已丢失工具维度，**不得**用于不含控制面调用榜；来源无法分离时直接说「不可算」。
