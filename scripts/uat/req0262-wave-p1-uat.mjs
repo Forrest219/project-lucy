@@ -443,18 +443,41 @@ cases["P1-05"] = async (c) => {
   const queryTool = ["data_query_run", "lucy_query"].find((name) => listed.names.includes(name));
   check(c, "pure MCP exposes data_query_run / lucy_query", Boolean(queryTool), { tools: listed.names.slice(0, 12) });
   if (!queryTool) return;
-  const detail = await client.call(queryTool, {
+  let detail = await client.call(queryTool, {
     connectionId: "demo-mysql",
     dimensions: [{ field: "superstore_orders.region" }],
+    segments: ["superstore_orders.active_rows"],
     limit: 5
   });
+  if (detail.text.includes("index_not_synced") && await ensureLogin()) {
+    await http("POST", "/api/semantic-assets/reindex", { body: {} });
+    detail = await client.call(queryTool, {
+      connectionId: "demo-mysql",
+      dimensions: [{ field: "superstore_orders.region" }],
+      segments: ["superstore_orders.active_rows"],
+      limit: 5
+    });
+  }
   const combined = `${detail.text}\n${JSON.stringify(detail.structured ?? {})}`;
-  check(c, "no-measure detail query succeeds (pure MCP)", !detail.isError && combined.trim().length > 0, { tool: queryTool, status: detail.status, ms: detail.ms });
+  let parsedText = null;
+  try { parsedText = JSON.parse(detail.text); } catch { /* plain text */ }
+  const payload = detail.structured ?? parsedText ?? {};
+  const headers = Array.isArray(payload.headers) ? payload.headers : [];
+  const rows = Array.isArray(payload.rows) ? payload.rows : [];
+  const sql = typeof payload.sql === "string" ? payload.sql : "";
+  check(c, "no-measure detail query succeeds (pure MCP)", !detail.isError && headers.length > 0 && rows.length > 0, { tool: queryTool, status: detail.status, ms: detail.ms, headers, rowCount: rows.length });
   check(
     c,
-    "final detail rows never leak _detail_row_count or _lucy_detail_count",
-    !combined.includes("_detail_row_count") && !combined.includes("_lucy_detail_count"),
-    { tool: queryTool, leaked: combined.includes("_detail_row_count") || combined.includes("_lucy_detail_count") }
+    "final detail headers/rows never leak _detail_row_count or _lucy_detail_count",
+    !headers.includes("_detail_row_count") && !headers.includes("_lucy_detail_count")
+      && rows.every((row) => Array.isArray(row) && row.length === headers.length),
+    { tool: queryTool, headers, leakedInHeaders: headers.includes("_detail_row_count") || headers.includes("_lucy_detail_count") }
+  );
+  check(
+    c,
+    "compiled SQL uses neutral _detail_row_count (no _lucy_detail_count)",
+    !combined.includes("_lucy_detail_count") && (!sql || sql.includes("_detail_row_count")),
+    { hasLegacyToken: combined.includes("_lucy_detail_count"), hasNeutralSqlAlias: sql.includes("_detail_row_count") }
   );
 };
 
