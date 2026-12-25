@@ -1675,6 +1675,57 @@ describe("R3 inquiry-pack matched-id temp table (no 1M-row access_log scan)", ()
     expect(inferredPlan).not.toMatch(/\bSCAN\s+access_log\b/i);
     db.close();
   });
+
+  it("R5: batched call-row query CROSS JOIN drives from the temp matched-id table (no access_log scan)", async () => {
+    const { iterateInquiryPackCallRowsBatches } = await import(
+      "../admin/audit-inquiry-pack-rows.js"
+    );
+    const db = seedInquiryPackDb();
+    // The R5 regression had `idx_al_ts` present; without it the old plain JOIN
+    // still planned a full `SCAN access_log`. Add the index so the plan check
+    // mirrors production shape.
+    db.exec("CREATE INDEX idx_al_ts ON access_log(ts)");
+    const captured: Array<{ sql: string; params: unknown }> = [];
+    const originalPrepare = db.prepare.bind(db);
+    (db as unknown as { prepare: (sql: string) => unknown }).prepare = (sql: string) => {
+      const statement = originalPrepare(sql);
+      const originalAll = statement.all.bind(statement);
+      (statement as unknown as { all: (...args: unknown[]) => unknown }).all = (params: unknown) => {
+        if (/FROM temp\.inquiry_pack_matched_ids m\b/.test(sql)) captured.push({ sql, params });
+        return originalAll(params);
+      };
+      return statement;
+    };
+    try {
+      const ids: number[] = [];
+      for (const batch of iterateInquiryPackCallRowsBatches(
+        db,
+        { conditions: [], params: {} },
+        ["lucy_1", "inf_1"],
+        2
+      )) {
+        ids.push(...batch.map((row) => Number(row.id)));
+      }
+      expect(ids).toEqual([7, 4, 3, 2, 1]);
+    } finally {
+      (db as unknown as { prepare: typeof originalPrepare }).prepare = originalPrepare;
+    }
+    // First page + cursor page both went through the pinned-join SQL.
+    expect(captured.length).toBeGreaterThanOrEqual(2);
+    for (const { sql, params } of captured) {
+      expect(sql).toContain("CROSS JOIN access_log ON access_log.id = m.access_log_id");
+      expect(sql).toMatch(/ORDER BY access_log\.ts DESC, access_log\.id DESC/);
+      const planRows = originalPrepare(`EXPLAIN QUERY PLAN ${sql}`).all(params) as Array<{
+        detail: string;
+      }>;
+      const planText = planRows.map((row) => row.detail).join(" | ");
+      expect(planText, sql).toMatch(/SCAN\s+(?:m|temp\.inquiry_pack_matched_ids)/i);
+      expect(planText, sql).toContain("SEARCH access_log USING INTEGER PRIMARY KEY");
+      expect(planText, sql).not.toMatch(/\bSCAN\s+access_log\b/i);
+      expect(planText, sql).not.toContain("idx_al_ts");
+    }
+    db.close();
+  });
 });
 
 // ─── PR2 R4 surgical fixes: access-map unconfirmed index + turnId fast export ─
@@ -2012,6 +2063,137 @@ describe("R4 surgical fixes — access-map unconfirmed scan + turnId fast export
       } finally {
         await app.close();
       }
+    } finally {
+      resetAuditDbForTests();
+      closeAuditDb();
+      for (const [key, value] of [
+        ["KTX_PROJECT_ROOT", saved.root],
+        ["LUCY_CONTENT_ROOT", saved.content],
+        ["LUCY_AUDIT_DB", saved.db]
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  }, 30_000);
+});
+
+// ─── PR2 R5 surgical fixes: turns export pushed-down UNION ALL keyset ───────
+
+describe("R5 surgical fixes — turns export UNION ALL keyset pushdown", () => {
+  it("auditTurnExportBatches pushes cursor+LIMIT into each leg and keeps identical order across batches", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-r5-turns-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB
+    };
+    try {
+      await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: []\n", "utf8");
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      resetAuditDbForTests();
+      closeAuditDb();
+      const db = await getAuditDb();
+      const base = Date.now() - 24 * 60 * 60 * 1000;
+      const ts = (offsetMs: number) => new Date(base + offsetMs).toISOString();
+      const insertInferred = db.prepare(
+        `INSERT INTO inferred_turns (
+           inferred_turn_id, user_id, started_at, ended_at, call_count, business_call_count,
+           tool_summary, source_summary, question_summary, confidence, evidence_json, created_at, updated_at
+         ) VALUES (?, 'pushdown-user', ?, ?, 0, 0, '[]', '[]', ?, 'high', '{}', ?, ?)`
+      );
+      const insertReported = db.prepare(
+        `INSERT INTO conversation_turns (turn_id, user_id, question_source, question_summary, created_at)
+         VALUES (?, 'pushdown-user', 'reported_tool', ?, ?)`
+      );
+      // Mixed inferred + reported, including cross-table timestamp ties and
+      // same-table ties (the `id DESC` tie-breaker must still hold globally).
+      const inferredSeed = [
+        ["inf_a", 0],
+        ["inf_b", 0],
+        ["inf_c", 2_000],
+        ["inf_d", 4_000],
+        ["inf_e", 4_000],
+        ["inf_f", 6_000]
+      ] as const;
+      const reportedSeed = [
+        ["rep_a", 0],
+        ["rep_b", 1_000],
+        ["rep_c", 1_000],
+        ["rep_d", 2_000],
+        ["rep_e", 4_000],
+        ["rep_f", 6_000]
+      ] as const;
+      for (const [id, offset] of inferredSeed) {
+        insertInferred.run(id, ts(offset), ts(offset), `q ${id}`, ts(offset), ts(offset));
+      }
+      for (const [id, offset] of reportedSeed) {
+        insertReported.run(id, `q ${id}`, ts(offset));
+      }
+      const expected = [
+        ...inferredSeed.map(([id, offset]) => ({
+          id,
+          source: "inferred" as const,
+          startedAt: ts(offset)
+        })),
+        ...reportedSeed.map(([id, offset]) => ({
+          id,
+          source: "reported" as const,
+          startedAt: ts(offset)
+        }))
+      ].sort((a, b) =>
+        a.startedAt === b.startedAt
+          ? a.id < b.id
+            ? 1
+            : a.id > b.id
+              ? -1
+              : 0
+          : a.startedAt < b.startedAt
+            ? 1
+            : -1
+      );
+
+      for (const batchSize of [2, 3, 50]) {
+        const capture = captureAuditDb(db);
+        const batches: Array<Array<{ id: string; source: string; startedAt: string }>> = [];
+        for await (const batch of auditTurnExportBatches(
+          capture.db,
+          { user: "pushdown-user", hours: "168" },
+          batchSize
+        )) {
+          expect(batch.length).toBeLessThanOrEqual(batchSize);
+          batches.push(
+            batch.map((entry) => ({
+              id: entry.id,
+              source: entry.source,
+              startedAt: entry.startedAt
+            }))
+          );
+        }
+        expect(batches.length).toBe(Math.ceil(expected.length / batchSize));
+        expect(batches.flat()).toEqual(expected);
+        // Cursor + LIMIT pushed into each leg (not applied to the compound union).
+        const pushdownSql = capture.sqls.filter(
+          (sql) =>
+            sql.includes("FROM inferred_turns") &&
+            sql.includes("FROM conversation_turns") &&
+            sql.includes("UNION ALL")
+        );
+        expect(pushdownSql.length).toBeGreaterThan(0);
+        for (const sql of pushdownSql) {
+          expect(sql).toMatch(
+            /ORDER BY\s+started_at DESC,\s*inferred_turn_id DESC\s+LIMIT @limit/
+          );
+          expect(sql).toMatch(/ORDER BY\s+created_at DESC,\s*turn_id DESC\s+LIMIT @limit/);
+          // No cursor/order/limit injected into the outer compound wrapper.
+          expect(sql).not.toMatch(/FROM \([\s\S]*UNION ALL[\s\S]*\)\s*WHERE/i);
+        }
+      }
+      db.close();
     } finally {
       resetAuditDbForTests();
       closeAuditDb();

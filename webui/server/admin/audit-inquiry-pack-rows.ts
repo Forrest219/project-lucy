@@ -73,12 +73,17 @@ export function selectInquiryPackCallRows(
   try {
     createTempTables(database);
     prepareMatchedTurnIds(database, turnIds);
+    // REQ-0314 PR2 R5: plain `JOIN` lets SQLite satisfy `ORDER BY ts DESC`
+    // by walking `idx_al_ts` over the whole access_log and probing the tiny
+    // matched-id temp table per row (1M-row scan). `CROSS JOIN` pins the
+    // temp table as the outer loop so the query drives from the matched ids
+    // and looks each row up by INTEGER PRIMARY KEY.
     return database
       .prepare(
-        `SELECT access_log.* FROM access_log
-           JOIN temp.${MATCHED_TABLE} m ON m.access_log_id = access_log.id
+        `SELECT access_log.* FROM temp.${MATCHED_TABLE} m
+           CROSS JOIN access_log ON access_log.id = m.access_log_id
           WHERE ${filter.conditions.length > 0 ? filter.conditions.join(" AND ") : "1 = 1"}
-          ORDER BY ts DESC, id DESC`
+          ORDER BY access_log.ts DESC, access_log.id DESC`
       )
       .all(filter.params) as QueryRow[];
   } finally {
@@ -106,17 +111,22 @@ export function* iterateInquiryPackCallRowsBatches(
       const conditions: string[] = [...filter.conditions];
       const params: Record<string, unknown> = { ...filter.params, limit: batchSize };
       if (cursor) {
-        conditions.push("(ts < @cursorTs OR (ts = @cursorTs AND id < @cursorId))");
+        // Qualified so the cursor never resolves to the temp table's access_log_id.
+        conditions.push(
+          "(access_log.ts < @cursorTs OR (access_log.ts = @cursorTs AND access_log.id < @cursorId))"
+        );
         params.cursorTs = cursor.ts;
         params.cursorId = cursor.id;
       }
       const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
       const rows = database
         .prepare(
-          `SELECT access_log.* FROM access_log
-             JOIN temp.${MATCHED_TABLE} m ON m.access_log_id = access_log.id
+          // CROSS JOIN pins the small matched-id temp table as the outer loop;
+          // see selectInquiryPackCallRows.
+          `SELECT access_log.* FROM temp.${MATCHED_TABLE} m
+             CROSS JOIN access_log ON access_log.id = m.access_log_id
             ${where}
-            ORDER BY ts DESC, id DESC LIMIT @limit`
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @limit`
         )
         .all(params) as QueryRow[];
       if (rows.length === 0) break;

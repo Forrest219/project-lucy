@@ -60,6 +60,7 @@ import {
   buildTableEvidenceSetYielding,
   collectUnplaceableRowIdsBatched,
   getReconciliationPorts,
+  hasPositionedAccessLogRows,
   iterateAccessLogRowsBatched,
   groupSourceRowsByCall,
   isProtocolTool,
@@ -68,6 +69,7 @@ import {
   proveInquiryAsOfS,
   readSourceRowsForCalls,
   reconcileTokens,
+  RECONCILIATION_BATCH_SIZE,
   type SourceRow,
   type AccessLogRow,
   type ActiveTokenObservation,
@@ -110,7 +112,7 @@ async function readSourceRowsForCallsYielding(
 ): Promise<SourceRow[]> {
   if (callIds.length === 0) return [];
   const rows: SourceRow[] = [];
-  const CHUNK = 250;
+  const CHUNK = RECONCILIATION_BATCH_SIZE;
   for (let start = 0; start < callIds.length; start += CHUNK) {
     rows.push(
       ...readSourceRowsForCalls(database, callIds.slice(start, start + CHUNK), seqUpperBound)
@@ -597,12 +599,19 @@ async function collectUsageRows(
   });
   const usageRows: UsageRow[] = [];
   const scopeRows: AccessLogRow[] = [];
-  for await (const batch of iterateAccessLogRowsBatched(database, {
-    where: conditions.join(" AND "),
-    params,
-    applyAsOf: false,
-    projectionSql: projection
-  })) {
+  // `conditions` embeds `+ledger_seq <= @watermarkSeq` (applyAsOf: false). When
+  // no row is positioned yet, that predicate rejects the whole window; skip the
+  // synchronous window-wide scan and let the proof report unplaceable rows only.
+  const scopeCanMatch = !info.has("ledger_seq") || hasPositionedAccessLogRows(database);
+  const scopeBatches = scopeCanMatch
+    ? iterateAccessLogRowsBatched(database, {
+        where: conditions.join(" AND "),
+        params,
+        applyAsOf: false,
+        projectionSql: projection
+      })
+    : null;
+  for await (const batch of scopeBatches ?? []) {
     // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
     const projected = projectAttributionAsOfS(database, batch, context.watermarkSeq);
     prover.addBatch({
@@ -656,8 +665,8 @@ async function buildTokenReconciliationInput(
   let unknownCallCount = 0;
   let unknownLastSeen: string | null = null;
 
-  for (let start = 0; start < usageRows.length; start += 250) {
-    const slice = usageRows.slice(start, start + 250);
+  for (let start = 0; start < usageRows.length; start += RECONCILIATION_BATCH_SIZE) {
+    const slice = usageRows.slice(start, start + RECONCILIATION_BATCH_SIZE);
     for (const row of slice) {
       if (row.protocol) continue; // 协议行不进入业务工具调用分母
       if (!row.tokenIdentity) {

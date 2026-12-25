@@ -380,7 +380,39 @@ export function selectAccessLogRows(
 
 // ─── REQ-0314 T9: keyset batched cursor iteration + streaming as-of S proof ──
 
-export const RECONCILIATION_BATCH_SIZE = 250;
+/**
+ * REQ-0314 PR2 R5: 75 rows per keyset batch (was 250) keeps each synchronous
+ * SQLite tick on a 168h/720h window well under the `/api/livez` budget on 2C.
+ */
+export const RECONCILIATION_BATCH_SIZE = 75;
+
+/**
+ * Cheap guard for the all-NULL `ledger_seq` legacy fixture: when no `access_log`
+ * row carries a ledger position, every as-of-S query yields zero rows, but the
+ * time-windowed `+ledger_seq <= S` scan would still walk the whole window in
+ * one synchronous tick (~300 ms on 65k rows). `idx_al_ledger_seq` makes the
+ * probe O(log N) (range `ledger_seq > NULL` skips NULL entries).
+ */
+export function hasPositionedAccessLogRows(db: Database.Database): boolean {
+  try {
+    const index = db
+      .prepare(
+        "SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = 'idx_al_ledger_seq' LIMIT 1"
+      )
+      .get();
+    // Without the covering index a probe could scan the heap; keep the old behavior.
+    if (!index) return true;
+    return (
+      db
+        .prepare(
+          "SELECT 1 AS found FROM access_log INDEXED BY idx_al_ledger_seq WHERE ledger_seq IS NOT NULL LIMIT 1"
+        )
+        .get() !== undefined
+    );
+  } catch {
+    return true;
+  }
+}
 
 type BatchParams = readonly unknown[] | Record<string, unknown>;
 
@@ -424,6 +456,9 @@ export async function* iterateAccessLogRowsBatched(
   const bound = asOfColumn === "ledger_seq" ? options.watermarkSeq! : options.rowBound!;
   const batchSize = options.batchSize ?? RECONCILIATION_BATCH_SIZE;
   const recordParams = isRecordParams(options.params);
+  // REQ-0314 PR2 R5: an as-of-S read excludes every row when none is
+  // positioned; avoid scanning the full time window synchronously to return [].
+  if (applyAsOf && asOfColumn === "ledger_seq" && !hasPositionedAccessLogRows(db)) return;
   let cursor: { ts: string; id: number } | null = null;
 
   while (true) {
@@ -859,7 +894,7 @@ export function buildTableEvidenceSet(
   return finishTableEvidence(tableMap, callsWithoutSource);
 }
 
-/** Same result as {@link buildTableEvidenceSet}, yielding every 250 rows. */
+/** Same result as {@link buildTableEvidenceSet}, yielding every batch. */
 export async function buildTableEvidenceSetYielding(
   rows: AccessLogRow[],
   sourcesByCall: Map<number, SourceRow[]>

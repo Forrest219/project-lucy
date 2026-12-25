@@ -101,7 +101,8 @@ export type GovernanceAuditQueryKind =
   | "agent-active-token-counts"
   | "token-usage-maps"
   | "role-usage-counts"
-  | "denials-bundle";
+  | "denials-bundle"
+  | "turn-latency-p95";
 
 export type GovernanceAuditQueryInput = {
   kinds: readonly GovernanceAuditQueryKind[];
@@ -527,6 +528,26 @@ function queryDenialsBundleCore(db: ReadDb, hours: number, now: Date): Governanc
   return { reasonCounts, topTools, topSources, trend };
 }
 
+/**
+ * REQ-0314 PR2 R5 — same nearest-rank p95 algorithm as `audit.ts`
+ * `queryP95LatencyMs`, executed inside the warm read-only governance worker so
+ * a cold 720h window scan (250k rows) never blocks the main event loop during
+ * turns CSV / inquiry-pack exports.
+ */
+export function queryTurnLatencyP95Core(db: ReadDb, hours: number, now: Date): number {
+  const since = new Date(now.getTime() - hours * 60 * 60 * 1000).toISOString();
+  const countRow = db
+    .prepare(`SELECT COUNT(*) AS count FROM access_log WHERE ts >= ?`)
+    .get(since) as { count: number } | undefined;
+  const count = countRow?.count ?? 0;
+  if (count <= 0) return 0;
+  const offset = Math.min(count - 1, Math.ceil(count * 0.95) - 1);
+  const row = db
+    .prepare(`SELECT duration_ms FROM access_log WHERE ts >= ? ORDER BY duration_ms ASC LIMIT 1 OFFSET ?`)
+    .get(since, offset) as { duration_ms: number } | undefined;
+  return row?.duration_ms ?? 0;
+}
+
 /** Safe fallback value for a query kind whose worker/DB read failed. */
 export function governanceAuditFallback(
   kind: GovernanceAuditQueryKind,
@@ -574,6 +595,8 @@ export function governanceAuditFallback(
         topSources: [],
         trend: []
       } satisfies GovernanceDenialsBundle;
+    case "turn-latency-p95":
+      return 0;
   }
 }
 
@@ -611,6 +634,8 @@ function runOne(
         return { value: queryRoleUsageCountsCore(db, input.hours, now), cacheable: true };
       case "denials-bundle":
         return { value: queryDenialsBundleCore(db, input.hours, now), cacheable: true };
+      case "turn-latency-p95":
+        return { value: queryTurnLatencyP95Core(db, input.hours, now), cacheable: true };
     }
   } catch {
     return { value: governanceAuditFallback(kind, input), cacheable: false };

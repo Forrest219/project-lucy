@@ -36,6 +36,7 @@ import { ActorUnresolvedError, trustedActorFromRequest } from "../security/reque
 import { hashSessionJti } from "../security/store.js";
 import { submitHeavyWork, withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
 import { runAuditSummaryInWorker, AuditSummaryTimeoutError, type AuditSummaryWorkerResult } from "./audit-summary-worker-client.js";
+import { spawnGovernanceAuditWorker } from "./governance-audit-worker-client.js";
 import { runAuditSourcesCore, type AuditSourcesCoreResult } from "./audit-sources-core.js";
 import {
   AuditSourcesOverloadedError,
@@ -2871,6 +2872,63 @@ function queryP95LatencyMsCached(database: Database.Database, windowHours: 1 | 2
   return value;
 }
 
+const TURN_P95_WORKER_KIND = "turn-latency-p95" as const;
+
+/**
+ * REQ-0314 PR2 R5 — async p95 for file-backed audit DBs.
+ *
+ * `queryP95LatencyMs` sorts the whole window's `duration_ms` (250k rows for
+ * `hours=720`), which blocked the event loop for ~4.7 s during turns CSV /
+ * inquiry-pack exports (ASPG-10 livez P99 459.8 ms). File-backed DBs run the
+ * identical nearest-rank query inside the warm read-only governance worker
+ * (same 30 s cache); `:memory:` fixtures and worker failures use the
+ * in-process query.
+ */
+async function queryP95LatencyMsAsync(
+  database: Database.Database,
+  windowHours: 1 | 24 | 168 | 720
+): Promise<number> {
+  let perDb = turnP95Cache.get(database);
+  if (!perDb) {
+    perDb = new Map();
+    turnP95Cache.set(database, perDb);
+  }
+  const key = String(windowHours);
+  const cached = perDb.get(key);
+  if (cached && Date.now() - cached.at < TURN_P95_CACHE_TTL_MS) return cached.value;
+  const rawPath = (database as unknown as { name?: unknown }).name;
+  const dbPath = typeof rawPath === "string" ? rawPath : "";
+  const isMemoryDb =
+    !dbPath || dbPath === ":memory:" || Boolean((database as unknown as { memory?: unknown }).memory);
+  if (!isMemoryDb) {
+    try {
+      const nowIso = new Date().toISOString();
+      const output = await withHeavyWorkPermit({
+        class: "audit_summary",
+        identity: "audit-turn-p95",
+        deadlineMs: 5_000,
+        run: () =>
+          spawnGovernanceAuditWorker({
+            dbPath,
+            input: { kinds: [TURN_P95_WORKER_KIND], hours: windowHours, nowIso }
+          }).result
+      });
+      const value = output.results[TURN_P95_WORKER_KIND];
+      if (
+        output.cacheableKinds.includes(TURN_P95_WORKER_KIND) &&
+        typeof value === "number" &&
+        Number.isFinite(value)
+      ) {
+        perDb.set(key, { value, at: Date.now() });
+        return value;
+      }
+    } catch {
+      // Worker unavailable / timed out / capacity busy: fall back to in-process.
+    }
+  }
+  return queryP95LatencyMsCached(database, windowHours);
+}
+
 /** One window scan for both the total call count and the slow-call count.
  * totalCallsInWindow counts the default window start; slowCallsInFilter counts the
  * request's since — merge into one scan only when the two predicates coincide. */
@@ -3700,7 +3758,7 @@ async function listAuditTurnEntries(
 ): Promise<TurnListResult> {
   const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
   const windowHours = parseWindowHours(q.hours);
-  const p95Ms = queryP95LatencyMsCached(database, windowHours);
+  const p95Ms = await queryP95LatencyMsAsync(database, windowHours);
   const sinceDefault = sinceIsoFromHours(windowHours);
   ensureInquirySerialSchema(database);
   ensureBackfillBeforeAllocate(database);
@@ -4223,9 +4281,10 @@ export async function renderTurnCsvYielding(rows: TurnEntry[]): Promise<string> 
 export const AUDIT_EXPORT_BATCH_SIZE = 50;
 /**
  * REQ-0314 PR2 ASPG-10: turns/export hydrates each turn's linked calls in the
- * same tick, so a smaller 30-turn batch bounds that work (<100 ms per tick).
+ * same tick. With the keyset cursor pushed into each UNION ALL leg, one batch
+ * touches only `2 * batchSize` rows (~50 turns per tick is <25 ms).
  */
-export const TURN_EXPORT_BATCH_SIZE = 30;
+export const TURN_EXPORT_BATCH_SIZE = 50;
 
 /**
  * REQ-0314 T8 — keyset batched turn iteration for CSV/ZIP exports.
@@ -4240,7 +4299,7 @@ export async function* auditTurnExportBatches(
 ): AsyncGenerator<TurnEntry[]> {
   const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
   const windowHours = parseWindowHours(q.hours);
-  const p95Ms = queryP95LatencyMsCached(database, windowHours);
+  const p95Ms = await queryP95LatencyMsAsync(database, windowHours);
   const sinceDefault = sinceIsoFromHours(windowHours);
   ensureInquirySerialSchema(database);
   ensureBackfillBeforeAllocate(database);
@@ -4315,50 +4374,74 @@ export async function* auditTurnExportBatches(
         .join(" AND ");
     const inferredTime = "started_at";
     const reportedTime = "created_at";
-    const inferredVisible =
-      source === "reported"
-        ? "0"
-        : kindFilter === "real"
-          ? "0"
-          : kindFilter === "session_visit"
-            ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
-               FROM inferred_turns
-               WHERE ${timeClause(inferredTime)}${inferredTurnIdClause} AND ${sqlSessionVisitPredicate("question_summary")}`
-            : kindFilter === "unreported_query" || kindFilter === "management"
-              ? `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
-                 FROM inferred_turns
-                 WHERE ${timeClause(inferredTime)}${inferredTurnIdClause} AND NOT (${sqlSessionVisitPredicate("question_summary")})`
-              : `SELECT inferred_turn_id AS id, 'inferred' AS source, ${inferredTime} AS started_at
-                 FROM inferred_turns
-                 WHERE ${timeClause(inferredTime)}${inferredTurnIdClause}`;
-    const reportedVisible =
-      source === "inferred"
-        ? "0"
-        : kindFilter === "unreported_query" || kindFilter === "session_visit"
-          ? "0"
-          : `SELECT turn_id AS id, 'reported' AS source, ${reportedTime} AS started_at
-             FROM conversation_turns
-             WHERE ${timeClause(reportedTime)}${reportedTurnIdClause}`;
-    const unionParts = [inferredVisible, reportedVisible].filter((part) => part !== "0");
-    if (unionParts.length === 0) return;
-    const unionSql = unionParts.join(" UNION ALL ");
+    const includeInferred = source !== "reported" && kindFilter !== "real";
+    const includeReported =
+      source !== "inferred" && kindFilter !== "unreported_query" && kindFilter !== "session_visit";
+    if (!includeInferred && !includeReported) return;
+    const inferredKindClause =
+      kindFilter === "session_visit"
+        ? ` AND ${sqlSessionVisitPredicate("question_summary")}`
+        : kindFilter === "unreported_query" || kindFilter === "management"
+          ? ` AND NOT (${sqlSessionVisitPredicate("question_summary")})`
+          : "";
+    const inferredWhere = `${timeClause(inferredTime)}${inferredTurnIdClause}${inferredKindClause}`;
+    const reportedWhere = `${timeClause(reportedTime)}${reportedTurnIdClause}`;
+
+    // REQ-0314 PR2 R5: push the keyset cursor + `ORDER BY ... DESC LIMIT @limit`
+    // into EACH UNION ALL leg. Filtering/sorting the compound result outside
+    // forced SQLite to materialize and sort the whole window (~33k rows) on
+    // every batch (1,126 batches × 33k rows → 102 s export). With the pushdown
+    // each leg rides `idx_it_started` / `idx_ct_created` and returns at most
+    // `limit` rows; the outer merge only orders `2 * limit` rows.
+    const legSql = (
+      table: string,
+      idColumn: string,
+      sourceValue: "inferred" | "reported",
+      timeColumn: string,
+      where: string,
+      withCursor: boolean
+    ) =>
+      `SELECT * FROM (
+         SELECT ${idColumn} AS id, '${sourceValue}' AS source, ${timeColumn} AS started_at
+           FROM ${table}
+          WHERE ${where}${
+            withCursor
+              ? ` AND (${timeColumn} < @cursorStartedAt OR (${timeColumn} = @cursorStartedAt AND ${idColumn} < @cursorId))`
+              : ""
+          }
+          ORDER BY ${timeColumn} DESC, ${idColumn} DESC
+          LIMIT @limit
+       )`;
+    const pageSql = (withCursor: boolean): string => {
+      const legs: string[] = [];
+      if (includeInferred) {
+        legs.push(
+          legSql("inferred_turns", "inferred_turn_id", "inferred", inferredTime, inferredWhere, withCursor)
+        );
+      }
+      if (includeReported) {
+        legs.push(
+          legSql("conversation_turns", "turn_id", "reported", reportedTime, reportedWhere, withCursor)
+        );
+      }
+      return `SELECT id, source, started_at AS startedAt FROM (${legs.join(" UNION ALL ")})
+              ORDER BY started_at DESC, id DESC
+              LIMIT @limit`;
+    };
+    const pageStatements = new Map<boolean, ReturnType<Database.Database["prepare"]>>();
     let cursor: { startedAt: string; id: string } | null = null;
     while (true) {
-      const cursorClause = cursor
-        ? "WHERE (started_at < @cursorStartedAt OR (started_at = @cursorStartedAt AND id < @cursorId))"
-        : "";
-      const pageRows = database
-        .prepare(
-          `SELECT id, source, started_at AS startedAt FROM (${unionSql})
-           ${cursorClause}
-           ORDER BY started_at DESC, id DESC
-           LIMIT @limit`
-        )
-        .all({
-          ...bindBase,
-          ...(cursor ? { cursorStartedAt: cursor.startedAt, cursorId: cursor.id } : {}),
-          limit: batchSize
-        }) as Array<{ id: string; source: "inferred" | "reported"; startedAt: string }>;
+      const withCursor = cursor !== null;
+      let statement = pageStatements.get(withCursor);
+      if (!statement) {
+        statement = database.prepare(pageSql(withCursor));
+        pageStatements.set(withCursor, statement);
+      }
+      const pageRows = statement.all({
+        ...bindBase,
+        ...(cursor ? { cursorStartedAt: cursor.startedAt, cursorId: cursor.id } : {}),
+        limit: batchSize
+      }) as Array<{ id: string; source: "inferred" | "reported"; startedAt: string }>;
       if (pageRows.length === 0) break;
       const inferredIds = pageRows.filter((row) => row.source === "inferred").map((row) => row.id);
       const reportedIds = pageRows.filter((row) => row.source === "reported").map((row) => row.id);
@@ -6473,7 +6556,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       return { ok: false, error: "not found" };
     }
     // REQ-0153 review: the drawer path (SC-05/06) shares the cached p95 with the list path.
-    const p95Ms = queryP95LatencyMsCached(database, windowHours);
+    const p95Ms = await queryP95LatencyMsAsync(database, windowHours);
 
     const mapAccessLogRow = (
       row: {
