@@ -45,14 +45,14 @@
   .pl-catalog-tree-row { @apply grid min-w-0 grid-cols-[20px_minmax(0,1fr)] items-center; }
 
   .pl-catalog-tree-toggle {
-      @apply inline-flex size-5 items-center justify-center rounded-sm text-xs text-fg-muted hover:bg-bg-muted hover:text-fg-default;
+      @apply inline-flex size-6 items-center justify-center rounded-sm text-xs text-fg-muted hover:bg-bg-muted hover:text-fg-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
     }
 
   .pl-catalog-tree-item {
       @apply flex min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-sm border border-transparent px-2 py-1 text-left text-sm text-fg-default hover:bg-bg-muted;
     }
 
-  .pl-catalog-tree-item:focus-visible { @apply border-primary outline-none ring-2 ring-primary/20; }
+  .pl-catalog-tree-item:focus-visible { @apply border-primary outline-none ring-2 ring-primary; }
 
   .pl-catalog-tree-item--schema { @apply text-xs; }
 
@@ -81,7 +81,7 @@
 
   .pl-catalog-table-name-cell { @apply flex flex-wrap items-center gap-2; }
 
-  .pl-catalog-table-name-link { @apply text-sm font-normal text-fg-default no-underline hover:underline; }
+  .pl-catalog-table-name-link { @apply inline-flex min-h-6 items-center text-sm font-normal text-fg-default no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
 
   .pl-catalog-table-structure { @apply whitespace-nowrap text-xs text-fg-muted; }
 
@@ -229,7 +229,7 @@
     }
 
   .pl-table-group-row-count {
-      @apply ml-2 text-[11px] font-normal text-fg-muted;
+      @apply ml-2 text-xs font-normal text-fg-muted;
     }
 
   .pl-table-wrapper { @apply grid gap-2; }

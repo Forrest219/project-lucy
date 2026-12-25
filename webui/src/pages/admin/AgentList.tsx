@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import {
   Button,
   DataGridShell,
+  ModalDialog,
   SortableTh,
   StatusPill,
   requestConfirm,
@@ -502,26 +503,49 @@ function NewAgentModal({
   // Spec 149 §6 / SC-23 — 绑定运维问数角色时的警示。
   const showOpsEvidenceWarning = selectedRoles.some((roleId) => roleId === OPS_EVIDENCE_ROLE_ID);
 
+  const submitting = saveMutation.isPending || previewMutation.isPending;
+  const footer = step === "form" ? (
+    <>
+      <button type="button" className="pl-btn pl-btn--ghost" onClick={closeCreation}>取消</button>
+      <button type="button" className="pl-btn pl-btn--primary" onClick={handlePreview} disabled={!canSubmit || previewMutation.isPending}>
+        {previewMutation.isPending ? "生成中…" : "下一步：预览配置"}
+      </button>
+    </>
+  ) : (
+    <>
+      <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
+      <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
+        {saveMutation.isPending ? "保存中…" : "确认创建"}
+      </button>
+    </>
+  );
+
   return (
-    <div className="pl-modal-backdrop">
-      <div className="pl-modal-panel pl-agent-create-modal flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden" data-testid="new-agent-modal">
-        <h2 className="mb-4 shrink-0 text-lg font-semibold">新建 <span className="notranslate" translate="no">Agent</span></h2>
-        {saveNotice ? (
-          <p className="mb-3 rounded-md border border-warning-strong bg-warning-soft p-2 text-sm text-warning-strong" role="alert" data-testid="agent-create-save-notice">
-            {saveNotice}
-          </p>
-        ) : null}
-        {step === "form" ? (
-          <>
-            <div className="grid min-h-0 gap-4 overflow-y-auto">
+    <ModalDialog
+      open
+      onClose={() => void closeCreation()}
+      closeDisabled={submitting}
+      size="lg"
+      title={<>新建 <span className="notranslate" translate="no">Agent</span></>}
+      data-testid="new-agent-modal"
+      footer={footer}
+    >
+      {saveNotice ? (
+        <p className="mb-3 rounded-md border border-warning-strong bg-warning-soft p-2 text-sm text-warning-strong" role="alert" data-testid="agent-create-save-notice">
+          {saveNotice}
+        </p>
+      ) : null}
+      {step === "form" ? (
+        <>
+            <div className="grid min-h-0 gap-4">
               <div className="pl-agent-create-basics" data-testid="new-agent-basics-row">
                 <label className="grid gap-1">
-                  <span className="text-sm font-medium">用户 ID <span className="text-danger">*</span></span>
+                  <span className="text-sm font-medium">用户 ID <span className="text-danger-strong">*</span></span>
                   <input className="pl-input" placeholder="例：wangwu" value={id} onChange={(e) => setId(e.target.value)} />
                   <span className="text-xs text-fg-muted">1-32 位，仅 A-Z a-z 0-9 _ -</span>
                 </label>
                 <label className="grid gap-1">
-                  <span className="text-sm font-medium">显示名 <span className="text-danger">*</span></span>
+                  <span className="text-sm font-medium">显示名 <span className="text-danger-strong">*</span></span>
                   <input className="pl-input" placeholder="例：王五" value={name} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label className="grid gap-1">
@@ -535,7 +559,7 @@ function NewAgentModal({
                 </span>
               ) : roleQuery.isError ? (
                 <div className="grid gap-2" data-testid="agent-roles-error" role="alert">
-                  <p className="text-xs text-danger">角色列表加载失败。{formatListLoadError(roleQuery.error)}</p>
+                  <p className="text-xs text-danger-strong">角色列表加载失败。{formatListLoadError(roleQuery.error)}</p>
                   <Button variant="secondary" className="justify-self-start text-xs" onClick={() => void roleQuery.refetch()}>
                     重试
                   </Button>
@@ -547,7 +571,7 @@ function NewAgentModal({
                   onChange={setSelectedRoles}
                   required
                   header={
-                    <Link to="/admin/roles" className="text-xs text-accent hover:underline" aria-label="管理角色">
+                    <Link to="/admin/roles" className="pl-text-action" aria-label="管理角色">
                       管理角色 →
                     </Link>
                   }
@@ -578,40 +602,27 @@ function NewAgentModal({
                 />
               )}
               {selectedRoles.length > 0 && !canSubmit && (
-                <span className="text-xs text-warning">至少选择 1 个有效角色，并填写用户 ID 和显示名后显示数据能力</span>
+                <span className="text-xs text-warning-strong">至少选择 1 个有效角色，并填写用户 ID 和显示名后显示数据能力</span>
               )}
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-border-default pt-3">
-              <button type="button" className="pl-btn pl-btn--ghost" onClick={closeCreation}>取消</button>
-              <button type="button" className="pl-btn pl-btn--primary" onClick={handlePreview} disabled={!canSubmit || previewMutation.isPending}>
-                {previewMutation.isPending ? "生成中…" : "下一步：预览配置"}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="grid min-h-0 gap-4 overflow-y-auto">
+        </>
+      ) : (
+        <>
+            <div className="grid min-h-0 gap-4">
               <p className="text-sm text-fg-muted notranslate" translate="no">以下改动将写入 access.yaml：</p>
               <AccessWriteRecoveryPanel pending={pendingOperation}
                 onRecheckStatus={() => { if (pendingOperation) void recheckCreation(pendingOperation.operationId); }}
                 onRepreview={() => { setPendingOperation(null); setStep("form"); }} />
               {!canSubmit && (
-                <p className="text-xs text-danger" role="alert">请返回编辑，核对所选角色后再预览配置。</p>
+                <p className="text-xs text-danger-strong" role="alert">请返回编辑，核对所选角色后再预览配置。</p>
               )}
               <pre className="pl-diff-viewer text-xs max-h-64 overflow-auto">
                 {preview?.diff}
               </pre>
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-border-default pt-3">
-              <button type="button" className="pl-btn pl-btn--ghost" onClick={() => setStep("form")}>返回编辑</button>
-              <button type="button" className="pl-btn pl-btn--primary" onClick={handleSave} disabled={!canSubmit || saveMutation.isPending || Boolean(pendingOperation)}>
-                {saveMutation.isPending ? "保存中…" : "确认创建"}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }
 
@@ -1041,7 +1052,7 @@ export function AgentList() {
       </section>
 
       {filtered.length === 0 ? (
-        <div className="pl-notice">
+        <div className="pl-notice" data-testid="agent-list-empty">
           {agents.length === 0 && !isFilterActive ? (
             <div className="text-center py-8">
               <p className="text-fg-muted mb-4">还没有任何 <span className="notranslate" translate="no">Agent</span>。创建第一个 <span className="notranslate" translate="no">Agent</span> 以开始管理访问权限。</p>

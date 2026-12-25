@@ -20,6 +20,8 @@ const BASELINE_PATH = path.join(scriptDir, "design-system-baseline.json");
 const PALETTE_RE =
   /(?<![-\w])(?:bg|text|border)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}(?![-\w])/g;
 const HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
+/* REQ-0214 SC-06: raw rgb()/rgba()/hsl()/hsla() in pages/components/lib/app. */
+const RGB_RE = /\b(?:rgba?|hsla?)\(/g;
 const BORDER_BORDER_RE = /(?<![-\w])border-border(?![-\w])/g;
 const BG_BG_RE = /(?<![-\w])bg-bg(?![-\w])/g;
 const CONFIRM_RE = /\bwindow\.confirm\s*\(|(?<![.\w])confirm\s*\(/g;
@@ -107,6 +109,7 @@ export function countDsR1(rel, raw) {
     return (
       countMatches(cleaned, PALETTE_RE) +
       countMatches(cleaned, HEX_RE) +
+      countMatches(cleaned, RGB_RE) +
       countMatches(cleaned, BORDER_BORDER_RE) +
       countMatches(cleaned, BG_BG_RE)
     );
@@ -114,6 +117,7 @@ export function countDsR1(rel, raw) {
   return (
     countMatches(text, PALETTE_RE) +
     countMatches(text, HEX_RE) +
+    countMatches(text, RGB_RE) +
     countMatches(text, BORDER_BORDER_RE) +
     countMatches(text, BG_BG_RE)
   );
