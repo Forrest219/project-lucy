@@ -749,7 +749,34 @@ function checkToolAssertions(toolCalls = [], assertions = []) {
     }
 
     if (type === 'required_tool_input_regex' || type === 'forbidden_tool_input_regex') {
-      const re = new RegExp(value, 'i');
+      // REQ-030-025 D11 / SC-15 — regex assertions match the whole tool-call
+      // blob and never read `tool`. A `tool:` field would silently mislead the
+      // author, so it fails closed. An empty / missing `value` would compile to
+      // new RegExp('', 'i') which matches everything (required always passes,
+      // forbidden always fails), so it fails closed too. `pattern` is not a
+      // field of this contract; reject it instead of letting value default to ''.
+      const problems = [];
+      if (Object.prototype.hasOwnProperty.call(a, 'tool')) {
+        problems.push(`invalid tool_assertion: ${label} must not declare tool`);
+      }
+      if (Object.prototype.hasOwnProperty.call(a, 'pattern')) {
+        problems.push(`invalid tool_assertion: ${label} uses unsupported pattern field; use value`);
+      }
+      if (typeof a.value !== 'string' || a.value.trim() === '') {
+        problems.push(`invalid tool_assertion: ${label} missing non-empty string value`);
+      }
+      let re = null;
+      if (problems.length === 0) {
+        try {
+          re = new RegExp(a.value, 'i');
+        } catch (error) {
+          problems.push(`invalid tool_assertion: ${label} invalid regex: ${error?.message || String(error)}`);
+        }
+      }
+      if (problems.length > 0) {
+        failures.push(...problems);
+        continue;
+      }
       const hit = re.test(target);
       if (type === 'required_tool_input_regex') {
         if (hit) requiredHits.push(value);
@@ -1379,11 +1406,43 @@ function expectedColumnsFromAssertions(assertions = []) {
   return Array.from(cols);
 }
 
+/**
+ * REQ-030-025 D4 / O2 — deterministic lexicographic normalisation for the
+ * candidate source list. Removes duplicates and imposes an order that does not
+ * mirror the author's first-entry bias (gold source placed first).
+ */
+function deterministicNeutralSort(values = []) {
+  const unique = new Set();
+  for (const value of Array.isArray(values) ? values : []) {
+    if (typeof value !== 'string') continue;
+    const trimmed = value.trim();
+    if (trimmed) unique.add(trimmed);
+  }
+  return [...unique].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function neutralToolHints(domain = '') {
+  const domainHint = domain && domain !== 'kx_financial'
+    ? `（当前评测域：${domain}）`
+    : '';
+  return (
+    `\n本 case 使用中性选表模板${domainHint}：请先自行判断应使用的数据 Source，再调用 KTX 语义层只读工具` +
+    '（例如 `mcp__ktx__sl_search` / `mcp__ktx__sl_read_source` / `mcp__ktx__sl_query`）读取定义后回答。' +
+    '\n不要假设某个候选必为金标，也不要套用任何默认表名或默认分组字段。'
+  );
+}
+
 function composeQuestion(c, { priorTurns = [] } = {}) {
   const base = c.question || c.user || '';
-  const domain = c.domain || 'superstore';
+  const domain = typeof c.domain === 'string' ? c.domain : '';
   const expectedSource = c.expected_source || 'semantic_layer';
   const expectedColumns = expectedColumnsFromAssertions(c.result_assertions);
+  // O2 / D4 — candidates come ONLY from the case's `candidate_sources`.
+  // Missing/empty field means an empty list; never read the online catalog
+  // and never fall back to superstore_orders.
+  const candidates = deterministicNeutralSort(
+    Array.isArray(c.candidate_sources) ? c.candidate_sources : []
+  );
   const shared =
     '\n\n必须实际调用 KTX MCP 工具，禁止凭记忆回答。' +
     '\n只能做只读查询或读取语义层定义；禁止读取本地密钥目录，禁止 DDL/DML。' +
@@ -1401,12 +1460,27 @@ function composeQuestion(c, { priorTurns = [] } = {}) {
       expectedColumns.length > 0
         ? `\n结果列请使用清晰别名，至少包含这些业务列名：${expectedColumns.join(', ')}。`
         : '';
+    if (domain === 'kx_financial') {
+      return (
+        base +
+        priorHint +
+        shared +
+        '\n本 case 预期使用 raw SQL fallback：请调用 `mcp__ktx__sql_execution`（或 KTX MCP 暴露的等价只读 SQL 工具），connection 为 `mysql-aliyun`。' +
+        '\nSQL 必须是 SELECT/只读语句；KX 财务问题优先使用 `kx_fact_financial_amount`、`kx_dim_company`、`kx_dim_financial_item` 和 `kx_vw_*_detail`，不要查询 superstore。' +
+        columnsHint
+      );
+    }
+    const candidateLine =
+      candidates.length > 0
+        ? `\n候选 Source（顺序已中性化，请自行判断）：${candidates.join(', ')}。`
+        : '';
     return (
       base +
       priorHint +
       shared +
       '\n本 case 预期使用 raw SQL fallback：请调用 `mcp__ktx__sql_execution`（或 KTX MCP 暴露的等价只读 SQL 工具），connection 为 `mysql-aliyun`。' +
-      '\nSQL 必须是 SELECT/只读语句；KX 财务问题优先使用 `kx_fact_financial_amount`、`kx_dim_company`、`kx_dim_financial_item` 和 `kx_vw_*_detail`，不要查询 superstore。' +
+      '\nSQL 必须是 SELECT/只读语句；不要查询未在候选列表或语义层定义中确认的表。' +
+      candidateLine +
       columnsHint
     );
   }
@@ -1421,16 +1495,20 @@ function composeQuestion(c, { priorTurns = [] } = {}) {
     );
   }
 
-  const measures = Array.isArray(c.expected_measures) && c.expected_measures.length > 0
-    ? c.expected_measures.map((m) => `superstore_orders.${m}`)
-    : ['superstore_orders.<measure>'];
+  // D4 — every non-kx_financial domain (including chatbi_intl and unknown
+  // domains) uses the neutral template. Expected measures are NEVER rendered
+  // as `<gold_table>.<measure>` and no gold table name appears in the prompt.
+  const candidateLine =
+    candidates.length > 0
+      ? `\n候选 Source（顺序已中性化，请自行选择，勿假设金标）：${candidates.join(', ')}。`
+      : '\n未提供候选 Source 列表；请按语义层可见定义自行判断。';
   return (
     base +
     priorHint +
     shared +
-    '\n本 case 预期使用 semantic layer：请调用 `mcp__ktx__sl_query` 工具，connectionId 为 `mysql-aliyun`，并设置 `include: ["sql"]`。' +
-    `\n候选 measures：${measures.join(', ')}。分组字段使用 \`superstore_orders.<dim>\`，正常订单过滤使用 \`superstore_orders.is_deleted = 0\`。` +
-    '\n最后用一句话说明 measure 名或计算口径。'
+    neutralToolHints(domain) +
+    candidateLine +
+    '\n最后用一句话说明所选 Source 与计算口径。'
   );
 }
 
@@ -2127,6 +2205,7 @@ export {
   checkTextResponse,
   normalizeText,
   normalizeSqlForMatching,
+  deterministicNeutralSort,
   composeQuestion,
   matchExact,
   matchApprox,

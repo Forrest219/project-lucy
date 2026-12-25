@@ -1821,6 +1821,18 @@
         "status": "exempt",
         "reason": "REQ-0214 子项 1/4 仅涉及设计系统 token、共享浮层原语与基准页样式/焦点可访问性，不触及 MCP 协议面或查询执行路径。"
       }
+    },
+    "UAT-SUITE-REQ030-025-EVAL-SOURCE-SELECTION": {
+      "dir": "req030-025-eval-source-selection",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
+      }
     }
   }
 }
