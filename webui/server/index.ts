@@ -1253,21 +1253,17 @@ export function buildServer(options: {
       // tick gate and here, do not fork a parallel helper; keep the last snapshot.
       const release = options.splitReadOnlyTest ? tryAcquireBackgroundSlot() : undefined;
       if (options.splitReadOnlyTest && !release) throw new WorkloadCapacityBusyError();
-      let releaseBudget: (() => void) | undefined;
-      if (release) {
-        // REQ-0289 F09: the diagnostic helper shares the single memory reserve
-        // table with reconciliation pages; no fork when admission is denied.
-        const admission = await tryReserveBackgroundHelper("diagnostic_collector");
-        if (!admission.ok) {
-          release();
-          throw new WorkloadCapacityBusyError();
-        }
-        releaseBudget = admission.release;
+      // REQ-0289 F09: the diagnostic helper always shares the single memory reserve
+      // table with reconciliation pages; no fork when admission is denied.
+      const admission = await tryReserveBackgroundHelper("diagnostic_collector");
+      if (!admission.ok) {
+        release?.();
+        throw new WorkloadCapacityBusyError();
       }
       try {
         return await collectDependencyDiagnostics(signal, uatTrigger);
       } finally {
-        releaseBudget?.();
+        admission.release();
         release?.();
       }
     }
