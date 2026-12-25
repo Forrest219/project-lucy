@@ -4817,8 +4817,30 @@ const OPS_NO_EFFECT_DENIAL_CODES = new Set<string>([
   "ops_operation_in_flight",
   "ops_operation_scope_mismatch",
   "ops_state_corrupt",
-  "ops_claim_failed"
+  "ops_claim_failed",
+  // REQ-0264 — Schema Manifest 追加（P1-90）写前拒绝码。
+  "INVALID_SCHEMA_APPEND_BODY",
+  "SCHEMA_MANIFEST_NOT_FOUND",
+  "AMBIGUOUS_SCHEMA",
+  "TABLE_ALREADY_EXISTS",
+  "TABLE_NAME_MISMATCH",
+  "OVERLAY_ONLY_KEY",
+  "SCHEMA_APPEND_UNKNOWN_KEY",
+  "YAML_PARSE_ERROR",
+  "SOURCE_NOT_FOUND",
+  // REQ-0264 — 控制面写前拒绝码（权威契约 / 外部修改 / 单表语义只读）。
+  "ops_external_modification_detected",
+  "ops_authority_contract_unsupported",
+  "ops_semantic_target_not_found",
+  "ops_invalid_view",
+  "ops_invalid_pagination",
+  "ops_candidate_too_large",
+  "ops_yaml_parse_error"
 ]);
+
+function isOpsNoEffectDenialCode(code: string): boolean {
+  return OPS_NO_EFFECT_DENIAL_CODES.has(code) || code.startsWith("ops_not_granted:");
+}
 
 type SemanticReadWaitContext = {
   ingressId: string;
@@ -11098,7 +11120,7 @@ async function buildDenialRepairPayload(
         executionEvidence: executionEvidenceFromObservation({
           authorizationAllowed: true,
           ...(isError
-            ? (OPS_NO_EFFECT_DENIAL_CODES.has(envelope.error.code)
+            ? (isOpsNoEffectDenialCode(envelope.error.code)
               ? { notExecuted: true }
               : { failed: true })
             : { executed: true })

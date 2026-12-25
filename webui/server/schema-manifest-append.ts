@@ -77,11 +77,17 @@ export class SchemaAppendValidationError extends Error {
 
 export type SchemaAppendPlan = {
   relPath: string;
+  /** 归一化后的 schema 名（取磁盘 Manifest 文件名的实际大小写）。 */
+  schemaName: string;
   node: Record<string, unknown>;
   proposedYaml: string;
   diff: string;
   warnings: SchemaAppendWarning[];
+  /** 写入前 Manifest 文件内容的 sha256（before-image CAS 用）。 */
+  beforeDigest: string;
 };
+
+export type SchemaAppendAuditMode = "caller_owned" | "self_audit";
 
 /** 抽取单表节点：支持单表 YAML 片段或含 `tables.<table>` 的片段。 */
 function extractTableNode(yaml: string, table: string): Record<string, unknown> {
@@ -219,13 +225,124 @@ export async function planSchemaManifestAppend(
   doc.setIn(["tables", table], doc.createNode(node));
   const proposedYaml = serialize(doc);
   const diff = previewDiff(text, proposedYaml, relPath);
-  return { relPath, node, proposedYaml, diff, warnings };
+  const schemaName = path.posix.basename(relPath, ".yaml");
+  const beforeDigest = createHash("sha256").update(text, "utf8").digest("hex");
+  return { relPath, schemaName, node, proposedYaml, diff, warnings, beforeDigest };
 }
 
 /**
- * 正式写：复用 L25-16 既有管线（ktx.yaml 写锁 → 展示写屏障 → 发布窗口 →
- * release ＋ recovery journal → auditedWriteFile → closeContentBatch）。
+ * 无锁内层正式写（REQ-0264 拆分，避免 `withKtxYamlWriteLock` 非重入自死锁）。
+ *
+ * 调用方必须**已持有**最外层工作锁（MCP 由 `withOpsWriteLocks` 一次性持锁；REST 由
+ * {@link writeSchemaManifestAppend} 的 `withKtxYamlWriteLock` 包装）。本函数只负责既有
+ * 管线：展示写屏障 → 发布窗口 → release ＋ recovery journal → 写盘 → closeContentBatch。
+ *
+ * `auditMode`：
+ * - `"self_audit"`（REST 缺省）：沿用 `auditedWriteFile` / 终态来源 `schema_manifest_append_api`；
+ * - `"caller_owned"`（MCP）：不写任何 `config_change_log` 行（由 `ops-audit.ts` 单一归口），
+ *   仅落盘文件与 release/journal。
+ *
  * 追加属 Manifest 新增表操作，不创建既有表编辑的 TableYamlVersionSnapshot。
+ */
+export async function writeSchemaManifestAppendLocked(
+  projectRoot: string,
+  conn: string,
+  schema: string,
+  table: string,
+  plan: SchemaAppendPlan,
+  actor?: TrustedActor,
+  options: { auditMode?: SchemaAppendAuditMode } = {}
+): Promise<void> {
+  const auditMode = options.auditMode ?? "self_audit";
+  const { relPath, proposedYaml, diff } = plan;
+  await withDisplayWriteBarrier(["D"], async (token) => {
+    expandDisplayWrite(token, await scopesForSourceFiles(projectRoot, [{ filePath: relPath }]));
+    await withPublishCoordinator(
+      "semantic_table_append",
+      async () => {
+        // REQ-0246 — 发布互斥临界区内二次执行同一门禁（先于 promoting/journal）。
+        await runSourceWriteGates({
+          projectRoot,
+          connectionId: conn,
+          sourceName: table,
+          manifestTable: plan.node,
+          overlay: await readYamlRecordIfPresent(
+            projectRoot,
+            path.posix.join("semantic-layer", conn, `${table}.yaml`)
+          )
+        });
+        const opened = await openPromotingContentRelease({
+          projectRoot,
+          actor: actor?.actorId ?? "local-admin",
+          targets: [
+            {
+              targetPath: relPath,
+              expectedNewDigest: createHash("sha256").update(proposedYaml, "utf8").digest("hex"),
+              assetKind: "manifest",
+              identity: { connectionId: conn, schema, table }
+            }
+          ]
+        });
+        const journal = await createRecoveryJournal(projectRoot, {
+          releaseId: opened.releaseId,
+          operationId: opened.releaseId,
+          actor: actor?.actorId ?? "local-admin",
+          instanceId: await readOrCreateSemanticInstanceId(projectRoot),
+          targets: [
+            {
+              targetPath: relPath,
+              identity: { connectionId: conn, schema, table },
+              newContent: proposedYaml
+            }
+          ]
+        });
+        try {
+          await auditedWriteFile(projectRoot, relPath, proposedYaml, {
+            enabled: auditMode === "self_audit",
+            changeType: "semantic_table_append",
+            assetKind: "semantic",
+            ...auditActorFields(actor),
+            source: "schema_manifest_append_api",
+            targetId: `${conn}:${schema}:${table}`,
+            diff,
+            operation: "append"
+          });
+          await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
+          await closeContentBatch(projectRoot, {
+            releaseId: opened.releaseId,
+            attemptId: opened.attemptId,
+            actor: actor?.actorId ?? "local-admin",
+            journalId: journal.journalId,
+            changeType: "semantic_table_append_terminal",
+            source: "schema_manifest_append_api",
+            targetId: `${conn}:${schema}:${table}`,
+            operation: "append_terminal",
+            newSummary: {
+              connectionId: conn,
+              schema,
+              table,
+              fileCount: 1,
+              warningCodes: plan.warnings.map((warning) => warning.code)
+            },
+            skipAudit: auditMode === "caller_owned"
+          });
+        } catch (error) {
+          await failContentBatch(projectRoot, {
+            releaseId: opened.releaseId,
+            journalId: journal.journalId,
+            keepLandedWrites: true
+          });
+          throw error;
+        }
+      },
+      { projectRoot }
+    );
+  });
+}
+
+/**
+ * 外层加锁包装（REST `POST /api/schema-manifests/:conn/:schema/tables` 等既有入口）：
+ * `withKtxYamlWriteLock → writeSchemaManifestAppendLocked`。缺省 `auditMode: "self_audit"`。
  */
 export async function writeSchemaManifestAppend(
   projectRoot: string,
@@ -233,91 +350,12 @@ export async function writeSchemaManifestAppend(
   schema: string,
   table: string,
   plan: SchemaAppendPlan,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  options: { auditMode?: SchemaAppendAuditMode } = {}
 ): Promise<void> {
-  const { relPath, proposedYaml, diff } = plan;
   await withKtxYamlWriteLock(() =>
-    withDisplayWriteBarrier(["D"], async (token) => {
-      expandDisplayWrite(token, await scopesForSourceFiles(projectRoot, [{ filePath: relPath }]));
-      await withPublishCoordinator(
-        "semantic_table_append",
-        async () => {
-          // REQ-0246 — 发布互斥临界区内二次执行同一门禁（先于 promoting/journal）。
-          await runSourceWriteGates({
-            projectRoot,
-            connectionId: conn,
-            sourceName: table,
-            manifestTable: plan.node,
-            overlay: await readYamlRecordIfPresent(
-              projectRoot,
-              path.posix.join("semantic-layer", conn, `${table}.yaml`)
-            )
-          });
-          const opened = await openPromotingContentRelease({
-            projectRoot,
-            actor: actor?.actorId ?? "local-admin",
-            targets: [
-              {
-                targetPath: relPath,
-                expectedNewDigest: createHash("sha256").update(proposedYaml, "utf8").digest("hex"),
-                assetKind: "manifest",
-                identity: { connectionId: conn, schema, table }
-              }
-            ]
-          });
-          const journal = await createRecoveryJournal(projectRoot, {
-            releaseId: opened.releaseId,
-            operationId: opened.releaseId,
-            actor: actor?.actorId ?? "local-admin",
-            instanceId: await readOrCreateSemanticInstanceId(projectRoot),
-            targets: [
-              {
-                targetPath: relPath,
-                identity: { connectionId: conn, schema, table },
-                newContent: proposedYaml
-              }
-            ]
-          });
-          try {
-            await auditedWriteFile(projectRoot, relPath, proposedYaml, {
-              enabled: true,
-              changeType: "semantic_table_append",
-              assetKind: "semantic",
-              ...auditActorFields(actor),
-              source: "schema_manifest_append_api",
-              targetId: `${conn}:${schema}:${table}`,
-              diff,
-              operation: "append"
-            });
-            await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
-            await closeContentBatch(projectRoot, {
-              releaseId: opened.releaseId,
-              attemptId: opened.attemptId,
-              actor: actor?.actorId ?? "local-admin",
-              journalId: journal.journalId,
-              changeType: "semantic_table_append_terminal",
-              source: "schema_manifest_append_api",
-              targetId: `${conn}:${schema}:${table}`,
-              operation: "append_terminal",
-              newSummary: {
-                connectionId: conn,
-                schema,
-                table,
-                fileCount: 1,
-                warningCodes: plan.warnings.map((warning) => warning.code)
-              }
-            });
-          } catch (error) {
-            await failContentBatch(projectRoot, {
-              releaseId: opened.releaseId,
-              journalId: journal.journalId,
-              keepLandedWrites: true
-            });
-            throw error;
-          }
-        },
-        { projectRoot }
-      );
+    writeSchemaManifestAppendLocked(projectRoot, conn, schema, table, plan, actor, {
+      auditMode: options.auditMode ?? "self_audit"
     })
   );
 }

@@ -484,6 +484,26 @@ export async function listTableYamlVersions(
   };
 }
 
+/**
+ * REQ-0264 — 单连接下全部表的 overlay 版本计数（一次读索引），供 `list` 视图
+ * 高效填充 `overlay_version_count`，避免逐表重复读盘。
+ *
+ * 返回 key 为 `${schema}/${table}`（与索引 key 的 `conn/schema/table` 一致）。
+ */
+export async function listTableYamlVersionCounts(
+  projectRoot: string,
+  conn: string
+): Promise<Map<string, number>> {
+  const index = await readIndex(projectRoot);
+  const counts = new Map<string, number>();
+  for (const [key, table] of Object.entries(index.tables)) {
+    const parts = key.split("/");
+    if (parts.length !== 3 || parts[0] !== conn) continue;
+    counts.set(`${parts[1]}/${parts[2]}`, table.versions.length);
+  }
+  return counts;
+}
+
 async function readVersionEntry(
   projectRoot: string,
   conn: string,
