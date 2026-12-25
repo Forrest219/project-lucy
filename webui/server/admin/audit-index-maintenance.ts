@@ -22,6 +22,8 @@ export const TS_DURATION_INDEX_NAME = "idx_al_ts_duration";
 export const PROBE_TURN_INDEX_NAME = "idx_al_probe_turn";
 export const PROBE_ID_INDEX_NAME = "idx_al_probe_id";
 export const TRACE_COVER_INDEX_NAME = "idx_al_trace_cover";
+/** REQ-0314 T7: bounded-window `/api/admin/audit/sources` GROUP BY index. */
+export const SOURCES_TS_INDEX_NAME = "idx_als_ts";
 
 export type AuditTraceIndexDefinition = { name: string; sql: string };
 
@@ -52,6 +54,14 @@ export const AUDIT_TRACE_INDEX_NAMES: readonly string[] = AUDIT_TRACE_INDEX_DEFI
   (definition) => definition.name
 );
 
+/** REQ-0314 T7: separate sources-table index list (kept out of trace index names for compat). */
+export const AUDIT_SOURCES_INDEX_DEFINITIONS: readonly AuditTraceIndexDefinition[] = [
+  {
+    name: SOURCES_TS_INDEX_NAME,
+    sql: `CREATE INDEX IF NOT EXISTS ${SOURCES_TS_INDEX_NAME} ON access_log_sources(ts)`
+  }
+];
+
 const SMALL_DB_ROW_THRESHOLD = 50_000;
 const scheduledPaths = new Set<string>();
 
@@ -76,7 +86,14 @@ function indexExists(database: Database.Database, name: string): boolean {
 }
 
 function missingTraceIndexes(database: Database.Database): AuditTraceIndexDefinition[] {
-  return AUDIT_TRACE_INDEX_DEFINITIONS.filter((definition) => !indexExists(database, definition.name));
+  const traceMissing = AUDIT_TRACE_INDEX_DEFINITIONS.filter(
+    (definition) => !indexExists(database, definition.name)
+  );
+  if (!tableExists(database, "access_log_sources")) return traceMissing;
+  const sourcesMissing = AUDIT_SOURCES_INDEX_DEFINITIONS.filter(
+    (definition) => !indexExists(database, definition.name)
+  );
+  return [...traceMissing, ...sourcesMissing];
 }
 
 function exceedsSmallThreshold(database: Database.Database): boolean {

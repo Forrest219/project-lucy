@@ -126,6 +126,24 @@ function errorMessageOf(error: unknown): string {
   return "访问关系图加载失败";
 }
 
+/** 图列截断披露里的节点类型中文名（与 accessMapNodeKindLabel 同口径）。 */
+function columnKindLabel(column: string): string {
+  switch (column) {
+    case "agent":
+      return "Agent";
+    case "role":
+      return "角色";
+    case "connection":
+      return "连接";
+    case "schema":
+      return "Schema";
+    case "table":
+      return "表";
+    default:
+      return column;
+  }
+}
+
 type ResidentLineProps = {
   meta: AccessMapMeta;
   inquiryKindValue: AccessMapInquiryKindFilter;
@@ -227,7 +245,32 @@ function TableViewBody({
   }
 
   return (
-    <AccessMapTable detail={detail} nodes={response.nodes} onPageChange={onPageChange} />
+    <>
+      {detail.truncated ? (
+        <div
+          className="pl-notice pl-notice--warning"
+          role="status"
+          data-testid="access-map-detail-truncation-notice"
+        >
+          <p className="text-sm">
+            小时明细共匹配{" "}
+            <span className="tabular-nums notranslate" translate="no">
+              {detail.totalCount ?? detail.totalRowCount}
+            </span>{" "}
+            条，超过单页上限{" "}
+            <span className="tabular-nums notranslate" translate="no">
+              {detail.cap ?? detail.limit}
+            </span>{" "}
+            条，已按上限截断显示：当前页展示{" "}
+            <span className="tabular-nums notranslate" translate="no">
+              {detail.displayedCount ?? detail.rows.length}
+            </span>{" "}
+            条。
+          </p>
+        </div>
+      ) : null}
+      <AccessMapTable detail={detail} nodes={response.nodes} onPageChange={onPageChange} />
+    </>
   );
 }
 
@@ -334,6 +377,13 @@ export function AccessMap() {
   };
 
   const grantUnavailable = response?.meta.grant.state === "unavailable";
+  const truncationColumns = response?.meta.truncation?.columns ?? [];
+  const columnTruncationActive =
+    response?.meta.truncation?.truncated === true ||
+    (response?.truncated === true &&
+      response.meta.truncation === undefined &&
+      response.detail?.truncated !== true);
+  const columnTruncationCap = truncationColumns[0]?.cap ?? 24;
   const hasScopeFilter = Boolean(
     get("agent") || get("role") || get("connection") || get("table")
   );
@@ -618,6 +668,14 @@ export function AccessMap() {
           <p className="mt-1 text-xs text-fg-muted">
             URL 参数非法时不会静默纠正；请修正参数后重试。
           </p>
+          <button
+            type="button"
+            className="pl-btn pl-btn--ghost mt-2 text-xs"
+            data-testid="access-map-error-retry"
+            onClick={() => void query.refetch()}
+          >
+            重试
+          </button>
         </div>
       ) : null}
 
@@ -648,6 +706,46 @@ export function AccessMap() {
 
       {response && !grantUnavailable ? (
         <>
+          {columnTruncationActive ? (
+            <div
+              className="pl-notice pl-notice--warning"
+              role="status"
+              data-testid="access-map-truncation-notice"
+            >
+              <p className="text-sm">
+                图列节点超过上限（每列最多{" "}
+                <span className="tabular-nums notranslate" translate="no">
+                  {columnTruncationCap}
+                </span>{" "}
+                个），已折叠并截断显示：
+                {truncationColumns.length > 0 ? (
+                  truncationColumns.map((column, index) => (
+                    <span key={`${column.column}-${column.depth ?? index}`}>
+                      {index > 0 ? "；" : ""}
+                      {columnKindLabel(column.column)} 实际{" "}
+                      <span className="tabular-nums notranslate" translate="no">
+                        {column.totalCount}
+                      </span>{" "}
+                      个，显示{" "}
+                      <span className="tabular-nums notranslate" translate="no">
+                        {column.displayedCount}
+                      </span>{" "}
+                      个（上限{" "}
+                      <span className="tabular-nums notranslate" translate="no">
+                        {column.cap}
+                      </span>{" "}
+                      个）
+                    </span>
+                  ))
+                ) : (
+                  <span>
+                    部分节点已并入「其他」，完整计数请查看节点统计。
+                  </span>
+                )}
+              </p>
+            </div>
+          ) : null}
+
           <div className="pl-admin-tabbar" role="tablist" aria-label="访问关系图视图">
             <button
               type="button"

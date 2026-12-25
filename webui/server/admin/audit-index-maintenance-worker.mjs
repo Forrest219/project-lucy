@@ -8,6 +8,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import Database from "better-sqlite3";
 
 const INDEX_DEFINITIONS = {
+  idx_als_ts: `CREATE INDEX IF NOT EXISTS idx_als_ts ON access_log_sources(ts)`,
   idx_al_access_class_ts: `CREATE INDEX IF NOT EXISTS idx_al_access_class_ts ON access_log(call_access_class, ts)`,
   idx_al_ts_duration: `CREATE INDEX IF NOT EXISTS idx_al_ts_duration ON access_log(ts, duration_ms)`,
   idx_al_probe_turn: `CREATE INDEX IF NOT EXISTS idx_al_probe_turn ON access_log(lucy_turn_id, id) WHERE call_access_class = 'probe'`,

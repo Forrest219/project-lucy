@@ -10,6 +10,9 @@ import { queryDailyQuestionKpi, unavailableQuestionKpi, type QuestionKpiPayload 
 import { resolveRoleIds } from "../proxy/acl.js";
 import { getAccessConfig } from "../proxy/identity.js";
 import { createAccessMapCache } from "./access-map-cache.js";
+import { runGovernanceAgentP95Core } from "./governance-agent-p95-core.js";
+import { runGovernanceAgentP95InWorker } from "./governance-agent-p95-worker-client.js";
+import { withHeavyWorkPermit } from "../runtime/heavy-work-capacity.js";
 
 type RoleConfig = {
   description?: string;
@@ -230,6 +233,7 @@ export function resetGovernanceUsageCachesForTests(): void {
   agentsFullCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
   agentsRankCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
   tokensCache = createAccessMapCache({ ttlMs: GOVERNANCE_CACHE_TTL_MS });
+  agentP95Cache.clear();
 }
 
 /**
@@ -515,43 +519,85 @@ async function queryAgentWindowStats(hours: number): Promise<Map<string, AgentWi
   return result;
 }
 
-/** REQ-0173 T06. Per-Agent nearest-rank P95 of Default Usage calls in one SQLite snapshot. */
+/** REQ-0314 T9: per-Agent P95 cache (>=30s TTL, bounded 32 entries, keyed by dbPath + hours). */
+export const AGENT_P95_CACHE_TTL_MS = 30_000;
+const AGENT_P95_CACHE_MAX = 32;
+const agentP95Cache = new Map<string, { data: Map<string, number>; expiresAt: number }>();
+
+function getAgentP95Cache(key: string): Map<string, number> | null {
+  const slot = agentP95Cache.get(key);
+  if (!slot) return null;
+  if (Date.now() > slot.expiresAt) {
+    agentP95Cache.delete(key);
+    return null;
+  }
+  return new Map(slot.data);
+}
+
+function setAgentP95Cache(key: string, data: Map<string, number>): void {
+  const now = Date.now();
+  for (const [slotKey, slot] of agentP95Cache) {
+    if (now > slot.expiresAt) agentP95Cache.delete(slotKey);
+  }
+  while (agentP95Cache.size >= AGENT_P95_CACHE_MAX) {
+    const oldest = agentP95Cache.keys().next().value;
+    if (oldest === undefined) break;
+    agentP95Cache.delete(oldest);
+  }
+  agentP95Cache.set(key, { data: new Map(data), expiresAt: now + AGENT_P95_CACHE_TTL_MS });
+}
+
+/** REQ-0173 T06 + REQ-0314 T9. Per-Agent nearest-rank P95 of Default Usage calls in one SQLite snapshot.
+ * Offloaded to a read-only Worker on file-backed DBs and cached for >=30s. */
 async function queryAgentP95LatencyMs(hours: number): Promise<Map<string, number>> {
   const result = new Map<string, number>();
   const win = buildMetricWindow(hours);
+  let db: Awaited<ReturnType<typeof getAuditDb>>;
   try {
-    const db = await getAuditDb();
-    // Both windows use the same ordering so SQLite can share the sort.
-    // Integer division makes n - floor(n / 20) equal to ceil(n * 0.95).
-    const rows = db.prepare(`
-      SELECT user_id, duration_ms
-      FROM (
-        SELECT
-          user_id,
-          duration_ms,
-          ROW_NUMBER() OVER (
-            PARTITION BY user_id
-            ORDER BY duration_ms ASC
-          ) AS duration_rank,
-          COUNT(*) OVER (
-            PARTITION BY user_id ORDER BY duration_ms ASC
-            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-          ) AS window_calls
-        FROM access_log
-        WHERE ts >= ? AND ts < ?
-          AND user_id IS NOT NULL
-          AND user_id != ''
-          AND ${DEFAULT_USAGE_CONDITION}
-      )
-      WHERE duration_rank = window_calls - window_calls / 20
-    `).all(win.startIso, win.endIso) as Array<{ user_id: string; duration_ms: number | null }>;
-    for (const row of rows) {
-      result.set(row.user_id, row.duration_ms ?? 0);
-    }
+    db = await getAuditDb();
   } catch {
-    // empty map
+    return result;
   }
-  return result;
+  const rawPath =
+    (db as unknown as { name?: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
+  const isMemoryDb =
+    !rawPath ||
+    rawPath === ":memory:" ||
+    Boolean((db as unknown as { memory?: unknown }).memory);
+  const cacheKey = `${rawPath}|${hours}`;
+  const cached = getAgentP95Cache(cacheKey);
+  if (cached) return cached;
+  const input = { startIso: win.startIso, endIso: win.endIso };
+  const collect = (
+    rows: Array<{ user_id: string; duration_ms: number | null }>
+  ): Map<string, number> => {
+    const map = new Map<string, number>();
+    for (const row of rows) map.set(row.user_id, row.duration_ms ?? 0);
+    return map;
+  };
+  try {
+    const rows = isMemoryDb
+      ? runGovernanceAgentP95Core(input, db)
+      : await withHeavyWorkPermit({
+          class: "audit_summary",
+          identity: "governance-agent-p95",
+          deadlineMs: 5_000,
+          run: () => runGovernanceAgentP95InWorker(rawPath, input)
+        });
+    const map = collect(rows);
+    setAgentP95Cache(cacheKey, map);
+    return map;
+  } catch {
+    // Graceful fallback: same read-only core in-process (never throws to caller).
+    try {
+      const rows = runGovernanceAgentP95Core(input, db);
+      const map = collect(rows);
+      setAgentP95Cache(cacheKey, map);
+      return map;
+    } catch {
+      return result;
+    }
+  }
 }
 
 async function queryAgentTopDeniedReasons(hours: number): Promise<Map<string, string>> {
@@ -1074,10 +1120,21 @@ async function buildAgentsRankPayload(hours: number, limit: number) {
 
 export function registerGovernanceObservabilityRoutes(app: FastifyInstance): void {
   app.get<{ Querystring: { hours?: string } }>("/api/admin/governance/overview", async (request) => {
-    const hours = boundedHours(request.query.hours ?? String(DEFAULT_HOURS));
+    const rawHours = request.query.hours ?? String(DEFAULT_HOURS);
+    const requested = Number(rawHours);
+    const windowClamped = Number.isFinite(requested) && requested > MAX_HOURS;
+    const hours = boundedHours(rawHours);
     const scope = await governanceCacheScope();
     const run = await overviewCache.run(`${scope}:overview:${hours}`, () => buildOverviewPayload(hours));
-    return run.response;
+    const response = run.response as { ok?: boolean; data?: Record<string, unknown> } | null;
+    if (response && typeof response === "object" && response.data && typeof response.data === "object") {
+      // REQ-0314 SC-12: explicit clamp disclosure (never silently shrink hours).
+      return {
+        ...response,
+        data: { ...response.data, windowClamped, effectiveHours: hours }
+      };
+    }
+    return response;
   });
 
   app.get<{ Querystring: { hours?: string; limit?: string; projection?: string } }>("/api/admin/governance/agents", async (request) => {

@@ -1,0 +1,1323 @@
+/**
+ * REQ-0314 PR2 (Wave 3) — site-wide large-window guardrails (T6–T9) tests.
+ */
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import os from "node:os";
+import path from "node:path";
+import Database from "better-sqlite3";
+import request from "supertest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildServer } from "../index";
+import {
+  getAuditDb,
+  resetAuditDbForTests,
+  resetAuditSourcesCacheForTests,
+  resolveAuditSourcesWindow
+} from "../admin/audit.js";
+import { closeAuditDb, writeAccessLogSources, writeConversationTurn, writeLog } from "../proxy/audit.js";
+import {
+  buildBandED,
+  resolveTurn,
+  resolveTurnsBatch
+} from "../admin/access-map-echo.js";
+import {
+  buildAccessMap,
+  buildGrantLayer,
+  COLUMN_NODE_CAP,
+  createAdminAccessMapProvider,
+  foldAccessMapGraph,
+  type AccessMapGrantSide,
+  type AccessMapQuery
+} from "../admin/access-map.js";
+import {
+  ACCESS_MAP_DETAIL_MAX_LIMIT,
+  pageHourlyDetail,
+  type HourlyDetailBucket
+} from "../admin/access-map-hourly-detail.js";
+import { resetAccessMapReadWorkerForTests } from "../admin/access-map-read-worker-client.js";
+import {
+  AUDIT_SOURCES_LEGACY_SQL,
+  AUDIT_SOURCES_RECORDED_SQL
+} from "../admin/audit-sources-core.js";
+import {
+  createStreamingStoredZip,
+  crc32,
+  sha256Hex,
+  ZipSizeLimitExceededError
+} from "../proxy/zip-store.js";
+import { auditTurnExportBatches } from "../admin/audit.js";
+import { buildExportPackV2 } from "../admin/audit-export-v2.js";
+import { clientFamily } from "../eval/monitor.js";
+import { resetEvalDb } from "../eval/db.js";
+import {
+  AGENT_P95_CACHE_TTL_MS,
+  resetGovernanceUsageCachesForTests
+} from "../admin/governance-observability.js";
+import {
+  GOVERNANCE_AGENT_P95_SQL,
+  runGovernanceAgentP95Core
+} from "../admin/governance-agent-p95-core.js";
+import {
+  ACCESS_LOG_SELECT_COLUMNS,
+  accumulateAsOfProofForBatches,
+  collectUnplaceableRowIdsBatched,
+  iterateAccessLogRowsBatched,
+  proveAsOfSForSelection,
+  selectAccessLogRows,
+  selectAccessLogRowsBatched,
+  type AccessLogRow
+} from "../admin/reconciliation.js";
+import type { ReconciliationContext } from "../admin/reconciliation-context.js";
+
+function parseStoredZipEntries(zip: Buffer): Map<string, Buffer> {
+  const entries = new Map<string, Buffer>();
+  let offset = 0;
+  while (offset + 30 <= zip.length && zip.readUInt32LE(offset) === 0x04034b50) {
+    const size = zip.readUInt32LE(offset + 18);
+    const nameLength = zip.readUInt16LE(offset + 26);
+    const extraLength = zip.readUInt16LE(offset + 28);
+    const nameStart = offset + 30;
+    const dataStart = nameStart + nameLength + extraLength;
+    const name = zip.subarray(nameStart, nameStart + nameLength).toString("utf8");
+    entries.set(name, zip.subarray(dataStart, dataStart + size));
+    offset = dataStart + size;
+  }
+  return entries;
+}
+
+function parseCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let current = "";
+  let quoted = false;
+  for (let index = 0; index < line.length; index += 1) {
+    const char = line[index];
+    if (char === '"') {
+      if (quoted && line[index + 1] === '"') {
+        current += '"';
+        index += 1;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (char === "," && !quoted) {
+      cells.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  cells.push(current);
+  return cells;
+}
+
+// ─── T6 fixtures ────────────────────────────────────────────────────────────
+
+function createAccessMapDb(): Database.Database {
+  const db = new Database(":memory:");
+  db.exec(`
+    CREATE TABLE access_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ts TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      matched_role_id TEXT,
+      role_ids TEXT,
+      token_label TEXT,
+      tool TEXT NOT NULL DEFAULT 'lucy_query',
+      lucy_turn_id TEXT,
+      eval_mark INTEGER,
+      args_summary TEXT,
+      outcome TEXT NOT NULL,
+      permission_snapshot_hash TEXT,
+      capability_digest TEXT,
+      association_status TEXT
+    );
+    CREATE TABLE conversation_turns (
+      turn_id TEXT PRIMARY KEY,
+      question_source TEXT NOT NULL,
+      question_summary TEXT
+    );
+    CREATE TABLE inferred_turns (
+      inferred_turn_id TEXT PRIMARY KEY,
+      question_summary TEXT
+    );
+    CREATE TABLE inferred_turn_access_logs (
+      inferred_turn_id TEXT NOT NULL,
+      access_log_id INTEGER NOT NULL,
+      PRIMARY KEY(inferred_turn_id, access_log_id)
+    );
+    CREATE TABLE access_log_sources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      access_log_id INTEGER NOT NULL,
+      connection_id TEXT,
+      schema_name TEXT,
+      source_name TEXT
+    );
+    CREATE TABLE permission_snapshots (
+      hash TEXT PRIMARY KEY,
+      roles_json TEXT,
+      resolved_json TEXT,
+      capability_digest TEXT
+    );
+  `);
+  return db;
+}
+
+function seedAccessMapRows(db: Database.Database, count: number): void {
+  const insertTurn = db.prepare(
+    `INSERT INTO conversation_turns (turn_id, question_source, question_summary) VALUES (?, 'reported_tool', ?)`
+  );
+  const insertInferred = db.prepare(
+    `INSERT INTO inferred_turns (inferred_turn_id, question_summary) VALUES (?, ?)`
+  );
+  const insertLink = db.prepare(
+    `INSERT INTO inferred_turn_access_logs (inferred_turn_id, access_log_id) VALUES (?, ?)`
+  );
+  const insertLog = db.prepare(
+    `INSERT INTO access_log (ts, user_id, matched_role_id, role_ids, token_label, tool, outcome,
+       permission_snapshot_hash, capability_digest, association_status, lucy_turn_id)
+     VALUES ('2026-10-19T00:00:00.000Z', 'agent_a', 'role_reader', NULL, 'p0-demo', 'lucy_query', 'allow',
+       'snap-1', 'cap-1', 'confirmed', ?)`
+  );
+  const insertSource = db.prepare(
+    `INSERT INTO access_log_sources (access_log_id, connection_id, schema_name, source_name) VALUES (?, 'mysql_main', 'finance', 'orders')`
+  );
+  db.transaction(() => {
+    for (let index = 0; index < count; index += 1) {
+      if (index < 430) {
+        const turnId = `turn_${index}`;
+        insertTurn.run(turnId, `question ${index}`);
+        const id = Number(insertLog.run(turnId).lastInsertRowid);
+        insertSource.run(id);
+      } else {
+        const inferredId = `inf_${index}`;
+        insertInferred.run(inferredId, `inferred ${index}`);
+        const id = Number(insertLog.run(null).lastInsertRowid);
+        insertLink.run(inferredId, id);
+        insertSource.run(id);
+      }
+    }
+  })();
+  db.prepare(
+    `INSERT INTO permission_snapshots (hash, roles_json, resolved_json, capability_digest) VALUES ('snap-1', '{}', '{}', 'cap-1')`
+  ).run();
+}
+
+function manyAgentsGrantSide(count: number): AccessMapGrantSide {
+  return {
+    state: "ok",
+    problem: null,
+    failures: [],
+    identity: {
+      configVersion: "cfg",
+      policyVersion: "pol",
+      sourceMapVersion: "smap",
+      capabilityDigest: "cap"
+    },
+    agents: Array.from({ length: count }, (_, index) => ({
+      id: `agent_${String(index).padStart(2, "0")}`,
+      name: `Agent ${index}`,
+      enabled: true,
+      roleIds: ["role_reader"],
+      tokens: []
+    })),
+    contributions: Array.from({ length: count }, (_, index) => ({
+      agentId: `agent_${String(index).padStart(2, "0")}`,
+      roleId: "role_reader",
+      sources: [
+        {
+          connectionId: "mysql_main",
+          schema: "finance",
+          sourceName: "orders",
+          physicalTable: "finance.orders"
+        }
+      ]
+    })),
+    orphanGrants: 0,
+    enabledConnections: ["mysql_main"]
+  };
+}
+
+describe("T6 — /admin/access-map N+1 elimination, worker isolation, truncation", () => {
+  it("resolveTurnsBatch is O(chunks) SQL and 100% equivalent to resolveTurn", () => {
+    const db = createAccessMapDb();
+    seedAccessMapRows(db, 450);
+    const rows = db
+      .prepare(
+        `SELECT id, lucy_turn_id, (SELECT inferred_turn_id FROM inferred_turn_access_logs l WHERE l.access_log_id = access_log.id LIMIT 1) AS inferred
+           FROM access_log ORDER BY id ASC`
+      )
+      .all() as Array<{ id: number; lucy_turn_id: string | null; inferred: string | null }>;
+    const input = rows.map((row) => ({ id: String(row.id), lucyTurnId: row.lucy_turn_id }));
+    let prepares = 0;
+    const counting = {
+      prepare(sql: string) {
+        prepares += 1;
+        return db.prepare(sql);
+      }
+    };
+    const batch = resolveTurnsBatch(input, counting as unknown as typeof db);
+    expect(batch.size).toBe(450);
+    // 430 explicit turns = 2 chunks; 20 inferred rows = 1 link chunk + 1 turn chunk.
+    expect(prepares).toBeLessThanOrEqual(6);
+    for (const row of input) {
+      expect(batch.get(row.id)).toEqual(resolveTurn(row, db));
+    }
+    // Missing turn ids resolve to null exactly like resolveTurn.
+    const missing = resolveTurnsBatch(
+      [{ id: "99999", lucyTurnId: null }, { id: "1", lucyTurnId: "missing_turn" }],
+      db
+    );
+    expect(missing.get("99999")).toBeNull();
+    expect(missing.get("1")).toBeNull();
+    db.close();
+  });
+
+  it("provider loadAccessSide resolves all inquiryKind via batch, not per-row N+1", async () => {
+    const db = createAccessMapDb();
+    seedAccessMapRows(db, 450);
+    let prepares = 0;
+    const counting = {
+      prepare(sql: string) {
+        prepares += 1;
+        return db.prepare(sql);
+      }
+    };
+    const provider = createAdminAccessMapProvider({
+      openAuditDb: async () => counting,
+      ensureInquiryRebuild: async () => undefined
+    });
+    const access = await provider.loadAccessSide({
+      window: {
+        startIso: "2026-10-18T00:00:00.000Z",
+        endIso: "2026-10-25T00:00:00.000Z",
+        asOf: "2026-10-25T00:00:00.000Z"
+      },
+      trust: "confirmed",
+      tokenLabel: null,
+      inquiryKind: "all",
+      accessGrade: "all"
+    });
+    expect(access.state).toBe("ok");
+    if (access.state !== "ok") return;
+    expect(access.rows).toHaveLength(450);
+    expect(access.rows.every((row) => row.inquiryKind !== undefined)).toBe(true);
+    // Constant chunked query count; a per-row resolveTurn loop would be >= 450.
+    expect(prepares).toBeLessThan(40);
+    expect(access.loadSnapshot("snap-1")?.capabilityDigest).toBe("cap-1");
+    db.close();
+  });
+
+  it("buildBandED also batches turn resolution (no N+1)", async () => {
+    const db = createAccessMapDb();
+    seedAccessMapRows(db, 450);
+    let prepares = 0;
+    const counting = {
+      prepare(sql: string) {
+        prepares += 1;
+        return db.prepare(sql);
+      }
+    };
+    const result = await buildBandED(
+      {
+        window: {
+          startIso: "2026-10-18T00:00:00.000Z",
+          endIso: "2026-10-25T00:00:00.000Z"
+        },
+        trust: "confirmed",
+        inquiryKind: "management",
+        accessGrade: "all",
+        tokenLabel: null
+      },
+      counting as unknown as typeof db,
+      { ensureInquiryRebuild: async () => undefined }
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.band.B.size).toBe(450);
+    expect(prepares).toBeLessThan(10);
+    db.close();
+  });
+
+  it("offloads file-backed reads to a read-only worker with readonly+fileMustExist", async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-ampr2-worker-"));
+    const filePath = path.join(tmpDir, "audit.sqlite");
+    const fileDb = new Database(filePath);
+    try {
+      fileDb.exec(`
+        CREATE TABLE access_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ts TEXT NOT NULL, user_id TEXT NOT NULL, matched_role_id TEXT, role_ids TEXT,
+          token_label TEXT, tool TEXT NOT NULL DEFAULT 'lucy_query', lucy_turn_id TEXT,
+          eval_mark INTEGER, args_summary TEXT, outcome TEXT NOT NULL,
+          permission_snapshot_hash TEXT, capability_digest TEXT, association_status TEXT
+        );
+        CREATE TABLE conversation_turns (turn_id TEXT PRIMARY KEY, question_source TEXT, question_summary TEXT);
+        CREATE TABLE inferred_turns (inferred_turn_id TEXT PRIMARY KEY, question_summary TEXT);
+        CREATE TABLE inferred_turn_access_logs (inferred_turn_id TEXT, access_log_id INTEGER);
+        CREATE TABLE access_log_sources (id INTEGER PRIMARY KEY AUTOINCREMENT, access_log_id INTEGER, connection_id TEXT, schema_name TEXT, source_name TEXT);
+        CREATE TABLE permission_snapshots (hash TEXT PRIMARY KEY, roles_json TEXT, resolved_json TEXT, capability_digest TEXT);
+      `);
+      const ts = new Date(Date.now() - 3_600_000).toISOString();
+      for (let index = 0; index < 3; index += 1) {
+        const id = Number(
+          fileDb
+            .prepare(
+              `INSERT INTO access_log (ts, user_id, matched_role_id, token_label, tool, outcome, association_status, lucy_turn_id)
+               VALUES (?, 'agent_a', 'role_reader', 'tok', 'lucy_query', 'allow', 'confirmed', ?)`
+            )
+            .run(ts, `turn_w${index}`).lastInsertRowid
+        );
+        fileDb
+          .prepare(`INSERT INTO access_log_sources (access_log_id, connection_id, schema_name, source_name) VALUES (?, 'c', 's', 't')`)
+          .run(id);
+        fileDb
+          .prepare(`INSERT INTO conversation_turns (turn_id, question_source, question_summary) VALUES (?, 'reported_tool', 'q')`)
+          .run(`turn_w${index}`);
+      }
+      const provider = createAdminAccessMapProvider({
+        openAuditDb: async () => fileDb,
+        ensureInquiryRebuild: async () => undefined
+      });
+      const access = await provider.loadAccessSide({
+        window: {
+          startIso: new Date(Date.now() - 86_400_000).toISOString(),
+          endIso: new Date(Date.now() + 60_000).toISOString(),
+          asOf: new Date().toISOString()
+        },
+        trust: "confirmed",
+        tokenLabel: null,
+        inquiryKind: "all",
+        accessGrade: "all"
+      });
+      expect(access.state).toBe("ok");
+      if (access.state !== "ok") return;
+      expect(access.rows).toHaveLength(3);
+      // Worker boundary contract: source must open readonly fileMustExist and carry no secrets.
+      const workerSource = await readFile(
+        fileURLToPath(new URL("../admin/access-map-read-worker.mjs", import.meta.url)),
+        "utf8"
+      );
+      expect(workerSource).toContain("readonly: true");
+      expect(workerSource).toContain("fileMustExist: true");
+      expect(workerSource).toContain("busy_timeout = 4000");
+      expect(workerSource).not.toContain("../security/");
+      expect(workerSource).not.toContain("writeFile");
+    } finally {
+      await resetAccessMapReadWorkerForTests();
+      fileDb.close();
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("hourly detail discloses truncation at ACCESS_MAP_DETAIL_MAX_LIMIT with exact totals", () => {
+    const buckets: HourlyDetailBucket[] = [];
+    for (let index = 0; index < ACCESS_MAP_DETAIL_MAX_LIMIT + 1; index += 1) {
+      buckets.push({
+        meta: {
+          hour: "2026-10-19T10:00:00+08:00",
+          agentId: `agent_${index}`,
+          roleId: "role_reader",
+          connectionId: "mysql_main",
+          schema: "finance",
+          table: "orders",
+          inquiryKind: null,
+          accessGrade: "query"
+        },
+        allow: new Set([`call_${index}`]),
+        deny: new Set()
+      });
+    }
+    const truncated = pageHourlyDetail(buckets, {
+      limit: ACCESS_MAP_DETAIL_MAX_LIMIT,
+      offset: 0
+    });
+    expect(truncated.truncated).toBe(true);
+    expect(truncated.totalCount).toBe(ACCESS_MAP_DETAIL_MAX_LIMIT + 1);
+    expect(truncated.totalRowCount).toBe(ACCESS_MAP_DETAIL_MAX_LIMIT + 1);
+    expect(truncated.cap).toBe(ACCESS_MAP_DETAIL_MAX_LIMIT);
+    expect(truncated.limit).toBe(ACCESS_MAP_DETAIL_MAX_LIMIT);
+    expect(truncated.displayedCount).toBe(ACCESS_MAP_DETAIL_MAX_LIMIT);
+    expect(truncated.rows).toHaveLength(ACCESS_MAP_DETAIL_MAX_LIMIT);
+    expect(truncated.hasMore).toBe(true);
+
+    const small = pageHourlyDetail(buckets.slice(0, 5), {
+      limit: ACCESS_MAP_DETAIL_MAX_LIMIT,
+      offset: 0
+    });
+    expect(small.truncated).toBe(false);
+    expect(small.totalCount).toBe(5);
+  });
+
+  it("graph column cap discloses truncated=true with total/displayed/cap and propagates to response", async () => {
+    const side = manyAgentsGrantSide(42);
+    const layer = buildGrantLayer({ side, withSchema: false });
+    const folded = foldAccessMapGraph({
+      nodes: [...layer.nodes.values()],
+      edges: [...layer.edges.values()]
+    });
+    expect(COLUMN_NODE_CAP).toBe(24);
+    expect(folded.columnTruncation.truncated).toBe(true);
+    expect(folded.columnTruncation.columns[0]).toMatchObject({
+      column: "agent",
+      totalCount: 42,
+      displayedCount: 24,
+      cap: 24
+    });
+
+    const query: AccessMapQuery = {
+      agent: null,
+      role: null,
+      token: null,
+      table: null,
+      connection: null,
+      window: "168h",
+      layer: "flat",
+      trust: "confirmed",
+      inquiryKind: "all",
+      accessGrade: "all",
+      view: "map",
+      focus: null,
+      detailLimit: 200,
+      detailOffset: 0
+    };
+    const response = await buildAccessMap(
+      {
+        loadGrantSide: async () => side,
+        loadAccessSide: async () => ({ state: "unavailable", reason: "stub" })
+      },
+      query
+    );
+    expect(response.truncated).toBe(true);
+    expect(response.meta.truncation?.truncated).toBe(true);
+    expect(response.meta.truncation?.columns[0]?.totalCount).toBe(42);
+  });
+});
+
+// ─── T7 fixtures ────────────────────────────────────────────────────────────
+
+describe("T7 — /api/admin/audit/sources bounded window, SQL GROUP BY, cache", () => {
+  it("resolveAuditSourcesWindow defaults to 30d and enforces 31d max", () => {
+    const now = Date.UTC(2026, 11, 25, 0, 0, 0);
+    const defaulted = resolveAuditSourcesWindow({ hours: "", since: "", until: new Date(now).toISOString() });
+    expect(defaulted.ok).toBe(true);
+    if (!defaulted.ok) return;
+    expect(defaulted.window.defaulted).toBe(true);
+    expect(Date.parse(defaulted.window.until) - Date.parse(defaulted.window.since)).toBe(
+      720 * 3_600_000
+    );
+    const requestedHours = resolveAuditSourcesWindow({
+      until: new Date(now).toISOString(),
+      hours: "48"
+    });
+    expect(requestedHours.ok && requestedHours.window.defaulted).toBe(false);
+    const overflow = resolveAuditSourcesWindow({
+      until: new Date(now).toISOString(),
+      hours: String(32 * 24)
+    });
+    expect(overflow.ok).toBe(false);
+    if (overflow.ok) return;
+    expect(overflow.code).toBe("AUDIT_TIME_RANGE_EXCEEDED");
+    expect(overflow.detail).toMatchObject({ maxDays: 31 });
+    const badTs = resolveAuditSourcesWindow({ since: "not-a-date" });
+    expect(!badTs.ok && badTs.code).toBe("AUDIT_INVALID_TIMESTAMP");
+  });
+
+  it("EXPLAIN QUERY PLAN uses idx_als_ts + PK/index lookups (no full table scan)", () => {
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY, ts TEXT, outcome TEXT, tables TEXT, tool TEXT,
+        eval_mark INTEGER, args_summary TEXT, user_id TEXT, duration_ms INTEGER,
+        token_hash_prefix TEXT, client_ip TEXT
+      );
+      CREATE INDEX idx_al_ts ON access_log(ts);
+      CREATE TABLE access_log_sources (
+        id INTEGER PRIMARY KEY, access_log_id INTEGER, ts TEXT, physical_table TEXT,
+        connection_id TEXT, schema_name TEXT, source_name TEXT, user_id TEXT, tool TEXT
+      );
+      CREATE INDEX idx_als_log ON access_log_sources(access_log_id);
+      CREATE INDEX idx_als_ts ON access_log_sources(ts);
+    `);
+    const recordedPlan = db
+      .prepare(`EXPLAIN QUERY PLAN ${AUDIT_SOURCES_RECORDED_SQL}`)
+      .all("2026-01-01", "2026-01-02") as Array<{ detail: string }>;
+    const recordedText = recordedPlan.map((row) => row.detail).join(" | ");
+    expect(recordedText).toContain("idx_als_ts");
+    expect(recordedText).toContain("INTEGER PRIMARY KEY");
+    expect(recordedText).not.toMatch(/SCAN\s+access_log\b/i);
+
+    const legacyPlan = db
+      .prepare(`EXPLAIN QUERY PLAN ${AUDIT_SOURCES_LEGACY_SQL}`)
+      .all("2026-01-01", "2026-01-02") as Array<{ detail: string }>;
+    const legacyText = legacyPlan.map((row) => row.detail).join(" | ");
+    expect(legacyText).toContain("idx_al_ts");
+    expect(legacyText).toContain("idx_als_log");
+    expect(legacyText).not.toMatch(/SCAN\s+access_log\b/i);
+    db.close();
+  });
+
+  it("HTTP default window, legacy fallback, 32d rejection, and 30s cache hit", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-t7-sources-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB
+    };
+    try {
+      await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: []\n", "utf8");
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      resetAuditDbForTests();
+      closeAuditDb();
+      resetAuditSourcesCacheForTests();
+
+      const nowIso = new Date().toISOString();
+      const recordedId = await writeLog({
+        ts: nowIso,
+        userId: "u1",
+        tool: "lucy_query",
+        tables: ["dataforai.kx_fact"],
+        outcome: "ok",
+        durationMs: 5,
+        requestId: "t7-recorded"
+      });
+      await writeAccessLogSources(recordedId, nowIso, "u1", "lucy_query", [
+        {
+          connectionId: "conn_a",
+          schemaName: "dataforai",
+          sourceName: "kx_fact",
+          physicalTable: "kx_fact",
+          extractionMethod: "declared",
+          confidence: "high"
+        }
+      ]);
+      await writeLog({
+        ts: new Date(Date.now() - 60_000).toISOString(),
+        userId: "u1",
+        tool: "lucy_query",
+        tables: ["dataforai.fallback"],
+        outcome: "denied",
+        durationMs: 2,
+        requestId: "t7-legacy"
+      });
+
+      const app = buildServer();
+      await app.ready();
+      try {
+        const first = await request(app.server).get("/api/admin/audit/sources").expect(200);
+        expect(first.body.data.effectiveWindow.defaulted).toBe(true);
+        expect(first.body.data.connections).toContainEqual({ connection: "conn_a", calls: 1 });
+        expect(first.body.data.connections).toContainEqual({ connection: "unknown", calls: 1 });
+        expect(first.body.data.topTables).toContainEqual({
+          table: "conn_a.dataforai.kx_fact",
+          calls: 1,
+          denied: 0
+        });
+        expect(first.body.data.topTables).toContainEqual({
+          table: "unknown.dataforai.fallback",
+          calls: 1,
+          denied: 1
+        });
+        expect(first.body.data.tables).toEqual(first.body.data.topTables);
+
+        const started = Date.now();
+        const second = await request(app.server).get("/api/admin/audit/sources").expect(200);
+        expect(Date.now() - started).toBeLessThan(100);
+        expect(second.body.data.connections).toEqual(first.body.data.connections);
+
+        const since32 = new Date(Date.now() - 32 * 86_400_000).toISOString();
+        const tooWide = await request(app.server)
+          .get(`/api/admin/audit/sources?since=${encodeURIComponent(since32)}&until=${encodeURIComponent(nowIso)}`)
+          .expect(400);
+        expect(tooWide.body.error.code).toBe("AUDIT_TIME_RANGE_EXCEEDED");
+        expect(tooWide.body.error.detail.maxDays).toBe(31);
+        const badTs = await request(app.server)
+          .get("/api/admin/audit/sources?since=oops")
+          .expect(400);
+        expect(badTs.body.error.code).toBe("AUDIT_INVALID_TIMESTAMP");
+      } finally {
+        await app.close();
+      }
+    } finally {
+      resetAuditDbForTests();
+      closeAuditDb();
+      resetAuditSourcesCacheForTests();
+      if (saved.root === undefined) delete process.env.KTX_PROJECT_ROOT;
+      else process.env.KTX_PROJECT_ROOT = saved.root;
+      if (saved.content === undefined) delete process.env.LUCY_CONTENT_ROOT;
+      else process.env.LUCY_CONTENT_ROOT = saved.content;
+      if (saved.db === undefined) delete process.env.LUCY_AUDIT_DB;
+      else process.env.LUCY_AUDIT_DB = saved.db;
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+// ─── T8 ─────────────────────────────────────────────────────────────────────
+
+describe("T8 — streaming ZIP writer, CSV & evidence pack exports", () => {
+  it("createStreamingStoredZip produces a valid STORE ZIP with CRC32 + SHA-256 and cleanup", async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-t8-zip-"));
+    const tmpPath = path.join(tmpDir, "out.zip");
+    try {
+      const writer = await createStreamingStoredZip(tmpPath, { maxBytes: 1024 * 1024 });
+      await writer.beginFile("a.txt");
+      await writer.appendChunk("hello ");
+      await writer.appendChunk(Buffer.from("world", "utf8"));
+      const aSummary = await writer.endFile();
+      const bSummary = await writer.addFile("b.json", '{"ok":true}');
+      const finished = await writer.finish();
+      expect(aSummary.sha256).toBe(sha256Hex("hello world"));
+      expect(bSummary.sha256).toBe(sha256Hex('{"ok":true}'));
+      expect(finished.entries).toHaveLength(2);
+
+      const zip = await readFile(tmpPath);
+      const entries = parseStoredZipEntries(zip);
+      expect([...entries.keys()]).toEqual(["a.txt", "b.json"]);
+      expect(entries.get("a.txt")!.toString("utf8")).toBe("hello world");
+      expect(entries.get("b.json")!.toString("utf8")).toBe('{"ok":true}');
+      // Local header CRC32 matches incremental CRC.
+      expect(zip.readUInt32LE(14)).toBe(crc32(Buffer.from("hello world")));
+      expect(zip.readUInt32LE(18)).toBe(Buffer.byteLength("hello world"));
+      // Central directory + EOCD present.
+      expect(zip.includes(Buffer.from([0x50, 0x4b, 0x05, 0x06]))).toBe(true);
+
+      // maxBytes abort + temp cleanup on abort.
+      const tinyPath = path.join(tmpDir, "tiny.zip");
+      const tiny = await createStreamingStoredZip(tinyPath, { maxBytes: 80 });
+      await expect(tiny.addFile("big.txt", "x".repeat(200))).rejects.toBeInstanceOf(
+        ZipSizeLimitExceededError
+      );
+      await tiny.abort();
+      await expect(readFile(tinyPath)).rejects.toThrow();
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("v1 export-pack returns 200 above 10k rows, streams temp ZIP, and cleans temp files", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-t8-pack-"));
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-t8-tmp-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB,
+      tmp: process.env.LUCY_AUDIT_EXPORT_TMP_DIR,
+      maxBytes: process.env.LUCY_AUDIT_EXPORT_MAX_BYTES
+    };
+    try {
+      await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: []\n", "utf8");
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      process.env.LUCY_AUDIT_EXPORT_TMP_DIR = tmpDir;
+      delete process.env.LUCY_AUDIT_EXPORT_MAX_BYTES;
+      resetAuditDbForTests();
+      closeAuditDb();
+
+      const db = await getAuditDb();
+      const insert = db.prepare(
+        `INSERT INTO access_log (ts, user_id, tool, outcome, duration_ms, request_id)
+         VALUES (?, ?, 'lucy_query', ?, 5, ?)`
+      );
+      const now = Date.now();
+      db.transaction(() => {
+        for (let index = 0; index < 10_020; index += 1) {
+          insert.run(
+            new Date(now - index * 1000).toISOString(),
+            "large-user",
+            index % 2 === 0 ? "ok" : "denied",
+            `t8-row-${index}`
+          );
+        }
+      })();
+
+      const app = buildServer();
+      await app.ready();
+      try {
+        const response = await request(app.server)
+          .get("/api/admin/audit/export-pack?includeProtocol=1")
+          .buffer(true)
+          .parse((res, callback) => {
+            const chunks: Buffer[] = [];
+            res.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+            res.on("end", () => callback(null, Buffer.concat(chunks)));
+          });
+        expect(response.status).toBe(200);
+        const entries = parseStoredZipEntries(response.body as Buffer);
+        const manifest = JSON.parse(entries.get("manifest.json")!.toString("utf8")) as {
+          files: Array<{ name: string; sha256: string; rowCount: number }>;
+        };
+        const accessFile = manifest.files.find((file) => file.name === "access_log.csv");
+        expect(accessFile?.rowCount).toBe(10_020);
+        expect(accessFile?.sha256).toBe(sha256Hex(entries.get("access_log.csv")!));
+        expect(await readdir(tmpDir)).toEqual([]);
+
+        // 64 MiB-equivalent guard via env override → 413 + time-slicing guidance + cleanup.
+        process.env.LUCY_AUDIT_EXPORT_MAX_BYTES = "1000";
+        const tooBig = await request(app.server)
+          .get("/api/admin/audit/export-pack?includeProtocol=1")
+          .expect(413);
+        expect(tooBig.body.error.code).toBe("ERR_AUDIT_EXPORT_TOO_LARGE");
+        expect(tooBig.body.error.message).toContain("时间切片");
+        expect(await readdir(tmpDir)).toEqual([]);
+      } finally {
+        await app.close();
+      }
+    } finally {
+      resetAuditDbForTests();
+      closeAuditDb();
+      for (const [key, value] of [
+        ["KTX_PROJECT_ROOT", saved.root],
+        ["LUCY_CONTENT_ROOT", saved.content],
+        ["LUCY_AUDIT_DB", saved.db],
+        ["LUCY_AUDIT_EXPORT_TMP_DIR", saved.tmp],
+        ["LUCY_AUDIT_EXPORT_MAX_BYTES", saved.maxBytes]
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(projectRoot, { recursive: true, force: true });
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("v2 export-pack-v2 streams >10k rows with valid SHA-256 manifest and 413 on size limit", async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-t8-v2-"));
+    const savedTmp = process.env.LUCY_AUDIT_EXPORT_TMP_DIR;
+    const savedMax = process.env.LUCY_AUDIT_EXPORT_MAX_BYTES;
+    try {
+      process.env.LUCY_AUDIT_EXPORT_TMP_DIR = tmpDir;
+      delete process.env.LUCY_AUDIT_EXPORT_MAX_BYTES;
+      const db = new Database(":memory:");
+      db.exec(`
+        CREATE TABLE access_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ledger_seq INTEGER, ts TEXT NOT NULL, user_id TEXT NOT NULL, tool TEXT NOT NULL,
+          outcome TEXT, decision_reason TEXT, duration_ms INTEGER, response_row_count INTEGER,
+          event_type TEXT, transport_sub_type TEXT, transport_status TEXT,
+          authorization_status TEXT, execution_status TEXT, usability_status TEXT,
+          association_status TEXT, original_turn_id TEXT, effective_turn_id TEXT,
+          attempt_id TEXT, parent_attempt_id TEXT, instance_id TEXT,
+          classification_version TEXT, lucy_turn_id TEXT, permission_snapshot_hash TEXT
+        );
+        CREATE TABLE access_log_sources (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, access_log_id INTEGER, ts TEXT NOT NULL,
+          user_id TEXT NOT NULL, connection_id TEXT, schema_name TEXT, source_name TEXT,
+          physical_table TEXT, extraction_method TEXT NOT NULL, confidence TEXT NOT NULL,
+          ledger_seq INTEGER
+        );
+        CREATE TABLE permission_snapshots (
+          id INTEGER PRIMARY KEY, hash TEXT NOT NULL, created_at TEXT NOT NULL,
+          roles_json TEXT, resolved_json TEXT, capability_digest TEXT,
+          tool_classification_version TEXT
+        );
+        CREATE TABLE association_revisions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, original_turn_id TEXT NOT NULL,
+          effective_turn_id TEXT, original_association_status TEXT,
+          effective_association_status TEXT NOT NULL, reason TEXT NOT NULL,
+          reference_doc TEXT, attribution_rule_version TEXT NOT NULL,
+          actor_kind TEXT NOT NULL, actor_id TEXT, instance_id TEXT,
+          instance_start_generation INTEGER, ts TEXT NOT NULL,
+          classification_version TEXT NOT NULL, expected_revision TEXT, ledger_seq INTEGER
+        );
+        CREATE TABLE access_log_attribution_mutations (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, access_log_id INTEGER NOT NULL,
+          ledger_seq INTEGER, kind TEXT NOT NULL
+        );
+        CREATE TABLE access_log_asof_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        INSERT INTO access_log_asof_meta (key, value) VALUES ('attribution_journal_baseline_seq', '1');
+        CREATE TABLE audit_maintenance_log (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, ledger_seq INTEGER, ts TEXT NOT NULL,
+          event_type TEXT NOT NULL, actor TEXT NOT NULL, reason TEXT NOT NULL,
+          request_id TEXT, algorithm_version TEXT NOT NULL, scanned INTEGER NOT NULL,
+          matched INTEGER NOT NULL, updated INTEGER NOT NULL,
+          before_digest TEXT NOT NULL, after_digest TEXT NOT NULL
+        );
+      `);
+      const insert = db.prepare(
+        `INSERT INTO access_log (ledger_seq, ts, user_id, tool, outcome, event_type, association_status, permission_snapshot_hash)
+         VALUES (1, ?, 'u1', 'lucy_query', 'ok', 'tool_call', 'confirmed', 'hash-1')`
+      );
+      db.transaction(() => {
+        for (let index = 0; index < 10_020; index += 1) {
+          insert.run(new Date(Date.UTC(2026, 9, 19, 12, 0, index % 60)).toISOString());
+        }
+      })();
+      db.prepare(
+        `INSERT INTO permission_snapshots (id, hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version)
+         VALUES (1, 'hash-1', '2026-10-19T12:00:00Z', '[]', '{}', 'd', 'v')`
+      ).run();
+      db.prepare(
+        `INSERT INTO access_log_sources (access_log_id, ts, user_id, connection_id, schema_name, source_name, physical_table, extraction_method, confidence, ledger_seq)
+         VALUES (1, '2026-10-19T12:00:00Z', 'u1', 'main', 'public', 'users', 'users', 'literal', 'high', 1)`
+      ).run();
+
+      const pack = await buildExportPackV2({
+        mode: "complete",
+        fixedFilter: {},
+        fixedZone: "UTC",
+        auditStoreAvailable: true,
+        securityStoreAvailable: true,
+        classificationVersion: "v",
+        digestVersion: "v",
+        ledgerUpperSeq: 20_000,
+        snapshotDb: db
+      });
+      const entries = parseStoredZipEntries(pack.zip);
+      const manifest = JSON.parse(entries.get("manifest.json")!.toString("utf8")) as {
+        combinedComplete: boolean;
+        integrityVerification: { fileHashOk: boolean; relationCheckOk: boolean };
+        files: Array<{ name: string; sha256: string; rowCount: number }>;
+      };
+      expect(manifest.combinedComplete).toBe(true);
+      expect(manifest.integrityVerification.fileHashOk).toBe(true);
+      const callsFile = manifest.files.find((file) => file.name === "calls-v2.csv");
+      expect(callsFile?.rowCount).toBe(10_020);
+      expect(callsFile?.sha256).toBe(sha256Hex(entries.get("calls-v2.csv")!));
+      expect(await readdir(tmpDir)).toEqual([]);
+
+      process.env.LUCY_AUDIT_EXPORT_MAX_BYTES = "1000";
+      await expect(
+        buildExportPackV2({
+          mode: "complete",
+          fixedFilter: {},
+          fixedZone: "UTC",
+          auditStoreAvailable: true,
+          securityStoreAvailable: true,
+          classificationVersion: "v",
+          digestVersion: "v",
+          ledgerUpperSeq: 20_000,
+          snapshotDb: db
+        })
+      ).rejects.toBeInstanceOf(ZipSizeLimitExceededError);
+      expect(await readdir(tmpDir)).toEqual([]);
+      db.close();
+    } finally {
+      if (savedTmp === undefined) delete process.env.LUCY_AUDIT_EXPORT_TMP_DIR;
+      else process.env.LUCY_AUDIT_EXPORT_TMP_DIR = savedTmp;
+      if (savedMax === undefined) delete process.env.LUCY_AUDIT_EXPORT_MAX_BYTES;
+      else process.env.LUCY_AUDIT_EXPORT_MAX_BYTES = savedMax;
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("turns CSV export batches keyset pages and streams without paginate:false", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-t8-turns-"));
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "lucy-t8-turns-tmp-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB,
+      tmp: process.env.LUCY_AUDIT_EXPORT_TMP_DIR
+    };
+    try {
+      await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: []\n", "utf8");
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      process.env.LUCY_AUDIT_EXPORT_TMP_DIR = tmpDir;
+      resetAuditDbForTests();
+      closeAuditDb();
+      for (let index = 0; index < 5; index += 1) {
+        await writeConversationTurn({
+          turnId: `t8_turn_${index}`,
+          userId: "turns-user",
+          questionSummary: `question ${index}`,
+          questionSource: "reported_tool"
+        });
+      }
+      const db = await getAuditDb();
+      const batches: string[][] = [];
+      for await (const batch of auditTurnExportBatches(
+        db,
+        { user: "turns-user", source: "reported", hours: "168" },
+        2
+      )) {
+        batches.push(batch.map((entry) => entry.id));
+      }
+      expect(batches.length).toBeGreaterThanOrEqual(3);
+      const ids = batches.flat();
+      expect(ids).toHaveLength(5);
+      expect(new Set(ids).size).toBe(5);
+
+      const app = buildServer();
+      await app.ready();
+      try {
+        const res = await request(app.server)
+          .get("/api/admin/audit/turns/export?user=turns-user&source=reported")
+          .expect(200);
+        const lines = res.text.replace(/^﻿/, "").trimEnd().split("\n");
+        expect(lines).toHaveLength(6);
+        expect(parseCsvLine(lines[0]!)).toContain("问询 ID");
+      } finally {
+        await app.close();
+      }
+    } finally {
+      resetAuditDbForTests();
+      closeAuditDb();
+      for (const [key, value] of [
+        ["KTX_PROJECT_ROOT", saved.root],
+        ["LUCY_CONTENT_ROOT", saved.content],
+        ["LUCY_AUDIT_DB", saved.db],
+        ["LUCY_AUDIT_EXPORT_TMP_DIR", saved.tmp]
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(projectRoot, { recursive: true, force: true });
+      await rm(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ─── T9 ─────────────────────────────────────────────────────────────────────
+
+describe("T9 — eval monitor field, governance overview, reconciliation batching", () => {
+  it("eval monitor field SQL GROUP BY folding equals original clientFamily row aggregation", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-t9-monitor-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB
+    };
+    try {
+      await mkdir(path.join(projectRoot, "webui", "config"), { recursive: true });
+      await mkdir(path.join(projectRoot, ".ktx-ui", "eval"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: []\n", "utf8");
+      await writeFile(
+        path.join(projectRoot, ".ktx-ui", "eval", "monitor-config.json"),
+        JSON.stringify({ domains: { finance: { roleIds: ["role_finance"] } } }),
+        "utf8"
+      );
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      resetAuditDbForTests();
+      closeAuditDb();
+      const db = await getAuditDb();
+      const insert = db.prepare(
+        `INSERT INTO access_log (ts, user_id, tool, outcome, duration_ms, eval_mark, args_summary, role_ids, user_agent, request_id)
+         VALUES (?, 'u', ?, ?, 5, ?, ?, ?, ?, ?)`
+      );
+      const now = Date.now();
+      const rows: Array<[string, string, number | null, string | null, string | null]> = [
+        ["python/3.12", "ok", null, null, null],
+        ["python/3.12", "error", null, null, null],
+        ["WorkBuddy/1.0", "ok", null, null, null],
+        ["WorkBuddy/1.0", "denied", null, null, null],
+        ["Claude/2.0", "ok", null, null, null],
+        ["Mozilla/5.0", "ok", null, null, null],
+        ["Mozilla/5.0", "error", null, null, null],
+        ["Mozilla/5.0", "error", null, null, null],
+        ["initialize", "ok", null, null, null], // protocol → excluded
+        ["lucy_query", "ok", 1, JSON.stringify({ connection: "probe-demo" }), null] // eval probe → excluded
+      ];
+      db.transaction(() => {
+        rows.forEach(([ua, outcome, evalMark, args, _], index) => {
+          insert.run(
+            new Date(now - (index + 1) * 60_000).toISOString(),
+            ua === "initialize" ? "initialize" : "lucy_query",
+            outcome,
+            evalMark,
+            args,
+            JSON.stringify(["role_finance"]),
+            ua,
+            `t9-mon-${index}`
+          );
+        });
+      })();
+
+      // Expected = original clientFamily fold over the Default Usage rows.
+      const expected = new Map<string, { calls: number; errors: number; denies: number }>();
+      for (const [ua, outcome, , args] of rows) {
+        if (ua === "initialize" || args) continue;
+        const family = clientFamily(ua);
+        const bucket = expected.get(family) ?? { calls: 0, errors: 0, denies: 0 };
+        bucket.calls += 1;
+        if (outcome === "error") bucket.errors += 1;
+        if (outcome === "denied") bucket.denies += 1;
+        expected.set(family, bucket);
+      }
+
+      const app = buildServer();
+      await app.ready();
+      try {
+        const res = await app.inject({ method: "GET", url: "/api/eval/monitor/field?domain=finance&days=30" });
+        expect(res.statusCode).toBe(200);
+        const body = JSON.parse(res.payload).data.rows as Array<{
+          family: string;
+          calls: number;
+          errorRate: number;
+          denyRate: number;
+        }>;
+        expect(body).toHaveLength(expected.size);
+        for (const row of body) {
+          const exp = expected.get(row.family)!;
+          expect(row.calls).toBe(exp.calls);
+          expect(row.errorRate).toBeCloseTo(exp.errors / exp.calls, 10);
+          expect(row.denyRate).toBeCloseTo(exp.denies / exp.calls, 10);
+        }
+      } finally {
+        await app.close();
+      }
+    } finally {
+      resetAuditDbForTests();
+      closeAuditDb();
+      for (const [key, value] of [
+        ["KTX_PROJECT_ROOT", saved.root],
+        ["LUCY_CONTENT_ROOT", saved.content],
+        ["LUCY_AUDIT_DB", saved.db]
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("governance overview discloses windowClamped/effectiveHours and p95 worker+EXPLAIN+cache", async () => {
+    const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-t9-gov-"));
+    const saved = {
+      root: process.env.KTX_PROJECT_ROOT,
+      content: process.env.LUCY_CONTENT_ROOT,
+      db: process.env.LUCY_AUDIT_DB,
+      eval: process.env.LUCY_EVAL_DB
+    };
+    try {
+      await mkdir(path.join(projectRoot, "webui", "config"), { recursive: true });
+      await mkdir(path.join(projectRoot, ".ktx-ui", "eval"), { recursive: true });
+      await writeFile(
+        path.join(projectRoot, "ktx.yaml"),
+        "connections:\n  mysql:\n    driver: mysql\n    enabled_tables: [dataforai.kx_fact]\n",
+        "utf8"
+      );
+      await writeFile(
+        path.join(projectRoot, "webui", "config", "access.yaml"),
+        `roles:
+  finance_readonly:
+    description: Finance
+    allow:
+      connections: [mysql]
+      tableSelectors:
+        - connection: mysql
+          schema: dataforai
+          names: [kx_fact]
+      tools: [lucy_query]
+users:
+  - id: agent-a
+    name: Agent A
+    enabled: true
+    role: finance_readonly
+    tokens: []
+`,
+        "utf8"
+      );
+      process.env.KTX_PROJECT_ROOT = projectRoot;
+      process.env.LUCY_CONTENT_ROOT = ".";
+      process.env.LUCY_AUDIT_DB = path.join(projectRoot, ".ktx-ui", "audit.sqlite");
+      process.env.LUCY_EVAL_DB = path.join(projectRoot, ".ktx-ui", "eval", "eval.sqlite");
+      resetAuditDbForTests();
+      resetEvalDb();
+      resetGovernanceUsageCachesForTests();
+      const db = await getAuditDb();
+      const insert = db.prepare(
+        `INSERT INTO access_log (ts, user_id, tool, tables, outcome, duration_ms, request_id, eval_mark)
+         VALUES (?, 'agent-a', 'lucy_query', '[]', ?, ?, ?, NULL)`
+      );
+      const now = Date.now();
+      db.transaction(() => {
+        for (let index = 1; index <= 20; index += 1) {
+          insert.run(
+            new Date(now - 60_000).toISOString(),
+            "ok",
+            index * 10,
+            `t9-gov-${index}`
+          );
+        }
+      })();
+      expect(AGENT_P95_CACHE_TTL_MS).toBeGreaterThanOrEqual(30_000);
+
+      const app = buildServer();
+      await app.ready();
+      try {
+        const clamped = await app.inject({
+          method: "GET",
+          url: "/api/admin/governance/overview?hours=1000"
+        });
+        expect(clamped.statusCode).toBe(200);
+        const clampedBody = JSON.parse(clamped.payload).data;
+        expect(clampedBody.windowClamped).toBe(true);
+        expect(clampedBody.effectiveHours).toBe(720);
+        expect(clampedBody.windowHours).toBe(720);
+
+        const normal = await app.inject({
+          method: "GET",
+          url: "/api/admin/governance/overview?hours=168"
+        });
+        const normalBody = JSON.parse(normal.payload).data;
+        expect(normalBody.windowClamped).toBe(false);
+        expect(normalBody.effectiveHours).toBe(168);
+
+        // P95 core result + worker-backed agents route.
+        const agents = await app.inject({
+          method: "GET",
+          url: "/api/admin/governance/agents?hours=168"
+        });
+        expect(agents.statusCode).toBe(200);
+        const agentList = JSON.parse(agents.payload).data.agents as Array<{
+          id: string;
+          p95LatencyMs: number;
+        }>;
+        expect(agentList.find((row) => row.id === "agent-a")?.p95LatencyMs).toBe(190);
+      } finally {
+        await app.close();
+      }
+
+      // Pure core output + query plan.
+      const durations = Array.from({ length: 20 }, (_, index) => (index + 1) * 10);
+      const p95Rows = runGovernanceAgentP95Core(
+        {
+          startIso: new Date(now - 3_600_000).toISOString(),
+          endIso: new Date(now + 60_000).toISOString()
+        },
+        db
+      );
+      expect(p95Rows).toContainEqual({ user_id: "agent-a", duration_ms: 190 });
+      expect(durations).toHaveLength(20);
+
+      const mem = new Database(":memory:");
+      mem.exec(`
+        CREATE TABLE access_log (
+          id INTEGER PRIMARY KEY, ts TEXT, tool TEXT, outcome TEXT, eval_mark INTEGER,
+          args_summary TEXT, user_id TEXT, duration_ms INTEGER, token_hash_prefix TEXT,
+          client_ip TEXT, tables TEXT
+        );
+        CREATE INDEX idx_al_ts_duration ON access_log(ts, duration_ms);
+        CREATE INDEX idx_al_agent_window_cover ON access_log(user_id, ts, token_hash_prefix, tool, outcome, eval_mark, args_summary, tables, client_ip);
+      `);
+      const plan = mem
+        .prepare(`EXPLAIN QUERY PLAN ${GOVERNANCE_AGENT_P95_SQL}`)
+        .all("2026-01-01", "2026-01-02") as Array<{ detail: string }>;
+      const planText = plan.map((row) => row.detail).join(" | ");
+      expect(planText).not.toMatch(/SCAN\s+access_log\b/i);
+      expect(planText).toMatch(/USING INDEX idx_al_(ts|ts_duration)/);
+      mem.close();
+    } finally {
+      resetAuditDbForTests();
+      resetEvalDb();
+      resetGovernanceUsageCachesForTests();
+      for (const [key, value] of [
+        ["KTX_PROJECT_ROOT", saved.root],
+        ["LUCY_CONTENT_ROOT", saved.content],
+        ["LUCY_AUDIT_DB", saved.db],
+        ["LUCY_EVAL_DB", saved.eval]
+      ] as const) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("reconciliation batched keyset iteration and streaming as-of S proof match the sync selection", async () => {
+    const db = new Database(":memory:");
+    db.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY, ts TEXT NOT NULL, user_id TEXT, tool TEXT, request_id TEXT,
+        outcome TEXT, decision_reason TEXT, error_detail TEXT, duration_ms INTEGER,
+        response_row_count INTEGER, lucy_turn_id TEXT, lucy_session_id TEXT, lucy_platform TEXT,
+        token_hash_prefix TEXT, attempt_id TEXT, parent_attempt_id TEXT, association_status TEXT,
+        effective_turn_id TEXT, original_turn_id TEXT, event_type TEXT,
+        credential_principal_id TEXT, turn_wall_clock_ms INTEGER, primary_status TEXT,
+        authorization_status TEXT, execution_status TEXT, delivery_status TEXT, ledger_seq INTEGER
+      );
+      CREATE TABLE access_log_sources (id INTEGER PRIMARY KEY, access_log_id INTEGER, ledger_seq INTEGER);
+      CREATE TABLE access_log_attribution_mutations (
+        id INTEGER PRIMARY KEY, access_log_id INTEGER, ledger_seq INTEGER,
+        before_turn_id TEXT, before_association_status TEXT
+      );
+      CREATE TABLE access_log_asof_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO access_log_asof_meta (key, value) VALUES ('attribution_journal_baseline_seq', '5');
+      CREATE TABLE association_revisions (id INTEGER PRIMARY KEY, original_turn_id TEXT, ledger_seq INTEGER);
+    `);
+    const insert = db.prepare(
+      `INSERT INTO access_log (id, ts, user_id, tool, lucy_turn_id, association_status, ledger_seq)
+       VALUES (?, ?, ?, 'lucy_query', ?, ?, ?)`
+    );
+    const rows = [
+      [3, "2026-10-19T00:00:03.000Z", "agent-1", "turn_a", "confirmed", 50],
+      [1, "2026-10-19T00:00:01.000Z", "agent-1", "turn_b", "confirmed", 10],
+      [2, "2026-10-19T00:00:02.000Z", "agent-1", "turn_a", "confirmed", 60],
+      [4, "2026-10-19T00:00:04.000Z", "agent-1", "turn_a", "confirmed", null],
+      [5, "2026-10-19T00:00:05.000Z", "agent-2", "turn_c", "confirmed", 20],
+      [6, "2026-10-19T00:00:06.000Z", "agent-1", "turn_a", "confirmed", 70],
+      [7, "2026-10-19T00:00:07.000Z", "agent-1", "turn_a", "confirmed", null]
+    ] as const;
+    for (const row of rows) insert.run(...row);
+    // A post-S attribution mutation that must be replayed (>= S), and a late source excluded.
+    db.prepare(
+      `INSERT INTO access_log_attribution_mutations (id, access_log_id, ledger_seq, before_turn_id, before_association_status)
+       VALUES (1, 2, 100, 'turn_before', 'confirmed')`
+    ).run();
+    db.prepare(`INSERT INTO access_log_sources (id, access_log_id, ledger_seq) VALUES (1, 1, 10), (2, 2, 101)`).run();
+    db.prepare(`INSERT INTO association_revisions (id, original_turn_id, ledger_seq) VALUES (1, 'turn_a', 101)`).run();
+
+    const options = {
+      where: "user_id = ?",
+      params: ["agent-1"],
+      rowBound: 100,
+      watermarkSeq: 100
+    };
+    const context = { watermarkSeq: 100 } as unknown as ReconciliationContext;
+    const syncSelection = selectAccessLogRows(db, options);
+    const batchedSelection = await selectAccessLogRowsBatched(db, { ...options, batchSize: 2 });
+    expect(batchedSelection.rows).toEqual(syncSelection.rows);
+    // ledger_seq IS NULL rows (4, 7) are outside the S view (unplaceable).
+    expect(batchedSelection.rows.map((row) => row.id)).toEqual([1, 2, 3, 6]);
+
+    const columns = new Set<string>(ACCESS_LOG_SELECT_COLUMNS);
+    const unplaceableSync = (db
+      .prepare(
+        `SELECT id FROM access_log WHERE (user_id = ?) AND ledger_seq IS NULL ORDER BY id ASC`
+      )
+      .all("agent-1") as Array<{ id: number }>).map((row) => Number(row.id));
+    const unplaceableBatched = await collectUnplaceableRowIdsBatched(db, {
+      where: "user_id = ?",
+      params: ["agent-1"],
+      columns,
+      batchSize: 1
+    });
+    expect(unplaceableBatched).toEqual(unplaceableSync);
+    expect(unplaceableBatched).toEqual([4, 7]);
+
+    const syncProof = proveAsOfSForSelection(
+      db,
+      context,
+      syncSelection.rows,
+      unplaceableSync
+    );
+    const streamedProof = await accumulateAsOfProofForBatches({
+      db,
+      context,
+      unplaceableRowIds: unplaceableBatched,
+      batches: iterateAccessLogRowsBatched(db, { ...options, batchSize: 2 })
+    });
+    expect(streamedProof).toEqual(syncProof);
+    // Replay made the post-S mutation admissible; the late source is excluded.
+    expect(streamedProof.missingSets.revisions).not.toContain(
+      "attribution_mutation_after_bound:1"
+    );
+    expect(streamedProof.ok).toBe(false);
+    expect(streamedProof.missingSets.revisions).toContain(
+      "association_revision_after_bound:1"
+    );
+    const scopeRows = batchedSelection.rows as AccessLogRow[];
+    expect(scopeRows.every((row) => row.user_id === "agent-1")).toBe(true);
+    db.close();
+  });
+});

@@ -1178,6 +1178,7 @@ async function getDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_als_user_ts ON access_log_sources(user_id, ts);
     CREATE INDEX IF NOT EXISTS idx_als_source ON access_log_sources(connection_id, schema_name, source_name);
     CREATE INDEX IF NOT EXISTS idx_als_table ON access_log_sources(physical_table);
+    CREATE INDEX IF NOT EXISTS idx_als_ts ON access_log_sources(ts);
     -- F-02：归属就地改写日志（append-only）。
     --
     -- access_log 的归属列（lucy_turn_id / turn_attribution_mode /

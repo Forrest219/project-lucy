@@ -40,7 +40,12 @@ import {
   type ReconciliationContext
 } from "./reconciliation-context.js";
 // F-02：精确 as-of S 的证明由 P0-1 提供，P0-4 不自建第二套口径。
-import { projectAttributionAsOfS, proveExactAsOfS, type AsOfSProof } from "../proxy/audit-as-of-proof.js";
+import {
+  createAsOfSStreamProver,
+  projectAttributionAsOfS,
+  proveExactAsOfS,
+  type AsOfSProof
+} from "../proxy/audit-as-of-proof.js";
 
 /** Spec §2.1 —— 八桶汇总主状态。 */
 export type PrimaryStatusBucket =
@@ -308,7 +313,7 @@ export type AccessLogRow = {
   ledger_seq: number | null;
 };
 
-const ACCESS_LOG_SELECT_COLUMNS = [
+export const ACCESS_LOG_SELECT_COLUMNS = [
   "id",
   "ts",
   "user_id",
@@ -369,6 +374,212 @@ export function selectAccessLogRows(
   const sql = `SELECT ${projection} FROM access_log WHERE (${options.where}) AND ${asOf} ORDER BY ts ASC, id ASC`;
   const rows = db.prepare(sql).all(...options.params, bound) as AccessLogRow[];
   return { columns, rows };
+}
+
+// ─── REQ-0314 T9: keyset batched cursor iteration + streaming as-of S proof ──
+
+export const RECONCILIATION_BATCH_SIZE = 1500;
+
+type BatchParams = readonly unknown[] | Record<string, unknown>;
+
+function isRecordParams(params: BatchParams): params is Record<string, unknown> {
+  return !Array.isArray(params);
+}
+
+function yieldToEventLoopImmediate(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
+export type AccessLogBatchQueryOptions = {
+  where: string;
+  params: BatchParams;
+  /** Snapshot/pagination identity only; never an as-of ledger boundary. */
+  rowBound?: number;
+  /** Canonical ledger upper bound S. */
+  watermarkSeq?: number;
+  /** When false the caller already embedded the as-of bound in `where`. */
+  applyAsOf?: boolean;
+  /** Optional projection override (callers with additional columns). */
+  projectionSql?: string;
+  batchSize?: number;
+};
+
+/**
+ * Keyset-batched `(ts ASC, id ASC)` cursor reader over `access_log`.
+ * Yields between batches so large-window reconciliation routes stay responsive
+ * instead of materializing the whole window in one `.all()` call.
+ */
+export async function* iterateAccessLogRowsBatched(
+  db: Database.Database,
+  options: AccessLogBatchQueryOptions
+): AsyncGenerator<AccessLogRow[], void, unknown> {
+  const columns = probeColumns(db, "access_log");
+  if (!columns.has("id")) return;
+  const projection =
+    options.projectionSql ??
+    ACCESS_LOG_SELECT_COLUMNS.map((column) =>
+      columns.has(column) ? column : `NULL AS ${column}`
+    ).join(", ");
+  const applyAsOf = options.applyAsOf !== false;
+  const asOfColumn =
+    columns.has("ledger_seq") && options.watermarkSeq !== undefined ? "ledger_seq" : "id";
+  const bound = asOfColumn === "ledger_seq" ? options.watermarkSeq! : options.rowBound!;
+  const batchSize = options.batchSize ?? RECONCILIATION_BATCH_SIZE;
+  const recordParams = isRecordParams(options.params);
+  let cursor: { ts: string; id: number } | null = null;
+
+  while (true) {
+    let rows: AccessLogRow[];
+    if (recordParams) {
+      const params: Record<string, unknown> = {
+        ...(options.params as Record<string, unknown>),
+        batchLimit: batchSize
+      };
+      const asOfClause = applyAsOf ? ` AND ${asOfColumn} <= @__asOfBound` : "";
+      if (applyAsOf) params.__asOfBound = bound;
+      const cursorClause = cursor
+        ? " AND (ts > @cursorTs OR (ts = @cursorTs AND id > @cursorId))"
+        : "";
+      if (cursor) {
+        params.cursorTs = cursor.ts;
+        params.cursorId = cursor.id;
+      }
+      rows = db
+        .prepare(
+          `SELECT ${projection} FROM access_log
+            WHERE (${options.where})${asOfClause}${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT @batchLimit`
+        )
+        .all(params) as AccessLogRow[];
+    } else {
+      const params: unknown[] = [...(options.params as readonly unknown[])];
+      const asOfClause = applyAsOf ? ` AND ${asOfColumn} <= ?` : "";
+      if (applyAsOf) params.push(bound);
+      const cursorClause = cursor ? " AND (ts > ? OR (ts = ? AND id > ?))" : "";
+      if (cursor) params.push(cursor.ts, cursor.ts, cursor.id);
+      params.push(batchSize);
+      rows = db
+        .prepare(
+          `SELECT ${projection} FROM access_log
+            WHERE (${options.where})${asOfClause}${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT ?`
+        )
+        .all(...params) as AccessLogRow[];
+    }
+    if (rows.length === 0) break;
+    yield rows;
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    if (rows.length < batchSize) break;
+    await yieldToEventLoopImmediate();
+  }
+}
+
+/** Async batched equivalent of `selectAccessLogRows` (same projection + ordering). */
+export async function selectAccessLogRowsBatched(
+  db: Database.Database,
+  options: {
+    where: string;
+    params: readonly unknown[];
+    rowBound: number;
+    watermarkSeq?: number;
+    batchSize?: number;
+  }
+): Promise<AccessLogSelection> {
+  const columns = probeColumns(db, "access_log");
+  const rows: AccessLogRow[] = [];
+  for await (const batch of iterateAccessLogRowsBatched(db, {
+    where: options.where,
+    params: options.params,
+    rowBound: options.rowBound,
+    watermarkSeq: options.watermarkSeq,
+    batchSize: options.batchSize
+  })) {
+    rows.push(...batch);
+  }
+  return { columns, rows };
+}
+
+/**
+ * Keyset-batched version of "matched the filter but ledger position is
+ * undeterminable" (`ledger_seq IS NULL`).
+ */
+export async function collectUnplaceableRowIdsBatched(
+  db: Database.Database,
+  input: {
+    where: string;
+    params: BatchParams;
+    columns: Set<string>;
+    batchSize?: number;
+  }
+): Promise<number[]> {
+  if (!input.columns.has("ledger_seq")) return [];
+  const batchSize = input.batchSize ?? RECONCILIATION_BATCH_SIZE;
+  const recordParams = isRecordParams(input.params);
+  const ids: number[] = [];
+  let cursorId = 0;
+  while (true) {
+    let rows: Array<{ id: number }>;
+    if (recordParams) {
+      rows = db
+        .prepare(
+          `SELECT id FROM access_log
+            WHERE (${input.where}) AND ledger_seq IS NULL AND id > @cursorId
+            ORDER BY id ASC LIMIT @batchLimit`
+        )
+        .all({ ...(input.params as Record<string, unknown>), cursorId, batchLimit: batchSize }) as Array<{ id: number }>;
+    } else {
+      const params = input.params as readonly unknown[];
+      rows = db
+        .prepare(
+          `SELECT id FROM access_log
+            WHERE (${input.where}) AND ledger_seq IS NULL AND id > ?
+            ORDER BY id ASC LIMIT ?`
+        )
+        .all(...params, cursorId, batchSize) as Array<{ id: number }>;
+    }
+    if (rows.length === 0) break;
+    for (const row of rows) ids.push(Number(row.id));
+    cursorId = Number(rows[rows.length - 1]!.id);
+    if (rows.length < batchSize) break;
+    await yieldToEventLoopImmediate();
+  }
+  return ids;
+}
+
+/**
+ * Streaming as-of S proof accumulator over projected row batches. Equivalent to
+ * `proveAsOfSForSelection` on the concatenation of the batches, without ever
+ * holding the full window.
+ */
+export async function accumulateAsOfProofForBatches(input: {
+  db: Database.Database;
+  context: ReconciliationContext;
+  batches: AsyncIterable<readonly AccessLogRow[]>;
+  unplaceableRowIds?: readonly number[];
+  onProjectedBatch?: (rows: AccessLogRow[]) => Promise<void> | void;
+}): Promise<AsOfSProof> {
+  const prover = createAsOfSStreamProver({
+    db: input.db,
+    seqUpperBound: input.context.watermarkSeq,
+    unplaceableRowIds: input.unplaceableRowIds ?? []
+  });
+  for await (const batch of input.batches) {
+    if (batch.length === 0) continue;
+    const projected = projectAttributionAsOfS(input.db, batch, input.context.watermarkSeq);
+    prover.addBatch({
+      rows: projected.rows.map((row) => ({
+        id: Number(row.id),
+        ledgerSeq:
+          row.ledger_seq === null || row.ledger_seq === undefined ? null : Number(row.ledger_seq),
+        turnId: row.lucy_turn_id ?? null
+      })),
+      replayedMutationIds: projected.replayedMutationIds,
+      excludedSourceIds: projected.excludedSourceIds
+    });
+    if (input.onProjectedBatch) await input.onProjectedBatch(projected.rows);
+  }
+  return prover.finalize();
 }
 
 // ─── F-02：精确 as-of S 证明（P0-4 复用 P0-1 的证明，不自建第二套）────────────

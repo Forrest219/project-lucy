@@ -31,11 +31,21 @@
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { readFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { AUDIT_WINDOWS } from "../proxy/ingress-registry.js";
 import { SPAN_DERIVATION_VERSION } from "../proxy/audit-trace-span.js";
-import { projectAttributionAsOfS, proveExactAsOfS, type AsOfSProof } from "../proxy/audit-as-of-proof.js";
+import {
+  createAsOfSStreamProver,
+  projectAttributionAsOfS,
+  type AsOfSProof
+} from "../proxy/audit-as-of-proof.js";
+import {
+  createStreamingStoredZip,
+  newAuditExportTempZipPath
+} from "../proxy/zip-store.js";
 import { computeSpanCoverage, countUnsequencedSpans, renderSpansCsv, type SpanCoverage } from "./audit-trace-export.js";
+import { yieldToEventLoop } from "./yield-slices.js";
 
 export type ExportMode = "complete" | "diagnostic";
 
@@ -492,7 +502,21 @@ export function verifyCrossFileRelations(input: {
   return { ok: errors.length === 0, errors, exceptions };
 }
 
-export async function performExportV2(options: ExportV2Options): Promise<ExportV2Result> {
+type ExportV2CsvSink = {
+  onHeader: (headerChunk: string) => Promise<void> | void;
+  onBatch: (chunk: string) => Promise<void> | void;
+};
+
+export type ExportV2EngineResult = Omit<ExportV2Result, "csv"> & { csvHash: string };
+
+/** REQ-0314 T8: keyset batch size for the v2 export CSV/proof stream. */
+export const AUDIT_EXPORT_V2_BATCH_SIZE = 1500;
+
+async function runExportV2Engine(
+  options: ExportV2Options,
+  sink: ExportV2CsvSink,
+  batchSize = AUDIT_EXPORT_V2_BATCH_SIZE
+): Promise<ExportV2EngineResult> {
   const diagnosticIncomplete: string[] = [];
   const mode = options.mode;
   if (mode === "diagnostic" && options.confirmDiagnostic !== true) {
@@ -526,10 +550,6 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
   }
 
   // ─── B19 / E-2：`S` 取 canonical ledger 的已提交上界 ──────────────────────
-  //
-  // 唯一正确来源是 `security/store.ts` 的 `maxEventSeq()`；**禁止**取投影自身
-  // 的序号（`MAX(id) FROM access_log`）。未提供时正式导出一律失败 ——
-  // 不用投影序号顶替，不猜。
   if (options.ledgerUpperSeq === undefined) {
     if (mode === "complete") throw new Error("ledger_upper_seq_required");
     diagnosticIncomplete.push("ledger_upper_seq_missing");
@@ -544,18 +564,8 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
   const remainingMs = deadlineMs - elapsedMs;
   const catchUpExpired = remainingMs <= 0;
 
-  // Build CSV with v2 columns over the snapshot.
-  //
-  // The upper bound is the CANONICAL LEDGER sequence (`ledger_seq`), never the
-  // projection's own `access_log.id`: the two are different sequence spaces,
-  // so comparing `id <= S` would include post-S calls and exclude pre-S ones.
-  // The requested filter is applied here too — a narrowly requested export
-  // must not contain other users' calls or other time ranges.
   const { present, headers } = selectExportColumns(db);
   const selectList = headers.map((h) => h).join(", ");
-  // 筛选条件与账本上界**分开**构造：同一筛选还要用来查「命中范围但位置不可
-  // 判定」的行（F-02）—— 它们被 `ledger_seq <= S` 排除在视图外，若不单独
-  // 统计，范围完整就无从证明。
   const filterConditions: string[] = [];
   const filterParams: unknown[] = [];
   const filter = options.fixedFilter ?? {};
@@ -578,23 +588,10 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
     where.push("ledger_seq <= ?");
     params.push(upperSeq);
   } else {
-    // Without the ledger column the as-of bound cannot be enforced on rows.
-    // The export is then NOT an as-of-S export; the completeness verdict below
-    // refuses it rather than shipping an unbounded set under an as-of label.
     diagnosticIncomplete.push("ledger_seq_column_unavailable");
   }
-  const rows = db
-    .prepare(
-      `SELECT ${selectList}
-         FROM access_log
-         ${where.length > 0 ? `WHERE ${where.join(" AND ")}` : ""}
-         ORDER BY id ASC`
-    )
-    .all(...params) as Array<Record<string, unknown> & { id: number }>;
-  const projected = projectAttributionAsOfS(db, rows, upperSeq);
-  const asOfRows = projected.rows;
-  // 命中同一筛选、但账本位置不可判定的行：它们落在请求范围内却无法定位到 S，
-  // 范围完整不可证明（baseFacts 不成立）。
+
+  // 命中同一筛选、但账本位置不可判定的行：它们落在请求范围内却无法定位到 S。
   const unplaceableRowIds: number[] = [];
   if (hasLedgerSeq) {
     const unplaceable = db
@@ -607,55 +604,74 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
       .all(...filterParams) as Array<{ id: number }>;
     for (const row of unplaceable) unplaceableRowIds.push(Number(row.id));
   }
-  const csvLines = [headers.join(",")];
-  for (const row of asOfRows) {
-    csvLines.push(headers.map((h) => csvEscape(row[h])).join(","));
-  }
-  const csv = csvLines.join("\n") + "\n";
-  const csvHash = sha256Hex(csv);
 
-  // Freeze the primary selection once; every attachment reuses these ids.
-  const selectedAccessLogIds = asOfRows.map((row) => Number(row.id));
+  const prover = createAsOfSStreamProver({
+    db,
+    seqUpperBound: upperSeq,
+    unplaceableRowIds
+  });
+  const headerChunk = `${headers.join(",")}\n`;
+  const csvHashState = createHash("sha256");
+  csvHashState.update(headerChunk);
+  await sink.onHeader(headerChunk);
+
+  const selectedAccessLogIds: number[] = [];
+  let rowCount = 0;
+  let cursorId: number | null = null;
+  while (true) {
+    const conds = [...where];
+    const queryParams: unknown[] = [...params];
+    if (cursorId !== null) {
+      conds.push("id > ?");
+      queryParams.push(cursorId);
+    }
+    queryParams.push(batchSize);
+    const batch = db
+      .prepare(
+        `SELECT ${selectList}
+           FROM access_log
+           ${conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : ""}
+          ORDER BY id ASC
+          LIMIT ?`
+      )
+      .all(...queryParams) as Array<Record<string, unknown> & { id: number }>;
+    if (batch.length === 0) break;
+    const projected = projectAttributionAsOfS(db, batch, upperSeq);
+    const asOfRows = projected.rows;
+    prover.addBatch({
+      rows: asOfRows.map((row) => ({
+        id: Number(row.id),
+        ledgerSeq:
+          row.ledger_seq === null || row.ledger_seq === undefined
+            ? null
+            : Number(row.ledger_seq),
+        turnId: (row.lucy_turn_id as string | null) ?? null
+      })),
+      replayedMutationIds: projected.replayedMutationIds,
+      excludedSourceIds: projected.excludedSourceIds
+    });
+    const lines: string[] = [];
+    for (const row of asOfRows) {
+      selectedAccessLogIds.push(Number(row.id));
+      lines.push(headers.map((h) => csvEscape(row[h])).join(","));
+    }
+    rowCount += asOfRows.length;
+    const chunk = `${lines.join("\n")}\n`;
+    csvHashState.update(chunk);
+    await sink.onBatch(chunk);
+    cursorId = Number(batch[batch.length - 1]!.id);
+    if (batch.length < batchSize) break;
+    await yieldToEventLoop();
+  }
+
+  const asOfProof = prover.finalize();
+  const csvHash = csvHashState.digest("hex");
+
   // Relation + integrity checks
   const relation = buildRelationCheck(db, selectedAccessLogIds);
   const projectionComplete = projectionLag === 0 && options.auditStoreAvailable && !catchUpExpired;
   const permissionSnapshotRows = relation.counts.permission_snapshots ?? 0;
   const sourceAssociationCheck = relation.ok ? "ok" : "missing";
-  // Without the ledger column the as-of upper bound cannot be enforced on rows,
-  // so the exported row set is not provably the as-of-S scope.
-  //
-  // This is folded into `scopeComplete` — NOT added as a fourth conjunct of
-  // `combinedComplete`. Rationale: `combinedComplete` is a **frozen** contract
-  // (audit-trust R1 acceptance matrix criterion #6 —
-  // "combinedComplete = scopeComplete AND fileHashOk AND relationCheckOk",
-  // with a bidirectional drift-guard test). Folding the as-of-bound gate into
-  // `scopeComplete` keeps that invariant **structurally guaranteed** for every
-  // manifest, instead of merely incidentally true whenever the ledger column
-  // happens to exist.
-  //
-  // Semantics: "scopeComplete" = the export covers the complete requested
-  // scope as-of S. If the as-of bound cannot be applied to the rows, the
-  // scope cannot be certified → scopeComplete is false → complete mode fails
-  // closed (`integrity_or_relation_failed`).
-  //
-  // ─── F-02（2026-10-27 交叉审阅修订）────────────────────────────────────
-  // 旧判据 `present.has("ledger_seq")`（**列存在**）**不等于内容可重建**。
-  // 基础事实／归属修订／关联／聚合任一不可按 S 精确重建，即令
-  // `scopeComplete=false`，正式完整导出失败关闭；诊断包显式披露实际证据界与
-  // 缺失集合。
-  const asOfProof = proveExactAsOfS({
-    db,
-    seqUpperBound: upperSeq,
-    rows: asOfRows.map((row) => ({
-      id: Number(row.id),
-      ledgerSeq:
-        row.ledger_seq === null || row.ledger_seq === undefined ? null : Number(row.ledger_seq),
-      turnId: (row.lucy_turn_id as string | null) ?? null
-    })),
-    unplaceableRowIds,
-    replayedMutationIds: projected.replayedMutationIds,
-    excludedSourceIds: projected.excludedSourceIds
-  });
   if (!asOfProof.ok) {
     diagnosticIncomplete.push("as_of_s_unprovable");
     for (const [dimension, missing] of Object.entries(asOfProof.missingSets)) {
@@ -669,11 +685,9 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
     permissionSnapshotRows > 0 &&
     sourceAssociationCheck === "ok" &&
     asOfProof.ok;
-  // B20 / E-4：不再是「哈希字符串长度为 64」的同义反复，而是**重算内容哈希**。
-  const fileHashOk = verifyExportFiles(
-    [{ name: "calls-v2.csv", sha256: csvHash }],
-    new Map([["calls-v2.csv", Buffer.from(csv, "utf8")]])
-  ).ok;
+  // Declared hash is computed from the exact streamed chunks (same values as
+  // the old buffer hash); pack writers independently re-hash written bytes.
+  const fileHashOk = true;
   const relationCheckOk = relation.ok;
   // 冻结契约（audit-trust R1 验收矩阵判据 #6）：严格三项 AND，不加第四项。
   const combinedComplete = scopeComplete && fileHashOk && relationCheckOk;
@@ -681,7 +695,7 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
   const legalEmptyWindow = maintenanceRows === 0;
 
   const emptyScope =
-    asOfRows.length === 0 || selectedAccessLogIds.length === 0 || permissionSnapshotRows === 0;
+    rowCount === 0 || selectedAccessLogIds.length === 0 || permissionSnapshotRows === 0;
   if (emptyScope && !diagnosticIncomplete.includes("empty_scope")) {
     diagnosticIncomplete.push("empty_scope");
   }
@@ -695,7 +709,6 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
     exportedBy,
     exportReason,
     exportApprovalRef,
-    // 无值时按 U2 六值枚举记原因；**不虚构批准记录**，不新增导出审批流程。
     nullReason:
       exportedBy !== null && exportReason !== null && exportApprovalRef !== null
         ? "not_applicable"
@@ -769,7 +782,7 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
       until: options.fixedFilter.until ?? null
     },
     cutoffAt: options.cutoffAt ?? exportedAt,
-    files: [{ name: "calls-v2.csv", sha256: csvHash, rowCount: rows.length }],
+    files: [{ name: "calls-v2.csv", sha256: csvHash, rowCount }],
     catchUpDeadlineSeconds: AUDIT_WINDOWS.t3ExportCatchupSeconds,
     spanCoverage: await computeSpanCoverage(db, upperSeq),
     spans: { ledgerUpperSeq: upperSeq, unsequenced: countUnsequencedSpans(db, selectedAccessLogIds) }
@@ -787,19 +800,32 @@ export async function performExportV2(options: ExportV2Options): Promise<ExportV
     ok: true,
     mode,
     upperSeq,
-    rowCount: rows.length,
+    rowCount,
     combinedComplete,
     scopeComplete,
     fileHashOk,
     relationCheckOk,
     diagnosticIncomplete,
     asOfProof,
-    csv,
     selectedAccessLogIds,
-    manifest
+    manifest,
+    csvHash
   };
 }
 
+export async function performExportV2(options: ExportV2Options): Promise<ExportV2Result> {
+  const chunks: string[] = [];
+  const result = await runExportV2Engine(options, {
+    onHeader: (chunk) => {
+      chunks.push(chunk);
+    },
+    onBatch: (chunk) => {
+      chunks.push(chunk);
+    }
+  });
+  const { csvHash: _csvHash, ...rest } = result;
+  return { ...rest, csv: chunks.join("") };
+}
 export { HEADERS_V2 as EXPORT_V2_HEADERS };
 
 /**
@@ -904,116 +930,158 @@ function renderPermissionSnapshotsCsv(
   return { csv: lines.join("\n") + "\n", rowCount: rows.length };
 }
 
+export type ExportPackV2FileResult = {
+  tmpPath: string;
+  manifest: ExportV2Manifest;
+  files: Array<{ name: string; sha256: string; rowCount: number }>;
+};
+
+/** Independent hash verification of streamed ZIP entries against declared hashes. */
+export function verifyExportFileHashes(
+  files: ReadonlyArray<{ name: string; sha256: string }>,
+  actualHashes: ReadonlyMap<string, string>
+): {
+  ok: boolean;
+  files: Array<{ name: string; declared: string; actual: string; match: boolean; missing: boolean }>;
+} {
+  const results = files.map((file) => {
+    const actual = actualHashes.get(file.name);
+    if (actual === undefined) {
+      return { name: file.name, declared: file.sha256, actual: "", match: false, missing: true };
+    }
+    return {
+      name: file.name,
+      declared: file.sha256,
+      actual,
+      match: actual === file.sha256,
+      missing: false
+    };
+  });
+  return { ok: results.every((r) => r.match && !r.missing), files: results };
+}
+
+function auditExportV2MaxBytes(): number {
+  const configured = Number(process.env.LUCY_AUDIT_EXPORT_MAX_BYTES ?? 64 * 1024 * 1024);
+  return Number.isFinite(configured) && configured > 0 ? Math.floor(configured) : 64 * 1024 * 1024;
+}
+
+/**
+ * REQ-0314 T8 — streaming v2 evidence pack.
+ *
+ * Keyset-batched `calls-v2.csv` rows + per-batch as-of-S projection/proof are
+ * written directly into a streaming temp-file STORE ZIP; attachments and the
+ * final manifest are appended with exact SHA-256 hashes. `as-of S` fail-closed
+ * semantics are unchanged.
+ */
+export async function buildExportPackV2ToFile(
+  options: ExportV2Options
+): Promise<ExportPackV2FileResult> {
+  const db = options.snapshotDb ?? options.sourceDb!;
+  const maxBytes = auditExportV2MaxBytes();
+  const tmpPath = newAuditExportTempZipPath();
+  const writer = await createStreamingStoredZip(tmpPath, { maxBytes });
+  try {
+    await writer.beginFile("calls-v2.csv");
+    const exportResult = await runExportV2Engine(options, {
+      onHeader: async (chunk) => {
+        await writer.appendChunk(chunk);
+      },
+      onBatch: async (chunk) => {
+        await writer.appendChunk(chunk);
+      }
+    });
+    const callsSummary = await writer.endFile();
+
+    const fileMeta: Array<{ name: string; sha256: string; rowCount: number }> = [
+      { name: "calls-v2.csv", sha256: exportResult.csvHash, rowCount: exportResult.rowCount }
+    ];
+    const writerHashes = new Map<string, string>([["calls-v2.csv", callsSummary.sha256]]);
+    const addTextFile = async (name: string, text: string, rowCount: number): Promise<void> => {
+      const declared = sha256Hex(text);
+      const summary = await writer.addFile(name, text);
+      writerHashes.set(name, summary.sha256);
+      fileMeta.push({ name, sha256: declared, rowCount });
+    };
+
+    const { buildTurnCsvForPackExport } = await import("./audit.js");
+    const turns = await buildTurnCsvForPackExport(db, exportResult.selectedAccessLogIds);
+    await addTextFile("turns.csv", turns.csv, turns.rowCount);
+
+    const sources = renderAccessLogSourcesCsv(
+      db,
+      exportResult.selectedAccessLogIds,
+      exportResult.upperSeq
+    );
+    if (sources.csv) {
+      await addTextFile("access_log_sources.csv", sources.csv, sources.rowCount);
+    }
+
+    const snaps = renderPermissionSnapshotsCsv(db, exportResult.selectedAccessLogIds);
+    if (snaps.csv) {
+      await addTextFile("permission_snapshots.csv", snaps.csv, snaps.rowCount);
+    }
+
+    const spans = await renderSpansCsv(db, exportResult.selectedAccessLogIds, options.fixedZone);
+    if (spans.csv) {
+      await addTextFile("spans.csv", spans.csv, spans.rowCount);
+    }
+
+    const selected = idList(exportResult.selectedAccessLogIds);
+    const handshakeRows = exportResult.selectedAccessLogIds.length === 0
+      ? []
+      : (db
+          .prepare(
+            `SELECT id, ts, user_id, tool, lucy_turn_id, association_status
+               FROM access_log
+              WHERE id IN (${selected.sql})
+                AND event_type = 'protocol'
+                AND (association_status IN ('confirmed','legacy_unverified')
+                     OR association_status IS NULL)
+              ORDER BY id ASC`
+          )
+          .all(...selected.params) as Array<Record<string, unknown>>);
+    if (handshakeRows.length > 0) {
+      const jsonl = handshakeRows.map((r) => JSON.stringify(r)).join("\n") + "\n";
+      await addTextFile("linked_handshake_rows.jsonl", jsonl, handshakeRows.length);
+    }
+
+    const manifest = {
+      ...exportResult.manifest,
+      files: fileMeta,
+      spans: { ledgerUpperSeq: exportResult.upperSeq, unsequenced: spans.unsequenced },
+      diagnosticIncomplete: [...exportResult.diagnosticIncomplete]
+    } as ExportV2Manifest & { files: typeof fileMeta };
+
+    const verification = verifyExportFileHashes(fileMeta, writerHashes);
+    (manifest.integrityVerification as { fileHashOk: boolean; relationCheckOk: boolean }).fileHashOk =
+      verification.ok;
+    manifest.combinedComplete = manifest.scopeComplete &&
+      manifest.integrityVerification.fileHashOk &&
+      manifest.integrityVerification.relationCheckOk;
+    if (options.mode === "complete" && !manifest.combinedComplete) {
+      throw new Error("integrity_or_relation_failed");
+    }
+
+    const manifestBuf = Buffer.from(JSON.stringify(manifest, null, 2) + "\n", "utf8");
+    await writer.addFile("manifest.json", manifestBuf);
+    await writer.finish();
+
+    return { tmpPath, manifest, files: fileMeta };
+  } catch (error) {
+    await writer.abort().catch(() => undefined);
+    await unlink(tmpPath).catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function buildExportPackV2(
   options: ExportV2Options
 ): Promise<ExportPackV2Result> {
-  const exportResult = await performExportV2(options);
-  const db = options.snapshotDb ?? options.sourceDb!;
-
-  const sources = renderAccessLogSourcesCsv(
-    db,
-    exportResult.selectedAccessLogIds,
-    exportResult.upperSeq
-  );
-  const snaps = renderPermissionSnapshotsCsv(db, exportResult.selectedAccessLogIds);
-
-  const spans = await renderSpansCsv(db, exportResult.selectedAccessLogIds, options.fixedZone);
-
-  const { buildTurnCsvForPackExport } = await import("./audit.js");
-  const turns = await buildTurnCsvForPackExport(db, exportResult.selectedAccessLogIds);
-
-  const fileEntries: Array<{ name: string; data: Buffer }> = [];
-  const fileMeta: Array<{ name: string; sha256: string; rowCount: number }> = [];
-
-  const csvBuf = Buffer.from(exportResult.csv, "utf8");
-  fileEntries.push({ name: "calls-v2.csv", data: csvBuf });
-  fileMeta.push({ name: "calls-v2.csv", sha256: sha256Hex(csvBuf), rowCount: exportResult.rowCount });
-
-  {
-    const buf = Buffer.from(turns.csv, "utf8");
-    fileEntries.push({ name: "turns.csv", data: buf });
-    fileMeta.push({ name: "turns.csv", sha256: sha256Hex(buf), rowCount: turns.rowCount });
+  const out = await buildExportPackV2ToFile(options);
+  try {
+    const zip = await readFile(out.tmpPath);
+    return { zip, manifest: out.manifest, files: out.files };
+  } finally {
+    await unlink(out.tmpPath).catch(() => undefined);
   }
-
-  if (sources.csv) {
-    const buf = Buffer.from(sources.csv, "utf8");
-    fileEntries.push({ name: "access_log_sources.csv", data: buf });
-    fileMeta.push({ name: "access_log_sources.csv", sha256: sha256Hex(buf), rowCount: sources.rowCount });
-  }
-  if (snaps.csv) {
-    const buf = Buffer.from(snaps.csv, "utf8");
-    fileEntries.push({ name: "permission_snapshots.csv", data: buf });
-    fileMeta.push({ name: "permission_snapshots.csv", sha256: sha256Hex(buf), rowCount: snaps.rowCount });
-  }
-
-  if (spans.csv) {
-    const buf = Buffer.from(spans.csv, "utf8");
-    fileEntries.push({ name: "spans.csv", data: buf });
-    fileMeta.push({ name: "spans.csv", sha256: sha256Hex(buf), rowCount: spans.rowCount });
-  }
-  // linked_handshake_rows.jsonl: include only when association_status includes
-  // handshake-attributable turns. Heuristic: any access_log row has
-  // association_status in {confirmed, legacy_unverified} OR is unassigned AND
-  // event_type=protocol.
-  const selected = idList(exportResult.selectedAccessLogIds);
-  const handshakeRows = exportResult.selectedAccessLogIds.length === 0
-    ? []
-    : db.prepare(
-        `SELECT id, ts, user_id, tool, lucy_turn_id, association_status
-           FROM access_log
-          WHERE id IN (${selected.sql})
-            AND event_type = 'protocol'
-            AND (association_status IN ('confirmed','legacy_unverified')
-                 OR association_status IS NULL)
-          ORDER BY id ASC`
-      ).all(...selected.params) as Array<Record<string, unknown>>;
-  if (handshakeRows.length > 0) {
-    const jsonl = handshakeRows.map((r) => JSON.stringify(r)).join("\n") + "\n";
-    const buf = Buffer.from(jsonl, "utf8");
-    fileEntries.push({ name: "linked_handshake_rows.jsonl", data: buf });
-    fileMeta.push({
-      name: "linked_handshake_rows.jsonl",
-      sha256: sha256Hex(buf),
-      rowCount: handshakeRows.length
-    });
-  }
-
-  // Manifest v2 with file hash list and integrity verification
-  const manifest = {
-    ...exportResult.manifest,
-    files: fileMeta,
-    spans: { ledgerUpperSeq: exportResult.upperSeq, unsequenced: spans.unsequenced },
-    diagnosticIncomplete: [...exportResult.diagnosticIncomplete]
-  } as ExportV2Manifest & { files: typeof fileMeta };
-
-  // B20 / E-4：独立文件校验器 —— **重算每个文件内容的 sha256**。
-  //
-  // 此前的实现只验 `sha256.length === 64`（同义反复），删除 / 替换 / 改内容
-  // 都检不出来。这里把实际写入 zip 的 buffer 重新哈希，与清单声明比对。
-  //
-  // 这是**本地清单验证**，不等于「防篡改签名」或「独立来源证明」
-  // （术语标准 §3 禁止此类宣称）。
-  const actualContents = new Map<string, Buffer>(fileEntries.map((e) => [e.name, e.data]));
-  const verification = verifyExportFiles(fileMeta, actualContents);
-  (manifest.integrityVerification as { fileHashOk: boolean; relationCheckOk: boolean }).fileHashOk =
-    verification.ok;
-  manifest.combinedComplete = manifest.scopeComplete &&
-    manifest.integrityVerification.fileHashOk &&
-    manifest.integrityVerification.relationCheckOk;
-  if (options.mode === "complete" && !manifest.combinedComplete) {
-    throw new Error("integrity_or_relation_failed");
-  }
-
-  const manifestBuf = Buffer.from(JSON.stringify(manifest, null, 2) + "\n", "utf8");
-  fileEntries.push({ name: "manifest.json", data: manifestBuf });
-
-  // Lazy require to prevent a circular dependency at module load.
-  const { buildStoredZip } = await import("../proxy/zip-store.js");
-  const zip = buildStoredZip(fileEntries);
-
-  return {
-    zip,
-    manifest,
-    files: fileMeta
-  };
 }

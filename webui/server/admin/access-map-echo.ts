@@ -115,6 +115,17 @@ type EchoDb = {
 
 export type EchoRebuildFn = (input: { db: EchoDb; userIds: string[] }) => Promise<void>;
 
+/** Batch size for chunked IN (...) turn resolution (keeps SQLite bindings bounded). */
+export const RESOLVE_TURNS_CHUNK_SIZE = 400;
+
+function chunkList<T>(items: readonly T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
+}
+
 /** Production rebuild: same prep as audit inquiry list (per-user inferred turns). */
 export async function defaultEnsureInquiryRebuild(input: {
   db: EchoDb;
@@ -173,6 +184,137 @@ export function resolveTurn(
   };
 }
 
+/**
+ * Batch equivalent of `resolveTurn` — resolves many call rows with O(chunks)
+ * SQL queries instead of O(N) per-row lookups.
+ *
+ * Semantics match `resolveTurn` exactly:
+ * - non-empty explicit `lucyTurnId` → `conversation_turns` (source: "reported")
+ * - otherwise numeric `id` → `inferred_turn_access_logs` → `inferred_turns`
+ *   (source: "inferred")
+ * - missing turn/link → null
+ *
+ * Result is keyed by `row.id`; duplicate ids resolve once using the first row
+ * (matching the provider's existing `inquiryCache` first-wins behavior).
+ */
+export function resolveTurnsBatch(
+  rows: ReadonlyArray<{ id: string; lucyTurnId: string | null }>,
+  db: EchoDb
+): Map<string, EchoTurn | null> {
+  const result = new Map<string, EchoTurn | null>();
+  const unique: Array<{ id: string; lucyTurnId: string | null }> = [];
+  for (const row of rows) {
+    const key = String(row.id);
+    if (result.has(key)) continue;
+    result.set(key, null);
+    unique.push(row);
+  }
+  if (unique.length === 0) return result;
+
+  const explicitByCallId = new Map<string, string>();
+  const numericByCallId = new Map<string, number>();
+  const explicitTurnIds = new Set<string>();
+  const numericCallIds: number[] = [];
+
+  for (const row of unique) {
+    const key = String(row.id);
+    const explicit = typeof row.lucyTurnId === "string" ? row.lucyTurnId.trim() : "";
+    if (explicit) {
+      explicitByCallId.set(key, explicit);
+      explicitTurnIds.add(explicit);
+      continue;
+    }
+    const numericId = Number(row.id);
+    if (!Number.isFinite(numericId)) continue;
+    numericByCallId.set(key, numericId);
+    numericCallIds.push(numericId);
+  }
+
+  const reportedTurns = new Map<string, EchoTurn>();
+  for (const chunk of chunkList([...explicitTurnIds], RESOLVE_TURNS_CHUNK_SIZE)) {
+    const rowsOut = db
+      .prepare(
+        `SELECT turn_id, question_source, question_summary
+         FROM conversation_turns
+         WHERE turn_id IN (SELECT value FROM json_each(?))`
+      )
+      .all(JSON.stringify(chunk)) as Array<{
+      turn_id: string;
+      question_source: string | null;
+      question_summary: string | null;
+    }>;
+    for (const turn of rowsOut) {
+      reportedTurns.set(String(turn.turn_id), {
+        source: "reported",
+        questionSource: turn.question_source ?? null,
+        questionSummary: turn.question_summary ?? null
+      });
+    }
+  }
+
+  // Original `WHERE access_log_id = ? LIMIT 1` uses idx_ital_access_log and
+  // returns the lowest rowid per access_log_id; keep the same selection order.
+  const inferredTurnIdByCallId = new Map<number, string>();
+  for (const chunk of chunkList(numericCallIds, RESOLVE_TURNS_CHUNK_SIZE)) {
+    const links = db
+      .prepare(
+        `SELECT access_log_id, inferred_turn_id
+         FROM inferred_turn_access_logs
+         WHERE access_log_id IN (SELECT value FROM json_each(?))
+         ORDER BY access_log_id ASC, rowid ASC`
+      )
+      .all(JSON.stringify(chunk)) as Array<{
+      access_log_id: number;
+      inferred_turn_id: string;
+    }>;
+    for (const link of links) {
+      const accessLogId = Number(link.access_log_id);
+      if (!Number.isFinite(accessLogId)) continue;
+      if (!inferredTurnIdByCallId.has(accessLogId)) {
+        inferredTurnIdByCallId.set(accessLogId, String(link.inferred_turn_id));
+      }
+    }
+  }
+
+  const inferredSummaries = new Map<string, string | null>();
+  const inferredIds = [...new Set([...inferredTurnIdByCallId.values()])];
+  for (const chunk of chunkList(inferredIds, RESOLVE_TURNS_CHUNK_SIZE)) {
+    const inferredRows = db
+      .prepare(
+        `SELECT inferred_turn_id, question_summary
+         FROM inferred_turns
+         WHERE inferred_turn_id IN (SELECT value FROM json_each(?))`
+      )
+      .all(JSON.stringify(chunk)) as Array<{
+      inferred_turn_id: string;
+      question_summary: string | null;
+    }>;
+    for (const turn of inferredRows) {
+      inferredSummaries.set(String(turn.inferred_turn_id), turn.question_summary ?? null);
+    }
+  }
+
+  for (const row of unique) {
+    const key = String(row.id);
+    const explicit = explicitByCallId.get(key);
+    if (explicit) {
+      result.set(key, reportedTurns.get(explicit) ?? null);
+      continue;
+    }
+    const numericId = numericByCallId.get(key);
+    if (numericId === undefined) continue;
+    const inferredTurnId = inferredTurnIdByCallId.get(numericId);
+    if (!inferredTurnId) continue;
+    if (!inferredSummaries.has(inferredTurnId)) continue;
+    result.set(key, {
+      source: "inferred",
+      questionSummary: inferredSummaries.get(inferredTurnId) ?? null
+    });
+  }
+
+  return result;
+}
+
 function collectWindowUserIds(db: EchoDb, startIso: string): string[] {
   const cutoff = new Date(
     Date.now() - INFERRED_TURN_REBUILD_LOOKBACK_HOURS * 60 * 60 * 1000
@@ -195,23 +337,29 @@ export function loadCandidateRowsWithSources(
   db: EchoDb,
   association: "confirmed" | "unconfirmed" = "confirmed"
 ): EchoCandidateRow[] {
-  // 两个片段都是常量，不拼接外部输入。
+  // 两个片段都是常量，不拼接外部输入。token 过滤按需拼接：
+  // `(? IS NULL OR al.token_label = ?)` 会阻止 SQLite 使用 idx_al_ts 时间范围索引。
   const associationClause =
     association === "confirmed"
       ? "al.association_status = 'confirmed'"
       : "(al.association_status IS NULL OR al.association_status <> 'confirmed')";
+  const tokenClause = f.tokenLabel !== null ? " AND al.token_label = ?" : "";
+  const params: unknown[] = [f.window.startIso, f.window.endIso];
+  if (f.tokenLabel !== null) params.push(f.tokenLabel);
+  // `EXISTS` keeps the dedupe semantics of the old JOIN + DISTINCT while
+  // letting SQLite drive from idx_al_ts (DISTINCT/GROUP BY over the join made
+  // the planner fall back to a full SCAN of access_log).
   const rows = db
     .prepare(
-      `SELECT DISTINCT al.id AS call_id, al.user_id, al.tool, al.outcome, al.lucy_turn_id
+      `SELECT al.id AS call_id, al.user_id, al.tool, al.outcome, al.lucy_turn_id
        FROM access_log al
-       JOIN access_log_sources als ON als.access_log_id = al.id
        WHERE al.ts >= ? AND al.ts < ?
-         AND ${associationClause}
-         AND (? IS NULL OR al.token_label = ?)`
+         AND ${associationClause}${tokenClause}
+         AND EXISTS (
+           SELECT 1 FROM access_log_sources als WHERE als.access_log_id = al.id
+         )`
     )
-    .all(f.window.startIso, f.window.endIso, f.tokenLabel, f.tokenLabel) as Array<
-    Record<string, unknown>
-  >;
+    .all(...params) as Array<Record<string, unknown>>;
 
   return rows.map((row) => ({
     id: String(row.call_id ?? ""),
@@ -230,31 +378,48 @@ export type BuildBandEDResult =
   | { ok: false; reason: string };
 
 /**
- * Spec §6 buildBandED: B / E / D after D6 association + inquiryKind + accessGrade.
- * Path build consumes E only; deniedCalls = |D|; meta.echo.enteringAllowCallCount = |E|.
+ * Run the D6 inquiry rebuild preparation step (writes to audit.db, so it must
+ * stay outside the read-only worker). Returns the same failure reason as
+ * `buildBandED`.
  */
-export async function buildBandED(
+export async function runAccessMapInquiryRebuild(
   f: EchoFilter,
   db: EchoDb,
-  options?: { ensureInquiryRebuild?: EchoRebuildFn }
-): Promise<BuildBandEDResult> {
-  const ensure = options?.ensureInquiryRebuild ?? defaultEnsureInquiryRebuild;
+  ensureInquiryRebuild?: EchoRebuildFn
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const ensure = ensureInquiryRebuild ?? defaultEnsureInquiryRebuild;
   try {
     const userIds = collectWindowUserIds(db, f.window.startIso);
     await ensure({ db, userIds });
+    return { ok: true };
   } catch {
     return { ok: false, reason: "问询关联重建失败，访问层不可用" };
   }
+}
 
+/**
+ * Pure B / E / D aggregation **without** the rebuild side effect.
+ * Safe to run inside the read-only worker (or in-process fallback after the
+ * rebuild step already completed).
+ */
+export function computeBandED(f: EchoFilter, db: EchoDb): BandED {
   const B = new Set<string>();
   const E = new Set<string>();
   const D = new Set<string>();
+  const candidates = loadCandidateRowsWithSources(f, db);
+  const turnsById =
+    f.inquiryKind === "all"
+      ? null
+      : resolveTurnsBatch(
+          candidates.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
+          db
+        );
 
-  for (const row of loadCandidateRowsWithSources(f, db)) {
+  for (const row of candidates) {
     if (!row.id) continue;
     if (!passesAccessGrade(row.tool, f.accessGrade)) continue;
     if (f.inquiryKind !== "all") {
-      const turn = resolveTurn({ id: row.id, lucyTurnId: row.lucyTurnId }, db);
+      const turn = turnsById?.get(row.id) ?? null;
       if (turn == null) continue;
       if (!inquiryKindMatches(inquiryKindOfTurn(turn), f.inquiryKind)) continue;
     }
@@ -263,7 +428,21 @@ export async function buildBandED(
     else D.add(row.id);
   }
 
-  return { ok: true, band: { B, E, D } };
+  return { B, E, D };
+}
+
+/**
+ * Spec §6 buildBandED: B / E / D after D6 association + inquiryKind + accessGrade.
+ * Path build consumes E only; deniedCalls = |D|; meta.echo.enteringAllowCallCount = |E|.
+ */
+export async function buildBandED(
+  f: EchoFilter,
+  db: EchoDb,
+  options?: { ensureInquiryRebuild?: EchoRebuildFn }
+): Promise<BuildBandEDResult> {
+  const rebuild = await runAccessMapInquiryRebuild(f, db, options?.ensureInquiryRebuild);
+  if (!rebuild.ok) return { ok: false, reason: rebuild.reason };
+  return { ok: true, band: computeBandED(f, db) };
 }
 
 /**
@@ -273,11 +452,19 @@ export async function buildBandED(
  */
 export function countUnconfirmedCalls(f: EchoFilter, db: EchoDb): number {
   const ids = new Set<string>();
-  for (const row of loadCandidateRowsWithSources(f, db, "unconfirmed")) {
+  const candidates = loadCandidateRowsWithSources(f, db, "unconfirmed");
+  const turnsById =
+    f.inquiryKind === "all"
+      ? null
+      : resolveTurnsBatch(
+          candidates.map((row) => ({ id: row.id, lucyTurnId: row.lucyTurnId })),
+          db
+        );
+  for (const row of candidates) {
     if (!row.id) continue;
     if (!passesAccessGrade(row.tool, f.accessGrade)) continue;
     if (f.inquiryKind !== "all") {
-      const turn = resolveTurn({ id: row.id, lucyTurnId: row.lucyTurnId }, db);
+      const turn = turnsById?.get(row.id) ?? null;
       if (turn == null) continue;
       if (!inquiryKindMatches(inquiryKindOfTurn(turn), f.inquiryKind)) continue;
     }

@@ -264,19 +264,26 @@ export function registerMonitorRoutes(app: FastifyInstance) {
     // events and default-view-excluded eval probes leave the panel, while the
     // domain-bound Role population, the client-family aggregation, the empty
     // state and the trend lines stay untouched.
+    // REQ-0314 T9: aggregate by (user_agent, outcome) in SQL first; the JS
+    // layer only folds the small distinct set through `clientFamily()`.
     const calls = auditDb.prepare(`
-      SELECT user_agent, outcome
+      SELECT COALESCE(user_agent, '') AS user_agent,
+             COALESCE(outcome, '') AS outcome,
+             COUNT(*) AS cnt
       FROM access_log
       WHERE ts >= ? AND (${placeholders})
         AND ${DEFAULT_USAGE_CONDITION}
-    `).all(since, ...params) as Array<{ user_agent: string | null; outcome: string | null }>;
+      GROUP BY 1, 2
+    `).all(since, ...params) as Array<{ user_agent: string; outcome: string; cnt: number }>;
     const buckets = new Map<string, { calls: number; errors: number; denies: number }>();
     for (const call of calls) {
+      const count = Number(call.cnt ?? 0);
+      if (count <= 0) continue;
       const family = clientFamily(call.user_agent ?? "");
       const bucket = buckets.get(family) ?? { calls: 0, errors: 0, denies: 0 };
-      bucket.calls += 1;
-      if (call.outcome === "error") bucket.errors += 1;
-      if (call.outcome === "denied") bucket.denies += 1;
+      bucket.calls += count;
+      if (call.outcome === "error") bucket.errors += count;
+      if (call.outcome === "denied") bucket.denies += count;
       buckets.set(family, bucket);
     }
     const rows = [...buckets.entries()]
