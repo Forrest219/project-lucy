@@ -101,6 +101,9 @@ describe("audit export cursor paging", () => {
     const cursor = first.headers["x-lucy-export-next-cursor"];
     expect(typeof cursor).toBe("string");
     expect(String(cursor).length).toBeGreaterThan(0);
+    // REQ-0262 SC-02: canonical X-Audit-* export headers dual-written equal to legacy.
+    expect(first.headers["x-audit-export-row-count"]).toBe(first.headers["x-lucy-export-row-count"]);
+    expect(first.headers["x-audit-export-next-cursor"]).toBe(cursor);
 
     const second = await request(app.server)
       .get("/api/admin/audit/export")

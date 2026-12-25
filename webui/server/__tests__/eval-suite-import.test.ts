@@ -215,6 +215,10 @@ describe("POST /api/eval/suites/import", () => {
     expect(res.headers["x-lucy-suite-id"]).toBe("kx_financial_v1");
     expect(res.headers["x-lucy-suite-hash"]).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(res.headers["x-lucy-runner-command"]).toContain("lucy-eval-runner.mjs");
+    // REQ-0262 SC-02: canonical X-Eval-* headers dual-written equal to legacy.
+    expect(res.headers["x-eval-suite-id"]).toBe(res.headers["x-lucy-suite-id"]);
+    expect(res.headers["x-eval-suite-hash"]).toBe(res.headers["x-lucy-suite-hash"]);
+    expect(res.headers["x-eval-runner-command"]).toBe(res.headers["x-lucy-runner-command"]);
     expect(res.text).toContain("eval_schema_version: 1");
     expect(res.text).not.toContain("lucy_eval_schema_version");
     expect(res.text).toContain("suite_hash: sha256:");

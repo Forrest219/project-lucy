@@ -1,0 +1,387 @@
+{
+  "suite": "UAT-SUITE-REQ0262-DECODENAMING",
+  "wave": "P1",
+  "generatedAt": "2026-12-25T16:56:03.042Z",
+  "target": {
+    "web": "http://127.0.0.1:55176",
+    "mcpUrl": "http://127.0.0.1:57881/mcp",
+    "container": "lucy-req0262-p1-uat-lucy-1"
+  },
+  "cases": {
+    "P1-01": {
+      "pass": true,
+      "results": [
+        {
+          "name": "GET /api/version 200 with productVersion === lucyVersion",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 113
+          }
+        },
+        {
+          "name": "GET /api/version matches numeric X.Y.Z",
+          "pass": true,
+          "detail": {
+            "version": "0.44.2"
+          }
+        },
+        {
+          "name": "GET /api/health 200 with productVersion === lucyVersion",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 35
+          }
+        }
+      ]
+    },
+    "P1-02": {
+      "pass": true,
+      "results": [
+        {
+          "name": "conflicting bootstrap headers → 400 AMBIGUOUS_PROTOCOL_HEADER",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "error": {
+              "code": "AMBIGUOUS_PROTOCOL_HEADER",
+              "message": "协议头取值冲突，请求已拒绝",
+              "detail": {
+                "canonicalHeader": "X-Gateway-Bootstrap-Token",
+                "legacyHeader": "x-lucy-bootstrap-token"
+              }
+            }
+          }
+        },
+        {
+          "name": "conflict response does not echo either token value",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "bodyBytes": 180
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Turn-Id single-new succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 679
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Turn-Id single-old succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 476
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Turn-Id dual-equal succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 477
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Turn-Id conflicting values → 400 AMBIGUOUS_PROTOCOL_HEADER",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "code": "AMBIGUOUS_PROTOCOL_HEADER"
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Turn-Id conflict omits both header values",
+          "pass": true,
+          "detail": {
+            "status": 400
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Session-Id single-new succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 134
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Session-Id single-old succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 143
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Session-Id dual-equal succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 467
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Session-Id conflicting values → 400 AMBIGUOUS_PROTOCOL_HEADER",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "code": "AMBIGUOUS_PROTOCOL_HEADER"
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Session-Id conflict omits both header values",
+          "pass": true,
+          "detail": {
+            "status": 400
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Platform single-new succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 205
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Platform single-old succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 489
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Platform dual-equal succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 245
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Platform conflicting values → 400 AMBIGUOUS_PROTOCOL_HEADER",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "code": "AMBIGUOUS_PROTOCOL_HEADER"
+          }
+        },
+        {
+          "name": "MCP X-Gateway-Platform conflict omits both header values",
+          "pass": true,
+          "detail": {
+            "status": 400
+          }
+        }
+      ]
+    },
+    "P1-03": {
+      "pass": true,
+      "results": [
+        {
+          "name": "eval suite import for header probe succeeds",
+          "pass": true,
+          "detail": {
+            "status": 201
+          }
+        },
+        {
+          "name": "Eval download dual-writes X-Eval-* / X-Lucy-* headers",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "suiteId": "req0262_p1_v1",
+            "hashMatched": true,
+            "commandMatched": true
+          }
+        },
+        {
+          "name": "Audit export dual-writes X-Audit-Export-Row-Count / X-Lucy-Export-Row-Count",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "rowCountMatched": true,
+            "hasCursor": true
+          }
+        }
+      ]
+    },
+    "P1-04": {
+      "pass": true,
+      "results": [
+        {
+          "name": "login issues console_admin_session only",
+          "pass": true,
+          "detail": {
+            "setCookieNames": [
+              "console_admin_session"
+            ]
+          }
+        },
+        {
+          "name": "legacy-only lucy_admin_session continues /api/auth/status",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "me": true
+          }
+        },
+        {
+          "name": "legacy-only lucy_admin_session continues protected admin API",
+          "pass": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "dual cookies (valid new + invalid old) → 401",
+          "pass": true,
+          "detail": {
+            "status": 401,
+            "code": "AUTH_REQUIRED"
+          }
+        },
+        {
+          "name": "dual cookie fail-closed clears both cookie names",
+          "pass": true,
+          "detail": {
+            "clearedNames": [
+              "console_admin_session",
+              "lucy_admin_session"
+            ]
+          }
+        },
+        {
+          "name": "POST /api/auth/logout 200",
+          "pass": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "logout Set-Cookie clears both console_admin_session and lucy_admin_session",
+          "pass": true,
+          "detail": {
+            "clearedNames": [
+              "console_admin_session",
+              "lucy_admin_session"
+            ]
+          }
+        },
+        {
+          "name": "replaying legacy lucy_admin_session after logout → 401",
+          "pass": true,
+          "detail": {
+            "status": 401
+          }
+        }
+      ]
+    },
+    "P1-05": {
+      "pass": true,
+      "results": [
+        {
+          "name": "pure MCP exposes data_query_run / lucy_query",
+          "pass": true,
+          "detail": {
+            "tools": [
+              "data_catalog_list",
+              "data_schema_get",
+              "data_query_run",
+              "data_query_explain",
+              "data_session_continue",
+              "data_session_begin",
+              "wiki_search",
+              "wiki_get",
+              "skill_search",
+              "skill_get"
+            ]
+          }
+        },
+        {
+          "name": "no-measure detail query succeeds (pure MCP)",
+          "pass": true,
+          "detail": {
+            "tool": "data_query_run",
+            "status": 200,
+            "ms": 7180,
+            "headers": [
+              "region"
+            ],
+            "rowCount": 5
+          }
+        },
+        {
+          "name": "final detail headers/rows never leak _detail_row_count or _lucy_detail_count",
+          "pass": true,
+          "detail": {
+            "tool": "data_query_run",
+            "headers": [
+              "region"
+            ],
+            "leakedInHeaders": false
+          }
+        },
+        {
+          "name": "compiled SQL uses neutral _detail_row_count (no _lucy_detail_count)",
+          "pass": true,
+          "detail": {
+            "hasLegacyToken": false,
+            "hasNeutralSqlAlias": true
+          }
+        }
+      ]
+    },
+    "P1-06": {
+      "pass": true,
+      "results": [
+        {
+          "name": "branding update succeeds",
+          "pass": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "version field keys/values unchanged after branding update",
+          "pass": true,
+          "detail": {
+            "productVersion": "0.44.2",
+            "lucyVersion": "0.44.2"
+          }
+        },
+        {
+          "name": "session cookie name unchanged after branding update",
+          "pass": true,
+          "detail": {
+            "cookieNames": [
+              "console_admin_session"
+            ]
+          }
+        },
+        {
+          "name": "existing session still accepted after branding update",
+          "pass": true,
+          "detail": {
+            "status": 200
+          }
+        },
+        {
+          "name": "protocol header conflict envelope unchanged after branding update",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "code": "AMBIGUOUS_PROTOCOL_HEADER"
+          }
+        }
+      ]
+    }
+  },
+  "verdict": "PASS"
+}

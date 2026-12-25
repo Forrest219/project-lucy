@@ -12,7 +12,13 @@ import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./
 import { displayGenerations, onDisplayGenerationChange, withDisplayWriteBarrier } from "./display-generation";
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock";
 import { parseProbePurpose, ProbeScheduler, type ProbeTiming } from "./background-probes";
-import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead } from "./display-http";
+import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead, setBusyReasonHeaders } from "./display-http";
+import {
+  AMBIGUOUS_PROTOCOL_HEADER,
+  AmbiguousProtocolHeaderError,
+  ambiguousHeaderLogFields,
+  assertNoAmbiguousInboundGatewayHeaders
+} from "./http-protocol-headers.js";
 import {
   getDisplaySnapshot,
   prewarmDisplaySnapshots,
@@ -967,10 +973,12 @@ async function collectDependencyDiagnostics(
   const policyHealthy = isPolicyRuntimeHealthy(policy);
   const executionHardFailure = ["stale", "unavailable", "error"].includes(io.execution.status);
   const healthy = policyHealthy && ktxRuntime.ready && !executionHardFailure;
+  const productVersion = resolveLucyVersion();
   return {
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
-    lucyVersion: resolveLucyVersion(),
+    productVersion,
+    lucyVersion: productVersion,
     ...loadRuntimeRevision(),
     bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown",
     ktxRuntime: {
@@ -995,6 +1003,7 @@ async function collectDependencyDiagnostics(
  * Uses peeks / env / already-cached process identity — no diagnostic I/O.
  */
 function unknownDiagnosticData(processIdentity: {
+  productVersion: string;
   lucyVersion: string;
   gitSha: string;
   gitDirty: boolean;
@@ -1018,6 +1027,7 @@ function unknownDiagnosticData(processIdentity: {
     // uncached and execution unverified, status stays degraded.
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
+    productVersion: processIdentity.productVersion,
     lucyVersion: processIdentity.lucyVersion,
     gitSha: processIdentity.gitSha,
     gitDirty: processIdentity.gitDirty,
@@ -1040,6 +1050,7 @@ function unknownDiagnosticData(processIdentity: {
 
 function probeDataFromMemory(
   processIdentity: {
+    productVersion: string;
     lucyVersion: string;
     gitSha: string;
     gitDirty: boolean;
@@ -1185,8 +1196,11 @@ export function buildServer(options: {
     });
   }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
+  // REQ-0262 SC-04: productVersion and lucyVersion share the single VERSION source.
+  const productVersion = resolveLucyVersion();
   const processIdentity = {
-    lucyVersion: resolveLucyVersion(),
+    productVersion,
+    lucyVersion: productVersion,
     ...loadRuntimeRevision(),
     bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown"
   };
@@ -1414,9 +1428,33 @@ export function buildServer(options: {
     reply.raw.on("finish", retire);
   });
 
+  // REQ-0262 SC-02: reject conflicting canonical/legacy gateway headers at the edge.
+  app.addHook("onRequest", async (request) => {
+    assertNoAmbiguousInboundGatewayHeaders(request.headers);
+  });
+
   app.addHook("onRequest", requireWebuiAuthHook);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
+    // REQ-0262 SC-02: conflicting X-Gateway-* / x-lucy-* headers fail closed (names only, never values).
+    if (error instanceof AmbiguousProtocolHeaderError || error.code === AMBIGUOUS_PROTOCOL_HEADER) {
+      const ambiguous =
+        error instanceof AmbiguousProtocolHeaderError
+          ? ambiguousHeaderLogFields(error)
+          : { code: AMBIGUOUS_PROTOCOL_HEADER };
+      request.log.warn(ambiguous, "AMBIGUOUS_PROTOCOL_HEADER");
+      const detail =
+        error instanceof AmbiguousProtocolHeaderError ? error.detail : undefined;
+      reply.status(400).send({
+        ok: false,
+        error: {
+          code: AMBIGUOUS_PROTOCOL_HEADER,
+          message: "协议头取值冲突，请求已拒绝",
+          ...(detail ? { detail } : {})
+        }
+      } satisfies ErrorEnvelope);
+      return;
+    }
     // P1-75 §2.5.1: A-class display refusals are 200 `pending`, never a retryable 503.
     if (replyIfDegradedRead(error, request, reply)) return;
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") {
@@ -1464,7 +1502,7 @@ export function buildServer(options: {
     if (typeof retryAfter === "number") reply.header("Retry-After", String(retryAfter));
     // P0-1：忙碌原因（固定枚举，无敏感信息）随响应头返回，供现场与 UAT 归因。
     const busyReason = (error as { reason?: unknown }).reason;
-    if (code === "DISPLAY_SNAPSHOT_BUSY" && typeof busyReason === "string") reply.header("X-Lucy-Busy-Reason", busyReason);
+    if (code === "DISPLAY_SNAPSHOT_BUSY" && typeof busyReason === "string") setBusyReasonHeaders(reply, busyReason);
 
     reply.status(statusCode).send(payload);
   });
@@ -1499,6 +1537,9 @@ export function buildServer(options: {
       ok: true,
       data: {
         ...data,
+        // SC-04: both keys always present and equal, sourced from the single VERSION fact.
+        productVersion: typeof data.productVersion === "string" ? data.productVersion : processIdentity.productVersion,
+        lucyVersion: typeof data.lucyVersion === "string" ? data.lucyVersion : processIdentity.lucyVersion,
         ...observability,
         policySync: readPolicySyncHealthSnapshot(),
         ...(detailReadiness ? { detailReadiness } : {})

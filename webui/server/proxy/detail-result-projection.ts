@@ -9,7 +9,7 @@ export type DetailRowCollapseDisclosure = {
 };
 
 export type ProjectDetailResultOptions = {
-  /** Injected technical count column name (e.g. `_lucy_detail_count`). */
+  /** Injected technical count column name (e.g. `_detail_row_count`); never emitted in final rows. */
   injectedCountColumn?: string;
   /** True when rows were already read via direct ungrouped raw detail adapter. */
   isDirectRawDetail?: boolean;
@@ -19,6 +19,9 @@ const DIRECT_RAW_DETAIL_ADAPTERS = new Set([
   "lucy_doris_raw_detail",
   "lucy_mysql_raw_detail"
 ]);
+
+/** Internal compiled technical count columns that must never appear in final rows. */
+const TECHNICAL_COUNT_COLUMNS = new Set(["_detail_row_count", "_lucy_detail_count"]);
 
 function parsePositiveCountCell(cell: unknown): number | null {
   if (typeof cell === "number") {
@@ -41,12 +44,12 @@ function parsePositiveCountCell(cell: unknown): number | null {
 }
 
 function chooseRowCountHeader(projectedNames: readonly string[]): string {
-  for (const candidate of ["_row_count", "_lucy_row_count", "__lucy_row_count"]) {
+  for (const candidate of ["_row_count", "__row_count"]) {
     if (!projectedNames.includes(candidate)) return candidate;
   }
   let suffix = 2;
-  while (projectedNames.includes(`__lucy_row_count_${suffix}`)) suffix += 1;
-  return `__lucy_row_count_${suffix}`;
+  while (projectedNames.includes(`__row_count_${suffix}`)) suffix += 1;
+  return `__row_count_${suffix}`;
 }
 
 /** Project a successfully verified query response without converting numeric tokens. */
@@ -66,6 +69,8 @@ export function projectDetailResult(
     if (typeof name !== "string" || !name || names.includes(name)) return null;
     names.push(name);
   }
+  // The internal technical count column is never part of the projected output.
+  if (names.some((name) => TECHNICAL_COUNT_COLUMNS.has(name))) return null;
 
   const json = JSON as typeof JSON & {
     rawJSON?: (text: string) => unknown;
