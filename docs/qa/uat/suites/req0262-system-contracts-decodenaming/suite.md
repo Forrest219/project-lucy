@@ -1,16 +1,16 @@
-# UAT-SUITE-REQ0262-DECODENAMING — 非 MCP 系统功能契约与内置标识去项目名化（Wave P0）
+# UAT-SUITE-REQ0262-DECODENAMING — 非 MCP 系统功能契约与内置标识去项目名化（Wave P0 + P1）
 
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-REQ0262-DECODENAMING` |
 | 交易 / 版本 | `REQ-0262`（P0，目标 `v0.45.0`） |
-| 合同回链 | [Spec v0.4](../../../../specs/lucy-20261212-system-contracts-decodenaming-spec.md)（SC-01、SC-05、SC-06、SC-07、SC-08 枚举核对、SC-09、SC-10）· [Plan v0.4](../../../../plans/lucy-20261212-system-contracts-decodenaming-plan.md) · 配对合同 [REQ-0252](../../../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) |
-| 当前轮次交付范围 | **Wave P0**：Eval Schema 双读单写（SC-01）；内置角色与遥测连接 ID v2→v3 原子幂等迁移 + WAL 权威同步 + `v3→v2` 降级（SC-05/06/07）；网关错误信封中性枚举核对（SC-08）；品牌配置正交不变性（SC-09）；静态门禁与无锁表改名（SC-10）。 |
-| 明确不在本轮范围 | **Wave P1**：HTTP 头 `X-Gateway-*` / `X-Console-*` / `X-Eval-*` / `X-Audit-*` / `X-Request-Id` 双读双写、Cookie `console_admin_session` / `console_oidc_transaction` 升级续接与登出双清、`/api/version` `productVersion` 双写、`_detail_row_count` 编译列、`codename-freeze-baseline.json` 逐项削减（后续 Wave P1 独立 PR）。**Wave P2**：SQLite 物理列与内部状态文件。 |
+| 合同回链 | [Spec v0.4](../../../../specs/lucy-20261212-system-contracts-decodenaming-spec.md)（SC-01–SC-10）· [Plan v0.4](../../../../plans/lucy-20261212-system-contracts-decodenaming-plan.md) · 配对合同 [REQ-0252](../../../../specs/lucy-20261212-mcp-tool-registry-and-compatibility-spec.md) |
+| 当前轮次交付范围 | **Wave P0 + Wave P1**：Wave P0（SC-01/05/06/07/08/09/10）与 Wave P1（SC-02 HTTP 头双读双写与防走私、SC-03 会话/OIDC 双 Cookie 续接与登出双清、SC-04 `/api/version` & `/api/health` 双写 `productVersion`、SC-08 `_detail_row_count` 编译列、SC-09 品牌正交、SC-10 冻名基线对账与零锁表改名）。 |
+| 明确不在本轮范围 | **Wave P2**：SQLite 物理列（`lucy_session_id`、`lucy_meta_raw` 等）、内部 UDS 线头、测试脚手架头与内部状态文件（远期无锁演进 Backlog）。 |
 | 必做面 | API · MCP · strict · Docker lean |
 | 性能 | 本轮不涉及 WebUI 导航 IA 与页面结构；API/MCP 记录原文与耗时；纯 MCP 路径按时延观测，不作为性能专项。 |
-| 驱动脚本 | [`scripts/uat/req0262-wave-p0-uat.mjs`](../../../../../scripts/uat/req0262-wave-p0-uat.mjs) |
-| 状态 | **PASS WITH FINDINGS**（Wave P0：2026-12-25 隔离 Docker `demo` 9/10 用例组全 PASS；`DEC-04` 无 WAL 临时目录先行 fail-closed 且文件未改；[跑次报告](runs/2026-12-25-req0262-lean/report.md)） |
+| 驱动脚本 | Wave P0：[`scripts/uat/req0262-wave-p0-uat.mjs`](../../../../../scripts/uat/req0262-wave-p0-uat.mjs) · Wave P1：[`scripts/uat/req0262-wave-p1-uat.mjs`](../../../../../scripts/uat/req0262-wave-p1-uat.mjs) |
+| 状态 | **PASS（Wave P1：2026-12-25 隔离 Docker `demo` 6/6 用例组 40/40 断言全 PASS，[Wave P1 报告](runs/2026-12-25-req0262-p1-lean/report.md)）；Wave P0 PASS WITH FINDINGS（[Wave P0 报告](runs/2026-12-25-req0262-lean/report.md)）** |
 
 ## 环境与前置（最低充分档 `lean`）
 
