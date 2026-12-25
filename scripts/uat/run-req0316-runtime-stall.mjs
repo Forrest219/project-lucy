@@ -403,7 +403,7 @@ async function seedBulkRowPolicies(cookie) {
           row_access: "scoped",
           row_policy: { predicates: [{ field: "region", op: "eq", value: "East" }] },
         }],
-        tools: ["lucy_catalog"],
+        tools: ["data_catalog_list", "data_query_run"],
       },
     };
     const preview = await api("/api/admin/roles/preview-row-policy", {
