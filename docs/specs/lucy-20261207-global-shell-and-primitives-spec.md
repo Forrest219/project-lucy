@@ -6,14 +6,14 @@
 | 日期 / 目标版本 | 2026-12-25／`v0.45.0` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 2/4）／`P1` |
 | 台账号 | 无 |
-| 阶段 | **S3** |
-| 状态 | S3｜开发授权已获得（v0.3，2026-12-25 委托人批准 S3 开发；Wave-1 共享原语与壳层底座修复已落地：`PageHeader` ReactNode 面包屑抑制、`ModalDialog` `closeDisabled`、`StatusPill` `size="xs"` 12px、`MetricCard` 导出、`Catalog` 迁移并移除 `StatusBadge.tsx`、3 处基准页浮层 Radix 化；其余基准页抽屉与浏览器 UAT 待后续）；**≠ 功能合同收口；≠ UAT PASS；≠ 可上线** |
+| 阶段 | **S5** |
+| 状态 | S5｜功能合同已收口（v0.3，2026-12-25 隔离 Docker `lean` 干净候选 `44eb84c3`/`gitDirty=false` 真实前台 Chrome 87/87 路由×视口与 10/10 浮层焦点闭环 PASS，页面与 API 分列计时留证，见[S5 收口记录](../reviews/2026-12-25-req0214-global-shell-s5-closure-record.md)与[跑次报告](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md)）；**≠ 伞形 REQ-0214 全量完成；≠ 可上线** |
 | 前置基座 | [设计基座与 Token Spec (1/4, S2 v0.2)](lucy-20261207-ux-foundation-and-tokens-spec.md) · IA 冻结边界（`webui/src/app/navigation.ts` 7 分组／28 入口） |
 | 独立审阅 | [2026-12-25-req0214-global-shell-s2-independent-review.md](../reviews/2026-12-25-req0214-global-shell-s2-independent-review.md) |
-| 授权边界 | 委托人批准 0.45 第二批套件推进至 S2 定稿；不得修改运行代码、导航 IA、设计系统正文或页面实现。未来施工须逐项取得 S3 开发授权 |
+| 授权边界 | 委托人已批准 S3 开发，2/4 范围已完成实施与真实 Chrome UAT 收口；伞形其余 23 页（3/4 与 4/4）另待授权。未独立确认不得修改导航 IA |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-global-shell-and-primitives-plan.md](../plans/lucy-20261207-global-shell-and-primitives-plan.md) |
-| 测试台 | `UAT-SUITE-GLOBAL-SHELL`（待建；本 Spec 不主张 UAT PASS） |
+| 测试台 | [`UAT-SUITE-GLOBAL-SHELL`](../qa/uat/suites/global-shell-and-primitives/suite.md) **PASS**（[2026-12-25 跑次](../qa/uat/suites/global-shell-and-primitives/runs/2026-12-25-batch2-s3-browser/report.md)） |
 
 ## 闭口层级
 

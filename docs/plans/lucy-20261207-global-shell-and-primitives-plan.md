@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | 实施 Plan |
 | 版本 / 日期 | v0.3 / 2026-12-25 |
-| 状态 | S3｜开发授权已获得（v0.3，Wave-1 共享原语与 3 处基准页浮层 Radix 化已落地；其余基准页与多视口浏览器复核待后续）；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
+| 状态 | S5｜功能合同已收口（v0.3，2026-12-25 隔离 Docker `lean` 真实 Chrome UAT [`UAT-SUITE-GLOBAL-SHELL`](../qa/uat/suites/global-shell-and-primitives/suite.md) 87/87 路由×视口与 10/10 浮层 PASS，见[S5 收口记录](../reviews/2026-12-25-req0214-global-shell-s5-closure-record.md)）；**≠ 伞形 REQ-0214 全量完成；≠ 可上线** |
 | 授权边界 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；未获 S3 开发授权前不得修改运行代码、导航 IA、设计系统正文或页面实现 |
 | 验收 | 按配对 Spec 的 SC-01–SC-08 与 `UAT-SUITE-GLOBAL-SHELL` 验收；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
 
