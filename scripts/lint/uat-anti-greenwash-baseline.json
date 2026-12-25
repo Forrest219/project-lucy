@@ -1,0 +1,11 @@
+{
+  "_comment": "REQ-0317 静态防回潮基线：按 file+rule 冻结未迁移历史脚本。只减不增。已治理 5 文件与新增脚本零豁免。",
+  "exemptions": [
+    { "file": "scripts/uat/cold-start-slow-disk.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/hezhou-042/local-structure.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/hezhou-042/materialize-text.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/mcp-session-regression.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/verify-begin-zero-binding.py", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/wiki-upload-acl-recheck.mjs", "rule": "docker-inspect-only-restart" }
+  ]
+}
