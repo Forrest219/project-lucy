@@ -2,7 +2,7 @@
 
 [Spec D10-A–C](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [Plan](../../../../plans/lucy-20261209-doris-external-hive-partition-guard-plan.md) · [FUP FAIL](suite.md) · [修前专项](runs/2026-12-25-codex-pgd-f06.md) · [独立评审](../../../../reviews/2026-12-25-req0222-d10-kimi-review.md)
 
-2026-12-25 委托人正式确权 D10-01–12 验收合同。同日委托人明示「授权开发」，D10 补件开发授权已获得。**修复后各项均为 NOT RUN**。核心 S5／PASS WITH FINDINGS、FUP FAIL 不变。2026-12-25 委托人要求按当前主干 UAT 要求修正本矩阵。本补件触及权限热路径、共享目录缓存和响应提交，按[MIP 分级验收](../../../../governance/spec-and-ledger-governance.md)登记 `mip linked`。功能验收用隔离 Docker `lean` 和本套件纯 MCP 用例。性能只跑受影响场景的 MIP PR 档，不把 nightly、release、`SOAK`、`LONG_FOLLOW`、50 路或全局规模档列为本补件开工或功能收口前置。
+2026-12-25 委托人正式确权 D10-01–12 验收合同。同日委托人明示「授权开发」，D10 补件开发授权已获得。**修复后各项均为 NOT RUN**。核心 S5／PASS WITH FINDINGS、FUP FAIL 不变。同日候选 `d1b74be8` 在真实 Doris＋Hive 隔离栈上完成 Day-0 主路径观察：隐藏期三入口不再带出 `dt` 键名、位置或类型，合法聚合与 Doris 直查同为 26500。这只是 Day-0，不是 D10-01–12 通过，也不是收口。2026-12-25 委托人要求按当前主干 UAT 要求修正本矩阵。本补件触及权限热路径、共享目录缓存和响应提交，按[MIP 分级验收](../../../../governance/spec-and-ledger-governance.md)登记 `mip linked`。功能验收用隔离 Docker `lean` 和本套件纯 MCP 用例。性能只跑受影响场景的 MIP PR 档，不把 nightly、release、`SOAK`、`LONG_FOLLOW`、50 路或全局规模档列为本补件开工或功能收口前置。
 
 ## 执行与证据
 
