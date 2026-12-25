@@ -19,6 +19,7 @@ import {
   type EvalSuite,
   type EvalSuiteCase
 } from "../../src/lib/types.js";
+import { validateToolAssertions } from "./tool-assertions.js";
 
 export {
   EVAL_RESULT_VERSION_KEY,
@@ -54,6 +55,7 @@ export type SuiteSchemaErrorCode =
   | "RESULT_EMPTY"
   | "RESULT_DUPLICATE_CASE_ID"
   | "RESULT_SUITE_ID_SUSPICIOUS"
+  | "INVALID_TOOL_ASSERTION"
   | "SENSITIVE_FIELD_DETECTED";
 
 export type SuiteSchemaError = {
@@ -460,6 +462,37 @@ export function parseEvalSuite(text: string): ParseEvalSuiteResult {
             `${casePath}.expected_source must be one of ${Array.from(VALID_EXPECTED_SOURCES).join(", ")}`
           )
         );
+      }
+      // REQ-030-025 D13 — review_status is a runnability gate in every schema version.
+      if (rawCase.review_status !== undefined) {
+        if (typeof rawCase.review_status !== "string" || (rawCase.review_status !== "active" && rawCase.review_status !== "needs_review")) {
+          errors.push(
+            err(
+              "INVALID_FIELD_TYPE",
+              `${casePath}.review_status`,
+              `${casePath}.review_status must be active or needs_review`
+            )
+          );
+        }
+      }
+      if (rawCase.candidate_sources !== undefined) {
+        if (
+          !Array.isArray(rawCase.candidate_sources) ||
+          rawCase.candidate_sources.some((item) => typeof item !== "string")
+        ) {
+          errors.push(
+            err(
+              "INVALID_FIELD_TYPE",
+              `${casePath}.candidate_sources`,
+              `${casePath}.candidate_sources must be a string array`
+            )
+          );
+        }
+      }
+      if (rawCase.tool_assertions !== undefined) {
+        for (const problem of validateToolAssertions(rawCase.tool_assertions)) {
+          errors.push(err("INVALID_TOOL_ASSERTION", `${casePath}.tool_assertions`, problem));
+        }
       }
       if (caseType === "single_turn") {
         const question = rawCase.question;

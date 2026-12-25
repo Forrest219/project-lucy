@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { apiGet, apiPut, apiPost } from "../../lib/apiClient";
-import type { EvalCase, EvalDomainInfo } from "../../lib/types";
+import type { EvalCase, EvalDomainInfo, ToolAssertion } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
 import { AsyncRegion } from "../../components/ui";
 
@@ -19,6 +19,7 @@ function emptyCase(domain: string): EvalCase {
     expected_source: "semantic_layer",
     expected_measures: [],
     sql_assertions: [],
+    tool_assertions: [],
     result_assertions: [{ value_type: "scalar", compare_mode: "approx", data: {}, numeric_tolerance: 0.0001, check_schema: true }],
     snapshot_date: new Date().toISOString().slice(0, 10),
     notes: ""
@@ -30,6 +31,58 @@ function emptyCase(domain: string): EvalCase {
  * normalization — it must never be applied to the value the input box holds
  * (Spec §5.4 / INV-2 / SC-19).
  */
+const KNOWN_TOOL_ASSERTION_TYPES = new Set([
+  "required_tool",
+  "forbidden_tool",
+  "required_tool_input_regex",
+  "forbidden_tool_input_regex",
+  "max_total_tool_calls",
+  "max_tool_calls",
+  "max_repeated_tool_input",
+  "max_tool_calls_by_input"
+]);
+
+const REGEX_TOOL_ASSERTION_TYPES = new Set([
+  "required_tool_input_regex",
+  "forbidden_tool_input_regex"
+]);
+
+/**
+ * REQ-030-025 D7 / SC-11 — client-side pre-validation for the regex selection
+ * assertions. The server save validation remains the authoritative boundary.
+ */
+export function validateToolAssertionsForEditor(assertions: readonly ToolAssertion[] | undefined): string[] {
+  const problems: string[] = [];
+  (assertions ?? []).forEach((raw, index) => {
+    const assertion = raw as unknown as Record<string, unknown>;
+    const type = typeof assertion.type === "string" ? assertion.type : "";
+    const label = `工具断言 #${index + 1}（${type || "未知"}）`;
+    if (!KNOWN_TOOL_ASSERTION_TYPES.has(type)) {
+      problems.push(`${label}: 不支持的工具断言类型`);
+      return;
+    }
+    if (REGEX_TOOL_ASSERTION_TYPES.has(type)) {
+      if (Object.prototype.hasOwnProperty.call(assertion, "tool")) {
+        problems.push(`${label}: regex 断言不得声明 tool 字段`);
+      }
+      if (Object.prototype.hasOwnProperty.call(assertion, "pattern")) {
+        problems.push(`${label}: 不支持 pattern 字段，请使用 value`);
+      }
+      const value = assertion.value;
+      if (typeof value !== "string" || value.trim() === "") {
+        problems.push(`${label}: value 不能为空`);
+      } else {
+        try {
+          new RegExp(value, "i");
+        } catch {
+          problems.push(`${label}: value 不是合法正则`);
+        }
+      }
+    }
+  });
+  return problems;
+}
+
 function parseMeasureList(raw: string): string[] {
   return raw
     .split(",")
@@ -47,7 +100,7 @@ export function CaseEditor() {
 
   const [form, setForm] = useState<EvalCase>(emptyCase(domain));
   const [diffPreview, setDiffPreview] = useState<{ diff: string; proposedYaml: string } | null>(null);
-  const [activeTab, setActiveTab] = useState<"meta" | "question" | "sql" | "result" | "advanced" | "yaml" | "raw">("meta");
+  const [activeTab, setActiveTab] = useState<"meta" | "question" | "sql" | "tool" | "result" | "advanced" | "yaml" | "raw">("meta");
   const [rawText, setRawText] = useState("");
   const [rawError, setRawError] = useState<string | null>(null);
   /**
@@ -96,6 +149,10 @@ export function CaseEditor() {
     mutationFn: async (dryRun: boolean) => {
       if (!form.question?.trim()) {
         throw new Error("问法不能为空");
+      }
+      const toolProblems = validateToolAssertionsForEditor(form.tool_assertions);
+      if (toolProblems.length > 0) {
+        throw new Error(toolProblems.join("；"));
       }
       // 提交前再解析一次原文 draft（Spec §5.4）。
       const payload: EvalCase = {
@@ -151,6 +208,7 @@ export function CaseEditor() {
     { key: "meta", label: "元数据" },
     { key: "question", label: "问题 & 期望" },
     { key: "sql", label: "SQL 断言" },
+    { key: "tool", label: "工具断言" },
     { key: "result", label: "结果断言" },
     { key: "advanced", label: "关联 & 上下文" },
     { key: "yaml", label: "YAML 预览" },
@@ -556,6 +614,124 @@ export function CaseEditor() {
               }))}
             >
               + 增加 SQL 断言
+            </button>
+          </div>
+        )}
+
+        {activeTab === "tool" && (
+          <div className="grid gap-4">
+            <p className="text-sm text-fg-muted">
+              工具断言：选表正则可编辑{" "}
+              <span className="notranslate" translate="no">required_tool_input_regex</span> /{" "}
+              <span className="notranslate" translate="no">forbidden_tool_input_regex</span>
+              （value 必须为非空合法正则，且不得写 tool 字段）；其它类型只读保留、保存时原样带回。
+            </p>
+            {(form.tool_assertions ?? []).map((assertion, idx) => {
+              const editable = REGEX_TOOL_ASSERTION_TYPES.has(assertion.type);
+              if (!editable) {
+                return (
+                  <div
+                    key={idx}
+                    className="border border-border-default rounded p-4 grid gap-2"
+                    data-testid={`tool-assertion-readonly-${idx}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">断言 #{idx + 1}</span>
+                      <span className="text-xs text-fg-muted">本条不支持编辑该断言类型，请在 YAML / Raw JSON 中编辑</span>
+                    </div>
+                    <p className="text-xs text-fg-muted notranslate" translate="no">{assertion.type}</p>
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={idx}
+                  className="border border-border-default rounded p-4 grid gap-3"
+                  data-testid={`tool-assertion-${idx}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">断言 #{idx + 1}</span>
+                    <button
+                      type="button"
+                      className="pl-btn pl-btn--danger-ghost text-xs"
+                      onClick={() =>
+                        setForm((p) => ({
+                          ...p,
+                          tool_assertions: (p.tool_assertions ?? []).filter((_, i) => i !== idx)
+                        }))
+                      }
+                    >
+                      删除
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1">
+                      <label className="text-xs font-medium">type</label>
+                      <select
+                        className="pl-input text-sm notranslate"
+                        translate="no"
+                        data-testid={`tool-assertion-type-${idx}`}
+                        value={assertion.type}
+                        onChange={(e) => {
+                          const updated = [...(form.tool_assertions ?? [])];
+                          updated[idx] = {
+                            ...updated[idx],
+                            type: e.target.value as ToolAssertion["type"]
+                          };
+                          setForm((p) => ({ ...p, tool_assertions: updated }));
+                        }}
+                      >
+                        <option value="required_tool_input_regex">required_tool_input_regex</option>
+                        <option value="forbidden_tool_input_regex">forbidden_tool_input_regex</option>
+                      </select>
+                    </div>
+                    <div className="grid gap-1">
+                      <label className="text-xs font-medium">value</label>
+                      <input
+                        className="pl-input text-sm font-mono notranslate"
+                        translate="no"
+                        data-testid={`tool-assertion-value-${idx}`}
+                        value={typeof assertion.value === "string" ? assertion.value : String(assertion.value ?? "")}
+                        placeholder="例如 fact_asset_count"
+                        onChange={(e) => {
+                          const updated = [...(form.tool_assertions ?? [])];
+                          updated[idx] = { ...updated[idx], value: e.target.value };
+                          setForm((p) => ({ ...p, tool_assertions: updated }));
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid gap-1">
+                    <label className="text-xs font-medium">reason</label>
+                    <input
+                      className="pl-input text-sm"
+                      data-testid={`tool-assertion-reason-${idx}`}
+                      value={assertion.reason ?? ""}
+                      onChange={(e) => {
+                        const updated = [...(form.tool_assertions ?? [])];
+                        updated[idx] = { ...updated[idx], reason: e.target.value };
+                        setForm((p) => ({ ...p, tool_assertions: updated }));
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              className="pl-btn pl-btn--ghost text-sm"
+              data-testid="add-tool-assertion"
+              onClick={() =>
+                setForm((p) => ({
+                  ...p,
+                  tool_assertions: [
+                    ...(p.tool_assertions ?? []),
+                    { type: "required_tool_input_regex", value: "", reason: "" }
+                  ]
+                }))
+              }
+            >
+              + 增加工具断言
             </button>
           </div>
         )}
