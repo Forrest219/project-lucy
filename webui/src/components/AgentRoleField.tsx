@@ -283,7 +283,7 @@ export function AgentRoleField({
             </span>
           ) : null}
           {role.invalid ? (
-            <span className="shrink-0 text-xs text-warning">
+            <span className="shrink-0 text-xs text-warning-strong">
               {role.unbound ? " · 当前绑定（已失效）" : " · 待修复"}
             </span>
           ) : null}
@@ -304,7 +304,7 @@ export function AgentRoleField({
     <div className="grid gap-1">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">
-          角色{required ? <span className="text-danger"> *</span> : null}
+          角色{required ? <span className="text-danger-strong"> *</span> : null}
         </span>
         {header}
       </div>
@@ -322,7 +322,7 @@ export function AgentRoleField({
                 </span>
                 <button
                   type="button"
-                  className="text-xs text-accent hover:underline"
+                  className="pl-text-action"
                   data-testid="agent-role-clear-all"
                   onClick={() => onChange([])}
                 >
@@ -419,7 +419,7 @@ export function AgentRoleField({
                   {selectableVisibleBusiness.length > 0 ? (
                     <button
                       type="button"
-                      className="text-xs text-accent hover:underline"
+                      className="pl-text-action"
                       data-testid="agent-role-select-visible"
                       onClick={() =>
                         applyBatchSelection(selectableVisibleBusiness, !allVisibleBusinessSelected)
@@ -438,7 +438,7 @@ export function AgentRoleField({
               <span>未找到匹配的角色</span>
               <button
                 type="button"
-                className="text-xs text-accent hover:underline"
+                className="pl-text-action"
                 data-testid="agent-role-reset-filter"
                 onClick={() => {
                   setSearchText("");
@@ -493,7 +493,7 @@ export function AgentRoleField({
                             {groupSelectable.length > 0 ? (
                               <button
                                 type="button"
-                                className="text-xs text-accent hover:underline"
+                                className="pl-text-action"
                                 data-testid={`agent-role-group-select-${group.key}`}
                                 onClick={() =>
                                   applyBatchSelection(groupSelectable, !groupAllSelected)
@@ -547,7 +547,7 @@ export function AgentRoleCapability({
   return (
     <div className="rounded-md border border-border-default bg-bg-base p-3 text-sm" data-testid="agent-role-capability">
       {loading ? <p>正在计算数据能力</p> : null}
-      {error ? <p className="text-danger">{error}</p> : null}
+      {error ? <p className="text-danger-strong">{error}</p> : null}
       {permissions ? (
         <div className="grid gap-2">
           <p>
@@ -563,7 +563,7 @@ export function AgentRoleCapability({
           {capabilities.length > INLINE_CAPABILITY_LIMIT ? (
             <button
               type="button"
-              className="justify-self-start text-xs text-accent hover:underline"
+              className="justify-self-start pl-text-action"
               onClick={() => setExpandedKey(expanded ? null : roleKey)}
             >
               {expanded ? "收起清单" : `展开 ${capabilities.length} 条`}
