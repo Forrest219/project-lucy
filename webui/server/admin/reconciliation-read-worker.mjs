@@ -10,12 +10,18 @@ import { register } from "tsx/esm/api";
 register();
 
 import { createHash } from "node:crypto";
+import { realpathSync, statSync } from "node:fs";
 import { stat, statfs } from "node:fs/promises";
 import path from "node:path";
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 
 const core = await import("./reconciliation-execution-core.ts");
+const reconciliationPorts = await import("./reconciliation-ports.ts");
+// R2：独立线程内显式装配与主进程一致的生产状态派生端口，禁止默认全 unknown。
+reconciliationPorts.configureProductionReconciliationPorts();
+const reconciliationCursor = await import("./reconciliation-cursor.ts");
+
 const MAX_RESULT_BYTES = 32 * 1024 * 1024;
 const CHUNK_BYTES = 1024 * 1024;
 const MIN_FREE_DISK_BYTES = 1024 * 1024 * 1024;
@@ -58,6 +64,49 @@ function postOutcome(jobId, outcome) {
   parentPort.postMessage({ type: "done", jobId });
 }
 
+function isContinuationJob(job) {
+  return (
+    (job?.kind === "usage" || job?.kind === "closure_v1") &&
+    (job.position !== null || job.expectedScopeDigest !== null)
+  );
+}
+
+function databaseFileIdentitySync(db) {
+  try {
+    const rows = db.prepare("PRAGMA database_list").all();
+    const main = rows.find((row) => row.name === "main");
+    const file = main?.file ?? "";
+    if (!file) return { file: "", identity: "memory" };
+    const info = statSync(file);
+    return {
+      file,
+      identity: `file:${file}:${info.dev}:${info.ino}:${info.birthtimeMs}`
+    };
+  } catch {
+    return { file: "", identity: "unknown" };
+  }
+}
+
+/** Read-transaction recheck of DB file identity; returns failure reason or null. */
+function verifyDatabaseIdentity(db, message) {
+  const { file, identity } = databaseFileIdentitySync(db);
+  if (!file || !identity.startsWith("file:")) return "db_file_identity_unavailable";
+  try {
+    if (
+      realpathSync(file) !== realpathSync(path.resolve(String(message.dbPath ?? "")))
+    ) {
+      return "db_file_mismatch";
+    }
+  } catch {
+    return "db_file_mismatch";
+  }
+  if (typeof message.expectedDbGeneration === "string" && message.expectedDbGeneration.length > 0) {
+    const expected = message.expectedDbGeneration.replace(/#\d+$/, "");
+    if (identity !== expected) return "db_file_identity_changed";
+  }
+  return null;
+}
+
 parentPort.on("message", async (message) => {
   const jobId = message?.jobId;
   let db;
@@ -84,10 +133,42 @@ parentPort.on("message", async (message) => {
     db.pragma("query_only = ON");
     db.pragma("temp_store = MEMORY");
     db.pragma("cache_size = -8192");
-    const outcome = core.executeReconciliationWorkerJob(db, message.job, {
-      startedAt: performance.now(),
-      readTxnBudgetMs: READ_TXN_BUDGET_MS
-    });
+
+    // R2 读视图：显式只读事务内复核库文件身份与行上界 B 单调性，再在
+    // 同一事务/同一快照内执行核心读取（核心检测到 inTransaction 后复用）。
+    db.exec("BEGIN");
+    let outcome;
+    try {
+      const continuation = isContinuationJob(message.job);
+      const identityIssue = verifyDatabaseIdentity(db, message);
+      const bound = reconciliationCursor.captureAccessLogRowBound(db);
+      const sequenceRegressed =
+        !bound.ok || bound.rowBound < message.job.context.rowBoundAccessLogId;
+      if (continuation && (identityIssue || sequenceRegressed)) {
+        outcome = core.createCursorInvalidWorkerOutcome(
+          message.job,
+          identityIssue ?? "row_bound_regressed"
+        );
+      } else if (identityIssue || sequenceRegressed) {
+        throw Object.assign(new Error(identityIssue ?? "row_bound_regressed"), {
+          code: "RECONCILIATION_READ_FAILED"
+        });
+      } else {
+        outcome = core.executeReconciliationWorkerJob(db, message.job, {
+          startedAt: performance.now(),
+          readTxnBudgetMs: READ_TXN_BUDGET_MS
+        });
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {
+        /* ignore rollback failure */
+      }
+      throw error;
+    }
+
     const walAfter = await fileSizeOrZero(walPath);
     if (walAfter - walBefore > MAX_WAL_DELTA_BYTES) {
       postError(jobId, "RECONCILIATION_RESOURCE_LIMIT", "读期间 WAL 增量超过 128 MiB");

@@ -37,7 +37,6 @@ import { hashSessionJti } from "../security/store.js";
 import {
   AS_OF_PROOF_VERSION,
   buildDiagnosticIncomplete,
-  projectAttributionAsOfS,
   type AsOfSProof
 } from "../proxy/audit-as-of-proof.js";
 import {
@@ -61,41 +60,23 @@ import {
   type ReconciliationFilterInput
 } from "./reconciliation-context.js";
 import {
-  buildInquiryReconciliation,
-  buildTableEvidenceSet,
   getReconciliationPorts,
-  groupSourceRowsByCall,
-  isProtocolTool,
-  paginateByKey,
   probeColumns,
-  proveAsOfSForSelection,
-  proveInquiryAsOfS,
-  readSourceRowsForCalls,
-  reconcileTokens,
-  type AccessLogRow,
-  type ActiveTokenObservation,
   type ConfiguredTokenIdentity,
-  type ConfiguredTokenSnapshot,
-  type UnknownIdentityObservation
+  type ConfiguredTokenSnapshot
 } from "./reconciliation.js";
-import {
-  buildReconciliationCsvBundle,
-  callAttemptRowsFrom,
-  inquirySummaryRowFrom,
-  tableListRowsFrom
-} from "./reconciliation-csv.js";
 import {
   buildCompletenessExplanation,
   type CompletenessExplanationInput
 } from "./reconciliation-completeness.js";
-import type { ReconciliationWorkerJob } from "./reconciliation-execution-core.js";
+import type { ReconciliationWorkerJobResult } from "./reconciliation-execution-core.js";
 import {
   ReconciliationControlError,
   ReconciliationExecutionTimeoutError,
   ReconciliationResourceLimitError,
   ReconciliationWorkerReadError,
-  runReconciliationControlPermit,
-  runReconciliationPageJob
+  runReconciliationPageJob,
+  type ReconciliationPagePrepareControl
 } from "./reconciliation-read-worker-client.js";
 import {
   InvalidReconciliationCursor,
@@ -115,10 +96,7 @@ import {
 } from "./reconciliation-cursor.js";
 import {
   CLOSURE_DIMENSIONS,
-  buildClosureCsvFiles,
-  buildClosureDetail,
   buildClosureManifest,
-  buildClosureSummary,
   type ClosurePageInfo
 } from "./reconciliation-closure-pack.js";
 
@@ -670,8 +648,13 @@ function scopeDigestMismatchProof(proof: AsOfSProof): AsOfSProof {
     if (key !== "baseFacts") missingSets[key] = missingSets[key] ?? [];
   }
   const dimensions = proof.dimensions.map((dimension) => {
-    if (dimension.ok) return dimension;
-    return dimension;
+    if (dimension.id !== "baseFacts") return dimension;
+    return {
+      ...dimension,
+      ok: false,
+      reason: dimension.reason ?? "scope_digest_changed",
+      missingCount: dimension.missingCount + 1
+    };
   });
   return {
     ...proof,
@@ -822,40 +805,15 @@ type ClosureExportRequest = FastifyRequest<{
  * v0.6 R1: 续页恢复游标绑定的 S/B/时间窗/快照，重建原集合并核对稳定摘要；
  * 摘要变化不拼接（正式 409 / 诊断披露缺口并不续发）。
  */
-async function buildClosureExportData(input: {
+function buildClosureExportData(input: {
   request: ClosureExportRequest;
-  reply: FastifyReply;
   mode: ReconciliationMode;
   bundle: ReconciliationContextBundle;
-  database: import("better-sqlite3").Database;
-  actor: ReturnType<typeof trustedActorFromRequest>;
-}): Promise<{ ok: true; data: Record<string, unknown> }> {
-  const { request, reply, mode, bundle, database, actor } = input;
+  result: Extract<ReconciliationWorkerJobResult, { kind: "closure_v1" }>;
+}): { ok: true; data: Record<string, unknown> } {
+  const { request, mode, bundle, result } = input;
   const limit = boundedLimit(request.query.limit);
   const rawCursor = request.query.cursor ?? null;
-  const job: ReconciliationWorkerJob = {
-    kind: "closure_v1",
-    context: bundle.context,
-    limit,
-    position: bundle.cursor.position,
-    expectedScopeDigest: bundle.cursor.payload?.scopeDigest ?? null
-  };
-  const abort = makeRequestAbortSignal(reply);
-  let result;
-  try {
-    result = await runReconciliationPageJob({
-      job,
-      database,
-      identity: actorPermitIdentity(actor),
-      signal: abort.signal,
-      revalidate: () => revalidateAuditReadAuthority(request)
-    });
-  } finally {
-    abort.dispose();
-  }
-  if (result.kind !== "closure_v1") {
-    throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
-  }
   if (result.cursorInvalid) throw new InvalidReconciliationCursor();
 
   const effectiveProof = result.digestMatches
@@ -971,39 +929,31 @@ function makeRequestAbortSignal(reply: FastifyReply): {
 }
 
 /**
- * R2/F13 — 打开对账上下文（含投影追平）在 audit_export 许可与重验控制下执行。
- * 续页冻结 S 时若已覆盖则只做一次轻确认；未覆盖时逐批追平并检查截止/取消。
+ * R2/F13 — 在单次 `audit_export` 许可内打开上下文并追平投影。
+ *
+ * 使用同一单调硬截止与取消信号，受控追平由主进程原写路径分批完成。
  */
-async function openContextWithCatchUp(
-  request: FastifyRequest,
-  reply: FastifyReply,
-  guardActor: ReturnType<typeof trustedActorFromRequest>,
-  input: Parameters<typeof openReconciliationContext>[0]
-): Promise<ReconciliationContextBundle> {
-  return openReconciliationContext({
-    ...input,
-    catchUp: async (args) => {
-      const abort = makeRequestAbortSignal(reply);
-      try {
-        return await runReconciliationControlPermit({
-          identity: actorPermitIdentity(guardActor),
-          signal: abort.signal,
-          revalidate: () => revalidateAuditReadAuthority(request),
-          run: async ({ remainingMs, signal }) => {
-            const coverage = await waitUntilProjectionCovers({
-              ...args,
-              deadlineMs: Math.min(args.deadlineMs, remainingMs()),
-              signal
-            });
-            if (signal.aborted) throw new Error("reconciliation control aborted");
-            return coverage;
-          }
-        });
-      } finally {
-        abort.dispose();
-      }
+function projectionCatchUpFor(
+  control: ReconciliationPagePrepareControl
+): NonNullable<Parameters<typeof openReconciliationContext>[0]["catchUp"]> {
+  return async (args) => {
+    const coverage = await waitUntilProjectionCovers({
+      ...args,
+      deadlineMs: Math.min(args.deadlineMs, control.remainingWorkMs()),
+      signal: control.signal
+    });
+    if (control.signal.aborted) {
+      throw new ReconciliationControlError(499, "HEAVY_WORK_ABORTED", "请求已取消，请重试。");
     }
-  });
+    if (control.remainingMs() <= 0) {
+      throw new ReconciliationExecutionTimeoutError();
+    }
+    return coverage;
+  };
+}
+
+function turnNotFoundError(): Error & { code: string } {
+  return Object.assign(new Error("turn not found"), { code: "TURN_NOT_FOUND" });
 }
 
 function sendReconciliationFailure(
@@ -1016,10 +966,28 @@ function sendReconciliationFailure(
 ): unknown {
   if (error instanceof ReconciliationControlError) {
     if (error.statusCode === 499) {
-      // 客户端断开后无可发状态码：不向已关闭/已提交响应追加错误体。
-      if (reply.raw.destroyed || reply.raw.writableEnded || reply.sent) return undefined;
-      reply.code(499);
-      return { ok: false, error: { code: error.code, message: error.message } };
+      // 禁止对外输出 HTTP 499 JSON。客户端断连直接结束不写响应体；
+      // 内部取消按首次终因锁定的对外终态输出（客户端层已映射为对应状态码）。
+      if (
+        reply.raw.destroyed ||
+        reply.raw.closed ||
+        reply.raw.writableEnded ||
+        reply.sent
+      ) {
+        return undefined;
+      }
+      const locked = error.lockedTerminal;
+      if (!locked) return undefined;
+      reply.code(locked.statusCode);
+      if (locked.retryAfterSeconds) reply.header("Retry-After", String(locked.retryAfterSeconds));
+      return {
+        ok: false,
+        error: {
+          code: locked.code,
+          message: locked.message,
+          ...(locked.detail ? { detail: locked.detail } : {})
+        }
+      };
     }
     reply.code(error.statusCode);
     if (error.retryAfterSeconds) reply.header("Retry-After", String(error.retryAfterSeconds));
@@ -1095,6 +1063,10 @@ function sendReconciliationFailure(
       error: { code, message: "时间窗口只接受 24、168 或 720 小时" }
     };
   }
+  if (code === "TURN_NOT_FOUND") {
+    reply.code(404);
+    return { ok: false, error: { code: "TURN_NOT_FOUND" } };
+  }
   if (code === "RECONCILIATION_SECURITY_STORE_UNAVAILABLE") {
     reply.code(503);
     return { ok: false, error: { code, message: "安全账本不可用，无法确定账本上界" } };
@@ -1123,37 +1095,37 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         // 问询详情没有分页游标合同；混传游标按 R1.4 拒绝。
         throw new InvalidReconciliationCursor();
       }
-      const database = await getAuditDb();
-      let turnId = requestedTurnId;
-      if (/^\d+$/.test(requestedTurnId)) {
-        const resolved = resolveTurnCorrelationKey(database, requestedTurnId);
-        if (!resolved) {
-          reply.code(404);
-          return { ok: false, error: { code: "TURN_NOT_FOUND" } };
-        }
-        turnId = resolved;
-      }
-      const bundle = await openContextWithCatchUp(request, reply, guard.actor, {
-        filter: { turnId },
-        metricUnit: "tool_call",
-        mode,
-        entry: "inquiries",
-        actor: guard.actor
-      });
-      const job: ReconciliationWorkerJob = {
-        kind: "inquiries",
-        context: bundle.context,
-        turnId
-      };
+      let bundle: ReconciliationContextBundle | undefined;
       const abort = makeRequestAbortSignal(reply);
-      let result;
+      let result: ReconciliationWorkerJobResult;
       try {
         result = await runReconciliationPageJob({
-          job,
-          database,
           identity: actorPermitIdentity(guard.actor),
           signal: abort.signal,
-          revalidate: () => revalidateAuditReadAuthority(request)
+          revalidate: () => revalidateAuditReadAuthority(request),
+          prepare: async (control) => {
+            const database = await getAuditDb();
+            let turnId = requestedTurnId;
+            // 数值问询序号解析移入许可内，避免许可外异步/写库操作。
+            if (/^\d+$/.test(requestedTurnId)) {
+              const resolved = resolveTurnCorrelationKey(database, requestedTurnId);
+              if (!resolved) throw turnNotFoundError();
+              turnId = resolved;
+            }
+            bundle = await openReconciliationContext({
+              filter: { turnId },
+              metricUnit: "tool_call",
+              mode,
+              entry: "inquiries",
+              actor: guard.actor,
+              catchUp: projectionCatchUpFor(control)
+            });
+            return {
+              job: { kind: "inquiries", context: bundle.context, turnId },
+              database,
+              expectedDbGeneration: bundle.dbGeneration
+            };
+          }
         });
       } finally {
         abort.dispose();
@@ -1161,6 +1133,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       if (result.kind !== "inquiries") {
         throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
       }
+      if (!bundle) throw new ReconciliationWorkerReadError("对账上下文缺失");
       const detail = result.inquiry;
       // F-02：精确 as-of S 证明（范围 = 该问询读到的同一批行）。
       const asOfProof = result.asOfProof;
@@ -1200,33 +1173,39 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
 
     const mode = readMode(request.query.mode);
     try {
-      const bundle = await openContextWithCatchUp(request, reply, guard.actor, {
-        filter: request.query,
-        metricUnit: "tool_call",
-        mode,
-        entry: "usage",
-        actor: guard.actor,
-        cursor: (request.query as { cursor?: unknown }).cursor
-      });
-      const database = await getAuditDb();
-      const configured = await readConfiguredTokenSnapshot();
-      const job: ReconciliationWorkerJob = {
-        kind: "usage",
-        context: bundle.context,
-        configured,
-        limit: boundedLimit(request.query.limit),
-        position: bundle.cursor.position,
-        expectedScopeDigest: bundle.cursor.payload?.scopeDigest ?? null
-      };
+      let bundle: ReconciliationContextBundle | undefined;
       const abort = makeRequestAbortSignal(reply);
-      let result;
+      let result: ReconciliationWorkerJobResult;
       try {
         result = await runReconciliationPageJob({
-          job,
-          database,
           identity: actorPermitIdentity(guard.actor),
           signal: abort.signal,
-          revalidate: () => revalidateAuditReadAuthority(request)
+          revalidate: () => revalidateAuditReadAuthority(request),
+          prepare: async (control) => {
+            const database = await getAuditDb();
+            bundle = await openReconciliationContext({
+              filter: request.query,
+              metricUnit: "tool_call",
+              mode,
+              entry: "usage",
+              actor: guard.actor,
+              cursor: (request.query as { cursor?: unknown }).cursor,
+              catchUp: projectionCatchUpFor(control)
+            });
+            const configured = await readConfiguredTokenSnapshot();
+            return {
+              job: {
+                kind: "usage",
+                context: bundle.context,
+                configured,
+                limit: boundedLimit(request.query.limit),
+                position: bundle.cursor.position,
+                expectedScopeDigest: bundle.cursor.payload?.scopeDigest ?? null
+              },
+              database,
+              expectedDbGeneration: bundle.dbGeneration
+            };
+          }
         });
       } finally {
         abort.dispose();
@@ -1234,6 +1213,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       if (result.kind !== "usage") {
         throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
       }
+      if (!bundle) throw new ReconciliationWorkerReadError("对账上下文缺失");
       if (result.cursorInvalid) throw new InvalidReconciliationCursor();
 
       // R1.2：续页重建原集合后核对稳定摘要；不符不得拼接（正式 409，诊断披露缺口）。
@@ -1333,47 +1313,62 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       };
     }
     try {
-      const bundle = await openContextWithCatchUp(request, reply, guard.actor, {
-        filter: request.query,
-        metricUnit: "tool_call",
-        mode,
-        entry: pack === "closure_v1" ? "closure_v1" : "export",
-        actor: guard.actor,
-        cursor: (request.query as { cursor?: unknown }).cursor
-      });
-      const database = await getAuditDb();
-
-      if (pack === "closure_v1") {
-        const closureData = await buildClosureExportData({
-          request,
-          reply,
-          mode,
-          bundle,
-          database,
-          actor: guard.actor
-        });
-        reply.header("Cache-Control", "private, no-store");
-        return closureData;
-      }
-      const configured = await readConfiguredTokenSnapshot();
-
-      const job: ReconciliationWorkerJob = {
-        kind: "export",
-        context: bundle.context,
-        configured
-      };
+      let bundle: ReconciliationContextBundle | undefined;
       const abort = makeRequestAbortSignal(reply);
-      let result;
+      let result: ReconciliationWorkerJobResult;
       try {
         result = await runReconciliationPageJob({
-          job,
-          database,
           identity: actorPermitIdentity(guard.actor),
           signal: abort.signal,
-          revalidate: () => revalidateAuditReadAuthority(request)
+          revalidate: () => revalidateAuditReadAuthority(request),
+          prepare: async (control) => {
+            const database = await getAuditDb();
+            bundle = await openReconciliationContext({
+              filter: request.query,
+              metricUnit: "tool_call",
+              mode,
+              entry: pack === "closure_v1" ? "closure_v1" : "export",
+              actor: guard.actor,
+              cursor: (request.query as { cursor?: unknown }).cursor,
+              catchUp: projectionCatchUpFor(control)
+            });
+            if (pack === "closure_v1") {
+              return {
+                job: {
+                  kind: "closure_v1",
+                  context: bundle.context,
+                  limit: boundedLimit(request.query.limit),
+                  position: bundle.cursor.position,
+                  expectedScopeDigest: bundle.cursor.payload?.scopeDigest ?? null
+                },
+                database,
+                expectedDbGeneration: bundle.dbGeneration
+              };
+            }
+            const configured = await readConfiguredTokenSnapshot();
+            return {
+              job: { kind: "export", context: bundle.context, configured },
+              database,
+              expectedDbGeneration: bundle.dbGeneration
+            };
+          }
         });
       } finally {
         abort.dispose();
+      }
+      if (!bundle) throw new ReconciliationWorkerReadError("对账上下文缺失");
+      if (pack === "closure_v1") {
+        if (result.kind !== "closure_v1") {
+          throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
+        }
+        const closureData = buildClosureExportData({
+          request,
+          mode,
+          bundle,
+          result
+        });
+        reply.header("Cache-Control", "private, no-store");
+        return closureData;
       }
       if (result.kind !== "export") {
         throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");

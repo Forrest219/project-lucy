@@ -30,6 +30,15 @@ import {
   ReconciliationWorkBudgetError
 } from "../admin/reconciliation-execution-core.js";
 import {
+  PRIMARY_STATUS_BUCKETS,
+  configureReconciliationPorts,
+  resetReconciliationPortsForTests
+} from "../admin/reconciliation.js";
+import {
+  createProductionAuditCoveragePort,
+  productionPrimaryStatusPort
+} from "../admin/reconciliation-ports.js";
+import {
   closeReconciliationSecurityStore,
   getReconciliationSecurityStore
 } from "../security/instance.js";
@@ -45,12 +54,28 @@ import {
   backgroundSlotBusy,
   withBackgroundSlot
 } from "../runtime/background-slot.js";
-import { resetHeavyWorkCapacityForTests } from "../runtime/heavy-work-capacity.js";
+import {
+  heavyWorkTicketCounts,
+  resetHeavyWorkCapacityForTests,
+  submitHeavyWork
+} from "../runtime/heavy-work-capacity.js";
 import {
   beginInstanceShutdown,
   markProcessServing,
   resetProcessDrainForTests
 } from "../runtime/process-drain.js";
+
+// 正常单测确保生产状态派生端口已装配；未接线反例测试自行重置。
+beforeEach(() => {
+  configureReconciliationPorts({
+    primaryStatus: productionPrimaryStatusPort,
+    auditCoverage: createProductionAuditCoveragePort()
+  });
+});
+
+afterEach(() => {
+  resetReconciliationPortsForTests();
+});
 
 function auditSchema(db: SqliteDatabase): void {
   db.exec(`
@@ -77,6 +102,9 @@ function auditSchema(db: SqliteDatabase): void {
       credential_principal_id TEXT,
       turn_wall_clock_ms INTEGER,
       primary_status TEXT,
+      authorization_status TEXT,
+      execution_status TEXT,
+      delivery_status TEXT,
       ledger_seq INTEGER
     );
     CREATE TABLE access_log_sources (
@@ -102,7 +130,7 @@ function auditSchema(db: SqliteDatabase): void {
   `);
 }
 
-function makeContext(now = Date.now()): ReconciliationContext {
+function makeContext(now = Date.now(), rowBoundAccessLogId = 3): ReconciliationContext {
   const filter = normalizeReconciliationFilter({});
   const timeRange = buildReconciliationTimeRange(filter, now, 168);
   const emptyCompleteness = {
@@ -120,7 +148,7 @@ function makeContext(now = Date.now()): ReconciliationContext {
     timeRange,
     watermarkSeq: 10,
     snapshotId: "test-snapshot",
-    rowBoundAccessLogId: 3,
+    rowBoundAccessLogId,
     metricUnit: "tool_call",
     completeness: emptyCompleteness,
     auditCoverage: {
@@ -209,6 +237,136 @@ describe("REQ-0289 R2 单页只读 Worker", () => {
     expect(result.tables.complete.length + result.tables.incomplete.length + Object.keys(result.tables.unknownBucket).length).toBeGreaterThan(0);
     // 预留/许可在真实退出后已归还
     expect(reconciliationReservedBytes()).toBe(0);
+  });
+
+  it("真实文件库 Worker 装配生产端口：closure_v1 八桶来自 primary_status 而非全 unknown", async () => {
+    db.prepare(
+      `UPDATE access_log
+          SET authorization_status = 'allowed',
+              execution_status = 'succeeded',
+              delivery_status = 'acknowledged'`
+    ).run();
+    const job: ReconciliationWorkerJob = {
+      kind: "closure_v1",
+      context: makeContext(),
+      limit: 10,
+      position: null,
+      expectedScopeDigest: null
+    };
+    const result = await runReconciliationPageJob({
+      job,
+      database: db,
+      identity: "account:test-uid",
+      revalidate: async () => ({ ok: true })
+    });
+    expect(result.kind).toBe("closure_v1");
+    if (result.kind !== "closure_v1") return;
+    expect(result.asOfProof.ok).toBe(true);
+    const businessParty = result.summary.find(
+      (row) => row.dimension === "business_party" && row.groupKey === "u1"
+    );
+    expect(businessParty).toBeDefined();
+    expect(Object.keys(businessParty!.buckets).sort()).toEqual([...PRIMARY_STATUS_BUCKETS].sort());
+    expect(businessParty!.buckets.succeeded).toBe(3);
+    expect(businessParty!.buckets.unknown).toBe(0);
+    expect(result.detail.every((row) => row.primaryStatus === "succeeded")).toBe(true);
+  });
+
+  it("未装配状态派生端口时执行入口直接拒绝（不静默退化为全 unknown）", async () => {
+    resetReconciliationPortsForTests();
+    const memoryDb = new Database(":memory:");
+    auditSchema(memoryDb);
+    memoryDb
+      .prepare(
+        `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, primary_status, ledger_seq)
+         VALUES (1, ?, 'u1', 'lucy_query', 'req-1', 'ok', 'succeeded', 0)`
+      )
+      .run(new Date(Date.now() - 60_000).toISOString());
+    const job: ReconciliationWorkerJob = {
+      kind: "usage",
+      context: makeContext(),
+      configured: CONFIGURED,
+      limit: 2,
+      position: null,
+      expectedScopeDigest: null
+    };
+    let thrown: unknown;
+    try {
+      executeReconciliationWorkerJob(memoryDb, job);
+    } catch (error) {
+      thrown = error;
+    }
+    expect((thrown as { code?: string } | undefined)?.code).toBe("RECONCILIATION_READ_FAILED");
+    await expect(
+      runReconciliationPageJob({
+        job,
+        database: memoryDb,
+        identity: "account:test-uid",
+        revalidate: async () => ({ ok: true })
+      })
+    ).rejects.toMatchObject({ statusCode: 500, code: "RECONCILIATION_READ_FAILED" });
+    memoryDb.close();
+  });
+
+  it("续页 Worker 事务内复核行界回退/库文件身份变化返回 cursorInvalid", async () => {
+    const regressionJob: ReconciliationWorkerJob = {
+      kind: "usage",
+      context: makeContext(Date.now(), 99),
+      configured: CONFIGURED,
+      limit: 2,
+      position: "2000-01-01T00:00:00.000Z::1",
+      expectedScopeDigest: null
+    };
+    const regression = await runReconciliationPageJob({
+      job: regressionJob,
+      database: db,
+      identity: "account:test-uid",
+      revalidate: async () => ({ ok: true })
+    });
+    expect(regression.kind).toBe("usage");
+    if (regression.kind === "usage") {
+      expect(regression.cursorInvalid).toBe(true);
+      expect(regression.slice).toMatchObject({ returned: 0, totalMatched: 0 });
+    }
+
+    const closureRegressionJob: ReconciliationWorkerJob = {
+      kind: "closure_v1",
+      context: makeContext(Date.now(), 99),
+      limit: 2,
+      position: "2000-01-01T00:00:00.000Z::1",
+      expectedScopeDigest: null
+    };
+    const closureRegression = await runReconciliationPageJob({
+      job: closureRegressionJob,
+      database: db,
+      identity: "account:test-uid",
+      revalidate: async () => ({ ok: true })
+    });
+    expect(closureRegression.kind).toBe("closure_v1");
+    if (closureRegression.kind === "closure_v1") {
+      expect(closureRegression.cursorInvalid).toBe(true);
+      expect(closureRegression.slice).toMatchObject({ returned: 0, totalMatched: 0 });
+      expect(closureRegression.summary).toEqual([]);
+      expect(closureRegression.files).toHaveLength(5);
+    }
+
+    const identityJob: ReconciliationWorkerJob = {
+      kind: "usage",
+      context: makeContext(),
+      configured: CONFIGURED,
+      limit: 2,
+      position: "2000-01-01T00:00:00.000Z::1",
+      expectedScopeDigest: null
+    };
+    const identityChanged = await runReconciliationPageJob({
+      job: identityJob,
+      database: db,
+      identity: "account:test-uid",
+      expectedDbGeneration: "file:/replaced/audit.sqlite:1:2:3#1",
+      revalidate: async () => ({ ok: true })
+    });
+    expect(identityChanged.kind).toBe("usage");
+    if (identityChanged.kind === "usage") expect(identityChanged.cursorInvalid).toBe(true);
   });
 
   it("非法位置由 Worker 校验并标记 cursorInvalid；续页位置有效", async () => {
@@ -369,6 +527,32 @@ describe("REQ-0289 Plan §2.1/R3.2 内存准入与预算", () => {
     } finally {
       if (savedVitest !== undefined) process.env.VITEST = savedVitest;
     }
+  });
+
+  it("路线 A：默认 L 档；容器限额低于 4 GiB 且未显式设 S 时拒绝启用", async () => {
+    process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES = String(4096 * MIB);
+    process.env.LUCY_RECONCILIATION_CONTAINER_CURRENT_BYTES = "0";
+    const defaultProfile = await resolveReconciliationMemoryProfile();
+    expect(defaultProfile).toMatchObject({
+      tier: "L",
+      marginBytes: 1024 * MIB,
+      reserveBytes: 384 * MIB
+    });
+    const admitted = await reserveReconciliationMemory({ jobId: "default-l" });
+    expect(admitted.ok).toBe(true);
+    if (admitted.ok) admitted.release();
+
+    process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES = String(2048 * MIB);
+    resetReconciliationMemoryBudgetForTests();
+    expect(await resolveReconciliationMemoryProfile()).toBeNull();
+    const denied = await reserveReconciliationMemory({ jobId: "below-min" });
+    expect(denied).toEqual({ ok: false, reason: "container_below_min_4gib" });
+    const helperDenied = await tryReserveBackgroundHelper("diag");
+    expect(helperDenied).toEqual({ ok: false, reason: "container_below_min_4gib" });
+
+    process.env.LUCY_RECONCILIATION_MEMORY_TIER = "S";
+    const explicitS = await resolveReconciliationMemoryProfile();
+    expect(explicitS).toMatchObject({ tier: "S", reserveBytes: 192 * MIB });
   });
 });
 
@@ -683,7 +867,7 @@ describe("REQ-0289 F11/F13 交付前复核、重验截止与排空取消", () =>
 
   const usageJob = (): ReconciliationWorkerJob => ({
     kind: "usage",
-    context: makeContext(),
+    context: makeContext(Date.now(), 1),
     configured: CONFIGURED,
     limit: 2,
     position: null,
@@ -739,5 +923,161 @@ describe("REQ-0289 F11/F13 交付前复核、重验截止与排空取消", () =>
     await expect(pending).rejects.toMatchObject({ statusCode: 503, code: "SERVICE_DRAINING" });
     await shutdown;
     expect(reconciliationReservedBytes()).toBe(0);
+  });
+
+  it("排队中遇 DRAINING：首次终因锁定 503 SERVICE_DRAINING（非 429/499）", async () => {
+    markProcessServing();
+    let releaseBlocker!: () => void;
+    const blockerGate = new Promise<void>((resolve) => {
+      releaseBlocker = resolve;
+    });
+    const blocker = submitHeavyWork({
+      class: "audit_export",
+      identity: "blocker",
+      run: async () => {
+        await blockerGate;
+        return "ok";
+      }
+    });
+    await Promise.resolve();
+    const pending = runReconciliationPageJob({
+      job: usageJob(),
+      database: db,
+      identity: "account:test",
+      revalidate: async () => ({ ok: true })
+    });
+    await Promise.resolve();
+    expect(heavyWorkTicketCounts().waitingTotal).toBe(1);
+
+    const shutdown = beginInstanceShutdown({ drainBudgetMs: 50 });
+    const failure = await pending.then(
+      () => null,
+      (error) => error
+    );
+    expect(failure).toMatchObject({ statusCode: 503, code: "SERVICE_DRAINING" });
+    expect(failure).not.toMatchObject({ statusCode: 429 });
+    expect(failure).not.toMatchObject({ statusCode: 499 });
+    releaseBlocker();
+    await blocker;
+    await shutdown;
+    expect(reconciliationReservedBytes()).toBe(0);
+  });
+
+  it("先队列超时后排空：已锁定终因仍返回 429 而非 503", async () => {
+    markProcessServing();
+    let releaseBlocker!: () => void;
+    const blockerGate = new Promise<void>((resolve) => {
+      releaseBlocker = resolve;
+    });
+    const blocker = submitHeavyWork({
+      class: "audit_export",
+      identity: "blocker",
+      run: async () => {
+        await blockerGate;
+        return "ok";
+      }
+    });
+    await Promise.resolve();
+    const pending = runReconciliationPageJob({
+      job: usageJob(),
+      database: db,
+      identity: "account:test",
+      revalidate: async () => ({ ok: true }),
+      waitDeadlineMs: 10
+    });
+    const failure = await pending.then(
+      () => null,
+      (error) => error
+    );
+    expect(failure).toMatchObject({
+      statusCode: 429,
+      code: "WORKLOAD_CAPACITY_BUSY",
+      retryAfterSeconds: 1,
+      detail: { reason: "capacity" }
+    });
+
+    const shutdown = beginInstanceShutdown({ drainBudgetMs: 20 });
+    releaseBlocker();
+    await blocker;
+    await shutdown;
+  });
+
+  it("同步队列拒绝先锁定 429，随后排空不得覆盖为 503", async () => {
+    markProcessServing();
+    const pending = runReconciliationPageJob({
+      job: usageJob(),
+      database: db,
+      identity: "account:test",
+      revalidate: async () => ({ ok: true }),
+      waitDeadlineMs: 0
+    });
+    const shutdown = beginInstanceShutdown({ drainBudgetMs: 10 });
+    const failure = await pending.then(
+      () => null,
+      (error) => error
+    );
+    expect(failure).toMatchObject({
+      statusCode: 429,
+      code: "WORKLOAD_CAPACITY_BUSY",
+      retryAfterSeconds: 1,
+      detail: { reason: "capacity" }
+    });
+    await shutdown;
+  });
+
+  it("authInvalidLatched：观察到会话失效后即便后续复核返回 ok 也拒绝", async () => {
+    process.env.LUCY_RECONCILIATION_AUTH_RECHECK_MS = "5";
+    let calls = 0;
+    await expect(
+      runReconciliationPageJob({
+        identity: "account:test",
+        revalidate: async () => {
+          calls += 1;
+          if (calls === 2) {
+            return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+          }
+          return { ok: true };
+        },
+        prepare: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          return { job: usageJob(), database: db };
+        }
+      })
+    ).rejects.toMatchObject({ statusCode: 401, code: "AUTH_REQUIRED" });
+    expect(calls).toBeGreaterThanOrEqual(2);
+  });
+
+  it("100 ms 复核读取异常不静默忽略：按 503 AUTH_STATE_UNAVAILABLE 失败关闭", async () => {
+    process.env.LUCY_RECONCILIATION_AUTH_RECHECK_MS = "5";
+    let calls = 0;
+    await expect(
+      runReconciliationPageJob({
+        identity: "account:test",
+        revalidate: async () => {
+          calls += 1;
+          if (calls === 2) throw new Error("auth store read failed");
+          return { ok: true };
+        },
+        prepare: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          return { job: usageJob(), database: db };
+        }
+      })
+    ).rejects.toMatchObject({ statusCode: 503, code: "AUTH_STATE_UNAVAILABLE" });
+    expect(calls).toBeGreaterThanOrEqual(2);
+  });
+
+  it("隔离判定按本任务 jobId：无关任务隔离不误伤已成功任务", async () => {
+    const result = await runReconciliationPageJob({
+      identity: "account:test",
+      revalidate: async () => ({ ok: true }),
+      prepare: async () => {
+        markReconciliationIsolated("unrelated-job", "stop_unconfirmed");
+        return { job: usageJob(), database: db };
+      }
+    });
+    expect(result.kind).toBe("usage");
+    expect(reconciliationIsolationCount()).toBe(1);
+    clearReconciliationIsolation("unrelated-job");
   });
 });

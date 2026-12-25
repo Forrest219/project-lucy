@@ -108,39 +108,59 @@ export function sampleTreeRssBytes(now = Date.now()): { rssBytes: number; ageMs:
   return { rssBytes: cachedTreeSample.rssBytes, ageMs: now - cachedTreeSample.at };
 }
 
-export async function resolveReconciliationMemoryProfile(): Promise<ReconciliationMemoryProfile | null> {
+export type ReconciliationMemoryProfileResolution =
+  | { ok: true; profile: ReconciliationMemoryProfile }
+  | { ok: false; reason: "container_limit_unreadable" | "container_below_min_4gib" };
+
+export const RECONCILIATION_MIN_CONTAINER_LIMIT_BYTES = 4096 * MIB;
+
+export async function resolveReconciliationMemoryProfileDetailed(): Promise<ReconciliationMemoryProfileResolution> {
   const envTier = process.env.LUCY_RECONCILIATION_MEMORY_TIER?.trim();
   const limit = await readContainerMemoryLimitBytes();
-  if (limit === null) return null;
+  if (limit === null) return { ok: false, reason: "container_limit_unreadable" };
+  // v0.6.1 路线 A：最低配置 2C/4Gi，默认 L 档；显式 S 档例外可低于 4 GiB。
+  if (envTier !== "S" && limit < RECONCILIATION_MIN_CONTAINER_LIMIT_BYTES) {
+    return { ok: false, reason: "container_below_min_4gib" };
+  }
   const source: ReconciliationMemoryProfile["source"] =
     process.env.LUCY_RECONCILIATION_CONTAINER_LIMIT_BYTES !== undefined
       ? "env"
       : process.env.VITEST === "true"
         ? "test"
         : "cgroup";
-  const tier: ReconciliationMemoryTier =
-    envTier === "S" ? "S" : envTier === "L" ? "L" : limit <= 2048 * MIB ? "S" : "L";
+  const tier: ReconciliationMemoryTier = envTier === "S" ? "S" : "L";
   const detachedControlPlane = process.env.LUCY_CONTROL_PLANE_DETACHED === "1";
   if (tier === "S") {
     return {
-      tier,
-      containerLimitBytes: limit,
-      marginBytes: 512 * MIB,
-      reserveBytes: 192 * MIB,
-      workerMaxHeapMb: 64,
-      source,
-      detachedControlPlane
+      ok: true,
+      profile: {
+        tier,
+        containerLimitBytes: limit,
+        marginBytes: 512 * MIB,
+        reserveBytes: 192 * MIB,
+        workerMaxHeapMb: 64,
+        source,
+        detachedControlPlane
+      }
     };
   }
   return {
-    tier,
-    containerLimitBytes: limit,
-    marginBytes: 1024 * MIB,
-    reserveBytes: 384 * MIB,
-    workerMaxHeapMb: 192,
-    source,
-    detachedControlPlane
+    ok: true,
+    profile: {
+      tier,
+      containerLimitBytes: limit,
+      marginBytes: 1024 * MIB,
+      reserveBytes: 384 * MIB,
+      workerMaxHeapMb: 192,
+      source,
+      detachedControlPlane
+    }
   };
+}
+
+export async function resolveReconciliationMemoryProfile(): Promise<ReconciliationMemoryProfile | null> {
+  const resolved = await resolveReconciliationMemoryProfileDetailed();
+  return resolved.ok ? resolved.profile : null;
 }
 
 let jobSeq = 0;
@@ -166,8 +186,9 @@ export async function tryReserveBackgroundHelper(
   label = "background-helper",
   options: { helperBytes?: number; now?: number } = {}
 ): Promise<BackgroundHelperAdmission> {
-  const profile = await resolveReconciliationMemoryProfile();
-  if (!profile) return { ok: false, reason: "container_limit_unreadable" };
+  const resolved = await resolveReconciliationMemoryProfileDetailed();
+  if (!resolved.ok) return { ok: false, reason: resolved.reason };
+  const profile = resolved.profile;
   const usage = await readContainerMemoryUsageBytes(profile.containerLimitBytes);
   if (usage === null) return { ok: false, reason: "container_usage_unavailable" };
   const tree = sampleTreeRssBytes(options.now);
@@ -220,8 +241,9 @@ export async function tryReserveBackgroundHelper(
 export async function reserveReconciliationMemory(
   options: { jobId?: string; now?: number } = {}
 ): Promise<ReconciliationMemoryAdmission> {
-  const profile = await resolveReconciliationMemoryProfile();
-  if (!profile) return { ok: false, reason: "container_limit_unreadable" };
+  const resolved = await resolveReconciliationMemoryProfileDetailed();
+  if (!resolved.ok) return { ok: false, reason: resolved.reason };
+  const profile = resolved.profile;
   const usage = await readContainerMemoryUsageBytes(profile.containerLimitBytes);
   if (usage === null) return { ok: false, reason: "container_usage_unavailable" };
   const tree = sampleTreeRssBytes(options.now);

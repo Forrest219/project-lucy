@@ -10,6 +10,7 @@ import type Database from "better-sqlite3";
 import {
   buildInquiryReconciliation,
   buildTableEvidenceSet,
+  getReconciliationPorts,
   groupSourceRowsByCall,
   isProtocolTool,
   probeColumns,
@@ -26,7 +27,12 @@ import {
   type TokenReconciliation,
   type UnknownIdentityObservation
 } from "./reconciliation.js";
-import { projectAttributionAsOfS, type AsOfSProof } from "../proxy/audit-as-of-proof.js";
+import {
+  AS_OF_PROOF_DIMENSIONS,
+  AS_OF_PROOF_VERSION,
+  projectAttributionAsOfS,
+  type AsOfSProof
+} from "../proxy/audit-as-of-proof.js";
 import { withFrozenAuditSnapshot, type ReconciliationContext } from "./reconciliation-context.js";
 import {
   computeScopeDigest,
@@ -245,9 +251,6 @@ export function collectUsageRows(
     const last = batch[batch.length - 1]!;
     afterTs = String(last.ts);
     afterId = Number(last.id);
-    if (batch.length < fetchSize && batch.length < RECONCILIATION_SCAN_BATCH_ROWS) {
-      // 已不足本次请求上限：可能结束，也可能上一批缩小了 fetchSize；由下一轮空结果结束。
-    }
   }
 
   // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
@@ -257,7 +260,16 @@ export function collectUsageRows(
     context.watermarkSeq
   );
 
-  const usageRows: UsageRow[] = projected.rows.map((row) => {
+  // R1.1 ③：turnId 是可变归属条件，先按界内候选完成前像回放，再按回放后的
+  // `lucy_turn_id` 匹配。SQL 侧不得直接按当前列裁剪候选，否则改写前的命中会丢失。
+  const scopedRows = context.filter.turnId
+    ? projected.rows.filter((row) => {
+        const turnId = row.lucy_turn_id ? String(row.lucy_turn_id) : null;
+        return turnId === context.filter.turnId;
+      })
+    : projected.rows;
+
+  const usageRows: UsageRow[] = scopedRows.map((row) => {
     const tool = String(row.tool ?? "");
     const principal = row.credential_principal_id ?? null;
     const prefix = row.token_hash_prefix ?? null;
@@ -276,7 +288,7 @@ export function collectUsageRows(
     rows: usageRows,
     protocolEventCount: usageRows.filter((row) => row.protocol).length,
     // F-02：同一批已回放的范围行，供 as-of S 证明使用。
-    scopeRows: projected.rows,
+    scopeRows: scopedRows,
     // F-02：命中筛选但位置不可判定的行（视图范围不可证明完整）。
     unplaceableRowIds
   };
@@ -521,6 +533,12 @@ export function executeReconciliationWorkerJob(
   job: ReconciliationWorkerJob,
   budgetOptions?: ReconciliationExecutionBudgetOptions
 ): ReconciliationWorkerJobResult {
+  // R2：未装配生产状态派生端口时禁止默许全 unknown。
+  if (getReconciliationPorts().primaryStatus.connected !== true) {
+    throw Object.assign(new Error("对账状态派生端口未装配，拒绝读取"), {
+      code: "RECONCILIATION_READ_FAILED"
+    });
+  }
   const budget = createExecutionBudget(budgetOptions);
   return withFrozenAuditSnapshot(database, () => {
     assertReadTxnBudget(budget);
@@ -610,13 +628,13 @@ export function executeReconciliationWorkerJob(
         job.limit,
         digestMatches
       );
-      const sourcesPage = groupSourceRowsByCall(
-        readSourceRowsForCalls(
-          database,
-          slice.items.map((row) => row.id),
-          job.context.watermarkSeq
-        )
-      );
+      // 复用全量来源映射，避免对当页调用重复读取来源行。
+      const sourcesPage = new Map<number, SourceRow[]>();
+      for (const row of slice.items) {
+        const callId = Number(row.id);
+        const sources = sourcesAll.get(callId);
+        if (sources) sourcesPage.set(callId, sources);
+      }
       const differences =
         usage.unplaceableRowIds.length > 0
           ? [
@@ -719,4 +737,79 @@ export function executeReconciliationWorkerJob(
       asOfProof
     };
   });
+}
+
+/**
+ * 续页在 Worker 读事务内复核发现行界回退或库文件身份变化时，返回
+ * `cursorInvalid: true` 的合法空页结果，交由路由映射为 400 拒旧链。
+ */
+export function createCursorInvalidWorkerOutcome(
+  job: Extract<ReconciliationWorkerJob, { kind: "usage" | "closure_v1" }>,
+  reason: string
+): ReconciliationWorkerJobResult {
+  const binding = reconciliationScopeBinding(job.context);
+  const asOfProof: AsOfSProof = {
+    proofVersion: AS_OF_PROOF_VERSION,
+    ok: false,
+    seqUpperBound: job.context.watermarkSeq,
+    actualBound: { from: 0, to: job.context.watermarkSeq },
+    dimensions: AS_OF_PROOF_DIMENSIONS.map((id) => ({
+      id,
+      ok: false,
+      reason,
+      missingCount: 0
+    })),
+    missingSets: { baseFacts: [reason], revisions: [], relations: [], aggregates: [] },
+    missingTotal: 1
+  };
+  const scopeDigest = computeScopeDigest({
+    context: job.context,
+    rows: [],
+    sourcesByCall: new Map(),
+    proof: asOfProof,
+    unplaceableRowIds: []
+  });
+  const emptySlice = {
+    items: [],
+    nextPosition: null,
+    complete: false,
+    totalMatched: 0,
+    returned: 0
+  };
+  if (job.kind === "usage") {
+    const tokenInput = buildTokenReconciliationInput([], 0);
+    const tokenReconciliation = reconcileTokens({
+      context: job.context,
+      configured: job.configured,
+      active: tokenInput.active,
+      unknownIdentity: tokenInput.unknownIdentity,
+      protocolEventCount: 0
+    });
+    return {
+      kind: "usage",
+      scopeBinding: binding,
+      tokenReconciliation,
+      tables: buildTableEvidenceSet([], new Map()),
+      asOfProof,
+      scopeDigest,
+      digestMatches: false,
+      cursorInvalid: true,
+      slice: emptySlice
+    };
+  }
+  const summary: ClosureSummaryRow[] = [];
+  const detail: ClosureDetailRow[] = [];
+  const files = buildClosureCsvFiles({ context: job.context, summary, detail });
+  return {
+    kind: "closure_v1",
+    scopeBinding: binding,
+    asOfProof,
+    scopeDigest,
+    digestMatches: false,
+    cursorInvalid: true,
+    slice: emptySlice,
+    summary,
+    detail,
+    files
+  };
 }

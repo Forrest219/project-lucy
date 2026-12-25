@@ -104,6 +104,30 @@ describe("分档预算校准", () => {
     expect(gateFail.notes).toContain("container_gate_exceeded");
   });
 
+  it("容器门使用辅助基线（pageOff）P95，不含对账页活跃（pageOn）的混合 P95", () => {
+    const idle = summary([100, 100], [100, 100]);
+    // pageOff 容器基线恒为 100 MiB（P95=100）；pageOn 高企使混合 P95 超过门限。
+    const coLoad = summary(
+      [
+        ...Array.from({ length: 20 }, () => 100), // pageOff
+        ...Array.from({ length: 20 }, () => 3000) // pageOn
+      ],
+      [
+        ...Array.from({ length: 20 }, () => 100),
+        ...Array.from({ length: 20 }, () => 3000)
+      ],
+      [
+        ...Array.from({ length: 20 }, () => 0),
+        ...Array.from({ length: 20 }, () => 384)
+      ]
+    );
+    expect(coLoad.containerCurrentP95Bytes).toBe(3000 * CALIBRATION_MIB);
+    const result = deriveCalibratedReserveMiB({ tier: "L", idle, coLoad });
+    // 仅用 pageOff 基线 P95=100 + 384 = 484 ≤ 3072 门限；混合 P95 会误判越线。
+    expect(result.containerGateOk).toBe(true);
+    expect(result.containerGateHeadroomBytes).toBe((3072 - 484) * CALIBRATION_MIB);
+  });
+
   it("采样窗口产出逐样本并可回调共载启停", async () => {
     let phase = "idle";
     const seen: string[] = [];

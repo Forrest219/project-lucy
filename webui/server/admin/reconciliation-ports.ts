@@ -1,8 +1,9 @@
-import type {
-  AuditCoveragePort,
-  PrimaryStatusPort,
-  ReconciliationFacts,
-  ReconciliationUnit
+import {
+  configureReconciliationPorts,
+  type AuditCoveragePort,
+  type PrimaryStatusPort,
+  type ReconciliationFacts,
+  type ReconciliationUnit
 } from "./reconciliation.js";
 import type {
   AuditCoverage,
@@ -200,4 +201,17 @@ export function createProductionAuditCoveragePort(
       };
     }
   };
+}
+
+/**
+ * 装配与主进程 `index.ts` 等价的生产只读状态派生端口。
+ *
+ * 冷启读取 Worker 运行在独立线程中，模块级默认端口为「未接入」（全 unknown）；
+ * 启动时显式调用本函数，确保八桶派生与读取入口使用同一套生产口径。
+ */
+export function configureProductionReconciliationPorts(): void {
+  configureReconciliationPorts({
+    primaryStatus: productionPrimaryStatusPort,
+    auditCoverage: createProductionAuditCoveragePort()
+  });
 }

@@ -34,6 +34,10 @@ export function reconciliationIsolationCount(): number {
   return isolated.size;
 }
 
+export function isReconciliationIsolated(jobId: string): boolean {
+  return isolated.has(jobId);
+}
+
 export function reconciliationIsolatedJobs(): ReconciliationIsolationEntry[] {
   return [...isolated.values()];
 }

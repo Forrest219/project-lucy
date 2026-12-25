@@ -167,6 +167,10 @@ beforeEach(async () => {
   });
   storeResult = { ok: true, value: store.value };
   resetAuditSchema();
+  configureReconciliationPorts({
+    primaryStatus: productionPrimaryStatusPort,
+    auditCoverage: createProductionAuditCoveragePort()
+  });
   trustedActorFromRequestMock.mockImplementation(
     () =>
       ({
@@ -183,6 +187,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  resetReconciliationPortsForTests();
   if (store.ok) store.value.close();
   await rm(projectRoot, { recursive: true, force: true });
 });
@@ -374,7 +379,10 @@ describe("registerAuditReconciliationRoutes", () => {
       `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, ledger_seq)
        VALUES (1, ?, 'u1', 'lucy_query', 'req-1', 'ok', 2)`
     ).run(new Date(Date.now() - 60_000).toISOString());
-    configureReconciliationPorts({ auditCoverage: createProductionAuditCoveragePort() });
+    configureReconciliationPorts({
+      primaryStatus: productionPrimaryStatusPort,
+      auditCoverage: createProductionAuditCoveragePort()
+    });
     try {
       const app = makeApp();
       const response = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
@@ -592,6 +600,103 @@ describe("registerAuditReconciliationRoutes", () => {
     await app.close();
   });
 
+  it("REQ-0289 turnId 筛选在归属改写回放后匹配（usage 与 closure_v1 正反例）", async () => {
+    const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    auditDb.exec(`
+      ALTER TABLE access_log ADD COLUMN primary_status TEXT;
+      ALTER TABLE access_log_attribution_mutations ADD COLUMN before_turn_id TEXT;
+      ALTER TABLE access_log_attribution_mutations ADD COLUMN before_association_status TEXT;
+    `);
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (
+           id, ts, user_id, tool, request_id, outcome, primary_status,
+           lucy_turn_id, effective_turn_id, original_turn_id, ledger_seq
+         ) VALUES (23, ?, 'u1', 'lucy_query', 'req-turn-replay', 'ok', 'succeeded',
+                   'turn-after', 'turn-after', 'turn-before', 0)`
+      )
+      .run(recent);
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (
+           id, ts, user_id, tool, request_id, outcome, primary_status, lucy_turn_id, ledger_seq
+         ) VALUES (24, ?, 'u1', 'lucy_query', 'req-turn-historical', 'ok', 'failed', 'turn-keep', 0)`
+      )
+      .run(recent);
+    const insertMutation = auditDb.prepare(
+      `INSERT INTO access_log_attribution_mutations (
+         id, access_log_id, ledger_seq, kind, before_turn_id, before_association_status
+       ) VALUES (?, ?, ?, 'attribution_rewrite', ?, 'confirmed')`
+    );
+    const retargetReplay = auditDb.prepare(
+      `UPDATE access_log_attribution_mutations SET ledger_seq = ? WHERE id = 9`
+    );
+    const app = makeApp();
+
+    // 改写发生在上界 S：回放后 23 归属 turn-before；24 的历史改写 (< S) 不回放，保持 turn-keep。
+    insertMutation.run(9, 23, nextReadWatermark(), "turn-before");
+    insertMutation.run(10, 24, nextReadWatermark() - 1, "turn-old");
+
+    retargetReplay.run(nextReadWatermark());
+    const usageBefore = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-before"
+    });
+    expect(usageBefore.statusCode).toBe(200);
+    expect(usageBefore.json().data.calls).toMatchObject({ totalMatched: 1, returned: 1 });
+    expect(usageBefore.json().data.calls.items).toEqual([
+      expect.objectContaining({ unitId: "23", turnId: "turn-before" })
+    ]);
+
+    retargetReplay.run(nextReadWatermark());
+    const usageAfter = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-after"
+    });
+    expect(usageAfter.statusCode).toBe(200);
+    expect(usageAfter.json().data.calls).toMatchObject({ totalMatched: 0, returned: 0 });
+
+    retargetReplay.run(nextReadWatermark());
+    const usageKeep = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-keep"
+    });
+    expect(usageKeep.statusCode).toBe(200);
+    expect(usageKeep.json().data.calls.items).toEqual([
+      expect.objectContaining({ unitId: "24", turnId: "turn-keep" })
+    ]);
+
+    retargetReplay.run(nextReadWatermark());
+    const usageOld = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-old"
+    });
+    expect(usageOld.statusCode).toBe(200);
+    expect(usageOld.json().data.calls.totalMatched).toBe(0);
+
+    retargetReplay.run(nextReadWatermark());
+    const closureBefore = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/export?pack=closure_v1&turnId=turn-before"
+    });
+    expect(closureBefore.statusCode).toBe(200);
+    const closureBeforeData = closureBefore.json().data;
+    expect(closureBeforeData.page).toMatchObject({ totalMatched: 1, returned: 1, complete: true });
+    const bpDetail = closureBeforeData.closure.dimensions.business_party.detail as Array<{ unitId: string; turnId: string }>;
+    expect(bpDetail).toEqual([expect.objectContaining({ unitId: "23", turnId: "turn-before" })]);
+
+    retargetReplay.run(nextReadWatermark());
+    const closureAfter = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/export?pack=closure_v1&turnId=turn-after"
+    });
+    expect(closureAfter.statusCode).toBe(200);
+    const closureAfterData = closureAfter.json().data;
+    expect(closureAfterData.page).toMatchObject({ totalMatched: 0, returned: 0 });
+    expect(closureAfterData.closure.dimensions.business_party.detail).toEqual([]);
+    await app.close();
+  });
+
   it("同水位归属改写缺前像列时，用量正式读取失败关闭", async () => {
     const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     auditDb
@@ -643,7 +748,10 @@ describe("registerAuditReconciliationRoutes", () => {
     );
     insert.run(41, new Date(now - 120_000).toISOString(), "req-a", "succeeded");
     insert.run(42, new Date(now - 60_000).toISOString(), "req-b", "failed");
-    configureReconciliationPorts({ primaryStatus: productionPrimaryStatusPort });
+    configureReconciliationPorts({
+        primaryStatus: productionPrimaryStatusPort,
+        auditCoverage: createProductionAuditCoveragePort()
+      });
     try {
       const app = makeApp();
       const first = await app.inject({
@@ -779,7 +887,10 @@ describe("registerAuditReconciliationRoutes", () => {
     insertSource.run(61, new Date(now - 120_000).toISOString(), "db", "sales", "orders", "sales.orders");
     insertSource.run(63, new Date(now - 60_000).toISOString(), "db", "sales", "customers", "sales.customers");
 
-    configureReconciliationPorts({ primaryStatus: productionPrimaryStatusPort });
+    configureReconciliationPorts({
+        primaryStatus: productionPrimaryStatusPort,
+        auditCoverage: createProductionAuditCoveragePort()
+      });
     try {
       const app = makeApp();
       const invalid = await app.inject({

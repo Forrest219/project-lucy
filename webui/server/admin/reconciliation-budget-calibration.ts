@@ -225,13 +225,16 @@ export function deriveCalibratedReserveMiB(input: {
     input.coLoad.containerLimitBytes ?? input.idle.containerLimitBytes ?? null;
   let containerGateOk: boolean | null = null;
   let containerGateHeadroomBytes: number | null = null;
+  // 容器门使用辅助基线（pageOff）的 P95，不含对账页活跃样本（pageOn）的混合 P95。
+  const baselineContainerP95 =
+    contOff.length > 0 ? percentile(contOff, 0.95) : null;
   if (limitBytes === null) {
     notes.push("container_limit_missing");
-  } else if (input.coLoad.containerCurrentP95Bytes === null) {
+  } else if (baselineContainerP95 === null) {
     notes.push("container_current_missing");
   } else {
     const gateLimit = Math.floor(limitBytes * 0.75);
-    containerGateHeadroomBytes = gateLimit - (input.coLoad.containerCurrentP95Bytes + reserveBytes);
+    containerGateHeadroomBytes = gateLimit - (baselineContainerP95 + reserveBytes);
     containerGateOk = containerGateHeadroomBytes >= 0;
     if (!containerGateOk) notes.push("container_gate_exceeded");
   }
