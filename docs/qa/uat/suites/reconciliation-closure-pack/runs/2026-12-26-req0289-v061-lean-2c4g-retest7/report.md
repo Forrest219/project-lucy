@@ -119,6 +119,6 @@
 
 - `down` 返回 0；`docker compose ... ps -a` 无任何容器；`docker ps -a --filter name=lucy-req0289-uat-v061` 无匹配。
 - 具名卷 `lucy-req0289-uat-v061_lucy-uat-data` 保留；清场前容器状态 `running`、`oomKilled=false`、`restartCount=0`。
-- 首败报告、前七份复测报告及 `INDEX.md` 均未改动；未提交、未推送代码。
+- 首败报告与前七份复测报告未改动；本轮测试过程未改产品代码，仅新增本报告并同步更新 `docs/qa/uat/INDEX.md`。
 
-**总判定：FAIL。** 通过面：R0 全部核对项（最新 `gitSha`、`gitDirty=false`、`/api/health status=ok`、`ktxRuntime.ready=true`、2C/4Gi 硬限与 cgroup 一致、Worker 预打包产物 178,103 B 存在且 `LUCY_RECONCILIATION_WORKER_BUNDLE` 已导出）、夹具时间窗校准（104,978 条全部落入 `hours=168`、24 桶与全部非 `ts` 字段不变）、`usage` 首屏 200 且 `totalMatched=104978`/`pagination_more.count=104928`、诊断收集在页面在途期间零新起零活动、105 条小集双链 50/50/5、P0-1/P0-2、400/401/409 契约、纯 MCP 对照、内存门（峰值 677.9 MiB < 3072 MiB）、零进程替换、回归后 `/api/health`、日志脱敏与清场。阻断项：**SC-04 104,978 条大集双链在首屏即失败——干净尝试 1 `closure-1`、尝试 2 `usage-1`/`closure-1` 均返回 HTTP 503 `RECONCILIATION_RESOURCE_LIMIT`（`read_transaction_budget_exceeded`，页内约 28–35 CPU·s、2C 配额持续打满 64%–80% 周期节流），Worker 预打包优化未使读事务预算内的扫描/汇总降至 15 s 以内，12 页逐页实测与 SQL/CSV 对照未达成。**
+**总判定：FAIL。** 通过面：R0 全部核对项（最新 `gitSha`、`gitDirty=false`、`/api/health status=ok`、`ktxRuntime.ready=true`、2C/4Gi 硬限与 cgroup 一致、Worker 预打包产物 178,103 B 存在且 `LUCY_RECONCILIATION_WORKER_BUNDLE` 已导出）、夹具时间窗校准（104,978 条全部落入 `hours=168`、24 桶与全部非 `ts` 字段不变）、尝试 1 `usage` 首屏 200 且 `totalMatched=104978`/`pagination_more.count=104928`（尝试 2 为 503）、诊断收集在页面在途期间零新起零活动、105 条小集双链 50/50/5、P0-1/P0-2、400/401/409 契约、纯 MCP 对照、内存门（峰值 677.9 MiB < 3072 MiB）、零进程替换、回归后 `/api/health`、日志脱敏与清场。阻断项：**SC-04 104,978 条大集双链在首屏即失败——干净尝试 1 `closure-1`、尝试 2 `usage-1`/`closure-1` 均返回 HTTP 503 `RECONCILIATION_RESOURCE_LIMIT`（`read_transaction_budget_exceeded`，页内约 28–35 CPU·s、2C 配额持续打满 64%–80% 周期节流），Worker 预打包优化未使读事务预算内的扫描/汇总降至 15 s 以内，12 页逐页实测与 SQL/CSV 对照未达成。**
