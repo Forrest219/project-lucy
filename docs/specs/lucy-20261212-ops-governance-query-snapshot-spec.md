@@ -7,12 +7,12 @@
 | 稳定 ID / 台账号 | REQ-0230／无 |
 | 优先级 | P1（沿用需求池；建议优先核实，是否升 P0 待委托人裁定；不入既有核心分母） |
 | 目标版本 | v0.45.0（本次套件设计计划；影响版本仍待运行复核，不自动挂入 v0.42.0） |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v1.0）；设计冻结，未获开发授权 |
-| 授权边界 | 本轮仅文档确权与登记更新；未获 S3 运行代码开发授权，不得改运行代码、私有连接配置或 KTX 上游源码 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜开发授权已获得（2026-12-24 委托人 xingchen 授权多 agent 开工）；运行代码与单测已交付，自 CR 见 [2026-12-24 实现 CR](../reviews/2026-12-24-req0230-implementation-cr.md)；UAT 进行中／NOT RUN；Docker 验证按委托人指示暂缓；≠ 可上线 |
+| 授权边界 | 2026-12-24 委托人授权 S3 运行代码开发：严格按 Spec／Plan 推进到 CR 并进入 UAT 状态；暂不进行 Docker 验证。不改 KTX 上游源码，不新增 WebUI 页面／导航。OQ-01 维持 P1；OQ-02 影响版本保持未知 |
 | 架构对齐 | MCP §6.3 · 治理面 §2 · AUTH-06 · AR-04 · ADJ-004 · ADJ-005 |
 | 需求正文 | [REQ-0230](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) |
-| 配套 | [Plan](../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) · [首轮评审记录](../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../reviews/2026-12-18-req0230-s2-adversarial-review.md) |
+| 配套 | [Plan](../plans/lucy-20261212-ops-governance-query-snapshot-plan.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) · [首轮评审记录](../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../reviews/2026-12-18-req0230-s2-adversarial-review.md) · [2026-12-24 实现 CR](../reviews/2026-12-24-req0230-implementation-cr.md) |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
 | 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；2026-12-18 委托人授权修订至 v0.4-draft；2026-12-19 委托人正式确权推进至 S2（v1.0）并更新套件登记状态；仅文档、不实现、不构建镜像、不执行 UAT；待独立 S3 开发授权 |
@@ -270,7 +270,8 @@ New terms:
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
-| v1.0 | 2026-12-19 | 委托人正式确权推进至 S2（终稿已确权），设计冻结；未获 S3 运行代码开发授权，UAT 保持 NOT RUN |
+| v1.0 | 2026-12-24 | 2026-12-19 终稿确权至 S2 后，2026-12-24 获 S3 开发授权并完成运行代码、单测与自 CR，阶段推进至 S4.1；UAT 保持 NOT RUN；Docker 验证按委托人指示暂缓 |
+| v1.0 | 2026-12-19 | 委托人正式确权推进至 S2（终稿已确权），设计冻结；当时尚未进入后续开发阶段，UAT 保持 NOT RUN |
 | v0.4-draft | 2026-12-18 | 按 2026-12-18 S2 复核与校正意见闭环修订：补齐来源解析前 Pre-parse ACL 预检阻断未授权源探测；明确结构化对象全算子集与字符串单谓词语法（含 `in (...)` 纯字面量括号列表与 `is [not] null`，拒布尔分组/子查询括号）；冻结规范读源工具名 `data_schema_get` 并补充 `ADJ-005` 架构对齐；精确表述上游 SQLite 读完／取消确认即释放绑定的生命周期；冻结读源元数据对 `snapshot_id` 的隐藏／不可筛契约；补齐 `SC-09` 暖路径 `max(+20%, +50ms)` 与 0% 意外错误率数值红线；标注语义级伪代码与真实函数签名对应；未改运行代码 |
 | v0.3-draft | 2026-12-18 | 按 2026-12-18 S2 对抗性评审闭环修订：架构对齐更正为 `ADJ-004`（移除无关 `ADJ-001/002` 并补齐 `data_query_run`/`lucy_query` 双轨与动态工具名派生）；以严格单谓词解析替代 `parseFilterStringField` 合取假设并保留显式源未限定筛选；明确物理鉴权先于物化与 `traceId+randomUUID` 唯一绑定键；统一连接别名冲突为 `invalid_arguments`；冻结 D4 `feedback.category`/`origin` 与省略连接边界；禁用 `lucy-ops` `inferSingleSourceQueryArgs` 兜底并钉死最终合取断言落点；冻结 `OQ-03`/`OQ-04` 并补充 `OGQS-09` 红线与 `snapshot_id` 元数据边界；未改运行代码 |
 | v0.2-draft | 2026-12-18 | 按首轮评审修订：来源提取收窄到严格字段位与严格 `(connectionId, sourceName)`；补连接别名冲突、非正式载体／错误优先级、内部 `snapshot_id` 全字段位拒绝、绑定释放、审计原因码登记、MIP local 理由与 SC-10–13 测试台映射；未改运行代码 |

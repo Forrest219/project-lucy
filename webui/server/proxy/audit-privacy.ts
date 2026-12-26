@@ -365,6 +365,10 @@ export const LUCY_FIXED_CODE_PREFIXES: ReadonlySet<string> = new Set([
   "ops_evidence_governance_unready",
   "ops_evidence_governance_snapshot_unready",
   "OPS_EVIDENCE_GOVERNANCE_UNREADY",
+  "ops_governance_source_unresolved",
+  "ops_governance_source_conflict",
+  "ops_governance_multi_source_unsupported",
+  "ops_governance_snapshot_filter_forbidden",
   // 容量与调度
   "execution_capacity_exceeded", "execution_capacity_meta_exceeded",
   "meta_concurrency_limit_exceeded", "question_concurrency_exceeded",
