@@ -9,7 +9,7 @@
  * 收集 /api/internal/liveness-progress（容器内 loopback 200ms 采样）P99、
  * watchdog budget denied 杀进程次数、MaxListenersExceededWarning 与进程连续性。
  *
- * 失败/缺失一律 fail-closed（exit 1），参数/环境错误 exit 2。
+ * 失败 exit 1，缺证、参数与环境阻塞 exit 2。
  * 永不打印口令、Cookie、Token 或业务数据明细。
  *
  * Env：LUCY_DEMO_WEBUI、LUCY_MCP_URL、LUCY_DEMO_CONTAINER、LUCY_UAT_OUT、
@@ -18,6 +18,7 @@
  *      LUCY_UAT_ROLE_RUN、LUCY_UAT_SEED_INTERVAL_MS（120000）、
  *      LUCY_UAT_COMPILE_INTERVAL_MS（90000）。
  */
+import { combinedVerdict, policyCommit } from "./lib/req0316-verdicts.mjs";
 import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -392,8 +393,12 @@ async function main() {
   };
 
   // Baseline state
-  const preHealth = await api("/api/health");
-  const prePolicyVersion = preHealth.json?.data?.policy?.policyVersion ?? null;
+  const currentPolicy = async () => {
+    const state = await api("/api/admin/ops-step-uat/diagnostic-state", { cookie, timeoutMs: 8_000 });
+    return state.json?.data?.policyVersion ?? null;
+  };
+  const prePolicyVersion = await currentPolicy();
+  if (!prePolicyVersion) throw new Error("missing initial UAT policy identity");
   const backup = lastJsonLine((await dockerExec(BACKUP_YAML_CODE)).stdout);
   if (!backup?.sha256) throw new Error("access.yaml backup failed");
   const batch = lastJsonLine((await dockerExec(BATCH_ROLES_CODE)).stdout);
@@ -411,11 +416,7 @@ async function main() {
       body: { enabledTables: ["orders", "people"], dryRun: false },
       timeoutMs: 120_000,
     });
-    initialCompile = {
-      status: initialCompileRes.status,
-      ms: Math.round(initialCompileRes.ms * 10) / 10,
-      ok: initialCompileRes.status === 200 && initialCompileRes.json?.ok !== false,
-    };
+    initialCompile = policyCommit(initialCompileRes);
   }
 
   // Attach the stability sentinel for the full soak window (plus margin).
@@ -525,7 +526,7 @@ async function main() {
         body: { enabledTables: tables, dryRun: false },
         timeoutMs: 180_000,
       });
-      compileRecords.push({ cycle, tables, startedAt: compileStartedAt, finishedAt: Date.now(), status: r.status, ms: Math.round(r.ms * 10) / 10, ok: r.status === 200 && r.json?.ok !== false });
+      compileRecords.push({ cycle, tables, startedAt: compileStartedAt, finishedAt: Date.now(), ...policyCommit(r) });
       const next = Date.now() + COMPILE_INTERVAL_MS;
       while (compileLoopRunning && Date.now() < deadline && Date.now() < next) await sleep(1_000);
     }
@@ -587,20 +588,21 @@ async function main() {
   try {
     const restored = lastJsonLine((await dockerExec(RESTORE_YAML_CODE)).stdout);
     let postPut = null;
+    const commitAttempts = [];
     for (let attempt = 0; attempt < 3; attempt += 1) {
       postPut = await api("/api/connections/sqlite-demo/enabled-tables", {
         method: "PUT", cookie,
         body: { enabledTables: ["orders", "people"], dryRun: false },
         timeoutMs: 180_000,
       });
+      commitAttempts.push(policyCommit(postPut));
       if (postPut.status === 200) break;
       await sleep(1_000);
     }
     let postPolicyVersion = null;
     const versionDeadline = Date.now() + 15_000;
     while (Date.now() < versionDeadline) {
-      const h = await api("/api/health", { timeoutMs: 8_000 });
-      postPolicyVersion = h.json?.data?.policy?.policyVersion ?? null;
+      postPolicyVersion = await currentPolicy();
       if (prePolicyVersion === null || postPolicyVersion === prePolicyVersion) break;
       await sleep(1_000);
     }
@@ -613,7 +615,8 @@ async function main() {
       residualRoles: residual?.roleCount ?? null,
       residualUsers: residual?.userIds ?? null,
       postPolicyVersion,
-      policyVersionRestored: prePolicyVersion === null || postPolicyVersion === prePolicyVersion,
+      commitAttempts,
+      policyVersionRestored: postPolicyVersion === prePolicyVersion && commitAttempts.at(-1)?.policyVersion === prePolicyVersion,
       leftoverTraceRows: leftoverTraces?.traceRows ?? null,
     };
   } catch (err) {
@@ -708,12 +711,18 @@ async function main() {
   const seedOk = STREAM_ROWS_PER_TICK > 0
     ? (traceStream?.inserted > 0 && traceStream?.errors === 0)
     : (SEED_ROWS <= 0 ? seedRecords.length === 0 : (seedRecords.length > 0 && seedRecords.every((s) => s.ok)));
-  const compileOk = initialCompile.ok === true && compileRecords.length > 0 && compileRecords.every((c) => c.ok);
+  const compileVerdict = combinedVerdict([initialCompile.verdict,
+    combinedVerdict(compileRecords.map(c => c.verdict))]);
   const sentinelOk = sentinelExit.code === 0 && sentinelSummary?.verdict === "PASS" && sentinelSummary?.continuityVerified === true;
   const cleanupOk = Boolean(
     cleanup?.restored && cleanup?.shaMatchesBackup === true && cleanup?.commitStatus === 200
     && cleanup?.leftoverTraceRows === 0 && cleanup?.residualRoles === 0 && (cleanup?.residualUsers?.length ?? 1) === 0
   );
+  const restoreVerdict = combinedVerdict([
+    combinedVerdict((cleanup?.commitAttempts ?? []).map(attempt => attempt.verdict)),
+    !cleanup?.postPolicyVersion || !cleanup.commitAttempts?.at(-1)?.policyVersion
+      ? "BLOCKED" : cleanup.policyVersionRestored ? "PASS" : "FAIL"
+  ]);
   const checks = [
     { name: "mixed load >= configured", pass: loadElapsedMs >= SOAK_MS, detail: { loadElapsedMs, soakMs: SOAK_MS } },
     { name: "all 50 workers active", pass: new Set(mcpCalls.map(c => c.worker)).size === 50 },
@@ -722,14 +731,15 @@ async function main() {
     { name: "liveness-progress P99 < 150ms", pass: liveness.p99Ms !== null && liveness.p99Ms < 150, detail: { p99Ms: liveness.p99Ms } },
     { name: "MCP calls: all successful including reload windows", pass: mcpSummary.total > 0 && mcpSummary.ok === mcpSummary.total, detail: { total: mcpSummary.total, ok: mcpSummary.ok, okRatePct: mcpSummary.okRatePct, reloadRefusals: mcpSummary.reloadRefusals, unexpectedErrors: mcpSummary.unexpectedErrors, errorCodes: mcpSummary.errorCodes } },
     { name: "trace purge load seeded", pass: seedOk, detail: { rounds: seedRecords.length, records: seedRecords.slice(0, 3) } },
-    { name: "policy compile loops OK", pass: compileOk, detail: { cycles: compileRecords.length, failures: compileRecords.filter((c) => !c.ok).slice(0, 5) } },
+    { name: "policy compile loops OK", pass: compileVerdict === "PASS", verdict: compileVerdict, detail: { cycles: compileRecords.length, failures: compileRecords.filter((c) => !c.ok).slice(0, 5) } },
     { name: "MaxListenersExceededWarning === 0", pass: logCounts.maxListenersWarnings === 0, detail: { count: logCounts.maxListenersWarnings } },
     { name: "watchdog budget-denied kills === 0", pass: logCounts.watchdogTerm === 0 && logCounts.watchdogKill === 0 && logCounts.circuitOpenExit === 0, detail: logCounts },
     { name: "process continuity", pass: continuity.pass === true, detail: continuity },
     { name: "stability-sentinel --mode=gate PASS", pass: sentinelOk, detail: { exit: sentinelExit, verdict: sentinelSummary?.verdict ?? null, continuityVerified: sentinelSummary?.continuityVerified ?? null, violations: (sentinelSummary?.violations ?? []).slice(0, 10), metrics: sentinelSummary?.metrics ?? null } },
     { name: "fixture cleanup", pass: cleanupOk, detail: cleanup },
+    { name: "policy restoration", pass: restoreVerdict === "PASS", verdict: restoreVerdict },
   ];
-  const verdict = checks.every((c) => c.pass) ? "PASS" : "FAIL";
+  const verdict = combinedVerdict(checks.map(c => c.verdict ?? (c.pass ? "PASS" : "FAIL")));
   Object.assign(report, {
     finishedAt: new Date(finishedAtMs).toISOString(),
     elapsedMs,
@@ -767,7 +777,7 @@ async function main() {
     sentinel: { exit: sentinelExit, verdict: sentinelSummary?.verdict ?? null, continuityVerified: sentinelSummary?.continuityVerified ?? null },
     failedChecks: checks.filter((c) => !c.pass).map((c) => c.name),
   }));
-  process.exit(verdict === "PASS" ? 0 : 1);
+  process.exit(verdict === "PASS" ? 0 : verdict === "BLOCKED" ? 2 : 1);
 }
 
 main().catch((err) => {

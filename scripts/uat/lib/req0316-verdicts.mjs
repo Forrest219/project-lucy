@@ -17,7 +17,7 @@ export function traceVerdict(d) {
   const failed = continuity === "FAIL" || d.p99Ms >= 150 || d.serverEventLoopMaxMs >= 50
     || d.confirmedStall || d.dbstat || d.vacuumWarns > 1 || (control && d.vacuumWarns > 0)
     || d.purge?.errors > 0 || (d.probeSampleCount > 0 && d.probe200Count < d.probeSampleCount)
-    || d.healthFailures > 0;
+    || d.healthFailures > 0 || d.cleanup?.remaining > 0 || d.purgeFailed;
   const complete = (legacy || control) && d.seed?.ok === true && d.seed.auto === d.autoVacuum
     && (!legacy || d.seed.bytes >= 512 * 1024 ** 2)
     && d.seed.inserted === 50_000 && d.purge?.triggered === true && d.purge.errors === 0
@@ -25,6 +25,7 @@ export function traceVerdict(d) {
     && d.probeSampleCount > 0 && d.probe200Count === d.probeSampleCount
     && d.healthSampleCount > 0 && d.healthFailures === 0 && d.cleanEventLoopWindow?.clean === true
     && Number.isFinite(d.p99Ms) && Number.isFinite(d.serverEventLoopMaxMs)
+    && d.cleanup?.remaining === 0 && d.purgeFailed === false
     && d.dbstat === false && d.confirmedStall === false && Number.isSafeInteger(d.vacuumWarns)
     && continuity === "PASS";
   const modeVerdict = failed ? "FAIL" : !complete ? "BLOCKED"
@@ -55,6 +56,18 @@ export function compileEvidence(entries, { processRunId, sinceMs, untilMs, polic
     complete: rows.length > 0 && values.length === rows.length };
 }
 
+// PUT enabled-tables can acknowledge persistence without a successful
+// runtime commit. Export a safe projection only, never a cookie or body.
+export function policyCommit(response) {
+  const { status, ms, json } = response;
+  const { written, policyRuntimeAck, policyVersion } = json?.data ?? {};
+  const rejected = status !== 200 || json?.ok === false || written === false || policyRuntimeAck === false;
+  const ok = status === 200 && json?.ok === true && written === true && policyRuntimeAck === true
+    && typeof policyVersion === "string" && policyVersion.length > 0;
+  return { status, ms, ok, written, policyRuntimeAck, policyVersion,
+    verdict: rejected ? "FAIL" : ok ? "PASS" : "BLOCKED" };
+}
+
 export function policyVerdict(d) {
   const diag = d.compileDiagnostic;
   const p = d.compile;
@@ -64,7 +77,11 @@ export function policyVerdict(d) {
   if (continuity === "FAIL") failures.push("continuity");
   if (continuity === "BLOCKED") gaps.push("continuity");
   if (d.batch?.rolesAdded !== 500 || d.batch.userAdded !== 1) gaps.push("fixture");
-  if (p && (p.put?.status !== 200 || !p.put.ok)) failures.push("commit");
+  if (p?.put?.verdict === "FAIL") failures.push("commit");
+  else if (p?.put?.verdict !== "PASS") gaps.push("commit_ack");
+  if (p?.put?.policyVersion && diag?.policyVersion && p.put.policyVersion !== diag.policyVersion) {
+    failures.push("commit_version_mismatch");
+  }
   if (!p || !Number.isFinite(p.p99Ms) || !p.sampleCount) gaps.push("livez");
   if (p?.p99Ms >= 150 || p?.okCount < p?.sampleCount) failures.push("livez");
   if (diag?.maxSliceMs >= 50) failures.push("slice");
@@ -73,6 +90,12 @@ export function policyVerdict(d) {
   else if (!d.generation.consistent) failures.push("generation");
   if (!d.cleanup?.restoreShaMatchesBackup || d.cleanup.commitStatus !== 200
       || d.cleanup.residualRoles !== 0 || d.cleanup.residualUsers?.length !== 0) failures.push("cleanup");
+  if (d.cleanup?.commitAttempts?.some(attempt => attempt.verdict === "FAIL")) failures.push("restore_commit");
+  const restoredVersion = d.cleanup?.commitAttempts?.at(-1);
+  if (restoredVersion?.verdict !== "PASS" || !d.generation?.policyVersionBefore || !d.cleanup?.postPolicyVersion) {
+    gaps.push("restore_ack");
+  } else if (restoredVersion.policyVersion !== d.generation.policyVersionBefore
+      || d.cleanup.postPolicyVersion !== d.generation.policyVersionBefore) failures.push("restore_version_mismatch");
   if (d.guardProbe && !d.guardProbe.ok) failures.push("ordinary_query");
   if (!d.guardProbe) gaps.push("ordinary_query");
   if (d.error) gaps.push("collection");

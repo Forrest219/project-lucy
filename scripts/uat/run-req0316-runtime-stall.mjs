@@ -5,7 +5,7 @@
  * Never prints credentials, cookies, tokens, or bootstrap secrets.
  */
 import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
-import { combinedVerdict, compileEvidence, policyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
+import { combinedVerdict, compileEvidence, policyCommit, policyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -443,6 +443,28 @@ function readRemainingTraces(prefix) {
   return row.status === 0 && /^\d+$/.test(value) ? Number(value) : null;
 }
 
+// Only after recording the purge observation, remove this run's synthetic
+// rows in indexed, bounded transactions. Never wipe a previous run's rows.
+function cleanupSeed(prefix) {
+  const result = dockerExecScript(`
+    const Database = require('/app/webui/node_modules/better-sqlite3');
+    const db = new Database('/data/lucy/.ktx-ui/audit.sqlite', { fileMustExist: true });
+    const pattern = '${prefix}*';
+    const remove = db.prepare("DELETE FROM trace_events WHERE id IN (" +
+      "SELECT id FROM trace_events INDEXED BY idx_trace_events_trace " +
+      "WHERE trace_id GLOB ? AND span_id GLOB ? LIMIT 250)");
+    let deleted = 0;
+    for (let i = 0; i < 200; i++) {
+      const n = remove.run(pattern, '${prefix}span-*').changes;
+      deleted += n;
+      if (n === 0) break;
+    }
+    db.close();
+    console.log(JSON.stringify({ deleted }));
+  `);
+  return { deleted: lastJsonLine(result.stdout)?.deleted ?? null, remaining: readRemainingTraces(prefix) };
+}
+
 async function waitForCleanEventLoop(maxWaitMs = 130_000) {
   const startedAt = Date.now();
   let last = null;
@@ -772,6 +794,8 @@ async function case03(cookie, bearer) {
     serverEventLoopP99Ms,
     healthSampleCount: healthSamples.length,
     vacuumWarns,
+    cleanup: cleanupSeed(prefix),
+    purgeFailed: logs.includes("lazy trace purge failed"),
     purgeWindowWarns: (logs.match(/purge skips incremental_vacuum/g) || []).length,
     dbstat,
     confirmedStall: /confirmed_stall/.test(logs),
@@ -920,7 +944,7 @@ async function triggerPolicyCommitAndSampleLivez(cookie) {
   const during = liveSamples.filter((row) => row.atMs >= compileStartedAt - 100 && row.atMs <= compileFinishedAt + 500);
   const latencies = during.filter((row) => row.status === 200).map((row) => row.ms);
   return {
-    put: { status: put.status, ms: put.ms, ok: put.json?.ok !== false },
+    put: policyCommit(put),
     compileStartedAt,
     compileFinishedAt,
     sampleCount: during.length,
@@ -956,14 +980,14 @@ async function case04(cookie, bearer) {
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
   const preHealth = await api("/api/health");
-  const preBatchPolicyVersion = preHealth.json?.data?.policy?.policyVersion ?? null;
+  const preCommit = await readDiagnosticState(cookie);
+  const preBatchPolicyVersion = preCommit?.policyVersion ?? preHealth.json?.data?.policy?.policyVersion ?? null;
   const servingGenBefore = readServingGeneration();
   const lpBefore = readLivenessProgress();
   let backup = null;
   let batch = null;
   let compileSample = null;
   let compileDiagnostic = { entries: 0, maxSliceMs: null, origins: [] };
-  const preCommit = await readDiagnosticState(cookie);
   let guardBefore = null;
   let guardAfter = null;
   let guardProbe = null;
@@ -1000,15 +1024,14 @@ async function case04(cookie, bearer) {
           body: { enabledTables: ["orders", "people"], dryRun: false },
           timeoutMs: 180_000,
         });
-        commitAttempts.push({ status: postCleanupPut.status, ms: postCleanupPut.ms, error: postCleanupPut.error ?? null });
+        commitAttempts.push(policyCommit(postCleanupPut));
         if (postCleanupPut.status === 200) break;
         await sleep(1000);
       }
       let postPolicyVersion = null;
       const versionDeadline = Date.now() + 60_000;
       while (Date.now() < versionDeadline) {
-        const postHealth = await api("/api/health", { timeoutMs: 8_000 });
-        postPolicyVersion = postHealth.json?.data?.policy?.policyVersion ?? null;
+        postPolicyVersion = (await readDiagnosticState(cookie))?.policyVersion ?? null;
         if (preBatchPolicyVersion === null || postPolicyVersion === preBatchPolicyVersion) break;
         await sleep(1000);
       }
@@ -1031,10 +1054,9 @@ async function case04(cookie, bearer) {
 
   const servingGenAfter = readServingGeneration();
   const lpAfter = readLivenessProgress();
-  const postHealth = await api("/api/health");
   const hostLoadEnd = sampleHostLoad();
   const hostLoadCombined = combineHostLoad(hostLoad, hostLoadEnd);
-  const postPolicyVersion = postHealth.json?.data?.policy?.policyVersion ?? null;
+  const postPolicyVersion = cleanup?.postPolicyVersion ?? null;
   const generationConsistent = Boolean(
     servingGenBefore?.generationId
     && servingGenAfter?.generationId === servingGenBefore.generationId
