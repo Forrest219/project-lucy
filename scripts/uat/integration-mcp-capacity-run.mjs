@@ -228,6 +228,17 @@ async function runHighPressureGate({ health, cap, tokE, tokI1, tokI2 }) {
 
   const sentinelDir = path.join(REPO_ROOT, "inbox", `imc-hp-sentinel-${Date.now()}`);
   mkdirSync(sentinelDir, { recursive: true });
+  const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim();
+  const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim();
+  const sentinelContainer = (process.env.LUCY_SENTINEL_CONTAINER || "").trim();
+  const hasSentinelCreds = Boolean(
+    sentinelAdminId && (process.env.LUCY_SENTINEL_ADMIN_PASSWORD || sentinelPasswordFile)
+  );
+  const sentinelContinuityOpts = hasSentinelCreds
+    ? { adminId: sentinelAdminId, passwordFile: sentinelPasswordFile, continuityMode: "http" }
+    : sentinelContainer
+      ? { continuityMode: "container", container: sentinelContainer }
+      : { allowUnauthenticatedNoContinuity: true };
   const sentinel = startSoakSentinel({
     baseUrl: WEBUI,
     mcpUrl: MCP,
@@ -236,7 +247,8 @@ async function runHighPressureGate({ health, cap, tokE, tokI1, tokI2 }) {
     logPath: path.join(sentinelDir, "stability-sentinel.jsonl"),
     p99ThresholdMs: 250,
     p99Consecutive: 3,
-    maxEventLoopMs: 1000
+    maxEventLoopMs: 1000,
+    ...sentinelContinuityOpts,
   });
 
   try {

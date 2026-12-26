@@ -92,6 +92,7 @@ function hookFixture(t) {
       "lint:spec-docs": "node --version",
       "lint:uat-verdict": "node --version",
       "lint:e2e-ledger": "node --version",
+      "lint:uat-anti-greenwash": "node --version",
       "lint:skip-ledger": "node --version"
     }
   }));
@@ -403,7 +404,7 @@ describe("daily workflow (lucy-ci.yml)", () => {
     const runner = readFileSync(path.join(REPO_ROOT, "scripts/gates/run-spec-suite.sh"), "utf8");
     assert.deepEqual(
       Array.from(runner.matchAll(/^npm run --silent (\S+)$/gm), (match) => match[1]),
-      ["lint:spec", "lint:spec-docs", "lint:uat-verdict", "lint:e2e-ledger"]
+      ["lint:spec", "lint:spec-docs", "lint:uat-verdict", "lint:e2e-ledger", "lint:uat-anti-greenwash"]
     );
   });
 });
