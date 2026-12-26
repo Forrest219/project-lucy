@@ -83,6 +83,8 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_wiki_inventory",
   "gov_wiki_content_apply",
   "gov_wiki_access_apply",
+  "gov_schema_manifest_apply",
+  "gov_source_semantic_get",
   "lucy_ops_diagnose",
 ] as const;
 

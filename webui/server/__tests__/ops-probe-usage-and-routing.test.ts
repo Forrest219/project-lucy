@@ -59,7 +59,7 @@ function exclusionList(markdown: string): string[] {
   const end = markdown.indexOf("<!-- control-plane-tools:end -->");
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
-  return [...markdown.slice(start, end).matchAll(/`((?:lucy_ops_[a-z_]+|gov_wiki_[a-z_]+))`/g)].map(
+  return [...markdown.slice(start, end).matchAll(/`((?:lucy_ops_[a-z_]+|gov_[a-z_]+))`/g)].map(
     (match) => match[1]!
   );
 }
