@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { analyzeCircuitLogs, evaluateCircuitBreaker, FAULT_MARKER } from "../run-req0316-circuit-breaker.mjs";
 import { exerciseStreams } from "../lib/req0316-streams.mjs";
-import { collectorVerdict, diagnosticReply, diagnosticWindow, compileEvidence, policyCommit, policyVerdict, traceVerdict, combinedVerdict } from "../lib/req0316-verdicts.mjs";
+import { collectorVerdict, diagnosticReply, diagnosticWindow, compileEvidence, policyCommit, policyVerdict, strictPolicyVerdict, traceVerdict, combinedVerdict } from "../lib/req0316-verdicts.mjs";
 import { assertIsolatedStack } from "../lib/req0316-isolation.mjs";
 
 const archive = new URL("../../../docs/qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/", import.meta.url);
@@ -203,4 +203,56 @@ test("SC-05 old summaries, partial logs, unrelated 409s, slow bursts and recycle
   ]) assert.equal(collectorVerdict({ ...collector, ...failure }).verdict, "FAIL");
   const stale = new Date(start - 1).toISOString() + " [diagnostic-collector] closed pid=1 aborted=true code=null signal=SIGTERM";
   assert.equal(diagnosticWindow(stale, accepted("1").opId, start, start + 100).closed.length, 0);
+});
+
+test("SC-04 v1.1 requires strict pressure, current generation and post-WAL HTTP revalidation", () => {
+  const current = new URL("../2026-12-27-recheck/day0.json", archive);
+  const report = JSON.parse(readFileSync(current, "utf8"));
+  const legacy = report.cases["UAT-0316-04"];
+  assert.equal(strictPolicyVerdict(legacy).verdict, "BLOCKED");
+  const gitSha = report.cases["UAT-0316-R0"].versionData.gitSha;
+  const policy = legacy.compileDiagnostic.policyVersion;
+  const sinceMs = legacy.compile.compileFinishedAt;
+  const load = { sinceMs, untilMs: sinceMs + 1000, policyBefore: policy, policyAfter: policy,
+    before: legacy.guardAfter, after: { ...legacy.guardAfter, strictFallbacks: legacy.guardAfter.strictFallbacks + 48 },
+    requests: Array.from({ length: 48 }, (_, i) => ({ ...legacy.guardProbe, ms: 50, sentMs: Math.floor(i / 6) * 100 + i % 6, worker: i % 6, round: Math.floor(i / 6) })) };
+  const modes = ["lucy_query", "catalog-refresh", "revoke", "catalog-unreadable"];
+  const httpCases = { gitSha, success: true, treeMatches: true, exitCode: 0,
+    direct: { status: "passed", sentMs: Array.from({ length: 100 }, (_, i) => i * 10), elapsedMs: 1000 },
+    rows: modes.map(mode => ({ mode, status: "passed" })) };
+  const all = { ...legacy, gitSha, contract: "v1.1", load, httpCases };
+  assert.equal(strictPolicyVerdict(all).verdict, "PASS");
+  assert.equal(policyVerdict(all).verdict, "BLOCKED");
+  for (const gap of [{ contract: "v1.0" }, { httpCases: null }, { httpCases: { ...httpCases, treeMatches: false } },
+    { httpCases: { ...httpCases, direct: {} } }, { httpCases: { ...httpCases, rows: httpCases.rows.slice(1) } },
+    { compileDiagnostic: { ...legacy.compileDiagnostic, currentGeneration: null } },
+    { compileDiagnostic: { ...legacy.compileDiagnostic, policyVersion: null } },
+    { compile: { ...legacy.compile, samples: [] } },
+    { load: { ...load, requests: load.requests.map((r, i) => ({ ...r, sentMs: i * 100 })) } },
+    { load: { ...load, requests: load.requests.map(r => ({ ...r, sentMs: 0 })) } },
+    { load: null }, { load: { ...load, before: {} } },
+    { load: { ...load, requests: [...load.requests.slice(1), load.requests[1]] } }]) {
+    assert.equal(strictPolicyVerdict({ ...all, ...gap }).verdict, "BLOCKED");
+  }
+  for (const bad of [{ load: { ...load, after: { ...load.after, completedHits: 1 } } },
+    { load: { ...load, policyAfter: "old" } }, { load: { ...load, after: load.before } },
+    { load: { ...load, requests: load.requests.map(r => ({ ...r, ok: false })) } },
+    { httpCases: { ...httpCases, rows: [{ mode: "revoke", status: "failed" }] } },
+    { compile: { ...legacy.compile, p99Ms: 150 } }, { compileDiagnostic: { ...legacy.compileDiagnostic, maxSliceMs: 50 } }]) {
+    assert.equal(strictPolicyVerdict({ ...all, ...bad }).verdict, "FAIL");
+  }
+});
+
+test("SC-04 replays the real missed responses and generation change independently of the second run", () => {
+  for (const [name, expected] of [["live1", "FAIL"], ["live2", "PASS"]]) {
+    const file = new URL("../2026-12-27-strict/" + name + "-report.json", archive);
+    const c = JSON.parse(readFileSync(file, "utf8")).cases["UAT-0316-04"];
+    const actual = strictPolicyVerdict(c);
+    assert.equal(actual.verdict, expected);
+    if (name === "live1") {
+      for (const violation of ["continuity", "generation_changed", "restore_commit", "load_query"]) {
+        assert.ok(actual.failures.includes(violation));
+      }
+    }
+  }
 });

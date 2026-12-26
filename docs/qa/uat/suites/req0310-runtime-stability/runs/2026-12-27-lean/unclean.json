@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "unclean_exit_detected",
+    "tsMs": 1798328459495,
+    "processRunId": "2a6e59c3-3edb-40b0-8893-e82cda5b55fb",
+    "prevRunId": "7a2faee2-7e43-44c7-b474-4b8351407aea",
+    "lastHeartbeatAt": "2026-12-26T23:40:57.076Z"
+  },
+  {
+    "kind": "unclean_exit_detected",
+    "tsMs": 1798328465770,
+    "processRunId": "683d3a9e-1eb2-478e-99ea-cae05b72c794",
+    "prevRunId": "2a6e59c3-3edb-40b0-8893-e82cda5b55fb",
+    "lastHeartbeatAt": "2026-12-26T23:40:59.496Z"
+  },
+  {
+    "kind": "unclean_exit_detected",
+    "tsMs": 1798328471558,
+    "processRunId": "330921f9-bcfe-4462-830e-60fe18b519b0",
+    "prevRunId": "683d3a9e-1eb2-478e-99ea-cae05b72c794",
+    "lastHeartbeatAt": "2026-12-26T23:41:05.771Z"
+  },
+  {
+    "kind": "unclean_exit_detected",
+    "tsMs": 1798328504018,
+    "processRunId": "adab5495-6497-49ac-a745-03156e74a2c8",
+    "prevRunId": "330921f9-bcfe-4462-830e-60fe18b519b0",
+    "lastHeartbeatAt": "2026-12-26T23:41:37.509Z"
+  }
+]

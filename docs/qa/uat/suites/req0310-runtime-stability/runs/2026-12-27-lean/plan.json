@@ -1,0 +1,111 @@
+{
+  "runId": "rslean1227-4g-r1",
+  "candidate": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+  "image": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+  "arch": "linux/arm64",
+  "cpu": 2,
+  "memory": 4294967296,
+  "supervisorLogCursor": "new empty Compose containers per volume, full logs filtered to exit, drain and replacement",
+  "arms": [
+    {
+      "name": "deadline",
+      "volume": "rslean1227_formal_deadline",
+      "targets": [
+        {
+          "gen": 1,
+          "fault": "SIGSTOP before listen",
+          "expect": "startup_deadline/137/KILL",
+          "replacements": 1
+        },
+        {
+          "gen": 2,
+          "fault": "SIGSTOP after ready",
+          "expect": "confirmed_stall/137/KILL",
+          "replacements": 1
+        },
+        {
+          "gen": 3,
+          "fault": "compose stop",
+          "expect": "instance_stop/0/TERM, clean",
+          "replacements": 0
+        }
+      ]
+    },
+    {
+      "name": "fault",
+      "volume": "rslean1227_formal_fault",
+      "targets": [
+        {
+          "gen": 1,
+          "fault": "uncaughtException",
+          "expect": "unexpected_exit/1/none",
+          "replacements": 1
+        },
+        {
+          "gen": 2,
+          "fault": "unhandledRejection",
+          "expect": "unexpected_exit/1/none",
+          "replacements": 1
+        },
+        {
+          "gen": 3,
+          "fault": "SIGKILL",
+          "expect": "unexpected_exit/137/none",
+          "replacements": 1
+        },
+        {
+          "gen": 4,
+          "fault": "SIGSTOP, resume upon hold",
+          "expect": "budget_denied_hold + recovered_during_cooldown",
+          "replacements": 0
+        },
+        {
+          "gen": 4,
+          "fault": "diagnostics after recovery",
+          "expect": {
+            "owner": [
+              200,
+              200
+            ],
+            "operator": [
+              200,
+              200
+            ],
+            "agent": [
+              401,
+              401
+            ],
+            "anonymous": [
+              401,
+              401
+            ]
+          }
+        },
+        {
+          "gen": 4,
+          "fault": "reload",
+          "expect": {
+            "beforePost": [
+              200
+            ],
+            "overlapGetAndPost": [
+              503,
+              503
+            ],
+            "overlapCode": "EXECUTION_RUNTIME_RELOADING",
+            "manualAfterPost": [
+              200
+            ],
+            "bareGet": "observe only; not evidence of a valid session"
+          }
+        },
+        {
+          "gen": 4,
+          "fault": "compose SIGKILL",
+          "expect": "unknown child wait; different batch on next boot",
+          "replacements": 0
+        }
+      ]
+    }
+  ]
+}

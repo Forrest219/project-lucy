@@ -24,6 +24,16 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/req0310-dual.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "synthetic HTTP responses and timed samples in memory only",
+      "command": "node --test scripts/uat/__tests__/req0310-dual.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/req0316-verdicts.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

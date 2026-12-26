@@ -1,0 +1,32 @@
+{
+  "runId": "2ed8342a-e644-4b7a-bb24-5f4778552003",
+  "commit": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+  "imageDigest": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+  "files": [
+    {
+      "path": "plan.json",
+      "bytes": 299,
+      "sha256": "3f023060640d978f83917d43dc513d913ef1dcb976e189244754bd8561b4a786"
+    },
+    {
+      "path": "preflight.json",
+      "bytes": 1799,
+      "sha256": "fec7afeb4e24d9e4bd3f053a13765a1fd4ae556dede60ac62ce1f5a90f50a880"
+    },
+    {
+      "path": "samples.json",
+      "bytes": 26251,
+      "sha256": "ab41248d2795383b2489a90c1915a46c9658d2a89573b0106b91a2b5816a5647"
+    },
+    {
+      "path": "controls.json",
+      "bytes": 3922,
+      "sha256": "3e6c51d8666fc720b4cc684c6e9e1cbcce1078a4354f46b8a4ff619dfeb262a0"
+    },
+    {
+      "path": "drain.json",
+      "bytes": 18466,
+      "sha256": "a1a69b7401552f306242977253be3c3692e9c36580a5debd0bd9b859565161b6"
+    }
+  ]
+}

@@ -10,6 +10,10 @@ const size = Number(process.argv[2]);
 assert([200, 2000, 3400, 5000].includes(size));
 const rounds = Number(process.argv[3] ?? 1);
 assert(Number.isSafeInteger(rounds) && rounds >= 1 && rounds <= 10);
+// Pad with a YAML comment to cross the resident byte cap at a fixed file count.
+const padBytes = Number(process.argv[4] ?? 0);
+assert(Number.isSafeInteger(padBytes) && padBytes >= 0 && padBytes * size <= 32 * 1024 * 1024);
+const padding = padBytes ? "#" + " ".repeat(padBytes - 1) : "";
 const root = await mkdtemp(path.join(tmpdir(), "req0310-"));
 try {
   const dir = path.join(root, "synthetic");
@@ -17,7 +21,7 @@ try {
   for (let n = 0; n < size; n++) {
     await writeFile(path.join(dir, n + ".yaml"),
       "name: source_" + n + "\ncolumns:\n" +
-      Array.from({ length: 12 }, (_, i) => "  - name: col_" + i + "\n    type: string\n").join(""));
+      Array.from({ length: 12 }, (_, i) => "  - name: col_" + i + "\n    type: string\n").join("") + padding);
   }
   const phases = ["cold", ...Array(rounds).fill("warm"), ...Array(rounds).fill("parallel")];
   for (const [index, phase] of phases.entries()) {
@@ -31,7 +35,7 @@ try {
       assert.deepEqual(result, results[0]);
     }
     const { catalogYamlParses, catalogYamlHits, catalogYamlJoins } = readEntryPerfCounters();
-    console.log(JSON.stringify({ size, phase, index, readers, ms,
+    console.log(JSON.stringify({ size, ...(padBytes ? { padBytes } : {}), phase, index, readers, ms,
       catalogYamlParses, catalogYamlHits, catalogYamlJoins, rss: process.memoryUsage().rss,
       heapUsed: process.memoryUsage().heapUsed }));
   }

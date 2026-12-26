@@ -1,0 +1,1172 @@
+{
+  "result": {
+    "verdict": "PASS",
+    "scope": "dual-path",
+    "ticks": 20,
+    "count": {
+      "admin": 1,
+      "mcp": 1
+    },
+    "failures": [],
+    "missing": []
+  },
+  "rows": [
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 0,
+      "tsMs": 1798328255233,
+      "monotonicMs": 224.14025,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:33.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 310.8,
+        "heapUsedMb": 66.6,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 83630
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 1,
+      "tsMs": 1798328256234,
+      "monotonicMs": 1226.060709,
+      "direct": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "requests": [
+        {
+          "id": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f-admin",
+          "kind": "admin",
+          "status": 200,
+          "ok": true,
+          "tsMs": 1798328256341
+        }
+      ],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:33.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 310.8,
+        "heapUsedMb": 66.6,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 83630
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 2,
+      "tsMs": 1798328257233,
+      "monotonicMs": 2224.892875,
+      "direct": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 9
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 12
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 14
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 21
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 23
+        }
+      },
+      "requests": [
+        {
+          "id": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f-mcp",
+          "kind": "mcp",
+          "status": 200,
+          "ok": true,
+          "tsMs": 1798328257241
+        }
+      ],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:33.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 310.8,
+        "heapUsedMb": 66.6,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84090
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 3,
+      "tsMs": 1798328258233,
+      "monotonicMs": 3224.764125,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "gateway": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:33.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 310.8,
+        "heapUsedMb": 66.6,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84122
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 4,
+      "tsMs": 1798328259233,
+      "monotonicMs": 4224.788542,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:38.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329,
+        "heapUsedMb": 68,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84222
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 5,
+      "tsMs": 1798328260233,
+      "monotonicMs": 5224.797959,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "gateway": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:38.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329,
+        "heapUsedMb": 68,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84254
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 6,
+      "tsMs": 1798328261233,
+      "monotonicMs": 6224.569792,
+      "direct": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:38.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329,
+        "heapUsedMb": 68,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84386
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 7,
+      "tsMs": 1798328262234,
+      "monotonicMs": 7225.817417,
+      "direct": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 14
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:38.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329,
+        "heapUsedMb": 68,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84386
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 8,
+      "tsMs": 1798328263233,
+      "monotonicMs": 8225.371625,
+      "direct": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:38.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329,
+        "heapUsedMb": 68,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84418
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 9,
+      "tsMs": 1798328264233,
+      "monotonicMs": 9225.48425,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 9
+        }
+      },
+      "gateway": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 13
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 13
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 14
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:43.551Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.8,
+        "heapUsedMb": 68.7,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84418
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 10,
+      "tsMs": 1798328265233,
+      "monotonicMs": 10225.403875,
+      "direct": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:43.551Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.8,
+        "heapUsedMb": 68.7,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84418
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 11,
+      "tsMs": 1798328266234,
+      "monotonicMs": 11226.10775,
+      "direct": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        }
+      },
+      "gateway": {
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:43.551Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.8,
+        "heapUsedMb": 68.7,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84450
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 12,
+      "tsMs": 1798328267234,
+      "monotonicMs": 12225.71075,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:43.551Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.8,
+        "heapUsedMb": 68.7,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84450
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 13,
+      "tsMs": 1798328268233,
+      "monotonicMs": 13225.014709,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "gateway": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:43.551Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.8,
+        "heapUsedMb": 68.7,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84450
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 14,
+      "tsMs": 1798328269233,
+      "monotonicMs": 14225.70225,
+      "direct": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:48.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.9,
+        "heapUsedMb": 68.4,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84450
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 15,
+      "tsMs": 1798328270233,
+      "monotonicMs": 15224.827334,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:48.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.9,
+        "heapUsedMb": 68.4,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84450
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 16,
+      "tsMs": 1798328271233,
+      "monotonicMs": 16225.081584,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:48.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.9,
+        "heapUsedMb": 68.4,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84484
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 17,
+      "tsMs": 1798328272234,
+      "monotonicMs": 17226.581042,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:48.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.9,
+        "heapUsedMb": 68.4,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84484
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 18,
+      "tsMs": 1798328273234,
+      "monotonicMs": 18225.819042,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:48.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 329.9,
+        "heapUsedMb": 68.4,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84484
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+      "tick": 19,
+      "tsMs": 1798328274234,
+      "monotonicMs": 19226.617209,
+      "direct": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:53.552Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 330,
+        "heapUsedMb": 68.7,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 84484
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    }
+  ],
+  "outside": []
+}

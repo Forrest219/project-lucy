@@ -68,7 +68,7 @@ export function policyCommit(response) {
     verdict: rejected ? "FAIL" : ok ? "PASS" : "BLOCKED" };
 }
 
-export function policyVerdict(d) {
+function compileAndGuard(d) {
   const diag = d.compileDiagnostic;
   const p = d.compile;
   const continuity = continuityVerdict(d.continuity);
@@ -87,7 +87,7 @@ export function policyVerdict(d) {
   if (diag?.maxSliceMs >= 50) failures.push("slice");
   if (!diag?.complete || !diag.rows?.length || !Number.isFinite(diag.maxSliceMs)) gaps.push("live_compile");
   if (!d.generationObserved) gaps.push("generation");
-  else if (!d.generation.consistent) failures.push("generation");
+  else if (!d.generation?.consistent) failures.push("generation");
   if (!d.cleanup?.restoreShaMatchesBackup || d.cleanup.commitStatus !== 200
       || d.cleanup.residualRoles !== 0 || d.cleanup.residualUsers?.length !== 0) failures.push("cleanup");
   if (d.cleanup?.commitAttempts?.some(attempt => attempt.verdict === "FAIL")) failures.push("restore_commit");
@@ -100,6 +100,11 @@ export function policyVerdict(d) {
   if (!d.guardProbe) gaps.push("ordinary_query");
   if (d.error) gaps.push("collection");
   const compileVerdict = failures.length ? "FAIL" : gaps.length ? "BLOCKED" : "PASS";
+  return { compileVerdict, failures, gaps };
+}
+
+export function policyVerdict(d) {
+  const { compileVerdict, failures, gaps } = compileAndGuard(d);
   // Completed catalog hits are not proof-verifier hits. No authoritative producer
   // for both ordinary and afterRecovery, invalidation and revocation exists yet.
   gaps.push(d.guardBefore?.verifierAvailable === false ? "verifier_unavailable" : "live_verifier_evidence_missing");
@@ -189,4 +194,85 @@ export function collectorVerdict(d) {
   return { verdict: failures.length ? "FAIL" : gaps.length ? "BLOCKED" : "PASS", failures, gaps,
     scope: "live SSE disconnects, collector single-flight and cooperative timeout",
     separateEvidence: ["per-response listener peak", "non-cooperative TERM to KILL escalation"] };
+}
+
+// The v1.0 policyVerdict remains replayable. v1.1 keeps the compile, cleanup,
+// ordinary and process checks, and requires live strict reads plus real HTTP
+// revalidation. It makes no claim about REQ-0327 verifier hit rates.
+export function strictPolicyVerdict(d) {
+  const { compileVerdict, failures, gaps } = compileAndGuard(d);
+  const diag = d.compileDiagnostic;
+  if (d.contract !== "v1.1" || !/^[a-f0-9]{40}$/.test(d.gitSha)) gaps.push("contract_or_candidate");
+  const generation = d.generation;
+  if (!generation?.servingBefore?.generationId || !generation.servingAfter?.generationId ||
+      !Number.isSafeInteger(generation.processGenerationBefore) || !Number.isSafeInteger(generation.processGenerationAfter)) {
+    gaps.push("generation_fields");
+  } else if (generation.processGenerationBefore !== generation.processGenerationAfter ||
+      generation.servingBefore.generationId !== generation.servingAfter.generationId) failures.push("generation_changed");
+  if (!diag?.processRunId || !d.continuity?.detail?.processRunIdBefore || !d.continuity?.detail?.processRunIdAfter) {
+    gaps.push("compile_binding");
+  } else if (diag.processRunId !== d.continuity.detail.processRunIdBefore ||
+             diag.processRunId !== d.continuity.detail.processRunIdAfter ||
+             diag.previousVersion !== d.generation?.policyVersionBefore) failures.push("compile_binding");
+  const p = d.compile;
+  if (!diag?.policyVersion || !diag.previousVersion || diag.previousVersion === diag.policyVersion ||
+      !Number.isSafeInteger(diag.currentGeneration) || diag.currentGeneration < 1 ||
+      diag.status !== 200 || diag.entries !== diag.rows?.length ||
+      !Number.isFinite(diag.sinceMs) || !(diag.untilMs > diag.sinceMs) ||
+      diag.sinceMs !== p?.compileStartedAt || diag.untilMs !== p?.compileFinishedAt ||
+      !p?.put?.written || !p.put.policyRuntimeAck || p.put.status !== 200 || !p.put.policyVersion ||
+      !p.samples?.length || p.samples.length !== p.sampleCount || p.okCount !== p.sampleCount ||
+      !p.samples.every(s => s.status === 200 && Number.isFinite(s.ms) && s.ms >= 0) ||
+      !p.samples.some(s => s.atMs >= diag.sinceMs - 100 && s.atMs <= diag.untilMs)) gaps.push("compile_window");
+  const livezMs = (p?.samples ?? []).map(s => s.ms).sort((a, b) => a - b);
+  const observedP99 = livezMs[Math.ceil(livezMs.length * 0.99) - 1];
+  if (observedP99 >= 150) failures.push("livez_samples");
+  if (observedP99 !== p?.p99Ms) gaps.push("p99_mismatch");
+  for (const row of diag?.rows ?? []) {
+    if (row.origin !== "commitEffectivePolicy" || row.processRunId !== diag.processRunId ||
+        row.policyVersion !== diag.policyVersion || row.compileGeneration !== diag.currentGeneration ||
+        !(row.rowPolicyCount >= 500) || !(row.tsMs >= diag.sinceMs && row.tsMs <= diag.untilMs) ||
+        !(row.maxSliceMs > 0)) gaps.push("compile_row");
+    if (row.maxSliceMs >= 50) failures.push("slice_row");
+  }
+  const load = d.load;
+  const rows = load?.requests ?? [];
+  if (!(load?.sinceMs >= d.compile?.compileFinishedAt && load?.untilMs > load?.sinceMs) ||
+      rows.length !== 48 || new Set(rows.map(r => r.worker + "/" + r.round)).size !== 48 ||
+      rows.some(r => !Number.isInteger(r.worker) || r.worker < 0 || r.worker >= 6 ||
+        !Number.isInteger(r.round) || r.round < 0 || r.round >= 8 || !(r.ms > 0) || !(r.sentMs >= 0))) gaps.push("load");
+  const firstWave = rows.filter(r => r.round === 0);
+  if (firstWave.length !== 6 || !(Math.max(...firstWave.map(r => r.sentMs)) <
+      Math.min(...firstWave.map(r => r.sentMs + r.ms)))) gaps.push("load_overlap");
+  for (let worker = 0; worker < 6; worker++) {
+    const chain = rows.filter(r => r.worker === worker).sort((a, b) => a.round - b.round);
+    if (chain.some((r, i) => !Number.isFinite(r.sentMs) || !Number.isFinite(r.ms) ||
+        r.sentMs + r.ms > load.untilMs - load.sinceMs + 1 ||
+        (i && r.sentMs < chain[i - 1].sentMs + chain[i - 1].ms))) gaps.push("load_timeline");
+  }
+  if (rows.some(r => r.ok !== true || r.status !== 200 || r.isError !== false || r.rowCount !== 1)) failures.push("load_query");
+  if (!diag?.policyVersion || !load?.policyBefore || !load.policyAfter) gaps.push("load_policy");
+  else if (load.policyBefore !== diag?.policyVersion || load.policyAfter !== diag?.policyVersion) failures.push("load_policy");
+  for (const [name, a, b, expected] of [["ordinary", d.guardBefore, d.guardAfter, 1],
+      ["load", load?.before, load?.after, rows.length]]) {
+    if (a?.verifierAvailable !== false || b?.verifierAvailable !== false) gaps.push(name + "_no_verifier");
+    for (const key of ["strictFallbacks", "buildsStarted", "buildsCompleted", "completedHits", "joinsWaited"]) {
+      if (![a?.[key], b?.[key]].every(n => Number.isSafeInteger(n) && n >= 0)) gaps.push(name + "_" + key);
+      else if (b[key] - a[key] !== (key === "strictFallbacks" ? expected : 0)) failures.push(name + "_" + key);
+    }
+  }
+  const http = d.httpCases;
+  if (!http?.treeMatches || http.gitSha !== d.gitSha || http.exitCode == null) gaps.push("http_binding");
+  if (http?.success === false || http?.exitCode > 0) failures.push("http_tests");
+  else if (http?.success !== true) gaps.push("http_tests");
+  if (http?.direct?.status === "failed") failures.push("file_guard");
+  else if (http?.direct?.status !== "passed" || http.direct.sentMs?.length !== 100 ||
+      !http.direct.sentMs.every(t => Number.isFinite(t) && t >= 0 && t < http.direct.elapsedMs)) gaps.push("file_guard");
+  for (const mode of ["lucy_query", "revoke", "catalog-refresh", "catalog-unreadable"]) {
+    const tests = http?.rows?.filter(r => r.mode === mode) ?? [];
+    if (tests.some(t => t.status === "failed")) failures.push(mode);
+    else if (tests.length !== 1 || tests[0].status !== "passed") gaps.push(mode);
+  }
+  return { verdict: failures.length ? "FAIL" : gaps.length ? "BLOCKED" : "PASS",
+    compileVerdict, cacheRequirement: "REQ-0327", failures, gaps };
 }

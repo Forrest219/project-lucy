@@ -3,11 +3,17 @@
 | 字段 | 内容 |
 |---|---|
 | 套件 ID | UAT-SUITE-REQ0310-RUNTIME-STABILITY |
-| 合同与状态 | v1.0 · S3 · NOT RUN，待候选 |
+| 合同与状态 | v1.0 · S4.1 · BLOCKED，[候选交接与用例分项](../../../../reviews/2026-12-27-req0316-split-and-0310-handoff.md) |
 | 关联需求 | [REQ-0310](../../../../backlog/entries/REQ-0310-runtime-stability.md) · [Spec](../../../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../../../plans/lucy-20261224-req0310-runtime-stability-plan.md) |
 | 验收面 | webui、api、mcp，strict，mip linked |
 | 最低环境 | 隔离 Docker，局部 lean，容量与复现 scale，性能按 [UAT-MIP](../mcp-inquiry-performance/suite.md) 专项夹具 |
 | 执行文件 | [用例](cases.md) · [夹具与判据](fixtures.md) · [版本门禁](../../../../releases/v0.44.2-scope.md) |
+
+## 2026-12-27 功能候选交接
+
+- [RS-00、11 双路径校准运行方法及首败](runs/2026-12-27-dual/report.md)。使用独立 Nginx、直连和同一判定器，保留换代与故障负控。
+- [RS-05、06、08、09 隔离故障注入](runs/2026-12-27-lean/report.md)。按各分项判定。
+- [RS-12 目录组件矩阵](runs/2026-12-27-catalog/report.md)。四档文件数及固定文件数跨字节上限，未覆盖全部真实问数与 ACL 组合。
 
 ## 开发验证入口
 
@@ -50,7 +56,7 @@ RS-00 冻结指纹，先用 RS-11 反例验明判定器，随后贯穿各臂采�
 - `armQuestions` 保留 P/R 原八笔。U 以合成唯一键、地区和备注分组，金额改用 SUM，保留重复值、NULL 和行数分布。真实开跑前必须独立对账 SQL、列宽、行域、执行许可与量级。U 受保护明细拒绝另栈验证。
 - `naturalCycle` 每轮接收四个独立管理会话适配器（各自校验对应读取及并发连接读）、业务查询、真实初态采集与逐条观测回调。每分钟独立调度一次管理读，组间从完成后计 180 秒，核验重叠。连续三条 SSE、R 臂重建、全程采样与负载下限由外层编排。上游失败与生成器欠载分列。
 - `dualSample` 在每秒单调钟触发时并行读直连及代理三探针与心跳、退出增量。把同窗业务观测写入 requests 后交 `checkContinuity`。外部 PID 采样、轮转游标、延迟事件与内存序列另行核对。`checkNegativeControls` 仅核对负控的运行号、用例、目标代际、请求号、错误码、时窗与次数，禁止抵扣正向失败。
-- 0310 仍为 S3 / NOT RUN。腾讯云旧实例的版本与探针预检、0316 局部回归均不抵扣 RS 或 RG。正式候选和 8 GiB 独立 S-M 服务资源未就绪。
+- 前轮摸底时为 S3 / NOT RUN。腾讯云旧实例的版本与探针预检、0316 局部回归均不抵扣 RS 或 RG。当时未交接候选，8 GiB 独立 S-M 仍缺。
 
 ### 2026-12-27 开发复跑
 

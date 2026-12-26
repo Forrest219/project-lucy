@@ -1,0 +1,16 @@
+# Overlay for deploy/compose/docker-compose.sqlite-demo.yml, isolated lean only.
+services:
+  lucy:
+    cpus: "2.0"
+    mem_limit: 4g
+    ports: !override
+      - "127.0.0.1:19434:5174"
+  gateway:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:19433:8080"
+    volumes:
+      - ../../scripts/uat/req0310-dual.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - lucy

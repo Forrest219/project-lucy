@@ -1,0 +1,286 @@
+{
+  "arm": "exploratory 2C 1.5GiB",
+  "health": "ktxRuntime.ready=false, status missing / not_cached before setup, readyz HTTP 200",
+  "cgroup": 1610612736,
+  "probes": [
+    {
+      "at": "2026-12-26T23:33:48.354Z",
+      "role": "owner",
+      "action": "runtime-summary",
+      "status": 200
+    },
+    {
+      "at": "2026-12-26T23:33:48.369Z",
+      "role": "owner",
+      "action": "incident-bundle",
+      "status": 503,
+      "code": "DIAGNOSTIC_EXPORT_BUSY"
+    },
+    {
+      "at": "2026-12-26T23:33:48.374Z",
+      "role": "operator",
+      "action": "runtime-summary",
+      "status": 200
+    },
+    {
+      "at": "2026-12-26T23:33:48.448Z",
+      "role": "operator",
+      "action": "incident-bundle",
+      "status": 503,
+      "code": "DIAGNOSTIC_EXPORT_BUSY"
+    },
+    {
+      "at": "2026-12-26T23:33:48.517Z",
+      "role": "anonymous",
+      "action": "runtime-summary",
+      "status": 401,
+      "code": "AUTH_REQUIRED"
+    },
+    {
+      "at": "2026-12-26T23:33:48.525Z",
+      "role": "anonymous",
+      "action": "incident-bundle",
+      "status": 401,
+      "code": "AUTH_REQUIRED"
+    },
+    {
+      "at": "2026-12-26T23:33:54.395Z",
+      "phase": "before",
+      "method": "POST",
+      "status": 200,
+      "ms": 5870,
+      "truth": true
+    },
+    {
+      "at": "2026-12-26T23:33:54.514Z",
+      "phase": "before",
+      "method": "GET",
+      "status": 200,
+      "ms": 109
+    },
+    {
+      "at": "2026-12-26T23:33:54.782Z",
+      "phase": "overlap",
+      "method": "GET",
+      "status": 503,
+      "ms": 16,
+      "code": "EXECUTION_RUNTIME_RELOADING"
+    },
+    {
+      "at": "2026-12-26T23:33:54.791Z",
+      "phase": "overlap",
+      "method": "POST",
+      "status": 503,
+      "ms": 26,
+      "code": "EXECUTION_RUNTIME_RELOADING",
+      "truth": false
+    },
+    {
+      "at": "2026-12-26T23:33:57.606Z",
+      "phase": "reload",
+      "status": 200,
+      "reloadStatus": "succeeded",
+      "reachable": "reachable",
+      "verification": "verified",
+      "start": "2026-12-26T23:33:54.546Z",
+      "finish": "2026-12-26T23:33:57.576Z"
+    },
+    {
+      "at": "2026-12-26T23:33:57.628Z",
+      "phase": "after",
+      "method": "GET",
+      "status": 404,
+      "ms": 22
+    },
+    {
+      "at": "2026-12-26T23:33:59.174Z",
+      "phase": "after",
+      "method": "POST",
+      "status": 200,
+      "ms": 1546,
+      "truth": true
+    }
+  ],
+  "logs": [
+    "[lucy] webui-replace: upstream_changed generation=1",
+    "[lucy] webui-replace: upstream_changed generation=1",
+    "[lucy] webui-exit: pid=374 generation=000000001 status=1 action=unexpected_exit parentSignal=none",
+    "[lucy] webui-replace: started pid=4132 generation=2 reason=unexpected_exit",
+    "[lucy] webui-exit: pid=4132 generation=000000002 status=1 action=unexpected_exit parentSignal=none",
+    "[lucy] webui-replace: started pid=4550 generation=3 reason=unexpected_exit",
+    "[lucy] webui-exit: pid=4550 generation=000000003 status=137 action=unexpected_exit parentSignal=none",
+    "[lucy] webui-replace: started pid=4955 generation=4 reason=unexpected_exit",
+    "[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={\"allowed\":false,\"nextAllowedAtMs\":1798329780282,\"lastPid\":4550,\"lastReason\":\"unexpected_exit\"}",
+    "[lucy] webui-replace: budget_denied_hold reason=confirmed_stall nextAllowedAtMs=1798329780282 consecutiveStalls=1 pid=4955",
+    "[lucy] webui-replace: recovered_during_cooldown pid=4955"
+  ],
+  "snapshots": {
+    "stop": {
+      "at": "2026-12-26T23:31:11.830Z",
+      "node": "v22.23.5",
+      "current": {
+        "processRunId": "3989da3d-5f13-4043-850f-d5b0ca7d5469",
+        "batch": "1798327781-2-138",
+        "generation": 3,
+        "pid": 2543,
+        "startedAt": "2026-12-26T23:31:07.684Z",
+        "updatedAt": "2026-12-26T23:31:10.622Z",
+        "cleanExit": true
+      },
+      "previous": {
+        "processRunId": "853e766e-9908-4b15-86b3-c55be5e81257",
+        "batch": "1798327781-2-138",
+        "generation": 2,
+        "pid": 1788,
+        "startedAt": "2026-12-26T23:30:47.016Z",
+        "updatedAt": "2026-12-26T23:30:53.713Z",
+        "cleanExit": false
+      },
+      "budget": {
+        "attempts": [
+          1798327838406,
+          1798327861294
+        ],
+        "lastPid": 1788,
+        "lastReason": "confirmed_stall",
+        "nextAllowedAtMs": null
+      },
+      "exits": [
+        {
+          "batch": "1798327781-2-138",
+          "generation": 1,
+          "pid": 359,
+          "tsMs": 1798327843000,
+          "kind": "parent",
+          "status": 137,
+          "action": "startup_deadline",
+          "parentSignal": "KILL",
+          "mode": "600",
+          "bytes": 154,
+          "leaked": false
+        },
+        {
+          "batch": "1798327781-2-138",
+          "generation": 2,
+          "pid": 1788,
+          "tsMs": 1798327866000,
+          "kind": "parent",
+          "status": 137,
+          "action": "confirmed_stall",
+          "parentSignal": "KILL",
+          "mode": "600",
+          "bytes": 154,
+          "leaked": false
+        },
+        {
+          "batch": "1798327781-2-138",
+          "generation": 3,
+          "pid": 2543,
+          "tsMs": 1798327870000,
+          "kind": "parent",
+          "status": 0,
+          "action": "instance_stop",
+          "parentSignal": "TERM",
+          "mode": "600",
+          "bytes": 150,
+          "leaked": false
+        }
+      ]
+    },
+    "recovered": {
+      "at": "2026-12-26T23:33:47.290Z",
+      "node": "v22.23.5",
+      "current": {
+        "processRunId": "7977f680-af7f-48d1-b00b-279a3ac15ea7",
+        "batch": "1798327893-2-6706",
+        "generation": 4,
+        "pid": 4955,
+        "startedAt": "2026-12-26T23:33:23.175Z",
+        "updatedAt": "2026-12-26T23:33:47.177Z",
+        "cleanExit": false
+      },
+      "previous": {
+        "processRunId": "6d877c23-dc8b-4f62-8b2c-0dcbf14ea35d",
+        "batch": "1798327893-2-6706",
+        "generation": 3,
+        "pid": 4550,
+        "startedAt": "2026-12-26T23:33:14.400Z",
+        "updatedAt": "2026-12-26T23:33:16.001Z",
+        "cleanExit": false
+      },
+      "budget": {
+        "attempts": [
+          1798327980282,
+          1798327991028,
+          1798328002000
+        ],
+        "lastPid": 4550,
+        "lastReason": "unexpected_exit",
+        "nextAllowedAtMs": 1798329780282
+      },
+      "exits": [
+        {
+          "batch": "1798327893-2-6706",
+          "generation": 1,
+          "pid": 374,
+          "tsMs": 1798327978095,
+          "kind": "fatal",
+          "origin": "uncaughtException",
+          "mode": "600",
+          "bytes": 119,
+          "leaked": false
+        },
+        {
+          "batch": "1798327893-2-6706",
+          "generation": 1,
+          "pid": 374,
+          "tsMs": 1798327979000,
+          "kind": "parent",
+          "status": 1,
+          "action": "unexpected_exit",
+          "parentSignal": "none",
+          "mode": "600",
+          "bytes": 152,
+          "leaked": false
+        },
+        {
+          "batch": "1798327893-2-6706",
+          "generation": 2,
+          "pid": 4132,
+          "tsMs": 1798327989261,
+          "kind": "fatal",
+          "origin": "unhandledRejection",
+          "mode": "600",
+          "bytes": 121,
+          "leaked": false
+        },
+        {
+          "batch": "1798327893-2-6706",
+          "generation": 2,
+          "pid": 4132,
+          "tsMs": 1798327989000,
+          "kind": "parent",
+          "status": 1,
+          "action": "unexpected_exit",
+          "parentSignal": "none",
+          "mode": "600",
+          "bytes": 153,
+          "leaked": false
+        },
+        {
+          "batch": "1798327893-2-6706",
+          "generation": 3,
+          "pid": 4550,
+          "tsMs": 1798328001000,
+          "kind": "parent",
+          "status": 137,
+          "action": "unexpected_exit",
+          "parentSignal": "none",
+          "mode": "600",
+          "bytes": 155,
+          "leaked": false
+        }
+      ]
+    }
+  }
+}

@@ -6,7 +6,7 @@
  */
 import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
 import { exerciseStreams } from "./lib/req0316-streams.mjs";
-import { collectorVerdict, diagnosticReply, diagnosticWindow, combinedVerdict, compileEvidence, policyCommit, policyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
+import { collectorVerdict, diagnosticReply, diagnosticWindow, combinedVerdict, compileEvidence, policyCommit, policyVerdict, strictPolicyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -977,7 +977,55 @@ async function collectLiveCompile(cookie, sample, processRunId, before) {
   return diagnostic;
 }
 
+// v1.1. Measure real pure-MCP guard entries separately from responses and
+// from proof hits. Use six workers, below the eight in-flight slots and
+// 60-call question budget, without changing admission or retrying refusals.
+async function strictLoad(cookie, bearer) {
+  const before = await readDiagnosticState(cookie);
+  const sinceMs = Date.now();
+  const start = performance.now();
+  const requests = [];
+  await Promise.all(Array.from({ length: 6 }, async (_, worker) => {
+    for (let round = 0; round < 8; round++) {
+      const sentMs = performance.now() - start;
+      const result = await mcpQueryOnce(bearer);
+      requests.push({ worker, round, sentMs, ...result });
+    }
+  }));
+  const untilMs = Date.now();
+  const after = await readDiagnosticState(cookie);
+  return { sinceMs, untilMs, requests, before: before?.guardCatalog, after: after?.guardCatalog,
+    policyBefore: before?.policyVersion, policyAfter: after?.policyVersion };
+}
+
+// Observe ordinary and post-WAL revalidation with an actual HTTP proxy and
+// disposable upstream. A different runtime tree must not attest this image.
+function strictHttpCases(version) {
+  const gitSha = version?.gitSha;
+  if (!/^[0-9a-f]{40}$/.test(gitSha) || version.gitDirty !== false) return null;
+  const cwd = path.resolve(here, "../../webui");
+  const diff = spawnSync("git", ["diff", "--quiet", gitSha, "--", "server", ":(exclude)server/__tests__"], { cwd });
+  if (diff.status !== 0) return { gitSha, treeMatches: false };
+  const filename = "server/__tests__/mcp-proxy-execution-stale.test.ts";
+  const output = path.resolve(OUT, "proxy-tests.internal.json");
+  if (existsSync(output)) throw new Error("fresh Vitest path required");
+  const run = spawnSync("node_modules/.bin/vitest", ["run", filename, "--testTimeout", "30000",
+    "--reporter=json", "--outputFile=" + output], { cwd, timeout: 150_000,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR } });
+  if (!existsSync(output)) return null;
+  const result = JSON.parse(readFileSync(output, "utf8"));
+  const assertions = result.testResults.flatMap(t => t.assertionResults);
+  const direct = assertions.find(r => r.title.startsWith("REQ-0316 exercises the strict file guard"));
+  const rows = assertions
+    .filter(r => r.title.startsWith("P1-70 real HTTP "))
+    .map(r => ({ mode: r.title.match(/\(([a-z_-]+)\)$/)?.[1], status: r.status, ms: r.duration }));
+  return { gitSha, treeMatches: true, exitCode: run.status, success: result.success, rows,
+    direct: { status: direct?.status, sentMs: direct?.meta?.sentMs, elapsedMs: direct?.meta?.elapsedMs } };
+}
+
 async function case04(cookie, bearer) {
+  const strict = process.env.LUCY_UAT_SC04 !== "v1.0";
+  let load = null;
   const hostLoad = sampleHostLoad();
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
@@ -1010,6 +1058,7 @@ async function case04(cookie, bearer) {
     guardBefore = (await readDiagnosticState(cookie))?.guardCatalog ?? null;
     guardProbe = await mcpQueryOnce(bearer);
     guardAfter = (await readDiagnosticState(cookie))?.guardCatalog ?? null;
+    if (strict) load = await strictLoad(cookie, bearer);
   } catch (err) {
     error = err instanceof Error ? err.message : String(err);
   } finally {
@@ -1088,7 +1137,14 @@ async function case04(cookie, bearer) {
     cleanup,
     continuity: continuity.evaluated,
   };
-  const result = policyVerdict(detail);
+  if (strict) {
+    const version = report.cases["UAT-0316-R0"].versionData;
+    detail.contract = "v1.1";
+    detail.load = load;
+    detail.gitSha = version.gitSha;
+    detail.httpCases = strictHttpCases(version);
+  }
+  const result = strict ? strictPolicyVerdict(detail) : policyVerdict(detail);
   record("UAT-0316-04", result.verdict, {
     ...detail, ...result,
     summary: "compile=" + result.compileVerdict + " maxSliceMs=" + detail.maxSliceMs
@@ -1486,6 +1542,10 @@ async function main() {
   if (!only.size || [...only].some(id => !["R0","01","03","04","05","06","07"].includes(id))) {
     throw new Error("unknown/empty Day-0 selection, run SC-02 on its own stack");
   }
+  if (process.env.LUCY_UAT_SC04 && !["v1.0", "v1.1"].includes(process.env.LUCY_UAT_SC04)) {
+    throw new Error("SC-04 expects v1.0 or v1.1");
+  }
+  if (only.has("04") && process.env.LUCY_UAT_SC04 !== "v1.0") only.add("R0");
   if (existsSync(path.join(OUT, "report.json"))) throw new Error("fresh report path required");
   report.stack = assertIsolatedStack({ container: CONTAINER, web: WEB, mcp: MCP });
   const session = await loginOrBootstrap();

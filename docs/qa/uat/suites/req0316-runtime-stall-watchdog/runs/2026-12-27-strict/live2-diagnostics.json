@@ -1,0 +1,102 @@
+{
+  "rows": [
+    {
+      "tsMs": 1798328240143,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 1,
+      "policyVersion": "46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+      "rowPolicyCount": 0,
+      "maxSliceMs": 2.08
+    },
+    {
+      "tsMs": 1798328245024,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 2,
+      "policyVersion": "8633e262b2db22ec2900312aaf014ff161184e822e48184751bf2ad1f1216d9d",
+      "rowPolicyCount": 0,
+      "maxSliceMs": 0.14
+    },
+    {
+      "tsMs": 1798328245026,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "coalesced_trigger",
+      "policyVersion": "8633e262b2db22ec2900312aaf014ff161184e822e48184751bf2ad1f1216d9d"
+    },
+    {
+      "tsMs": 1798328245207,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 3,
+      "policyVersion": "789cf6b87c656cbbfdefab7ffbad85460068a8c2df450088f35edffd64f418fb",
+      "rowPolicyCount": 1,
+      "maxSliceMs": 1.07
+    },
+    {
+      "tsMs": 1798328287958,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 4,
+      "policyVersion": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+      "rowPolicyCount": 1,
+      "maxSliceMs": 0.16
+    },
+    {
+      "tsMs": 1798328289568,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 5,
+      "policyVersion": "4dbb644fa79b7e4e8d7eae8255a617540d18287c789d00675f1253c85848b869",
+      "rowPolicyCount": 501,
+      "maxSliceMs": 8.06
+    },
+    {
+      "tsMs": 1798328312339,
+      "kind": "policy_compile",
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 6,
+      "policyVersion": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+      "rowPolicyCount": 1,
+      "maxSliceMs": 0.28
+    }
+  ],
+  "hb": [
+    null,
+    {
+      "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+      "pid": 357,
+      "updatedAt": "2026-12-26T23:39:01.140Z",
+      "generation": 1,
+      "eventLoopP99Ms": 80.151,
+      "eventLoopMaxMs": 201.589,
+      "cleanExit": false,
+      "rssMb": 338.2
+    }
+  ],
+  "cgroup": [
+    "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "usage_usec 72039505\nuser_usec 65484168\nsystem_usec 6555337\nnice_usec 0\nnr_periods 1011\nnr_throttled 233\nthrottled_usec 87278103\nnr_bursts 0\nburst_usec 0"
+  ],
+  "audit": [
+    {
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "n": 54,
+      "ms": 2970
+    },
+    {
+      "outcome": "ok",
+      "decision_reason": "upstream_session_recovered",
+      "n": 1,
+      "ms": 1917
+    }
+  ]
+}

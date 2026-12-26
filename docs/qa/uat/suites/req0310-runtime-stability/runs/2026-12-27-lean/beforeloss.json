@@ -1,0 +1,95 @@
+{
+  "at": "2026-12-26T23:41:37.576Z",
+  "node": "v22.23.5",
+  "current": {
+    "processRunId": "330921f9-bcfe-4462-830e-60fe18b519b0",
+    "batch": "1798328444-2-17347",
+    "generation": 4,
+    "pid": 2005,
+    "startedAt": "2026-12-26T23:41:11.039Z",
+    "updatedAt": "2026-12-26T23:41:37.509Z",
+    "cleanExit": false
+  },
+  "previous": {
+    "processRunId": "683d3a9e-1eb2-478e-99ea-cae05b72c794",
+    "batch": "1798328444-2-17347",
+    "generation": 3,
+    "pid": 1701,
+    "startedAt": "2026-12-26T23:41:05.284Z",
+    "updatedAt": "2026-12-26T23:41:05.771Z",
+    "cleanExit": false
+  },
+  "budget": {
+    "attempts": [
+      1798328458552,
+      1798328464575,
+      1798328470551
+    ],
+    "lastPid": 1701,
+    "lastReason": "unexpected_exit",
+    "nextAllowedAtMs": 1798330258552
+  },
+  "exits": [
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 1,
+      "pid": 354,
+      "tsMs": 1798328457723,
+      "kind": "fatal",
+      "origin": "uncaughtException",
+      "mode": "600",
+      "bytes": 120,
+      "leaked": false
+    },
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 1,
+      "pid": 354,
+      "tsMs": 1798328458000,
+      "kind": "parent",
+      "status": 1,
+      "action": "unexpected_exit",
+      "parentSignal": "none",
+      "mode": "600",
+      "bytes": 153,
+      "leaked": false
+    },
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 2,
+      "pid": 1403,
+      "tsMs": 1798328463025,
+      "kind": "fatal",
+      "origin": "unhandledRejection",
+      "mode": "600",
+      "bytes": 122,
+      "leaked": false
+    },
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 2,
+      "pid": 1403,
+      "tsMs": 1798328464000,
+      "kind": "parent",
+      "status": 1,
+      "action": "unexpected_exit",
+      "parentSignal": "none",
+      "mode": "600",
+      "bytes": 154,
+      "leaked": false
+    },
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 3,
+      "pid": 1701,
+      "tsMs": 1798328470000,
+      "kind": "parent",
+      "status": 137,
+      "action": "unexpected_exit",
+      "parentSignal": "none",
+      "mode": "600",
+      "bytes": 156,
+      "leaked": false
+    }
+  ]
+}

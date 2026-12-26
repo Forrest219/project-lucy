@@ -4,9 +4,9 @@
 | --- | --- |
 | 文档类型 | 实施计划 Plan（运行时稳定性止血） |
 | 稳定 ID | `REQ-0316` |
-| 版本 | `v1.0` |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜v1.0 候选 7b77db53f BLOCKED，SC-04 真实目录证明缺失，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
+| 版本 | `v1.1` |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜v1.1 严格路径实压发生非预期换代，候选 7b77db53f。[委托人拆分决策](../reviews/2026-12-27-req0316-split-and-0310-handoff.md) · [v1.0 返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 授权边界 | 已获终稿确权（S2）与运行代码开发授权（S3，2026-12-25 委托人明示）。授权范围仅限本 Spec 闭口层级与配对 Plan：Watchdog 止血、主线程防阻塞、监听器清理、Prompt 兜底与遥测口径；不实施 REQ-0319／REQ-0318。发布取证／上线另需授权；UAT 须按测试台约定执行 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0316 Spec](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) |
@@ -22,7 +22,7 @@
 面向 `v0.44.3` 紧急止血补丁，交付 6 项可独立验证、零 WebUI 表面变更的运行时修复：
 1. 修复 `scripts/runtime/docker-entrypoint.sh:1357-1367` 中 `budget denied` 仍调用 `lucy_stop_webui_for_replace` 杀进程不拉起的致命状态机缺陷，并严格保持 `REQ-0317` 进程连续性黑盒契约。
 2. 消除 `webui/server/trace/evidence.ts:958, 1003, 1267` 主线程同步 `dbstat` 全扫与大事务删除阻塞，并收敛 `auto_vacuum=INCREMENTAL` 迁移告警。
-3. 为 `webui/server/proxy/ambiguity-catalog-share.ts` / `mcp-proxy.ts:8896, 13206` 的 `resolveAmbiguityCatalogForGuard` 补齐同代发布证明的 `verifyManagedContentFence` 校验复用，并将 `webui/server/proxy/acl.ts` 的 `policy_compile` 切片让出收紧至 `16ms`。
+3. 保障 `resolveAmbiguityCatalogForGuard` 缺证严格读取与 `policy_compile` 的 `16ms` 让出预算。可信证明与缓存复用独立跟踪至 [REQ-0327](../backlog/entries/REQ-0327-catalog-fence-proof-and-reuse.md)。
 4. 通过 `onResponseCleanup` 统一注册器修复 `mcp-proxy.ts` 12+ 处 `ServerResponse` `close` 监听器泄漏（消除 `MaxListenersExceededWarning`），并为 `webui/server/runtime/diagnostic-collector.ts:138-144` 增加单飞收敛与 `SIGTERM → 3s → SIGKILL` 优雅超时阶梯。
 5. 为 `mcp-proxy.ts:4091-4129` 的 `loadDataQaInstructions()` 增加版本化内建兜底模板（`source=builtin_fallback`）与可观测计数。
 6. 将无会话 `GET /mcp 404` 探活/失活重连响应从 `webui/server/proxy/usage-classification.ts:255-299` 的 `defaultUsageConditionSql()` 业务用量统计中剥离，并保留独立 `mcp_get_404_total` 计数。
@@ -48,7 +48,7 @@
 ### Phase 2：事件循环主线程防阻塞（G-02 & G-03）
 - 重构 `webui/server/trace/evidence.ts`：移除热路径 `dbstat`（L958）同步查询，改为 `PRAGMA`/增量字节估算；将 `selectPurgeCandidates()`（L1003）与删除改造为带索引分页（`<= 200`）+ `setImmediate` 分片让出 + 单轮 `150ms` 时间预算。
 - 收敛 `auto_vacuum != 2` 日志刷屏（24h 节流告警）并实现受控启动期迁移开关（默认 `< 512 MiB` 或显式开关）。
-- 在 `webui/server/proxy/ambiguity-catalog-share.ts` 与 `mcp-proxy.ts:8896, 13206` 为 `resolveAmbiguityCatalogForGuard` 接入同代发布证明的 `verifyManagedContentFence` 校验复用（遵守 `REQ-0173` 无 TTL/mtime 纪律）；将 `webui/server/proxy/acl.ts` 的 `policy_compile` 让出片收紧至 `16ms` 并增加 `maxSliceMs` 因果诊断字段与 generation 校验。
+- 复核普通及恢复后真实代理入口的严格校验、变代、撤权零外发与合法恢复。保留 500 条策略的实栈编译诊断、代次核对和严格负载时间线。按 16ms 预算让出并验收最长切片与探活。仅在运行代码、镜像和适用条件一致时沿用未变项实测，逐项重判。
 
 ### Phase 3：资源泄漏、兜底模板与遥测口径（G-04, G-05, G-06）
 - 引入 `onResponseCleanup(res, fn)`（`WeakMap<ServerResponse, Set<CleanupFn>>`）统一响应清理注册器，收敛 `mcp-proxy.ts` 分散的 12+ 处 `res.once/on("close", ...)` 绑定。

@@ -1,0 +1,15 @@
+{"at":"2026-12-26T23:41:33.082Z","role":"owner","action":"runtime-summary","status":200}
+{"at":"2026-12-26T23:41:33.095Z","role":"owner","action":"incident-bundle","status":200,"exits":{"rows":5,"unique":5,"rejected":0},"leaked":false}
+{"at":"2026-12-26T23:41:33.098Z","role":"operator","action":"runtime-summary","status":200}
+{"at":"2026-12-26T23:41:33.106Z","role":"operator","action":"incident-bundle","status":200,"exits":{"rows":5,"unique":5,"rejected":0},"leaked":false}
+{"at":"2026-12-26T23:41:33.109Z","role":"agent","action":"runtime-summary","status":401,"code":"AUTH_REQUIRED"}
+{"at":"2026-12-26T23:41:33.111Z","role":"agent","action":"incident-bundle","status":401,"code":"AUTH_REQUIRED"}
+{"at":"2026-12-26T23:41:33.113Z","role":"anonymous","action":"runtime-summary","status":401,"code":"AUTH_REQUIRED"}
+{"at":"2026-12-26T23:41:33.114Z","role":"anonymous","action":"incident-bundle","status":401,"code":"AUTH_REQUIRED"}
+{"at":"2026-12-26T23:41:35.463Z","phase":"before","method":"POST","status":200,"ms":2348,"truth":true}
+{"at":"2026-12-26T23:41:35.490Z","phase":"before","method":"GET","status":200,"ms":27}
+{"at":"2026-12-26T23:41:35.744Z","phase":"overlap","method":"GET","status":503,"ms":2,"code":"EXECUTION_RUNTIME_RELOADING"}
+{"at":"2026-12-26T23:41:35.745Z","phase":"overlap","method":"POST","status":503,"ms":3,"code":"EXECUTION_RUNTIME_RELOADING","truth":false}
+{"at":"2026-12-26T23:41:36.844Z","phase":"reload","status":200,"reloadStatus":"succeeded","reachable":"reachable","verification":"verified","start":"2026-12-26T23:41:35.500Z","finish":"2026-12-26T23:41:36.832Z"}
+{"at":"2026-12-26T23:41:36.854Z","phase":"after","method":"GET","status":404,"ms":10}
+{"at":"2026-12-26T23:41:37.475Z","phase":"after","method":"POST","status":200,"ms":621,"truth":true}

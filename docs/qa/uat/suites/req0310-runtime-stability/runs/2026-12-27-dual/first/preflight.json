@@ -1,0 +1,59 @@
+{
+  "actual": {
+    "runId": "2ed8342a-e644-4b7a-bb24-5f4778552003",
+    "imageDigest": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+    "commit": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+    "gitDirty": false,
+    "productVersion": "0.44.2",
+    "ktx": "0.16.0",
+    "policyVersion": "789cf6b87c656cbbfdefab7ffbad85460068a8c2df450088f35edffd64f418fb",
+    "policyHealthy": true,
+    "owner": true,
+    "clockSkewMs": 11
+  },
+  "stack": {
+    "lucy": {
+      "id": "d6b196922518139e96514fb995b8b51e727938aef1f12b3bf1485c00776be005",
+      "image": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+      "pid": "884036",
+      "memory": "4294967296",
+      "cpu": "2000000000",
+      "volume": "rsdual1227_lucy-sqlite-demo-data"
+    },
+    "gateway": {
+      "id": "3666440783b55fbce71f0ddb6d3377b04b5c5d371eac0c469d81d7a42d23e004",
+      "image": "sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10",
+      "pid": "884150",
+      "memory": "134217728",
+      "cpu": "0",
+      "volume": ""
+    }
+  },
+  "initial": {
+    "clockSkewMs": 11,
+    "oom": 0,
+    "exits": 0,
+    "stalls": 1,
+    "inode": 18411090,
+    "bytes": 1198,
+    "memory": 653406208,
+    "heartbeat": {
+      "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+      "pid": 300,
+      "startedAt": "2026-12-26T23:36:42.803Z",
+      "updatedAt": "2026-12-26T23:36:43.533Z",
+      "generation": 1,
+      "batch": "1798328201-2-5433",
+      "cleanExit": false,
+      "rssMb": 493.7,
+      "heapUsedMb": 90.2,
+      "osPid": 300,
+      "startTicks": 3532989,
+      "rssPages": 126623
+    }
+  },
+  "wrongImageBlocked": true,
+  "admitted": true,
+  "ktxReady": true,
+  "nginxSha256": "e26ae6dc0277f7392ce4bdbf7225c9e3e2a53be499a7a0e8d5a466131693afa7"
+}

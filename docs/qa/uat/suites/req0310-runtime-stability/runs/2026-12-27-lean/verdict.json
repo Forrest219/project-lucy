@@ -1,0 +1,9 @@
+{
+  "normal": 1,
+  "activeReplacements": 2,
+  "unexpected": 3,
+  "cooldownPreserved": true,
+  "simultaneousLoss": "unknown child wait",
+  "batches": 3,
+  "processIdsObserved": 7
+}
