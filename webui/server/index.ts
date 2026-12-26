@@ -204,7 +204,7 @@ import {
   readPolicySyncHealthSnapshot,
   sanitizePolicySyncErrorSummary
 } from "./proxy/policy-sync-state.js";
-import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
+import { getAuditDb, prewarmAuditSourcesDefaultCache, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
 import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
@@ -233,6 +233,8 @@ import { hivePublication } from "./hive/publication.js";
 import { updateHiveEnabledTables } from "./hive/enabled-tables.js";
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
 import { warmAuditDatabases } from "./admin/audit-warmup.js";
+import { prewarmGovernanceAuditWorker } from "./admin/governance-audit-worker-client.js";
+import { sweepStaleAuditExportTempZips } from "./proxy/zip-store.js";
 import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { registerMcpToolsRoutes } from "./admin/mcp-tools.js";
 import { registerMcpPlaygroundRoutes } from "./admin/mcp-playground.js";
@@ -1272,6 +1274,19 @@ export function buildServer(options: {
   let stopHealthObservability: () => void = () => undefined;
   app.addHook("onReady", async () => {
     stopHealthObservability = startHealthObservabilityRefresh();
+  });
+  // REQ-0314 PR2 ASPG-10: async best-effort startup sweep of orphaned
+  // `lucy-audit-export-*.zip` temp files older than 1h (e.g. left by a killed
+  // process). Fire-and-forget, no sync I/O, never blocks readiness.
+  app.addHook("onReady", async () => {
+    try {
+      const removed = await sweepStaleAuditExportTempZips();
+      if (removed > 0) {
+        console.info(`[audit-export] swept ${removed} stale temp zip file(s)`);
+      }
+    } catch {
+      /* best-effort */
+    }
   });
   app.addHook("onClose", async () => {
     stopHealthObservability();
@@ -5055,6 +5070,15 @@ async function startColdControlPlane(options: {
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
   setWebUiListeningForPolicy(true);
+  // REQ-0314 PR2 ASPG-11: warm the governance read-only worker off the listen
+  // path so the first overview/agents/tokens request skips the cold tsx spawn.
+  void prewarmGovernanceAuditWorker().catch(() => undefined);
+  // REQ-0314 PR2 ASPG-09: warm the audit-sources worker + default 30d cache off
+  // the listen path so the first default `/api/admin/audit/sources` call is a
+  // cache hit (cold worker spawn was 3.5 s). Skipped under Vitest.
+  if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
+    void prewarmAuditSourcesDefaultCache().catch(() => undefined);
+  }
   // P1-46 (REQ-030-067): do NOT markWebuiWarmupComplete here.
   // /api/readyz must stay 503 until the MCP proxy port is also listening.
   const t3 = performance.now();

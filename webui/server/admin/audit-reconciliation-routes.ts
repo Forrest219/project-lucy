@@ -31,7 +31,12 @@ import { getSecurityStore } from "../security/instance.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 // F-02：精确 as-of S 的证明由 P0-1 提供（P0-4 不自建第二套口径）。
-import { buildDiagnosticIncomplete, projectAttributionAsOfS } from "../proxy/audit-as-of-proof.js";
+import {
+  buildDiagnosticIncomplete,
+  createAsOfSStreamProver,
+  projectAttributionAsOfS,
+  type AsOfSProof
+} from "../proxy/audit-as-of-proof.js";
 import {
   RECONCILIATION_PROJECTION_DEADLINE_MS,
   buildReconciliationTimeRange,
@@ -42,6 +47,7 @@ import {
   resolveReconciliationWindowHours,
   waitUntilProjectionCovers,
   withFrozenAuditSnapshot,
+  withFrozenAuditSnapshotAsync,
   type AuditCoverage,
   type Completeness,
   type MetricUnit,
@@ -51,15 +57,20 @@ import {
 import {
   buildInquiryReconciliation,
   buildTableEvidenceSet,
+  buildTableEvidenceSetYielding,
+  collectUnplaceableRowIdsBatched,
   getReconciliationPorts,
+  hasPositionedAccessLogRows,
+  iterateAccessLogRowsBatched,
   groupSourceRowsByCall,
   isProtocolTool,
   paginateByKey,
   probeColumns,
-  proveAsOfSForSelection,
   proveInquiryAsOfS,
   readSourceRowsForCalls,
   reconcileTokens,
+  RECONCILIATION_BATCH_SIZE,
+  type SourceRow,
   type AccessLogRow,
   type ActiveTokenObservation,
   type ConfiguredTokenIdentity,
@@ -72,6 +83,7 @@ import {
   inquirySummaryRowFrom,
   tableListRowsFrom
 } from "./reconciliation-csv.js";
+import { yieldToEventLoop } from "./yield-slices.js";
 import {
   buildCompletenessExplanation,
   type CompletenessExplanationInput
@@ -87,6 +99,29 @@ import {
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 500;
+
+/**
+ * REQ-0314 PR2 ASPG-11: chunked + macrotask-yielding wrapper around
+ * `readSourceRowsForCalls` so a wide reconciliation window never issues 65
+ * synchronous `IN (...)` source queries in a single event-loop tick.
+ */
+async function readSourceRowsForCallsYielding(
+  database: import("better-sqlite3").Database,
+  callIds: number[],
+  seqUpperBound?: number
+): Promise<SourceRow[]> {
+  if (callIds.length === 0) return [];
+  const rows: SourceRow[] = [];
+  const CHUNK = RECONCILIATION_BATCH_SIZE;
+  for (let start = 0; start < callIds.length; start += CHUNK) {
+    rows.push(
+      ...readSourceRowsForCalls(database, callIds.slice(start, start + CHUNK), seqUpperBound)
+    );
+    await yieldToEventLoop();
+  }
+  rows.sort((a, b) => a.id - b.id);
+  return rows;
+}
 
 type ReconciliationMode = "complete" | "diagnostic";
 
@@ -167,7 +202,9 @@ function appendAsOfBound(
   context: ReconciliationContext
 ): void {
   if (columns.has("ledger_seq")) {
-    conditions.push("ledger_seq <= @watermarkSeq");
+    // Unary `+` keeps time-windowed scans on `idx_al_ts` instead of
+    // `idx_al_ledger_seq` (REQ-0314 PR2 ASPG-11).
+    conditions.push("+ledger_seq <= @watermarkSeq");
     params.watermarkSeq = context.watermarkSeq;
     return;
   }
@@ -177,31 +214,8 @@ function appendAsOfBound(
   params.rowBound = context.rowBoundAccessLogId;
 }
 
-/**
- * F-02：命中**同一筛选**、但账本位置不可判定的行。
- *
- * 它们被 `ledger_seq <= S` 排除在视图之外，却确实落在请求范围内 → 范围完整
- * 不可证明。没有这一步，视图会静默丢掉位置不可判定的行并自称完整。
- *
- * `params` 可以带上账本上界相关的命名参数：better-sqlite3 容忍多余的命名参数
- * （已实测），多余的键不会进入本查询的绑定。
- */
-function collectUnplaceableRows(
-  database: import("better-sqlite3").Database,
-  filterConditions: string[],
-  params: Record<string, unknown>,
-  columns: Set<string>
-): number[] {
-  if (!columns.has("ledger_seq")) return [];
-  const rows = database
-    .prepare(
-      `SELECT id FROM access_log
-         WHERE ${filterConditions.join(" AND ")} AND ledger_seq IS NULL
-         ORDER BY id ASC`
-    )
-    .all(params) as Array<{ id: number }>;
-  return rows.map((row) => Number(row.id));
-}
+// REQ-0314 T9: unplaceable rows are collected via `collectUnplaceableRowIdsBatched`
+// (keyset cursor, bounded memory) inside `collectUsageRows`.
 
 /**
  * 权限 + meta-audit 前置检查。
@@ -467,13 +481,32 @@ type UsageRow = {
  * `credential_principal_id` 缺列或全 NULL 时回落到 `token_hash_prefix`；
  * 前缀存在碰撞风险时以 `identityAmbiguity` 标注（不静默当成确定身份）。
  */
-function collectUsageRows(
+async function collectUsageRows(
   database: import("better-sqlite3").Database,
   context: ReconciliationContext
-): { rows: UsageRow[]; protocolEventCount: number; scopeRows: AccessLogRow[]; unplaceableRowIds: number[] } {
+): Promise<{
+  rows: UsageRow[];
+  protocolEventCount: number;
+  scopeRows: AccessLogRow[];
+  unplaceableRowIds: number[];
+  asOfProof: AsOfSProof;
+}> {
   const info = probeColumns(database, "access_log");
   // 审计库尚无 access_log 表（新库 / 未初始化）：返回空集合而不是 500。
-  if (!info.has("id")) return { rows: [], protocolEventCount: 0, scopeRows: [], unplaceableRowIds: [] };
+  if (!info.has("id")) {
+    const prover = createAsOfSStreamProver({
+      db: database,
+      seqUpperBound: context.watermarkSeq,
+      unplaceableRowIds: []
+    });
+    return {
+      rows: [],
+      protocolEventCount: 0,
+      scopeRows: [],
+      unplaceableRowIds: [],
+      asOfProof: prover.finalize()
+    };
+  }
   // 筛选条件与账本上界分开构造：同一筛选还要用来查「命中范围但位置不可判定」
   // 的行（F-02），否则视图会静默丢掉它们并自称完整。
   const filterConditions = ["ts >= @from", "ts < @to"];
@@ -507,7 +540,12 @@ function collectUsageRows(
   }
   const conditions = [...filterConditions];
   appendAsOfBound(conditions, params, info, context);
-  const unplaceableRowIds = collectUnplaceableRows(database, filterConditions, params, info);
+  // REQ-0314 T9: keyset-batched unplaceable-row collection.
+  const unplaceableRowIds = await collectUnplaceableRowIdsBatched(database, {
+    where: filterConditions.join(" AND "),
+    params,
+    columns: info
+  });
 
   // REQ-0289 closure pack needs the verifiable identity / primary-status
   // columns from the same frozen scope rows; missing columns stay NULL.
@@ -551,79 +589,109 @@ function collectUsageRows(
   ]
     .map((column) => (info.has(column) ? column : `NULL AS ${column}`))
     .join(", ");
-  const rows = database
-    .prepare(
-      `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} ORDER BY ts ASC, id ASC`
-    )
-    .all(params) as Array<Record<string, unknown>>;
 
-  // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
-  const projected = projectAttributionAsOfS(
-    database,
-    rows as unknown as AccessLogRow[],
-    context.watermarkSeq
-  );
-
-  const usageRows: UsageRow[] = projected.rows.map((row) => {
-    const tool = String(row.tool ?? "");
-    const principal = row.credential_principal_id ?? null;
-    const prefix = row.token_hash_prefix ?? null;
-    return {
-      unitId: String(row.id),
-      ts: String(row.ts ?? ""),
-      tool,
-      turnId: row.lucy_turn_id ? String(row.lucy_turn_id) : null,
-      tokenIdentity: principal ?? prefix,
-      tokenIdentityKind: principal ? "credential_principal_id" : prefix ? "hash_prefix" : null,
-      protocol: isProtocolTool(tool)
-    };
+  // REQ-0314 T9: stream keyset batches, project attribution per batch, and
+  // accumulate the as-of S proof without one full-window `.all()` call.
+  const prover = createAsOfSStreamProver({
+    db: database,
+    seqUpperBound: context.watermarkSeq,
+    unplaceableRowIds
   });
+  const usageRows: UsageRow[] = [];
+  const scopeRows: AccessLogRow[] = [];
+  // `conditions` embeds `+ledger_seq <= @watermarkSeq` (applyAsOf: false). When
+  // no row is positioned yet, that predicate rejects the whole window; skip the
+  // synchronous window-wide scan and let the proof report unplaceable rows only.
+  const scopeCanMatch = !info.has("ledger_seq") || hasPositionedAccessLogRows(database);
+  const scopeBatches = scopeCanMatch
+    ? iterateAccessLogRowsBatched(database, {
+        where: conditions.join(" AND "),
+        params,
+        applyAsOf: false,
+        projectionSql: projection
+      })
+    : null;
+  for await (const batch of scopeBatches ?? []) {
+    // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
+    const projected = projectAttributionAsOfS(database, batch, context.watermarkSeq);
+    prover.addBatch({
+      rows: projected.rows.map((row) => ({
+        id: Number(row.id),
+        ledgerSeq:
+          row.ledger_seq === null || row.ledger_seq === undefined ? null : Number(row.ledger_seq),
+        turnId: row.lucy_turn_id ?? null
+      })),
+      replayedMutationIds: projected.replayedMutationIds,
+      excludedSourceIds: projected.excludedSourceIds
+    });
+    for (const row of projected.rows) {
+      scopeRows.push(row);
+      const tool = String(row.tool ?? "");
+      const principal = row.credential_principal_id ?? null;
+      const prefix = row.token_hash_prefix ?? null;
+      usageRows.push({
+        unitId: String(row.id),
+        ts: String(row.ts ?? ""),
+        tool,
+        turnId: row.lucy_turn_id ? String(row.lucy_turn_id) : null,
+        tokenIdentity: principal ?? prefix,
+        tokenIdentityKind: principal ? "credential_principal_id" : prefix ? "hash_prefix" : null,
+        protocol: isProtocolTool(tool)
+      });
+    }
+    await yieldToEventLoop();
+  }
 
   return {
     rows: usageRows,
     protocolEventCount: usageRows.filter((row) => row.protocol).length,
     // F-02：同一批已回放的范围行，供 as-of S 证明使用。
-    scopeRows: projected.rows,
+    scopeRows,
     // F-02：命中筛选但位置不可判定的行（视图范围不可证明完整）。
-    unplaceableRowIds
+    unplaceableRowIds,
+    asOfProof: prover.finalize()
   };
 }
 
-function buildTokenReconciliationInput(
+async function buildTokenReconciliationInput(
   usageRows: UsageRow[],
   protocolEventCount: number
-): {
+): Promise<{
   active: ActiveTokenObservation[];
   unknownIdentity: UnknownIdentityObservation[];
-} {
+}> {
   const activeMap = new Map<string, ActiveTokenObservation>();
   const unknownRequests = new Set<string>();
   let unknownCallCount = 0;
   let unknownLastSeen: string | null = null;
 
-  for (const row of usageRows) {
-    if (row.protocol) continue; // 协议行不进入业务工具调用分母
-    if (!row.tokenIdentity) {
-      unknownCallCount += 1;
-      unknownRequests.add(row.unitId);
-      if (!unknownLastSeen || row.ts > unknownLastSeen) unknownLastSeen = row.ts;
-      continue;
+  for (let start = 0; start < usageRows.length; start += RECONCILIATION_BATCH_SIZE) {
+    const slice = usageRows.slice(start, start + RECONCILIATION_BATCH_SIZE);
+    for (const row of slice) {
+      if (row.protocol) continue; // 协议行不进入业务工具调用分母
+      if (!row.tokenIdentity) {
+        unknownCallCount += 1;
+        unknownRequests.add(row.unitId);
+        if (!unknownLastSeen || row.ts > unknownLastSeen) unknownLastSeen = row.ts;
+        continue;
+      }
+      const key = `${row.tokenIdentityKind ?? "hash_prefix"}:${row.tokenIdentity}`;
+      const existing = activeMap.get(key);
+      if (existing) {
+        existing.toolCallCount += 1;
+        if (!existing.firstSeenAt || row.ts < existing.firstSeenAt) existing.firstSeenAt = row.ts;
+        if (!existing.lastSeenAt || row.ts > existing.lastSeenAt) existing.lastSeenAt = row.ts;
+        continue;
+      }
+      activeMap.set(key, {
+        identity: row.tokenIdentity,
+        identityKind: row.tokenIdentityKind ?? "hash_prefix",
+        toolCallCount: 1,
+        firstSeenAt: row.ts,
+        lastSeenAt: row.ts
+      });
     }
-    const key = `${row.tokenIdentityKind ?? "hash_prefix"}:${row.tokenIdentity}`;
-    const existing = activeMap.get(key);
-    if (existing) {
-      existing.toolCallCount += 1;
-      if (!existing.firstSeenAt || row.ts < existing.firstSeenAt) existing.firstSeenAt = row.ts;
-      if (!existing.lastSeenAt || row.ts > existing.lastSeenAt) existing.lastSeenAt = row.ts;
-      continue;
-    }
-    activeMap.set(key, {
-      identity: row.tokenIdentity,
-      identityKind: row.tokenIdentityKind ?? "hash_prefix",
-      toolCallCount: 1,
-      firstSeenAt: row.ts,
-      lastSeenAt: row.ts
-    });
+    await yieldToEventLoop();
   }
 
   const active: ActiveTokenObservation[] = [...activeMap.values()].map((observation) => ({
@@ -768,8 +836,8 @@ async function buildClosureExportData(input: {
   const { request, mode, bundle, database } = input;
   const limit = boundedLimit(request.query.limit);
   const cursor = request.query.cursor ?? null;
-  const built = withFrozenAuditSnapshot(database, () => {
-    const usage = collectUsageRows(database, bundle.context);
+  const built = await withFrozenAuditSnapshotAsync(database, async () => {
+    const usage = await collectUsageRows(database, bundle.context);
     const page = paginateByKey({
       items: usage.scopeRows,
       keyOf: (row) => `${row.ts}::${row.id}`,
@@ -777,25 +845,20 @@ async function buildClosureExportData(input: {
       limit
     });
     const sourcesAll = groupSourceRowsByCall(
-      readSourceRowsForCalls(
+      await readSourceRowsForCallsYielding(
         database,
         usage.scopeRows.map((row) => row.id),
         bundle.context.watermarkSeq
       )
     );
     const sourcesPage = groupSourceRowsByCall(
-      readSourceRowsForCalls(
+      await readSourceRowsForCallsYielding(
         database,
         page.items.map((row) => row.id),
         bundle.context.watermarkSeq
       )
     );
-    const asOfProof = proveAsOfSForSelection(
-      database,
-      bundle.context,
-      usage.scopeRows,
-      usage.unplaceableRowIds
-    );
+    const asOfProof = usage.asOfProof;
     const differences =
       usage.unplaceableRowIds.length > 0
         ? [
@@ -1032,9 +1095,9 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       });
       const database = await getAuditDb();
       const configured = await readConfiguredTokenSnapshot();
-      const usage = withFrozenAuditSnapshot(database, () => {
-        const rows = collectUsageRows(database, bundle.context);
-        const tokenInput = buildTokenReconciliationInput(rows.rows, rows.protocolEventCount);
+      const usage = await withFrozenAuditSnapshotAsync(database, async () => {
+        const rows = await collectUsageRows(database, bundle.context);
+        const tokenInput = await buildTokenReconciliationInput(rows.rows, rows.protocolEventCount);
         const tokenReconciliation = reconcileTokens({
           context: bundle.context,
           configured,
@@ -1045,15 +1108,15 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         // 完整表排行（Spec §3.4／§4.2）：与问询详情共用同一份表身份推导。
         // 读的是**同一批已筛选、已回放的范围行**，不另起一次查询，也不另造一套口径。
         const sourcesByCall = groupSourceRowsByCall(
-          readSourceRowsForCalls(
+          await readSourceRowsForCallsYielding(
             database,
             rows.scopeRows.map((row) => row.id),
             bundle.context.watermarkSeq
           )
         );
-        const tables = buildTableEvidenceSet(rows.scopeRows, sourcesByCall);
+        const tables = await buildTableEvidenceSetYielding(rows.scopeRows, sourcesByCall);
         // F-02：精确 as-of S 证明（范围 = 本次读到的同一批行）。
-        const asOfProof = proveAsOfSForSelection(database, bundle.context, rows.scopeRows, rows.unplaceableRowIds);
+        const asOfProof = rows.asOfProof;
         return { tokenReconciliation, usageRows: rows.rows, tables, asOfProof };
       });
 
@@ -1206,9 +1269,9 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       }
       const configured = await readConfiguredTokenSnapshot();
 
-      const built = withFrozenAuditSnapshot(database, () => {
-        const usage = collectUsageRows(database, bundle.context);
-        const tokenInput = buildTokenReconciliationInput(usage.rows, usage.protocolEventCount);
+      const built = await withFrozenAuditSnapshotAsync(database, async () => {
+        const usage = await collectUsageRows(database, bundle.context);
+        const tokenInput = await buildTokenReconciliationInput(usage.rows, usage.protocolEventCount);
         const tokenReconciliation = reconcileTokens({
           context: bundle.context,
           configured,
@@ -1247,7 +1310,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           complete: true
         });
 
-        return { bundleFiles, tokenReconciliation, asOfProof: proveAsOfSForSelection(database, bundle.context, usage.scopeRows, usage.unplaceableRowIds) };
+        return { bundleFiles, tokenReconciliation, asOfProof: usage.asOfProof };
       });
 
       // F-02：正式完整导出必须失败关闭；诊断模式显式披露不完整与缺失集合。
