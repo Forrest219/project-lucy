@@ -836,6 +836,20 @@ function boundedProbeOptions(
   };
 }
 
+function previewGatesPass(gates: unknown, protectedRows: boolean): boolean {
+  if (!isRecord(gates) || gates.check_result !== "PASS") return false;
+  const rowPolicy = gates.row_policy_preservation;
+  if (rowPolicy !== "PASS" && (protectedRows || rowPolicy !== "SKIPPED")) return false;
+
+  // Old engines omitted applicability. Only a verified engine response can
+  // distinguish an inapplicable zero-leak gate on a protected product.
+  const required = gates.zero_leak_required;
+  if (required !== undefined && typeof required !== "boolean") return false;
+  if (gates.zero_leak === "PASS") return true;
+  return gates.zero_leak === "SKIPPED" &&
+    (required === false || (required === undefined && !protectedRows));
+}
+
 function numericRecord(raw: Record<string, unknown>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [key, value] of Object.entries(raw)) {
@@ -1021,16 +1035,11 @@ export async function executeDataModelingPreview(
   }
 
   // Never relabel rows from another product or expose a blocked preview.
-  const gates = payload.gate_summary;
-  const unprotected = payload.row_policy_protected === false;
   if (payload.product_id !== productId || payload.schema_version !== PREVIEW_SCHEMA_VERSION ||
       payload.preview_only !== true || payload.publish_approval_required !== true ||
       typeof payload.generated_at !== "string" || !Number.isFinite(Date.parse(payload.generated_at)) ||
       typeof payload.row_policy_protected !== "boolean" || !Array.isArray(payload.sample) ||
-      !isRecord(gates) || gates.check_result !== "PASS" ||
-      ![gates.row_policy_preservation, gates.zero_leak].every(
-        gate => gate === "PASS" || (unprotected && gate === "SKIPPED")
-      )) {
+      !previewGatesPass(payload.gate_summary, payload.row_policy_protected)) {
     const err = errorResult("invalid_preview", "governance",
       "Cannot verify the requested product and its preview checks.");
     await emitAudit(auditWriter, identity, DATA_MODELING_PREVIEW_TOOL, startedAt, options, {

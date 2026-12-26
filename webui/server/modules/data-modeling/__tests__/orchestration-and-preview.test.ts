@@ -632,6 +632,41 @@ describe("REQ-0306 Task 2 — data_modeling_preview", () => {
     expect(result).not.toHaveProperty("sample");
   });
 
+  it.each([
+    [true, "PASS", "SKIPPED", false, true],
+    [true, "PASS", "SKIPPED", undefined, false],
+    [true, "PASS", "SKIPPED", "false", false],
+    [true, "PASS", "SKIPPED", true, false],
+    [true, "SKIPPED", "SKIPPED", false, false],
+    [true, "FAIL", "PASS", false, false],
+    [true, "PASS", "FAIL", false, false],
+    [true, "PASS", undefined, false, false],
+    [false, "SKIPPED", "SKIPPED", undefined, true],
+    [false, "SKIPPED", "SKIPPED", true, false],
+    [false, "SKIPPED", "SKIPPED", null, false],
+    [false, "PASS", "PASS", true, true]
+  ] as const)("SC-04: protected=%s row=%s zero_leak=%s required=%s accepts=%s",
+    async (protectedRows, rowPolicy, zeroLeak, required, accepted) => {
+      const payload = makePreviewPayload({
+        row_policy_protected: protectedRows,
+        gate_summary: {
+          check_result: "PASS", row_policy_preservation: rowPolicy, zero_leak: zeroLeak,
+          zero_leak_required: required
+        }
+      });
+      const result = await executeDataModelingPreview({ product_id: "p_orders_daily" }, makeIdentity(), {
+        ...enabledConfig(), fetchImpl: async () => jsonResponse(payload),
+        deps: {
+          checkToolChannel: allowChannel,
+          capabilities: makeCapabilities([{ id: "preview", status: "supported" }]),
+          writeAuditLog: makeAuditCollector().writeAuditLog
+        }
+      });
+      expect(result.ok).toBe(accepted);
+      if (accepted) expect(result).toMatchObject({ row_policy_protected: protectedRows, preview_only: true });
+      else expect(result).not.toHaveProperty("sample");
+    });
+
   it("SC-04: recursive secret/credential scan fails closed with secret_detected", async () => {
     const audit = makeAuditCollector();
     const cases: Array<Record<string, unknown>> = [

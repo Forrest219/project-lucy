@@ -41,6 +41,7 @@
         "check_result": { "type": "string" },
         "row_policy_preservation": { "type": "string" },
         "zero_leak": { "type": "string" },
+        "zero_leak_required": { "type": "boolean" },
         "checked_at": { "type": "string" }
       },
       "additionalProperties": true
