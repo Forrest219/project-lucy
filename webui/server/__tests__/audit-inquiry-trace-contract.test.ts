@@ -593,27 +593,22 @@ describe("REQ-0220 Appendix A — trace read contract", () => {
     }
   });
 
-  it("refuses trace windows above the row cap but keeps exact event lookups", async () => {
+  it("no longer refuses windows above the legacy row cap and keeps exact event lookups", async () => {
     await seedTurnsAndCalls();
     const app = await startApp();
     process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "1";
     try {
       const calls = await request(app)
         .get("/api/admin/audit?traceSchema=1&user=trace-user&includeAuthFailures=0&limit=50")
-        .expect(400);
-      expect(calls.body.error.code).toBe("AUDIT_TRACE_WINDOW_TOO_LARGE");
-      expect(calls.body.error.detail).toMatchObject({ maxRows: 1 });
-      expect(calls.body.error.detail.rows).toBeGreaterThan(1);
+        .expect(200);
+      expect(calls.body.data.total).toBeGreaterThan(1);
 
       const turns = await request(app)
         .get("/api/admin/audit/turns?traceSchema=1&user=trace-user&source=reported&limit=1")
-        .expect(400);
-      expect(turns.body.error.code).toBe("AUDIT_TRACE_WINDOW_TOO_LARGE");
-
-      delete process.env.LUCY_AUDIT_TRACE_MAX_ROWS;
-      const listed = await request(app)
-        .get("/api/admin/audit?traceSchema=1&user=trace-user&includeAuthFailures=0&limit=50")
         .expect(200);
+      expect(turns.body.data.total).toBeGreaterThan(0);
+
+      const listed = calls;
       const eventId = listed.body.data.entries.find((entry: { eventType: string }) => entry.eventType === "call").id as number;
       process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "1";
       await request(app)

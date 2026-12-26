@@ -58,6 +58,7 @@ import {
   withAllocatedInquiryNo
 } from "../admin/audit-inquiry-serial.js";
 import { pauseAfterStretch } from "../admin/yield-slices.js";
+import { ensureAuditTraceIndexes } from "../admin/audit-index-maintenance.js";
 import { SESSION_VISIT_SUMMARY_PREFIX, sessionVisitSummary } from "../audit-session-visit-summary.js";
 import {
   nextRebuildPageSize,
@@ -1364,6 +1365,9 @@ async function getDb(): Promise<Database.Database> {
     -- REQ-0219 D1：每个入口恰好一条调用流水投影，以 operation_id 幂等（历史行 NULL 不受约束）。
     CREATE UNIQUE INDEX IF NOT EXISTS uq_al_operation_id ON access_log(operation_id);
   `);
+  // REQ-0314 T3 (OQ-2 option A): small DBs build synchronously; large DBs
+  // schedule an unref'd worker so startup/readyz stay non-blocking.
+  ensureAuditTraceIndexes(db, dbPath);
   ensureIngressReconcileSchema(db);
   enableForeignKeysWithInventory(db);
   // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。

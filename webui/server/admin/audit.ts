@@ -19,6 +19,7 @@ import { getSecurityStore } from "../security/instance.js";
 import { projectionStatus, runProjection, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { selectInquiryPackCallRows } from "./audit-inquiry-pack-rows.js";
+import { ensureAuditTraceIndexes } from "./audit-index-maintenance.js";
 import {
   handleTraceCallsList,
   handleTraceFacets,
@@ -841,7 +842,13 @@ export async function getAuditDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_al_ts_token ON access_log(ts, token_hash_prefix);
     CREATE INDEX IF NOT EXISTS idx_al_lucy_turn_id ON access_log(lucy_turn_id);
     CREATE INDEX IF NOT EXISTS idx_ital_access_log ON inferred_turn_access_logs(access_log_id);
+    -- REQ-0314 T3: turns SQL pagination needs time-column indexes on both turn tables.
+    CREATE INDEX IF NOT EXISTS idx_it_started ON inferred_turns(started_at);
+    CREATE INDEX IF NOT EXISTS idx_ct_created ON conversation_turns(created_at);
   `);
+  // REQ-0314 T3 (OQ-2 option A): small DBs build idx_al_access_class_ts in place;
+  // large DBs schedule an unref'd background worker so startup/readyz never block.
+  ensureAuditTraceIndexes(db, dbPath);
   ensureColumn(db, "config_change_log", "asset_kind", "TEXT NOT NULL DEFAULT 'governance'");
   ensureColumn(db, "config_change_log", "operation", "TEXT");
   ensureColumn(db, "config_change_log", "actor_type", "TEXT NOT NULL DEFAULT 'ui_admin'");
@@ -5629,6 +5636,54 @@ export function registerAuditRoutes(app: FastifyInstance) {
     };
   }>("/api/admin/audit/turns", async (request, reply) => {
     const q = request.query;
+    // REQ-0314 T2: align the 31-day window guard with GET /api/admin/audit.
+    // Parametrized page reads keep the token-encoded window; exact turnId/key
+    // deep-links without since/until stay unbounded.
+    const turnQuery = q as Record<string, any>;
+    const hasReadToken = turnQuery.readToken !== undefined;
+    const exactTurnDeepLink = Boolean(String(turnQuery.turnId ?? turnQuery.key ?? "").trim())
+      && !turnQuery.since && !turnQuery.until;
+    if (!hasReadToken && !exactTurnDeepLink) {
+      const windowResult = resolveAuditWindow(turnQuery.since, turnQuery.until);
+      if ("invalid" in windowResult) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIMESTAMP",
+            message: `${windowResult.param} 参数不是合法的 ISO 8601 时间戳。`,
+            detail: { param: windowResult.param, value: windowResult.value }
+          }
+        };
+      }
+      const spanDays = windowSpanDays(windowResult.since, windowResult.until);
+      if (spanDays < 0) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIME_RANGE",
+            message: "since 不能晚于 until，请检查时间范围。",
+            detail: {}
+          }
+        };
+      }
+      if (spanDays > AUDIT_MAX_WINDOW_DAYS) {
+        const requestedDays = Math.ceil(spanDays * 10) / 10;
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_TIME_RANGE_EXCEEDED",
+            message: "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+            detail: { maxDays: 31, requestedDays }
+          }
+        };
+      }
+    }
     const schemaMode = traceSchemaMode(q as Record<string, any>);
     if (schemaMode === "unsupported") {
       const result = traceSchemaUnsupportedResult();

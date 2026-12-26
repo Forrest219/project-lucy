@@ -17,6 +17,7 @@ type ApiFailure = {
     code: string;
     message: string;
     detail?: unknown;
+    retryable?: boolean;
   };
   data?: unknown;
 };
@@ -28,6 +29,10 @@ export class ApiError extends Error {
   detail?: unknown;
   data?: unknown;
   httpStatus?: number;
+  /** HTTP status (alias of httpStatus for error-classification callers). */
+  status?: number;
+  /** Server-declared retryability when present in the error envelope. */
+  retryable?: boolean;
   requestId?: string;
   serverTiming?: string;
   retryAfterSeconds?: number;
@@ -40,6 +45,7 @@ export class ApiError extends Error {
     this.code = error.code;
     this.detail = error.detail;
     this.data = data;
+    this.retryable = typeof error.retryable === "boolean" ? error.retryable : undefined;
   }
 }
 
@@ -107,6 +113,7 @@ function parseRetryAfterSeconds(header: string | null): number | undefined {
 
 function attachResponseMeta(error: ApiError, response: Response): ApiError {
   error.httpStatus = response.status;
+  error.status = response.status;
   error.requestId = readRequestId(response);
   error.serverTiming = responseHeader(response, "server-timing") ?? undefined;
   const retryAfter = parseRetryAfterSeconds(responseHeader(response, "retry-after"));
