@@ -162,8 +162,6 @@ const BLACKLIST_EVIDENCE_KINDS = new Set([
   "full_question_payload"
 ]);
 
-let warnedNonIncrementalVacuum = false;
-
 /**
  * P1-47 B-line (FDE R07 / F2++): keep automatic WAL checkpoints small so a rebuild
  * write-slice commit cannot copy ~4 MiB (SQLite default 1000 pages) in one
@@ -178,9 +176,8 @@ export const AUDIT_WAL_AUTOCHECKPOINT_PAGES = 25;
  * MUST be called immediately after opening a new `better-sqlite3` connection,
  * BEFORE the first `CREATE TABLE`. Sets `journal_mode = WAL`, `busy_timeout = 5000`,
  * `wal_autocheckpoint = AUDIT_WAL_AUTOCHECKPOINT_PAGES`, and `auto_vacuum = INCREMENTAL`
- * on fresh databases. For existing databases where the auto_vacuum mode does not match,
- * this emits a one-time warning instead of triggering a long full VACUUM on a live
- * production file.
+ * on fresh databases. Existing files are handled by startup migration and
+ * purge, which share a warning throttle across connections.
  */
 export function prepareTraceDatabase(database: Database.Database): void {
   database.pragma("journal_mode = WAL");
@@ -248,8 +245,8 @@ export function ensureTraceEvidenceSchema(database: Database.Database): void {
 /**
  * Configure `auto_vacuum = INCREMENTAL` only when the database file is empty
  * (newly created) so that we don't trigger a long-running full VACUUM on a
- * real `.ktx-ui/audit.sqlite`. Existing non-matching files get a single
- * warning that we never re-emit.
+ * real `.ktx-ui/audit.sqlite`. Opening an existing file is not a migration
+ * decision. Only warn when migration or incremental purge actually skips it.
  *
  * IMPORTANT: SQLite only honours `auto_vacuum` changes that happen before any
  * table is created. We rely on callers using `prepareTraceDatabase()` first.
@@ -261,7 +258,7 @@ function configureIncrementalVacuum(database: Database.Database): void {
   const normalized = typeof current === "string" ? current.toLowerCase() : String(current);
   if (normalized === "2" || normalized === "incremental") return;
 
-  // Distinguish "no tables yet" (safe to set) from "tables exist" (warn only).
+  // Distinguish "no tables yet" (safe to set) from "tables exist" (defer to startup).
   const tables = database
     .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
     .all() as Array<{ name: string }>;
@@ -272,16 +269,6 @@ function configureIncrementalVacuum(database: Database.Database): void {
     // run a full VACUUM on a production-sized audit.sqlite.
     database.pragma("auto_vacuum = INCREMENTAL");
     database.exec(`VACUUM`);
-    return;
-  }
-
-  if (!warnedNonIncrementalVacuum) {
-    warnedNonIncrementalVacuum = true;
-    // eslint-disable-next-line no-console
-    console.warn(
-      "[trace-evidence] existing audit.sqlite is not in auto_vacuum=INCREMENTAL mode; " +
-        "skipping full VACUUM. New databases will set INCREMENTAL automatically."
-    );
   }
 }
 
@@ -894,7 +881,6 @@ const PURGE_ROUND_BUDGET_MS = 150;
 const AUTO_VACUUM_WARN_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const AUTO_VACUUM_MIGRATE_MAX_BYTES = 512 * 1024 * 1024;
 
-let warnedPurgeVacuumUnavailable = false;
 let lastAutoVacuumWarnAtMs = 0;
 let lastPurgeDurationMs: number | null = null;
 let eventLoopDelayMonitor: ReturnType<typeof monitorEventLoopDelay> | null = null;
@@ -1198,7 +1184,6 @@ function warnAutoVacuumUnavailable(nowMs = Date.now()): void {
     return;
   }
   lastAutoVacuumWarnAtMs = nowMs;
-  warnedPurgeVacuumUnavailable = true;
   // eslint-disable-next-line no-console
   console.warn(
     "[trace-evidence] purge skips incremental_vacuum because the audit database is not in " +

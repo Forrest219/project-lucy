@@ -195,10 +195,12 @@ import { registerResponseCompression } from "./response-compression.js";
 import { registerAgentRoutes } from "./admin/agents.js";
 import { registerRoleRoutes } from "./admin/roles.js";
 import { registerTokenRoutes } from "./admin/tokens.js";
+import { readGuardCatalogDiagnostic } from "./proxy/ambiguity-catalog-share.js";
 import { registerPolicyRuntimeRoutes } from "./admin/policy-runtime.js";
 import {
   ackKtxWritePolicyRuntime,
   getPolicyRuntimeStatus,
+  readCommittedCompileIdentity,
   isPolicyRuntimeHealthy,
   runtimeConsistencyForInputs,
   warmPreviewSourceMap,
@@ -4904,6 +4906,8 @@ export function buildServer(options: {
     waitForIdle: () => diagnosticSnapshot.waitUntilIdle(),
     readDiagnosticState: () => ({
       ...readDiagnosticCollectorGate(),
+      ...readCommittedCompileIdentity(),
+      guardCatalog: readGuardCatalogDiagnostic(),
       backgroundEnabled: diagnosticSnapshot.isBackgroundEnabled()
     })
   });

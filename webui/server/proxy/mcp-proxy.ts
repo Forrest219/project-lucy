@@ -338,7 +338,7 @@ import {
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
 import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
-import { getCachedManagedContentFenceVerifier, resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
+import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
 import { offResponseCleanup, onResponseCleanup } from "./response-cleanup.js";
 import {
   renderReadSourceFailure,
@@ -8982,10 +8982,7 @@ async function handlePostTraced(
             semanticLayerDir,
             signal: readWait.signal,
             deadlineMs: readWait.budgetDeadlineMonoMs,
-            now: questionBudget.monoNow,
-            ...(getCachedManagedContentFenceVerifier()
-              ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
-              : {})
+            now: questionBudget.monoNow
           });
       if ("cancelled" in resolution) {
         return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
@@ -13493,10 +13490,7 @@ async function buildDenialRepairPayload(
           semanticLayerDir,
           signal: readWait.signal,
           deadlineMs: readWait.budgetDeadlineMonoMs,
-          now: questionBudget.monoNow,
-          ...(getCachedManagedContentFenceVerifier()
-            ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
-            : {})
+          now: questionBudget.monoNow
         });
     if ("cancelled" in resolution) {
       // 合并等待已按原请求截止／取消结束：沿用既有「等待已结束」反馈。

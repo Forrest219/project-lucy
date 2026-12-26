@@ -1188,6 +1188,40 @@ describe("trace/evidence — REQ-0316 G-02", () => {
     }
   });
 
+  it("keeps existing NONE mode and shares one 24h warning across startup and repeated purges", async () => {
+    const db = new Database(":memory:");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const start = Date.now() + 86_400_000;
+    const now = vi.spyOn(Date, "now").mockReturnValue(start);
+    vi.stubEnv("LUCY_TRACE_VACUUM_MAINTENANCE", "0");
+    try {
+      db.pragma("auto_vacuum = NONE");
+      ensureTraceEvidenceSchema(db);
+      prepareTraceDatabase(db);
+      // Exercise the exact 512 MiB boundary without allocating the volume in CI.
+      const pageSize = Number(db.pragma("page_size", { simple: true }));
+      const pragma = db.pragma.bind(db);
+      const pageCount = vi.spyOn(db, "pragma").mockImplementation((source, options) =>
+        source === "page_count" ? (512 * 1024 * 1024) / pageSize : pragma(source, options));
+      expect(migrateAuditAutoVacuumIfSafe(db)).toEqual({ migrated: false, reason: "too_large" });
+      pageCount.mockRestore();
+      expect(readAutoVacuumDiagnostic(db)).toEqual({ autoVacuum: 0, incremental: false });
+      await purgeTraceEvidence(db);
+      now.mockReturnValue(start + 86_399_999);
+      await purgeTraceEvidence(db);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("purge skips incremental_vacuum"));
+      now.mockReturnValue(start + 86_400_000);
+      await purgeTraceEvidence(db);
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllEnvs();
+      now.mockRestore();
+      warn.mockRestore();
+      db.close();
+    }
+  });
+
   it("startup migration failure does not throw", () => {
     const db = new Database(":memory:");
     try {

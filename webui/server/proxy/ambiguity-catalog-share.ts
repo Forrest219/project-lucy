@@ -507,13 +507,15 @@ export async function resolveAmbiguityCatalogForGuard(
       verifyManagedContentFence?: PublishFenceManagementVerifier;
     }
   ) => Promise<PublishReuseAssessment> = options.assessReuse ?? assessPublishReuse;
-  const liveFence = options.verifyManagedContentFence ?? defaultFenceVerifier;
-  const cachedFence = liveFence ? createSameGenerationFenceVerifier(liveFence) : undefined;
-  const assess = (projectRoot: string): Promise<PublishReuseAssessment> =>
-    assessRead(projectRoot, {
+  // An injected verifier belongs to this caller. Do not promote its answers
+  // to the process-wide default or wrap the default twice.
+  const assess = (projectRoot: string): Promise<PublishReuseAssessment> => {
+    const verifier = options.verifyManagedContentFence ?? defaultFenceVerifier;
+    return assessRead(projectRoot, {
       ...(options.contentPaths ? { contentPaths: options.contentPaths } : {}),
-      ...(cachedFence ? { verifyManagedContentFence: cachedFence } : {})
+      ...(verifier ? { verifyManagedContentFence: verifier } : {})
     });
+  };
 
   const strictDecision = async (): Promise<GuardCatalogResolution> => {
     table.noteStrictFallback();
@@ -593,14 +595,21 @@ export function readAmbiguityCatalogShareCounters(): Readonly<ShareTableCounters
 /** Tests only: drop all remembered builds (between fixture generations). */
 export function resetAmbiguityCatalogShare(): void {
   defaultShareTable.reset();
-  fenceProofCache.clear();
+  defaultFenceVerifier = undefined;
 }
 
-const fenceProofCache = new Map<string, "managed" | "not_managed" | "unknown">();
 let defaultFenceVerifier: PublishFenceManagementVerifier | undefined;
 
+/** Raw catalog counters are not fence cache hit rates. No verifier means strict reads. */
+export function readGuardCatalogDiagnostic() {
+  return {
+    ...readAmbiguityCatalogShareCounters(),
+    verifierAvailable: defaultFenceVerifier !== undefined
+  };
+}
+
 export function fenceProofCacheKey(proof: PublishAuthorityProof): string {
-  return [proof.instanceId, proof.contentRootId, String(proof.generation), proof.manifestDigest].join(":");
+  return JSON.stringify([proof.instanceId, proof.contentRootId, proof.generation, proof.manifestDigest]);
 }
 
 function proofCacheAdmissible(proof: PublishAuthorityProof): boolean {
@@ -610,28 +619,23 @@ function proofCacheAdmissible(proof: PublishAuthorityProof): boolean {
 export function createSameGenerationFenceVerifier(
   live: PublishFenceManagementVerifier
 ): PublishFenceManagementVerifier {
+  // The cache belongs to one verifier and covers only its current proof.
+  // An unknown answer must not prevent the next request from retrying live.
+  let cached: { root: string; key: string; answer: "managed" } | undefined;
+  let revision = 0;
   return async (context) => {
-    if (!proofCacheAdmissible(context.proof)) {
-      return live(context);
-    }
-    const key = fenceProofCacheKey(context.proof);
-    const cached = fenceProofCache.get(key);
-    if (cached) return cached;
+    const key = proofCacheAdmissible(context.proof) ? fenceProofCacheKey(context.proof) : undefined;
+    if (cached && cached.root === context.projectRoot && cached.key === key) return cached.answer;
+    const attempt = ++revision;
+    cached = undefined;
     const answer = await live(context);
-    fenceProofCache.set(key, answer);
-    if (fenceProofCache.size > 32) {
-      const first = fenceProofCache.keys().next().value;
-      if (first) fenceProofCache.delete(first);
+    if (key && answer === "managed" && attempt === revision) {
+      cached = { root: context.projectRoot, key, answer };
     }
     return answer;
   };
 }
 
 export function setManagedContentFenceVerifier(verifier: PublishFenceManagementVerifier | undefined): void {
-  defaultFenceVerifier = verifier;
-}
-
-export function getCachedManagedContentFenceVerifier(): PublishFenceManagementVerifier | undefined {
-  if (!defaultFenceVerifier) return undefined;
-  return createSameGenerationFenceVerifier(defaultFenceVerifier);
+  defaultFenceVerifier = verifier && createSameGenerationFenceVerifier(verifier);
 }
