@@ -6,8 +6,8 @@
 | 文档类型 / 版本 | 功能 Spec／v0.3 |
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0174-s2-independent-review.md)）；设计冻结，未获运行开发授权，未实现、未执行 UAT |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（v0.3，2026-12-25 委托人批准 S3 开发；Wave-2 已落地：`wal-role-commit-worker.ts` 日志路径隔离与 `consistent-recovery.ts` 一致捕获、`security_baseline.json` 导出、独立卷恢复与 Session 零复活双保险核心引擎；全进程冻结与 Docker UAT 待后续）；未实现完整编排／未执行 UAT |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-05 · AUTH-07 · 治理面 §2 · AR-01 · AR-02 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |

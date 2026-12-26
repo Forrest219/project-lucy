@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiPost, isStaleResponseError } from "../../lib/apiClient";
+import { ModalDialog } from "../ui";
 
 const PRESETS = [
   { id: "30d", days: 30, label: "30 天" },
@@ -56,17 +57,47 @@ export function RenewTokenDialog({
   const max = useMemo(() => computePresetDate(365), []);
 
   return (
-    <div className="pl-modal-backdrop" role="dialog" aria-modal="true" data-testid="renew-token-dialog">
-      <div className="pl-modal-panel max-w-md">
-        <h3 className="text-lg font-semibold text-fg-default mb-2">
+    <ModalDialog
+      open
+      onClose={onClose}
+      closeDisabled={renewMutation.isPending}
+      size="sm"
+      title={
+        <>
           延长有效期 · <span className="notranslate font-mono" translate="no">{label}</span>
-        </h3>
-        <p className="text-sm text-fg-muted mb-4 leading-relaxed">
+        </>
+      }
+      description={
+        <>
           续期只更新过期时间，不会重新签发明文；客户端配置无需替换。怀疑泄露请改用换签并吊销旧{" "}
           <span className="notranslate" translate="no">Token</span>。
-        </p>
-
-        <label className="grid gap-1.5 mb-3">
+        </>
+      }
+      footer={
+        <>
+          <button
+            type="button"
+            className="pl-btn pl-btn--ghost"
+            onClick={onClose}
+            disabled={renewMutation.isPending}
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            className="pl-btn pl-btn--primary"
+            data-testid="renew-token-confirm"
+            disabled={renewMutation.isPending || !expiresAt}
+            onClick={() => renewMutation.mutate({ expires_at: expiresAt })}
+          >
+            {renewMutation.isPending ? "续期中…" : "确认续期"}
+          </button>
+        </>
+      }
+      data-testid="renew-token-dialog"
+    >
+      <div className="grid gap-4">
+        <label className="grid gap-1.5">
           <span className="text-sm font-medium text-fg-default">过期时间（必填）</span>
           <input
             type="date"
@@ -80,7 +111,7 @@ export function RenewTokenDialog({
           />
         </label>
 
-        <div className="mb-4">
+        <div>
           <span className="text-xs text-fg-muted mb-1.5 block">快捷预设</span>
           <div
             className="pl-segmented-control pl-segmented-control--cols-4"
@@ -106,27 +137,7 @@ export function RenewTokenDialog({
             })}
           </div>
         </div>
-
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            className="pl-btn pl-btn--ghost"
-            onClick={onClose}
-            disabled={renewMutation.isPending}
-          >
-            取消
-          </button>
-          <button
-            type="button"
-            className="pl-btn pl-btn--primary"
-            data-testid="renew-token-confirm"
-            disabled={renewMutation.isPending || !expiresAt}
-            onClick={() => renewMutation.mutate({ expires_at: expiresAt })}
-          >
-            {renewMutation.isPending ? "续期中…" : "确认续期"}
-          </button>
-        </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

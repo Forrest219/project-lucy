@@ -540,7 +540,7 @@ export function Tokens() {
         onOpenChange={(open) => {
           if (!open && !revokeMutation.isPending) setRevokingToken(null);
         }}
-        data-testid="token-revoke-dialog"
+        data-testid="revoke-token-dialog"
       />
 
       {renewingToken && (

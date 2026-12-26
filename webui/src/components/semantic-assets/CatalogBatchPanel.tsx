@@ -165,26 +165,25 @@ export function CatalogBatchPanel(props: CatalogBatchPanelProps) {
 
   if (!open) return null;
 
+  const title = mode === "download" ? "批量下载语义资产" : "批量校验语义资产";
+
   return (
     <SideDrawer
       open={open}
       onClose={onClose}
-      size="md"
-      title={mode === "download" ? "批量下载语义资产" : "批量校验语义资产"}
-      description={`已选择 ${selection.length} 张表。目标路径由服务端按表身份解析，客户端不提供落盘路径。`}
-      data-testid="catalog-batch-panel"
+      size="lg"
+      title={title}
+      description={
+        <>已选择 {selection.length} 张表。目标路径由服务端按表身份解析，客户端不提供落盘路径。</>
+      }
       footer={
-        <button
-          className="pl-btn pl-btn--ghost"
-          onClick={onClose}
-          data-testid="catalog-batch-close"
-        >
+        <button type="button" className="pl-btn pl-btn--ghost" onClick={onClose}>
           关闭
         </button>
       }
+      data-testid="catalog-batch-panel"
     >
-      <div className="grid gap-3" data-testid="catalog-batch-panel-body">
-        <section className="grid gap-3" aria-label="批量对象预览">
+      <section className="grid gap-3" aria-label="批量对象预览" data-testid="catalog-batch-panel-body">
           {error ? (
             <div className="pl-drawer-error" role="alert" data-testid="catalog-batch-error">
               <strong>操作被阻断</strong>
@@ -283,8 +282,7 @@ export function CatalogBatchPanel(props: CatalogBatchPanelProps) {
               正在解析范围并提交任务…
             </p>
           ) : null}
-        </section>
-      </div>
+      </section>
     </SideDrawer>
   );
 }

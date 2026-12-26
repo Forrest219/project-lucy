@@ -680,8 +680,8 @@ async function runOverlayCheck(page, kind, screenshotPath) {
         result.reason = "当前实例没有可吊销的 Token 行";
         return result;
       }
-      dialogSelector = '[data-testid="token-revoke-dialog"]';
-      closeButtonSelector = '[data-testid="token-revoke-dialog-cancel"]';
+      dialogSelector = '[data-testid="revoke-token-dialog"]';
+      closeButtonSelector = '[data-testid="revoke-token-dialog-cancel"]';
     } else if (kind === "agents") {
       trigger = page.getByRole("button", { name: "新建 Agent", exact: true }).first();
       if ((await trigger.count()) === 0) {

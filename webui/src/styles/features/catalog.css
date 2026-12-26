@@ -101,8 +101,8 @@
 
   .pl-catalog-empty p { @apply text-fg-muted; }
 
-/* Catalog 表内标签等宽居中，避免列抖动；不影响其它页面 StatusBadge */
-.pl-catalog-table .pl-status-badge { @apply min-w-[64px] justify-center whitespace-nowrap; }
+/* Catalog 表内 StatusPill 标签等宽居中，避免列抖动；不影响其它页面 */
+.pl-catalog-table [data-variant="soft"] { @apply min-w-[64px] justify-center whitespace-nowrap; }
 
   @media (min-width: 1440px) {
       .pl-catalog-workspace { grid-template-columns: 260px minmax(0, 1fr); }

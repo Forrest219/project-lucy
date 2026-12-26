@@ -80,6 +80,9 @@ export const LUCY_ADMIN_TOOLS = [
 /** Spec 131 preset ops data-plane Role id; formal yaml instance must not be deleted via Admin. */
 export const LUCY_ADMIN_ROLE_ID = LUCY_ADMIN_ROLE_ID_LEGACY;
 
+/** Reserved delete-protected Role ids: 核心双 ID（lucy_admin / lucy_ops_reader）；REQ-0177 S3 B6 同时覆盖规范 ID。 */
+export const DELETE_PROTECTED_ROLE_IDS: readonly string[] = [LUCY_ADMIN_ROLE_ID, OPS_EVIDENCE_ROLE_ID];
+
 /** REQ-0262 Wave P0-A — canonical v3 built-in role IDs. */
 export {
   SYSTEM_CATALOG_EXPLORER_ROLE_ID,
@@ -90,7 +93,9 @@ export {
 
 /** Delete protection applies equally to legacy and canonical built-in IDs. */
 export function isDeleteProtectedRole(roleId: string): boolean {
-  return isCatalogExplorerRoleId(roleId);
+  return DELETE_PROTECTED_ROLE_IDS.includes(roleId)
+    || isCatalogExplorerRoleId(roleId)
+    || isUsageAnalystRoleId(roleId);
 }
 
 /** Whether a role id is a built-in reference template (old or new spelling). */
