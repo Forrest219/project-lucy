@@ -5,6 +5,7 @@
  * 本模块不另造口径。分母＝截止序号 S 以内、`derivation_version = 'v2p5-2'` 的行。
  */
 import type Database from "better-sqlite3";
+import { yieldToEventLoop } from "./yield-slices.js";
 import { createHash } from "node:crypto";
 import {
   SPAN_DERIVATION_VERSION,
@@ -38,8 +39,6 @@ export type SpansCsv = { csv: string; rowCount: number; sha256: string; unsequen
 /** 每块处理的流水行数；块与块之间让出事件循环（10 万 trace 下单块阻塞需远低于 `/api/livez` 门槛）。 */
 export const SPAN_EXPORT_CHUNK_ROWS = 2000;
 
-const yieldToEventLoop = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
-
 type ChunkOptions = { chunkSize?: number };
 
 /** 所选调用行里「所属行 `ledger_seq` 为 NULL」的 span 数；与 `renderSpansCsv().unsequenced` 同一口径。 */
@@ -53,6 +52,25 @@ export function countUnsequencedSpans(db: Database.Database, selectedIds: readon
   let total = 0;
   for (let offset = 0; offset < selectedIds.length; offset += chunkSize) {
     total += (stmt.get(JSON.stringify(selectedIds.slice(offset, offset + chunkSize))) as { n: number }).n;
+  }
+  return total;
+}
+
+/** Same count as {@link countUnsequencedSpans}, yielding between chunks. */
+export async function countUnsequencedSpansYielding(
+  db: Database.Database,
+  selectedIds: readonly number[]
+): Promise<number> {
+  if (selectedIds.length === 0 || !hasSpanTable(db)) return 0;
+  const stmt = db.prepare(
+    `SELECT COUNT(*) AS n FROM access_trace_span s JOIN access_log a ON a.id = s.access_log_id
+      WHERE s.access_log_id IN (SELECT value FROM json_each(?)) AND a.ledger_seq IS NULL`
+  );
+  const chunkSize = SPAN_EXPORT_CHUNK_ROWS;
+  let total = 0;
+  for (let offset = 0; offset < selectedIds.length; offset += chunkSize) {
+    total += (stmt.get(JSON.stringify(selectedIds.slice(offset, offset + chunkSize))) as { n: number }).n;
+    await yieldToEventLoop();
   }
   return total;
 }

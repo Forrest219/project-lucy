@@ -2,14 +2,14 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 配对实施 Plan／v0.1-draft |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | 配对实施 Plan／v0.3 |
+| 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 状态 | S1｜草案；终稿未确权，未获运行开发授权；本轮仅设计与 CR，未实现／未执行 UAT |
+| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0174-s2-independent-review.md)）；设计冻结，未获运行开发授权；本轮仅设计与 CR，未实现／未执行 UAT |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 授权边界 | 2026-12-12 委托人批准 P0／P1 套件优化；本轮只写 Spec／Plan，不改代码／配置、不启动 Docker、不创建真实备份、不恢复真实卷，不操作客户实例 |
+| 授权边界 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；本轮只修 Spec／Plan 与评审记录，不改运行代码、不启动 Docker、不创建真实备份、不恢复真实卷，不获 S3 运行开发授权 |
 | 验收 | [Spec](../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md) SC-01–SC-08；测试台待登记，当前全部尚未执行 |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 
@@ -21,9 +21,9 @@
 
 ## 开工前置
 
-1. 先完成Spec待决策的权威载体清单、唯一写者／冻结参与方与实际持久化锚点。只读盘点不得输出私有凭据内容。
-2. 明确可信安全基线的独立来源、账户／授权／吊销语义及可比较版本；若只有备份自带摘要，不能视为安全新鲜度已解决。
-3. 证明现有合法所有者在隔离恢复后可使用的治理／安全恢复入口，列出操作主体和凭据前置，不能引用不存在的密码找回接口。冻结SC-05补偿后才能申请终稿和运行授权。
+1. 消费配对 Spec v0.3 D1 已冻结的 `main @ 2a8feae9` 全量权威载体与 6 个 SQLite 库闭环清单（必纳：`.ktx-ui/security.sqlite`、`.lucy-access/access.sqlite`、`.ktx-ui/audit.sqlite`、`.ktx-ui/eval/runs.sqlite` 及 `admins.yaml`、`ktx.yaml`、连接密码、内容根全量资产与发布代次状态文件；显式排除／可重建：`.ktx-ui/detail-fetch.sqlite`、`.ktx/db.sqlite`、`runtime/**`、`compiled-manifest-store`、`.ktx-ui/webui-session-secret` 与任务账本自身），统一复用 `.ktx-ui/semantic-instance-id`；等待 `REQ-0251` 先行落地 `admins-store.ts` 根级字段保留。
+2. 消费配对 Spec v0.3 D2/D3 冻结的跨进程／多线程统一写冻结屏障（覆盖 control-plane、split-process proxy、`ktx-daemon`、`wal-role-commit-worker.ts`［先修硬编码日志路径］、写入与只读 `worker_threads` 及后台定时器），并采用 `db.backup()`/`VACUUM INTO`、解包清 `-wal`/`-shm`、`0700`/`0600`/`nlink===1` 校验与 `sync_runtime_mirror` + KTX reload + `serving-generation.json` 核验。
+3. 消费配对 Spec v0.3 D4 冻结的带外 `security_baseline.json`（temp-write + `fsync` + rename 原子写入、按单调代次与摘要比较）、历史 WebUI Session 零复活双保险（禁继承/轮换密钥 + 离线 SQL 吊销 `admin_sessions` & 递增 `session_epoch`）、本地密码 Owner 新鲜登录 SC-05 恢复路径（严禁重开 `bootstrap.ts`）及 `audit.sqlite` 操作账本 `restore_epoch` 隔离。
 4. 对照REQ-0171、0143、030073的既有范围，不借此推进WAL／守卫v2、修改监督器、改变已收口合同或启动REQ-0139。
 5. 后续实现与本机局部验证须另获独立运行授权，测试台在真实跑次前登记；客户环境操作、出包与发布仍另有边界。本轮不因文档授权提前执行。
 

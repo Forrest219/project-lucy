@@ -25,6 +25,7 @@
  */
 
 import type Database from "better-sqlite3";
+import { yieldToEventLoop as yieldToEventLoopMacrotask } from "./yield-slices.js";
 import { isMcpProtocolMethod } from "../proxy/usage-classification.js";
 import { isQuestionDataTool } from "../proxy/question-experience.js";
 import type { AssociationStatus } from "../proxy/turn-correlation.js";
@@ -40,7 +41,12 @@ import {
   type ReconciliationContext
 } from "./reconciliation-context.js";
 // F-02：精确 as-of S 的证明由 P0-1 提供，P0-4 不自建第二套口径。
-import { projectAttributionAsOfS, proveExactAsOfS, type AsOfSProof } from "../proxy/audit-as-of-proof.js";
+import {
+  createAsOfSStreamProver,
+  projectAttributionAsOfS,
+  proveExactAsOfS,
+  type AsOfSProof
+} from "../proxy/audit-as-of-proof.js";
 
 /** Spec §2.1 —— 八桶汇总主状态。 */
 export type PrimaryStatusBucket =
@@ -308,7 +314,7 @@ export type AccessLogRow = {
   ledger_seq: number | null;
 };
 
-const ACCESS_LOG_SELECT_COLUMNS = [
+export const ACCESS_LOG_SELECT_COLUMNS = [
   "id",
   "ts",
   "user_id",
@@ -362,15 +368,279 @@ export function selectAccessLogRows(
   // D-20: access_log.id and canonical ledger seq are different sequence spaces.
   // A production context always supplies S; legacy test fixtures without the
   // additive column retain their explicit row-bound diagnostic behavior.
+  // Unary `+` stops `idx_al_ledger_seq` from hijacking time-windowed scans.
   const asOf = columns.has("ledger_seq") && options.watermarkSeq !== undefined
-    ? "ledger_seq <= ?"
+    ? "+ledger_seq <= ?"
     : "id <= ?";
-  const bound = asOf === "ledger_seq <= ?" ? options.watermarkSeq! : options.rowBound;
+  const bound = asOf === "+ledger_seq <= ?" ? options.watermarkSeq! : options.rowBound;
   // REQ-0289 R1.1 ②：基础行先按冻结行上界 B（access_log.id）取候选；
   // 独立新调用 id>B 无论序号高低都不进入原集合。
   const sql = `SELECT ${projection} FROM access_log WHERE (${options.where}) AND id <= ? AND ${asOf} ORDER BY ts ASC, id ASC`;
   const rows = db.prepare(sql).all(...options.params, options.rowBound, bound) as AccessLogRow[];
   return { columns, rows };
+}
+
+// ─── REQ-0314 T9: keyset batched cursor iteration + streaming as-of S proof ──
+
+/**
+ * REQ-0314 PR2 R5: 75 rows per keyset batch (was 250) keeps each synchronous
+ * SQLite tick on a 168h/720h window well under the `/api/livez` budget on 2C.
+ */
+export const RECONCILIATION_BATCH_SIZE = 75;
+
+/**
+ * Cheap guard for the all-NULL `ledger_seq` legacy fixture: when no `access_log`
+ * row carries a ledger position, every as-of-S query yields zero rows, but the
+ * time-windowed `+ledger_seq <= S` scan would still walk the whole window in
+ * one synchronous tick (~300 ms on 65k rows). `idx_al_ledger_seq` makes the
+ * probe O(log N) (range `ledger_seq > NULL` skips NULL entries).
+ */
+export function hasPositionedAccessLogRows(db: Database.Database): boolean {
+  try {
+    const index = db
+      .prepare(
+        "SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = 'idx_al_ledger_seq' LIMIT 1"
+      )
+      .get();
+    // Without the covering index a probe could scan the heap; keep the old behavior.
+    if (!index) return true;
+    return (
+      db
+        .prepare(
+          "SELECT 1 AS found FROM access_log INDEXED BY idx_al_ledger_seq WHERE ledger_seq IS NOT NULL LIMIT 1"
+        )
+        .get() !== undefined
+    );
+  } catch {
+    return true;
+  }
+}
+
+type BatchParams = readonly unknown[] | Record<string, unknown>;
+
+function isRecordParams(params: BatchParams): params is Record<string, unknown> {
+  return !Array.isArray(params);
+}
+
+export type AccessLogBatchQueryOptions = {
+  where: string;
+  params: BatchParams;
+  /** Snapshot/pagination identity only; never an as-of ledger boundary. */
+  rowBound?: number;
+  /** Canonical ledger upper bound S. */
+  watermarkSeq?: number;
+  /** When false the caller already embedded the as-of bound in `where`. */
+  applyAsOf?: boolean;
+  /** Optional projection override (callers with additional columns). */
+  projectionSql?: string;
+  batchSize?: number;
+};
+
+/**
+ * Keyset-batched `(ts ASC, id ASC)` cursor reader over `access_log`.
+ * Yields between batches so large-window reconciliation routes stay responsive
+ * instead of materializing the whole window in one `.all()` call.
+ */
+export async function* iterateAccessLogRowsBatched(
+  db: Database.Database,
+  options: AccessLogBatchQueryOptions
+): AsyncGenerator<AccessLogRow[], void, unknown> {
+  const columns = probeColumns(db, "access_log");
+  if (!columns.has("id")) return;
+  const projection =
+    options.projectionSql ??
+    ACCESS_LOG_SELECT_COLUMNS.map((column) =>
+      columns.has(column) ? column : `NULL AS ${column}`
+    ).join(", ");
+  const applyAsOf = options.applyAsOf !== false;
+  const asOfColumn =
+    columns.has("ledger_seq") && options.watermarkSeq !== undefined ? "ledger_seq" : "id";
+  const bound = asOfColumn === "ledger_seq" ? options.watermarkSeq! : options.rowBound!;
+  const batchSize = options.batchSize ?? RECONCILIATION_BATCH_SIZE;
+  const recordParams = isRecordParams(options.params);
+  // REQ-0314 PR2 R5: an as-of-S read excludes every row when none is
+  // positioned; avoid scanning the full time window synchronously to return [].
+  if (applyAsOf && asOfColumn === "ledger_seq" && !hasPositionedAccessLogRows(db)) return;
+  let cursor: { ts: string; id: number } | null = null;
+
+  while (true) {
+    let rows: AccessLogRow[];
+    if (recordParams) {
+      const params: Record<string, unknown> = {
+        ...(options.params as Record<string, unknown>),
+        batchLimit: batchSize
+      };
+      // Unary `+` on ledger_seq keeps the time-windowed scan on `idx_al_ts`
+      // after `idx_al_ledger_seq` is introduced (REQ-0314 PR2 ASPG-11).
+      const asOfExpr = asOfColumn === "ledger_seq" ? "+ledger_seq" : "id";
+      const asOfClause = applyAsOf ? ` AND ${asOfExpr} <= @__asOfBound` : "";
+      if (applyAsOf) params.__asOfBound = bound;
+      const cursorClause = cursor
+        ? " AND (ts > @cursorTs OR (ts = @cursorTs AND id > @cursorId))"
+        : "";
+      if (cursor) {
+        params.cursorTs = cursor.ts;
+        params.cursorId = cursor.id;
+      }
+      rows = db
+        .prepare(
+          `SELECT ${projection} FROM access_log
+            WHERE (${options.where})${asOfClause}${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT @batchLimit`
+        )
+        .all(params) as AccessLogRow[];
+    } else {
+      const params: unknown[] = [...(options.params as readonly unknown[])];
+      const asOfExpr = asOfColumn === "ledger_seq" ? "+ledger_seq" : "id";
+      const asOfClause = applyAsOf ? ` AND ${asOfExpr} <= ?` : "";
+      if (applyAsOf) params.push(bound);
+      const cursorClause = cursor ? " AND (ts > ? OR (ts = ? AND id > ?))" : "";
+      if (cursor) params.push(cursor.ts, cursor.ts, cursor.id);
+      params.push(batchSize);
+      rows = db
+        .prepare(
+          `SELECT ${projection} FROM access_log
+            WHERE (${options.where})${asOfClause}${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT ?`
+        )
+        .all(...params) as AccessLogRow[];
+    }
+    if (rows.length === 0) break;
+    yield rows;
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    await yieldToEventLoopMacrotask();
+    if (rows.length < batchSize) break;
+  }
+}
+
+/** Async batched equivalent of `selectAccessLogRows` (same projection + ordering). */
+export async function selectAccessLogRowsBatched(
+  db: Database.Database,
+  options: {
+    where: string;
+    params: readonly unknown[];
+    rowBound: number;
+    watermarkSeq?: number;
+    batchSize?: number;
+  }
+): Promise<AccessLogSelection> {
+  const columns = probeColumns(db, "access_log");
+  const rows: AccessLogRow[] = [];
+  for await (const batch of iterateAccessLogRowsBatched(db, {
+    where: options.where,
+    params: options.params,
+    rowBound: options.rowBound,
+    watermarkSeq: options.watermarkSeq,
+    batchSize: options.batchSize
+  })) {
+    rows.push(...batch);
+  }
+  return { columns, rows };
+}
+
+/**
+ * Keyset-batched version of "matched the filter but ledger position is
+ * undeterminable" (`ledger_seq IS NULL`).
+ *
+ * REQ-0314 PR2 ASPG-11: iterate by `(ts ASC, id ASC)` over the window-filtered
+ * set so SQLite drives from `idx_al_ts` / the filter's time index. Ordering by
+ * `id ASC` with `id > ?` searched `INTEGER PRIMARY KEY` and scanned every row
+ * of a 1M-row DB when no unplaceable rows existed (the 15.9s stall). Returned
+ * ids are sorted numerically to preserve the previous output contract.
+ */
+export async function collectUnplaceableRowIdsBatched(
+  db: Database.Database,
+  input: {
+    where: string;
+    params: BatchParams;
+    columns: Set<string>;
+    batchSize?: number;
+  }
+): Promise<number[]> {
+  if (!input.columns.has("ledger_seq")) return [];
+  const batchSize = input.batchSize ?? RECONCILIATION_BATCH_SIZE;
+  const recordParams = isRecordParams(input.params);
+  const ids: number[] = [];
+  let cursor: { ts: string; id: number } | null = null;
+  while (true) {
+    let rows: Array<{ id: number; ts: string }>;
+    if (recordParams) {
+      const params: Record<string, unknown> = {
+        ...(input.params as Record<string, unknown>),
+        batchLimit: batchSize
+      };
+      const cursorClause = cursor
+        ? " AND (ts > @cursorTs OR (ts = @cursorTs AND id > @cursorId))"
+        : "";
+      if (cursor) {
+        params.cursorTs = cursor.ts;
+        params.cursorId = cursor.id;
+      }
+      rows = db
+        .prepare(
+          `SELECT id, ts FROM access_log
+            WHERE (${input.where}) AND +ledger_seq IS NULL${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT @batchLimit`
+        )
+        .all(params) as Array<{ id: number; ts: string }>;
+    } else {
+      const params: unknown[] = [...(input.params as readonly unknown[])];
+      const cursorClause = cursor ? " AND (ts > ? OR (ts = ? AND id > ?))" : "";
+      if (cursor) params.push(cursor.ts, cursor.ts, cursor.id);
+      params.push(batchSize);
+      rows = db
+        .prepare(
+          `SELECT id, ts FROM access_log
+            WHERE (${input.where}) AND +ledger_seq IS NULL${cursorClause}
+            ORDER BY ts ASC, id ASC LIMIT ?`
+        )
+        .all(...params) as Array<{ id: number; ts: string }>;
+    }
+    if (rows.length === 0) break;
+    for (const row of rows) ids.push(Number(row.id));
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    await yieldToEventLoopMacrotask();
+    if (rows.length < batchSize) break;
+  }
+  ids.sort((a, b) => a - b);
+  return ids;
+}
+
+/**
+ * Streaming as-of S proof accumulator over projected row batches. Equivalent to
+ * `proveAsOfSForSelection` on the concatenation of the batches, without ever
+ * holding the full window.
+ */
+export async function accumulateAsOfProofForBatches(input: {
+  db: Database.Database;
+  context: ReconciliationContext;
+  batches: AsyncIterable<readonly AccessLogRow[]>;
+  unplaceableRowIds?: readonly number[];
+  onProjectedBatch?: (rows: AccessLogRow[]) => Promise<void> | void;
+}): Promise<AsOfSProof> {
+  const prover = createAsOfSStreamProver({
+    db: input.db,
+    seqUpperBound: input.context.watermarkSeq,
+    unplaceableRowIds: input.unplaceableRowIds ?? []
+  });
+  for await (const batch of input.batches) {
+    if (batch.length === 0) continue;
+    const projected = projectAttributionAsOfS(input.db, batch, input.context.watermarkSeq);
+    prover.addBatch({
+      rows: projected.rows.map((row) => ({
+        id: Number(row.id),
+        ledgerSeq:
+          row.ledger_seq === null || row.ledger_seq === undefined ? null : Number(row.ledger_seq),
+        turnId: row.lucy_turn_id ?? null
+      })),
+      replayedMutationIds: projected.replayedMutationIds,
+      excludedSourceIds: projected.excludedSourceIds
+    });
+    if (input.onProjectedBatch) await input.onProjectedBatch(projected.rows);
+  }
+  return prover.finalize();
 }
 
 // ─── F-02：精确 as-of S 证明（P0-4 复用 P0-1 的证明，不自建第二套）────────────
@@ -425,7 +695,7 @@ export function proveInquiryAsOfS(
     const unplaceable = db
       .prepare(
         `SELECT id FROM access_log
-           WHERE (${where.where}) AND ledger_seq IS NULL
+           WHERE (${where.where}) AND +ledger_seq IS NULL
           ORDER BY id ASC`
       )
       .all(...where.params) as Array<{ id: number }>;
@@ -537,12 +807,12 @@ export type TableEvidenceSet = {
  *   - 缺项的来源引用进 `incomplete`，缺来源引用的调用进 `unknownBucket`；
  *   - 两者都不按名称相似度合并，也不猜表名。
  */
-export function buildTableEvidenceSet(
-  rows: AccessLogRow[],
-  sourcesByCall: Map<number, SourceRow[]>
-): TableEvidenceSet {
-  const tableMap = new Map<string, TableEvidence>();
-  const callsWithoutSource: string[] = [];
+function accumulateTableEvidence(
+  rows: readonly AccessLogRow[],
+  sourcesByCall: Map<number, SourceRow[]>,
+  tableMap: Map<string, TableEvidence>,
+  callsWithoutSource: string[]
+): void {
   for (const row of rows) {
     const sources = sourcesByCall.get(row.id) ?? [];
     if (sources.length === 0) {
@@ -598,7 +868,12 @@ export function buildTableEvidenceSet(
       });
     }
   }
+}
 
+function finishTableEvidence(
+  tableMap: Map<string, TableEvidence>,
+  callsWithoutSource: string[]
+): TableEvidenceSet {
   return {
     complete: [...tableMap.values()].filter((entry) => entry.identityComplete),
     incomplete: [...tableMap.values()].filter((entry) => !entry.identityComplete),
@@ -609,6 +884,35 @@ export function buildTableEvidenceSet(
       detail: "调用存在但没有可核验来源引用；来源未知，不从 SQL 文本无条件猜测"
     }
   };
+}
+
+export function buildTableEvidenceSet(
+  rows: AccessLogRow[],
+  sourcesByCall: Map<number, SourceRow[]>
+): TableEvidenceSet {
+  const tableMap = new Map<string, TableEvidence>();
+  const callsWithoutSource: string[] = [];
+  accumulateTableEvidence(rows, sourcesByCall, tableMap, callsWithoutSource);
+  return finishTableEvidence(tableMap, callsWithoutSource);
+}
+
+/** Same result as {@link buildTableEvidenceSet}, yielding every batch. */
+export async function buildTableEvidenceSetYielding(
+  rows: AccessLogRow[],
+  sourcesByCall: Map<number, SourceRow[]>
+): Promise<TableEvidenceSet> {
+  const tableMap = new Map<string, TableEvidence>();
+  const callsWithoutSource: string[] = [];
+  for (let start = 0; start < rows.length; start += RECONCILIATION_BATCH_SIZE) {
+    accumulateTableEvidence(
+      rows.slice(start, start + RECONCILIATION_BATCH_SIZE),
+      sourcesByCall,
+      tableMap,
+      callsWithoutSource
+    );
+    await yieldToEventLoopMacrotask();
+  }
+  return finishTableEvidence(tableMap, callsWithoutSource);
 }
 
 export type CallEvidence = {

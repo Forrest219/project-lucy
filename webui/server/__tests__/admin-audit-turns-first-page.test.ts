@@ -85,6 +85,7 @@ describe("GET /api/admin/audit/turns — first-page pagination (REQ-0153)", () =
       expect(res.body.data.entries).toHaveLength(50);
       expect(res.body.data.entries[0]).toMatchObject({ id: "lucy_fp_056", source: "reported" });
       expect(res.headers["x-lucy-audit-enriched-turns"]).toBe("50");
+      expect(res.headers["x-audit-enriched-turns"]).toBe("50");
       // AAT-02 probe: fact enrichment stayed page-sized, not window-wide.
       expect(turnListProbe.lastEnrichedTurnCount).toBe(50);
       expect(turnListProbe.lastEnrichedTurnCount).toBeLessThanOrEqual(50);

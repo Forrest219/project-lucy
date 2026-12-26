@@ -49,17 +49,19 @@ const WEBUI = (args.webui || "http://127.0.0.1:55176").replace(/\/$/, "");
 const MCP = args.mcp || "http://127.0.0.1:57881/mcp";
 const cookieFile = args["cookie-file"];
 if (!cookieFile) {
-  console.error("missing --cookie-file (Netscape or raw lucy_admin_session=...)");
+  console.error("missing --cookie-file (Netscape or raw console_admin_session=/lucy_admin_session=...)");
   process.exit(2);
 }
 
 function loadCookieHeader(file) {
   const raw = readFileSync(file, "utf8");
-  if (raw.includes("lucy_admin_session")) {
-    const m = raw.match(/lucy_admin_session\s+(\S+)/) || raw.match(/lucy_admin_session=([^;\s]+)/);
-    if (m) return `lucy_admin_session=${m[1].trim()}`;
+  for (const name of ["console_admin_session", "lucy_admin_session"]) {
+    if (raw.includes(name)) {
+      const m = raw.match(new RegExp(`${name}\\s+(\\S+)`)) || raw.match(new RegExp(`${name}=([^;\\s]+)`));
+      if (m) return `${name}=${m[1].trim()}`;
+    }
   }
-  throw new Error(`no lucy_admin_session in ${file}`);
+  throw new Error(`no console_admin_session/lucy_admin_session in ${file}`);
 }
 
 const cookie = loadCookieHeader(cookieFile);
@@ -226,6 +228,17 @@ async function runHighPressureGate({ health, cap, tokE, tokI1, tokI2 }) {
 
   const sentinelDir = path.join(REPO_ROOT, "inbox", `imc-hp-sentinel-${Date.now()}`);
   mkdirSync(sentinelDir, { recursive: true });
+  const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim();
+  const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim();
+  const sentinelContainer = (process.env.LUCY_SENTINEL_CONTAINER || "").trim();
+  const hasSentinelCreds = Boolean(
+    sentinelAdminId && (process.env.LUCY_SENTINEL_ADMIN_PASSWORD || sentinelPasswordFile)
+  );
+  const sentinelContinuityOpts = hasSentinelCreds
+    ? { adminId: sentinelAdminId, passwordFile: sentinelPasswordFile, continuityMode: "http" }
+    : sentinelContainer
+      ? { continuityMode: "container", container: sentinelContainer }
+      : { allowUnauthenticatedNoContinuity: true };
   const sentinel = startSoakSentinel({
     baseUrl: WEBUI,
     mcpUrl: MCP,
@@ -234,7 +247,8 @@ async function runHighPressureGate({ health, cap, tokE, tokI1, tokI2 }) {
     logPath: path.join(sentinelDir, "stability-sentinel.jsonl"),
     p99ThresholdMs: 250,
     p99Consecutive: 3,
-    maxEventLoopMs: 1000
+    maxEventLoopMs: 1000,
+    ...sentinelContinuityOpts,
   });
 
   try {

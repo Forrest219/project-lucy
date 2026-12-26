@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.2-draft |
+| 版本 | v0.4 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-12 仅文档优化授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
+| 本轮文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
+| 状态 | S2｜终稿已确权（v0.4，2026-12-25 二轮源码级独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0177-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 授权边界 | 2026-12-25 已完成 S2 终稿确权（设计冻结）；未获 S3 运行开发授权；后续实施与 UAT 均须另行授权 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) SC-01–19；[UAT-SUITE-OPS-CA-ACCESS](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)；当前 NOT RUN |
 | 关联 Spec | [授权面 Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |
 
@@ -18,7 +18,7 @@
 
 ## 开工前置（开发授权后）
 
-终稿确权；委托人开发授权；Docker lean；窄包／宽包夹具；已有问数 Token 热读对照。先按 Spec §8.2.1 与 REQ-0251 冻结同一 `admins.yaml` 的 `mcp_delegations` Schema、可信 Owner 路由／固定动作及唯一安全写网关；Owner 创建／撤销委托是待实现扩展，不能预设已有入口或先开放 MCP 再补权威记录。
+终稿确权（已完成 S2 v0.4）；委托人 S3 开发授权；Docker lean；窄包／宽包夹具；已有问数 Token 热读对照。须先待 `REQ-0251` 落地 `admins-store.ts` 根级 `duty_policy`/`mcp_delegations` 保留、统一 `digest`/CAS 及 `mcp-delegations` 保留 ID 黑名单；并同步改造 `all-enabled-wide-package.ts`（补齐手工 `tableSelectors` 宽包检测）、`routes/row-policy.ts`（补齐模板 CRUD Owner 门禁）、`roles.ts`/`ops-grants.ts`/`acl.ts`（`allow.ops` 双轨规范名与 `actions` 白名单）及 `tool-registry.ts`（登记 `gov_role_read`/`gov_row_policy_read`/`gov_role_apply`/`gov_row_policy_apply`）；不得先开放 MCP 再补权威记录。
 
 ## 实施步骤（开发授权后）
 
@@ -50,7 +50,7 @@ SC-01–SC-19 证据齐全。本条收口不表示可上线。
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-以 [Spec §8](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) 为新增权威合同。本轮仅文档优化，S0／NOT RUN保持；新只读能力与委托记录须先确权，不能先开放写能力后补权限上限。
+以 [Spec §8](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md)（v0.4）为新增权威合同。当前阶段为 **S2 终稿已确权**、UAT `NOT RUN`（原 S0 历史阶段已自 2026-12-25 晋升活跃池主表）；未获 S3 运行开发授权，不能先开放写能力后补权限上限。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|

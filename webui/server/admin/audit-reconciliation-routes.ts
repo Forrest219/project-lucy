@@ -31,7 +31,7 @@ import { getReconciliationSecurityStore } from "../security/instance.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
 import { findAdminByUid, loadAdminsConfig } from "../auth/admins-store.js";
-import { SESSION_COOKIE, SESSION_IDLE_MS } from "../auth/session.js";
+import { readSessionCookiePair, SESSION_IDLE_MS } from "../auth/session.js";
 import { hashSessionJti } from "../security/store.js";
 // F-02：精确 as-of S 的证明由 P0-1 提供（P0-4 不自建第二套口径）。
 import {
@@ -177,9 +177,8 @@ function asOfSUnprovableError(
 
 
 function hasSessionCookie(request: FastifyRequest): boolean {
-  const raw = request.headers.cookie;
-  if (typeof raw !== "string" || raw.length === 0) return false;
-  return raw.split(";").some((part) => part.trim().startsWith(`${SESSION_COOKIE}=`));
+  const pair = readSessionCookiePair(request);
+  return pair.canonical !== undefined || pair.legacy !== undefined;
 }
 
 type AuditReadAuthority =

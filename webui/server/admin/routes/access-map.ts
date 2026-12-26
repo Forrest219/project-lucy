@@ -36,6 +36,11 @@ import {
   type AccessMapCache,
   type AccessMapCacheIdentity
 } from "../access-map-cache.js";
+import { WorkloadCapacityBusyError } from "../../runtime/heavy-work-capacity.js";
+import {
+  AccessMapReadOverloadedError,
+  AccessMapReadTimeoutError
+} from "../access-map-read-worker-client.js";
 
 /** REQ-0154：TTL 上限 60s 冻结进 Spec，不得调大。 */
 const ACCESS_MAP_CACHE_TTL_MS = 60_000;
@@ -157,7 +162,7 @@ export function registerAccessMapRoutes(
         });
         const requestProvider = createAdminAccessMapProvider({ snapshot });
         const { response, fromCache, coalesced, buildDurationMs } = await cache.run(key, async () =>
-          stripPathRefs(await buildAccessMap(requestProvider, parsed.query))
+          stripPathRefs(await buildAccessMap(requestProvider, parsed.query, { signal: request.signal }))
         );
         request.log.info({ fromCache, coalesced, buildDurationMs }, "access_map_served");
         return reply.send({ ok: true, data: response });
@@ -167,12 +172,52 @@ export function registerAccessMapRoutes(
       const key = accessMapCacheKey(parsed.query, await identitySource());
       // single-flight：同键并发共用同一次 buildAccessMap（in-process）。
       const { response, fromCache, coalesced, buildDurationMs } = await cache.run(key, async () =>
-        stripPathRefs(await buildAccessMap(provider, parsed.query))
+        stripPathRefs(await buildAccessMap(provider, parsed.query, { signal: request.signal }))
       );
       // AME-03 运行期证据（审阅 P2-1）：命中与构建耗时可打假。
       request.log.info({ fromCache, coalesced, buildDurationMs }, "access_map_served");
       return reply.send({ ok: true, data: response });
     } catch (error) {
+      // REQ-0314 SC-08 / P1-62：并发许可耗尽与只读 Worker 超时/过载走明确的 503 信封。
+      if (error instanceof WorkloadCapacityBusyError) {
+        reply.header("Retry-After", "3");
+        return reply.status(503).send({
+          ok: false,
+          error: {
+            code: "AUDIT_QUERY_BUSY",
+            message: "访问关系图计算任务较多，请稍后重试。",
+            detail: { retryAfterSeconds: 3 }
+          }
+        });
+      }
+      if (error instanceof AccessMapReadTimeoutError) {
+        reply.header("Retry-After", "3");
+        return reply.status(503).send({
+          ok: false,
+          error: {
+            code: "ACCESS_MAP_READ_TIMEOUT",
+            message: "访问关系图计算超时，请缩小时间窗后重试。",
+            detail: { retryAfterSeconds: 3 }
+          }
+        });
+      }
+      if (error instanceof AccessMapReadOverloadedError) {
+        reply.header("Retry-After", "3");
+        return reply.status(503).send({
+          ok: false,
+          error: {
+            code: "ACCESS_MAP_READ_OVERLOADED",
+            message: "访问关系图计算资源不足，请稍后重试。",
+            detail: { retryAfterSeconds: 3 }
+          }
+        });
+      }
+      if ((error as { code?: string })?.code === "HEAVY_WORK_ABORTED" || request.signal?.aborted) {
+        return reply.status(499).send({
+          ok: false,
+          error: { code: "HEAVY_WORK_ABORTED", message: "请求已取消，请重试。" }
+        });
+      }
       // 守恒自检失败等实现缺陷：明确报错，不返回空图冒充正常结果。
       const message = error instanceof Error ? error.message : String(error);
       return reply.status(500).send({

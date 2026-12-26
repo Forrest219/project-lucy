@@ -279,8 +279,13 @@ export interface OpsToolAdapter {
   targetAuth?(target: unknown): { wikiKey?: string; targetRoles?: readonly string[] };
   /** preview：解析目标、算计划、划分原子组。 */
   buildPlan(ctx: OpsPlanBuildContext): Promise<OpsPlanDraft>;
-  /** 组级执行（一次写入 / 一次合并写）。抛错即失败。 */
-  executeGroup(ctx: OpsGroupContext): Promise<void>;
+  /**
+   * 组级执行（一次写入 / 一次合并写）。抛错即失败。
+   *
+   * 可返回一组回执字段（`Record<string, unknown>`）；编排层将其原样记入本次
+   * 成功目标的 `result.detail`，供调用方从持久化结果/重放中读取（REQ-0264）。
+   */
+  executeGroup(ctx: OpsGroupContext): Promise<void | Record<string, unknown>>;
   /** 组级撤销（失败后恢复）。 */
   rollbackGroup(ctx: OpsGroupContext): Promise<OpsRollbackResult>;
   /** 崩溃恢复的核验（可选）。缺省视为不可判定。 */
@@ -760,6 +765,13 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
   // ── C0. 先定位已有 operation，再决定是否加载计划 ─────────────────────────
   let opRec: OpsOperationRecord | undefined = loadOperationRow(database, opKey);
 
+  // REQ-0264 F-03 / SC-07 — 已存在幂等键归属于其他 actor 时，先给出
+  // `ops_idempotency_actor_mismatch`（而不是用既有 operation 的持久计划做 C1
+  // actor 校验误报 `ops_plan_actor_mismatch`）。
+  if (opRec && opRec.actor !== options.actor) {
+    return opsDeny(OPS_DENIAL_CODES.idempotencyActorMismatch);
+  }
+
   // ── C1. 计划自身校验 ─────────────────────────────────────────────────────
   let plan: OpsPlan;
   if (!opRec) {
@@ -832,7 +844,6 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
     attempt = 1;
   } else {
     if (opRec.planDigest !== plan.planDigest) return opsDeny(OPS_DENIAL_CODES.idempotencyConflict);
-    if (opRec.actor !== options.actor) return opsDeny(OPS_DENIAL_CODES.idempotencyActorMismatch);
 
     let opState: OpsPersistentState;
     try {
@@ -1080,14 +1091,21 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
         : {})
     };
     try {
-      await adapter.executeGroup(groupContext);
+      const groupResult = await adapter.executeGroup(groupContext);
       if (options.recheckGroupAuthority && !afterLockRecheckInvoked) {
         // 适配器接受权威执行却从未兑现后锁复核——不依赖「可能被忽略的 hook」，
         // 视同组执行失败，进入既有失败/回滚分支收回效果（fail closed）。
         throw new OpsAuthorityAfterLockIgnoredError();
       }
+      const hasGroupResult =
+        groupResult !== null &&
+        typeof groupResult === "object" &&
+        !Array.isArray(groupResult);
       for (const member of claimed) {
-        member.result = Outcome.succeeded(keepOf(member.result));
+        member.result = Outcome.succeeded({
+          ...(keepOf(member.result) ?? {}),
+          ...(hasGroupResult ? { detail: groupResult } : {})
+        });
         member.state = "succeeded";
       }
       // C6.2a 组终结：延后动作（版本索引裁剪等）只在组确认成功后执行一次。
@@ -1347,7 +1365,18 @@ function buildSummary(
     kind: member.state,
     ok: member.state === "succeeded" ? true : member.state === "failed" ? false : null,
     code: resultCode(member.result) ?? null,
-    stage: resultStage(member.result) ?? null
+    stage: resultStage(member.result) ?? null,
+    // REQ-0264 — 回执双阶段字段与失败归因的事实源：
+    // 仅当效果阶段非 none 且未因失败回滚（state !== failed）时 persisted 为真。
+    effect_phase: member.effectPhase,
+    persisted:
+      member.state === "failed"
+        ? false
+        : member.state === "succeeded"
+          ? true
+          : member.effectPhase !== "none",
+    failure_code: failureCodeOf(member.result) ?? null,
+    detail: resultDetailOf(member.result) ?? null
   }));
   const succeeded = members.filter((member) => member.state === "succeeded").length;
   const failed = members.filter((member) => member.state === "failed").length;
@@ -1360,6 +1389,33 @@ function buildSummary(
     operation_state: opState,
     blocked_groups: [...blockedGroups]
   };
+}
+
+function resultDetailOf(result: unknown): unknown {
+  if (!result || typeof result !== "object") return undefined;
+  const detail = (result as { detail?: unknown }).detail;
+  return detail === undefined ? undefined : detail;
+}
+
+function failureCodeOf(result: unknown): string | undefined {
+  if (!result || typeof result !== "object") return undefined;
+  const record = result as { kind?: unknown; code?: unknown; detail?: unknown };
+  if (record.kind !== "failed") return undefined;
+  const code = typeof record.code === "string" ? record.code : undefined;
+  if (code && code !== "ops_group_rolled_back") return code;
+  const detail = record.detail && typeof record.detail === "object"
+    ? (record.detail as Record<string, unknown>)
+    : undefined;
+  const original = detail?.original_failure && typeof detail.original_failure === "object"
+    ? (detail.original_failure as Record<string, unknown>)
+    : undefined;
+  if (typeof original?.code === "string" && original.code) return original.code;
+  const originalDetail = original?.detail && typeof original.detail === "object"
+    ? (original.detail as Record<string, unknown>)
+    : undefined;
+  if (typeof originalDetail?.code === "string" && originalDetail.code) return originalDetail.code;
+  if (typeof detail?.code === "string" && detail.code) return detail.code;
+  return undefined;
 }
 
 function isPersistentState(value: unknown): value is OpsPersistentState {

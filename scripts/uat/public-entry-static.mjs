@@ -175,7 +175,7 @@ async function cmdLoginProbe(args) {
       timeoutMs: 15_000
     });
     const setCookie = login.headers["set-cookie"] ?? "";
-    const issued = login.status === 200 && setCookie.includes("lucy_admin_session=");
+    const issued = login.status === 200 && (setCookie.includes("console_admin_session=") || setCookie.includes("lucy_admin_session="));
     ledger.write({ kind: "login", path: "/api/auth/login", method: "POST", tick: i, issued, ...login });
     if (!issued) continue;
     // 每次独立 Session 读一条受保护只读（正确内容核对：me.id 须等于 adminId）。
@@ -354,7 +354,7 @@ async function cmdNegatives(args) {
       timeoutMs: 15_000
     });
     const setCookie = r.headers["set-cookie"] ?? "";
-    record("wrong-password-401-no-cookie", r.status === 401 && !setCookie.includes("lucy_admin_session="), { status: r.status, totalMs: r.totalMs, setCookie: setCookie ? "(present)" : "(none)" });
+    record("wrong-password-401-no-cookie", r.status === 401 && !(setCookie.includes("console_admin_session=") || setCookie.includes("lucy_admin_session=")), { status: r.status, totalMs: r.totalMs, setCookie: setCookie ? "(present)" : "(none)" });
   }
 
   // 2. 跨站请求按既有 CSRF 语义拒绝（带恶意 Origin 的 POST login）。
@@ -390,7 +390,7 @@ async function cmdNegatives(args) {
       timeoutMs: 15_000
     });
     const freshCookie = (login.headers["set-cookie"] ?? "").split(";")[0];
-    if (!freshCookie.includes("lucy_admin_session=")) {
+    if (!(freshCookie.includes("console_admin_session=") || freshCookie.includes("lucy_admin_session="))) {
       record("revoked-session-me-empty", false, { note: "login 未签发，无法验证吊销" });
     } else {
       await timedFetch(`${base}/api/auth/logout`, { method: "POST", headers: { Cookie: freshCookie }, timeoutMs: 15_000 });
@@ -476,7 +476,7 @@ async function cmdDualStatus(args) {
   }
   ledger.close();
   console.log(`[dual-status] samples=${samples} mismatches=${mismatches} → ${ledger.file}`);
-  if (mismatches > 0 || !cookieA.includes("lucy_admin_session=")) process.exitCode = 1;
+  if (mismatches > 0 || !(cookieA.includes("console_admin_session=") || cookieA.includes("lucy_admin_session="))) process.exitCode = 1;
 }
 
 // ---------------------------------------------------------------- judge ----

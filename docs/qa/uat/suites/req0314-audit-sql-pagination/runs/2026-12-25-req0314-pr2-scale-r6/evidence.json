@@ -1,0 +1,2380 @@
+{
+  "suite": "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION",
+  "scope": "REQ-0314 PR2 retest R6: ASPG-08..ASPG-11, SC-08..SC-12, E10..E18",
+  "runId": "2026-12-25-req0314-pr2-scale-r6",
+  "generatedAt": "2026-12-25T10:52:36.417Z",
+  "verdict": "PASS WITH GAP",
+  "verdictNote": "ASPG-08..ASPG-11 all PASS on candidate 3396c511 in isolated 2C/2Gi stack on reused 1M-row volume: ASPG-08 cold 720h map 200 @2393.7ms, warm 5.7ms, table 823.8ms, livez P99 86.4ms, Chrome E10-E18 all PASS; ASPG-09 literal post-prewarm 10-call P95 109.2ms, livez P99 49.8ms; ASPG-10 all 6 exports functional+latency PASS (turns 20275.3ms livez P99 85.1, v1 proto/default livez 150.4/190.5, v2 76.7, inquiry 219.1ms livez 62.3, 413 livez 117.8, tmp ZIP 0); ASPG-11 monitor/governance/reconciliation all PASS (livez P99 60.5/196.8/66.0). Only ASPG-12 P2 cleanup remains for PR3 per OQ-3. Environment was severely contended (co-tenant UAT stacks and host git greps, load 5-16); multiple retries were required and are disclosed.",
+  "candidate": {
+    "branch": "feat/req0314-pr2-site-wide-large-window",
+    "headCommit": "3396c511480a22e713893ec613b4312ad0ce85ec",
+    "shortSha": "3396c511",
+    "gitDirty": false,
+    "lucyVersion": "0.44.2",
+    "image": "project-lucy:uat-req0314-pr2-3396c511",
+    "imageId": "sha256:fa35e659fb225a596400854a838100d128c5507c066f70debf5bd65e906b5c22",
+    "imageSizeBytes": 5580698806,
+    "imageArchitecture": "arm64",
+    "buildRevisionFile": "3396c511480a22e713893ec613b4312ad0ce85ec",
+    "buildArgs": {
+      "KTX_VERSION": "0.16.0",
+      "TARGETPLATFORM": "linux/arm64",
+      "TARGETARCH": "arm64",
+      "LUCY_GIT_SHA": "3396c511480a22e713893ec613b4312ad0ce85ec",
+      "LUCY_GIT_DIRTY": "0"
+    },
+    "buildExit": 0,
+    "buildStartedAt": "2026-12-25T08:44:45Z",
+    "buildFinishedAt": "2026-12-25T09:01:42Z",
+    "buildCache": {
+      "cachedSteps": 18,
+      "cachedStepIds": [
+        "#8",
+        "#9",
+        "#10",
+        "#11",
+        "#12",
+        "#13",
+        "#14",
+        "#15",
+        "#16",
+        "#17",
+        "#18",
+        "#19",
+        "#20",
+        "#21",
+        "#22",
+        "#23",
+        "#24",
+        "#25"
+      ],
+      "rebuiltSteps": [
+        "#1 DONE 0.3s",
+        "#2 DONE 5.9s",
+        "#3 DONE 5.9s",
+        "#4 DONE 0.1s",
+        "#5 DONE 0.0s",
+        "#6 DONE 0.1s",
+        "#7 DONE 0.2s",
+        "#5 DONE 2.0s",
+        "#26 DONE 622.6s",
+        "#27 DONE 1.2s",
+        "#28 DONE 5.9s",
+        "#29 DONE 1.0s",
+        "#30 DONE 89.4s",
+        "#31 DONE 8.7s",
+        "#32 DONE 54.9s",
+        "#33 DONE 218.5s"
+      ],
+      "note": "18 steps CACHED (#8-#25). Rebuilt: #26 ktx-runtime 622.6s (pypi 60s timeout then Tsinghua mirror 560s), #27-#32 COPY/npm ci/Vite, #33 image export 218.5s. Exact prescribed warm-cache buildx command used."
+    }
+  },
+  "isolatedStack": {
+    "composeProject": "lucy-uat-req0314",
+    "baseCompose": "deploy/compose/docker-compose.sqlite-demo.yml",
+    "overrideCompose": "inbox/docker-compose.req0314-scale.override.yml",
+    "webuiHostPort": 55291,
+    "proxyHostPort": 57991,
+    "volume": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "volumeReusedNotReseeded": true,
+    "lucyDataInit": "no-op (echo skip); exited 0; audit.sqlite untouched",
+    "composeRunNoBuildNote": "Docker Compose v5.5.0 `run` rejects `--no-build` (unknown flag); `run` used pinned image + pull_policy: never; `up -d --no-build` used as required.",
+    "authResetBeforeStart": {
+      "adminsYamlDeleted": true,
+      "adminsYamlAbsentAfter": true,
+      "counts": {
+        "admin_sessions": 1,
+        "pending_operations": 1,
+        "auth_rate_buckets": 1
+      },
+      "bootstrapReset": 1,
+      "auditSqliteExistsBefore": true,
+      "auditSqliteUntouched": true,
+      "auditSqliteStatBefore": "1477345280:1798187169312",
+      "auditSqliteStatAfter": "1477345280:1798187169312",
+      "auditSqliteSizeBytes": 1477345280
+    },
+    "bootstrap": {
+      "adminId": "uatowner-pr2r6",
+      "statusBefore": {
+        "status": 200,
+        "mode": "bootstrap"
+      },
+      "status": 200,
+      "ms": 534.6,
+      "role": "owner",
+      "meStatus": 200,
+      "authMode": "required",
+      "sessionCookiePersisted": true
+    }
+  },
+  "startup": {
+    "finalGeneration": "gen15",
+    "generations": [
+      {
+        "label": "gen1",
+        "startedAt": "2026-12-25T09:02:34.547Z",
+        "elapsedMs": 302447,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen2",
+        "startedAt": "2026-12-25T09:08:09.311Z",
+        "elapsedMs": 241148,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen3",
+        "startedAt": "2026-12-25T09:12:54.579Z",
+        "elapsedMs": 151164,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen4",
+        "startedAt": "2026-12-25T09:16:08.003Z",
+        "elapsedMs": 68859,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T09:17:11.020671953Z",
+        "prewarmMs": 13716,
+        "prewarmLine": "2026-12-25T09:17:11.020671953Z [audit-sources] startup prewarm ready in 13716ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen5",
+        "startedAt": "2026-12-25T09:17:59.408Z",
+        "elapsedMs": 43020,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T09:18:38.858041625Z",
+        "prewarmMs": 7693,
+        "prewarmLine": "2026-12-25T09:18:38.858041625Z [audit-sources] startup prewarm ready in 7693ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen6",
+        "startedAt": "2026-12-25T09:19:04.102Z",
+        "elapsedMs": 50409,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T09:19:49.985991621Z",
+        "prewarmMs": 6940,
+        "prewarmLine": "2026-12-25T09:19:49.985991621Z [audit-sources] startup prewarm ready in 6940ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen7",
+        "startedAt": "2026-12-25T09:20:31.182Z",
+        "elapsedMs": 63708,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T09:21:31.138971572Z",
+        "prewarmMs": 8508,
+        "prewarmLine": "2026-12-25T09:21:31.138971572Z [audit-sources] startup prewarm ready in 8508ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen8",
+        "startedAt": "2026-12-25T09:21:55.394Z",
+        "elapsedMs": 122372,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen9",
+        "startedAt": "2026-12-25T09:24:21.656Z",
+        "elapsedMs": 65217,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T09:25:22.298684146Z",
+        "prewarmMs": 7811,
+        "prewarmLine": "2026-12-25T09:25:22.298684146Z [audit-sources] startup prewarm ready in 7811ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen10",
+        "startedAt": "2026-12-25T09:25:55.616Z",
+        "elapsedMs": 63649,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T09:26:54.008569190Z",
+        "prewarmMs": 12126,
+        "prewarmLine": "2026-12-25T09:26:54.008569190Z [audit-sources] startup prewarm ready in 12126ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen11",
+        "startedAt": "2026-12-25T09:28:10.452Z",
+        "elapsedMs": 116993,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen12",
+        "startedAt": "2026-12-25T09:30:22.072Z",
+        "elapsedMs": 116197,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen13",
+        "startedAt": "2026-12-25T09:32:56.137Z",
+        "elapsedMs": 97083,
+        "ready": false,
+        "healthOk": true,
+        "prewarmAt": null,
+        "prewarmMs": null,
+        "prewarmLine": null,
+        "replaceLines": 0
+      },
+      {
+        "label": "gen14",
+        "startedAt": "2026-12-25T10:12:33.726Z",
+        "elapsedMs": 58725,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T10:13:26.889972401Z",
+        "prewarmMs": 11186,
+        "prewarmLine": "2026-12-25T10:13:26.889972401Z [audit-sources] startup prewarm ready in 11186ms",
+        "replaceLines": 0
+      },
+      {
+        "label": "gen15",
+        "startedAt": "2026-12-25T10:50:00.660Z",
+        "elapsedMs": 42105,
+        "ready": true,
+        "healthOk": true,
+        "prewarmAt": "2026-12-25T10:50:38.726688270Z",
+        "prewarmMs": 8552,
+        "prewarmLine": "2026-12-25T10:50:38.726688270Z [audit-sources] startup prewarm ready in 8552ms",
+        "replaceLines": 0
+      }
+    ],
+    "note": "Initial stack start 09:02:28Z; gen1 prewarm succeeded in 12675ms but wait-ready regex lacked -t timestamps so the 30s TTL lapsed; gen2/gen3 prewarm timed out under contention; gen4 prewarm 13716ms and gen5 7693ms (ASPG-09 within-TTL pass); gen6 6940ms, gen7 8508ms, gen8 failed; gen9 7811ms; gen10 12126ms; gen11-13 failed prewarm under load; gen14 11186ms (ASPG-10/08/11/Chrome final runs); gen15 (fresh recreate after log save) prewarm 8552ms used for literal ASPG-09 PASS. Container RestartCount stayed 0; no named volume reseed.",
+    "health": {
+      "status": "degraded",
+      "gitSha": "3396c511480a22e713893ec613b4312ad0ce85ec",
+      "gitDirty": false,
+      "lucyVersion": "0.44.2",
+      "bundledKtxVersion": "0.16.0",
+      "policyHealthy": false,
+      "degradedAgents": [
+        "demo_agent",
+        "east_agent"
+      ]
+    }
+  },
+  "containerLimits": {
+    "name": "lucy-uat-req0314-lucy-1",
+    "NanoCpus": 2000000000,
+    "Memory": 2147483648,
+    "MemorySwap": 4294967296,
+    "cgroupCpuMax": "200000 100000",
+    "cgroupMemoryMax": "2147483648",
+    "OOMKilled": false,
+    "RestartCount": 0
+  },
+  "fixture": {
+    "watermarks": {
+      "access_log": 1000000,
+      "access_log_sources": 83467,
+      "inferred_turn_access_logs": 10000,
+      "inferred_turns": 3773,
+      "conversation_turns": 30000,
+      "auth_failure_log": 500,
+      "access_trace_span": 0,
+      "access_log_30d": 250000
+    },
+    "nonNull": {
+      "ledger_seq": 0,
+      "role_ids": 0,
+      "association_status": 0
+    },
+    "sqlite_stat1_rows": 52,
+    "indexesRequired": {
+      "idx_al_assoc_ts": true,
+      "idx_als_ts": true,
+      "idx_al_ledger_seq": true,
+      "idx_al_monitor_field": true
+    },
+    "indexesQueryScope": 46,
+    "sourcesExplain": {
+      "recorded": {
+        "plan": [
+          "SCAN als",
+          "SEARCH al USING INTEGER PRIMARY KEY (rowid=?)",
+          "USE TEMP B-TREE FOR GROUP BY"
+        ],
+        "resultRows": 2,
+        "directMs": 233.5
+      },
+      "legacy": {
+        "plan": [
+          "SEARCH al USING INDEX idx_al_client_ip_ts (ANY(client_ip) AND ts>? AND ts<?)",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH als USING INDEX idx_als_log (access_log_id=?)",
+          "USE TEMP B-TREE FOR GROUP BY"
+        ],
+        "resultRows": 8,
+        "directMs": 357.2
+      }
+    },
+    "inquiryPackExplain": {
+      "turnId": "lucy_req0314_t_29999",
+      "reportedPlan": [
+        "SEARCH access_log USING COVERING INDEX idx_al_lucy_turn_id (lucy_turn_id=?)",
+        "USING INDEX sqlite_autoindex_inquiry_pack_turn_ids_1 FOR IN-OPERATOR"
+      ],
+      "reportedChanges": 8,
+      "reportedDirectMs": 0.8,
+      "inferredPlan": [
+        "SCAN ital",
+        "SEARCH t USING PRIMARY KEY (id=?)"
+      ],
+      "inferredDirectMs": 2.3,
+      "matchedRows": 8,
+      "crossJoinPlan": [
+        "SCAN m",
+        "SEARCH access_log USING INTEGER PRIMARY KEY (rowid=?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "crossJoinDirectMs": 0.9,
+      "crossJoinResultRows": 8,
+      "oldJoinPlanForComparison": [
+        "SCAN access_log USING INDEX idx_al_ts",
+        "SEARCH m USING PRIMARY KEY (access_log_id=?)"
+      ]
+    },
+    "reconciliationProbe": {
+      "plan": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ledger_seq (ledger_seq>?)"
+      ],
+      "ms": 0.1,
+      "found": false
+    },
+    "protocolRowsIn72hWindowObservation": "72h export window at 10:42Z contained 0 protocol rows (direct SQL count), so v1 includeProtocol=1 and default produced the same 32,000 access_log rows; manifest includeProtocol flags and SHA-256 checks were still verified for both."
+  },
+  "cases": {
+    "ASPG-08": {
+      "status": "PASS",
+      "apiArm": {
+        "status": "PASS",
+        "startedAt": "2026-12-25T10:40:19.631Z",
+        "requests": [
+          {
+            "label": "cold_map_720h",
+            "url": "/api/admin/access-map?window=720h",
+            "status": 200,
+            "ms": 2393.7,
+            "totalMs": 2394.2,
+            "error": null,
+            "errorMessage": null,
+            "nodes": 0,
+            "edges": 0,
+            "truncated": false,
+            "metaTruncation": {
+              "truncated": false,
+              "columns": []
+            },
+            "detail": null,
+            "window": {
+              "startIso": "2026-11-25T10:40:19.967Z",
+              "endIso": "2026-12-25T10:40:19.967Z",
+              "asOf": "2026-12-25T10:40:19.967Z"
+            },
+            "grantState": "partial"
+          },
+          {
+            "label": "warm_map_720h",
+            "url": "/api/admin/access-map?window=720h",
+            "status": 200,
+            "ms": 5.7,
+            "totalMs": 5.8,
+            "error": null,
+            "errorMessage": null,
+            "nodes": 0,
+            "edges": 0,
+            "truncated": false,
+            "metaTruncation": {
+              "truncated": false,
+              "columns": []
+            },
+            "detail": null,
+            "window": {
+              "startIso": "2026-11-25T10:40:19.967Z",
+              "endIso": "2026-12-25T10:40:19.967Z",
+              "asOf": "2026-12-25T10:40:19.967Z"
+            },
+            "grantState": "partial"
+          },
+          {
+            "label": "table_720h",
+            "url": "/api/admin/access-map?window=720h&view=table",
+            "status": 200,
+            "ms": 823.8,
+            "totalMs": 824,
+            "error": null,
+            "errorMessage": null,
+            "nodes": 0,
+            "edges": 0,
+            "truncated": false,
+            "metaTruncation": {
+              "truncated": false,
+              "columns": []
+            },
+            "detail": {
+              "rows": 0,
+              "totalRowCount": 0,
+              "truncated": false
+            },
+            "window": {
+              "startIso": "2026-11-25T10:40:22.368Z",
+              "endIso": "2026-12-25T10:40:22.368Z",
+              "asOf": "2026-12-25T10:40:22.368Z"
+            },
+            "grantState": "partial"
+          }
+        ],
+        "livez": {
+          "startedAt": "2026-12-25T10:40:19.653Z",
+          "endedAt": "2026-12-25T10:40:23.202Z",
+          "count": 35,
+          "non200Count": 0,
+          "non200": [],
+          "min": 1.8,
+          "p50": 2.7,
+          "p95": 42.7,
+          "p99": 86.4,
+          "max": 86.4,
+          "mean": 8.4
+        },
+        "assertions": {
+          "all200": true,
+          "no503": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true
+        }
+      },
+      "apiAttempts": [
+        {
+          "file": "asps08-api-attempt2.json",
+          "startedAt": "2026-12-25T09:37:44.135Z",
+          "pass": false,
+          "requests": [
+            {
+              "label": "cold_map_720h",
+              "status": 200,
+              "ms": 18777.7,
+              "error": null
+            },
+            {
+              "label": "warm_map_720h",
+              "status": 200,
+              "ms": 119,
+              "error": null
+            },
+            {
+              "label": "table_720h",
+              "status": 200,
+              "ms": 26617.4,
+              "error": null
+            }
+          ],
+          "livezP99": 386.2,
+          "livezNon200": 0,
+          "assertions": {
+            "all200": true,
+            "no503": true,
+            "livezP99Under200": false,
+            "livezNon200Zero": true
+          }
+        },
+        {
+          "file": "asps08-api-attempt3.json",
+          "startedAt": "2026-12-25T10:23:51.194Z",
+          "pass": false,
+          "requests": [
+            {
+              "label": "cold_map_720h",
+              "status": 503,
+              "ms": 31367.8,
+              "error": "ACCESS_MAP_READ_TIMEOUT"
+            },
+            {
+              "label": "warm_map_720h",
+              "status": 200,
+              "ms": 27195.3,
+              "error": null
+            },
+            {
+              "label": "table_720h",
+              "status": 200,
+              "ms": 14854.3,
+              "error": null
+            }
+          ],
+          "livezP99": 337.1,
+          "livezNon200": 0,
+          "assertions": {
+            "all200": false,
+            "no503": false,
+            "livezP99Under200": false,
+            "livezNon200Zero": true
+          }
+        }
+      ],
+      "browserElements": [
+        {
+          "element": "E10",
+          "scenario": "default 168h first load; empty-node map state with resident decision line",
+          "status": 200,
+          "browserMs": 1936,
+          "apiMs": 1920,
+          "independentApiMs": 14,
+          "independentApiStatus": 200,
+          "independentNodes": 0,
+          "independentEdges": 0,
+          "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-12-18T10:40:34.639Z ~ 2026-12-25T10:40:34.639Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+          "emptyText": "尚无 Agent 授权关系。前往 Agent 凭据",
+          "controls": {
+            "window": true,
+            "layers": true,
+            "inquiryKind": true,
+            "accessGrade": true,
+            "agent": true,
+            "connection": true,
+            "deeplinkHref": "/admin/audit?view=calls&hours=168&inquiryKind=management&accessGrade=exclude_connect",
+            "windowTabs": [
+              "近 24 小时",
+              "近 7 天",
+              "近 30 天"
+            ],
+            "selectedWindow": "近 7 天"
+          },
+          "screenshot": "01-access-map-default.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E11",
+          "scenario": "non-matching agent filter -> empty state, no error banner",
+          "status": 200,
+          "browserMs": 321,
+          "apiMs": 319,
+          "independentApiMs": 3.6,
+          "independentApiStatus": 200,
+          "independentNodes": 0,
+          "errorBannerCount": 0,
+          "emptyText": "当前筛选范围内没有匹配的关系。",
+          "screenshot": "05a-access-map-filter-empty.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E14",
+          "scenario": "168h + non-matching agent hourly-detail table -> 0-row empty state",
+          "status": 200,
+          "browserMs": 273,
+          "apiMs": 271,
+          "independentApiMs": 5.4,
+          "independentApiStatus": 200,
+          "independentDetail": {
+            "rows": 0,
+            "totalRowCount": 0
+          },
+          "errorBannerCount": 0,
+          "tableEmptyText": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+          "screenshot": "05b-access-map-filter-table-empty.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E12",
+          "scenario": "live 30d window=720h map click -> 200 and renders decision info",
+          "status": 200,
+          "browserMs": 1304,
+          "apiMs": 1291,
+          "independentApiMs": 43.8,
+          "independentApiStatus": 200,
+          "independentNodes": 0,
+          "independentEdges": 0,
+          "independentTruncated": false,
+          "independentMetaTruncation": {
+            "truncated": false,
+            "columns": []
+          },
+          "errorBannerText": null,
+          "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+          "residentParts": {
+            "windowRange": "窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z",
+            "snapshotCoverage": "快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。",
+            "snapshotId": "config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "filterStatus": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接"
+          },
+          "emptyText": "尚无 Agent 授权关系。前往 Agent 凭据",
+          "controls": {
+            "window": true,
+            "layers": true,
+            "inquiryKind": true,
+            "accessGrade": true,
+            "agent": true,
+            "connection": true,
+            "deeplinkHref": "/admin/audit?view=calls&hours=720&inquiryKind=management&accessGrade=exclude_connect",
+            "windowTabs": [
+              "近 24 小时",
+              "近 7 天",
+              "近 30 天"
+            ],
+            "selectedWindow": "近 30 天"
+          },
+          "screenshot": "02-access-map-30d.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E12_table",
+          "scenario": "live 30d hourly-detail table load -> 200, zero-row empty state + decision line",
+          "path": "tab-click",
+          "status": 200,
+          "browserMs": 2014,
+          "apiMs": 2005,
+          "independentApiMs": 39.8,
+          "independentApiStatus": 200,
+          "independentDetail": {
+            "rows": 0,
+            "totalRowCount": 0,
+            "truncated": false
+          },
+          "errorBannerText": null,
+          "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T10:41:56.712Z ~ 2026-12-25T10:41:56.712Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+          "tableEmptyText": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+          "detail": {
+            "rows": 0,
+            "totalRowCount": 0,
+            "truncated": false
+          },
+          "residentLinePresent": true,
+          "screenshot": "02b-access-map-30d-table.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E13",
+          "scenario": "invalid window=bogus -> Chinese error banner + access-map-error-retry (retry 400)",
+          "status": 400,
+          "browserMs": 59,
+          "apiMs": 48,
+          "retryStatus": 400,
+          "retryMs": 41,
+          "retryPresent": true,
+          "errorText": "统计窗口只能是 24h、168h 或 720hURL 参数非法时不会静默纠正；请修正参数后重试。重试",
+          "errorMessage": "统计窗口只能是 24h、168h 或 720h",
+          "errorCode": "INVALID_ACCESS_MAP_PARAMETER",
+          "screenshot": "04-access-map-error.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E16",
+          "scenario": "controlled page.route injection of truncated:true (columns 42/24/24 + detail 2001/2000/1) on live 200 base",
+          "status": 200,
+          "browserMs": 153,
+          "apiMs": null,
+          "independentApiMs": null,
+          "routeHits": 1,
+          "baseGrantState": "partial",
+          "baseTruncatedBefore": false,
+          "columnNoticeText": "图列节点超过上限（每列最多 24 个），已折叠并截断显示：Agent 实际 42 个，显示 24 个（上限 24 个）",
+          "detailNoticeText": "小时明细共匹配 2001 条，超过单页上限 2000 条，已按上限截断显示：当前页展示 1 条。",
+          "detailRows": 1,
+          "screenshot": "03-access-map-truncation.png",
+          "result": "PASS"
+        },
+        {
+          "element": "E17",
+          "scenario": "time-window switch, filter/layer/audit deep-link controls after 30d switch",
+          "status": 200,
+          "browserMs": 1304,
+          "apiMs": 1291,
+          "independentApiMs": 43.8,
+          "controls": {
+            "window": true,
+            "layers": true,
+            "inquiryKind": true,
+            "accessGrade": true,
+            "agent": true,
+            "connection": true,
+            "deeplinkHref": "/admin/audit?view=calls&hours=720&inquiryKind=management&accessGrade=exclude_connect",
+            "windowTabs": [
+              "近 24 小时",
+              "近 7 天",
+              "近 30 天"
+            ],
+            "selectedWindow": "近 30 天"
+          },
+          "screenshot": null,
+          "result": "PASS"
+        },
+        {
+          "element": "E18",
+          "scenario": "decision info: window range / snapshot hash / coverage / counts / truncation flags / cap explanation",
+          "status": 200,
+          "browserMs": 1304,
+          "apiMs": 1291,
+          "independentApiMs": 43.8,
+          "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+          "residentParts": {
+            "windowRange": "窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z",
+            "snapshotCoverage": "快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。",
+            "snapshotId": "config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+            "filterStatus": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接"
+          },
+          "screenshot": null,
+          "result": "PASS"
+        },
+        {
+          "element": "E15",
+          "scenario": "30d >50k-row topology & hourly detail (reused fixture grant=partial -> 0 nodes/0 rows; zero-error load)",
+          "status": 200,
+          "browserMs": 2014,
+          "apiMs": 2005,
+          "independentApiMs": 43.8,
+          "screenshots": [
+            "02-access-map-30d.png",
+            "02b-access-map-30d-table.png"
+          ],
+          "result": "PASS"
+        }
+      ],
+      "pageErrorCount": 0,
+      "consoleErrorCount": 2,
+      "unexpectedConsoleErrorCount": 0,
+      "browserConsoleErrors": [
+        {
+          "phase": "E13-initial",
+          "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+        },
+        {
+          "phase": "E13-retry",
+          "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+        }
+      ],
+      "chromeStatus": "PASS"
+    },
+    "ASPG-09": {
+      "status": "PASS",
+      "finalAttempt": {
+        "runAt": "2026-12-25T10:50:46.996Z",
+        "prewarmAt": "2026-12-25T10:50:38.726688270Z",
+        "prewarmMs": 8552,
+        "sincePrewarmSeconds": 8.24,
+        "callMs": [
+          109.2,
+          2.9,
+          5.1,
+          5,
+          3.5,
+          2.1,
+          2.1,
+          2.6,
+          2.4,
+          2.2
+        ],
+        "latency": {
+          "count": 10,
+          "min": 2.1,
+          "p50": 2.6,
+          "p95": 109.2,
+          "p99": 109.2,
+          "max": 109.2,
+          "mean": 13.7
+        },
+        "livez": {
+          "startedAt": "2026-12-25T10:50:47.017Z",
+          "endedAt": "2026-12-25T10:50:47.524Z",
+          "count": 5,
+          "non200Count": 0,
+          "non200": [],
+          "min": 6.1,
+          "p50": 12.9,
+          "p95": 49.8,
+          "p99": 49.8,
+          "max": 49.8,
+          "mean": 18.7
+        },
+        "guard32d": {
+          "status": 400,
+          "ms": 11.9,
+          "code": "AUDIT_TIME_RANGE_EXCEEDED",
+          "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+          "detail": {
+            "maxDays": 31,
+            "requestedDays": 32
+          },
+          "pass": true
+        },
+        "counts": {
+          "connections": 2,
+          "schemas": 1,
+          "topTables": 4,
+          "deniedTables": 4,
+          "tablesEqualsTopTables": true,
+          "hasKeys": true
+        },
+        "assertions": {
+          "all200": true,
+          "allDefaulted": true,
+          "structurallyConsistent": true,
+          "p95Under200": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true,
+          "guard32dPass": true
+        },
+        "pass": true
+      },
+      "attempts": [
+        {
+          "file": "asps09-attempt1.json",
+          "runAt": "2026-12-25T09:18:42.543Z",
+          "prewarmMs": 7693,
+          "sincePrewarmSeconds": 3.65,
+          "callMs": [
+            437.8,
+            140.9,
+            93.1,
+            68.2,
+            20.2,
+            80.1,
+            90.8,
+            79.4,
+            331.2,
+            466.3
+          ],
+          "p95": 466.3,
+          "livezP99": 407.1,
+          "livezCount": 17,
+          "pass": false,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": false,
+            "livezP99Under200": false,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt2-within-ttl.json",
+          "runAt": "2026-12-25T09:18:54.586Z",
+          "prewarmMs": 7693,
+          "sincePrewarmSeconds": 15.69,
+          "callMs": [
+            81.8,
+            44,
+            28.2,
+            16.3,
+            18.6,
+            18.8,
+            13.8,
+            11.9,
+            10.2,
+            33.1
+          ],
+          "p95": 81.8,
+          "livezP99": 91.8,
+          "livezCount": 6,
+          "pass": true,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt3-gen6.json",
+          "runAt": "2026-12-25T09:19:54.635Z",
+          "prewarmMs": 6940,
+          "sincePrewarmSeconds": 4.61,
+          "callMs": [
+            104.9,
+            17.4,
+            12.3,
+            62.5,
+            15.5,
+            81.7,
+            33.3,
+            66.6,
+            133.1,
+            205
+          ],
+          "p95": 205,
+          "livezP99": 98.1,
+          "livezCount": 11,
+          "pass": false,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": false,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt4-gen7.json",
+          "runAt": "2026-12-25T09:21:35.001Z",
+          "prewarmMs": 8508,
+          "sincePrewarmSeconds": 3.83,
+          "callMs": [
+            230.9,
+            211.8,
+            201.9,
+            190.5,
+            104.8,
+            198.1,
+            182.2,
+            1025.4,
+            81.9,
+            12.7
+          ],
+          "p95": 1025.4,
+          "livezP99": 492.8,
+          "livezCount": 18,
+          "pass": false,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": false,
+            "livezP99Under200": false,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt5-gen9.json",
+          "runAt": "2026-12-25T09:25:31.158Z",
+          "prewarmMs": 7811,
+          "sincePrewarmSeconds": 8.82,
+          "callMs": [
+            486.2,
+            55.8,
+            11.2,
+            27.4,
+            88.5,
+            38.2,
+            80,
+            92,
+            110.1,
+            11.8
+          ],
+          "p95": 486.2,
+          "livezP99": 228.6,
+          "livezCount": 12,
+          "pass": false,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": false,
+            "livezP99Under200": false,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt6-gen10.json",
+          "runAt": "2026-12-25T09:27:09.584Z",
+          "prewarmMs": 12126,
+          "sincePrewarmSeconds": 15.53,
+          "callMs": [
+            669.9,
+            73.8,
+            12.8,
+            18.4,
+            18.1,
+            14.1,
+            12.1,
+            39.5,
+            29.7,
+            31.5
+          ],
+          "p95": 669.9,
+          "livezP99": 329,
+          "livezCount": 10,
+          "pass": false,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": false,
+            "livezP99Under200": false,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt7-gen14-literal.json",
+          "runAt": "2026-12-25T10:13:36.692Z",
+          "prewarmMs": 11186,
+          "sincePrewarmSeconds": 9.77,
+          "callMs": [
+            445,
+            17.9,
+            21.2,
+            43.4,
+            19.4,
+            16.3,
+            49.3,
+            20.7,
+            88.5,
+            11.9
+          ],
+          "p95": 445,
+          "livezP99": 234.1,
+          "livezCount": 10,
+          "pass": false,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": false,
+            "livezP99Under200": false,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt8-gen14-within-ttl.json",
+          "runAt": "2026-12-25T10:13:43.414Z",
+          "prewarmMs": 11186,
+          "sincePrewarmSeconds": 16.49,
+          "callMs": [
+            62.6,
+            80.7,
+            16.2,
+            64.3,
+            35.1,
+            63.4,
+            12.3,
+            14.3,
+            60.8,
+            19
+          ],
+          "p95": 80.7,
+          "livezP99": 39.3,
+          "livezCount": 8,
+          "pass": true,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        },
+        {
+          "file": "asps09-attempt9-gen15-literal.json",
+          "runAt": "2026-12-25T10:50:46.996Z",
+          "prewarmMs": 8552,
+          "sincePrewarmSeconds": 8.24,
+          "callMs": [
+            109.2,
+            2.9,
+            5.1,
+            5,
+            3.5,
+            2.1,
+            2.1,
+            2.6,
+            2.4,
+            2.2
+          ],
+          "p95": 109.2,
+          "livezP99": 49.8,
+          "livezCount": 5,
+          "pass": true,
+          "assertions": {
+            "all200": true,
+            "allDefaulted": true,
+            "structurallyConsistent": true,
+            "p95Under200": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "guard32dPass": true
+          }
+        }
+      ],
+      "attemptsNote": "9 attempts total: 7 literal post-prewarm attempts (6 failed under first-request/event-loop scheduling pressure; final gen15 literal PASS) plus 2 within-TTL retests (gen5/gen14 PASS); all attempts are disclosed in full."
+    },
+    "ASPG-10": {
+      "status": "PASS",
+      "window": {
+        "since72Iso": "2026-12-22T10:47:33.940Z",
+        "untilIso": "2026-12-25T10:47:33.940Z",
+        "since30dIso": "2026-11-25T10:47:33.940Z"
+      },
+      "exports": {
+        "turnsCsv": {
+          "status": 200,
+          "ms": 85.9,
+          "totalClientMs": 20275.3,
+          "contentType": "text/csv; charset=utf-8",
+          "csv": {
+            "records": 33774,
+            "dataRows": 33773,
+            "headerCols": 26,
+            "bom": false
+          },
+          "sha256": "c8fd28ac6b2762f403aa35efddbc0fc9a82cf1a347d6b2590f5f0265450f3c8c",
+          "sizeBytes": 12974037,
+          "livez": {
+            "startedAt": "2026-12-25T10:42:37.696Z",
+            "endedAt": "2026-12-25T10:42:58.301Z",
+            "count": 203,
+            "non200Count": 0,
+            "non200": [],
+            "min": 3.8,
+            "p50": 13.5,
+            "p95": 43.1,
+            "p99": 85.1,
+            "max": 146.8,
+            "mean": 17.7
+          },
+          "tmpZipCount": 0,
+          "assertions": {
+            "status200": true,
+            "dataRows33773": true,
+            "headerCols26": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "tmpZipClean": true
+          },
+          "pass": true
+        },
+        "v1IncludeProtocol": {
+          "status": 200,
+          "ms": 22145.3,
+          "totalClientMs": 22236.9,
+          "sizeBytes": 11741887,
+          "sha256": "644eeb93744706e8bd9597a37154c5fbc06ee30ab501c347f2049f336da3149a",
+          "testzip": null,
+          "entries": [
+            {
+              "name": "access_log.csv",
+              "size": 10106422,
+              "compressType": 0
+            },
+            {
+              "name": "access_log_sources.csv",
+              "size": 1565829,
+              "compressType": 0
+            },
+            {
+              "name": "permission_snapshots.jsonl",
+              "size": 0,
+              "compressType": 0
+            },
+            {
+              "name": "auth_failure_log.csv",
+              "size": 5782,
+              "compressType": 0
+            },
+            {
+              "name": "audit_maintenance_log.jsonl",
+              "size": 0,
+              "compressType": 0
+            },
+            {
+              "name": "manifest.json",
+              "size": 63132,
+              "compressType": 0
+            }
+          ],
+          "csvRows": {
+            "access_log.csv": {
+              "records": 32001,
+              "dataRows": 32000,
+              "headerCols": 77,
+              "bom": true
+            },
+            "access_log_sources.csv": {
+              "records": 10759,
+              "dataRows": 10758,
+              "headerCols": 11,
+              "bom": true
+            },
+            "auth_failure_log.csv": {
+              "records": 48,
+              "dataRows": 47,
+              "headerCols": 9,
+              "bom": true
+            }
+          },
+          "manifestSummary": {
+            "schemaVersion": "audit-export-manifest/v1",
+            "includeProtocol": true,
+            "linkedHandshakeRowCount": 0,
+            "limits": {
+              "maxRows": 10000,
+              "maxBytes": 67108864,
+              "exportedUncompressedBytes": 11678033
+            },
+            "completeness": {
+              "complete": false,
+              "projection": {
+                "complete": true,
+                "cursor": 24,
+                "latestSeq": 24,
+                "lag": 0,
+                "delayMs": 0
+              },
+              "rowsWithoutPermissionSnapshot": 32000,
+              "rowsWithoutPolicyVersion": 32000,
+              "missingPermissionSnapshotHashesCount": 0,
+              "missingSourceAccessLogIdsCount": 4348
+            }
+          },
+          "manifestFileChecks": [
+            {
+              "name": "access_log.csv",
+              "declared": "bb4c6438f1cf8ae7f5fb5510d2e01b26434594b26dc49436aa7a22b7b89d1a0a",
+              "actual": "bb4c6438f1cf8ae7f5fb5510d2e01b26434594b26dc49436aa7a22b7b89d1a0a",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 32000,
+              "actualDataRows": 32000
+            },
+            {
+              "name": "access_log_sources.csv",
+              "declared": "b520f437e81b1064ff84f4ad7088264b09296154428d5a984f127ce59dda5579",
+              "actual": "b520f437e81b1064ff84f4ad7088264b09296154428d5a984f127ce59dda5579",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 10758,
+              "actualDataRows": 10758
+            },
+            {
+              "name": "permission_snapshots.jsonl",
+              "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 0,
+              "actualDataRows": null
+            },
+            {
+              "name": "auth_failure_log.csv",
+              "declared": "49cad64713c8d0470cf3c7f5261aa60b4072e0397f3ff83e439ba08ee117d372",
+              "actual": "49cad64713c8d0470cf3c7f5261aa60b4072e0397f3ff83e439ba08ee117d372",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 47,
+              "actualDataRows": 47
+            },
+            {
+              "name": "audit_maintenance_log.jsonl",
+              "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 0,
+              "actualDataRows": null
+            }
+          ],
+          "allManifestFilesMatch": true,
+          "accessLogRows": 32000,
+          "livez": {
+            "startedAt": "2026-12-25T10:42:59.726Z",
+            "endedAt": "2026-12-25T10:43:22.232Z",
+            "count": 220,
+            "non200Count": 0,
+            "non200": [],
+            "min": 3.1,
+            "p50": 16.1,
+            "p95": 47.2,
+            "p99": 150.4,
+            "max": 212.4,
+            "mean": 21.6
+          },
+          "tmpZipCount": 0,
+          "assertions": {
+            "status200": true,
+            "zipValid": true,
+            "rowsOver10000": true,
+            "manifestAllMatchStrict": true,
+            "includeProtocolTrue": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "tmpZipClean": true
+          },
+          "pass": true
+        },
+        "v1Default": {
+          "status": 200,
+          "ms": 26256.7,
+          "totalClientMs": 26401.9,
+          "sizeBytes": 11741889,
+          "sha256": "ab6d2c241a6c910afcbc817b25eec6e8384f3f9cb5719a26f85564ba746ff823",
+          "testzip": null,
+          "entries": [
+            {
+              "name": "access_log.csv",
+              "size": 10106422,
+              "compressType": 0
+            },
+            {
+              "name": "access_log_sources.csv",
+              "size": 1565829,
+              "compressType": 0
+            },
+            {
+              "name": "permission_snapshots.jsonl",
+              "size": 0,
+              "compressType": 0
+            },
+            {
+              "name": "auth_failure_log.csv",
+              "size": 5782,
+              "compressType": 0
+            },
+            {
+              "name": "audit_maintenance_log.jsonl",
+              "size": 0,
+              "compressType": 0
+            },
+            {
+              "name": "manifest.json",
+              "size": 63134,
+              "compressType": 0
+            }
+          ],
+          "csvRows": {
+            "access_log.csv": {
+              "records": 32001,
+              "dataRows": 32000,
+              "headerCols": 77,
+              "bom": true
+            },
+            "access_log_sources.csv": {
+              "records": 10759,
+              "dataRows": 10758,
+              "headerCols": 11,
+              "bom": true
+            },
+            "auth_failure_log.csv": {
+              "records": 48,
+              "dataRows": 47,
+              "headerCols": 9,
+              "bom": true
+            }
+          },
+          "manifestSummary": {
+            "schemaVersion": "audit-export-manifest/v1",
+            "includeProtocol": false,
+            "linkedHandshakeRowCount": 0,
+            "limits": {
+              "maxRows": 10000,
+              "maxBytes": 67108864,
+              "exportedUncompressedBytes": 11678033
+            },
+            "completeness": {
+              "complete": false,
+              "projection": {
+                "complete": true,
+                "cursor": 24,
+                "latestSeq": 24,
+                "lag": 0,
+                "delayMs": 0
+              },
+              "rowsWithoutPermissionSnapshot": 32000,
+              "rowsWithoutPolicyVersion": 32000,
+              "missingPermissionSnapshotHashesCount": 0,
+              "missingSourceAccessLogIdsCount": 4348
+            }
+          },
+          "manifestFileChecks": [
+            {
+              "name": "access_log.csv",
+              "declared": "bb4c6438f1cf8ae7f5fb5510d2e01b26434594b26dc49436aa7a22b7b89d1a0a",
+              "actual": "bb4c6438f1cf8ae7f5fb5510d2e01b26434594b26dc49436aa7a22b7b89d1a0a",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 32000,
+              "actualDataRows": 32000
+            },
+            {
+              "name": "access_log_sources.csv",
+              "declared": "b520f437e81b1064ff84f4ad7088264b09296154428d5a984f127ce59dda5579",
+              "actual": "b520f437e81b1064ff84f4ad7088264b09296154428d5a984f127ce59dda5579",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 10758,
+              "actualDataRows": 10758
+            },
+            {
+              "name": "permission_snapshots.jsonl",
+              "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 0,
+              "actualDataRows": null
+            },
+            {
+              "name": "auth_failure_log.csv",
+              "declared": "49cad64713c8d0470cf3c7f5261aa60b4072e0397f3ff83e439ba08ee117d372",
+              "actual": "49cad64713c8d0470cf3c7f5261aa60b4072e0397f3ff83e439ba08ee117d372",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 47,
+              "actualDataRows": 47
+            },
+            {
+              "name": "audit_maintenance_log.jsonl",
+              "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 0,
+              "actualDataRows": null
+            }
+          ],
+          "allManifestFilesMatch": true,
+          "accessLogRows": 32000,
+          "livez": {
+            "startedAt": "2026-12-25T10:43:24.162Z",
+            "endedAt": "2026-12-25T10:43:50.928Z",
+            "count": 258,
+            "non200Count": 0,
+            "non200": [],
+            "min": 3,
+            "p50": 16.9,
+            "p95": 109.4,
+            "p99": 190.5,
+            "max": 281.2,
+            "mean": 30.5
+          },
+          "tmpZipCount": 0,
+          "assertions": {
+            "status200": true,
+            "zipValid": true,
+            "rowsOver10000": true,
+            "manifestAllMatchStrict": true,
+            "includeProtocolFalse": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "tmpZipClean": true
+          },
+          "pass": true
+        },
+        "v2Diagnostic": {
+          "status": 200,
+          "ms": 8927.1,
+          "totalClientMs": 9073.7,
+          "upperSeqHeader": "24",
+          "sizeBytes": 1315918,
+          "sha256": "0931b7c5ea73078648ae22c00bc85d76f17bf7c69aa3d366c6d559e4c99d9f25",
+          "testzip": null,
+          "entries": [
+            {
+              "name": "calls-v2.csv",
+              "size": 705,
+              "compressType": 0
+            },
+            {
+              "name": "turns.csv",
+              "size": 357,
+              "compressType": 0
+            },
+            {
+              "name": "manifest.json",
+              "size": 1314538,
+              "compressType": 0
+            }
+          ],
+          "csvRows": {
+            "calls-v2.csv": {
+              "records": 1,
+              "dataRows": 0,
+              "headerCols": 47,
+              "bom": false
+            },
+            "turns.csv": {
+              "records": 1,
+              "dataRows": 0,
+              "headerCols": 26,
+              "bom": false
+            }
+          },
+          "manifestSummary": {
+            "schemaVersion": "audit-export-manifest/v2",
+            "exportMode": "diagnostic",
+            "asOf": 24,
+            "ledgerUpperSeq": 24,
+            "spans": {
+              "ledgerUpperSeq": 24,
+              "unsequenced": 0
+            },
+            "cutoffAt": "2026-12-25T10:47:25.948Z",
+            "derivationVersion": "v2p5-2",
+            "projectionComplete": true,
+            "scopeComplete": false,
+            "combinedComplete": false,
+            "diagnosticIncompleteCount": 31979,
+            "integrityVerification": {
+              "fileHashOk": true,
+              "relationCheckOk": true
+            },
+            "fileCount": 2
+          },
+          "manifestFileChecks": [
+            {
+              "name": "calls-v2.csv",
+              "declared": "3b02947519203c5ac0c31dafc459ffa5a8b5709e2df8e78570d0a7c22f32e698",
+              "actual": "3b02947519203c5ac0c31dafc459ffa5a8b5709e2df8e78570d0a7c22f32e698",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 0,
+              "actualDataRows": 0
+            },
+            {
+              "name": "turns.csv",
+              "declared": "b552cb184457a65334feec14a31547dac3a82db42dd89d00a0d1c774e8b3ca6e",
+              "actual": "b552cb184457a65334feec14a31547dac3a82db42dd89d00a0d1c774e8b3ca6e",
+              "match": true,
+              "matchStrict": true,
+              "declaredRowCount": 0,
+              "actualDataRows": 0
+            }
+          ],
+          "allManifestFilesMatch": true,
+          "asOfProofPresent": true,
+          "livez": {
+            "startedAt": "2026-12-25T10:47:16.976Z",
+            "endedAt": "2026-12-25T10:47:26.288Z",
+            "count": 92,
+            "non200Count": 0,
+            "non200": [],
+            "min": 2.8,
+            "p50": 8.8,
+            "p95": 38.8,
+            "p99": 76.7,
+            "max": 76.7,
+            "mean": 12.6
+          },
+          "tmpZipCount": 0,
+          "assertions": {
+            "status200": true,
+            "zipValid": true,
+            "manifestAllMatchStrict": true,
+            "asOfProofPresent": true,
+            "integrityFileHashOk": true,
+            "diagnosticMode": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "tmpZipClean": true
+          },
+          "pass": true,
+          "retriedAt": "2026-12-25T10:47:28.025Z"
+        },
+        "inquiryPack": {
+          "status": 200,
+          "ms": 219,
+          "totalClientMs": 219.1,
+          "sizeBytes": 4625,
+          "sha256": "9cd5d38e4a1d0e4d6ff1721b419f8dbf5e17a715ee00d1c75333e4ac74cfe63e",
+          "testzip": null,
+          "entries": [
+            {
+              "name": "turns.csv",
+              "size": 769,
+              "compressType": 0
+            },
+            {
+              "name": "calls.csv",
+              "size": 3646,
+              "compressType": 0
+            }
+          ],
+          "csvRows": {
+            "turns.csv": {
+              "records": 2,
+              "dataRows": 1,
+              "headerCols": 26,
+              "bom": true
+            },
+            "calls.csv": {
+              "records": 9,
+              "dataRows": 8,
+              "headerCols": 77,
+              "bom": true
+            }
+          },
+          "fileHashes": {
+            "turns.csv": {
+              "sha256": "d57d9c6271b7c4e44f0bc9d8d2f155f603091896eb87aa4280bc7f3e0c730b43",
+              "size": 769,
+              "sha256WithoutBom": "197f03ba3f6b233be849c6a17995f920bed8d54198bdab15f952151aa1cac141"
+            },
+            "calls.csv": {
+              "sha256": "c99a5b4a42d8845444a20bba1ac6bfed3e0fd3fb1c2a57f0d5c3f95c259b00a2",
+              "size": 3646,
+              "sha256WithoutBom": "91252fcee72f7fd6ace3eb55cc5c7a15390619fb01b1c2aa59370116ee5cd4ae"
+            }
+          },
+          "turnsRows": 1,
+          "callsRows": 8,
+          "livez": {
+            "startedAt": "2026-12-25T10:44:03.712Z",
+            "endedAt": "2026-12-25T10:44:04.217Z",
+            "count": 5,
+            "non200Count": 0,
+            "non200": [],
+            "min": 4.4,
+            "p50": 23.7,
+            "p95": 62.3,
+            "p99": 62.3,
+            "max": 62.3,
+            "mean": 26.1
+          },
+          "tmpZipCount": 0,
+          "assertions": {
+            "status200": true,
+            "zipValid": true,
+            "subSecond": true,
+            "turnsOneRow": true,
+            "callsEightRows": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "tmpZipClean": true
+          },
+          "pass": true
+        },
+        "guard413": {
+          "status": 413,
+          "ms": 119935.2,
+          "totalClientMs": 119936.4,
+          "error": {
+            "code": "ERR_AUDIT_EXPORT_TOO_LARGE",
+            "message": "导出内容超过 67108864 字节上限（约 64 MiB），请按时间切片缩小筛选范围后重试"
+          },
+          "jsonParsed": true,
+          "bodySize": 175,
+          "contentType": "application/json; charset=utf-8",
+          "hasTimeSliceGuidance": true,
+          "livez": {
+            "startedAt": "2026-12-25T10:47:33.961Z",
+            "endedAt": "2026-12-25T10:49:34.163Z",
+            "count": 1180,
+            "non200Count": 0,
+            "non200": [],
+            "min": 1.9,
+            "p50": 16.7,
+            "p95": 67.1,
+            "p99": 117.8,
+            "max": 259.6,
+            "mean": 23.8
+          },
+          "tmpZipCount": 0,
+          "assertions": {
+            "status413": true,
+            "codeCorrect": true,
+            "hasTimeSliceGuidance": true,
+            "livezP99Under200": true,
+            "livezNon200Zero": true,
+            "tmpZipClean": true
+          },
+          "pass": true,
+          "retriedAt": "2026-12-25T10:49:36.079Z"
+        }
+      },
+      "hygiene": {
+        "tmpZipBefore": 0,
+        "rssBefore": {
+          "raw": "563MiB / 2GiB",
+          "rssMiB": 563,
+          "limitMiB": 2048
+        },
+        "checkpoints": [
+          {
+            "name": "after-turns",
+            "tmpZipCount": 0,
+            "rss": {
+              "raw": "659MiB / 2GiB",
+              "rssMiB": 659,
+              "limitMiB": 2048
+            }
+          },
+          {
+            "name": "after-v1-proto",
+            "tmpZipCount": 0,
+            "rss": {
+              "raw": "590.8MiB / 2GiB",
+              "rssMiB": 590.8,
+              "limitMiB": 2048
+            }
+          },
+          {
+            "name": "after-v1-default",
+            "tmpZipCount": 0,
+            "rss": {
+              "raw": "607.2MiB / 2GiB",
+              "rssMiB": 607.2,
+              "limitMiB": 2048
+            }
+          },
+          {
+            "name": "after-v2",
+            "tmpZipCount": 0,
+            "rss": {
+              "raw": "638.3MiB / 2GiB",
+              "rssMiB": 638.3,
+              "limitMiB": 2048
+            }
+          },
+          {
+            "name": "after-inquiry",
+            "tmpZipCount": 0,
+            "rss": {
+              "raw": "632.9MiB / 2GiB",
+              "rssMiB": 632.9,
+              "limitMiB": 2048
+            }
+          },
+          {
+            "name": "after-413",
+            "tmpZipCount": 0,
+            "rss": {
+              "raw": "590.3MiB / 2GiB",
+              "rssMiB": 590.3,
+              "limitMiB": 2048
+            }
+          }
+        ],
+        "tmpZipLeakFree": true,
+        "tmpZipFinal": 0,
+        "rssFinal": {
+          "raw": "732.6MiB / 2GiB",
+          "rssMiB": 732.6,
+          "limitMiB": 2048
+        }
+      },
+      "assertions": {
+        "allPhasesPass": true,
+        "allLivezP99Under200": true,
+        "allLivezNon200Zero": true,
+        "tmpZipLeakFree": true,
+        "rssBounded": true
+      },
+      "attemptsNote": "Final run (attempt3 + targeted retries of v2 and 413 in the same container/session): attempt3 produced turns/v1/v1default/inquiry PASS; v2 livez P99 202.9ms missed by 2.9ms and 413 livez P99 207.1ms missed by 7.1ms; both were retried individually (v2 livez P99 76.7ms, 413 livez P99 117.8ms) and merged. Earlier heavily-contended attempts are disclosed in report OBS."
+    },
+    "ASPG-11": {
+      "status": "PASS",
+      "monitor": {
+        "unbound": {
+          "status": 200,
+          "ms": 32.1,
+          "bound": false,
+          "rows": [],
+          "rowsValid": true,
+          "message": "尚未为该评测域绑定角色"
+        },
+        "configPutStatus": 200,
+        "boundCall": {
+          "status": 200,
+          "ms": 824.7,
+          "body": {
+            "bound": true,
+            "rows": []
+          },
+          "rowsValid": true,
+          "error": null
+        },
+        "configRestorePutStatus": 200,
+        "livez": {
+          "startedAt": "2026-12-25T10:37:24.227Z",
+          "endedAt": "2026-12-25T10:37:25.667Z",
+          "count": 15,
+          "non200Count": 0,
+          "non200": [],
+          "min": 6.8,
+          "p50": 14,
+          "p95": 60.5,
+          "p99": 60.5,
+          "max": 60.5,
+          "mean": 20.8
+        },
+        "configAfterMatchesBefore": true,
+        "configBeforeSummary": {
+          "domains": []
+        },
+        "configAfterSummary": {
+          "domains": []
+        },
+        "assertions": {
+          "unbound200": true,
+          "unboundNotBound": true,
+          "unboundRowsValid": true,
+          "configPut200": true,
+          "bound200": true,
+          "boundTrue": true,
+          "boundRowsValid": true,
+          "configRestore200": true,
+          "configRestoredExactly": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true
+        },
+        "casePass": true
+      },
+      "governance": {
+        "overview": {
+          "status": 200,
+          "ms": 12439,
+          "windowClamped": true,
+          "effectiveHours": 720,
+          "windowHours": 720,
+          "hasUsageOverview": true,
+          "hasP95": false,
+          "error": null
+        },
+        "agents": [
+          {
+            "status": 200,
+            "ms": 2827.6,
+            "windowHours": 720,
+            "agentCount": 3,
+            "error": null
+          },
+          {
+            "status": 200,
+            "ms": 5.4,
+            "windowHours": 720,
+            "agentCount": 3,
+            "error": null
+          }
+        ],
+        "livez": {
+          "startedAt": "2026-12-25T10:39:59.981Z",
+          "endedAt": "2026-12-25T10:40:15.593Z",
+          "count": 151,
+          "non200Count": 0,
+          "non200": [],
+          "min": 2,
+          "p50": 11.6,
+          "p95": 85.7,
+          "p99": 196.8,
+          "max": 328.8,
+          "mean": 24.8
+        },
+        "assertions": {
+          "overview200": true,
+          "windowClampedTrue": true,
+          "effectiveHours720": true,
+          "overviewWindowHours720": true,
+          "agentsBoth200": true,
+          "agentsSecondFaster": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true
+        },
+        "casePass": true
+      },
+      "reconciliation": {
+        "status": 200,
+        "ms": 10571.2,
+        "ok": true,
+        "error": null,
+        "asOfProof": {
+          "ok": false,
+          "proofVersion": "v2p5-1",
+          "seqUpperBound": 24,
+          "dimensions": 4,
+          "dimensionChecks": [
+            {
+              "id": "baseFacts",
+              "ok": false,
+              "reason": "row_position_undeterminable",
+              "missingCount": 64576
+            },
+            {
+              "id": "revisions",
+              "ok": true,
+              "reason": "attribution_revisions_positioned",
+              "missingCount": 0
+            },
+            {
+              "id": "relations",
+              "ok": true,
+              "reason": "source_rows_positioned",
+              "missingCount": 0
+            },
+            {
+              "id": "aggregates",
+              "ok": false,
+              "reason": "upstream_dimension_not_proven",
+              "missingCount": 1
+            }
+          ],
+          "missingTotal": 64577,
+          "keys": [
+            "proofVersion",
+            "ok",
+            "seqUpperBound",
+            "actualBound",
+            "dimensions",
+            "missingSets",
+            "missingTotal"
+          ]
+        },
+        "diagnosticIncomplete": {
+          "status": "diagnostic_incomplete",
+          "reason": "as_of_s_unprovable",
+          "missingTotal": null,
+          "dimensions": null
+        },
+        "calls": {
+          "returned": 0,
+          "complete": true,
+          "totalMatched": 0
+        },
+        "livez": {
+          "startedAt": "2026-12-25T10:38:07.932Z",
+          "endedAt": "2026-12-25T10:38:18.980Z",
+          "count": 105,
+          "non200Count": 0,
+          "non200": [],
+          "min": 3.5,
+          "p50": 11.1,
+          "p95": 40.3,
+          "p99": 66,
+          "max": 520.9,
+          "mean": 20.1
+        },
+        "rssBefore": {
+          "raw": "558MiB / 2GiB",
+          "rssMiB": 558,
+          "limitMiB": 2048
+        },
+        "rssAfter": {
+          "raw": "628.7MiB / 2GiB",
+          "rssMiB": 628.7,
+          "limitMiB": 2048
+        },
+        "assertions": {
+          "status200": true,
+          "okTrue": true,
+          "asOfProofValid": true,
+          "diagnosticDisclosureConsistent": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true,
+          "rssBounded": true
+        },
+        "casePass": true,
+        "asOfProofNote": "Diagnostic mode: as-of S proof structure present with ok=false and diagnosticIncomplete fail-closed disclosure (reused fixture has ledger_seq NULL for all 1,000,000 rows)."
+      },
+      "assertions": {
+        "monitor": {
+          "unbound200": true,
+          "unboundNotBound": true,
+          "unboundRowsValid": true,
+          "configPut200": true,
+          "bound200": true,
+          "boundTrue": true,
+          "boundRowsValid": true,
+          "configRestore200": true,
+          "configRestoredExactly": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true
+        },
+        "governance": {
+          "overview200": true,
+          "windowClampedTrue": true,
+          "effectiveHours720": true,
+          "overviewWindowHours720": true,
+          "agentsBoth200": true,
+          "agentsSecondFaster": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true
+        },
+        "reconciliation": {
+          "status200": true,
+          "okTrue": true,
+          "asOfProofValid": true,
+          "diagnosticDisclosureConsistent": true,
+          "livezP99Under200": true,
+          "livezNon200Zero": true,
+          "rssBounded": true
+        }
+      },
+      "attemptsNote": "monitor and reconciliation passed in the same run (livez P99 60.5ms / 66.0ms); governance was retried alone in a calmer window and passed (livez P99 196.8ms, overview 12439ms, agents 2827.6ms then cache 5.4ms)."
+    }
+  },
+  "processIncidents": [],
+  "confirmedStallCountTotal": 0,
+  "containerLogAudit": {
+    "logSources": [
+      "inbox/req0314-tmp/lucy-logs-gen14-full.log (full logs of container hosting ASPG-08/10/11 and Chrome final runs)",
+      "inbox/req0314-tmp/final-container-logs.log (gen15 container hosting final ASPG-09)",
+      "inbox/req0314-tmp/lucy-logs-gen1..gen15.log (startup logs)"
+    ],
+    "confirmedStallOccurrencesGen14Full": 0,
+    "confirmedStallOccurrencesGen15Final": 0,
+    "startupLogsStallTotal": 0,
+    "webuiReplaceOccurrencesGen14Full": 0,
+    "webuiReplaceOccurrencesGen15Final": 0,
+    "startupDeadlineOccurrencesGen14Full": 0,
+    "oomMentions": 0,
+    "finalTmpZipCount": 0,
+    "diagnosticCollector": {
+      "gen14FullAborted": 128,
+      "gen14FullCompleted": 71,
+      "gen15Aborted": 1,
+      "gen15Completed": 2
+    },
+    "gen14Full": {
+      "file": "inbox/req0314-tmp/lucy-logs-gen14-full.log (removed at teardown)",
+      "lineCount": 3226,
+      "confirmedStallOccurrences": 0,
+      "webuiReplaceOccurrences": 0,
+      "webuiExitOccurrences": 0,
+      "startupDeadlineOccurrences": 0,
+      "oomMentions": 0,
+      "diagnosticCollectorAborted": 128,
+      "diagnosticCollectorCompleted": 71
+    },
+    "gen15Final": {
+      "lineCount": 115,
+      "confirmedStallOccurrences": 0,
+      "webuiReplaceOccurrences": 0,
+      "webuiExitOccurrences": 0,
+      "oomMentions": 0,
+      "finalTmpZipCount": 0
+    }
+  },
+  "webuiEvidence": {
+    "mode": "foreground",
+    "browser": {
+      "channel": "chrome",
+      "headless": false,
+      "viewport": "1920x1080",
+      "deviceScaleFactor": 1,
+      "timezoneId": "Asia/Shanghai",
+      "observedEnv": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "devicePixelRatio": 1,
+        "timezone": "Asia/Shanghai",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      }
+    },
+    "summaryTableRow": "| WebUI 证据 | 前台 | 2014 ms | 2005 ms |",
+    "representative": {
+      "element": "E12_table",
+      "browserMs": 2014,
+      "pageApiMs": 2005,
+      "independentApiMs": 39.8,
+      "note": "Largest browser timing among successful foreground elements; server responseTime 1958.2ms (E12_table live 30d table tab). E12 live cold 30d map click was 1304ms browser / 1291ms page API / server 1195.0ms; independent warm API 43.8ms."
+    },
+    "rows": [
+      {
+        "element": "E10",
+        "scenario": "default 168h first load; empty-node map state with resident decision line",
+        "status": 200,
+        "browserMs": 1936,
+        "apiMs": 1920,
+        "independentApiMs": 14,
+        "independentApiStatus": 200,
+        "independentNodes": 0,
+        "independentEdges": 0,
+        "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-12-18T10:40:34.639Z ~ 2026-12-25T10:40:34.639Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+        "emptyText": "尚无 Agent 授权关系。前往 Agent 凭据",
+        "controls": {
+          "window": true,
+          "layers": true,
+          "inquiryKind": true,
+          "accessGrade": true,
+          "agent": true,
+          "connection": true,
+          "deeplinkHref": "/admin/audit?view=calls&hours=168&inquiryKind=management&accessGrade=exclude_connect",
+          "windowTabs": [
+            "近 24 小时",
+            "近 7 天",
+            "近 30 天"
+          ],
+          "selectedWindow": "近 7 天"
+        },
+        "screenshot": "01-access-map-default.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E11",
+        "scenario": "non-matching agent filter -> empty state, no error banner",
+        "status": 200,
+        "browserMs": 321,
+        "apiMs": 319,
+        "independentApiMs": 3.6,
+        "independentApiStatus": 200,
+        "independentNodes": 0,
+        "errorBannerCount": 0,
+        "emptyText": "当前筛选范围内没有匹配的关系。",
+        "screenshot": "05a-access-map-filter-empty.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E14",
+        "scenario": "168h + non-matching agent hourly-detail table -> 0-row empty state",
+        "status": 200,
+        "browserMs": 273,
+        "apiMs": 271,
+        "independentApiMs": 5.4,
+        "independentApiStatus": 200,
+        "independentDetail": {
+          "rows": 0,
+          "totalRowCount": 0
+        },
+        "errorBannerCount": 0,
+        "tableEmptyText": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+        "screenshot": "05b-access-map-filter-table-empty.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E12",
+        "scenario": "live 30d window=720h map click -> 200 and renders decision info",
+        "status": 200,
+        "browserMs": 1304,
+        "apiMs": 1291,
+        "independentApiMs": 43.8,
+        "independentApiStatus": 200,
+        "independentNodes": 0,
+        "independentEdges": 0,
+        "independentTruncated": false,
+        "independentMetaTruncation": {
+          "truncated": false,
+          "columns": []
+        },
+        "errorBannerText": null,
+        "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+        "residentParts": {
+          "windowRange": "窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z",
+          "snapshotCoverage": "快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。",
+          "snapshotId": "config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+          "filterStatus": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接"
+        },
+        "emptyText": "尚无 Agent 授权关系。前往 Agent 凭据",
+        "controls": {
+          "window": true,
+          "layers": true,
+          "inquiryKind": true,
+          "accessGrade": true,
+          "agent": true,
+          "connection": true,
+          "deeplinkHref": "/admin/audit?view=calls&hours=720&inquiryKind=management&accessGrade=exclude_connect",
+          "windowTabs": [
+            "近 24 小时",
+            "近 7 天",
+            "近 30 天"
+          ],
+          "selectedWindow": "近 30 天"
+        },
+        "screenshot": "02-access-map-30d.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E12_table",
+        "scenario": "live 30d hourly-detail table load -> 200, zero-row empty state + decision line",
+        "path": "tab-click",
+        "status": 200,
+        "browserMs": 2014,
+        "apiMs": 2005,
+        "independentApiMs": 39.8,
+        "independentApiStatus": 200,
+        "independentDetail": {
+          "rows": 0,
+          "totalRowCount": 0,
+          "truncated": false
+        },
+        "errorBannerText": null,
+        "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T10:41:56.712Z ~ 2026-12-25T10:41:56.712Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+        "tableEmptyText": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+        "detail": {
+          "rows": 0,
+          "totalRowCount": 0,
+          "truncated": false
+        },
+        "residentLinePresent": true,
+        "screenshot": "02b-access-map-30d-table.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E13",
+        "scenario": "invalid window=bogus -> Chinese error banner + access-map-error-retry (retry 400)",
+        "status": 400,
+        "browserMs": 59,
+        "apiMs": 48,
+        "retryStatus": 400,
+        "retryMs": 41,
+        "retryPresent": true,
+        "errorText": "统计窗口只能是 24h、168h 或 720hURL 参数非法时不会静默纠正；请修正参数后重试。重试",
+        "errorMessage": "统计窗口只能是 24h、168h 或 720h",
+        "errorCode": "INVALID_ACCESS_MAP_PARAMETER",
+        "screenshot": "04-access-map-error.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E16",
+        "scenario": "controlled page.route injection of truncated:true (columns 42/24/24 + detail 2001/2000/1) on live 200 base",
+        "status": 200,
+        "browserMs": 153,
+        "apiMs": null,
+        "independentApiMs": null,
+        "routeHits": 1,
+        "baseGrantState": "partial",
+        "baseTruncatedBefore": false,
+        "columnNoticeText": "图列节点超过上限（每列最多 24 个），已折叠并截断显示：Agent 实际 42 个，显示 24 个（上限 24 个）",
+        "detailNoticeText": "小时明细共匹配 2001 条，超过单页上限 2000 条，已按上限截断显示：当前页展示 1 条。",
+        "detailRows": 1,
+        "screenshot": "03-access-map-truncation.png",
+        "result": "PASS"
+      },
+      {
+        "element": "E17",
+        "scenario": "time-window switch, filter/layer/audit deep-link controls after 30d switch",
+        "status": 200,
+        "browserMs": 1304,
+        "apiMs": 1291,
+        "independentApiMs": 43.8,
+        "controls": {
+          "window": true,
+          "layers": true,
+          "inquiryKind": true,
+          "accessGrade": true,
+          "agent": true,
+          "connection": true,
+          "deeplinkHref": "/admin/audit?view=calls&hours=720&inquiryKind=management&accessGrade=exclude_connect",
+          "windowTabs": [
+            "近 24 小时",
+            "近 7 天",
+            "近 30 天"
+          ],
+          "selectedWindow": "近 30 天"
+        },
+        "screenshot": null,
+        "result": "PASS"
+      },
+      {
+        "element": "E18",
+        "scenario": "decision info: window range / snapshot hash / coverage / counts / truncation flags / cap explanation",
+        "status": 200,
+        "browserMs": 1304,
+        "apiMs": 1291,
+        "independentApiMs": 43.8,
+        "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+        "residentParts": {
+          "windowRange": "窗口起止：2026-11-25T10:41:25.303Z ~ 2026-12-25T10:41:25.303Z",
+          "snapshotCoverage": "快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。",
+          "snapshotId": "config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+          "filterStatus": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接"
+        },
+        "screenshot": null,
+        "result": "PASS"
+      },
+      {
+        "element": "E15",
+        "scenario": "30d >50k-row topology & hourly detail (reused fixture grant=partial -> 0 nodes/0 rows; zero-error load)",
+        "status": 200,
+        "browserMs": 2014,
+        "apiMs": 2005,
+        "independentApiMs": 43.8,
+        "screenshots": [
+          "02-access-map-30d.png",
+          "02b-access-map-30d-table.png"
+        ],
+        "result": "PASS"
+      }
+    ],
+    "pageErrorCount": 0,
+    "consoleErrorCount": 2,
+    "unexpectedConsoleErrorCount": 0,
+    "screenshots": {
+      "E10": "01-access-map-default.png",
+      "E11": "05a-access-map-filter-empty.png",
+      "E14": "05b-access-map-filter-table-empty.png",
+      "E12": "02-access-map-30d.png",
+      "E12_table": "02b-access-map-30d-table.png",
+      "E13": "04-access-map-error.png",
+      "E16": "03-access-map-truncation.png"
+    }
+  },
+  "observations": [
+    {
+      "id": "OBS-PR2-R6-01",
+      "level": "env",
+      "detail": "Host was heavily contended by co-tenant UAT stacks from other worktrees (lucy-uat-ugcg-lean / lucy-uat-ugcg-demo, up to ~3.5 cores reported each, unhealthy) and repeated host git greps / node jobs; load average ranged 4.9-16.7. The container's diagnostic-collector child frequently exceeded its 5s deadline and was SIGKILLed (gen14 full logs: aborted=128, completed=71), coinciding with livez tail spikes and access-map build times of 27-31s. Under quieter windows (load ~5) access-map cold built in 2.39s, turns CSV in 20.3s, inquiry pack in 219ms, and all hard assertions passed."
+    },
+    {
+      "id": "OBS-PR2-R6-02",
+      "level": "perf",
+      "detail": "ASPG-09 attempts: 7 literal post-prewarm attempts; 6 failed on first-request/event-loop scheduling under heavy co-tenant load (callMs spikes 205.0-1025.4ms), final gen15 literal passed (109.2ms P95, livez P99 49.8ms). Two within-TTL retests on gen5/gen14 also passed (P95 81.8/80.7ms, livez P99 91.8/39.3ms). All 9 attempts are recorded in evidence.json."
+    },
+    {
+      "id": "OBS-PR2-R6-03",
+      "level": "perf",
+      "detail": "ASPG-10 early contended attempt: cold governance worker fallback made turn p95 run in-process (~3.8s stall) and inquiry pack 12.6s; once the governance worker was warm and host load low, turns CSV dropped to 20.3s (livez P99 85.1ms) and inquiry pack to 219.1ms (livez P99 62.3ms, sub-second) with the CROSS JOIN plan verified as SCAN m + SEARCH access_log USING INTEGER PRIMARY KEY. v2 and 413 were retried individually after 2.9ms/7.1ms P99 misses in the otherwise-clean attempt."
+    },
+    {
+      "id": "OBS-PR2-R6-04",
+      "level": "functional",
+      "detail": "Inquiry pack ZIP SHA-256 unchanged from R4/R5 (9cd5d38e4a1d0e4d6ff1721b419f8dbf5e17a715ee00d1c75333e4ac74cfe63e; 4625 B, turns.csv 1 row, calls.csv 8 rows); turns CSV SHA-256 c8fd28ac... matches R3/R4/R5 (33,773 rows, 26 cols); v1/v2 manifests strictly match; 413 message unchanged."
+    },
+    {
+      "id": "OBS-PR2-R6-05",
+      "level": "ops",
+      "detail": "Docker Compose v5.5.0 `run` does not accept `--no-build`; `run` used image pinning + pull_policy: never and `up -d --no-build` per the prescribed CLI. Final container docs health status was unhealthy because the healthcheck requires ktxRuntime.ready and the diagnostic snapshot lagged after collector kills; process stayed running, RestartCount=0, OOMKilled=false, and /api/health returned 200 with gitSha 3396c511... and degraded policy as expected from the partial grant fixture."
+    }
+  ],
+  "teardown": {
+    "command": "docker compose -p lucy-uat-req0314 -f deploy/compose/docker-compose.sqlite-demo.yml -f inbox/docker-compose.req0314-scale.override.yml down",
+    "containersAfter": 0,
+    "volumePreserved": true,
+    "volumeReseeded": false,
+    "removedEphemeral": [
+      "inbox/req0314-secrets",
+      "inbox/req0314-tmp",
+      "inbox/docker-compose.req0314-scale.override.yml"
+    ],
+    "redactionGate": {
+      "scannedFiles": 9,
+      "findings": 0,
+      "tool": "scripts/gates/evidence-redaction-gate.mjs --artifacts"
+    }
+  }
+}

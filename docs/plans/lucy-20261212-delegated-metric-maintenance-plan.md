@@ -3,12 +3,12 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 | Plan |
-| 版本 | v0.1-draft |
-| 日期 | 2026-12-12 |
-| 状态 | S1｜配对Spec草案；本次仅完成文档优化，终稿未确权，未获本功能运行开发授权；未执行UAT |
+| 版本 | v0.3 |
+| 日期 | 2026-12-25 |
+| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0253-s2-independent-review.md)）；设计冻结，未获本功能运行开发授权；未执行 UAT |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
-| 授权边界 | 委托人仅批准套件优化；本次不实现、不启动环境、不执行UAT。下列施工与验证均是后续计划 |
+| 授权边界 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；本次不实现、不启动环境、不执行 UAT，未获 S3 开发授权。下列施工与验证均是后续计划 |
 | 验收 | [Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) SC-01–SC-08；全部未执行 |
 
 ## 目标
@@ -20,8 +20,8 @@
 1. 独立终稿确权、明确运行开发与验证授权；计划版本不是开工口令。
 2. 核对相关Spec现值、候选代码／配置与旧协议面，冻结适配和回滚边界。
 3. 最低充分夹具lean、复用已有卷；已有S4／S5历史证据不冒充本增量证据。
-4. 与REQ-0251冻结账号UID的metric/source元数据scope及capability/action/view映射；WebUI不虚构Agent或继承业务行ACL。与REQ-0252冻结共享命名空间、持久operation载体及唯一认领／兼容索引，不建metrics专属第二套幂等权威。
-5. 核对REQ-0240／0241当前跨域写差异：源代码是目标／源两次rename，不是事务。基础持久意图、最后已提交目录代和中断恢复协议及其真实证据未齐前，本条新写面不得激活；不能把本次文档当成基础差异已修。
+4. **上游代码落地前置**：先等 `REQ-0251`（含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与 241 条路由分类；WebUI-only 能力不塞入 MCP `TOOL_REGISTRY`）与 `REQ-0262` Wave P0（连接 ID 规范化）就绪；在 `.ktx-ui/audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`，主键统一采用 `(instance_binding, account:<account_uid>, op.metric.maintenance, idempotency_key)`（对齐 `request-actor.ts:123-127`）。
+5. **存储与路由改造前置**：改造 `metrics.ts`（`binding-options`/`health` 切 `loadSourceMapSnapshot()`、排除 `platform-telemetry`/`lucy-ops`、`healthCache` 主体隔离、`PUT` 防省略 `binding` 误清、`config_change_log`）与 `metric-store.ts`（跨进程文件域锁 + `fsync` + `metric-catalog-generation.json` + `.metric-move-<operation_id>.json` 与 `shared_operations` 交叉对账及 `.corrupt` 受控恢复入口）；未取得局部故障证据前不得激活 `enforced` 新写面。
 
 ## 后续实施步骤（本次不执行）
 

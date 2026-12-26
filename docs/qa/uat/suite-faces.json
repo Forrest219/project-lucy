@@ -1856,6 +1856,55 @@
         "status": "exempt",
         "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
       }
+    },
+    "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION": {
+      "dir": "req0314-audit-sql-pagination",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0314 面向管理端访问日志 SQL 下推分页、前端 readToken 翻页与全站管理面大窗口读/流式导出治理，不改变 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活并保留真实前台浏览器与 API 分列计时。"
+      }
+    },
+    "UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE": {
+      "dir": "uat-greenwash-and-continuity-gate",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0317 仅验收 UAT 门禁脚本防 503 洗绿、processRunId 恒定与 unclean_exit_detected == 0 硬红线及静态防回潮门禁，未修改 webui/server/ 或 webui/src/ 产品运行时代码与 MCP 问询执行路径；性能归 UAT-MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING": {
+      "dir": "req0199-ai-data-pruning-profiling",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0199 新增控制面只读探查与字段暴露草稿工具（gov_*）并衔接发布切代后的 MCP 查数暴露过滤，虽有独立只读通道与并发舱壁隔离，仍关联 UAT-MIP 复核未裁剪表零回归及探查并发期间数据面查数时延零退化。"
+      }
+    },
+    "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {
+      "dir": "req0320-public-mcp-start-intro",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0320 只新增公开接入首页与只读 Advertise 展示，不改变 MCP 问询执行行为。WebUI 仍做前台浏览器及 API 分列计时。若未来主张问数暖态性能，须另挂专项，缺证不得主张该性能收口。"
+      }
     }
   }
 }

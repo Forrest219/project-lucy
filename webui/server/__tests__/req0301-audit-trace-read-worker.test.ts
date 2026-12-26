@@ -233,7 +233,7 @@ describe("REQ-0301 audit trace read worker", () => {
     expect(facets.body.data.status).toBe("ready");
   });
 
-  it("SC-03: default cap is 50k (2C/2Gi measured), env override works, 50k-class window returns 200 and over-cap returns 400", async () => {
+  it("SC-03: default cap is 50k (2C/2Gi measured), env override works, and 50k-class windows return 200 without the legacy row refusal", async () => {
     const core = await import("../admin/audit-inquiry-trace-query-core");
     delete process.env.LUCY_AUDIT_TRACE_MAX_ROWS;
     expect(core.traceWindowMaxRows()).toBe(50_000);
@@ -251,15 +251,13 @@ describe("REQ-0301 audit trace read worker", () => {
     expect(ok.body.data.total).toBeGreaterThanOrEqual(49_500);
 
     process.env.LUCY_AUDIT_TRACE_MAX_ROWS = "100";
-    const refused = await injectJson(
+    const aboveLegacyCap = await injectJson(
       built,
       "/api/admin/audit?traceSchema=1&user=trace-user&limit=10&includeAuthFailures=0"
     );
     delete process.env.LUCY_AUDIT_TRACE_MAX_ROWS;
-    expect(refused.status).toBe(400);
-    expect(refused.body.error.code).toBe("AUDIT_TRACE_WINDOW_TOO_LARGE");
-    expect(refused.body.error.detail.maxRows).toBe(100);
-    expect(refused.body.error.detail.rows).toBeGreaterThan(100);
+    expect(aboveLegacyCap.status).toBe(200);
+    expect(aboveLegacyCap.body.data.total).toBeGreaterThan(100);
   }, 30_000);
 
   it("SC-04: low worker heap triggers AUDIT_TRACE_READ_OVERLOADED without touching the main process", async () => {

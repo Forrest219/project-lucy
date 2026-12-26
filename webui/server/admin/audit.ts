@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
-import { mkdirSync, readFileSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync } from "node:fs";
+import { unlink } from "node:fs/promises";
+import { Readable } from "node:stream";
 import path from "node:path";
 import type { FastifyInstance } from "fastify";
 import {
@@ -18,7 +20,8 @@ import { readAuditWriteHealth, recordProjectionStatus } from "../proxy/audit-wri
 import { getSecurityStore } from "../security/instance.js";
 import { projectionStatus, runProjection, triggerAuditProjection, type ProjectionStatus } from "../security/projector.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
-import { selectInquiryPackCallRows } from "./audit-inquiry-pack-rows.js";
+import { iterateInquiryPackCallRowsBatches } from "./audit-inquiry-pack-rows.js";
+import { ensureAuditTraceIndexes } from "./audit-index-maintenance.js";
 import {
   handleTraceCallsList,
   handleTraceFacets,
@@ -31,9 +34,16 @@ import { mapSlicesYielding, yieldToEventLoop } from "./yield-slices.js";
 import { formatAuditLocalTimestamp as formatAuditLocalTimestampIn } from "./audit-local-timestamp.js";
 import { ActorUnresolvedError, trustedActorFromRequest } from "../security/request-actor.js";
 import { hashSessionJti } from "../security/store.js";
-import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
+import { submitHeavyWork, withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
 import { tryReserveBackgroundHelper } from "./reconciliation-memory-budget.js";
 import { runAuditSummaryInWorker, AuditSummaryTimeoutError, type AuditSummaryWorkerResult } from "./audit-summary-worker-client.js";
+import { spawnGovernanceAuditWorker } from "./governance-audit-worker-client.js";
+import { runAuditSourcesCore, type AuditSourcesCoreResult } from "./audit-sources-core.js";
+import {
+  AuditSourcesOverloadedError,
+  AuditSourcesTimeoutError,
+  spawnAuditSourcesWorker
+} from "./audit-sources-worker-client.js";
 import { redactAuditDiff, redactAuditSummary, redactAuditText } from "../security/redaction.js";
 import { getAuditSqliteStatus, rebuildInferredTurns, purgeExpiredConversationTurns, scrubAccessLogArgsSummaries, ensureInquiryCaptureSchema, INFERRED_TURN_REBUILD_LOOKBACK_HOURS, sessionVisitSummary, SESSION_VISIT_SUMMARY_PREFIX, ACCESS_LOG_COLUMNS as AUDIT_ACCESS_LOG_COLUMNS } from "../proxy/audit.js";
 import { ensureModelUsageFactsSchema } from "../proxy/model-usage-facts.js";
@@ -55,7 +65,12 @@ import {
   resolveTurnCorrelationKey
 } from "./audit-inquiry-serial.js";
 import { presentStoredClient, type ResolvedClientIdentity } from "../proxy/request-client-meta.js";
-import { buildStoredZip, sha256Hex } from "../proxy/zip-store.js";
+import {
+  createStreamingStoredZip,
+  newAuditExportTempZipPath,
+  sha256Hex,
+  ZipSizeLimitExceededError
+} from "../proxy/zip-store.js";
 import { MCP_PLAYGROUND_PLATFORM } from "./mcp-playground.js";
 import { resolveLucyVersion } from "../lucy-version.js";
 import {
@@ -82,7 +97,7 @@ import {
   isEventCountError as agentAuditIsEventCountError
 } from "./agent-audit-events.js";
 import {
-  buildExportPackV2,
+  buildExportPackV2ToFile,
   performExportV2,
   DEFAULT_CATCH_UP_DEADLINE_MS
 } from "./audit-export-v2.js";
@@ -138,6 +153,17 @@ const PERMISSION_SNAPSHOT_COLUMNS = [
 const PROTOCOL_CONDITION = protocolConditionSql().sql;
 /** The same condition, qualified for the `access_log al` alias. */
 const PROTOCOL_CONDITION_AL = protocolConditionSql("al").sql;
+
+/**
+ * REQ-0314 PR2 ASPG-10: indexed linked-handshake lookups (chunked by turn id).
+ * Keeping these as two plain indexed queries — no `IFNULL`, no `OR` — lets
+ * SQLite use `idx_al_lucy_turn_id` and the `inferred_turn_access_logs` PK
+ * instead of a full `SCAN access_log`.
+ */
+export const LINKED_HANDSHAKE_TURN_QUERY_SQL =
+  `SELECT * FROM access_log WHERE lucy_turn_id IN (SELECT value FROM json_each(?)) AND ${PROTOCOL_CONDITION}`;
+export const LINKED_HANDSHAKE_INFERRED_QUERY_SQL =
+  `SELECT al.* FROM inferred_turn_access_logs ital JOIN access_log al ON al.id = ital.access_log_id WHERE ital.inferred_turn_id IN (SELECT value FROM json_each(?)) AND ${PROTOCOL_CONDITION_AL}`;
 
 type AccessLogFilterQuery = {
   user?: string;
@@ -393,7 +419,8 @@ function buildAccessLogFilter(
     baseConditions.push("lucy_platform = @platform");
   }
 
-  const includeProtocol = q.includeProtocol === "true" || callSource === "playground";
+  const includeProtocol =
+    q.includeProtocol === "true" || q.includeProtocol === "1" || callSource === "playground";
   const turnScoped = Boolean((q.turnId && q.turnId.trim()) || (q.key && q.key.trim()));
   const conditions = [...baseConditions];
   // Spec 172: a turn-id search must return that visit's handshake. The unfiltered list stays quiet.
@@ -519,6 +546,178 @@ function setSummaryInCache(key: string, data: AuditSummaryWorkerResult): void {
     if (oldest !== undefined) auditSummaryCache.delete(oldest);
   }
   auditSummaryCache.set(key, { data, expiresAt: Date.now() + getSummaryTtlMs() });
+}
+
+// ─── REQ-0314 T7: /api/admin/audit/sources window + TTL cache ────────────────
+
+const AUDIT_SOURCES_DEFAULT_WINDOW_HOURS = 720;
+
+export type AuditSourcesWindowParseResult =
+  | { ok: true; window: AuditEffectiveWindow }
+  | {
+      ok: false;
+      code: string;
+      message: string;
+      detail: Record<string, unknown>;
+    };
+
+/**
+ * Resolve the bounded window for `/api/admin/audit/sources`:
+ * default 30 days (720h), hard max 31 days (AUDIT_MAX_WINDOW_DAYS).
+ */
+export function resolveAuditSourcesWindow(raw: {
+  since?: string | null;
+  until?: string | null;
+  hours?: string | null;
+}): AuditSourcesWindowParseResult {
+  const untilRaw = typeof raw.until === "string" ? raw.until.trim() : "";
+  const sinceRaw = typeof raw.since === "string" ? raw.since.trim() : "";
+  const hoursRaw = typeof raw.hours === "string" ? raw.hours.trim() : "";
+
+  let resolvedUntil = new Date();
+  if (untilRaw) {
+    const d = new Date(untilRaw);
+    if (Number.isNaN(d.getTime())) {
+      return {
+        ok: false,
+        code: "AUDIT_INVALID_TIMESTAMP",
+        message: "until 参数不是合法的 ISO 8601 时间戳。",
+        detail: { param: "until", value: untilRaw }
+      };
+    }
+    resolvedUntil = d;
+  }
+
+  let resolvedSince: Date;
+  let defaulted = false;
+  if (sinceRaw) {
+    const d = new Date(sinceRaw);
+    if (Number.isNaN(d.getTime())) {
+      return {
+        ok: false,
+        code: "AUDIT_INVALID_TIMESTAMP",
+        message: "since 参数不是合法的 ISO 8601 时间戳。",
+        detail: { param: "since", value: sinceRaw }
+      };
+    }
+    resolvedSince = d;
+  } else if (hoursRaw) {
+    const hours = Number(hoursRaw);
+    if (!Number.isFinite(hours) || hours <= 0) {
+      return {
+        ok: false,
+        code: "AUDIT_INVALID_TIME_RANGE",
+        message: "hours 参数必须是正数。",
+        detail: { param: "hours", value: hoursRaw }
+      };
+    }
+    resolvedSince = new Date(resolvedUntil.getTime() - hours * 3_600_000);
+  } else {
+    defaulted = true;
+    resolvedSince = new Date(
+      resolvedUntil.getTime() - AUDIT_SOURCES_DEFAULT_WINDOW_HOURS * 3_600_000
+    );
+  }
+
+  const since = resolvedSince.toISOString();
+  const until = resolvedUntil.toISOString();
+  const spanDays = windowSpanDays(since, until);
+  if (spanDays < 0) {
+    return {
+      ok: false,
+      code: "AUDIT_INVALID_TIME_RANGE",
+      message: "since 不能晚于 until，请检查时间范围。",
+      detail: {}
+    };
+  }
+  if (spanDays > AUDIT_MAX_WINDOW_DAYS) {
+    const requestedDays = Math.ceil(spanDays * 10) / 10;
+    return {
+      ok: false,
+      code: "AUDIT_TIME_RANGE_EXCEEDED",
+      message: "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+      detail: { maxDays: AUDIT_MAX_WINDOW_DAYS, requestedDays }
+    };
+  }
+  return { ok: true, window: { since, until, defaulted } };
+}
+
+type AuditSourcesCacheEntry = {
+  data: AuditSourcesCoreResult;
+  expiresAt: number;
+};
+
+const auditSourcesCache = new Map<string, AuditSourcesCacheEntry>();
+
+function getAuditSourcesTtlMs(): number {
+  const env = process.env.LUCY_AUDIT_SOURCES_CACHE_TTL_MS;
+  const parsed = env ? parseInt(env, 10) : NaN;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 30_000;
+}
+
+function getAuditSourcesFromCache(key: string): AuditSourcesCoreResult | null {
+  const slot = auditSourcesCache.get(key);
+  if (!slot) return null;
+  if (Date.now() > slot.expiresAt) {
+    auditSourcesCache.delete(key);
+    return null;
+  }
+  return slot.data;
+}
+
+function setAuditSourcesInCache(key: string, data: AuditSourcesCoreResult): void {
+  while (auditSourcesCache.size >= 64) {
+    const oldest = auditSourcesCache.keys().next().value;
+    if (oldest !== undefined) auditSourcesCache.delete(oldest);
+  }
+  auditSourcesCache.set(key, { data, expiresAt: Date.now() + getAuditSourcesTtlMs() });
+}
+
+/** Test-only cache reset for `/api/admin/audit/sources`. */
+export function resetAuditSourcesCacheForTests(): void {
+  auditSourcesCache.clear();
+}
+
+let auditSourcesPrewarmPromise: Promise<void> | null = null;
+
+/**
+ * REQ-0314 PR2 ASPG-09: warm the `audit-sources` read-only worker and the
+ * default 30-day cache after `listen()` so the first admin request does not pay
+ * the cold Worker spawn (~3.5 s). Fire-and-forget; failures are swallowed and
+ * never block startup or `/api/readyz`.
+ */
+export function prewarmAuditSourcesDefaultCache(): Promise<void> {
+  if (auditSourcesPrewarmPromise) return auditSourcesPrewarmPromise;
+  const startedAt = Date.now();
+  auditSourcesPrewarmPromise = (async () => {
+    try {
+      const database = await getAuditDb();
+      const dbPath =
+        (database as unknown as { name?: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
+      const isMemoryDb =
+        !dbPath ||
+        dbPath === ":memory:" ||
+        Boolean((database as unknown as { memory?: unknown }).memory);
+      if (isMemoryDb) return;
+      const parsed = resolveAuditSourcesWindow({});
+      if (!parsed.ok) return;
+      const defaultDays = AUDIT_SOURCES_DEFAULT_WINDOW_HOURS / 24;
+      const cacheKey = `${dbPath}|default|${defaultDays}d`;
+      if (getAuditSourcesFromCache(cacheKey)) return;
+      const handle = spawnAuditSourcesWorker({
+        dbPath,
+        input: { since: parsed.window.since, until: parsed.window.until }
+      });
+      const result = await handle.result;
+      setAuditSourcesInCache(cacheKey, result);
+      console.info(`[audit-sources] startup prewarm ready in ${Date.now() - startedAt}ms`);
+    } catch {
+      /* prewarm is best-effort */
+    }
+  })().finally(() => {
+    auditSourcesPrewarmPromise = null;
+  });
+  return auditSourcesPrewarmPromise;
 }
 
 // ─── Config-audit helpers (exported for incident bundle integration) ──────────
@@ -842,7 +1041,13 @@ export async function getAuditDb(): Promise<Database.Database> {
     CREATE INDEX IF NOT EXISTS idx_al_ts_token ON access_log(ts, token_hash_prefix);
     CREATE INDEX IF NOT EXISTS idx_al_lucy_turn_id ON access_log(lucy_turn_id);
     CREATE INDEX IF NOT EXISTS idx_ital_access_log ON inferred_turn_access_logs(access_log_id);
+    -- REQ-0314 T3: turns SQL pagination needs time-column indexes on both turn tables.
+    CREATE INDEX IF NOT EXISTS idx_it_started ON inferred_turns(started_at);
+    CREATE INDEX IF NOT EXISTS idx_ct_created ON conversation_turns(created_at);
   `);
+  // REQ-0314 T3 (OQ-2 option A): small DBs build idx_al_access_class_ts in place;
+  // large DBs schedule an unref'd background worker so startup/readyz never block.
+  ensureAuditTraceIndexes(db, dbPath);
   ensureColumn(db, "config_change_log", "asset_kind", "TEXT NOT NULL DEFAULT 'governance'");
   ensureColumn(db, "config_change_log", "operation", "TEXT");
   ensureColumn(db, "config_change_log", "actor_type", "TEXT NOT NULL DEFAULT 'ui_admin'");
@@ -904,6 +1109,8 @@ export function resetAuditDbForTests(): void {
     db.close();
     db = null;
   }
+  auditSourcesCache.clear();
+  auditSummaryCache.clear();
 }
 
 // ─── T06b: POST /api/agent-audit/events (受控客户端 observation) ───────────
@@ -1548,7 +1755,7 @@ const ACCESS_LOG_FIELD_METADATA: Record<(typeof ACCESS_LOG_CSV_HEADERS)[number],
   ingress_event_id: {
     label: "入口事件 ID",
     format: "string|null",
-    description: "已提交 received 事件的 event_id；响应头 x-lucy-event-id 回传同一值。",
+    description: "已提交 received 事件的 event_id；响应头 X-Gateway-Event-Id（兼容旧名 x-lucy-event-id）回传同一值。",
     trigger: "v2p5-1 后写入。"
   },
   endpoint_id: {
@@ -2405,29 +2612,91 @@ export function presentCallRowsYielding(database: Database.Database, rows: Query
 }
 
 /** Spec 173: evidence packs include handshake rows already linked to the exported inquiries. */
-function linkedHandshakeRows(database: Database.Database, rows: QueryRow[]): QueryRow[] {
+async function linkedHandshakeRows(
+  database: Database.Database,
+  rows: QueryRow[]
+): Promise<QueryRow[]> {
   const present = new Set(rows.map((row) => row.id));
   const turnIds = new Set<string>();
   for (const row of rows) {
     if (row.lucy_turn_id) turnIds.add(row.lucy_turn_id);
     if (row.inferred_turn_id) turnIds.add(row.inferred_turn_id);
   }
-  if (turnIds.size === 0) return [];
+  return loadLinkedHandshakeRowsByTurnIds(database, turnIds, present);
+}
+
+/**
+ * REQ-0314 T8/PR2: chunked, yielding, indexed linked-handshake lookup for
+ * streaming exports. Chunk size 200 with a macrotask yield keeps each
+ * synchronous slice well under the liveness budget; both queries are plain
+ * indexed lookups (never `SCAN access_log`).
+ */
+async function loadLinkedHandshakeRowsByTurnIds(
+  database: Database.Database,
+  turnIds: Iterable<string>,
+  present: ReadonlySet<number>
+): Promise<QueryRow[]> {
   const ids = [...turnIds];
-  const placeholders = ids.map(() => "?").join(",");
-  const extra = database.prepare(`
-    SELECT * FROM access_log
-    WHERE ${PROTOCOL_CONDITION}
-      AND (
-        IFNULL(lucy_turn_id, '') IN (${placeholders})
-        OR EXISTS (
-          SELECT 1 FROM inferred_turn_access_logs ital
-          WHERE ital.access_log_id = access_log.id
-            AND ital.inferred_turn_id IN (${placeholders})
-        )
-      )
-  `).all(...ids, ...ids) as QueryRow[];
-  return extra.filter((row) => !present.has(row.id));
+  if (ids.length === 0) return [];
+  const seen = new Set<number>();
+  const extra: QueryRow[] = [];
+  const directStmt = database.prepare(LINKED_HANDSHAKE_TURN_QUERY_SQL);
+  const inferredStmt = database.prepare(LINKED_HANDSHAKE_INFERRED_QUERY_SQL);
+  for (const chunk of chunksOf(ids, 200)) {
+    const payload = JSON.stringify(chunk);
+    const direct = directStmt.all(payload) as QueryRow[];
+    for (const row of direct) {
+      if (present.has(row.id) || seen.has(row.id)) continue;
+      seen.add(row.id);
+      extra.push(row);
+    }
+    await yieldToEventLoop();
+    const inferred = inferredStmt.all(payload) as QueryRow[];
+    for (const row of inferred) {
+      if (present.has(row.id) || seen.has(row.id)) continue;
+      seen.add(row.id);
+      extra.push(row);
+    }
+    await yieldToEventLoop();
+  }
+  return extra;
+}
+
+/**
+ * REQ-0314 T8: stream a finalized temp ZIP file to the HTTP response and
+ * guarantee temp-file cleanup on end/close/error/client abort.
+ */
+function sendTempZipStream(
+  reply: {
+    send: (payload: unknown) => unknown;
+    raw?: { once?: (event: string, listener: () => void) => unknown; destroyed?: boolean };
+  },
+  tmpPath: string
+): unknown {
+  let cleaned = false;
+  const cleanup = (): void => {
+    if (cleaned) return;
+    cleaned = true;
+    void unlink(tmpPath).catch(() => undefined);
+  };
+  const stream = createReadStream(tmpPath);
+  stream.once("end", cleanup);
+  stream.once("close", cleanup);
+  stream.once("error", cleanup);
+  reply.raw?.once?.("close", cleanup);
+  // Client already disconnected while the pack was being built: drop it now.
+  if (reply.raw?.destroyed) {
+    stream.destroy();
+    cleanup();
+    return undefined;
+  }
+  try {
+    return reply.send(stream);
+  } catch (error) {
+    stream.destroy();
+    cleanup();
+    throw error;
+  }
 }
 
 function listTurnAccessLogIds(database: Database.Database, entry: TurnEntry): number[] {
@@ -2604,6 +2873,63 @@ function queryP95LatencyMsCached(database: Database.Database, windowHours: 1 | 2
   const value = queryP95LatencyMs(database, windowHours);
   perDb.set(key, { value, at: now });
   return value;
+}
+
+const TURN_P95_WORKER_KIND = "turn-latency-p95" as const;
+
+/**
+ * REQ-0314 PR2 R5 — async p95 for file-backed audit DBs.
+ *
+ * `queryP95LatencyMs` sorts the whole window's `duration_ms` (250k rows for
+ * `hours=720`), which blocked the event loop for ~4.7 s during turns CSV /
+ * inquiry-pack exports (ASPG-10 livez P99 459.8 ms). File-backed DBs run the
+ * identical nearest-rank query inside the warm read-only governance worker
+ * (same 30 s cache); `:memory:` fixtures and worker failures use the
+ * in-process query.
+ */
+async function queryP95LatencyMsAsync(
+  database: Database.Database,
+  windowHours: 1 | 24 | 168 | 720
+): Promise<number> {
+  let perDb = turnP95Cache.get(database);
+  if (!perDb) {
+    perDb = new Map();
+    turnP95Cache.set(database, perDb);
+  }
+  const key = String(windowHours);
+  const cached = perDb.get(key);
+  if (cached && Date.now() - cached.at < TURN_P95_CACHE_TTL_MS) return cached.value;
+  const rawPath = (database as unknown as { name?: unknown }).name;
+  const dbPath = typeof rawPath === "string" ? rawPath : "";
+  const isMemoryDb =
+    !dbPath || dbPath === ":memory:" || Boolean((database as unknown as { memory?: unknown }).memory);
+  if (!isMemoryDb) {
+    try {
+      const nowIso = new Date().toISOString();
+      const output = await withHeavyWorkPermit({
+        class: "audit_summary",
+        identity: "audit-turn-p95",
+        deadlineMs: 5_000,
+        run: () =>
+          spawnGovernanceAuditWorker({
+            dbPath,
+            input: { kinds: [TURN_P95_WORKER_KIND], hours: windowHours, nowIso }
+          }).result
+      });
+      const value = output.results[TURN_P95_WORKER_KIND];
+      if (
+        output.cacheableKinds.includes(TURN_P95_WORKER_KIND) &&
+        typeof value === "number" &&
+        Number.isFinite(value)
+      ) {
+        perDb.set(key, { value, at: Date.now() });
+        return value;
+      }
+    } catch {
+      // Worker unavailable / timed out / capacity busy: fall back to in-process.
+    }
+  }
+  return queryP95LatencyMsCached(database, windowHours);
 }
 
 /** One window scan for both the total call count and the slow-call count.
@@ -3435,7 +3761,7 @@ async function listAuditTurnEntries(
 ): Promise<TurnListResult> {
   const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
   const windowHours = parseWindowHours(q.hours);
-  const p95Ms = queryP95LatencyMsCached(database, windowHours);
+  const p95Ms = await queryP95LatencyMsAsync(database, windowHours);
   const sinceDefault = sinceIsoFromHours(windowHours);
   ensureInquirySerialSchema(database);
   ensureBackfillBeforeAllocate(database);
@@ -3755,11 +4081,19 @@ export async function buildTurnCsvForPackExport(
   };
   if (selectedAccessLogIds.length === 0) return headerOnly();
 
-  const rawCallRows = rowsByJsonEach<QueryRow>(
-    database,
-    `SELECT * FROM access_log WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id ASC`,
-    [...selectedAccessLogIds]
-  );
+  // REQ-0314 PR2 ASPG-10: read selected calls in 250-row batches with a
+  // macrotask yield between so large evidence packs stay off the stall path.
+  const rawCallRows: QueryRow[] = [];
+  for (let start = 0; start < selectedAccessLogIds.length; start += AUDIT_EXPORT_BATCH_SIZE) {
+    rawCallRows.push(
+      ...rowsByJsonEach<QueryRow>(
+        database,
+        `SELECT * FROM access_log WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id ASC`,
+        selectedAccessLogIds.slice(start, start + AUDIT_EXPORT_BATCH_SIZE)
+      )
+    );
+    await yieldToEventLoop();
+  }
   const selectedSet = new Set(selectedAccessLogIds);
   const turnIds = new Set<string>();
   for (const row of rawCallRows) {
@@ -3769,14 +4103,17 @@ export async function buildTurnCsvForPackExport(
     if (record.original_turn_id) turnIds.add(record.original_turn_id);
   }
   try {
-    const links = rowsByJsonEach<{ inferred_turn_id: string }>(
-      database,
-      `SELECT DISTINCT inferred_turn_id FROM inferred_turn_access_logs
-       WHERE access_log_id IN (SELECT value FROM json_each(?))`,
-      [...selectedAccessLogIds]
-    );
-    for (const link of links) {
-      if (link.inferred_turn_id) turnIds.add(link.inferred_turn_id);
+    for (let start = 0; start < selectedAccessLogIds.length; start += AUDIT_EXPORT_BATCH_SIZE) {
+      const links = rowsByJsonEach<{ inferred_turn_id: string }>(
+        database,
+        `SELECT DISTINCT inferred_turn_id FROM inferred_turn_access_logs
+         WHERE access_log_id IN (SELECT value FROM json_each(?))`,
+        selectedAccessLogIds.slice(start, start + AUDIT_EXPORT_BATCH_SIZE)
+      );
+      for (const link of links) {
+        if (link.inferred_turn_id) turnIds.add(link.inferred_turn_id);
+      }
+      await yieldToEventLoop();
     }
   } catch {
     // inferred join table optional on minimal audit fixtures
@@ -3824,7 +4161,10 @@ export async function buildTurnCsvForPackExport(
   const filterFacts = (facts: AccessFact[]) => facts.filter((f) => selectedSet.has(f.id));
   const built: TurnEntry[] = [];
 
+  let builtIndex = 0;
   for (const row of inferredRows) {
+    builtIndex += 1;
+    if (builtIndex % AUDIT_EXPORT_BATCH_SIZE === 0) await yieldToEventLoop();
     const facts = filterFacts(bundle.inferred.get(row.inferred_turn_id) ?? []);
     if (facts.length === 0) continue;
     built.push(
@@ -3851,7 +4191,10 @@ export async function buildTurnCsvForPackExport(
       )
     );
   }
+  let reportedIndex = 0;
   for (const row of reportedRows) {
+    reportedIndex += 1;
+    if (reportedIndex % AUDIT_EXPORT_BATCH_SIZE === 0) await yieldToEventLoop();
     const facts = filterFacts(bundle.reportedByTurn.get(row.turn_id) ?? []);
     if (facts.length === 0) continue;
     const accessLogIds = facts.map((fact) => fact.id);
@@ -3931,6 +4274,216 @@ export async function renderTurnCsvYielding(rows: TurnEntry[]): Promise<string> 
   const header = TURN_CSV_HEADERS.join(",");
   const bodies = await mapSlicesYielding(rows, (slice) => [renderTurnCsv(slice).slice(header.length + 1)]);
   return [header, ...bodies].join("\n");
+}
+
+/**
+ * REQ-0314 PR2 ASPG-10: keyset batch size for streaming call/row exports.
+ * 50 rows keeps one synchronous SQLite + formatting tick well under the
+ * event-loop stall threshold on 2C/2Gi (~5–15 ms per batch).
+ */
+export const AUDIT_EXPORT_BATCH_SIZE = 50;
+/**
+ * REQ-0314 PR2 ASPG-10: turns/export hydrates each turn's linked calls in the
+ * same tick. With the keyset cursor pushed into each UNION ALL leg, one batch
+ * touches only `2 * batchSize` rows (~50 turns per tick is <25 ms).
+ */
+export const TURN_EXPORT_BATCH_SIZE = 50;
+
+/**
+ * REQ-0314 T8 — keyset batched turn iteration for CSV/ZIP exports.
+ * Replaces the old `paginate: false` full-window load. Keeps the exact
+ * `(started_at DESC, id DESC)` ordering and per-entry enrichment semantics, but
+ * materializes only one keyset batch at a time and yields between batches.
+ */
+export async function* auditTurnExportBatches(
+  database: Database.Database,
+  q: TurnFilterQuery,
+  batchSize = TURN_EXPORT_BATCH_SIZE
+): AsyncGenerator<TurnEntry[]> {
+  const source = q.source === "inferred" || q.source === "reported" ? q.source : "all";
+  const windowHours = parseWindowHours(q.hours);
+  const p95Ms = await queryP95LatencyMsAsync(database, windowHours);
+  const sinceDefault = sinceIsoFromHours(windowHours);
+  ensureInquirySerialSchema(database);
+  ensureBackfillBeforeAllocate(database);
+  if (source !== "reported" && process.env.LUCY_TURN_REBUILD_ON_READ === "1") {
+    const cutoff = new Date(Date.now() - INFERRED_TURN_REBUILD_LOOKBACK_HOURS * 60 * 60 * 1000).toISOString();
+    const targetUsers = q.user
+      ? [q.user]
+      : (database.prepare(`SELECT DISTINCT user_id FROM access_log WHERE ts >= ?`).all(cutoff) as Array<{ user_id: string }>).map((row) => row.user_id);
+    for (const userId of targetUsers) {
+      await rebuildInferredTurnsDebounced(userId);
+    }
+  }
+  const ctx: TurnListWindow = { source, windowHours, p95Ms, sinceDefault };
+
+  const turnIdRaw = (q.turnId ?? "").trim();
+  const tableNeedle = (q.tableSearch ?? "").trim();
+  const summaryNeedle = (q.q ?? "").trim();
+  const outcomeFilter = q.outcome === "ok" || q.outcome === "error" || q.outcome === "denied" ? q.outcome : "";
+  const user = (q.user ?? "").trim();
+
+  // REQ-0314 PR2 R4: `turnId` deep-links (e.g. `?turnId=lucy_...`) used to fall
+  // back to the synchronous paged loader (33k turns materialized on the main
+  // thread, >8s livez stall). Exact/serial turn ids are now resolved in SQL via
+  // the PKs; only non-ASCII fuzzy substrings keep the legacy fallback.
+  const fastTurnId = !/[^\x00-\x7F]/.test(turnIdRaw);
+  if (!tableNeedle && !summaryNeedle && !outcomeFilter && fastTurnId) {
+    // Fast SQL keyset path (supports the common `user` filter too).
+    const since = q.since ?? ctx.sinceDefault;
+    const until = q.until ?? null;
+    const kindFilter = parseInquiryKindFilter(q.inquiryKind);
+    const bindBase: Record<string, string | number | null> = {
+      since,
+      until,
+      sessionVisitPrefix: `${SESSION_VISIT_SUMMARY_PREFIX}%`
+    };
+    if (user) bindBase.user = user;
+
+    // Mirror `matchesTurnIdFilter` semantics exactly:
+    //  - pure digits -> `inquiryNo === Number(raw)`, where inquiryNo is the
+    //    stored `inquiry_no` column falling back to `inquiry_correlation_serial`
+    //    for rows whose column is still NULL (same COALESCE as buildLightTurnCandidates)
+    //  - contains `lucy_` or `inf_` -> exact turn id (PK lookup)
+    //  - otherwise -> case-insensitive substring match on the turn id
+    let inferredTurnIdClause = "";
+    let reportedTurnIdClause = "";
+    if (turnIdRaw) {
+      if (/^\d+$/.test(turnIdRaw)) {
+        bindBase.turnIdNum = Number(turnIdRaw);
+        const serialClause = (idColumn: string) =>
+          `(inquiry_no = @turnIdNum OR (inquiry_no IS NULL AND ${idColumn} IN (` +
+          `SELECT correlation_key FROM inquiry_correlation_serial WHERE inquiry_no = @turnIdNum)))`;
+        inferredTurnIdClause = ` AND ${serialClause("inferred_turn_id")}`;
+        reportedTurnIdClause = ` AND ${serialClause("turn_id")}`;
+      } else if (turnIdRaw.includes("lucy_") || turnIdRaw.includes("inf_")) {
+        bindBase.turnIdExact = turnIdRaw;
+        inferredTurnIdClause = " AND inferred_turn_id = @turnIdExact";
+        reportedTurnIdClause = " AND turn_id = @turnIdExact";
+      } else {
+        bindBase.turnIdNeedle = turnIdRaw.toLowerCase();
+        inferredTurnIdClause = " AND instr(lower(inferred_turn_id), @turnIdNeedle) > 0";
+        reportedTurnIdClause = " AND instr(lower(turn_id), @turnIdNeedle) > 0";
+      }
+    }
+
+    const timeClause = (col: string) =>
+      [
+        `${col} >= @since`,
+        until ? `${col} <= @until` : "",
+        user ? "user_id = @user" : ""
+      ]
+        .filter(Boolean)
+        .join(" AND ");
+    const inferredTime = "started_at";
+    const reportedTime = "created_at";
+    const includeInferred = source !== "reported" && kindFilter !== "real";
+    const includeReported =
+      source !== "inferred" && kindFilter !== "unreported_query" && kindFilter !== "session_visit";
+    if (!includeInferred && !includeReported) return;
+    const inferredKindClause =
+      kindFilter === "session_visit"
+        ? ` AND ${sqlSessionVisitPredicate("question_summary")}`
+        : kindFilter === "unreported_query" || kindFilter === "management"
+          ? ` AND NOT (${sqlSessionVisitPredicate("question_summary")})`
+          : "";
+    const inferredWhere = `${timeClause(inferredTime)}${inferredTurnIdClause}${inferredKindClause}`;
+    const reportedWhere = `${timeClause(reportedTime)}${reportedTurnIdClause}`;
+
+    // REQ-0314 PR2 R5: push the keyset cursor + `ORDER BY ... DESC LIMIT @limit`
+    // into EACH UNION ALL leg. Filtering/sorting the compound result outside
+    // forced SQLite to materialize and sort the whole window (~33k rows) on
+    // every batch (1,126 batches × 33k rows → 102 s export). With the pushdown
+    // each leg rides `idx_it_started` / `idx_ct_created` and returns at most
+    // `limit` rows; the outer merge only orders `2 * limit` rows.
+    const legSql = (
+      table: string,
+      idColumn: string,
+      sourceValue: "inferred" | "reported",
+      timeColumn: string,
+      where: string,
+      withCursor: boolean
+    ) =>
+      `SELECT * FROM (
+         SELECT ${idColumn} AS id, '${sourceValue}' AS source, ${timeColumn} AS started_at
+           FROM ${table}
+          WHERE ${where}${
+            withCursor
+              ? ` AND (${timeColumn} < @cursorStartedAt OR (${timeColumn} = @cursorStartedAt AND ${idColumn} < @cursorId))`
+              : ""
+          }
+          ORDER BY ${timeColumn} DESC, ${idColumn} DESC
+          LIMIT @limit
+       )`;
+    const pageSql = (withCursor: boolean): string => {
+      const legs: string[] = [];
+      if (includeInferred) {
+        legs.push(
+          legSql("inferred_turns", "inferred_turn_id", "inferred", inferredTime, inferredWhere, withCursor)
+        );
+      }
+      if (includeReported) {
+        legs.push(
+          legSql("conversation_turns", "turn_id", "reported", reportedTime, reportedWhere, withCursor)
+        );
+      }
+      return `SELECT id, source, started_at AS startedAt FROM (${legs.join(" UNION ALL ")})
+              ORDER BY started_at DESC, id DESC
+              LIMIT @limit`;
+    };
+    const pageStatements = new Map<boolean, ReturnType<Database.Database["prepare"]>>();
+    let cursor: { startedAt: string; id: string } | null = null;
+    while (true) {
+      const withCursor = cursor !== null;
+      let statement = pageStatements.get(withCursor);
+      if (!statement) {
+        statement = database.prepare(pageSql(withCursor));
+        pageStatements.set(withCursor, statement);
+      }
+      const pageRows = statement.all({
+        ...bindBase,
+        ...(cursor ? { cursorStartedAt: cursor.startedAt, cursorId: cursor.id } : {}),
+        limit: batchSize
+      }) as Array<{ id: string; source: "inferred" | "reported"; startedAt: string }>;
+      if (pageRows.length === 0) break;
+      const inferredIds = pageRows.filter((row) => row.source === "inferred").map((row) => row.id);
+      const reportedIds = pageRows.filter((row) => row.source === "reported").map((row) => row.id);
+      const inferredRows = loadInferredRowsByIds(database, inferredIds);
+      const reportedRows = loadReportedRowsByIds(database, reportedIds);
+      const inferredRowById = new Map(inferredRows.map((row) => [row.inferred_turn_id, row]));
+      const reportedRowById = new Map(reportedRows.map((row) => [row.turn_id, row]));
+      const bundle = loadTurnFactBundle(database, inferredIds, reportedIds);
+      const built: TurnEntry[] = [];
+      for (const page of pageRows) {
+        if (page.source === "inferred") {
+          const row = inferredRowById.get(page.id);
+          if (!row) continue;
+          built.push(inferredTurnEntryFromRow(database, row, bundle.inferred.get(page.id) ?? [], ctx.p95Ms));
+        } else {
+          const row = reportedRowById.get(page.id);
+          if (!row) continue;
+          built.push(reportedTurnEntryFromRow(database, row, bundle.reportedByTurn.get(page.id) ?? [], bundle.sources, ctx.p95Ms));
+        }
+      }
+      yield attachPresentedInquiries(database, built);
+      const lastRow = pageRows[pageRows.length - 1]!;
+      cursor = { startedAt: lastRow.startedAt, id: lastRow.id };
+      await yieldToEventLoop();
+      if (pageRows.length < batchSize) break;
+    }
+    return;
+  }
+
+  // Derived-filter fallback: reuse the existing paged path batch by batch.
+  let offset = 0;
+  while (true) {
+    const page = await listAuditTurnEntriesPaged(database, q, { limit: batchSize, offset }, ctx);
+    if (page.entries.length === 0) break;
+    yield page.entries;
+    offset += batchSize;
+    await yieldToEventLoop();
+    if (page.entries.length < batchSize || offset >= page.total) break;
+  }
 }
 
 // `T` is the header element type (not the array type) so that `headers.map`
@@ -4378,6 +4931,17 @@ export function forcedUatProjectionLag(headers: { [key: string]: string | string
 }
 
 export function registerAuditRoutes(app: FastifyInstance) {
+  // Isolate in-memory TTL caches per Fastify server lifecycle so a newly
+  // created server instance (e.g. across test cases sharing the process-level
+  // audit DB) never serves stale responses cached by a closed server.
+  // Production calls `registerAuditRoutes` once before `listen()` + prewarm.
+  auditSourcesCache.clear();
+  auditSummaryCache.clear();
+  app.addHook("onClose", async () => {
+    auditSourcesCache.clear();
+    auditSummaryCache.clear();
+  });
+
   app.get<{
     Querystring: {
       requestId?: string;
@@ -4709,90 +5273,111 @@ export function registerAuditRoutes(app: FastifyInstance) {
     };
   });
 
-  app.get("/api/admin/audit/sources", async () => {
+  app.get<{
+    Querystring: { since?: string; until?: string; hours?: string };
+  }>("/api/admin/audit/sources", async (request, reply) => {
+    // REQ-0314 T7: bounded window (default 30d, max 31d), SQL GROUP BY,
+    // read-only Worker, and 30s TTL cache. The connection identity still comes
+    // from `access_log_sources.connection_id` (full triple); rows without a
+    // recorded source keep the explicit `unknown` bucket fallback.
+    const parsedWindow = resolveAuditSourcesWindow(request.query ?? {});
+    if (!parsedWindow.ok) {
+      reply.code(400);
+      reply.header("Cache-Control", "private, no-store");
+      return {
+        ok: false,
+        error: {
+          code: parsedWindow.code,
+          message: parsedWindow.message,
+          detail: parsedWindow.detail
+        }
+      };
+    }
+    const effectiveWindow = parsedWindow.window;
     const database = await getAuditDb();
-    // Lucy v0.25 / P0-4 §3.4 (E5): the connection identity must come from
-    // `access_log_sources.connection_id` — the audited source rows carry the
-    // real connection / schema / table triple. Deriving it from the
-    // `access_log.tables` string alone cannot tell two connections apart and
-    // used to report every table under one hardcoded "audit-derived" bucket.
-    // Rows without a recorded source keep the explicit `unknown` bucket instead
-    // of being folded into a made-up connection.
-    const rows = database.prepare(`
-      SELECT al.tables AS tables, al.outcome AS outcome,
-             als.connection_id AS connection_id,
-             als.schema_name AS schema_name,
-             als.source_name AS source_name,
-             als.physical_table AS physical_table
-      FROM access_log al
-      LEFT JOIN access_log_sources als ON als.access_log_id = al.id
-      WHERE NOT ${PROTOCOL_CONDITION_AL} AND al.tables IS NOT NULL
-    `).all() as Array<{
-      tables: string | null;
-      outcome: string;
-      connection_id: string | null;
-      schema_name: string | null;
-      source_name: string | null;
-      physical_table: string | null;
-    }>;
-    const connections = new Map<string, number>();
-    const schemas = new Map<string, number>();
-    const tables = new Map<string, { table: string; calls: number; denied: number }>();
+    const dbPath =
+      (database as unknown as { name?: string }).name ?? process.env.LUCY_AUDIT_DB ?? "";
+    // REQ-0314 PR2 scale UAT (ASPG-09): a defaulted window resolves `until` to
+    // `new Date().toISOString()` with millisecond precision, so keying by the
+    // resolved timestamps made every default-window call a cache miss. Key the
+    // default window by its fixed length instead; explicit windows still key
+    // by exact `since|until`.
+    const defaultDays = AUDIT_SOURCES_DEFAULT_WINDOW_HOURS / 24;
+    const cacheKey = effectiveWindow.defaulted
+      ? `${dbPath}|default|${defaultDays}d`
+      : `${dbPath}|${effectiveWindow.since}|${effectiveWindow.until}`;
 
-    // A source row is the authoritative identity when present; the `tables`
-    // string is only a fallback for rows written before source capture existed.
-    for (const row of rows) {
-      if (!row.tables) continue;
-      const recordedIdentity = row.physical_table
-        ? {
-            connection: row.connection_id ?? "unknown",
-            schema: row.schema_name ?? "unknown",
-            table: row.source_name ?? row.physical_table
-          }
-        : null;
-      if (recordedIdentity) {
-        connections.set(recordedIdentity.connection, (connections.get(recordedIdentity.connection) ?? 0) + 1);
-        schemas.set(recordedIdentity.schema, (schemas.get(recordedIdentity.schema) ?? 0) + 1);
-        const key = `${recordedIdentity.connection}.${recordedIdentity.schema}.${recordedIdentity.table}`;
-        const existing = tables.get(key) ?? { table: key, calls: 0, denied: 0 };
-        existing.calls += 1;
-        if (row.outcome === "denied") existing.denied += 1;
-        tables.set(key, existing);
-        continue;
-      }
-      let parsed: unknown;
+    let result = getAuditSourcesFromCache(cacheKey);
+    if (!result && auditSourcesPrewarmPromise) {
+      // Startup prewarm in flight: wait for it instead of spawning a second
+      // worker and paying the cold cost twice.
+      await auditSourcesPrewarmPromise.catch(() => undefined);
+      result = getAuditSourcesFromCache(cacheKey);
+    }
+    if (!result) {
+      const isMemoryDb =
+        !dbPath ||
+        dbPath === ":memory:" ||
+        Boolean((database as unknown as { memory?: unknown }).memory);
+      let actorId = "audit-sources";
       try {
-        parsed = JSON.parse(row.tables);
+        actorId = trustedActorFromRequest(request).actorId;
       } catch {
-        continue;
+        /* open/test fallback identity */
       }
-      if (!Array.isArray(parsed)) continue;
-      for (const item of parsed) {
-        if (typeof item !== "string" || !item) continue;
-        const parts = item.split(".");
-        const schema = parts.length >= 2 ? parts[0] : "unknown";
-        const table = parts.length >= 2 ? parts.slice(1).join(".") : item;
-        // No recorded source row for this call: the connection is genuinely
-        // unknown. Report it under an explicit `unknown` connection instead of
-        // inventing one — two connections can hold the same schema.table.
-        connections.set("unknown", (connections.get("unknown") ?? 0) + 1);
-        schemas.set(schema, (schemas.get(schema) ?? 0) + 1);
-        const key = `unknown.${schema}.${table}`;
-        const existing = tables.get(key) ?? { table: key, calls: 0, denied: 0 };
-        existing.calls += 1;
-        if (row.outcome === "denied") existing.denied += 1;
-        tables.set(key, existing);
+      try {
+        result = await submitHeavyWork({
+          class: "audit_summary",
+          identity: actorId,
+          deadlineMs: 5_000,
+          ...(request.signal ? { signal: request.signal } : {}),
+          run: (ctx) => {
+            const input = { since: effectiveWindow.since, until: effectiveWindow.until };
+            if (isMemoryDb) {
+              return Promise.resolve(runAuditSourcesCore(input, database));
+            }
+            const handle = spawnAuditSourcesWorker(
+              { dbPath, input },
+              { signal: ctx.signal }
+            );
+            ctx.registerSettle(handle.settled);
+            return handle.result;
+          }
+        });
+      } catch (err) {
+        if (
+          err instanceof WorkloadCapacityBusyError ||
+          err instanceof AuditSourcesTimeoutError ||
+          err instanceof AuditSourcesOverloadedError
+        ) {
+          const retryAfter = 3;
+          reply.code(503);
+          reply.header("Retry-After", String(retryAfter));
+          reply.header("Cache-Control", "private, no-store");
+          return {
+            ok: false,
+            error: {
+              code: "AUDIT_QUERY_BUSY",
+              message: "调用来源统计任务较多，请稍后重试。",
+              detail: { retryAfterSeconds: retryAfter }
+            }
+          };
+        }
+        throw err;
       }
+      setAuditSourcesInCache(cacheKey, result);
     }
 
-    const byCount = <T extends { calls: number }>(items: T[]) => items.sort((a, b) => b.calls - a.calls);
     return {
       ok: true,
       data: {
-        connections: [...connections.entries()].map(([connection, calls]) => ({ connection, calls })),
-        schemas: [...schemas.entries()].map(([schema, calls]) => ({ schema, calls })).sort((a, b) => b.calls - a.calls),
-        topTables: byCount([...tables.values()]).slice(0, 50),
-        deniedTables: [...tables.values()].filter((item) => item.denied > 0).sort((a, b) => b.denied - a.denied).slice(0, 50)
+        connections: result.connections,
+        schemas: result.schemas,
+        topTables: result.topTables,
+        deniedTables: result.deniedTables,
+        // REQ-0314 SC-09: explicit `tables` alias alongside legacy topTables.
+        tables: result.topTables,
+        effectiveWindow
       }
     };
   });
@@ -5338,12 +5923,33 @@ export function registerAuditRoutes(app: FastifyInstance) {
       // row of the previous page so the second page can read row 10,001.
       const pageSize = Math.min(Math.max(parseInt(q.limit ?? "", 10) || auditExportMaxRows(), 1), auditExportMaxRows());
       const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
-      const where = resumed.conditions.length > 0 ? `WHERE ${resumed.conditions.join(" AND ")}` : "";
       // Fetch one extra row to learn whether a next page exists without
-      // dropping the overflow.
-      const fetched = database
-        .prepare(`SELECT * FROM access_log ${where} ORDER BY ts DESC, id DESC LIMIT @pageSizePlusOne`)
-        .all({ ...resumed.params, pageSizePlusOne: pageSize + 1 }) as QueryRow[];
+      // dropping the overflow. REQ-0314 PR2 ASPG-10: keyset-batched in 100-row
+      // slices with a macrotask yield between slices so `/api/livez` stays
+      // responsive while a 10k-row page is materialized.
+      const fetchLimit = pageSize + 1;
+      const fetched: QueryRow[] = [];
+      let exportCursor: { ts: string; id: number } | null = null;
+      while (fetched.length < fetchLimit) {
+        const batchConds = [...resumed.conditions];
+        const batchLimit = Math.min(AUDIT_EXPORT_BATCH_SIZE, fetchLimit - fetched.length);
+        const batchParams: Record<string, unknown> = { ...resumed.params, batchLimit };
+        if (exportCursor) {
+          batchConds.push("(ts < @cursorTs OR (ts = @cursorTs AND id < @cursorId))");
+          batchParams.cursorTs = exportCursor.ts;
+          batchParams.cursorId = exportCursor.id;
+        }
+        const batchWhere = batchConds.length > 0 ? `WHERE ${batchConds.join(" AND ")}` : "";
+        const batchRows = database
+          .prepare(`SELECT * FROM access_log ${batchWhere} ORDER BY ts DESC, id DESC LIMIT @batchLimit`)
+          .all(batchParams) as QueryRow[];
+        if (batchRows.length === 0) break;
+        fetched.push(...batchRows);
+        const lastBatch = batchRows[batchRows.length - 1]!;
+        exportCursor = { ts: String(lastBatch.ts), id: Number(lastBatch.id) };
+        await yieldToEventLoop();
+        if (batchRows.length < batchLimit) break;
+      }
       const hasMore = fetched.length > pageSize;
       const rows = await presentCallRowsYielding(database, hasMore ? fetched.slice(0, pageSize) : fetched);
       const last = fetched[pageSize - 1] ?? fetched[fetched.length - 1];
@@ -5351,18 +5957,37 @@ export function registerAuditRoutes(app: FastifyInstance) {
         ? encodeAuditExportCursor({ ts: last.ts, id: last.id })
         : undefined;
 
-      const body = await renderAccessLogCsvYielding(rows);
-      const withBom = q.bom === "1" || q.bom === "true" ? `\uFEFF${body}` : body;
+      const withBom = q.bom === "1" || q.bom === "true";
+      const header = ACCESS_LOG_CSV_HEADERS.join(",");
+      const headerLen = header.length;
+      // REQ-0314 T8: chunked CSV stream (identical bytes to renderAccessLogCsv).
+      const stream = Readable.from(
+        (async function* () {
+          if (withBom) yield "\uFEFF";
+          yield header;
+          for (let index = 0; index < rows.length; index += AUDIT_EXPORT_BATCH_SIZE) {
+            const slice = rows.slice(index, index + AUDIT_EXPORT_BATCH_SIZE);
+            const rendered = renderAccessLogCsv(slice);
+            yield `\n${rendered.slice(headerLen + 1)}`;
+            await yieldToEventLoop();
+          }
+        })()
+      );
       reply.header("Content-Type", "text/csv; charset=utf-8");
       reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("calls", "csv")}"`);
       reply.header("Cache-Control", "private, no-store");
       // The resume cursor rides in headers so a plain CSV download can be paged
       // without switching client.
+      // REQ-0262 SC-02: canonical X-Audit-* headers dual-written with legacy X-Lucy-*.
+      reply.header("X-Audit-Export-Row-Count", String(rows.length));
       reply.header("X-Lucy-Export-Row-Count", String(rows.length));
-      if (nextCursor) reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+      if (nextCursor) {
+        reply.header("X-Audit-Export-Next-Cursor", nextCursor);
+        reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
+      }
       const responseMaxId = boundMaxId ?? (database.prepare("SELECT COALESCE(MAX(id), 0) AS m FROM access_log").get() as { m: number }).m;
       reply.header("X-Export-Max-Id", String(responseMaxId));
-      return reply.send(withBom);
+      return reply.send(stream);
     });
   });
 
@@ -5371,244 +5996,326 @@ export function registerAuditRoutes(app: FastifyInstance) {
     Querystring: AccessLogFilterQuery & { cursor?: string };
   }>("/api/admin/audit/export-pack", async (request, reply) => {
     return runAuditExportHeavy(request, async () => {
-    const q = request.query;
-    const database = await getAuditDb();
-    const resolved = resolveCallIdentityQuery(database, q);
-    const { conditions, params, includeProtocol } = buildAccessLogFilter(resolved, { applyAccessGrade: false });
-    const maxRows = auditExportMaxRows();
-    // SC-18 — the pack pages by cursor too. Without one, an overflowing scope
-    // is reported instead of being silently truncated.
-    const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
-    const where = resumed.conditions.length > 0 ? `WHERE ${resumed.conditions.join(" AND ")}` : "";
-    const fetched = database
-      .prepare(`SELECT * FROM access_log ${where} ORDER BY ts DESC, id DESC LIMIT @exportLimit`)
-      .all({ ...resumed.params, exportLimit: maxRows + 1 }) as QueryRow[];
-    const hasMore = fetched.length > maxRows;
-    const filteredRows = presentCallRows(database, hasMore ? fetched.slice(0, maxRows) : fetched);
-    const handshakeRows = includeProtocol ? [] : linkedHandshakeRows(database, filteredRows);
-    const rows = presentCallRows(
-      database,
-      [...filteredRows, ...handshakeRows].sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : b.id - a.id))
-    );
-    if (hasMore && !decodeAuditExportCursor(q.cursor)) {
-      reply.code(413);
-      reply.header("Cache-Control", "private, no-store");
-      return {
-        ok: false,
-        error: {
-          code: "ERR_AUDIT_EXPORT_TOO_LARGE",
-          message: `导出范围超过 ${maxRows} 行上限，请缩小筛选范围`
+      const q = request.query;
+      const database = await getAuditDb();
+      const resolved = resolveCallIdentityQuery(database, q);
+      const { conditions, params, includeProtocol } = buildAccessLogFilter(resolved, { applyAccessGrade: false });
+      const maxRows = auditExportMaxRows();
+      const maxBytes = auditExportMaxBytes();
+      const resumed = applyAuditExportCursor(conditions, params, decodeAuditExportCursor(q.cursor));
+      const tmpPath = newAuditExportTempZipPath();
+      let writer: Awaited<ReturnType<typeof createStreamingStoredZip>> | null = null;
+
+      try {
+        writer = await createStreamingStoredZip(tmpPath, { maxBytes });
+        const header = ACCESS_LOG_CSV_HEADERS.join(",");
+        let rowCount = 0;
+        let handshakeRowCount = 0;
+        const selectedIds: number[] = [];
+        const selectedIdSet = new Set<number>();
+        const turnIds = new Set<string>();
+        const hashes = new Set<string>();
+        const lucyQueryOkIds: number[] = [];
+        let rowsWithoutPermissionSnapshot = 0;
+        let rowsWithoutPolicyVersion = 0;
+
+        const recordRow = (row: QueryRow): void => {
+          const id = Number(row.id);
+          if (!Number.isFinite(id)) return;
+          if (!selectedIdSet.has(id)) {
+            selectedIdSet.add(id);
+            selectedIds.push(id);
+          }
+          if (row.lucy_turn_id) turnIds.add(String(row.lucy_turn_id));
+          if (row.inferred_turn_id) turnIds.add(String(row.inferred_turn_id));
+          if (typeof row.permission_snapshot_hash === "string" && row.permission_snapshot_hash) {
+            hashes.add(row.permission_snapshot_hash);
+          }
+          if (!row.permission_snapshot_hash) rowsWithoutPermissionSnapshot += 1;
+          if (!row.policy_version || !String(row.policy_version).trim()) rowsWithoutPolicyVersion += 1;
+          if (row.tool === "lucy_query" && row.outcome === "ok") lucyQueryOkIds.push(id);
+        };
+
+        const appendCallRows = async (rows: QueryRow[]): Promise<void> => {
+          if (rows.length === 0) return;
+          const rendered = renderAccessLogCsv(rows);
+          await writer!.appendChunk(`\n${rendered.slice(header.length + 1)}`);
+        };
+
+        const fileMeta: Array<{ name: string; rowCount: number; filterScope: string; sha256: string; size: number }> = [];
+        const pushSummary = (
+          summary: { name: string; sha256: string; size: number },
+          rowCountValue: number,
+          filterScope: string
+        ): void => {
+          fileMeta.push({
+            name: summary.name,
+            rowCount: rowCountValue,
+            filterScope,
+            sha256: summary.sha256,
+            size: summary.size
+          });
+        };
+
+        // ── access_log.csv: keyset batched stream (no 10k row cap) ──────────
+        await writer.beginFile("access_log.csv");
+        await writer.appendChunk(`﻿${header}`);
+        const baseConditions = [...resumed.conditions];
+        const baseParams: Record<string, unknown> = { ...resumed.params };
+        let cursor: { ts: string; id: number } | null = null;
+        while (true) {
+          const conds = [...baseConditions];
+          const batchParams: Record<string, unknown> = { ...baseParams, batchLimit: AUDIT_EXPORT_BATCH_SIZE };
+          if (cursor) {
+            conds.push("(ts < @cursorTs OR (ts = @cursorTs AND id < @cursorId))");
+            batchParams.cursorTs = cursor.ts;
+            batchParams.cursorId = cursor.id;
+          }
+          const where = conds.length > 0 ? `WHERE ${conds.join(" AND ")}` : "";
+          const rawBatch = database
+            .prepare(`SELECT * FROM access_log ${where} ORDER BY ts DESC, id DESC LIMIT @batchLimit`)
+            .all(batchParams) as QueryRow[];
+          if (rawBatch.length === 0) break;
+          const presented = presentCallRows(database, rawBatch);
+          for (const row of presented) recordRow(row);
+          await appendCallRows(presented);
+          rowCount += presented.length;
+          const last = rawBatch[rawBatch.length - 1]!;
+          cursor = { ts: String(last.ts), id: Number(last.id) };
+          await yieldToEventLoop();
+          if (rawBatch.length < AUDIT_EXPORT_BATCH_SIZE) break;
         }
-      };
-    }
-    const lastExported = rows[rows.length - 1];
-    const nextCursor = hasMore && lastExported
-      ? encodeAuditExportCursor({ ts: lastExported.ts, id: lastExported.id })
-      : undefined;
-
-    const accessCsv = `\uFEFF${renderAccessLogCsv(rows)}`;
-    const accessBuf = Buffer.from(accessCsv, "utf8");
-
-    const ids = rows.map((r) => r.id);
-    let sourcesCsv = "id,access_log_id,ts,user_id,tool,connection_id,schema_name,source_name,physical_table,extraction_method,confidence\n";
-    let sourcesCount = 0;
-    const sourceRows: Array<Record<string, unknown>> = [];
-    if (ids.length > 0) {
-      for (const idChunk of chunksOf(ids)) {
-        const placeholders = idChunk.map(() => "?").join(",");
-        sourceRows.push(...database
-          .prepare(
-          `SELECT id, access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence
-           FROM access_log_sources WHERE access_log_id IN (${placeholders}) ORDER BY access_log_id, id`
-          )
-          .all(...idChunk) as Array<Record<string, unknown>>);
-      }
-      sourcesCount = sourceRows.length;
-      for (const s of sourceRows) {
-        sourcesCsv +=
-          [
-            s.id,
-            s.access_log_id,
-            csvCell(String(s.ts ?? "")),
-            csvCell(String(s.user_id ?? "")),
-            csvCell(String(s.tool ?? "")),
-            csvCell(s.connection_id == null ? "" : String(s.connection_id)),
-            csvCell(s.schema_name == null ? "" : String(s.schema_name)),
-            csvCell(s.source_name == null ? "" : String(s.source_name)),
-            csvCell(String(s.physical_table ?? "")),
-            csvCell(String(s.extraction_method ?? "")),
-            csvCell(String(s.confidence ?? ""))
-          ].join(",") + "\n";
-      }
-    }
-    const sourcesBuf = Buffer.from(`\uFEFF${sourcesCsv}`, "utf8");
-
-    const hashes = [
-      ...new Set(rows.map((r) => r.permission_snapshot_hash).filter((h): h is string => Boolean(h)))
-    ];
-    let snapshotsJsonl = "";
-    let snapshotsCount = 0;
-    const snapRows: Array<Record<string, unknown>> = [];
-    if (hashes.length > 0) {
-      for (const hashChunk of chunksOf(hashes)) {
-        const placeholders = hashChunk.map(() => "?").join(",");
-        snapRows.push(...database
-          .prepare(
-          `SELECT hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version
-           FROM permission_snapshots WHERE hash IN (${placeholders})`
-          )
-          .all(...hashChunk) as Array<Record<string, unknown>>);
-      }
-      snapshotsCount = snapRows.length;
-      for (const snap of snapRows) {
-        snapshotsJsonl += `${JSON.stringify(snap)}\n`;
-      }
-    }
-    const snapshotsBuf = Buffer.from(snapshotsJsonl, "utf8");
-
-    const since = q.since ?? null;
-    const until = q.until ?? null;
-    const authParams: string[] = [];
-    const authConds: string[] = [];
-    if (since) {
-      authConds.push("ts >= ?");
-      authParams.push(since);
-    }
-    if (until) {
-      authConds.push("ts <= ?");
-      authParams.push(until);
-    }
-    if (q.user) {
-      authConds.push("user_id = ?");
-      authParams.push(q.user);
-    }
-    if (q.clientIp) {
-      authConds.push("IFNULL(client_ip, '') LIKE ?");
-      authParams.push(`%${q.clientIp}%`);
-    }
-    const authWhere = authConds.length > 0 ? `WHERE ${authConds.join(" AND ")}` : "";
-    const authRows = database
-      .prepare(
-        `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
-         FROM auth_failure_log ${authWhere} ORDER BY ts DESC`
-      )
-      .all(...authParams) as Array<Record<string, unknown>>;
-    let authCsv =
-      "id,ts,reason,client_ip,user_agent,token_hash_prefix,user_id,token_label,request_id\n";
-    for (const a of authRows) {
-      authCsv +=
-        [
-          a.id,
-          csvCell(String(a.ts ?? "")),
-          csvCell(String(a.reason ?? "")),
-          csvCell(a.client_ip == null ? "" : String(a.client_ip)),
-          csvCell(a.user_agent == null ? "" : String(a.user_agent)),
-          csvCell(a.token_hash_prefix == null ? "" : String(a.token_hash_prefix)),
-          csvCell(a.user_id == null ? "" : String(a.user_id)),
-          csvCell(a.token_label == null ? "" : String(a.token_label)),
-          csvCell(a.request_id == null ? "" : String(a.request_id))
-        ].join(",") + "\n";
-    }
-    const authBuf = Buffer.from(`\uFEFF${authCsv}`, "utf8");
-
-    const maintenanceConds: string[] = [];
-    const maintenanceParams: string[] = [];
-    if (since) {
-      maintenanceConds.push("ts >= ?");
-      maintenanceParams.push(since);
-    }
-    if (until) {
-      maintenanceConds.push("ts <= ?");
-      maintenanceParams.push(until);
-    }
-    const maintenanceWhere = maintenanceConds.length > 0 ? `WHERE ${maintenanceConds.join(" AND ")}` : "";
-    const maintenanceRows = database
-      .prepare(
-        `SELECT id, ts, event_type, actor, reason, request_id, algorithm_version,
-                scanned, matched, updated, before_digest, after_digest
-         FROM audit_maintenance_log ${maintenanceWhere} ORDER BY ts DESC`
-      )
-      .all(...maintenanceParams) as Array<Record<string, unknown>>;
-    const maintenanceBuf = Buffer.from(
-      maintenanceRows.map((row) => JSON.stringify(row)).join("\n") + (maintenanceRows.length > 0 ? "\n" : ""),
-      "utf8"
-    );
-
-    const sourceAccessLogIds = new Set(sourceRows.map((row) => Number(row.access_log_id)));
-    const missingSourceAccessLogIds = rows
-      .filter((row) => row.tool === "lucy_query" && row.outcome === "ok" && !sourceAccessLogIds.has(row.id))
-      .map((row) => row.id);
-    const foundSnapshotHashes = new Set(snapRows.map((row) => String(row.hash)));
-    const missingPermissionSnapshotHashes = hashes.filter((hash) => !foundSnapshotHashes.has(hash));
-    const rowsWithoutPermissionSnapshot = rows.filter((row) => !row.permission_snapshot_hash).length;
-    // SC-18 — an empty `policy_version` counts as missing, not as a version.
-    const rowsWithoutPolicyVersion = rows.filter((row) => !row.policy_version || !row.policy_version.trim()).length;
-
-    const filesMeta = [
-      { name: "access_log.csv", rowCount: rows.length, data: accessBuf, filterScope: "normalized_access_log_filter" },
-      { name: "access_log_sources.csv", rowCount: sourcesCount, data: sourcesBuf, filterScope: "selected_access_log_ids" },
-      { name: "permission_snapshots.jsonl", rowCount: snapshotsCount, data: snapshotsBuf, filterScope: "selected_permission_snapshot_hashes" },
-      { name: "auth_failure_log.csv", rowCount: authRows.length, data: authBuf, filterScope: "time_user_client_ip" },
-      { name: "audit_maintenance_log.jsonl", rowCount: maintenanceRows.length, data: maintenanceBuf, filterScope: "time_window" }
-    ];
-    const totalUncompressedBytes = filesMeta.reduce((sum, file) => sum + file.data.byteLength, 0);
-    const maxBytes = auditExportMaxBytes();
-    if (totalUncompressedBytes > maxBytes) {
-      reply.code(413);
-      reply.header("Cache-Control", "private, no-store");
-      return {
-        ok: false,
-        error: {
-          code: "ERR_AUDIT_EXPORT_TOO_LARGE",
-          message: `导出内容超过 ${maxBytes} 字节上限，请缩小筛选范围`
+        if (!includeProtocol && turnIds.size > 0) {
+          const handshakeRaw = await loadLinkedHandshakeRowsByTurnIds(database, turnIds, selectedIdSet);
+          if (handshakeRaw.length > 0) {
+            const presented = (await presentCallRowsYielding(database, handshakeRaw)).filter(
+              (row) => !selectedIdSet.has(Number(row.id))
+            );
+            for (const row of presented) recordRow(row);
+            await appendCallRows(presented);
+            handshakeRowCount = presented.length;
+            rowCount += presented.length;
+            await yieldToEventLoop();
+          }
         }
-      };
-    }
-    const projection = await auditProjectionStatus(database);
-    const manifest = {
-      schemaVersion: "audit-export-manifest/v1",
-      ...V1_EXPORT_PACK_A1_LEGACY,
-      generatedAt: new Date().toISOString(),
-      timezone: "UTC",
-      appVersion: resolveLucyVersion(),
-      filter: filterSnapshotForManifest(q, includeProtocol),
-      includeProtocol,
-      linkedHandshakeRowCount: handshakeRows.length,
-      limits: { maxRows, maxBytes, exportedUncompressedBytes: totalUncompressedBytes },
-      paging: { nextCursor: nextCursor ?? null, pageSize: maxRows },
-      completeness: {
-        projection,
-        rowsWithoutPermissionSnapshot,
-        // SC-18 — an empty policy_version is reported as missing evidence, but
-        // it does not by itself make the pack incomplete: only a missing
-        // permission snapshot does.
-        rowsWithoutPolicyVersion,
-        missingPermissionSnapshotHashes,
-        missingSourceAccessLogIds,
-        complete:
-          projection.complete &&
-          rowsWithoutPermissionSnapshot === 0 &&
-          missingPermissionSnapshotHashes.length === 0 &&
-          missingSourceAccessLogIds.length === 0
-      },
-      files: filesMeta.map((f) => ({
-        name: f.name,
-        rowCount: f.rowCount,
-        filterScope: f.filterScope,
-        sha256: sha256Hex(f.data)
-      }))
-    };
-    const manifestBuf = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
-    const zip = buildStoredZip([
-      ...filesMeta.map((f) => ({ name: f.name, data: f.data })),
-      { name: "manifest.json", data: manifestBuf }
-    ]);
+        pushSummary(await writer.endFile(), rowCount, "normalized_access_log_filter");
 
-    reply.header("Content-Type", "application/zip");
-    reply.header("Content-Disposition", `attachment; filename="${packFilenameStamp()}"`);
-    reply.header("Cache-Control", "private, no-store");
-    if (nextCursor) reply.header("X-Lucy-Export-Next-Cursor", nextCursor);
-    return reply.send(zip);
+        // ── access_log_sources.csv: chunked by ascending access_log_id ──────
+        const sortedIds = [...selectedIds].sort((a, b) => a - b);
+        const sourceAccessLogIds = new Set<number>();
+        let sourcesCount = 0;
+        await writer.beginFile("access_log_sources.csv");
+        await writer.appendChunk(
+          `﻿id,access_log_id,ts,user_id,tool,connection_id,schema_name,source_name,physical_table,extraction_method,confidence\n`
+        );
+        for (const idChunk of chunksOf(sortedIds, 75)) {
+          const sourceRows = database
+            .prepare(
+              `SELECT id, access_log_id, ts, user_id, tool, connection_id, schema_name, source_name, physical_table, extraction_method, confidence
+                 FROM access_log_sources
+                WHERE access_log_id IN (SELECT value FROM json_each(?))
+                ORDER BY access_log_id, id`
+            )
+            .all(JSON.stringify(idChunk)) as Array<Record<string, unknown>>;
+          if (sourceRows.length === 0) {
+            await yieldToEventLoop();
+            continue;
+          }
+          let chunk = "";
+          for (const s of sourceRows) {
+            sourceAccessLogIds.add(Number(s.access_log_id));
+            chunk +=
+              [
+                s.id,
+                s.access_log_id,
+                csvCell(String(s.ts ?? "")),
+                csvCell(String(s.user_id ?? "")),
+                csvCell(String(s.tool ?? "")),
+                csvCell(s.connection_id == null ? "" : String(s.connection_id)),
+                csvCell(s.schema_name == null ? "" : String(s.schema_name)),
+                csvCell(s.source_name == null ? "" : String(s.source_name)),
+                csvCell(String(s.physical_table ?? "")),
+                csvCell(String(s.extraction_method ?? "")),
+                csvCell(String(s.confidence ?? ""))
+              ].join(",") + "\n";
+            sourcesCount += 1;
+          }
+          await writer.appendChunk(chunk);
+          await yieldToEventLoop();
+        }
+        pushSummary(await writer.endFile(), sourcesCount, "selected_access_log_ids");
+
+        // ── permission_snapshots.jsonl ──────────────────────────────────────
+        const hashList = [...hashes];
+        const foundSnapshotHashes = new Set<string>();
+        let snapshotsCount = 0;
+        await writer.beginFile("permission_snapshots.jsonl");
+        for (const hashChunk of chunksOf(hashList, 75)) {
+          const snapRows = database
+            .prepare(
+              `SELECT hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version
+                 FROM permission_snapshots
+                WHERE hash IN (SELECT value FROM json_each(?))`
+            )
+            .all(JSON.stringify(hashChunk)) as Array<Record<string, unknown>>;
+          if (snapRows.length === 0) {
+            await yieldToEventLoop();
+            continue;
+          }
+          let chunk = "";
+          for (const snap of snapRows) {
+            foundSnapshotHashes.add(String(snap.hash));
+            chunk += `${JSON.stringify(snap)}\n`;
+            snapshotsCount += 1;
+          }
+          await writer.appendChunk(chunk);
+          await yieldToEventLoop();
+        }
+        pushSummary(await writer.endFile(), snapshotsCount, "selected_permission_snapshot_hashes");
+
+        // ── auth_failure_log.csv ────────────────────────────────────────────
+        const since = q.since ?? null;
+        const until = q.until ?? null;
+        const authParams: string[] = [];
+        const authConds: string[] = [];
+        if (since) {
+          authConds.push("ts >= ?");
+          authParams.push(since);
+        }
+        if (until) {
+          authConds.push("ts <= ?");
+          authParams.push(until);
+        }
+        if (q.user) {
+          authConds.push("user_id = ?");
+          authParams.push(q.user);
+        }
+        if (q.clientIp) {
+          authConds.push("IFNULL(client_ip, '') LIKE ?");
+          authParams.push(`%${q.clientIp}%`);
+        }
+        const authWhere = authConds.length > 0 ? `WHERE ${authConds.join(" AND ")}` : "";
+        const authRows = database
+          .prepare(
+            `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
+               FROM auth_failure_log ${authWhere} ORDER BY ts DESC`
+          )
+          .all(...authParams) as Array<Record<string, unknown>>;
+        await writer.beginFile("auth_failure_log.csv");
+        await writer.appendChunk(
+          `﻿id,ts,reason,client_ip,user_agent,token_hash_prefix,user_id,token_label,request_id\n`
+        );
+        for (const slice of chunksOf(authRows, 200)) {
+          let chunk = "";
+          for (const a of slice) {
+            chunk +=
+              [
+                a.id,
+                csvCell(String(a.ts ?? "")),
+                csvCell(String(a.reason ?? "")),
+                csvCell(a.client_ip == null ? "" : String(a.client_ip)),
+                csvCell(a.user_agent == null ? "" : String(a.user_agent)),
+                csvCell(a.token_hash_prefix == null ? "" : String(a.token_hash_prefix)),
+                csvCell(a.user_id == null ? "" : String(a.user_id)),
+                csvCell(a.token_label == null ? "" : String(a.token_label)),
+                csvCell(a.request_id == null ? "" : String(a.request_id))
+              ].join(",") + "\n";
+          }
+          await writer.appendChunk(chunk);
+          await yieldToEventLoop();
+        }
+        pushSummary(await writer.endFile(), authRows.length, "time_user_client_ip");
+
+        // ── audit_maintenance_log.jsonl ─────────────────────────────────────
+        const maintenanceConds: string[] = [];
+        const maintenanceParams: string[] = [];
+        if (since) {
+          maintenanceConds.push("ts >= ?");
+          maintenanceParams.push(since);
+        }
+        if (until) {
+          maintenanceConds.push("ts <= ?");
+          maintenanceParams.push(until);
+        }
+        const maintenanceWhere = maintenanceConds.length > 0 ? `WHERE ${maintenanceConds.join(" AND ")}` : "";
+        const maintenanceRows = database
+          .prepare(
+            `SELECT id, ts, event_type, actor, reason, request_id, algorithm_version,
+                    scanned, matched, updated, before_digest, after_digest
+             FROM audit_maintenance_log ${maintenanceWhere} ORDER BY ts DESC`
+          )
+          .all(...maintenanceParams) as Array<Record<string, unknown>>;
+        await writer.beginFile("audit_maintenance_log.jsonl");
+        for (const slice of chunksOf(maintenanceRows, 200)) {
+          await writer.appendChunk(slice.map((row) => `${JSON.stringify(row)}\n`).join(""));
+          await yieldToEventLoop();
+        }
+        pushSummary(await writer.endFile(), maintenanceRows.length, "time_window");
+
+        const missingSourceAccessLogIds = lucyQueryOkIds.filter((id) => !sourceAccessLogIds.has(id));
+        const missingPermissionSnapshotHashes = hashList.filter((hash) => !foundSnapshotHashes.has(hash));
+        const exportedUncompressedBytes = fileMeta.reduce((sum, file) => sum + file.size, 0);
+        const projection = await auditProjectionStatus(database);
+        const manifest = {
+          schemaVersion: "audit-export-manifest/v1",
+          ...V1_EXPORT_PACK_A1_LEGACY,
+          generatedAt: new Date().toISOString(),
+          timezone: "UTC",
+          appVersion: resolveLucyVersion(),
+          filter: filterSnapshotForManifest(q, includeProtocol),
+          includeProtocol,
+          linkedHandshakeRowCount: handshakeRowCount,
+          limits: { maxRows, maxBytes, exportedUncompressedBytes },
+          paging: { nextCursor: null, pageSize: maxRows },
+          completeness: {
+            projection,
+            rowsWithoutPermissionSnapshot,
+            // SC-18 — an empty policy_version is reported as missing evidence, but
+            // it does not by itself make the pack incomplete: only a missing
+            // permission snapshot does.
+            rowsWithoutPolicyVersion,
+            missingPermissionSnapshotHashes,
+            missingSourceAccessLogIds,
+            complete:
+              projection.complete &&
+              rowsWithoutPermissionSnapshot === 0 &&
+              missingPermissionSnapshotHashes.length === 0 &&
+              missingSourceAccessLogIds.length === 0
+          },
+          files: fileMeta.map((f) => ({
+            name: f.name,
+            rowCount: f.rowCount,
+            filterScope: f.filterScope,
+            sha256: f.sha256
+          }))
+        };
+        if (exportedUncompressedBytes > maxBytes) {
+          throw new ZipSizeLimitExceededError(maxBytes);
+        }
+        const manifestBuf = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+        await writer.addFile("manifest.json", manifestBuf);
+        await writer.finish();
+
+        reply.header("Content-Type", "application/zip");
+        reply.header("Content-Disposition", `attachment; filename="${packFilenameStamp()}"`);
+        reply.header("Cache-Control", "private, no-store");
+        return sendTempZipStream(reply, tmpPath);
+      } catch (error) {
+        await writer?.abort().catch(() => undefined);
+        await unlink(tmpPath).catch(() => undefined);
+        if (error instanceof ZipSizeLimitExceededError) {
+          reply.code(413);
+          reply.header("Cache-Control", "private, no-store");
+          return {
+            ok: false,
+            error: {
+              code: "ERR_AUDIT_EXPORT_TOO_LARGE",
+              message: `导出内容超过 ${maxBytes} 字节上限（约 ${Math.round(maxBytes / (1024 * 1024))} MiB），请按时间切片缩小筛选范围后重试`
+            }
+          };
+        }
+        throw error;
+      }
     });
   });
 
@@ -5640,6 +6347,54 @@ export function registerAuditRoutes(app: FastifyInstance) {
     };
   }>("/api/admin/audit/turns", async (request, reply) => {
     const q = request.query;
+    // REQ-0314 T2: align the 31-day window guard with GET /api/admin/audit.
+    // Parametrized page reads keep the token-encoded window; exact turnId/key
+    // deep-links without since/until stay unbounded.
+    const turnQuery = q as Record<string, any>;
+    const hasReadToken = turnQuery.readToken !== undefined;
+    const exactTurnDeepLink = Boolean(String(turnQuery.turnId ?? turnQuery.key ?? "").trim())
+      && !turnQuery.since && !turnQuery.until;
+    if (!hasReadToken && !exactTurnDeepLink) {
+      const windowResult = resolveAuditWindow(turnQuery.since, turnQuery.until);
+      if ("invalid" in windowResult) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIMESTAMP",
+            message: `${windowResult.param} 参数不是合法的 ISO 8601 时间戳。`,
+            detail: { param: windowResult.param, value: windowResult.value }
+          }
+        };
+      }
+      const spanDays = windowSpanDays(windowResult.since, windowResult.until);
+      if (spanDays < 0) {
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_INVALID_TIME_RANGE",
+            message: "since 不能晚于 until，请检查时间范围。",
+            detail: {}
+          }
+        };
+      }
+      if (spanDays > AUDIT_MAX_WINDOW_DAYS) {
+        const requestedDays = Math.ceil(spanDays * 10) / 10;
+        reply.code(400);
+        reply.header("Cache-Control", "private, no-store");
+        return {
+          ok: false,
+          error: {
+            code: "AUDIT_TIME_RANGE_EXCEEDED",
+            message: "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+            detail: { maxDays: 31, requestedDays }
+          }
+        };
+      }
+    }
     const schemaMode = traceSchemaMode(q as Record<string, any>);
     if (schemaMode === "unsupported") {
       const result = traceSchemaUnsupportedResult();
@@ -5672,6 +6427,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
     // 供外部 UAT 脚本断言「只 enrich 当前页」；生产默认不带该头。
     // 值来自本次请求的返回对象（enrichedTurnCount），不读跨请求共享的全局探针。
     if (process.env.LUCY_AUDIT_LIST_PROBE_HEADERS === "1" && enrichedTurnCount != null) {
+      reply.header("X-Audit-Enriched-Turns", String(enrichedTurnCount));
       reply.header("X-Lucy-Audit-Enriched-Turns", String(enrichedTurnCount));
     }
 
@@ -5707,14 +6463,26 @@ export function registerAuditRoutes(app: FastifyInstance) {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
       const database = await getAuditDb();
-      const result = await listAuditTurnEntries(database, q, { paginate: false });
-      await yieldToEventLoop();
-      const body = await renderTurnCsvYielding(result.entries);
-      const withBom = q.bom === "1" || q.bom === "true" ? `\uFEFF${body}` : body;
+      const withBom = q.bom === "1" || q.bom === "true";
+      const header = TURN_CSV_HEADERS.join(",");
+      const headerLen = header.length;
+      // REQ-0314 T8: keyset batched chunked HTTP stream (no paginate:false load).
+      const stream = Readable.from(
+        (async function* () {
+          if (withBom) yield "\uFEFF";
+          yield header;
+          for await (const batch of auditTurnExportBatches(database, q, TURN_EXPORT_BATCH_SIZE)) {
+            if (batch.length === 0) continue;
+            const rendered = renderTurnCsv(batch);
+            yield `\n${rendered.slice(headerLen + 1)}`;
+            await yieldToEventLoop();
+          }
+        })()
+      );
       reply.header("Content-Type", "text/csv; charset=utf-8");
       reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("turns", "csv")}"`);
       reply.header("Cache-Control", "private, no-store");
-      return reply.send(withBom);
+      return reply.send(stream);
     });
   });
 
@@ -5725,32 +6493,74 @@ export function registerAuditRoutes(app: FastifyInstance) {
     return runAuditExportHeavy(request, async () => {
       const q = request.query;
       const database = await getAuditDb();
-      const turns = await listAuditTurnEntries(database, q, { paginate: false });
-      await yieldToEventLoop(); // do not chain the turn listing and the call query into one block
-      const turnIds = turns.entries.map((entry) => entry.id);
-      const callFilter: AccessLogFilterQuery = {
-        user: q.user,
-        since: q.since,
-        until: q.until,
-        outcome: q.outcome,
-        tableSearch: q.tableSearch,
-        includeProtocol: "true"
-      };
-      const { conditions, params } = buildAccessLogFilter(callFilter, { applyAccessGrade: false });
-      // Set-based selection (P1-32 / F-1): the inquiry ids are joined once, not expanded into IN lists.
-      const selected = selectInquiryPackCallRows(database, { conditions, params }, turnIds) as unknown as QueryRow[];
-      await yieldToEventLoop();
-      const callRows = await presentCallRowsYielding(database, selected);
-      const turnsCsv = Buffer.from(`\uFEFF${await renderTurnCsvYielding(turns.entries)}`, "utf8");
-      const callsCsv = Buffer.from(`\uFEFF${await renderAccessLogCsvYielding(callRows)}`, "utf8");
-      const zip = buildStoredZip([
-        { name: "turns.csv", data: turnsCsv },
-        { name: "calls.csv", data: callsCsv }
-      ]);
-      reply.header("Content-Type", "application/zip");
-      reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("inquiry-pack", "csv").replace(/\.csv$/, ".zip")}"`);
-      reply.header("Cache-Control", "private, no-store");
-      return reply.send(zip);
+      const maxBytes = auditExportMaxBytes();
+      const tmpPath = newAuditExportTempZipPath();
+      let writer: Awaited<ReturnType<typeof createStreamingStoredZip>> | null = null;
+      try {
+        writer = await createStreamingStoredZip(tmpPath, { maxBytes });
+        const turnIds: string[] = [];
+        const turnHeader = TURN_CSV_HEADERS.join(",");
+        await writer.beginFile("turns.csv");
+        await writer.appendChunk(`\uFEFF${turnHeader}`);
+        for await (const batch of auditTurnExportBatches(database, q, TURN_EXPORT_BATCH_SIZE)) {
+          if (batch.length === 0) continue;
+          for (const entry of batch) turnIds.push(entry.id);
+          const rendered = renderTurnCsv(batch);
+          await writer.appendChunk(`\n${rendered.slice(turnHeader.length + 1)}`);
+          await yieldToEventLoop();
+        }
+        await writer.endFile();
+        await yieldToEventLoop();
+
+        const callFilter: AccessLogFilterQuery = {
+          user: q.user,
+          since: q.since,
+          until: q.until,
+          outcome: q.outcome,
+          tableSearch: q.tableSearch,
+          includeProtocol: "true"
+        };
+        const { conditions, params } = buildAccessLogFilter(callFilter, { applyAccessGrade: false });
+        const callHeader = ACCESS_LOG_CSV_HEADERS.join(",");
+        await writer.beginFile("calls.csv");
+        await writer.appendChunk(`\uFEFF${callHeader}`);
+        // Set-based selection (P1-32 / F-1) streamed in keyset batches.
+        for (const rawBatch of iterateInquiryPackCallRowsBatches(
+          database,
+          { conditions, params },
+          turnIds,
+          AUDIT_EXPORT_BATCH_SIZE
+        )) {
+          const presented = presentCallRows(database, rawBatch as unknown as QueryRow[]);
+          if (presented.length > 0) {
+            const rendered = renderAccessLogCsv(presented);
+            await writer.appendChunk(`\n${rendered.slice(callHeader.length + 1)}`);
+          }
+          await yieldToEventLoop();
+        }
+        await writer.endFile();
+        await writer.finish();
+
+        reply.header("Content-Type", "application/zip");
+        reply.header("Content-Disposition", `attachment; filename="${auditExportFilename("inquiry-pack", "csv").replace(/\.csv$/, ".zip")}"`);
+        reply.header("Cache-Control", "private, no-store");
+        return sendTempZipStream(reply, tmpPath);
+      } catch (error) {
+        await writer?.abort().catch(() => undefined);
+        await unlink(tmpPath).catch(() => undefined);
+        if (error instanceof ZipSizeLimitExceededError) {
+          reply.code(413);
+          reply.header("Cache-Control", "private, no-store");
+          return {
+            ok: false,
+            error: {
+              code: "ERR_AUDIT_EXPORT_TOO_LARGE",
+              message: `\u5BFC\u51FA\u5185\u5BB9\u8D85\u8FC7 ${maxBytes} \u5B57\u8282\u4E0A\u9650\uFF08\u7EA6 ${Math.round(maxBytes / (1024 * 1024))} MiB\uFF09\uFF0C\u8BF7\u6309\u65F6\u95F4\u5207\u7247\u7F29\u5C0F\u7B5B\u9009\u8303\u56F4\u540E\u91CD\u8BD5`
+            }
+          };
+        }
+        throw error;
+      }
     });
   });
 
@@ -5784,7 +6594,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
       return { ok: false, error: "not found" };
     }
     // REQ-0153 review: the drawer path (SC-05/06) shares the cached p95 with the list path.
-    const p95Ms = queryP95LatencyMsCached(database, windowHours);
+    const p95Ms = await queryP95LatencyMsAsync(database, windowHours);
 
     const mapAccessLogRow = (
       row: {
@@ -6418,6 +7228,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             };
           }
           reply.header("content-type", "text/csv; charset=utf-8");
+          reply.header("X-Audit-Upper-Seq", String(result.upperSeq));
           reply.header("x-lucy-audit-upper-seq", String(result.upperSeq));
           return result.csv;
         } catch (err) {
@@ -6488,7 +7299,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
         }
 
         try {
-          const pack = await buildExportPackV2({
+          const pack = await buildExportPackV2ToFile({
             mode,
             confirmDiagnostic: query.confirmDiagnostic === "true",
             fixedFilter: { from: query.from, until: query.until, userId: query.userId },
@@ -6512,6 +7323,7 @@ export function registerAuditRoutes(app: FastifyInstance) {
             prevExportId: query.prevExportId ?? null
           });
           if (mode === "complete" && !caughtUp) {
+            await unlink(pack.tmpPath).catch(() => undefined);
             reply.code(409);
             return {
               ok: false,
@@ -6519,9 +7331,21 @@ export function registerAuditRoutes(app: FastifyInstance) {
             };
           }
           reply.header("content-type", "application/zip");
+          reply.header("X-Audit-Upper-Seq", String(pack.manifest.ledgerUpperSeq));
           reply.header("x-lucy-audit-upper-seq", String(pack.manifest.ledgerUpperSeq));
-          return reply.send(pack.zip);
+          return sendTempZipStream(reply, pack.tmpPath);
         } catch (err) {
+          if (err instanceof ZipSizeLimitExceededError) {
+            reply.code(413);
+            reply.header("Cache-Control", "private, no-store");
+            return {
+              ok: false,
+              error: {
+                code: "ERR_AUDIT_EXPORT_TOO_LARGE",
+                message: `导出内容超过 ${err.limitBytes} 字节上限（约 ${Math.round(err.limitBytes / (1024 * 1024))} MiB），请按时间切片缩小筛选范围后重试`
+              }
+            };
+          }
           const message = String((err as Error).message ?? err);
           reply.code(409);
           return { ok: false, error: { code: "EXPORT_FAILED", message } };
