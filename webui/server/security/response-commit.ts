@@ -1,3 +1,4 @@
+import { offResponseCleanup, onResponseCleanup } from "../proxy/response-cleanup.js";
 import type { ServerResponse } from "node:http";
 import {
   AuditTestFaultError,
@@ -290,7 +291,7 @@ class ResponseGate {
     };
     // Early header flushes would bypass the gate.
     target.flushHeaders = () => undefined;
-    res.once("close", this.beforeDeliveryClose);
+    onResponseCleanup(res, this.beforeDeliveryClose);
   }
 
   private readonly beforeDeliveryClose = () => this.onClose();
@@ -470,26 +471,20 @@ class ResponseGate {
 
   /** `finish` = fully handed to the transport. Not a client acknowledgement. */
   private watchDelivery(): void {
-    // Transfer close ownership synchronously. The pre-commit listener is inert
-    // after settled=true and retaining both exhausts the response listener budget.
-    this.res.off("close", this.beforeDeliveryClose);
-    const onFinish = () => {
-      this.res.off("close", onClose);
-      void this.terminal("delivered");
-    };
-    const onClose = () => {
-      if (!this.res.writableFinished) {
-        this.res.off("finish", onFinish);
-        try {
-          this.input.onDiagnosticEvent?.({ kind: "client_closed_before_finish" });
-        } catch {
-          // Diagnostic hooks must never affect response commit.
-        }
-        void this.terminal("failed", "client_closed_before_finish");
+    // Transfer ownership synchronously. Only finish proves transport handoff.
+    offResponseCleanup(this.res, this.beforeDeliveryClose);
+    onResponseCleanup(this.res, (event) => {
+      if (event === "finish") {
+        void this.terminal("delivered");
+        return;
       }
-    };
-    this.res.once("finish", onFinish);
-    this.res.once("close", onClose);
+      try {
+        this.input.onDiagnosticEvent?.({ kind: "client_closed_before_finish" });
+      } catch {
+        // Diagnostic hooks must never affect response commit.
+      }
+      void this.terminal("failed", "client_closed_before_finish");
+    });
   }
 
   private terminalWritten = false;
@@ -502,7 +497,7 @@ class ResponseGate {
 
   private async terminal(kind: "delivered" | "failed", reason?: string): Promise<void> {
     if (this.terminalWritten) return;
-    this.res.off("close", this.beforeDeliveryClose);
+    offResponseCleanup(this.res, this.beforeDeliveryClose);
     this.terminalWritten = true;
     const denial = externalDenials.get(this.res);
     if (denial) {

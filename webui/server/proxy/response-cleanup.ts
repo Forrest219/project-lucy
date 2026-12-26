@@ -5,32 +5,34 @@
  */
 import type { ServerResponse } from "node:http";
 
-type CleanupFn = () => void;
+type CleanupTarget = Pick<NodeJS.EventEmitter, "once" | "off">;
+type ResponseEnd = "close" | "finish";
+type CleanupFn = (event: ResponseEnd) => void;
 
 type ResponseCleanupRegistry = {
   callbacks: Set<CleanupFn>;
-  flushed: boolean;
+  flushed?: ResponseEnd;
   closeListener: () => void;
   finishListener: () => void;
 };
 
-const cleanupMap = new WeakMap<ServerResponse, ResponseCleanupRegistry>();
+const cleanupMap = new WeakMap<CleanupTarget, ResponseCleanupRegistry>();
 
-function detachListeners(res: ServerResponse, registry: ResponseCleanupRegistry): void {
+function detachListeners(res: CleanupTarget, registry: ResponseCleanupRegistry): void {
   res.off("close", registry.closeListener);
   res.off("finish", registry.finishListener);
 }
 
-function flushRegistry(res: ServerResponse): void {
+function flushRegistry(res: CleanupTarget, event: ResponseEnd): void {
   const registry = cleanupMap.get(res);
   if (!registry || registry.flushed) return;
-  registry.flushed = true;
+  registry.flushed = event;
   detachListeners(res, registry);
   const callbacks = [...registry.callbacks];
   registry.callbacks.clear();
   for (const callback of callbacks) {
     try {
-      callback();
+      callback(event);
     } catch {
       // Cleanup must not throw into the HTTP close path.
     }
@@ -38,22 +40,25 @@ function flushRegistry(res: ServerResponse): void {
 }
 
 /**
- * Register `fn` to run exactly once when `res` finishes or closes.
+ * Register `fn` once with the first terminal event, including for late subscribers.
  * The first registration installs a single `close` and a single `finish`
  * listener; later registrations reuse that pair.
  */
-export function onResponseCleanup(res: ServerResponse, fn: CleanupFn): void {
+export function onResponseCleanup(res: CleanupTarget, fn: CleanupFn): void {
   let registry = cleanupMap.get(res);
   if (!registry) {
-    const flush = () => flushRegistry(res);
-    registry = { callbacks: new Set(), flushed: false, closeListener: flush, finishListener: flush };
+    registry = {
+      callbacks: new Set(),
+      closeListener: () => flushRegistry(res, "close"),
+      finishListener: () => flushRegistry(res, "finish")
+    };
     cleanupMap.set(res, registry);
-    res.once("close", flush);
-    res.once("finish", flush);
+    res.once("close", registry.closeListener);
+    res.once("finish", registry.finishListener);
   }
   if (registry.flushed) {
     try {
-      fn();
+      fn(registry.flushed);
     } catch {
       // Same fail-open contract as the flush path.
     }
@@ -76,7 +81,7 @@ export function responseFinishListenerCount(res: ServerResponse): number {
  * an abandoned request/response pair does not retain the registry or keep
  * listener counts non-zero (e.g. semantic read-wait close()).
  */
-export function offResponseCleanup(res: ServerResponse, fn: CleanupFn): void {
+export function offResponseCleanup(res: CleanupTarget, fn: CleanupFn): void {
   const registry = cleanupMap.get(res);
   if (!registry || registry.flushed) return;
   registry.callbacks.delete(fn);

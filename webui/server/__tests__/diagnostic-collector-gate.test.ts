@@ -24,7 +24,7 @@ const RESULT: DiagnosticCollectorResult = {
 };
 
 class FakeChild extends EventEmitter {
-  pid = 4242;
+  pid?: number; // No real process group for a fake child.
   sent: unknown[] = [];
   killSignals: string[] = [];
   hangUntilKilled = false;
@@ -67,6 +67,7 @@ const fakeJournal = { writeStep() { /* ignore */ } } as never;
 
 afterEach(() => {
   resetDiagnosticCollectorGateForTests();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -97,6 +98,11 @@ describe("REQ-0316 diagnostic collector gate", () => {
     const child = new FakeChild();
     child.hangUntilKilled = true;
     child.closeOnTerm = false;
+    const groupKill = vi.spyOn(process, "kill").mockImplementation((_pid, signal) => {
+      child.kill(signal as NodeJS.Signals);
+      return true as const;
+    });
+    child.pid = 4242;
     const controller = new AbortController();
     const promise = collectDiagnosticIo(controller.signal, {
       observations: [],
@@ -112,11 +118,19 @@ describe("REQ-0316 diagnostic collector gate", () => {
     );
     controller.abort();
     expect(child.killSignals).toEqual(["SIGTERM"]);
-    await vi.advanceTimersByTimeAsync(2_999);
+    await vi.advanceTimersByTimeAsync(2_000);
+    child.emit("disconnect");
+    child.emit("error", new Error("IPC closed during abort"));
+    await vi.advanceTimersByTimeAsync(999);
     expect(child.killSignals).toEqual(["SIGTERM"]);
-    await vi.advanceTimersByTimeAsync(2);
+    await vi.advanceTimersByTimeAsync(1);
     expect(child.killSignals).toEqual(["SIGTERM", "SIGKILL"]);
     expect(await settled).toMatchObject({ message: expect.stringMatching(/aborted/) });
+    child.emit("error", new Error("late IPC error"));
+    expect(child.killSignals).toEqual(["SIGTERM", "SIGKILL"]);
+    if (process.platform !== "win32") {
+      expect(groupKill.mock.calls).toEqual([[-4242, "SIGTERM"], [-4242, "SIGKILL"]]);
+    }
   });
 
   it("enters the 30s cooldown after a failed attempt and never re-forks inside it", async () => {

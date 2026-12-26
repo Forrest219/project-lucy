@@ -670,6 +670,17 @@ describe("MCP revocation send barrier (T04-3)", () => {
       });
     }
 
+    function measureClosePeaks(server: NonNullable<typeof proxy>) {
+      const closePeaks: number[] = [];
+      server.prependListener("request", (_req, response) => {
+        const index = closePeaks.push(0) - 1;
+        response.on("newListener", (event) => {
+          if (event === "close") closePeaks[index] = Math.max(closePeaks[index], response.listenerCount("close") + 1);
+        });
+      });
+      return closePeaks;
+    }
+
     it("keeps an owned-session GET SSE open past the finite buffer wall-clock (no 504)", async () => {
       let sseWriter: ServerResponse | undefined;
       upstream = createServer(async (req, res) => {
@@ -717,6 +728,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
       // Wall-clock that would 504 the finite buffered GET path within this test.
       const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 150 } });
       proxy = built.server;
+      const closePeaks = measureClosePeaks(proxy);
       await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
       proxyPort = (proxy.address() as AddressInfo).port;
 
@@ -761,6 +773,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
       expect(settled.kind).not.toBe("hang");
       if (settled.kind === "headers") expect(settled.status).toBe(200);
       controller.abort();
+      expect(closePeaks).toEqual([1, 1]);
     });
 
     it("delivers validated SSE frames on an owned session and resumes with Last-Event-ID", async () => {
@@ -804,6 +817,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
       const { buildProxy } = await import("../proxy/mcp-proxy.js");
       const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 120 } });
       proxy = built.server;
+      const closePeaks = measureClosePeaks(proxy);
       await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
       proxyPort = (proxy.address() as AddressInfo).port;
 
@@ -842,6 +856,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
       expect(await resumed.text()).toContain("notifications/tools/list_changed");
       expect(getCount).toBe(2);
       expect(lastEventIds).toEqual([undefined, "42"]);
+      expect(closePeaks).toEqual([1, 1, 1]); // POST initialize, GET SSE, resumed GET SSE
     });
 
     it("still 504s a GET SSE that has no owned Token session (finite buffer path)", async () => {
@@ -851,6 +866,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
         streamOpened += 1;
         res.writeHead(200, { "content-type": "text/event-stream" });
         res.write(": keep-alive\n\n");
+        res.once("close", () => { streamClosedUpstream += 1; });
         // Never end — finite buffer must time out.
       });
       await new Promise<void>((resolve) => upstream!.listen(0, "127.0.0.1", resolve));
@@ -860,6 +876,7 @@ describe("MCP revocation send barrier (T04-3)", () => {
       const { buildProxy } = await import("../proxy/mcp-proxy.js");
       const built = buildProxy({ responseCommit: { maxBufferBytes: 1024 * 1024, wallClockMs: 120 } });
       proxy = built.server;
+      const closePeaks = measureClosePeaks(proxy);
       await new Promise<void>((resolve) => proxy!.listen(0, built.host, resolve));
       proxyPort = (proxy.address() as AddressInfo).port;
 
@@ -870,6 +887,8 @@ describe("MCP revocation send barrier (T04-3)", () => {
       expect(probe.status).toBe(504);
       expect(await probe.text()).toMatch(/RESPONSE_TIMEOUT|response_timeout|504/i);
       expect(streamOpened).toBe(1);
+      expect(closePeaks).toEqual([1]);
+      await waitFor(() => streamClosedUpstream === 1, "timed-out SSE upstream closed");
     });
 
     it("drops uncorrelated business result frames on the durable subscription", async () => {

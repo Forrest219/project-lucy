@@ -1908,7 +1908,23 @@ function pipeResponse(
     res.destroy(err);
   });
   sendHead();
-  upstream.pipe(meter).pipe(res);
+  // pipe(res) installs its own close/finish listeners. Keep backpressure here
+  // and let the shared response cleanup own the transport lifetime.
+  const resume = () => meter.resume();
+  meter.on("data", (chunk: Buffer) => {
+    if (!res.write(chunk)) {
+      meter.pause();
+      res.once("drain", resume);
+    }
+  });
+  meter.once("end", () => res.end());
+  upstream.pipe(meter);
+  onResponseCleanup(res, () => {
+    res.off("drain", resume);
+    meter.destroy();
+    // Idle GETs have no RPC deadline. POST cancellation belongs to the work/budget owner.
+    if (!upstream.complete && res.req.method === "GET") upstream.destroy();
+  });
 }
 
 function kxCatalogTool() {
@@ -5617,7 +5633,7 @@ async function maybeWriteHiveDivertedResponse(input: {
       signal: clientGone.signal
     });
   } finally {
-    input.res.off("close", onClose);
+    offResponseCleanup(input.res, onClose);
     if (trackHiveUpstream) trackUpstreamSemanticLeave();
   }
   if (decision.action === "passthrough_ktx") return false;
@@ -9166,7 +9182,7 @@ async function handlePostTraced(
         if (res.statusCode >= 200 && res.statusCode < 300) advanceChannelProgress("mcp");
       };
       if (res.writableFinished) noteDelivered();
-      else res.once("finish", noteDelivered);
+      else onResponseCleanup(res, (event) => { if (event === "finish") noteDelivered(); });
     }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
     requestAuditWritten = true;
@@ -15880,7 +15896,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       const barrier = beginGuardedRequest(admitted.identity, res, authorizationStamp, { checksCatalogScope: !protocolOnly });
       // beginGuardedRequest synchronously releases the pending admission
       // and installs its own close/finish guard. Retire the old listener now.
-      res.off("close", authorizationStamp.release);
+      offResponseCleanup(res, authorizationStamp.release);
       if (!responseSettled && req.method === "POST" && shape.method === "tools/call") {
         tracksDemand = true;
         pendingMcpCalls += 1;
@@ -16015,7 +16031,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             }
             throw error;
           } finally {
-            res.off("close", stop);
+            offResponseCleanup(res, stop);
           }
         });
         return;
@@ -16140,7 +16156,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       else await handle();
     } finally {
       authorizationStamp.release();
-      res.off("close", authorizationStamp.release);
+      offResponseCleanup(res, authorizationStamp.release);
       readWait.close();
     }
   });
