@@ -4,22 +4,23 @@
 |---|---|
 | 文档名称 | 配置助手 C1b：语义发布 MCP Spec |
 | 文档类型 | Spec |
-| 版本 | v0.2-draft |
+| 版本 | v0.3 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
+| 架构对齐 | MCP §5.3 · MCP ADR-01 · MCP ADR-04 · 治理面 §3.1 |
+| 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
+| 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[L25-16 §3.3 W-B](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；L25-11 语义批量 |
-| 适用范围 | `lucy_ops_semantic_publish`；阻塞显式 |
+| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[L25-16 §3.3 W-B](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；L25-11 语义批量；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-and-host-ops-spec.md)；[REQ-0252 v1.0 S2](lucy-20261212-mcp-tool-naming-dual-track-spec.md)；[REQ-0262 v0.4 S2](lucy-20261212-codename-stop-bleeding-spec.md) |
+| 适用范围 | `lucy_ops_semantic_publish`（canonical 规范名 `gov_semantic_publish`，双轨别名按 `REQ-0252`）；S3 阻塞显式保留 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md |
 | 台账号 | 无 |
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S0 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；发布 MCP 开发前置仍须独立关闭；UAT：NOT RUN。 |
+| 阶段 | **S2** |
+| 状态 | S2｜v0.3 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0176-s2-independent-review.md`](../reviews/2026-12-25-req0176-s2-independent-review.md)）。未获开发授权；**≠ S3 开发授权；§3 发布 MCP S3 开发前置（W-B／G31／D8／合法 staged 计划）不因 S2 定稿自动关闭**；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0176](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -157,9 +158,20 @@ recover/replay under existing idempotency -> verify original authorized query pl
 
 最低充分档 **lean**，复用已有卷；专属小批量两表、一个业务规则改动、合法 staged 批次与独立消费者，既有卷不清空。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续先 Day-0 计划负控／整批正控／失败恢复，再补全部 SC。现有范围为纯 MCP，默认不强制浏览器；若扩大用户可见 WebUI 先修合同与前台计时。发布 MCP 前置未齐不实现；本次不启动夹具、不执行 UAT，测试台保持 NOT RUN，已有合法治理入口继续保留。
 
+## 10. `main @ 2a8feae9` 代码基线校准与上游 S2 对齐
+
+1. **控制面现状与禁止提前占位**：`webui/server/ops/control-plane.ts` 当前注册 15 个 `lucy_ops_*` 工具（`connection_tables`、`source_import`、5 个 `concept_*`、7 个只读探针与 `diagnose`），`lucy_ops_semantic_publish` 尚未注册；在 §3 全部 S3 前置关闭并获独立开发授权前，禁止在 `control-plane.ts` 做关闭态／feature-flag 占位注册。
+2. **锁顺序与跨异步防自死锁锚点**：`webui/server/publish-coordinator.ts` 持有单一发布锁（`PUBLISH_COORDINATOR_LOCK_REL = ".ktx-ui/semantic-publish.lock"`），提供可重入的 `withPublishCoordinator`（异步上下文 `AsyncLocalStorage`）及跨异步重建索引的 `acquirePublishCoordinatorLock` / `releasePublishCoordinatorLock`；`webui/server/ops/ops-locks.ts` 固化控制面写锁顺序（`withKtxYamlWriteLock → withDisplayWriteBarrier → withPublishCoordinator`）并将 `PublishCoordinatorBusyError` 映射为 `ops_publish_window_busy`。按 SC-05，`gov_semantic_publish` / `lucy_ops_semantic_publish` 必须直接复用既有发布协调器入口，不得在调用批量发布服务前额外预抢外层锁、不得在 `AsyncLocalStorage` 链外重复调用 `acquirePublishCoordinatorLock`，且 D8 交接／故障恢复路径严禁逆序申请 `KtxYamlWriteLock` 或 `DisplayWriteBarrier`。
+3. **上游 S2 合同对齐**：
+   - **`REQ-0251` v0.2 S2（职责分离）**：发布者身份、建批者归因与 `duty_policy.digest` 绑定，且 `duty_policy.digest` 须在**执行提交时刻**二次复核（防止 stage→publish 窗口撤权逃逸）；系统运维探针角色不得跨面获得语义发布写权。
+   - **`REQ-0252` v1.0 S2（双轨命名）**：`ToolRegistry` 下注册 canonical 名 `gov_semantic_publish`，并保留 `lucy_ops_semantic_publish` 为稳定 legacy 别名；两别名强制共享同一幂等键、D8 批次状态、锁包裹与鉴权内核，防止切换别名绕过整批阻断或引发双发。
+   - **`REQ-0262` v0.4 S2（去代号）**：工具描述与对外反馈文案（含 `ops_publish_window_busy` 提示）统一使用领域中性表述（`"MCP 网关"` / `"服务端"`），不泄露内部项目代号或波次编号。
+4. **S2 定稿与 S3 前置严格隔离**：本 Spec 完成 S2 终稿确权仅锁定功能与验收合同，**绝不**豁免 §3 的四项 S3 开工前置（L25-11 已关闭且 G30 只产校验报告不打开 W-B；合法 staged 计划、W-B/G31/D8 消费证据及委托人独立 S3 开发授权均须齐备后方可施工）。
+
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3 | 2026-12-25 | v0.45.0 Batch 3 终稿确权（S2）：补充 `架构对齐` 头、`main @ 2a8feae9` 锁与控制面基线校准，吸收独立对抗评审 Minor 意见（跨异步锁边界、双轨别名强同源、执行期 `duty_policy.digest` 复核、禁止 S3 前占位注册），对齐 `REQ-0251`/`REQ-0252`/`REQ-0262` S2；独立评审 `PASS WITH MINOR`（零 Major）；S3 前置显式保留 |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿；显式阻塞；暂不开发 |

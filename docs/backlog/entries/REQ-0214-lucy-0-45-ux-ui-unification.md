@@ -6,11 +6,11 @@
 | 稳定 ID | `REQ-0214` |
 | 类型 | `需求`（伞形） |
 | 优先级 | `P1`（`v0.45.0` 核心轨道） |
-| 阶段 | `S1` |
+| 阶段 | **S2**（4/4 子项全部定版 v0.2 S2：1/4 Batch 1、2/4 Batch 2、3/4 & 4/4 Batch 3，2026-12-25 独立对抗评审均通过） |
 | 目标版本 | `v0.45.0` |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。当前只允许文档起草、评审与索引登记；不得修改运行代码、导航 IA、设计系统正文或页面实现 |
+| 授权边界 | **S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**。当前仅完成 4/4 子项与伞形终稿确权；不得修改运行代码、导航 IA、设计系统正文或页面实现；未来施工须逐项取得 S3 开发授权 |
 | 关联 Roadmap | [Lucy 0.45 UX/UI 统一与体验升档方向](../../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
-| 配对 Spec／Plan | [设计基座](../../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) · [壳层与原语](../../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [旅程体验](../../specs/lucy-20261207-journey-ux-unification-spec.md) · [视觉精修](../../specs/lucy-20261207-webui-visual-refinement-spec.md) |
+| 配对 Spec／Plan | [设计基座 1/4 v0.2 S2](../../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) · [壳层与原语 2/4 v0.2 S2](../../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [旅程体验 3/4 v0.2 S2](../../specs/lucy-20261207-journey-ux-unification-spec.md) · [视觉精修 4/4 v0.2 S2](../../specs/lucy-20261207-webui-visual-refinement-spec.md) |
 
 ## 来源与背景
 
