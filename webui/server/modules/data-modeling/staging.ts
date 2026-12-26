@@ -87,16 +87,18 @@ export interface PublishV1View {
   [key: string]: unknown;
 }
 
-export interface PublishV1Product {
+export type PublishV1Product = {
   id: string;
   name: string;
   owner?: string;
   handoff_id?: string | null;
-  git_sha: string;
   schedule_cron?: string;
   freshness_sla?: Record<string, unknown> | string | null;
   [key: string]: unknown;
-}
+} & (
+  | { git_sha: string; revision_id?: never }
+  | { revision_id: string; git_sha?: never }
+);
 
 export interface PublishV1TargetStorage {
   engine: string;
@@ -190,7 +192,7 @@ export function govStagingSubmitToolDescriptor(): Record<string, unknown> {
       properties: {
         bundle: {
           type: "object",
-          description: "Publish bundle conforming to the publish.v1 contract."
+          description: "Publish bundle conforming to publish.v1. Supply product.revision_id or legacy product.git_sha, never both."
         },
         idempotency_key: {
           type: "string",
@@ -319,9 +321,33 @@ export function validatePublishV1Bundle(
   if (!isPlainObject(rawBundle.product)) {
     errors.push("product must be an object");
   } else {
-    for (const key of ["id", "name", "git_sha"] as const) {
+    for (const key of ["id", "name"] as const) {
       if (typeof rawBundle.product[key] !== "string" || !String(rawBundle.product[key]).trim()) {
         errors.push(`product.${key} must be a non-empty string`);
+      }
+    }
+    const product = rawBundle.product;
+    const native = Object.hasOwn(product, "revision_id");
+    if (native === Object.hasOwn(product, "git_sha")) {
+      errors.push("Provide exactly one of product.revision_id and product.git_sha");
+    } else if (native) {
+      if (typeof product.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(product.id)) {
+        errors.push("A native product.id must contain 1–128 letters, digits, underscores or hyphens");
+      } else if (typeof product.revision_id !== "string" || !/^rev_[0-9a-f]{64}$/.test(product.revision_id)) {
+        errors.push("product.revision_id must be rev_ followed by 64 lowercase hexadecimal digits");
+      } else if (rawBundle.publish_id !== `pub_${product.id}_${product.revision_id}` ||
+                 rawBundle.idempotency_key !== `moz:${product.id}:${product.revision_id}:prod`) {
+        errors.push("publish_id and idempotency_key must match the product and its complete revision");
+      }
+    } else {
+      if (typeof product.git_sha !== "string" || !product.git_sha.trim()) {
+        errors.push("product.git_sha must be a non-empty string");
+      }
+      // Legacy keys stay opaque, except for the reserved namespace after
+      // normalization. Otherwise an old package could claim a native release.
+      const key = normalizeOpsIdempotencyKey(rawBundle.idempotency_key);
+      if (key && /^moz:[A-Za-z0-9_-]{1,128}:rev_[0-9a-f]{64}:prod$/.test(key)) {
+        errors.push("A native idempotency_key requires product.revision_id");
       }
     }
   }
@@ -798,7 +824,9 @@ export async function executeGovStagingSubmit(
   }
 
   const bundle = validation.bundle;
-  if (normalizeOpsIdempotencyKey(bundle.idempotency_key) !== normalizedKey) {
+  const mismatchedNativeKey = bundle.product.revision_id && isPlainObject(rawArgs) &&
+    ["idempotency_key", "idempotencyKey"].some(key => Object.hasOwn(rawArgs, key) && rawArgs[key] !== bundle.idempotency_key);
+  if (mismatchedNativeKey || normalizeOpsIdempotencyKey(bundle.idempotency_key) !== normalizedKey) {
     return stagingFailure("ops_idempotency_conflict", "Bundle and request idempotency keys must agree.");
   }
   if (malformed || !completeDrafts(bundle, overlays, wikiContents)) {
@@ -905,6 +933,7 @@ async function persistSubmission(
         submitter_role: DATA_MODELING_PUBLISHER_GRANT,
         publish_id: bundle.publish_id,
         product_id: bundle.product.id,
+        ...(bundle.product.revision_id ? { revision_id: bundle.product.revision_id } : {}),
         views: bundle.target_storage.views.map((v) => v.name),
         status: persisted.status
       }

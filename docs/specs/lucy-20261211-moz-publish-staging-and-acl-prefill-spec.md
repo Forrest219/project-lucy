@@ -55,6 +55,21 @@
 - HTTP 200 只说明传输成功。检查 JSON-RPC 请求关联、`error` 和 `result.isError`，解析 `result.content[0].text` 中的 JSON，核对 `batch_id`、`publish_id`、`idempotency_key`、`status`、`deduplicated` 和 `staged_views`。拒绝、未知状态或回执缺失不能记为送审成功。回执丢失按原键重放，已发布状态不倒退。
 - 提交与审批分别经共享写窗串行化。提交先在 `ops_operations` 记入意图和批次 ID，落盘并记 D8 提交者后终结。同键可接续未完成的写入。审批前记录操作者和开始时间，若进程中断且实际效果不明，禁止重复发布，人工核对生效文件、权限、热重载及审计后再恢复。已落盘的批准记录若缺终结审计，仅补写原审批者的 D8 回执。未连接重载通道的 `reloaded=false` 必须保留，不能作为授权问数成功的证据。
 
+<a id="native-revision"></a>
+
+### 2.2 私有部署成品版本（2026-12-27，Moz US-030）
+
+沿用 `gov_staging_submit` 和 `schema_version=moz-to-lucy.publish.v1`。新部署由加工端生成成品版本，Lucy 接收端无需 Git、代码仓、提交号或工作树。版本仅供关联，不能证明调用者权限、验收或发布已获批准。
+
+| 发布形式 | 产品字段 | 发布标识与幂等键 |
+|---|---|---|
+| 成品版本 | `product.id` 满足 `^[A-Za-z0-9_-]{1,128}$`，`product.revision_id` 为 `rev_` 加 64 位小写十六进制 SHA-256 摘要 | `publish_id=pub_<product.id>_<product.revision_id>`，`idempotency_key=moz:<product.id>:<product.revision_id>:prod`。两者均完整、精确匹配，不截断 |
+| 旧版本 | 仅提供原有非空 `product.git_sha` | 沿用历史 `publish_id` 与幂等键校验，不重写已落盘包、批次或回执 |
+
+- 两个版本字段按属性是否存在严格二选一。同时提供、都缺失、所选值为空或类型不符均拒绝，另一项填 `null` 不等于省略。新包的版本、产品、发布编号或包内键错绑在写入前按 `invalid_publish_bundle` 拒绝。原生包可省略顶层键，提供时 `idempotency_key` 或兼容别名 `idempotencyKey` 均须与包内键逐字一致，包含多余空白或换行时拒绝。完整原生键命名空间保留给成品版本，旧包归一化后的键不得占用，其余旧键仍按 §2.1 处理。
+- 授权按 §2 先于校验。成品摘要由加工端定义和计算，Lucy 校验格式、绑定关系，继续独立核对包与附件内容摘要。仅时钟变化可重放，同键异内容或异主体不得复用，换版建新待审批次，不继承旧版审批。同键重放保留既有状态和 D8 归因。
+- 验收映射为 SC-01、SC-02、SC-03、SC-05、SC-08、SC-10、SC-11。沿用 REQ-0306 预演与人工确认边界。无 Git 工作目录的接收、重启、重放与权限拒绝须有独立记录，测试用审批桩不作为业务审批证据。参见[成品版本接收复验](../reviews/2026-12-27-req0249-native-revision.md)。
+
 ## 3. 血缘权限预填与人工放行（发布工作台增强）
 
 1. **血缘追溯提示**：在发布工作台展示 staged 批次详情时，读取 `views[].upstream_lineage` 与 `row_policy_inheritance`，高亮提示该新表加工自哪些 Lucy 已有源表，以及源表当前绑定的 Role 与 Row Policy。
@@ -161,6 +176,7 @@ New terms: `血缘权限预填`、`外部加工成品`（沿用既有「发布�
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.2 增补 | 2026-12-27 | 私有部署支持成品版本，冻结新旧二选一及完整关联规则，保留旧合同和审批边界。 |
 | v0.2 | 2026-12-22 | S2 独立终审闭环：补齐头部「架构对齐」字段与最低充分夹具档（`lean` + `scale-baseline.md` §0）；对齐 `webui/server/mcp/tool-registry.ts` 规范工具名（`data_catalog_list` / `data_query_run`）及 `checkToolChannelOnly` / `invokeOpsTool` 真实签名；补注前端插槽交互合同与 IA 门禁边界；回链[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)并推进至 `S2`（未获开发授权） |
 | v0.2-draft | 2026-12-22 | 目标版本调整为 `v0.50.0`（能力测试）；升级为可独立开关的积木式增值模块（`modules.data_modeling.enabled` 默认 `false`、关闭态零足迹与动态关闭安全 SC-13/SC-14）；对齐 `REQ-0252` 规范工具名 `gov_staging_submit` 与 `REQ-0200` 鉴权顺序；去硬编码引擎代号 |
 | v0.1-draft | 2026-12-11 | 初稿；对齐 Moz SPEC-005 与 Lucy `lucy_config`；待挂号与评审，暂不开发 |
