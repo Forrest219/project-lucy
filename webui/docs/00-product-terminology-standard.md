@@ -240,6 +240,8 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Token Renewal | 续期 | 延长有效期 | 重新签发、复活、自动续期、永不过期 | 只改 `expires_at`；明文与 hash 不变；管理员显式操作（`lucy-20261101-token-renewal`） |
 | Token Rotation | 换签 | 轮换 | 续期（混称） | 新建 Token + 客户端替换明文；泄露／交接时配合吊销 |
 | Token Display Hint | Token 核对提示 | 核对片段 | Token 前缀（作本列主术语）、指纹（作本列主术语）、sha256 前缀（用户可见列） | 落盘 `token_hint`；形如 `a1b2c3…9f0e`；仅供人眼核对，不可鉴权（`lucy-20261102-token-display-hint`） |
+| Data API | 语义数据 API | — | 万能 SQL 接口、直连网关 | 面向第三方程序（Python／Java 等）的受治理无状态只读语义数据 REST 接口（`REQ-0198`） |
+| Access Protocol (`protocols`) | 接入协议 | — | 通道（已用于 Role 级 Wiki／Skill 通道） | Token 签发时选定的接入协议集合（`MCP`／`语义数据 API`），签发后不可修改，凭据列表只读展示（`REQ-0198`） |
 | Config Audit Change Type | 变更类型 | 配置变更类型 | 类型（过宽）、changeType（裸露） | Spec 96 表头与筛选 |
 | Config Audit Asset Kind | 资产域 | 配置资产域 | assetKind、资产类型（与 Semantic Asset Kind 混淆） | Spec 90/96：governance/semantic/wiki/eval/publish |
 | Config Audit CSV Export | 导出 CSV（与主表一致） | 配置审计导出 | 英文原始列 dump、仅到日的文件名 | Spec 97：列头/单元格与主表 7 列中文一致；文件名 `config-audit-YYYYMMDD-HHmmss.csv` |
@@ -436,6 +438,10 @@ Protected DOM（用户可见 DOM 须 `translate="no"` + `notranslate`）：`Hive
 | Unexposed Field | 未暴露字段 | 禁用字段、脱敏字段、隐藏字段（作文案主术语） | 台账 `excluded_columns` 中的物理列；工作台仍可见可恢复 |
 | Field Not Exposed | （机器码，不新造 UI 译名） | — | 裁决码 `field_not_exposed`：查数面点名未暴露字段；沿用「访问控制」裁决码呈现 |
 | Field Exposure Unavailable | （机器码，不新造 UI 译名） | — | 裁决码 `field_exposure_unavailable`：台账／期望集合／执行代次不可用，或四透传首期 trimmed 阻断 |
+| Data Profiling | 数据探查 | 数据挖掘、直连查库 | 面向治理方的受控只读表样本与列统计查看能力（`REQ-0199`） |
+| Sample Preview | 样本预览 | 全表预览、明细导出 | 受限 `LIMIT N`（≤100 行、单格 ≤512B、总载荷 ≤256KiB）的只读样例行展示；不提供 CSV 导出与单单元格复制按钮（`REQ-0199`） |
+| Column Profile | 字段画像 | 全表画像、数据质量评分 | 基于有界样本（≤5000 行）的非空率、近似基数、Top 样例值与极值摘要（`REQ-0199`） |
+| Suggested Pruning | 建议裁剪 | 自动删列、列级脱敏 | 基于画像规则给出的候选取消暴露提示，不自动生效且跳过已被语义资产引用的列（`REQ-0199`） |
 
 语义层对象展示必须遵守自顶向下的层级顺序：
 
