@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0198` |
 | 类型 | `需求` |
 | 优先级 | `P1`（0.45 规划方向，不入 0.40 核心分母） |
-| 阶段 | `S1`（与配对 Spec 头部「阶段」格同码镜像） |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。委托人 2026-12-06 批准预占稳定 ID 并留存 0.45 架构草案；进入开发前须待 0.40 五道闸收口，并按 `DEVELOPMENT.md` 完成：终稿确权（S2）→ 委托人另发开发授权（S3） |
+| 阶段 | `S2`（与配对 Spec v1.0 同码镜像；2026-12-25 完成 S2 增量复核与终稿确权） |
+| 授权边界 | S2 终稿已确权（Phase 1 设计冻结，0.45-W3 Stretch），**未获 S3 开发授权，不修改任何运行代码；≠ 可上线** |
 
 ## 来源与背景
 
@@ -32,7 +32,8 @@
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
-- 配对 Spec：[受治理语义数据 API Spec](../../specs/lucy-20261206-governed-semantic-data-api-spec.md)（`S1｜v0.4-draft`，只承诺 Phase 1）
-- 配对 Plan：[受治理语义数据 API Plan](../../plans/lucy-20261206-governed-semantic-data-api-plan.md)（`S1｜v0.4-draft`）
+- 配对 Spec：[受治理语义数据 API Spec](../../specs/lucy-20261206-governed-semantic-data-api-spec.md)（`S2｜v1.0`，只承诺 Phase 1）
+- 配对 Plan：[受治理语义数据 API Plan](../../plans/lucy-20261206-governed-semantic-data-api-plan.md)（`S2｜v1.0`）
+- S2 增量终审：[2026-12-25 S2 增量终审记录](../../reviews/2026-12-25-req0198-s2-incremental-review.md)
 - 演进路线图：[Lucy AI 准确率飞轮演进路线图](../../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)（v0.2）
 - 前置架构依赖：[REQ-0171 单机控制面与数据面隔离](REQ-0171-control-data-plane-decoupling.md)
