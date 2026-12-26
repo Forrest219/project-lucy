@@ -115,7 +115,7 @@ export interface DataModelingStagingSlotProps {
   /**
    * Optional batchId (or productId fallback) focused via one-click jump from DataModelingStatusSlot (SC-08).
    */
-  focusedBatchId?: string | null;
+  focusedBatch?: { batchId: string | null; productId: string } | null;
 }
 
 function isModuleDisabledError(error: unknown): boolean {
@@ -129,7 +129,7 @@ function isPermissionDeniedError(error: unknown): boolean {
   return error instanceof ApiError && (error.httpStatus === 401 || error.httpStatus === 403);
 }
 
-export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelingStagingSlotProps) {
+export function DataModelingStagingSlot({ enabled, focusedBatch }: DataModelingStagingSlotProps) {
   const queryClient = useQueryClient();
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
   const [applyPrefillTemplates, setApplyPrefillTemplates] = useState(true);
@@ -170,18 +170,13 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
   }, [selectedBatchId]);
 
   useEffect(() => {
-    if (!focusedBatchId) return;
-    const batches = listQuery.data?.batches ?? [];
-    const direct = batches.find((b) => b.batchId === focusedBatchId);
-    if (direct) {
-      setSelectedBatchId(direct.batchId);
-      return;
-    }
-    const byProduct = batches.find((b) => b.product.id === focusedBatchId && b.status === "staged");
-    if (byProduct) {
-      setSelectedBatchId(byProduct.batchId);
-    }
-  }, [focusedBatchId, listQuery.data?.batches]);
+    if (!focusedBatch) return;
+    const target = listQuery.data?.batches.find(b =>
+      b.status === "staged" && b.product.id === focusedBatch.productId &&
+      (!focusedBatch.batchId || b.batchId === focusedBatch.batchId)
+    );
+    if (target) setSelectedBatchId(target.batchId);
+  }, [focusedBatch, listQuery.data?.batches]);
 
   const approveMutation = useMutation({
     mutationFn: async (batchId: string) => {
@@ -235,6 +230,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
             : "已批准外部加工成品并完成资产与权限落盘（执行层待重载生效），已写入双主体配置审计日志。"
       );
       void queryClient.invalidateQueries({ queryKey: ["data-modeling", "staging"] });
+      void queryClient.invalidateQueries({ queryKey: ["data-modeling", "status"] });
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === "row_policy_hard_gate_blocked") {
@@ -349,7 +345,7 @@ export function DataModelingStagingSlot({ enabled, focusedBatchId }: DataModelin
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                       <span>
-                        状态：{item.status === "approved_published" ? "已批准发布" : "待审暂存"}
+                        状态：{item.status === "approved_published" ? "已批准发布" : item.status === "rejected" ? "已拒绝" : "待审暂存"}
                       </span>
                       <span>
                         校验门禁：

@@ -11,7 +11,6 @@ import { getAccessConfig } from "../../proxy/identity.js";
 import { trustedActorFromRequest } from "../../security/request-actor.js";
 import { isDataModelingEnabled, resolveDataModelingEndpoint, type DataModelingConfigOptions } from "./config.js";
 import {
-  hydrateModeledProductsFromStaging,
   listCachedProductStatuses,
   refreshAllModeledProducts,
   type ProductLifecycleStatus
@@ -192,49 +191,47 @@ export function registerDataModelingStagingRoutes(
     }
 
     const store = await getStore();
-    await hydrateModeledProductsFromStaging(store).catch(() => 0);
-    const batches = await store.listBatches();
     const endpoint = resolveDataModelingEndpoint(options);
-
-    let engineUnavailable = false;
-    let items: ProductLifecycleStatus[] = [];
-
-    if (endpoint) {
-      const refreshed = await refreshAllModeledProducts({
-        ...options,
-        store,
-        fetchImpl: options.fetchImpl
-      });
-      engineUnavailable = refreshed.engineUnavailable;
-      items = refreshed.statuses;
-    } else {
-      const cached = listCachedProductStatuses();
-      if (cached.length > 0) {
-        items = cached;
-      } else {
-        engineUnavailable = batches.length > 0;
-        items = batches.map((b) => ({
-          product_id: b.bundle.product.id,
-          product_name: b.bundle.product.name,
-          status: b.status === "approved_published" ? "prod_ready" : "in_review",
-          handoff_id: b.bundle.product.handoff_id ?? null,
+    const refreshed = endpoint
+      ? await refreshAllModeledProducts({ ...options, store, fetchImpl: options.fetchImpl })
+      : null;
+    const batches = await store.listBatches();
+    const cached = refreshed?.statuses ?? listCachedProductStatuses();
+    const byProduct = new Map(cached.map(item => [item.product_id, item]));
+    // The local queue owns approval and jump targets. A cached or remote
+    // snapshot can lag behind a new submission or an administrator's decision.
+    const localProducts = new Set(batches.map(batch => batch.bundle.product.id));
+    const items: ProductLifecycleStatus[] = cached.filter(item => !localProducts.has(item.product_id));
+    for (const batch of batches) {
+      const product = batch.bundle.product;
+      if (batch.status === "rejected" || !localProducts.delete(product.id)) continue;
+      const snapshot = byProduct.get(product.id);
+      const current = snapshot?.batch_id === batch.batchId ? snapshot : undefined;
+      const published = batch.status === "approved_published";
+      items.push({
+        ...(current ?? {
+          status: published ? "prod_ready" : "in_review",
           last_prod_run_at: null,
           next_scheduled_at: null,
           freshness_state: "unknown",
-          sync_state: b.status === "approved_published" ? "published" : "staged",
           data_as_of: null,
-          batch_id: b.batchId,
-          updated_at: b.updatedAt
-        }));
-      }
+          updated_at: batch.updatedAt
+        }),
+        product_id: product.id,
+        product_name: product.name,
+        handoff_id: product.handoff_id ?? current?.handoff_id ?? null,
+        batch_id: batch.batchId,
+        sync_state: published ? "published" : "staged"
+      });
     }
+    const engineUnavailable = refreshed?.engineUnavailable ?? items.length > 0;
 
     return reply.send({
       ok: true,
       data: {
         enabled: true,
         engineUnavailable,
-        ...(engineUnavailable ? { engineMessage: "加工引擎状态暂不可用" } : {}),
+        ...(engineUnavailable ? { engineMessage: "部分加工状态暂不可用" } : {}),
         totalCount: items.length,
         items
       }

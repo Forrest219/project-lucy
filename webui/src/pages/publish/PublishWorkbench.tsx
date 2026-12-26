@@ -306,14 +306,17 @@ export function PublishWorkbench() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [showValidationDetails, setShowValidationDetails] = useState(false);
-  const [focusedStagingBatchId, setFocusedStagingBatchId] = useState<string | null>(null);
+  const [focusedStagingBatch, setFocusedStagingBatch] = useState<{ batchId: string | null; productId: string } | null>(null);
   const stagingSlotRef = useRef<HTMLDivElement | null>(null);
   const autoValidatedVersion = useRef<string | null>(null);
 
   const handleJumpToStagedBatch = useCallback((batchId: string | null, productId: string) => {
-    setFocusedStagingBatchId(batchId || productId);
+    // The status and staging lists refresh independently. A new batch may not
+    // yet be in the staging list, and a second click must reopen a closed card.
+    void queryClient.invalidateQueries({ queryKey: ["data-modeling", "staging", "list"] });
+    setFocusedStagingBatch({ batchId, productId });
     stagingSlotRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, []);
+  }, [queryClient]);
 
   const diffQuery = useQuery({
     queryKey: queryKeys.diff,
@@ -1177,7 +1180,7 @@ export function PublishWorkbench() {
           <DataModelingStatusSlot onJumpToStagedBatch={handleJumpToStagedBatch} />
 
           <div ref={stagingSlotRef}>
-            <DataModelingStagingSlot focusedBatchId={focusedStagingBatchId} />
+            <DataModelingStagingSlot focusedBatch={focusedStagingBatch} />
           </div>
 
           <details className="grid gap-2" data-testid="publish-boundary-and-index">
