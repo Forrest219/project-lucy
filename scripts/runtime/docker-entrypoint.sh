@@ -1259,11 +1259,28 @@ lucy_fetch_liveness_progress() {
   return 1
 }
 
+WEBUI_REPLACE_TICK_BUNDLE="/tmp/lucy-webui-supervisor-tick.mjs"
+
 lucy_webui_supervisor_tick() {
   local schedulable="${1:-0}" progress="${2:--}" write_admitted="${3:-0}" upstream_ok="${4:-0}"
   local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
+  local esbuild_bin="${WEBUI_ROOT}/node_modules/.bin/esbuild"
   local cli="${WEBUI_REPLACE_TICK_CLI}"
-  if [[ -x "${tsx_bin}" ]]; then
+  # Pre-bundle once per container lifecycle to avoid cold-booting tsx every 2s
+  # (which otherwise burns ~1.25 CPU cores at idle on 2C containers).
+  if [[ ! -f "${WEBUI_REPLACE_TICK_BUNDLE}" || "${cli}" -nt "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
+    if [[ -x "${esbuild_bin}" ]]; then
+      local tmp_bundle="${WEBUI_REPLACE_TICK_BUNDLE}.tmp.$$"
+      if "${esbuild_bin}" "${cli}" --bundle --platform=node --format=esm --outfile="${tmp_bundle}" >/dev/null 2>&1; then
+        mv -f "${tmp_bundle}" "${WEBUI_REPLACE_TICK_BUNDLE}"
+      else
+        rm -f "${tmp_bundle}" >/dev/null 2>&1 || true
+      fi
+    fi
+  fi
+  if [[ -f "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
+    node "${WEBUI_REPLACE_TICK_BUNDLE}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
+  elif [[ -x "${tsx_bin}" ]]; then
     "${tsx_bin}" "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
   else
     node --import tsx "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
