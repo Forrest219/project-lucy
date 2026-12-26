@@ -71,6 +71,11 @@ export type HeavyWorkSubmitOptions<T> = {
   deadlineMs?: number;
   signal?: AbortSignal;
   revalidate?: () => void | Promise<void>;
+  /**
+   * Synchronous terminal-rejection notification (before the returned promise's
+   * microtask handlers). Callers use this to lock the first terminal cause.
+   */
+  onTerminalError?: (error: unknown) => void;
   run: (ctx: HeavyWorkRunContext) => Promise<T> | HeavyWorkStartedOperation<T>;
 };
 
@@ -114,7 +119,19 @@ type Task = {
   timer?: NodeJS.Timeout;
   released: boolean;
   abortController: AbortController;
+  onTerminalError?: (error: unknown) => void;
 };
+
+function notifyTerminalError(
+  hook: ((error: unknown) => void) | undefined,
+  error: unknown
+): void {
+  try {
+    hook?.(error);
+  } catch {
+    /* listener failures must not affect scheduling */
+  }
+}
 
 function isStartedOperation<T>(value: unknown): value is HeavyWorkStartedOperation<T> {
   return (
@@ -160,9 +177,15 @@ class HeavyWorkCapacityCoordinator {
   }
 
   submit<T>(options: HeavyWorkSubmitOptions<T>): Promise<T> {
-    if (this.closed) return Promise.reject(new WorkloadCapacityBusyError());
+    if (this.closed) {
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
+    }
     if (options.signal?.aborted) {
-      return Promise.reject(Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 }));
+      const error = Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 });
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
 
     const waitBudget = Math.min(
@@ -171,7 +194,9 @@ class HeavyWorkCapacityCoordinator {
     );
     if (waitBudget <= 0) {
       this.metricsByClass[options.class].queueTimeout += 1;
-      return Promise.reject(new WorkloadCapacityBusyError());
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
 
     if (options.singletonKey) {
@@ -180,7 +205,9 @@ class HeavyWorkCapacityCoordinator {
       );
       if (exists) {
         this.metricsByClass[options.class].queueFull += 1;
-        return Promise.reject(new WorkloadCapacityBusyError());
+        const error = new WorkloadCapacityBusyError();
+        notifyTerminalError(options.onTerminalError, error);
+        return Promise.reject(error);
       }
     }
 
@@ -189,11 +216,15 @@ class HeavyWorkCapacityCoordinator {
     ).length;
     if (identityWaiting >= HEAVY_MAX_WAITING_PER_IDENTITY_CLASS) {
       this.metricsByClass[options.class].queueFull += 1;
-      return Promise.reject(new WorkloadCapacityBusyError());
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
     if (this.waiting.length >= HEAVY_MAX_WAITING) {
       this.metricsByClass[options.class].queueFull += 1;
-      return Promise.reject(new WorkloadCapacityBusyError());
+      const error = new WorkloadCapacityBusyError();
+      notifyTerminalError(options.onTerminalError, error);
+      return Promise.reject(error);
     }
 
     return new Promise<T>((resolve, reject) => {
@@ -213,7 +244,8 @@ class HeavyWorkCapacityCoordinator {
         revalidate: options.revalidate,
         cancelRequested: false,
         released: false,
-        abortController: new AbortController()
+        abortController: new AbortController(),
+        onTerminalError: options.onTerminalError
       };
 
       if (options.signal) {
@@ -405,13 +437,17 @@ class HeavyWorkCapacityCoordinator {
       if (task.revalidate) await task.revalidate();
       if (task.cancelRequested || task.signal?.aborted || task.abortController.signal.aborted) {
         task.state = task.cancelRequested ? "cancelled" : "rejected";
-        task.reject(Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 }));
+        const error = Object.assign(new Error("heavy work aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 });
+        notifyTerminalError(task.onTerminalError, error);
+        task.reject(error);
         return;
       }
       if (this.now() > task.waitDeadlineAt + HEAVY_SCHEDULE_TOLERANCE_MS) {
         this.metricsByClass[task.class].queueTimeout += 1;
         task.state = "expired";
-        task.reject(new WorkloadCapacityBusyError());
+        const error = new WorkloadCapacityBusyError();
+        notifyTerminalError(task.onTerminalError, error);
+        task.reject(error);
         return;
       }
 
@@ -502,6 +538,7 @@ class HeavyWorkCapacityCoordinator {
     if (task.timer) clearTimeout(task.timer);
     this.detachAbort(task);
     task.state = error instanceof WorkloadCapacityBusyError ? "expired" : "cancelled";
+    notifyTerminalError(task.onTerminalError, error);
     task.reject(error);
   }
 

@@ -8,9 +8,9 @@
 | 本次优化批次 | 0.45-完整配置助手（原 P1-A） |
 | 本轮文档授权 | 2026-12-25 委托人批准清理 v0.44.0 注记、对齐 REQ-0251／REQ-0252 并推进 S2 定稿；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03（v0.5 修订 2026-12-25） |
-| 状态 | S2｜终稿已确权（配对 Spec v0.5，见[独立终审记录](../reviews/2026-12-25-req0175-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-25 仅文档定稿授权；未获开发授权；后续实施与 UAT 均须另行授权 |
-| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-WIKI](../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)；当前 NOT RUN |
+| 状态 | S5｜功能合同已收口（2026-12-25 隔离 Docker `lean` 15/16 PASS WITH FINDINGS，真实前台 Chrome `CAW-11/16` 全绿，`CAW-09` 夹具缺口保留；见[收口记录](../reviews/2026-12-25-req0175-s5-closure-record.md)）；≠ 可上线 |
+| 授权边界 | 2026-12-25 委托人已授予 v0.45.0 梯队 A S3 开发授权（同波纳入 `gov_wiki_access_apply`），已完成实现、CR 与隔离 Docker UAT |
+| 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–17；[跑次报告](../qa/uat/suites/ops-config-assistant-wiki-content/runs/2026-12-25-req0175-lean/report.md)（15/16 PASS WITH FINDINGS） |
 | 关联 Spec | [Wiki 正文 Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) |
 
 ## 目标

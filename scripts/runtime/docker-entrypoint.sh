@@ -1174,6 +1174,7 @@ lucy_start_webui() {
   LUCY_PARENT_SIGNAL=none
   LUCY_EXIT_ACTION=unexpected_exit
   export LUCY_WEBUI_PROCESS_GENERATION="${gen}"
+  prepare_reconciliation_worker_bundle
   LUCY_WEBUI_PARENT_SUPERVISED=1 node --import "${APP_ROOT}/scripts/runtime/webui-exit-monitor.mjs" --import tsx server/index.ts &
   LUCY_PID="$!"
   LUCY_WEBUI_STARTED_MS="$(lucy_monotonic_ms)"
@@ -1259,11 +1260,48 @@ lucy_fetch_liveness_progress() {
   return 1
 }
 
+WEBUI_REPLACE_TICK_BUNDLE="/tmp/lucy-webui-supervisor-tick.mjs"
+RECON_WORKER_RUNTIME_ENTRY="${WEBUI_ROOT}/server/admin/reconciliation-worker-runtime.ts"
+RECON_WORKER_RUNTIME_BUNDLE="${WEBUI_ROOT}/node_modules/.cache/lucy-reconciliation-worker-runtime.mjs"
+
+prepare_reconciliation_worker_bundle() {
+  local esbuild_bin="${WEBUI_ROOT}/node_modules/.bin/esbuild"
+  if [[ -f "${RECON_WORKER_RUNTIME_ENTRY}" && -x "${esbuild_bin}" ]]; then
+    mkdir -p "$(dirname "${RECON_WORKER_RUNTIME_BUNDLE}")" 2>/dev/null || true
+    if [[ ! -f "${RECON_WORKER_RUNTIME_BUNDLE}" || "${RECON_WORKER_RUNTIME_ENTRY}" -nt "${RECON_WORKER_RUNTIME_BUNDLE}" ]]; then
+      local tmp_bundle="${RECON_WORKER_RUNTIME_BUNDLE}.tmp.$$"
+      if "${esbuild_bin}" "${RECON_WORKER_RUNTIME_ENTRY}" --bundle --platform=node --format=esm --external:better-sqlite3 --external:yaml --outfile="${tmp_bundle}" >/dev/null 2>&1; then
+        mv -f "${tmp_bundle}" "${RECON_WORKER_RUNTIME_BUNDLE}"
+      else
+        rm -f "${tmp_bundle}" >/dev/null 2>&1 || true
+      fi
+    fi
+    if [[ -f "${RECON_WORKER_RUNTIME_BUNDLE}" ]]; then
+      export LUCY_RECONCILIATION_WORKER_BUNDLE="${RECON_WORKER_RUNTIME_BUNDLE}"
+    fi
+  fi
+}
+
 lucy_webui_supervisor_tick() {
   local schedulable="${1:-0}" progress="${2:--}" write_admitted="${3:-0}" upstream_ok="${4:-0}"
   local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
+  local esbuild_bin="${WEBUI_ROOT}/node_modules/.bin/esbuild"
   local cli="${WEBUI_REPLACE_TICK_CLI}"
-  if [[ -x "${tsx_bin}" ]]; then
+  # Pre-bundle once per container lifecycle to avoid cold-booting tsx every 2s
+  # (which otherwise burns ~1.25 CPU cores at idle on 2C containers).
+  if [[ ! -f "${WEBUI_REPLACE_TICK_BUNDLE}" || "${cli}" -nt "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
+    if [[ -x "${esbuild_bin}" ]]; then
+      local tmp_bundle="${WEBUI_REPLACE_TICK_BUNDLE}.tmp.$$"
+      if "${esbuild_bin}" "${cli}" --bundle --platform=node --format=esm --outfile="${tmp_bundle}" >/dev/null 2>&1; then
+        mv -f "${tmp_bundle}" "${WEBUI_REPLACE_TICK_BUNDLE}"
+      else
+        rm -f "${tmp_bundle}" >/dev/null 2>&1 || true
+      fi
+    fi
+  fi
+  if [[ -f "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
+    node "${WEBUI_REPLACE_TICK_BUNDLE}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
+  elif [[ -x "${tsx_bin}" ]]; then
     "${tsx_bin}" "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
   else
     node --import tsx "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"

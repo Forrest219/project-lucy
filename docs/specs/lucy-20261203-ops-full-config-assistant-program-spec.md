@@ -4,22 +4,23 @@
 |---|---|
 | 文档名称 | 完整配置助手 MCP 产品线 Spec |
 | 文档类型 | Spec（产品线／伞形合同） |
-| 版本 | v0.3-draft |
-| 本次优化计划版本 | v0.43.0（C1a 先行）／v0.45.0（C1b／C2／C3 闭环） |
-| 本次优化批次 | 0.43-无头运维 MCP（C1a）＋ 0.45-P1-A（C1b／C2／C3） |
-| 本轮文档授权 | 2026-12-13 委托人批准 `0.43 / 0.45 / 0.50+` 分期架构切分并授权文档优化；仅修订设计与分期映射，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
+| 版本 | v0.5 |
+| 本次优化计划版本 | v0.45.0（C1a／C1b／C2／C3 统一收归 `v0.45.0` 窗口） |
+| 本次优化批次 | 0.45-P1-A（C1a／C1b／C2／C3） |
+| 架构对齐 | MCP §5.3 · MCP ADR-01 · MCP ADR-04 · 治理面 §3.1 |
+| 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（四子波全部 S2；伞形无独立开发授权，不实施、不执行 UAT） |
+| 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [设计 v0.1](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；[L25-16](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md) |
+| 基于材料 | [设计 v0.1](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；[L25-16](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-and-host-ops-spec.md)；[REQ-0252 v1.0 S2](lucy-20261212-mcp-tool-naming-dual-track-spec.md)；[REQ-0262 v0.4 S2](lucy-20261212-codename-stop-bleeding-spec.md) |
 | 适用范围 | 分期成功标准、共享协议、与子条边界；Docker／MCP |
 | 输出位置 | docs/specs/lucy-20261203-ops-full-config-assistant-program-spec.md |
 | 台账号 | 无 |
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S0 |
-| 状态 | S0｜v0.3-draft。按 `0.43`（C1a）／`0.45`（C1b／C2／C3）拆波；伞形无独立实现出口；终稿未确权；未获开发授权；各子套件 UAT：NOT RUN。 |
+| 阶段 | **S2** |
+| 状态 | S2｜v0.5 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0182-s2-independent-review.md`](../reviews/2026-12-25-req0182-s2-independent-review.md)；四子波全部 S2：C1a `REQ-0175` v0.5、C1b `REQ-0176` v0.3、C2 `REQ-0177` v0.3、C3 `REQ-0178` v0.3）。伞形无独立实现出口；**≠ S3 开发授权；≠ UAT PASS；≠ 可上线**；各子套件 UAT：NOT RUN。 |
 | 稳定 ID | REQ-0182（旧草稿撞号 REQ-0174；总计划 0174 仍＝整实例恢复指代／待入池） |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |
@@ -50,7 +51,7 @@ Wave-1 仅接通启用表与单表语义导入。运维上传 Wiki／改授权�
 
 | 波 | 目标版本 | 子 Spec | 阻塞 |
 |---|---|---|---|
-| C1a | **`v0.44.0`** | Wiki 正文（±访问，`REQ-0175`；直接启用 `gov_wiki_*` 规范名） | 无 L25-11 硬依赖；2026-12-17 与 `REQ-0264`（Schema Manifest MCP）一并自 `v0.43.0` 推迟至 `v0.44.0` 并行推进 |
+| C1a | **`v0.45.0`** | Wiki 正文（±访问，`REQ-0175` v0.5 S2；直接启用 `gov_wiki_*` 规范名） | 无 L25-11 硬依赖；原 2026-12-17 推迟至 `v0.44.0`，2026-12-25 Batch 1 终稿确权时已统一收归 `v0.45.0` 交付窗口 |
 | C1b | **`v0.45.0`** | 语义发布（`REQ-0176`） | 复用 L25-11 已关闭功能合同；其 G30「报告不产计划」不打开 W-B。合法 staged 计划、W-B／G31、D8 消费证据及独立授权仍以子 Spec §3 为准 |
 | C2 | **`v0.45.0`** | 授权角色／行策略（`REQ-0177`） | 建议 C1a 协议评审通过后开开发（评审可并行） |
 | C3 | **`v0.45.0`** | Agent／Token（`REQ-0178`） | 建议 C2 门禁评审通过后 |
@@ -120,12 +121,13 @@ New terms: None（站点角色／授权角色／配置助手／全启用表／�
 
 最低充分档 **lean**，各子条复用已有 Docker named volume，专属小批量目标与独立身份；水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。四子项各先 Day-0 约束＋合法成交，按自己的 SC 补竞态／故障恢复；涉及既有 WebUI 回归仍前台浏览器＋即时计时，与 API 分列，不以整包旅程代替功能合同。
 
-本轮只审文档与记录 Before／After、职责和验收设计，不启动 Docker、不实施权限或工具迁移、不执行 UAT。新 SC 与既有测试台尚须后续授权流程同步、执行并取得证据；当前四子项及伞形仍 S0、NOT RUN。0.45.0 是本次优化计划版本，不是可交付声明，也不使发布 MCP 的 W-B／G31／D8 门槛自动关闭。
+本轮已完成四子波目标版本统一与 S2 终稿确权，不启动 Docker、不实施权限或工具迁移、不执行 UAT。截至 2026-12-25，四子波全部定版 S2（C1a `REQ-0175` v0.5、C1b `REQ-0176` v0.3、C2 `REQ-0177` v0.3、C3 `REQ-0178` v0.3）且统一归口 `v0.45.0`，共享命名、职责分离与去代号合同分别锚定 `REQ-0252` v1.0 S2、`REQ-0251` v0.2 S2 与 `REQ-0262` v0.4 S2。**宣称同基线约束**：未来宣称「完整配置助手就绪」须四个子套件在同一 `v0.45.0` 发布基线与同一组上游策略基线下全部取得 `PASS`（禁止跨版本拼凑绿灯，C1b 若阻塞不得移出分母）。**S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**：伞形无独立开发授权，各子套件均保持 `NOT RUN`，且 C1b（`REQ-0176`）的 W-B／G31／D8／合法 staged 计划 S3 前置不因 S2 定稿自动关闭。
 
 ## Changelog
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.5 | 2026-12-25 | v0.45.0 Batch 3 终稿确权（S2）：解决头版本与变更表冲突；补充 `架构对齐` 头；四子波统一归口 `v0.45.0` 且全部联动定版 S2；吸收独立对抗评审 Minor 意见（四子套件同基线 `PASS` 约束）；独立评审 `PASS WITH MINOR`（零 Major）；保留伞形无独立授权与 C1b S3 门槛 |
 | v0.4-draft | 2026-12-17 | 委托人批准将 C1a（`REQ-0175`）与 `REQ-0264` 一并自 `v0.43.0` 推迟至 `v0.44.0`；C1b／C2／C3 仍留在 `v0.45.0`；完整配置助手宣称规则不变；阶段保持 S0、UAT NOT RUN |
 | v0.3-draft | 2026-12-13 | 按委托人批准的无头运维分期架构切分拆波：C1a（`REQ-0175`）提档至 `v0.43.0` 与 `REQ-0264` 并行先行；C1b／C2／C3 留在 `v0.45.0`；完整配置助手宣称规则不变（仍须四子条全 PASS）；仅文档优化，阶段保持 S0、UAT NOT RUN |
 | v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |

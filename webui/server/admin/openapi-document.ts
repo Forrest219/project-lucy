@@ -112,7 +112,7 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
       title: "Lucy Admin API",
       version: resolveLucyVersion(),
       description:
-        "Admin 开通域机器可读契约。身份只有 Cookie lucy_admin_session，没有管理员 Bearer 或 scoped Admin API Token。" +
+        "Admin 开通域机器可读契约。身份只有 Cookie console_admin_session（兼容读取旧 Cookie lucy_admin_session），没有管理员 Bearer 或 scoped Admin API Token。" +
         "dryRun 按 operation 声明，不统一默认值。Agent 与 Role 的可预览写操作省略即为预览；Token 签发与续期省略即为真实写入；无 dryRun 的 DELETE 直接执行。"
     },
     components: {
@@ -120,9 +120,9 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
         lucyAdminSession: {
           type: "apiKey",
           in: "cookie",
-          name: "lucy_admin_session",
+          name: "console_admin_session",
           description:
-            "WebUI 登录会话 Cookie。POST /api/auth/login 成功时通过 Set-Cookie 下发。不是 Authorization Bearer，也不能当作 MCP Agent Token。"
+            "WebUI 登录会话 Cookie。POST /api/auth/login 成功时通过 Set-Cookie 下发；兼容读取旧 Cookie lucy_admin_session（仅凭旧名携带时无感续接）。不是 Authorization Bearer，也不能当作 MCP Agent Token。"
         }
       }
     },
@@ -132,7 +132,7 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
           operationId: "authLogin",
           summary: "登录账户登录",
           description:
-            "必填 adminId 与 password。成功响应 Set-Cookie: lucy_admin_session，并见 security scheme lucyAdminSession。本路径没有 GET。",
+            "必填 adminId 与 password。成功响应 Set-Cookie: console_admin_session，并见 security scheme lucyAdminSession。本路径没有 GET。",
           tags: ["auth"],
           security: [],
           requestBody: jsonBody({
@@ -145,10 +145,10 @@ export function buildAdminOpenApiDocument(): Record<string, unknown> {
           }),
           responses: responses({
             "200": {
-              description: "登录成功。设置 Cookie lucy_admin_session。",
+              description: "登录成功。设置 Cookie console_admin_session（旧 Cookie lucy_admin_session 兼容读取）。",
               headers: {
                 "Set-Cookie": {
-                  description: "lucy_admin_session=<session>; HttpOnly; SameSite=Lax",
+                  description: "console_admin_session=<session>; HttpOnly; SameSite=Lax",
                   schema: { type: "string" }
                 }
               },

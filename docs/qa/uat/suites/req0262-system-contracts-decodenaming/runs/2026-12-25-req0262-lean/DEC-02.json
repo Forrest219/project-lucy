@@ -1,0 +1,29 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "neutral vs legacy suite hash identical",
+      "pass": true,
+      "detail": {
+        "neutralHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06",
+        "legacyHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+      }
+    },
+    {
+      "name": "download exports neutral keys only",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "headerHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+      }
+    },
+    {
+      "name": "download X-Lucy-Suite-Hash matches normalized hash",
+      "pass": true,
+      "detail": {
+        "headerHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06",
+        "hash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+      }
+    }
+  ]
+}

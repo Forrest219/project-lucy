@@ -9,8 +9,8 @@
 | 目标版本 | v0.45.0 |
 | 本次优化计划版本 | v0.45.0 |
 | 优先级 | P0／P1／P2 分级（按「人类＋Agent 显性可见＝P0，隐性底层协议＝P1，SQLite 等纯内部存储＝P2」原则分波推进） |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.4，2026-12-25 独立终审闭合 3 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0262-s2-independent-review.md)）；设计冻结，未获运行代码开发授权；UAT NOT RUN |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（2026-12-25 Wave P0 [收口记录](../reviews/2026-12-25-req0262-wave-p0-s5-closure-record.md) PASS WITH FINDINGS + Wave P1 [收口记录](../reviews/2026-12-25-req0262-wave-p1-s5-closure-record.md) UAT PASS 6/6；Wave P2 留远期 Backlog；≠ 可上线） |
 | 台账号 | 无 |
 | 授权边界 | 仅授权 Spec／Plan 文档定稿与评审；禁止在取得委托人 S3 开发授权前修改运行时代码、迁移现网 `access.yaml` 或执行 UAT |
 | 需求正文 | [REQ-0262](../backlog/entries/REQ-0262-system-functional-contracts-decodenaming.md) |

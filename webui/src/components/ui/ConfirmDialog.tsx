@@ -18,7 +18,7 @@ export type ConfirmDialogProps = {
   pending?: boolean;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
-  /** Explicit opener to focus on close. */
+  /** Explicit opener to focus on close (for async-opened confirms whose trigger loses focus). */
   returnFocusTo?: OverlayReturnFocusTarget;
   "data-testid"?: string;
 };
@@ -43,10 +43,10 @@ export function ConfirmDialog({
   "data-testid": testId = "confirm-dialog"
 }: ConfirmDialogProps) {
   const descId = useId();
+  const focusReturn = useOverlayFocusReturn(returnFocusTo);
   const [typed, setTyped] = useState("");
   const matchOk = !requireTextMatch || typed === requireTextMatch;
   const confirmVariant = tone === "danger" ? "danger" : "primary";
-  const focusReturn = useOverlayFocusReturn(returnFocusTo);
 
   return (
     <Dialog.Root
@@ -66,6 +66,9 @@ export function ConfirmDialog({
           aria-describedby={descId}
           onOpenAutoFocus={focusReturn.onOpenAutoFocus}
           onCloseAutoFocus={focusReturn.onCloseAutoFocus}
+          onEscapeKeyDown={(event) => {
+            if (pending) event.preventDefault();
+          }}
         >
           <Dialog.Title className="text-base font-semibold text-fg-default">{title}</Dialog.Title>
           <Dialog.Description id={descId} className="mt-2 text-sm text-fg-muted">

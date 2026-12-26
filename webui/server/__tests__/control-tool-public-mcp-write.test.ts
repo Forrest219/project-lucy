@@ -344,7 +344,7 @@ describe("REQ-0171 T08 Wave-A receipt annotation + idempotency key gate", () => 
       persisted: true,
       runtimeAck: true
     });
-    for (const state of ["failed", "pending_activation", "recovery_required"] as const) {
+    for (const state of ["pending_activation", "recovery_required"] as const) {
       expect(
         annotateWaveAWriteReceipt({ operation_state: state }, `op-${state}`)
       ).toMatchObject({
@@ -353,6 +353,27 @@ describe("REQ-0171 T08 Wave-A receipt annotation + idempotency key gate", () => 
         runtimeAck: false
       });
     }
+    // REQ-0264 — failed（写前拒绝或回滚成功）必须 persisted:false。
+    expect(
+      annotateWaveAWriteReceipt({ operation_state: "failed" }, "op-failed")
+    ).toMatchObject({
+      operationId: "op-failed",
+      persisted: false,
+      runtimeAck: false
+    });
+    expect(
+      annotateWaveAWriteReceipt(
+        {
+          operation_state: "failed",
+          per_target: [{ kind: "failed", persisted: true, effect_phase: "written" }]
+        },
+        "op-failed-written"
+      )
+    ).toMatchObject({
+      operationId: "op-failed-written",
+      persisted: true,
+      runtimeAck: false
+    });
     expect(
       annotateWaveAWriteReceipt({ operation_state: "pending" }, "op-pending")
     ).toMatchObject({
@@ -389,7 +410,8 @@ describe("REQ-0171 T08 public MCP → sole control writer (G-171-WRITE evidence)
     try {
       expect(WAVE_A_OPS_WRITE_TOOL_NAMES).toEqual([
         "lucy_ops_connection_tables",
-        "lucy_ops_source_import"
+        "lucy_ops_source_import",
+        "gov_schema_manifest_apply"
       ]);
 
       const tables = await previewAndCommit(

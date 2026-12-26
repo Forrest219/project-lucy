@@ -56,6 +56,7 @@ import {
 import { connectionDeleteBlockText } from "../src/lib/deleteConnectionGuard.js";
 import { schemaInferredFromEnabledTable } from "../src/lib/enabled-table-identity.js";
 import { OPS_EVIDENCE_CONNECTION_ID } from "./ops-evidence/contract.js";
+import { isTelemetryConnectionId } from "../src/lib/builtinIds.js";
 import {
   ClickhouseReadonlyRequiredError,
   DuckdbReadonlyRequiredError,
@@ -1625,7 +1626,7 @@ async function removeConnectionUnbarriered(
 
   // Spec 149 §8 — 运维问数连接不可删除。检查放在 dryRun 早返回**之前**，
   // 因此预览与确认写入都拒绝；也不会走到下面的 `recordConfigChange`。
-  if (connId === OPS_EVIDENCE_CONNECTION_ID) {
+  if (isTelemetryConnectionId(connId) || connId === OPS_EVIDENCE_CONNECTION_ID) {
     throw new OpsEvidenceConnectionProtectedError("运维问数连接不能删除");
   }
 
@@ -2519,7 +2520,7 @@ export async function updateConnectionEndpoint(
     );
   }
 
-  if (connId === OPS_EVIDENCE_CONNECTION_ID) {
+  if (isTelemetryConnectionId(connId) || connId === OPS_EVIDENCE_CONNECTION_ID) {
     throw new ConnectionEndpointForbiddenError(`连接「${connId}」禁止在界面编辑服务器地址`);
   }
 

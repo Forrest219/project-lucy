@@ -13,8 +13,8 @@ import {
 
 function suite(cases: EvalSuiteCase[]): EvalSuite {
   return {
-    lucy_eval_schema_version: 2,
-    kind: "lucy_eval_suite",
+    eval_schema_version: 2,
+    kind: "eval_suite",
     suite_id: "sales_v2",
     domain: "sales",
     title: "销售",
@@ -205,6 +205,6 @@ describe("offline batch", () => {
     });
     expect(incomplete.complete).toBe(false);
     expect(incomplete.runner.model).toBe("");
-    expect(incomplete.runner.kind).toBe("lucy_offline_batch");
+    expect(incomplete.runner.kind).toBe("offline_batch");
   });
 });

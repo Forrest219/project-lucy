@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -100,18 +100,74 @@ type TraceTurnDetailData = AuditTurnDetailResponse & {
   }>;
 };
 
+type ReadTokenAnchor = {
+  view: AuditTab;
+  filterSignature: string;
+  readToken: string;
+  canonicalFilters: Record<string, unknown>;
+};
+
+const TRACE_QUERY_ERROR_CODES = new Set([
+  "AUDIT_TIME_RANGE_EXCEEDED",
+  "AUDIT_TRACE_WINDOW_TOO_LARGE",
+  "AUDIT_TRACE_QUERY_INVALID",
+  "AUDIT_QUERY_BUSY",
+  "AUDIT_TRACE_READ_TIMEOUT",
+  "AUDIT_TRACE_READ_OVERLOADED",
+  "AUDIT_INVALID_TIMESTAMP",
+  "AUDIT_INVALID_TIME_RANGE"
+]);
+
+function isNonRetryableTraceError(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  if (
+    error.code === "AUDIT_READ_VIEW_EXPIRED"
+    || error.code === "AUDIT_READ_VIEW_INVALIDATED"
+  ) {
+    return true;
+  }
+  return error.status === 400 || error.httpStatus === 400 || error.retryable === false;
+}
+
+function traceQueryErrorText(error: ApiError): string {
+  switch (error.code) {
+    case "AUDIT_TIME_RANGE_EXCEEDED": {
+      const detail = error.detail as Record<string, number> | undefined;
+      return `查询时间窗超过 31 天上限（当前 ${detail?.requestedDays ?? "?"} 天），请缩小时间范围后重试。`;
+    }
+    case "AUDIT_TRACE_WINDOW_TOO_LARGE":
+      return error.message || "所选时间窗内调用过多，请缩小时间范围或增加筛选条件后重试。";
+    case "AUDIT_QUERY_BUSY":
+      return `统计任务并发许可已用满，请 ${error.retryAfterSeconds ?? 3} 秒后重试。`;
+    case "AUDIT_TRACE_READ_TIMEOUT":
+      return "审计查询超时，请缩小时间窗或增加筛选条件后重试。";
+    case "AUDIT_TRACE_READ_OVERLOADED":
+      return "审计查询资源不足，请稍后重试。";
+    case "AUDIT_TRACE_QUERY_INVALID":
+      return error.message || "请求参数无效，请检查筛选条件后重试。";
+    case "AUDIT_INVALID_TIMESTAMP":
+      return error.message || "时间参数格式无效，请检查后重试。";
+    case "AUDIT_INVALID_TIME_RANGE":
+      return error.message || "开始时间不能晚于结束时间，请检查时间范围。";
+    default:
+      return error.message;
+  }
+}
+
 async function fetchTraceWithLegacyFallback<T extends object>(
   traceUrl: string,
-  legacyUrl: string
+  legacyUrl: string,
+  signal?: AbortSignal
 ): Promise<T> {
+  const options = signal ? { signal } : undefined;
   try {
-    return await apiGet<T>(traceUrl);
+    return await apiGet<T>(traceUrl, options);
   } catch (error) {
     if (
       error instanceof ApiError
       && (error.code === TRACE_READ_UNAVAILABLE_CODE || error.code === TRACE_SCHEMA_UNSUPPORTED_CODE)
     ) {
-      const legacy = await apiGet<T>(legacyUrl);
+      const legacy = await apiGet<T>(legacyUrl, options);
       return { ...legacy, __traceFallback: true } as T;
     }
     throw error;
@@ -1430,6 +1486,15 @@ function buildQuery(params: Record<string, string | undefined | number | boolean
   return q.toString() ? `?${q.toString()}` : "";
 }
 
+/** Build a query string from an arbitrary (server-canonical) filter record. */
+function buildRawQuery(params: Record<string, unknown>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "" && v !== null) q.set(k, String(v));
+  }
+  return q.toString() ? `?${q.toString()}` : "";
+}
+
 /** REQ-0127 A1: v2 pack only accepts from／until／userId (+ mode). */
 function buildPackV2ExportQuery(params: {
   mode: "diagnostic" | "complete";
@@ -2026,6 +2091,8 @@ function EntryRow({
 export function Audit() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(0);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [readTokenAnchor, setReadTokenAnchor] = useState<ReadTokenAnchor | null>(null);
   const [hasHydratedFromStorage, setHasHydratedFromStorage] = useState(false);
   const [selectedTurnId, setSelectedTurnId] = useState<string | null>(searchParams.get("turnId"));
   const [turnDrawerOpen, setTurnDrawerOpen] = useState(Boolean(searchParams.get("turnId")));
@@ -2224,8 +2291,15 @@ export function Audit() {
   const sinceDefault = sinceForRange(range);
   const [since, setSince] = useState(sinceDefault);
   const [until, setUntil] = useState("");
+  // Preset clicks set `since` synchronously together with the URL range, so
+  // this effect must only react to range changes from outside (deep link,
+  // browser back/forward) or it re-fires a second query with a re-generated
+  // `since` and trips the heavy-query concurrency limit.
+  const lastSyncedRangeRef = useRef<RangePreset | null>(range);
 
   useEffect(() => {
+    if (lastSyncedRangeRef.current === range) return;
+    lastSyncedRangeRef.current = range;
     setSince(sinceForRange(range));
     setTimePreset(range);
     setPage(0);
@@ -2306,20 +2380,24 @@ export function Audit() {
   }
 
   function applyTimePreset(preset: TimePreset) {
+    if (preset === "1h" || preset === "24h" || preset === "7d" || preset === "30d") {
+      // React Router commits URL navigation inside a transition. Schedule the
+      // local `since`/range updates in the same transition lane so URL range
+      // and `since` commit together in ONE render — otherwise the urgent
+      // state update fires a stale-hours request before the URL catches up.
+      lastSyncedRangeRef.current = preset;
+      const nextSince = sinceForRange(preset);
+      startTransition(() => {
+        setTimePreset(preset);
+        setSince(nextSince);
+        setUntil("");
+        setReadTokenAnchor(null);
+        updateParam("range", preset);
+      });
+      return;
+    }
     setTimePreset(preset);
-    if (preset === "1h") {
-      setUntil("");
-      updateParam("range", "1h");
-    } else if (preset === "24h") {
-      setUntil("");
-      updateParam("range", "24h");
-    } else if (preset === "7d") {
-      setUntil("");
-      updateParam("range", "7d");
-    } else if (preset === "30d") {
-      setUntil("");
-      updateParam("range", "30d");
-    } else if (preset === "today") {
+    if (preset === "today") {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
       const todayEnd = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -2480,25 +2558,9 @@ export function Audit() {
     truncated: truncatedParam || undefined,
     sqlSent: sqlSentParam || undefined,
     sqlExec: sqlExecParam || undefined,
-    deliveryState: deliveryStateParam || undefined,
-    limit: PAGE_SIZE,
-    offset: page * PAGE_SIZE
+    deliveryState: deliveryStateParam || undefined
   };
-  const turnsLegacyQueryStr = buildQuery(turnsBaseParams);
-  const turnsQueryStr = buildQuery({ ...turnsBaseParams, traceSchema: "1" });
-
-  const turnsQuery = useQuery({
-    queryKey: ["admin", "audit", "turns", turnsQueryStr],
-    queryFn: () =>
-      fetchTraceWithLegacyFallback<TraceTurnsData>(
-        `/api/admin/audit/turns${turnsQueryStr}`,
-        `/api/admin/audit/turns${turnsLegacyQueryStr}`
-      ),
-    enabled: tab === "turns",
-    refetchInterval: refreshPaused ? false : 30_000
-  });
-
-  const callsBaseParams = {
+  const callsFilterParams = {
     user: resolvedUserFilter || user || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: tool || undefined,
@@ -2523,32 +2585,144 @@ export function Audit() {
     truncated: truncatedParam || undefined,
     sqlSent: sqlSentParam || undefined,
     sqlExec: sqlExecParam || undefined,
-    deliveryState: deliveryStateParam || undefined,
-    limit: PAGE_SIZE,
-    offset: page * PAGE_SIZE
+    deliveryState: deliveryStateParam || undefined
   };
-  const callsLegacyQueryStr = buildQuery(callsBaseParams);
-  const callsQueryStr = buildQuery({ ...callsBaseParams, traceSchema: "1" });
+  const turnsFilterSignature = buildQuery({ ...turnsBaseParams, traceSchema: "1" });
+  const callsFilterSignature = buildQuery({ ...callsFilterParams, traceSchema: "1" });
+  const activeFilterSignature = `${tab}|${tab === "turns" ? turnsFilterSignature : callsFilterSignature}`;
+  const lastFilterSignatureRef = useRef(activeFilterSignature);
+  // Any filter/window/tab change resets pagination and drops the cached readToken.
+  useEffect(() => {
+    if (lastFilterSignatureRef.current === activeFilterSignature) return;
+    lastFilterSignatureRef.current = activeFilterSignature;
+    setPage(0);
+    setReadTokenAnchor(null);
+  }, [activeFilterSignature]);
+
+  const turnsAnchor = readTokenAnchor
+    && readTokenAnchor.view === "turns"
+    && readTokenAnchor.filterSignature === `turns|${turnsFilterSignature}`
+    ? readTokenAnchor
+    : null;
+  const callsAnchor = readTokenAnchor
+    && readTokenAnchor.view === "calls"
+    && readTokenAnchor.filterSignature === `calls|${callsFilterSignature}`
+    ? readTokenAnchor
+    : null;
+  const turnsRequestPage = turnsAnchor && page > 0 ? page : 0;
+  const callsRequestPage = callsAnchor && page > 0 ? page : 0;
+
+  const turnsLegacyQueryStr = buildQuery({
+    ...turnsBaseParams,
+    limit: PAGE_SIZE,
+    offset: turnsRequestPage * PAGE_SIZE
+  });
+  const turnsQueryStr = turnsAnchor && turnsRequestPage > 0
+    ? buildRawQuery({
+        ...turnsAnchor.canonicalFilters,
+        readToken: turnsAnchor.readToken,
+        traceSchema: "1",
+        limit: PAGE_SIZE,
+        offset: turnsRequestPage * PAGE_SIZE
+      })
+    : buildQuery({
+        ...turnsBaseParams,
+        traceSchema: "1",
+        limit: PAGE_SIZE,
+        offset: turnsRequestPage * PAGE_SIZE
+      });
+
+  const turnsQuery = useQuery({
+    queryKey: ["admin", "audit", "turns", turnsQueryStr, reloadNonce],
+    queryFn: ({ signal }) =>
+      fetchTraceWithLegacyFallback<TraceTurnsData>(
+        `/api/admin/audit/turns${turnsQueryStr}`,
+        `/api/admin/audit/turns${turnsLegacyQueryStr}`,
+        signal
+      ),
+    enabled: tab === "turns",
+    retry: false,
+    refetchInterval: (query) => {
+      if (refreshPaused) return false;
+      if (isNonRetryableTraceError(query.state.error)) return false;
+      return 30_000;
+    }
+  });
+
+  const callsLegacyQueryStr = buildQuery({
+    ...callsFilterParams,
+    limit: PAGE_SIZE,
+    offset: callsRequestPage * PAGE_SIZE
+  });
+  const callsQueryStr = callsAnchor && callsRequestPage > 0
+    ? buildRawQuery({
+        ...callsAnchor.canonicalFilters,
+        readToken: callsAnchor.readToken,
+        traceSchema: "1",
+        limit: PAGE_SIZE,
+        offset: callsRequestPage * PAGE_SIZE
+      })
+    : buildQuery({
+        ...callsFilterParams,
+        traceSchema: "1",
+        limit: PAGE_SIZE,
+        offset: callsRequestPage * PAGE_SIZE
+      });
 
   const callsQuery = useQuery({
-    queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly],
-    queryFn: () =>
+    queryKey: ["admin", "audit", "calls", callsQueryStr, slowOnly, reloadNonce],
+    queryFn: ({ signal }) =>
       fetchTraceWithLegacyFallback<TraceCallsData>(
         `/api/admin/audit${callsQueryStr}`,
-        `/api/admin/audit${callsLegacyQueryStr}`
+        `/api/admin/audit${callsLegacyQueryStr}`,
+        signal
       ),
     enabled: tab === "calls",
-    refetchInterval: refreshPaused ? false : 30_000,
     retry: false,
+    refetchInterval: (query) => {
+      if (refreshPaused) return false;
+      if (isNonRetryableTraceError(query.state.error)) return false;
+      return 30_000;
+    }
   });
+
+  // Cache the page-0 readToken anchor for the current view + filter round.
+  useEffect(() => {
+    if (page !== 0) return;
+    const data = tab === "turns" ? turnsQuery.data : callsQuery.data;
+    if (!data || data.__traceFallback) return;
+    const traceRead = data.traceRead;
+    if (!traceRead || !traceRead.readToken) return;
+    setReadTokenAnchor((prev) => {
+      if (
+        prev
+        && prev.view === tab
+        && prev.filterSignature === activeFilterSignature
+        && prev.readToken === traceRead.readToken
+      ) {
+        return prev;
+      }
+      return {
+        view: tab,
+        filterSignature: activeFilterSignature,
+        readToken: traceRead.readToken,
+        canonicalFilters: { ...(traceRead.filters ?? {}) }
+      };
+    });
+  }, [page, tab, activeFilterSignature, turnsQuery.data, callsQuery.data]);
 
   // Summary query uses the same window as the list; direct event deep-links skip it.
   // directEventId 为纯数字字符串时是直链模式，不触发汇总查询
   const isDirectEventMode = /^\d+$/.test(eventId.trim());
-  const callsSummaryQueryStr = buildQuery({ ...callsBaseParams, includeSummary: "1" });
+  const callsSummaryQueryStr = buildQuery({
+    ...callsFilterParams,
+    limit: PAGE_SIZE,
+    offset: callsRequestPage * PAGE_SIZE,
+    includeSummary: "1"
+  });
   const callsSummaryQuery = useQuery({
     queryKey: ["admin", "audit", "calls-summary", callsSummaryQueryStr],
-    queryFn: () => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`),
+    queryFn: ({ signal }) => apiGet<TraceCallsData>(`/api/admin/audit${callsSummaryQueryStr}`, { signal }),
     // 仅在列表查询成功后才触发（列表先行）且非直链模式
     enabled: tab === "calls" && !isDirectEventMode && callsQuery.isSuccess,
     staleTime: 30_000,
@@ -2561,7 +2735,7 @@ export function Audit() {
   const facetState = useTraceFacets({
     view: tab,
     traceRead: activeTraceRead,
-    filterSignature: `${tab}|${tab === "turns" ? turnsQueryStr : callsQueryStr}`,
+    filterSignature: activeFilterSignature,
     requestListRefresh: () => {
       if (tab === "turns") void turnsQuery.refetch();
       else void callsQuery.refetch();
@@ -2641,6 +2815,22 @@ export function Audit() {
   const callTotal = callsQuery.data?.total ?? 0;
   const isCallsSlowFiltered = tab === "calls" && slowOnly;
   const totalPages = Math.ceil((tab === "turns" ? turnTotal : (isCallsSlowFiltered ? callEntries.length : callTotal)) / PAGE_SIZE) || 1;
+  const activeListData = tab === "turns" ? turnsQuery.data : callsQuery.data;
+  const activeQueryError = tab === "turns" ? turnsQuery.error : callsQuery.error;
+  const activeListTotalExact = activeListData?.totalExact !== false;
+  const activeListHasMore = activeListData?.hasMore;
+  const activeListScannedRows = activeListData?.scannedRows;
+  const paginationExpired = activeQueryError instanceof ApiError && (
+    activeQueryError.code === "AUDIT_READ_VIEW_EXPIRED"
+    || activeQueryError.code === "AUDIT_READ_VIEW_INVALIDATED"
+  );
+  const canGoNext = activeListTotalExact ? page < totalPages - 1 : activeListHasMore === true;
+
+  function resetPaginationToFirstPage() {
+    setReadTokenAnchor(null);
+    setPage(0);
+    setReloadNonce((value) => value + 1);
+  }
 
   // 投影未追平时保留告警；暂停仍冻结筛选与序列上界（audit-trust §5 行为）。
   // 窗口/时区/统计时间/同步延迟/刷新状态不再常驻展示（2026-11-01 批准）。
@@ -2885,23 +3075,53 @@ export function Audit() {
         </div>
       ) : null}
 
-      {/* 400/503 error from list query — not silently retried, filters preserved */}
-      {callsQuery.error instanceof ApiError && (
-        callsQuery.error.code === "AUDIT_TIME_RANGE_EXCEEDED" ||
-        callsQuery.error.code === "AUDIT_QUERY_BUSY" ||
-        callsQuery.error.code === "AUDIT_INVALID_TIMESTAMP" ||
-        callsQuery.error.code === "AUDIT_INVALID_TIME_RANGE"
-      ) ? (
+      {activeListData?.partialScan === true ? (
         <div
-          className="pl-notice pl-notice--error text-sm"
+          className="pl-notice pl-notice--warning text-sm"
+          role="status"
+          data-testid="audit-partial-scan-notice"
+        >
+          当前筛选已达单次扫描预算，仅展示已命中的有界结果，可缩小时间范围或补充筛选条件。
+        </div>
+      ) : null}
+
+      {/* 400/503 error from the active list query — not silently retried, filters preserved */}
+      {activeQueryError instanceof ApiError && TRACE_QUERY_ERROR_CODES.has(activeQueryError.code) ? (
+        <div
+          className="pl-notice pl-notice--error text-sm flex flex-wrap items-center gap-3"
           role="alert"
           data-testid="audit-query-error-notice"
         >
-          {callsQuery.error.code === "AUDIT_TIME_RANGE_EXCEEDED"
-            ? `查询时间窗超过 31 天上限（当前 ${(callsQuery.error.detail as Record<string, number> | undefined)?.requestedDays ?? "?"} 天），请缩小时间范围后重试。`
-            : callsQuery.error.code === "AUDIT_QUERY_BUSY"
-            ? `统计任务并发许可已用满，请 ${callsQuery.error.retryAfterSeconds ?? 3} 秒后重试。`
-            : callsQuery.error.message}
+          <span>{traceQueryErrorText(activeQueryError)}</span>
+          {activeQueryError.code === "AUDIT_TIME_RANGE_EXCEEDED"
+            || activeQueryError.code === "AUDIT_TRACE_WINDOW_TOO_LARGE" ? (
+            <button
+              type="button"
+              className="pl-btn pl-btn--secondary pl-btn--sm text-sm"
+              data-testid="audit-error-switch-7d"
+              onClick={() => applyTimePreset("7d")}
+            >
+              切回 7 天
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {paginationExpired ? (
+        <div
+          className="pl-notice pl-notice--warning text-sm flex flex-wrap items-center gap-3"
+          role="status"
+          data-testid="audit-pagination-expired-notice"
+        >
+          <span>访问日志已更新，请刷新以重新加载第 1 页</span>
+          <button
+            type="button"
+            className="pl-btn pl-btn--secondary pl-btn--sm text-sm"
+            data-testid="audit-pagination-reset"
+            onClick={resetPaginationToFirstPage}
+          >
+            刷新第 1 页
+          </button>
         </div>
       ) : null}
 
@@ -3678,9 +3898,13 @@ export function Audit() {
           ‹ 上一页
         </button>
         <span className="text-sm text-fg-muted" data-testid="audit-pagination-summary">
-          {isCallsSlowFiltered ? "慢调用筛选：仅统计当前页" : `${page + 1} / ${totalPages}`}
+          {isCallsSlowFiltered
+            ? "慢调用筛选：仅统计当前页"
+            : activeListTotalExact
+              ? `${page + 1} / ${totalPages}`
+              : `${page + 1} / 有界结果${activeListScannedRows != null ? `（已扫描 ${activeListScannedRows} 行）` : ""}`}
         </span>
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)}>
+        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext} onClick={() => setPage(page + 1)}>
           下一页 ›
         </button>
       </div>

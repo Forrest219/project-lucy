@@ -85,6 +85,7 @@
  * (hashes only); refusal details carry field NAMES and row indexes only.
  */
 
+import { isCatalogExplorerRoleId } from "../../src/lib/builtinIds.js";
 import { stableJson } from "../config-digest.js";
 import { hasEffectiveControlPlaneWriteGrant } from "../ops/ops-grants.js";
 import { roleIsStructurallyAllEnabledWidePackage } from "../admin/all-enabled-wide-package.js";
@@ -695,7 +696,7 @@ function prepareInsideSnapshot(connection: WalConnection, input: WalJointRowsInp
     const role = view.get(id);
     return role
       ? roleIsStructurallyAllEnabledWidePackage(id, role.spec)
-      : id === "lucy_admin";
+      : isCatalogExplorerRoleId(id);
   });
   const ownerViolations: string[] = [];
   for (const row of preparedTokens) {

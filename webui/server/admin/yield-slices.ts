@@ -18,25 +18,29 @@ function timersAreFake(): boolean {
 }
 
 /**
- * A macrotask yield. Resolving inside the `MessageChannel` callback continues the caller as a
- * microtask, so a `setImmediate` queued earlier still waits until the next synchronous stretch
- * finishes. Production schedules one more `setImmediate` and lets those queued macrotasks run
- * first. Vitest fake timers swallow `setImmediate`, so the fake-timer path resolves in the
- * callback and the promise cannot stay pending.
+ * A macrotask timer yield. A `setTimeout(..., 0)` callback runs in the timer
+ * phase, which guarantees Node's `poll` phase processes incoming HTTP socket
+ * events (`/api/livez`, liveness progress) between slices. `setImmediate` runs
+ * in the `check` phase and under a continuous CPU loop can starve `poll`
+ * (REQ-0314 PR2 scale UAT ASPG-10/11: HTTP liveness probes missed 3×2s
+ * intervals while exports ran). Vitest fake timers never fire real timers, so
+ * the fake-timer path resolves through a `MessageChannel` macrotask instead
+ * and the promise cannot stay pending.
  */
 export function yieldToEventLoop(): Promise<void> {
-  return new Promise<void>((resolve) => {
-    const { port1, port2 } = new MessageChannel();
-    port1.onmessage = () => {
-      port1.close();
-      port2.close();
-      if (timersAreFake()) {
+  if (timersAreFake()) {
+    return new Promise<void>((resolve) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => {
+        port1.close();
+        port2.close();
         resolve();
-        return;
-      }
-      setImmediate(resolve);
-    };
-    port2.postMessage(0);
+      };
+      port2.postMessage(0);
+    });
+  }
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
   });
 }
 

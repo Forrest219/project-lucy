@@ -58,11 +58,18 @@ describe("Spec 174 entry-performance timing", () => {
 
   it("P1-75 frozen header contract: state, age (not for pending), generation, pending time, prolonged", () => {
     expect(degradeHeaders({ state: "grace", ageMs: 4200.4, generation: "D3.P5" })).toEqual({
+      "X-Console-Display-State": "grace",
+      "X-Console-Display-Age-Ms": "4200",
+      "X-Console-Display-Generation": "D3.P5",
       "X-Lucy-Display-State": "grace",
       "X-Lucy-Display-Age-Ms": "4200",
       "X-Lucy-Display-Generation": "D3.P5"
     });
     expect(degradeHeaders({ state: "stale", ageMs: 190_000, generation: "D3.P5", prolonged: true })).toEqual({
+      "X-Console-Display-State": "stale",
+      "X-Console-Display-Age-Ms": "190000",
+      "X-Console-Display-Generation": "D3.P5",
+      "X-Console-Display-Prolonged": "1",
       "X-Lucy-Display-State": "stale",
       "X-Lucy-Display-Age-Ms": "190000",
       "X-Lucy-Display-Generation": "D3.P5",
@@ -70,10 +77,14 @@ describe("Spec 174 entry-performance timing", () => {
     });
     const pending = degradeHeaders({ state: "pending", generation: "D3.P5", pendingMs: 700, ageMs: 99 });
     expect(pending).toEqual({
+      "X-Console-Display-State": "pending",
+      "X-Console-Display-Generation": "D3.P5",
+      "X-Console-Display-Pending-Ms": "700",
       "X-Lucy-Display-State": "pending",
       "X-Lucy-Display-Generation": "D3.P5",
       "X-Lucy-Display-Pending-Ms": "700"
     });
+    expect(pending).not.toHaveProperty("X-Console-Display-Age-Ms");
     expect(pending).not.toHaveProperty("X-Lucy-Display-Age-Ms");
   });
 
@@ -96,6 +107,9 @@ describe("Spec 174 entry-performance timing", () => {
     expect(stale.headers["x-lucy-display-state"]).toBe("stale");
     expect(stale.headers["x-lucy-display-age-ms"]).toBe("150000");
     expect(stale.headers["x-lucy-display-generation"]).toBe("D1");
+    expect(stale.headers["x-console-display-state"]).toBe("stale");
+    expect(stale.headers["x-console-display-age-ms"]).toBe("150000");
+    expect(stale.headers["x-console-display-generation"]).toBe("D1");
     expect(String(stale.headers["server-timing"])).toContain("degraded;desc=stale");
     const outside = await app.inject({ method: "GET", url: "/api/outside" });
     expect(outside.headers["x-lucy-display-state"]).toBe("pending");

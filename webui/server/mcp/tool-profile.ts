@@ -186,6 +186,16 @@ function toInternalExecutionArgs(
   normalizedArgs: Record<string, unknown>
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...normalizedArgs };
+  // REQ-0175 / REQ-0264 — these canonical control-plane tools take snake_case
+  // input across their whole schema; never rewrite their keys to legacy camelCase.
+  if (
+    canonicalName === "gov_wiki_content_apply" ||
+    canonicalName === "gov_wiki_access_apply" ||
+    canonicalName === "gov_schema_manifest_apply" ||
+    canonicalName === "gov_source_semantic_get"
+  ) {
+    return out;
+  }
   const rename = (from: string, to: string) => {
     if (Object.prototype.hasOwnProperty.call(out, from)) {
       out[to] = out[from];
@@ -362,6 +372,18 @@ export function translateIncomingToolCall(
         args.action === "reject"
           ? "lucy_ops_concept_reject"
           : "lucy_ops_concept_set_canonical";
+      break;
+    case "gov_wiki_content_apply":
+      executionToolName = "gov_wiki_content_apply";
+      break;
+    case "gov_wiki_access_apply":
+      executionToolName = "gov_wiki_access_apply";
+      break;
+    case "gov_schema_manifest_apply":
+      executionToolName = "gov_schema_manifest_apply";
+      break;
+    case "gov_source_semantic_get":
+      executionToolName = "gov_source_semantic_get";
       break;
     case "obs_status_get":
       if (args.scope === "publish") {

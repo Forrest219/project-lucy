@@ -44,12 +44,28 @@ export interface OpsToolSpec {
   ownerOnly: boolean;
   /** 是否写类。 */
   write: boolean;
+  /**
+   * 写类工具的 `dry_run` 缺省语义：为 true 时省略 `dry_run` 按预演处理
+   * （`gov_schema_manifest_apply`），缺省保持既有 `lucy_ops_*` 写工具语义
+   * （缺省 `dry_run === true` 才预演）。
+   */
+  defaultDryRun?: boolean;
   atomicity: OpsAtomicity;
   /**
    * REQ-0228 A1.0：只读运维探针（实例级、`write:false`）。探针的 `tools/list` 可见性与
    * 调用授权必须同源判定——**工具名∈grant.tools 且域被覆盖**才列出（见 `matchOpsGrantForTarget`）。
    */
   probe?: boolean;
+  /**
+   * REQ-0175：Wiki 目标域工具。授权除工具＋`wiki` 域外，还要求同一条 grant 的
+   * 精确 `wiki_keys` / `wiki_path_prefixes` 覆盖目标；缺省即 fail-closed。
+   */
+  wikiScoped?: boolean;
+  /**
+   * REQ-0175：ACL 授权工具（`gov_wiki_access_apply`）。除 Wiki 目标范围外，还要求
+   * 同一条 grant 的 `allowed_target_roles` 覆盖本次授予的目标角色集合。
+   */
+  accessRoleScoped?: boolean;
 }
 
 export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
@@ -224,6 +240,58 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     write: false,
     atomicity: "batch_all_or_nothing",
     probe: true
+  },
+  {
+    name: "gov_wiki_content_apply",
+    title: "Wiki 正文批量写入",
+    description:
+      "REQ-0175 — 包装既有 Wiki upload / 单篇 create·update / 版本 restore 写服务（preview → commit）。" +
+      "不改对象 ACL；落盘前全量展开校验（all-or-nothing），越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    atomicity: "batch_all_or_nothing",
+    wikiScoped: true
+  },
+  {
+    name: "gov_wiki_access_apply",
+    title: "Wiki 对象访问授权批量变更",
+    description:
+      "REQ-0175 — 包装既有 /api/wiki/access/batch/preview|commit（preview → commit）。" +
+      "与正文写工具严格分授；受 allowed_target_roles 目标角色上限与 expected/hash 乐观并发约束。",
+    managedAssetKinds: ["wiki"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    atomicity: "batch_all_or_nothing",
+    wikiScoped: true,
+    accessRoleScoped: true
+  },
+  {
+    name: "gov_schema_manifest_apply",
+    title: "Schema Manifest 单表追加",
+    description:
+      "REQ-0264 — 向既有 Schema Manifest 以 preview → commit 方式 create-only 追加一张新表（单表）。" +
+      "复用 P1-90 校验与无锁内层落盘；省略 dry_run 默认预演；锁内复核权威与 before-image CAS。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing"
+  },
+  {
+    name: "gov_source_semantic_get",
+    title: "单表语义只读查询",
+    description:
+      "REQ-0264 — 只读查看授权连接下单表语义资产：list（已纳管表摘要）、detail（原始 Manifest 片段＋原始 overlay）、" +
+      "history（仅 overlay 版本历史）、diff（两个 overlay 版本或当前 overlay vs candidate_yaml 的 Unified Diff）。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing"
   }
 ];
 

@@ -12,7 +12,10 @@
 | 关联 | [Spec](../../../../specs/lucy-20261201-semantic-publish-execution-reload-spec.md) · [Plan](../../../../plans/lucy-20261201-semantic-publish-execution-reload-plan.md) · [用例](cases.md) · [夹具](fixtures.md) |
 | 环境 | 本机 Docker **`target-3m`**。开跑前 `npm run uat:scale-baseline:check:target-3m` 退出码 0。容器 CPU ≤ 2 核、内存 ≤ 4Gi。伴随 `stability-sentinel.mjs --mode=gate`。lean 与未达 `target-3m` 的 scale 不能主张通过 |
 | 测试台 | [INDEX](../../INDEX.md)。[2026-12-02-cursor-spx-waveb](runs/2026-12-02-cursor-spx-waveb.md) |
-| 结果 | **PASS**（2026-12-02 Wave B。R0／01–07 全绿；开发台 S5 已收口。≠ 可上线） |
+| 结果 | **BLOCKED**（SPX-04 缺可核验的前台与分列计时证据，见 [INDEX](../../INDEX.md)） |
+| 历史结果 | [Wave B](runs/2026-12-02-cursor-spx-waveb.md) 原判定 **PASS**（R0／01–07），保留原跑次与功能收口登记。 |
+
+SPX-04 记录了「索引已生效」「问数面待确认」两个状态，但跑次引用的 `spx-04-waveb-browser.json` 未随报告归档。需找回可核验的原始前台记录和浏览器、接口分列耗时，或按上述 `target-3m` 条件以真实前台 Chrome 1920×1080 补跑并归档。
 
 ## 判定
 

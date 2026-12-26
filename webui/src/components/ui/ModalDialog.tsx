@@ -62,6 +62,9 @@ export function ModalDialog({
           aria-describedby={hasDescription ? descId : undefined}
           onOpenAutoFocus={focusReturn.onOpenAutoFocus}
           onCloseAutoFocus={focusReturn.onCloseAutoFocus}
+          onEscapeKeyDown={(event) => {
+            if (closeDisabled) event.preventDefault();
+          }}
         >
           <header className="pl-dialog-header">
             <div className="grid min-w-0 gap-1">

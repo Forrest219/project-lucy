@@ -1,5 +1,12 @@
+import { EventEmitter } from "node:events";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { stringify as stringifyYaml } from "yaml";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MetadataChannelUnavailable, type MetadataChannel } from "../metadata-channel";
+import type { ConnectionOptions } from "mysql2";
+import type { CatalogShowConnection } from "../catalog-show";
+import { MetadataChannelUnavailable, openMetadataChannel, type MetadataChannel } from "../metadata-channel";
 import type { ConnectionInfo } from "../model";
 import type { SqlResult } from "../ktx";
 import { previewSchemaStructure, readSchemaColumns, SchemaStructureError } from "../schema-structure";
@@ -755,5 +762,80 @@ describe("table name list, plain MySQL", () => {
     expect(seenLimits[0]).toBeGreaterThan(12_000);
     expect(preview.tableCount).toBe(1);
     expect(preview.yaml).toContain("xl_t_11999:");
+  });
+
+  it("LUCY-049: lists MySQL/Doris tables and reads columns through real openMetadataChannel grammar guard", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "lucy049-channel-"));
+    try {
+      await mkdir(path.join(root, ".ktx/secrets"), { recursive: true });
+      await writeFile(path.join(root, ".ktx/secrets/db-1-password"), "secret", { mode: 0o600 });
+      await writeFile(
+        path.join(root, "ktx.yaml"),
+        stringifyYaml({
+          connections: {
+            "doris-main": {
+              driver: "mysql",
+              host: "doris.invalid",
+              port: 9030,
+              username: "reader",
+              database: "dm",
+              password: "file:.ktx/secrets/db-1-password"
+            }
+          }
+        })
+      );
+      const executedSql: string[] = [];
+      const createConnectionImpl = vi.fn((_options: ConnectionOptions) => {
+        const conn = Object.assign(new EventEmitter(), {
+          connect: vi.fn((cb: (err: Error | null) => void) => cb(null)),
+          query: vi.fn((opts: { sql: string }, cb: (err: Error | null, rows?: unknown) => void) => {
+            executedSql.push(opts.sql);
+            if (opts.sql.includes("FROM information_schema.tables") && opts.sql.includes("ORDER BY table_name")) {
+              return cb(null, [["orders"], ["v_orders"]]);
+            }
+            if (opts.sql.includes("FROM information_schema.tables")) {
+              return cb(null, [["orders"], ["v_orders"]]);
+            }
+            return cb(null, [
+              ["orders", "id", "bigint", "NO", "PRI", ""],
+              ["v_orders", "id", "bigint", "NO", "", ""]
+            ]);
+          }),
+          destroy: vi.fn()
+        });
+        return conn as CatalogShowConnection;
+      });
+      const dorisConn: ConnectionInfo = {
+        id: "doris-main",
+        driver: "mysql",
+        engine: "doris",
+        wireProtocol: "mysql",
+        schemas: ["dm"],
+        enabledTables: []
+      };
+      const openRealChannel = (projectRoot: string, connectionId: string) =>
+        openMetadataChannel(projectRoot, connectionId, { createConnectionImpl });
+
+      const listed = await previewSchemaStructure(root, "doris-main", "dm", {
+        readConnectionsImpl: async () => [dorisConn],
+        openChannelImpl: openRealChannel
+      });
+      expect(listed.namesOnly).toBe(true);
+      expect(listed.tableCount).toBe(2);
+      expect(listed.yaml).toContain("orders:");
+      expect(listed.yaml).toContain("v_orders:");
+
+      const detailed = await previewSchemaStructure(root, "doris-main", "dm", {
+        readConnectionsImpl: async () => [dorisConn],
+        tables: ["orders", "v_orders"],
+        openChannelImpl: openRealChannel
+      });
+      expect(detailed.namesOnly).toBe(false);
+      expect(detailed.tableCount).toBe(2);
+      expect(detailed.columnCount).toBe(2);
+      expect(executedSql.some((sql) => sql.includes("table_type IN ('BASE TABLE', 'VIEW')"))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

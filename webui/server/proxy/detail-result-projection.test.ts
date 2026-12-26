@@ -79,7 +79,7 @@ describe("detail result projection", () => {
     expect(parsed.result._meta.lucy.result.columnCount).toBe(4);
   });
 
-  it("REQ-0299 SC-07: avoids header collision by renaming count column to _lucy_row_count when _row_count is requested", () => {
+  it("REQ-0299 SC-07: avoids header collision by renaming count column to __row_count when _row_count is requested", () => {
     const content = '{"headers":["_row_count","platform","_lucy_detail_count"],"rows":[["x","Android",2]],"answer_verifiability":{}}';
     const wire = '{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":' + JSON.stringify(content) + '}]}}';
     const projected = projectDetailResult(
@@ -88,9 +88,9 @@ describe("detail result projection", () => {
       { injectedCountColumn: "_lucy_detail_count", isDirectRawDetail: false }
     )!;
     const text = JSON.parse(JSON.parse(projected).result.content[0].text);
-    expect(text.headers).toEqual(["_row_count", "platform", "_lucy_row_count"]);
+    expect(text.headers).toEqual(["_row_count", "platform", "__row_count"]);
     expect(text.rows).toEqual([["x", "Android", 2]]);
-    expect(text.answer_verifiability.detailRowCollapse.rowCountColumn).toBe("_lucy_row_count");
+    expect(text.answer_verifiability.detailRowCollapse.rowCountColumn).toBe("__row_count");
   });
 
   it("REQ-0299 SC-01/SC-02: keeps duplicate rows and drops technical count for direct raw detail adapters", () => {

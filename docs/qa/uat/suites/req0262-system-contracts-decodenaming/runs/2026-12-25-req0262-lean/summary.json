@@ -1,0 +1,143 @@
+{
+  "suite": "UAT-SUITE-REQ0262-DECODENAMING",
+  "wave": "P0",
+  "generatedAt": "2026-12-25T00:50:00.777Z",
+  "target": {
+    "web": "http://127.0.0.1:55262",
+    "mcpUrl": "http://127.0.0.1:57262/mcp",
+    "container": "lucy-req0262-uat-lucy-1",
+    "projectRoot": "/data/lucy"
+  },
+  "cases": {
+    "DEC-01": {
+      "pass": true,
+      "results": [
+        {
+          "name": "neutral YAML dry-run 200",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 59
+          }
+        },
+        {
+          "name": "legacy YAML dry-run 200",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 14
+          }
+        },
+        {
+          "name": "proposedYaml single-writes neutral keys only",
+          "pass": true,
+          "detail": {
+            "excerpt": "eval_schema_version: 1\nkind: eval_suite\nsuite_id: req0262_uat_v1\ndomain: req0262_uat\ntitle: REQ-0262 UAT Suite\ncases:\n  - id: req0262-uat-001\n    case_type: single_turn\n    questio"
+          }
+        },
+        {
+          "name": "conflicting suite aliases → HTTP 400 CONFLICTING_SCHEMA_ALIAS",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "error": {
+              "code": "CONFLICTING_SCHEMA_ALIAS",
+              "message": "Conflicting Eval schema aliases",
+              "detail": {
+                "errors": [
+                  {
+                    "code": "CONFLICTING_SCHEMA_ALIAS",
+                    "path": "eval_schema_version",
+                    "message": "Conflicting schema aliases: eval_schema_version=1 vs lucy_eval_schema_version=2; keep only one spelling or make both values equal"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "neutral suite write succeeds for result fixtures",
+          "pass": true,
+          "detail": {
+            "status": 201,
+            "suiteHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+          }
+        },
+        {
+          "name": "legacy result JSON dual-read 200",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 18,
+            "error": null
+          }
+        },
+        {
+          "name": "neutral result JSON 200",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "ms": 22
+          }
+        },
+        {
+          "name": "conflicting result aliases → HTTP 400 CONFLICTING_SCHEMA_ALIAS",
+          "pass": true,
+          "detail": {
+            "status": 400,
+            "error": {
+              "code": "CONFLICTING_SCHEMA_ALIAS",
+              "message": "Result JSON validation failed",
+              "detail": {
+                "errors": [
+                  {
+                    "code": "CONFLICTING_SCHEMA_ALIAS",
+                    "path": "eval_result_version",
+                    "message": "Conflicting schema aliases: eval_result_version=1 vs lucy_eval_result_version=2; keep only one spelling or make both values equal"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "CLI eval runner accepts legacy YAML and single-writes eval_result_version",
+          "pass": true,
+          "detail": {
+            "output": "{\"ok\":true}"
+          }
+        }
+      ]
+    },
+    "DEC-02": {
+      "pass": true,
+      "results": [
+        {
+          "name": "neutral vs legacy suite hash identical",
+          "pass": true,
+          "detail": {
+            "neutralHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06",
+            "legacyHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+          }
+        },
+        {
+          "name": "download exports neutral keys only",
+          "pass": true,
+          "detail": {
+            "status": 200,
+            "headerHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+          }
+        },
+        {
+          "name": "download X-Lucy-Suite-Hash matches normalized hash",
+          "pass": true,
+          "detail": {
+            "headerHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06",
+            "hash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+          }
+        }
+      ]
+    }
+  },
+  "verdict": "PASS"
+}

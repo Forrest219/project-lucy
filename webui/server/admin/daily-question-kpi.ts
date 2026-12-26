@@ -16,6 +16,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const REPORTED_SOURCES = ["reported_tool", "reported"] as const;
 
+/** Session ids per `json_each` lookup; keeps each statement's parameter list bounded. */
+const REPORTED_SESSION_CHUNK = 400;
+
 export type QuestionMetricState = "ok" | "no_data" | "unavailable" | "partial";
 
 export type QuestionMetric = {
@@ -190,16 +193,6 @@ export function queryDailyQuestionKpi(db: SqlDb, hours: number, now: Date = new 
       GROUP BY turn_id
     `).all(...windowParams) as TurnRow[];
 
-    const reportedSessions = new Set(
-      (db.prepare(`
-        SELECT DISTINCT session_id
-        FROM conversation_turns
-        WHERE ${reportedSourceSql("question_source")}
-          AND turn_id IS NOT NULL AND trim(turn_id) != ''
-          AND session_id IS NOT NULL AND trim(session_id) != ''
-      `).all() as Array<{ session_id: string }>).map((row) => row.session_id)
-    );
-
     // The access grade CASE is evaluated once per row (inner query), not once per aggregate.
     const sessions = db.prepare(`
       SELECT
@@ -220,6 +213,28 @@ export function queryDailyQuestionKpi(db: SqlDb, hours: number, now: Date = new 
       )
       GROUP BY session_id
     `).all(...windowParams) as SessionAggregate[];
+
+    // Only the window's active sessions can ever be classified, so report status is
+    // looked up for those sessions alone (chunked via json_each; uses idx_ct_session)
+    // instead of loading every historical session from conversation_turns.
+    const reportedSessions = new Set<string>();
+    if (sessions.length > 0) {
+      const reportedSessionStmt = db.prepare(`
+        SELECT DISTINCT session_id
+        FROM conversation_turns
+        WHERE ${reportedSourceSql("question_source")}
+          AND turn_id IS NOT NULL AND trim(turn_id) != ''
+          AND session_id IS NOT NULL AND trim(session_id) != ''
+          AND session_id IN (SELECT value FROM json_each(?))
+      `);
+      const windowSessionIds = sessions.map((row) => row.session_id);
+      for (let offset = 0; offset < windowSessionIds.length; offset += REPORTED_SESSION_CHUNK) {
+        const chunk = windowSessionIds.slice(offset, offset + REPORTED_SESSION_CHUNK);
+        for (const row of reportedSessionStmt.all(JSON.stringify(chunk)) as Array<{ session_id: string }>) {
+          reportedSessions.add(row.session_id);
+        }
+      }
+    }
 
     // One pass over the window's query calls (was four scans: total / unassigned / unlinked / linked).
     const callCounts = db.prepare(`

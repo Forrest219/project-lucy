@@ -3,9 +3,10 @@
  *
  * Frozen contract (OQ-3, X3): the semantic fields are state (`grace|stale|pending`), data age in
  * milliseconds (`pending` has none), and the view generation. They travel as response headers
- * `X-Lucy-Display-State`, `X-Lucy-Display-Age-Ms`, `X-Lucy-Display-Generation`,
- * `X-Lucy-Display-Pending-Ms` (pending only), `X-Lucy-Display-Prolonged: 1` (non-error degradation
- * past D_max), plus Server-Timing `degraded;desc=<state>` (see entry-performance-timing.ts).
+ * `X-Console-Display-State`, `X-Console-Display-Age-Ms`, `X-Console-Display-Generation`,
+ * `X-Console-Display-Pending-Ms` (pending only), `X-Console-Display-Prolonged: 1` (non-error
+ * degradation past D_max), dual-written with legacy `X-Lucy-Display-*` during the Wave P1
+ * compatibility window, plus Server-Timing `degraded;desc=<state>` (see entry-performance-timing.ts).
  * `grace`/`stale` keep the normal body. `pending` answers 200 with NO business data:
  * `{ ok: true, data: null, display: { state: "pending", generation, pendingMs, prolonged? } }`.
  */
@@ -61,9 +62,18 @@ export function displayEnvelope(mark: DisplayDegradeMark): Record<string, unknow
   };
 }
 
+export const CONSOLE_BUSY_REASON_HEADER = "X-Console-Busy-Reason";
+export const LEGACY_BUSY_REASON_HEADER = "X-Lucy-Busy-Reason";
+
+/** REQ-0262 SC-02: dual-write the busy-reason diagnostic header. */
+export function setBusyReasonHeaders(reply: FastifyReply, reason: string): void {
+  reply.header(CONSOLE_BUSY_REASON_HEADER, reason);
+  reply.header(LEGACY_BUSY_REASON_HEADER, reason);
+}
+
 function sendPending(request: FastifyRequest, reply: FastifyReply, display: DisplayDegradeMark, reason?: string): void {
   markRequestDegraded(request, display);
-  if (reason) reply.header("X-Lucy-Busy-Reason", reason);
+  if (reason) setBusyReasonHeaders(reply, reason);
   reply.status(200).send({ ok: true, data: null, display: displayEnvelope(display) });
 }
 

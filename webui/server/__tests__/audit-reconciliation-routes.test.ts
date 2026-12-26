@@ -17,13 +17,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openSecurityStore, type SecurityStore } from "../security/store";
+import { hashSessionJti, openSecurityStore, type SecurityStore } from "../security/store";
 import type { SecurityEvent, SecurityResult } from "../security/types";
 import {
   configureReconciliationPorts,
   resetReconciliationPortsForTests
 } from "../admin/reconciliation";
 import { createProductionAuditCoveragePort, productionPrimaryStatusPort } from "../admin/reconciliation-ports";
+import { SESSION_IDLE_MS, type SessionClaims } from "../auth/session";
 
 const auditDb = new Database(":memory:");
 
@@ -50,7 +51,8 @@ vi.mock("../admin/audit.js", () => ({
 }));
 
 vi.mock("../security/instance.js", () => ({
-  getSecurityStore: async () => storeResult
+  getSecurityStore: async () => storeResult,
+  getReconciliationSecurityStore: async () => storeResult
 }));
 
 vi.mock("../security/request-actor.js", async (importOriginal) => {
@@ -165,6 +167,10 @@ beforeEach(async () => {
   });
   storeResult = { ok: true, value: store.value };
   resetAuditSchema();
+  configureReconciliationPorts({
+    primaryStatus: productionPrimaryStatusPort,
+    auditCoverage: createProductionAuditCoveragePort()
+  });
   trustedActorFromRequestMock.mockImplementation(
     () =>
       ({
@@ -181,6 +187,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  resetReconciliationPortsForTests();
   if (store.ok) store.value.close();
   await rm(projectRoot, { recursive: true, force: true });
 });
@@ -372,7 +379,10 @@ describe("registerAuditReconciliationRoutes", () => {
       `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, ledger_seq)
        VALUES (1, ?, 'u1', 'lucy_query', 'req-1', 'ok', 2)`
     ).run(new Date(Date.now() - 60_000).toISOString());
-    configureReconciliationPorts({ auditCoverage: createProductionAuditCoveragePort() });
+    configureReconciliationPorts({
+      primaryStatus: productionPrimaryStatusPort,
+      auditCoverage: createProductionAuditCoveragePort()
+    });
     try {
       const app = makeApp();
       const response = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
@@ -590,6 +600,103 @@ describe("registerAuditReconciliationRoutes", () => {
     await app.close();
   });
 
+  it("REQ-0289 turnId 筛选在归属改写回放后匹配（usage 与 closure_v1 正反例）", async () => {
+    const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    auditDb.exec(`
+      ALTER TABLE access_log ADD COLUMN primary_status TEXT;
+      ALTER TABLE access_log_attribution_mutations ADD COLUMN before_turn_id TEXT;
+      ALTER TABLE access_log_attribution_mutations ADD COLUMN before_association_status TEXT;
+    `);
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (
+           id, ts, user_id, tool, request_id, outcome, primary_status,
+           lucy_turn_id, effective_turn_id, original_turn_id, ledger_seq
+         ) VALUES (23, ?, 'u1', 'lucy_query', 'req-turn-replay', 'ok', 'succeeded',
+                   'turn-after', 'turn-after', 'turn-before', 0)`
+      )
+      .run(recent);
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (
+           id, ts, user_id, tool, request_id, outcome, primary_status, lucy_turn_id, ledger_seq
+         ) VALUES (24, ?, 'u1', 'lucy_query', 'req-turn-historical', 'ok', 'failed', 'turn-keep', 0)`
+      )
+      .run(recent);
+    const insertMutation = auditDb.prepare(
+      `INSERT INTO access_log_attribution_mutations (
+         id, access_log_id, ledger_seq, kind, before_turn_id, before_association_status
+       ) VALUES (?, ?, ?, 'attribution_rewrite', ?, 'confirmed')`
+    );
+    const retargetReplay = auditDb.prepare(
+      `UPDATE access_log_attribution_mutations SET ledger_seq = ? WHERE id = 9`
+    );
+    const app = makeApp();
+
+    // 改写发生在上界 S：回放后 23 归属 turn-before；24 的历史改写 (< S) 不回放，保持 turn-keep。
+    insertMutation.run(9, 23, nextReadWatermark(), "turn-before");
+    insertMutation.run(10, 24, nextReadWatermark() - 1, "turn-old");
+
+    retargetReplay.run(nextReadWatermark());
+    const usageBefore = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-before"
+    });
+    expect(usageBefore.statusCode).toBe(200);
+    expect(usageBefore.json().data.calls).toMatchObject({ totalMatched: 1, returned: 1 });
+    expect(usageBefore.json().data.calls.items).toEqual([
+      expect.objectContaining({ unitId: "23", turnId: "turn-before" })
+    ]);
+
+    retargetReplay.run(nextReadWatermark());
+    const usageAfter = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-after"
+    });
+    expect(usageAfter.statusCode).toBe(200);
+    expect(usageAfter.json().data.calls).toMatchObject({ totalMatched: 0, returned: 0 });
+
+    retargetReplay.run(nextReadWatermark());
+    const usageKeep = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-keep"
+    });
+    expect(usageKeep.statusCode).toBe(200);
+    expect(usageKeep.json().data.calls.items).toEqual([
+      expect.objectContaining({ unitId: "24", turnId: "turn-keep" })
+    ]);
+
+    retargetReplay.run(nextReadWatermark());
+    const usageOld = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?turnId=turn-old"
+    });
+    expect(usageOld.statusCode).toBe(200);
+    expect(usageOld.json().data.calls.totalMatched).toBe(0);
+
+    retargetReplay.run(nextReadWatermark());
+    const closureBefore = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/export?pack=closure_v1&turnId=turn-before"
+    });
+    expect(closureBefore.statusCode).toBe(200);
+    const closureBeforeData = closureBefore.json().data;
+    expect(closureBeforeData.page).toMatchObject({ totalMatched: 1, returned: 1, complete: true });
+    const bpDetail = closureBeforeData.closure.dimensions.business_party.detail as Array<{ unitId: string; turnId: string }>;
+    expect(bpDetail).toEqual([expect.objectContaining({ unitId: "23", turnId: "turn-before" })]);
+
+    retargetReplay.run(nextReadWatermark());
+    const closureAfter = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/export?pack=closure_v1&turnId=turn-after"
+    });
+    expect(closureAfter.statusCode).toBe(200);
+    const closureAfterData = closureAfter.json().data;
+    expect(closureAfterData.page).toMatchObject({ totalMatched: 0, returned: 0 });
+    expect(closureAfterData.closure.dimensions.business_party.detail).toEqual([]);
+    await app.close();
+  });
+
   it("同水位归属改写缺前像列时，用量正式读取失败关闭", async () => {
     const recent = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     auditDb
@@ -641,7 +748,10 @@ describe("registerAuditReconciliationRoutes", () => {
     );
     insert.run(41, new Date(now - 120_000).toISOString(), "req-a", "succeeded");
     insert.run(42, new Date(now - 60_000).toISOString(), "req-b", "failed");
-    configureReconciliationPorts({ primaryStatus: productionPrimaryStatusPort });
+    configureReconciliationPorts({
+        primaryStatus: productionPrimaryStatusPort,
+        auditCoverage: createProductionAuditCoveragePort()
+      });
     try {
       const app = makeApp();
       const first = await app.inject({
@@ -777,7 +887,10 @@ describe("registerAuditReconciliationRoutes", () => {
     insertSource.run(61, new Date(now - 120_000).toISOString(), "db", "sales", "orders", "sales.orders");
     insertSource.run(63, new Date(now - 60_000).toISOString(), "db", "sales", "customers", "sales.customers");
 
-    configureReconciliationPorts({ primaryStatus: productionPrimaryStatusPort });
+    configureReconciliationPorts({
+        primaryStatus: productionPrimaryStatusPort,
+        auditCoverage: createProductionAuditCoveragePort()
+      });
     try {
       const app = makeApp();
       const invalid = await app.inject({
@@ -914,4 +1027,609 @@ describe("registerAuditReconciliationRoutes", () => {
     expect(data.closure.completenessExplanation.status).toBe("diagnostic_incomplete");
     await app.close();
   });
+
+
+describe("REQ-0289 v0.6 R1/R2 跨页冻结与游标", () => {
+  function insertCall(
+    id: number,
+    ts: string,
+    ledgerSeq: number,
+    options: { userId?: string; turnId?: string; primaryStatus?: string; tool?: string } = {}
+  ): void {
+    auditDb
+      .prepare(
+        `INSERT INTO access_log (id, ts, user_id, tool, request_id, outcome, ledger_seq, lucy_turn_id, primary_status)
+         VALUES (?, ?, ?, ?, ?, 'ok', ?, ?, ?)`
+      )
+      .run(
+        id,
+        ts,
+        options.userId ?? "u1",
+        options.tool ?? "lucy_query",
+        `req-${id}`,
+        ledgerSeq,
+        options.turnId ?? `turn-${id}`,
+        options.primaryStatus ?? "succeeded"
+      );
+  }
+
+  it("跨页冻结 S/B/时间窗：页间新增调用不混入旧链，新首页可见它", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(101, new Date(base).toISOString(), 0);
+    insertCall(102, new Date(base + 60_000).toISOString(), 0);
+    insertCall(103, new Date(base + 120_000).toISOString(), 0);
+
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=2" });
+    expect(first.statusCode).toBe(200);
+    const page1 = first.json().data;
+    const ctx1 = page1.reconciliationContext;
+    expect(page1.calls).toMatchObject({ returned: 2, totalMatched: 3, complete: false });
+    expect(page1.calls.nextCursor).toBeTruthy();
+    expect(page1.calls.closureCursor).toBeTruthy();
+    expect(ctx1.rowBoundAccessLogId).toBe(103);
+
+    // 新调用：id 高、序号低（≤ S），按 R1.1 不得进入旧链。
+    insertCall(104, new Date(base + 180_000).toISOString(), 0);
+    // 新调用：序号 S+1（> S），也不得进入旧链。
+    insertCall(105, new Date(base + 240_000).toISOString(), ctx1.watermarkSeq + 1);
+
+    const second = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=500&cursor=${encodeURIComponent(page1.calls.nextCursor)}`
+    });
+    expect(second.statusCode).toBe(200);
+    const page2 = second.json().data;
+    expect(page2.calls).toMatchObject({ returned: 1, totalMatched: 3, complete: true, nextCursor: null });
+    expect(page2.calls.items.map((row: { unitId: string }) => row.unitId)).toEqual(["103"]);
+    expect(page2.reconciliationContext).toMatchObject({
+      watermarkSeq: ctx1.watermarkSeq,
+      snapshotId: ctx1.snapshotId,
+      rowBoundAccessLogId: 103,
+      timeRange: ctx1.timeRange
+    });
+    expect(page2.calls.closureCursor).toBeUndefined();
+    expect(page2.completenessExplanation.status).toBe("complete");
+
+    // 合法重放同一页不推进状态、结果稳定。
+    const replay = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=500&cursor=${encodeURIComponent(page1.calls.nextCursor)}`
+    });
+    expect(replay.statusCode).toBe(200);
+    expect(replay.json().data.calls.items.map((row: { unitId: string }) => row.unitId)).toEqual(["103"]);
+
+    // 新首页重新捕获水位与 B，可见新调用。
+    const fresh = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=500" });
+    expect(fresh.statusCode).toBe(200);
+    const freshData = fresh.json().data;
+    expect(freshData.calls.totalMatched).toBe(5);
+    expect(freshData.reconciliationContext.rowBoundAccessLogId).toBe(105);
+    expect(freshData.reconciliationContext.watermarkSeq).toBeGreaterThan(ctx1.watermarkSeq);
+    await app.close();
+  });
+
+  it("游标篡改、旧格式、错入口、错筛选、错身份均 400 RECONCILIATION_CURSOR_INVALID", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(201, new Date(base).toISOString(), 0);
+    insertCall(202, new Date(base + 60_000).toISOString(), 0);
+    insertCall(203, new Date(base + 120_000).toISOString(), 0);
+
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=1" });
+    const page1 = first.json().data;
+    const nextCursor = page1.calls.nextCursor as string;
+    const closureCursor = page1.calls.closureCursor as string;
+
+    const tampered = nextCursor.slice(0, -2) + (nextCursor.endsWith("AA") ? "BB" : "AA");
+    const legacy = Buffer.from("::202", "utf8").toString("base64url");
+    const cases = [
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(tampered)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(legacy)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=`,
+      `/api/admin/audit/reconciliation/usage?limit=1&user=someone-else&cursor=${encodeURIComponent(nextCursor)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&hours=24&cursor=${encodeURIComponent(nextCursor)}`,
+      `/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic&cursor=${encodeURIComponent(nextCursor)}`,
+      // closure_start 凭据只能用于 closure_v1 首屏，不能当 usage 续页游标
+      `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(closureCursor)}`,
+      // usage 续页游标只能续 usage，不能拿去开 closure_v1
+      `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    ];
+    for (const url of cases) {
+      const response = await app.inject({ method: "GET", url });
+      expect(response.statusCode, url).toBe(400);
+      expect(response.json().error.code, url).toBe("RECONCILIATION_CURSOR_INVALID");
+      expect(JSON.stringify(response.json())).not.toContain("u1");
+    }
+
+    // 换身份复用同一游标 → 400
+    trustedActorFromRequestMock.mockImplementation(
+      () =>
+        ({
+          actorId: "admin-2",
+          actorType: "ui_admin",
+          accountUid: "uid-admin-2",
+          role: "owner",
+          authMode: "required",
+          sessionId: "session-2",
+          requestId: null,
+          actorIp: null
+        }) as never
+    );
+    const crossActor = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(crossActor.statusCode).toBe(400);
+    expect(crossActor.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+
+    // 换回原身份，改变 limit 仍合法（允许 50 → 500）。
+    trustedActorFromRequestMock.mockImplementation(
+      () =>
+        ({
+          actorId: "admin-1",
+          actorType: "ui_admin",
+          accountUid: null,
+          role: "owner",
+          authMode: "required",
+          sessionId: null,
+          requestId: null,
+          actorIp: null
+        }) as never
+    );
+    const changedLimit = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=5&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(changedLimit.statusCode).toBe(200);
+    expect(changedLimit.json().data.calls.returned).toBe(2);
+    await app.close();
+  });
+
+  it("续页前原集合成员被删除：正式 409，诊断 200 披露缺口且不续发", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(301, new Date(base).toISOString(), 0);
+    insertCall(302, new Date(base + 60_000).toISOString(), 0);
+    insertCall(303, new Date(base + 120_000).toISOString(), 0);
+
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=1" });
+    const nextCursor = first.json().data.calls.nextCursor as string;
+    // 游标绑定模式；诊断链须由诊断模式首屏启动。
+    const diagnosticFirst = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic"
+    });
+    const diagnosticCursor = diagnosticFirst.json().data.calls.nextCursor as string;
+
+    auditDb.prepare("DELETE FROM access_log WHERE id = ?").run(303);
+
+    const formal = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(formal.statusCode).toBe(409);
+    const error = formal.json().error;
+    expect(error.code).toBe("RECONCILIATION_AS_OF_S_UNPROVABLE");
+    expect(error.detail.completenessExplanation.status).toBe("fail_closed");
+    const missingCodes = error.detail.completenessExplanation.missing.map((item: { code: string }) => item.code);
+    expect(missingCodes).toEqual(expect.arrayContaining(["as_of_proof_missing_base_facts"]));
+
+    // 跨模式复用即使未损坏也必须 400（模式绑定）。
+    const crossMode = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(crossMode.statusCode).toBe(400);
+    expect(crossMode.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+
+    const diagnostic = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&mode=diagnostic&cursor=${encodeURIComponent(diagnosticCursor)}`
+    });
+    expect(diagnostic.statusCode).toBe(200);
+    const diagnosticData = diagnostic.json().data;
+    expect(diagnosticData.completenessExplanation.status).toBe("diagnostic_incomplete");
+    expect(diagnosticData.calls.nextCursor).toBeNull();
+    await app.close();
+  });
+
+  it("usage closureCursor 启动同 S closure_v1；closure 游标只续本端", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(401, new Date(base).toISOString(), 0, { turnId: "t-401" });
+    insertCall(402, new Date(base + 60_000).toISOString(), 0, { turnId: "t-402" });
+    insertCall(403, new Date(base + 120_000).toISOString(), 0, { turnId: "t-403" });
+
+    const app = makeApp();
+    const usage = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=2" });
+    expect(usage.statusCode).toBe(200);
+    const usageData = usage.json().data;
+    const closureCursor = usageData.calls.closureCursor as string;
+    expect(closureCursor).toBeTruthy();
+    // 这次 usage 已写一条 meta-audit；若 closure 另起新链会捕获更高 S。
+    const ledgerAfterUsage = ledgerEvents().length;
+
+    const closureFirst = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=2&cursor=${encodeURIComponent(closureCursor)}`
+    });
+    expect(closureFirst.statusCode).toBe(200);
+    const closurePage1 = closureFirst.json().data;
+    expect(closurePage1.reconciliationContext).toMatchObject({
+      watermarkSeq: usageData.reconciliationContext.watermarkSeq,
+      snapshotId: usageData.reconciliationContext.snapshotId,
+      timeRange: usageData.reconciliationContext.timeRange,
+      rowBoundAccessLogId: usageData.reconciliationContext.rowBoundAccessLogId
+    });
+    // 续链期间有新 meta-audit，但 closure 仍固定原 S。
+    expect(ledgerEvents().length).toBeGreaterThan(ledgerAfterUsage);
+    expect(closurePage1.page).toMatchObject({ returned: 2, totalMatched: 3, complete: false });
+    expect(closurePage1.page.nextCursor).toBeTruthy();
+
+    // closure 游标拿回 usage → 400
+    const misuse = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=2&cursor=${encodeURIComponent(closurePage1.page.nextCursor)}`
+    });
+    expect(misuse.statusCode).toBe(400);
+    expect(misuse.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+
+    const closureSecond = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/export?pack=closure_v1&limit=2&cursor=${encodeURIComponent(closurePage1.page.nextCursor)}`
+    });
+    expect(closureSecond.statusCode).toBe(200);
+    const closurePage2 = closureSecond.json().data;
+    expect(closurePage2.page).toMatchObject({ returned: 1, totalMatched: 3, complete: true, nextCursor: null });
+    const firstIds = closurePage1.closure.dimensions.business_party.detail.map((row: { unitId: string }) => row.unitId);
+    const secondIds = closurePage2.closure.dimensions.business_party.detail.map((row: { unitId: string }) => row.unitId);
+    expect(new Set([...firstIds, ...secondIds])).toEqual(new Set(["401", "402", "403"]));
+    expect(closurePage2.completenessExplanation.status).toBe("complete");
+    expect(closurePage2.manifest.completeness.complete).toBe(true);
+    expect(closurePage2.reconciliationContext).toMatchObject({
+      watermarkSeq: usageData.reconciliationContext.watermarkSeq,
+      snapshotId: usageData.reconciliationContext.snapshotId
+    });
+    await app.close();
+  });
+
+  it("整列缺少 ledger_seq：正式 409 detail 带完整性解释；诊断 200 列出 ledger_seq_unavailable", async () => {
+    auditDb.exec("ALTER TABLE access_log DROP COLUMN ledger_seq");
+    const app = makeApp();
+
+    const blocked = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(blocked.statusCode).toBe(409);
+    const error = blocked.json().error;
+    expect(error.code).toBe("RECONCILIATION_LEDGER_SEQ_UNAVAILABLE");
+    expect(error.detail.completenessExplanation).toMatchObject({
+      status: "fail_closed",
+      covers: { course: "complete" },
+      missing: [expect.objectContaining({ code: "ledger_seq_unavailable", nextAction: "contact_governance" })]
+    });
+
+    const diagnostic = await app.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage?mode=diagnostic"
+    });
+    expect(diagnostic.statusCode).toBe(200);
+    const diagnosticData = diagnostic.json().data;
+    expect(diagnosticData.completenessExplanation).toMatchObject({
+      status: "diagnostic_incomplete",
+      covers: { course: "diagnostic" }
+    });
+    expect(
+      diagnosticData.completenessExplanation.missing.map((item: { code: string }) => item.code)
+    ).toContain("ledger_seq_unavailable");
+    await app.close();
+  });
+
+  it("续页遇到序号重置（sqlite_sequence 回退）→ 400 拒旧链", async () => {
+    auditDb.exec("ALTER TABLE access_log ADD COLUMN primary_status TEXT");
+    const base = Date.now() - 300_000;
+    insertCall(351, new Date(base).toISOString(), 0);
+    insertCall(352, new Date(base + 60_000).toISOString(), 0);
+    const app = makeApp();
+    const first = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage?limit=1" });
+    const nextCursor = first.json().data.calls.nextCursor as string;
+    auditDb.prepare("UPDATE sqlite_sequence SET seq = 0 WHERE name = 'access_log'").run();
+    const second = await app.inject({
+      method: "GET",
+      url: `/api/admin/audit/reconciliation/usage?limit=1&cursor=${encodeURIComponent(nextCursor)}`
+    });
+    expect(second.statusCode).toBe(400);
+    expect(second.json().error.code).toBe("RECONCILIATION_CURSOR_INVALID");
+    await app.close();
+  });
+
+  it("access_log 无 AUTOINCREMENT 无法证明单调性 → 500 RECONCILIATION_READ_FAILED，不发新链", async () => {
+    auditDb.exec("DROP TABLE access_log");
+    auditDb.exec(`
+      CREATE TABLE access_log (
+        id INTEGER PRIMARY KEY,
+        ts TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        tool TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        ledger_seq INTEGER
+      );
+    `);
+    const app = makeApp();
+    const response = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(response.statusCode).toBe(500);
+    expect(response.json().error.code).toBe("RECONCILIATION_READ_FAILED");
+    await app.close();
+  });
+});
+
+
+describe("REQ-0289 v0.6 R4 实时身份与会话校验", () => {
+  const ADMIN_YAML = `version: "1"
+admins:
+  - id: admin-1
+    account_uid: uid-1
+    display_name: Admin One
+    password_hash: "sha256:ownerhash"
+    role: owner
+    enabled: true
+    created_at: "2026-01-01T00:00:00Z"
+  - id: admin-op
+    account_uid: uid-2
+    display_name: Ops Two
+    password_hash: "sha256:ophash"
+    role: operator
+    enabled: true
+    created_at: "2026-01-01T00:00:00Z"
+`;
+
+  function unwrap<T>(result: unknown): T {
+    const value = result as { ok: boolean; value?: T; message?: string };
+    if (!value.ok) throw new Error(`unexpected failure: ${value.message ?? "?"}`);
+    return value.value as T;
+  }
+
+  function makeAdmin(role: "owner" | "operator", id = role === "owner" ? "admin-1" : "admin-op", uid = role === "owner" ? "uid-1" : "uid-2") {
+    return {
+      id,
+      account_uid: uid,
+      display_name: id,
+      password_hash: "sha256:x",
+      role,
+      enabled: true,
+      created_at: "2026-01-01T00:00:00Z"
+    } as never;
+  }
+
+  function makeClaims(jti: string, uid: string, ep: number): SessionClaims {
+    return {
+      v: 2,
+      jti,
+      uid,
+      ep,
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 60
+    };
+  }
+
+  function makeAppWithContext(getContext: () => Record<string, unknown>) {
+    const app = Fastify({ logger: false });
+    app.addHook("onRequest", async (request) => {
+      request.lucyAdmin = getContext() as never;
+    });
+    registerAuditReconciliationRoutes(app);
+    return app;
+  }
+
+  let previousAdminsPath: string | undefined;
+  let yamlPath: string;
+
+  beforeEach(async () => {
+    previousAdminsPath = process.env.LUCY_ADMINS_CONFIG_PATH;
+    yamlPath = path.join(projectRoot, "admins.yaml");
+    process.env.LUCY_ADMINS_CONFIG_PATH = yamlPath;
+    await writeFile(yamlPath, ADMIN_YAML, "utf8");
+    // 默认关闭 R4 不相关端口的主状态派生
+    if (!store.ok) throw new Error("security store unavailable");
+    unwrap(store.value.upsertAccount({ accountUid: "uid-1", displayId: "admin-1" }));
+    unwrap(store.value.upsertAccount({ accountUid: "uid-2", displayId: "admin-op" }));
+  });
+
+  afterEach(() => {
+    if (previousAdminsPath === undefined) delete process.env.LUCY_ADMINS_CONFIG_PATH;
+    else process.env.LUCY_ADMINS_CONFIG_PATH = previousAdminsPath;
+  });
+
+  function createSession(jti: string, uid: string, absoluteExpiry = Date.now() + 60 * 60 * 1000): number {
+    if (!store.ok) throw new Error("security store unavailable");
+    const created = unwrap<{ issuedEpoch: number }>(
+      store.value.createSession({ jtiHash: hashSessionJti(jti), accountUid: uid, absoluteExpiry })
+    );
+    return created.issuedEpoch;
+  }
+
+  it("owner 与 operator 合法会话均通过；实时校验不刷新 last_seen_at", async () => {
+    if (!store.ok) throw new Error("security store unavailable");
+    const ownerEp = createSession("jti-owner", "uid-1");
+    const opEp = createSession("jti-op", "uid-2");
+    const before = (store.value.database.prepare("SELECT last_seen_at AS t FROM admin_sessions WHERE jti_hash = ?").get(hashSessionJti("jti-owner")) as { t: number }).t;
+
+    const ownerApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-owner", "uid-1", ownerEp),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const ownerResp = await ownerApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(ownerResp.statusCode).toBe(200);
+    await ownerApp.close();
+
+    const opApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-op", "uid-2", opEp),
+      admin: makeAdmin("operator"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const opResp = await opApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/export?pack=closure_v1" });
+    expect(opResp.statusCode).toBe(200);
+    await opApp.close();
+
+    const after = (store.value.database.prepare("SELECT last_seen_at AS t FROM admin_sessions WHERE jti_hash = ?").get(hashSessionJti("jti-owner")) as { t: number }).t;
+    expect(after).toBe(before);
+  });
+
+  it("失效会话/账户：登出、停用、改代次、绝对到期、空闲到期均 401", async () => {
+    if (!store.ok) throw new Error("security store unavailable");
+    const liveStore = store.value;
+    const scenarios: Array<{ name: string; mutate: (jtiHash: string) => void }> = [
+      { name: "revoked", mutate: (h) => { unwrap(liveStore.revokeSession(h)); } },
+      {
+        name: "absolute_expired",
+        mutate: (h) => {
+          liveStore.database
+            .prepare("UPDATE admin_sessions SET absolute_expiry = ? WHERE jti_hash = ?")
+            .run(Date.now() - 1, h);
+        }
+      },
+      {
+        name: "idle_expired",
+        mutate: (h) => {
+          liveStore.database
+            .prepare("UPDATE admin_sessions SET last_seen_at = ? WHERE jti_hash = ?")
+            .run(Date.now() - SESSION_IDLE_MS - 1000, h);
+        }
+      }
+    ];
+    for (const scenario of scenarios) {
+      liveStore.database.prepare("DELETE FROM admin_sessions").run();
+      liveStore.database
+        .prepare("UPDATE admin_account_state SET status = 'enabled', session_epoch = 1 WHERE account_uid = 'uid-1'")
+        .run();
+      const jti = `jti-${scenario.name}`;
+      const ep = createSession(jti, "uid-1");
+      scenario.mutate(hashSessionJti(jti));
+      const app = makeAppWithContext(() => ({
+        session: makeClaims(jti, "uid-1", ep),
+        admin: makeAdmin("owner"),
+        stateUnavailable: false,
+        authMode: "required"
+      }));
+      const resp = await app.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+      expect(resp.statusCode, scenario.name).toBe(401);
+      expect(resp.json().error.code, scenario.name).toBe("AUTH_REQUIRED");
+      await app.close();
+    }
+
+    // 停用
+    liveStore.database.prepare("DELETE FROM admin_sessions").run();
+    const disabledEp = createSession("jti-disabled", "uid-1");
+    unwrap(liveStore.setAccountStatus("uid-1", "disabled"));
+    const disabledApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-disabled", "uid-1", disabledEp),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const disabledResp = await disabledApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(disabledResp.statusCode).toBe(401);
+    await disabledApp.close();
+
+    // 改代次（改角色/改密后的旧会话）
+    unwrap(liveStore.setAccountStatus("uid-1", "enabled"));
+    const epochEp = createSession("jti-epoch", "uid-1");
+    unwrap(liveStore.bumpSessionEpoch("uid-1"));
+    const epochApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-epoch", "uid-1", epochEp),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const epochResp = await epochApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(epochResp.statusCode).toBe(401);
+    await epochApp.close();
+  });
+
+  it("认证状态/配置不可用 503 专码；无会话 required 401；open 失效凭据不得降级", async () => {
+    // 认证存储不可用
+    storeResult = { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "down" };
+    const unavailableApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-x", "uid-1", 1),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const unavailableResp = await unavailableApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(unavailableResp.statusCode).toBe(503);
+    expect(unavailableResp.json().error.code).toBe("AUTH_STATE_UNAVAILABLE");
+    await unavailableApp.close();
+    storeResult = { ok: true, value: store.ok ? store.value : (null as never) };
+
+    // 配置不可读
+    await writeFile(yamlPath, "admins: [not-valid-mapping", "utf8");
+    const badConfigApp = makeAppWithContext(() => ({
+      session: makeClaims("jti-x", "uid-1", 1),
+      admin: makeAdmin("owner"),
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const badConfigResp = await badConfigApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(badConfigResp.statusCode).toBe(503);
+    expect(badConfigResp.json().error.code).toBe("AUTH_CONFIG_UNAVAILABLE");
+    await badConfigApp.close();
+    await writeFile(yamlPath, ADMIN_YAML, "utf8");
+
+    // required 无会话
+    const noSessionApp = makeAppWithContext(() => ({
+      session: null,
+      admin: null,
+      stateUnavailable: false,
+      authMode: "required"
+    }));
+    const noSessionResp = await noSessionApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(noSessionResp.statusCode).toBe(401);
+    await noSessionApp.close();
+
+    // open + 失效凭据 Cookie → 401，不降级
+    const staleCookieApp = makeAppWithContext(() => ({
+      session: null,
+      admin: null,
+      stateUnavailable: false,
+      authMode: "open"
+    }));
+    const staleResp = await staleCookieApp.inject({
+      method: "GET",
+      url: "/api/admin/audit/reconciliation/usage",
+      headers: { cookie: "lucy_admin_session=stale-token" }
+    });
+    expect(staleResp.statusCode).toBe(401);
+    await staleCookieApp.close();
+
+    // open 匿名（无凭据）→ 本地身份放行
+    const openApp = makeAppWithContext(() => ({
+      session: null,
+      admin: null,
+      stateUnavailable: false,
+      authMode: "open"
+    }));
+    trustedActorFromRequestMock.mockImplementation(
+      () =>
+        ({
+          actorId: "local-admin",
+          actorType: "ui_admin",
+          accountUid: null,
+          role: "owner",
+          authMode: "open",
+          sessionId: null,
+          requestId: null,
+          actorIp: null
+        }) as never
+    );
+    const openResp = await openApp.inject({ method: "GET", url: "/api/admin/audit/reconciliation/usage" });
+    expect(openResp.statusCode).toBe(200);
+    await openApp.close();
+  });
+});
 });

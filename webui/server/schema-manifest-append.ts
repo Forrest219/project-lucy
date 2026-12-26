@@ -9,7 +9,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
 import { previewDiff } from "./diff";
@@ -37,6 +37,7 @@ import {
   TABLE_KEYS
 } from "./semantic-layer";
 import { runSourceWriteGates, type TableIdentityWarning } from "./semantic-table-name";
+import { normalizeSourceRef } from "./source-name-registry";
 
 /** P1-89 D8 — 非阻断告警统一 `warnings: [{ code, ... }]` 形态。 */
 export type SchemaAppendWarning = {
@@ -63,6 +64,33 @@ export class TableAlreadyExistsError extends Error {
   }
 }
 
+/**
+ * 跨 Schema 短表名冲突（REQ-0264 F-05 / SC-09）——写前拒绝，禁止自动消歧。
+ *
+ * 同连接下多个 `_schema/<schema>.yaml` 若声明同一短表名（大小写不敏感），
+ * SourceMap 编译会以 `duplicate_source_name` 失败并污染全实例策略；因此必须在
+ * 预演与锁内重演阶段（任何写盘之前）以既有 `source_ambiguous` 语义拒绝。
+ */
+export class SourceAmbiguousError extends Error {
+  code = "source_ambiguous";
+  statusCode = 409;
+  data: { conflicting_schemas: string[]; nextSteps: string[] };
+
+  constructor(table: string, conflictingSchemas: string[]) {
+    super(
+      `短表名 ${table} 已由同连接其他 Schema 定义：${conflictingSchemas.join("、")}（source_ambiguous）；` +
+        "不自动消歧，请改用同连接内唯一的短表名，或对既有表走 import"
+    );
+    this.name = "SourceAmbiguousError";
+    this.data = {
+      conflicting_schemas: [...conflictingSchemas],
+      nextSteps: [
+        "为新增表选择在同连接内唯一的短表名（不自动消歧）；既有表更新请走 POST /api/sources/<conn>/<schema>/<table>/import"
+      ]
+    };
+  }
+}
+
 /** 节点内容校验失败（白名单外键 / TABLE_NAME_MISMATCH / OVERLAY_ONLY_KEY），统一 422。 */
 export class SchemaAppendValidationError extends Error {
   code: string;
@@ -77,11 +105,17 @@ export class SchemaAppendValidationError extends Error {
 
 export type SchemaAppendPlan = {
   relPath: string;
+  /** 归一化后的 schema 名（取磁盘 Manifest 文件名的实际大小写）。 */
+  schemaName: string;
   node: Record<string, unknown>;
   proposedYaml: string;
   diff: string;
   warnings: SchemaAppendWarning[];
+  /** 写入前 Manifest 文件内容的 sha256（before-image CAS 用）。 */
+  beforeDigest: string;
 };
+
+export type SchemaAppendAuditMode = "caller_owned" | "self_audit";
 
 /** 抽取单表节点：支持单表 YAML 片段或含 `tables.<table>` 的片段。 */
 function extractTableNode(yaml: string, table: string): Record<string, unknown> {
@@ -133,6 +167,53 @@ export async function detectExistingStandaloneShadow(conn: string, table: string
     ];
   }
   return [];
+}
+
+/**
+ * REQ-0264 F-05 — 同连接其他 `_schema/*.yaml` 短表名冲突预检（大小写不敏感）。
+ *
+ * 与 SourceMap 编译的 `duplicate_source_name` 判定同口径（按 Manifest 表键
+ * `normalizeSourceRef`）；命中任一其他 Schema 即返回冲突 Schema 名（文件 stem）。
+ * 解析失败的无关 Manifest 不视为冲突（与 SourceMap 容错一致）；IO 错误 fail-closed。
+ */
+async function findConflictingShortNameSchemas(
+  projectRoot: string,
+  conn: string,
+  targetRelPath: string,
+  table: string
+): Promise<string[]> {
+  const paths = await loadContentPaths();
+  const schemaDir = path.join(paths.semanticLayer, conn, "_schema");
+  let entries: Array<{ isFile: () => boolean; name: string }>;
+  try {
+    entries = await readdir(schemaDir, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+  const needle = normalizeSourceRef(table);
+  if (!needle) return [];
+  const targetBasename = path.posix.basename(targetRelPath).toLowerCase();
+  const conflicts = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    if (!/\.ya?ml$/i.test(entry.name)) continue;
+    if (entry.name.toLowerCase() === targetBasename) continue;
+    const relPath = path.posix.join("semantic-layer", conn, "_schema", entry.name);
+    let doc;
+    try {
+      ({ doc } = await readYamlDocument(projectRoot, relPath));
+    } catch (error) {
+      if (error instanceof YamlParseError) continue;
+      throw error;
+    }
+    const tables = valueAsRecord(valueAsRecord(doc.toJSON()).tables);
+    const hit = Object.keys(tables).some((key) => normalizeSourceRef(key) === needle);
+    if (hit) {
+      conflicts.add(entry.name.replace(/\.ya?ml$/i, ""));
+    }
+  }
+  return [...conflicts].sort((a, b) => a.localeCompare(b));
 }
 
 export async function planSchemaManifestAppend(
@@ -196,6 +277,12 @@ export async function planSchemaManifestAppend(
     );
   }
 
+  // REQ-0264 F-05 / SC-09 — 跨 Schema 短表名冲突写前拒绝（零磁盘写入）。
+  const conflictingSchemas = await findConflictingShortNameSchemas(projectRoot, conn, relPath, table);
+  if (conflictingSchemas.length > 0) {
+    throw new SourceAmbiguousError(table, conflictingSchemas);
+  }
+
   // REQ-0246 D1/D4 — 发布前门禁（SQL Server 物理名段数 + StarRocks 反引号）。
   // 追加属新建表，overlay 通常不存在；仍读取以覆盖同源脏 overlay 的重发场景。
   const identityWarnings = (
@@ -219,13 +306,124 @@ export async function planSchemaManifestAppend(
   doc.setIn(["tables", table], doc.createNode(node));
   const proposedYaml = serialize(doc);
   const diff = previewDiff(text, proposedYaml, relPath);
-  return { relPath, node, proposedYaml, diff, warnings };
+  const schemaName = path.posix.basename(relPath, ".yaml");
+  const beforeDigest = createHash("sha256").update(text, "utf8").digest("hex");
+  return { relPath, schemaName, node, proposedYaml, diff, warnings, beforeDigest };
 }
 
 /**
- * 正式写：复用 L25-16 既有管线（ktx.yaml 写锁 → 展示写屏障 → 发布窗口 →
- * release ＋ recovery journal → auditedWriteFile → closeContentBatch）。
+ * 无锁内层正式写（REQ-0264 拆分，避免 `withKtxYamlWriteLock` 非重入自死锁）。
+ *
+ * 调用方必须**已持有**最外层工作锁（MCP 由 `withOpsWriteLocks` 一次性持锁；REST 由
+ * {@link writeSchemaManifestAppend} 的 `withKtxYamlWriteLock` 包装）。本函数只负责既有
+ * 管线：展示写屏障 → 发布窗口 → release ＋ recovery journal → 写盘 → closeContentBatch。
+ *
+ * `auditMode`：
+ * - `"self_audit"`（REST 缺省）：沿用 `auditedWriteFile` / 终态来源 `schema_manifest_append_api`；
+ * - `"caller_owned"`（MCP）：不写任何 `config_change_log` 行（由 `ops-audit.ts` 单一归口），
+ *   仅落盘文件与 release/journal。
+ *
  * 追加属 Manifest 新增表操作，不创建既有表编辑的 TableYamlVersionSnapshot。
+ */
+export async function writeSchemaManifestAppendLocked(
+  projectRoot: string,
+  conn: string,
+  schema: string,
+  table: string,
+  plan: SchemaAppendPlan,
+  actor?: TrustedActor,
+  options: { auditMode?: SchemaAppendAuditMode } = {}
+): Promise<void> {
+  const auditMode = options.auditMode ?? "self_audit";
+  const { relPath, proposedYaml, diff } = plan;
+  await withDisplayWriteBarrier(["D"], async (token) => {
+    expandDisplayWrite(token, await scopesForSourceFiles(projectRoot, [{ filePath: relPath }]));
+    await withPublishCoordinator(
+      "semantic_table_append",
+      async () => {
+        // REQ-0246 — 发布互斥临界区内二次执行同一门禁（先于 promoting/journal）。
+        await runSourceWriteGates({
+          projectRoot,
+          connectionId: conn,
+          sourceName: table,
+          manifestTable: plan.node,
+          overlay: await readYamlRecordIfPresent(
+            projectRoot,
+            path.posix.join("semantic-layer", conn, `${table}.yaml`)
+          )
+        });
+        const opened = await openPromotingContentRelease({
+          projectRoot,
+          actor: actor?.actorId ?? "local-admin",
+          targets: [
+            {
+              targetPath: relPath,
+              expectedNewDigest: createHash("sha256").update(proposedYaml, "utf8").digest("hex"),
+              assetKind: "manifest",
+              identity: { connectionId: conn, schema, table }
+            }
+          ]
+        });
+        const journal = await createRecoveryJournal(projectRoot, {
+          releaseId: opened.releaseId,
+          operationId: opened.releaseId,
+          actor: actor?.actorId ?? "local-admin",
+          instanceId: await readOrCreateSemanticInstanceId(projectRoot),
+          targets: [
+            {
+              targetPath: relPath,
+              identity: { connectionId: conn, schema, table },
+              newContent: proposedYaml
+            }
+          ]
+        });
+        try {
+          await auditedWriteFile(projectRoot, relPath, proposedYaml, {
+            enabled: auditMode === "self_audit",
+            changeType: "semantic_table_append",
+            assetKind: "semantic",
+            ...auditActorFields(actor),
+            source: "schema_manifest_append_api",
+            targetId: `${conn}:${schema}:${table}`,
+            diff,
+            operation: "append"
+          });
+          await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
+          await closeContentBatch(projectRoot, {
+            releaseId: opened.releaseId,
+            attemptId: opened.attemptId,
+            actor: actor?.actorId ?? "local-admin",
+            journalId: journal.journalId,
+            changeType: "semantic_table_append_terminal",
+            source: "schema_manifest_append_api",
+            targetId: `${conn}:${schema}:${table}`,
+            operation: "append_terminal",
+            newSummary: {
+              connectionId: conn,
+              schema,
+              table,
+              fileCount: 1,
+              warningCodes: plan.warnings.map((warning) => warning.code)
+            },
+            skipAudit: auditMode === "caller_owned"
+          });
+        } catch (error) {
+          await failContentBatch(projectRoot, {
+            releaseId: opened.releaseId,
+            journalId: journal.journalId,
+            keepLandedWrites: true
+          });
+          throw error;
+        }
+      },
+      { projectRoot }
+    );
+  });
+}
+
+/**
+ * 外层加锁包装（REST `POST /api/schema-manifests/:conn/:schema/tables` 等既有入口）：
+ * `withKtxYamlWriteLock → writeSchemaManifestAppendLocked`。缺省 `auditMode: "self_audit"`。
  */
 export async function writeSchemaManifestAppend(
   projectRoot: string,
@@ -233,91 +431,12 @@ export async function writeSchemaManifestAppend(
   schema: string,
   table: string,
   plan: SchemaAppendPlan,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  options: { auditMode?: SchemaAppendAuditMode } = {}
 ): Promise<void> {
-  const { relPath, proposedYaml, diff } = plan;
   await withKtxYamlWriteLock(() =>
-    withDisplayWriteBarrier(["D"], async (token) => {
-      expandDisplayWrite(token, await scopesForSourceFiles(projectRoot, [{ filePath: relPath }]));
-      await withPublishCoordinator(
-        "semantic_table_append",
-        async () => {
-          // REQ-0246 — 发布互斥临界区内二次执行同一门禁（先于 promoting/journal）。
-          await runSourceWriteGates({
-            projectRoot,
-            connectionId: conn,
-            sourceName: table,
-            manifestTable: plan.node,
-            overlay: await readYamlRecordIfPresent(
-              projectRoot,
-              path.posix.join("semantic-layer", conn, `${table}.yaml`)
-            )
-          });
-          const opened = await openPromotingContentRelease({
-            projectRoot,
-            actor: actor?.actorId ?? "local-admin",
-            targets: [
-              {
-                targetPath: relPath,
-                expectedNewDigest: createHash("sha256").update(proposedYaml, "utf8").digest("hex"),
-                assetKind: "manifest",
-                identity: { connectionId: conn, schema, table }
-              }
-            ]
-          });
-          const journal = await createRecoveryJournal(projectRoot, {
-            releaseId: opened.releaseId,
-            operationId: opened.releaseId,
-            actor: actor?.actorId ?? "local-admin",
-            instanceId: await readOrCreateSemanticInstanceId(projectRoot),
-            targets: [
-              {
-                targetPath: relPath,
-                identity: { connectionId: conn, schema, table },
-                newContent: proposedYaml
-              }
-            ]
-          });
-          try {
-            await auditedWriteFile(projectRoot, relPath, proposedYaml, {
-              enabled: true,
-              changeType: "semantic_table_append",
-              assetKind: "semantic",
-              ...auditActorFields(actor),
-              source: "schema_manifest_append_api",
-              targetId: `${conn}:${schema}:${table}`,
-              diff,
-              operation: "append"
-            });
-            await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
-            await closeContentBatch(projectRoot, {
-              releaseId: opened.releaseId,
-              attemptId: opened.attemptId,
-              actor: actor?.actorId ?? "local-admin",
-              journalId: journal.journalId,
-              changeType: "semantic_table_append_terminal",
-              source: "schema_manifest_append_api",
-              targetId: `${conn}:${schema}:${table}`,
-              operation: "append_terminal",
-              newSummary: {
-                connectionId: conn,
-                schema,
-                table,
-                fileCount: 1,
-                warningCodes: plan.warnings.map((warning) => warning.code)
-              }
-            });
-          } catch (error) {
-            await failContentBatch(projectRoot, {
-              releaseId: opened.releaseId,
-              journalId: journal.journalId,
-              keepLandedWrites: true
-            });
-            throw error;
-          }
-        },
-        { projectRoot }
-      );
+    writeSchemaManifestAppendLocked(projectRoot, conn, schema, table, plan, actor, {
+      auditMode: options.auditMode ?? "self_audit"
     })
   );
 }

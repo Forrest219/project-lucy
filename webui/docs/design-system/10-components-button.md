@@ -4,11 +4,11 @@
 |---|---|
 | 文档名称 | Lucy WebUI 按钮规范（Components） |
 | 文档类型 | Spec |
-| 版本 | v1.4 |
-| 撰写日期 | 2026-08-05 |
+| 版本 | v1.5 |
+| 撰写日期 | 2026-08-05（v1.5：2026-12-25） |
 | 撰写人 | Composer |
 | 委托人 | zhangxingchen |
-| 基于材料 | v1.0（Codex，2026-08-04）；Attu vs Lucy 按钮对比；`webui/docs/101-button-hierarchy-selection-and-icon-affordance-spec.md`；`UX-CONNECTIONS-023`、`UX-OVERVIEW-008`、`UX-WIKI-037`、`UX-CATALOG-021` |
+| 基于材料 | v1.0（Codex，2026-08-04）；Attu vs Lucy 按钮对比；`webui/docs/101-button-hierarchy-selection-and-icon-affordance-spec.md`；`UX-CONNECTIONS-023`、`UX-OVERVIEW-008`、`UX-WIKI-037`、`UX-CATALOG-021`；`REQ-0214`（OQ-01/OQ-03 已闭合：WCAG 2.2 AA 与 24×24 点击区） |
 | 适用范围 | Lucy WebUI 所有按钮、图标按钮、按钮组、选中控件与按钮状态设计与实现 |
 | 输出位置 | `webui/docs/design-system/10-components-button.md` |
 
@@ -21,6 +21,7 @@
 | v1.2 | 登记 `pl-segmented-control--auto`（动态选项数量）；明确并列导出/维护操作统一 secondary |
 | v1.3 | 时间窗仍用 segmented。换整页内容的视图用已有 `pl-admin-tabbar`（Spec 169） |
 | v1.4 | 补 `aria-disabled="true"`：因前置条件不可执行、又必须能悬浮和聚焦的按钮，用它代替原生 `disabled`，外观与 `:disabled` 相同 |
+| v1.5 | 2026-12-25（`REQ-0214`）：落地 24×24 最小点击区（`.pl-icon-btn`、行内链接/文本动作/复选框包装/伪元素扩区）；明确 `:focus-visible` 2px primary 焦点环；定义浮层焦点进入 / `Esc` 关闭（提交中除外）/ 关闭后焦点归还；状态文字要求 strong token（WCAG 2.2 AA） |
 
 ## 1. 设计目标
 
@@ -38,7 +39,7 @@
 | `secondary` | `pl-btn pl-btn--secondary` | 并列维护动作（查看、复制、新增、打开详情、导出等） |
 | `ghost` / link | `pl-btn pl-btn--ghost` / `pl-row-action-link` | 低干扰辅助动作、行内动作 |
 | `danger` | `pl-btn pl-btn--danger` | 删除、禁用、清空、不可逆风险动作 |
-| `icon` | `pl-icon-btn` | 工具型无可见文案动作（刷新、复制、更多、关闭）；必须 `aria-label` + tooltip |
+| `icon` | `pl-icon-btn`（可叠加 `pl-btn pl-btn--ghost`） | 工具型无可见文案动作（刷新、复制、更多、关闭）；必须 `aria-label` + tooltip；最小点击区 24×24px |
 
 尺寸修饰：`pl-btn--sm`、`pl-btn--xs`（既有约定保留）。
 
@@ -71,8 +72,26 @@
 - `disabled` 需视觉可识别，且屏蔽触发行为。
 - 若存在可解释前置条件，disabled 必须提供 tooltip 或 `aria-describedby`（例如「请先选择至少一个对象」）。
 - **因前置条件不可执行、又必须能悬浮和聚焦的按钮**，使用 `aria-disabled="true"`，不用原生 `disabled`：外观与 `.pl-btn:disabled` 相同（半透明、不可用光标），按钮仍可聚焦。原因用 `aria-describedby` 指向常驻在 DOM 里的说明节点（气泡关闭时也必须在），并在悬浮与聚焦时用 tooltip 显示同一句。点击、Enter、Space 不得触发动作。首个用例是登录账户页的四条保护（`docs/specs/lucy-20261030-login-accounts-spec.md`）。
-- `focus-visible` 必须清晰可见，不得被容器裁切。
+- `focus-visible` 必须清晰可见，不得被容器裁切：统一 2px `primary` 焦点环（`ring-2 ring-primary` + `ring-offset-2` 或 `outline`），不得只保留 `outline: none` 而无替代环；焦点环对相邻背景需 ≥ 3:1。
 - `pl-icon-btn` 无可见文案时，`aria-label` 为强制项；tooltip 在 hover/focus 可见。
+- 文本对比度：所有按钮文字（含 hover / active）须满足 WCAG 2.2 AA ≥ 4.5:1；危险按钮 hover 填充用 `danger-strong` + 反色文字，不得用浅红底配白字。
+
+### 4.1 最小点击区（OQ-03，强制）
+
+- **独立操作点击区 ≥ 24×24px**：按钮（含 `pl-btn--sm`/ghost 紧凑按钮）、`.pl-icon-btn`、关闭按钮（`.pl-drawer-close` / `.pl-dialog-close`）、行内动作（`.pl-row-action-link` / `.pl-inline-link` / `.pl-text-action` / `.pl-card-cta`）、表格排序按钮、复选框与芯片移除按钮。
+- **视觉尺寸不变时以 padding 或伪元素扩大**：例如芯片移除按钮保持 16×16 视觉 glyph，用 `::after { inset: -4px }` 扩到 24×24；原生 16px 复选框外包 `.pl-checkbox-hit`（`min-h-6 min-w-6`）承担点击区；标签本身可点击时（如角色选项）标签行高最小 24px。
+- 禁止用“隐藏核心操作”或 `overflow: hidden` 裁掉点击区/焦点环来规避。
+- 浏览器审计（`UAT-SUITE-UX-FOUNDATION`）按实际可点击盒或伪元素扩区后尺寸验证 ≥ 24×24px；`pl-btn` 类默认已加 `min-h-6 min-w-6`。
+
+### 4.2 浮层操作与焦点合同（SC-05，强制）
+
+适用于共享浮层原语 `ConfirmDialog`、`ModalDialog`、`SideDrawer`（统一 Radix Dialog 基座，见 `15-components-overlay.md`）：
+
+1. **打开后焦点进入浮层**：由 Radix Dialog 将焦点移入首个可聚焦元素（或浮层内容），焦点不得停留在背景页面。
+2. **`Esc` 可关闭，提交中除外**：`ConfirmDialog` 的 `pending`、`ModalDialog` / `SideDrawer` 的 `closeDisabled` 为真时，`Esc`、遮罩点击、关闭按钮与取消按钮都必须被拦截，防止重复提交或丢失进行中的结果。
+3. **关闭后焦点归还**：浮层关闭/卸载后焦点回到触发入口（Radix FocusScope 负责；手动聚焦入口时不得覆盖为其他控件）。
+4. **关闭入口**：浮层必须提供可键盘操作的关闭方式（标题关闭按钮、取消/返回按钮或 `Esc`），关闭按钮最小 24×24px。
+5. **失败可恢复**：提交失败后浮层保持可操作，错误在浮层内可见，不只靠 Toast。
 
 ## 5. 按钮组与选中控件布局
 
@@ -113,6 +132,10 @@
 - PageHeader 可见动作是否 ≤ 3？工具动作是否优先 icon-btn？
 - disabled 是否解释原因（若有前置条件）？
 - 是否覆盖了 hover/focus/disabled/loading 状态？
+- 独立操作点击区是否 ≥ 24×24px（视觉尺寸不变时用 padding / 伪元素扩区）？
+- `:focus-visible` 是否使用清晰可见的焦点环且未被裁切？
+- 浮层是否验证了焦点进入、`Esc` 关闭（提交中除外）与关闭后焦点归还？
+- 状态文字是否使用 `*-strong` token 并达到 4.5:1？
 - 是否保证断点下按钮组顺序和可达性？
 - 是否新增或变更了用户可见文案，并通过术语 lint？
 

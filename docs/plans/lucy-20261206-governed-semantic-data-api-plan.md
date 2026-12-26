@@ -3,16 +3,17 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 受治理语义数据 API（Governed Semantic Data API）实施计划 |
-| 文档类型 / 版本 | 实施 Plan／v0.4-draft |
-| 撰写日期 / 目标版本 | 2026-12-06（v0.3／v0.4 修订：2026-12-08）／本 Plan 只覆盖 Phase 1：`0.45.0`（W3 Stretch）；Phase 2 随 `0.50.0` 另立 Spec 与 Plan |
+| 文档类型 / 版本 | 实施 Plan／v1.0 |
+| 撰写日期 / 目标版本 | 2026-12-06（v0.3／v0.4 修订：2026-12-08；v1.0 S2 终稿确权：2026-12-25）／本 Plan 只覆盖 Phase 1：`v0.45.0`（W3 Stretch）；Phase 2 随 `v0.50.0` 另立 Spec 与 Plan |
 | 稳定 ID | REQ-0198（[需求正文](../backlog/entries/REQ-0198-governed-semantic-data-api.md)） |
-| 状态 | S1｜v0.4-draft 草案（与 Spec 同码镜像；已登记 REQ-0198 入常青需求池并对齐飞轮路线图 v0.2：本 Plan 只覆盖 Phase 1（0.45-W3 弹性目标），Phase 2 定档 0.50 另立 Spec；未终稿确权，未获开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
-| 授权边界 | 仅作为 0.45 分阶段分工与前置依赖占位；**不授权改动任何运行代码**，不占用 0.40 五道闸研发带宽 |
-| 验收 | 对齐配对 Spec §6 `SC-01`–`SC-09`（权限等价含 `segments`、WebUI／管理 API 协议开通与关闭、原生 SQL 与非法字段拒绝、分端点响应与 `meta` 契约、撤权屏障、过载隔离保护 MCP 主路径、控制面故障隔离、OpenAPI 3.1 与 Python／Java 轻客户端冒烟、审计按通道复盘与 MCP 监控隔离）；交互合同 E1–E32 浏览器验证；S2 终稿确权时冻结具体性能阈值 |
-| 配对 Spec | [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v0.4-draft |
+| 状态 | S2｜终稿已确权（v1.0，与配对 Spec 同码镜像，见[S2 增量终审记录](../reviews/2026-12-25-req0198-s2-incremental-review.md)；本 Plan 只覆盖 Phase 1（0.45-W3 弹性目标），设计冻结，未获开发授权；未改运行代码；UAT：NOT RUN；≠ 可上线） |
+| 授权边界 | 本 Plan 已随配对 Spec 完成 S2 终稿确权与设计冻结，**不构成**开发授权或上线放行；正式开代码前须另获委托人 S3 开发授权 |
+| 验收 | 对齐配对 Spec §6 `SC-01`–`SC-09`（含 §7 Q4 冻结的初始配额与 SC-06 退化 ≤ 20% 门槛）；交互合同 E1–E32 浏览器验证（`1920×1080`） |
+| 配对 Spec | [Spec](../specs/lucy-20261206-governed-semantic-data-api-spec.md) v1.0 |
 
 ## 修订记录
 
+- `v1.0`（2026-12-25）：随配对 Spec 升级至 S2 终稿确权（见[S2 增量终审记录](../reviews/2026-12-25-req0198-s2-incremental-review.md)），同步记录新术语登记、Q2–Q4 闭环冻结与交互评审 Q1–Q6 通过；设计冻结，待 S3 开发授权。
 - `v0.4-draft`（2026-12-08）：随 Spec v0.4-draft 同步修订（吸收 KSXC 终审 F1–F5 与二次交叉审阅 N1–N4；仍为 S1，≠ 终稿确权，≠ 开发授权）：① T1 补 `AgentDetail.tsx` 行内「最近 MCP 访问」改为协议中性文案，浏览器验证扩充 `/admin/agents/:userId` 与 E25–E32；② T2 补 `segments` 支持、严格子集校验与分端点信封（`/openapi.json` 豁免 `meta`）；③ T4 取消存量历史行全表回填（改为 additive 列 + 读路径 `COALESCE`），补 `inferred_turns` 与 MCP-only 监控隔离，并落定鉴权前粗限流 429 汇总日志与指标端点；④ 验收补齐 `target-3m` 数据夹具档；任务表合计修正为 `3.2` 人周并注明与路线图弹性区间差异。
 - `v0.3-draft`（2026-12-08）：随 Spec v0.3 交叉审阅修订。范围收窄为 Phase 1；补任务拆分、改动范围与估时；验收对齐 SC-01–SC-09；完成定义改按 Phase 1 计；终稿确权口径改为仓库定义；风险补充审计写入争用、伪造身份片段耗尽额度、配置写丢失 `protocols` 字段。同日随 Spec §7 Q1 初裁，T1 改为签发时设定 `protocols`。同日 Q1 修订为 WebUI 主路径：T1 含签发页协议多选与列表只读标签；浏览器验证改为触发态四行式。同日委托人批准本优化套件并交 KSXC CLI 独立审阅（仍为 S1；≠ 终稿确权；≠ 开发授权）。
 - `v0.2-draft`（2026-12-06）：对齐飞轮路线图 v0.2 分波。

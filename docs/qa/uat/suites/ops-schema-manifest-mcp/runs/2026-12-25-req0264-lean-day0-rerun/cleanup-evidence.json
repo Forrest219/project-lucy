@@ -1,0 +1,232 @@
+{
+  "startedAt": "2026-12-25T12:47:50.321Z",
+  "tokensRevoked": [
+    {
+      "agent": "uat_ops_writer",
+      "label": "uat0264rr-1798202496582-uat_ops_writer",
+      "status": 400,
+      "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+      "at": "2026-12-25T12:47:50.378Z"
+    },
+    {
+      "agent": "uat_ops_writer2",
+      "label": "uat0264rr-1798202496582-uat_ops_writer2",
+      "status": 400,
+      "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+      "at": "2026-12-25T12:47:50.394Z"
+    },
+    {
+      "agent": "uat_ops_reader",
+      "label": "uat0264rr-1798202496582-uat_ops_reader",
+      "status": 400,
+      "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+      "at": "2026-12-25T12:47:50.410Z"
+    },
+    {
+      "agent": "uat_ops_explorer",
+      "label": "uat0264rr-1798202496582-uat_ops_explorer",
+      "status": 400,
+      "code": "FST_ERR_CTP_EMPTY_JSON_BODY",
+      "at": "2026-12-25T12:47:50.430Z"
+    }
+  ],
+  "agentsDeleted": {
+    "uat_ops_writer": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_writer2": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_reader": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_explorer": {
+      "status": 200,
+      "code": null
+    }
+  },
+  "rolesDeleted": {
+    "uat_req0264_writer": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_reader": {
+      "status": 200,
+      "code": null
+    }
+  },
+  "configRestore": [
+    {
+      "label": "restore content-root dataforai.yaml",
+      "cmd": "cp /app/examples/docker-demo/project-template/semantic-layer/demo-mysql/_schema/dataforai.yaml /data/lucy/config/semantic-layer/demo-mysql/_schema/dataforai.yaml",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "restore mirror dataforai.yaml",
+      "cmd": "cp /app/examples/docker-demo/project-template/semantic-layer/demo-mysql/_schema/dataforai.yaml /data/lucy/semantic-layer/demo-mysql/_schema/dataforai.yaml",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "remove content-root altview fixture",
+      "cmd": "rm -f /data/lucy/config/semantic-layer/demo-mysql/_schema/altview.yaml",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "remove mirror altview fixture",
+      "cmd": "rm -f /data/lucy/semantic-layer/demo-mysql/_schema/altview.yaml",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "clear table yaml history",
+      "cmd": "rm -rf /data/lucy/.ktx-ui/table-yaml-history",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "restore ktx.yaml",
+      "cmd": "cp /app/examples/docker-demo/project-template/ktx.yaml /data/lucy/ktx.yaml",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "restore access.yaml",
+      "cmd": "cp /app/examples/docker-demo/project-template/webui/config/access.yaml /data/lucy/webui/config/access.yaml",
+      "ok": true,
+      "stderr": ""
+    },
+    {
+      "label": "remove admins.yaml to restore bootstrap mode",
+      "cmd": "rm -f /data/lucy/webui/config/admins.yaml",
+      "ok": true,
+      "stderr": ""
+    }
+  ],
+  "ownerLogout": {
+    "status": 200,
+    "ok": true
+  },
+  "authBootstrapRestore": {
+    "deletedSessions": 1,
+    "deletedAccounts": 1,
+    "pendingOperations": [
+      {
+        "state": "committed",
+        "c": 2
+      }
+    ],
+    "roleTombstones": []
+  },
+  "authBootstrapReset": {
+    "deletedSessions": 1,
+    "deletedAccounts": 1,
+    "pendingOperations": [
+      {
+        "state": "committed",
+        "c": 2
+      }
+    ],
+    "roleTombstones": []
+  },
+  "configRestoreVerification": {
+    "manifestTables": [
+      "superstore_orders",
+      "superstore_people",
+      "superstore_returns"
+    ],
+    "mirrorTables": [
+      "superstore_orders",
+      "superstore_people",
+      "superstore_returns"
+    ],
+    "altviewExists": false,
+    "accessHasTempIds": [],
+    "roleIds": [
+      "demo_readonly",
+      "lucy_ops_reader",
+      "lucy_config",
+      "lucy_admin"
+    ],
+    "agentIds": [
+      "demo_agent",
+      "demo_ops",
+      "demo_config"
+    ],
+    "ktxConnections": [
+      "demo-mysql"
+    ],
+    "ktxHasUatAlt": false,
+    "adminsFileExists": "no",
+    "semanticMirrorDiff": "checked-separately",
+    "semanticMirrorDiffStatus": 0,
+    "manifestHashRoot": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+    "manifestHashMirror": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+    "templateManifestHash": "0ec1ce02071177d4b9d59f54bb2f1c3c6c5ce6dadfbded67fd6850587fb0732a",
+    "ktxHash": "9978dcc58c7925f4bb8516ffd51b2012f5816f77b9b149721c8645a24e48b345",
+    "templateKtxHash": "9978dcc58c7925f4bb8516ffd51b2012f5816f77b9b149721c8645a24e48b345",
+    "accessHash": "60619d9b1642e5a49a31725e61ca7cc8c84807be76660d2fd23e157f390701da",
+    "templateAccessHash": "60619d9b1642e5a49a31725e61ca7cc8c84807be76660d2fd23e157f390701da",
+    "manifestRestored": true,
+    "ktxRestored": true,
+    "accessRestored": true
+  },
+  "completedAt": "2026-12-25T12:47:57.372Z",
+  "tokenInvalidationVerification": {
+    "observedAt": "2026-12-25T12:48Z (before docker compose down)",
+    "method": "POST /mcp initialize with each temporary auth credential",
+    "results": {
+      "uat_ops_writer": {
+        "status": 401,
+        "rejected": true
+      },
+      "uat_ops_writer2": {
+        "status": 401,
+        "rejected": true
+      },
+      "uat_ops_reader": {
+        "status": 401,
+        "rejected": true
+      },
+      "uat_ops_explorer": {
+        "status": 401,
+        "rejected": true
+      }
+    },
+    "note": "DELETE /api/admin/agents/:id/tokens/:label returned HTTP 400 FST_ERR_CTP_EMPTY_JSON_BODY because the harness sent no JSON body; subsequent DELETE /api/admin/agents/:id (all 200) removed each agent and its tokens from access.yaml (restored template accessHasTempIds=[]), and all four temporary tokens were verified rejected HTTP 401 before teardown."
+  },
+  "composeDown": {
+    "command": "LUCY_DEMO_SECRET_DIR=/tmp/req0264-rerun/secrets docker compose -p lucy-uat-req0264 -f deploy/compose/docker-compose.demo.yml -f /tmp/req0264-rerun/compose-override.yml down",
+    "removed": [
+      "lucy-uat-req0264-lucy-1",
+      "lucy-uat-req0264-demo-db-1",
+      "lucy-uat-req0264-lucy-data-init-1",
+      "network lucy-uat-req0264_default"
+    ],
+    "postContainersCount": 0,
+    "postNetworksCount": 0,
+    "postVolumes": [
+      "lucy-uat-req0264_lucy-demo-data"
+    ],
+    "volumePreserved": true,
+    "candidateImageRetained": "project-lucy:uat-req0264-1bfc9109"
+  },
+  "tempFiles": {
+    "removedAfterEvidenceWrite": [
+      "/tmp/req0264-rerun",
+      "/tmp/req0264-rerun/secrets/webui-bootstrap-token",
+      "/tmp/req0264-rerun/state.json"
+    ],
+    "repoWrites": [
+      "docs/qa/uat/suites/ops-schema-manifest-mcp/runs/2026-12-25-req0264-lean-day0-rerun/report.md",
+      "docs/qa/uat/suites/ops-schema-manifest-mcp/runs/2026-12-25-req0264-lean-day0-rerun/evidence.json",
+      "docs/qa/uat/suites/ops-schema-manifest-mcp/runs/2026-12-25-req0264-lean-day0-rerun/cleanup-evidence.json"
+    ],
+    "gitCommitOrPushExecuted": false
+  }
+}

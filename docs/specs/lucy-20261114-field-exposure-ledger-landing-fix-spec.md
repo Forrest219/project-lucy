@@ -2,13 +2,16 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 事故修复／优化合同／**v0.1-draft** |
-| 日期 / 目标版本 | 2026-11-14／产品线 `0.30.0`（分支 `lucy-v0.30`） |
+| 文档类型 / 版本 | 事故修复／优化合同／**v1.0** |
+| 日期 / 目标版本 | 2026-11-14（2026-12-25 S2 定稿）／原产品线 `0.30.0`；现作 `v0.45.0` `REQ-0199` Wave 0 独立先合硬前置 |
 | 功能编号 / 优先级 | **P1-26**／REQ-030-047／**P1**（P0-A 伴生事故修复；**不入核心分母**） |
-| 状态 | **v0.1-draft；委托人 2026-11-14 授权制定优化 Spec＋登记复测用例**。**尚未终稿确权；尚未开发授权**——未授权前禁止改运行代码。关闭 [`GAP-UAT-P0-A-EXPOSURE`](../governance/e2e-ledger.md)。**≠ 可上线** |
+| 阶段 | S2 |
+| 架构对齐 | 治理面 §2 · 治理面 §3 |
+| 状态 | **S2｜v1.0 终稿已确权**（2026-12-25 委托人明示批准推进至 S2，按 `REQ-0199` `OQ-1` 方案 A 独立先合最小修复 PR；**尚未获 S3 开发授权**，未改运行代码；UAT 复测：NOT RUN）。关闭 [`GAP-UAT-P0-A-EXPOSURE`](../governance/e2e-ledger.md)。**≠ 可上线** |
 | 决策来源 | Wave B UAT [`2026-11-14-claude-macmini-p0-wave-b`](../qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md)：KTX `@kaelio/ktx 0.16.0` 将 `semantic-layer/<conn>/_exposure/<source>.yaml` 当作同名 source overlay 装载 → publish `reindex_failed`；台账期间该连接**全部**查数失败 |
 | 父合同 | [P0-A 字段暴露 Spec](lucy-20261107-semantic-source-field-exposure-spec.md)（D3 备选落点；§1.3 未核实项已实测证伪） |
-| 授权 | **Spec／复测用例授权已获**。改 `webui/server` 须另发终稿确权＋开发授权 |
+| S2 终审 | [2026-12-25 S2 独立终审记录](../reviews/2026-12-25-p126-s2-independent-review.md)（READY） |
+| 授权 | **S2 终稿确权已获**。改 `webui/server` 须另发 S3 开发授权（独立最小修复 PR 先行合入并过复测） |
 | 测试台 | [`UAT-SUITE-FIELD-EXPOSURE`](../qa/uat/suites/semantic-source-field-exposure/suite.md)（复测：`UAT-EXPOSURE-02-R`／`03`／`04`） |
 
 ## 闭口层级
@@ -70,3 +73,10 @@
 - 不修改 `@kaelio/ktx` 源码（D16 父合同）
 - 不重新打开 P0-A 全部分母；本条只修落点／隔离
 - 本 Spec 单独不构成开发授权
+
+## 修订记录
+
+| 版本 | 日期 | 变更摘要 |
+|---|---|---|
+| `v1.0` | `2026-12-25` | 委托人批准推进至 S2 终稿确权（设计冻结），附 [S2 独立终审记录](../reviews/2026-12-25-p126-s2-independent-review.md)；作为 `REQ-0199` Wave 0 独立先合最小修复 PR 的设计基线；尚未获 S3 开发授权。 |
+| `v0.1-draft` | `2026-11-14` | 初始事故修复 Spec 落盘并登记复测用例 `UAT-EXPOSURE-02-R`／`03`／`04`。 |

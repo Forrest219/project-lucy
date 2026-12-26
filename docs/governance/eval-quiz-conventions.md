@@ -4,7 +4,7 @@
 |---|---|
 | 文档名称 | Eval & Quiz 设计约定 |
 | 文档类型 | Spec |
-| 版本 | v1.4 |
+| 版本 | v1.5 |
 | 撰写日期 | 2026-06-19 |
 | 撰写人 | Claude / Codex |
 | 委托人 | project-lucy 团队 |
@@ -178,6 +178,23 @@ P1 full eval 退出码：
 | `blocked` | `42` | agent CLI / model secret / MCP endpoint / MCP token 等执行前置条件缺失 |
 
 默认汇总证据落盘到 `inbox/p1-business-eval-full-evidence.json`；每套 runner JSON 和 stderr 摘要落在 `inbox/p1-business-eval-full-{suite}.json` 与 `.stderr.log`，用于保留从 precheck 到 case summary 的完整证据链。
+
+### 6.5 基线断裂声明（REQ-030-025 D8 / SC-13，Normative）
+
+自 `REQ-030-025`（Eval 选表正确性与真实问句回灌骨架）落地起，Eval **选表正确性** 相关基线整体切换，旧基线作废：
+
+```yaml
+baseline:
+  id: "source-select-v1-post-leak-fix"
+  replaces: "pre-2026-11-composeQuestion-leak"
+  incomparable_with: ["chatbi_intl_superstore_poisoned"]
+```
+
+1. **新基线**：`source-select-v1-post-leak-fix` 替代 `pre-2026-11-composeQuestion-leak`。去泄漏后 prompt 只列用例 `candidate_sources` 候选，不再把 `expected_measures` 拼成 `<gold_table>.<measure>` 写入 prompt。
+2. **禁止直比**：不得将旧泄漏期（`pre-2026-11-composeQuestion-leak`）的通过率与新区（`source-select-v1-post-leak-fix`）通过率直接对比；新旧断言不得混在同一次对比中。
+3. **`chatbi_intl` 历史选表结论作废**：旧 `composeQuestion` 仅对 `kx_financial` 特殊分支，`chatbi_intl` 与其它非 `kx_financial` 域均落入 `superstore_orders.*` 分支，prompt 被喂错误表名（`chatbi_intl_superstore_poisoned`）⇒ 其历史「选表相关」结论**不可信、不可直比**，不得作为回归基线引用。
+4. **五域骨架**：`pl`／`cash`／`asset`／`token`／`gpu` 的 `evals/<domain>/eval/<domain>-eval-cases.yaml` 骨架用例默认 `review_status: needs_review`；草稿与骨架不进入 publish smoke 或自动跑批，人工 `confirm-review` 置 `active` 后才可入队。
+5. **咨询性 smoke**：发布后 smoke 只作咨询信号，FAIL 或入队异常**不**回滚 Publish；空可执行集记录 `skipped_empty_active_set`，绝不把 0/0 记为 PASS。
 
 ---
 
@@ -400,6 +417,7 @@ HTML 顶部 metadata 注释必含（per AGENTS.md §文档输出元数据要求�
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.5 | 2026-12-25 | **基线断裂声明（REQ-030-025 D8 / SC-13）**：新基线 `source-select-v1-post-leak-fix` 替代 `pre-2026-11-composeQuestion-leak`；标注 `chatbi_intl` 历史选表结论作废且不可直比；登记五域骨架 `needs_review` 与咨询性 publish smoke 边界 |
 | v1.4 | 2026-06-19 | 强化治理门禁：补 `safety_contract` / 全局 `forbidden_ast` 安全红线、CI exit codes、最小安全检查与安全反例 |
 | v1.3 | 2026-06-18 | 收敛工业 Runner schema：补 case_type 分支互斥、独立 result_assertions、结构化 context_assertions、quiz answer_binding 与 stale 级联 |
 | v1.2 | 2026-06-18 | 修正 Runner 可执行性问题：补 multi-turn schema、结构化 SQL matcher、执行环境路由、drift 状态机和 quiz 文档类型枚举 |

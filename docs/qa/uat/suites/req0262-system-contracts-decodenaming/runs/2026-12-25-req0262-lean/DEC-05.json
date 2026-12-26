@@ -1,0 +1,68 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "business original token initializes MCP with catalog/query tools",
+      "pass": true,
+      "detail": {
+        "names": [
+          "data_catalog_list",
+          "data_schema_get",
+          "data_query_run",
+          "data_query_explain",
+          "data_session_continue",
+          "data_session_begin",
+          "wiki_search",
+          "wiki_get",
+          "skill_search",
+          "skill_get"
+        ],
+        "catalogTool": "data_catalog_list",
+        "queryTool": "data_query_run",
+        "ms": 285
+      }
+    },
+    {
+      "name": "business agent pure MCP catalog succeeds (demo-mysql)",
+      "pass": true,
+      "detail": {
+        "ms": 173,
+        "status": 200
+      }
+    },
+    {
+      "name": "business agent pure MCP data query succeeds after migration",
+      "pass": true,
+      "detail": {
+        "tool": "data_query_run",
+        "ms": 8226,
+        "excerpt": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"superstore_orders\",\"table\":\"dataforai.s"
+      }
+    },
+    {
+      "name": "ops agent original token sees telemetry connection",
+      "pass": true,
+      "detail": {
+        "ms": 220,
+        "telemetry": "platform-telemetry"
+      }
+    },
+    {
+      "name": "ops agent pure MCP telemetry usage query succeeds",
+      "pass": true,
+      "detail": {
+        "connectionId": "platform-telemetry",
+        "ms": 5558,
+        "excerpt": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"platform-telemetry\",\"schema\":\"main\",\"sourceName\":\"ops_calls\",\"table\":\"ops_calls\",\"disp"
+      }
+    },
+    {
+      "name": "business agent access to telemetry connection denied (negative control)",
+      "pass": true,
+      "detail": {
+        "ms": 345,
+        "excerpt": "请改用当前角色已授权的来源：superstore_orders、superstore_people、superstore_returns。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。\"\""
+      }
+    }
+  ]
+}

@@ -26,7 +26,11 @@ function constantTimeEquals(a: string, b: string): boolean {
   return timingSafeEqual(left, right);
 }
 
-/** Spec §3.1 items 3–4 (A0 scope): file-provisioned secret submitted via X-Lucy-Bootstrap-Token. */
+/**
+ * Spec §3.1 items 3–4 (A0 scope): file-provisioned secret submitted via
+ * `X-Gateway-Bootstrap-Token` (legacy `X-Lucy-Bootstrap-Token` dual-read via
+ * `resolveHeaderPairOrReject400` in the route).
+ */
 export async function checkBootstrapToken(presented: string | string[] | undefined): Promise<BootstrapTokenCheck> {
   const expected = await readProvisionedToken();
   if (expected === null) return "not_provisioned";

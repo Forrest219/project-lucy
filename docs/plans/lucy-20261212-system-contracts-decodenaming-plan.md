@@ -9,9 +9,9 @@
 | 目标版本 | v0.45.0 |
 | 本次优化计划版本 | v0.45.0 |
 | 优先级 | P0／P1／P2 分级（Wave P0 显性可见面优先 → Wave P1 隐性传输／编译面 → Wave P2 SQLite 等纯内部存储远期后置） |
-| 状态 | S2｜终稿已确权（配对 Spec v0.4，见[独立终审记录](../reviews/2026-12-25-req0262-s2-independent-review.md)）；设计冻结，未获运行代码开发授权，未执行 UAT |
-| 授权边界 | 本次仅获 Spec／Plan 文档定稿授权；禁止在取得终稿确权与开发授权前修改运行时代码、执行配置迁移或运行 UAT |
-| 验收 | [Spec](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) SC-01–SC-10；全部未执行 |
+| 状态 | S5｜功能合同已收口（配对 Spec v0.4，Wave P0 [收口记录](../reviews/2026-12-25-req0262-wave-p0-s5-closure-record.md) + Wave P1 [收口记录](../reviews/2026-12-25-req0262-wave-p1-s5-closure-record.md) UAT PASS 6/6；Wave P2 留远期 Backlog；≠ 可上线） |
+| 授权边界 | Wave P0／P1 已获 S3 开发授权并完成功能合同收口；Wave P2 留远期无锁演进 |
+| 验收 | [Spec](../specs/lucy-20261212-system-contracts-decodenaming-spec.md) SC-01–SC-10；Wave P0 PASS WITH FINDINGS · Wave P1 PASS（6/6） |
 
 ## 目标
 

@@ -282,6 +282,9 @@ export function TableWhitelist() {
   const [search, setSearch] = useState("");
   const [draftByConnection, setDraftByConnection] = useState<Record<string, string[]>>({});
   const [previewOpen, setPreviewOpen] = useState(false);
+  // The preview button is disabled while the dry-run request is pending, which
+  // drops focus to <body> in real browsers before the drawer mounts. Keep a ref
+  // to the trigger so the drawer can return focus to it on close.
   const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<"success" | "warning" | "danger" | null>(null);
@@ -1239,12 +1242,14 @@ export function TableWhitelist() {
                       data-testid={`whitelist-row-${row.qualifiedName}`}
                     >
                       <td>
-                        <input
-                          type="checkbox"
-                          checked={row.enabledDraft}
-                          onChange={() => toggleRow(row)}
-                          aria-label={`选择 ${row.table}`}
-                        />
+                        <label className="pl-checkbox-hit">
+                          <input
+                            type="checkbox"
+                            checked={row.enabledDraft}
+                            onChange={() => toggleRow(row)}
+                            aria-label={`选择 ${row.table}`}
+                          />
+                        </label>
                       </td>
                       <td>
                         <span
@@ -1318,12 +1323,14 @@ export function TableWhitelist() {
                       data-testid={`whitelist-invalid-row-${row.qualifiedName}`}
                     >
                       <td>
-                        <input
-                          type="checkbox"
-                          checked={row.enabledDraft}
-                          onChange={() => toggleRow(row)}
-                          aria-label={`选择无效启用 ${row.qualifiedName}`}
-                        />
+                        <label className="pl-checkbox-hit">
+                          <input
+                            type="checkbox"
+                            checked={row.enabledDraft}
+                            onChange={() => toggleRow(row)}
+                            aria-label={`选择无效启用 ${row.qualifiedName}`}
+                          />
+                        </label>
                       </td>
                       <td>
                         <span
@@ -1512,59 +1519,61 @@ export function TableWhitelist() {
         </div>
       )}
 
-      <SideDrawer
-        open={previewOpen && Boolean(previewMutation.data && previewMutation.data.length > 0)}
-        onClose={() => setPreviewOpen(false)}
-        size="md"
-        returnFocusTo={previewTriggerRef}
-        title="YAML 预览"
-        description={
-          <span className="notranslate" translate="no">
-            写入 ktx.yaml 前的最终检查，共 {previewMutation.data?.length ?? 0} 个连接。
-          </span>
-        }
-        data-testid="yaml-preview-drawer"
-      >
-        {previewMutation.data?.map(({ connId, preview }) => (
-          <section className="pl-preview-section" key={connId}>
-            <h3 className="text-sm font-semibold notranslate" translate="no">Connection: {connId}</h3>
-            <p className="text-sm notranslate" translate="no">
-              启用表范围：{preview.oldEnabledTables.length} -&gt;{" "}
-              {preview.newEnabledTables.length}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {setDifference(
-                preview.newEnabledTables,
-                preview.oldEnabledTables
-              ).map((t) => (
-                <span
-                  key={`${connId}-add-${t}`}
-                  className="pl-status-badge pl-status-badge--included"
-                >
-                  新增：{t}
-                </span>
-              ))}
-              {setDifference(
-                preview.oldEnabledTables,
-                preview.newEnabledTables
-              ).map((t) => (
-                <span
-                  key={`${connId}-del-${t}`}
-                  className="pl-status-badge pl-status-badge--disabled"
-                >
-                  移除：{t}
-                </span>
-              ))}
-            </div>
-            <details className="pl-preview-diff" data-testid={`preview-diff-${connId}`}>
-              <summary className="text-xs font-medium text-fg-muted cursor-pointer">
-                完整 YAML diff
-              </summary>
-              <DiffViewer diff={preview.diff} />
-            </details>
-          </section>
-        ))}
-      </SideDrawer>
+      {previewOpen && previewMutation.data && previewMutation.data.length > 0 && (
+        <SideDrawer
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          size="lg"
+          title="YAML 预览"
+          description={
+            <span className="notranslate" translate="no">
+              写入 ktx.yaml 前的最终检查，共 {previewMutation.data.length} 个连接。
+            </span>
+          }
+          data-testid="yaml-preview-drawer"
+          returnFocusTo={previewTriggerRef}
+        >
+          {previewMutation.data.map(({ connId, preview }) => (
+            <section className="pl-preview-section" key={connId}>
+              <h3 className="text-sm font-semibold notranslate" translate="no">Connection: {connId}</h3>
+              <p className="text-sm notranslate" translate="no">
+                启用表范围：{preview.oldEnabledTables.length} -&gt;{" "}
+                {preview.newEnabledTables.length}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {setDifference(
+                  preview.newEnabledTables,
+                  preview.oldEnabledTables
+                ).map((t) => (
+                  <span
+                    key={`${connId}-add-${t}`}
+                    className="pl-status-badge pl-status-badge--included"
+                  >
+                    新增：{t}
+                  </span>
+                ))}
+                {setDifference(
+                  preview.oldEnabledTables,
+                  preview.newEnabledTables
+                ).map((t) => (
+                  <span
+                    key={`${connId}-del-${t}`}
+                    className="pl-status-badge pl-status-badge--disabled"
+                  >
+                    移除：{t}
+                  </span>
+                ))}
+              </div>
+              <details className="pl-preview-diff" data-testid={`preview-diff-${connId}`}>
+                <summary className="text-xs font-medium text-fg-muted cursor-pointer">
+                  完整 YAML diff
+                </summary>
+                <DiffViewer diff={preview.diff} />
+              </details>
+            </section>
+          ))}
+        </SideDrawer>
+      )}
 
     </div>
   );

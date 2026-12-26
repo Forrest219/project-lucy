@@ -1,0 +1,2053 @@
+{
+  "suite": "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION",
+  "scope": "REQ-0314 PR1 (Wave 1-2) — Retest R2 in isolated Docker scale tier (2C/2Gi, reused 1M-row volume), Tier 1 Day-0 only",
+  "runId": "2026-12-25-req0314-pr1-scale-r2",
+  "generatedAt": "2026-12-24T19:52:31.259403+00:00",
+  "verdict": "FAIL",
+  "stoppedOn": "ASPG-07",
+  "stopReason": "Real product defect reproduced in real foreground Chrome: clicking 近30天 on Turns fires two concurrent requests (stale since + new since); requests with explicit since take loadWindowCallCountsFor fallback SQL planned on non-covering idx_al_duration (0.30–25.9s depending on cache; >8s worker timeout cold). Final 30d Turns query returns 503 AUDIT_QUERY_BUSY (3.26s) or hangs/loading; page1 never renders so E3/E6/E8/E9 fail. Tier 2 (ASPG-06) not executed because Day-0 is not 100% PASS.",
+  "candidate": {
+    "branch": "feat/req0314-pr1-audit-sql-pagination",
+    "headCommit": "7eb2d0b1c2a5097005ded7cfafb495ced91d783c",
+    "shortSha": "7eb2d0b1",
+    "gitDirty": false,
+    "lucyVersion": "0.44.2",
+    "image": "project-lucy:uat-req0314-pr1-7eb2d0b1",
+    "imageId": "sha256:8c0950509ea59954327a38d641384e14f51e9c7406971eaf72dc4dad02cb7510",
+    "buildNote": "Built with BUILDX_BUILDER=default TARGETPLATFORM=linux/arm64 TARGETARCH=arm64 LUCY_GIT_SHA=7eb2d0b1c2a5097005ded7cfafb495ced91d783c LUCY_GIT_DIRTY=0; /app/BUILD_REVISION verified equal to 40-hex SHA."
+  },
+  "isolatedStack": {
+    "composeProject": "lucy-uat-req0314",
+    "baseCompose": "deploy/compose/docker-compose.sqlite-demo.yml",
+    "overrideCompose": "inbox/docker-compose.req0314-scale.override.yml",
+    "webuiHostPort": 55291,
+    "proxyHostPort": 57991,
+    "volume": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "volumeReusedNotReseeded": true,
+    "preservedAfterDown": true,
+    "containerAfterDownCount": 0,
+    "authResetBeforeStart": "Removed /data/lucy/webui/config/admins.yaml and reset security.sqlite bootstrap_state to open + cleared admin_sessions/pending bootstrap ops; audit.sqlite and access.yaml preserved; fresh ephemeral owner uatowner-r2 bootstrapped via new token."
+  },
+  "upgradePath": {
+    "containerStartedAt": "2026-12-24T19:29:25.400923062Z",
+    "indexScheduledAt": "2026-12-24T19:29:28.864449525Z",
+    "indexMaintenanceLogs": [
+      "2026-12-24T19:29:28.864449525Z [audit-index-maintenance] scheduling background indexes [idx_al_ts_duration, idx_al_probe_turn, idx_al_probe_id] for large access_log (/data/lucy/.ktx-ui/audit.sqlite)",
+      "2026-12-24T19:29:28.971965505Z [audit-index-maintenance] start idx_al_ts_duration on /data/lucy/.ktx-ui/audit.sqlite",
+      "2026-12-24T19:29:42.212481177Z [audit-index-maintenance] background indexes ready in 13244ms: idx_al_ts_duration, idx_al_probe_turn, idx_al_probe_id"
+    ],
+    "backgroundIndexCreationMs": 13244,
+    "serverListeningAt": "2026-12-24T19:30:08.558330572Z",
+    "livezReadyObservedMsFromPollStart": 39551,
+    "startupNotBlockedByCreateIndex": true,
+    "startupNote": "Background index worker finished 26.3s before Fastify listened; server boot (~43s from StartedAt) was not blocked by CREATE INDEX. After restart with indexes present, livez ready in 24.34s and no maintenance was scheduled.",
+    "analyze": {
+      "executed": true,
+      "durationMs": 97404.9,
+      "reason": "New trace indexes had no sqlite_stat1 rows; ANALYZE was run to check whether planner would pick idx_al_ts_duration for ts>=? AND duration_ms>?.",
+      "result": "Plan remained 'SEARCH access_log USING INDEX idx_al_duration (duration_ms>?)'; cold fallback query timing after ANALYZE was 25,907.3 ms."
+    }
+  },
+  "containerLimits": {
+    "name": "lucy-uat-req0314-lucy-1",
+    "NanoCpus": 2000000000,
+    "Memory": 2147483648,
+    "MemorySwap": 4294967296,
+    "RestartCount": 0,
+    "OOMKilled": false,
+    "cgroupCpuMax": "200000 100000",
+    "StartedAt": "2026-12-24T19:41:24.048765572Z",
+    "dockerStatsAtR0Collection": "435.3MiB / 2GiB|21.26%|156.73%|46"
+  },
+  "health": {
+    "status": "degraded",
+    "lucyVersion": "0.44.2",
+    "gitSha": "7eb2d0b1c2a5097005ded7cfafb495ced91d783c",
+    "gitDirty": false,
+    "ktxRuntime": {
+      "ready": true,
+      "status": "ready",
+      "detail": "status: ready"
+    }
+  },
+  "localRegression": {
+    "tscNoEmit": {
+      "exitCode": 0
+    },
+    "lintDesignSystem": {
+      "exitCode": 0,
+      "summary": "Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0)."
+    },
+    "vitest": {
+      "command": "vitest run --maxWorkers=1 server/__tests__/req0314-audit-sql-pagination.test.ts server/__tests__/req0301-audit-trace-read-worker.test.ts server/__tests__/audit-inquiry-trace-contract.test.ts server/__tests__/audit-inquiry-trace-watermark.test.ts src/__tests__/req0314-audit-ui-pagination.test.tsx",
+      "duration": "17.48s",
+      "testFilesPassed": 5,
+      "testFilesTotal": 5,
+      "testsPassed": 41,
+      "testsTotal": 41,
+      "testsFailed": 0,
+      "files": [
+        {
+          "file": "src/__tests__/req0314-audit-ui-pagination.test.tsx",
+          "tests": 5,
+          "allPassed": true
+        },
+        {
+          "file": "server/__tests__/audit-inquiry-trace-contract.test.ts",
+          "tests": 11,
+          "allPassed": true
+        },
+        {
+          "file": "server/__tests__/audit-inquiry-trace-watermark.test.ts",
+          "tests": 6,
+          "allPassed": true
+        },
+        {
+          "file": "server/__tests__/req0301-audit-trace-read-worker.test.ts",
+          "tests": 9,
+          "allPassed": true
+        },
+        {
+          "file": "server/__tests__/req0314-audit-sql-pagination.test.ts",
+          "tests": 10,
+          "allPassed": true
+        }
+      ],
+      "proofASPG03": [
+        {
+          "name": "REQ-0314 T2 — operation_id beyond 20,000 keeps newest call/turn delivery outcomes accurate with >20,500 distinct operation_ids",
+          "status": "passed",
+          "durationMs": 735
+        }
+      ],
+      "proofASPG04": [
+        {
+          "name": "REQ-0314 T4 — readToken paging stability under concurrent writes keeps calls and turns pages duplicate-free and complete when rows append mid-pagination",
+          "status": "passed",
+          "durationMs": 358
+        }
+      ]
+    }
+  },
+  "fixture": {
+    "counts": {
+      "access_log_total": 1000000,
+      "access_log_30d": 250000,
+      "conversation_turns_30d": 30000,
+      "inferred_turns_30d": 3773
+    },
+    "turns30dTotal": 33773,
+    "indexes": {
+      "idx_al_ts": true,
+      "idx_ct_created": true,
+      "idx_it_started": true,
+      "idx_al_access_class_ts": true,
+      "idx_al_ts_duration": true,
+      "idx_al_probe_turn": true,
+      "idx_al_probe_id": true
+    },
+    "auditSqliteSizeBytes": 1192263680,
+    "explainQueryPlan": {
+      "calls_30d_page1": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>? AND ts<?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "calls_30d_count": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>? AND ts<?)"
+      ],
+      "conversation_turns_30d": [
+        "SEARCH ct USING INDEX idx_ct_created (created_at>? AND created_at<?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "inferred_turns_30d": [
+        "SEARCH it USING INDEX idx_it_started (started_at>? AND started_at<?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "p95_latency_30d": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)",
+        "USE TEMP B-TREE FOR ORDER BY"
+      ],
+      "loadWindowCallCountsFor_fast_path": [
+        "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)"
+      ],
+      "probeExists_reported": [
+        "SCAN ct USING COVERING INDEX sqlite_autoindex_conversation_turns_1",
+        "SEARCH al EXISTS USING INDEX idx_al_probe_turn (lucy_turn_id=? AND id<?)"
+      ],
+      "probeExists_inferred": [
+        "SCAN it USING COVERING INDEX sqlite_autoindex_inferred_turns_1",
+        "CORRELATED SCALAR SUBQUERY 1",
+        "SEARCH ital USING COVERING INDEX sqlite_autoindex_inferred_turn_access_logs_1 (inferred_turn_id=? AND access_log_id<?)",
+        "SEARCH al USING INTEGER PRIMARY KEY (rowid=?)"
+      ],
+      "loadWindowCallCountsFor_fallback_explicit_since": [
+        "SEARCH access_log USING INDEX idx_al_duration (duration_ms>?)"
+      ]
+    }
+  },
+  "cases": {
+    "ASPG-R0": {
+      "status": "PASS",
+      "gitSha": "7eb2d0b1c2a5097005ded7cfafb495ced91d783c",
+      "gitDirty": false,
+      "lucyVersion": "0.44.2",
+      "containerLimitsVerified": true,
+      "counts": {
+        "access_log_total": 1000000,
+        "access_log_30d": 250000,
+        "conversation_turns_30d": 30000,
+        "inferred_turns_30d": 3773
+      },
+      "turns30dTotal": 33773,
+      "indexes": {
+        "idx_al_ts": true,
+        "idx_ct_created": true,
+        "idx_it_started": true,
+        "idx_al_access_class_ts": true,
+        "idx_al_ts_duration": true,
+        "idx_al_probe_turn": true,
+        "idx_al_probe_id": true
+      },
+      "explainQueryPlan": {
+        "calls_30d_page1": [
+          "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>? AND ts<?)",
+          "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ],
+        "calls_30d_count": [
+          "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>? AND ts<?)"
+        ],
+        "conversation_turns_30d": [
+          "SEARCH ct USING INDEX idx_ct_created (created_at>? AND created_at<?)",
+          "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ],
+        "inferred_turns_30d": [
+          "SEARCH it USING INDEX idx_it_started (started_at>? AND started_at<?)",
+          "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ],
+        "p95_latency_30d": [
+          "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "loadWindowCallCountsFor_fast_path": [
+          "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)"
+        ],
+        "probeExists_reported": [
+          "SCAN ct USING COVERING INDEX sqlite_autoindex_conversation_turns_1",
+          "SEARCH al EXISTS USING INDEX idx_al_probe_turn (lucy_turn_id=? AND id<?)"
+        ],
+        "probeExists_inferred": [
+          "SCAN it USING COVERING INDEX sqlite_autoindex_inferred_turns_1",
+          "CORRELATED SCALAR SUBQUERY 1",
+          "SEARCH ital USING COVERING INDEX sqlite_autoindex_inferred_turn_access_logs_1 (inferred_turn_id=? AND access_log_id<?)",
+          "SEARCH al USING INTEGER PRIMARY KEY (rowid=?)"
+        ],
+        "loadWindowCallCountsFor_fallback_explicit_since": [
+          "SEARCH access_log USING INDEX idx_al_duration (duration_ms>?)"
+        ]
+      },
+      "localRegressionAllGreen": true,
+      "note": "All required plans green; the fallback loadWindowCallCountsFor plan (explicit since path) is bad and is recorded under defect."
+    },
+    "ASPG-01": {
+      "status": "PASS",
+      "window": {
+        "since": "2026-11-24T19:31:12.406Z",
+        "until": "2026-12-24T19:31:12.406Z"
+      },
+      "total": 250000,
+      "totalExact": true,
+      "partialScan": false,
+      "pages": [
+        {
+          "offset": 0,
+          "status": 200,
+          "latencyMs": 7758.5,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "traceReadFiltersKeys": [
+            "accessClass",
+            "accessGrade",
+            "includeAuthFailures",
+            "includeProtocol",
+            "since",
+            "until"
+          ],
+          "traceReadWatermark": {
+            "maxCallId": 1000000,
+            "maxInquiryNo": 38773,
+            "maxAuthFailureId": 500,
+            "maxLedgerSeq": 13,
+            "sopCursor": 13,
+            "asOfNow": "2026-12-24T19:31:12.463Z",
+            "liveReadSeq": 0,
+            "membershipGeneration": 1264,
+            "bootId": "boot-15e56e50-20ae-49b0-b232-d97727c27f99",
+            "issuedAt": "2026-12-24T19:31:12.463Z",
+            "expiresAt": "2026-12-24T19:33:12.463Z"
+          },
+          "entryKeysSample": [
+            "accessGrade",
+            "associationStatus",
+            "authorizationStatus",
+            "deliveryStatus",
+            "durationMs",
+            "eventType",
+            "executionStatus",
+            "id",
+            "inquiryNo",
+            "lucySessionId",
+            "lucyTurnId",
+            "nullReason",
+            "outcome",
+            "primaryStatus",
+            "requestId",
+            "tables",
+            "timeout_diagnostics",
+            "tool",
+            "trace",
+            "ts",
+            "usabilityStatus",
+            "usageSlowCall",
+            "userId"
+          ],
+          "firstId": 990000
+        },
+        {
+          "offset": 50,
+          "status": 200,
+          "latencyMs": 178.4,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "firstId": 999982
+        },
+        {
+          "offset": 200,
+          "status": 200,
+          "latencyMs": 151.3,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "firstId": 999832
+        },
+        {
+          "offset": 450,
+          "status": 200,
+          "latencyMs": 170.0,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "firstId": 989959
+        }
+      ],
+      "uniqueIdsAcrossPages": 200,
+      "duplicateIdsAcrossPages": 0,
+      "entriesFetched": 200,
+      "readTokenNote": "readToken present length 514 on every page; raw token not recorded.",
+      "filtersEchoed": [
+        "since",
+        "until",
+        "accessClass",
+        "accessGrade",
+        "includeProtocol",
+        "includeAuthFailures"
+      ]
+    },
+    "ASPG-02": {
+      "status": "PASS",
+      "note": "Specified API request (hours=720&accessClass=all, no explicit since) passed on a cold worker after container restart (first audit request was this Turns request). The real UI request shape includes explicit since and FAILS (see ASPG-07 defect).",
+      "coldWorker": true,
+      "pages": [
+        {
+          "offset": 0,
+          "status": 200,
+          "latencyMs": 7171.0,
+          "total": 33773,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "traceReadFiltersKeys": [
+            "accessClass",
+            "hours",
+            "since",
+            "until"
+          ],
+          "p95LatencyMs": 1351,
+          "referenceLatency": {
+            "windowHours": 720,
+            "p95Ms": 1351,
+            "totalCallsInWindow": 250000,
+            "slowCallsInFilter": 12474
+          },
+          "hiddenCounts": {
+            "interactive": 13248,
+            "integration": 2343,
+            "probe": 15145,
+            "unclassified": 3037
+          },
+          "kindCounts": {
+            "real": 30000,
+            "unreportedQuery": 3773,
+            "sessionVisit": 0
+          },
+          "error": null,
+          "entryKeysSample": [
+            "businessCallCount",
+            "client",
+            "confidence",
+            "correlationKey",
+            "endedAt",
+            "id",
+            "inquiryKind",
+            "inquiryNo",
+            "linkedCallCount",
+            "maxCallDurationMs",
+            "outcomeSummary",
+            "primaryStatusSummary",
+            "questionPreview",
+            "questionSource",
+            "questionSummary",
+            "sessionId",
+            "slowCallCount",
+            "source",
+            "sources",
+            "startedAt",
+            "tools",
+            "totalCallDurationMs",
+            "trace",
+            "turnSpanMs",
+            "userId"
+          ],
+          "firstId": "lucy_req0314_t_29999"
+        },
+        {
+          "offset": 50,
+          "status": 200,
+          "latencyMs": 616.6,
+          "total": 33773,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "p95LatencyMs": 1351,
+          "firstId": "inf_analyst-1_999871"
+        },
+        {
+          "offset": 200,
+          "status": 200,
+          "latencyMs": 305.9,
+          "total": 33773,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "p95LatencyMs": 1351,
+          "firstId": "inf_agent-demo_999471"
+        },
+        {
+          "offset": 450,
+          "status": 200,
+          "latencyMs": 166.0,
+          "total": 33773,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "p95LatencyMs": 1351,
+          "firstId": "inf_agent-demo_998816"
+        }
+      ],
+      "uniqueIdsAcrossPages": 200,
+      "duplicateIdsAcrossPages": 0,
+      "entriesFetched": 200,
+      "dockerStatsAfter": "lucy-uat-req0314-lucy-1|408.6MiB / 2GiB|19.95%|79.06%|46"
+    },
+    "ASPG-03": {
+      "status": "PASS",
+      "liveGuards": {
+        "calls_32d": {
+          "status": 400,
+          "latencyMs": 13.2,
+          "code": "AUDIT_TIME_RANGE_EXCEEDED",
+          "detail": {
+            "maxDays": 31,
+            "requestedDays": 32
+          },
+          "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。"
+        },
+        "turns_32d": {
+          "status": 400,
+          "latencyMs": 8.9,
+          "code": "AUDIT_TIME_RANGE_EXCEEDED",
+          "detail": {
+            "maxDays": 31,
+            "requestedDays": 32
+          },
+          "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。"
+        },
+        "turns_exact_turnid": {
+          "status": 200,
+          "latencyMs": 604.5,
+          "code": null,
+          "total": 0,
+          "entries": 0
+        }
+      },
+      "leanProof": [
+        {
+          "name": "REQ-0314 T2 — operation_id beyond 20,000 keeps newest call/turn delivery outcomes accurate with >20,500 distinct operation_ids",
+          "status": "passed",
+          "durationMs": 735
+        }
+      ]
+    },
+    "ASPG-04": {
+      "status": "PASS",
+      "liveGuards": {
+        "calls_32d": {
+          "status": 400,
+          "latencyMs": 13.2,
+          "code": "AUDIT_TIME_RANGE_EXCEEDED",
+          "detail": {
+            "maxDays": 31,
+            "requestedDays": 32
+          },
+          "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。"
+        },
+        "turns_32d": {
+          "status": 400,
+          "latencyMs": 8.9,
+          "code": "AUDIT_TIME_RANGE_EXCEEDED",
+          "detail": {
+            "maxDays": 31,
+            "requestedDays": 32
+          },
+          "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。"
+        },
+        "turns_exact_turnid": {
+          "status": 200,
+          "latencyMs": 604.5,
+          "code": null,
+          "total": 0,
+          "entries": 0
+        }
+      },
+      "leanProof": [
+        {
+          "name": "REQ-0314 T4 — readToken paging stability under concurrent writes keeps calls and turns pages duplicate-free and complete when rows append mid-pagination",
+          "status": "passed",
+          "durationMs": 358
+        }
+      ]
+    },
+    "ASPG-05": {
+      "status": "PASS",
+      "calls": {
+        "page1": {
+          "status": 200,
+          "latencyMs": 1870.2,
+          "total": 250000,
+          "totalExact": true,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514
+        },
+        "facets": {
+          "accessClass": {
+            "status": 200,
+            "latencyMs": 1775.0,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "interactive",
+                "count": 188083
+              },
+              {
+                "value": "integration",
+                "count": 29790
+              },
+              {
+                "value": "probe",
+                "count": 19686
+              },
+              {
+                "value": "unclassified",
+                "count": 12441
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "outcome": {
+            "status": 200,
+            "latencyMs": 1965.4,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "ok",
+                "count": 199978
+              },
+              {
+                "value": "error",
+                "count": 25115
+              },
+              {
+                "value": "denied",
+                "count": 14997
+              },
+              {
+                "value": "budget_stop",
+                "count": 9910
+              },
+              {
+                "value": "unknown",
+                "count": 0
+              }
+            ],
+            "valueCount": 5,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "tool": {
+            "status": 200,
+            "latencyMs": 1557.6,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "lucy_list_sources",
+                "count": 62740
+              },
+              {
+                "value": "lucy_catalog",
+                "count": 62618
+              },
+              {
+                "value": "lucy_explain_query",
+                "count": 62453
+              },
+              {
+                "value": "lucy_query",
+                "count": 62189
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "questionState": {
+            "status": 200,
+            "latencyMs": 3356.3,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "reported",
+                "count": 240000
+              },
+              {
+                "value": "unreported",
+                "count": 10000
+              },
+              {
+                "value": "suppressed",
+                "count": 0
+              },
+              {
+                "value": "legacy",
+                "count": 0
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "truncated": {
+            "status": 200,
+            "latencyMs": 2123.8,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "true",
+                "count": 49953
+              },
+              {
+                "value": "false",
+                "count": 149849
+              },
+              {
+                "value": "unknown",
+                "count": 50198
+              }
+            ],
+            "valueCount": 3,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "sqlSent": {
+            "status": 200,
+            "latencyMs": 3507.4,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "yes",
+                "count": 124842
+              },
+              {
+                "value": "no",
+                "count": 50173
+              },
+              {
+                "value": "unknown",
+                "count": 25044
+              },
+              {
+                "value": "not_applicable",
+                "count": 49941
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "sqlExec": {
+            "status": 200,
+            "latencyMs": 2042.5,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "ok",
+                "count": 112712
+              },
+              {
+                "value": "failed",
+                "count": 24922
+              },
+              {
+                "value": "not_executed",
+                "count": 50007
+              },
+              {
+                "value": "unknown",
+                "count": 24859
+              },
+              {
+                "value": "not_applicable",
+                "count": 37500
+              }
+            ],
+            "valueCount": 5,
+            "sumCounts": 250000,
+            "sumMatchesCallsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "deliveryState": {
+            "status": 200,
+            "latencyMs": 2031.6,
+            "facetStatus": "unavailable",
+            "reason": "timeout",
+            "values": null,
+            "valueCount": null,
+            "sumCounts": null,
+            "sumMatchesCallsTotal": null,
+            "errorCode": null,
+            "error": null
+          }
+        }
+      },
+      "turns": {
+        "page1": {
+          "status": 200,
+          "latencyMs": 916.3,
+          "total": 33773,
+          "totalExact": true,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 514
+        },
+        "facets": {
+          "accessClass": {
+            "status": 200,
+            "latencyMs": 129.8,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "interactive",
+                "count": 13248
+              },
+              {
+                "value": "integration",
+                "count": 2343
+              },
+              {
+                "value": "probe",
+                "count": 15145
+              },
+              {
+                "value": "unclassified",
+                "count": 3037
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 33773,
+            "sumMatchesTurnsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "outcome": {
+            "status": 200,
+            "latencyMs": 701.7,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "ok",
+                "count": 33568
+              },
+              {
+                "value": "error",
+                "count": 18078
+              },
+              {
+                "value": "denied",
+                "count": 12262
+              },
+              {
+                "value": "budget_stop",
+                "count": 8720
+              },
+              {
+                "value": "unknown",
+                "count": 0
+              }
+            ],
+            "valueCount": 5,
+            "sumCounts": 72628,
+            "sumMatchesTurnsTotal": false,
+            "errorCode": null,
+            "error": null
+          },
+          "tool": {
+            "status": 200,
+            "latencyMs": 920.3,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "lucy_catalog",
+                "count": 28965
+              },
+              {
+                "value": "lucy_list_sources",
+                "count": 28951
+              },
+              {
+                "value": "lucy_explain_query",
+                "count": 28943
+              },
+              {
+                "value": "lucy_query",
+                "count": 28879
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 115738,
+            "sumMatchesTurnsTotal": false,
+            "errorCode": null,
+            "error": null
+          },
+          "questionState": {
+            "status": 200,
+            "latencyMs": 69.6,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "reported",
+                "count": 30000
+              },
+              {
+                "value": "unreported",
+                "count": 3773
+              },
+              {
+                "value": "suppressed",
+                "count": 0
+              },
+              {
+                "value": "legacy",
+                "count": 0
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 33773,
+            "sumMatchesTurnsTotal": true,
+            "errorCode": null,
+            "error": null
+          },
+          "truncated": {
+            "status": 200,
+            "latencyMs": 661.2,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "true",
+                "count": 26589
+              },
+              {
+                "value": "false",
+                "count": 33228
+              },
+              {
+                "value": "unknown",
+                "count": 26676
+              }
+            ],
+            "valueCount": 3,
+            "sumCounts": 86493,
+            "sumMatchesTurnsTotal": false,
+            "errorCode": null,
+            "error": null
+          },
+          "sqlSent": {
+            "status": 200,
+            "latencyMs": 862.1,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "yes",
+                "count": 32858
+              },
+              {
+                "value": "no",
+                "count": 26628
+              },
+              {
+                "value": "unknown",
+                "count": 17978
+              },
+              {
+                "value": "not_applicable",
+                "count": 26650
+              }
+            ],
+            "valueCount": 4,
+            "sumCounts": 104114,
+            "sumMatchesTurnsTotal": false,
+            "errorCode": null,
+            "error": null
+          },
+          "sqlExec": {
+            "status": 200,
+            "latencyMs": 1140.1,
+            "facetStatus": "ready",
+            "reason": null,
+            "values": [
+              {
+                "value": "ok",
+                "count": 32561
+              },
+              {
+                "value": "failed",
+                "count": 17949
+              },
+              {
+                "value": "not_executed",
+                "count": 26671
+              },
+              {
+                "value": "unknown",
+                "count": 17916
+              },
+              {
+                "value": "not_applicable",
+                "count": 23198
+              }
+            ],
+            "valueCount": 5,
+            "sumCounts": 118295,
+            "sumMatchesTurnsTotal": false,
+            "errorCode": null,
+            "error": null
+          }
+        },
+        "note": "All 7 native turn facets returned 200 + status ready. Multi-valued turn facets (outcome/tool/truncated/sqlSent/sqlExec) count call-level values per turn and therefore do not sum to turn total; single-valued accessClass/questionState do sum to 33,773."
+      },
+      "deliveryStateDegradation": {
+        "httpStatus": 200,
+        "status": "unavailable",
+        "reason": "timeout",
+        "values": null,
+        "allowedReasons": [
+          "budget_exceeded",
+          "timeout"
+        ]
+      }
+    },
+    "ASPG-06": {
+      "status": "NOT_RUN",
+      "reason": "Tier 2 requires Day-0 100% PASS; Day-0 failed at ASPG-07."
+    },
+    "ASPG-07": {
+      "status": "FAIL",
+      "e1": {
+        "status": "PASS",
+        "browserMs": 1831,
+        "independentApiMs": 210.8,
+        "list": {
+          "total": 453,
+          "totalExact": true,
+          "partialScan": false,
+          "scannedRows": 0,
+          "entries": 50,
+          "firstId": "lucy_req0314_t_29999",
+          "p95Ms": 1345,
+          "readTokenPresent": true,
+          "readTokenLength": 514,
+          "traceReadFilterKeys": [
+            "accessClass",
+            "hours",
+            "since",
+            "source",
+            "until"
+          ],
+          "errorCode": null
+        },
+        "facets": {
+          "accessClass": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 4,
+            "options": [
+              "interactive 453",
+              "integration 83",
+              "probe 1198",
+              "unclassified 3037"
+            ]
+          },
+          "outcome": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 5,
+            "options": [
+              "ok 453",
+              "error 248",
+              "denied 181",
+              "budget_stop 121",
+              "unknown 0"
+            ]
+          },
+          "tool": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 4,
+            "options": [
+              "lucy_list_sources 418",
+              "lucy_catalog 406",
+              "lucy_explain_query 401",
+              "lucy_query 399"
+            ]
+          },
+          "questionState": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 4,
+            "options": [
+              "reported 453",
+              "unreported 0",
+              "suppressed 0",
+              "legacy 0"
+            ]
+          },
+          "truncated": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 3,
+            "options": [
+              "true 378",
+              "false 453",
+              "unknown 383"
+            ]
+          },
+          "sqlSent": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 4,
+            "options": [
+              "yes 452",
+              "no 363",
+              "unknown 264",
+              "not_applicable 376"
+            ]
+          },
+          "sqlExec": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 5,
+            "options": [
+              "ok 451",
+              "failed 252",
+              "not_executed 374",
+              "unknown 246",
+              "not_applicable 326"
+            ]
+          },
+          "deliveryState": {
+            "present": true,
+            "status": "ready",
+            "unavailableText": null,
+            "optionCount": 5,
+            "options": [
+              "delivered 0",
+              "failed 0",
+              "interrupted 0",
+              "pending 0",
+              "unknown 453"
+            ]
+          }
+        },
+        "domSnapshot": {
+          "summary": "真实问询 453 · 未上报问询 0 · 会话访问 0",
+          "pagination": "1 / 10",
+          "rowCount": 50
+        },
+        "screenshot": "docs/qa/uat/suites/req0314-audit-sql-pagination/runs/2026-12-25-req0314-pr1-scale-r2/01-turns-default.png",
+        "coldCacheObservation": "In a later clean restart, the same 24h Turns default request (explicit since) took 6700.0 ms server response time due to the same fallback slow-count query."
+      },
+      "e3": {
+        "status": "PARTIAL/FAIL",
+        "detail": "Loading placeholder observed during 30d switch; transition did not complete; see failure screenshots."
+      },
+      "e6": {
+        "status": "FAIL",
+        "detail": "Turns 30d page1 never rendered; final 30d request got 503 AUDIT_QUERY_BUSY or remained loading >10s."
+      },
+      "e7": {
+        "status": "NOT_RUN",
+        "reason": "Stopped after turns 30d switch failure."
+      },
+      "e8": {
+        "status": "FAIL",
+        "detail": "Could not reach Turns 30d page2; UI click emitted stale-since request plus new 30d request; no valid readToken continuation."
+      },
+      "e9": {
+        "status": "FAIL",
+        "detail": "Total/pagination status never rendered; error banner/loading shown."
+      },
+      "e2": {
+        "status": "NOT_RUN",
+        "reason": "Stopped after turns 30d switch failure."
+      },
+      "e4": {
+        "status": "NOT_RUN",
+        "reason": "Stopped after turns 30d switch failure."
+      },
+      "e5": {
+        "status": "NOT_RUN",
+        "reason": "Stopped after turns 30d switch failure."
+      },
+      "browser": {
+        "engine": "playwright chromium (channel=chrome)",
+        "headless": false,
+        "channel": "chrome",
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "deviceScaleFactor": 1,
+        "timezoneId": "Asia/Shanghai"
+      },
+      "observedBrowserEnv": {
+        "innerWidth": 1920,
+        "innerHeight": 1080,
+        "dpr": 1,
+        "timezone": "Asia/Shanghai",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+      },
+      "screenshots": {
+        "E1": "01-turns-default.png",
+        "E3_E6_E8_E9_fail_busy": "02-turns-30d-FAIL-query-busy.png",
+        "E3_E6_E8_E9_fail_loading": "02-turns-30d-FAIL-timeout-loading.png"
+      },
+      "screenshotsNotProduced": [
+        "03-turns-30d-page2.png",
+        "04-calls-30d-page1-facets.png",
+        "05-calls-30d-partial-scan.png",
+        "06-turns-400-banner.png"
+      ],
+      "pageErrors": [],
+      "consoleErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+          "location": "http://127.0.0.1:55291/api/admin/audit/turns?source=all&hours=720&since=2026-11-25T16%3A00%3A00.000Z&accessClass=interactive&traceSchema=1&limit=50&offset=0"
+        }
+      ]
+    }
+  },
+  "defect": {
+    "id": "REQ0314-PR1-UAT-ASPG07-EXPLICIT-SINCE-SLOW-FALLBACK",
+    "severity": "P0 for PR1 real-UI scale acceptance (blocks ASPG-07 E3/E6/E8/E9)",
+    "summary": "PR1 commit 7eb2d0b1 optimized loadWindowCallCountsFor only for slowSince === totalSince && !user. The real Audit.tsx UI always sends an explicit since (snapped local time), so slowSince !== totalSince and the fallback SQL `SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ? AND duration_ms > ?` runs. SQLite plans it as `SEARCH access_log USING INDEX idx_al_duration (duration_ms>?)` (non-covering, ~50,686 random row lookups), taking 0.30–25.9 s depending on page cache vs the 8,000 ms trace-read worker timeout. In addition, clicking 近30天 triggers two concurrent requests (stale since from prior range + new since) due to Audit.tsx state/effect ordering; with HEAVY_MAX_RUNNING_PER_CLASS=1 and deadlineMs=3000, the second (correct 30d) request fails with 503 AUDIT_QUERY_BUSY or hangs.",
+    "codeReferences": [
+      {
+        "file": "webui/server/admin/audit-inquiry-trace-query-core.ts",
+        "line": 961,
+        "detail": "fast branch only when slowSince === totalSince && !user"
+      },
+      {
+        "file": "webui/server/admin/audit-inquiry-trace-query-core.ts",
+        "line": 980,
+        "detail": "fallback slow count query conditions [\"ts >= ?\", \"duration_ms > ?\"]"
+      },
+      {
+        "file": "webui/server/admin/audit-trace-read-worker-client.ts",
+        "line": 88,
+        "detail": "default worker timeout 8_000 ms"
+      },
+      {
+        "file": "webui/server/runtime/heavy-work-capacity.ts",
+        "line": 14,
+        "detail": "HEAVY_MAX_RUNNING_PER_CLASS = 1"
+      },
+      {
+        "file": "webui/server/admin/audit-inquiry-trace-read.ts",
+        "line": 1107,
+        "detail": "submitHeavyWork audit_trace_read deadlineMs: 3_000"
+      },
+      {
+        "file": "webui/src/pages/admin/Audit.tsx",
+        "line": 2373,
+        "detail": "applyTimePreset updates range but not since state"
+      },
+      {
+        "file": "webui/src/pages/admin/Audit.tsx",
+        "line": 2294,
+        "detail": "useEffect sets since from range after render -> two query keys"
+      },
+      {
+        "file": "webui/src/pages/admin/Audit.tsx",
+        "line": 2532,
+        "detail": "turnsBaseParams always sends explicit since"
+      }
+    ],
+    "measurements": {
+      "fallbackSqlExplainsAfterAnalyze": {
+        "fallbackSlowCount": {
+          "sql": "SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ? AND duration_ms > ?",
+          "plan": [
+            "SEARCH access_log USING INDEX idx_al_duration (duration_ms>?)"
+          ],
+          "ms": 301.6,
+          "result": {
+            "cnt": 12474
+          }
+        },
+        "fastCoveringSinglePass": {
+          "sql": "SELECT COUNT(*) AS total_cnt, COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END),0) AS slow_cnt FROM access_log WHERE ts >= ?",
+          "plan": [
+            "SEARCH access_log USING COVERING INDEX idx_al_ts_duration (ts>?)"
+          ],
+          "ms": 56.3,
+          "result": {
+            "total_cnt": 250000,
+            "slow_cnt": 12474
+          }
+        }
+      },
+      "fallbackSqlColdBeforeAnalyzeMs": 16242.5,
+      "fallbackSqlColdAfterAnalyzeMs": 25907.3,
+      "fallbackSqlWarmRangeMs": [
+        301.6,
+        1944.5
+      ],
+      "fastSinglePassCoveringMs": 56.3,
+      "apiControlled": [
+        {
+          "label": "ui_shape_explicit_since_30d_1",
+          "params": {
+            "source": "all",
+            "hours": "720",
+            "limit": "50",
+            "offset": "0",
+            "accessClass": "interactive"
+          },
+          "explicitSince": "2026-11-24T19:49:24.879Z",
+          "status": 503,
+          "latencyMs": 8016.7,
+          "errorCode": "AUDIT_TRACE_READ_TIMEOUT",
+          "total": null,
+          "entries": 0,
+          "p95Ms": null,
+          "referenceLatency": null
+        },
+        {
+          "label": "no_since_30d_control",
+          "params": {
+            "source": "all",
+            "hours": "720",
+            "limit": "50",
+            "offset": "0",
+            "accessClass": "interactive"
+          },
+          "explicitSince": null,
+          "status": 200,
+          "latencyMs": 1698.6,
+          "errorCode": null,
+          "total": 13248,
+          "entries": 50,
+          "p95Ms": 1351,
+          "referenceLatency": {
+            "windowHours": 720,
+            "p95Ms": 1351,
+            "totalCallsInWindow": 250000,
+            "slowCallsInFilter": 12474
+          }
+        },
+        {
+          "label": "ui_shape_explicit_since_30d_2",
+          "params": {
+            "source": "all",
+            "hours": "720",
+            "limit": "50",
+            "offset": "0",
+            "accessClass": "interactive"
+          },
+          "explicitSince": "2026-11-24T19:49:24.879Z",
+          "status": 200,
+          "latencyMs": 1766.6,
+          "errorCode": null,
+          "total": 13248,
+          "entries": 50,
+          "p95Ms": 1351,
+          "referenceLatency": {
+            "windowHours": 720,
+            "p95Ms": 1351,
+            "totalCallsInWindow": 250000,
+            "slowCallsInFilter": 12474
+          }
+        }
+      ],
+      "browserFailureTimeline": [
+        {
+          "ts": "2026-12-24T19:35:42.848Z",
+          "scenario": "browser click 近30天 (first aspg-07 run)",
+          "requests": [
+            {
+              "reqId": "req-52",
+              "hours": "720",
+              "since": "2026-12-23T19:00:00.000Z",
+              "status": 200,
+              "responseTimeMs": 3761.8,
+              "note": "stale since from prior 24h range"
+            },
+            {
+              "reqId": "req-53",
+              "hours": "720",
+              "since": "2026-11-25T16:00:00.000Z",
+              "status": 503,
+              "responseTimeMs": 3221.4,
+              "note": "new 30d query; AUDIT_QUERY_BUSY while waiting >3s permit deadline"
+            }
+          ]
+        },
+        {
+          "ts": "2026-12-24T19:39:56.165Z",
+          "scenario": "browser repro (clean context)",
+          "requests": [
+            {
+              "reqId": "req-9k",
+              "hours": "720",
+              "since": "2026-12-23T19:00:00.000Z",
+              "status": 200,
+              "responseTimeMs": 4708.9
+            },
+            {
+              "reqId": "req-9l",
+              "hours": "720",
+              "since": "2026-11-25T16:00:00.000Z",
+              "status": 503,
+              "responseTimeMs": 3257.7
+            }
+          ],
+          "dom": {
+            "auditQueryErrorNotice": "统计任务并发许可已用满，请 3 秒后重试。",
+            "asyncRegionError": "问询记录加载失败：审计查询任务较多，请稍后重试。",
+            "rows": 0
+          },
+          "screenshot": "02-turns-30d-FAIL-query-busy.png"
+        },
+        {
+          "ts": "2026-12-24T19:42:38.836Z",
+          "scenario": "browser repro after container restart + E1 facets settled + 35s idle",
+          "requests": [
+            {
+              "reqId": "req-1w",
+              "hours": "720",
+              "since": "2026-12-23T19:00:00.000Z",
+              "status": 200,
+              "responseTimeMs": 2310.6
+            },
+            {
+              "reqId": "req-1x",
+              "hours": "720",
+              "since": "2026-11-25T16:00:00.000Z",
+              "status": null,
+              "responseTimeMs": null,
+              "note": "correct 30d query; not completed within 10s observation window; UI stuck on 正在加载问询记录…"
+            }
+          ],
+          "dom": {
+            "rows": 0,
+            "loading": "正在加载问询记录…"
+          },
+          "screenshot": "02-turns-30d-FAIL-timeout-loading.png"
+        },
+        {
+          "ts": "2026-12-24T19:49:30.030Z",
+          "scenario": "controlled API A/B (ui-shaped explicit since vs hours-only control)",
+          "requests": [
+            {
+              "label": "ui_shape_explicit_since_30d_1",
+              "since": "2026-11-24T19:49:24.879Z",
+              "accessClass": "interactive",
+              "status": 503,
+              "latencyMs": 8016.7,
+              "errorCode": "AUDIT_TRACE_READ_TIMEOUT"
+            },
+            {
+              "label": "no_since_30d_control",
+              "since": null,
+              "accessClass": "interactive",
+              "status": 200,
+              "latencyMs": 1698.6,
+              "total": 13248,
+              "p95Ms": 1351
+            },
+            {
+              "label": "ui_shape_explicit_since_30d_2",
+              "since": "2026-11-24T19:49:24.879Z",
+              "accessClass": "interactive",
+              "status": 200,
+              "latencyMs": 1766.6,
+              "total": 13248,
+              "p95Ms": 1351
+            }
+          ]
+        }
+      ],
+      "serverLogTimelineCompact": [
+        {
+          "ts": "2026-12-24T19:35:42.517467727Z",
+          "pid": 301,
+          "reqId": "req-4z",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "24",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 202.0,
+          "completedAt": "2026-12-24T19:35:42.716027412Z"
+        },
+        {
+          "ts": "2026-12-24T19:35:42.847994963Z",
+          "pid": 301,
+          "reqId": "req-52",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 3761.8,
+          "completedAt": "2026-12-24T19:35:46.610602651Z"
+        },
+        {
+          "ts": "2026-12-24T19:35:42.848789051Z",
+          "pid": 301,
+          "reqId": "req-53",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-25T16:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 3221.4,
+          "completedAt": "2026-12-24T19:35:46.072770676Z"
+        },
+        {
+          "ts": "2026-12-24T19:38:54.235236564Z",
+          "pid": 301,
+          "reqId": "req-7t",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:38:50.203Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 8045.7,
+          "completedAt": "2026-12-24T19:39:02.281799892Z"
+        },
+        {
+          "ts": "2026-12-24T19:39:54.177912097Z",
+          "pid": 301,
+          "reqId": "req-9f",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "24",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 1436.5,
+          "completedAt": "2026-12-24T19:39:55.613379004Z"
+        },
+        {
+          "ts": "2026-12-24T19:39:56.165431525Z",
+          "pid": 301,
+          "reqId": "req-9k",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 4708.9,
+          "completedAt": "2026-12-24T19:40:00.871413723Z"
+        },
+        {
+          "ts": "2026-12-24T19:39:56.165502734Z",
+          "pid": 301,
+          "reqId": "req-9l",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-25T16:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 3257.7,
+          "completedAt": "2026-12-24T19:39:59.425555389Z"
+        },
+        {
+          "ts": "2026-12-24T19:41:53.159937689Z",
+          "pid": 284,
+          "reqId": "req-r",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "24",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 6700.0,
+          "completedAt": "2026-12-24T19:41:59.863309516Z"
+        },
+        {
+          "ts": "2026-12-24T19:42:29.871506022Z",
+          "pid": 284,
+          "reqId": "req-1h",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "24",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 285.5,
+          "completedAt": "2026-12-24T19:42:30.159023837Z"
+        },
+        {
+          "ts": "2026-12-24T19:42:38.836442913Z",
+          "pid": 284,
+          "reqId": "req-1w",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-12-23T19:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 2310.6,
+          "completedAt": "2026-12-24T19:42:41.144969863Z"
+        },
+        {
+          "ts": "2026-12-24T19:42:38.836626997Z",
+          "pid": 284,
+          "reqId": "req-1x",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-25T16:00:00.000Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": null,
+          "responseTimeMs": null
+        },
+        {
+          "ts": "2026-12-24T19:43:17.989453544Z",
+          "pid": 284,
+          "reqId": "req-2i",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:43:17.981Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 8048.8,
+          "completedAt": "2026-12-24T19:43:26.041733555Z"
+        },
+        {
+          "ts": "2026-12-24T19:43:26.060399045Z",
+          "pid": 284,
+          "reqId": "req-2l",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-12-23T19:43:17.981Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 4389.5,
+          "completedAt": "2026-12-24T19:43:30.450808714Z"
+        },
+        {
+          "ts": "2026-12-24T19:43:30.458397719Z",
+          "pid": 284,
+          "reqId": "req-2p",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:43:17.981Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 8012.4,
+          "completedAt": "2026-12-24T19:43:38.474447631Z"
+        },
+        {
+          "ts": "2026-12-24T19:43:38.479101910Z",
+          "pid": 284,
+          "reqId": "req-2t",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:43:17.981Z",
+            "accessClass": "all",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 3170.8,
+          "completedAt": "2026-12-24T19:43:41.649582512Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:04.467096086Z",
+          "pid": 284,
+          "reqId": "req-38",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "accessClass": "all",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 3853.6,
+          "completedAt": "2026-12-24T19:44:08.319627350Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:10.350531732Z",
+          "pid": 284,
+          "reqId": "req-3b",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:43:58.261Z",
+            "accessClass": "all",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 8053.5,
+          "completedAt": "2026-12-24T19:44:18.405514101Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:20.533171879Z",
+          "pid": 284,
+          "reqId": "req-3h",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 7094.7,
+          "completedAt": "2026-12-24T19:44:27.629300882Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:29.789935712Z",
+          "pid": 284,
+          "reqId": "req-3l",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:43:58.261Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 5849.3,
+          "completedAt": "2026-12-24T19:44:35.641052601Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:41.795761249Z",
+          "pid": 284,
+          "reqId": "req-3s",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "accessClass": "all",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 1245.8,
+          "completedAt": "2026-12-24T19:44:43.043127000Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:45.230033554Z",
+          "pid": 284,
+          "reqId": "req-3v",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "accessClass": "integration",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 1158.0,
+          "completedAt": "2026-12-24T19:44:46.387432738Z"
+        },
+        {
+          "ts": "2026-12-24T19:44:48.528246337Z",
+          "pid": 284,
+          "reqId": "req-3y",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "accessClass": "probe",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 488.5,
+          "completedAt": "2026-12-24T19:44:49.018065972Z"
+        },
+        {
+          "ts": "2026-12-24T19:49:30.030253758Z",
+          "pid": 284,
+          "reqId": "req-7h",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:49:24.879Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 503,
+          "responseTimeMs": 8014.5,
+          "completedAt": "2026-12-24T19:49:38.048482047Z"
+        },
+        {
+          "ts": "2026-12-24T19:49:44.059188812Z",
+          "pid": 284,
+          "reqId": "req-7p",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 1696.2,
+          "completedAt": "2026-12-24T19:49:45.755995368Z"
+        },
+        {
+          "ts": "2026-12-24T19:49:47.913358933Z",
+          "pid": 284,
+          "reqId": "req-7s",
+          "path": "/api/admin/audit/turns",
+          "params": {
+            "hours": "720",
+            "since": "2026-11-24T19:49:24.879Z",
+            "accessClass": "interactive",
+            "source": "all",
+            "offset": "0"
+          },
+          "readTokenPresent": false,
+          "status": 200,
+          "responseTimeMs": 1759.6,
+          "completedAt": "2026-12-24T19:49:49.672593826Z"
+        }
+      ]
+    },
+    "reproduction": [
+      "Fresh foreground Chrome /admin/audit → wait turns 24h → click 近 30 天: final state shows audit-query-error-notice '统计任务并发许可已用满，请 3 秒后重试。' + async-region-error '问询记录加载失败：审计查询任务较多，请稍后重试。' + rows 0 (02-turns-30d-FAIL-query-busy.png).",
+      "Clean restart + E1 facets settled + 35s idle → click 近 30 天: simultaneous req-1w (stale since, 200 2310.6ms) and req-1x (correct 30d since, no completion within 10s); page stuck on 正在加载问询记录… (02-turns-30d-FAIL-timeout-loading.png).",
+      "Controlled API: ui-shaped explicit since 30d interactive → 503 AUDIT_TRACE_READ_TIMEOUT 8016.7ms; identical params without since → 200 1698.6ms. Warm repeat explicit since → 200 1766.6ms (fallback query warm 301.6ms)."
+    ],
+    "conclusion": "R1 defect is NOT genuinely fixed for the real UI request shape. Need to make the fallback slow-count query use a covering index (e.g. ts-led covering index / rewrite ts>=? AND duration_ms>? to avoid idx_al_duration random lookups, or handle explicit/filtered since via covering range scan), and eliminate the range-preset double-request (applyTimePreset should set since atomically / avoid stale-since query)."
+  },
+  "beforeAfter": {
+    "ASPG-01_calls_30d_latencyMs": {
+      "R1_9a1a3efa": [
+        6608.1,
+        2000.7,
+        6077.9,
+        4253.1
+      ],
+      "R2_7eb2d0b1": [
+        7758.5,
+        178.4,
+        151.3,
+        170.0
+      ]
+    },
+    "ASPG-02_turns_30d_cold_page1": {
+      "R1_9a1a3efa": {
+        "status": 503,
+        "error": "AUDIT_TRACE_READ_TIMEOUT",
+        "ms": 8036.68
+      },
+      "R2_7eb2d0b1_api_no_since": {
+        "status": 200,
+        "ms": 7171.0
+      },
+      "R2_7eb2d0b1_ui_explicit_since": {
+        "status": 503,
+        "error": "AUDIT_TRACE_READ_TIMEOUT",
+        "ms": 8016.7
+      }
+    },
+    "ASPG-02_turns_pages_2_5_10_R2_ms": [
+      616.6,
+      305.9,
+      166.0
+    ]
+  },
+  "webuiEvidence": {
+    "executed": true,
+    "browser": {
+      "engine": "playwright chromium (channel=chrome)",
+      "headless": false,
+      "channel": "chrome",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "deviceScaleFactor": 1,
+      "timezoneId": "Asia/Shanghai"
+    },
+    "observedEnv": {
+      "innerWidth": 1920,
+      "innerHeight": 1080,
+      "dpr": 1,
+      "timezone": "Asia/Shanghai",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    },
+    "table": [
+      {
+        "element": "E1",
+        "scenario": "/admin/audit 默认窗口首访（turns 24h）",
+        "foreground": "PASS",
+        "browserMs": 1831,
+        "independentApiMs": 210.8,
+        "screenshot": "01-turns-default.png"
+      },
+      {
+        "element": "E2",
+        "scenario": "0 行空态",
+        "foreground": "NOT RUN",
+        "browserMs": null,
+        "independentApiMs": null,
+        "screenshot": null
+      },
+      {
+        "element": "E3",
+        "scenario": "30 天切换/加载态",
+        "foreground": "FAIL/PARTIAL（loading 出现但切换未完成）",
+        "browserMs": null,
+        "independentApiMs": 8016.7,
+        "screenshot": "02-turns-30d-FAIL-timeout-loading.png"
+      },
+      {
+        "element": "E4",
+        "scenario": "双视图 400 横幅 + 65s 停轮询",
+        "foreground": "NOT RUN",
+        "browserMs": null,
+        "independentApiMs": 13.2,
+        "screenshot": null
+      },
+      {
+        "element": "E5",
+        "scenario": "0 条与分页保留",
+        "foreground": "NOT RUN",
+        "browserMs": null,
+        "independentApiMs": null,
+        "screenshot": null
+      },
+      {
+        "element": "E6",
+        "scenario": "30 天 >5 万行首屏与翻页",
+        "foreground": "FAIL（Turns 30d 首屏未渲染：503 BUSY / 挂起）",
+        "browserMs": null,
+        "independentApiMs": 8016.7,
+        "screenshot": "02-turns-30d-FAIL-query-busy.png"
+      },
+      {
+        "element": "E7",
+        "scenario": "partialScan 弱提示 / facets 降级",
+        "foreground": "NOT RUN",
+        "browserMs": null,
+        "independentApiMs": null,
+        "screenshot": null
+      },
+      {
+        "element": "E8",
+        "scenario": "readToken 翻页与冻结窗口",
+        "foreground": "FAIL（未能到达 Turns 30d 第 2 页）",
+        "browserMs": null,
+        "independentApiMs": 1766.6,
+        "screenshot": null
+      },
+      {
+        "element": "E9",
+        "scenario": "生效窗口/总数/计数状态",
+        "foreground": "FAIL（总数/分页未渲染，显示错误/加载）",
+        "browserMs": null,
+        "independentApiMs": null,
+        "screenshot": "02-turns-30d-FAIL-query-busy.png"
+      }
+    ]
+  },
+  "teardown": {
+    "composeDownExecuted": true,
+    "containersAfterDown": 0,
+    "volumePreserved": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "secretsDirectoryRemoved": true,
+    "temporaryInboxScriptsRemoved": true,
+    "temporaryOverrideRemoved": true
+  }
+}
