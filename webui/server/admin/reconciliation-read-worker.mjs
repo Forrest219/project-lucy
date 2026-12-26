@@ -6,21 +6,32 @@
 //
 // R2 delivery framing: outcome is serialized once, bounded to <=32 MiB, hashed
 // (sha256), and transferred in <=1 MiB ArrayBuffer chunks with transferList.
-import { register } from "tsx/esm/api";
-register();
-
 import { createHash } from "node:crypto";
-import { realpathSync, statSync } from "node:fs";
+import { existsSync, realpathSync, statSync } from "node:fs";
 import { stat, statfs } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { parentPort } from "node:worker_threads";
 import Database from "better-sqlite3";
 
-const core = await import("./reconciliation-execution-core.ts");
-const reconciliationPorts = await import("./reconciliation-ports.ts");
+const bundlePath = process.env.LUCY_RECONCILIATION_WORKER_BUNDLE?.trim() || "";
+let core;
+let reconciliationPorts;
+let reconciliationCursor;
+if (bundlePath && existsSync(bundlePath)) {
+  const bundled = await import(pathToFileURL(bundlePath).href);
+  core = bundled;
+  reconciliationPorts = bundled;
+  reconciliationCursor = bundled;
+} else {
+  const { register } = await import("tsx/esm/api");
+  register();
+  core = await import("./reconciliation-execution-core.ts");
+  reconciliationPorts = await import("./reconciliation-ports.ts");
+  reconciliationCursor = await import("./reconciliation-cursor.ts");
+}
 // R2：独立线程内显式装配与主进程一致的生产状态派生端口，禁止默认全 unknown。
 reconciliationPorts.configureProductionReconciliationPorts();
-const reconciliationCursor = await import("./reconciliation-cursor.ts");
 
 const MAX_RESULT_BYTES = 32 * 1024 * 1024;
 const CHUNK_BYTES = 1024 * 1024;
