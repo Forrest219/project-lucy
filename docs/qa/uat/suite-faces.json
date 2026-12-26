@@ -1916,7 +1916,7 @@
       "tier": "strict",
       "mip": {
         "status": "exempt",
-        "reason": "REQ-0326 仅改公开手册与检索展示，不改变问询执行行为。纯 MCP 做合法成交与拒绝回归，保留浏览器和 API 分列计时，不主张问询性能。"
+        "reason": "REQ-0326 仅改同域独立手册子站、入口与检索展示，不改变问询执行行为。纯 MCP 做合法成交与拒绝回归，保留浏览器和 API 分列计时，不主张问询性能。"
       }
     },
     "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {
