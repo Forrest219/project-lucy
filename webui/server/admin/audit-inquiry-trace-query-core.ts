@@ -10,7 +10,6 @@ import { createHash } from "node:crypto";
 import {
   TRACE_ACCESS_CLASS_VALUES,
   TRACE_DELIVERY_STATE_VALUES,
-  TRACE_ERROR_CODES,
   TRACE_FACET_BUDGET_MS,
   TRACE_FACET_VALUE_LIMIT,
   TRACE_FACET_VALUE_MAX_CODE_POINTS,
@@ -20,7 +19,6 @@ import {
   TRACE_SQL_EXEC_VALUES,
   TRACE_SQL_SENT_VALUES,
   TRACE_TRUNCATED_VALUES,
-  traceErrorBody,
   type TraceAccessClass,
   type TraceAccessClassFilter,
   type TraceCallSummaryBlock,
@@ -63,6 +61,7 @@ import {
 } from "../proxy/usage-classification.js";
 import {
   countPrimaryStatuses,
+  countPrimaryStatusesFromAggregates,
   readAssociationStatus,
   readAuthorizationStatus,
   readDeliveryStatus,
@@ -181,6 +180,12 @@ function accessLogProjection(database: Database.Database): string {
   } catch {
     return "*";
   }
+}
+
+function qualifiedAccessLogProjection(database: Database.Database, alias = "access_log"): string {
+  const projection = accessLogProjection(database);
+  if (projection === "*") return `${alias}.*`;
+  return projection.split(", ").map((column) => `${alias}.${column}`).join(", ");
 }
 
 export class TraceUnavailableError extends Error {}
@@ -953,21 +958,47 @@ export function loadWindowCallCountsFor(
   user: string | null
 ): { totalCallsInWindow: number; slowCallsInFilter: number } {
   try {
+    if (p95Ms > 0 && slowSince === totalSince && !user) {
+      // Single covering pass over idx_al_ts_duration(ts, duration_ms).
+      const row = database
+        .prepare(
+          `SELECT COUNT(*) AS total_cnt,
+                  COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS slow_cnt
+             FROM access_log WHERE ts >= ?`
+        )
+        .get(p95Ms, totalSince) as { total_cnt?: number; slow_cnt?: number } | undefined;
+      return {
+        totalCallsInWindow: Number(row?.total_cnt ?? 0),
+        slowCallsInFilter: Number(row?.slow_cnt ?? 0)
+      };
+    }
     const totalRow = database
       .prepare("SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?")
       .get(totalSince) as { cnt: number };
-    const totalCallsInWindow = totalRow?.cnt ?? 0;
+    const totalCallsInWindow = Number(totalRow?.cnt ?? 0);
     if (p95Ms <= 0) return { totalCallsInWindow, slowCallsInFilter: 0 };
-    const conditions = ["ts >= ?", "duration_ms > ?"];
-    const params: Array<string | number> = [slowSince, p95Ms];
     if (user) {
-      conditions.push("user_id = ?");
-      params.push(user);
+      // Unary `+` keeps SQLite off idx_al_duration(duration_ms) so the
+      // selective idx_al_user_ts(user_id, ts) drives the scan.
+      const slowRow = database
+        .prepare(
+          `SELECT COUNT(*) AS cnt FROM access_log
+            WHERE user_id = ? AND ts >= ? AND +duration_ms > ?`
+        )
+        .get(user, slowSince, p95Ms) as { cnt: number };
+      return { totalCallsInWindow, slowCallsInFilter: Number(slowRow?.cnt ?? 0) };
     }
+    // Real UI requests pass an explicit `since` that rarely equals the
+    // clock-aligned window start. Keep `duration_ms` out of WHERE so SQLite
+    // cannot pick non-covering idx_al_duration(duration_ms) and is forced onto
+    // COVERING INDEX idx_al_ts_duration(ts, duration_ms).
     const slowRow = database
-      .prepare(`SELECT COUNT(*) AS cnt FROM access_log WHERE ${conditions.join(" AND ")}`)
-      .get(...params) as { cnt: number };
-    return { totalCallsInWindow, slowCallsInFilter: slowRow?.cnt ?? 0 };
+      .prepare(
+        `SELECT COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS cnt
+           FROM access_log WHERE ts >= ?`
+      )
+      .get(p95Ms, slowSince) as { cnt: number };
+    return { totalCallsInWindow, slowCallsInFilter: Number(slowRow?.cnt ?? 0) };
   } catch {
     return { totalCallsInWindow: 0, slowCallsInFilter: 0 };
   }
@@ -1028,13 +1059,27 @@ export function loadTurnsBase(
   const inferredIds = inferredRows.map((row) => String(row.inferred_turn_id));
   const links = loadLinkedCallsForTurns(database, watermark.maxCallId, reportedIds, inferredIds);
 
-  type PendingTurn = { row: AnyRow; source: "reported" | "inferred"; callRows: AnyRow[] };
   const pending: PendingTurn[] = [];
-  for (const row of reportedRows) pending.push({ row, source: "reported", callRows: links.reported.get(String(row.turn_id)) ?? [] });
-  for (const row of inferredRows) pending.push({ row, source: "inferred", callRows: links.inferred.get(String(row.inferred_turn_id)) ?? [] });
+  for (const row of reportedRows) pending.push({ row, source: "reported" });
+  for (const row of inferredRows) pending.push({ row, source: "inferred" });
+  return buildWindowTurns(database, pending, links, evaluator);
+}
+
+type PendingTurn = { row: AnyRow; source: "reported" | "inferred" };
+
+function buildWindowTurns(
+  database: Database.Database,
+  pending: PendingTurn[],
+  links: { reported: Map<string, AnyRow[]>; inferred: Map<string, AnyRow[]> },
+  evaluator: DeliveryEvaluator
+): { turns: WindowTurn[]; tablesMap: Map<string, Set<string>> } {
+  const callRowsFor = (item: PendingTurn): AnyRow[] => {
+    const id = item.source === "reported" ? String(item.row.turn_id) : String(item.row.inferred_turn_id);
+    return (item.source === "reported" ? links.reported : links.inferred).get(id) ?? [];
+  };
 
   // Load access_log_sources for all linked calls and table_forbidden tables.
-  const allCallIds = pending.flatMap((item) => item.callRows.map((row) => Number(row.id)));
+  const allCallIds = pending.flatMap((item) => callRowsFor(item).map((row) => Number(row.id)));
   const sourcesByCall = new Map<number, Array<{ connectionId?: string; schema?: string; sourceName?: string; physicalTable: string }>>();
   const tablesMap = new Map<string, Set<string>>();
   if (allCallIds.length > 0) {
@@ -1066,7 +1111,7 @@ export function loadTurnsBase(
     const questionState = item.source === "reported"
       ? effectiveQuestionStateOfRow(item.row)
       : inferredQuestionState(item.row);
-    const calls = item.callRows
+    const calls = callRowsFor(item)
       .map((row) => buildCallLite(row, evaluator, questionState))
       .filter((call) => !call.delivery.futureOnly)
       .sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : a.id - b.id));
@@ -1251,53 +1296,215 @@ function countFacetFromTurns(
   return { status: "unavailable", reason: "read_failed" };
 }
 
+// ─── SQL pushdown expressions (Implements §3.1/§3.2/§3.3 of REQ-0314) ───────
+
+type SqlJoinBag = { clauses: string[]; keys: Set<string> };
+
+function emptyJoinBag(): SqlJoinBag {
+  return { clauses: [], keys: new Set() };
+}
+
+function ensureSqlJoin(bag: SqlJoinBag, key: string, clause: string): void {
+  if (bag.keys.has(key)) return;
+  bag.keys.add(key);
+  bag.clauses.push(clause);
+}
+
+function sqlStringLiterals(values: readonly string[]): string {
+  return values.map((value) => `'${value.replaceAll("'", "''")}'`).join(", ");
+}
+
+const EFFECTIVE_OUTCOME_VALUES = ["ok", "error", "denied", "budget_stop"] as const;
+
+function effectiveCallAccessClassSql(alias: string): string {
+  const col = `${alias}.call_access_class`;
+  return `CASE WHEN (typeof(${col}) = 'text' AND ${col} IN (${sqlStringLiterals(TRACE_ACCESS_CLASS_VALUES)})) THEN ${col} ELSE 'unclassified' END`;
+}
+
+function effectiveOutcomeSql(alias: string): string {
+  return `CASE WHEN (typeof(${alias}.outcome) = 'text' AND ${alias}.outcome IN (${sqlStringLiterals(EFFECTIVE_OUTCOME_VALUES)})) THEN ${alias}.outcome WHEN ${alias}.primary_status = 'budget_stopped' THEN 'budget_stop' ELSE 'unknown' END`;
+}
+
+function effectiveTruncatedSql(alias: string): string {
+  const col = `${alias}.response_truncated`;
+  return `CASE WHEN ${col} IN (1, '1') THEN 'true' WHEN ${col} IN (0, '0') THEN 'false' ELSE 'unknown' END`;
+}
+
+function effectiveSqlSentSql(alias: string): string {
+  const col = `${alias}.sql_sent`;
+  return `CASE WHEN (typeof(${col}) = 'text' AND ${col} IN (${sqlStringLiterals(TRACE_SQL_SENT_VALUES)})) THEN ${col} ELSE 'unknown' END`;
+}
+
+function effectiveSqlExecSql(alias: string): string {
+  const col = `${alias}.sql_exec`;
+  return `CASE WHEN (typeof(${col}) = 'text' AND ${col} IN (${sqlStringLiterals(TRACE_SQL_EXEC_VALUES)})) THEN ${col} ELSE 'unknown' END`;
+}
+
+function callIsLegacySql(alias: string): string {
+  return `(${alias}.operation_id IS NULL AND ${alias}.call_access_class IS NULL AND ${alias}.sql_sent IS NULL AND ${alias}.sql_exec IS NULL AND ${alias}.args_exec IS NULL AND ${alias}.attempts IS NULL)`;
+}
+
+/**
+ * Effective call questionState, mirroring `loadTurnQuestionStates` +
+ * `prepareCallLites`: conversation_turns wins, then inferred_turns
+ * (always "unreported"), then the legacy-call fallback.
+ */
+function callQuestionStateSql(
+  database: Database.Database,
+  alias: string,
+  bag: SqlJoinBag
+): string {
+  const hasCt = tableExists(database, "conversation_turns");
+  const hasIt = tableExists(database, "inferred_turns");
+  const idCol = `${alias}.lucy_turn_id`;
+  const activeId = `(${idCol} IS NOT NULL AND ${idCol} != '')`;
+  if (hasCt) {
+    ensureSqlJoin(
+      bag,
+      "ct",
+      `LEFT JOIN conversation_turns ct ON ct.turn_id = ${idCol} AND ${activeId}`
+    );
+  }
+  if (hasIt) {
+    ensureSqlJoin(
+      bag,
+      "it",
+      `LEFT JOIN inferred_turns it ON it.inferred_turn_id = ${idCol} AND ${activeId}`
+    );
+  }
+  const branches: string[] = [];
+  if (hasCt) {
+    const ctState = `CASE
+      WHEN ct.capture_path IS NULL AND ct.question_text IS NULL AND ct.question_text_suppressed IS NULL AND ct.question_original_length IS NULL AND ct.question_truncated IS NULL THEN 'legacy'
+      WHEN CAST(ct.question_text_suppressed AS REAL) = 1 THEN 'suppressed'
+      WHEN ct.question_text IS NOT NULL THEN 'reported'
+      ELSE 'unreported'
+    END`;
+    branches.push(`WHEN ct.turn_id IS NOT NULL THEN (${ctState})`);
+  }
+  if (hasIt) {
+    branches.push(`WHEN it.inferred_turn_id IS NOT NULL THEN 'unreported'`);
+  }
+  return `CASE ${branches.join(" ")} WHEN ${callIsLegacySql(alias)} THEN 'legacy' ELSE 'unreported' END`;
+}
+
+function callsFromSql(bag: SqlJoinBag): string {
+  return bag.clauses.length > 0 ? `access_log ${bag.clauses.join(" ")}` : "access_log";
+}
+
+function buildCallFilterConditions(
+  alias: string,
+  set: CallFilterSet,
+  params: Record<string, unknown>,
+  prefix: string
+): string[] {
+  const conditions: string[] = [];
+  if (set.tool !== undefined) {
+    conditions.push(`${alias}.tool = @${prefix}Tool`);
+    params[`${prefix}Tool`] = set.tool;
+  }
+  if (set.outcome !== undefined) {
+    conditions.push(`(${effectiveOutcomeSql(alias)}) = @${prefix}Outcome`);
+    params[`${prefix}Outcome`] = set.outcome;
+  }
+  if (set.truncated !== undefined) {
+    conditions.push(`(${effectiveTruncatedSql(alias)}) = @${prefix}Truncated`);
+    params[`${prefix}Truncated`] = set.truncated;
+  }
+  if (set.sqlSent !== undefined) {
+    conditions.push(`(${effectiveSqlSentSql(alias)}) = @${prefix}SqlSent`);
+    params[`${prefix}SqlSent`] = set.sqlSent;
+  }
+  if (set.sqlExec !== undefined) {
+    conditions.push(`(${effectiveSqlExecSql(alias)}) = @${prefix}SqlExec`);
+    params[`${prefix}SqlExec`] = set.sqlExec;
+  }
+  // deliveryState requires cross-database as-of settlement and never enters SQL.
+  return conditions;
+}
+
 function buildCallsWhere(
   database: Database.Database,
   filters: CanonicalFilters,
   watermark: TraceReadWatermark,
-  omit?: string
-): { conditions: string[]; params: Record<string, unknown> } {
-  const conditions: string[] = ["id <= @maxCallId"];
+  omit?: string,
+  bag: SqlJoinBag = emptyJoinBag()
+): { conditions: string[]; params: Record<string, unknown>; joins: SqlJoinBag } {
+  // Unary `+` prevents SQLite from preferring an INTEGER PRIMARY KEY rowid
+  // range (a full heap scan) over the covering trace index when ANALYZE stats
+  // are present; `id <= maxCallId` is still enforced as a residual filter.
+  const conditions: string[] = ["+access_log.id <= @maxCallId"];
   const params: Record<string, unknown> = { maxCallId: watermark.maxCallId };
 
-  if (filters.since) { conditions.push("ts >= @since"); params.since = filters.since; }
-  if (filters.until) { conditions.push("ts <= @until"); params.until = filters.until; }
-  if (typeof filters.user === "string" && filters.user) { conditions.push("user_id = @user"); params.user = filters.user; }
+  if (filters.since) { conditions.push("access_log.ts >= @since"); params.since = filters.since; }
+  if (filters.until) { conditions.push("access_log.ts <= @until"); params.until = filters.until; }
+  if (typeof filters.user === "string" && filters.user) { conditions.push("access_log.user_id = @user"); params.user = filters.user; }
   if (typeof filters.tokenHashPrefix === "string" && filters.tokenHashPrefix) {
-    conditions.push("token_hash_prefix = @tokenHashPrefix");
+    conditions.push("access_log.token_hash_prefix = @tokenHashPrefix");
     params.tokenHashPrefix = filters.tokenHashPrefix;
   }
   if (omit !== "tool" && typeof filters.tool === "string" && filters.tool) {
-    conditions.push("tool = @tool");
+    conditions.push("access_log.tool = @tool");
     params.tool = filters.tool;
   }
   if (typeof filters.primaryStatus === "string" && filters.primaryStatus) {
     conditions.push(
       filters.primaryStatus === "unknown"
-        ? "(primary_status IS NULL OR primary_status = 'unknown')"
-        : "primary_status = @primaryStatus"
+        ? "(access_log.primary_status IS NULL OR access_log.primary_status = 'unknown')"
+        : "access_log.primary_status = @primaryStatus"
     );
     params.primaryStatus = filters.primaryStatus;
   }
+  if (omit !== "outcome" && typeof filters.outcome === "string" && filters.outcome) {
+    conditions.push(`(${effectiveOutcomeSql("access_log")}) = @outcome`);
+    params.outcome = filters.outcome;
+  }
+  if (omit !== "accessClass") {
+    const accessClass = filters.accessClass;
+    if (accessClass !== "all") {
+      if (typeof accessClass === "string") {
+        conditions.push(`(${effectiveCallAccessClassSql("access_log")}) = @accessClass`);
+        params.accessClass = accessClass;
+      } else {
+        conditions.push("0");
+      }
+    }
+  }
+  if (omit !== "truncated" && typeof filters.truncated === "string" && filters.truncated) {
+    conditions.push(`(${effectiveTruncatedSql("access_log")}) = @truncated`);
+    params.truncated = filters.truncated;
+  }
+  if (omit !== "sqlSent" && typeof filters.sqlSent === "string" && filters.sqlSent) {
+    conditions.push(`(${effectiveSqlSentSql("access_log")}) = @sqlSent`);
+    params.sqlSent = filters.sqlSent;
+  }
+  if (omit !== "sqlExec" && typeof filters.sqlExec === "string" && filters.sqlExec) {
+    conditions.push(`(${effectiveSqlExecSql("access_log")}) = @sqlExec`);
+    params.sqlExec = filters.sqlExec;
+  }
+  if (omit !== "questionState" && typeof filters.questionState === "string" && filters.questionState) {
+    conditions.push(`(${callQuestionStateSql(database, "access_log", bag)}) = @questionState`);
+    params.questionState = filters.questionState;
+  }
   if (typeof filters.tableSearch === "string" && filters.tableSearch) {
-    conditions.push("tables LIKE @tableSearch");
+    conditions.push("access_log.tables LIKE @tableSearch");
     params.tableSearch = `%${filters.tableSearch}%`;
   }
   if (typeof filters.sessionId === "string" && filters.sessionId) {
-    conditions.push("lucy_session_id = @sessionId");
+    conditions.push("access_log.lucy_session_id = @sessionId");
     params.sessionId = filters.sessionId;
   }
   if (typeof filters.clientIp === "string" && filters.clientIp) {
-    conditions.push("IFNULL(client_ip, '') LIKE @clientIp");
+    conditions.push("IFNULL(access_log.client_ip, '') LIKE @clientIp");
     params.clientIp = `%${filters.clientIp}%`;
   }
   if (typeof filters.deviceName === "string" && filters.deviceName) {
-    conditions.push("IFNULL(device_name, '') LIKE @deviceName");
+    conditions.push("IFNULL(access_log.device_name, '') LIKE @deviceName");
     params.deviceName = `%${filters.deviceName}%`;
   }
   if (typeof filters.key === "string" && filters.key) {
     conditions.push(
-      `(CAST(id AS TEXT) LIKE @key OR IFNULL(lucy_turn_id, '') LIKE @key OR EXISTS (
+      `(CAST(access_log.id AS TEXT) LIKE @key OR IFNULL(access_log.lucy_turn_id, '') LIKE @key OR EXISTS (
         SELECT 1 FROM inferred_turn_access_logs ital
         WHERE ital.access_log_id = access_log.id AND ital.inferred_turn_id LIKE @key
       ))`
@@ -1311,7 +1518,7 @@ function buildCallsWhere(
       : turnRaw;
     if (resolved.startsWith("lucy_") || resolved.startsWith("inf_") || resolved === "\u0000missing-inquiry-serial") {
       conditions.push(
-        `(IFNULL(lucy_turn_id, '') = @turnIdExact OR EXISTS (
+        `(IFNULL(access_log.lucy_turn_id, '') = @turnIdExact OR EXISTS (
           SELECT 1 FROM inferred_turn_access_logs ital
           WHERE ital.access_log_id = access_log.id AND ital.inferred_turn_id = @turnIdExact
         ))`
@@ -1319,7 +1526,7 @@ function buildCallsWhere(
       params.turnIdExact = resolved;
     } else {
       conditions.push(
-        `(IFNULL(lucy_turn_id, '') LIKE @turnId OR EXISTS (
+        `(IFNULL(access_log.lucy_turn_id, '') LIKE @turnId OR EXISTS (
           SELECT 1 FROM inferred_turn_access_logs ital
           WHERE ital.access_log_id = access_log.id AND ital.inferred_turn_id LIKE @turnId
         ))`
@@ -1330,96 +1537,50 @@ function buildCallsWhere(
   const eventRaw = typeof filters.eventId === "string" ? filters.eventId.trim() : "";
   if (eventRaw) {
     if (/^\d+$/.test(eventRaw)) {
-      conditions.push("id = @eventIdExact");
+      conditions.push("access_log.id = @eventIdExact");
       params.eventIdExact = eventRaw;
     } else {
-      conditions.push("CAST(id AS TEXT) LIKE @eventId");
+      conditions.push("CAST(access_log.id AS TEXT) LIKE @eventId");
       params.eventId = `%${eventRaw}%`;
     }
   }
   const callSource = typeof filters.callSource === "string" ? filters.callSource.trim() : "";
   const platform = typeof filters.platform === "string" ? filters.platform : "";
   if (callSource === "playground") {
-    conditions.push("lucy_platform = @platform");
+    conditions.push("access_log.lucy_platform = @platform");
     params.platform = "mcp-playground";
   } else if (callSource === "agent") {
-    conditions.push("(lucy_platform IS NULL OR lucy_platform != @playgroundPlatform)");
+    conditions.push("(access_log.lucy_platform IS NULL OR access_log.lucy_platform != @playgroundPlatform)");
     params.playgroundPlatform = "mcp-playground";
-    if (platform) conditions.push("lucy_platform = @platform");
+    if (platform) conditions.push("access_log.lucy_platform = @platform");
     if (platform) params.platform = platform;
   } else if (platform) {
-    conditions.push("lucy_platform = @platform");
+    conditions.push("access_log.lucy_platform = @platform");
     params.platform = platform;
   }
 
   const includeProtocol = filters.includeProtocol === "true" || callSource === "playground";
   const turnScoped = Boolean((typeof filters.turnId === "string" && filters.turnId.trim()) || (typeof filters.key === "string" && filters.key.trim()));
   if (!includeProtocol && !turnScoped) {
-    conditions.push(`NOT ${protocolConditionSql().sql}`);
+    conditions.push(`NOT ${protocolConditionSql("access_log").sql}`);
   }
   const gradeRaw = typeof filters.accessGrade === "string" ? filters.accessGrade : "";
   let grade = gradeRaw && gradeRaw !== "all" ? gradeRaw : "exclude_connect";
   if (grade !== "all") {
-    const expr = accessGradeSql().sql;
+    const expr = accessGradeSql("access_log").sql;
     if (grade === "exclude_connect") conditions.push(`(${expr}) <> 'connect'`);
     else conditions.push(`(${expr}) = '${grade.replace(/'/g, "''")}'`);
   }
-  return { conditions, params };
+  return { conditions, params, joins: bag };
 }
 
-// Converged from 100_000 after the 2C/2Gi 256MB-heap measurement: a 95k-row
-// window returned AUDIT_TRACE_READ_OVERLOADED, while ~57k succeeded.
+// Kept for backward compatibility (REQ-0301 env override assertions). The
+// main trace paths no longer refuse windows by row count.
 const TRACE_WINDOW_MAX_ROWS_DEFAULT = 50_000;
 
 export function traceWindowMaxRows(): number {
   const raw = Number(process.env.LUCY_AUDIT_TRACE_MAX_ROWS);
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : TRACE_WINDOW_MAX_ROWS_DEFAULT;
-}
-
-const TRACE_NARROWING_FILTERS = [
-  "key", "turnId", "eventId", "sessionId", "primaryStatus", "tableSearch", "clientIp", "deviceName", "platform", "callSource"
-] as const;
-
-/**
- * Trace reads materialize every call in the window inside the read-only worker,
- * so a window above the cap is refused before loading (heap and timeout bound).
- * The index-only count bounds the load; narrowing filters fall back to the exact count.
- */
-function traceWindowTooLarge(
-  database: Database.Database,
-  filters: CanonicalFilters,
-  watermark: TraceReadWatermark,
-  maxRows?: number
-): { status: number; body: unknown } | null {
-  if (!tableExists(database, "access_log")) return null;
-  const cap = maxRows ?? traceWindowMaxRows();
-  const conditions = ["id <= @maxCallId"];
-  const params: Record<string, unknown> = { maxCallId: watermark.maxCallId };
-  if (filters.since) { conditions.push("ts >= @since"); params.since = filters.since; }
-  if (filters.until) { conditions.push("ts <= @until"); params.until = filters.until; }
-  if (typeof filters.user === "string" && filters.user) { conditions.push("user_id = @user"); params.user = filters.user; }
-  if (typeof filters.tool === "string" && filters.tool) { conditions.push("tool = @tool"); params.tool = filters.tool; }
-  let rows = Number((database.prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${conditions.join(" AND ")}`).get(params) as AnyRow).n);
-  if (rows > cap && TRACE_NARROWING_FILTERS.some((name) => typeof filters[name] === "string" && String(filters[name]).trim())) {
-    const exact = buildCallsWhere(database, filters, watermark);
-    rows = Number((database.prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${exact.conditions.join(" AND ")}`).get(exact.params) as AnyRow).n);
-  }
-  if (rows <= cap) return null;
-  const base = traceErrorBody(TRACE_ERROR_CODES.WINDOW_TOO_LARGE, {
-    message: `所选时间窗内约有 ${rows} 条调用，超过单次查询上限 ${cap} 条，请缩小时间范围或增加 Agent／工具筛选后重试。`,
-    retryable: false
-  });
-  return { status: 400, body: { ...base, error: { ...base.error, detail: { rows, maxRows: cap } } } };
-}
-
-function assertTraceWindowWithinCap(
-  database: Database.Database,
-  filters: CanonicalFilters,
-  watermark: TraceReadWatermark,
-  maxRows?: number
-): void {
-  const refused = traceWindowTooLarge(database, filters, watermark, maxRows);
-  if (refused) throw new TraceWindowTooLargeError(refused);
 }
 
 export function loadCallRows(
@@ -1429,9 +1590,12 @@ export function loadCallRows(
   omit?: string
 ): AnyRow[] {
   if (!tableExists(database, "access_log")) return [];
-  const { conditions, params } = buildCallsWhere(database, filters, watermark, omit);
+  const bag = emptyJoinBag();
+  const { conditions, params } = buildCallsWhere(database, filters, watermark, omit, bag);
   return database
-    .prepare(`SELECT ${accessLogProjection(database)} FROM access_log WHERE ${conditions.join(" AND ")} ORDER BY ts DESC, id DESC`)
+    .prepare(
+      `SELECT ${qualifiedAccessLogProjection(database)} FROM ${callsFromSql(bag)} WHERE ${conditions.join(" AND ")} ORDER BY access_log.ts DESC, access_log.id DESC`
+    )
     .all(params) as AnyRow[];
 }
 
@@ -1567,6 +1731,163 @@ function callMatchesTraceFilters(lite: CallLite, filters: CanonicalFilters, omit
   if (omit !== "tool" && tool && lite.tool !== tool) return false;
   return true;
 }
+
+type EnrichScope = {
+  reader: ReadonlySecurityReader | null;
+  liveOperationIds: ReadonlySet<string>;
+  asOfIso: string;
+};
+
+/** Enrich only the supplied rows (page/batch) and apply call-level filters. */
+function enrichCallRows(
+  database: Database.Database,
+  rows: AnyRow[],
+  watermark: TraceReadWatermark,
+  scope: EnrichScope,
+  filters?: CanonicalFilters,
+  omit?: string
+): { lites: CallLite[]; rows: AnyRow[] } {
+  if (rows.length === 0) return { lites: [], rows: [] };
+  const attributionRows = attachInquiryAttribution(database, rows);
+  const prepared = prepareCallLites(database, attributionRows, watermark, scope);
+  if (!filters) return prepared;
+  const lites: CallLite[] = [];
+  const keptRows: AnyRow[] = [];
+  for (let index = 0; index < prepared.lites.length; index += 1) {
+    const lite = prepared.lites[index]!;
+    if (!callMatchesTraceFilters(lite, filters, omit)) continue;
+    lites.push(lite);
+    keptRows.push(prepared.rows[index]!);
+  }
+  return { lites, rows: keptRows };
+}
+
+function summarizeCallsSql(
+  database: Database.Database,
+  fromSql: string,
+  conditions: string[],
+  params: Record<string, unknown>
+): { total: number; summary: AnyRow } {
+  const where = conditions.join(" AND ");
+  const proto = `COALESCE((${protocolConditionSql("access_log").sql}), 0)`;
+  // Single GROUP BY scan; JS sums the <= 25 grouped rows (exact same totals
+  // and primary-status breakdown as separate agg + groups queries).
+  const groups = database
+    .prepare(
+      `SELECT
+         CASE WHEN typeof(access_log.primary_status) = 'text' THEN access_log.primary_status ELSE NULL END AS primary_status,
+         CASE WHEN typeof(access_log.outcome) = 'text' THEN access_log.outcome ELSE NULL END AS outcome,
+         COUNT(*) AS cnt,
+         COALESCE(SUM(CASE WHEN ${proto} THEN 1 ELSE 0 END), 0) AS protocol_calls,
+         COALESCE(SUM(CASE WHEN ${proto} THEN 0 ELSE 1 END), 0) AS business_calls,
+         COALESCE(SUM(CASE WHEN typeof(access_log.outcome) = 'text' AND access_log.outcome = 'denied' THEN 1 ELSE 0 END), 0) AS denied_calls,
+         COALESCE(SUM(CASE WHEN NOT ${proto} AND access_log.tables IS NOT NULL THEN 1 ELSE 0 END), 0) AS data_bearing_calls
+       FROM ${fromSql} WHERE ${where}
+       GROUP BY 1, 2`
+    )
+    .all(params) as Array<{
+      primary_status?: string | null;
+      outcome?: string | null;
+      cnt: number;
+      protocol_calls?: number;
+      business_calls?: number;
+      denied_calls?: number;
+      data_bearing_calls?: number;
+    }>;
+  let total = 0;
+  let protocolCalls = 0;
+  let businessCalls = 0;
+  let deniedCalls = 0;
+  let dataBearingCalls = 0;
+  for (const group of groups) {
+    total += Number(group.cnt ?? 0);
+    protocolCalls += Number(group.protocol_calls ?? 0);
+    businessCalls += Number(group.business_calls ?? 0);
+    deniedCalls += Number(group.denied_calls ?? 0);
+    dataBearingCalls += Number(group.data_bearing_calls ?? 0);
+  }
+  const ps = countPrimaryStatusesFromAggregates(groups);
+  const summary = emptyCallsSummary();
+  summary.protocolCalls = protocolCalls;
+  summary.businessCalls = businessCalls;
+  summary.deniedCalls = deniedCalls;
+  summary.dataBearingCalls = dataBearingCalls;
+  summary.primaryStatus = ps.counts;
+  summary.primaryStatusClosed = ps.closed;
+  summary.legacyOutcome = ps.legacyOutcomeCounts;
+  return { total, summary };
+}
+
+function buildAuthFailureWhere(
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark
+): { conditions: string[]; params: Record<string, unknown> } {
+  const conditions = ["id <= @maxAuthFailureId"];
+  const params: Record<string, unknown> = { maxAuthFailureId: watermark.maxAuthFailureId };
+  if (filters.since) { conditions.push("ts >= @since"); params.since = filters.since; }
+  if (filters.until) { conditions.push("ts <= @until"); params.until = filters.until; }
+  if (typeof filters.user === "string" && filters.user) { conditions.push("user_id = @user"); params.user = filters.user; }
+  if (typeof filters.clientIp === "string" && filters.clientIp) {
+    conditions.push("IFNULL(client_ip, '') LIKE @clientIp");
+    params.clientIp = `%${filters.clientIp}%`;
+  }
+  return { conditions, params };
+}
+
+function mapAuthFailureRows(rows: AnyRow[]): AnyRow[] {
+  return rows.map((row) => ({
+    id: row.id,
+    eventType: "auth_failure" as const,
+    ts: row.ts,
+    reason: row.reason,
+    clientIp: row.client_ip ?? undefined,
+    userAgent: row.user_agent ?? undefined,
+    tokenHashPrefix: row.token_hash_prefix ?? undefined,
+    userId: row.user_id ?? undefined,
+    tokenLabel: row.token_label ?? undefined,
+    requestId: row.request_id ?? undefined
+  }));
+}
+
+function loadAuthFailuresPaged(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  limit: number,
+  offset: number
+): { count: number; entries: AnyRow[] } {
+  if (!tableExists(database, "auth_failure_log")) return { count: 0, entries: [] };
+  const { conditions, params } = buildAuthFailureWhere(filters, watermark);
+  const where = conditions.join(" AND ");
+  const countRow = database
+    .prepare(`SELECT COUNT(*) AS cnt FROM auth_failure_log WHERE ${where}`)
+    .get(params) as { cnt: number };
+  const rows = database
+    .prepare(
+      `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
+         FROM auth_failure_log WHERE ${where} ORDER BY ts DESC, id DESC LIMIT @limit OFFSET @offset`
+    )
+    .all({ ...params, limit, offset }) as AnyRow[];
+  return { count: Number(countRow?.cnt ?? 0), entries: mapAuthFailureRows(rows) };
+}
+
+function traceStreamMaxScanRows(): number {
+  const raw = Number(process.env.LUCY_AUDIT_TRACE_STREAM_MAX_ROWS);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 50_000;
+}
+
+function traceStreamMaxScanMs(): number {
+  const raw = Number(process.env.LUCY_AUDIT_TRACE_STREAM_MAX_MS);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 4_000;
+}
+
+function traceFacetMaxScanRows(): number {
+  const raw = Number(process.env.LUCY_AUDIT_TRACE_FACET_MAX_ROWS);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 50_000;
+}
+
+const TRACE_STREAM_BATCH_CALLS = 500;
+const TRACE_STREAM_BATCH_TURNS = 200;
 
 export function buildCompleteness(
   database: Database.Database,
@@ -2057,20 +2378,105 @@ export function attachInquiryAttribution(database: Database.Database, rows: AnyR
 
 // ─── P95 helper ─────────────────────────────────────────────────────────────
 
+const P95_CACHE_TTL_MS = 30_000;
+const p95Cache = new Map<string, { value: number; expiresAt: number }>();
+
 export function p95LatencyMs(database: Database.Database, hours: number, asOfMs: number): number {
+  const dbPath = (database as unknown as { name?: string }).name ?? "";
+  const cacheable = Boolean(dbPath) && dbPath !== ":memory:";
+  const cacheKey = `${dbPath}|${hours}`;
+  if (cacheable) {
+    const cached = p95Cache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.value;
+  }
+  let value = 0;
   try {
     const since = new Date(asOfMs - hours * 3_600_000).toISOString();
     const countRow = database.prepare("SELECT COUNT(*) AS count FROM access_log WHERE ts >= ?").get(since) as { count: number };
     const count = countRow?.count ?? 0;
-    if (count <= 0) return 0;
-    const offset = Math.min(count - 1, Math.ceil(count * 0.95) - 1);
-    const row = database
-      .prepare("SELECT duration_ms FROM access_log WHERE ts >= ? ORDER BY duration_ms ASC LIMIT 1 OFFSET ?")
-      .get(since, offset) as { duration_ms: number } | undefined;
-    return row?.duration_ms ?? 0;
+    if (count > 0) {
+      const offset = Math.min(count - 1, Math.ceil(count * 0.95) - 1);
+      const row = database
+        .prepare("SELECT duration_ms FROM access_log WHERE ts >= ? ORDER BY duration_ms ASC LIMIT 1 OFFSET ?")
+        .get(since, offset) as { duration_ms: number } | undefined;
+      value = row?.duration_ms ?? 0;
+    }
   } catch {
-    return 0;
+    value = 0;
   }
+  if (cacheable) {
+    if (p95Cache.size >= 128) {
+      const oldest = p95Cache.keys().next().value;
+      if (oldest !== undefined) p95Cache.delete(oldest);
+    }
+    p95Cache.set(cacheKey, { value, expiresAt: Date.now() + P95_CACHE_TTL_MS });
+  }
+  return value;
+}
+
+// ─── Immutable snapshot aggregate cache (REQ-0314 readToken paging) ─────────
+//
+// Fresh page-0 requests always recompute from SQLite and store the snapshot
+// keyed by db + frozen watermark + filter/query fingerprint. Continuation pages
+// (readToken, `!fresh`) read the cached snapshot first so they skip the
+// full-window aggregate scan entirely. File DBs only (workers run the core).
+const AGGREGATE_CACHE_TTL_MS = 120_000;
+const AGGREGATE_CACHE_MAX_ENTRIES = 64;
+
+type CallsFastPathAggregate = { total: number; summary: AnyRow };
+type TurnsFastPathAggregate = {
+  total: number;
+  kindCounts: { real: number; unreportedQuery: number; sessionVisit: number };
+  reportedCount: number;
+  inferredCount: number;
+  hiddenCounts: TraceReadHiddenCounts;
+};
+
+const aggregateCache = new Map<string, { value: unknown; expiresAt: number }>();
+
+function aggregateCacheDbPath(database: Database.Database): string | null {
+  const dbPath = (database as unknown as { name?: string }).name ?? "";
+  if (!dbPath || dbPath === ":memory:") return null;
+  if ((database as unknown as { memory?: boolean }).memory) return null;
+  return dbPath;
+}
+
+function aggregateCacheKey(
+  dbPath: string,
+  kind: "calls" | "turns" | "turns-call-counts",
+  watermark: TraceReadWatermark,
+  fingerprint: string
+): string {
+  const digest = createHash("sha256").update(fingerprint).digest("hex");
+  return [
+    dbPath,
+    kind,
+    watermark.issuedAt,
+    watermark.maxCallId,
+    watermark.maxInquiryNo,
+    watermark.membershipGeneration,
+    digest
+  ].join("|");
+}
+
+function readCachedAggregate<T>(key: string | null): T | undefined {
+  if (!key) return undefined;
+  const entry = aggregateCache.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt <= Date.now()) {
+    aggregateCache.delete(key);
+    return undefined;
+  }
+  return entry.value as T;
+}
+
+function writeCachedAggregate(key: string | null, value: unknown): void {
+  if (!key) return;
+  if (aggregateCache.size >= AGGREGATE_CACHE_MAX_ENTRIES && !aggregateCache.has(key)) {
+    const oldest = aggregateCache.keys().next().value;
+    if (oldest !== undefined) aggregateCache.delete(oldest);
+  }
+  aggregateCache.set(key, { value, expiresAt: Date.now() + AGGREGATE_CACHE_TTL_MS });
 }
 
 export function projectionStatusSafe(database: Database.Database, reader: ReadonlySecurityReader | null): ProjectionStatus {
@@ -2135,33 +2541,14 @@ export function loadAuthFailures(
   watermark: TraceReadWatermark
 ): AnyRow[] {
   if (!tableExists(database, "auth_failure_log")) return [];
-  const conditions = ["id <= @maxAuthFailureId"];
-  const params: Record<string, unknown> = { maxAuthFailureId: watermark.maxAuthFailureId };
-  if (filters.since) { conditions.push("ts >= @since"); params.since = filters.since; }
-  if (filters.until) { conditions.push("ts <= @until"); params.until = filters.until; }
-  if (typeof filters.user === "string" && filters.user) { conditions.push("user_id = @user"); params.user = filters.user; }
-  if (typeof filters.clientIp === "string" && filters.clientIp) {
-    conditions.push("IFNULL(client_ip, '') LIKE @clientIp");
-    params.clientIp = `%${filters.clientIp}%`;
-  }
+  const { conditions, params } = buildAuthFailureWhere(filters, watermark);
   const rows = database
     .prepare(
       `SELECT id, ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id
          FROM auth_failure_log WHERE ${conditions.join(" AND ")} ORDER BY ts DESC, id DESC`
     )
     .all(params) as AnyRow[];
-  return rows.map((row) => ({
-    id: row.id,
-    eventType: "auth_failure" as const,
-    ts: row.ts,
-    reason: row.reason,
-    clientIp: row.client_ip ?? undefined,
-    userAgent: row.user_agent ?? undefined,
-    tokenHashPrefix: row.token_hash_prefix ?? undefined,
-    userId: row.user_id ?? undefined,
-    tokenLabel: row.token_label ?? undefined,
-    requestId: row.request_id ?? undefined
-  }));
+  return mapAuthFailureRows(rows);
 }
 
 export function buildCallSummaryTrace(lite: CallLite, asOfIso: string): TraceCallSummaryBlock {
@@ -2352,6 +2739,768 @@ function resolveCoreWatermark(
   return input.watermark;
 }
 
+// ─── SQL-pushed Turns query helpers (REQ-0314 §3.2) ─────────────────────────
+
+type TurnKey = { id: string; source: "reported" | "inferred" };
+
+function loadTurnRowsForKeys(
+  database: Database.Database,
+  keys: TurnKey[]
+): { reported: Map<string, AnyRow>; inferred: Map<string, AnyRow> } {
+  const reported = new Map<string, AnyRow>();
+  const inferred = new Map<string, AnyRow>();
+  const reportedIds = [...new Set(keys.filter((key) => key.source === "reported").map((key) => key.id))];
+  const inferredIds = [...new Set(keys.filter((key) => key.source === "inferred").map((key) => key.id))];
+  const chunk = 400;
+  if (reportedIds.length > 0 && tableExists(database, "conversation_turns")) {
+    const baseCol = columnExists(database, "conversation_turns", "inquiry_base_access_class")
+      ? "inquiry_base_access_class"
+      : "NULL AS inquiry_base_access_class";
+    const assocCol = columnExists(database, "conversation_turns", "association_status")
+      ? "association_status"
+      : "NULL AS association_status";
+    for (let offset = 0; offset < reportedIds.length; offset += chunk) {
+      const ids = reportedIds.slice(offset, offset + chunk);
+      const rows = database
+        .prepare(
+          `SELECT turn_id, user_id, client, session_id, created_at, question_summary, question_preview,
+                  question_source, inquiry_no, capture_path, question_text, question_text_suppressed,
+                  question_truncated, question_original_length, prev_inquiry_id, prev_inquiry_no,
+                  relation, follow_up_of, ${assocCol}, ${baseCol}
+             FROM conversation_turns WHERE turn_id IN (SELECT value FROM json_each(?))`
+        )
+        .all(JSON.stringify(ids)) as AnyRow[];
+      for (const row of rows) reported.set(String(row.turn_id), row);
+    }
+  }
+  if (inferredIds.length > 0 && tableExists(database, "inferred_turns")) {
+    const baseCol = columnExists(database, "inferred_turns", "inquiry_base_access_class")
+      ? "inquiry_base_access_class"
+      : "NULL AS inquiry_base_access_class";
+    for (let offset = 0; offset < inferredIds.length; offset += chunk) {
+      const ids = inferredIds.slice(offset, offset + chunk);
+      const rows = database
+        .prepare(
+          `SELECT inferred_turn_id, user_id, client, session_id, started_at, ended_at, business_call_count,
+                  tool_summary, source_summary, question_summary, confidence, inquiry_no,
+                  created_at, updated_at, ${baseCol}
+             FROM inferred_turns WHERE inferred_turn_id IN (SELECT value FROM json_each(?))`
+        )
+        .all(JSON.stringify(ids)) as AnyRow[];
+      for (const row of rows) inferred.set(String(row.inferred_turn_id), row);
+    }
+  }
+  return { reported, inferred };
+}
+
+function deliveryEvaluatorForLinkedCalls(
+  database: Database.Database,
+  scope: EnrichScope,
+  links: { reported: Map<string, AnyRow[]>; inferred: Map<string, AnyRow[]> },
+  watermark: TraceReadWatermark
+): DeliveryEvaluator {
+  const operationIds: string[] = [];
+  for (const map of [links.reported, links.inferred]) {
+    for (const rows of map.values()) {
+      for (const row of rows) {
+        if (typeof row.operation_id === "string" && row.operation_id) operationIds.push(row.operation_id);
+      }
+    }
+  }
+  return preparedDeliveryEvaluator({
+    database,
+    reader: scope.reader,
+    operationIds,
+    watermark,
+    asOfMs: Date.parse(scope.asOfIso),
+    liveOperationIds: scope.liveOperationIds
+  });
+}
+
+/** Hydrate only the requested turn keys (<= limit / batch) + linked calls. */
+function buildTurnPage(
+  database: Database.Database,
+  keys: TurnKey[],
+  watermark: TraceReadWatermark,
+  scope: EnrichScope
+): { turns: WindowTurn[]; tablesMap: Map<string, Set<string>> } {
+  if (keys.length === 0) return { turns: [], tablesMap: new Map() };
+  const rows = loadTurnRowsForKeys(database, keys);
+  const pending: PendingTurn[] = [];
+  for (const key of keys) {
+    const row = key.source === "reported" ? rows.reported.get(key.id) : rows.inferred.get(key.id);
+    if (!row) continue;
+    pending.push({ row, source: key.source });
+  }
+  const reportedIds = pending.filter((item) => item.source === "reported").map((item) => String(item.row.turn_id));
+  const inferredIds = pending.filter((item) => item.source === "inferred").map((item) => String(item.row.inferred_turn_id));
+  const links = loadLinkedCallsForTurns(database, watermark.maxCallId, reportedIds, inferredIds);
+  const evaluator = deliveryEvaluatorForLinkedCalls(database, scope, links, watermark);
+  return buildWindowTurns(database, pending, links, evaluator);
+}
+
+function reportedTurnQuestionStateSql(database: Database.Database): string {
+  const captureColumns = [
+    "capture_path",
+    "question_text",
+    "question_text_suppressed",
+    "question_original_length",
+    "question_truncated"
+  ];
+  const captureParts = captureColumns
+    .filter((column) => columnExists(database, "conversation_turns", column))
+    .map((column) => `ct.${column} IS NOT NULL`);
+  const hasCapture = captureParts.length > 0 ? `(${captureParts.join(" OR ")})` : "0";
+  const suppressed = columnExists(database, "conversation_turns", "question_text_suppressed")
+    ? "CAST(ct.question_text_suppressed AS REAL) = 1"
+    : "0";
+  const hasText = columnExists(database, "conversation_turns", "question_text")
+    ? "ct.question_text IS NOT NULL"
+    : "0";
+  return `CASE WHEN NOT (${hasCapture}) THEN 'legacy' WHEN ${suppressed} THEN 'suppressed' WHEN ${hasText} THEN 'reported' ELSE 'unreported' END`;
+}
+
+function turnSearchHaySql(alias: string): string {
+  return `lower(
+    (CASE WHEN typeof(${alias}.question_summary) = 'text' AND ${alias}.question_summary != '' THEN ${alias}.question_summary || ' ' ELSE '' END)
+    || (CASE WHEN typeof(${alias}.question_preview) = 'text' AND ${alias}.question_preview != '' THEN ${alias}.question_preview || ' ' ELSE '' END)
+    || COALESCE(${alias}.user_id, '')
+  )`;
+}
+
+function turnForbiddenTableSql(alias: string): string {
+  const start = "table_forbidden:".length + 1;
+  const rest = `substr(${alias}.decision_reason, ${start})`;
+  return `trim(CASE WHEN instr(${rest}, ';') > 0 THEN substr(${rest}, 1, instr(${rest}, ';') - 1) ELSE ${rest} END)`;
+}
+
+function turnTableSearchSql(alias: string, params: Record<string, unknown>): string {
+  const callMatches = (callAlias: string): string => [
+    `EXISTS (SELECT 1 FROM access_log_sources ast WHERE ast.access_log_id = ${callAlias}.id AND instr(lower(ast.physical_table), @tableNeedle) > 0)`,
+    `(${callAlias}.decision_reason IS NOT NULL AND substr(${callAlias}.decision_reason, 1, ${"table_forbidden:".length}) = 'table_forbidden:' AND instr(lower(${turnForbiddenTableSql(callAlias)}), @tableNeedle) > 0)`
+  ].join(" OR ");
+  const reportedExists = `EXISTS (SELECT 1 FROM access_log al WHERE al.lucy_turn_id = ${alias}.id AND al.id <= @maxCallId AND (${callMatches("al")}))`;
+  const inferredExists = `EXISTS (SELECT 1 FROM inferred_turn_access_logs ital JOIN access_log al ON al.id = ital.access_log_id WHERE ital.inferred_turn_id = ${alias}.id AND al.id <= @maxCallId AND (${callMatches("al")}))`;
+  const storedSummaryExists = `(${alias}.source = 'inferred' AND typeof(${alias}.source_summary) = 'text' AND json_valid(${alias}.source_summary) AND substr(ltrim(${alias}.source_summary), 1, 1) = '[' AND EXISTS (
+    SELECT 1 FROM json_each(${alias}.source_summary) j
+     WHERE j.type = 'object'
+       AND typeof(json_extract(j.value, '$.physicalTable')) = 'text'
+       AND instr(lower(json_extract(j.value, '$.physicalTable')), @tableNeedle) > 0
+  ))`;
+  void params;
+  return `(
+    (${alias}.source = 'reported' AND ${reportedExists})
+    OR (${alias}.source = 'inferred' AND (${inferredExists} OR ${storedSummaryExists}))
+  )`;
+}
+
+function turnsLinkedCallFilterSql(
+  alias: string,
+  callSet: CallFilterSet,
+  params: Record<string, unknown>
+): string | null {
+  if (!hasAnyCallFilter(callSet)) return null;
+  const callConditions = buildCallFilterConditions("al", callSet, params, "tc");
+  const whereCall = ["al.id <= @maxCallId", ...callConditions].join(" AND ");
+  const reported = `${alias}.source = 'reported' AND EXISTS (SELECT 1 FROM access_log al WHERE al.lucy_turn_id = ${alias}.id AND ${whereCall})`;
+  const inferred = `${alias}.source = 'inferred' AND EXISTS (
+    SELECT 1 FROM inferred_turn_access_logs ital
+      JOIN access_log al ON al.id = ital.access_log_id
+     WHERE ital.inferred_turn_id = ${alias}.id AND ${whereCall}
+  )`;
+  return `((${reported}) OR (${inferred}))`;
+}
+
+type TurnsUnionResult = { sql: string; params: Record<string, unknown> };
+
+function buildTurnsUnionSql(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  omit?: string,
+  options?: { skipAccessClass?: boolean }
+): TurnsUnionResult {
+  const params: Record<string, unknown> = {
+    maxCallId: watermark.maxCallId,
+    maxInquiryNo: watermark.maxInquiryNo
+  };
+  const since = filters.since;
+  const until = filters.until;
+  const user = typeof filters.user === "string" && filters.user ? filters.user : null;
+  if (since) params.since = since;
+  if (until) params.until = until;
+  if (user) params.user = user;
+  const sourceFilter = filters.source === "inferred" || filters.source === "reported" ? filters.source : "all";
+
+  const branchConds = (alias: string, timeCol: string): string[] => {
+    const conds = [`(${alias}.inquiry_no IS NULL OR ${alias}.inquiry_no <= @maxInquiryNo)`];
+    if (since) conds.push(`${alias}.${timeCol} >= @since`);
+    if (until) conds.push(`${alias}.${timeCol} <= @until`);
+    if (user) conds.push(`${alias}.user_id = @user`);
+    return conds;
+  };
+
+  const branches: string[] = [];
+  if (sourceFilter !== "inferred" && tableExists(database, "conversation_turns")) {
+    const hasBase = columnExists(database, "conversation_turns", "inquiry_base_access_class");
+    const baseIn = hasBase ? "ct.inquiry_base_access_class IN ('interactive', 'integration')" : "0";
+    const baseVal = hasBase ? "ct.inquiry_base_access_class" : "NULL";
+    const probeExists = tableExists(database, "access_log")
+      ? `EXISTS (SELECT 1 FROM access_log al WHERE al.lucy_turn_id = ct.turn_id AND al.id <= @maxCallId AND al.call_access_class = 'probe')`
+      : "0";
+    const previewExpr = columnExists(database, "conversation_turns", "question_preview")
+      ? "ct.question_preview"
+      : "NULL";
+    const accessClassExpr = options?.skipAccessClass
+      ? "'unclassified' AS access_class"
+      : `CASE WHEN ${probeExists} THEN 'probe' WHEN ${baseIn} THEN ${baseVal} ELSE 'unclassified' END AS access_class`;
+    branches.push(`SELECT
+      ct.turn_id AS id,
+      'reported' AS source,
+      ct.created_at AS started_at,
+      ct.inquiry_no AS inquiry_no,
+      ct.user_id AS user_id,
+      ct.question_summary AS question_summary,
+      ${previewExpr} AS question_preview,
+      (${reportedTurnQuestionStateSql(database)}) AS question_state,
+      ${accessClassExpr},
+      'real' AS kind,
+      NULL AS source_summary
+    FROM conversation_turns ct WHERE ${branchConds("ct", "created_at").join(" AND ")}`);
+  }
+  if (sourceFilter !== "reported" && tableExists(database, "inferred_turns")) {
+    const hasBase = columnExists(database, "inferred_turns", "inquiry_base_access_class");
+    const baseIn = hasBase ? "it.inquiry_base_access_class IN ('interactive', 'integration')" : "0";
+    const baseVal = hasBase ? "it.inquiry_base_access_class" : "NULL";
+    const hasItal = tableExists(database, "inferred_turn_access_logs") && tableExists(database, "access_log");
+    const probeExists = hasItal
+      ? `EXISTS (SELECT 1 FROM inferred_turn_access_logs ital JOIN access_log al ON al.id = ital.access_log_id WHERE ital.inferred_turn_id = it.inferred_turn_id AND al.id <= @maxCallId AND al.call_access_class = 'probe')`
+      : "0";
+    const prefixLen = SESSION_VISIT_SUMMARY_PREFIX.length;
+    const prefixLiteral = SESSION_VISIT_SUMMARY_PREFIX.replaceAll("'", "''");
+    const kindExpr = `CASE WHEN substr(COALESCE(it.question_summary, ''), 1, ${prefixLen}) = '${prefixLiteral}' THEN 'session_visit' ELSE 'unreported_query' END`;
+    const sourceSummaryExpr = columnExists(database, "inferred_turns", "source_summary")
+      ? "it.source_summary"
+      : "NULL";
+    const accessClassExpr = options?.skipAccessClass
+      ? "'unclassified' AS access_class"
+      : `CASE WHEN ${probeExists} THEN 'probe' WHEN ${baseIn} THEN ${baseVal} ELSE 'unclassified' END AS access_class`;
+    branches.push(`SELECT
+      it.inferred_turn_id AS id,
+      'inferred' AS source,
+      it.started_at AS started_at,
+      it.inquiry_no AS inquiry_no,
+      it.user_id AS user_id,
+      it.question_summary AS question_summary,
+      NULL AS question_preview,
+      'unreported' AS question_state,
+      ${accessClassExpr},
+      ${kindExpr} AS kind,
+      ${sourceSummaryExpr} AS source_summary
+    FROM inferred_turns it WHERE ${branchConds("it", "started_at").join(" AND ")}`);
+  }
+
+  const outer: string[] = [];
+  const turnIdRaw = String(filters.turnId ?? filters.key ?? "").trim();
+  if (turnIdRaw) {
+    if (/^\d+$/.test(turnIdRaw)) {
+      outer.push("q.inquiry_no = @turnInquiryNo");
+      params.turnInquiryNo = Number(turnIdRaw);
+    } else if (turnIdRaw.startsWith("lucy_") || turnIdRaw.startsWith("inf_")) {
+      outer.push("q.id = @turnIdExact");
+      params.turnIdExact = turnIdRaw;
+    } else {
+      outer.push("instr(lower(q.id), @turnIdNeedle) > 0");
+      params.turnIdNeedle = turnIdRaw.toLowerCase();
+    }
+  }
+  const qNeedle = String(filters.q ?? "").trim().toLowerCase();
+  if (qNeedle) {
+    outer.push(`instr(${turnSearchHaySql("q")}, @qNeedle) > 0`);
+    params.qNeedle = qNeedle;
+  }
+  const tableNeedle = String(filters.tableSearch ?? "").trim().toLowerCase();
+  if (tableNeedle) {
+    params.tableNeedle = tableNeedle;
+    outer.push(turnTableSearchSql("q", params));
+  }
+  const kindFilter = parseInquiryKindFilter(typeof filters.inquiryKind === "string" ? filters.inquiryKind : undefined);
+  if (kindFilter === "management") {
+    outer.push("q.kind != 'session_visit'");
+  } else if (kindFilter !== "all") {
+    outer.push("q.kind = @turnKind");
+    params.turnKind = kindFilter;
+  }
+
+  const callSet = turnCallFilterSet(filters);
+  delete callSet.deliveryState;
+  if (omit && (CALL_FILTER_KEYS as readonly string[]).includes(omit)) {
+    delete (callSet as Record<string, unknown>)[omit];
+  }
+  const callExists = turnsLinkedCallFilterSql("q", callSet, params);
+  if (callExists) outer.push(callExists);
+
+  if (omit !== "accessClass" && filters.accessClass !== "all") {
+    const accessClass = filters.accessClass;
+    if (typeof accessClass === "string") {
+      outer.push("q.access_class = @accessClass");
+      params.accessClass = accessClass;
+    } else {
+      outer.push("0");
+    }
+  }
+  if (omit !== "questionState" && typeof filters.questionState === "string" && filters.questionState) {
+    outer.push("q.question_state = @questionState");
+    params.questionState = filters.questionState;
+  }
+
+  const unionSql = branches.length > 0
+    ? branches.join(" UNION ALL ")
+    : `SELECT NULL AS id, NULL AS source, NULL AS started_at, NULL AS inquiry_no, NULL AS user_id,
+              NULL AS question_summary, NULL AS question_preview, NULL AS question_state,
+              NULL AS access_class, NULL AS kind, NULL AS source_summary WHERE 0`;
+  const outerWhere = outer.length > 0 ? ` WHERE ${outer.join(" AND ")}` : "";
+  return { sql: `SELECT * FROM (${unionSql}) AS q${outerWhere}`, params };
+}
+
+function facetValueSql(facet: string, alias: string): string | null {
+  switch (facet) {
+    case "accessClass":
+      return effectiveCallAccessClassSql(alias);
+    case "outcome":
+      return effectiveOutcomeSql(alias);
+    case "truncated":
+      return effectiveTruncatedSql(alias);
+    case "sqlSent":
+      return effectiveSqlSentSql(alias);
+    case "sqlExec":
+      return effectiveSqlExecSql(alias);
+    case "tool":
+      return `COALESCE(${alias}.tool, '')`;
+    default:
+      return null;
+  }
+}
+
+function facetResultFromDomainCounts(facet: string, counts: Map<string, number>): FacetComputeResult {
+  const domain = facetDomain(facet);
+  if (!domain) return { status: "unavailable", reason: "read_failed" };
+  return {
+    status: "ready",
+    values: domain.map((value) => ({ value, count: counts.get(value) ?? 0 }))
+  };
+}
+
+function facetResultFromToolCounts(counts: Map<string, number>): FacetComputeResult {
+  const values = [...counts.keys()];
+  if (!checkToolCardinality(values)) return { status: "unavailable", reason: "cardinality_limit" };
+  return {
+    status: "ready",
+    values: values
+      .map((value) => ({ value, count: counts.get(value) ?? 0 }))
+      .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+  };
+}
+
+function domainCountsFromRows(
+  facet: string,
+  rows: Array<{ value?: string | null; cnt?: number | null }>
+): Map<string, number> {
+  const domain = facetDomain(facet);
+  const counts = new Map<string, number>();
+  for (const value of domain ?? []) counts.set(value, 0);
+  for (const row of rows) {
+    if (row.value == null) continue;
+    counts.set(row.value, (counts.get(row.value) ?? 0) + Number(row.cnt ?? 0));
+  }
+  return counts;
+}
+
+function toolCountsFromRows(rows: Array<{ value?: string | null; cnt?: number | null }>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const value = String(row.value ?? "");
+    counts.set(value, (counts.get(value) ?? 0) + Number(row.cnt ?? 0));
+  }
+  return counts;
+}
+
+// ─── Turns query core (SQL fast path / bounded stream) ──────────────────────
+
+function buildTraceReadBlock(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  asOfIso: string,
+  writeHealthFailures: number | null,
+  token: string,
+  hiddenCounts: TraceReadHiddenCounts | null
+): TraceReadBlock {
+  return {
+    schema_version: 1,
+    readToken: token,
+    filters: filters as Record<string, unknown>,
+    watermark,
+    hiddenCounts,
+    completeness: buildCompleteness(
+      database,
+      filters.since ?? asOfIso,
+      filters.until ?? asOfIso,
+      asOfIso,
+      writeHealthFailures
+    )
+  };
+}
+
+function mapTurnEntry(turn: WindowTurn, p95Ms: number): AnyRow {
+  const callRows = turn.calls.map((call) => call.row);
+  const identity = resolveDisplayedIdentity(callRows, {
+    client: turn.client,
+    questionSummary: turn.questionSummary
+  });
+  const ps = countPrimaryStatuses(
+    turn.calls.map((call) => ({
+      primary_status: call.primaryStatus,
+      outcome: call.outcomeRaw
+    }))
+  );
+  const outcomeSummary = turn.calls.reduce(
+    (acc, call) => {
+      if (call.outcomeRaw === "ok") acc.ok += 1;
+      else if (call.outcomeRaw === "denied") acc.denied += 1;
+      else if (call.outcomeRaw === "error") acc.error += 1;
+      else if (call.outcomeRaw === "budget_stop" || call.primaryStatus === "budget_stopped") acc.budgetStop += 1;
+      return acc;
+    },
+    { ok: 0, denied: 0, error: 0, budgetStop: 0 }
+  );
+  const totalCallDurationMs = turn.calls.reduce((sum, call) => sum + Number(call.row.duration_ms ?? 0), 0);
+  const maxCallDurationMs = turn.calls.reduce((max, call) => Math.max(max, Number(call.row.duration_ms ?? 0)), 0);
+  const slowCallCount = p95Ms > 0
+    ? turn.calls.filter((call) => Number(call.row.duration_ms ?? 0) > p95Ms).length
+    : 0;
+  return {
+    id: turn.id,
+    source: turn.source,
+    inquiryNo: turn.inquiryNo ?? undefined,
+    correlationKey: turn.id,
+    inquiryKind: turn.kind,
+    userId: turn.userId,
+    client: identity.client ?? undefined,
+    reportedClient: identity.reportedClient ?? undefined,
+    reportedClientVersion: identity.reportedClientVersion ?? undefined,
+    sessionId: turn.sessionId ?? undefined,
+    startedAt: turn.startedAt,
+    endedAt: turn.endedAt,
+    businessCallCount: turn.businessCallCount,
+    linkedCallCount: turn.linkedCallCount,
+    questionSummary: identity.questionSummary ?? undefined,
+    ...(turn.source === "reported" ? { questionPreview: turn.questionPreview ?? undefined } : {}),
+    ...(turn.source === "reported" ? { questionSource: turn.questionSource ?? undefined } : {}),
+    confidence: turn.source === "reported" ? "high" : turn.confidence,
+    tools: turn.tools,
+    sources: turn.sources,
+    turnSpanMs: Math.max(0, Date.parse(turn.endedAt) - Date.parse(turn.startedAt)),
+    totalCallDurationMs,
+    maxCallDurationMs,
+    slowCallCount,
+    outcomeSummary,
+    primaryStatusSummary: ps.counts,
+    trace: {
+      schema_version: 1,
+      accessClass: turn.accessClass,
+      questionState: turn.questionState,
+      resultShapes: turn.resultShapes
+    }
+  };
+}
+
+function turnStreamKeysSql(baseSql: string, withCursor: boolean): string {
+  return `SELECT k.id AS id, k.source AS source, k.started_at AS started_at
+            FROM (${baseSql}) AS k
+            ${withCursor ? "WHERE (k.started_at < @cursorTs OR (k.started_at = @cursorTs AND k.id < @cursorId))" : ""}
+           ORDER BY k.started_at DESC, k.id DESC
+           LIMIT @probeLimit`;
+}
+
+type TurnsResultContext = {
+  database: Database.Database;
+  filters: CanonicalFilters;
+  watermark: TraceReadWatermark;
+  scope: EnrichScope;
+  asOfMs: number;
+  asOfIso: string;
+  writeHealthFailures: number | null;
+  inferredRebuild: unknown;
+  reader: ReadonlySecurityReader | null;
+  fresh: boolean;
+};
+
+function buildTurnsResultPayload(
+  ctx: TurnsResultContext,
+  args: {
+    total: number;
+    totalExact: boolean;
+    partialScan: boolean;
+    hasMore: boolean;
+    scannedRows: number;
+    pageTurns: WindowTurn[];
+    hiddenCounts: TraceReadHiddenCounts;
+    kindCounts: { real: number; unreportedQuery: number; sessionVisit: number };
+    reportedCount: number;
+    inferredCount: number;
+    token: string;
+  }
+): AnyRow {
+  const { database, filters, watermark, asOfMs, asOfIso, writeHealthFailures, inferredRebuild, reader } = ctx;
+  const windowHours = parseHoursWindow(typeof filters.hours === "string" ? filters.hours : undefined);
+  const p95Ms = p95LatencyMs(database, windowHours, asOfMs);
+  const entries = args.pageTurns.map((turn) => mapTurnEntry(turn, p95Ms));
+  const totalSince = new Date(asOfMs - windowHours * 3_600_000).toISOString();
+  const slowSince = typeof filters.since === "string" && filters.since ? filters.since : totalSince;
+  const userFilter = typeof filters.user === "string" && filters.user ? filters.user : null;
+  const callCountsCachePath = aggregateCacheDbPath(database);
+  const callCountsCacheKey = callCountsCachePath
+    ? aggregateCacheKey(
+        callCountsCachePath,
+        "turns-call-counts",
+        watermark,
+        canonicalAuditJson({ filters, p95Ms, totalSince, slowSince, userFilter })
+      )
+    : null;
+  let callCounts = ctx.fresh
+    ? undefined
+    : readCachedAggregate<{ totalCallsInWindow: number; slowCallsInFilter: number }>(callCountsCacheKey);
+  if (!callCounts) {
+    callCounts = loadWindowCallCountsFor(database, totalSince, slowSince, p95Ms, userFilter);
+    writeCachedAggregate(callCountsCacheKey, callCounts);
+  }
+  return {
+    total: args.total,
+    totalExact: args.totalExact,
+    partialScan: args.partialScan,
+    hasMore: args.hasMore,
+    scannedRows: args.scannedRows,
+    entries,
+    kindCounts: args.kindCounts,
+    summary: {
+      reportedCount: args.reportedCount,
+      inferredCount: args.inferredCount,
+      reportedShare: args.total > 0 ? args.reportedCount / args.total : 0
+    },
+    referenceLatency: {
+      windowHours,
+      p95Ms,
+      totalCallsInWindow: callCounts.totalCallsInWindow,
+      slowCallsInFilter: callCounts.slowCallsInFilter
+    },
+    projection: projectionStatusSafe(database, reader),
+    inferredRebuild,
+    traceRead: buildTraceReadBlock(
+      database,
+      filters,
+      watermark,
+      asOfIso,
+      writeHealthFailures,
+      args.token,
+      args.hiddenCounts
+    )
+  };
+}
+
+function runTurnsFastPath(
+  ctx: TurnsResultContext,
+  args: { limit: number; offset: number; token: string }
+): AnyRow {
+  const { database, filters, watermark, scope } = ctx;
+  const requestedAccessClass = filters.accessClass;
+  const cachePath = aggregateCacheDbPath(database);
+  const cacheKey = cachePath
+    ? aggregateCacheKey(
+        cachePath,
+        "turns",
+        watermark,
+        canonicalAuditJson({
+          filters,
+          maxCallId: watermark.maxCallId,
+          maxInquiryNo: watermark.maxInquiryNo
+        })
+      )
+    : null;
+  let aggregate = ctx.fresh ? undefined : readCachedAggregate<TurnsFastPathAggregate>(cacheKey);
+  if (!aggregate) {
+    // Single scan for total / kind / source counts and hidden access-class counts.
+    // The access-class filter is applied in JS to mirror buildTurnsUnionSql's
+    // handling of "all", string values and non-string values.
+    const hiddenBuilt = buildTurnsUnionSql(database, filters, watermark, "accessClass");
+    const aggRows = database
+      .prepare(
+        `SELECT k.source AS source, k.kind AS kind, k.access_class AS access_class, COUNT(*) AS cnt
+           FROM (${hiddenBuilt.sql}) AS k
+          GROUP BY k.source, k.kind, k.access_class`
+      )
+      .all(hiddenBuilt.params) as Array<{ source: string; kind: string; access_class: string; cnt: number }>;
+    const hiddenCounts: TraceReadHiddenCounts = { interactive: 0, integration: 0, probe: 0, unclassified: 0 };
+    const kindCounts = { real: 0, unreportedQuery: 0, sessionVisit: 0 };
+    let total = 0;
+    let reportedCount = 0;
+    let inferredCount = 0;
+    for (const row of aggRows) {
+      const cnt = Number(row.cnt ?? 0);
+      const accessKey = row.access_class as keyof TraceReadHiddenCounts;
+      if (accessKey in hiddenCounts) hiddenCounts[accessKey] += cnt;
+      const matchesAccessClass = requestedAccessClass === "all"
+        || (typeof requestedAccessClass === "string" && row.access_class === requestedAccessClass);
+      if (!matchesAccessClass) continue;
+      total += cnt;
+      if (row.kind === "real") kindCounts.real += cnt;
+      else if (row.kind === "unreported_query") kindCounts.unreportedQuery += cnt;
+      else kindCounts.sessionVisit += cnt;
+      if (row.source === "reported") reportedCount += cnt;
+      else inferredCount += cnt;
+    }
+    aggregate = { total, kindCounts, reportedCount, inferredCount, hiddenCounts };
+    writeCachedAggregate(cacheKey, aggregate);
+  }
+  const hiddenCounts: TraceReadHiddenCounts = { ...aggregate.hiddenCounts };
+  const kindCounts = { ...aggregate.kindCounts };
+
+  // The key page only selects `id, source, started_at`; when accessClass is
+  // "all" the outer WHERE has no access-class predicate, so skip the
+  // correlated probeExists evaluation for every turn (buildTurnPage computes
+  // exact accessClass for the <= limit returned turns).
+  const built = buildTurnsUnionSql(database, filters, watermark, undefined, {
+    skipAccessClass: requestedAccessClass === "all"
+  });
+  const keyRows = database
+    .prepare(
+      `SELECT k.id AS id, k.source AS source, k.started_at AS started_at
+         FROM (${built.sql}) AS k ORDER BY k.started_at DESC, k.id DESC LIMIT @limit OFFSET @offset`
+    )
+    .all({ ...built.params, limit: args.limit, offset: args.offset }) as Array<{ id: string; source: "reported" | "inferred" }>;
+  const keys: TurnKey[] = keyRows.map((row) => ({ id: String(row.id), source: row.source }));
+  const { turns: pageTurns } = buildTurnPage(database, keys, watermark, scope);
+
+  return buildTurnsResultPayload(ctx, {
+    total: aggregate.total,
+    totalExact: true,
+    partialScan: false,
+    hasMore: args.offset + pageTurns.length < aggregate.total,
+    scannedRows: 0,
+    pageTurns,
+    hiddenCounts,
+    kindCounts,
+    reportedCount: aggregate.reportedCount,
+    inferredCount: aggregate.inferredCount,
+    token: args.token
+  });
+}
+
+function runTurnsStream(
+  ctx: TurnsResultContext,
+  args: { limit: number; offset: number; token: string }
+): AnyRow {
+  const { database, filters, watermark, scope } = ctx;
+  // Omit the access-class constraint in SQL so hiddenCounts covers every access
+  // class; turnMatchesTraceFilters below still narrows `matched` to the filter.
+  const built = buildTurnsUnionSql(database, filters, watermark, "accessClass");
+  const maxRows = traceStreamMaxScanRows();
+  const maxMs = traceStreamMaxScanMs();
+  const startedAt = performance.now();
+  const batchSize = TRACE_STREAM_BATCH_TURNS;
+  const need = args.offset + args.limit + 1;
+  const callSet = turnCallFilterSet(filters);
+  const matched: WindowTurn[] = [];
+  const hiddenCounts: TraceReadHiddenCounts = { interactive: 0, integration: 0, probe: 0, unclassified: 0 };
+  let scanned = 0;
+  let partialScan = false;
+  let exhausted = false;
+  let cursor: { ts: string; id: string } | null = null;
+
+  while (matched.length < need) {
+    if (scanned >= maxRows || performance.now() - startedAt >= maxMs) {
+      partialScan = true;
+      break;
+    }
+    const remaining = maxRows - scanned;
+    const batchLimit = Math.min(batchSize, remaining);
+    if (batchLimit <= 0) {
+      partialScan = true;
+      break;
+    }
+    const probeLimit = batchLimit + 1;
+    const raw = database
+      .prepare(turnStreamKeysSql(built.sql, cursor !== null))
+      .all({
+        ...built.params,
+        probeLimit,
+        ...(cursor ? { cursorTs: cursor.ts, cursorId: cursor.id } : {})
+      }) as Array<{ id: string; source: "reported" | "inferred"; started_at: string }>;
+    if (raw.length === 0) {
+      exhausted = true;
+      break;
+    }
+    const hasMoreRows = raw.length > batchLimit;
+    const keys = hasMoreRows ? raw.slice(0, batchLimit) : raw;
+    if (keys.length === 0) break;
+    scanned += keys.length;
+    const last = keys[keys.length - 1]!;
+    cursor = { ts: String(last.started_at), id: String(last.id) };
+    const { turns, tablesMap } = buildTurnPage(
+      database,
+      keys.map((row) => ({ id: String(row.id), source: row.source })),
+      watermark,
+      scope
+    );
+    for (const turn of turns) {
+      const legacyFull = turnLegacyFiltersPass(turn, filters, { tablesMap });
+      if (legacyFull && turnMatchesTraceFilters(turn, filters, callSet, "accessClass")) {
+        hiddenCounts[turn.accessClass] += 1;
+      }
+      if (!legacyFull) continue;
+      if (!turnMatchesTraceFilters(turn, filters, callSet)) continue;
+      matched.push(turn);
+    }
+    if (performance.now() - startedAt >= maxMs && matched.length < need) {
+      partialScan = true;
+      break;
+    }
+    if (!hasMoreRows) {
+      exhausted = true;
+      break;
+    }
+    if (matched.length >= need) break;
+  }
+
+  const kindCounts = { real: 0, unreportedQuery: 0, sessionVisit: 0 };
+  let reportedCount = 0;
+  let inferredCount = 0;
+  for (const turn of matched) {
+    if (turn.kind === "real") kindCounts.real += 1;
+    else if (turn.kind === "unreported_query") kindCounts.unreportedQuery += 1;
+    else kindCounts.sessionVisit += 1;
+    if (turn.source === "reported") reportedCount += 1;
+    else inferredCount += 1;
+  }
+  const total = matched.length;
+  const totalExact = exhausted && !partialScan;
+  const hasMore = partialScan ? true : total > args.offset + args.limit;
+  const pageTurns = matched.slice(args.offset, args.offset + args.limit);
+  return buildTurnsResultPayload(ctx, {
+    total,
+    totalExact,
+    partialScan,
+    hasMore,
+    scannedRows: scanned,
+    pageTurns,
+    hiddenCounts,
+    kindCounts,
+    reportedCount,
+    inferredCount,
+    token: args.token
+  });
+}
+
 export type TraceTurnsQueryInput = {
   database: Database.Database;
   reader: ReadonlySecurityReader | null;
@@ -2384,8 +3533,7 @@ export function runTraceTurnsQueryCore(input: TraceTurnsQueryInput): TraceCoreOu
     inferredRebuild,
     limit,
     offset,
-    token,
-    maxRows
+    token
   } = input;
   try {
     const computed = database.transaction(() => {
@@ -2394,162 +3542,25 @@ export function runTraceTurnsQueryCore(input: TraceTurnsQueryInput): TraceCoreOu
         watermark: input.watermark,
         freshSeed
       });
-      assertTraceWindowWithinCap(database, filters, watermark, maxRows);
-      const evaluator = preparedDeliveryEvaluator({
+      const scope: EnrichScope = { reader, liveOperationIds, asOfIso };
+      const ctx: TurnsResultContext = {
         database,
-        reader,
-        operationIds: (database
-          .prepare(
-            `SELECT DISTINCT operation_id FROM access_log
-              WHERE operation_id IS NOT NULL AND id <= ?
-              LIMIT 20000`
-          )
-          .all(watermark.maxCallId) as AnyRow[]).map((row) => String(row.operation_id)),
+        filters,
         watermark,
+        scope,
         asOfMs,
-        liveOperationIds
-      });
-
-      const { turns, tablesMap } = loadTurnsBase(database, filters, watermark, evaluator);
-      const callSet = turnCallFilterSet(filters);
-      const legacyPass = (turn: WindowTurn) => turnLegacyFiltersPass(turn, filters, { tablesMap });
-      const matched = turns.filter(
-        (turn) => legacyPass(turn) && turnMatchesTraceFilters(turn, filters, callSet)
-      );
-
-      const hiddenCounts: TraceReadHiddenCounts = { interactive: 0, integration: 0, probe: 0, unclassified: 0 };
-      for (const turn of turns) {
-        if (!legacyPass(turn)) continue;
-        if (!turnMatchesTraceFilters(turn, filters, callSet, "accessClass")) continue;
-        hiddenCounts[turn.accessClass] += 1;
-      }
-
-      matched.sort((a, b) => {
-        if (a.startedAt < b.startedAt) return 1;
-        if (a.startedAt > b.startedAt) return -1;
-        if (a.id < b.id) return 1;
-        if (a.id > b.id) return -1;
-        return 0;
-      });
-      const total = matched.length;
-      const page = matched.slice(offset, offset + limit);
-
-      const kindCounts = { real: 0, unreportedQuery: 0, sessionVisit: 0 };
-      let reportedCount = 0;
-      let inferredCount = 0;
-      for (const turn of matched) {
-        if (turn.kind === "real") kindCounts.real += 1;
-        else if (turn.kind === "unreported_query") kindCounts.unreportedQuery += 1;
-        else kindCounts.sessionVisit += 1;
-        if (turn.source === "reported") reportedCount += 1;
-        else inferredCount += 1;
-      }
-      const windowHours = parseHoursWindow(typeof filters.hours === "string" ? filters.hours : undefined);
-      const p95Ms = p95LatencyMs(database, windowHours, asOfMs);
-
-      const entries = page.map((turn) => {
-        const callRows = turn.calls.map((call) => call.row);
-        const identity = resolveDisplayedIdentity(callRows, {
-          client: turn.client,
-          questionSummary: turn.questionSummary
-        });
-        const ps = countPrimaryStatuses(
-          turn.calls.map((call) => ({
-            primary_status: call.primaryStatus,
-            outcome: call.outcomeRaw
-          }))
-        );
-        const outcomeSummary = turn.calls.reduce(
-          (acc, call) => {
-            if (call.outcomeRaw === "ok") acc.ok += 1;
-            else if (call.outcomeRaw === "denied") acc.denied += 1;
-            else if (call.outcomeRaw === "error") acc.error += 1;
-            else if (call.outcomeRaw === "budget_stop" || call.primaryStatus === "budget_stopped") acc.budgetStop += 1;
-            return acc;
-          },
-          { ok: 0, denied: 0, error: 0, budgetStop: 0 }
-        );
-        const totalCallDurationMs = turn.calls.reduce((sum, call) => sum + Number(call.row.duration_ms ?? 0), 0);
-        const maxCallDurationMs = turn.calls.reduce((max, call) => Math.max(max, Number(call.row.duration_ms ?? 0)), 0);
-        const slowCallCount = p95Ms > 0
-          ? turn.calls.filter((call) => Number(call.row.duration_ms ?? 0) > p95Ms).length
-          : 0;
-        const entry: AnyRow = {
-          id: turn.id,
-          source: turn.source,
-          inquiryNo: turn.inquiryNo ?? undefined,
-          correlationKey: turn.id,
-          inquiryKind: turn.kind,
-          userId: turn.userId,
-          client: identity.client ?? undefined,
-          reportedClient: identity.reportedClient ?? undefined,
-          reportedClientVersion: identity.reportedClientVersion ?? undefined,
-          sessionId: turn.sessionId ?? undefined,
-          startedAt: turn.startedAt,
-          endedAt: turn.endedAt,
-          businessCallCount: turn.businessCallCount,
-          linkedCallCount: turn.linkedCallCount,
-          questionSummary: identity.questionSummary ?? undefined,
-          ...(turn.source === "reported" ? { questionPreview: turn.questionPreview ?? undefined } : {}),
-          ...(turn.source === "reported" ? { questionSource: turn.questionSource ?? undefined } : {}),
-          confidence: turn.source === "reported" ? "high" : turn.confidence,
-          tools: turn.tools,
-          sources: turn.sources,
-          turnSpanMs: Math.max(0, Date.parse(turn.endedAt) - Date.parse(turn.startedAt)),
-          totalCallDurationMs,
-          maxCallDurationMs,
-          slowCallCount,
-          outcomeSummary,
-          primaryStatusSummary: ps.counts,
-          trace: {
-            schema_version: 1,
-            accessClass: turn.accessClass,
-            questionState: turn.questionState,
-            resultShapes: turn.resultShapes
-          }
-        };
-        return entry;
-      });
-
-      const totalSince = new Date(asOfMs - windowHours * 3_600_000).toISOString();
-      const slowSince = typeof filters.since === "string" && filters.since ? filters.since : totalSince;
-      const userFilter = typeof filters.user === "string" && filters.user ? filters.user : null;
-      const callCounts = loadWindowCallCountsFor(database, totalSince, slowSince, p95Ms, userFilter);
-
-      const traceRead: TraceReadBlock = {
-        schema_version: 1,
-        readToken: token,
-        filters: filters as Record<string, unknown>,
-        watermark,
-        hiddenCounts,
-        completeness: buildCompleteness(
-          database,
-          filters.since ?? asOfIso,
-          filters.until ?? asOfIso,
-          asOfIso,
-          writeHealthFailures
-        )
-      };
-
-      return {
-        total,
-        entries,
-        kindCounts,
-        summary: {
-          reportedCount,
-          inferredCount,
-          reportedShare: total > 0 ? reportedCount / total : 0
-        },
-        referenceLatency: {
-          windowHours,
-          p95Ms,
-          totalCallsInWindow: callCounts.totalCallsInWindow,
-          slowCallsInFilter: callCounts.slowCallsInFilter
-        },
-        projection: projectionStatusSafe(database, reader),
+        asOfIso,
+        writeHealthFailures,
         inferredRebuild,
-        traceRead
+        reader,
+        fresh
       };
+      const hasDerivedFilter = Boolean(
+        (typeof filters.shape === "string" && filters.shape)
+        || (typeof filters.deliveryState === "string" && filters.deliveryState)
+      );
+      if (hasDerivedFilter) return runTurnsStream(ctx, { limit, offset, token });
+      return runTurnsFastPath(ctx, { limit, offset, token });
     })();
     return { kind: "ok", data: computed };
   } catch (error) {
@@ -2557,10 +3568,315 @@ export function runTraceTurnsQueryCore(input: TraceTurnsQueryInput): TraceCoreOu
   }
 }
 
+// ─── Calls query core (SQL fast path / bounded stream) ──────────────────────
+
 export type TraceCallsQueryInput = TraceTurnsQueryInput & {
   wantsStep: boolean;
   stepEventId: number | null;
 };
+
+type CallsResultContext = {
+  database: Database.Database;
+  filters: CanonicalFilters;
+  watermark: TraceReadWatermark;
+  scope: EnrichScope;
+  asOfIso: string;
+  writeHealthFailures: number | null;
+  reader: ReadonlySecurityReader | null;
+  token: string;
+  fresh: boolean;
+};
+
+function callsTraceRead(ctx: CallsResultContext): TraceReadBlock {
+  return buildTraceReadBlock(
+    ctx.database,
+    ctx.filters,
+    ctx.watermark,
+    ctx.asOfIso,
+    ctx.writeHealthFailures,
+    ctx.token,
+    null
+  );
+}
+
+function mapCallsPage(
+  database: Database.Database,
+  lites: CallLite[],
+  rows: AnyRow[],
+  asOfIso: string
+): AnyRow[] {
+  return lites.map((lite, index) => {
+    const entry = mapLegacyCallEntry(database, rows[index]!);
+    entry.trace = buildCallSummaryTrace(lite, asOfIso);
+    return entry;
+  });
+}
+
+function mergeCallsWithAuthFailures(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  callEntries: AnyRow[],
+  limit: number,
+  offset: number
+): { authFailureCount: number; entries: AnyRow[] } {
+  const includeAuthFailures = filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
+  const auth = includeAuthFailures
+    ? loadAuthFailuresPaged(database, filters, watermark, limit, offset)
+    : { count: 0, entries: [] };
+  const merged = [...callEntries, ...auth.entries].sort((a, b) =>
+    a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
+  );
+  return { authFailureCount: auth.count, entries: merged };
+}
+
+function runCallsStep(
+  ctx: CallsResultContext,
+  stepEventId: number | null
+): AnyRow {
+  const { database, filters, watermark, scope, asOfIso, reader } = ctx;
+  const notFound = () => Object.assign(new Error("record_not_found"), { __traceNotFound: true });
+  if (stepEventId == null || !Number.isFinite(stepEventId)) throw notFound();
+  const bag = emptyJoinBag();
+  const where = buildCallsWhere(database, filters, watermark, undefined, bag);
+  where.conditions.push("access_log.id = @stepEventId");
+  where.params.stepEventId = stepEventId;
+  const row = database
+    .prepare(
+      `SELECT ${qualifiedAccessLogProjection(database)} FROM ${callsFromSql(bag)}
+        WHERE ${where.conditions.join(" AND ")} LIMIT 1`
+    )
+    .get(where.params) as AnyRow | undefined;
+  if (!row) throw notFound();
+  const enriched = enrichCallRows(database, [row], watermark, scope, filters);
+  if (enriched.lites.length === 0) throw notFound();
+  const lite = enriched.lites[0]!;
+  const matchedRow = enriched.rows[0]!;
+  const entry = mapLegacyCallEntry(database, matchedRow);
+  entry.trace = {
+    ...buildCallSummaryTrace(lite, asOfIso),
+    step: buildStepDTO(matchedRow, lite, asOfIso)
+  };
+  return {
+    total: 1,
+    entries: [entry],
+    authFailureCount: 0,
+    projection: projectionStatusSafe(database, reader),
+    summary: summarizeCalls([], 0),
+    traceRead: callsTraceRead(ctx)
+  };
+}
+
+function matchCallsRows(
+  database: Database.Database,
+  rows: AnyRow[],
+  watermark: TraceReadWatermark,
+  scope: EnrichScope,
+  filters: CanonicalFilters
+): { lites: CallLite[]; rows: AnyRow[] } {
+  const enriched = enrichCallRows(database, rows, watermark, scope, filters);
+  return { lites: enriched.lites, rows: enriched.rows };
+}
+
+function runCallsFastPath(
+  ctx: CallsResultContext,
+  args: { limit: number; offset: number }
+): AnyRow {
+  const { database, filters, watermark, scope, asOfIso, reader } = ctx;
+  const bag = emptyJoinBag();
+  const where = buildCallsWhere(database, filters, watermark, undefined, bag);
+  const fromSql = callsFromSql(bag);
+  const baseCond = where.conditions.join(" AND ");
+  const projection = qualifiedAccessLogProjection(database);
+  const cachePath = aggregateCacheDbPath(database);
+  const cacheKey = cachePath
+    ? aggregateCacheKey(
+        cachePath,
+        "calls",
+        watermark,
+        canonicalAuditJson({ fromSql, conditions: where.conditions, params: where.params })
+      )
+    : null;
+  let aggregate = ctx.fresh ? undefined : readCachedAggregate<CallsFastPathAggregate>(cacheKey);
+  if (!aggregate) {
+    // The summary aggregate already computes COUNT(*) over the same window;
+    // reuse its total instead of scanning the full window a second time.
+    aggregate = summarizeCallsSql(database, fromSql, where.conditions, where.params);
+    writeCachedAggregate(cacheKey, aggregate);
+  }
+  const rawTotal = aggregate.total;
+  const summary: AnyRow = {
+    ...aggregate.summary,
+    primaryStatus: { ...(aggregate.summary.primaryStatus ?? {}) },
+    legacyOutcome: { ...(aggregate.summary.legacyOutcome ?? {}) }
+  };
+
+  const pageLites: CallLite[] = [];
+  const pageRows: AnyRow[] = [];
+  let dropped = 0;
+  let firstBatch = true;
+  let cursor: { ts: string; id: number } | null = null;
+  while (pageLites.length < args.limit) {
+    const fetchLimit = args.limit - pageLites.length;
+    let rows: AnyRow[];
+    if (firstBatch) {
+      firstBatch = false;
+      rows = database
+        .prepare(
+          `SELECT ${projection} FROM ${fromSql} WHERE ${baseCond}
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @fetchLimit OFFSET @offset`
+        )
+        .all({ ...where.params, fetchLimit, offset: args.offset }) as AnyRow[];
+      if (rows.length === 0) break;
+    } else {
+      if (!cursor) break;
+      const keyCond = "(access_log.ts < @cursorTs OR (access_log.ts = @cursorTs AND access_log.id < @cursorId))";
+      rows = database
+        .prepare(
+          `SELECT ${projection} FROM ${fromSql} WHERE ${baseCond} AND ${keyCond}
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @fetchLimit`
+        )
+        .all({ ...where.params, fetchLimit, cursorTs: cursor.ts, cursorId: cursor.id }) as AnyRow[];
+      if (rows.length === 0) break;
+    }
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    const matched = matchCallsRows(database, rows, watermark, scope, filters);
+    dropped += rows.length - matched.lites.length;
+    for (let index = 0; index < matched.lites.length && pageLites.length < args.limit; index += 1) {
+      pageLites.push(matched.lites[index]!);
+      pageRows.push(matched.rows[index]!);
+    }
+    if (rows.length < fetchLimit) break;
+  }
+  const total = Math.max(0, rawTotal - dropped);
+  const callEntries = mapCallsPage(database, pageLites, pageRows, asOfIso);
+  const { authFailureCount, entries } = mergeCallsWithAuthFailures(
+    database,
+    filters,
+    watermark,
+    callEntries,
+    args.limit,
+    args.offset
+  );
+  return {
+    total,
+    totalExact: true,
+    partialScan: false,
+    hasMore: args.offset + pageLites.length < total,
+    entries,
+    authFailureCount,
+    projection: projectionStatusSafe(database, reader),
+    summary,
+    traceRead: callsTraceRead(ctx)
+  };
+}
+
+function runCallsStream(
+  ctx: CallsResultContext,
+  args: { limit: number; offset: number }
+): AnyRow {
+  const { database, filters, watermark, scope, asOfIso, reader } = ctx;
+  const bag = emptyJoinBag();
+  const where = buildCallsWhere(database, filters, watermark, undefined, bag);
+  const fromSql = callsFromSql(bag);
+  const baseCond = where.conditions.join(" AND ");
+  const projection = qualifiedAccessLogProjection(database);
+  const maxRows = traceStreamMaxScanRows();
+  const maxMs = traceStreamMaxScanMs();
+  const startedAt = performance.now();
+  const batchSize = TRACE_STREAM_BATCH_CALLS;
+  const need = args.offset + args.limit + 1;
+  const matchedLites: CallLite[] = [];
+  const matchedRows: AnyRow[] = [];
+  let scanned = 0;
+  let partialScan = false;
+  let exhausted = false;
+  let cursor: { ts: string; id: number } | null = null;
+
+  while (matchedLites.length < need) {
+    if (scanned >= maxRows || performance.now() - startedAt >= maxMs) {
+      partialScan = true;
+      break;
+    }
+    const remaining = maxRows - scanned;
+    const batchLimit = Math.min(batchSize, remaining);
+    if (batchLimit <= 0) {
+      partialScan = true;
+      break;
+    }
+    const probeLimit = batchLimit + 1;
+    let raw: AnyRow[];
+    if (cursor === null) {
+      raw = database
+        .prepare(
+          `SELECT ${projection} FROM ${fromSql} WHERE ${baseCond}
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @probeLimit`
+        )
+        .all({ ...where.params, probeLimit }) as AnyRow[];
+    } else {
+      const keyCond = "(access_log.ts < @cursorTs OR (access_log.ts = @cursorTs AND access_log.id < @cursorId))";
+      raw = database
+        .prepare(
+          `SELECT ${projection} FROM ${fromSql} WHERE ${baseCond} AND ${keyCond}
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @probeLimit`
+        )
+        .all({ ...where.params, probeLimit, cursorTs: cursor.ts, cursorId: cursor.id }) as AnyRow[];
+    }
+    if (raw.length === 0) {
+      exhausted = true;
+      break;
+    }
+    const hasMoreRows = raw.length > batchLimit;
+    const rows = hasMoreRows ? raw.slice(0, batchLimit) : raw;
+    if (rows.length === 0) break;
+    scanned += rows.length;
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    const matched = matchCallsRows(database, rows, watermark, scope, filters);
+    for (let index = 0; index < matched.lites.length; index += 1) {
+      matchedLites.push(matched.lites[index]!);
+      matchedRows.push(matched.rows[index]!);
+    }
+    if (performance.now() - startedAt >= maxMs && matchedLites.length < need) {
+      partialScan = true;
+      break;
+    }
+    if (!hasMoreRows) {
+      exhausted = true;
+      break;
+    }
+    if (matchedLites.length >= need) break;
+  }
+
+  const total = matchedLites.length;
+  const totalExact = exhausted && !partialScan;
+  const hasMore = partialScan ? true : total > args.offset + args.limit;
+  const pageStart = Math.min(args.offset, matchedLites.length);
+  const pageLites = matchedLites.slice(pageStart, pageStart + args.limit);
+  const pageRows = matchedRows.slice(pageStart, pageStart + args.limit);
+  const callEntries = mapCallsPage(database, pageLites, pageRows, asOfIso);
+  const { authFailureCount, entries } = mergeCallsWithAuthFailures(
+    database,
+    filters,
+    watermark,
+    callEntries,
+    args.limit,
+    args.offset
+  );
+  return {
+    total,
+    totalExact,
+    partialScan,
+    hasMore,
+    scannedRows: scanned,
+    entries,
+    authFailureCount,
+    projection: projectionStatusSafe(database, reader),
+    summary: summarizeCalls(matchedLites),
+    traceRead: callsTraceRead(ctx)
+  };
+}
 
 export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOutcome {
   const {
@@ -2570,15 +3886,13 @@ export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOu
     fresh,
     freshSeed,
     liveOperationIds,
-    asOfMs,
     asOfIso,
     writeHealthFailures,
     limit,
     offset,
     token,
     wantsStep,
-    stepEventId,
-    maxRows
+    stepEventId
   } = input;
   try {
     const computed = database.transaction(() => {
@@ -2587,106 +3901,29 @@ export function runTraceCallsQueryCore(input: TraceCallsQueryInput): TraceCoreOu
         watermark: input.watermark,
         freshSeed
       });
-      assertTraceWindowWithinCap(database, filters, watermark, maxRows);
-      const rawRows = loadCallRows(database, filters, watermark);
-      const attributionRows = attachInquiryAttribution(database, rawRows);
-      const { lites, rows } = prepareCallLites(database, attributionRows, watermark, {
-        reader,
-        liveOperationIds,
-        asOfIso
-      });
-
-      const matchedLites: CallLite[] = [];
-      const matchedRows: AnyRow[] = [];
-      for (let index = 0; index < lites.length; index += 1) {
-        const lite = lites[index]!;
-        if (!callMatchesTraceFilters(lite, filters)) continue;
-        matchedLites.push(lite);
-        matchedRows.push(rows[index]!);
-      }
-
-      const total = matchedLites.length;
-      if (wantsStep) {
-        const targetId = stepEventId ?? -1;
-        const targetIndex = matchedLites.findIndex((lite) => lite.id === targetId);
-        if (targetIndex < 0) {
-          throw Object.assign(new Error("record_not_found"), { __traceNotFound: true });
-        }
-        const lite = matchedLites[targetIndex]!;
-        const row = matchedRows[targetIndex]!;
-        const entry = mapLegacyCallEntry(database, row);
-        entry.trace = {
-          ...buildCallSummaryTrace(lite, asOfIso),
-          step: buildStepDTO(row, lite, asOfIso)
-        };
-        const traceRead: TraceReadBlock = {
-          schema_version: 1,
-          readToken: token,
-          filters: filters as Record<string, unknown>,
-          watermark,
-          hiddenCounts: null,
-          completeness: buildCompleteness(
-            database,
-            filters.since ?? asOfIso,
-            filters.until ?? asOfIso,
-            asOfIso,
-            writeHealthFailures
-          )
-        };
-        return {
-          total: 1,
-          entries: [entry],
-          authFailureCount: 0,
-          projection: projectionStatusSafe(database, reader),
-          summary: summarizeCalls([], 0),
-          traceRead
-        };
-      }
-
-      const pageLites = matchedLites.slice(offset, offset + limit);
-      const pageRows = matchedRows.slice(offset, offset + limit);
-      const callEntries = pageLites.map((lite, index) => {
-        const entry = mapLegacyCallEntry(database, pageRows[index]!);
-        entry.trace = buildCallSummaryTrace(lite, asOfIso);
-        return entry;
-      });
-
-      const includeAuthFailures = filters.includeAuthFailures !== "0" && filters.includeAuthFailures !== "false";
-      const authFailures = includeAuthFailures ? loadAuthFailures(database, filters, watermark) : [];
-      const authFailureEntries = authFailures.slice(offset, offset + limit);
-      const merged = [...callEntries, ...authFailureEntries].sort((a, b) =>
-        a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1
-      );
-
-      const traceRead: TraceReadBlock = {
-        schema_version: 1,
-        readToken: token,
-        filters: filters as Record<string, unknown>,
+      const ctx: CallsResultContext = {
+        database,
+        filters,
         watermark,
-        hiddenCounts: null,
-        completeness: buildCompleteness(
-          database,
-          filters.since ?? asOfIso,
-          filters.until ?? asOfIso,
-          asOfIso,
-          writeHealthFailures
-        )
+        scope: { reader, liveOperationIds, asOfIso },
+        asOfIso,
+        writeHealthFailures,
+        reader,
+        token,
+        fresh
       };
-
-      return {
-        total,
-        entries: merged,
-        authFailureCount: authFailures.length,
-        projection: projectionStatusSafe(database, reader),
-        summary: summarizeCalls(matchedLites),
-        traceRead
-      };
+      if (wantsStep) return runCallsStep(ctx, stepEventId);
+      const hasDeliveryStateFilter = typeof filters.deliveryState === "string" && filters.deliveryState;
+      if (hasDeliveryStateFilter) return runCallsStream(ctx, { limit, offset });
+      return runCallsFastPath(ctx, { limit, offset });
     })();
     return { kind: "ok", data: computed };
   } catch (error) {
     return mapCoreError(error);
   }
 }
+
+// ─── Facets query core (SQL GROUP BY + bounded derived dimension) ───────────
 
 export type TraceFacetsQueryInput = {
   database: Database.Database;
@@ -2701,8 +3938,250 @@ export type TraceFacetsQueryInput = {
   maxRows?: number;
 };
 
+function runCallsFacetSql(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  facet: string
+): FacetComputeResult {
+  const bag = emptyJoinBag();
+  const where = buildCallsWhere(database, filters, watermark, facet, bag);
+  let expr: string | null;
+  if (facet === "questionState") expr = callQuestionStateSql(database, "access_log", bag);
+  else expr = facetValueSql(facet, "access_log");
+  if (!expr) return { status: "unavailable", reason: "read_failed" };
+  const fromSql = callsFromSql(bag);
+  const rows = database
+    .prepare(
+      `SELECT ${expr} AS value, COUNT(*) AS cnt
+         FROM ${fromSql} WHERE ${where.conditions.join(" AND ")} GROUP BY 1`
+    )
+    .all(where.params) as Array<{ value?: string | null; cnt?: number | null }>;
+  if (facet === "tool") return facetResultFromToolCounts(toolCountsFromRows(rows));
+  return facetResultFromDomainCounts(facet, domainCountsFromRows(facet, rows));
+}
+
+function accumulateCallFacetCounts(counts: Map<string, number>, lites: CallLite[], facet: string): void {
+  for (const lite of lites) {
+    let value: string;
+    if (facet === "accessClass") value = lite.accessClass;
+    else if (facet === "questionState") value = lite.questionState;
+    else if (facet === "outcome") value = lite.effectiveOutcome;
+    else if (facet === "truncated") value = lite.truncated;
+    else if (facet === "sqlSent") value = lite.sqlSentEffective;
+    else if (facet === "sqlExec") value = lite.sqlExecEffective;
+    else if (facet === "tool") value = lite.tool;
+    else value = lite.deliveryState;
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+}
+
+function runCallsFacetStream(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  facet: string,
+  scope: EnrichScope,
+  deadline: number
+): FacetComputeResult {
+  const bag = emptyJoinBag();
+  const where = buildCallsWhere(database, filters, watermark, facet, bag);
+  const fromSql = callsFromSql(bag);
+  const baseCond = where.conditions.join(" AND ");
+  const projection = qualifiedAccessLogProjection(database);
+  const maxRows = traceFacetMaxScanRows();
+  const batchSize = TRACE_STREAM_BATCH_CALLS;
+  const counts = new Map<string, number>();
+  const domain = facetDomain(facet);
+  if (facet !== "tool" && !domain) return { status: "unavailable", reason: "read_failed" };
+  if (domain) for (const value of domain) counts.set(value, 0);
+  let scanned = 0;
+  let cursor: { ts: string; id: number } | null = null;
+  while (true) {
+    if (performance.now() > deadline) return { status: "unavailable", reason: "timeout" };
+    const remaining = maxRows - scanned;
+    if (remaining <= 0) return { status: "unavailable", reason: "budget_exceeded" };
+    const batchLimit = Math.min(batchSize, remaining);
+    const probeLimit = batchLimit + 1;
+    let raw: AnyRow[];
+    if (cursor === null) {
+      raw = database
+        .prepare(
+          `SELECT ${projection} FROM ${fromSql} WHERE ${baseCond}
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @probeLimit`
+        )
+        .all({ ...where.params, probeLimit }) as AnyRow[];
+    } else {
+      const keyCond = "(access_log.ts < @cursorTs OR (access_log.ts = @cursorTs AND access_log.id < @cursorId))";
+      raw = database
+        .prepare(
+          `SELECT ${projection} FROM ${fromSql} WHERE ${baseCond} AND ${keyCond}
+            ORDER BY access_log.ts DESC, access_log.id DESC LIMIT @probeLimit`
+        )
+        .all({ ...where.params, probeLimit, cursorTs: cursor.ts, cursorId: cursor.id }) as AnyRow[];
+    }
+    if (raw.length === 0) break;
+    const hasMoreRows = raw.length > batchLimit;
+    const rows = hasMoreRows ? raw.slice(0, batchLimit) : raw;
+    if (rows.length === 0) break;
+    scanned += rows.length;
+    const last = rows[rows.length - 1]!;
+    cursor = { ts: String(last.ts), id: Number(last.id) };
+    const enriched = enrichCallRows(database, rows, watermark, scope, filters, facet);
+    accumulateCallFacetCounts(counts, enriched.lites, facet);
+    if (performance.now() > deadline) return { status: "unavailable", reason: "timeout" };
+    if (!hasMoreRows) break;
+    if (scanned >= maxRows) return { status: "unavailable", reason: "budget_exceeded" };
+  }
+  if (facet === "tool") return facetResultFromToolCounts(counts);
+  return facetResultFromDomainCounts(facet, counts);
+}
+
+function accumulateTurnFacetCounts(
+  counts: Map<string, number>,
+  turns: WindowTurn[],
+  callSet: CallFilterSet,
+  facet: string
+): void {
+  const domain = facetDomain(facet);
+  for (const turn of turns) {
+    if (facet === "accessClass") {
+      counts.set(turn.accessClass, (counts.get(turn.accessClass) ?? 0) + 1);
+      continue;
+    }
+    if (facet === "questionState") {
+      counts.set(turn.questionState, (counts.get(turn.questionState) ?? 0) + 1);
+      continue;
+    }
+    if (domain) {
+      const seen = new Set<string>();
+      for (const call of turn.calls) {
+        if (!callMatchesFilters(call, callSet, facet)) continue;
+        const value = facet === "outcome" ? call.effectiveOutcome
+          : facet === "truncated" ? call.truncated
+            : facet === "sqlSent" ? call.sqlSentEffective
+              : facet === "sqlExec" ? call.sqlExecEffective
+                : call.deliveryState;
+        seen.add(value);
+      }
+      for (const value of seen) counts.set(value, (counts.get(value) ?? 0) + 1);
+      continue;
+    }
+    if (facet === "tool") {
+      const seen = new Set<string>();
+      for (const call of turn.calls) {
+        if (!callMatchesFilters(call, callSet, "tool")) continue;
+        seen.add(call.tool);
+      }
+      for (const value of seen) counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+  }
+}
+
+function runTurnsFacetSql(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  facet: string
+): FacetComputeResult {
+  const built = buildTurnsUnionSql(database, filters, watermark, facet);
+  if (facet === "accessClass" || facet === "questionState") {
+    const column = facet === "accessClass" ? "access_class" : "question_state";
+    const rows = database
+      .prepare(
+        `SELECT k.${column} AS value, COUNT(*) AS cnt
+           FROM (${built.sql}) AS k GROUP BY k.${column}`
+      )
+      .all(built.params) as Array<{ value?: string | null; cnt?: number | null }>;
+    return facetResultFromDomainCounts(facet, domainCountsFromRows(facet, rows));
+  }
+  const valueExpr = facet === "tool" ? "COALESCE(al.tool, '')" : facetValueSql(facet, "al");
+  if (!valueExpr) return { status: "unavailable", reason: "read_failed" };
+  const params = { ...built.params };
+  const callSet = turnCallFilterSet(filters);
+  delete callSet.deliveryState;
+  if ((CALL_FILTER_KEYS as readonly string[]).includes(facet)) {
+    delete (callSet as Record<string, unknown>)[facet];
+  }
+  const otherConds = buildCallFilterConditions("al", callSet, params, "fc");
+  const reportedWhere = ["bt.source = 'reported'", ...otherConds].join(" AND ");
+  const inferredWhere = ["bt.source = 'inferred'", ...otherConds].join(" AND ");
+  const query = `SELECT f.value AS value, COUNT(*) AS cnt FROM (
+    SELECT DISTINCT bt.id AS turn_id, ${valueExpr} AS value
+      FROM (${built.sql}) AS bt
+      JOIN access_log al ON al.lucy_turn_id = bt.id AND al.id <= @maxCallId
+     WHERE ${reportedWhere}
+    UNION ALL
+    SELECT DISTINCT bt.id AS turn_id, ${valueExpr} AS value
+      FROM (${built.sql}) AS bt
+      JOIN inferred_turn_access_logs ital ON ital.inferred_turn_id = bt.id
+      JOIN access_log al ON al.id = ital.access_log_id AND al.id <= @maxCallId
+     WHERE ${inferredWhere}
+  ) AS f GROUP BY f.value`;
+  const rows = database.prepare(query).all(params) as Array<{ value?: string | null; cnt?: number | null }>;
+  if (facet === "tool") return facetResultFromToolCounts(toolCountsFromRows(rows));
+  return facetResultFromDomainCounts(facet, domainCountsFromRows(facet, rows));
+}
+
+function runTurnsFacetStream(
+  database: Database.Database,
+  filters: CanonicalFilters,
+  watermark: TraceReadWatermark,
+  facet: string,
+  scope: EnrichScope,
+  deadline: number
+): FacetComputeResult {
+  const built = buildTurnsUnionSql(database, filters, watermark, facet);
+  const maxRows = traceFacetMaxScanRows();
+  const batchSize = TRACE_STREAM_BATCH_TURNS;
+  const counts = new Map<string, number>();
+  const domain = facetDomain(facet);
+  if (facet !== "tool" && !domain) return { status: "unavailable", reason: "read_failed" };
+  if (domain) for (const value of domain) counts.set(value, 0);
+  const callSet = turnCallFilterSet(filters);
+  let scanned = 0;
+  let cursor: { ts: string; id: string } | null = null;
+  while (true) {
+    if (performance.now() > deadline) return { status: "unavailable", reason: "timeout" };
+    const remaining = maxRows - scanned;
+    if (remaining <= 0) return { status: "unavailable", reason: "budget_exceeded" };
+    const batchLimit = Math.min(batchSize, remaining);
+    const probeLimit = batchLimit + 1;
+    const raw = database
+      .prepare(turnStreamKeysSql(built.sql, cursor !== null))
+      .all({
+        ...built.params,
+        probeLimit,
+        ...(cursor ? { cursorTs: cursor.ts, cursorId: cursor.id } : {})
+      }) as Array<{ id: string; source: "reported" | "inferred"; started_at: string }>;
+    if (raw.length === 0) break;
+    const hasMoreRows = raw.length > batchLimit;
+    const keys = hasMoreRows ? raw.slice(0, batchLimit) : raw;
+    if (keys.length === 0) break;
+    scanned += keys.length;
+    const last = keys[keys.length - 1]!;
+    cursor = { ts: String(last.started_at), id: String(last.id) };
+    const { turns, tablesMap } = buildTurnPage(
+      database,
+      keys.map((row) => ({ id: String(row.id), source: row.source })),
+      watermark,
+      scope
+    );
+    const legacyPass = (turn: WindowTurn) => turnLegacyFiltersPass(turn, filters, { tablesMap, omit: facet });
+    const base = turns.filter(
+      (turn) => legacyPass(turn) && turnMatchesTraceFilters(turn, filters, callSet, facet)
+    );
+    accumulateTurnFacetCounts(counts, base, callSet, facet);
+    if (performance.now() > deadline) return { status: "unavailable", reason: "timeout" };
+    if (!hasMoreRows) break;
+    if (scanned >= maxRows) return { status: "unavailable", reason: "budget_exceeded" };
+  }
+  if (facet === "tool") return facetResultFromToolCounts(counts);
+  return facetResultFromDomainCounts(facet, counts);
+}
+
 export function runTraceFacetsQueryCore(input: TraceFacetsQueryInput): TraceCoreOutcome {
-  const { database, reader, view, facet, filters, watermark, liveOperationIds, asOfMs, asOfIso, maxRows } = input;
+  const { database, reader, view, facet, filters, watermark, liveOperationIds, asOfIso } = input;
   const deadline = performance.now() + TRACE_FACET_BUDGET_MS;
   try {
     const result = database.transaction((): FacetComputeResult => {
@@ -2710,34 +4189,22 @@ export function runTraceFacetsQueryCore(input: TraceFacetsQueryInput): TraceCore
       if (currentGeneration !== watermark.membershipGeneration) {
         throw Object.assign(new Error("generation_changed"), { __traceConflict: true });
       }
-      assertTraceWindowWithinCap(database, filters, watermark, maxRows);
+      const scope: EnrichScope = { reader, liveOperationIds, asOfIso };
       if (view === "turns") {
-        const evaluator = preparedDeliveryEvaluator({
-          database,
-          reader,
-          operationIds: (database
-            .prepare(
-              `SELECT DISTINCT operation_id FROM access_log
-                WHERE operation_id IS NOT NULL AND id <= ? LIMIT 20000`
-            )
-            .all(watermark.maxCallId) as AnyRow[]).map((row) => String(row.operation_id)),
-          watermark,
-          asOfMs,
-          liveOperationIds
-        });
-        const { turns, tablesMap } = loadTurnsBase(database, filters, watermark, evaluator);
-        const legacyPass = (turn: WindowTurn) => turnLegacyFiltersPass(turn, filters, { tablesMap, omit: facet });
-        return countFacetFromTurns(turns, filters, facet, legacyPass, deadline);
+        const hasDerivedFilter = Boolean(
+          (typeof filters.shape === "string" && filters.shape)
+          || (typeof filters.deliveryState === "string" && filters.deliveryState)
+        );
+        if (facet !== "deliveryState" && !hasDerivedFilter) {
+          return runTurnsFacetSql(database, filters, watermark, facet);
+        }
+        return runTurnsFacetStream(database, filters, watermark, facet, scope, deadline);
       }
-      const rawRows = loadCallRows(database, filters, watermark, facet);
-      const attributionRows = attachInquiryAttribution(database, rawRows);
-      const { lites } = prepareCallLites(database, attributionRows, watermark, {
-        reader,
-        liveOperationIds,
-        asOfIso
-      });
-      const filtered = lites.filter((lite) => callMatchesTraceFilters(lite, filters, facet));
-      return countFacetFromCalls(filtered, filters, facet, deadline);
+      const hasDeliveryFilter = typeof filters.deliveryState === "string" && filters.deliveryState;
+      if (facet !== "deliveryState" && !hasDeliveryFilter) {
+        return runCallsFacetSql(database, filters, watermark, facet);
+      }
+      return runCallsFacetStream(database, filters, watermark, facet, scope, deadline);
     })();
     return { kind: "ok", data: result };
   } catch (error) {

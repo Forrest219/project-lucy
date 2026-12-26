@@ -179,6 +179,40 @@ def plan(version, commit, revision):
                 releaseTags=[f"lucy-k8s-integration-{revision}", revision])
 
 
+def fingerprint(receipt):
+    return hashlib.sha256(json.dumps(receipt, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def impact(p, base):
+    """Conservative advice only. Never substitutes the requested build identity."""
+    ledger = ROOT / "docs/releases" / ("v" + p["version"] + ".json")
+    pub = read(ledger).get("customerPublication", {}) if ledger.exists() else {}
+    base = base or pub.get("productCommit")
+    require(re.fullmatch(r"[a-f0-9]{40}", base or ""), "--base requires the published full SHA")
+    require(output("git", "rev-parse", "--verify", base+"^{commit}") == base, "unknown baseline")
+    subprocess.run(["git", "merge-base", "--is-ancestor", base, p["commit"]], cwd=ROOT, check=True)
+    # No rename folding or quoted path parsing. Treat deletes, moves out of scope,
+    # unknown files and all customer-facing content as build-affecting.
+    raw = subprocess.check_output(["git", "diff", "--no-renames", "--ignore-submodules=none",
+                                   "--name-only", "-z", base, p["commit"], "--"], cwd=ROOT)
+    paths = [os.fsdecode(x) for x in raw.split(b"\0") if x]
+    def advisory_only(path):
+        return (path == "docs/README.md" or path.startswith((".github/workflows/", "docs/releases/", "docs/plans/",
+                                 "docs/specs/", "docs/governance/", "webui/docs/",
+                                 "docs/reviews/", "docs/backlog/", "docs/qa/"))
+                or (path.startswith(("scripts/gates/", "webui/server/__tests__/"))
+                    and path.endswith((".test.mjs", ".test.ts"))))
+    material = [x for x in paths if not advisory_only(x)]
+    reviewed = None
+    if base == pub.get("productCommit") and pub.get("productionReady") is False:
+        receipt = {k: pub[k] for k in ("revision", "productCommit", "assets", "productionReady")}
+        reviewed = dict(revision=pub["revision"], fingerprint=fingerprint(receipt))
+    return dict(publication=reviewed, base=base, requested=p["commit"], changed=paths, reviewRequired=material,
+                existingRelease="L0" if not material else None,
+                requestedPackage="L1" if base == p["commit"] else "L2",
+                sameCommit=base == p["commit"], authorization=False, productionReady=False)
+
+
 def current_packaging_commit(version, product_commit):
     return resolve_source_identity(version=version, product_commit=product_commit)["packagingCommit"]
 
@@ -446,16 +480,20 @@ def verify(p, out, r):
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("step", choices=["plan", "preflight", "build", "import", "package", "verify"])
+    parser.add_argument("step", choices=["plan", "impact", "preflight", "build", "import", "package", "verify"])
     parser.add_argument("version")
     parser.add_argument("commit")
     parser.add_argument("revision")
+    parser.add_argument("--base", help="impact only: full SHA of the existing product image")
     parser.add_argument("--reuse", metavar="IMAGE_REVISION")
     parser.add_argument("--confirm", metavar="STEP:FULL_SHA:REVISION")
     parser.add_argument("--image", metavar="ghcr.io/REPO@sha256:DIGEST", help="import only")
     parser.add_argument("--evidence", metavar="DIR", help="import only: downloaded CI evidence directory")
     parser.add_argument("--ci-run", metavar="RUN_ID", help="import only: workflow run that built the image")
     args = parser.parse_args()
+    require(args.step == "impact" or args.base is None, "--base is impact only")
+    if args.step == "impact":
+        require(not (args.reuse or args.confirm or packaging_env_commit()), "impact is advisory only")
     if args.step == "import":
         require(args.image and args.evidence and args.ci_run and not args.reuse,
                 "import requires --image, --evidence and --ci-run, and cannot reuse")
@@ -481,6 +519,8 @@ def main():
         require(args.confirm == args.step + ":" + p["commit"] + ":" + p["revision"], "explicit confirmation required")
     else:
         require(args.confirm is None, "unexpected confirmation")
+    if args.step == "impact":
+        return impact(p, args.base)
     if args.step == "plan":
         return p
     if args.step == "verify":

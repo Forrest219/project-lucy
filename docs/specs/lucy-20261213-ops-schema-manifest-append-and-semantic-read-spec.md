@@ -18,13 +18,13 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜v1.0。2026-12-19 委托人正式确权推进至 **S2**（经 R1/R2 修订至 `v0.4-draft` 并通过 R3 源码复审 `PASS WITH MINOR NOTES`）；**未获运行代码开发授权（S3）**；UAT：NOT RUN。 |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 UAT PASS WITH FINDINGS 已收口（2026-12-25 委托人授权 S3 实施、独立 CR 通过并完成隔离 Docker `lean` Day-0 UAT 首轮＋复测 59/59 PASS，PR #242；保留非阻断 Finding `G-01`/`F-01`；≠ 可上线） |
 | 关联需求 | [REQ-0264](../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md) |
 | 关联上游 | [P1-90 Schema Manifest 表追加](lucy-20261125-schema-manifest-table-append-spec.md)（S5.func 后端服务复用） |
-| 测试台 | registered（[UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP](../qa/uat/suites/ops-schema-manifest-mcp/suite.md)）；NOT RUN |
-| 评审记录 | [R1](../reviews/2026-12-18-req0264-spec-suite-review.md) · [R2 S2](../reviews/2026-12-18-req0264-s2-adversarial-review.md) · [R3 复审](../reviews/2026-12-19-req0264-s2-reverification-r3.md) · [S2 终稿确权](../reviews/2026-12-19-req0264-s2-final-confirmation.md) |
+| 测试台 | registered（[UAT-SUITE-OPS-SCHEMA-MANIFEST-MCP](../qa/uat/suites/ops-schema-manifest-mcp/suite.md)）；PASS WITH FINDINGS |
+| 评审记录 | [R1](../reviews/2026-12-18-req0264-spec-suite-review.md) · [R2 S2](../reviews/2026-12-18-req0264-s2-adversarial-review.md) · [R3 复审](../reviews/2026-12-19-req0264-s2-reverification-r3.md) · [S2 终稿确权](../reviews/2026-12-19-req0264-s2-final-confirmation.md) · [S5 收口记录](../reviews/2026-12-25-req0264-s5-closure-record.md) |
 
 ## 闭口层级
 

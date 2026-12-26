@@ -1,0 +1,11 @@
+{
+  "_comment": "REQ-0317 存量历史脚本只减不增基线（file + rule 粒度）。已治理 5 文件与新增脚本零基线豁免；原脚本修复后条目报 STALE，必须移除。",
+  "entries": [
+    { "file": "scripts/uat/cold-start-slow-disk.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/hezhou-042/local-structure.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/hezhou-042/materialize-text.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/mcp-session-regression.mjs", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/verify-begin-zero-binding.py", "rule": "docker-inspect-only-restart" },
+    { "file": "scripts/uat/wiki-upload-acl-recheck.mjs", "rule": "docker-inspect-only-restart" }
+  ]
+}

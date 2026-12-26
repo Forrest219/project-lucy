@@ -1,12 +1,12 @@
-# Lucy 0.45 设计基座与 Token 精修 Plan（草案）
+# Lucy 0.45 设计基座与 Token 精修 Plan
 
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 实施 Plan |
-| 版本 / 日期 | v0.1 / 2026-12-07 |
-| 状态 | S1｜v0.1 草案（待评审；未终稿确权；未获开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线） |
-| 授权边界 | 仅方案起草与评审；未获委托人开发授权前不得修改运行代码、设计系统正文或页面实现 |
-| 验收 | 按配对 Spec 的 SC-01–SC-08 与 `UAT-SUITE-UX-FOUNDATION` 验收；UAT PASS ≠ 功能合同收口 ≠ 可上线 |
+| 版本 / 日期 | v0.2 / 2026-12-25 |
+| 状态 | S5｜配对 Spec v0.2 功能合同已收口（2026-12-25 隔离 Docker `lean` 真实前台 Chrome 10/10 PASS，见[收口记录](../reviews/2026-12-25-req0214-ux-foundation-s5-closure-record.md)）；≠ 可上线 |
+| 授权边界 | 2026-12-25 委托人已授予 v0.45.0 梯队 A S3 开发授权，已完成实现、CR 与真浏览器 UAT 收口 |
+| 验收 | 已按 SC-01–SC-08 与 `UAT-SUITE-UX-FOUNDATION` 实跑通过（[跑次报告](../qa/uat/suites/ux-foundation-and-tokens/runs/2026-12-25-req0214-lean-browser/report.md)） |
 
 ## 目标
 
@@ -15,9 +15,9 @@
 ## 开工前置
 
 1. `REQ-0214` 已入常青池，目标版本为 `v0.45.0`。
-2. 配对 Spec 完成终稿确权，OQ-01～OQ-03 有明确裁定。
-3. `v0.40.0` 核心五道闸已锁仓，允许启动 `v0.45` 工作。
-4. 委托人另发开发授权，且授权范围覆盖设计系统章节与运行代码。
+2. 配对 Spec 完成终稿确权（S2），OQ-01～OQ-03 已于 2026-12-25 闭合。
+3. 最低充分夹具档 `lean`（引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)），复用已有 Docker named volume。
+4. 委托人另发 `v0.45.0` 开发授权（S3），且授权范围覆盖设计系统章节与运行代码。
 
 ## 实施步骤
 

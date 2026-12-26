@@ -1,5 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
-import { lstat, mkdir, readdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { lstat, mkdir, open, readdir, readFile, realpath, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
@@ -36,6 +36,7 @@ export type MetricStoreErrorCode =
   | "METRIC_CSV_HEADER_INVALID"
   | "METRIC_CSV_TOO_LARGE"
   | "METRIC_WRITE_RECOVERY_REQUIRED"
+  | "METRIC_DOMAIN_LOCK_BUSY"
   | "METRIC_READ_UNSTABLE";
 
 export class MetricStoreError extends Error {
@@ -72,13 +73,285 @@ export type MetricCatalogLoadResult = {
 
 const domainLocks = new Map<string, Promise<void>>();
 
+export const METRIC_UI_DIR_REL = ".ktx-ui";
+export const METRIC_LOCKS_DIR_REL = ".ktx-ui/locks";
+export const METRIC_CATALOG_GENERATION_REL = ".ktx-ui/metric-catalog-generation.json";
+export const METRIC_CATALOG_GENERATION_LOCK_REL = ".ktx-ui/locks/metric-catalog-generation.lock";
+export const METRIC_DOMAIN_LOCK_STALE_MS = 60_000;
+export const METRIC_DOMAIN_LOCK_WAIT_MS = 10_000;
+export const METRIC_DOMAIN_LOCK_POLL_MS = 25;
+
+export type MetricCatalogGenerationSnapshot = {
+  generation: number;
+  committedAt: string | null;
+  lastOperationId: string | null;
+};
+
+type MetricLockFile = {
+  kind: "metric-domain" | "metric-catalog-generation";
+  scope: string;
+  pid: number;
+  token: string;
+  acquiredAt: string;
+  expiresAt: string;
+};
+
+export type MetricDomainLockOptions = {
+  projectRoot?: string;
+  /** Lease age after which a lock without a provably live owner is reclaimed. */
+  staleAfterMs?: number;
+  /** Bounded wait for another process to release a live lock. */
+  waitMs?: number;
+  /** Injectable clock for deterministic tests. */
+  now?: () => number;
+};
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, Math.max(0, ms));
+    timer.unref?.();
+  });
+}
+
+/** `fsync` a directory entry so a rename is durable across power loss/crash. */
+async function fsyncDirectory(dirPath: string): Promise<void> {
+  let handle: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    handle = await open(dirPath, "r");
+    await handle.sync();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    // Directories cannot be fsynced on every platform/filesystem; ignore only those.
+    if (!code || !["EINVAL", "EPERM", "EACCES", "ENOTSUP", "EISDIR", "EBADF"].includes(code)) {
+      throw error;
+    }
+  } finally {
+    await handle?.close().catch(() => undefined);
+  }
+}
+
+/** Durable tmp + `fsync` + rename + parent-dir `fsync` write. */
+async function writeFileDurableAtomic(
+  targetPath: string,
+  content: string | Buffer,
+  options: { mode?: number } = {}
+): Promise<void> {
+  const mode = options.mode ?? 0o600;
+  const dir = path.dirname(targetPath);
+  const tmpPath = path.join(
+    dir,
+    `.${path.basename(targetPath)}.tmp.${process.pid}.${randomBytes(6).toString("hex")}`
+  );
+  let handle: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    handle = await open(tmpPath, "wx", mode);
+    await handle.writeFile(content, typeof content === "string" ? { encoding: "utf8" } : undefined);
+    await handle.sync();
+    await handle.close();
+    handle = undefined;
+    await rename(tmpPath, targetPath);
+    await fsyncDirectory(dir);
+  } catch (error) {
+    await handle?.close().catch(() => undefined);
+    await unlink(tmpPath).catch(() => undefined);
+    throw error;
+  }
+}
+
+export function metricDomainLockPath(projectRoot: string, domain: string): string {
+  assertValidDomainName(domain);
+  return path.join(path.resolve(projectRoot), METRIC_LOCKS_DIR_REL, `metric-domain-${domain}.lock`);
+}
+
+function metricCatalogGenerationLockPath(projectRoot: string): string {
+  return path.join(path.resolve(projectRoot), METRIC_CATALOG_GENERATION_LOCK_REL);
+}
+
+async function readLockFile(lockPath: string): Promise<{ holder: MetricLockFile | null; mtimeMs: number }> {
+  try {
+    const [text, info] = await Promise.all([readFile(lockPath, "utf8"), stat(lockPath)]);
+    let holder: MetricLockFile | null = null;
+    try {
+      const parsed = JSON.parse(text) as Partial<MetricLockFile>;
+      if (parsed && typeof parsed === "object" && typeof parsed.acquiredAt === "string") {
+        holder = {
+          kind: parsed.kind === "metric-catalog-generation" ? "metric-catalog-generation" : "metric-domain",
+          scope: typeof parsed.scope === "string" ? parsed.scope : "",
+          pid: typeof parsed.pid === "number" ? parsed.pid : NaN,
+          token: typeof parsed.token === "string" ? parsed.token : "",
+          acquiredAt: parsed.acquiredAt,
+          expiresAt: typeof parsed.expiresAt === "string" ? parsed.expiresAt : parsed.acquiredAt
+        };
+      }
+    } catch {
+      holder = null;
+    }
+    return { holder, mtimeMs: info.mtimeMs };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { holder: null, mtimeMs: 0 };
+    }
+    throw error;
+  }
+}
+
+function isStaleMetricLock(
+  holder: MetricLockFile | null,
+  mtimeMs: number,
+  nowMs: number,
+  staleAfterMs: number
+): boolean {
+  if (!holder) {
+    // Unreadable/partial legacy lock: only age can retire it.
+    return mtimeMs > 0 && nowMs - mtimeMs > staleAfterMs;
+  }
+  if (Number.isInteger(holder.pid)) {
+    // While this process holds the in-process domain lock, a file lock carrying
+    // our own pid can only be an orphan from an earlier failed release.
+    if (holder.pid === process.pid) return true;
+    if (!isProcessAlive(holder.pid)) return true;
+  }
+  const expiresAt = Date.parse(holder.expiresAt);
+  if (Number.isFinite(expiresAt) && nowMs > expiresAt) return true;
+  const acquiredAt = Date.parse(holder.acquiredAt);
+  return Number.isFinite(acquiredAt) && nowMs - acquiredAt > staleAfterMs;
+}
+
+async function reclaimStaleMetricLock(lockPath: string, stale: MetricLockFile | null): Promise<boolean> {
+  const graveyard = `${lockPath}.stale-${randomUUID()}`;
+  try {
+    await rename(lockPath, graveyard);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+  try {
+    const moved = JSON.parse(await readFile(graveyard, "utf8")) as Partial<MetricLockFile>;
+    if (stale && (moved?.token ?? "") !== stale.token) {
+      // A different live holder replaced the lock between read and rename.
+      await rename(graveyard, lockPath).catch(() => undefined);
+      return false;
+    }
+  } catch {
+    // Unreadable graveyard: we moved it, so it is ours to clean.
+  }
+  await rm(graveyard, { force: true }).catch(() => undefined);
+  return true;
+}
+
+async function tryCreateLockFile(lockPath: string, holder: MetricLockFile): Promise<boolean> {
+  await mkdir(path.dirname(lockPath), { recursive: true, mode: 0o700 });
+  let handle: Awaited<ReturnType<typeof open>> | undefined;
+  try {
+    handle = await open(lockPath, "wx", 0o600);
+    await handle.writeFile(JSON.stringify(holder), { encoding: "utf8" });
+    await handle.sync();
+    await handle.close();
+    handle = undefined;
+    return true;
+  } catch (error) {
+    await handle?.close().catch(() => undefined);
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+}
+
+async function acquireMetricLockFile(
+  lockPath: string,
+  kind: MetricLockFile["kind"],
+  scope: string,
+  options: MetricDomainLockOptions = {}
+): Promise<{ holder: MetricLockFile; release: () => Promise<void> }> {
+  const now = options.now ?? Date.now;
+  const staleAfterMs = options.staleAfterMs ?? METRIC_DOMAIN_LOCK_STALE_MS;
+  const waitMs = options.waitMs ?? METRIC_DOMAIN_LOCK_WAIT_MS;
+  const deadline = now() + Math.max(0, waitMs);
+  const token = randomUUID();
+
+  for (;;) {
+    const nowMs = now();
+    const holder: MetricLockFile = {
+      kind,
+      scope,
+      pid: process.pid,
+      token,
+      acquiredAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + staleAfterMs).toISOString()
+    };
+    if (await tryCreateLockFile(lockPath, holder)) {
+      return {
+        holder,
+        release: async () => {
+          const current = await readLockFile(lockPath);
+          if (current.holder && current.holder.token && current.holder.token !== token) return;
+          await rm(lockPath, { force: true });
+        }
+      };
+    }
+    const existing = await readLockFile(lockPath);
+    if (isStaleMetricLock(existing.holder, existing.mtimeMs, nowMs, staleAfterMs)) {
+      if (await reclaimStaleMetricLock(lockPath, existing.holder)) continue;
+    }
+    if (now() >= deadline) {
+      throw new MetricStoreError(
+        "METRIC_DOMAIN_LOCK_BUSY",
+        "指标目录正被另一个进程写入，请稍后重试。",
+        503,
+        { scope, lockPath: path.basename(lockPath) }
+      );
+    }
+    await sleep(METRIC_DOMAIN_LOCK_POLL_MS);
+  }
+}
+
+/**
+ * REQ-0253 — both the in-process promise chain (cheap first serialization) and
+ * the cross-process cooperative file lock under `.ktx-ui/locks/`.
+ */
+async function withCrossProcessDomainLocks<T>(
+  domains: string[],
+  projectRoot: string,
+  fn: () => Promise<T>,
+  options: MetricDomainLockOptions = {}
+): Promise<T> {
+  const releases: Array<() => Promise<void>> = [];
+  try {
+    for (const domain of domains) {
+      const lock = await acquireMetricLockFile(
+        metricDomainLockPath(projectRoot, domain),
+        "metric-domain",
+        domain,
+        options
+      );
+      releases.push(lock.release);
+    }
+    return await fn();
+  } finally {
+    for (let i = releases.length - 1; i >= 0; i -= 1) {
+      await releases[i]!().catch(() => undefined);
+    }
+  }
+}
+
 /**
  * Acquire per-domain write locks in deterministic lexicographical order to prevent
  * deadlocks during cross-domain moves while allowing concurrent writes to unrelated domains.
+ * When `projectRoot` is supplied, each domain also takes the cross-process
+ * `.ktx-ui/locks/metric-domain-<domain>.lock` cooperative file lock.
  */
 export async function withMetricDomainLock<T>(
   domains: string | string[],
-  fn: () => Promise<T>
+  fn: () => Promise<T>,
+  options: MetricDomainLockOptions = {}
 ): Promise<T> {
   const uniqueSorted = [...new Set(Array.isArray(domains) ? domains : [domains])].sort((a, b) =>
     a.localeCompare(b)
@@ -104,11 +377,87 @@ export async function withMetricDomainLock<T>(
   }
 
   try {
+    if (options.projectRoot) {
+      return await withCrossProcessDomainLocks(uniqueSorted, options.projectRoot, fn, options);
+    }
     return await fn();
   } finally {
     for (let i = releases.length - 1; i >= 0; i -= 1) {
       releases[i]!();
     }
+  }
+}
+
+function parseGenerationRecord(raw: unknown): MetricCatalogGenerationSnapshot | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  if (typeof record.generation !== "number" || !Number.isFinite(record.generation) || record.generation < 0) {
+    return null;
+  }
+  return {
+    generation: Math.floor(record.generation),
+    committedAt: typeof record.committedAt === "string" ? record.committedAt : null,
+    lastOperationId: typeof record.lastOperationId === "string" ? record.lastOperationId : null
+  };
+}
+
+/** Read the cross-process committed catalog generation snapshot (missing = generation 0). */
+export async function readMetricCatalogGeneration(
+  projectRoot: string
+): Promise<MetricCatalogGenerationSnapshot> {
+  const filePath = path.join(path.resolve(projectRoot), METRIC_CATALOG_GENERATION_REL);
+  try {
+    const parsed = JSON.parse(await readFile(filePath, "utf8")) as unknown;
+    const snapshot = parseGenerationRecord(parsed);
+    if (!snapshot) {
+      throw new MetricStoreError(
+        "METRIC_WRITE_RECOVERY_REQUIRED",
+        "指标目录代次快照损坏，已停止依赖该代次；请核对后修复。",
+        500,
+        { recoveryRequired: true }
+      );
+    }
+    return snapshot;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { generation: 0, committedAt: null, lastOperationId: null };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Atomically advance the durable cross-process catalog generation after a
+ * successful create/update/delete/move/import. The lock serializes concurrent
+ * processes; tmp+fsync+rename makes readers observe only complete snapshots.
+ */
+export async function bumpMetricCatalogGeneration(
+  projectRoot: string,
+  options: { operationId?: string } & MetricDomainLockOptions = {}
+): Promise<MetricCatalogGenerationSnapshot> {
+  const lock = await acquireMetricLockFile(
+    metricCatalogGenerationLockPath(projectRoot),
+    "metric-catalog-generation",
+    "metric-catalog-generation",
+    options
+  );
+  try {
+    const previous = await readMetricCatalogGeneration(projectRoot);
+    const next: MetricCatalogGenerationSnapshot = {
+      generation: previous.generation + 1,
+      committedAt: new Date((options.now ?? Date.now)()).toISOString(),
+      lastOperationId: options.operationId ?? previous.lastOperationId
+    };
+    const filePath = path.join(path.resolve(projectRoot), METRIC_CATALOG_GENERATION_REL);
+    await mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 });
+    await writeFileDurableAtomic(
+      filePath,
+      JSON.stringify({ schema_version: 1, ...next }, null, 2),
+      { mode: 0o600 }
+    );
+    return next;
+  } finally {
+    await lock.release().catch(() => undefined);
   }
 }
 
@@ -356,17 +705,9 @@ async function writeMetricDomainFileAtomic(metricsDir: string, file: MetricDomai
 
   const targetPath = await resolveSafeDomainFilePath(metricsDir, file.domain);
   const content = serializeMetricDomainFile(file);
-  const tmpName = `.${file.domain}.yaml.tmp.${process.pid}.${randomBytes(6).toString("hex")}`;
-  const tmpPath = path.join(metricsDir, tmpName);
-
-  try {
-    await writeFile(tmpPath, content, { encoding: "utf8", mode: 0o644 });
-    await rename(tmpPath, targetPath);
-  } catch (error) {
-    await unlink(tmpPath).catch(() => undefined);
-    throw error;
-  }
-
+  // tmp + fsync + rename + parent-dir fsync: a crash never exposes a partial
+  // or non-durable domain file (REQ-0253 frozen storage protocol).
+  await writeFileDurableAtomic(targetPath, content, { mode: 0o644 });
   return targetPath;
 }
 
@@ -449,7 +790,8 @@ async function writeMoveJournal(
       bytesBase64: snapshot.bytes?.toString("base64") ?? null
     }))
   };
-  await writeFile(journalPath, JSON.stringify(journal), { encoding: "utf8", mode: 0o600 });
+  // Never a bare writeFile: tmp + fsync + rename + dir fsync (REQ-0253).
+  await writeFileDurableAtomic(journalPath, JSON.stringify(journal), { mode: 0o600 });
   return { id, path: journalPath };
 }
 
@@ -458,17 +800,7 @@ async function markMoveJournalStatus(
   status: PendingMoveJournal["status"]
 ): Promise<void> {
   const journal = JSON.parse(await readFile(journalPath, "utf8")) as PendingMoveJournal;
-  const tmpPath = `${journalPath}.tmp.${process.pid}.${randomBytes(4).toString("hex")}`;
-  try {
-    await writeFile(tmpPath, JSON.stringify({ ...journal, status }), {
-      encoding: "utf8",
-      mode: 0o600
-    });
-    await rename(tmpPath, journalPath);
-  } catch (error) {
-    await unlink(tmpPath).catch(() => undefined);
-    throw error;
-  }
+  await writeFileDurableAtomic(journalPath, JSON.stringify({ ...journal, status }), { mode: 0o600 });
 }
 
 function isPendingMoveJournal(value: unknown): value is PendingMoveJournal {
@@ -795,8 +1127,11 @@ export async function createMetric(
 
     domainFile.metrics.push(metric);
     await writeMetricDomainFileAtomic(metricsDir, domainFile);
+    await bumpMetricCatalogGeneration(projectRoot, {
+      operationId: `metric-create:${metric.id}:${randomUUID()}`
+    });
     return metric;
-  });
+  }, { projectRoot });
 }
 
 export async function updateMetric(
@@ -847,6 +1182,9 @@ export async function updateMetric(
       }
       sourceFile.metrics[sourceIndex] = nextMetric;
       await writeMetricDomainFileAtomic(metricsDir, sourceFile);
+      await bumpMetricCatalogGeneration(projectRoot, {
+        operationId: `metric-update:${nextMetric.id}:${randomUUID()}`
+      });
       return nextMetric;
     }
 
@@ -890,6 +1228,9 @@ export async function updateMetric(
       sourceFile.metrics.splice(sourceIndex, 1);
       await writeMetricDomainFileAtomic(metricsDir, destFile);
       await writeMetricDomainFileAtomic(metricsDir, sourceFile);
+      await bumpMetricCatalogGeneration(projectRoot, {
+        operationId: `metric-move:${journalId}`
+      });
       await markMoveJournalStatus(journal.path, "committed");
       committed = true;
       try {
@@ -945,7 +1286,7 @@ export async function updateMetric(
       resolveMove();
     }
     return nextMetric;
-  });
+  }, { projectRoot });
 }
 
 /**
@@ -972,8 +1313,11 @@ export async function deleteMetric(projectRoot: string, id: string): Promise<{ d
     }
     file.metrics.splice(index, 1);
     await writeMetricDomainFileAtomic(metricsDir, file);
+    await bumpMetricCatalogGeneration(projectRoot, {
+      operationId: `metric-delete:${id}:${randomUUID()}`
+    });
     return { deleted: true, id };
-  });
+  }, { projectRoot });
 }
 
 export type MetricBulkUpsertPolicy = "skip" | "overwrite_draft_only";
@@ -1182,6 +1526,11 @@ export async function bulkUpsertDraftMetrics(
         await writeMetricDomainFileAtomic(metricsDir, loadedFiles.get(domain)!);
         writtenDomains.add(domain);
       } catch {
+        if (writtenDomains.size > 0) {
+          await bumpMetricCatalogGeneration(projectRoot, {
+            operationId: `metric-import-partial:${randomUUID()}`
+          }).catch(() => undefined);
+        }
         const eligible = (row: MetricImportRowResult) => row.action === "create" || row.action === "overwrite";
         const receipt = {
           writtenIds: results.filter((row) => eligible(row) && writtenDomains.has(row.domain)).map((row) => row.id),
@@ -1200,8 +1549,13 @@ export async function bulkUpsertDraftMetrics(
         });
       }
     }
+    if (orderedDomains.length > 0) {
+      await bumpMetricCatalogGeneration(projectRoot, {
+        operationId: `metric-import:${randomUUID()}`
+      });
+    }
     return { ...preview, dryRun: false, results: results.map((row) => ({ ...row,
       writeStatus: row.action === "create" || row.action === "overwrite" ? "written" : "not_written"
     })) };
-  });
+  }, { projectRoot });
 }

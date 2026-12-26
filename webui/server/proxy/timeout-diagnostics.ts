@@ -20,6 +20,17 @@ import { resolveLucyVersion } from "../lucy-version.js";
  *   `not_started` / `not_observed` and never exposes a remote collector or upload API.
  */
 
+/**
+ * REQ-0262 SC-08 / REQ-0252 (v0.44) — the single canonical MCP gateway-level
+ * timeout error-envelope identity. Eval / admin REST and proxy tests share
+ * this frozen enum so drift is caught centrally.
+ */
+export const MCP_GATEWAY_ERROR_ENVELOPE = Object.freeze({
+  originLayer: "mcp_gateway" as DiagnosticOriginLayer,
+  inactivityTimeoutKind: "gateway_inactivity_timeout" as DiagnosticTriggerKind,
+  hardDeadlineKind: "gateway_hard_deadline" as DiagnosticTriggerKind
+});
+
 export const TIMEOUT_DIAGNOSTICS_SCHEMA_VERSION = 1 as const;
 export const MAX_DIAGNOSTIC_TIMELINE_EVENTS_PER_ATTEMPT = 32;
 export const MAX_DIAGNOSTIC_DEADLINES_PER_ATTEMPT = 8;

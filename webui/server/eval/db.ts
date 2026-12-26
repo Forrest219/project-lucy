@@ -92,6 +92,17 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_sec_candidate_status ON security_eval_candidate(status, updated_at);
   CREATE INDEX IF NOT EXISTS idx_sec_candidate_hash ON security_eval_candidate(event_hash);
   CREATE INDEX IF NOT EXISTS idx_sec_review_candidate ON security_eval_candidate_review(candidate_id, created_at);
+
+  CREATE TABLE IF NOT EXISTS eval_publish_smoke_event (
+    id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    domain TEXT NOT NULL,
+    trigger TEXT NOT NULL,
+    status TEXT NOT NULL,
+    detail_json TEXT
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_eval_smoke_event_domain ON eval_publish_smoke_event(domain, created_at);
 `;
 
 function ensureEvalRunColumns(instance: Database.Database): void {

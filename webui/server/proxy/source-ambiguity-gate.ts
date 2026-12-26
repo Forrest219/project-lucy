@@ -66,6 +66,7 @@ export {
   attestSourceConfirmation,
   admitHostConfirmRequest,
   hostConfirmCallerAllowed,
+  GATEWAY_HOST_ATTESTATION_HEADER,
   LUCY_HOST_ATTESTATION_HEADER,
   NEVER_BEGUN_GENERATION_SENTINEL,
   persistAmbiguityCandidateSnapshot,

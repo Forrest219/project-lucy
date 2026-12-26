@@ -245,6 +245,12 @@ export interface YamlOpsGrant {
   asset_kinds: string[];
   connections?: string[];
   instance_scope?: "read_only";
+  /** REQ-0175 — 精确 Wiki key 集合（规范化）。 */
+  wiki_keys?: string[];
+  /** REQ-0175 — Wiki 目录段前缀集合（规范化，无尾部 `/`）。 */
+  wiki_path_prefixes?: string[];
+  /** REQ-0175 — `gov_wiki_access_apply` 可变更的目标角色上限。 */
+  allowed_target_roles?: string[];
 }
 
 export interface YamlAccessConfig {

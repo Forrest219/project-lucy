@@ -9,10 +9,10 @@
 | 本次优化计划版本 | v0.44.0 |
 | 优先级 | P0（`v0.44.0` 无头运维 MCP 先行闭环） |
 | 架构对齐 | MCP §4.5 · MCP §6.1 · AUTH-02 · ADJ-004 · ADJ-005 |
-| 状态 | S2｜v1.0 配对 Spec 终稿已确权；2026-12-19 委托人正式确权推进至 **S2**，未获运行代码开发授权（S3），未执行 UAT |
-| 授权边界 | 已获 S2 终稿确权（仅文档定稿）；禁止在另获 S3 运行代码开发授权前修改运行时代码或执行 UAT |
-| 验收 | [Spec](../specs/lucy-20261213-ops-schema-manifest-append-and-semantic-read-spec.md) SC-01–SC-12；全部未执行 |
-| 评审记录 | [R1](../reviews/2026-12-18-req0264-spec-suite-review.md) · [R2 S2](../reviews/2026-12-18-req0264-s2-adversarial-review.md) · [R3 复审](../reviews/2026-12-19-req0264-s2-reverification-r3.md) · [S2 终稿确权](../reviews/2026-12-19-req0264-s2-final-confirmation.md) |
+| 状态 | S5｜v1.0 UAT PASS WITH FINDINGS 已收口（2026-12-25 委托人授权实施并完成独立 CR、隔离 Docker `lean` Day-0 UAT 复测 59/59 PASS 与 S5 收口，PR #242；≠ 可上线） |
+| 授权边界 | 已获委托人 S3 开发与 UAT 授权并完成功能合同收口（S5）；本条收口不表示可上线或替代发布取证 |
+| 验收 | [Spec](../specs/lucy-20261213-ops-schema-manifest-append-and-semantic-read-spec.md) SC-01–SC-12；隔离 Docker `lean` 首轮＋复测 59/59 PASS WITH FINDINGS（[S5 收口记录](../reviews/2026-12-25-req0264-s5-closure-record.md)） |
+| 评审记录 | [R1](../reviews/2026-12-18-req0264-spec-suite-review.md) · [R2 S2](../reviews/2026-12-18-req0264-s2-adversarial-review.md) · [R3 复审](../reviews/2026-12-19-req0264-s2-reverification-r3.md) · [S2 终稿确权](../reviews/2026-12-19-req0264-s2-final-confirmation.md) · [S5 收口记录](../reviews/2026-12-25-req0264-s5-closure-record.md) |
 
 ## 目标
 

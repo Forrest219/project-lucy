@@ -1,0 +1,71 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "login issues console_admin_session only",
+      "pass": true,
+      "detail": {
+        "setCookieNames": [
+          "console_admin_session"
+        ]
+      }
+    },
+    {
+      "name": "legacy-only lucy_admin_session continues /api/auth/status",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "me": true
+      }
+    },
+    {
+      "name": "legacy-only lucy_admin_session continues protected admin API",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "dual cookies (valid new + invalid old) → 401",
+      "pass": true,
+      "detail": {
+        "status": 401,
+        "code": "AUTH_REQUIRED"
+      }
+    },
+    {
+      "name": "dual cookie fail-closed clears both cookie names",
+      "pass": true,
+      "detail": {
+        "clearedNames": [
+          "console_admin_session",
+          "lucy_admin_session"
+        ]
+      }
+    },
+    {
+      "name": "POST /api/auth/logout 200",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "logout Set-Cookie clears both console_admin_session and lucy_admin_session",
+      "pass": true,
+      "detail": {
+        "clearedNames": [
+          "console_admin_session",
+          "lucy_admin_session"
+        ]
+      }
+    },
+    {
+      "name": "replaying legacy lucy_admin_session after logout → 401",
+      "pass": true,
+      "detail": {
+        "status": 401
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+[Runtime and cgroup limits, memory.events, SHA256]
+v22.23.5
+max 100000
+max
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+c558525255296ad736e042972c4a24bfd1faa264e8f5ae1daaf435cc3d962dd9  /app/scripts/runtime/docker-entrypoint.sh
+b6d0ecf47df32eb39352fbf2e22568f18c270c95321c062ab2d4e05788aac7cd  /app/webui/server/runtime/webui-replace-supervisor.ts
+[Events and completeness log counts]
+2026-12-24T10:49:32.645233083Z [lucy] webui-exit: pid=374 generation=000000001 status=137 action=confirmed_stall parentSignal=KILL
+2026-12-24T10:49:32.666631430Z [lucy] webui-replace: started pid=8556 generation=2 reason=confirmed_stall
+2026-12-24T10:50:21.677296845Z [lucy] webui-exit: pid=8556 generation=000000002 status=0 action=confirmed_stall parentSignal=TERM
+2026-12-24T10:50:21.687886926Z [lucy] webui-replace: started pid=10750 generation=3 reason=confirmed_stall
+observed keys ['completenessStatus', 'endpoint', 'hostname', 'level', 'msg', 'pid', 'reasonCodes', 'reqId', 'time', 'watermarkSeq']
+extra keys []
+SQLITE_FULL 0
+n 133
+('usage', 'complete', ()) 18
+('inquiries', 'complete', ()) 12
+('export_closure_v1', 'complete', ()) 17
+('error', 'fail_closed', ('as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 11
+('usage', 'diagnostic_incomplete', ('as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 4
+('inquiries', 'diagnostic_incomplete', ('as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 2
+('export_closure_v1', 'diagnostic_incomplete', ('as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 4
+('error', 'fail_closed', ('as_of_proof_missing_revisions', 'as_of_proof_missing_aggregates')) 7
+('usage', 'diagnostic_incomplete', ('as_of_proof_missing_revisions', 'as_of_proof_missing_aggregates')) 3
+('inquiries', 'diagnostic_incomplete', ('as_of_proof_missing_revisions', 'as_of_proof_missing_aggregates')) 2
+('export_closure_v1', 'diagnostic_incomplete', ('as_of_proof_missing_revisions', 'as_of_proof_missing_aggregates')) 3
+('error', 'fail_closed', ('as_of_proof_missing_relations', 'as_of_proof_missing_aggregates')) 7
+('usage', 'diagnostic_incomplete', ('as_of_proof_missing_relations', 'as_of_proof_missing_aggregates')) 3
+('inquiries', 'diagnostic_incomplete', ('as_of_proof_missing_relations', 'as_of_proof_missing_aggregates')) 2
+('export_closure_v1', 'diagnostic_incomplete', ('as_of_proof_missing_relations', 'as_of_proof_missing_aggregates')) 3
+('export', 'complete', ()) 2
+('usage', 'partial_page', ('pagination_more',)) 10
+('export_closure_v1', 'partial_page', ('pagination_more',)) 5
+('error', 'fail_closed', ('ledger_seq_unavailable',)) 6
+('usage', 'diagnostic_incomplete', ('ledger_seq_unavailable', 'as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 2
+('export_closure_v1', 'diagnostic_incomplete', ('ledger_seq_unavailable', 'as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 2
+('inquiries', 'diagnostic_incomplete', ('ledger_seq_unavailable',)) 1
+('error', 'fail_closed', ('projection_lag',)) 3
+('inquiries', 'diagnostic_incomplete', ('projection_lag',)) 1
+('export_closure_v1', 'diagnostic_incomplete', ('projection_lag',)) 1
+('usage', 'diagnostic_incomplete', ('projection_lag',)) 1
+('inquiries', 'diagnostic_incomplete', ('ledger_seq_unavailable', 'as_of_proof_missing_base_facts', 'as_of_proof_missing_aggregates')) 1
+
+[Final counters, tmpfs and fixture hashes with two added sources]
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           768M  144M  625M  19% /data/lucy/.ktx-ui
+access_log 7 b494e0ad21dfa2ee9dccad7d9dd29cd6190130ce87ebd1dbbd1c5d7bb730318f
+access_log_sources 8 9a0ffc4ff2170b97cbaad07ec79e160cd3d766b26fe5ab2d8c5d656da616d1ad
+access_log_attribution_mutations 1 2407e27c7da7520d6cd45fbed82934b4a5efcb7b10d89390e6cbfa44db5c8526

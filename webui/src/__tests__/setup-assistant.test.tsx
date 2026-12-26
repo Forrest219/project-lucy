@@ -294,10 +294,10 @@ describe("Setup Assistant Library & Utilities", () => {
 
   it("builds client configurations for Cursor, Claude Code, Codex, and Generic JSON", () => {
     const configs = buildClientConfigs("https://lucy.example.com/mcp", "test-token-123", "mysql-test");
-    expect(configs.cursor.snippet).toContain("lucy-mysql-test");
+    expect(configs.cursor.snippet).toContain("semantic-mysql-test");
     expect(configs.cursor.snippet).toContain("Bearer test-token-123");
     expect(configs.claude_code.snippet).toContain("claude mcp add");
-    expect(configs.codex.snippet).toContain("[mcp_servers.lucy-mysql-test]");
+    expect(configs.codex.snippet).toContain("[mcp_servers.semantic-mysql-test]");
     const branded = buildClientConfigs("https://lucy.example.com/mcp", "test-token-123", "mysql-test", "acme");
     expect(branded.codex.snippet).toContain("[mcp_servers.acme-mysql-test]");
     expect(configs.json.snippet).toContain("https://lucy.example.com/mcp");

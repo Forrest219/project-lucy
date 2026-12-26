@@ -26,11 +26,14 @@ import path from "node:path";
 import { isMap, isSeq, parseDocument, YAMLMap, YAMLSeq } from "yaml";
 import {
   OPS_EVIDENCE_ASSET_DIR,
+  OPS_EVIDENCE_ASSET_DIRS,
   OPS_EVIDENCE_CONNECTION_CONFLICT_MESSAGE,
   OPS_EVIDENCE_CONNECTION_ID,
+  OPS_EVIDENCE_CONNECTION_ID_CANONICAL,
   OPS_EVIDENCE_ENABLED_TABLES,
   OPS_EVIDENCE_FROZEN
 } from "./contract.js";
+import { BUILTIN_ID_SCHEMA_VERSION, builtinIdSchemaVersionOf, isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 import { writeKtxYaml } from "../project.js";
 import type { ContentPaths } from "../paths.js";
 
@@ -115,11 +118,11 @@ export function mergeOpsEvidenceEnabledTables(
   };
 }
 
-/** Manifest 在内容根 / 项目根里的相对路径（`semantic-layer/lucy-ops/_schema/main.yaml`）。 */
-function opsEvidenceManifestRelPath(): string {
+/** Manifest 在内容根 / 项目根里的相对路径（新旧连接目录名均支持，canonical 优先）。 */
+function opsEvidenceManifestRelPath(assetDir: string = OPS_EVIDENCE_ASSET_DIR): string {
   return path.posix.join(
     "semantic-layer",
-    OPS_EVIDENCE_ASSET_DIR,
+    assetDir,
     "_schema",
     `${OPS_EVIDENCE_FROZEN.schema}.yaml`
   );
@@ -162,15 +165,15 @@ export async function readOpsEvidenceManifestPhysicalTables(
   projectRoot: string,
   contentPaths: ContentPaths
 ): Promise<Set<string>> {
-  const candidates = [
-    path.join(projectRoot, ...opsEvidenceManifestRelPath().split("/")),
+  const candidates = OPS_EVIDENCE_ASSET_DIRS.flatMap((assetDir) => [
+    path.join(projectRoot, ...opsEvidenceManifestRelPath(assetDir).split("/")),
     path.join(
       contentPaths.semanticLayer,
-      OPS_EVIDENCE_ASSET_DIR,
+      assetDir,
       "_schema",
       `${OPS_EVIDENCE_FROZEN.schema}.yaml`
     )
-  ];
+  ]);
   for (const absPath of candidates) {
     const physical = await readManifestPhysicalTables(absPath);
     if (physical) return physical;
@@ -245,9 +248,37 @@ export async function readOpsEvidenceBlock(
   if (!parsed || typeof parsed !== "object") return undefined;
   const connections = (parsed as Record<string, unknown>).connections;
   if (!connections || typeof connections !== "object") return undefined;
-  const block = (connections as Record<string, unknown>)[OPS_EVIDENCE_CONNECTION_ID];
-  if (!block || typeof block !== "object") return undefined;
-  return block as Record<string, unknown>;
+  const record = connections as Record<string, unknown>;
+  // Canonical v3 key preferred; legacy v2 key remains readable.
+  for (const id of [OPS_EVIDENCE_CONNECTION_ID_CANONICAL, OPS_EVIDENCE_CONNECTION_ID]) {
+    const block = record[id];
+    if (block && typeof block === "object") return block as Record<string, unknown>;
+  }
+  for (const key of Object.keys(record)) {
+    if (!isTelemetryConnectionId(key)) continue;
+    const block = record[key];
+    if (block && typeof block === "object") return block as Record<string, unknown>;
+  }
+  return undefined;
+}
+
+/** Preferred key for a newly inserted telemetry block: canonical only on v3 documents. */
+async function preferredTelemetryConnectionKey(projectRoot: string): Promise<string> {
+  try {
+    const raw = await readFile(path.join(projectRoot, "webui", "config", "access.yaml"), "utf8");
+    const doc = parseDocument(raw).toJS();
+    if (builtinIdSchemaVersionOf(doc) === BUILTIN_ID_SCHEMA_VERSION) return OPS_EVIDENCE_CONNECTION_ID_CANONICAL;
+  } catch { /* absent / unreadable -> legacy default */ }
+  return OPS_EVIDENCE_CONNECTION_ID;
+}
+
+/** Resolve the actual telemetry connection key present in ktx.yaml. */
+function findTelemetryConnectionKey(connections: Record<string, unknown> | undefined): string | undefined {
+  if (!connections) return undefined;
+  for (const id of [OPS_EVIDENCE_CONNECTION_ID_CANONICAL, OPS_EVIDENCE_CONNECTION_ID]) {
+    if (Object.prototype.hasOwnProperty.call(connections, id)) return id;
+  }
+  return Object.keys(connections).find((key) => isTelemetryConnectionId(key));
 }
 
 /** 写入用的连接块（值全部来自冻结结果与当前审计库路径）。 */
@@ -295,6 +326,7 @@ export async function ensureOpsEvidenceConnectionBlock(
 
   if (state.write === "inserted") {
     const planned = planOpsEvidenceEnabledTables(manifestPhysicalTables);
+    const insertKey = await preferredTelemetryConnectionKey(projectRoot);
     await writeKtxYaml(
       projectRoot,
       (doc) => {
@@ -305,7 +337,7 @@ export async function ensureOpsEvidenceConnectionBlock(
           doc.set("connections", connections);
         }
         connections.set(
-          OPS_EVIDENCE_CONNECTION_ID,
+          insertKey,
           buildOpsEvidenceConnectionBlock(auditDbPath, planned)
         );
         // 刻意**不**碰 `setup.database_connection_ids`（Spec 149 Goal 5）。
@@ -327,7 +359,9 @@ export async function ensureOpsEvidenceConnectionBlock(
     (doc) => {
       const connections = doc.get("connections", true);
       if (!isMap(connections)) return;
-      const block = connections.get(OPS_EVIDENCE_CONNECTION_ID, true);
+      const rawConnections = connections.toJSON() as Record<string, unknown>;
+      const actualKey = findTelemetryConnectionKey(rawConnections) ?? OPS_EVIDENCE_CONNECTION_ID;
+      const block = connections.get(actualKey, true);
       if (!isMap(block)) return;
       block.set("enabled_tables", buildEnabledTablesSeq(merged.next));
       // schemas 若缺失则补上；已有则不动。

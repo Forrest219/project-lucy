@@ -90,10 +90,14 @@ vi.mock("../admin/audit.js", () => ({
     pragma: vi.fn(),
     transaction: vi.fn((fn: (...args: unknown[]) => unknown) => fn)
   })),
-  recordConfigChange: vi.fn(async (input: { filePath?: string }) => {
+  recordConfigChange: vi.fn(async (input: { filePath?: string; writeStatus?: string }) => {
     auditSequence.events.push("audit_intent");
     const id = auditSequence.nextIntentId++;
-    auditSequence.intents.set(id, { filePath: input?.filePath ?? "", status: "pending" });
+    auditSequence.intents.set(id, {
+      filePath: input?.filePath ?? "",
+      // 带显式 writeStatus 的记录本身即终态（如 committed / failed）；缺省才是持久 pending 意图。
+      status: typeof input?.writeStatus === "string" ? input.writeStatus : "pending"
+    });
     return id;
   }),
   updateConfigChangeStatus: vi.fn(async (input: { id?: number; writeStatus?: string }) => {
@@ -396,6 +400,70 @@ defaults:
     expect(yaml).not.toContain("cursor-desk");
     expect(revokedRows).toHaveLength(2);
     expect(revokedRows.map((r) => r.token_hash).sort()).toEqual(["sha256:aaaa0000", "sha256:bbbb0000"]);
+    await app.close();
+  });
+
+  it("REQ-0178 S3 B4: dryRun previews the revoked token identity and impact without writing or narrowing", async () => {
+    const yaml = `users:
+  - id: zhangsan
+    name: 张三
+    enabled: true
+    tokens:
+      - hash: "sha256:aaaa0000"
+        label: hermes-laptop
+        created: 2026-06-18
+        expires_at: "2027-01-01T00:00:00.000Z"
+        device_name: hermes-mbp
+        token_hint: abcdef…1234
+    allow:
+      tables:
+        - dataforai.superstore_orders
+      tools:
+        - sl_query
+defaults:
+  deny_tools:
+    - sql_execution
+`;
+    await writeFile(path.join(projectRoot, "webui/config/access.yaml"), yaml, "utf8");
+    const app = buildServer();
+    await app.ready();
+
+    const res = await request(app.server)
+      .delete("/api/admin/agents/zhangsan/tokens/hermes-laptop")
+      .send({ dryRun: true })
+      .expect(200);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.data.dryRun).toBe(true);
+    expect(res.body.data.proposed).toMatchObject({
+      userId: "zhangsan",
+      label: "hermes-laptop",
+      token_id: "sha256:aaaa0000",
+      token_hint: "abcdef…1234",
+      device_name: "hermes-mbp",
+      expires_at: "2027-01-01T00:00:00.000Z"
+    });
+    expect(res.body.data.impact).toMatchObject({
+      agentId: "zhangsan",
+      revokedTokenHashes: ["sha256:aaaa0000"],
+      remainingTokenCount: 0,
+      revokedRecordsWritten: false,
+      authorizationNarrowed: false
+    });
+    expect(res.body.data.impact.narrowedSubjects).toEqual({
+      kind: "subjects",
+      tokenHashes: ["sha256:aaaa0000"],
+      agentIds: []
+    });
+    // 预览不落盘、不写 revoked_tokens、不移除凭据。
+    expect(await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8")).toBe(yaml);
+    expect(revokedRows).toHaveLength(0);
+
+    // 正常吊销路径保持可用。
+    const revoked = await request(app.server)
+      .delete("/api/admin/agents/zhangsan/tokens/hermes-laptop")
+      .expect(200);
+    expect(revoked.body.data.written).toBe(true);
+    expect(revokedRows).toHaveLength(1);
     await app.close();
   });
 });
@@ -1562,6 +1630,197 @@ defaults:
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().data.written).toBe(true);
+    await app.close();
+  });
+
+  async function mountManualSelectorProject(): Promise<void> {
+    await mkdir(path.join(projectRoot, "semantic-layer", "demo-mysql", "_schema"), { recursive: true });
+    await writeFile(
+      path.join(projectRoot, "semantic-layer", "demo-mysql", "_schema", "dataforai.yaml"),
+      `tables:
+  superstore_orders:
+    table: dataforai.superstore_orders
+  orders:
+    table: dataforai.orders
+`,
+      "utf8"
+    );
+    await writeFile(
+      path.join(projectRoot, "ktx.yaml"),
+      `connections:
+  demo-mysql:
+    driver: mysql
+    host: 127.0.0.1
+    database: demo
+    enabled_tables:
+      - dataforai.superstore_orders
+      - dataforai.orders
+`,
+      "utf8"
+    );
+    await writeFile(
+      accessYamlPath(),
+      `roles:
+  manual_wide:
+    description: 手工选择器宽包
+    allow:
+      connections:
+        - demo-mysql
+      tableSelectors:
+        - connection: demo-mysql
+          schema: dataforai
+          names:
+            - superstore_orders
+            - orders
+      tools:
+        - lucy_query
+  manual_narrow:
+    description: 手工选择器窄包
+    allow:
+      connections:
+        - demo-mysql
+      tableSelectors:
+        - connection: demo-mysql
+          schema: dataforai
+          names:
+            - superstore_orders
+      tools:
+        - lucy_query
+users:
+  - id: wide_agent
+    name: 宽包 Agent
+    enabled: true
+    roles:
+      - manual_wide
+    tokens: []
+  - id: narrow_agent
+    name: 窄包 Agent
+    enabled: true
+    roles:
+      - manual_narrow
+    tokens: []
+  - id: mixed_agent
+    name: 混合角色 Agent
+    enabled: true
+    roles:
+      - manual_wide
+      - manual_narrow
+    tokens: []
+defaults:
+  deny_tools: []
+`,
+      "utf8"
+    );
+  }
+
+  it("REQ-0177 S3 B1: manual tableSelectors covering all enabled tables requires owner for token issue; narrow selector stays Ops-manageable", async () => {
+    await mountManualSelectorProject();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+    const before = await readFile(accessYamlPath(), "utf8");
+
+    const denied = await issueToken(app, cookies.operator, "wide_agent", "op-manual-wide");
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await readFile(accessYamlPath(), "utf8")).toBe(before);
+
+    // 合法主路径：纯窄包 Agent 仍由运维签发。
+    const narrow = await issueToken(app, cookies.operator, "narrow_agent", "op-manual-narrow");
+    expect(narrow.statusCode).toBe(200);
+    expect(narrow.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    expect(await readAccessRecoveryState(projectRoot)).toEqual({ required: false });
+
+    // Owner 仍可签发手工选择器宽包 Agent。
+    const ownerIssue = await issueToken(app, cookies.owner, "wide_agent", "owner-manual-wide");
+    expect(ownerIssue.statusCode, JSON.stringify(ownerIssue.json())).toBe(200);
+    expect(ownerIssue.json().data.token).toMatch(/^[0-9a-f]{64}$/);
+    await app.close();
+  });
+
+  it("REQ-0178 S3 B2: mixed [wide, narrow] role agent requires owner for toggle and delete; pure narrow agent stays Ops-manageable", async () => {
+    await mountManualSelectorProject();
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const deniedToggle = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/agents/mixed_agent",
+      headers: { cookie: cookies.operator },
+      payload: { dryRun: false, patch: { enabled: false } }
+    });
+    expect(deniedToggle.statusCode).toBe(403);
+    expect(deniedToggle.json().error.code).toBe("OWNER_REQUIRED");
+
+    const deniedDelete = await app.inject({
+      method: "DELETE",
+      url: "/api/admin/agents/mixed_agent",
+      headers: { cookie: cookies.operator }
+    });
+    expect(deniedDelete.statusCode).toBe(403);
+    expect(deniedDelete.json().error.code).toBe("OWNER_REQUIRED");
+    expect(await readFile(accessYamlPath(), "utf8")).toContain("mixed_agent");
+
+    // 对照：纯窄包 Agent 非 Owner 仍可启停与删除。
+    const allowedToggle = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/agents/narrow_agent",
+      headers: { cookie: cookies.operator },
+      payload: { dryRun: false, patch: { enabled: false } }
+    });
+    expect(allowedToggle.statusCode).toBe(200);
+    expect(allowedToggle.json().data.written).toBe(true);
+
+    const allowedDelete = await app.inject({
+      method: "DELETE",
+      url: "/api/admin/agents/narrow_agent",
+      headers: { cookie: cookies.operator }
+    });
+    expect(allowedDelete.statusCode, JSON.stringify(allowedDelete.json())).toBe(200);
+    expect(allowedDelete.json().data.written).toBe(true);
+
+    // Owner 混合角色启停仍可用。
+    const ownerToggle = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/agents/mixed_agent",
+      headers: { cookie: cookies.owner },
+      payload: { dryRun: false, patch: { enabled: false } }
+    });
+    expect(ownerToggle.statusCode).toBe(200);
+    await app.close();
+  });
+
+  it("REQ-0178 S3 B3: ordinary token issue withholds plaintext and marks recovery when runtimeAck is not confirmed", async () => {
+    useRequiredAuth();
+    const app = buildServer();
+    await app.ready();
+    const cookies = await loginCookies(app);
+
+    const ackSpy = vi.spyOn(acl, "evaluateRuntimeAck").mockReturnValueOnce(false);
+    const res = await issueToken(app, cookies.operator, "zhangsan", "ordinary-ack-failed");
+    ackSpy.mockRestore();
+
+    expect(res.statusCode).toBe(503);
+    const body = res.json();
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe("ACCESS_RECOVERY_REQUIRED");
+    expect(body.error.detail.runtimeAck).toBe(false);
+    expect(body.error.detail.recoveryRequired).toBe(true);
+    expect(body.error.message).toContain("恢复");
+    const serialized = JSON.stringify(body);
+    expect(serialized).not.toMatch(/"token"\s*:/);
+    expect(serialized).not.toMatch(/"hash"\s*:/);
+    expect(serialized).not.toContain("clientConfigs");
+    expect(serialized).not.toContain('"written":true');
+    expect((await readAccessRecoveryState(projectRoot)).required).toBe(true);
+    expect(auditSequence.events).toContain("audit_intent");
+    expect(auditSequence.events).toContain("audit_terminal:failed");
+    // 凭据行已落盘（持久），但未经确认不对外交付明文。
+    expect(await readFile(accessYamlPath(), "utf8")).toContain("ordinary-ack-failed");
+    await clearAccessRecoveryRequired(projectRoot);
     await app.close();
   });
 });

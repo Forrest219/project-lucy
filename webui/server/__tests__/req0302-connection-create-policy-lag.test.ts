@@ -412,12 +412,13 @@ describe("REQ-0302 POST /api/connections + /api/health — route", () => {
         : { status: "failed", detail: "reload busy" };
     });
     const app = await buildFreshServer();
-    await app.ready();
-
-    const pending: Array<Promise<request.Response>> = [];
-    for (const id of ids) {
-      pending.push(
-        request(app.server)
+    // Own one listener until teardown. Supertest requests are lazy thenables,
+    // so collecting them before Promise.all would send all five at once.
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const responses = await Promise.all(
+      ids.map(async (id, index) => {
+        await new Promise((resolve) => setTimeout(resolve, index * 100));
+        return request(app.server)
           .post("/api/connections")
           .send({
             id,
@@ -426,11 +427,9 @@ describe("REQ-0302 POST /api/connections + /api/health — route", () => {
             database: `data/${id}.sqlite`,
             schemas: ["main"],
             dryRun: false
-          })
-      );
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    const responses = await Promise.all(pending);
+          });
+      })
+    );
 
     for (const response of responses) {
       expect([200, 503]).toContain(response.status);

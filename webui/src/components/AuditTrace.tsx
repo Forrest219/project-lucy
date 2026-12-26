@@ -670,11 +670,13 @@ export function TraceFacetPanel({
                 <span className="text-fg-muted" data-testid={`audit-trace-facet-unavailable-${facet}`}>
                   计数暂不可用（{state.reason === "cardinality_limit"
                     ? "取值过多"
-                    : state.reason === "timeout"
-                      ? "超过 2 秒"
-                      : state.reason === "window_too_large"
-                        ? "时间窗内调用过多"
-                        : "读取失败"}）
+                    : state.reason === "budget_exceeded"
+                      ? "超出扫描预算"
+                      : state.reason === "timeout"
+                        ? "超过 2 秒"
+                        : state.reason === "window_too_large"
+                          ? "时间窗内调用过多"
+                          : "读取失败"}）
                 </span>
               ) : (
                 state.values.map((item) => {

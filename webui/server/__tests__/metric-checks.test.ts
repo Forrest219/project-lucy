@@ -394,4 +394,71 @@ describe("metric-checks (Wave 2a: non-blocking static health checker)", () => {
     const p95 = durations[Math.floor(durations.length * 0.95)]!;
     expect(p95).toBeLessThanOrEqual(150);
   });
+
+  it("REQ-0253: excludes telemetry connections from the semantic index while keeping business sources healthy", async () => {
+    await writeYaml(path.join(semanticDir, "warehouse/_schema/public.yaml"), {
+      tables: { orders: { columns: [{ name: "order_date", type: "time" }, { name: "amount", type: "number" }] } }
+    });
+    await writeYaml(path.join(semanticDir, "warehouse/orders.yaml"), {
+      measures: [{ name: "total_gmv", expr: "SUM(amount)" }]
+    });
+    // Internal telemetry connection on disk: must never become a business binding candidate.
+    await writeYaml(path.join(semanticDir, "lucy-ops/_schema/public.yaml"), {
+      tables: { ops_calls: { columns: [{ name: "ts", type: "time" }] } }
+    });
+    await writeYaml(path.join(semanticDir, "lucy-ops/ops_calls.yaml"), {
+      measures: [{ name: "call_count", expr: "COUNT(*)" }]
+    });
+
+    await writeYaml(path.join(metricsDir, "ecommerce.yaml"), {
+      schema_version: 1,
+      domain: "ecommerce",
+      display_name: "电商",
+      metrics: [
+        {
+          id: "ecommerce.gmv",
+          name: "gmv",
+          display_name: "成交总额",
+          schema_version: 1,
+          domain: "ecommerce",
+          synonyms: [],
+          description: "业务连接合法绑定",
+          governance: { status: "certified", owner: "张敏" },
+          binding: {
+            status: "bound",
+            connection: "warehouse",
+            source: "public.orders",
+            measure_ref: "total_gmv",
+            default_time_dimension: "order_date"
+          }
+        },
+        {
+          id: "ecommerce.ops_calls",
+          name: "ops_calls",
+          display_name: "遥测调用数",
+          schema_version: 1,
+          domain: "ecommerce",
+          synonyms: [],
+          description: "误绑内部遥测连接",
+          governance: { status: "draft", owner: "张敏" },
+          binding: {
+            status: "bound",
+            connection: "lucy-ops",
+            source: "public.ops_calls",
+            measure_ref: "call_count"
+          }
+        }
+      ]
+    });
+
+    const report = await checkMetricCatalogHealth(root);
+    expect(report.issues).toEqual([
+      expect.objectContaining({
+        metricId: "ecommerce.ops_calls",
+        code: "METRIC_SOURCE_MISSING",
+        target: "lucy-ops/public.ops_calls"
+      })
+    ]);
+    expect(report.summary).toMatchObject({ total: 2, healthy: 1, brokenLink: 1 });
+  });
 });

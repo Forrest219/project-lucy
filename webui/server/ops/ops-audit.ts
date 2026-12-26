@@ -27,6 +27,14 @@ import type { OpsPersistentState } from "./ops-outcome.js";
 /** 控制面来源的审计 actorType（§4.4，G2）。 */
 export const OPS_AUDIT_ACTOR_TYPE = "mcp_control_plane" as const;
 
+/**
+ * REQ-0264 — 控制面审计来源单一归口：`gov_*` 规范工具名记账 `mcp:<toolName>`
+ * （如 `mcp:gov_schema_manifest_apply`）；既有 `lucy_ops_*` 保持 `lucy_ops:<toolName>`。
+ */
+export function opsAuditSource(toolName: string): string {
+  return toolName.startsWith("gov_") ? `mcp:${toolName}` : `lucy_ops:${toolName}`;
+}
+
 export interface OpsTargetAuditDescriptor {
   changeType: string;
   assetKind: ConfigAuditAssetKind;
@@ -135,7 +143,7 @@ export function claimAttemptTransaction(
       changeType: input.operationChangeType,
       actor: input.actor,
       actorType: OPS_AUDIT_ACTOR_TYPE,
-      source: `lucy_ops:${input.toolName}`,
+      source: opsAuditSource(input.toolName),
       assetKind: input.operationAssetKind,
       operation: input.operationKey,
       targetId: "",
@@ -155,7 +163,7 @@ export function claimAttemptTransaction(
         changeType: target.descriptor.changeType,
         actor: input.actor,
         actorType: OPS_AUDIT_ACTOR_TYPE,
-        source: `lucy_ops:${input.toolName}`,
+        source: opsAuditSource(input.toolName),
         assetKind: target.descriptor.assetKind,
         operation: input.operationKey,
         targetId: target.descriptor.targetId,

@@ -3,6 +3,29 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-RECONCILIATION-CLOSURE-PACK": {
+      "dir": "reconciliation-closure-pack",
+      "faces": [
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0289 仅涉及管理端只读对账 API 与 CSV/Manifest 导出及只读 Worker 隔离，不改变 MCP 问询执行引擎、语义层或权限热路径；UAT 仍附纯 MCP 合法问数对照。"
+      }
+    },
+    "UAT-SUITE-QUERY-FILTER-FIELD-VALIDATION": {
+      "dir": "query-filter-field-validation",
+      "faces": [
+        "mcp",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "过滤字段局部校验与错误提示，按同身份、同环境记录拒绝、未命中和合法恢复。若影响权限热路径或跨请求放大，转专项。"
+      }
+    },
     "UAT-SUITE-ENTERPRISE-VALUE-KPI-LUCY-OPS": {
       "dir": "enterprise-value-kpi-lucy-ops",
       "faces": [
@@ -1797,6 +1820,102 @@
       "mip": {
         "status": "exempt",
         "reason": "REQ-0302 仅调整连接创建写盘后的策略补编译控制流、503 回执与 /api/health 纯内存 policySync 观测，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0262-DECODENAMING": {
+      "dir": "req0262-system-contracts-decodenaming",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
+      }
+    },
+    "UAT-SUITE-GLOBAL-SHELL": {
+      "dir": "global-shell-and-primitives",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 (2/4) 仅统一全局壳层、共享原语（PageHeader/ModalDialog/SideDrawer/ConfirmDialog/StatusPill/MetricCard）与 5 个基准页及 28 入口结构门禁，不改变 MCP 问询执行算法或权限裁决语义；按分级验收规则免独立 UAT-MIP，真实前台 Chrome 三视口浏览器耗时与同窗口 API 耗时已在套件内分列实测。"
+      }
+    },
+    "UAT-SUITE-UX-FOUNDATION": {
+      "dir": "ux-foundation-and-tokens",
+      "faces": [
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 子项 1/4 仅涉及设计系统 token、共享浮层原语与基准页样式/焦点可访问性，不触及 MCP 协议面或查询执行路径。"
+      }
+    },
+    "UAT-SUITE-REQ030-025-EVAL-SOURCE-SELECTION": {
+      "dir": "req030-025-eval-source-selection",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
+      }
+    },
+    "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION": {
+      "dir": "req0314-audit-sql-pagination",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0314 面向管理端访问日志 SQL 下推分页、前端 readToken 翻页与全站管理面大窗口读/流式导出治理，不改变 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活并保留真实前台浏览器与 API 分列计时。"
+      }
+    },
+    "UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE": {
+      "dir": "uat-greenwash-and-continuity-gate",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0317 仅验收 UAT 门禁脚本防 503 洗绿、processRunId 恒定与 unclean_exit_detected == 0 硬红线及静态防回潮门禁，未修改 webui/server/ 或 webui/src/ 产品运行时代码与 MCP 问询执行路径；性能归 UAT-MIP。"
+      }
+    },
+    "UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING": {
+      "dir": "req0199-ai-data-pruning-profiling",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0199 新增控制面只读探查与字段暴露草稿工具（gov_*）并衔接发布切代后的 MCP 查数暴露过滤，虽有独立只读通道与并发舱壁隔离，仍关联 UAT-MIP 复核未裁剪表零回归及探查并发期间数据面查数时延零退化。"
+      }
+    },
+    "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {
+      "dir": "req0320-public-mcp-start-intro",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0320 只新增公开接入首页与只读 Advertise 展示，不改变 MCP 问询执行行为。WebUI 仍做前台浏览器及 API 分列计时。若未来主张问数暖态性能，须另挂专项，缺证不得主张该性能收口。"
       }
     }
   }

@@ -45,7 +45,7 @@ import type { YamlAccessConfig, YamlUser } from "../admin/access-config.js";
 import { roleSetHasControlPlaneWriteBinding } from "../admin/req0161-first-grant.js";
 import { deriveWalTokenOperationId } from "../admin/tokens.js";
 import {
-  resolveWidePackageBusinessConnectionIds,
+  resolveWidePackageOptions,
   rolesTouchAllEnabledWidePackage
 } from "../admin/all-enabled-wide-package.js";
 import { readConnections, resolveProjectRoot } from "../project.js";
@@ -949,14 +949,14 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
       // REQ-0170 SC-06 — 业务连接发现失败不得落成 `[]` 再去做等价宽包判定
       // （空集会把「盖全业务连接」的等价宽包误判为非宽包）。fail-closed：整份
       // Token 快照不可用 → 路由 503，而不是放行 Ops。
-      const wideConnections = await resolveWidePackageBusinessConnectionIds(async () => {
+      const wideOptions = await resolveWidePackageOptions(async () => {
         // RWD-FUP-09: prefer the runtime's bound project root (tests / split
         // stacks) so a missing gitignored workspace ktx.yaml cannot 503 Token reads.
         const projectRoot = deps.projectRoot ?? await resolveProjectRoot();
-        return (await readConnections(projectRoot)).map((connection) => connection.id);
+        return readConnections(projectRoot);
       });
-      if (!wideConnections.ok) return null;
-      const wideOptions = { businessConnectionIds: wideConnections.businessConnectionIds };
+      if (!wideOptions.ok) return null;
+      const widePackageOptions = wideOptions.options;
       const agentsOut: WalTokenSnapshotAgent[] = [];
       for (const user of config.users ?? []) {
         const row = state.agents.get(user.id);
@@ -975,7 +975,7 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
             ? roleSetHasControlPlaneWriteBinding(config, roleIds)
             : false,
           holdsAllEnabledWide: roleIds.length > 0
-            ? rolesTouchAllEnabledWidePackage(config.roles, roleIds, wideOptions)
+            ? rolesTouchAllEnabledWidePackage(config.roles, roleIds, widePackageOptions)
             : false,
           objectVersion: row.objectVersion,
           tokens: (user.tokens ?? []).map((token) => ({

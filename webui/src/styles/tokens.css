@@ -11,8 +11,11 @@
   --token-color-fg-default: #030711;
   --token-color-fg-body: #18181b;
   --token-color-fg-strong: #181e25;
-  --token-color-fg-muted: #6b7280;
-  --token-color-fg-subtle: #86909c;
+  /* REQ-0214 / SC-02: fg-muted must reach 4.5:1 on bg-base / bg-subtle /
+     bg-muted / bg-selected (worst case 5.21:1). fg-subtle is graphics-only
+     (>= 3:1 on every surface); do not use it for body or helper text. */
+  --token-color-fg-muted: #5b6472;
+  --token-color-fg-subtle: #727b88;
   --token-color-fg-inverse: #ffffff;
   --token-color-border-default: #e5e7eb;
   --token-color-border-muted: rgba(229, 231, 235, 0.6);
@@ -20,13 +23,17 @@
   --token-color-primary: #181e25;
   --token-color-primary-hover: #030711;
   --token-color-primary-fg: #ffffff;
-  --token-color-accent: #3c83f6;
+  /* REQ-0214 / SC-02: accent is used for links / interactive emphasis and
+     must reach >= 4.5:1 on bg-base, bg-subtle, bg-muted and accent tints. */
+  --token-color-accent: #1d5fd1;
   --token-color-brand: #ff5a3d;
+  /* Text / marker variant of brand; >= 4.5:1 on bg-base and brand-soft. */
+  --token-color-brand-strong: #c93b1f;
   --token-color-brand-soft: #fff0ec;
   --token-color-nav-active-bg: #fff0ec;
-  --token-color-nav-active-marker: #ff5a3d;
+  --token-color-nav-active-marker: var(--token-color-brand-strong);
   --token-color-danger: #ef4444;
-  --token-color-warning: #ff8f1f;
+  --token-color-warning: #c2410c;
   --token-color-warning-soft: #fff7ed;
   --token-color-warning-strong: #92400e;
   --token-color-success: #16a34a;
@@ -87,6 +94,7 @@
   --color-primary-fg: var(--token-color-primary-fg);
   --color-accent: var(--token-color-accent);
   --color-brand: var(--token-color-brand);
+  --color-brand-strong: var(--token-color-brand-strong);
   --color-danger: var(--token-color-danger);
   --color-warning: var(--token-color-warning);
   --color-success: var(--token-color-success);

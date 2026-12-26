@@ -530,6 +530,83 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     accessGrade: "control"
   },
 
+  {
+    capabilityId: "cap.gov.wiki_content.apply",
+    canonicalName: "gov_wiki_content_apply",
+    title: "Wiki 正文批量写入",
+    description:
+      "配置助手 Wiki 正文写工具：包装既有 upload / 单篇 create·update / 版本 restore（preview → commit）；不改对象 ACL",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_wiki_content_apply"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["wiki"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.wiki_content.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.wiki_access.apply",
+    canonicalName: "gov_wiki_access_apply",
+    title: "Wiki 对象访问授权批量变更",
+    description:
+      "配置助手 Wiki 对象 ACL 批量变更：包装 /api/wiki/access/batch/preview|commit（preview → commit）；与正文写工具严格分授",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_wiki_access_apply"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["wiki"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.wiki_access.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.schema_manifest.apply",
+    canonicalName: "gov_schema_manifest_apply",
+    title: "Schema Manifest 单表追加",
+    description:
+      "向既有 Schema Manifest 以 preview → commit 方式 create-only 追加一张新表（单表，preview → commit）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_schema_manifest_apply"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["semantic"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.schema_manifest.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.source_semantic.get",
+    canonicalName: "gov_source_semantic_get",
+    title: "单表语义只读查询",
+    description:
+      "只读查看授权连接下单表语义资产：list / detail / history（仅 overlay）/ diff",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_source_semantic_get"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: false,
+    managedAssetKinds: ["semantic"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.source_semantic.get",
+    accessGrade: "control"
+  },
+
   // ─── Observe (4) ─────────────────────────────────────────────────────────
   {
     capabilityId: "cap.obs.status.get",

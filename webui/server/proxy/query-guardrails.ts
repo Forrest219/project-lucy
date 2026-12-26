@@ -620,78 +620,60 @@ function guardFilterFields(
   const leafFields: string[] = [];
   collectFilterFieldLeafs(filters, leafFields);
   if (leafFields.length === 0) return null;
-  const visibleSources = catalog.sources.filter((source) => sourceVisibleInGrant(source, grant));
+  const connection = stringField(record, ["connectionId", "connection_id", "connection"]);
+  const normalizedConnection = connection ? normalizeSourceRef(connection) : null;
+  const visibleSources = catalog.sources.filter((source) =>
+    (!normalizedConnection || normalizeSourceRef(source.connectionId ?? "") === normalizedConnection)
+    && sourceVisibleForGuard(source, grant)
+  );
   if (visibleSources.length === 0) return null;
 
   for (const field of leafFields) {
-    if (field.includes("(") || /\s/.test(field)) continue; // free-form/expression form keeps existing path
+    if (isAdHocSqlExpression(field)) continue;
     const lastDot = field.lastIndexOf(".");
-    const column = lastDot >= 0 ? field.slice(lastDot + 1).trim() : field.trim();
-    if (!column) continue;
-    let candidates: AmbiguityCandidateInput[];
-    if (lastDot > 0) {
-      const prefix = field.slice(0, lastDot);
-      candidates = visibleSources.filter((source) => sourceMatchesRef(source, normalizeSourceRef(prefix)));
-    } else {
-      const namedSource = sourceOf(record);
-      if (!namedSource) continue;
-      const normalizedNamed = normalizeSourceRef(namedSource);
-      candidates = visibleSources.filter(
-        (source) => normalizeSourceRef(source.sourceName) === normalizedNamed
-      );
-    }
-    if (candidates.length === 0) continue;
-
-    const declared = candidates.map((source) => {
-      const fields = sourceFieldNames(source);
-      return {
-        sourceName: source.sourceName,
-        columns: fields.columns,
-        measures: fields.measures,
-        segments: fields.segments
-      };
-    });
-    const allColumns = new Set(declared.flatMap((entry) => entry.columns));
-    const allMeasures = new Set(declared.flatMap((entry) => entry.measures));
-    const allSegments = declared.flatMap((entry) =>
-      entry.segments.map((segment) => ({ segment, sourceName: entry.sourceName }))
-    );
-    if (allColumns.has(column) || allMeasures.has(column)) continue;
-
-    const matchedSegment = allSegments.find((entry) => entry.segment === column);
-    if (matchedSegment) {
+    const column = field.slice(lastDot + 1).trim();
+    const ref = lastDot > 0 ? field.slice(0, lastDot) : sourceOf(record);
+    if (!ref || !column) continue;
+    const normalized = normalizeSourceRef(ref);
+    const candidates = visibleSources.filter((source) => sourceMatchesRef(source, normalized));
+    // Never infer validity from the union of namesakes. Leave ambiguous
+    // references to normal disambiguation and permission checks.
+    if (candidates.length !== 1) continue;
+    const source = candidates[0]!;
+    const { columns, measures, segments } = sourceFieldNames(source);
+    if (columns.includes(column) || measures.includes(column)) continue;
+    if (segments.includes(column)) {
       return {
         action: "stop",
         reason: "filter_field_is_segment",
         repair:
-          `字段「${field}」是语义 segment（${matchedSegment.sourceName}.${column}），不是过滤列；` +
-          `请改用 segments: ["${matchedSegment.sourceName}.${column}"] 参数。`,
+          `字段「${field}」是语义 segment（${source.sourceName}.${column}），不是过滤列；` +
+          `请改用 segments: ["${source.sourceName}.${column}"] 参数。`,
         failureDimension: "用法与语义",
         data: {
           reason: "filter_field_is_segment",
           retryable: false,
           field,
-          sourceName: matchedSegment.sourceName,
+          sourceName: source.sourceName,
           suggestedParameter: "segments"
         }
       };
     }
     // Only reject an unknown field when the catalog provides positive column
     // knowledge for the matched source; otherwise skip instead of guessing.
-    if (allColumns.size === 0) continue;
-    const sourceLabel = declared.map((entry) => entry.sourceName).join(" / ");
+    if (columns.length === 0) continue;
     return {
       action: "stop",
       reason: "invalid_filter_field",
       repair:
-        `字段「${field}」不在来源「${sourceLabel}」的可用列中；` +
+        `字段「${field}」不在来源「${source.sourceName}」的可用列中；` +
         "请先调用 lucy_read_source 或 lucy_catalog 查询可用列，再修正 filters 中的 field。",
       failureDimension: "用法与语义",
       data: {
         reason: "invalid_filter_field",
         retryable: false,
         field,
-        ...(declared.length === 1 ? { sourceName: declared[0]!.sourceName } : {})
+        sourceName: source.sourceName
       }
     };
   }

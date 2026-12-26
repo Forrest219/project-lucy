@@ -1,0 +1,55 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "pure MCP exposes data_query_run / lucy_query",
+      "pass": true,
+      "detail": {
+        "tools": [
+          "data_catalog_list",
+          "data_schema_get",
+          "data_query_run",
+          "data_query_explain",
+          "data_session_continue",
+          "data_session_begin",
+          "wiki_search",
+          "wiki_get",
+          "skill_search",
+          "skill_get"
+        ]
+      }
+    },
+    {
+      "name": "no-measure detail query succeeds (pure MCP)",
+      "pass": true,
+      "detail": {
+        "tool": "data_query_run",
+        "status": 200,
+        "ms": 7180,
+        "headers": [
+          "region"
+        ],
+        "rowCount": 5
+      }
+    },
+    {
+      "name": "final detail headers/rows never leak _detail_row_count or _lucy_detail_count",
+      "pass": true,
+      "detail": {
+        "tool": "data_query_run",
+        "headers": [
+          "region"
+        ],
+        "leakedInHeaders": false
+      }
+    },
+    {
+      "name": "compiled SQL uses neutral _detail_row_count (no _lucy_detail_count)",
+      "pass": true,
+      "detail": {
+        "hasLegacyToken": false,
+        "hasNeutralSqlAlias": true
+      }
+    }
+  ]
+}

@@ -27,6 +27,7 @@ const APP_CSS = loadAggregatedCss();
 const VERSION_INFO_SOURCE = readFileSync(path.join(SRC_DIR, "../pages/admin/VersionInfo.tsx"), "utf8");
 
 type Health = {
+  productVersion?: string;
   lucyVersion?: string;
   gitSha?: string;
   gitDirty?: boolean;
@@ -127,6 +128,21 @@ describe("VersionInfo", () => {
     const buildRow = screen.getByTestId("version-info-sha").parentElement;
     expect(buildRow?.className ?? "").not.toContain("mt-4");
     expect(screen.getByTestId("version-info-ktx").className).not.toContain("mt-4");
+  });
+
+  it("REQ-0262 SC-04 prefers canonical productVersion over legacy lucyVersion", async () => {
+    mockHealth({
+      productVersion: "0.45.0",
+      lucyVersion: "0.44.9",
+      gitSha: SHA,
+      gitDirty: false,
+      bundledKtxVersion: "0.16.0"
+    });
+
+    renderPage();
+
+    const product = await screen.findByTestId("version-info-product");
+    expect(product.textContent?.trim()).toBe("0.45.0");
   });
 
   it("SC-02 strips a v prefix from the health payload", async () => {

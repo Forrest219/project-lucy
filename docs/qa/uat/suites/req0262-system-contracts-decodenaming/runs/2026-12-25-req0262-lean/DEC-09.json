@@ -1,0 +1,56 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "branding update succeeds",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "data": {
+          "productName": "Acme UAT",
+          "productTitle": "Acme UAT WebUI",
+          "tagline": "可信 Agent 数据层",
+          "brandSlug": "acme-uat",
+          "productNameOverride": "Acme UAT",
+          "productTitleOverride": "",
+          "taglineOverride": "",
+          "brandSlugOverride": "acme-uat",
+          "hasCustomLogo": false,
+          "logoUrl": null,
+          "logoContentType": null,
+          "logoWidth": null,
+          "logoHeight": null,
+          "updatedAt": null,
+          "defaults": {
+            "productName": "Lucy",
+            "productTitle": "Lucy WebUI",
+            "tagline": "可信 Agent 数据层",
+            "brandSlug": "semantic"
+          }
+        }
+      }
+    },
+    {
+      "name": "Eval protocol keys/hash unchanged after branding",
+      "pass": true,
+      "detail": {
+        "beforeHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06",
+        "afterHash": "sha256:e00d4e21fd629d41f65f6cb4681b87356358d0675f917e73530fdcac08e39d06"
+      }
+    },
+    {
+      "name": "built-in role ids unchanged after branding",
+      "pass": true,
+      "detail": {
+        "sample": [
+          "demo_readonly",
+          "lucy_ops_reader",
+          "lucy_config",
+          "lucy_admin",
+          "lucy_ops_probe_reader",
+          "wiki_only"
+        ]
+      }
+    }
+  ]
+}

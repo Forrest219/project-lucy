@@ -251,6 +251,28 @@ describe("CaseList M43 Eval YAML exchange", () => {
     );
   }
 
+  it("REQ-0262 SC-02 prefers X-Eval-Runner-Command over legacy X-Lucy-Runner-Command", async () => {
+    stubSuiteDownload(async () =>
+      new Response("eval_schema_version: 1\n", {
+        headers: {
+          "Content-Type": "text/yaml",
+          "Content-Disposition": "attachment; filename=\"kx_financial-eval-suite.yaml\"",
+          "X-Eval-Runner-Command": "node scripts/eval/canonical-runner.mjs --suite s.yaml",
+          "X-Lucy-Runner-Command": "legacy-runner-command"
+        }
+      })
+    );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    renderCaseList();
+    fireEvent.click((await screen.findAllByRole("button", { name: /下载\s*Eval YAML/ }))[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/canonical-runner\.mjs/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/legacy-runner-command/)).not.toBeInTheDocument();
+  });
+
   it("reports a network failure instead of staying silent when the suite cannot be fetched", async () => {
     stubSuiteDownload(async () => {
       throw new TypeError("Failed to fetch");

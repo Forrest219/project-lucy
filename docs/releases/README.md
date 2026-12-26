@@ -32,9 +32,9 @@
 - [v0.42.0-hezhou-regression-checklist.md](v0.42.0-hezhou-regression-checklist.md) — 委托人指定的0.42必需发布门禁，47原题＋20横向；全通过或逐项明确审批方可放行。本轮本地UAT已FAIL，[结果](../qa/uat/suites/hive-partition-upgrade/runs/2026-12-12-v042-three-batch/report.md)。预tag正式gate仍notExecuted，另列localVerification.failed，不伪造CI run；格式lint不代表放行。
 
 - [v0.43.0-scope.md](v0.43.0-scope.md) — **已 tag 的 0.43.0 范围单**。Trace 与问询体验；主干开发版本现为 `0.44.0`。
-- [v0.44.2 稳定性补丁范围单](v0.44.2-scope.md) · v1.1：版本身份已升 `0.44.2`（独立版本提交），仅 REQ-0310；实现已合入 `main`（PR #214），功能 UAT（RS-00 至 RS-13）与版本门禁 RG-01 至 RG-07 全部 NOT RUN；tag 未切。**≠ 可上线；≠ productionReady**。
-- `v0.44.2.json` — **0.44.2 台账占位**（`commit=PENDING`，`deliveryPackage=null`）。tag、GitHub Release、Latest 与客户包均未授权。**≠** 可上线；**≠** productionReady。
-- [v0.44.2-release-notes.md](v0.44.2-release-notes.md)／[v0.44.2-user-facing.md](v0.44.2-user-facing.md) — 工程向发版说明（与 CHANGELOG `## 0.44.2` 段一致）与对外叙事草稿；tag 未切，发布前定稿。
+- [v0.44.2 稳定性补丁范围单](v0.44.2-scope.md) · v1.2 仅纳入 REQ-0310（P0，S3）。#214 已合入，功能 UAT（RS-00 至 RS-13）与版本门禁（RG-01 至 RG-07）均为 NOT RUN。
+- [v0.44.2 机器台账](v0.44.2.json) · 产品标签指向 `6f59e66d`，[标签流水线](https://github.com/Forrest219/project-lucy/actions/runs/51484310947)失败。保留 r1 记录及 [r2 首败](20261224-r2-checklist.md)。[r3](20261224-r3-checklist.md) 基于 `002f3af4`，仅供客户集成验证，`productionReady=false`。
+- [v0.44.2 工程说明](v0.44.2-release-notes.md)与 CHANGELOG 的 `0.44.2` 段同步。[用户说明](v0.44.2-user-facing.md)保留草稿状态。
 - [v0.44.1-scope.md](v0.44.1-scope.md) — **v0.44.1 补丁范围单**（基线 `v0.44.0` @ `15bfc3c3d`）。全部九项纳入需求已完成隔离 Docker UAT 与 S5 收口；tag `v0.44.1` 已切并建 GitHub Release/Latest（scoped Git release；无客户交付包；台账 `commit=e8b531a4`）。**≠ 可上线；≠ productionReady**。
 - [v0.44.1-release-notes.md](v0.44.1-release-notes.md)／[v0.44.1-user-facing.md](v0.44.1-user-facing.md) — 工程向发版说明与对外叙事定稿。
 - `v0.44.1.json` — **0.44.1 台账**（`commit=e8b531a4`，`deliveryPackage=null`）。全部纳入项 S5／UAT 已收口；tag `v0.44.1` 已切，GitHub Release/Latest 已建；`real-e2e`／客户包链未执行（无 self-hosted runner）。**≠** 可上线；**≠** productionReady。

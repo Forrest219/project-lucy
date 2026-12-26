@@ -8,19 +8,20 @@ import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { readRasterImageSize, sniffRasterImageMime } from "./image-raster.js";
 import { loadContentPaths } from "./paths.js";
 import { runAsPublicEntry } from "./public-entry-surface.js";
+import { DEFAULT_BRAND_SLUG, deriveBrandSlug, isValidBrandSlug, stripTrailingConsoleSuffix } from "../shared/brand-slug.js";
+
+export { BRAND_SLUG_RE, DEFAULT_BRAND_SLUG, deriveBrandSlug, isValidBrandSlug, stripTrailingConsoleSuffix } from "../shared/brand-slug.js";
 
 export const BRANDING_YAML_REL = "webui/config/branding.yaml";
 export const BRANDING_DIR_REL = "webui/config/branding";
 export const DEFAULT_PRODUCT_NAME = "Lucy";
 export const DEFAULT_PRODUCT_TITLE = "Lucy WebUI";
 export const DEFAULT_TAGLINE = "可信 Agent 数据层";
-export const DEFAULT_BRAND_SLUG = "lucy";
 export const MAX_LOGO_BYTES = 512 * 1024;
 export const MAX_BRAND_TEXT_CHARS = 64;
 export const MAX_PRODUCT_NAME_CHARS = 32;
 export const MIN_LOGO_PX = 32;
 export const MAX_LOGO_PX = 160;
-export const BRAND_SLUG_RE = /^[a-z](?:[a-z0-9-]{0,30}[a-z0-9])$/;
 
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/;
 const LOGO_EXT_BY_MIME: Record<string, string> = {
@@ -161,10 +162,6 @@ function assertWritableText(raw: unknown, maxChars: number, label: string): stri
   return trimmed;
 }
 
-export function isValidBrandSlug(value: string): boolean {
-  return BRAND_SLUG_RE.test(value);
-}
-
 function normalizeLogo(raw: unknown): BrandingLogoMeta | null {
   if (raw === undefined || raw === null) return null;
   if (typeof raw !== "object") {
@@ -254,23 +251,6 @@ function serializeConfig(config: BrandingConfig): string {
   return stringify(doc);
 }
 
-export function stripTrailingConsoleSuffix(title: string): string {
-  const trimmed = title.trim();
-  if (/^(webui|console)$/i.test(trimmed)) return "";
-  const match = trimmed.match(/^(.*?)\s+(webui|console)$/i);
-  if (!match) return trimmed;
-  return match[1]!.trim();
-}
-
-export function deriveBrandSlug(productName: string, fallback = activeDefaults.brandSlug): string {
-  let slug = productName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  slug = slug.replace(/^-+|-+$/g, "");
-  slug = slug.replace(/^[0-9-]+/, "");
-  if (slug.length > 32) slug = slug.slice(0, 32);
-  slug = slug.replace(/-+$/g, "");
-  return isValidBrandSlug(slug) ? slug : fallback;
-}
-
 export function resolveEffectiveBranding(config: BrandingConfig): {
   productName: string;
   productTitle: string;
@@ -283,15 +263,9 @@ export function resolveEffectiveBranding(config: BrandingConfig): {
   const rawSlug = config.brandSlug.trim();
   const rawTagline = config.tagline.trim();
 
-  let productName: string;
-  if (rawName) {
-    productName = rawName;
-  } else if (rawTitle) {
-    const stripped = stripTrailingConsoleSuffix(rawTitle);
-    productName = stripped || defaults.productName;
-  } else {
-    productName = defaults.productName;
-  }
+  // Only customer-provided names may override the client default via derivation.
+  const customName = rawName || stripTrailingConsoleSuffix(rawTitle);
+  const productName = customName || defaults.productName;
 
   let productTitle: string;
   if (rawTitle) productTitle = rawTitle;
@@ -299,7 +273,7 @@ export function resolveEffectiveBranding(config: BrandingConfig): {
   else productTitle = defaults.productTitle;
 
   const tagline = rawTagline || defaults.tagline;
-  const brandSlug = rawSlug || deriveBrandSlug(productName, defaults.brandSlug);
+  const brandSlug = rawSlug || deriveBrandSlug(customName, defaults.brandSlug);
   return { productName, productTitle, tagline, brandSlug };
 }
 

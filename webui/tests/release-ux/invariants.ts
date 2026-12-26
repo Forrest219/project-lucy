@@ -10,6 +10,11 @@ export interface DatetimeFact {
   end: string;
 }
 
+export interface ActionGroupFact {
+  name: string;
+  primaries: string[];
+}
+
 export function h1Violation(h1s: string[], expectedLabel: string | null): string | null {
   if (h1s.length !== 1) return `expected one h1, found ${h1s.length}`;
   const text = h1s[0]?.trim() ?? "";
@@ -60,4 +65,21 @@ export function headerActionViolation(count: number | null): string | null {
 export function pageHeaderViolation(present: boolean): string | null {
   if (present) return null;
   return "sidebar page is missing page-header";
+}
+
+/** SC-02: each action group (header actions, dialog/drawer footers, role="group") has at most one primary. */
+export function primaryActionViolations(groups: ActionGroupFact[]): string[] {
+  const hits: string[] = [];
+  for (const group of groups) {
+    if (group.primaries.length > 1) {
+      hits.push(`${group.name}: ${group.primaries.length} primary actions (${group.primaries.join(", ")})`);
+    }
+  }
+  return hits;
+}
+
+/** SC-08: no document-level horizontal overflow at the given viewport. */
+export function horizontalOverflowViolation(scrollWidth: number, innerWidth: number): string | null {
+  if (scrollWidth <= innerWidth) return null;
+  return `document scrollWidth ${scrollWidth} exceeds viewport width ${innerWidth}`;
 }

@@ -45,6 +45,7 @@
 
 | 日期 | 一句话错题 | 标签 | 文件 |
 |---|---|---|---|
+| 2026-12-25 | UAT 把故障洗绿：AAGC-04 出现 30,146 次 503（99.33%）仍因 `!== 502` 判 PASS；全库 386 个 UAT 脚本中仅 1 个引用 `unclean_exit_detected`（0 个设 `== 0` 硬红线）、`stability-sentinel` 与 10 个 `docker inspect` 脚本对容器内 supervisor 重启失明，另查出 `roles-agent-scale-stress` 静默重试吞 503 | `gate-gap` `contract-stack` `ux-regression` `sev-high` | [2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md](2026-12-25-uat-greenwash-503-backpressure-and-missing-process-runid-gate.md) |
 | 2026-12-22 | 升级 v0.43.0 后 API 语义配置频繁 503：语义配置路由本身几乎未改，实为新增审计增强读（`traceSchema=1`）无界主线程扫描/OOM 与 3,378+ 源冷启动 5–11s 停顿拖垮共享主线程，叠加 `POST /api/connections` 重载单飞 503 跳过策略编译（v0.44.0 已止血，余项 REQ-0301/0302 挂车 v0.44.1） | `ops-delivery` `ux-regression` `contract-stack` `gate-gap` `sev-high` | [2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md](2026-12-22-v043-upgrade-semantic-api-503-event-loop-and-reload.md) |
 | 2026-12-16 | UAT 原始回执和进程参数将凭据带入仓库 | `gate-gap` `ops-delivery` | [采集前限定字段](2026-12-16-uat-credential-capture.md) |
 | 2026-12-11 | 明细测试使用唯一键健康表，GROUP BY丢失重复行仍被当成查询正确；ORC/NULL/真实身份与发布覆盖缺少同候选组合验收 | `gate-gap` `data-trust` `contract-stack` `sev-med` | [2026-12-11-detail-grouping-and-healthy-fixture-blindspot.md](2026-12-11-detail-grouping-and-healthy-fixture-blindspot.md) |

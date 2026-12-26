@@ -256,7 +256,9 @@ describe("GET /api/admin/audit with mixed calls", () => {
       expect(filtered.body.data.total).toBe(1);
       expect(filtered.body.data.entries[0].requestId).toBe("business-1");
 
-      const sources = await request(app.server).get("/api/admin/audit/sources").expect(200);
+      const sources = await request(app.server)
+        .get("/api/admin/audit/sources?since=2026-06-21T00%3A00%3A00.000Z&until=2026-07-22T00%3A00%3A00.000Z")
+        .expect(200);
       // Lucy v0.25 / P0-4 §3.4 (E5): a table is identified by the full
       // connection / schema / table triple. This call has no recorded
       // `access_log_sources` row, so the connection is explicitly `unknown`
@@ -1500,8 +1502,9 @@ describe("Spec 137 audit evidence pack", () => {
     }
   });
 
-  it("rejects an export that exceeds the configured row limit", async () => {
-    process.env.LUCY_AUDIT_EXPORT_MAX_ROWS = "1";
+  it("rejects an export that exceeds the configured size limit", async () => {
+    // REQ-0314 T8: the old 10,000-row hard cap is replaced by a 64 MiB size guard.
+    process.env.LUCY_AUDIT_EXPORT_MAX_BYTES = "1";
     const { writeLog } = await import("../proxy/audit");
     for (const requestId of ["limit-1", "limit-2"]) {
       await writeLog({

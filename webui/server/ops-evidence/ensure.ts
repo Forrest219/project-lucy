@@ -43,6 +43,7 @@ import {
 import {
   opsEvidenceAssetSpecs,
   placeOpsEvidenceAsset,
+  resolveOpsEvidenceAssetDir,
   type OpsEvidenceAssetResult
 } from "./assets.js";
 import { recordOpsEvidenceEnsureState } from "./readiness.js";
@@ -128,7 +129,8 @@ export async function ensureOpsEvidence(
   // 3) 内容根资产：缺失则复制，字节相同则跳过，官方历史版本升级为当前模板，
   //    其余字节不同则保留并记冲突。
   const assets: OpsEvidenceAssetResult[] = [];
-  for (const spec of opsEvidenceAssetSpecs()) {
+  const assetDir = await resolveOpsEvidenceAssetDir(projectRoot, contentPaths);
+  for (const spec of opsEvidenceAssetSpecs(assetDir)) {
     assets.push(await placeOpsEvidenceAsset(spec, contentPaths));
   }
   const assetConflicts = assets.filter((asset) => asset.outcome === "conflict");

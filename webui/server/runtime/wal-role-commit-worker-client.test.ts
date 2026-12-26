@@ -10,7 +10,7 @@
  * 不覆盖：真实 UDS 数据面、生产 `prepareCommittedPolicy`、跨进程崩溃重放
  * （由 HWS-01 集成跑次与 `split-wal-write-runtime.test.ts` 覆盖）。
  */
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -136,6 +136,14 @@ describe("W1 forked wal-role-commit worker RPC", () => {
       await expect(client.replay({
         operationId: "op-w1-worker", actor: "owner-a", requestDigest: "1".repeat(64)
       })).resolves.toMatchObject({ status: "committed" });
+
+      // REQ-0174: diagnostics land under the project root, never a hard-coded container path.
+      const logPath = join(authority.root, ".ktx-ui", "wal-worker.log");
+      await vi.waitFor(async () => {
+        const logText = await readFile(logPath, "utf8");
+        expect(logText).toContain("boot");
+        expect(logText).toContain("submit done op=op-w1-worker");
+      });
     } finally {
       client.close();
       await authority.cleanup();

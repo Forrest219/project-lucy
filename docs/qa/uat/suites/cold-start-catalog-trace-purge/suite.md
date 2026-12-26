@@ -6,17 +6,19 @@
 | 文档版本 | **v0.4**（2026-12-12 对齐现行 Spec v1.0 与 v0.43.0 配套跟踪） |
 | 总账／需求 | **REQ-0133**（P0；冷编译／`lucy_catalog`／追踪分片清理三处长尾；**Phase A/B/C 独立出口**） |
 | 关联 Spec | [Spec v1.0](../../../../specs/lucy-20261130-cold-start-catalog-tail-and-trace-purge-spec.md)（SC-01–SC-05，原合同不变） |
-| 授权与状态 | 开发台保留 **S5.func**；既有[首轮跑次](runs/2026-11-30-kscc-cscp-first.md) **PASS WITH FINDINGS**。S5 证据缺口＝Phase A 快照命中、Phase C 慢盘实时清理、管理员诊断 HTTP 端点；既有登记不构成全合同已通过。v0.43.0 修复／补证尚未执行，不新增 PASS／FAIL 现值；正式慢盘用例缺合同夹具时记 `BLOCKED` |
+| 授权与状态 | 开发台保留 **S5.func**；既有[首轮跑次](runs/2026-11-30-kscc-cscp-first.md) **PASS WITH FINDINGS**。S5 证据缺口＝Phase A 快照命中、Phase C 慢盘实时清理、管理员诊断 HTTP 端点；既有登记不构成全合同已通过。v0.43.0 容量门禁已有代码修复，G-043-CSCP-C 仍为 **NOT RUN**；正式慢盘用例缺合同夹具时记 `BLOCKED` |
 | 当前目标 | `v0.43.0` 配套修复／补证，见 [范围单](../../../../releases/v0.43.0-scope.md)；不重开全部 Phase、不扩大既有开发授权 |
 | 必做环境 | 本机隔离 Docker（**强制 `target-3m` + ≥550,000 追踪行 + blkio 慢盘 + `CPU ≤ 2 核 / RAM ≤ 4Gi`**）＋Public MCP 对照（问询热路径时延归 `UAT-MIP`）＋`scripts/uat/stability-sentinel.mjs --mode=gate` |
 | 剧本 | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
 
-## v0.43.0 修复／补证跟踪（2026-12-12）
+## v0.43.0 修复／补证跟踪（2026-12-25 对账）
 
-- 先复现并修现行 `maxBytes` 容量门禁：审计已以 40,960 B 的 SQLite、5 条新 trace、`maxBytes=1` 复现 `noop / hasMore=false` 且行全留。此为代码缺陷核实，不是本套件新跑次判定。
+- **原缺陷**。[2026-12-12 审计](../../../../reviews/2026-12-12-trace-spec-worktree-audit.md)以 40,960 B 的 SQLite、5 条新 trace、`maxBytes=1` 复现 `noop / hasMore=false`，5 行全留。
+- **代码修复**。[`08d9ec20`](https://github.com/Forrest219/project-lucy/commit/08d9ec2063341aa64905bbf0918a0f8978319a57)调整[容量读取顺序](../../../../../webui/server/trace/evidence.ts#L1305)，在创建候选迭代器前采集容量，读取失败保留未知值。
+- **本地回归**。2026-12-25 在 `09b9d225` 上运行 [trace-evidence.test.ts](../../../../../webui/server/__tests__/trace-evidence.test.ts#L808) 通过。仅字节超限时命中并清理 5 条 trace，原因为 `max_bytes`，义务数据对照保留。正式门禁仍需在同一候选上留存以下证据。
 - 字节门禁回归可使用最低充分的小夹具；本版必须执行 `CSCP-BYTES`、`CSCP-EVICT` 及原 CSCP-03／04／05。CSCP-01 本版只复核已有快照证据与缺口留痕，不自动重开全部 Phase A，也不把未验项销项；窄回归不能代替正式慢盘用例。
 - 核对维护 Worker、Proxy lazy purge 与统一 retention 三条路径的提前淘汰区间／条数是否可追溯；回链 [REQ-0219](../../../../specs/lucy-20261209-lucy-io-full-record-spec.md) D12 与 [REQ-0220](../../../../specs/lucy-20261209-audit-inquiry-trace-upgrade-spec.md) D9，不另定义日志或保留规则。
-- 首轮历史结果与 findings 保持原样；本次仅计划登记，没有执行测试，不把 S5 镜像或单测通过当成 Phase A/C 全合同通过。
+- 首轮历史结果与 findings 保持原样；本次仅核对代码和运行单测，Phase A/C 的正式缺口仍保留。
 
 ### 本版 gate 与完整套件分列
 

@@ -1,0 +1,145 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "baseline is v2",
+      "pass": true,
+      "detail": {
+        "status": "ok",
+        "projectRoot": "/data/lucy",
+        "version": 2,
+        "source": "access.yaml"
+      }
+    },
+    {
+      "name": "migrate returns migrated + permissionsVerified",
+      "pass": true,
+      "detail": {
+        "status": "migrated",
+        "dryRun": false,
+        "fromVersion": 2,
+        "toVersion": 3,
+        "changedRoles": [
+          {
+            "from": "lucy_admin",
+            "to": "system_catalog_explorer",
+            "action": "rename"
+          },
+          {
+            "from": "lucy_ops_reader",
+            "to": "system_usage_analyst",
+            "action": "rename"
+          },
+          {
+            "from": "lucy_config",
+            "to": "template_config_operator",
+            "action": "rename"
+          }
+        ],
+        "changedAgents": [
+          {
+            "id": "demo_ops",
+            "from": {
+              "role": "lucy_ops_reader"
+            },
+            "to": {
+              "role": "system_usage_analyst"
+            }
+          },
+          {
+            "id": "demo_config",
+            "from": {
+              "role": "lucy_config"
+            },
+            "to": {
+              "role": "template_config_operator"
+            }
+          }
+        ],
+        "changedConnections": [
+          {
+            "from": "lucy-ops",
+            "to": "platform-telemetry"
+          },
+          {
+            "from": "lucy-ops",
+            "to": "platform-telemetry"
+          }
+        ],
+        "backupPath": "/data/lucy/webui/config/access.yaml.v2.2026-12-25T00-42-41-081Z.bak",
+        "backupLatestPath": "/data/lucy/webui/config/access.yaml.v2.bak",
+        "walSynced": false,
+        "auditId": 7,
+        "permissionsVerified": true,
+        "projectRoot": "/data/lucy"
+      }
+    },
+    {
+      "name": "access.yaml root builtin_id_schema_version=3",
+      "pass": true,
+      "detail": {
+        "excerpt": "roles:\n  demo_readonly:\n    description: Demo Superstore readonly agent\n    allow:\n      connections:\n        - demo-mysql\n      tableSelectors:\n        - connection: demo-mysql\n          schema: dataforai\n          names:\n            - superstore_orders\n            - superstore_returns\n            "
+      }
+    },
+    {
+      "name": "role permission_model_version preserved",
+      "pass": true,
+      "detail": {
+        "preserved": true
+      }
+    },
+    {
+      "name": "ktx.yaml telemetry connection renamed to platform-telemetry",
+      "pass": true,
+      "detail": {
+        "excerpt": "connections:\n  demo-mysql:\n    driver: mysql\n    enabled_tables:\n      - dataforai.superstore_orders\n      - dataforai.superstore_returns\n      - dataforai.superstore_people\n    host: demo-db\n    port: 3306\n    database: dataforai\n    usern"
+      }
+    },
+    {
+      "name": "telemetry asset directories migrated",
+      "pass": true,
+      "detail": {
+        "dirs": [
+          "/data/lucy/semantic-layer/platform-telemetry",
+          "/data/lucy/config/semantic-layer/platform-telemetry",
+          "/data/lucy/skills/platform-telemetry",
+          "/data/lucy/config/skills/platform-telemetry",
+          "/data/lucy/wiki/platform-telemetry",
+          "/data/lucy/config/wiki/platform-telemetry"
+        ]
+      }
+    },
+    {
+      "name": "timestamped v2 backup persisted",
+      "pass": true,
+      "detail": {
+        "backupPath": "/data/lucy/webui/config/access.yaml.v2.2026-12-25T00-42-41-081Z.bak",
+        "latest": "/data/lucy/webui/config/access.yaml.v2.bak"
+      }
+    },
+    {
+      "name": "second migrate is idempotent noop",
+      "pass": true,
+      "detail": {
+        "status": "noop",
+        "dryRun": false,
+        "fromVersion": 3,
+        "toVersion": 3,
+        "changedRoles": [],
+        "changedAgents": [],
+        "changedConnections": [],
+        "walSynced": false,
+        "permissionsVerified": true,
+        "projectRoot": "/data/lucy"
+      }
+    },
+    {
+      "name": "runtime healthy after migration (restart/health)",
+      "pass": true,
+      "detail": {
+        "restarted": true,
+        "healthy": true
+      }
+    }
+  ]
+}

@@ -24,7 +24,7 @@ import { loadContentPaths } from "./paths";
 import { invalidateEnrichmentSnapshot } from "./proxy/context-inventory.js";
 import { withWikiWriteQueue } from "./wiki-write-queue.js";
 import { wikiContentHash } from "./wiki-hash.js";
-import { normalizeWikiKey } from "./wiki-key.js";
+import { normalizeWikiDirectoryPathCore, normalizeWikiKey } from "./wiki-key.js";
 import {
   applyRawAllowedRoles,
   assertWikiKeyNotHeld,
@@ -356,6 +356,8 @@ export type WikiVersionRestorePreview = {
   versionId: string;
   targetTitle: string;
   diff: string;
+  /** REQ-0175 — exact candidate markdown after carrying the current ACL over. */
+  proposedMarkdown: string;
 };
 
 export type WikiVersionRestoreResult = {
@@ -416,33 +418,11 @@ function assertExpectedWikiVersion(existed: boolean, currentText: string, expect
 export { normalizeWikiKey } from "./wiki-key.js";
 
 export function normalizeWikiDirectoryPath(value: string): string {
-  const decoded = decodeURIComponent(value);
-  if (!decoded || decoded.startsWith("/") || path.isAbsolute(decoded)) {
+  try {
+    return normalizeWikiDirectoryPathCore(value);
+  } catch {
     throw new WikiDirectoryError("WIKI_DIRECTORY_INVALID", "目录路径不合法。");
   }
-  if (decoded.includes("\\")) {
-    throw new WikiDirectoryError("WIKI_DIRECTORY_INVALID", "目录路径不合法。");
-  }
-  const rawSegments = decoded.split("/").filter(Boolean);
-  if (
-    rawSegments.length === 0 ||
-    rawSegments.some((segment) => segment === "." || segment === ".." || segment.startsWith("."))
-  ) {
-    throw new WikiDirectoryError("WIKI_DIRECTORY_INVALID", "目录路径不合法。");
-  }
-  const normalized = path.posix.normalize(decoded).replaceAll("\\", "/");
-  const segments = normalized.split("/").filter(Boolean);
-  if (
-    normalized === "." ||
-    normalized === ".." ||
-    normalized.startsWith("../") ||
-    normalized.includes("/../") ||
-    segments.length === 0 ||
-    segments.some((segment) => segment === "." || segment === ".." || segment.startsWith("."))
-  ) {
-    throw new WikiDirectoryError("WIKI_DIRECTORY_INVALID", "目录路径不合法。");
-  }
-  return segments.join("/");
 }
 
 function relPathForKey(key: string): string {
@@ -1672,8 +1652,22 @@ export async function writeWiki(
   input: WikiWriteInput,
   actor?: TrustedActor
 ): Promise<WikiPreview> {
+  return withWikiWriteQueue(() => writeWikiUnlocked(projectRoot, key, input, actor));
+}
+
+/**
+ * REQ-0175 — queue-held form of {@link writeWiki}. Callers MUST already hold
+ * `withWikiWriteQueue`; a composite MCP adapter uses this inside its own
+ * exclusive Wiki critical section.
+ */
+export async function writeWikiUnlocked(
+  projectRoot: string,
+  key: string,
+  input: WikiWriteInput,
+  actor?: TrustedActor
+): Promise<WikiPreview> {
   const normalized = normalizeWikiKey(key);
-  return withWikiWriteQueue(async () => {
+  {
     const existed = await wikiExists(projectRoot, normalized);
     const oldText = await readExisting(projectRoot, normalized);
     assertExpectedWikiVersion(existed, oldText, input.expected_version);
@@ -1729,7 +1723,7 @@ export async function writeWiki(
       operation: existed ? "edit_save" : "create"
     });
     return preview;
-  });
+  }
 }
 
 function validateUploadMarkdown(markdown: string): void {
@@ -1910,6 +1904,18 @@ export async function commitWikiUpload(
   input: WikiUploadInput,
   actor?: TrustedActor
 ): Promise<WikiUploadPreview> {
+  return withWikiWriteQueue(() => commitWikiUploadUnlocked(projectRoot, input, actor));
+}
+
+/**
+ * REQ-0175 — queue-held form of {@link commitWikiUpload}. Callers MUST already
+ * hold `withWikiWriteQueue`.
+ */
+export async function commitWikiUploadUnlocked(
+  projectRoot: string,
+  input: WikiUploadInput,
+  actor?: TrustedActor
+): Promise<WikiUploadPreview> {
   const normalized = normalizeWikiKey(input.key);
   validateUploadMarkdown(input.markdown);
   const access = input.access;
@@ -1930,7 +1936,7 @@ export async function commitWikiUpload(
   }
   const resolvedActor = actor ?? undefined;
 
-  return withWikiWriteQueue(async () => {
+  {
     const existed = await wikiExists(projectRoot, normalized);
     const oldText = await readExisting(projectRoot, normalized);
     const explicitMode: WikiUploadMode = input.mode ?? (input.overwrite ? "replace" : "create");
@@ -2059,7 +2065,7 @@ export async function commitWikiUpload(
       sourceFileName: input.sourceFileName,
       access
     });
-  });
+  }
 }
 
 function deriveUploadSourceName(sourceFileName: string | undefined, targetKey: string): string {
@@ -2133,7 +2139,8 @@ export async function previewWikiVersionRestore(
     key: detail.key,
     versionId: detail.versionId,
     targetTitle: versionTitle(detail.rawMarkdown, detail.key),
-    diff: previewDiff(currentText, restoredMarkdown, relPathForKey(detail.key))
+    diff: previewDiff(currentText, restoredMarkdown, relPathForKey(detail.key)),
+    proposedMarkdown: restoredMarkdown
   };
 }
 
@@ -2144,8 +2151,24 @@ export async function restoreWikiVersion(
   actor?: TrustedActor,
   expectedVersion?: string
 ): Promise<WikiVersionRestoreResult> {
+  return withWikiWriteQueue(() =>
+    restoreWikiVersionUnlocked(projectRoot, key, versionId, actor, expectedVersion)
+  );
+}
+
+/**
+ * REQ-0175 — queue-held form of {@link restoreWikiVersion}. Callers MUST
+ * already hold `withWikiWriteQueue`.
+ */
+export async function restoreWikiVersionUnlocked(
+  projectRoot: string,
+  key: string,
+  versionId: string,
+  actor?: TrustedActor,
+  expectedVersion?: string
+): Promise<WikiVersionRestoreResult> {
   const normalized = normalizeWikiKey(key);
-  return withWikiWriteQueue(async () => {
+  {
     const detail = await readWikiVersion(projectRoot, normalized, versionId);
     // Reject non-YAML frontmatter before anything is written (V-08).
     parseMarkdownFrontmatter(detail.rawMarkdown);
@@ -2188,7 +2211,7 @@ export async function restoreWikiVersion(
       newVersionId: restored.versionId,
       filePath
     };
-  });
+  }
 }
 
 /**

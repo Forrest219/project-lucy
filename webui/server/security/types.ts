@@ -61,7 +61,13 @@ export type SessionValidation =
   | { valid: true; session: AdminSession }
   | {
       valid: false;
-      reason: "unknown_session" | "revoked" | "expired" | "account_inactive" | "epoch_mismatch";
+      reason:
+        | "unknown_session"
+        | "revoked"
+        | "expired"
+        | "idle_expired"
+        | "account_inactive"
+        | "epoch_mismatch";
     };
 
 export type BootstrapState = {

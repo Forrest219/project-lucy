@@ -39,6 +39,15 @@ import { SchemaReadDeadline, SchemaReadTimeout } from "./schema-read-deadline.js
 import { getOpsStepJournal, opsStepReasonFromError } from "./runtime/ops-step-journal.js";
 import { readSchemaTableRejection } from "../shared/schema-table-rejection.js";
 import {
+  buildTableListPagination,
+  escapeLikePattern,
+  normalizeTableListPagination,
+  pageTableEntriesInMemory,
+  type NormalizedTableListPagination,
+  type TableListPagination,
+  type TableListPaginationInput
+} from "./table-list-pagination";
+import {
   allocateSourceNames,
   normalizeSourceRef,
   physicalTableBareName,
@@ -182,6 +191,11 @@ export type SchemaColumnsRead =
       deferred?: string[];
       /** REQ-0222: `SHOW CREATE TABLE` outcome per read table (external catalogs, when probed). */
       partitionProbes?: Map<string, PartitionProbeResult>;
+      /** REQ-0314 PR3 / T10 — present only on paginated table-name reads. */
+      hasMore?: boolean;
+      nextCursor?: string | null;
+      pageLimit?: number;
+      totalKnown?: false;
     }
   | { status: "too_large" }
   | {
@@ -209,6 +223,20 @@ export type SchemaStructurePreview = {
   rejections?: Array<{ table: string; reason: SchemaColumnRejection["reason"]; message: string }>;
   /** Any request size (F03): tables left unread by the call budget; ask again. */
   deferred?: string[];
+  /** REQ-0314 PR3 / T10 — present only on paginated table-name previews. */
+  pagination?: TableListPagination;
+  hasMore?: boolean;
+  nextCursor?: string | null;
+  pageLimit?: number;
+  totalKnown?: false;
+};
+
+export type SchemaStructurePagePreview = SchemaStructurePreview & {
+  pagination: TableListPagination;
+  hasMore: boolean;
+  nextCursor: string | null;
+  pageLimit: number;
+  totalKnown: false;
 };
 
 /** `ktx sql --max-rows` accepts 1–10000. A full page is treated as truncated / too_large. */
@@ -864,6 +892,117 @@ function mysqlOneTableColumnsSql(schema: string, physicalTable: string): string 
   return `SELECT column_name, data_type, is_nullable, column_key, column_comment FROM information_schema.columns WHERE table_schema = ${sqlStringLiteral(schema)} AND table_name = ${sqlStringLiteral(physicalTable)} ORDER BY ordinal_position`;
 }
 
+// ─── REQ-0314 PR3 / T10 — bounded keyset table-name pages ───────────────────
+
+function pagedNamesRead(
+  names: string[],
+  pagination: NormalizedTableListPagination
+): SchemaColumnsRead {
+  const hasMore = names.length > pagination.limit;
+  const tables = hasMore ? names.slice(0, pagination.limit) : names;
+  return {
+    status: "ok",
+    columns: [],
+    tables,
+    hasMore,
+    nextCursor: hasMore ? tables[tables.length - 1] ?? null : null,
+    pageLimit: pagination.limit,
+    totalKnown: false
+  };
+}
+
+function mysqlTableNamesPageSql(
+  schema: string,
+  pagination: NormalizedTableListPagination
+): string {
+  const fetchLimit = pagination.limit + 1;
+  const filters = [
+    `table_schema = ${sqlStringLiteral(schema)}`,
+    `table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn}`,
+    pagination.afterTable !== undefined
+      ? `table_name > ${sqlStringLiteral(pagination.afterTable, true)}`
+      : null,
+    pagination.prefix !== undefined
+      ? `table_name LIKE ${sqlStringLiteral(`${escapeLikePattern(pagination.prefix)}%`, true)}`
+      : null
+  ].filter((clause): clause is string => Boolean(clause));
+  return `SELECT table_name FROM information_schema.tables WHERE ${filters.join(" AND ")} ORDER BY table_name LIMIT ${fetchLimit}`;
+}
+
+function sqlserverTableNamesPageSql(
+  schema: string,
+  pagination: NormalizedTableListPagination
+): string {
+  const fetchLimit = pagination.limit + 1;
+  const filters = [
+    `TABLE_SCHEMA = ${sqlStringLiteral(schema)}`,
+    "TABLE_TYPE IN ('BASE TABLE', 'VIEW')",
+    pagination.afterTable !== undefined
+      ? `TABLE_NAME > ${sqlStringLiteral(pagination.afterTable)}`
+      : null,
+    pagination.prefix !== undefined
+      ? `TABLE_NAME LIKE ${sqlStringLiteral(`${escapeLikePattern(pagination.prefix)}%`)} ESCAPE ${sqlStringLiteral("\\")}`
+      : null
+  ].filter((clause): clause is string => Boolean(clause));
+  return `SELECT TOP (${fetchLimit}) TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE ${filters.join(" AND ")} ORDER BY TABLE_NAME`;
+}
+
+function clickhouseTableNamesPageSql(
+  schema: string,
+  pagination: NormalizedTableListPagination
+): string {
+  const fetchLimit = pagination.limit + 1;
+  const filters = [
+    `database = ${sqlStringLiteral(schema, true)}`,
+    "is_temporary = 0",
+    "name NOT LIKE '.inner%'",
+    pagination.afterTable !== undefined
+      ? `name > ${sqlStringLiteral(pagination.afterTable, true)}`
+      : null,
+    pagination.prefix !== undefined
+      ? `startsWith(name, ${sqlStringLiteral(pagination.prefix, true)})`
+      : null
+  ].filter((clause): clause is string => Boolean(clause));
+  return `SELECT name FROM system.tables WHERE ${filters.join(" AND ")} ORDER BY name LIMIT ${fetchLimit}`;
+}
+
+function duckdbTableNamesPageSql(
+  schema: string,
+  pagination: NormalizedTableListPagination
+): string {
+  const fetchLimit = pagination.limit + 1;
+  const filters = [
+    "table_catalog = current_database()",
+    `table_schema = ${sqlStringLiteral(schema)}`,
+    "table_type IN ('BASE TABLE', 'VIEW')",
+    pagination.afterTable !== undefined
+      ? `table_name > ${sqlStringLiteral(pagination.afterTable)}`
+      : null,
+    pagination.prefix !== undefined
+      ? `table_name LIKE ${sqlStringLiteral(`${escapeLikePattern(pagination.prefix)}%`)} ESCAPE ${sqlStringLiteral("\\")}`
+      : null
+  ].filter((clause): clause is string => Boolean(clause));
+  return `SELECT table_name FROM information_schema.tables WHERE ${filters.join(" AND ")} ORDER BY table_name LIMIT ${fetchLimit}`;
+}
+
+function postgresTableNamesPageSql(
+  schema: string,
+  pagination: NormalizedTableListPagination
+): string {
+  const fetchLimit = pagination.limit + 1;
+  const filters = [
+    `n.nspname = ${sqlStringLiteral(schema)}`,
+    `c.relkind IN ${objectTypeWhitelist("postgres").pgRelkindIn}`,
+    pagination.afterTable !== undefined
+      ? `c.relname > ${sqlStringLiteral(pagination.afterTable)}`
+      : null,
+    pagination.prefix !== undefined
+      ? `c.relname LIKE ${sqlStringLiteral(`${escapeLikePattern(pagination.prefix)}%`)} ESCAPE ${sqlStringLiteral("\\")}`
+      : null
+  ].filter((clause): clause is string => Boolean(clause));
+  return `SELECT c.relname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE ${filters.join(" AND ")} ORDER BY c.relname LIMIT ${fetchLimit}`;
+}
+
 function namesFromRows(rows: unknown[]): string[] {
   const names: string[] = [];
   for (const row of rows) {
@@ -1046,7 +1185,24 @@ export type ReadSchemaColumnsDeps = {
   signal?: AbortSignal;
   /** Existing `_schema/<schema>.yaml` text, or null when absent (old partition evidence). */
   readSchemaManifestImpl?: (projectRoot: string, connectionId: string, schema: string) => Promise<string | null>;
+  /**
+   * REQ-0314 PR3 / T10 — bounded keyset page of table names (`list-names` only).
+   * Default unpaged reads keep the `SCHEMA_STRUCTURE_MAX_ROWS` fail-closed ceiling.
+   */
+  pagination?: TableListPaginationInput;
+  /** Shorthand aliases for `pagination` on table-name previews. */
+  afterTable?: string;
+  limit?: number;
+  prefix?: string;
 };
+
+function depsPaginationInput(deps: ReadSchemaColumnsDeps): TableListPaginationInput | undefined {
+  if (deps.pagination) return deps.pagination;
+  if (deps.afterTable === undefined && deps.limit === undefined && deps.prefix === undefined) {
+    return undefined;
+  }
+  return { afterTable: deps.afterTable, limit: deps.limit, prefix: deps.prefix };
+}
 
 type ResolvedSchemaRead =
   | { mode: "list-names" }
@@ -1163,6 +1319,10 @@ export async function readSchemaColumns(
   deps: ReadSchemaColumnsDeps = {}
 ): Promise<SchemaColumnsRead> {
   const safeSchema = assertSchemaIdent(schema);
+  const paginationInput = depsPaginationInput(deps);
+  const pagination = paginationInput
+    ? normalizeTableListPagination(paginationInput)
+    : null;
   // Only the HTTP/request envelope creates SchemaReadDeadline. callBudgetMs still defers (784e7f7e).
   const deadline =
     deps.requestTimeoutMs !== undefined
@@ -1210,6 +1370,9 @@ export async function readSchemaColumns(
     }
     throw error;
   }
+  if (pagination && resolved.mode !== "list-names") {
+    return { status: "error", message: "分页预览仅支持表名列表读取。" };
+  }
   const requested = resolved.mode === "list-names" ? undefined : resolved.tables;
   let returnedErrorReason: SchemaOpsStepReason | undefined;
   const body = async (): Promise<SchemaColumnsRead> => {
@@ -1221,6 +1384,21 @@ export async function readSchemaColumns(
           const byName = new Map(tables.map((row) => [row.table, row]));
           const supportedNames = tables.filter((row) => row.tableType !== "UNKNOWN").map((row) => row.table);
           if (resolved.mode === "list-names") {
+            if (pagination) {
+              const paged = pageTableEntriesInMemory(
+                supportedNames.map((table) => ({ table })),
+                pagination
+              );
+              return {
+                status: "ok",
+                columns: [],
+                tables: paged.tables.map((entry) => entry.table),
+                hasMore: paged.hasMore,
+                nextCursor: paged.nextCursor,
+                pageLimit: pagination.limit,
+                totalKnown: false
+              };
+            }
             return { status: "ok", columns: [], tables: supportedNames };
           }
           const targetTables = requested ?? supportedNames;
@@ -1293,6 +1471,21 @@ export async function readSchemaColumns(
           }
         });
         if (tableNames.length >= CATALOG_TABLE_NAME_LIMIT) return { status: "too_large" };
+        if (pagination) {
+          const paged = pageTableEntriesInMemory(
+            tableNames.map((table) => ({ table })),
+            pagination
+          );
+          return {
+            status: "ok",
+            columns: [],
+            tables: paged.tables.map((entry) => entry.table),
+            hasMore: paged.hasMore,
+            nextCursor: paged.nextCursor,
+            pageLimit: pagination.limit,
+            totalKnown: false
+          };
+        }
         return { status: "ok", columns: [], tables: tableNames };
       }
       // External catalogs have no schema-wide information_schema path; both
@@ -1382,14 +1575,19 @@ export async function readSchemaColumns(
       resolved.mode === "list-names"
       && (protocol === "sqlserver" || protocol === "clickhouse" || protocol === "duckdb")
     ) {
-      const listSql =
-        protocol === "sqlserver"
+      const listSql = pagination
+        ? protocol === "sqlserver"
+          ? sqlserverTableNamesPageSql(safeSchema, pagination)
+          : protocol === "clickhouse"
+            ? clickhouseTableNamesPageSql(safeSchema, pagination)
+            : duckdbTableNamesPageSql(safeSchema, pagination)
+        : protocol === "sqlserver"
           ? sqlserverTableNamesSql(safeSchema)
           : protocol === "clickhouse"
             ? clickhouseTableNamesSql(safeSchema)
             : duckdbTableNamesSql(safeSchema);
       const listed = await execute(projectRoot, connectionId, listSql, {
-        maxRows: SCHEMA_STRUCTURE_MAX_ROWS,
+        maxRows: pagination ? pagination.limit + 1 : SCHEMA_STRUCTURE_MAX_ROWS,
         timeoutMs: CATALOG_SCAN_TIMEOUT_MS
       });
       const tableNames = namesFromRows(structureRows(listed, {
@@ -1398,6 +1596,10 @@ export async function readSchemaColumns(
         phase: "catalog-list-tables",
         sql: listSql
       }));
+      if (pagination) {
+        // SQL already ordered the page; keep its ordering for cursor stability.
+        return pagedNamesRead(tableNames, pagination);
+      }
       if (protocol === "sqlserver") {
         tableNames.sort((a, b) => a.localeCompare(b));
       }
@@ -1471,8 +1673,14 @@ export async function readSchemaColumns(
       };
     }
     if (resolved.mode === "list-names" && protocol === "mysql") {
-      const listSql = mysqlTableNamesSql(safeSchema);
-      const holder = await openBatchChannel(projectRoot, connectionId, deps, deps.runSqlImpl, deadline);
+      const listSql = pagination
+        ? mysqlTableNamesPageSql(safeSchema, pagination)
+        : mysqlTableNamesSql(safeSchema);
+      // Paginated SQL has its own keyset/LIMIT grammar, so it goes straight to
+      // `execute` rather than the metadata channel's fixed unpaged whitelist.
+      const holder = pagination
+        ? null
+        : await openBatchChannel(projectRoot, connectionId, deps, deps.runSqlImpl, deadline);
       if (holder) {
         const context = { connectionId, schema: safeSchema, phase: "catalog-list-tables", sql: listSql };
         try {
@@ -1489,7 +1697,7 @@ export async function readSchemaColumns(
         }
       }
       const listed = await execute(projectRoot, connectionId, listSql, {
-        maxRows: SCHEMA_STRUCTURE_MAX_ROWS,
+        maxRows: pagination ? pagination.limit + 1 : SCHEMA_STRUCTURE_MAX_ROWS,
         timeoutMs: CATALOG_SCAN_TIMEOUT_MS
       });
       const tableNames = namesFromRows(structureRows(listed, {
@@ -1498,11 +1706,26 @@ export async function readSchemaColumns(
         phase: "catalog-list-tables",
         sql: listSql
       }));
+      if (pagination) return pagedNamesRead(tableNames, pagination);
       if (tableNames.length >= SCHEMA_STRUCTURE_MAX_ROWS) return { status: "too_large" };
       return { status: "ok", columns: [], tables: tableNames };
     }
-    // Postgres has no separate name-list SQL; list-names falls through to schema-wide
-    // columns (pre-dual-mode behavior). MySQL per-table is handled above.
+    if (resolved.mode === "list-names" && protocol === "postgres" && pagination) {
+      const listSql = postgresTableNamesPageSql(safeSchema, pagination);
+      const listed = await execute(projectRoot, connectionId, listSql, {
+        maxRows: pagination.limit + 1,
+        timeoutMs: CATALOG_SCAN_TIMEOUT_MS
+      });
+      const tableNames = namesFromRows(structureRows(listed, {
+        connectionId,
+        schema: safeSchema,
+        phase: "catalog-list-tables",
+        sql: listSql
+      }));
+      return pagedNamesRead(tableNames, pagination);
+    }
+    // Postgres has no separate name-list SQL; unpaged list-names falls through to
+    // schema-wide columns (pre-dual-mode behavior). MySQL per-table is handled above.
     if (resolved.mode === "per-table" && protocol === "mysql") {
       const readRegistry = deps.readConnectionSourceManifestsImpl ?? readConnectionSourceManifests;
       const mysqlRegistry =
@@ -1742,6 +1965,18 @@ export async function previewSchemaStructure(
   deps: ReadSchemaColumnsDeps = {}
 ): Promise<SchemaStructurePreview> {
   const safeSchema = assertSchemaIdent(schema);
+  // REQ-0314 PR3 / T10 — a paginated preview may also read columns for a bounded
+  // subset of tables; delegate to the page helper (which lists the page first).
+  const previewPagination = depsPaginationInput(deps);
+  if (previewPagination && (deps.tables?.map((table) => table.trim()).filter(Boolean).length ?? 0) > 0) {
+    return previewSchemaStructurePage(projectRoot, connectionId, schema, previewPagination, {
+      ...deps,
+      pagination: undefined,
+      afterTable: undefined,
+      limit: undefined,
+      prefix: undefined
+    });
+  }
   const detailWithOpsStep = (detail?: unknown) => deps.opsStepId
     ? {
         ...(detail && typeof detail === "object" ? detail : {}),
@@ -1803,11 +2038,162 @@ export async function previewSchemaStructure(
     reason: item.reason,
     message: rejectionMessage(item)
   }));
+  const pagination = previewPagination ? normalizeTableListPagination(previewPagination) : null;
+  const paginated =
+    pagination && read.pageLimit !== undefined
+      ? {
+          pagination: buildTableListPagination(pagination, {
+            hasMore: read.hasMore ?? false,
+            nextCursor: read.nextCursor ?? null
+          }),
+          hasMore: read.hasMore ?? false,
+          nextCursor: read.nextCursor ?? null,
+          pageLimit: read.pageLimit,
+          totalKnown: false as const
+        }
+      : {};
   return {
     ...preview,
     namesOnly,
     // F03: pass rejections for batch / schema-wide requests; deferred for any request size (C4 of P1-34 §11).
     ...((batch || requested.length === 0) && rejections.length > 0 ? { rejections } : {}),
-    ...(read.deferred && read.deferred.length > 0 ? { deferred: read.deferred } : {})
+    ...(read.deferred && read.deferred.length > 0 ? { deferred: read.deferred } : {}),
+    ...paginated
+  };
+}
+
+/**
+ * REQ-0314 PR3 / T10 — lazy-load one page of a Schema's table names so
+ * >10,000-table Schemas can be browsed without hitting the unpaged ceiling.
+ * When `deps.tables` names a bounded subset, their columns are read through
+ * the normal per-table path (honouring `SCHEMA_STRUCTURE_MAX_ROWS` / `deferred`).
+ */
+export async function previewSchemaStructurePage(
+  projectRoot: string,
+  connectionId: string,
+  schema: string,
+  pagination: TableListPaginationInput = {},
+  deps: ReadSchemaColumnsDeps = {}
+): Promise<SchemaStructurePagePreview> {
+  const safeSchema = assertSchemaIdent(schema);
+  const normalized = normalizeTableListPagination(pagination);
+  const requested = deps.tables?.map((table) => table.trim()).filter(Boolean) ?? [];
+  if (requested.length === 0) {
+    const preview = await previewSchemaStructure(projectRoot, connectionId, schema, {
+      ...deps,
+      mode: "list-names",
+      tables: undefined,
+      pagination: normalized
+    });
+    return preview as SchemaStructurePagePreview;
+  }
+  const detailWithOpsStep = (detail?: unknown) => deps.opsStepId
+    ? {
+        ...(detail && typeof detail === "object" ? detail : {}),
+        opsStepId: deps.opsStepId
+      }
+    : detail;
+  const pageRead = await readSchemaColumns(projectRoot, connectionId, schema, {
+    ...deps,
+    mode: "list-names",
+    tables: undefined,
+    pagination: normalized
+  });
+  if (pageRead.status === "too_large") {
+    throw new SchemaStructureError(
+      "READ_FAILED",
+      "这次读取超过一次可读取的上限。",
+      400,
+      detailWithOpsStep()
+    );
+  }
+  if (pageRead.status === "error") {
+    throw new SchemaStructureError("READ_FAILED", pageRead.message, 400, detailWithOpsStep(pageRead.detail));
+  }
+  const columnsRead = await readSchemaColumns(projectRoot, connectionId, schema, {
+    ...deps,
+    mode: "per-table",
+    tables: requested,
+    pagination: undefined,
+    afterTable: undefined,
+    limit: undefined,
+    prefix: undefined,
+    probePartitions: deps.probePartitions ?? true
+  });
+  if (columnsRead.status === "too_large") {
+    throw new SchemaStructureError(
+      "READ_FAILED",
+      "这次读取超过一次可读取的上限。",
+      400,
+      detailWithOpsStep()
+    );
+  }
+  if (columnsRead.status === "error") {
+    throw new SchemaStructureError(
+      "READ_FAILED",
+      columnsRead.message,
+      400,
+      detailWithOpsStep(columnsRead.detail)
+    );
+  }
+  const batch = requested.length > 1;
+  const hasDeferred = (columnsRead.deferred?.length ?? 0) > 0;
+  if (!batch && (columnsRead.rejections?.length ?? 0) > 0 && !hasDeferred) {
+    const rejection = columnsRead.rejections?.[0];
+    const tableRejection = columnsRead.rejections?.length === 1 && rejection?.table === requested[0]
+      ? readSchemaTableRejection({ scope: "table", ...rejection })
+      : undefined;
+    throw new SchemaStructureError(
+      "READ_FAILED",
+      rejection ? rejectionMessage(rejection) : `表「${requested[0]}」没有读到字段。`,
+      400,
+      detailWithOpsStep(tableRejection ? { tableRejection } : undefined)
+    );
+  }
+  const pageNames = pageRead.tables ?? [];
+  const readRegistry = deps.readConnectionSourceManifestsImpl ?? readConnectionSourceManifests;
+  const registry =
+    deps.sourceNameRegistry
+    ?? await readRegistry(projectRoot, connectionId);
+  const connectionsForDriver = await (deps.readConnectionsImpl ?? readConnections)(projectRoot);
+  const driver = connectionsForDriver.find((item) => item.id === connectionId)?.driver;
+  const partitionKeys = columnsRead.partitionProbes
+    ? partitionKeysEvidence(
+        columnsRead.partitionProbes,
+        existingPartitionKeys(
+          await (deps.readSchemaManifestImpl ?? readSchemaManifest)(projectRoot, connectionId, safeSchema)
+        )
+      )
+    : undefined;
+  const manifestTables = [...new Set([...pageNames, ...requested])];
+  const preview = buildMinimalSchemaManifest(
+    safeSchema,
+    columnsRead.columns,
+    manifestTables,
+    { registry },
+    { driver, ...(partitionKeys ? { partitionKeys } : {}) }
+  );
+  const namesOnly = columnsRead.columns.length === 0 && manifestTables.length > 0;
+  const rejections = (columnsRead.rejections ?? []).map((item) => ({
+    table: item.table,
+    reason: item.reason,
+    message: rejectionMessage(item)
+  }));
+  const page = {
+    hasMore: pageRead.hasMore ?? false,
+    nextCursor: pageRead.nextCursor ?? null
+  };
+  return {
+    ...preview,
+    namesOnly,
+    ...(rejections.length > 0 ? { rejections } : {}),
+    ...(columnsRead.deferred && columnsRead.deferred.length > 0
+      ? { deferred: columnsRead.deferred }
+      : {}),
+    pagination: buildTableListPagination(normalized, page),
+    hasMore: page.hasMore,
+    nextCursor: page.nextCursor,
+    pageLimit: pageRead.pageLimit ?? normalized.limit,
+    totalKnown: false
   };
 }

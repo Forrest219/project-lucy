@@ -114,9 +114,8 @@ import {
 } from "./req0161-first-grant.js";
 import {
   ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE,
-  agentOnlyCarriesAllEnabledWidePackage,
-  businessConnectionIds,
-  rolesTouchAllEnabledWidePackage
+  rolesTouchAllEnabledWidePackage,
+  widePackageOptionsFromConnections
 } from "./all-enabled-wide-package.js";
 import { isTokenExpired } from "../proxy/identity.js";
 import { protocolConditionSql, defaultUsageConditionSql, evalProbeConditionSql } from "../proxy/usage-classification.js";
@@ -2552,10 +2551,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
     }
     // REQ-0170 SC-06 — 绑定全启用表／等价宽包 ⇒ owner（Ops 预览可见、提交拒绝）。
     if (!dryRun) {
-      const configured = businessConnectionIds(
-        (await readConnections(projectRoot)).map((connection) => connection.id)
-      );
-      if (rolesTouchAllEnabledWidePackage(config.roles, validatedRoles.ids, { businessConnectionIds: configured })) {
+      const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+      if (rolesTouchAllEnabledWidePackage(config.roles, validatedRoles.ids, wideOptions)) {
         if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }
@@ -2890,11 +2887,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         if (!(await requireOwnerForOps(request, reply, "仅所有者可变更影响控制面可达范围的角色"))) return;
       }
       if (!dryRun) {
-        const configured = businessConnectionIds(
-          (await readConnections(projectRoot)).map((connection) => connection.id)
-        );
-        if (rolesTouchAllEnabledWidePackage(existingRoles, existingRoleIds, { businessConnectionIds: configured })
-          || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, { businessConnectionIds: configured })) {
+        const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+        if (rolesTouchAllEnabledWidePackage(existingRoles, existingRoleIds, wideOptions)
+          || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, wideOptions)) {
           if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
         }
       }
@@ -2909,11 +2904,9 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
         || roleSetHasControlPlaneWriteBinding(config, nextRoleIds)) {
         if (!(await requireOwnerForOps(request, reply, "仅所有者可停用或启用绑定控制面写授权的 Agent"))) return;
       }
-      const configured = businessConnectionIds(
-        (await readConnections(projectRoot)).map((connection) => connection.id)
-      );
-      if (agentOnlyCarriesAllEnabledWidePackage(config.roles, previousRoleIds, { businessConnectionIds: configured })
-        || agentOnlyCarriesAllEnabledWidePackage(config.roles, nextRoleIds, { businessConnectionIds: configured })) {
+      const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+      if (rolesTouchAllEnabledWidePackage(config.roles, previousRoleIds, wideOptions)
+        || rolesTouchAllEnabledWidePackage(config.roles, nextRoleIds, wideOptions)) {
         if (!(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }
@@ -3446,10 +3439,8 @@ export function registerAgentRoutes(app: FastifyInstance, walPort?: WalAgentRout
       if (deleteRoleIds.length > 0) {
         if (roleSetHasControlPlaneWriteBinding(config, deleteRoleIds)
           && !(await requireOwnerForOps(request, reply, "仅所有者可删除绑定控制面写授权的 Agent"))) return;
-        const configured = businessConnectionIds(
-          (await readConnections(projectRoot)).map((connection) => connection.id)
-        );
-        if (agentOnlyCarriesAllEnabledWidePackage(config.roles, deleteRoleIds, { businessConnectionIds: configured })
+        const wideOptions = widePackageOptionsFromConnections(await readConnections(projectRoot));
+        if (rolesTouchAllEnabledWidePackage(config.roles, deleteRoleIds, wideOptions)
           && !(await requireOwnerForOps(request, reply, ALL_ENABLED_WIDE_PACKAGE_OWNER_MESSAGE))) return;
       }
     }

@@ -24,15 +24,18 @@ export type MetadataChannel = {
 // Quoted literal without backslashes or control characters, so no literal can break out of its quotes.
 const LITERAL = "'(?:[^'\\\\\\0\\r\\n]|'')+'";
 const LITERAL_LIST = `${LITERAL}(?:,${LITERAL})*`;
+// Accepts both legacy single-type and REQ-0293 objectTypeWhitelist("mysql").sqlTableTypeIn.
+const MYSQL_TABLE_TYPE_PREDICATE =
+  "(?:table_type = 'BASE TABLE'|table_type IN \\('BASE TABLE', 'VIEW'\\))";
 const INFORMATION_SCHEMA_TABLES = new RegExp(
-  `^SELECT table_name FROM information_schema\\.tables WHERE table_schema = ${LITERAL} AND table_type = 'BASE TABLE' AND LOWER\\(table_name\\) IN \\(${LITERAL_LIST}\\)$`
+  `^SELECT table_name FROM information_schema\\.tables WHERE table_schema = ${LITERAL} AND ${MYSQL_TABLE_TYPE_PREDICATE} AND LOWER\\(table_name\\) IN \\(${LITERAL_LIST}\\)$`
 );
 const INFORMATION_SCHEMA_TABLE_NAMES = new RegExp(
-  `^SELECT table_name FROM information_schema\\.tables WHERE table_schema = ${LITERAL} AND table_type = 'BASE TABLE' ORDER BY table_name$`
+  `^SELECT table_name FROM information_schema\\.tables WHERE table_schema = ${LITERAL} AND ${MYSQL_TABLE_TYPE_PREDICATE} ORDER BY table_name$`
 );
 const INFORMATION_SCHEMA_TABLE_LIST = new RegExp(
   "^SELECT table_name, table_type, COALESCE\\(table_comment, ''\\) FROM information_schema\\.tables " +
-    `WHERE table_schema = ${LITERAL} AND table_type = 'BASE TABLE' ORDER BY table_name$`
+    `WHERE table_schema = ${LITERAL} AND ${MYSQL_TABLE_TYPE_PREDICATE} ORDER BY table_name$`
 );
 const INFORMATION_SCHEMA_COLUMNS = new RegExp(
   "^SELECT table_name, column_name, data_type, is_nullable, column_key, column_comment " +

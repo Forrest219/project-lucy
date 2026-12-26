@@ -68,21 +68,19 @@ import {
   type GrantPathRef
 } from "./counting.js";
 import { buildMetricWindow, type MetricWindow } from "./metric-window.js";
-import { defaultUsageConditionSql } from "../proxy/usage-classification.js";
 import {
   ACCESS_MAP_DEFAULT_ACCESS_GRADE,
   ACCESS_MAP_DEFAULT_INQUIRY_KIND,
-  buildBandED,
-  countUnconfirmedCalls,
-  defaultEnsureInquiryRebuild,
+  NOOP_INQUIRY_REBUILD,
   isAccessGradeFilterParam,
   isInquiryKindFilterParam,
-  resolveTurn,
+  runAccessMapInquiryRebuild,
   type AccessMapAccessGradeFilter,
   type AccessMapInquiryKind,
+  type EchoFilter,
   type EchoRebuildFn
 } from "./access-map-echo.js";
-import { inquiryKindOfTurn, type InquiryKind } from "./audit-inquiry-kind.js";
+import type { InquiryKind } from "./audit-inquiry-kind.js";
 import {
   ACCESS_MAP_DETAIL_DEFAULT_LIMIT,
   buildAccessMapHourlyDetail,
@@ -91,6 +89,13 @@ import {
   type DetailFocusContext,
   type DetailFocusEntity
 } from "./access-map-hourly-detail.js";
+import { parseAccessMapAuditRows, runAccessMapReadCore } from "./access-map-read-worker-core.js";
+import {
+  AccessMapReadOverloadedError,
+  AccessMapReadTimeoutError,
+  spawnAccessMapReadWorker
+} from "./access-map-read-worker-client.js";
+import { submitHeavyWork, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
 
 export type { AccessMapHourlyDetail, AccessMapHourlyDetailRow } from "./access-map-hourly-detail.js";
 export {
@@ -101,9 +106,6 @@ export {
   groupAuditRowsToHourlyCalls,
   bandSetsFromAuditRows
 } from "./access-map-hourly-detail.js";
-
-/** Spec 189 §4.1 — the single Default Usage condition. */
-const DEFAULT_USAGE_CONDITION = defaultUsageConditionSql().sql;
 
 // ─── §6.3 URL 参数 ────────────────────────────────────────────────────────────
 
@@ -533,6 +535,8 @@ export type AccessMapAccessSide =
 export type BuildAccessMapOptions = {
   /** When set, overrides `ACCESS_MAP_WINDOW_HOURS[query.window]`. */
   injectedWindow?: MetricWindow;
+  /** Request abort signal forwarded to the read worker / heavy-work permit. */
+  signal?: AbortSignal;
 };
 
 /**
@@ -547,6 +551,7 @@ export type AccessMapProvider = {
     tokenLabel: string | null;
     inquiryKind: AccessMapInquiryKind;
     accessGrade: AccessMapAccessGradeFilter;
+    signal?: AbortSignal;
   }) => Promise<AccessMapAccessSide>;
 };
 
@@ -1246,10 +1251,25 @@ export type AccessMapGraph = {
   edges: InternalEdge[];
 };
 
+export type AccessMapColumnTruncation = {
+  column: string;
+  depth: number;
+  totalCount: number;
+  displayedCount: number;
+  cap: number;
+};
+
+export type AccessMapTruncation = {
+  truncated: boolean;
+  columns: AccessMapColumnTruncation[];
+};
+
 export type FoldResult = {
   nodes: InternalNode[];
   edges: InternalEdge[];
   folded: { nodes: number; edges: number };
+  /** REQ-0314 SC-08 / E16: per-column node cap disclosure. */
+  columnTruncation: AccessMapTruncation;
 };
 
 /**
@@ -1355,22 +1375,46 @@ export function foldAccessMapGraph(
     }
     column.push(node);
   }
-  for (const column of columnsByDepth.values()) {
+  const columnTruncations: AccessMapColumnTruncation[] = [];
+  for (const [depth, column] of columnsByDepth) {
     if (column.length <= columnCap) continue;
+    const kindCounts = new Map<string, number>();
+    for (const node of column) {
+      kindCounts.set(node.kind, (kindCounts.get(node.kind) ?? 0) + 1);
+    }
+    const dominantKind =
+      [...kindCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "node";
     column.sort(
       (a, b) =>
         foldVictimWeight(a) - foldVictimWeight(b) ||
         a.grantPaths - b.grantPaths ||
         a.id.localeCompare(b.id)
     );
-    for (let index = 0; index < column.length - columnCap; index += 1) {
+    const totalCount = column.length;
+    for (let index = 0; index < totalCount - columnCap; index += 1) {
       const victim = column[index] as InternalNode;
       removeNode(victim.id);
     }
+    columnTruncations.push({
+      column: dominantKind,
+      depth,
+      totalCount,
+      displayedCount: Math.min(totalCount, columnCap),
+      cap: columnCap
+    });
   }
+  const columnTruncation: AccessMapTruncation = {
+    truncated: columnTruncations.length > 0,
+    columns: columnTruncations
+  };
 
   if (foldedNodes === 0) {
-    return { nodes: graph.nodes, edges: graph.edges, folded: { nodes: 0, edges: 0 } };
+    return {
+      nodes: graph.nodes,
+      edges: graph.edges,
+      folded: { nodes: 0, edges: 0 },
+      columnTruncation
+    };
   }
 
   // 把被折叠的节点并入同层的「其他」节点。
@@ -1470,7 +1514,8 @@ export function foldAccessMapGraph(
   return {
     nodes: [...mergedNodes.values()],
     edges: finalEdges,
-    folded: { nodes: foldedNodes, edges: foldedEdges }
+    folded: { nodes: foldedNodes, edges: foldedEdges },
+    columnTruncation
   };
 }
 
@@ -1724,12 +1769,16 @@ export type AccessMapMeta = {
   snapshotCoverage: AccessMapCoverage;
   orphanGrants: number;
   folded: { nodes: number; edges: number };
+  /** REQ-0314 SC-08 / E16: column node cap truncation disclosure. */
+  truncation?: AccessMapTruncation;
   /** 共享计数口径的自检提示；非空表示两个数不可互相替代。 */
   countingNotes: string[];
 };
 
 export type AccessMapResponse = {
   meta: AccessMapMeta;
+  /** REQ-0314 SC-08 / E16: true when graph columns or hourly detail were truncated. */
+  truncated?: boolean;
   /** 全量图：计数口径的唯一真源，表格等价视图读它。 */
   nodes: AccessMapNode[];
   edges: AccessMapEdge[];
@@ -1866,6 +1915,7 @@ export async function buildAccessMap(
   let detail: AccessMapHourlyDetail | null | undefined;
   let accessRowsForDetail: AccessMapAuditRow[] | null = null;
   let detailFocus: DetailFocusContext | null = null;
+  let columnTruncation: AccessMapTruncation = { truncated: false, columns: [] };
 
   if (grantSide.state !== "unavailable") {
     const grant = buildGrantLayer({ side: grantSide, withSchema: query.layer === "schema" });
@@ -1882,7 +1932,8 @@ export async function buildAccessMap(
       trust: query.trust,
       tokenLabel: null,
       inquiryKind: query.inquiryKind,
-      accessGrade: query.accessGrade
+      accessGrade: query.accessGrade,
+      ...(options?.signal ? { signal: options.signal } : {})
     });
 
     // D26：结构筛选 = 路径字段过滤后重算图；先裁剪再 merge，禁止连通分量冒充。
@@ -1986,6 +2037,7 @@ export async function buildAccessMap(
       edges: [...focused.edges.values()]
     });
     folded = foldedGraph.folded;
+    columnTruncation = foldedGraph.columnTruncation;
     renderNodes = foldedGraph.nodes.map(serializeNode);
     renderEdges = foldedGraph.edges.map(serializeEdge);
 
@@ -2050,6 +2102,7 @@ export async function buildAccessMap(
   }
 
   return {
+    truncated: columnTruncation.truncated || detail?.truncated === true,
     meta: {
       window: { startIso: window.startIso, endIso: window.endIso, asOf: window.asOf },
       grant: {
@@ -2075,6 +2128,7 @@ export async function buildAccessMap(
       snapshotCoverage: coverage,
       orphanGrants: grantSide.orphanGrants,
       folded,
+      truncation: columnTruncation,
       countingNotes
     },
     nodes,
@@ -2104,6 +2158,8 @@ export type AdminAccessMapProviderOptions = {
    * 注入 openAuditDb 时默认 no-op（夹具自备 inferred_*）；生产路径走 defaultEnsureInquiryRebuild。
    */
   ensureInquiryRebuild?: EchoRebuildFn;
+  /** P1-62 heavy-work identity (defaults to a stable "access-map" bucket). */
+  actorId?: string;
 };
 
 type AuditDatabaseLike = {
@@ -2117,48 +2173,6 @@ function isAuditDatabaseLike(value: unknown): value is AuditDatabaseLike {
   return Boolean(value) && typeof (value as AuditDatabaseLike).prepare === "function";
 }
 
-function parseAuditRows(raw: unknown): AccessMapAuditRow[] {
-  if (!Array.isArray(raw)) return [];
-  const rows: AccessMapAuditRow[] = [];
-  for (const item of raw) {
-    const row = (item ?? {}) as Record<string, unknown>;
-    rows.push({
-      callId: String(row.call_id ?? row.id ?? ""),
-      userId: String(row.user_id ?? ""),
-      matchedRoleId:
-        typeof row.matched_role_id === "string" && row.matched_role_id.trim()
-          ? row.matched_role_id.trim()
-          : null,
-      roleIds: parseRoleIdsJson(typeof row.role_ids === "string" ? row.role_ids : null),
-      tokenLabel: typeof row.token_label === "string" ? row.token_label : null,
-      outcome: String(row.outcome ?? ""),
-      ts: String(row.ts ?? ""),
-      permissionSnapshotHash:
-        typeof row.permission_snapshot_hash === "string" && row.permission_snapshot_hash.trim()
-          ? row.permission_snapshot_hash.trim()
-          : null,
-      capabilityDigest:
-        typeof row.capability_digest === "string" && row.capability_digest.trim()
-          ? row.capability_digest.trim()
-          : null,
-      connectionId: String(row.connection_id ?? ""),
-      schemaName: String(row.schema_name ?? ""),
-      sourceName: String(row.source_name ?? ""),
-      evalMark:
-        row.eval_mark === 1 || row.eval_mark === true
-          ? true
-          : row.eval_mark === 0 || row.eval_mark === false
-            ? false
-            : null,
-      tool: typeof row.tool === "string" ? row.tool : null,
-      lucyTurnId:
-        typeof row.lucy_turn_id === "string" && row.lucy_turn_id.trim()
-          ? row.lucy_turn_id.trim()
-          : null
-    });
-  }
-  return rows;
-}
 
 /**
  * 与 `acl.ts` 的 `normalizeRef` 同规则（去引号 + 小写）。
@@ -2235,13 +2249,14 @@ export function createAdminAccessMapProvider(
   options: AdminAccessMapProviderOptions = {}
 ): AccessMapProvider {
   const customCompileRole = options.compileRole;
-  const ensureInquiryRebuild: EchoRebuildFn =
+  // Production (no injected DB/hook) passes `undefined` so
+  // `runAccessMapInquiryRebuild` uses `defaultEnsureInquiryRebuild` directly and
+  // skips the main-thread `SELECT DISTINCT user_id` window scan.
+  const ensureInquiryRebuild: EchoRebuildFn | undefined =
     options.ensureInquiryRebuild ??
     (options.openAuditDb
-      ? async () => {
-          /* Injected audit DB owns inferred_* rows; production uses defaultEnsureInquiryRebuild. */
-        }
-      : defaultEnsureInquiryRebuild);
+      ? NOOP_INQUIRY_REBUILD
+      : undefined);
 
   return {
     async loadGrantSide(): Promise<AccessMapGrantSide> {
@@ -2392,134 +2407,104 @@ export function createAdminAccessMapProvider(
         return { state: "unavailable", reason: "审计数据不可用" };
       }
 
+      const filter: EchoFilter = {
+        window: { startIso: input.window.startIso, endIso: input.window.endIso },
+        trust: input.trust,
+        inquiryKind: input.inquiryKind,
+        accessGrade: input.accessGrade,
+        tokenLabel: input.tokenLabel
+      };
+
+      // Spec 20261102 D6：重建准备是写入侧动作，留在只读 Worker 之外；
+      // 失败仍按既有契约降级为访问层不可用。
+      const rebuild = await runAccessMapInquiryRebuild(filter, db, ensureInquiryRebuild);
+      if (!rebuild.ok) {
+        return { state: "unavailable", reason: rebuild.reason };
+      }
+
+      const coreInput = {
+        window: filter.window,
+        trust: filter.trust,
+        tokenLabel: filter.tokenLabel,
+        inquiryKind: filter.inquiryKind,
+        accessGrade: filter.accessGrade
+      };
+      const rawDbPath = (db as unknown as { name?: unknown }).name;
+      const dbPath = typeof rawDbPath === "string" ? rawDbPath : "";
+      const isMemoryDb =
+        !dbPath ||
+        dbPath === ":memory:" ||
+        Boolean((db as unknown as { memory?: unknown }).memory);
+      const actorId = options.actorId ?? "access-map";
+
+      let outcome;
       try {
-        // Spec 20261102：先 D6 重建 + buildBandED，得到结构筛选前的 B／E／D。
-        const banded = await buildBandED(
-          {
-            window: { startIso: input.window.startIso, endIso: input.window.endIso },
-            trust: input.trust,
-            inquiryKind: input.inquiryKind,
-            accessGrade: input.accessGrade,
-            tokenLabel: input.tokenLabel
-          },
-          db,
-          { ensureInquiryRebuild }
-        );
-        if (!banded.ok) {
-          return { state: "unavailable", reason: banded.reason };
-        }
-        const { B, E, D } = banded.band;
-        const unconfirmedCalls = countUnconfirmedCalls(
-          {
-            window: { startIso: input.window.startIso, endIso: input.window.endIso },
-            trust: input.trust,
-            inquiryKind: input.inquiryKind,
-            accessGrade: input.accessGrade,
-            tokenLabel: input.tokenLabel
-          },
-          db
-        );
-
-        // 时间条件必须用 metric-window 的半开区间，禁止内联 datetime('now','-7 days')
-        // （Spec 128 HR-5）。路径只吃 E；deny 行保留以便 deniedCalls=\|D\| 可复核。
-        const rows = db
-          .prepare(
-            `SELECT al.id AS call_id, al.user_id, al.matched_role_id, al.role_ids,
-                    al.token_label, al.outcome, al.ts, al.permission_snapshot_hash,
-                    al.capability_digest, al.eval_mark, al.tool, al.lucy_turn_id,
-                    als.connection_id, als.schema_name, als.source_name
-             FROM access_log al
-             JOIN access_log_sources als ON als.access_log_id = al.id
-             WHERE al.ts >= ? AND al.ts < ?
-               AND al.association_status = 'confirmed'
-               AND (? IS NULL OR al.token_label = ?)`
-          )
-          .all(
-            input.window.startIso,
-            input.window.endIso,
-            input.tokenLabel,
-            input.tokenLabel
-          );
-
-        const parsed = parseAuditRows(rows).filter((row) => B.has(row.callId));
-
-        // Spec 20261104：为小时明细预解析 inquiryKind（与 echo 同 D6 resolveTurn）。
-        const inquiryCache = new Map<string, InquiryKind | null>();
-        for (const row of parsed) {
-          if (inquiryCache.has(row.callId)) {
-            row.inquiryKind = inquiryCache.get(row.callId) ?? null;
-            continue;
+        outcome = await submitHeavyWork({
+          class: "audit_summary",
+          identity: actorId,
+          deadlineMs: 5_000,
+          ...(input.signal ? { signal: input.signal } : {}),
+          run: (ctx) => {
+            if (isMemoryDb) {
+              return Promise.resolve(runAccessMapReadCore(coreInput, db!));
+            }
+            const handle = spawnAccessMapReadWorker(
+              { dbPath, input: coreInput },
+              { signal: ctx.signal }
+            );
+            ctx.registerSettle(handle.settled);
+            return handle.result;
           }
-          const turn = resolveTurn({ id: row.callId, lucyTurnId: row.lucyTurnId ?? null }, db);
-          const kind = turn ? inquiryKindOfTurn(turn) : null;
-          inquiryCache.set(row.callId, kind);
-          row.inquiryKind = kind;
+        });
+      } catch (error) {
+        if (
+          error instanceof WorkloadCapacityBusyError ||
+          error instanceof AccessMapReadTimeoutError ||
+          error instanceof AccessMapReadOverloadedError ||
+          (error as { code?: string })?.code === "HEAVY_WORK_ABORTED" ||
+          input.signal?.aborted
+        ) {
+          throw error;
         }
-
-        // 凭证清单的调用数与 token 过滤无关（凭证清单是固定参照物）。
-        // Spec 189 §6 — the credential inventory's window call count uses the
-        // Default Usage layer. The authorization surface, the access-log
-        // source rows, the call-id de-duplication and the conservation
-        // algorithm are untouched.
-        const tokenRows = db
-          .prepare(
-            `SELECT token_label, COUNT(DISTINCT id) AS calls, MAX(ts) AS last_used
-             FROM access_log
-             WHERE ts >= ? AND ts < ?
-               AND association_status = 'confirmed'
-               AND token_label IS NOT NULL
-               AND ${DEFAULT_USAGE_CONDITION}
-             GROUP BY token_label`
-          )
-          .all(input.window.startIso, input.window.endIso);
-
-        const tokenCallCounts = new Map<string, number>();
-        const tokenLastUsed = new Map<string, string>();
-        for (const item of tokenRows as Array<Record<string, unknown>>) {
-          const label = typeof item.token_label === "string" ? item.token_label : "";
-          if (!label) continue;
-          tokenCallCounts.set(label, Number(item.calls ?? 0));
-          if (typeof item.last_used === "string") tokenLastUsed.set(label, item.last_used);
-        }
-
-        const snapshotCache = new Map<string, AccessMapPermissionSnapshot | null>();
-        const loadSnapshot = (hash: string): AccessMapPermissionSnapshot | null => {
-          if (snapshotCache.has(hash)) return snapshotCache.get(hash) ?? null;
-          const row = db
-            ?.prepare(
-              `SELECT hash, roles_json, resolved_json, capability_digest
-               FROM permission_snapshots WHERE hash = ?`
-            )
-            .get(hash) as Record<string, unknown> | undefined;
-          const snapshot: AccessMapPermissionSnapshot | null = row
-            ? {
-                hash: String(row.hash ?? hash),
-                rolesJson: row.roles_json ?? null,
-                resolvedJson: row.resolved_json ?? null,
-                capabilityDigest:
-                  typeof row.capability_digest === "string" ? row.capability_digest : null
-              }
-            : null;
-          snapshotCache.set(hash, snapshot);
-          return snapshot;
-        };
-
-        return {
-          state: "ok",
-          rows: parsed,
-          tokenCallCounts,
-          tokenLastUsed,
-          loadSnapshot,
-          deniedCalls: D.size,
-          unconfirmedCalls,
-          echo: {
-            enteringAllowCallCount: E.size,
-            enteringAllowCallCountBasis: "pre_structure"
-          }
-        };
-      } catch {
         return { state: "unavailable", reason: "审计数据不可用" };
       }
+
+      if (!outcome.ok) {
+        return { state: "unavailable", reason: outcome.reason };
+      }
+
+      const tokenCallCounts = new Map<string, number>();
+      const tokenLastUsed = new Map<string, string>();
+      for (const item of outcome.tokenRows) {
+        tokenCallCounts.set(item.label, item.calls);
+        if (item.lastUsed !== null) tokenLastUsed.set(item.label, item.lastUsed);
+      }
+
+      const snapshotCache = new Map<string, AccessMapPermissionSnapshot>();
+      for (const snapshot of outcome.snapshots) {
+        snapshotCache.set(snapshot.hash, {
+          hash: snapshot.hash,
+          rolesJson: snapshot.rolesJson,
+          resolvedJson: snapshot.resolvedJson,
+          capabilityDigest: snapshot.capabilityDigest
+        });
+      }
+      const loadSnapshot = (hash: string): AccessMapPermissionSnapshot | null =>
+        snapshotCache.get(hash) ?? null;
+
+      return {
+        state: "ok",
+        rows: outcome.rows,
+        tokenCallCounts,
+        tokenLastUsed,
+        loadSnapshot,
+        deniedCalls: outcome.deniedCalls,
+        unconfirmedCalls: outcome.unconfirmedCalls,
+        echo: {
+          enteringAllowCallCount: outcome.enteringAllowCallCount,
+          enteringAllowCallCountBasis: "pre_structure"
+        }
+      };
     }
   };
 }

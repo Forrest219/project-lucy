@@ -1,4 +1,4 @@
-import { OPS_EVIDENCE_CONNECTION_ID } from "./opsEvidence";
+import { isOpsEvidenceConnectionId } from "./opsEvidence";
 import type { ConnectionInfo } from "./types";
 
 export type CatalogProtocol = "mysql" | "postgres" | "sqlserver" | "oracle" | "clickhouse" | "duckdb";
@@ -47,5 +47,5 @@ export function supportsTableList(protocol: CatalogProtocol | "unknown", driver?
 
 /** Whether the connection card should render the discovery configuration strip. */
 export function connectionShowsDiscoveryConfigStrip(conn: ConnectionInfo): boolean {
-  return conn.id !== OPS_EVIDENCE_CONNECTION_ID;
+  return !isOpsEvidenceConnectionId(conn.id);
 }

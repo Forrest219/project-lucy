@@ -1,0 +1,31 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "name": "eval suite import for header probe succeeds",
+      "pass": true,
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "name": "Eval download dual-writes X-Eval-* / X-Lucy-* headers",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "suiteId": "req0262_p1_v1",
+        "hashMatched": true,
+        "commandMatched": true
+      }
+    },
+    {
+      "name": "Audit export dual-writes X-Audit-Export-Row-Count / X-Lucy-Export-Row-Count",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "rowCountMatched": true,
+        "hasCursor": true
+      }
+    }
+  ]
+}

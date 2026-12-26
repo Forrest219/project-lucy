@@ -5,8 +5,10 @@
 | 文档类型 / 版本 | Plan / v0.1-draft |
 | 日期 | 2026-12-20（Asia/Shanghai） |
 | 关联条目 | `REQ-0291`（`LUCY-028`，P1）· `REQ-0279`（P1）· `REQ-0284`（P1，`S4.1` 已合入 `PR #160`） |
-| 状态 | S1｜设计单草案（Wave 4 Task CC-3 合并 PR 设计）；待实施 |
-| 授权边界 | 仅设计单与验收矩阵；未获开发授权，未改运行代码；实施从 `main` 切独立分支 `feat/req0291-unified-validation-envelope` |
+| 架构对齐 | MCP §6.1 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-10 |
+| 状态 | S5｜仅镜像 REQ-0291 的现行独立合同。#175 已合入，`dddf0b2d` [UAT PASS](../qa/uat/suites/query-filter-field-validation/runs/2026-12-24-codex-lean/report.md)。下文保留 12 月 20 日联合设计原范围，其他需求状态各自登记 |
+| 授权边界 | 委托人于 2026-12-24 确权 REQ-0291 v0.2，开发授权已获得，仅限该项后续补缺与复验。不改变 REQ-0279、REQ-0284 的授权 |
+| REQ-0291 | [Spec](../specs/lucy-20261224-query-filter-field-validation-spec.md) · [Plan](../plans/lucy-20261224-query-filter-field-validation-plan.md) · [时间线](../reviews/2026-12-24-req0291-authorization-history.md) · [合同评审](../reviews/2026-12-24-req0291-contract-review.md) · [历史证据](../qa/uat/suites/query-filter-field-validation/evidence.md) |
 | 验收 | §3 最小必测矩阵（`retryable=false`、查库前拦截、合法列对照与受限角色回归） |
 
 > 创建日期：2026-12-20（Asia/Shanghai）
@@ -14,6 +16,8 @@
 > 裁定来源：委托人 2026-12-20 指令——**合并成一套前置校验 + 错误信封 PR**，避免重复修改 `lucy_query` 护栏与错误信封代码。
 
 ---
+
+> **2026-12-24 补注**。过滤字段以[独立合同 v0.2](../specs/lucy-20261224-query-filter-field-validation-spec.md)为准。合法度量保留原有校验路径，仅在可见来源唯一且字段可判定时拦截，歧义沿用原权限与解析链。以下为原联合任务，不能据此扩大授权或替代独立验收。
 
 ## 1. 目标与边界
 
@@ -46,7 +50,7 @@
 | 受限角色回归 | `row_access: scoped` 源上非法过滤与合法过滤 | 行权限 `forced_filters` 仍强制注入，未授权信息零泄露 |
 | 单测与类型检查 | Node `v24.14.1` 定向 vitest + `npm run typecheck` | 全绿，exit 0 |
 
-## 4. 开工前置与风险
+## 4. 开工前置与风险（原交接条件）
 
 - **开工前置**：作为 Wave 4 Task CC-3 在独立分支 `feat/req0291-unified-validation-envelope` 实施（从 `main` 切出）；复用已合入的 `REQ-0284` 错误信封基座；运行验证使用 Node `v24.14.1`。
 - **风险与边界**：不修改语义 YAML／KTX 源码，不放宽 ACL、行权限或字段暴露检查；确定性校验错误不得落入 `upstream_error` 统计，不返回上游原始错误文本。

@@ -14,7 +14,25 @@ import { catalogTablesSql, CATALOG_SCAN_TIMEOUT_MS, CATALOG_TABLE_NAME_LIMIT, sp
 import { runCatalogShow } from "./catalog-show";
 import { readConnections } from "./project";
 import { KtxCliError, runSql, type SqlResult } from "./ktx";
-import { assertSchemaIdent } from "./schema-structure";
+import { assertSchemaIdent, sqlStringLiteral } from "./schema-structure";
+import {
+  TABLE_LIST_PAGE_DEFAULT_LIMIT,
+  TABLE_LIST_PAGE_MAX_LIMIT,
+  buildTableListPagination,
+  escapeLikePattern,
+  normalizeTableListPagination,
+  pageTableEntriesInMemory,
+  type NormalizedTableListPagination,
+  type TableListPagination,
+  type TableListPaginationInput
+} from "./table-list-pagination";
+
+export {
+  TABLE_LIST_PAGE_DEFAULT_LIMIT,
+  TABLE_LIST_PAGE_MAX_LIMIT,
+  type TableListPagination,
+  type TableListPaginationInput
+};
 import { resolveWireProtocol, type CatalogProtocol } from "./live-catalog";
 import { openMetadataChannel, type MetadataChannel } from "./metadata-channel";
 import { loadSuccessfulSnapshot, type LiveTableSnapshot } from "./live-table-discovery";
@@ -75,7 +93,23 @@ export type LiveTablesResponse = {
   /** Non-user-visible evidence of the live read channel (REQ-0166); only on `servedFrom=live`. */
   readChannel?: LiveTablesReadChannel;
   channelReason?: LiveTablesChannelReason;
+  /** REQ-0314 PR3 / T10 — present only on paginated reads. */
+  hasMore?: boolean;
+  nextCursor?: string | null;
+  pageLimit?: number;
+  totalKnown?: false;
+  pagination?: TableListPagination;
 };
+
+export type LiveTablesPageFields = {
+  hasMore: boolean;
+  nextCursor: string | null;
+  pageLimit: number;
+  totalKnown: false;
+  pagination: TableListPagination;
+};
+
+export type LiveTablesPageResponse = LiveTablesResponse & LiveTablesPageFields;
 
 export type LiveTablesServedFrom = "snapshot" | "memory_cache" | "live";
 
@@ -183,6 +217,97 @@ function tableListSql(
   // `schema` already passed `assertSchemaIdent` (identifier whitelist), so the
   // literal below can never carry a quote, comment or statement separator.
   return template.replace("__SCHEMA__", schema);
+}
+
+/**
+ * REQ-0314 PR3 / T10 — bounded keyset page of table names.
+ *
+ * `afterTable` is the last table name of the previous page and `prefix` narrows
+ * by table-name prefix. Tokens were validated by the shared pagination helper
+ * (bounded length, no control characters) and are emitted through
+ * `sqlStringLiteral` (with MySQL/ClickHouse backslash escaping where needed).
+ * `LIMIT limit + 1` lets the caller detect a further page without counting the
+ * whole Schema, so >10,000-table warehouses never hit `TABLE_LIST_TOO_LARGE`.
+ */
+function pagedTableListSql(
+  protocol: "mysql" | "postgres" | "sqlserver" | "clickhouse" | "duckdb",
+  schema: string,
+  pagination: NormalizedTableListPagination
+): string {
+  const fetchLimit = pagination.limit + 1;
+  const escapeBackslash = protocol === "mysql" || protocol === "clickhouse";
+  const cursorLit =
+    pagination.afterTable !== undefined
+      ? sqlStringLiteral(pagination.afterTable, escapeBackslash)
+      : null;
+  const prefixLit =
+    pagination.prefix !== undefined
+      ? sqlStringLiteral(pagination.prefix, escapeBackslash)
+      : null;
+  const likePattern =
+    pagination.prefix !== undefined
+      ? sqlStringLiteral(`${escapeLikePattern(pagination.prefix)}%`, escapeBackslash)
+      : null;
+  const likeEscape = `ESCAPE ${sqlStringLiteral("\\", false)}`;
+  const where = (clauses: Array<string | null>) => clauses.filter((clause): clause is string => Boolean(clause));
+
+  if (protocol === "mysql") {
+    return where([
+      "SELECT table_name, table_type, COALESCE(table_comment, '')",
+      "FROM information_schema.tables",
+      `WHERE table_schema = '${schema}' AND table_type IN ${objectTypeWhitelist("mysql").sqlTableTypeIn}`,
+      cursorLit ? `AND table_name > ${cursorLit}` : null,
+      likePattern ? `AND table_name LIKE ${likePattern}` : null,
+      "ORDER BY table_name",
+      `LIMIT ${fetchLimit}`
+    ]).join(" ");
+  }
+  if (protocol === "postgres") {
+    return where([
+      "SELECT c.relname, CASE c.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' WHEN 'r' THEN 'BASE TABLE' WHEN 'p' THEN 'BASE TABLE' ELSE 'UNKNOWN' END, COALESCE(obj_description(c.oid, 'pg_class'), ''), COUNT(a.attname) AS column_count",
+      "FROM pg_catalog.pg_class c",
+      "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace",
+      "LEFT JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped",
+      `WHERE n.nspname = '${schema}' AND c.relkind IN ${objectTypeWhitelist("postgres").pgRelkindIn}`,
+      cursorLit ? `AND c.relname > ${cursorLit}` : null,
+      likePattern ? `AND c.relname LIKE ${likePattern} ${likeEscape}` : null,
+      "GROUP BY c.relname, c.oid, c.relkind",
+      "ORDER BY c.relname",
+      `LIMIT ${fetchLimit}`
+    ]).join(" ");
+  }
+  if (protocol === "sqlserver") {
+    return where([
+      `SELECT TOP (${fetchLimit}) TABLE_NAME, TABLE_TYPE, CAST('' AS NVARCHAR(1)) AS table_comment`,
+      "FROM INFORMATION_SCHEMA.TABLES",
+      `WHERE TABLE_SCHEMA = '${schema}' AND TABLE_TYPE IN ('BASE TABLE', 'VIEW')`,
+      cursorLit ? `AND TABLE_NAME > ${cursorLit}` : null,
+      likePattern ? `AND TABLE_NAME LIKE ${likePattern} ${likeEscape}` : null,
+      "ORDER BY TABLE_NAME"
+    ]).join(" ");
+  }
+  if (protocol === "clickhouse") {
+    return where([
+      "SELECT name, if(engine LIKE '%View%', 'VIEW', 'BASE TABLE') AS table_type, comment",
+      "FROM system.tables",
+      `WHERE database = '${schema}' AND is_temporary = 0 AND name NOT LIKE '.inner%'`,
+      cursorLit ? `AND name > ${cursorLit}` : null,
+      prefixLit ? `AND startsWith(name, ${prefixLit})` : null,
+      "ORDER BY name",
+      `LIMIT ${fetchLimit}`
+    ]).join(" ");
+  }
+  return where([
+    "SELECT t.table_name, t.table_type, '' AS table_comment, COUNT(c.column_name) AS column_count",
+    "FROM information_schema.tables t",
+    "LEFT JOIN information_schema.columns c ON t.table_catalog = c.table_catalog AND t.table_schema = c.table_schema AND t.table_name = c.table_name",
+    `WHERE t.table_catalog = current_database() AND t.table_schema = '${schema}' AND t.table_type IN ('BASE TABLE', 'VIEW')`,
+    cursorLit ? `AND t.table_name > ${cursorLit}` : null,
+    likePattern ? `AND t.table_name LIKE ${likePattern} ${likeEscape}` : null,
+    "GROUP BY t.table_name, t.table_type",
+    "ORDER BY t.table_name",
+    `LIMIT ${fetchLimit}`
+  ]).join(" ");
 }
 
 // ─── failure classification (Spec 190 §7.1) ───────────────────────────────────
@@ -293,6 +418,8 @@ export type LiveTableProvider = {
     schema: string;
     generation: number;
     purpose?: ProbePurpose;
+    /** REQ-0314 PR3 / T10 — bounded keyset page of table names. */
+    pagination?: NormalizedTableListPagination;
   }): Promise<{
     status: "ok" | "error";
     tables: LiveTableEntry[];
@@ -302,6 +429,10 @@ export type LiveTableProvider = {
     wireProtocol: LiveTableWireProtocol;
     readChannel?: LiveTablesReadChannel;
     channelReason?: LiveTablesChannelReason;
+    hasMore?: boolean;
+    nextCursor?: string | null;
+    pageLimit?: number;
+    totalKnown?: false;
   }>;
 };
 
@@ -509,7 +640,7 @@ export function createSqlLiveTableProvider(
   const scanTimeoutMs = deps.scanTimeoutMs ?? CATALOG_SCAN_TIMEOUT_MS;
 
   return {
-    async listTables({ projectRoot, connectionId, schema, purpose }) {
+    async listTables({ projectRoot, connectionId, schema, purpose, pagination }) {
       const startedAt = now();
       const fetchedAt = new Date(startedAt).toISOString();
       const connections = await readConnectionsImpl(projectRoot);
@@ -576,7 +707,9 @@ export function createSqlLiveTableProvider(
       try {
         listSql = catalog
           ? catalogTablesSql(catalog.catalog, safeSchema)
-          : tableListSql(protocol, safeSchema);
+          : pagination
+            ? pagedTableListSql(protocol, safeSchema, pagination)
+            : tableListSql(protocol, safeSchema);
       } catch {
         return {
           status: "error",
@@ -594,8 +727,8 @@ export function createSqlLiveTableProvider(
       try {
         // Ordinary MySQL manual reads try the direct metadata channel first and
         // fall back to `ktx sql` inside the same probe task (REQ-0166). Automatic
-        // reads and external catalogs keep their existing channel.
-        if (purpose === "manual" && protocol === "mysql" && !catalog) {
+        // reads, external catalogs, and REQ-0314 paged reads keep the ktx channel.
+        if (purpose === "manual" && protocol === "mysql" && !catalog && !pagination) {
           attempt = await tryMetadataChannel(
             openChannelImpl,
             projectRoot,
@@ -627,7 +760,11 @@ export function createSqlLiveTableProvider(
           attempt?.outcome === "ok"
             ? attempt.result
             : await (catalog ? runCatalogShowImpl : runSqlImpl)(projectRoot, connectionId, listSql, {
-                maxRows: catalog ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS,
+                maxRows: catalog
+                  ? CATALOG_TABLE_NAME_LIMIT
+                  : pagination
+                    ? pagination.limit + 1
+                    : TABLE_LIST_MAX_ROWS,
                 timeoutMs: Math.max(remainingMs, 1)
               });
       } catch (err) {
@@ -673,30 +810,61 @@ export function createSqlLiveTableProvider(
           ...channelTag()
         };
       }
-      const tables = catalog
+      let tables = catalog
         ? parseShowFullTableRows(result.json, fetchedAt)
         : protocol === "mysql" || protocol === "sqlserver" || protocol === "clickhouse"
           ? parseMysqlNameRows(result.json, protocol, fetchedAt)
           : parseTableRows(result.json, protocol, fetchedAt);
-      if (protocol === "sqlserver") {
+      if (protocol === "sqlserver" && !pagination) {
         tables.sort((a, b) => a.table.localeCompare(b.table));
       }
-      // A full page may be truncated — fail loudly instead of returning a partial
-      // list. The ceiling is measured on the raw row count, so a truncated page
-      // is caught even when some of its rows are malformed.
-      const directChannel = attempt?.outcome === "ok";
-      const nameLimit = catalog || directChannel ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS;
-      const channelTruncated = attempt?.outcome === "ok" && attempt.truncated;
-      if (channelTruncated || rawRowCount(result.json) >= nameLimit) {
-        return {
-          status: "error",
-          tables: [],
-          fetchedAt,
-          reason: "TABLE_LIST_TOO_LARGE",
-          latencyMs: result.latencyMs,
-          wireProtocol: protocol,
-          ...channelTag()
-        };
+      let hasMore: boolean | undefined;
+      let nextCursor: string | null | undefined;
+      if (pagination) {
+        if (catalog) {
+          // External catalogs answer SHOW TABLES as one full list; the raw
+          // ceiling still protects a truncated catalog answer.
+          if (rawRowCount(result.json) >= CATALOG_TABLE_NAME_LIMIT) {
+            return {
+              status: "error",
+              tables: [],
+              fetchedAt,
+              reason: "TABLE_LIST_TOO_LARGE",
+              latencyMs: result.latencyMs,
+              wireProtocol: protocol,
+              ...channelTag()
+            };
+          }
+          const paged = pageTableEntriesInMemory(tables, pagination);
+          tables = paged.tables;
+          hasMore = paged.hasMore;
+          nextCursor = paged.nextCursor;
+        } else {
+          // The SQL is ordered by table_name with LIMIT limit + 1 (and ktx
+          // maxRows = limit + 1), so this is always at most one page plus the
+          // look-ahead row. Keep only the page itself.
+          hasMore = tables.length > pagination.limit;
+          tables = hasMore ? tables.slice(0, pagination.limit) : tables;
+          nextCursor = hasMore ? tables[tables.length - 1]?.table ?? null : null;
+        }
+      } else {
+        // A full page may be truncated — fail loudly instead of returning a partial
+        // list. The ceiling is measured on the raw row count, so a truncated page
+        // is caught even when some of its rows are malformed.
+        const directChannel = attempt?.outcome === "ok";
+        const nameLimit = catalog || directChannel ? CATALOG_TABLE_NAME_LIMIT : TABLE_LIST_MAX_ROWS;
+        const channelTruncated = attempt?.outcome === "ok" && attempt.truncated;
+        if (channelTruncated || rawRowCount(result.json) >= nameLimit) {
+          return {
+            status: "error",
+            tables: [],
+            fetchedAt,
+            reason: "TABLE_LIST_TOO_LARGE",
+            latencyMs: result.latencyMs,
+            wireProtocol: protocol,
+            ...channelTag()
+          };
+        }
       }
       if ((protocol === "sqlserver" || protocol === "clickhouse" || protocol === "duckdb") && tables.length === 0) {
         const remainingForExists = scanTimeoutMs - (now() - startedAt);
@@ -782,7 +950,8 @@ export function createSqlLiveTableProvider(
       }
       // REQ-0293 D5 — best-effort awaited sidecar recording (never fails the live-tables response).
       // Use probe start timestamp (`startedAt`) as monotonic generation so late responses are discarded.
-      if (tables.length > 0) {
+      // A paged read holds only one page, so it must not overwrite the Schema-wide sidecar.
+      if (tables.length > 0 && !pagination) {
         await recordObjectTypes(
           projectRoot,
           connectionId,
@@ -807,7 +976,15 @@ export function createSqlLiveTableProvider(
         fetchedAt,
         latencyMs: result.latencyMs,
         wireProtocol: protocol,
-        ...channelTag()
+        ...channelTag(),
+        ...(pagination
+          ? {
+              hasMore: hasMore ?? false,
+              nextCursor: nextCursor ?? null,
+              pageLimit: pagination.limit,
+              totalKnown: false as const
+            }
+          : {})
       };
     }
   };
@@ -947,18 +1124,37 @@ function errorPayload(
   };
 }
 
+function pageFields(
+  pagination: NormalizedTableListPagination,
+  page: { hasMore: boolean; nextCursor: string | null }
+): LiveTablesPageFields {
+  return {
+    hasMore: page.hasMore,
+    nextCursor: page.nextCursor,
+    pageLimit: pagination.limit,
+    totalKnown: false,
+    pagination: buildTableListPagination(pagination, page)
+  };
+}
+
 /**
  * Read one Schema's live table list.
  *
  * `purpose` decides the cache entry: manual reads and background polling keep
  * separate entries so a 5-minute poll never rides on a 10-minute manual cache
- * (Spec 190 §6.4).
+ * (Spec 190 §6.4). REQ-0314 PR3 / T10: when `pagination` is given the read is a
+ * bounded keyset page and never reads from or writes to the unpaged cache.
  */
 export async function readLiveTables(
   projectRoot: string,
   connectionId: string,
   schema: string,
-  options: { refresh?: boolean; purpose?: ProbePurpose; intervalMs?: number } = {},
+  options: {
+    refresh?: boolean;
+    purpose?: ProbePurpose;
+    intervalMs?: number;
+    pagination?: TableListPaginationInput;
+  } = {},
   deps: ReadLiveTablesDeps = {}
 ): Promise<LiveTablesResponse> {
   const purpose: ProbePurpose = options.purpose ?? "manual";
@@ -967,6 +1163,19 @@ export async function readLiveTables(
   // The identifier whitelist runs before anything touches the database.
   const safeSchema = assertSchemaIdent(schema);
   const fetchedAt = new Date(now()).toISOString();
+  const pagination = options.pagination
+    ? normalizeTableListPagination(options.pagination)
+    : null;
+  const failed = (
+    reason: LiveTableFailureReason,
+    proto: LiveTableWireProtocol = "unknown",
+    failedAt = fetchedAt
+  ): LiveTablesResponse => {
+    const base = errorPayload(connectionId, safeSchema, reason, failedAt, proto);
+    return pagination
+      ? { ...base, ...pageFields(pagination, { hasMore: false, nextCursor: null }) }
+      : base;
+  };
 
   const connections = await readConnectionsImpl(projectRoot);
   const conn = connections.find((item) => item.id === connectionId);
@@ -979,16 +1188,22 @@ export async function readLiveTables(
   // listed but the caller decides enablement (they are never auto-enabled).
   if ((conn.driver ?? "").toLowerCase() === "sqlite") {
     if (safeSchema !== "main") {
-      return errorPayload(connectionId, safeSchema, "SCHEMA_NOT_FOUND", fetchedAt);
+      return failed("SCHEMA_NOT_FOUND");
     }
     const startedAt = now();
     try {
       const db = await openSqliteReadonly(projectRoot, conn);
       let tables: LiveTableEntry[];
+      let page: { hasMore: boolean; nextCursor: string | null } | null = null;
       try {
         tables = readSqliteTables(db).map((row) => ({ ...row, columnCount: 0 }));
       } finally {
         db.close();
+      }
+      if (pagination) {
+        const paged = pageTableEntriesInMemory(tables, pagination);
+        tables = paged.tables;
+        page = { hasMore: paged.hasMore, nextCursor: paged.nextCursor };
       }
       const payload: LiveTablesResponse = {
         status: "ok",
@@ -998,49 +1213,55 @@ export async function readLiveTables(
         fetchedAt,
         cached: false,
         latencyMs: now() - startedAt,
-        wireProtocol: "unknown"
+        wireProtocol: "unknown",
+        ...(pagination && page ? pageFields(pagination, page) : {})
       };
-      const generation = deps.currentGeneration ? deps.currentGeneration() : 0;
-      if (!deps.currentGeneration || deps.currentGeneration() === generation) {
-        cache.set(
-          cacheKey(projectRoot, connectionId, safeSchema, generation, purpose),
-          {
-            expiresAt: now() + liveTablesTtlMs(purpose, options.intervalMs),
-            payload,
-            generation
-          }
-        );
+      if (!pagination) {
+        const generation = deps.currentGeneration ? deps.currentGeneration() : 0;
+        if (!deps.currentGeneration || deps.currentGeneration() === generation) {
+          cache.set(
+            cacheKey(projectRoot, connectionId, safeSchema, generation, purpose),
+            {
+              expiresAt: now() + liveTablesTtlMs(purpose, options.intervalMs),
+              payload,
+              generation
+            }
+          );
+        }
       }
       return payload;
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if (/SQLITE_CANTOPEN|unable to open|no such file/i.test(message)) {
-        return errorPayload(connectionId, safeSchema, "CONNECTION_FAILED", fetchedAt);
+        return failed("CONNECTION_FAILED");
       }
-      return errorPayload(connectionId, safeSchema, "QUERY_FAILED", fetchedAt);
+      return failed("QUERY_FAILED");
     }
   }
 
   const wireProtocol = resolveWireProtocol(conn);
   if (wireProtocol === "unknown") {
-    return errorPayload(connectionId, safeSchema, "PROTOCOL_UNSUPPORTED", fetchedAt);
+    return failed("PROTOCOL_UNSUPPORTED");
   }
   if (!supportsTableList(wireProtocol)) {
-    return errorPayload(connectionId, safeSchema, "TABLE_LIST_UNSUPPORTED", fetchedAt);
+    return failed("TABLE_LIST_UNSUPPORTED");
   }
 
   const generation = deps.currentGeneration ? deps.currentGeneration() : 0;
   // Manual warm path: memory cache, then a successful snapshot. Automatic reads
-  // and `refresh` always go to the database.
-  if (!options.refresh && purpose === "manual") {
-    const warm = await readLiveTablesWarm(projectRoot, connectionId, safeSchema, generation, wireProtocol as LiveTableWireProtocol, {
-      now,
-      loadSnapshot: deps.loadSnapshot
-    });
-    if (warm) return warm;
-  } else if (!options.refresh) {
-    const hit = peekLiveTablesCache(projectRoot, connectionId, safeSchema, generation, purpose, now);
-    if (hit) return hit;
+  // and `refresh` always go to the database. Paginated reads never use the
+  // unpaged cache (a page is not the full Schema list).
+  if (!pagination) {
+    if (!options.refresh && purpose === "manual") {
+      const warm = await readLiveTablesWarm(projectRoot, connectionId, safeSchema, generation, wireProtocol as LiveTableWireProtocol, {
+        now,
+        loadSnapshot: deps.loadSnapshot
+      });
+      if (warm) return warm;
+    } else if (!options.refresh) {
+      const hit = peekLiveTablesCache(projectRoot, connectionId, safeSchema, generation, purpose, now);
+      if (hit) return hit;
+    }
   }
 
   const provider =
@@ -1054,7 +1275,8 @@ export async function readLiveTables(
     connectionId,
     schema: safeSchema,
     generation,
-    purpose
+    purpose,
+    ...(pagination ? { pagination } : {})
   });
 
   if (result.status === "error") {
@@ -1070,7 +1292,36 @@ export async function readLiveTables(
       wireProtocol: result.wireProtocol,
       ...(result.readChannel ? { readChannel: result.readChannel } : {}),
       ...(result.channelReason ? { channelReason: result.channelReason } : {}),
-      servedFrom: "live"
+      servedFrom: "live",
+      ...(pagination ? pageFields(pagination, { hasMore: false, nextCursor: null }) : {})
+    };
+  }
+
+  if (pagination) {
+    let tables = result.tables;
+    let page: { hasMore: boolean; nextCursor: string | null };
+    if (typeof result.hasMore === "boolean") {
+      page = { hasMore: result.hasMore, nextCursor: result.nextCursor ?? null };
+    } else {
+      // A custom provider that ignored the pagination hint: page its answer
+      // deterministically so callers still get cursor semantics.
+      const paged = pageTableEntriesInMemory(tables, pagination);
+      tables = paged.tables;
+      page = { hasMore: paged.hasMore, nextCursor: paged.nextCursor };
+    }
+    return {
+      status: "ok",
+      connectionId,
+      schema: safeSchema,
+      tables,
+      fetchedAt: result.fetchedAt,
+      cached: false,
+      ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
+      wireProtocol: result.wireProtocol,
+      ...(result.readChannel ? { readChannel: result.readChannel } : {}),
+      ...(result.channelReason ? { channelReason: result.channelReason } : {}),
+      servedFrom: "live",
+      ...pageFields(pagination, page)
     };
   }
 
@@ -1099,4 +1350,25 @@ export async function readLiveTables(
     );
   }
   return payload;
+}
+
+/**
+ * REQ-0314 PR3 / T10 — read one bounded keyset page of a Schema's table names.
+ * Always a live read; never shares the unpaged cache/snapshot.
+ */
+export async function listLiveTablesPage(
+  projectRoot: string,
+  connectionId: string,
+  schema: string,
+  pagination: TableListPaginationInput = {},
+  deps: ReadLiveTablesDeps = {}
+): Promise<LiveTablesPageResponse> {
+  const page = await readLiveTables(
+    projectRoot,
+    connectionId,
+    schema,
+    { refresh: true, pagination },
+    deps
+  );
+  return page as LiveTablesPageResponse;
 }

@@ -17,7 +17,8 @@ import { isEnforcedReadOnlyDriver, isFileBasedDriver } from "../../lib/connectio
 import { queryKeys } from "../../lib/queryKeys";
 import {
   OPS_EVIDENCE_CONNECTION_DISPLAY_NAME,
-  OPS_EVIDENCE_CONNECTION_ID
+  OPS_EVIDENCE_CONNECTION_ID,
+  isOpsEvidenceConnectionId
 } from "../../lib/opsEvidence";
 import type {
   CatalogReloadsResponse,
@@ -1073,7 +1074,7 @@ export function ConnectionOverview() {
                     <span className="pl-connection-title-copy">
                       {/* Spec 149 §10 — 运维问数连接的卡片主称是「运维问数连接」；
                           连接 ID 仍然以 translate="no" 单独呈现。 */}
-                      {conn.id === OPS_EVIDENCE_CONNECTION_ID ? (
+                      {isOpsEvidenceConnectionId(conn.id) ? (
                         <>
                           <strong data-testid={`connection-title-${conn.id}`}>
                             {OPS_EVIDENCE_CONNECTION_DISPLAY_NAME}
@@ -1297,12 +1298,12 @@ export function ConnectionOverview() {
                           data-testid={`edit-connection-${conn.id}`}
                           translate="no"
                           disabled={
-                            conn.id === OPS_EVIDENCE_CONNECTION_ID ||
+                            isOpsEvidenceConnectionId(conn.id) ||
                             conn.driver === "athena" ||
                             (isFileBasedDriver(conn.driver) ? !conn.database : !conn.host)
                           }
                           aria-disabled={
-                            conn.id === OPS_EVIDENCE_CONNECTION_ID ||
+                            isOpsEvidenceConnectionId(conn.id) ||
                             conn.driver === "athena" ||
                             (isFileBasedDriver(conn.driver) ? !conn.database : !conn.host)
                           }
@@ -1319,8 +1320,8 @@ export function ConnectionOverview() {
                           }}
                           data-testid={`delete-connection-${conn.id}`}
                           translate="no"
-                          disabled={conn.id === OPS_EVIDENCE_CONNECTION_ID}
-                          aria-disabled={conn.id === OPS_EVIDENCE_CONNECTION_ID}
+                          disabled={isOpsEvidenceConnectionId(conn.id)}
+                          aria-disabled={isOpsEvidenceConnectionId(conn.id)}
                         >
                           删除连接
                         </button>

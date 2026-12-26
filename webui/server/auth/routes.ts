@@ -14,6 +14,7 @@ import {
   saveAdminsConfig,
   withAdminsWrite,
   ADMIN_ID_RE,
+  isReservedAdminId,
   type AdminsConfig,
   type OidcBinding,
   type WebuiAdminRecord,
@@ -29,6 +30,7 @@ import {
   replyAuthGate
 } from "./rate-limit.js";
 import { clearSessionCookie, setSessionCookie } from "./session.js";
+import { resolveHeaderPairOrReject400 } from "../http-protocol-headers.js";
 import { actorIdFromRequest, AUTH_STATE_UNAVAILABLE, requireOwner } from "./guard.js";
 import {
   attemptedIdDigest,
@@ -223,7 +225,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       adminId,
       displayName: request.body?.displayName?.trim() || adminId,
       password: request.body?.password ?? "",
-      tokenHeader: request.headers["x-lucy-bootstrap-token"],
+      tokenHeader:
+        resolveHeaderPairOrReject400(
+          request.headers,
+          "X-Gateway-Bootstrap-Token",
+          "x-lucy-bootstrap-token",
+          { sensitive: true }
+        ) ?? undefined,
       requestId: request.id
     });
     if (!outcome.ok) {
@@ -432,6 +440,15 @@ export function registerAdminAccountRoutes(app: FastifyInstance): void {
         error: {
           code: "ADMIN_ID_INVALID",
           message: "管理员 id 需为 2–32 位小写字母开头的字母数字/_/-"
+        }
+      });
+    }
+    if (isReservedAdminId(adminId)) {
+      return reply.status(400).send({
+        ok: false,
+        error: {
+          code: "ADMIN_ID_RESERVED",
+          message: `管理员 id '${adminId}' 为系统保留，不能创建或重命名为此 id`
         }
       });
     }

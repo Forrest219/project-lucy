@@ -70,6 +70,7 @@ import { inquiryKindMatches, inquiryKindOfTurn, parseInquiryKindFilter } from ".
 import { readAuditWriteHealth } from "../proxy/audit-write-health.js";
 import { inferredRebuildStatus } from "./inferred-turn-maintainer.js";
 import { submitHeavyWork, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
+import { MIB, tryReserveBackgroundHelper } from "./reconciliation-memory-budget.js";
 import {
   AuditTraceReadOverloadedError,
   AuditTraceReadTimeoutError,
@@ -1106,10 +1107,36 @@ async function runTraceCoreWithPermit(
       identity: subjectId,
       deadlineMs: 3_000,
       signal: request.signal,
-      run: (ctx) => {
-        const handle = spawnAuditTraceReadWorker(workerInput, { signal: ctx.signal });
-        ctx.registerSettle(handle.settled);
-        return handle.result;
+      run: async (ctx) => {
+        // REQ-0289 F09: on-demand trace-read Worker shares the memory reserve table.
+        const admission = await tryReserveBackgroundHelper("audit_trace_read", {
+          helperBytes: 256 * MIB
+        });
+        if (!admission.ok) throw new WorkloadCapacityBusyError();
+        let handle: ReturnType<typeof spawnAuditTraceReadWorker>;
+        try {
+          handle = spawnAuditTraceReadWorker(workerInput, { signal: ctx.signal });
+        } catch (error) {
+          admission.release();
+          throw error;
+        }
+        let released = false;
+        const releaseOnce = () => {
+          if (released) return;
+          released = true;
+          admission.release();
+        };
+        ctx.registerSettle(async () => {
+          try {
+            await handle.settled();
+          } finally {
+            releaseOnce();
+          }
+        });
+        return handle.result.finally(async () => {
+          await handle.settled();
+          releaseOnce();
+        });
       }
     });
     return { ok: true, outcome };

@@ -269,8 +269,12 @@ describe("N26 F01 追平口径修复", () => {
     try {
       const csv = await app.inject({ method: "GET", url: "/api/admin/audit/export-v2?mode=complete" });
       expect(csv.statusCode).toBe(200);
+      // REQ-0262 SC-02: X-Audit-Upper-Seq dual-written equal to legacy.
+      expect(csv.headers["x-audit-upper-seq"]).toBe(String(ctx.upperSeq));
+      expect(csv.headers["x-audit-upper-seq"]).toBe(csv.headers["x-lucy-audit-upper-seq"]);
       const zip = await app.inject({ method: "GET", url: "/api/admin/audit/export-pack-v2?mode=complete" });
       expect(zip.statusCode).toBe(200);
+      expect(zip.headers["x-audit-upper-seq"]).toBe(zip.headers["x-lucy-audit-upper-seq"]);
       const entries = parseZipEntries(zip.rawPayload);
       const manifest = JSON.parse(entries.get("manifest.json")!.toString("utf8"));
       expect(manifest.ledgerUpperSeq).toBe(ctx.upperSeq);

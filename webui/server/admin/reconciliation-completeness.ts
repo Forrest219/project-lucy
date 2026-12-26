@@ -48,6 +48,8 @@ export type CompletenessExplanation = {
   schemaVersion: "audit-reconciliation-completeness/v1";
   status: CompletenessStatus;
   covers: {
+    /** 本次请求的读取口径：complete（正式）或 diagnostic（诊断）。 */
+    course: CompletenessExplanationInput["mode"];
     watermarkSeq: number | null;
     snapshotId: string | null;
     metricUnit: string | null;
@@ -190,6 +192,7 @@ export function buildCompletenessExplanation(
     schemaVersion: "audit-reconciliation-completeness/v1",
     status,
     covers: {
+      course: mode,
       watermarkSeq: context?.watermarkSeq ?? input.watermarkSeq ?? null,
       snapshotId: context?.snapshotId ?? input.snapshotId ?? null,
       metricUnit: context?.metricUnit ?? input.metricUnit ?? null,

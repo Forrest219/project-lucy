@@ -1,0 +1,439 @@
+{
+  "suite": "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION",
+  "scope": "REQ-0314 PR1 (Wave 1-2) — Tier 1 Day-0 in isolated Docker scale tier (2C/2Gi, 1M rows)",
+  "runId": "2026-12-25-req0314-pr1-scale-day0",
+  "generatedAt": "2026-12-24T19:01:38.588Z",
+  "verdict": "FAIL",
+  "stoppedOn": "ASPG-02",
+  "stopReason": "Reproducible cold-worker 503 AUDIT_TRACE_READ_TIMEOUT (~8.0s vs 8000ms worker timeout default) on first 30-day /api/admin/audit/turns page-1 request in 2C/2Gi scale tier; Tier 1 not 100% green, so Tier 2 (ASPG-06) was not executed.",
+  "candidate": {
+    "branch": "feat/req0314-pr1-audit-sql-pagination",
+    "headCommit": "9a1a3efaab7c36c9bcd14651bb9aeb0d6e7fd3bf",
+    "shortSha": "9a1a3efa",
+    "gitDirty": false,
+    "lucyVersion": "0.44.2",
+    "image": "project-lucy:uat-req0314-pr1-9a1a3efa",
+    "imageId": "sha256:bdb9b00aa15192e953d89634f2bf11e91bba4d1434ac31d4f4248fb36a91d741",
+    "buildNote": "Dockerfile requires LUCY_GIT_SHA to be 40 lowercase hex (scripts/release/lucy-build-revision.mjs); built with LUCY_GIT_SHA=9a1a3efaab7c36c9bcd14651bb9aeb0d6e7fd3bf LUCY_GIT_DIRTY=0."
+  },
+  "isolatedStack": {
+    "composeProject": "lucy-uat-req0314",
+    "baseCompose": "deploy/compose/docker-compose.sqlite-demo.yml",
+    "overrideCompose": "inbox/docker-compose.req0314-scale.override.yml",
+    "webuiHostPort": 55291,
+    "proxyHostPort": 57991,
+    "volume": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "preservedAfterDown": true,
+    "containerAfterDownCount": 0
+  },
+  "containerLimits": {
+    "containerName": "lucy-uat-req0314-lucy-1",
+    "NanoCpus": 2000000000,
+    "cpus": 2,
+    "Memory": 2147483648,
+    "memLimit": "2g",
+    "MemorySwap": 4294967296,
+    "cgroupCpuMax": "200000 100000",
+    "RestartCount": 0,
+    "OOMKilled": false,
+    "dockerStatsAtR0": {
+      "memUsage": "485.9MiB / 2GiB",
+      "memPerc": "23.73%",
+      "cpuPerc": "129.61%",
+      "pids": "59"
+    },
+    "auditSqliteSizeBytesApprox": 1100000000
+  },
+  "fixture": {
+    "seeding": {
+      "method": "inbox/req0314-seed.mjs executed inside lucy container with better-sqlite3 (WAL, synchronous=NORMAL, ANALYZE + wal_checkpoint(TRUNCATE))",
+      "elapsedMs": 317574,
+      "note": "Seeding ran longer than the 15–25s target; the app's background inferred-turn maintainer started rebuilding 30d inferred turns concurrently while seeding was still inserting recent calls."
+    },
+    "countsAfterMaintainerStable": {
+      "access_log_total": 1000000,
+      "access_log_last_30d": 250000,
+      "conversation_turns_total": 30000,
+      "conversation_turns_last_30d": 30000,
+      "inferred_turns_total_after_maintainer_rebuild": 3773,
+      "inferred_turns_last_30d_after_maintainer_rebuild": 3773,
+      "inferred_turn_access_logs": 10000,
+      "access_log_sources": 83467,
+      "auth_failure_log": 500
+    },
+    "seededInferredTurnsBeforeMaintainerRebuild": 5000,
+    "indexesPresent": {
+      "idx_al_ts": true,
+      "idx_ct_created": true,
+      "idx_it_started": true,
+      "idx_al_access_class_ts": true
+    },
+    "explainQueryPlan": {
+      "calls_30d_page1": [
+        "SEARCH access_log USING INDEX idx_al_ts (ts>? AND ts<?)"
+      ],
+      "conversation_turns_30d_page1": [
+        "SEARCH conversation_turns USING INDEX idx_ct_created (created_at>? AND created_at<?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "inferred_turns_30d_page1": [
+        "SEARCH inferred_turns USING INDEX idx_it_started (started_at>? AND started_at<?)",
+        "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+      ],
+      "calls_access_class_30d": [
+        "SEARCH access_log USING COVERING INDEX idx_al_access_class_ts (call_access_class=? AND ts>? AND ts<?)"
+      ],
+      "calls_delivery_stream_batch": [
+        "SEARCH access_log USING INDEX idx_al_ts (ts>? AND ts<?)"
+      ]
+    }
+  },
+  "localRegression": {
+    "tscNoEmit": {
+      "exitCode": 0
+    },
+    "lintDesignSystem": {
+      "exitCode": 0,
+      "output": "Design system lint passed (DS-R1=0 DS-R2=0 DS-R3=0 DS-R4=0 DS-R5=0)."
+    },
+    "vitest": {
+      "command": "vitest run --maxWorkers=1 server/__tests__/req0314-audit-sql-pagination.test.ts server/__tests__/req0301-audit-trace-read-worker.test.ts server/__tests__/audit-inquiry-trace-contract.test.ts server/__tests__/audit-inquiry-trace-watermark.test.ts src/__tests__/req0314-audit-ui-pagination.test.tsx",
+      "testFilesPassed": 18,
+      "testsPassed": 40,
+      "testsTotal": 40,
+      "testsFailed": 0,
+      "durationMs": 17488.129638671875,
+      "files": [
+        {
+          "file": "req0314-audit-ui-pagination.test.tsx",
+          "tests": 5,
+          "allPassed": true
+        },
+        {
+          "file": "audit-inquiry-trace-contract.test.ts",
+          "tests": 11,
+          "allPassed": true
+        },
+        {
+          "file": "audit-inquiry-trace-watermark.test.ts",
+          "tests": 6,
+          "allPassed": true
+        },
+        {
+          "file": "req0301-audit-trace-read-worker.test.ts",
+          "tests": 9,
+          "allPassed": true
+        },
+        {
+          "file": "req0314-audit-sql-pagination.test.ts",
+          "tests": 9,
+          "allPassed": true
+        }
+      ],
+      "proofASPG03": [
+        {
+          "name": "REQ-0314 T2 — operation_id beyond 20,000 keeps newest call/turn delivery outcomes accurate with >20,500 distinct operation_ids",
+          "status": "passed",
+          "durationMs": 693.0701249999993
+        }
+      ],
+      "proofASPG04": [
+        {
+          "name": "REQ-0314 T4 — readToken paging stability under concurrent writes keeps calls and turns pages duplicate-free and complete when rows append mid-pagination",
+          "status": "passed",
+          "durationMs": 367.6032919999998
+        }
+      ]
+    }
+  },
+  "cases": {
+    "ASPG-R0": {
+      "status": "PASS",
+      "gitSha": "9a1a3efaab7c36c9bcd14651bb9aeb0d6e7fd3bf",
+      "versionObservedFromHealth": "0.44.2",
+      "containerLimitsVerified": true,
+      "gitDirty": false,
+      "counts": {
+        "access_log_total": 1000000,
+        "access_log_last_30d": 250000,
+        "conversation_turns_total": 30000,
+        "conversation_turns_last_30d": 30000,
+        "inferred_turns_total": 3773,
+        "inferred_turns_last_30d": 3773,
+        "inferred_turn_access_logs": 10000,
+        "access_log_sources": 83467,
+        "auth_failure_log": 500
+      },
+      "indexes": {
+        "idx_al_ts": true,
+        "idx_ct_created": true,
+        "idx_it_started": true,
+        "idx_al_access_class_ts": true
+      },
+      "explainQueryPlan": {
+        "calls_30d_page1": [
+          "SEARCH access_log USING INDEX idx_al_ts (ts>? AND ts<?)"
+        ],
+        "conversation_turns_30d_page1": [
+          "SEARCH conversation_turns USING INDEX idx_ct_created (created_at>? AND created_at<?)",
+          "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ],
+        "inferred_turns_30d_page1": [
+          "SEARCH inferred_turns USING INDEX idx_it_started (started_at>? AND started_at<?)",
+          "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ],
+        "calls_access_class_30d": [
+          "SEARCH access_log USING COVERING INDEX idx_al_access_class_ts (call_access_class=? AND ts>? AND ts<?)"
+        ],
+        "calls_delivery_stream_batch": [
+          "SEARCH access_log USING INDEX idx_al_ts (ts>? AND ts<?)"
+        ]
+      },
+      "localRegressionAllGreen": true
+    },
+    "ASPG-01": {
+      "status": "PASS",
+      "window": {
+        "since": "2026-11-24T18:51:36.661Z",
+        "until": "2026-12-24T18:51:36.661Z"
+      },
+      "total": 250000,
+      "totalExact": true,
+      "partialScan": false,
+      "uniqueIdsAcrossPages": 200,
+      "duplicateIdsAcrossPages": 0,
+      "pages": [
+        {
+          "offset": 0,
+          "status": 200,
+          "latencyMs": 6608.1,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 511
+        },
+        {
+          "offset": 50,
+          "status": 200,
+          "latencyMs": 2000.7,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 511
+        },
+        {
+          "offset": 200,
+          "status": 200,
+          "latencyMs": 6077.9,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 511
+        },
+        {
+          "offset": 450,
+          "status": 200,
+          "latencyMs": 4253.1,
+          "total": 250000,
+          "totalExact": true,
+          "partialScan": false,
+          "entries": 50,
+          "readTokenPresent": true,
+          "readTokenLength": 511
+        }
+      ],
+      "filtersEchoed": [
+        "since",
+        "until",
+        "accessClass",
+        "accessGrade",
+        "includeProtocol",
+        "includeAuthFailures"
+      ]
+    },
+    "ASPG-02": {
+      "status": "FAIL",
+      "error": "ASSERT: turns page1 status 503 (AUDIT_TRACE_READ_TIMEOUT)",
+      "failedRequest": {
+        "endpoint": "/api/admin/audit/turns?traceSchema=1&hours=720&limit=50&offset=0&accessClass=all",
+        "httpStatus": 503,
+        "errorCode": "AUDIT_TRACE_READ_TIMEOUT",
+        "serverResponseTimeMs": 8036.68,
+        "workerTimeoutDefaultMs": 8000
+      },
+      "pages": []
+    },
+    "ASPG-03": {
+      "status": "NOT_RUN",
+      "reason": "Stopped after REAL Day-0 failure at ASPG-02; lean test proof in localRegression.vitest.proofASPG03 passed."
+    },
+    "ASPG-04": {
+      "status": "NOT_RUN",
+      "reason": "Stopped after REAL Day-0 failure at ASPG-02; lean test proof in localRegression.vitest.proofASPG04 passed."
+    },
+    "ASPG-05": {
+      "status": "NOT_RUN",
+      "reason": "Stopped after REAL Day-0 failure at ASPG-02."
+    },
+    "ASPG-06": {
+      "status": "NOT_RUN",
+      "reason": "Tier 2 blocked: Tier 1 not 100% green (ASPG-02 failed)."
+    },
+    "ASPG-07": {
+      "status": "NOT_RUN",
+      "reason": "Stopped after REAL Day-0 failure at ASPG-02; no foreground Chrome run/screenshots produced."
+    }
+  },
+  "defect": {
+    "id": "REQ0314-PR1-UAT-ASPG02-COLD-TURNS-TIMEOUT",
+    "severity": "P0 for PR1 scale acceptance (blocks Tier 1 / ASPG-02)",
+    "summary": "First 30-day Turns page-1 request on 2C/2Gi scale tier intermittently/exactly hits the 8,000ms trace-read worker timeout (503 AUDIT_TRACE_READ_TIMEOUT) when the warm worker is cold; retries/warm-worker requests succeed (~0.97–1.4s warm with p95 cache).",
+    "contributingMeasuredCosts": {
+      "workerSpawnAndTsxImportMs": {
+        "tsxRegister": 541,
+        "coreImport": 906,
+        "total": 1447
+      },
+      "coreColdFreshProcessMs": {
+        "p95First": 2556,
+        "turnsPage1CoreWithP95Cached": 11937,
+        "turnsPage2Core": 2712,
+        "loadWindowCallCountsFor": 1375
+      },
+      "coreWarmProcessMs": {
+        "p95First": 1607,
+        "turnsPage1CoreWithP95Cached": 1205,
+        "turnsPage2Core": 882,
+        "loadWindowCallCountsFor": 641
+      },
+      "sqlSingleProcessMs": {
+        "callsSummaryAgg": 101,
+        "callsSummaryGroupBy": 1905,
+        "callsPageRows": 55,
+        "p95Sort30dCold": 2986,
+        "p95Sort30dWarm": 621,
+        "turnsHiddenGroupByWithProbeExists": 1873,
+        "windowTotalCount": 33,
+        "windowSlowCount": 776,
+        "turnsPageKeys": 1,
+        "callsFacetAccessClass": 477,
+        "turnsFacetAccessClass": 324
+      },
+      "totalTurns30d": 33773,
+      "totalCalls30d": 250000,
+      "auditDbBytesApprox": 1100000000,
+      "workerTimeoutConfig": "webui/server/admin/audit-trace-read-worker-client.ts auditTraceReadWorkerTimeoutMs() default 8000 (LUCY_AUDIT_TRACE_WORKER_TIMEOUT_MS override)"
+    },
+    "reproductionMatrix": [
+      {
+        "attempt": "Day0 ASPG-02 first request",
+        "workerState": "cold worker after calls pages (first turns request)",
+        "osCache": "cold/post-seed",
+        "status": 503,
+        "code": "AUDIT_TRACE_READ_TIMEOUT",
+        "latencyMs": 8036.68
+      },
+      {
+        "attempt": "Manual try1 (post Day0 timeout)",
+        "workerState": "new worker",
+        "osCache": "warm from Day0 calls",
+        "status": 200,
+        "code": null,
+        "latencyMs": 8020,
+        "note": "marginally under 8s"
+      },
+      {
+        "attempt": "Manual try2",
+        "workerState": "warm worker (p95 cache)",
+        "osCache": "warm",
+        "status": 200,
+        "code": null,
+        "latencyMs": 968
+      },
+      {
+        "attempt": "Manual try3",
+        "workerState": "warm worker (p95 cache)",
+        "osCache": "warm",
+        "status": 200,
+        "code": null,
+        "latencyMs": 1397
+      },
+      {
+        "attempt": "Fresh worker after 35s idle",
+        "workerState": "cold worker",
+        "osCache": "mixed",
+        "status": 503,
+        "code": "AUDIT_TRACE_READ_TIMEOUT",
+        "latencyMs": 8032
+      },
+      {
+        "attempt": "Immediate retry after timeout",
+        "workerState": "permit settling",
+        "osCache": "mixed",
+        "status": 503,
+        "code": "AUDIT_QUERY_BUSY",
+        "latencyMs": 3341
+      },
+      {
+        "attempt": "Calls page1 during permit settling",
+        "workerState": "permit settling",
+        "osCache": "mixed",
+        "status": 503,
+        "code": "AUDIT_QUERY_BUSY",
+        "latencyMs": 3122
+      },
+      {
+        "attempt": "Fresh worker after idle (second)",
+        "workerState": "cold worker",
+        "osCache": "mixed",
+        "status": 503,
+        "code": "AUDIT_TRACE_READ_TIMEOUT",
+        "latencyMs": 8024
+      },
+      {
+        "attempt": "Fresh worker with warm OS cache",
+        "workerState": "cold worker",
+        "osCache": "warm",
+        "status": 200,
+        "code": null,
+        "latencyMs": 4941,
+        "total": 33773,
+        "p95Ms": 1351
+      },
+      {
+        "attempt": "Warm page1 + readToken pages 2/5/10 diagnostic",
+        "workerState": "cold worker then warm worker",
+        "osCache": "warm",
+        "status": 200,
+        "code": null,
+        "latencyMsPage1": 5744,
+        "latencyMsPages": [
+          1102,
+          1119,
+          1157
+        ],
+        "uniqueIdsAcrossFourPages": 200,
+        "p95StableMs": 1351
+      }
+    ],
+    "secondaryObservation": "After a timed-out turn request, immediate next audit requests received 503 AUDIT_QUERY_BUSY for ~3.1–3.3s while the aborted job's permit/worker settled."
+  },
+  "webuiEvidence": {
+    "executed": false,
+    "reason": "Stopped on Day-0 product failure at ASPG-02; ASPG-07 foreground Chrome (1920x1080) not executed and screenshots 01..06 not produced.",
+    "e1ToE9": "NOT RUN"
+  },
+  "teardown": {
+    "composeDownExecuted": true,
+    "containersAfterDown": 0,
+    "volumePreserved": "lucy-uat-req0314_lucy-sqlite-demo-data",
+    "secretsDirectoryRemoved": true,
+    "temporaryInboxScriptsRemoved": true
+  }
+}
