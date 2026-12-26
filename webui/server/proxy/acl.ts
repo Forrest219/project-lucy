@@ -2336,6 +2336,7 @@ type CompileSliceTracker = {
 
 const compileSlices = new AsyncLocalStorage<CompileSliceTracker>();
 let policyRoleCompileInvocationCount = 0;
+let policyRoleCompilePhysicalCount = 0;
 let policyCompileGeneration = 0;
 
 function closeCompileRoleSlice(): void {
@@ -2489,6 +2490,14 @@ function estimateCandidateRoleMemory(artifacts: StoredRoleArtifact<CompiledRoleR
 
 export function policyRoleCompileInvocationsForTests(): number {
   return policyRoleCompileInvocationCount;
+}
+
+/**
+ * REQ-0316 test hook — 实际执行 compileRole（CPU 编译）的次数；与逻辑角色编译
+ * 调用次数之差即语义定义缓存去重省下的编译量。
+ */
+export function policyRoleCompilePhysicalExecutionsForTests(): number {
+  return policyRoleCompilePhysicalCount;
 }
 
 /** REQ-0171 T02 test hook — 当前已提交的按角色不可变编译索引。 */
@@ -2666,12 +2675,17 @@ async function compileRoleCached(
   if (definitionCache && definitionKey) {
     const cached = definitionCache.get(definitionKey);
     if (cached) {
+      // Logical per-role compile invocation: the role's definition was
+      // resolved even though CPU compilation was reused from an identical
+      // semantic definition (REQ-0316 bulk-role dedupe).
+      policyRoleCompileInvocationCount += 1;
       const derived = deriveCompiledRoleForRoleId(cached, roleId);
       if (memo) memo.set(roleId, inputDigest, derived);
       return withDiagnostic(derived);
     }
   }
   policyRoleCompileInvocationCount += 1;
+  policyRoleCompilePhysicalCount += 1;
   const failureSteps: RoleCompileStep[] = [];
   const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates, options.catalogPhase ?? memo?.catalogPhase);
   const tracker = compileSlices.getStore() ? undefined : createCompileSliceTracker();
@@ -5021,6 +5035,7 @@ export function resetEffectivePolicyForTests(): void {
   effectivePolicyRef = null;
   commitTail = Promise.resolve();
   policyRoleCompileInvocationCount = 0;
+  policyRoleCompilePhysicalCount = 0;
 }
 
 /** REQ-0133 Phase A — 懒编译层查询：该 Agent 在已提交运行时里是否已有编译条目。 */
@@ -5553,6 +5568,7 @@ async function commitEffectivePolicyUnlocked(
     definitionCache: new Map()
   };
   policyRoleCompileInvocationCount = 0;
+  policyRoleCompilePhysicalCount = 0;
   const tracker = createCompileSliceTracker();
   await compileSlices.run(tracker, async () => {
     // Rebind each referenced role for this generation before any Agent composes

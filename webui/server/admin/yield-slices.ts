@@ -108,8 +108,15 @@ export async function mapSlicesYielding<T, R>(
  * `startedAt` has reached half the compile slice budget. Callers check it per
  * item and only then await {@link yieldToEventLoop}.
  */
+/**
+ * Cold-start catalog/source-map batching keeps the historical 100ms slice
+ * budget (50ms half-budget yield). REQ-0316 tightened only the policy-compile
+ * slice budget (`COMPILE_SLICE_MAX_MS = 16`), not these read-only builders.
+ */
+export const COLD_START_SLICE_MAX_MS = 100;
+
 export function coldStartSliceSpent(startedAt: number): boolean {
-  return performance.now() - startedAt >= COMPILE_SLICE_MAX_MS / 2;
+  return performance.now() - startedAt >= COLD_START_SLICE_MAX_MS / 2;
 }
 
 const COLD_START_SORT_RUN = 1024;

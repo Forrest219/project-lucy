@@ -189,13 +189,11 @@ export function isMcpGet404Probe(row: {
   errorDetail?: string | null;
   statusCode?: number | null;
 }): boolean {
+  // REQ-0316 G-06: HTTP GET on /mcp is transport only — either an unauthenticated
+  // 404 probe or an SSE stream subscription; it is never a business tool RPC.
+  // Keep this predicate column-light so the SQL form can stay index-covered.
   const method = (row.httpMethod ?? row.tool ?? "").toUpperCase();
-  if (method !== "GET") return false;
-  const ingress = (row.ingressKind ?? "").toLowerCase();
-  if (ingress && ingress !== "stream" && ingress !== "admission_reject") return false;
-  if (row.statusCode === 404) return true;
-  const detail = (row.errorDetail ?? "").toLowerCase();
-  return detail.includes("404") || detail.includes("unknown mcp session") || detail.includes("no session");
+  return method === "GET";
 }
 
 export function classifyUsage(row: {
@@ -287,16 +285,10 @@ function qualifier(alias: string | undefined): string {
  * disagree with the TS path.
  */
 export function mcpGet404ConditionSql(alias?: string): SqlCondition {
+  // Only `tool` is referenced so the predicate is covered by
+  // idx_al_trace_cover and works on minimal historical/test schemas.
   const q = qualifier(alias);
-  return {
-    sql: `(${q}tool = 'GET' AND COALESCE(${q}outcome, '') IN ('error', 'denied') AND (
-      COALESCE(${q}ingress_kind, 'stream') IN ('stream', 'admission_reject', '')
-    ) AND (
-      instr(lower(COALESCE(${q}error_detail, '')), '404') > 0
-      OR instr(lower(COALESCE(${q}error_detail, '')), 'unknown mcp session') > 0
-      OR instr(lower(COALESCE(${q}error_detail, '')), 'no session') > 0
-    ))`
-  };
+  return { sql: `(${q}tool = 'GET')` };
 }
 
 export function protocolConditionSql(alias?: string): SqlCondition {

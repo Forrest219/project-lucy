@@ -329,7 +329,7 @@ import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
 import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
 import { getCachedManagedContentFenceVerifier, resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
-import { onResponseCleanup } from "./response-cleanup.js";
+import { offResponseCleanup, onResponseCleanup } from "./response-cleanup.js";
 import {
   renderReadSourceFailure,
   resolveReadSourceRequest,
@@ -4921,7 +4921,7 @@ function createSemanticReadWaitContext(
     waitDeadlineMonoMs: ingressMonoMs + 20_000,
     signal: controller.signal, waited: false,
     close() {
-      req.off("aborted", cancel); req.socket?.off("timeout", cancel);
+      req.off("aborted", cancel); offResponseCleanup(res, cancel); req.socket?.off("timeout", cancel);
     }
   };
   req.once("aborted", cancel); onResponseCleanup(res, cancel); req.socket?.on("timeout", cancel);

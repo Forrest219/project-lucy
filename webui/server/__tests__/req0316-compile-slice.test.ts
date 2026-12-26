@@ -188,8 +188,10 @@ describe("REQ-0316 compile slice budget", () => {
     expect(acl.readLastCompileSliceMaxMs()).toBeGreaterThan(0);
     expect(acl.readLastCompileSliceMaxMs()).toBeLessThan(50);
     // Definition-level dedupe: 500 distinct-description Roles sharing one
-    // semantic definition compile once on the commit pass.
-    expect(acl.policyRoleCompileInvocationsForTests()).toBeLessThan(10);
+    // semantic definition are logically resolved 500 times but physically
+    // compiled once on the commit pass.
+    expect(acl.policyRoleCompileInvocationsForTests()).toBe(500);
+    expect(acl.policyRoleCompilePhysicalExecutionsForTests()).toBeLessThan(10);
 
     const index = acl.policyRoleIndexForTests();
     expect(index?.size).toBe(500);
