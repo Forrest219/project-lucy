@@ -245,7 +245,7 @@ describe("REQ-0308 / FP17-05 deterministic GROUP BY fallback disclosure (SC-05)"
     expect(assertPublicBodyHasNoOptionDiagnostics(projected!)).toBe(true);
   });
 
-  it("falls back to _lucy_row_count on row-count header collision", () => {
+  it("falls back to __row_count on row-count header collision", () => {
     const collisionDimensions = [
       { field: "qm._row_count" },
       { field: "qm.dt" },
@@ -260,9 +260,9 @@ describe("REQ-0308 / FP17-05 deterministic GROUP BY fallback disclosure (SC-05)"
       isDirectRawDetail: false
     })!;
     const text = JSON.parse(JSON.parse(projected).result.content[0].text);
-    expect(text.headers).toEqual(["_row_count", "dt", "app_name", "_lucy_row_count"]);
+    expect(text.headers).toEqual(["_row_count", "dt", "app_name", "__row_count"]);
     expect(text.rows).toEqual([["user_value", "2026-12-01", "A", 2]]);
-    expect(text.answer_verifiability.detailRowCollapse.rowCountColumn).toBe("_lucy_row_count");
+    expect(text.answer_verifiability.detailRowCollapse.rowCountColumn).toBe("__row_count");
     expect(assertPublicBodyHasNoOptionDiagnostics(projected)).toBe(true);
   });
 });

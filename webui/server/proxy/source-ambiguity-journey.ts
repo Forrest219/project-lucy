@@ -282,7 +282,9 @@ export function hostConfirmCallerAllowed(identity: {
   return identity.actorKind === "person";
 }
 
-/** 宿主 UI 须携带；MCP Agent 不得依赖此头自证。 */
+/** 宿主 UI 须携带；MCP Agent 不得依赖此头自证（REQ-0262 SC-02 规范名）。 */
+export const GATEWAY_HOST_ATTESTATION_HEADER = "X-Gateway-Host-Attestation";
+/** 兼容窗旧名（双读；异值 400）。 */
 export const LUCY_HOST_ATTESTATION_HEADER = "x-lucy-host-attestation";
 
 /**

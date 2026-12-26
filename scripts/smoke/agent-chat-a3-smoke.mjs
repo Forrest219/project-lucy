@@ -199,7 +199,7 @@ export async function lucyAdminLogin({ baseUrl, adminId, password, fetchImpl = f
     const cookieHeader =
       setCookie.map((c) => c.split(";")[0]).join("; ") ||
       (res.headers.get("set-cookie") || "").split(",").map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
-    if (!cookieHeader.includes("lucy_admin_session")) {
+    if (!cookieHeader.includes("console_admin_session") && !cookieHeader.includes("lucy_admin_session")) {
       return { status: "fail", reason: "missing-session-cookie", httpStatus: res.status, authMode };
     }
     return { status: "ok", cookie: cookieHeader, authMode, adminId };

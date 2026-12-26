@@ -523,12 +523,26 @@ export type UsagePageViewSeries = {
   points: Array<{ start: string; end: string; pageViews: number }>;
 };
 
-/** Equal slices of the rolling metric window. A day here is 24 hours, not a calendar date. */
-export function buildPageViewSeries(
+export type PageViewSeriesBucket = {
+  bucket: number;
+  pageViews: number;
+};
+
+type PageViewSeriesDb = {
+  prepare(sql: string): {
+    all(...params: unknown[]): unknown[];
+  };
+};
+
+function pageViewSeriesLayout(
   hours: 24 | 168,
-  window: { startIso: string; endIso: string },
-  timestamps: readonly string[]
-): UsagePageViewSeries {
+  window: { startIso: string; endIso: string }
+): {
+  count: number;
+  stepMs: number;
+  startMs: number;
+  points: Array<{ start: string; end: string; pageViews: number }>;
+} {
   const count = hours === WINDOW_24H ? 24 : 7;
   const stepMs = hours === WINDOW_24H ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
   const startMs = Date.parse(window.startIso);
@@ -540,18 +554,101 @@ export function buildPageViewSeries(
       pageViews: 0
     };
   });
+  return { count, stepMs, startMs, points };
+}
+
+function pageViewSeriesResult(
+  hours: 24 | 168,
+  window: { startIso: string; endIso: string },
+  layout: ReturnType<typeof pageViewSeriesLayout>
+): UsagePageViewSeries {
+  return {
+    bucket: hours === WINDOW_24H ? "hour" : "day",
+    since: layout.points[0]?.start ?? window.startIso,
+    until: layout.points[layout.count - 1]?.end ?? window.endIso,
+    points: layout.points
+  };
+}
+
+/** Equal slices of the rolling metric window. A day here is 24 hours, not a calendar date. */
+export function buildPageViewSeries(
+  hours: 24 | 168,
+  window: { startIso: string; endIso: string },
+  timestamps: readonly string[]
+): UsagePageViewSeries {
+  const layout = pageViewSeriesLayout(hours, window);
   for (const ts of timestamps) {
     const at = Date.parse(ts);
     if (!Number.isFinite(at)) continue;
-    const index = Math.floor((at - startMs) / stepMs);
-    if (index >= 0 && index < count) points[index].pageViews += 1;
+    const index = Math.floor((at - layout.startMs) / layout.stepMs);
+    if (index >= 0 && index < layout.count) layout.points[index].pageViews += 1;
   }
-  return {
-    bucket: hours === WINDOW_24H ? "hour" : "day",
-    since: points[0]?.start ?? window.startIso,
-    until: points[count - 1]?.end ?? window.endIso,
-    points
-  };
+  return pageViewSeriesResult(hours, window, layout);
+}
+
+export function buildPageViewSeriesFromBuckets(
+  hours: 24 | 168,
+  window: { startIso: string; endIso: string },
+  buckets: readonly PageViewSeriesBucket[]
+): UsagePageViewSeries {
+  const layout = pageViewSeriesLayout(hours, window);
+  for (const entry of buckets) {
+    if (!Number.isInteger(entry.bucket) || entry.bucket < 0 || entry.bucket >= layout.count) continue;
+    if (!Number.isFinite(entry.pageViews)) continue;
+    layout.points[entry.bucket].pageViews += entry.pageViews;
+  }
+  return pageViewSeriesResult(hours, window, layout);
+}
+
+/**
+ * Epoch milliseconds matching `Date.parse(ts)` for Lucy's canonical
+ * `YYYY-MM-DDTHH:mm:ss.sssZ` timestamps (exact millisecond truncation) while
+ * falling back to SQLite `strftime` for other ISO forms. Unparseable values
+ * yield NULL and are skipped just like `Number.isFinite(at)`.
+ */
+const PAGE_VIEW_EPOCH_MS_SQL = `(CAST(strftime('%s', ts) AS INTEGER) * 1000 + CASE WHEN ts GLOB '????-??-??T??:??:??.???*Z' THEN CAST(substr(ts, 21, 3) AS INTEGER) ELSE CAST(substr(strftime('%f', ts), 4, 3) AS INTEGER) END)`;
+
+/**
+ * Aggregate page-view timestamps into rolling-window buckets in SQL so at most
+ * 24 (24h) or 7 (168h) rows cross into JS. Bucket index matches `buildPageViewSeries`:
+ * `Math.floor((Date.parse(ts) - startMs) / stepMs)`.
+ */
+export function queryPageViewSeriesBuckets(
+  db: PageViewSeriesDb,
+  hours: 24 | 168,
+  window: { startIso: string; endIso: string }
+): PageViewSeriesBucket[] {
+  const layout = pageViewSeriesLayout(hours, window);
+  if (!Number.isFinite(layout.startMs)) return [];
+  const rows = db.prepare(`
+    SELECT bucket, COUNT(*) AS page_views
+    FROM (
+      SELECT CASE
+        WHEN epoch_ms IS NULL THEN NULL
+        WHEN epoch_ms < CAST(? AS INTEGER) THEN -1
+        ELSE (epoch_ms - CAST(? AS INTEGER)) / CAST(? AS INTEGER)
+      END AS bucket
+      FROM (
+        SELECT ${PAGE_VIEW_EPOCH_MS_SQL} AS epoch_ms
+        FROM ui_page_views
+        WHERE ts >= ? AND ts < ?
+      )
+    )
+    WHERE bucket IS NOT NULL AND bucket >= 0 AND bucket < ?
+    GROUP BY bucket
+    ORDER BY bucket
+  `).all(
+    layout.startMs,
+    layout.startMs,
+    layout.stepMs,
+    window.startIso,
+    window.endIso,
+    layout.count
+  ) as Array<{ bucket: number; page_views: number }>;
+  return rows.map((row) => ({
+    bucket: Number(row.bucket),
+    pageViews: Number(row.page_views)
+  }));
 }
 
 export async function queryUiUsageOverview(hours: 24 | 168, now = new Date()) {
@@ -572,12 +669,11 @@ export async function queryUiUsageOverview(hours: 24 | 168, now = new Date()) {
     active_menu_count: number;
     unmapped_views: number | null;
   };
-  const timestamps = db.prepare(`
-    SELECT ts
-    FROM ui_page_views
-    WHERE ts >= ? AND ts < ?
-  `).all(window.startIso, window.endIso) as Array<{ ts: string }>;
-  const pageViewSeries = buildPageViewSeries(hours, window, timestamps.map((row) => row.ts));
+  const pageViewSeries = buildPageViewSeriesFromBuckets(
+    hours,
+    window,
+    queryPageViewSeriesBuckets(db, hours, window)
+  );
 
   const countRows = (column: "menu_id" | "page_key") => {
     const rows = db.prepare(`

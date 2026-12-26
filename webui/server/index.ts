@@ -12,7 +12,13 @@ import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./
 import { displayGenerations, onDisplayGenerationChange, withDisplayWriteBarrier } from "./display-generation";
 import { withKtxYamlWriteLock } from "./ktx-yaml-write-lock";
 import { parseProbePurpose, ProbeScheduler, type ProbeTiming } from "./background-probes";
-import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead } from "./display-http";
+import { automaticProbeFallback, displayBudgetFor, markProbeCacheOwner, rememberProbeResult, replyIfDegradedRead, setBusyReasonHeaders } from "./display-http";
+import {
+  AMBIGUOUS_PROTOCOL_HEADER,
+  AmbiguousProtocolHeaderError,
+  ambiguousHeaderLogFields,
+  assertNoAmbiguousInboundGatewayHeaders
+} from "./http-protocol-headers.js";
 import {
   getDisplaySnapshot,
   prewarmDisplaySnapshots,
@@ -198,7 +204,7 @@ import {
   readPolicySyncHealthSnapshot,
   sanitizePolicySyncErrorSummary
 } from "./proxy/policy-sync-state.js";
-import { getAuditDb, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
+import { getAuditDb, prewarmAuditSourcesDefaultCache, recordConfigChange, registerAgentAuditRoutes, registerAuditRoutes } from "./admin/audit.js";
 import { registerAuditReconciliationRoutes } from "./admin/audit-reconciliation-routes.js";
 import { registerAuditTestFaultRoutes } from "./admin/routes/audit-test-faults.js";
 import { registerAuditTestReconcileRoutes } from "./admin/routes/audit-test-reconcile.js";
@@ -227,6 +233,8 @@ import { hivePublication } from "./hive/publication.js";
 import { updateHiveEnabledTables } from "./hive/enabled-tables.js";
 import { registerHiveConnectionRoutes } from "./admin/routes/hive.js";
 import { warmAuditDatabases } from "./admin/audit-warmup.js";
+import { prewarmGovernanceAuditWorker } from "./admin/governance-audit-worker-client.js";
+import { sweepStaleAuditExportTempZips } from "./proxy/zip-store.js";
 import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { registerMcpToolsRoutes } from "./admin/mcp-tools.js";
 import { registerMcpPlaygroundRoutes } from "./admin/mcp-playground.js";
@@ -974,10 +982,12 @@ async function collectDependencyDiagnostics(
   const policyHealthy = isPolicyRuntimeHealthy(policy);
   const executionHardFailure = ["stale", "unavailable", "error"].includes(io.execution.status);
   const healthy = policyHealthy && ktxRuntime.ready && !executionHardFailure;
+  const productVersion = resolveLucyVersion();
   return {
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
-    lucyVersion: resolveLucyVersion(),
+    productVersion,
+    lucyVersion: productVersion,
     ...loadRuntimeRevision(),
     bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown",
     ktxRuntime: {
@@ -1005,6 +1015,7 @@ async function collectDependencyDiagnostics(
  * Uses peeks / env / already-cached process identity — no diagnostic I/O.
  */
 function unknownDiagnosticData(processIdentity: {
+  productVersion: string;
   lucyVersion: string;
   gitSha: string;
   gitDirty: boolean;
@@ -1028,6 +1039,7 @@ function unknownDiagnosticData(processIdentity: {
     // uncached and execution unverified, status stays degraded.
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
+    productVersion: processIdentity.productVersion,
     lucyVersion: processIdentity.lucyVersion,
     gitSha: processIdentity.gitSha,
     gitDirty: processIdentity.gitDirty,
@@ -1053,6 +1065,7 @@ function unknownDiagnosticData(processIdentity: {
 
 function probeDataFromMemory(
   processIdentity: {
+    productVersion: string;
     lucyVersion: string;
     gitSha: string;
     gitDirty: boolean;
@@ -1198,8 +1211,11 @@ export function buildServer(options: {
     });
   }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
+  // REQ-0262 SC-04: productVersion and lucyVersion share the single VERSION source.
+  const productVersion = resolveLucyVersion();
   const processIdentity = {
-    lucyVersion: resolveLucyVersion(),
+    productVersion,
+    lucyVersion: productVersion,
     ...loadRuntimeRevision(),
     bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown"
   };
@@ -1277,6 +1293,19 @@ export function buildServer(options: {
     void loadDataQaInstructions().catch((error) => {
       app.log.warn({ err: error }, "[lucy-proxy] data-qa-instructions startup load failed");
     });
+  });
+  // REQ-0314 PR2 ASPG-10: async best-effort startup sweep of orphaned
+  // `lucy-audit-export-*.zip` temp files older than 1h (e.g. left by a killed
+  // process). Fire-and-forget, no sync I/O, never blocks readiness.
+  app.addHook("onReady", async () => {
+    try {
+      const removed = await sweepStaleAuditExportTempZips();
+      if (removed > 0) {
+        console.info(`[audit-export] swept ${removed} stale temp zip file(s)`);
+      }
+    } catch {
+      /* best-effort */
+    }
   });
   app.addHook("onClose", async () => {
     stopHealthObservability();
@@ -1433,9 +1462,33 @@ export function buildServer(options: {
     reply.raw.on("finish", retire);
   });
 
+  // REQ-0262 SC-02: reject conflicting canonical/legacy gateway headers at the edge.
+  app.addHook("onRequest", async (request) => {
+    assertNoAmbiguousInboundGatewayHeaders(request.headers);
+  });
+
   app.addHook("onRequest", requireWebuiAuthHook);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
+    // REQ-0262 SC-02: conflicting X-Gateway-* / x-lucy-* headers fail closed (names only, never values).
+    if (error instanceof AmbiguousProtocolHeaderError || error.code === AMBIGUOUS_PROTOCOL_HEADER) {
+      const ambiguous =
+        error instanceof AmbiguousProtocolHeaderError
+          ? ambiguousHeaderLogFields(error)
+          : { code: AMBIGUOUS_PROTOCOL_HEADER };
+      request.log.warn(ambiguous, "AMBIGUOUS_PROTOCOL_HEADER");
+      const detail =
+        error instanceof AmbiguousProtocolHeaderError ? error.detail : undefined;
+      reply.status(400).send({
+        ok: false,
+        error: {
+          code: AMBIGUOUS_PROTOCOL_HEADER,
+          message: "协议头取值冲突，请求已拒绝",
+          ...(detail ? { detail } : {})
+        }
+      } satisfies ErrorEnvelope);
+      return;
+    }
     // P1-75 §2.5.1: A-class display refusals are 200 `pending`, never a retryable 503.
     if (replyIfDegradedRead(error, request, reply)) return;
     if (error.code === "FST_ERR_CTP_BODY_TOO_LARGE") {
@@ -1483,7 +1536,7 @@ export function buildServer(options: {
     if (typeof retryAfter === "number") reply.header("Retry-After", String(retryAfter));
     // P0-1：忙碌原因（固定枚举，无敏感信息）随响应头返回，供现场与 UAT 归因。
     const busyReason = (error as { reason?: unknown }).reason;
-    if (code === "DISPLAY_SNAPSHOT_BUSY" && typeof busyReason === "string") reply.header("X-Lucy-Busy-Reason", busyReason);
+    if (code === "DISPLAY_SNAPSHOT_BUSY" && typeof busyReason === "string") setBusyReasonHeaders(reply, busyReason);
 
     reply.status(statusCode).send(payload);
   });
@@ -1518,6 +1571,9 @@ export function buildServer(options: {
       ok: true,
       data: {
         ...data,
+        // SC-04: both keys always present and equal, sourced from the single VERSION fact.
+        productVersion: typeof data.productVersion === "string" ? data.productVersion : processIdentity.productVersion,
+        lucyVersion: typeof data.lucyVersion === "string" ? data.lucyVersion : processIdentity.lucyVersion,
         ...observability,
         policySync: readPolicySyncHealthSnapshot(),
         ...(detailReadiness ? { detailReadiness } : {})
@@ -5037,6 +5093,15 @@ async function startColdControlPlane(options: {
   const port = Number(process.env.LUCY_WEBUI_PORT ?? DEFAULT_WEBUI_PORT);
   await app.listen({ host, port });
   setWebUiListeningForPolicy(true);
+  // REQ-0314 PR2 ASPG-11: warm the governance read-only worker off the listen
+  // path so the first overview/agents/tokens request skips the cold tsx spawn.
+  void prewarmGovernanceAuditWorker().catch(() => undefined);
+  // REQ-0314 PR2 ASPG-09: warm the audit-sources worker + default 30d cache off
+  // the listen path so the first default `/api/admin/audit/sources` call is a
+  // cache hit (cold worker spawn was 3.5 s). Skipped under Vitest.
+  if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
+    void prewarmAuditSourcesDefaultCache().catch(() => undefined);
+  }
   // P1-46 (REQ-030-067): do NOT markWebuiWarmupComplete here.
   // /api/readyz must stay 503 until the MCP proxy port is also listening.
   const t3 = performance.now();

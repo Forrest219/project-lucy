@@ -1,0 +1,237 @@
+{
+  "startedAt": "2026-12-25T12:04:22.728Z",
+  "tokensRevoked": [
+    {
+      "agent": "uat_ops_writer",
+      "label": "uat0264-1798197550857",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:25.200Z"
+    },
+    {
+      "agent": "uat_ops_writer2",
+      "label": "uat0264-1798197550922",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:26.261Z"
+    },
+    {
+      "agent": "uat_ops_reader",
+      "label": "uat0264-1798197550975",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:27.354Z"
+    },
+    {
+      "agent": "uat_ops_alt_reader",
+      "label": "uat0264-1798197551038",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:28.093Z"
+    },
+    {
+      "agent": "uat_ops_wildcard",
+      "label": "uat0264-1798197551086",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:28.688Z"
+    },
+    {
+      "agent": "uat_ops_ghost",
+      "label": "uat0264-1798197551162",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:29.177Z"
+    },
+    {
+      "agent": "uat_ops_stitch",
+      "label": "uat0264-1798197551241",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:29.910Z"
+    },
+    {
+      "agent": "uat_ops_probe",
+      "label": "uat0264-1798197551320",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:30.393Z"
+    },
+    {
+      "agent": "uat_ops_explorer",
+      "label": "uat0264-1798197551496",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:31.385Z"
+    },
+    {
+      "agent": "uat_ops_nogrant",
+      "label": "uat0264-1798197551573",
+      "status": 200,
+      "code": null,
+      "at": "2026-12-25T12:04:32.713Z"
+    }
+  ],
+  "agentsDeleted": {
+    "uat_ops_writer": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_writer2": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_reader": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_alt_reader": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_wildcard": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_ghost": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_stitch": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_probe": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_convert": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_explorer": {
+      "status": 200,
+      "code": null
+    },
+    "uat_ops_nogrant": {
+      "status": 200,
+      "code": null
+    }
+  },
+  "rolesDeleted": {
+    "uat_req0264_writer": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_reader": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_alt_reader": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_wildcard": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_ghost": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_stitch_reader": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_stitch_writer": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_probe": {
+      "status": 200,
+      "code": null
+    },
+    "uat_req0264_convert": {
+      "status": 200,
+      "code": null
+    }
+  },
+  "adminDeleted": {
+    "status": 200,
+    "code": null
+  },
+  "configRestore": {
+    "commands": [
+      {
+        "cmd": "rm -rf /data/lucy/config/semantic-layer && cp -a /tmp/uat-baseline/semantic-layer /data/lucy/config/semantic-layer",
+        "ok": true
+      },
+      {
+        "cmd": "rm -rf /data/lucy/semantic-layer && cp -a /tmp/uat-baseline/semantic-layer /data/lucy/semantic-layer",
+        "ok": true
+      },
+      {
+        "cmd": "rm -rf /data/lucy/.ktx-ui/table-yaml-history",
+        "ok": true
+      },
+      {
+        "cmd": "cp /app/examples/docker-demo/project-template/ktx.yaml /data/lucy/ktx.yaml",
+        "ok": true
+      },
+      {
+        "cmd": "rm -f /data/lucy/.ktx/secrets/uat-alt-password",
+        "ok": true
+      },
+      {
+        "cmd": "cp /app/examples/docker-demo/project-template/webui/config/access.yaml /data/lucy/webui/config/access.yaml",
+        "ok": true
+      },
+      {
+        "cmd": "rm -f /data/lucy/webui/config/admins.yaml",
+        "ok": true
+      },
+      {
+        "cmd": "rm -rf /tmp/uat-baseline",
+        "ok": true
+      }
+    ],
+    "manifestTables": [
+      "superstore_orders",
+      "superstore_people",
+      "superstore_returns"
+    ],
+    "semanticFiles": [
+      "./demo-mysql/_schema/dataforai.yaml",
+      "./demo-mysql/superstore_orders.yaml",
+      "./lucy-ops/_schema/main.yaml",
+      "./lucy-ops/ops_access_paths.yaml",
+      "./lucy-ops/ops_agent_activity.yaml",
+      "./lucy-ops/ops_agents.yaml",
+      "./lucy-ops/ops_call_tables.yaml",
+      "./lucy-ops/ops_calls.yaml",
+      "./lucy-ops/ops_edge_signals.yaml",
+      "./lucy-ops/ops_grant_paths.yaml",
+      "./lucy-ops/ops_map_meta.yaml",
+      "./lucy-ops/ops_map_nodes.yaml",
+      "./lucy-ops/ops_question_kpi_agents.yaml",
+      "./lucy-ops/ops_table_adoption.yaml",
+      "./lucy-ops/ops_tokens.yaml"
+    ],
+    "ktxHasUatAlt": false,
+    "accessHasTempIds": [],
+    "adminsFileExists": "no"
+  },
+  "filesRemoved": [],
+  "postApiTempIdsInAccess": [
+    "uat_req0264_writer",
+    "uat_req0264_reader",
+    "uat_req0264_alt_reader",
+    "uat_req0264_wildcard",
+    "uat_req0264_ghost",
+    "uat_req0264_stitch_reader",
+    "uat_req0264_stitch_writer",
+    "uat_req0264_probe",
+    "uat_req0264_convert"
+  ],
+  "completedAt": "2026-12-25T12:04:59.683Z"
+}

@@ -1,7 +1,7 @@
 // REQ-0301 — read-only audit trace read worker.
 //
-// Message-driven so a single warm worker (capacity 1, 30s idle reclaim in the
-// client) can serve consecutive jobs. Each job opens audit.db (and optional
+// Message-driven so a single warm worker (capacity 1, 3 minute idle reclaim in
+// the client) can serve consecutive jobs. Each job opens audit.db (and optional
 // security.db) strictly read-only, runs the pure core, closes both DBs, and
 // only then posts the outcome. No HMAC key, no SecurityStore write handle, no
 // schema migrations.

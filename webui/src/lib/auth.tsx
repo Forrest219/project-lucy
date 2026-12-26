@@ -35,7 +35,7 @@ export type BootstrapInput = {
   adminId: string;
   displayName?: string;
   password: string;
-  /** One-time deployment secret; held in memory only and sent as X-Lucy-Bootstrap-Token. */
+  /** One-time deployment secret; held in memory only and sent as X-Gateway-Bootstrap-Token. */
   bootstrapToken?: string;
 };
 
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const bootstrap = useCallback(
     async ({ bootstrapToken, ...input }: BootstrapInput) => {
       await apiPost<{ me: AuthMe }>("/api/auth/bootstrap", input, {
-        headers: bootstrapToken ? { "X-Lucy-Bootstrap-Token": bootstrapToken } : undefined
+        headers: bootstrapToken ? { "X-Gateway-Bootstrap-Token": bootstrapToken } : undefined
       });
       await refresh();
     },

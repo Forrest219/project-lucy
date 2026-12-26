@@ -20,7 +20,8 @@ import { issuerDigest, recordAuthEvent, subjectDigest } from "../security/auth-e
 
 const TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const TRANSACTION_MAX_ENTRIES = 1024;
-const TRANSACTION_COOKIE = "lucy_oidc_transaction";
+const TRANSACTION_COOKIE = "console_oidc_transaction";
+const LEGACY_TRANSACTION_COOKIE = "lucy_oidc_transaction";
 
 /** One process, one store: Lucy is single-instance by contract. */
 const transactions = new OidcTransactionStore({
@@ -94,22 +95,27 @@ function readCookie(request: FastifyRequest, name: string): string {
 }
 
 function setTransactionCookie(reply: FastifyReply, state: string, path: string): void {
-  reply.header(
-    "Set-Cookie",
-    `${TRANSACTION_COOKIE}=${encodeURIComponent(state)}; Path=${path}; HttpOnly; SameSite=Lax; Secure; Max-Age=600`
-  );
+  // Issue the canonical cookie and drop any stale legacy transaction cookie so a
+  // browser upgrading mid-login does not end up with a conflicting dual pair.
+  reply.header("Set-Cookie", [
+    `${TRANSACTION_COOKIE}=${encodeURIComponent(state)}; Path=${path}; HttpOnly; SameSite=Lax; Secure; Max-Age=600`,
+    `${LEGACY_TRANSACTION_COOKIE}=; Path=${path}; HttpOnly; SameSite=Lax; Secure; Max-Age=0`
+  ]);
 }
 
 /**
- * The clearing cookie for the login transaction.
+ * The clearing cookies for the login transaction (canonical + legacy).
  *
- * It is returned instead of being written straight away: `reply.header("Set-Cookie", …)`
- * REPLACES the previous value, so a callback that also hands out the Lucy session
- * cookie must send both in ONE array, otherwise the session cookie silently drops
- * the transaction clearing (or the other way round).
+ * Returned instead of being written straight away: `reply.header("Set-Cookie", …)`
+ * REPLACES the previous value, so a callback that also hands out the session
+ * cookie must send everything in ONE array, otherwise the session cookie silently
+ * drops the transaction clearing (or the other way round).
  */
-function transactionClearCookie(path: string): string {
-  return `${TRANSACTION_COOKIE}=; Path=${path}; HttpOnly; SameSite=Lax; Secure; Max-Age=0`;
+function transactionClearCookies(path: string): string[] {
+  return [
+    `${TRANSACTION_COOKIE}=; Path=${path}; HttpOnly; SameSite=Lax; Secure; Max-Age=0`,
+    `${LEGACY_TRANSACTION_COOKIE}=; Path=${path}; HttpOnly; SameSite=Lax; Secure; Max-Age=0`
+  ];
 }
 
 /** A failed callback returns to the login page with a fixed code — never raw provider output. */
@@ -186,11 +192,27 @@ export function registerOidcRoutes(app: FastifyInstance): void {
     const gate = await gateOidcCallbackAttempt(request, stateHash || "-", Boolean(pending));
     if (!gate.ok) return replyAuthGate(reply, gate);
 
-    const txCookie = readCookie(request, TRANSACTION_COOKIE);
+    const canonicalTxCookie = readCookie(request, TRANSACTION_COOKIE);
+    const legacyTxCookie = readCookie(request, LEGACY_TRANSACTION_COOKIE);
+    // REQ-0262 SC-03: both transaction cookies present with different values is
+    // a login-CSRF / session-fixation signal — abort, refuse and clear both.
+    if (canonicalTxCookie && legacyTxCookie && !constantTimeEqual(canonicalTxCookie, legacyTxCookie)) {
+      if (stateHash) transactions.consumeOnce(stateHash);
+      reply.header("Set-Cookie", transactionClearCookies(cookiePath));
+      await recordAuthEvent({
+        kind: "login_failure",
+        request,
+        actor: "anonymous",
+        actorType: "anonymous",
+        summary: { method: "oidc", reason: "dual_transaction_cookie_conflict" }
+      });
+      return redirectLoginError(reply, "OIDC_LOGIN_INVALID");
+    }
+    const txCookie = canonicalTxCookie || legacyTxCookie;
     // Consume before validating: a replay must never reach the token exchange twice.
     const tx = stateHash ? transactions.consumeOnce(stateHash) : undefined;
     if (!tx || !txCookie || !state || !constantTimeEqual(txCookie, state)) {
-      reply.header("Set-Cookie", transactionClearCookie(cookiePath));
+      reply.header("Set-Cookie", transactionClearCookies(cookiePath));
       await recordAuthEvent({
         kind: "login_failure",
         request,
@@ -200,7 +222,7 @@ export function registerOidcRoutes(app: FastifyInstance): void {
       });
       return redirectLoginError(reply, "OIDC_LOGIN_INVALID");
     }
-    reply.header("Set-Cookie", transactionClearCookie(cookiePath));
+    reply.header("Set-Cookie", transactionClearCookies(cookiePath));
 
     // The provider's error is only a class; its description never leaves this branch.
     if (typeof request.query.error === "string" && request.query.error) {
@@ -360,10 +382,10 @@ export function registerOidcRoutes(app: FastifyInstance): void {
       return redirectLoginError(reply, "AUTH_STATE_UNAVAILABLE");
     }
 
-    // One header call carries both cookies: a second `reply.header("Set-Cookie", …)`
+    // One header call carries every cookie: a second `reply.header("Set-Cookie", …)`
     // would REPLACE the first one instead of adding to it.
     reply.header("Set-Cookie", [
-      transactionClearCookie(cookiePath),
+      ...transactionClearCookies(cookiePath),
       buildSessionCookie(session.token, session.exp)
     ]);
     return reply.code(303).header("Location", tx.returnTo).send();
