@@ -44,6 +44,12 @@ export interface OpsToolSpec {
   ownerOnly: boolean;
   /** 是否写类。 */
   write: boolean;
+  /**
+   * 写类工具的 `dry_run` 缺省语义：为 true 时省略 `dry_run` 按预演处理
+   * （`gov_schema_manifest_apply`），缺省保持既有 `lucy_ops_*` 写工具语义
+   * （缺省 `dry_run === true` 才预演）。
+   */
+  defaultDryRun?: boolean;
   atomicity: OpsAtomicity;
   /**
    * REQ-0228 A1.0：只读运维探针（实例级、`write:false`）。探针的 `tools/list` 可见性与
@@ -261,6 +267,31 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     atomicity: "batch_all_or_nothing",
     wikiScoped: true,
     accessRoleScoped: true
+  },
+  {
+    name: "gov_schema_manifest_apply",
+    title: "Schema Manifest 单表追加",
+    description:
+      "REQ-0264 — 向既有 Schema Manifest 以 preview → commit 方式 create-only 追加一张新表（单表）。" +
+      "复用 P1-90 校验与无锁内层落盘；省略 dry_run 默认预演；锁内复核权威与 before-image CAS。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    defaultDryRun: true,
+    atomicity: "batch_all_or_nothing"
+  },
+  {
+    name: "gov_source_semantic_get",
+    title: "单表语义只读查询",
+    description:
+      "REQ-0264 — 只读查看授权连接下单表语义资产：list（已纳管表摘要）、detail（原始 Manifest 片段＋原始 overlay）、" +
+      "history（仅 overlay 版本历史）、diff（两个 overlay 版本或当前 overlay vs candidate_yaml 的 Unified Diff）。",
+    managedAssetKinds: ["semantic"],
+    connectionScoped: true,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing"
   }
 ];
 

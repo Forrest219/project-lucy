@@ -102,7 +102,12 @@ import {
   getOpsToolSpec,
   isControlPlaneTool
 } from "../ops/control-plane.js";
-import { collectOpsGrants, normalizeOpsGrant, type OpsGrant } from "../ops/ops-grants.js";
+import {
+  collectOpsGrants,
+  matchOpsGrantForTarget,
+  normalizeOpsGrant,
+  type OpsGrant
+} from "../ops/ops-grants.js";
 import {
   admitToolsCallEntry,
   afterAuthFieldExposureHook,
@@ -435,21 +440,41 @@ function roleOpsGrants(role: { allow?: { ops?: unknown } } | undefined): OpsGran
   return grants;
 }
 
-/** 角色上显式授予的控制面工具名（`allow.ops[].tools` 的并集）。 */
-function roleOpsToolNames(role: { allow?: { ops?: unknown } } | undefined): string[] {
+/**
+ * 角色上显式授予的控制面工具名（`allow.ops[].tools` 的并集）。
+ *
+ * REQ-0264 — 可见性与调用同源：`connectionScoped` 工具要求**同一条 grant** 同时覆盖
+ * 工具名、适用域与至少一个 ktx.yaml 已配置实例连接（`configuredConnectionIds` 来自
+ * `readUnifiedConnections`，兼容尚未启用任何表的新建连接）。`connections: ["*"]` 不视为
+ * 覆盖任何具体连接；仍由 `matchOpsGrantForTarget` 逐目标复核。
+ */
+function roleOpsToolNames(
+  role: { allow?: { ops?: unknown } } | undefined,
+  configuredConnectionIds: readonly string[] = []
+): string[] {
   const names = new Set<string>();
   for (const grant of roleOpsGrants(role)) {
     for (const tool of grant.tools) {
       // 只有登记在案的控制面工具才算授予；未知工具名一律忽略（fail-closed）。
       if (!isControlPlaneTool(tool)) continue;
+      const spec = getOpsToolSpec(tool);
+      if (!spec) continue;
+      if (spec.connectionScoped) {
+        if (configuredConnectionIds.length === 0) continue;
+        const matched = configuredConnectionIds.some(
+          (connectionId) => matchOpsGrantForTarget([grant], spec, connectionId).matched
+        );
+        if (!matched) continue;
+        names.add(tool);
+        continue;
+      }
       // REQ-0228 A1.0 / REQ-0175：只读探针与 Wiki 控制面写工具的 `tools/list` 可见性与
       // 调用授权同一判定——工具名∈该条 grant.tools **且**域被同一条 grant 覆盖才算授予
       // （与 `matchOpsGrantForTarget` 同口径）。
-      const spec = getOpsToolSpec(tool);
-      if ((spec?.probe || spec?.wikiScoped) && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      if ((spec.probe || spec.wikiScoped) && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
       // REQ-0175 — Wiki 工具可见性与调用授权同源：缺精确 Wiki 目标范围（或 ACL 工具缺
       // allowed_target_roles）的畸形 grant 不授予工具可见性（fail-closed）。
-      if (spec?.wikiScoped) {
+      if (spec.wikiScoped) {
         const hasTargets = (grant.wiki_keys?.length ?? 0) > 0 || (grant.wiki_path_prefixes?.length ?? 0) > 0;
         if (!hasTargets) continue;
         if (spec.accessRoleScoped && (grant.allowed_target_roles?.length ?? 0) === 0) continue;
@@ -2895,6 +2920,25 @@ async function compileRole(
   }
 
   const { dataPlane, meta, denied } = classifyGrantedTools(roleTools, policy);
+  // REQ-0264 — connectionScoped ops 工具可见性以 ktx.yaml 已配置连接为权威来源。
+  const opsGrants = roleOpsGrants(role);
+  let opsConfiguredConnectionIds: string[] = [];
+  if (
+    opsGrants.some((grant) =>
+      grant.tools.some((tool) => getOpsToolSpec(tool)?.connectionScoped === true)
+    )
+  ) {
+    try {
+      const root = await resolveProjectRoot();
+      const configured = await readUnifiedConnections(root);
+      opsConfiguredConnectionIds = [
+        ...new Set(configured.map((connection) => connection.id))
+      ];
+    } catch {
+      // ktx.yaml 不可读 → 无可确认的已配置连接，fail-closed（不列出 connectionScoped 工具）。
+      opsConfiguredConnectionIds = [];
+    }
+  }
   return {
     ok: true,
     role: {
@@ -2902,8 +2946,8 @@ async function compileRole(
       dataPlaneTools: dataPlane,
       metaTools: meta,
       deniedTools: denied,
-      opsTools: roleOpsToolNames(role),
-      opsGrants: roleOpsGrants(role),
+      opsTools: roleOpsToolNames(role, opsConfiguredConnectionIds),
+      opsGrants,
       sources: [...new Map(sourceMatches.map((source) => [`${source.connectionId}:${source.sourceName}`, source])).values()],
       sourceGrants,
       declaredConnections: catalogBound ? effectiveConnections : declaredConnections,

@@ -568,6 +568,44 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     operationNamespaceId: "op.gov.wiki_access.apply",
     accessGrade: "control"
   },
+  {
+    capabilityId: "cap.gov.schema_manifest.apply",
+    canonicalName: "gov_schema_manifest_apply",
+    title: "Schema Manifest 单表追加",
+    description:
+      "向既有 Schema Manifest 以 preview → commit 方式 create-only 追加一张新表（单表，preview → commit）",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_schema_manifest_apply"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["semantic"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.schema_manifest.apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.source_semantic.get",
+    canonicalName: "gov_source_semantic_get",
+    title: "单表语义只读查询",
+    description:
+      "只读查看授权连接下单表语义资产：list / detail / history（仅 overlay）/ diff",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_source_semantic_get"],
+    legacyAliases: [],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: false,
+    managedAssetKinds: ["semantic"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.source_semantic.get",
+    accessGrade: "control"
+  },
 
   // ─── Observe (4) ─────────────────────────────────────────────────────────
   {
