@@ -296,10 +296,11 @@ async function collectDiagnosticIoUncoalesced(
       } else child.kill(signal);
     };
     const stop = () => {
+      // IPC failure may follow abort. Keep the first TERM deadline and never signal a closed child.
+      if (aborted || closed) return;
       aborted = true;
       // REQ-0316 G-04: SIGTERM, wait 3s, then SIGKILL.
       signalChild("SIGTERM");
-      if (killEscalation) clearTimeout(killEscalation);
       killEscalation = setTimeout(() => {
         if (closed) return;
         console.warn(`[diagnostic-collector] escalate pid=${child.pid} signal=SIGKILL`);
