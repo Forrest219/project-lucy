@@ -480,7 +480,8 @@ export function authorizeOpsTargets(
  */
 export const WAVE_A_OPS_WRITE_TOOL_NAMES: readonly string[] = [
   "lucy_ops_connection_tables",
-  "lucy_ops_source_import"
+  "lucy_ops_source_import",
+  "gov_schema_manifest_apply"
 ];
 
 /** 登记表中实际存在的 Wave-1 写工具 spec（缺登记即视为无授权面，不向缺失项授权）。 */

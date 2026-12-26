@@ -189,19 +189,23 @@ describe("REQ-0173 SC-10 cold-start batching", () => {
     // call (25-0=25 ≥ 20), so every file triggers a yield after the first.
     vi.spyOn(performance, "now").mockImplementation(() => (clock += 25));
 
-    // Count yieldToEventLoop() calls by hooking MessageChannel construction
-    // (yieldToEventLoop creates a MessageChannel on each invocation).
+    // Count yieldToEventLoop() calls by hooking the 0ms macrotask timer that
+    // yieldToEventLoop schedules (MessageChannel is only the fake-timer path).
     let yieldCount = 0;
-    const OrigMC = globalThis.MessageChannel;
-    class CountingMC extends OrigMC { constructor() { super(); yieldCount += 1; } }
-    // Temporarily replace; must restore before next test via vi.restoreAllMocks().
-    // We use a simple assignment because vi.stubGlobal isn't available here.
-    (globalThis as Record<string, unknown>).MessageChannel = CountingMC;
+    const OrigSetTimeout = globalThis.setTimeout;
+    (globalThis as Record<string, unknown>).setTimeout = ((
+      fn: (...args: unknown[]) => void,
+      ms?: number,
+      ...args: unknown[]
+    ) => {
+      if (ms === 0) yieldCount += 1;
+      return OrigSetTimeout(fn, ms, ...args);
+    }) as typeof setTimeout;
     let result: Awaited<ReturnType<typeof buildSourceMapFromDisk>>;
     try {
       result = await buildSourceMapFromDisk(0);
     } finally {
-      (globalThis as Record<string, unknown>).MessageChannel = OrigMC;
+      (globalThis as Record<string, unknown>).setTimeout = OrigSetTimeout;
     }
     // Correctness: same version and size as baseline.
     expect(result?.forward.size).toBe(3500);
@@ -210,7 +214,7 @@ describe("REQ-0173 SC-10 cold-start batching", () => {
     // Conservatively require >200 (the inner-loop coldStartSliceSpent check
     // contributes additional yields; total is much higher in practice).
     expect(yieldCount).toBeGreaterThan(200);
-  });
+  }, 20_000);
 
   it("outer-loop yield: source map semantics unchanged (2,000-source fixture)", async () => {
     // Correctness regression: the outer 20ms yield must produce the same

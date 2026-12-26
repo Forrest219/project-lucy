@@ -29,6 +29,7 @@ import {
   replyAuthGate
 } from "./rate-limit.js";
 import { clearSessionCookie, setSessionCookie } from "./session.js";
+import { resolveHeaderPairOrReject400 } from "../http-protocol-headers.js";
 import { actorIdFromRequest, AUTH_STATE_UNAVAILABLE, requireOwner } from "./guard.js";
 import {
   attemptedIdDigest,
@@ -223,7 +224,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       adminId,
       displayName: request.body?.displayName?.trim() || adminId,
       password: request.body?.password ?? "",
-      tokenHeader: request.headers["x-lucy-bootstrap-token"],
+      tokenHeader:
+        resolveHeaderPairOrReject400(
+          request.headers,
+          "X-Gateway-Bootstrap-Token",
+          "x-lucy-bootstrap-token",
+          { sensitive: true }
+        ) ?? undefined,
       requestId: request.id
     });
     if (!outcome.ok) {

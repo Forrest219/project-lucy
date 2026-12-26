@@ -1846,6 +1846,18 @@
         "reason": "REQ-030-025 仅涉及 Eval runner 提示词、五域骨架、发布后咨询性 smoke 入队及 Eval WebUI，不触及 MCP 问询执行路径。"
       }
     },
+    "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION": {
+      "dir": "req0314-audit-sql-pagination",
+      "faces": [
+        "webui",
+        "api"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0314 面向管理端访问日志 SQL 下推分页、前端 readToken 翻页与全站管理面大窗口读/流式导出治理，不改变 MCP 问询执行算法、权限裁决或响应提交；按分级验收规则免独立 UAT-MIP，套件内以 100 万行 scale（2C/2Gi）实测 /api/livez P99 与主进程存活并保留真实前台浏览器与 API 分列计时。"
+      }
+    },
     "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {
       "dir": "req0320-public-mcp-start-intro",
       "faces": [

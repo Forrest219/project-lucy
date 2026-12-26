@@ -199,7 +199,11 @@ export function CaseList() {
       return;
     }
     const text = await response.text();
-    const command = response.headers.get("X-Lucy-Runner-Command") ?? runnerCommandFor(activeDomain);
+    // REQ-0262 SC-02: canonical X-Eval-Runner-Command first, legacy fallback.
+    const command =
+      response.headers.get("X-Eval-Runner-Command")?.trim() ||
+      response.headers.get("X-Lucy-Runner-Command")?.trim() ||
+      runnerCommandFor(activeDomain);
     const filename = filenameFromContentDisposition(
       response.headers.get("Content-Disposition"),
       `${activeDomain}-eval-suite.yaml`
