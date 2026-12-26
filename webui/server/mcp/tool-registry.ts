@@ -6,7 +6,7 @@
  * classification, admin mcp-tools, proxy, WebUI) can import this module
  * without introducing circular dependencies.
  *
- * Frozen 24-entry canonical catalog (23 default + 1 conditional `data_session_begin`):
+ * Frozen 28-entry canonical catalog (24 default-active + 4 `data_modeling_flag` module-gated):
  *   - 6 allowed canonical prefixes: data_, metric_, wiki_, skill_, gov_, obs_
  *   - 6 AbsoluteDeny baseline tools (never aliasable, never registerable)
  */
@@ -275,9 +275,47 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
       tables: ["tables"],
       business_question: ["businessQuestion"],
       requested_schedule: ["requestedSchedule"],
-      wiki_keys: ["wikiKeys"]
+      wiki_keys: ["wikiKeys"],
+      submit_async: ["submitAsync"]
     },
     operationNamespaceId: "op.data.handoff.prepare",
+    accessGrade: "prepare"
+  },
+  {
+    capabilityId: "cap.data.modeling.status.get",
+    canonicalName: "data_modeling_status",
+    title: "数据加工异步进度与门禁查询",
+    description: "只读查询数据加工产品的异步生命周期阶段、同步状态与五门禁最近结果摘要，或按交接单号查询入队与立项状态",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["data_modeling_status"],
+    legacyAliases: [],
+    budgetTier: "none",
+    conditional: "data_modeling_flag",
+    paramWhitelistMap: {
+      product_id: ["productId"],
+      handoff_id: ["handoffId"],
+      refresh: ["refresh"]
+    },
+    operationNamespaceId: "op.data.modeling.status.get",
+    accessGrade: "prepare"
+  },
+  {
+    capabilityId: "cap.data.modeling.preview.get",
+    canonicalName: "data_modeling_preview",
+    title: "脱敏样本预演预览",
+    description: "以只读方式预览沙箱产出表的列清单、估算行数、指标前后对比与脱敏截断样本行（仅用于口径核对，不等于已上线，仍需管理员审批）",
+    domain: "data",
+    toolClass: "Meta",
+    minLegacyGrant: ["data_modeling_preview"],
+    legacyAliases: [],
+    budgetTier: "none",
+    conditional: "data_modeling_flag",
+    paramWhitelistMap: {
+      product_id: ["productId"],
+      limit: ["limit"]
+    },
+    operationNamespaceId: "op.data.modeling.preview.get",
     accessGrade: "prepare"
   },
   {

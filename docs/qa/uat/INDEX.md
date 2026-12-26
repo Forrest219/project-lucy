@@ -6,6 +6,10 @@
 
 > **P0 问数六套件（2026-11-14 升级后复跑）**：本机 Mac mini／demo 已 `demo:upgrade`（容器 `gitSha=9d59337d`；≠ 上午 Wave A 的 `3aa402c9`）；新增必做 `UAT-R0-UPGRADE`；Plan [`lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md`](../../plans/lucy-20261114-p0-post-upgrade-uat-cursor-claude-plan.md)。上午 Wave A 跑次仍保留作对照。**≠ 可上线**。
 
+## v0.50 数据加工跨仓联调
+
+REQ-0248、REQ-0249、REQ-0250、REQ-0306 · S3 · lean · [2026-12-27 候选联调](../../reviews/2026-12-27-lucy-moz-s3.md) 。部分执行，待确认卡阻断同单全链，正式验收未通过。[历史 I4 双态记录](suites/v050-data-modeling-i4/runs/2026-12-23-req0306-lean-dual-state/report.md)保留原判。
+
 <a id="v042-hive-hezhou-release-verification"></a>
 
 ## v0.42 Hive／hezhou 三批发布验收

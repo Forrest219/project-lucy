@@ -17,6 +17,7 @@
 | 文档 | 说明 |
 |---|---|
 | [产品架构框架与roadmap对齐](lucy-20261212-product-architecture-framework.md) | **v1.0（2026-12-12，REQ-0258）**：Codex CLI R2 READY确权；MCP／权限／治理面共同框架、规则归属、共同接口、差集和roadmap接入。 |
+| [Lucy × Moz 多 Agent 并行执行计划](lucy-20261227-lucy-moz-integration-taskboard.md) | v0.2（2026-12-27）分配双仓实现、独立验收与协调职责，列出 I1–I4 分支依赖、回执和建模阻断、联调及交接条件。S3 候选联调中，合入有条件。 |
 | [权限与授权体系总纲：设计蓝图发布计划](lucy-20261212-permission-authorization-blueprint.md) | **v0.3（2026-12-12，REQ-0258／S0）**：计划已批准并执行；权限总纲／产品框架v1.0经Codex CLI R2 READY发布；规则归属、冲突处理与14组正反设计走查完成，运行功能另行承接。 |
 | [GitHub Releases 正式版+预览双通道（仅委托人可打）](lucy-20261211-github-releases-dual-channel.md) | **v0.1（2026-12-11）**：Latest=`vX.Y.Z`＋Pre-release=`vX.Y.Z-rc.N`；正式正文 Features／Fixes／Changelog；**只有 xingchen 可打**。≠ 开发授权；≠ 可上线；不代替 P1-51。 |
 | [平台运维可问题库（lucy-ops 升级盘点）](lucy-20261209-platform-ops-askable-question-bank.md) | **v1.2（2026-12-09）**：102 条；本流只做**数据统计**可问（保留 N-10／N-11）；能力探查／reindex 操作不管。Codex R1–R3。≠ Spec／开发授权。 |
