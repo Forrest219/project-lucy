@@ -2048,6 +2048,14 @@ export type AuditProjectionStatus = {
 
 export type AuditResponse = {
   total: number;
+  /** REQ-0314：总数是否精确（有界流式扫描时为 false）。 */
+  totalExact?: boolean;
+  /** REQ-0314：本次查询是否触达单次扫描预算（有界降级结果）。 */
+  partialScan?: boolean;
+  /** REQ-0314：是否还有下一页（有界扫描下优先于 total 判断）。 */
+  hasMore?: boolean;
+  /** REQ-0314：有界扫描已读行数。 */
+  scannedRows?: number;
   /** 独立鉴权失败记录总数（当时间线合表包含 auth_failure 时由后端返回）。 */
   authFailureCount?: number;
   entries: AuditLogEntry[];
@@ -2126,6 +2134,11 @@ export type AuditTurnReferenceLatency = {
 
 export type AuditTurnsResponse = {
   total: number;
+  /** REQ-0314: exactness / bounded-scan metadata (optional). */
+  totalExact?: boolean;
+  partialScan?: boolean;
+  hasMore?: boolean;
+  scannedRows?: number;
   entries: AuditTurnEntry[];
   referenceLatency: AuditTurnReferenceLatency;
   /** 审计投影状态（同步延迟 / 是否追平账本上界）。 */

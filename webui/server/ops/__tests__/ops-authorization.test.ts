@@ -157,7 +157,20 @@ beforeEach(async () => {
   projectRoot = await mkdtemp(path.join(os.tmpdir(), "ktx-ops-auth-"));
   await mkdir(path.join(projectRoot, "webui", "config"), { recursive: true });
   await mkdir(path.join(projectRoot, "semantic-layer", "conn_a", "_schema"), { recursive: true });
-  await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
+  await writeFile(
+    path.join(projectRoot, "ktx.yaml"),
+    `connections:
+  conn_a:
+    driver: postgres
+    schemas:
+      - s1
+  conn_b:
+    driver: postgres
+    schemas:
+      - s1
+`,
+    "utf8"
+  );
   await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), ACCESS_YAML, "utf8");
   await writeFile(
     path.join(projectRoot, "semantic-layer", "conn_a", "_schema", "default.yaml"),

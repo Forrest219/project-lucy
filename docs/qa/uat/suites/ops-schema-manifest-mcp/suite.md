@@ -6,7 +6,7 @@
 | 总账 ID | `REQ-0264`（P0，`v0.44.0` 无头运维 MCP 先行闭环；不入 0.40 五道闸历史分母） |
 | 目标 | 证明持有效 `allow.ops`（`semantic` 域 + 显式连接）的治理 Agent 可经纯 MCP 读取授权连接下的单表语义资产（Manifest 片段／overlay／overlay 版本／Diff），并以 `preview → commit` 方式 create-only 追加一张新表；覆盖无嵌套锁死锁、C4.9 锁内重演、before-image CAS、幂等、单一审计归因、写后管线故障状态机、问数主路径与既有 REST／`lucy_ops_source_import` 回归 |
 | 合同回链 | [Spec v1.0](../../../../specs/lucy-20261213-ops-schema-manifest-append-and-semantic-read-spec.md)（SC-01–SC-12）· [Plan v1.0](../../../../plans/lucy-20261213-ops-schema-manifest-append-and-semantic-read-plan.md) · 常青需求池 [REQ-0264](../../../../backlog/entries/REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md) · 勾连 [e2e-ledger](../../../../governance/e2e-ledger.md) · [R1](../../../../reviews/2026-12-18-req0264-spec-suite-review.md) · [R2 S2](../../../../reviews/2026-12-18-req0264-s2-adversarial-review.md) · [R3 复审](../../../../reviews/2026-12-19-req0264-s2-reverification-r3.md) · [S2 确权](../../../../reviews/2026-12-19-req0264-s2-final-confirmation.md) |
-| 当前判定 | **NOT RUN** · v1.0（S2 终稿已确权；未获 S3 开发授权，未执行） |
+| 当前判定 | **PASS WITH FINDINGS** · v1.0（S5 功能合同已收口；2026-12-25 隔离 Docker `lean` 首轮 `0974d46d`＋复测 `1bfc9109` 59/59 PASS，`mip local` 10 轮交替无超线；保留非阻断 `G-01`/`F-01`） |
 | 必做面 | MCP · API · strict · Docker lean · `mip local`（含可打假退化红线） |
 | cases / fixtures / runs | [cases.md](cases.md) · [fixtures.md](fixtures.md) · [runs/](runs/README.md) |
 

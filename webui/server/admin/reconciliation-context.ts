@@ -381,6 +381,31 @@ export function withFrozenAuditSnapshot<T>(db: Database.Database, fn: () => T): 
   return wrapped();
 }
 
+/**
+ * REQ-0314 T9 — async frozen snapshot for keyset-batched reconciliation reads
+ * that yield to the event loop between batches. Keeps one SQLite transaction
+ * open across awaits; callers must not perform writes on the same connection.
+ */
+export async function withFrozenAuditSnapshotAsync<T>(
+  db: Database.Database,
+  fn: () => Promise<T>
+): Promise<T> {
+  if (db.inTransaction) return fn();
+  db.exec("BEGIN");
+  try {
+    const result = await fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    try {
+      db.exec("ROLLBACK");
+    } catch {
+      /* ignore rollback failure */
+    }
+    throw error;
+  }
+}
+
 export type ProjectionCoverageReason =
   | "covered"
   | "deadline_exceeded"

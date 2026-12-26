@@ -81,6 +81,19 @@ export type AccessMapHourlyDetail = {
   totalRowCount: number;
   limit: number;
   offset: number;
+  /**
+   * REQ-0314 SC-08 / E16: explicit truncation disclosure. `true` when the
+   * matching detail set exceeds the server cap (`ACCESS_MAP_DETAIL_MAX_LIMIT`,
+   * 2,000 rows) or the requested page is clamped at the cap with more rows
+   * remaining.
+   */
+  truncated?: boolean;
+  /** Exact total matching rows before the cap (same value as totalRowCount). */
+  totalCount?: number;
+  /** Effective cap / page limit applied (`ACCESS_MAP_DETAIL_MAX_LIMIT` max). */
+  cap?: number;
+  /** Rows actually returned in this page. */
+  displayedCount?: number;
 };
 
 export type HourlyDetailBucketMeta = {
@@ -450,9 +463,14 @@ export function pageHourlyDetail(
 ): AccessMapHourlyDetail {
   const sorted = sortHourlyDetailBuckets(buckets);
   const totalRowCount = sorted.length;
-  const limit = pagination.limit;
-  const offset = pagination.offset;
+  const cap = ACCESS_MAP_DETAIL_MAX_LIMIT;
+  const requestedLimit = Number.isFinite(pagination.limit)
+    ? Math.max(0, Math.floor(pagination.limit))
+    : cap;
+  const limit = Math.min(requestedLimit, cap);
+  const offset = Math.max(0, Math.floor(pagination.offset));
   const slice = sorted.slice(offset, offset + limit);
+  const truncated = totalRowCount > cap || (offset + slice.length < totalRowCount && requestedLimit >= cap);
   return {
     rows: slice.map((bucket) => ({
       ...bucket.meta,
@@ -462,7 +480,11 @@ export function pageHourlyDetail(
     hasMore: offset + slice.length < totalRowCount,
     totalRowCount,
     limit,
-    offset
+    offset,
+    truncated,
+    totalCount: totalRowCount,
+    cap,
+    displayedCount: slice.length
   };
 }
 

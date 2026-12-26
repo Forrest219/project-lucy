@@ -228,10 +228,12 @@ describe("REQ-0246 D1 — writeSchemaManifestAppend gate (SC-07)", () => {
   it("writeSchemaManifestAppend re-runs the gate inside the publish critical section", async () => {
     const plan: SchemaAppendPlan = {
       relPath: "semantic-layer/sql_server/_schema/BIDM.yaml",
+      schemaName: "BIDM",
       node: { columns: [{ name: "id", type: "number" }] },
       proposedYaml: SQL_MANIFEST,
       diff: "",
-      warnings: []
+      warnings: [],
+      beforeDigest: ""
     };
     await expect(
       writeSchemaManifestAppend(projectRoot, "sql_server", "BIDM", "v_new", plan)
