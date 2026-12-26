@@ -1,0 +1,166 @@
+{
+  "checks": {
+    "invalid_task_read_source_rejected": {
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "rows": null,
+        "ctx": null,
+        "text": "本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。（追踪编号：trace_f7a7d577-d217-428a-b7b9-085ea3b8d847）"
+      }
+    },
+    "blank_task_read_source_rejected": {
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "rows": null,
+        "ctx": null,
+        "text": "The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询受影响的部分未返回数据结果。下一步：请补全或修正请求条件（过滤条件、时间范围、数据来源）后重新发起问询；若目标仍不唯一，请指明要查询的数据来源。（追踪编号：trace_793d5fe1-ab0f-442f-89c9-3bf23d745abd）"
+      }
+    },
+    "roleA_directory_visible": {
+      "ok": true,
+      "detail": {
+        "contextTasks": [
+          {
+            "id": "backlog",
+            "label": "积压晨检",
+            "scope": "北辰区 2026-11-09 至 15 日",
+            "purpose": "判断积压是否需要转交复核",
+            "version": 1
+          },
+          {
+            "id": "brief",
+            "label": "履约晨报",
+            "scope": "北辰区 2026-11-09 至 15 日",
+            "purpose": "按履约情况判断当日复核优先级",
+            "version": 3
+          }
+        ]
+      }
+    },
+    "roleAC_directory_hidden": {
+      "ok": true,
+      "detail": {
+        "ctx": null,
+        "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68"
+      }
+    },
+    "roleA_brief_delivery": {
+      "ok": true,
+      "detail": {
+        "businessContext": {
+          "items": [
+            {
+              "ref": "uat_qan_a_ea68a08d.effective_order_count",
+              "kind": "semantic",
+              "version": "d001fe131900",
+              "body": "有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
+            },
+            {
+              "ref": "uat-qan/skill-qan-report-ea68a08d",
+              "kind": "skill",
+              "version": "319bea7c206d",
+              "body": "# 履约晨报规程\n\n按有效订单口径计算：待处理订单数 ÷ 有效订单数；比值大于 1 即列入优先复核。\n\n当次标记：UAT-QAN-ea68a08d"
+            }
+          ],
+          "status": "complete"
+        }
+      }
+    },
+    "query_no_task_no_context": {
+      "ok": true,
+      "detail": {
+        "isError": false,
+        "rows": [
+          [
+            3
+          ]
+        ],
+        "ctx": null,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysql.dataforai.uat_qan_a_ea68a08d\"}],\"caliber\":{\"measures\":[\"uat_qan_a_ea68a08d.order_count\"],\"dimensio"
+      }
+    },
+    "query_brief_context": {
+      "ok": true,
+      "detail": {
+        "businessContext": {
+          "items": [
+            {
+              "ref": "uat_qan_a_ea68a08d.effective_order_count",
+              "kind": "semantic",
+              "version": "d001fe131900",
+              "body": "有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
+            },
+            {
+              "ref": "uat-qan/skill-qan-report-ea68a08d",
+              "kind": "skill",
+              "version": "319bea7c206d",
+              "body": "# 履约晨报规程\n\n按有效订单口径计算：待处理订单数 ÷ 有效订单数；比值大于 1 即列入优先复核。\n\n当次标记：UAT-QAN-ea68a08d"
+            }
+          ],
+          "status": "complete"
+        }
+      }
+    },
+    "duplicate_task_rejected_409": {
+      "ok": true,
+      "detail": {
+        "first": 200,
+        "second": 409,
+        "error": "TASK_ID_CONFLICT"
+      }
+    },
+    "dangling_reference_rejected_400": {
+      "ok": true,
+      "detail": {
+        "status": 400,
+        "error": "INVALID_TASK"
+      }
+    },
+    "n3_budget_partial_2_items": {
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "ctx": {
+          "businessContext": {
+            "items": [
+              {
+                "ref": "uat-qan/skill-qan-morning-ea68a08d",
+                "kind": "skill",
+                "version": "50100a60e0a8",
+                "body": "# 积压晨检规程\n\n统计待处理订单；达到 3 笔即转履约专员复核。\n\n当次标记：UAT-QAN-ea68a08d"
+              },
+              {
+                "ref": "uat-qan/skill-qan-report-ea68a08d",
+                "kind": "skill",
+                "version": "319bea7c206d",
+                "body": "# 履约晨报规程\n\n按有效订单口径计算：待处理订单数 ÷ 有效订单数；比值大于 1 即列入优先复核。\n\n当次标记：UAT-QAN-ea68a08d"
+              }
+            ],
+            "status": "partial"
+          }
+        }
+      }
+    },
+    "big_body_partial_block": {
+      "ok": true,
+      "detail": {
+        "taskStatus": 200,
+        "ctx": {
+          "businessContext": {
+            "items": [],
+            "status": "partial"
+          }
+        }
+      }
+    },
+    "plain_client_no_context": {
+      "ok": true,
+      "detail": {
+        "ctx": null,
+        "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: data"
+      }
+    }
+  }
+}

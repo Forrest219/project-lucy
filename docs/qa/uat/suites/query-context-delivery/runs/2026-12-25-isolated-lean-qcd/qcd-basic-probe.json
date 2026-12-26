@@ -1,0 +1,143 @@
+{
+  "read_dir": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - name: region\\n    ty"
+  },
+  "read_backlog": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "businessContext": {
+        "items": [
+          {
+            "ref": "uat-qan/skill-qan-morning-ea68a08d",
+            "kind": "skill",
+            "version": "50100a60e0a8",
+            "body": "# 积压晨检规程\n\n统计待处理订单；达到 3 笔即转履约专员复核。\n\n当次标记：UAT-QAN-ea68a08d"
+          }
+        ],
+        "status": "complete"
+      }
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - name: region\\n    ty"
+  },
+  "read_brief": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "businessContext": {
+        "items": [
+          {
+            "ref": "uat_qan_a_ea68a08d.effective_order_count",
+            "kind": "semantic",
+            "version": "d001fe131900",
+            "body": "有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
+          },
+          {
+            "ref": "uat-qan/skill-qan-report-ea68a08d",
+            "kind": "skill",
+            "version": "319bea7c206d",
+            "body": "# 履约晨报规程\n\n按有效订单口径计算：待处理订单数 ÷ 有效订单数；比值大于 1 即列入优先复核。\n\n当次标记：UAT-QAN-ea68a08d"
+          }
+        ],
+        "status": "complete"
+      }
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - name: region\\n    ty"
+  },
+  "query_pending_brief": {
+    "isError": false,
+    "rows": [
+      [
+        3
+      ]
+    ],
+    "ctx": {
+      "businessContext": {
+        "items": [
+          {
+            "ref": "uat_qan_a_ea68a08d.effective_order_count",
+            "kind": "semantic",
+            "version": "d001fe131900",
+            "body": "有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
+          },
+          {
+            "ref": "uat-qan/skill-qan-report-ea68a08d",
+            "kind": "skill",
+            "version": "319bea7c206d",
+            "body": "# 履约晨报规程\n\n按有效订单口径计算：待处理订单数 ÷ 有效订单数；比值大于 1 即列入优先复核。\n\n当次标记：UAT-QAN-ea68a08d"
+          }
+        ],
+        "status": "complete"
+      }
+    },
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysq"
+  },
+  "query_effective_brief": {
+    "isError": false,
+    "rows": [
+      [
+        2
+      ]
+    ],
+    "ctx": {
+      "businessContext": {
+        "items": [
+          {
+            "ref": "uat_qan_a_ea68a08d.effective_order_count",
+            "kind": "semantic",
+            "version": "d001fe131900",
+            "body": "有效订单＝已签收且配送（北辰区履约口径，语义度量定义；自提不算）。"
+          },
+          {
+            "ref": "uat-qan/skill-qan-report-ea68a08d",
+            "kind": "skill",
+            "version": "319bea7c206d",
+            "body": "# 履约晨报规程\n\n按有效订单口径计算：待处理订单数 ÷ 有效订单数；比值大于 1 即列入优先复核。\n\n当次标记：UAT-QAN-ea68a08d"
+          }
+        ],
+        "status": "complete"
+      }
+    },
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysq"
+  },
+  "query_pending_none": {
+    "isError": false,
+    "rows": [
+      [
+        3
+      ]
+    ],
+    "ctx": null,
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysq"
+  },
+  "no_task_effective": {
+    "isError": false,
+    "rows": [
+      [
+        2
+      ]
+    ],
+    "ctx": null,
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai."
+  }
+}

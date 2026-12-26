@@ -1,0 +1,14 @@
+{
+  "query_invalid_num": {
+    "isError": true,
+    "rows": null,
+    "ctx": null,
+    "text": "请按 lucy_query 的参数合同补充 measures 或明细字段。\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_a75c0cde-3141-407e-9725-902b91ede31c）"
+  },
+  "query_invalid_empty": {
+    "isError": true,
+    "rows": null,
+    "ctx": null,
+    "text": "请按 lucy_query 的参数合同补充 measures 或明细字段。 The same request was just rejected. Do not retry it unchanged; change the arguments as described above or use a different tool.\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按"
+  }
+}

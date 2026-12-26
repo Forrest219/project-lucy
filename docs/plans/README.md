@@ -217,8 +217,8 @@ This directory stores repository-level implementation plans (`lucy-YYYYMMDD-<slu
 | [MCP 问询端到端性能基准与持续门禁 Plan](lucy-20261123-mcp-inquiry-performance-baseline-plan.md) | P1-78／REQ-030-099。S4｜v1.0，正式测程与 Docker 升级接线已落地，待验收。测试台 SEED_ONLY。 |
 | [YAML 产物禁 alias 治理 Plan](lucy-20261123-yaml-alias-free-artifacts-plan.md) | P1-76／REQ-030-097。S4｜v0.1。终稿已确权（委托人 2026-11-23 明示）；开发授权已获得；实现已落地（统一写出口＋15 处调用点替换＋静态门禁）；SC-01–SC-04 已验证、SC-05 随本次登记闭环；待委托人验收，未做功能合同收口。 |
 | [MCP 握手与 Agent 名册长尾复现 Plan](lucy-20261123-interactive-read-resilience-plan.md) | P1-75／REQ-030-096。S4.2｜UAT FAIL 返工（SC-01–08 与 X0–X5 代码已落地；测试台现行判定 FAIL，20 路并发 P50 超限，G2／09-C–F／SC-10 待补跑器与实测封存）。并行任务 A1–A3 与 X0–X6，G1／G2 与 09／10 通过后封存候选 A。 |
-| [查询参数推断与歧义修复实施 Plan](lucy-20261214-query-argument-normalization-plan.md) | REQ-030-113 · **S4.1｜v1.0** · v0.44.0（PR #160 `c4cca01f` 已合入 `main`；UAT NOT RUN）· 唯一来源自动限定，多来源安全修复并可复制重放 |
-| [查询结果附带治理口径与业务规程实施 Plan](lucy-20261214-query-context-delivery-plan.md) | REQ-030-114 · **S4.1｜v1.0** · v0.44.0（PR #160 `c4cca01f` 已合入 `main`；UAT NOT RUN）· 在来源读取及查询结果中按绑定交付获授权口径和 Skill 正文 |
+| [查询参数推断与歧义修复实施 Plan](lucy-20261214-query-argument-normalization-plan.md) | REQ-030-113 · **S4.2｜v1.0** · v0.44.0（PR #160 `c4cca01f` 已合入 `main`；UAT FAIL（部分执行，2026-12-25，QAN-07 原生宿主 FAIL））· 唯一来源自动限定，多来源安全修复并可复制重放 |
+| [查询结果附带治理口径与业务规程实施 Plan](lucy-20261214-query-context-delivery-plan.md) | REQ-030-114 · **S4.2｜v1.0** · v0.44.0（PR #160 `c4cca01f` 已合入 `main`；UAT FAIL（部分执行，不可判 PASS，2026-12-25，2 项实现缺口））· 在来源读取及查询结果中按绑定交付获授权口径和 Skill 正文 |
 | [数据问答默认采用业务上下文实施 Plan](lucy-20261123-default-business-context-adoption-plan.md) | REQ-030-098。S4.2｜2026-12-13 Kimi Code 三轮 UAT 失败，末轮 01／02 答对，02E／05／06 仍失败。2026-12-14 仅修订验收文档，判定器与夹具待对齐，未复跑。 |
 | [lucy-20261122-p154-s5-strict-no-new-deny-multi-agent-plan.md](lucy-20261122-p154-s5-strict-no-new-deny-multi-agent-plan.md) | P1-54→S5 严口径多 Agent。**执行完成（2026-11-22）**：选项 2＋ENV＋复跑 PASS → **P1-54 S5**。INDEX 仍 NOT RUN。≠ UAT PASS；≠ 可上线。 |
 | [lucy-20261122-s4-to-s5-parallel-wave-plan.md](lucy-20261122-s4-to-s5-parallel-wave-plan.md) | S4→S5 并行波次（默认 1a／2a／3a／4c／5b／6a／7a）。Lane A／C scoped 收口；Lane B 缺口清单；36／37 裁定包待勾选。≠ 可上线；不 push。 |
