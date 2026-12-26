@@ -189,7 +189,32 @@ export async function tryReserveBackgroundHelper(
   options: { helperBytes?: number; now?: number } = {}
 ): Promise<BackgroundHelperAdmission> {
   const resolved = await resolveReconciliationMemoryProfileDetailed();
-  if (!resolved.ok) return { ok: false, reason: resolved.reason };
+  if (!resolved.ok) {
+    // No enforced container ceiling (e.g. Compose without mem_limit reports
+    // cgroup "max"): there is no container gate to exceed and reconciliation
+    // pages themselves stay fail-closed, so unresolved-limit deployments must
+    // not permanently starve existing maintenance helpers (diagnostics health,
+    // audit export/summary, incident bundle, trace read).
+    if (resolved.reason === "container_limit_unreadable") {
+      const reservation: ReconciliationReservation = {
+        jobId: `bg-${label}-${++helperSeq}`,
+        bytes: backgroundHelperReserveBytes()
+      };
+      activeReservations.set(reservation.jobId, reservation);
+      let released = false;
+      return {
+        ok: true,
+        reservation,
+        gate: "container",
+        release: () => {
+          if (released) return;
+          released = true;
+          activeReservations.delete(reservation.jobId);
+        }
+      };
+    }
+    return { ok: false, reason: resolved.reason };
+  }
   const profile = resolved.profile;
   const usage = await readContainerMemoryUsageBytes(profile.containerLimitBytes);
   if (usage === null) return { ok: false, reason: "container_usage_unavailable" };

@@ -524,6 +524,16 @@ describe("REQ-0289 Plan §2.1/R3.2 内存准入与预算", () => {
     delete process.env.VITEST;
     try {
       expect(await resolveReconciliationMemoryProfile()).toBeNull();
+      // Unlimited/unreadable container ceiling: reconciliation pages stay
+      // fail-closed, but maintenance helpers must not be starved forever
+      // (otherwise /api/health ktxRuntime.ready never settles in default Compose).
+      const helper = await tryReserveBackgroundHelper("diag-unlimited");
+      expect(helper.ok).toBe(true);
+      if (helper.ok) helper.release();
+      expect(await reserveReconciliationMemory({ jobId: "unlimited-denied" })).toEqual({
+        ok: false,
+        reason: "container_limit_unreadable"
+      });
     } finally {
       if (savedVitest !== undefined) process.env.VITEST = savedVitest;
     }
