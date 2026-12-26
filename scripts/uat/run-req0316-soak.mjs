@@ -286,12 +286,15 @@ const TRACE_ROWS_CODE = `
 `;
 
 function seedTraceCode(prefix, rows = 50_000) {
+  // Insert a fresh, uniquely-prefixed batch of old trace rows; retention purge
+  // (lazy purge on MCP calls) deletes them by started_at. Never DELETE by
+  // LIKE/scan here: on a multi-hundred-MB trace_events table that holds the
+  // SQLite write lock for seconds and blocks the server's own audit writes.
   return `
     const Database = require('/app/webui/node_modules/better-sqlite3');
     const db = new Database('/data/lucy/.ktx-ui/audit.sqlite');
     db.pragma('busy_timeout = 15000');
     const auto = db.pragma('auto_vacuum', { simple: true });
-    db.prepare("DELETE FROM trace_events WHERE trace_id LIKE '${prefix}%'").run();
     const insertTrace = db.prepare("INSERT INTO trace_events (trace_id, span_id, span_type, actor_kind, status, started_at, created_at) VALUES (?, ?, 'query', 'agent', 'ok', ?, ?)");
     const old = new Date(Date.now() - 400 * 86400000).toISOString();
     const tx = db.transaction(() => {
@@ -301,8 +304,7 @@ function seedTraceCode(prefix, rows = 50_000) {
       console.log(JSON.stringify({ ok: false, auto, error: String(err && err.message || err) }));
       process.exit(0);
     }
-    const n = db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id LIKE '${prefix}%'").get().n;
-    console.log(JSON.stringify({ ok: n === ${rows}, auto, inserted: n }));
+    console.log(JSON.stringify({ ok: true, auto, inserted: ${rows} }));
   `;
 }
 
@@ -481,7 +483,8 @@ async function main() {
     while (seedLoopRunning && Date.now() < deadline) {
       round += 1;
       const seededAt = Date.now();
-      const res = await dockerExec(seedTraceCode(TRACE_PREFIX, SEED_ROWS), 120_000);
+      const roundPrefix = `${TRACE_PREFIX}s${round}-${seededAt}-`;
+      const res = await dockerExec(seedTraceCode(roundPrefix, SEED_ROWS), 120_000);
       const parsed = lastJsonLine(res.stdout) ?? { ok: false, raw: res.stdout.slice(0, 160), stderr: res.stderr.slice(0, 160) };
       seedRecords.push({ round, seededAt, ok: parsed.ok === true, inserted: parsed.inserted ?? 0, auto: parsed.auto ?? null });
       while (seedLoopRunning && Date.now() < deadline && Date.now() < seededAt + SEED_INTERVAL_MS) {
