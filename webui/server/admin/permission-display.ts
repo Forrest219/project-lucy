@@ -18,7 +18,7 @@ import {
   type DisplayPolicyInputs,
   type RoleResolutionResult
 } from "../proxy/acl.js";
-import { parseAccessConfigText, resolveAccessConfigPath, type AccessConfig } from "../proxy/identity.js";
+import { parseAccessConfigText, parseAccessConfigTextAsync, resolveAccessConfigPath, type AccessConfig } from "../proxy/identity.js";
 import { countEntryPerf } from "../entry-performance-timing.js";
 import type { YamlAccessConfig, YamlRole } from "./access-config.js";
 
@@ -78,7 +78,7 @@ export async function readAccessSnapshot(projectRoot: string, raw?: string, vers
     }
   }
   try {
-    return { adminPath, runtimePath, raw: text, version: snapshotVersion, runtimeConfig: parseAccessConfigText(text) };
+    return { adminPath, runtimePath, raw: text, version: snapshotVersion, runtimeConfig: await parseAccessConfigTextAsync(text) };
   } catch {
     return { adminPath, runtimePath, raw: text, version: snapshotVersion, runtimeConfig: null, problem: "access_invalid" };
   }

@@ -1905,6 +1905,42 @@
         "status": "exempt",
         "reason": "REQ-0320 只新增公开接入首页与只读 Advertise 展示，不改变 MCP 问询执行行为。WebUI 仍做前台浏览器及 API 分列计时。若未来主张问数暖态性能，须另挂专项，缺证不得主张该性能收口。"
       }
+    },
+    "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG": {
+      "dir": "req0316-runtime-stall-watchdog",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0316 属运行时主线程防阻塞、Watchdog 止血、监听器清理与遥测净化局部修复，不改变共享并发池或权限模型，随功能用例记录纯 MCP 局部计时对照即可。"
+      }
+    },
+    "UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION": {
+      "dir": "req0319-reload-zero-disruption",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0319 改动 mcp-proxy.ts 与 mcp-process-work.ts 共享准入与热重载热路径，须执行受影响场景 UAT-MIP 确认无性能回退。"
+      }
+    },
+    "UAT-SUITE-REQ0318-ASYNC-DETAIL-EXPORT": {
+      "dir": "req0318-async-detail-export",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0318 新增全站协商压缩中间件与令牌级双泳道并发调度热路径，须执行受影响场景 UAT-MIP 确认交互式问询无回退。"
+      }
     }
   }
 }

@@ -59,7 +59,7 @@ describe("access grade", () => {
   it("SC-26 TypeScript and SQLite assign the same grade", () => {
     const db = new Database(":memory:");
     try {
-      db.exec("CREATE TABLE access_log (tool TEXT)");
+      db.exec("CREATE TABLE access_log (tool TEXT, outcome TEXT, ingress_kind TEXT, error_detail TEXT)");
       const insert = db.prepare("INSERT INTO access_log (tool) VALUES (?)");
       const select = db.prepare(`SELECT ${accessGradeSql().sql} AS grade FROM access_log WHERE rowid = ?`);
       for (const entry of CASES) {

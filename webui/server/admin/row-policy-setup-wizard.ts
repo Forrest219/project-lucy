@@ -12,7 +12,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ROLE_ID_RE, readAccessYaml } from "./access-config.js";
 import { normalizeRoleForSave, roleCarriesRowPolicy } from "./roles.js";
-import { parseAccessConfigText } from "../proxy/identity.js";
+import { parseAccessConfigTextAsync } from "../proxy/identity.js";
 import type { RowPolicyAuthorityLookup } from "./row-policy-routes.js";
 import { previewRowPolicyDraft } from "../proxy/row-policy-preview.js";
 import { proofActorFields } from "./row-policy-confirmation.js";
@@ -310,7 +310,7 @@ export function registerRowPolicySetupWizardRoutes(app: FastifyInstance, readAut
     const preview = await previewRowPolicyDraft({
       roleId: allocated.roleId,
       role: normalized.value,
-      authorityBaseline: authority ? { config: parseAccessConfigText(authority.raw), version: authority.version } : undefined,
+      authorityBaseline: authority ? { config: await parseAccessConfigTextAsync(authority.raw), version: authority.version } : undefined,
       tables: [{ connection: connectionId, schema, name: sourceName }],
       // REQ-0172 (B-1): the wizard signs for the SAME operation it forwards
       // verbatim into POST /api/admin/roles (role.create) at apply time.

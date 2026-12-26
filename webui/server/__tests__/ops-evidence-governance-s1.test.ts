@@ -188,7 +188,7 @@ describe("SC-10b — ops_tokens (A,label)=1 (B,label)=2", () => {
         ts TEXT, user_id TEXT, token_label TEXT, tool TEXT,
         outcome TEXT, duration_ms INTEGER, eval_mark INTEGER,
         args_summary TEXT, tables TEXT, request_id TEXT,
-        decision_reason TEXT, error_detail TEXT, generated_sql TEXT
+        decision_reason TEXT, error_detail TEXT, generated_sql TEXT, ingress_kind TEXT
       );
       CREATE TABLE access_log_sources (
         access_log_id INTEGER, ts TEXT, user_id TEXT, tool TEXT,
@@ -270,7 +270,7 @@ describe("SC-07 fixture — failed begin → tier soft_usage", () => {
         ts TEXT, user_id TEXT, token_label TEXT, tool TEXT,
         outcome TEXT, duration_ms INTEGER, eval_mark INTEGER,
         args_summary TEXT, tables TEXT, request_id TEXT,
-        decision_reason TEXT, error_detail TEXT, generated_sql TEXT
+        decision_reason TEXT, error_detail TEXT, generated_sql TEXT, ingress_kind TEXT
       );
       CREATE TABLE access_log_sources (
         access_log_id INTEGER, connection_id TEXT, physical_table TEXT

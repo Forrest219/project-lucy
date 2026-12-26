@@ -3,8 +3,10 @@
  * checkpoint recovery. Isolated UAT and production share the same files
  * under `.ktx-ui/`; the in-memory controllers remain the authority.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, readJsonSplitEntriesOffMainThread } from "../yaml-parse-async.js";
+import { yieldToEventLoop } from "./yield-slices.js";
 import type { YamlAccessConfig } from "./access-config.js";
 import {
   CheckpointRevocationLedger,
@@ -43,6 +45,55 @@ function emptyState(): PersistedRecoveryState {
   };
 }
 
+async function readRecoveryState(filePath: string): Promise<PersistedRecoveryState> {
+  const info = await stat(filePath);
+  if (info.size < OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    return JSON.parse(await readFile(filePath, "utf8")) as PersistedRecoveryState;
+  }
+  const split = await readJsonSplitEntriesOffMainThread(filePath);
+  const entries: ChainedRevocationLogEntry[] = [];
+  for (let index = 0; index < split.entryJson.length; index += 1) {
+    entries.push(JSON.parse(split.entryJson[index]!) as ChainedRevocationLogEntry);
+    await yieldToEventLoop();
+  }
+  return {
+    window: (split.window ?? null) as PersistedRecoveryState["window"],
+    checkpoint: (split.checkpoint ?? null) as PersistedRecoveryState["checkpoint"],
+    verifiedPlan: (split.verifiedPlan ?? null) as PersistedRecoveryState["verifiedPlan"],
+    ledger: {
+      entries,
+      latestSeq: split.ledger.latestSeq as number,
+      latestHash: split.ledger.latestHash as string,
+      cutoverFrozen: split.ledger.cutoverFrozen === true,
+      seenOperations: Array.isArray(split.ledger.seenOperations)
+        ? split.ledger.seenOperations as Array<[string, string]>
+        : []
+    }
+  };
+}
+
+/**
+ * JSON.stringify of a multi-megabyte ledger holds the event loop for longer
+ * than the REQ-0316 50ms stall budget. Small journals keep the one-shot form.
+ */
+async function stringifyRecoveryState(payload: PersistedRecoveryState): Promise<string> {
+  const entries = payload.ledger.entries ?? [];
+  if (entries.length < 8) return JSON.stringify(payload);
+  const parts: string[] = [
+    `{"window":${JSON.stringify(payload.window)},"ledger":{"entries":[`
+  ];
+  for (let index = 0; index < entries.length; index += 1) {
+    if (index > 0) parts.push(",");
+    parts.push(JSON.stringify(entries[index]));
+    if (index % 2 === 1) await yieldToEventLoop();
+  }
+  const ledger = payload.ledger;
+  parts.push(
+    `],"latestSeq":${JSON.stringify(ledger.latestSeq)},"latestHash":${JSON.stringify(ledger.latestHash)},"cutoverFrozen":${JSON.stringify(ledger.cutoverFrozen)},"seenOperations":${JSON.stringify(ledger.seenOperations)}},"checkpoint":${JSON.stringify(payload.checkpoint)},"verifiedPlan":${JSON.stringify(payload.verifiedPlan)}}`
+  );
+  return parts.join("");
+}
+
 async function persist(projectRoot: string): Promise<void> {
   const filePath = path.join(projectRoot, ROW_POLICY_RECOVERY_REL);
   await mkdir(path.dirname(filePath), { recursive: true });
@@ -52,7 +103,7 @@ async function persist(projectRoot: string): Promise<void> {
     checkpoint,
     verifiedPlan
   };
-  await writeFile(filePath, JSON.stringify(payload), { mode: 0o600 });
+  await writeFile(filePath, await stringifyRecoveryState(payload), { mode: 0o600 });
 }
 
 export async function loadRecoveryRuntime(projectRoot: string, options?: { reload?: boolean }): Promise<void> {
@@ -60,8 +111,7 @@ export async function loadRecoveryRuntime(projectRoot: string, options?: { reloa
   const filePath = path.join(projectRoot, ROW_POLICY_RECOVERY_REL);
   recoveryLogUnreadable = false;
   try {
-    const raw = await readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw) as PersistedRecoveryState;
+    const parsed = await readRecoveryState(filePath);
     windowController.restoreState(parsed.window ?? null);
     ledger.restoreState(parsed.ledger);
     checkpoint = parsed.checkpoint ?? null;

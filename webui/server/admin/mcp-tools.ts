@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { parse } from "yaml";
+import { parseAccessYamlDocument } from "../yaml-parse-async.js";
 import type { FastifyInstance } from "fastify";
 import { resolveProjectRoot } from "../project.js";
 import type { YamlAccessConfig } from "./agents.js";
@@ -89,7 +89,7 @@ export function registerMcpToolsRoutes(app: FastifyInstance) {
 
     try {
       const raw = await readFile(filePath, "utf-8");
-      const config = parse(raw) as YamlAccessConfig;
+      const config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
       denyTools = [...new Set([...ABSOLUTE_DENY_TOOLS, ...(config.defaults?.deny_tools ?? [])])];
 
       // Collect user-level allowed tools as candidates (to augment KNOWN_TOOLS)

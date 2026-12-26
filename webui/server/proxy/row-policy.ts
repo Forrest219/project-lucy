@@ -12,7 +12,7 @@ import {
   type RowPolicyCatalogStatus,
   type SourceFieldCatalog
 } from "./row-policy-catalog.js";
-import { yieldToEventLoop } from "../admin/yield-slices.js";
+import { closeCompileSlice, resumeCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import {
   compileFilterTreeToSql,
   isCanonicalFilterTree,
@@ -673,6 +673,7 @@ export async function compileScopedRowGrant(
     while (nextIndex < sources.length) {
       const index = nextIndex++;
       const source = sources[index];
+      closeCompileSlice();
       catalogResults.set(index, await loadSourceFieldCatalogWithProvenance(
         {
           connectionId: source.connectionId,
@@ -682,6 +683,7 @@ export async function compileScopedRowGrant(
         options?.adapterCapabilities,
         options?.catalogPhase
       ));
+      resumeCompileSlice();
     }
   }
   await Promise.all(Array.from({ length: Math.min(CATALOG_CONCURRENCY, sources.length) }, () => loadNext()));

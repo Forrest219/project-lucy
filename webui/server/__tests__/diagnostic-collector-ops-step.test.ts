@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as catalogReload from "../catalog-reload.js";
 import * as mcpRuntimeState from "../mcp-runtime-state.js";
-import * as project from "../project.js";
+import * as projectRead from "../project-read.js";
 import * as runtimeReload from "../admin/mcp-runtime-reload.js";
 import {
   readMcpRuntimeStatus,
@@ -288,7 +288,7 @@ describe("readMcpRuntimeStatus diagnostic steps", () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "lucy-diagnostic-ops-group-"));
     temporaryRoots.push(root);
     await writeFile(path.join(root, "ktx.yaml"), "connections: {}\n");
-    const projectRead = deferred<Awaited<ReturnType<typeof project.readProject>>>();
+    const projectReadPromise = deferred<Awaited<ReturnType<typeof projectRead.readProject>>>();
     const digestRead = deferred<string>();
     const catalogRead = deferred<Awaited<ReturnType<typeof catalogReload.readCatalogReloads>>>();
     const probeRead = deferred<ExecutionProbeResult>();
@@ -297,8 +297,8 @@ describe("readMcpRuntimeStatus diagnostic steps", () => {
       reload: { state: "idle" },
       verification: { state: "verified", digest: "batch-digest", checkedAt: "2026-11-20T00:00:00.000Z" }
     });
-    vi.spyOn(project, "resolveProjectRoot").mockResolvedValue(root);
-    vi.spyOn(project, "readProject").mockReturnValue(projectRead.promise);
+    vi.spyOn(projectRead, "resolveProjectRoot").mockResolvedValue(root);
+    vi.spyOn(projectRead, "readProject").mockReturnValue(projectReadPromise.promise);
     vi.spyOn(mcpRuntimeState, "readKtxYamlDigest").mockReturnValue(digestRead.promise);
     vi.spyOn(catalogReload, "readCatalogReloads").mockReturnValue(catalogRead.promise);
 
@@ -321,7 +321,7 @@ describe("readMcpRuntimeStatus diagnostic steps", () => {
     digestRead.resolve("batch-digest");
     await flush();
     expect(readReloadState).not.toHaveBeenCalled();
-    projectRead.resolve({
+    projectReadPromise.resolve({
       root,
       connections: [],
       ktxAvailable: true,

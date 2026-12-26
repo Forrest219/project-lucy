@@ -124,7 +124,7 @@ import {
   policySnapshotEnabled,
   tryLoadPolicySnapshot
 } from "./policy-snapshot.js";
-import { coldStartSliceSpent, pauseAfterStretch, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
+import { coldStartSliceSpent, pauseAfterStretch, setCompileSliceYieldHook, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
@@ -2336,6 +2336,24 @@ type CompileSliceTracker = {
 
 const compileSlices = new AsyncLocalStorage<CompileSliceTracker>();
 let policyRoleCompileInvocationCount = 0;
+let policyCompileGeneration = 0;
+
+function closeCompileRoleSlice(): void {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  const elapsed = performance.now() - tracker.sliceStartedMs;
+  tracker.maxObservedSliceMs = Math.max(tracker.maxObservedSliceMs, elapsed);
+  if (elapsed > COMPILE_SLICE_MAX_MS) tracker.sliceOverrun = true;
+  tracker.sliceStartedMs = performance.now();
+}
+
+function resumeCompileRoleSlice(): void {
+  const tracker = compileSlices.getStore();
+  if (!tracker) return;
+  tracker.sliceStartedMs = performance.now();
+}
+
+setCompileSliceYieldHook(closeCompileRoleSlice, resumeCompileRoleSlice);
 
 async function touchCompileRoleSlice(): Promise<void> {
   const tracker = compileSlices.getStore();
@@ -2359,21 +2377,33 @@ function createCompileSliceTracker(): CompileSliceTracker {
   };
 }
 
+let lastCompileSliceMaxMs = 0;
+
+export function readLastCompileSliceMaxMs(): number {
+  return lastCompileSliceMaxMs;
+}
+
 function recordCompileSlices(tracker: CompileSliceTracker, origin: string, evidence: Record<string, unknown> = {}): void {
   const totalCompileMs = performance.now() - tracker.sessionStartedMs;
   const sliceOverrun = tracker.sliceOverrun;
+  lastCompileSliceMaxMs = Math.max(lastCompileSliceMaxMs, tracker.maxObservedSliceMs);
+  if (tracker.maxObservedSliceMs > 100) {
+    console.warn(
+      `[acl] policy compile maxSliceMs=${Math.round(tracker.maxObservedSliceMs)} exceeded 100ms origin=${origin}`
+    );
+  }
   if (!compileDiagnosticDue({ sliceOverrun, totalCompileMs })) return;
   const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
   console.warn(
-    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)}`
+    `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)} maxSliceMs=${Math.round(tracker.maxObservedSliceMs)}`
   );
   void recordCausalDiagnostic({
     kind: "policy_compile",
     faultDomain: "local_congestion",
     origin,
     outcome: "slice",
-    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs },
-    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount }
+    timingsMs: { compileMs: totalCompileMs, eventLoopP99Ms, maxObservedSliceMs: tracker.maxObservedSliceMs, maxSliceMs: tracker.maxObservedSliceMs },
+    evidence: { ...evidence, sliceOverrun, yielded: tracker.yieldCount > 0, yieldCount: tracker.yieldCount, maxSliceMs: tracker.maxObservedSliceMs }
   });
 }
 
@@ -2483,6 +2513,79 @@ export function acquirePolicyRuntimeForQueryForTests(): Promise<
   return acquirePolicyRuntimeForQuery();
 }
 
+/**
+ * REQ-0316 S4.2 — pure display / metadata Role keys that never influence
+ * `compileRole`'s output. `description` in particular is edited independently
+ * of policy (a description-only PATCH changes no grant); including it in a
+ * semantic definition key made every Role in a bulk fixture compile on its own.
+ * `compileRole` reads only `permission_model_version`, `allow` (and rejects
+ * `constraints`); everything outside this display set stays semantic.
+ *
+ * Shared by the commit pass (`compileRoleCached` definition cache) and the
+ * row-policy preview (`compileCandidateRoles` definition cache) so both paths
+ * agree on what 「同一角色定义」 means.
+ */
+const NON_SEMANTIC_ROLE_KEYS = new Set([
+  "description",
+  "displayName",
+  "display_name",
+  "name",
+  "label",
+  "note",
+  "updatedAt",
+  "createdAt"
+]);
+
+export function roleCompileDefinitionKey(role: Record<string, unknown>): string {
+  const semantic: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(role)) {
+    if (NON_SEMANTIC_ROLE_KEYS.has(key)) continue;
+    semantic[key] = value;
+  }
+  return stableJson(semantic);
+}
+
+/**
+ * `compileRole` consults the Role id for catalog-bound resolution and legacy
+ * shapes. Anything that can observe the id keeps its own compile; plain
+ * selector-based Roles share their compiled sourceRefs by definition.
+ */
+export function roleIdSensitiveRole(role: {
+  allow?: {
+    source_scope?: string;
+    connections?: unknown;
+    tables?: unknown;
+    tableSelectors?: Array<{ row_policy?: { template?: unknown } | unknown }>;
+  };
+}): boolean {
+  const allow = role.allow;
+  if (!allow) return true;
+  if (allow.source_scope === "catalog_bound") return true;
+  if (Array.isArray(allow.connections) && allow.connections.includes("*")) return true;
+  if (Array.isArray(allow.tables)) return true;
+  return (allow.tableSelectors ?? []).some((selector) => {
+    const policy = selector.row_policy;
+    return Boolean(policy && typeof policy === "object" && "template" in (policy as Record<string, unknown>));
+  });
+}
+
+/**
+ * A Role's compiled artifact carries its own `roleId` (in the role body and the
+ * per-selector traces). Definition-cache hits serve another Role id, so the
+ * shared artifact is projected with the requesting id — every other field is
+ * byte-identical by definition.
+ */
+function deriveCompiledRoleForRoleId(
+  compiled: Extract<CompiledRoleResult, { ok: true }>,
+  roleId: string
+): Extract<CompiledRoleResult, { ok: true }> {
+  return {
+    ...compiled,
+    role: { ...compiled.role, roleId },
+    selectorTraces: compiled.selectorTraces.map((trace) => ({ ...trace, roleId }))
+  };
+}
+
 async function compileRoleCached(
   roleId: string,
   role: NonNullable<AccessConfig["roles"]>[string] | undefined,
@@ -2509,6 +2612,16 @@ async function compileRoleCached(
      * threads an explicit phase.
      */
     catalogPhase?: RowPolicyCatalogPhase;
+    /**
+     * REQ-0316 — pass-local semantic definition cache (commit role pass only).
+     * Roles whose semantic definition is identical (only display metadata such
+     * as `description` differs) and that are not role-id-sensitive share one
+     * compile result, projected onto each Role id. Never seeded across passes;
+     * the resulting per-role artifacts are still recorded in `memo` under each
+     * role's own `inputDigest`, so the committed RolePolicyIndex, generation
+     * memo and request-time resolution stay per-role identical.
+     */
+    definitionCache?: Map<string, Extract<CompiledRoleResult, { ok: true }>>;
   }
 ): Promise<CompiledRoleResult> {
   const withDiagnostic = (result: CompiledRoleResult): CompiledRoleResult => {
@@ -2546,6 +2659,18 @@ async function compileRoleCached(
   const memo = options.memo;
   const memoHit = memo?.get(roleId, inputDigest);
   if (memoHit) return withDiagnostic(memoHit);
+  const definitionCache = options.definitionCache;
+  const definitionKey = definitionCache && role && !roleIdSensitiveRole(role)
+    ? roleCompileDefinitionKey(role as Record<string, unknown>)
+    : undefined;
+  if (definitionCache && definitionKey) {
+    const cached = definitionCache.get(definitionKey);
+    if (cached) {
+      const derived = deriveCompiledRoleForRoleId(cached, roleId);
+      if (memo) memo.set(roleId, inputDigest, derived);
+      return withDiagnostic(derived);
+    }
+  }
   policyRoleCompileInvocationCount += 1;
   const failureSteps: RoleCompileStep[] = [];
   const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates, options.catalogPhase ?? memo?.catalogPhase);
@@ -2554,6 +2679,9 @@ async function compileRoleCached(
   if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
   const artifact = compiled.ok ? compiled : { ...compiled, failureSteps };
   if (memo) memo.set(roleId, inputDigest, artifact);
+  if (definitionCache && definitionKey && compiled.ok) {
+    definitionCache.set(definitionKey, compiled);
+  }
   return withDiagnostic(artifact);
 }
 
@@ -2581,6 +2709,12 @@ type RoleCompileArgumentSet = Readonly<{
    * pass, never published into the committed generation).
    */
   catalogPhase?: RowPolicyCatalogPhase;
+  /**
+   * REQ-0316 — pass-local semantic Role definition cache. Set ONLY on the
+   * commit pass's local argument set (see `commitEffectivePolicyUnlocked`);
+   * never published into a committed generation or request-time context.
+   */
+  definitionCache?: Map<string, Extract<CompiledRoleResult, { ok: true }>>;
 }>;
 
 function compileRoleFromArguments(
@@ -2597,7 +2731,8 @@ function compileRoleFromArguments(
     verifyPreparedDependencies: args.verifyPreparedDependencies,
     enabledTablesDigest: args.enabledTablesDigest,
     defaults: args.defaults,
-    catalogPhase: args.catalogPhase
+    catalogPhase: args.catalogPhase,
+    definitionCache: args.definitionCache
   });
 }
 
@@ -2723,12 +2858,14 @@ async function compileRole(
   // into the same `predicates` list an inline policy uses, right before the existing
   // compiler reads the selectors. The configuration object is NOT rewritten here.
   await touchCompileRoleSlice();
+  closeCompileRoleSlice();
   const templateExpansion = await expandTemplateSelectorsForCompile(
     roleId,
     Array.isArray(role.allow.tableSelectors) ? role.allow.tableSelectors : [],
     templates,
     modelVersion.version
   );
+  resumeCompileRoleSlice();
   if (!templateExpansion.ok) {
     recordStep({ status: "failed", code: `role_resolution_failed:${templateExpansion.reason}`, stage: "row_grant" });
     return { ok: false, reason: `role_resolution_failed:${roleId}:${templateExpansion.reason}` };
@@ -2751,9 +2888,11 @@ async function compileRole(
 
   // Spec 182 — load enabled_tables for both `catalog_bound` and plain
   // `tableSelectors` paths so the membership check uses the same input.
+  closeCompileRoleSlice();
   const enabledByConnection = enabledTables ?? (selectors.length > 0 || catalogBound
     ? await loadEnabledTablesByConnection()
     : new Map<string, Set<string>>());
+  resumeCompileRoleSlice();
 
   if (catalogBound) {
     await touchCompileRoleSlice();
@@ -2828,6 +2967,7 @@ async function compileRole(
       const rowAccess = typeof selector.row_access === "string" ? normalizeRef(selector.row_access) : "all";
       let multiScoped: Extract<RowGrant, { kind: "scoped" }> | undefined;
       if (rowAccess === "scoped") {
+        closeCompileRoleSlice();
         const compiled = await compileScopedRowGrant(
           selector.row_policy,
           matches.map((entry) => ({
@@ -2838,6 +2978,7 @@ async function compileRole(
           })),
           catalogPhase ? { catalogPhase } : undefined
         );
+        resumeCompileRoleSlice();
         if (!compiled.ok) {
           // Lucy v0.25 (L25-14 §3.5) — the failure reason carries the four-tuple
           // (connection / schema / table / field) and the R5 attribution code, so an
@@ -5179,6 +5320,8 @@ async function hydratePolicyRuntimeFromSnapshot(
 
 type StagedPolicyCommit = {
   content: string;
+  /** Pre-parsed projection of `content`; avoids a second whole-document parse on the write path. */
+  parsedConfig?: AccessConfig;
   candidateOperationId?: string;
   beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
 };
@@ -5188,6 +5331,7 @@ async function commitEffectivePolicyUnlocked(
   prepareRolesOnly = false,
   confirmedReadOnlyContent?: string
 ): Promise<PolicyRuntimeStatus> {
+  const compileGeneration = ++policyCompileGeneration;
   const previous = effectivePolicyRef;
   const configPath = await resolveAccessConfigPath();
 
@@ -5198,7 +5342,12 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      parsed = parse(content);
+      if (staged?.parsedConfig) {
+        parsed = staged.parsedConfig;
+      } else {
+        const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+        parsed = await parseAccessYamlDocument(content);
+      }
     } catch (err) {
       throw err;
     }
@@ -5395,7 +5544,13 @@ async function commitEffectivePolicyUnlocked(
     // 整份清单重读），且读到的是当前字节而非旧 display cache。该对象只挂在本地
     // 参数集上、随本趟结束即弃：已提交代次使用下方另行构造的 requestRoleCompileContext
     // （保持无 phase），数据面请求永不复用它；其余提交路径不挂，行为不变。
-    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined
+    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined,
+    // REQ-0316 — pass-local definition-level dedupe: bulk fixtures give each
+    // Role a distinct `description` while sharing one semantic definition, so
+    // per-role-id memo keys still miss for every peer. Peers reuse the single
+    // compile (projected onto their own roleId) instead of re-walking the
+    // source map and re-reading catalogs hundreds of times on the commit path.
+    definitionCache: new Map()
   };
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();
@@ -5515,6 +5670,9 @@ async function commitEffectivePolicyUnlocked(
     expandableScopeSourceKeys: expandableScopeKeys
   };
   if (staged) await staged.beforePublish(policyRuntimeStatus(nextPolicy));
+  if (compileGeneration !== policyCompileGeneration) {
+    return getPolicyRuntimeStatus();
+  }
   effectivePolicyRef = nextPolicy;
   if (staged) primeAccessConfigCache(config, configPath);
 
@@ -5641,7 +5799,8 @@ export async function prepareAccessCandidateOutsideLock(input: {
   if (!roleId) return { ok: true };
   const raw = await readFile(path.join(input.projectRoot, "webui/config/access.yaml"), "utf8");
   if (input.aborted?.()) return { ok: false, aborted: true };
-  const config = parseAccessConfigText(raw);
+  const { parseAccessConfigTextAsync } = await import("./identity.js");
+  const config = await parseAccessConfigTextAsync(raw);
   const previous = config.roles?.[roleId];
   if (!previous) return { ok: true };
   const role = {
@@ -5938,6 +6097,14 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
+  if (policyCompileGeneration !== 0) {
+    // A newer compile started after this prepared snapshot was captured.
+    const current = effectivePolicyRef;
+    if (current && current.policyVersion !== prepared.policyVersion && current.accessConfigDigest !== prepared.accessConfigDigest) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  }
+  policyCompileGeneration += 1;
   effectivePolicyRef = nextPolicy;
   registerWarmupAgents({
     totalAgents: agentIndex.size,

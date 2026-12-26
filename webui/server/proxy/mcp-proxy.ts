@@ -41,6 +41,7 @@ import {
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
 import { probeArgsFeature } from "./usage-classification.js";
+import { noteMcpGet404 } from "./mcp-get-404-counter.js";
 import {
   numericLimitForWorkload,
   resolveQueryLimitPolicy,
@@ -327,7 +328,8 @@ import {
 import { bindQuestionBudgetSettlement } from "./question-budget-lifecycle.js";
 import { applyLucyCallGuard, buildVisibleSourceGrant, countWithoutSourceBeforeAcl, QUERY_GUARD_INPUT_REASONS, loadAmbiguityCatalogFromDir, queryGuardrailsEnabled, type LucyCallFailureDimension, type LucyCallGuard } from "./query-guardrails.js";
 import { applySegmentNullMeasureRowFilter } from "./segment-null-row-guard.js";
-import { resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
+import { getCachedManagedContentFenceVerifier, resolveAmbiguityCatalogForGuard, type GuardCatalogOutcome } from "./ambiguity-catalog-share.js";
+import { onResponseCleanup } from "./response-cleanup.js";
 import {
   renderReadSourceFailure,
   resolveReadSourceRequest,
@@ -475,8 +477,7 @@ function releaseOnResponseEnd(res: ServerResponse, release: () => void): void {
     released = true;
     release();
   };
-  res.once("finish", once);
-  res.once("close", once);
+  onResponseCleanup(res, once);
 }
 
 class BodyTooLargeError extends Error {
@@ -4052,7 +4053,7 @@ async function connectionList(identity: Identity): Promise<{
 // call retries (a missing or temporarily-unreadable file must not poison the
 // proxy for its lifetime). Successes can be cached and tests can call
 // `invalidateDataQaInstructionsCache()` to force a re-read.
-type DataQaInstructionsSource = "project" | "mirror" | "missing";
+type DataQaInstructionsSource = "project" | "mirror" | "missing" | "builtin_fallback";
 
 interface DataQaInstructionsStatus {
   source: DataQaInstructionsSource;
@@ -4062,12 +4063,25 @@ interface DataQaInstructionsStatus {
   lastError: string | null;
   /** When the cached value was last successfully loaded. */
   loadedAt: string | null;
+  /** Times the loader fell through to the builtin template. */
+  fallbackTotal: number;
 }
 
 let cachedDataQaInstructions: string | undefined;
 let cachedDataQaInstructionsSource: DataQaInstructionsSource = "missing";
 let cachedDataQaInstructionsError: string | null = null;
 let cachedDataQaInstructionsLoadedAt: string | null = null;
+let dataQaInstructionsFallbackTotal = 0;
+
+const BUILTIN_DATA_QA_INSTRUCTIONS = `# Builtin data QA fallback (REQ-0316)
+
+Use only tools, connections and sources visible in the current MCP session.
+Confirm visible catalog scope before querying. Do not invent values when lucy_query / lucy_read_source did not return facts.
+Authorization is always decided by the MCP gateway.`;
+
+export function getDataQaInstructionsFallbackTotal(): number {
+  return dataQaInstructionsFallbackTotal;
+}
 
 const DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR = "/app/webui/config/data-qa-instructions.md";
 let dataQaInstructionsMirrorOverride: string | null = null;
@@ -4089,8 +4103,31 @@ export function getDataQaInstructionsStatus(): DataQaInstructionsStatus {
     source: cachedDataQaInstructionsSource,
     length: cachedDataQaInstructions?.length ?? 0,
     lastError: cachedDataQaInstructionsError,
-    loadedAt: cachedDataQaInstructionsLoadedAt
+    loadedAt: cachedDataQaInstructionsLoadedAt,
+    fallbackTotal: dataQaInstructionsFallbackTotal
   };
+}
+
+async function dataQaInstructionsPathExists(filePath: string): Promise<boolean> {
+  try {
+    await stat(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function cachedDataQaInstructionsStillCurrent(): Promise<boolean> {
+  if (!cachedDataQaInstructions || !cachedDataQaInstructionsLoadedAt) return false;
+  const projectRoot = await resolveProjectRoot();
+  const projectFilePath = path.join(projectRoot, "webui", "config", "data-qa-instructions.md");
+  const mirrorFilePath = dataQaInstructionsMirrorOverride ?? DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR;
+  const projectExists = await dataQaInstructionsPathExists(projectFilePath);
+  const mirrorExists = await dataQaInstructionsPathExists(mirrorFilePath);
+  if (cachedDataQaInstructionsSource === "project") return projectExists;
+  if (cachedDataQaInstructionsSource === "mirror") return !projectExists && mirrorExists;
+  if (cachedDataQaInstructionsSource === "builtin_fallback") return !projectExists && !mirrorExists;
+  return false;
 }
 
 async function readDataQaInstructionsFile(filePath: string): Promise<string> {
@@ -4100,7 +4137,7 @@ async function readDataQaInstructionsFile(filePath: string): Promise<string> {
 }
 
 export async function loadDataQaInstructions(): Promise<string | undefined> {
-  if (cachedDataQaInstructions && cachedDataQaInstructionsLoadedAt) return cachedDataQaInstructions;
+  if (await cachedDataQaInstructionsStillCurrent()) return cachedDataQaInstructions;
   const projectRoot = await resolveProjectRoot();
   const projectFilePath = path.join(projectRoot, "webui", "config", "data-qa-instructions.md");
   const mirrorFilePath = dataQaInstructionsMirrorOverride ?? DEFAULT_DATA_QA_INSTRUCTIONS_MIRROR;
@@ -4130,12 +4167,13 @@ export async function loadDataQaInstructions(): Promise<string | undefined> {
       if (!isFileNotFound(mirrorErr)) {
         console.error("[lucy-proxy] failed to read mirror data-qa-instructions.md", mirrorErr);
       }
-      cachedDataQaInstructions = undefined;
-      cachedDataQaInstructionsSource = "missing";
+      cachedDataQaInstructions = BUILTIN_DATA_QA_INSTRUCTIONS;
+      cachedDataQaInstructionsSource = "builtin_fallback";
       cachedDataQaInstructionsError = message;
-      cachedDataQaInstructionsLoadedAt = null;
-      console.error("[lucy-proxy] data-qa-instructions unavailable; initialize will pass through", mirrorErr);
-      return undefined;
+      cachedDataQaInstructionsLoadedAt = new Date().toISOString();
+      dataQaInstructionsFallbackTotal += 1;
+      console.warn("[lucy-proxy] data-qa-instructions fallback source=builtin_fallback", mirrorErr);
+      return cachedDataQaInstructions;
     }
   }
 }
@@ -4517,6 +4555,9 @@ async function decideInitializeInstructions(
   );
 
   if (ctx.clientSignal.aborted) return conclude({ kind: "disconnected" });
+  // SC-06: initialize must refresh loader status even when the role-aware
+  // path serves generated guidance and never reads the markdown body.
+  await loadDataQaInstructions();
   // 既有本地协议回退（上游握手不可用）走同一决策：不起动态工作，直接基础指引。
   if (ctx.protocolFallback) return basic("protocol_fallback");
   const remainingMs = deadlineMonoMs - questionBudget.monoNow();
@@ -4880,10 +4921,10 @@ function createSemanticReadWaitContext(
     waitDeadlineMonoMs: ingressMonoMs + 20_000,
     signal: controller.signal, waited: false,
     close() {
-      req.off("aborted", cancel); res.off("close", cancel); req.socket?.off("timeout", cancel);
+      req.off("aborted", cancel); req.socket?.off("timeout", cancel);
     }
   };
-  req.once("aborted", cancel); res.once("close", cancel); req.socket?.on("timeout", cancel);
+  req.once("aborted", cancel); onResponseCleanup(res, cancel); req.socket?.on("timeout", cancel);
   // req.close/destroyed also describe a normally consumed request body.
   if (req.aborted || res.destroyed || res.writableEnded) cancel();
   return context;
@@ -5542,7 +5583,7 @@ async function maybeWriteHiveDivertedResponse(input: {
       clientGone.abort();
     }
   };
-  input.res.once("close", onClose);
+  onResponseCleanup(input.res, onClose);
   let decision: Awaited<ReturnType<typeof resolveAndMaybeServeHiveTool>>;
   try {
     decision = await resolveAndMaybeServeHiveTool({
@@ -8638,7 +8679,7 @@ async function handlePost(
     ingressMonoMs: readWait.ingressMonoMs
   });
   responseGateRecorders.set(res, timeoutDiagnostics);
-  res.once("close", () => {
+  onResponseCleanup(res, () => {
     if (!res.writableEnded) {
       try {
         timeoutDiagnostics.recordTrigger({
@@ -8918,7 +8959,10 @@ async function handlePostTraced(
             semanticLayerDir,
             signal: readWait.signal,
             deadlineMs: readWait.budgetDeadlineMonoMs,
-            now: questionBudget.monoNow
+            now: questionBudget.monoNow,
+            ...(getCachedManagedContentFenceVerifier()
+              ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
+              : {})
           });
       if ("cancelled" in resolution) {
         return { code: "semantic_recovery_required", message: "本次等待已结束，请在维护完成后重试原问题。" };
@@ -9738,7 +9782,7 @@ async function handlePostTraced(
     }
   }
   if (governanceBindId) {
-    res.on("close", () => {
+    onResponseCleanup(res, () => {
       if (governanceBindId) releaseGovernanceMaterializationBind(governanceBindId);
     });
   }
@@ -13228,7 +13272,10 @@ async function buildDenialRepairPayload(
           semanticLayerDir,
           signal: readWait.signal,
           deadlineMs: readWait.budgetDeadlineMonoMs,
-          now: questionBudget.monoNow
+          now: questionBudget.monoNow,
+          ...(getCachedManagedContentFenceVerifier()
+            ? { verifyManagedContentFence: getCachedManagedContentFenceVerifier() }
+            : {})
         });
     if ("cancelled" in resolution) {
       // 合并等待已按原请求截止／取消结束：沿用既有「等待已结束」反馈。
@@ -14372,6 +14419,7 @@ async function buildDenialRepairPayload(
       resolveWorkloadClass(identity.workloadClass) === "integration";
     let decision: InstructionsDecision;
     if (integrationStatic) {
+      await loadDataQaInstructions();
       decision = {
         kind: "basic",
         text: buildBasicInstructions(),
@@ -14890,10 +14938,7 @@ async function buildDenialRepairPayload(
       if (res.writableFinished) {
         settleStreamAudit();
       } else {
-        res.once("finish", () => settleStreamAudit());
-        res.once("close", () => {
-          if (!res.writableFinished) settleStreamAudit();
-        });
+        onResponseCleanup(res, () => settleStreamAudit());
       }
     }
   }
@@ -14954,8 +14999,7 @@ async function handlePassthrough(req: IncomingMessage, res: ServerResponse, admi
   };
   if (res.writableFinished) settle();
   else {
-    res.once("finish", settle);
-    res.once("close", settle);
+    onResponseCleanup(res, settle);
   }
 }
 
@@ -15008,8 +15052,7 @@ async function handleSkillsPassthrough(req: IncomingMessage, res: ServerResponse
   };
   if (res.writableFinished) settle();
   else {
-    res.once("finish", settle);
-    res.once("close", settle);
+    onResponseCleanup(res, settle);
   }
 }
 
@@ -15360,8 +15403,6 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     const settleTransport = () => {
       if (responseSettled) return;
       responseSettled = true;
-      res.off("finish", settleTransport);
-      res.off("close", settleTransport);
       if (tracksDemand) {
         pendingMcpCalls -= 1;
         setChannelDemand("mcp", pendingMcpCalls > 0);
@@ -15371,6 +15412,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         unregisterInFlight(diagRequestId);
         const durationMs = Date.now() - diagStartMs;
         if (diagRoute === "/livez" && res.statusCode === 200 && durationMs < 200) return;
+        if ((req.method ?? "GET") === "GET" && (diagRoute === "/mcp" || diagRoute === "/mcp/") && res.statusCode === 404) {
+          noteMcpGet404();
+        }
         writeAccessLogEntry(buildAccessLogEntry({
           requestId: diagRequestId,
           method: req.method ?? "GET",
@@ -15382,8 +15426,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         }));
       } catch { /* ignore */ }
     };
-    res.once("finish", settleTransport);
-    res.once("close", settleTransport);
+    onResponseCleanup(res, settleTransport);
 
     // REQ-0262 SC-02: conflicting canonical/legacy inbound gateway headers fail
     // closed before admission. Error body/log carry header names + code only.
@@ -15498,7 +15541,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
     const readWait = createSemanticReadWaitContext(req, res, "");
     const authorizationStamp = beginAuthorizationAdmission();
-    res.once("close", authorizationStamp.release);
+    onResponseCleanup(res, authorizationStamp.release);
     const handle = async () => {
     let ingress: IngressIdentity | undefined;
     let shape: ReturnType<typeof ledgerRequestShape> | undefined;
@@ -15655,7 +15698,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
           let active: ClientRequest | undefined;
           const capture: AuditCapture = { attempts: [], assetRefs: [], observed: {} };
           const stop = () => active?.destroy();
-          res.once("close", stop);
+          onResponseCleanup(res, stop);
           try {
             const upstream = await forwardToKtx("GET", MCP_UPSTREAM_PATH,
               headersWithOwnedSession(admitted.identity, req.headers), undefined, subscriptionSessionId, (request) => {
@@ -15699,7 +15742,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
                 currentTraceContext()?.lockCostEnd("handler_response_end_return");
               }
             });
-            res.once("close", () => upstream.destroy());
+            onResponseCleanup(res, () => upstream.destroy());
             pipeResponse(upstream, res);
           } catch (error) {
             if (!res.headersSent) {

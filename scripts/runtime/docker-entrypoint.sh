@@ -117,6 +117,10 @@ KTX_RELOAD_CAPABILITY_FILE="${KTX_UI_DIR}/ktx-reload.capability"
 KTX_READY_FILE="${KTX_UI_DIR}/ktx-ready"
 WEBUI_REPLACE_BUDGET_CLI="${APP_ROOT}/scripts/runtime/webui-replace-budget.ts"
 WEBUI_REPLACE_TICK_CLI="${APP_ROOT}/scripts/runtime/webui-replace-supervisor-tick.ts"
+# REQ-0316 S4.2 — precompiled 2s watchdog tick (no tsx cold start per tick).
+WEBUI_REPLACE_TICK_BUNDLE="${WEBUI_ROOT}/dist/runtime-js/webui-replace-supervisor-tick.mjs"
+# shellcheck source=scripts/runtime/webui-replace-watchdog.sh
+source "${APP_ROOT}/scripts/runtime/webui-replace-watchdog.sh"
 WEBUI_SUPERVISOR_STATE_FILE="${KTX_UI_DIR}/webui-replace-supervisor-state.json"
 LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
 LUCY_WEBUI_BATCH=""
@@ -1260,7 +1264,6 @@ lucy_fetch_liveness_progress() {
   return 1
 }
 
-WEBUI_REPLACE_TICK_BUNDLE="/tmp/lucy-webui-supervisor-tick.mjs"
 RECON_WORKER_RUNTIME_ENTRY="${WEBUI_ROOT}/server/admin/reconciliation-worker-runtime.ts"
 RECON_WORKER_RUNTIME_BUNDLE="${WEBUI_ROOT}/node_modules/.cache/lucy-reconciliation-worker-runtime.mjs"
 
@@ -1285,20 +1288,12 @@ prepare_reconciliation_worker_bundle() {
 lucy_webui_supervisor_tick() {
   local schedulable="${1:-0}" progress="${2:--}" write_admitted="${3:-0}" upstream_ok="${4:-0}"
   local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
-  local esbuild_bin="${WEBUI_ROOT}/node_modules/.bin/esbuild"
   local cli="${WEBUI_REPLACE_TICK_CLI}"
-  # Pre-bundle once per container lifecycle to avoid cold-booting tsx every 2s
-  # (which otherwise burns ~1.25 CPU cores at idle on 2C containers).
-  if [[ ! -f "${WEBUI_REPLACE_TICK_BUNDLE}" || "${cli}" -nt "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
-    if [[ -x "${esbuild_bin}" ]]; then
-      local tmp_bundle="${WEBUI_REPLACE_TICK_BUNDLE}.tmp.$$"
-      if "${esbuild_bin}" "${cli}" --bundle --platform=node --format=esm --outfile="${tmp_bundle}" >/dev/null 2>&1; then
-        mv -f "${tmp_bundle}" "${WEBUI_REPLACE_TICK_BUNDLE}"
-      else
-        rm -f "${tmp_bundle}" >/dev/null 2>&1 || true
-      fi
-    fi
-  fi
+  # REQ-0316 S4.2 — the tick runs every 2s. Prefer the precompiled single-file
+  # bundle (built into dist/runtime-js by webui build) so the 2C container never
+  # cold-starts tsx (and its esbuild loader) on every tick; fall back to the
+  # TypeScript entry only in source dev. (main's runtime pre-bundle to /tmp is
+  # dropped in favour of the image-build bundle.)
   if [[ -f "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
     node "${WEBUI_REPLACE_TICK_BUNDLE}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
   elif [[ -x "${tsx_bin}" ]]; then
@@ -1324,6 +1319,12 @@ lucy_webui_supervisor_replace() {
   fi
   LUCY_WEBUI_GENERATION=$((LUCY_WEBUI_GENERATION + 1))
   lucy_start_webui
+  if ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
+    lucy_webui_record_replace_failure
+    echo "[lucy] webui-replace: start_failed pid=${LUCY_PID} reason=${reason} failures=${LUCY_WEBUI_REPLACE_FAILURES}" >&2
+    return 1
+  fi
+  lucy_webui_reset_replace_failures
   echo "[lucy] webui-replace: started pid=${LUCY_PID} generation=${LUCY_WEBUI_GENERATION} reason=${reason}" >&2
   return 0
 }
@@ -1345,17 +1346,45 @@ lucy_supervise_webui_and_ktx() {
 
     now="$(lucy_monotonic_ms)"
     if [[ "${cooling}" -eq 1 ]]; then
-      if [[ "$(( $(date +%s) * 1000 ))" -ge "${LUCY_WEBUI_RETRY_AFTER_MS}" ]] && lucy_ktx_instance_unchanged; then
+      if kill -0 "${LUCY_PID}" >/dev/null 2>&1 && lucy_fetch_liveness_progress "${progress_file}"; then
+        sched=1
+        replace_flag="$(lucy_webui_supervisor_tick "1" "@${progress_file}" "1" "0" 2>/dev/null || echo '{}')"
+        replace_flag="$(node -e '
+          try { process.stdout.write(JSON.parse(process.argv[1]).replaceRecommended ? "1" : "0"); }
+          catch (_) { process.stdout.write("0"); }
+        ' "${replace_flag}")"
+        rm -f "${progress_file}" >/dev/null 2>&1 || true
+        if [[ "${replace_flag}" != "1" ]]; then
+          lucy_webui_recovered_during_cooldown "${LUCY_PID}"
+          cooling=0
+        fi
+      else
+        rm -f "${progress_file}" >/dev/null 2>&1 || true
+      fi
+      if [[ "${cooling}" -eq 1 ]] && [[ "$(( $(date +%s) * 1000 ))" -ge "${LUCY_WEBUI_RETRY_AFTER_MS}" ]] && lucy_ktx_instance_unchanged; then
+        if lucy_webui_circuit_should_open; then
+          lucy_webui_circuit_open_exit
+          shutdown 78
+        fi
         if lucy_webui_supervisor_replace "cooldown_elapsed"; then
           cooling=0
           startup_ready=0
+        elif [[ "${LUCY_WEBUI_RETRY_AFTER_MS}" -gt 0 ]]; then
+          lucy_webui_budget_denied_hold "${LUCY_PID}" "cooldown_elapsed" "${LUCY_WEBUI_RETRY_AFTER_MS}" "${LUCY_WEBUI_CONSECUTIVE_STALLS}"
+        else
+          lucy_webui_record_replace_failure
         fi
       fi
     elif ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
       lucy_reap_webui "${LUCY_PID}"
+      if lucy_webui_circuit_should_open; then
+        lucy_webui_circuit_open_exit
+        shutdown 78
+      fi
       if lucy_ktx_instance_unchanged && lucy_webui_supervisor_replace "unexpected_exit"; then
         startup_ready=0
       else
+        lucy_webui_record_replace_failure
         cooling=1
       fi
     else
@@ -1392,13 +1421,16 @@ lucy_supervise_webui_and_ktx() {
       if [[ "${replace_flag}" == "1" ]]; then
         local reason="confirmed_stall"
         if [[ "${startup_ready}" -eq 0 ]]; then reason="startup_deadline"; fi
+        lucy_webui_note_stall
+        if lucy_webui_circuit_should_open; then
+          lucy_webui_circuit_open_exit
+          shutdown 78
+        fi
         if lucy_webui_supervisor_replace "${reason}"; then
           startup_ready=0
         else
-          if [[ "${LUCY_WEBUI_RETRY_AFTER_MS}" -gt 0 ]]; then
-            LUCY_EXIT_ACTION="${reason}"
-            lucy_stop_webui_for_replace "${LUCY_PID}" || true
-          fi
+          # REQ-0316 G-01: budget denied must hold the live process. Never TERM/KILL here.
+          lucy_webui_budget_denied_hold "${LUCY_PID}" "${reason}" "${LUCY_WEBUI_RETRY_AFTER_MS}" "${LUCY_WEBUI_CONSECUTIVE_STALLS}"
           cooling=1
           echo "[lucy] webui-replace: waiting for safe replacement; KTX retained" >&2
         fi

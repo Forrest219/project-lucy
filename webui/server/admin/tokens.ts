@@ -1,8 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { parse } from "yaml";
-import { stringifySafe } from "../yaml-safe";
+import { parseAccessYamlDocument, stringifyAccessYamlDocument } from "../yaml-parse-async.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   recheckRolesAgentWriteAccess,
@@ -492,7 +491,7 @@ async function commitPolicyRuntimeAck(content: string): Promise<{
     evaluateRuntimeAck
   } = await import("../proxy/acl.js");
   const expectedDigest = computeAccessConfigDigest(
-    parse(content) as Parameters<typeof computeAccessConfigDigest>[0]
+    await parseAccessYamlDocument(content) as Parameters<typeof computeAccessConfigDigest>[0]
   );
   const status = await commitEffectivePolicy();
   const policyRuntimeAck = evaluateRuntimeAck(status, expectedDigest);
@@ -581,7 +580,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       let config: YamlAccessConfig = { users: [] };
       try {
         const raw = await readFile(filePath, "utf-8");
-        config = parse(raw) as YamlAccessConfig;
+        config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
         if (!config.users) config.users = [];
       } catch {
         config = { users: [] };
@@ -761,7 +760,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       } else {
         const filePath = path.join(projectRoot, ACCESS_YAML_REL);
         raw = await readFile(filePath, "utf-8");
-        config = parse(raw) as YamlAccessConfig;
+        config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
         if (!config.users) config.users = [];
       }
 
@@ -994,7 +993,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const newUsers = [...config.users];
       newUsers[userIndex] = updatedUser;
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
-      const content = stringifySafe(newConfig, { lineWidth: 0 });
+      const content = await stringifyAccessYamlDocument(newConfig);
 
       // REQ-0161 §5.2.4（复审 3）— W-1 写授权凭据：先持久化意图，再写 ACL，再确认
       // 运行态，最后写终态；运行确认前不交付明文（不回包 token/hash/clientConfigs、
@@ -1185,7 +1184,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       } else {
         const filePath = path.join(projectRoot, ACCESS_YAML_REL);
         const raw = await readFile(filePath, "utf-8");
-        config = parse(raw) as YamlAccessConfig;
+        config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
         if (!config.users) config.users = [];
       }
 
@@ -1307,7 +1306,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const newUsers = [...config.users];
       newUsers[userIndex] = updatedUser;
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
-      const content = stringifySafe(newConfig, { lineWidth: 0 });
+      const content = await stringifyAccessYamlDocument(newConfig);
 
       // REQ-0161 §5.2.4 — 控制面写授权凭据吊销：先持久化意图，再持久化吊销（吊销失败
       // 不推进 ACL/授权），再更新 ACL、确认运行策略并使会话失效，最后写持久终态。
@@ -1502,7 +1501,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       } else {
         const filePath = path.join(projectRoot, ACCESS_YAML_REL);
         const raw = await readFile(filePath, "utf-8");
-        config = parse(raw) as YamlAccessConfig;
+        config = await parseAccessYamlDocument(raw) as YamlAccessConfig;
         if (!config.users) config.users = [];
       }
 
@@ -1711,7 +1710,7 @@ export function registerTokenRoutes(app: FastifyInstance, options?: AdminTokenRo
       const newUsers = [...config.users];
       newUsers[userIndex] = updatedUser;
       const newConfig: YamlAccessConfig = { ...config, users: newUsers };
-      const content = stringifySafe(newConfig, { lineWidth: 0 });
+      const content = await stringifyAccessYamlDocument(newConfig);
 
       // REQ-0161 §5.2.4 — 控制面写授权凭据续期：意图先行，ACL 与运行确认后写终态。
       // 运行态或审计闭环失败属于未知闭环：标记恢复状态并阻断受影响写，不走普通

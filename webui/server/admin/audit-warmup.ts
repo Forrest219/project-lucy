@@ -1,5 +1,6 @@
 import { getAuditDb } from "./audit.js";
 import { lastForeignKeyCheckMs, openProxyAuditDb } from "../proxy/audit.js";
+import { migrateAuditAutoVacuumIfSafe } from "../trace/evidence.js";
 
 export type AuditWarmupResult = { totalMs: number; foreignKeyCheckMs: number };
 
@@ -11,8 +12,13 @@ export type AuditWarmupResult = { totalMs: number; foreignKeyCheckMs: number };
 export async function warmAuditDatabases(options: { since?: number } = {}): Promise<AuditWarmupResult> {
   // `since`：监听前第一批审计相关步骤的起点；打开与迁移常在更早的恢复步骤里就已发生。
   const startedAt = options.since ?? performance.now();
-  await getAuditDb();
+  const auditDb = await getAuditDb();
   await openProxyAuditDb();
+  try {
+    migrateAuditAutoVacuumIfSafe(auditDb);
+  } catch (error) {
+    console.warn("[trace-evidence] startup auto_vacuum migration skipped", error);
+  }
   const totalMs = Math.round(performance.now() - startedAt);
   const foreignKeyCheckMs = Math.round(lastForeignKeyCheckMs());
   console.info(`[lucy-audit] schema ready in ${totalMs}ms (foreign_key_check ${foreignKeyCheckMs}ms)`);

@@ -24,6 +24,7 @@ import { invalidateAccessConfigCache, type Identity } from "./identity.js";
 import { stringifyInquiryResponse } from "./inquiry-feedback.js";
 import { clearUpstreamSessionsMatching } from "./upstream-session.js";
 import { lookupFinalRows } from "./agent-constraints.js";
+import { yieldToEventLoop } from "../admin/yield-slices.js";
 
 /**
  * T04-3 / Spec §3.3 — revocation send barrier.
@@ -687,7 +688,7 @@ export async function analyzeAccessWriteNarrowing(
   after: AccessConfigLike,
   options: { sourceMap?: SourceMapState } = {}
 ): Promise<AccessWriteNarrowingAnalysis> {
-  const scope = narrowingScopeBetween(before, after);
+  const scope = await narrowingScopeBetweenAsync(before, after);
   const candidateUsers = new Set<string>();
   if (scope?.kind === "subjects") {
     for (const agentId of scope.agentIds) candidateUsers.add(agentId);
@@ -792,6 +793,62 @@ export function buildNarrowingGuard(input: {
  * when nothing was narrowed. Role edits map to subjects that reference the role;
  * pure widening and pure additions do not cancel unrelated in-flight work.
  */
+async function roleConfigSubjectsAsync(before: AccessConfigLike, after: AccessConfigLike): Promise<Set<string>> {
+  const affected = new Set<string>();
+  const beforeRoles = (before.roles ?? {}) as Record<string, YamlRoleLike>;
+  const afterRoles = (after.roles ?? {}) as Record<string, YamlRoleLike>;
+  const sharedChanged = stable(before.defaults) !== stable(after.defaults)
+    || stable(before.row_policy_templates) !== stable(after.row_policy_templates);
+  let sliceStarted = performance.now();
+  for (const roleId of Object.keys(beforeRoles)) {
+    if (!(roleId in afterRoles)) {
+      for (const userId of usersBoundToRole(before, roleId)) affected.add(userId);
+    } else if (!sharedChanged && (stable(beforeRoles[roleId]) === stable(afterRoles[roleId])
+      || roleYamlOnlyWidens(beforeRoles[roleId], afterRoles[roleId]))) {
+      // unchanged or widened
+    } else {
+      for (const userId of new Set([...usersBoundToRole(before, roleId), ...usersBoundToRole(after, roleId)])) {
+        affected.add(userId);
+      }
+    }
+    if (performance.now() - sliceStarted >= 8) {
+      await yieldToEventLoop();
+      sliceStarted = performance.now();
+    }
+  }
+  const beforeDeny = new Set((before.defaults as { deny_tools?: string[] } | undefined)?.deny_tools ?? []);
+  const afterDeny = new Set((after.defaults as { deny_tools?: string[] } | undefined)?.deny_tools ?? []);
+  for (const tool of afterDeny) {
+    if (beforeDeny.has(tool)) continue;
+    for (const user of before.users ?? []) {
+      if (yamlListsTool(user as UserWithRoles, tool, before)) affected.add(user.id);
+    }
+  }
+  return affected;
+}
+
+async function narrowingScopeBetweenAsync(before: AccessConfigLike, after: AccessConfigLike): Promise<NarrowingScope | null> {
+  const nextUsers = new Map((after.users ?? []).map((user) => [user.id, user] as const));
+  const agentIds = new Set<string>(await roleConfigSubjectsAsync(before, after));
+  const tokenHashes = new Set<string>();
+  for (const user of before.users ?? []) {
+    const next = nextUsers.get(user.id);
+    if (!next) {
+      agentIds.add(user.id);
+      continue;
+    }
+    if (agentAuthority(user) !== agentAuthority(next)) {
+      agentIds.add(user.id);
+      continue;
+    }
+    const tokens = narrowedTokens(user, next);
+    if (tokens.agentWide) agentIds.add(user.id);
+    for (const hash of tokens.tokenHashes) tokenHashes.add(hash);
+  }
+  if (agentIds.size === 0 && tokenHashes.size === 0) return null;
+  return { kind: "subjects", agentIds: [...agentIds].sort(), tokenHashes: [...tokenHashes].sort() };
+}
+
 export function narrowingScopeBetween(before: AccessConfigLike, after: AccessConfigLike): NarrowingScope | null {
   const nextUsers = new Map((after.users ?? []).map((user) => [user.id, user] as const));
   const agentIds = new Set<string>(roleConfigSubjects(before, after));

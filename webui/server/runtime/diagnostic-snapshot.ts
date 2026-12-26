@@ -44,6 +44,14 @@ export type DiagnosticSnapshotOptions = {
    * never deferred.
    */
   deferTick?: () => boolean;
+  /**
+   * Minimum-cooldown gate (default 30s, owned by the collector state machine).
+   * While this returns true, periodic ticks are skipped and forced ticks refuse
+   * to start a new child instead of re-forking during the cooldown window.
+   */
+  cooldownActive?: () => boolean;
+  /** Observability hook: a forced trigger was refused (single-flight or cooldown). */
+  onSkip?: (reason: "in_flight" | "cooldown") => void;
 };
 
 const DEFAULT_INTERVAL_MS = 10_000;
@@ -74,6 +82,8 @@ export class DiagnosticSnapshotService {
   private readonly deadlineMs: number;
   private readonly staleAfterMs: number;
   private readonly deferTick?: () => boolean;
+  private readonly cooldownActive?: () => boolean;
+  private readonly onSkip?: (reason: "in_flight" | "cooldown") => void;
 
   private generation: number;
   private published: PublishedRecord | null = null;
@@ -95,6 +105,8 @@ export class DiagnosticSnapshotService {
     this.deadlineMs = options.deadlineMs ?? DEFAULT_DEADLINE_MS;
     this.staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
     this.deferTick = options.deferTick;
+    this.cooldownActive = options.cooldownActive;
+    this.onSkip = options.onSkip;
     this.generation = options.initialGeneration ?? 0;
   }
 
@@ -153,6 +165,7 @@ export class DiagnosticSnapshotService {
   /** Request one collect if idle and the interval gate allows it. */
   tick(): void {
     if (this.closed || this.inFlight) return;
+    if (this.cooldownActive?.()) return;
     const now = this.monotonicNow();
     if (now - this.lastStartMono < this.intervalMs && this.lastStartMono !== Number.NEGATIVE_INFINITY) {
       return;
@@ -162,16 +175,32 @@ export class DiagnosticSnapshotService {
     this.collectorPromise = this.runCollector();
   }
 
-  /** Force a collect ignoring the interval gate (tests / generation bump follow-up). Still single in-flight. */
+  /** Force a collect ignoring the interval gate (tests / generation bump follow-up). Still single in-flight + cooldown. */
   tickForce(): void {
-    if (this.closed || this.inFlight) return;
+    if (this.closed) return;
+    if (this.inFlight) {
+      this.onSkip?.("in_flight");
+      return;
+    }
+    if (this.cooldownActive?.()) {
+      this.onSkip?.("cooldown");
+      return;
+    }
     this.lastStartMono = this.monotonicNow();
     this.collectorPromise = this.runCollector();
   }
 
-  /** Force one collect with an explicit UAT hold. Keeps the production deadline. */
+  /** Force one collect with an explicit UAT hold. Keeps the production deadline + cooldown. */
   tickForceForUat(trigger: DiagnosticSnapshotUatTrigger): boolean {
-    if (this.closed || this.inFlight) return false;
+    if (this.closed) return false;
+    if (this.inFlight) {
+      this.onSkip?.("in_flight");
+      return false;
+    }
+    if (this.cooldownActive?.()) {
+      this.onSkip?.("cooldown");
+      return false;
+    }
     this.lastStartMono = this.monotonicNow();
     this.collectorPromise = this.runCollector(trigger);
     return true;
