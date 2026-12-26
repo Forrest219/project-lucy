@@ -1747,27 +1747,34 @@ export async function finalizeContentRelease(
     operation: string;
     newSummary?: Record<string, unknown>;
     diff?: string;
+    /**
+     * REQ-0264 — 调用方自有单一审计归口（如 MCP 控制面 `ops-audit.ts`）时跳过本终态
+     * `config_change_log` 行，杜绝双写/重复来源。缺省 false（保持既有 REST 行为）。
+     */
+    skipAudit?: boolean;
   }
 ): Promise<SemanticAssetReleaseRecord | null> {
-  await recordConfigChange({
-    filePath: "semantic-layer/",
-    changeType: input.changeType,
-    assetKind: "publish",
-    actor: input.actor,
-    actorType: "ui_admin",
-    source: input.source,
-    targetId: input.targetId,
-    operation: input.operation,
-    idempotencyKey: semanticTerminalAuditKey(input.releaseId, input.attemptId),
-    oldSummary: { releaseId: input.releaseId, attemptId: input.attemptId },
-    newSummary: {
-      releaseId: input.releaseId,
-      attemptId: input.attemptId,
-      activationStatus: "confirmed",
-      ...(input.newSummary ?? {})
-    },
-    ...(input.diff ? { diff: input.diff } : {})
-  });
+  if (input.skipAudit !== true) {
+    await recordConfigChange({
+      filePath: "semantic-layer/",
+      changeType: input.changeType,
+      assetKind: "publish",
+      actor: input.actor,
+      actorType: "ui_admin",
+      source: input.source,
+      targetId: input.targetId,
+      operation: input.operation,
+      idempotencyKey: semanticTerminalAuditKey(input.releaseId, input.attemptId),
+      oldSummary: { releaseId: input.releaseId, attemptId: input.attemptId },
+      newSummary: {
+        releaseId: input.releaseId,
+        attemptId: input.attemptId,
+        activationStatus: "confirmed",
+        ...(input.newSummary ?? {})
+      },
+      ...(input.diff ? { diff: input.diff } : {})
+    });
+  }
   const terminal = await updateReleaseRecord(projectRoot, input.releaseId, {
     status: "published",
     activationStatus: "confirmed",
@@ -1802,6 +1809,7 @@ export async function closeContentBatch(
     operation: string;
     newSummary?: Record<string, unknown>;
     diff?: string;
+    skipAudit?: boolean;
   }
 ): Promise<void> {
   // Activate this batch's targets only. A full-tree upsert would fail closed on
