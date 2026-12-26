@@ -156,7 +156,9 @@ export function DataModelingStatusSlot({
           disabled={statusQuery.isFetching}
           data-testid="modeling-status-refresh-btn"
         >
-          刷新状态
+          {statusQuery.isRefetching ? (
+            <span role="status" data-testid="modeling-status-loading-state">正在刷新状态…</span>
+          ) : "刷新状态"}
         </button>
       </div>
 
@@ -199,8 +201,7 @@ export function DataModelingStatusSlot({
               data-testid="modeling-status-engine-unavailable"
               role="alert"
             >
-              {statusQuery.data?.engineMessage || "加工引擎状态暂不可用"}
-              （已降级展示本地缓存状态，不影响在线问数与治理功能）。
+              {statusQuery.data?.engineMessage || "部分加工状态暂不可用"}。请以本地批次记录为准。
             </div>
           ) : null}
 

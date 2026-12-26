@@ -438,6 +438,57 @@ describe("REQ-0250 (I3): Freshness Cache, Answer Verifiability, Instructions & T
     expect(slotSource).toContain('translate="no"');
   });
 
+  it.each([true, false])("SC-08 binds the latest local batch despite stale status or rejected entries (SPI=%s)", async online => {
+    const store = new InMemoryStagingStore();
+    const older = makeSampleBatch({ status: "approved_published", batchId: "old" });
+    const latest = makeSampleBatch({ batchId: "next", createdAt: "2026-12-24T12:00:00Z" });
+    const rejected = makeSampleBatch({ batchId: "rejected", status: "rejected", createdAt: "2026-12-25T12:00:00Z" });
+    const other = makeSampleBatch({ batchId: "other", status: "rejected" });
+    other.bundle.product.id = "rejected_only";
+    const app = Fastify();
+    const config = { modules: { data_modeling: { enabled: true, endpoint: online ? "http://engine" : undefined } } };
+    const fetchImpl = async () => Response.json({
+      product_id: "dp_gmv_daily", status: "in_review", sync_state: "not_pushed", freshness_state: "fresh", views: []
+    });
+    registerDataModelingStagingRoutes(app, { store, config, fetchImpl });
+    try {
+      await store.saveNewBatch(older);
+      await refreshAllModeledProducts({ store, config, fetchImpl });
+      await store.saveNewBatch(latest);
+      await store.saveNewBatch(rejected);
+      await store.saveNewBatch(other);
+      const status = async () => (await app.inject({ method: "GET", url: "/api/admin/data-modeling/status" })).json().data.items;
+      expect(await status()).toMatchObject([{ product_id: "dp_gmv_daily", batch_id: "next", sync_state: "staged" }]);
+      await store.updateBatch({ ...latest, status: "approved_published" });
+      expect(await status()).toMatchObject([{ product_id: "dp_gmv_daily", batch_id: "next", sync_state: "published" }]);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("SC-09: a missing product does not trip the engine circuit for the next product", async () => {
+    configureDataModelingCircuitBreaker({ failureThreshold: 1, cooldownMs: 30_000 });
+    const store = new InMemoryStagingStore();
+    const missing = makeSampleBatch({ batchId: "missing" });
+    missing.bundle.product.id = "a_missing";
+    await store.saveNewBatch(missing);
+    await store.saveNewBatch(makeSampleBatch());
+    const app = Fastify();
+    registerDataModelingStagingRoutes(app, {
+      store, config: { modules: { data_modeling: { enabled: true, endpoint: "http://engine" } } },
+      fetchImpl: async url => String(url).includes("/a_missing/")
+        ? Response.json({ error: "product_not_found" }, { status: 404 })
+        : Response.json({ product_id: "dp_gmv_daily", status: "in_review", freshness_state: "fresh", views: [] })
+    });
+    try {
+      const result = (await app.inject({ method: "GET", url: "/api/admin/data-modeling/status" })).json().data;
+      expect(result.items).toContainEqual(expect.objectContaining({ product_id: "dp_gmv_daily", status: "in_review" }));
+      expect(result.engineMessage).toBe("部分加工状态暂不可用");
+    } finally {
+      await app.close();
+    }
+  });
+
   it("SC-09: upstream engine outage degrades gracefully (engineUnavailable: true, circuit breaker isolates) with zero impact on online queries", async () => {
     configureDataModelingCircuitBreaker({ failureThreshold: 2, cooldownMs: 60_000 });
     const store = new InMemoryStagingStore();

@@ -320,7 +320,10 @@ export function registerModeledProductFromBatch(batch: StagedBatchRecord): void 
 
 export async function hydrateModeledProductsFromStaging(store: StagingStore): Promise<number> {
   const batches = await store.listBatches();
-  for (const batch of batches) {
+  // Both stores return newest first. Apply the current receipt last so an
+  // older submission cannot replace its batch or handoff in the cache.
+  for (const batch of [...batches].reverse()) {
+    if (batch.status === "rejected") continue;
     registerModeledProductFromBatch(batch);
   }
   return batches.length;
@@ -482,7 +485,9 @@ async function fetchSpiJson(
     });
 
     if (!response.ok) {
-      recordCircuitFailure(nowMs);
+      // A batch can exist only in Lucy. Missing product data must not trip
+      // the shared engine circuit and suppress other products' refreshes.
+      if (response.status !== 404) recordCircuitFailure(nowMs);
       return {
         ok: false,
         reason: response.status === 401 || response.status === 403 ? "auth_failed" : "http_error",
