@@ -1,5 +1,6 @@
 // REQ-0310 RS-11/13. The caller owns the isolated stack, credentials,
 // continuous SSE, database oracle and run manifest. No release verdict here.
+import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { questions, verifyRows } from "./req0310-q8.mjs";
 
@@ -121,15 +122,15 @@ export async function naturalCycle({ arm, readArm, admins, query, observe, signa
 
 // Six independent observations per tick, with transport failures retained.
 // readState returns normalized heartbeat and exit deltas from the frozen cursor.
-export async function dualSample({ runId, tick, readState, probe }) {
-  const tsMs = Date.now();
-  const sample = { runId, tick, tsMs, direct: {}, gateway: {}, requests: [] };
+export async function dualSample({ runId, tick, readState, probe,
+  now = () => performance.now(), wallNow = Date.now }) {
+  const sample = { runId, tick, tsMs: wallNow(), monotonicMs: now(), direct: {}, gateway: {}, requests: [] };
   await Promise.all([
     Promise.resolve().then(readState).then(state => {
       for (const key of ["heartbeat", "oomKills", "newUncleanExits"]) sample[key] = state[key];
     }).catch(() => { sample.stateUnavailable = true; }),
     ...["direct","gateway"].flatMap(route => ["readyz","health","livez"].map(async endpoint => {
-      const start = performance.now();
+      const start = now();
       let status = 0, ok = false;
       try {
         const res = await probe(route, endpoint, AbortSignal.timeout(1800));
@@ -140,10 +141,98 @@ export async function dualSample({ runId, tick, readState, probe }) {
             (body.data?.status === "ok" && body.data?.ktxRuntime?.ready === true));
         } else await res.body?.cancel();
       } catch { /* no retry: keep failed response */ }
-      sample[route][endpoint] = { status, ok, ms: Math.round(performance.now() - start) };
+      sample[route][endpoint] = { status, ok, ms: Math.round(now() - start) };
     }))
   ]);
   return sample;
+}
+
+// Keep the original slot numbers for checkContinuity. A missed second must
+// stay missing, even if a burst of catch-up probes would all have succeeded.
+export async function scheduleDualSamples({ runId, seconds, readState, probe, signal,
+  now = () => performance.now(), wallNow = Date.now,
+  wait = (ms, s) => delay(ms, undefined, { signal: s }) }) {
+  if (!runId || !Number.isSafeInteger(seconds) || seconds < 1) throw new Error("invalid sampling plan");
+  const start = now();
+  const pending = [];
+  try {
+    for (let tick = 0; tick < seconds; tick++) {
+      const due = start + tick * 1000;
+      signal?.throwIfAborted();
+      while (now() < due) {
+        await wait(due - now(), signal);
+        signal?.throwIfAborted();
+      }
+      if (now() - due >= 1000) continue;
+      pending.push(dualSample({ runId, tick, readState, probe, now, wallNow }));
+    }
+  } finally {
+    // Also drain in-flight probes on scheduler cancellation.
+    await Promise.allSettled(pending);
+  }
+  return Promise.all(pending);
+}
+
+// Caller supplies independently observed identity and already-redacted bytes.
+// No filesystem reads, credential discovery or reserialization of the files.
+function validIdentity(id) {
+  return typeof id?.runId === "string" && id.runId.trim().length > 0 &&
+    typeof id.commit === "string" && /^[a-f0-9]{40}$/.test(id.commit) &&
+    typeof id.imageDigest === "string" && /^sha256:[a-f0-9]{64}$/.test(id.imageDigest);
+}
+
+// Before opening a window, compare the independently read runtime identity
+// against the pinned run. This covers only the identity portion of RS-00.
+export function matchesCandidate(expected, observed) {
+  return validIdentity(expected) && ["runId", "commit", "imageDigest"].every(k => expected[k] === observed?.[k]);
+}
+
+export function buildEvidenceManifest(identity, entries) {
+  if (!validIdentity(identity) || !Array.isArray(entries) || !entries.length) throw new Error("missing evidence");
+  const { runId, commit, imageDigest } = identity;
+  const paths = new Set();
+  const files = entries.map(({ runId: source, path, data }) => {
+    if (source !== runId || typeof path !== "string" || paths.has(path) ||
+        path.split("/").some(part => !part || part === "." || part === ".." || /[\\:\x00-\x1f]/.test(part)) ||
+        !(data instanceof Uint8Array) || !data.byteLength) throw new Error("invalid evidence entry");
+    paths.add(path);
+    return { path, bytes: data.byteLength, sha256: createHash("sha256").update(data).digest("hex") };
+  });
+  return { runId, commit, imageDigest, files };
+}
+
+// Expected identity and required paths come from the frozen plan, never
+// from the manifest under review. VERIFIED only covers evidence integrity.
+export function checkEvidenceManifest(expected, manifest, entries) {
+  if (!matchesCandidate(expected, manifest) ||
+      !Array.isArray(expected.paths) || !Array.isArray(manifest.files)) return "BLOCKED";
+  try {
+    const actual = buildEvidenceManifest(expected, entries);
+    const files = new Map(actual.files.map(file => [file.path, file]));
+    const required = new Set(expected.paths);
+    if (required.size !== expected.paths.length || required.size !== files.size ||
+        manifest.files.length !== files.size) return "BLOCKED";
+    for (const { path, bytes, sha256 } of manifest.files) {
+      const raw = files.get(path);
+      if (!required.delete(path) || !raw || raw.bytes !== bytes || raw.sha256 !== sha256) return "BLOCKED";
+    }
+    return required.size ? "BLOCKED" : "VERIFIED";
+  } catch { return "BLOCKED"; }
+}
+
+// Only normalized unclean exits from a reconciled cursor. exitMs comes from
+// the actual process timeline, never the detection time or last heartbeat.
+export function reconcileExitWindow({ instanceId, fromMs, toMs, cursorComplete, drained }, events) {
+  if (!instanceId || !Number.isSafeInteger(fromMs) || !Number.isSafeInteger(toMs) ||
+      fromMs >= toMs || !Array.isArray(events)) return { verdict: "BLOCKED" };
+  let gap = cursorComplete !== true || drained !== true;
+  const runs = new Set();
+  for (const event of events) {
+    if (event?.instanceId !== instanceId || typeof event.prevRunId !== "string" ||
+        !event.prevRunId.trim() || !Number.isSafeInteger(event.exitMs)) { gap = true; continue; }
+    if (event.exitMs >= fromMs && event.exitMs < toMs) runs.add(event.prevRunId);
+  }
+  return { verdict: runs.size ? "FAIL" : gap ? "BLOCKED" : "VERIFIED", newUncleanExits: runs.size, gap };
 }
 
 // Apply only to predeclared negative-control runs. Never subtract from

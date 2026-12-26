@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { checkContinuity } from "../req0310-continuity.mjs";
 import { questions, verifyRows } from "../req0310-q8.mjs";
 
-import { armQuestions, assertArm, checkNegativeControls, dualSample, naturalCycle } from "../req0310-mixed.mjs";
+import { armQuestions, assertArm, buildEvidenceManifest, checkEvidenceManifest, checkNegativeControls,
+  dualSample, matchesCandidate, naturalCycle, reconcileExitWindow, scheduleDualSamples } from "../req0310-mixed.mjs";
 import { DatabaseSync } from "node:sqlite";
 
 const plan = { runId: "r", seconds: 2, admin: 2, mcp: 2 };
@@ -141,4 +142,98 @@ test("predeclared controls reject unexpected, duplicated, missing or mistimed de
   }
   assert.equal(checkNegativeControls(expected, [{...event, tsMs:null}]), "BLOCKED");
   assert.equal(checkNegativeControls([], []), "BLOCKED");
+});
+
+test("dual probes launch on fixed seconds, retain a late failure and drain in tick order", async () => {
+  let time = 0, finished = false;
+  const launches = [];
+  const slow = Promise.withResolvers();
+  const running = scheduleDualSamples({
+    runId: "r", seconds: 2, now: () => time, wallNow: () => now + time,
+    wait: async ms => { time += ms; },
+    readState: async () => sample(0),
+    probe: async (route, endpoint) => {
+      launches.push(time);
+      if (route === "gateway" && endpoint === "health" && !time) return slow.promise;
+      return Response.json({ ok: true, data: { status: "ok", ktxRuntime: { ready: true } } });
+    }
+  }).then(rows => { finished = true; return rows; });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(launches, [...Array(6).fill(0), ...Array(6).fill(1000)]);
+  assert.equal(finished, false);
+  time = 1700;
+  slow.resolve(new Response("gateway unavailable", { status: 502 }));
+  const rows = await running;
+  assert.deepEqual(rows.map(r => [r.tick, r.monotonicMs, r.tsMs]), [[0,0,now],[1,1000,now+1000]]);
+  assert.deepEqual(rows[0].gateway.health, { status: 502, ok: false, ms: 1700 });
+  rows.forEach(r => { r.requests = sample(r.tick).requests; });
+  assert.equal(checkContinuity(plan, rows).verdict, "FAIL");
+});
+
+test("a missed slot is not backfilled or renumbered", async () => {
+  let time = 0;
+  const rows = await scheduleDualSamples({
+    runId: "r", seconds: 3, now: () => time, wallNow: () => now + time,
+    wait: async ms => { time += ms + 1100; }, readState: async () => sample(0),
+    probe: async () => Response.json({ ok: true, data: { status: "ok", ktxRuntime: { ready: true } } })
+  });
+  assert.deepEqual(rows.map(r => r.tick), [0, 2]);
+  rows.forEach(r => { r.requests = sample(r.tick).requests; });
+  const result = checkContinuity({ ...plan, seconds: 3 }, rows);
+  assert.equal(result.verdict, "BLOCKED");
+  assert.deepEqual(result.missing, ["coverage"]);
+});
+
+test("cancellation does not abandon outstanding reads", async () => {
+  const stop = new AbortController();
+  const slow = Promise.withResolvers();
+  let settled = false;
+  const running = scheduleDualSamples({
+    runId: "r", seconds: 2, now: () => 0, signal: stop.signal,
+    wait: async () => stop.abort(new Error("cancelled")),
+    readState: () => slow.promise, probe: async () => new Response("", { status: 500 })
+  }).finally(() => { settled = true; });
+  const cancelled = assert.rejects(running, /cancelled/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(settled, false);
+  slow.resolve(sample(0));
+  await cancelled;
+});
+
+test("a frozen candidate and complete file set are checked against the original redacted bytes", () => {
+  const candidate = { runId: "r", commit: "a".repeat(40), imageDigest: "sha256:" + "b".repeat(64) };
+  const entries = ["direct.jsonl", "logs/gateway.jsonl"].map((path, i) =>
+    ({ path, runId: "r", data: Buffer.from(i ? "脱敏\n" : "abc") }));
+  const expected = { ...candidate, paths: entries.map(e => e.path) };
+  assert.ok(matchesCandidate(expected, candidate));
+  assert.equal(matchesCandidate(expected, { ...candidate, imageDigest: "sha256:" + "c".repeat(64) }), false);
+  assert.equal(matchesCandidate({}, {}), false);
+  const manifest = buildEvidenceManifest(candidate, entries);
+  assert.equal(manifest.files[0].sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.equal(manifest.files[1].bytes, 7);
+  const check = (patch, raw = entries) => checkEvidenceManifest(expected, { ...manifest, ...patch }, raw);
+  assert.equal(check({}, [...entries].reverse()), "VERIFIED");
+  for (const patch of [{ imageDigest: "sha256:" + "c".repeat(64) }, { commit: "d".repeat(40) },
+    { runId: "old" }, { files: manifest.files.slice(1) }, { files: Array(2).fill(manifest.files[0]) },
+    { files: manifest.files.map(f => ({ ...f, bytes: f.bytes + 1 })) }]) assert.equal(check(patch), "BLOCKED");
+  assert.equal(check({ files: manifest.files.slice(1) }, entries.slice(1)), "BLOCKED");
+  for (const patch of [{ runId: "old" }, { path: "../other" }, { path: entries[1].path },
+    { data: Buffer.alloc(0) }, { data: Buffer.from("abd") }]) {
+    assert.equal(check({}, [{ ...entries[0], ...patch }, entries[1]]), "BLOCKED");
+  }
+  assert.throws(() => buildEvidenceManifest({ ...candidate, imageDigest: "latest" }, entries));
+});
+
+test("late unclean exits use actual exit time, de-duplicate old reports and require a drained cursor", () => {
+  const window = { instanceId: "i", fromMs: 1000, toMs: 3000, cursorComplete: true, drained: true };
+  const old = { instanceId: "i", prevRunId: "old", exitMs: 999, detectedMs: 1500 };
+  const late = { ...old, prevRunId: "next", exitMs: 2999, detectedMs: 5000 };
+  assert.equal(reconcileExitWindow(window, [old,old]).verdict, "VERIFIED");
+  assert.deepEqual(reconcileExitWindow(window, [old,late,{ ...late, detectedMs: 5010 }]),
+    { verdict: "FAIL", newUncleanExits: 1, gap: false });
+  for (const patch of [{ drained: false }, { cursorComplete: false }]) {
+    assert.equal(reconcileExitWindow({ ...window, ...patch }, []).verdict, "BLOCKED");
+    assert.equal(reconcileExitWindow({ ...window, ...patch }, [late]).verdict, "FAIL");
+  }
+  assert.equal(reconcileExitWindow(window, [{ ...late, exitMs: undefined }]).verdict, "BLOCKED");
 });
