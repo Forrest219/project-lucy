@@ -19,6 +19,10 @@ Lucy × Moz 积木式能力封装集成波次 I2（`v0.50.0` 能力测试）。�
 
 仅持有显式 `data_modeling_publisher` 控制面写权的服务 Token 可提交（对齐 `REQ-0200` 授权顺序）；强制 `idempotency_key` 幂等去重；结构校验（`views[].name` 严禁 `ods_` 前缀、`evidence_summary.check_result == PASS`）；staged 草稿绝不自动写入生效态 `enabled_tables` / `access.yaml`；发布工作台按开关挂载 `L25-14` 行策略预填与防误放行硬门闩；批准后复用 `REQ-0147/0148` 结算与热重载；动态关闭模块后已发布成品持续可查、未审批 staged 安全封存。
 
+### 私有部署的成品版本（2026-12-27 增补）
+
+对接 Moz US-030。客户环境不要求安装 Git、挂载代码仓或提供提交号。以成品版本提交暂存，兼容原有 Git 版本包。复用现有受控提交、幂等和审批链，详见 [I2 Spec §2.2](../../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md#native-revision)。本次仅扩展后端发布合同，S3 阶段不变。
+
 ## 边界
 
 - 不跳过人工审批自动对业务角色开放新表；不自动修改既有已发布源表的权限。

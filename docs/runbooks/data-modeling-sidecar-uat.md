@@ -11,6 +11,14 @@
 - `moz-spi` 仅开放带鉴权的 `GET /spi/*` 和 `POST /spi/handoffs` 入队，端口 `8788`（宿主 loopback `58788`，可用 `MOZ_SPI_HOST_PORT` 覆盖）。禁止通过 HTTP 执行构建、审批或发布。不得让 Lucy 核心路径依赖其在线。
 - 宿主端口默认沿用基础 compose：Lucy WebUI/API `http://127.0.0.1:55177`、Lucy MCP Proxy `http://127.0.0.1:57882/mcp`、PostgreSQL `127.0.0.1:55432`。
 
+### 私有部署的成品送审
+
+客户运行环境无需安装 Git 或提供源码仓。以下 Compose 源码挂载仅用于开发联调。成品版本由加工端生成，使用 [REQ-0249 §2.2](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md#native-revision) 规定的 `moz-to-lucy.publish.v1` 包。
+
+1. 在加工端导出成品。保留原始 `product.id`、`product.revision_id`、`publish_id`、`idempotency_key`、语义草稿与 Wiki 正文。原生包省略 `git_sha`，不能填空串或 `null`。旧版导出包继续原样提交。
+2. 以获授权的服务身份调用 `gov_staging_submit`。核对返回标识与批次状态，`staged` 只代表进入待审队列。若收包失败，先核对产品、完整版本和键是否同源，不能截短摘要或自行拼替标识。
+3. 回执丢失时用同一身份重放完整原包。原批次应保持不变。若产物或附件有所变更，由加工端重新生成版本并走新批次。行策略、证据及管理员审批仍逐批生效。
+
 ## 2. 前置：bootstrap 与 PostgreSQL 密钥（仅首次）
 
 基础 compose 需要两份文件型密钥（均已在 `.gitignore` 排除）：
@@ -84,7 +92,7 @@ docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
 
 ## 4. 开启态（ENABLED）启动与验证
 
-选择固定版本的 Moz SPEC-006 + SPEC-007 源码工作区，记录双方实际 SHA。暂存服务主体须在同一条可写 `allow.ops` 中显式授予 `tools: [gov_staging_submit]` 及 `asset_kinds: [governance, semantic, wiki]`。使用专属 MCP 服务身份，不能用 SPI 探测密钥或普通问数 Token 代替。
+选择固定版本的 Moz SPEC-006 + SPEC-007 源码工作区，开发联调时记录双方对应的源码版本。暂存服务主体须在同一条可写 `allow.ops` 中显式授予 `tools: [gov_staging_submit]` 及 `asset_kinds: [governance, semantic, wiki]`。使用专属 MCP 服务身份，不能用 SPI 探测密钥或普通问数 Token 代替。
 
 ```bash
 export MOZ_SPI_REPO_PATH="${MOZ_SPI_REPO_PATH:?set absolute path of the verified Moz worktree}"
@@ -167,7 +175,7 @@ docker compose -f deploy/compose/docker-compose.postgres-demo.yml \
 
 ## 6. 证据留存要点
 
-- 镜像 `RepoDigests` / Image ID、当前 `git rev-parse HEAD`、工作区状态。
+- 记录镜像 `RepoDigests` / Image ID、成品版本、发布标识和批次号。仅源码联调时另记提交号与工作区状态。
 - 关闭态：`livez` / `readyz` / `staging` / `status` 的 HTTP 码与毫秒耗时；MCP instructions 与 tools/list 断言。
 - 开启态：SPI 有/无 Token 结果；`staging` / `status` 耗时；handoff、staging submit、硬门闩 422、真实结算产物、D8 审计、故障隔离结果。
 - 前台浏览器验收用管理员凭据/登录入口（仅写本地私有证据，不入库）。
