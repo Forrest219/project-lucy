@@ -30,6 +30,7 @@ import {
 } from "../mcp-runtime-state.js";
 import { readProject, resolveProjectRoot } from "../project-read.js";
 import { effectivePermissions, getPolicyRuntimeStatus, isPolicyRuntimeHealthy } from "../proxy/acl.js";
+import { getRequestDuty } from "../auth/duty-endpoints.js";
 import { requireOwner, requireOwnerForOps } from "../auth/guard.js";
 import { resolveAuthMode } from "../auth/admins-store.js";
 import { getSemanticExecutionStatus } from "../semantic-execution-status.js";
@@ -542,10 +543,22 @@ export function registerMcpRuntimeRoutes(
   app: FastifyInstance,
   dependencies: McpRuntimeDependencies = {}
 ): void {
-  app.get("/api/admin/mcp-runtime/status", async () => ({
-    ok: true,
-    data: await readMcpRuntimeStatus(dependencies.probeExecutionRuntime)
-  }));
+  app.get("/api/admin/mcp-runtime/status", async request => {
+    if (!getRequestDuty(request)) return { ok: true, data: await readMcpRuntimeStatus(dependencies.probeExecutionRuntime) };
+    // The summary grant never initiates a probe or discloses connection, filesystem or Agent inventory.
+    const probe = peekExecutionProbe();
+    const policy = getPolicyRuntimeStatus();
+    return { ok: true, data: {
+      summaryOnly: true,
+      endpoint: { upstreamHost: "", upstreamPort: 0 },
+      config: { projectRoot: "", ktxYamlDigest: "", connectionIds: [], updatedAt: "" },
+      catalog: { connectionIds: [], lastByConnection: {} },
+      policy: { policyVersion: policy.policyVersion, healthy: isPolicyRuntimeHealthy(policy),
+        degradedGlobal: policy.degradedGlobal, degradedAgents: [], accessConfigDigest: "", sourceMapVersion: "" },
+      execution: { status: !probe || probe.status === "reachable" ? "unknown" : probe.status,
+        lastCheckedAt: probe?.checkedAt ?? "", lastProbe: probe?.status ?? "unknown" }
+    } };
+  });
 
   app.post<{ Body: Partial<McpRuntimeCanaryInput> }>(
     "/api/admin/mcp-runtime/canary",

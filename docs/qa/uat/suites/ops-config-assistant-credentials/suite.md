@@ -6,7 +6,7 @@
 | 总账 | REQ-0178 |
 | 关联 | [Spec](../../../../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [Plan](../../../../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 环境 | 隔离 Docker lean；Admin／Ops／配置助手会话；明文仅本机私有、不入库；**WebUI 臂**须真实前台浏览器＋即时计时，页面与 API 耗时分列 |
-| 结果 | **NOT RUN**（S3，服务端局部核验不能替代本套正式跑次） |
+| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
 | MIP | 豁免（suite-faces）：本套件验收凭证面控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。当前仍 NOT RUN |
 
 ## 2026-12-27 执行设计
@@ -44,4 +44,4 @@
 
 ## 跑次
 
-尚无。
+[2026-12-27 工程核验](runs/2026-12-27-integration/report.md)。已接入助手和凭据元数据受托只读工具及兼容别名。写入、单轨幂等和接收端私交待完成。

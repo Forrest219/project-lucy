@@ -9,7 +9,7 @@
 | 环境 | 隔离 Docker `lean`（复用既有 named volume）；真实 Public MCP（`:7879`，Bearer token）；独立正文／ACL／消费者／问数对照身份；**WebUI 回归臂**须真实前台浏览器（`headless:false`，页面可见且聚焦）＋即时计时，页面与 API 耗时分列；缺证不得 PASS |
 | MIP | 豁免（suite-faces）：本套件验收配置助手控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本项不主张问询性能通过 |
 | 驱动脚本 | `scripts/uat/req0175-wiki-mcp-uat.mjs`（纯 MCP 正反控 + Playwright 前台浏览器回归 + 即时计时） |
-| 结果 | **PASS WITH FINDINGS**（2026-12-25 隔离 Docker `lean` 15/16 PASS，真实前台 Chrome `CAW-11/16` 全绿；`CAW-09` 夹具缺口如实保留；[跑次报告](runs/2026-12-25-req0175-lean/report.md)） |
+| 结果 | **PASS WITH FINDINGS**（集成镜像 17/17，历史 CAW-09 失败保留。初始授权由管理 API 准备，运行确认故障由集成测试注入，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
 
 ## 夹具与执行前置
 
@@ -64,7 +64,7 @@
 
 ## 2026-12-27 复验设计
 
-[收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F01、F03、F06。以下增量 **NOT RUN**。先逐项核对可复用的同候选原证据，缺项另记新跑次，保留失败与缺证。不能把脚本返回成功当作下列业务断言全部成立。
+[收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F01、F03、F06。以下为增量验证设计，覆盖和限制见本次跑次。先逐项核对可复用的同候选原证据，缺项另记新跑次，保留失败与缺证。不能把脚本返回成功当作下列业务断言全部成立。
 
 | 用例 | 补验操作与退出条件 |
 |---|---|
@@ -78,3 +78,5 @@
 ## 跑次
 
 [2026-12-25 隔离 Docker lean](runs/2026-12-25-req0175-lean/report.md) · [原始脱敏记录](runs/2026-12-25-req0175-lean/report.json)。历史 **PASS WITH FINDINGS**，15/16，CAW-09 为 FINDING（FAIL）。本次不改变该批判定。
+
+[2026-12-27 独立分支](runs/2026-12-27-req0175-lean/report.md) · [集成复验](runs/2026-12-27-integration/report.md)。历史跑次不改判。

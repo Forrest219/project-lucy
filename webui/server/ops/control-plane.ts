@@ -56,6 +56,7 @@ export interface OpsToolSpec {
    * 调用授权必须同源判定——**工具名∈grant.tools 且域被覆盖**才列出（见 `matchOpsGrantForTarget`）。
    */
   probe?: boolean;
+  delegatedRead?: boolean;
   /**
    * REQ-0175：Wiki 目标域工具。授权除工具＋`wiki` 域外，还要求同一条 grant 的
    * 精确 `wiki_keys` / `wiki_path_prefixes` 覆盖目标；缺省即 fail-closed。
@@ -240,6 +241,50 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     write: false,
     atomicity: "batch_all_or_nothing",
     probe: true
+  },
+  {
+    name: "gov_role_read",
+    title: "授权角色核对",
+    description: "查看获授角色的范围与影响",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_row_policy_read",
+    title: "行策略核对",
+    description: "查看获授角色的静态行策略模板引用",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_agent_read",
+    title: "助手身份核对",
+    description: "查看指定助手的启用状态与授权角色",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
+  },
+  {
+    name: "gov_token_read",
+    title: "凭证核对",
+    description: "查看指定助手的脱敏凭证标识与有效期",
+    managedAssetKinds: ["governance"],
+    connectionScoped: false,
+    ownerOnly: false,
+    write: false,
+    atomicity: "batch_all_or_nothing",
+    delegatedRead: true
   },
   {
     name: "gov_wiki_content_apply",

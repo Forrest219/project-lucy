@@ -3,11 +3,11 @@
 | 元数据 | 内容 |
 |---|---|
 | Suite ID | `UAT-SUITE-DELEGATED-METRIC-MAINTENANCE` |
-| 总账 | REQ-0253 · S3，待职责策略与共享操作账本接入 |
+| 总账 | REQ-0253 · S3，职责策略与共享操作账本已接入，完整联验待执行 |
 | 关联 | [Spec](../../../../specs/lucy-20261212-delegated-metric-maintenance-spec.md) · [Plan](../../../../plans/lucy-20261212-delegated-metric-maintenance-plan.md) · [收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) |
 | 环境 | 隔离 Docker Compose [lean](../../scale-baseline.md#0-环境档位选型leanscale)，真实前台浏览器（1920×1080，页面可见且聚焦）、API、纯 MCP。页面导航至关键内容、动作至回执、同窗 API 与人工等待分别计时 |
 | MIP | `mip exempt`。本套以站点指标管理配置为范围，不改变问询执行。保留同窗纯 MCP 合法与越界对照。若实际修改共享查询、授权热路径或引入跨请求放大，升级 [UAT-MIP](../mcp-inquiry-performance/suite.md) 受影响场景。 |
-| 结果 | **NOT RUN**（2026-12-27 登记验收设计，无正式跑次。既有工程记录不代替本套验证） |
+| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
 
 ## 起点与独立依据
 
@@ -36,4 +36,4 @@
 
 ## 跑次
 
-尚无。
+[2026-12-27 工程核验](runs/2026-12-27-integration/report.md)。已接入范围投影、受控写入、共享操作账本和分组恢复。完整状态矩阵、跨模块恢复及用户路径待验证。

@@ -1,3 +1,4 @@
+import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -15640,7 +15641,23 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
 
+  const ingressReady = recoveryIngress("proxy");
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const guard = await ingressReady;
+    const route = req.url?.split("?", 1)[0] ?? "";
+    const probe = ["/livez", "/readyz", "/health"].includes(route);
+    if (!probe && guard?.state && !permitsMcp(await guard.state(), hashRequestBearer(req.headers.authorization))) {
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify(recoveryDenied));
+      return;
+    }
+    const leave = !probe && guard?.freeze ? guard.freeze.enter() : undefined;
+    if (leave === null) {
+      res.writeHead(503, { "content-type": "application/json", "retry-after": "1" });
+      res.end(JSON.stringify(freezeDenied));
+      return;
+    }
+    try {
     // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
     const diagStartMs = Date.now();
     const diagPath = req.url?.split("?", 1)[0] ?? "";
@@ -16149,8 +16166,12 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       res.off("close", authorizationStamp.release);
       readWait.close();
     }
+    } finally {
+      leave?.();
+    }
   });
 
+  server.once("close", () => { void ingressReady.then(gate => gate?.freeze?.close()); });
   server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };
 }

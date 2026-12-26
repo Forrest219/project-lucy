@@ -1,3 +1,4 @@
+import { registerRecoveryIngress } from "./recovery/admission.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -298,6 +299,7 @@ import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
+import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
 import { ActorUnresolvedError, auditActorFields, trustedActorFromRequest } from "./security/request-actor.js";
 import { assertStartupPolicy, resolveCookieSecure } from "./auth/deployment-mode.js";
@@ -1167,6 +1169,7 @@ export function buildServer(options: {
       }
     }
   });
+  registerRecoveryIngress(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
@@ -1494,6 +1497,7 @@ export function buildServer(options: {
   });
 
   app.addHook("onRequest", requireWebuiAuthHook);
+  registerDutyHooks(app);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
     // REQ-0262 SC-02: conflicting X-Gateway-* / x-lucy-* headers fail closed (names only, never values).
@@ -2253,7 +2257,7 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/wiki", async () => {
+  app.get("/api/wiki", async (request) => {
     const projectRoot = await resolveProjectRoot();
     // One aggregate response: every row carries its authorization status and
     // the Role / Agent configuration is read exactly once (Spec 193 §6.1).
@@ -2268,8 +2272,7 @@ export function buildServer(options: {
     return {
       ok: true,
       data: {
-        pages,
-        directories,
+        ...visibleWiki(request, pages, directories),
         role_channel_version: snapshot.role_channel_version
       }
     };
@@ -2603,7 +2606,7 @@ export function buildServer(options: {
       expected_version: request.body?.expected_version
     };
     const preview = request.body?.dryRun === false
-      ? await writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request))
+      ? await guardedWikiSave(request, contentOnly => writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request), contentOnly))
       : await previewWikiWrite(projectRoot, request.params.key, writeInput);
     if (request.body?.dryRun === false) {
       writtenFiles.push({ filePath: preview.filePath });
@@ -4815,7 +4818,7 @@ export function buildServer(options: {
 
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);
-  registerAdminAccountRoutes(app);
+  registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);

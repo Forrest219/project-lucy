@@ -21,7 +21,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S5 |
-| 状态 | S5｜功能合同已收口（v0.5，2026-12-25 隔离 Docker `lean` 15/16 PASS WITH FINDINGS，历史跑次 `CAW-11/16` 记 PASS，覆盖缺口见评估 F06，`CAW-09` 保留 FINDING（FAIL）；见[收口记录](../reviews/2026-12-25-req0175-s5-closure-record.md)）；≠ 可上线 |
+| 状态 | S5｜功能合同已收口（v0.5）。Wiki 初始读者、正文与访问分授、恢复和独立问数复验。保留 12 月 25 日 CAW-09 失败及本次复测限制。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **PASS WITH FINDINGS** |
 | 关联需求 | [REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

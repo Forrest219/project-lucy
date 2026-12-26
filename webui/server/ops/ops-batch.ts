@@ -182,6 +182,7 @@ export { OPS_DENIAL_CODES, opsDeny, opsOk, type OpsEnvelope } from "./ops-envelo
 // ─── 适配器合同 ──────────────────────────────────────────────────────────────
 
 export interface OpsPlanBuildContext {
+  grants?: readonly OpsGrant[];
   projectRoot: string;
   actor: string;
   delegatedFrom: string | null;
@@ -338,6 +339,7 @@ function runtimeOf(target: OpsPlanTarget, key: string, prior?: OpsTargetRecord):
 // ─── preview ─────────────────────────────────────────────────────────────────
 
 export interface OpsPreviewOptions {
+  grants?: readonly OpsGrant[];
   adapter: OpsToolAdapter;
   projectRoot: string;
   actor: string;
@@ -360,6 +362,7 @@ export async function runOpsPreview(options: OpsPreviewOptions): Promise<OpsEnve
     actor: options.actor,
     delegatedFrom: options.delegatedFrom,
     request: options.request,
+    ...(options.grants ? { grants: options.grants } : {}),
     ...(options.dataPlane ? { dataPlane: options.dataPlane } : {})
   });
 
@@ -409,11 +412,13 @@ function planTargetAuthTarget(target: OpsPlanTarget): {
   id: string;
   connectionId: string;
   wikiKey?: string;
+  wikiInitialReaders?: string;
   targetRoles?: readonly string[];
 } {
   return {
     id: target.id,
     connectionId: target.connectionId,
+    ...(typeof target.meta?.wikiInitialReaders === "string" ? { wikiInitialReaders: target.meta.wikiInitialReaders } : {}),
     ...(typeof target.meta?.wikiKey === "string" ? { wikiKey: target.meta.wikiKey } : {}),
     ...(Array.isArray(target.meta?.targetRoles)
       ? { targetRoles: target.meta.targetRoles.filter((role): role is string => typeof role === "string") }
@@ -447,6 +452,7 @@ export interface OpsGroupAuthorityRecheckInput {
     id: string;
     connectionId: string;
     wikiKey?: string;
+    wikiInitialReaders?: string;
     targetRoles?: readonly string[];
   }>;
 }
@@ -806,7 +812,10 @@ export async function runOpsCommit(options: OpsCommitOptions): Promise<OpsEnvelo
   if (!reauth.ok) {
     return opsDeny(
       OPS_DENIAL_CODES.grantUnmatched,
-      { target_id: reauth.denied[0]?.targetId, reasons: reauth.denied[0]?.reasons }
+      { target_id: reauth.denied[0]?.targetId, reasons: reauth.denied[0]?.reasons },
+      reauth.denied[0]?.reasons.includes("wiki_initial_readers_stale")
+        ? "初始读者预设已变化或过期，请保留草稿，联系所有者复核后重新预演。"
+        : undefined
     );
   }
   if (plan.perTarget.length === 0) return opsDeny(OPS_DENIAL_CODES.planTargetSetMismatch);

@@ -1,4 +1,27 @@
-import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { commitEffectivePolicy, resetEffectivePolicyForTests } from "../proxy/acl.js";
+import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
+import { closeAuditDb } from "../proxy/audit.js";
+import { identifyRequestDetailed, invalidateAccessConfigCache } from "../proxy/identity.js";
+import { resetSessionSecretCache, sealSession, SESSION_COOKIE } from "../auth/session.js";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createHash } from "node:crypto";
+import { registerTokenRoutes } from "../admin/tokens.js";
+import { resetAuditDbForTests } from "../admin/audit.js";
+import { verifyReplacement } from "../recovery/authority.js";
+import { verifyRecoveryExecution } from "../recovery/consistent-recovery.js";
+import Fastify from "fastify";
+import type { AddressInfo } from "node:net";
+import { randomUUID } from "node:crypto";
+import { vi } from "vitest";
+import { hashPassword } from "../auth/password.js";
+import { registerAuthRoutes } from "../auth/routes.js";
+import { requireWebuiAuthHook } from "../auth/guard.js";
+import { closeSecurityStore } from "../security/instance.js";
+import { registerRecoveryIngress, readRecoveryAdmission, ADMISSION_FILE, ADMISSION_DIR, currentRecoveryAdmission, recoveryIngress, permitsMcp } from "../recovery/admission.js";
+import { acquireRecoveryFreeze, participateInFreeze } from "../recovery/write-freeze.js";
+import { openControlWriterConnection } from "../access-store/wal-schema.js";
+import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -15,6 +38,8 @@ import {
 } from "../recovery/consistent-recovery.js";
 import { hashSessionJti, openSecurityStore } from "../security/store.js";
 
+// Positive controls use the product freeze budget, deadline negatives keep their own 150ms limit.
+vi.setConfig({ testTimeout: 35000 });
 const roots: string[] = [];
 let prevContentRoot: string | undefined;
 let prevInstanceId: string | undefined;
@@ -84,10 +109,9 @@ async function buildSourceFixture(options: { bootstrapConsumed?: boolean } = {})
     "INSERT INTO revoked_tokens (token_hash, revoked_at, reason) VALUES ('tok-audit-1', '2026-11-01T00:00:00.000Z', 'rotated')"
   ]);
   await mkdir(path.join(root, ".lucy-access"), { recursive: true, mode: 0o700 });
-  createSqlite(path.join(root, ".lucy-access/access.sqlite"), [
-    "CREATE TABLE revoked_tokens (token_hash TEXT PRIMARY KEY, revoked_at TEXT, reason TEXT)",
-    "INSERT INTO revoked_tokens (token_hash, revoked_at, reason) VALUES ('tok-access-1', '2026-11-02T00:00:00.000Z', 'disabled')"
-  ]);
+  const wal = openControlWriterConnection(path.join(root, ".lucy-access/access.sqlite"));
+  wal.db.exec("INSERT INTO revoked_tokens (token_hash, revoked_at, reason) VALUES ('tok-access-1', '2026-11-02T00:00:00.000Z', 'disabled')");
+  wal.close();
   await mkdir(path.join(root, ".ktx-ui/eval"), { recursive: true });
   createSqlite(path.join(root, ".ktx-ui/eval/runs.sqlite"), [
     "CREATE TABLE eval_run (id INTEGER PRIMARY KEY AUTOINCREMENT, domain TEXT NOT NULL)",
@@ -102,12 +126,18 @@ async function buildSourceFixture(options: { bootstrapConsumed?: boolean } = {})
   createSqlite(path.join(root, ".ktx/db.sqlite"), ["CREATE TABLE ktx_internal (id TEXT PRIMARY KEY)"]);
   await writeText(path.join(root, "runtime/mirror.txt"), "rebuildable mirror");
 
+  let targetDir = path.join(base, "target-volume");
+  if (process.env.LUCY_RECOVERY_TEST_TARGET) {
+    targetDir = await mkdtemp(path.join(process.env.LUCY_RECOVERY_TEST_TARGET, "target-"));
+    roots.push(targetDir);
+    await rm(targetDir, { recursive: true });
+  }
   return {
     base,
     root,
     outputDir: path.join(base, "bundle"),
     baselinePath: path.join(base, "out-of-band", "security_baseline.json"),
-    targetDir: path.join(base, "target-volume"),
+    targetDir,
     sourceSessionSecret
   };
 }
@@ -128,6 +158,13 @@ afterEach(async () => {
   else process.env.LUCY_CONTENT_ROOT = prevContentRoot;
   if (prevInstanceId === undefined) delete process.env.LUCY_SEMANTIC_INSTANCE_ID;
   else process.env.LUCY_SEMANTIC_INSTANCE_ID = prevInstanceId;
+  closeSecurityStore();
+  closeAuditDb();
+  invalidateAccessConfigCache();
+  resetProcessDrainForTests();
+  resetEffectivePolicyForTests();
+  resetAuditDbForTests();
+  vi.unstubAllEnvs();
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
@@ -138,7 +175,7 @@ describe("REQ-0174 consistent recovery point", () => {
       projectRoot: fixture.root,
       outputDir: fixture.outputDir,
       taskId: "task-normal-1",
-      freezeTimeoutMs: 200
+      freezeTimeoutMs: 30000
     });
     const manifest = captured.manifest;
     expect(manifest.schema_version).toBe(1);
@@ -230,6 +267,7 @@ describe("REQ-0174 consistent recovery point", () => {
     const restored = await restoreToIndependentVolume({
       bundleDir: fixture.outputDir,
       targetProjectRoot: fixture.targetDir,
+      currentAuthorityRoot: fixture.root,
       baselinePath: fixture.baselinePath
     });
     expect(restored.status).toBe("restored");
@@ -292,7 +330,7 @@ describe("REQ-0174 consistent recovery point", () => {
       projectRoot: fixture.root,
       outputDir: fixture.outputDir,
       taskId: "task-integrity",
-      freezeTimeoutMs: 200
+      freezeTimeoutMs: 30000
     });
 
     // Tamper with a captured file after the manifest was signed.
@@ -345,7 +383,7 @@ describe("REQ-0174 consistent recovery point", () => {
       projectRoot: fixture.root,
       outputDir: fixture.outputDir,
       taskId: "task-baseline",
-      freezeTimeoutMs: 200
+      freezeTimeoutMs: 30000
     });
 
     // Missing baseline -> isolated, yet files/session revocation still applied.
@@ -441,7 +479,7 @@ describe("REQ-0174 consistent recovery point", () => {
       projectRoot: fixture.root,
       outputDir: fixture.outputDir,
       taskId: "task-pending",
-      freezeTimeoutMs: 200
+      freezeTimeoutMs: 30000
     });
     expect(captured.manifest.complete).toBe(true);
     expect(captured.manifest.files.length).toBeGreaterThan(0);
@@ -467,7 +505,7 @@ describe("REQ-0174 consistent recovery point", () => {
       projectRoot: fixture.root,
       outputDir: fixture.outputDir,
       taskId: "task-sessions",
-      freezeTimeoutMs: 200
+      freezeTimeoutMs: 30000
     });
     const restored = await restoreToIndependentVolume({
       bundleDir: fixture.outputDir,
@@ -518,7 +556,7 @@ describe("REQ-0174 consistent recovery point", () => {
         projectRoot: fixture.root,
         outputDir: fixture.outputDir,
         taskId: "task-wal",
-        freezeTimeoutMs: 200
+        freezeTimeoutMs: 30000
       });
     } finally {
       hot.close();
@@ -534,5 +572,396 @@ describe("REQ-0174 consistent recovery point", () => {
     // Bundle contains a self-contained snapshot, never residual sidecars.
     await expect(lstat(path.join(fixture.outputDir, ".ktx-ui/audit.sqlite-wal"))).rejects.toMatchObject({ code: "ENOENT" });
     await expect(lstat(path.join(fixture.outputDir, ".ktx-ui/audit.sqlite-shm"))).rejects.toMatchObject({ code: "ENOENT" });
+  });
+});
+
+describe("REQ-0174 recovery boundary", () => {
+  it("rejects a stale matching checkpoint and retains a later live revocation, even after restart", async () => {
+    const f = await buildSourceFixture();
+    const { manifest } = await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "stale" });
+    await exportSecurityBaseline({ projectRoot: f.root, outputPath: f.baselinePath });
+    const noCurrent = await restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: path.join(f.base, "unconfirmed"), baselinePath: f.baselinePath
+    });
+    expect(noCurrent.status).toBe("isolated");
+    const audit = new Database(path.join(f.root, ".ktx-ui/audit.sqlite"));
+    audit.exec("INSERT INTO revoked_tokens VALUES ('revoked-after-capture', '2026-12-27', 'disabled')");
+    audit.close();
+    const restored = await restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: f.targetDir, baselinePath: f.baselinePath, currentAuthorityRoot: f.root
+    });
+    expect(restored.status).toBe("isolated");
+    expect(await readRecoveryAdmission(f.targetDir)).toMatchObject({ phase: "isolated", point: manifest.recovery_point_id });
+    const target = new Database(path.join(f.targetDir, ".ktx-ui/audit.sqlite"), { readonly: true });
+    expect(target.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash='revoked-after-capture'").get()).toBeTruthy();
+    target.close();
+    await exportSecurityBaseline({ projectRoot: f.root, outputPath: f.baselinePath });
+    const updated = await restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: path.join(f.base, "current"), baselinePath: f.baselinePath, currentAuthorityRoot: f.root
+    });
+    expect(updated).toMatchObject({ status: "restored", execution: "pending", business: "pending" });
+  });
+
+  it("captures legacy permissions and publication state and rejects missing digest or stale grants", async () => {
+    const f = await buildSourceFixture();
+    await rm(path.join(f.root, ".lucy-access"), { recursive: true });
+    const access = path.join(f.root, "webui/config/access.yaml");
+    await writeText(access, "builtin_id_schema_version: 3\nusers: []\n");
+    const names = [".ktx-ui/access-write-recovery.json", ".ktx-ui/access-recovery.json",
+      ".ktx-ui/semantic-recovery-journals/latest.json", ".ktx-ui/field-exposure/serving-generation.json",
+      ".ktx-ui/publish-workbench/baseline.json", ".ktx-ui/eval/monitor-config.json",
+      ".ktx-ui/audit-cold/query-artifacts/archive.json", "config/caliber-bindings/.caliber-binding/active-generation.json"];
+    for (const name of names) await writeText(path.join(f.root, name), "{}");
+    const { manifest, manifestPath } = await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "legacy" });
+    expect(manifest.files.map(item => item.path)).toEqual(expect.arrayContaining([...names, "webui/config/access.yaml"]));
+    expect(manifest.authority).toMatchObject({ mode: "legacy", builtin_id_schema_version: 3 });
+    await exportSecurityBaseline({ projectRoot: f.root, outputPath: f.baselinePath });
+    await writeText(access, "builtin_id_schema_version: 3\nusers: []\nroles: []\n");
+    const restored = await restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: f.targetDir, baselinePath: f.baselinePath, currentAuthorityRoot: f.root
+    });
+    expect(restored.status).toBe("isolated");
+    await writeFile(manifestPath, JSON.stringify({ ...manifest, integrity_digest: undefined }));
+    await expect(restoreToIndependentVolume({ bundleDir: f.outputDir, targetProjectRoot: path.join(f.base, "bad") }))
+      .rejects.toMatchObject({ code: "RECOVERY_MANIFEST_INVALID" });
+  });
+
+  it("bounds incomplete acknowledgements and partial SQLite write locks, then resumes writes", async () => {
+    const f = await buildSourceFixture();
+    const control = await participateInFreeze(f.root, "control");
+    try {
+      await expect(captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "blocked", online: true, freezeTimeoutMs: 150
+      })).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
+      const proxy = await participateInFreeze(f.root, "proxy");
+      try {
+        const freeze = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+        const audit = new Database(path.join(f.root, ".ktx-ui/audit.sqlite"), { timeout: 0 });
+        try {
+          await freeze.lockDatabases([path.join(f.root, ".ktx-ui/audit.sqlite")]);
+          expect(control.enter()).toBeNull();
+          expect(proxy.enter()).toBeNull();
+          expect(audit.prepare("SELECT COUNT(*) FROM revoked_tokens").get()).toBeTruthy();
+          expect(() => audit.exec("BEGIN IMMEDIATE")).toThrow(/locked/);
+        } finally {
+          freeze.release();
+          audit.exec("BEGIN IMMEDIATE; ROLLBACK");
+          audit.close();
+        }
+        await vi.waitFor(() => {
+          const leave = control.enter();
+          expect(leave).toBeTruthy();
+          leave?.();
+        });
+        const captured = await captureConsistentRecoveryPoint({
+          projectRoot: f.root, outputDir: f.outputDir, taskId: "retry", online: true
+        });
+        expect(captured.manifest.complete).toBe(true);
+      } finally { proxy.close(); }
+    } finally { control.close(); }
+  });
+
+  it("does not sign missing required databases or a source with a busy writer", async () => {
+    const f = await buildSourceFixture();
+    const locked = new Database(path.join(f.root, ".ktx-ui/security.sqlite"));
+    locked.exec("BEGIN IMMEDIATE");
+    try {
+      await expect(captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "busy", freezeTimeoutMs: 150
+      })).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
+      const freed = new Database(path.join(f.root, ".ktx-ui/audit.sqlite"), { timeout: 0 });
+      freed.exec("BEGIN IMMEDIATE; ROLLBACK");
+      freed.close();
+    } finally { locked.close(); }
+    await rm(path.join(f.root, ".ktx-ui/security.sqlite"));
+    await expect(captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "missing" }))
+      .rejects.toMatchObject({ code: "RECOVERY_BUNDLE_INTEGRITY_FAILED" });
+    await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("enforces isolation on a listening MCP proxy and restricts fresh login to a confirmed local owner", async () => {
+    const f = await buildSourceFixture();
+    const originalToken = randomUUID();
+    const originalHash = "sha256:" + createHash("sha256").update(originalToken).digest("hex");
+    await rm(path.join(f.root, ".lucy-access"), { recursive: true });
+    await writeText(path.join(f.root, "webui/config/access.yaml"), JSON.stringify({
+      users: [{ id: "consumer", name: "Consumer", enabled: true,
+        tokens: [{ hash: originalHash, label: "before", created: "2026-12-01" }],
+        allow: { tables: ["sales.orders"], tools: ["sl_query"] } }]
+    }));
+    const password = randomUUID();
+    const hash = await hashPassword(password);
+    const admins = path.join(f.root, "webui/config/admins.yaml");
+    await writeText(admins, JSON.stringify({ admins: [
+      { id: "alice", account_uid: "u1", password_hash: hash, role: "owner", enabled: true },
+      { id: "bob", account_uid: "u2", password_hash: hash, role: "owner", enabled: true }
+    ] }));
+    vi.stubEnv("KTX_PROJECT_ROOT", f.root);
+    vi.stubEnv("LUCY_WEBUI_SESSION_SECRET", undefined);
+    resetSessionSecretCache();
+    const now = Math.floor(Date.now() / 1000);
+    const oldCookie = SESSION_COOKIE + "=" + await sealSession({ v: 2, uid: "u1", jti: "jti-1", ep: 0, iat: now, exp: now + 600 });
+    resetSessionSecretCache();
+    await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "http" });
+    await restoreToIndependentVolume({
+      bundleDir: f.outputDir, targetProjectRoot: f.targetDir, currentAuthorityRoot: f.root, ownerUid: "u1"
+    });
+    vi.stubEnv("KTX_PROJECT_ROOT", f.targetDir);
+    vi.stubEnv("LUCY_AUDIT_DB", path.join(f.targetDir, ".ktx-ui/audit.sqlite"));
+    vi.stubEnv("LUCY_ACCESS_CONFIG_PATH", path.join(f.targetDir, "webui/config/access.yaml"));
+    vi.stubEnv("LUCY_ADMINS_CONFIG_PATH", path.join(f.targetDir, "webui/config/admins.yaml"));
+    vi.stubEnv("LUCY_WEBUI_AUTH", "required");
+    vi.stubEnv("LUCY_WEBUI_SESSION_SECRET", undefined);
+    const app = Fastify({ logger: false });
+    registerRecoveryIngress(app, f.targetDir);
+    app.addHook("onRequest", requireWebuiAuthHook);
+    registerAuthRoutes(app);
+    registerTokenRoutes(app);
+    const url = await app.listen({ host: "127.0.0.1", port: 0 });
+    try {
+      const login = (adminId: string) => fetch(url + "/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adminId, password })
+      });
+      const historical = await fetch(url + "/api/admin/tokens", { headers: { cookie: oldCookie } });
+      expect(historical.status).toBe(401);
+      expect((await login("bob")).status).toBe(503);
+      const accepted = await login("alice");
+      expect(accepted.status).toBe(200);
+      const cookie = accepted.headers.get("set-cookie")?.split(";")[0];
+      if (!cookie) throw new Error("recovery_session_missing");
+      const endpoint = url + "/api/admin/agents/consumer/tokens";
+      const issue = () => fetch(endpoint, {
+        method: "POST", headers: { cookie, "content-type": "application/json" },
+        body: JSON.stringify({ label: "after", expires_in: "30d" })
+      });
+      expect((await issue()).status).toBe(409);
+      const removed = await fetch(endpoint + "/before", { method: "DELETE", headers: { cookie } });
+      if (removed.status !== 200) throw new Error("revoke_failed_" + (await removed.json() as any)?.error?.code);
+      const issued = await issue();
+      if (issued.status !== 200) throw new Error("issue_failed_" + (await issued.json() as any)?.error?.code);
+      const state = await readRecoveryAdmission(f.targetDir);
+      const result = await issued.json() as { data: { hash: string; token: string } };
+      const oldIdentity = await identifyRequestDetailed("Bearer " + originalToken);
+      const replacement = await identifyRequestDetailed("Bearer " + result.data.token);
+      expect(!oldIdentity.ok && oldIdentity.reason === "token_revoked").toBe(true);
+      expect(replacement.ok && replacement.identity.userId === "consumer").toBe(true);
+      expect(await verifyReplacement(f.targetDir, state.imported!, state.auditBoundary!, "alice", "consumer")
+        .then(hash => hash === result.data.hash)).toBe(true);
+      await expect(verifyRecoveryExecution(f.targetDir, f.root, "consumer")).rejects.toThrow("recovery_execution_unconfirmed");
+      const current = new Database(path.join(f.root, ".ktx-ui/security.sqlite"));
+      try {
+        current.exec("UPDATE admin_account_state SET status='disabled' WHERE account_uid='u1'");
+        expect((await login("alice")).status).toBe(503);
+        const oldSession = await fetch(url + "/api/admin/tokens", { headers: { cookie } });
+        expect(oldSession.status).toBe(503);
+      } finally { current.close(); }
+    } finally { await app.close(); }
+    vi.stubEnv("LUCY_PROXY_UPSTREAM_HOST", "127.0.0.1");
+    vi.stubEnv("LUCY_PROXY_UPSTREAM_PORT", "1");
+    const { buildProxy } = await import("../proxy/mcp-proxy.js");
+    for (const corrupt of [false, true]) {
+      if (corrupt) await writeFile(path.join(f.targetDir, ADMISSION_FILE), "{");
+      const { server } = buildProxy();
+      await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+      try {
+        const port = (server.address() as AddressInfo).port;
+        const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+          method: "POST", headers: { authorization: "Bearer " + originalToken, "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+        });
+        expect(response.status).toBe(503);
+        expect(await response.json()).toMatchObject({ error: { code: "RECOVERY_ISOLATED" } });
+      } finally { await new Promise<void>(resolve => server.close(() => resolve())); }
+    }
+  }, 30000);
+});
+
+describe("REQ-0174 durable operations", () => {
+  it("returns the same complete point and restore receipt on retry without overwriting a target", async () => {
+    const f = await buildSourceFixture();
+    const sourceAudit = new Database(path.join(f.root, ".ktx-ui/audit.sqlite"));
+    sourceAudit.exec("CREATE TABLE shared_operations (operation_key TEXT PRIMARY KEY, status TEXT); INSERT INTO shared_operations VALUES ('op', 'pending')");
+    const args = { projectRoot: f.root, outputDir: f.outputDir, taskId: "repeat" };
+    await expect(captureConsistentRecoveryPoint(args)).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
+    sourceAudit.exec("UPDATE shared_operations SET status='completed'");
+    sourceAudit.close();
+    const intent = path.join(f.root, ".ktx-ui/metric-intents/still-pending");
+    await mkdir(intent, { recursive: true });
+    await expect(captureConsistentRecoveryPoint(args)).rejects.toMatchObject({ code: "RECOVERY_PENDING_METRIC_MOVE" });
+    await rm(intent, { recursive: true });
+    const first = await captureConsistentRecoveryPoint(args);
+    expect((await captureConsistentRecoveryPoint(args)).manifest).toEqual(first.manifest);
+    await expect(captureConsistentRecoveryPoint({ ...args, outputDir: path.join(f.base, "second") }))
+      .rejects.toMatchObject({ code: "RECOVERY_OUTPUT_NOT_EMPTY" });
+    const restore = { bundleDir: f.outputDir, targetProjectRoot: f.targetDir };
+    const receipt = await restoreToIndependentVolume(restore);
+    const secret = await readFile(path.join(f.targetDir, ".ktx-ui/webui-session-secret"));
+    const second = await restoreToIndependentVolume(restore);
+    expect(second).toEqual(receipt);
+    const audit = new Database(path.join(f.targetDir, ".ktx-ui/audit.sqlite"));
+    try {
+      expect(audit.prepare("SELECT restore_epoch FROM recovery_epochs").pluck().get()).toBe(1);
+      expect(audit.prepare("SELECT COUNT(*) FROM shared_operations").pluck().get()).toBe(0);
+      expect(audit.prepare("SELECT status FROM restored_1_shared_operations").pluck().get()).toBe("completed");
+      expect(() => audit.exec("DELETE FROM restored_1_shared_operations")).toThrow(/historical/);
+    } finally { audit.close(); }
+    expect(secret.equals(await readFile(path.join(f.targetDir, ".ktx-ui/webui-session-secret")))).toBe(true);
+  });
+
+  it("drains an independently running proxy participant and fences its writes", async () => {
+    const f = await buildSourceFixture();
+    const script = `
+      import { participateInFreeze } from "./server/recovery/write-freeze.ts";
+      const handle = await participateInFreeze(process.env.KTX_PROJECT_ROOT, "proxy");
+      process.send("ready");
+      process.on("message", msg => {
+        if (msg === "close") { handle.close(); process.disconnect(); return; }
+        const leave = handle.enter();
+        process.send(leave ? "admitted" : "retry");
+        leave?.();
+      });
+    `;
+    const proxy = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script], {
+      env: { ...process.env, KTX_PROJECT_ROOT: f.root },
+      stdio: ["ignore", "ignore", "inherit", "ipc"]
+    });
+    const control = await participateInFreeze(f.root, "control");
+    try {
+      expect((await once(proxy, "message"))[0]).toBe("ready");
+      const barrier = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+      try {
+        proxy.send("attempt");
+        expect((await once(proxy, "message"))[0]).toBe("retry");
+        await expect(acquireRecoveryFreeze(f.root, Date.now() + 100, true)).rejects.toThrow("another_writer");
+        barrier.check();
+      } finally { barrier.release(); }
+      await vi.waitFor(async () => {
+        proxy.send("attempt");
+        expect((await once(proxy, "message"))[0]).toBe("admitted");
+      });
+      const captured = await captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "cross-process", online: true
+      });
+      expect(captured.manifest.complete).toBe(true);
+    } finally {
+      control.close();
+      if (proxy.connected) {
+        const done = once(proxy, "exit");
+        proxy.send("close");
+        await done;
+      }
+    }
+  }, 15000);
+});
+
+it("serves a real MCP consumer before and after the bounded hold, with an explicit retry response in between", async () => {
+  const f = await buildSourceFixture();
+  const token = randomUUID();
+  await writeText(path.join(f.root, "ktx.yaml"), "connections:\n  demo:\n    driver: mysql\n    enabled_tables: [public.orders]\n");
+  await writeText(path.join(f.root, "config/semantic-layer/demo/_schema/public.yaml"), "tables:\n  orders:\n    table: public.orders\n");
+  const hash = "sha256:" + createHash("sha256").update(token).digest("hex");
+  await rm(path.join(f.root, ".lucy-access"), { recursive: true });
+  const access = path.join(f.root, "webui/config/access.yaml");
+  await writeText(access, JSON.stringify({
+    users: [{ id: "regular", name: "Consumer", enabled: true, tokens: [{ hash, label: "regular", created: "2026-12-01" }],
+      allow: { connections: ["demo"], tables: ["public.orders"], tools: ["lucy_query", "lucy_catalog", "sl_query"] } }]
+  }));
+  vi.stubEnv("KTX_PROJECT_ROOT", f.root);
+  vi.stubEnv("LUCY_AUDIT_DB", path.join(f.root, ".ktx-ui/audit.sqlite"));
+  vi.stubEnv("LUCY_ACCESS_CONFIG_PATH", access);
+  vi.stubEnv("LUCY_RECOVERY_ONLINE", "1");
+  vi.stubEnv("LUCY_PROXY_UPSTREAM_HOST", "127.0.0.1");
+  vi.stubEnv("LUCY_PROXY_UPSTREAM_PORT", "1"); // no external upstream for local tool discovery
+  const control = await participateInFreeze(f.root, "control");
+  const { buildProxy } = await import("../proxy/mcp-proxy.js");
+  resetEffectivePolicyForTests();
+  await commitEffectivePolicy();
+  markProcessServing();
+  const { server } = buildProxy();
+  try {
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const request = async () => {
+      const response = await fetch(`http://127.0.0.1:${port}/mcp`, {
+        method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+      });
+      const body = await response.json() as { error?: { code?: string }; result?: { tools?: unknown[] } };
+      return { status: response.status, reason: body.error?.code, tools: Array.isArray(body.result?.tools) };
+    };
+    expect(await request()).toMatchObject({ status: 200, tools: true });
+    const freeze = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+    try {
+      expect(await request()).toMatchObject({ status: 503, reason: "RECOVERY_FREEZE" });
+    } finally { freeze.release(); }
+    await vi.waitFor(async () => expect(await request()).toMatchObject({ status: 200, tools: true }), { timeout: 5000 });
+    const db = new Database(path.join(f.root, ".ktx-ui/security.sqlite"), { readonly: true });
+    try {
+      const delivered = db.prepare("SELECT COUNT(*) FROM security_events WHERE phase='response_delivered'").pluck();
+      await vi.waitFor(() => expect(Number(delivered.get())).toBeGreaterThanOrEqual(2), { timeout: 5000 });
+    } finally { db.close(); }
+  } finally {
+    control.close();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+}, 30000);
+
+describe("REQ-0174 admission on restart", () => {
+  it("keeps a normal explicitly configured project usable before ktx.yaml exists and recovers from an unreadable marker", async () => {
+    const f = await buildSourceFixture();
+    vi.stubEnv("KTX_PROJECT_ROOT", f.root);
+    await rename(path.join(f.root, "ktx.yaml"), path.join(f.root, "ktx.yaml.pending"));
+    expect(await recoveryIngress("proxy")).toBeNull();
+    const marker = path.join(f.root, ADMISSION_DIR);
+    await writeText(marker, "not-a-directory");
+    const ingress = await recoveryIngress("proxy");
+    expect(await ingress?.state?.()).toBe(false);
+    await rm(marker);
+    expect(await ingress?.state?.()).toBeNull();
+    expect(ingress?.state).toBeUndefined();
+  });
+
+  it("does not treat a restored audit epoch without its marker as an ordinary installation", async () => {
+    const f = await buildSourceFixture();
+    await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "lost-marker" });
+    await restoreToIndependentVolume({ bundleDir: f.outputDir, targetProjectRoot: f.targetDir });
+    vi.stubEnv("LUCY_AUDIT_DB", path.join(f.targetDir, ".ktx-ui/audit.sqlite"));
+    const marker = path.join(f.targetDir, ADMISSION_DIR);
+    await rename(marker, marker + ".moved");
+    const ingress = await recoveryIngress("control", f.targetDir);
+    expect(await ingress?.state?.()).toBe(false);
+    await rename(marker + ".moved", marker);
+    expect(await ingress?.state?.()).toMatchObject({ phase: "isolated" });
+    const audit = new Database(path.join(f.targetDir, ".ktx-ui/audit.sqlite"));
+    try { audit.exec("UPDATE recovery_epochs SET point='wrong-point'"); }
+    finally { audit.close(); }
+    expect(await ingress?.state?.()).toBe(false);
+  });
+
+  it("rejects a forged verified label and detects authority drift in the original delegation after restore", async () => {
+    const f = await buildSourceFixture();
+    await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "stale-delegation" });
+    await exportSecurityBaseline({ projectRoot: f.root, outputPath: f.baselinePath });
+    await restoreToIndependentVolume({ bundleDir: f.outputDir, targetProjectRoot: f.targetDir,
+      currentAuthorityRoot: f.root, baselinePath: f.baselinePath });
+    const state = await readRecoveryAdmission(f.targetDir);
+    state.targetAuthority = (await readManifest(f.outputDir)).authority.digest;
+    expect(state.phase).toBe("pending_execution");
+    // Negative control: an altered label alone must never produce a valid grant.
+    await writeFile(path.join(f.targetDir, ADMISSION_FILE), JSON.stringify({ ...state, phase: "verified", generation: "unproven" }));
+    const unproven = await currentRecoveryAdmission(f.targetDir);
+    expect(unproven.phase).toBe("pending_execution");
+    expect(permitsMcp(unproven, undefined)).toBe(false);
+    const targetAdmins = path.join(f.targetDir, "webui/config/admins.yaml");
+    const previous = await readFile(targetAdmins, "utf8");
+    await writeFile(targetAdmins, previous + "\nmcp_delegations: []\n");
+    expect((await currentRecoveryAdmission(f.targetDir)).phase).toBe("isolated");
+    await writeFile(targetAdmins, previous);
+    const file = path.join(f.root, "webui/config/admins.yaml");
+    await writeFile(file, (await readFile(file, "utf8")) + "\nduty_policy: { generation: 2 }\nmcp_delegations: []\n");
+    const stale = await currentRecoveryAdmission(f.targetDir);
+    expect(stale.phase).toBe("isolated");
+    expect(permitsMcp(stale, undefined)).toBe(false);
+    await expect(verifyRecoveryExecution(f.targetDir, f.root)).rejects.toThrow("recovery_authority_changed");
   });
 });

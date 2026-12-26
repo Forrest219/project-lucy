@@ -1666,3 +1666,24 @@ type WikiUploadAccessSelection =
 - 本端点不改变 `/api/health` 的主服务健康定义：`degraded` 只表示通知队列或发信异常。
 - S2 起具备发送能力：投递由 outbox worker 异步执行，**本轮请求不等待 SMTP**。SMTP 服务器接受信件**不等于**最终送达收件箱——Lucy 只记录 SMTP 提交结果，不追踪退信、阅读或外部投递回执。
 - 不提供重新发送同一行的写接口；owner 通过状态接口与单行查询观察 `queued`／`sending`／`sent`／`dead`。
+
+## 登录账户职责与助手委托（REQ-0251）
+
+以下入口仅限当前有效的所有者。职责分配以不可变账户标识为准，助手委托需要另行校验助手对象代次、有效期和工具授权。委托本身不授予数据问答权。
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| GET | `/api/admin/admins/duty-policy` | 获取策略、账户、端点和激活状态 |
+| POST | `/api/admin/admins/duty-policy/preview` | 按 expected_generation 核对职责、未覆盖账户及明确停用清单 |
+| POST | `/api/admin/admins/duty-policy/commit` | 提交预演过的整版策略 |
+| POST | `/api/admin/admins/duty-policy/resume` | 以 operation_id、target_generation、digest 继续待激活操作 |
+| POST | `/api/admin/admins/duty-policy/abort` | 按同一组字段中止待激活操作 |
+| GET | `/api/admin/admins/mcp-delegations` | 查询策略及助手委托 |
+| POST | `/api/admin/admins/mcp-delegations/create/preview` | 按 expected_policy_generation 核对关系、范围和到期时间 |
+| POST | `/api/admin/admins/mcp-delegations/create/commit` | 创建已确认的委托 |
+| POST | `/api/admin/admins/mcp-delegations/revoke/preview` | 核对策略代次、delegation_id 和 expected_revision |
+| POST | `/api/admin/admins/mcp-delegations/revoke/commit` | 撤回指定委托 |
+
+提交时保留原预演参数，补充 plan_id、confirm_digest、idempotency_key。预演有效期五分钟，进程重启或基线变化须重新预演。提交结果未知时先原键原参重试，按原操作号核对。pending_runtime 表示尚待激活，不能当作生效。参数错误返回 400，策略过期或幂等冲突返回 409，权威不可用返回 503。
+
+首次从 legacy 切到 enforced 前，所有者须核对 GET 返回的 unavailable_routes。仍需清单内操作时应保留现状。确认可以停止后，预演和提交均须携带与当前清单一致的 acknowledged_unavailable_digest（取自 unavailable_digest）。缺失或过期返回 409 DUTY_CUTOVER_IMPACT。生效后不能直接降级为 legacy。

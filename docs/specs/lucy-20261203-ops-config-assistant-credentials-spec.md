@@ -21,7 +21,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.4，2026-12-25 委托人批准 S3 开发；Wave-1 现网安全盲区已封堵：`agents.ts` 混合角色启停/删除 `some` 语义、`tokens.ts` 普通 Token 强制 `runtimeAck === true` 交明文、`DELETE .../tokens/:label` `dryRun` 预览、`admins-store.ts` 根级键透传；MCP 工具与单轨幂等待后续波次）；UAT：NOT RUN。 |
+| 状态 | S3｜开发授权已获得（v0.4）。已接入助手和凭据元数据受托只读工具及兼容别名。写入、单轨幂等和接收端私交待完成。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
 | 关联需求 | [REQ-0178](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

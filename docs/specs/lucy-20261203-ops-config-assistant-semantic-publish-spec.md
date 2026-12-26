@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | **S2** |
-| 状态 | S2｜v0.3 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0176-s2-independent-review.md`](../reviews/2026-12-25-req0176-s2-independent-review.md)）。未获开发授权；**≠ S3 开发授权；§3 发布 MCP S3 开发前置（W-B／G31／D8／合法 staged 计划）不因 S2 定稿自动关闭**；UAT：NOT RUN。 |
+| 阶段 | **S3** |
+| 状态 | S3｜开发授权已获得。v0.3 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0176-s2-independent-review.md`](../reviews/2026-12-25-req0176-s2-independent-review.md)）。**§3 发布 MCP S3 开发前置（W-B／G31／D8／合法 staged 计划）不因 S2 定稿自动关闭**；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0176](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -32,7 +32,7 @@
 
 - 层级：功能合同
 - 本条承诺：配置助手经 MCP 执行语义资产批量发布／索引（整批阻断），审计与批次交接符合 D8。
-- 本条出口：SC-01–SC-10（原义保留）及本轮 SC-11–SC-14；前置满足并另获授权后方可开发与验收，本次不执行。
+- 本条出口：SC-01–SC-10（原义保留）及本轮 SC-11–SC-14；已获开发授权，仍须满足技术前置后方可开发与验收。
 - 不在本条出口：单表 `source_import`（已有）；Wiki；角色／Token；在阻塞未解时开工。
 - 上线关系：本条收口不表示可上线。前置未满足时不得开工或宣称交付。
 

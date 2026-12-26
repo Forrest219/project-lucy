@@ -1187,6 +1187,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     deleteMutation.mutate({ dryRun: true, version: detail.version });
   }, [deleteIntent, detail, searchParams, setSearchParams]);
 
+  function editWikiPreset(index: number, mode: string, ids: string) {
+    updateDraft({ ...draft, wikiPresetEdits: { ...draft.wikiPresetEdits, [index]: { mode, ids } } });
+  }
+
   function requestSave() {
     // REQ-0161 §5.3 — 配置运维复制：沿用现有 copy API 与确认流程，载荷为
     // 固定两项工具＋资产种类＋所有者选择的精确授权连接。
@@ -1248,6 +1252,33 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       return;
     }
     const payload = serializeDraft(draft);
+    if (draft.wikiPresetEdits) {
+      if (!canManageConfigCopy || mode !== "edit" || detail?.source !== "yaml") {
+        toast.error("请由所有者在正式角色上维护新建文档的初始读者。");
+        return;
+      }
+      const ops = [...detailOpsGrants];
+      for (const [index, edit] of Object.entries(draft.wikiPresetEdits)) {
+        const grant = ops[Number(index)];
+        if (!grant?.tools.includes("gov_wiki_content_apply")) {
+          toast.error("正文授权已变化，请刷新后重新核对。");
+          return;
+        }
+        const { wiki_initial_readers: old, ...unchanged } = grant;
+        const roles = edit.mode === "all" ? ["*"] : edit.mode === "roles"
+          ? [...new Set(edit.ids.trim().split(/[、，,\s]+/).filter(Boolean))] : [];
+        if (edit.mode === "roles" && (!roles.length || roles.includes("*"))) {
+          setActiveSection("overview");
+          toast.error("请输入明确的角色标识。公开或无人可见须独立选择。");
+          return;
+        }
+        ops[Number(index)] = edit.mode === "off" ? unchanged : {
+          ...unchanged,
+          wiki_initial_readers: { roles, ...(old?.expires_at ? { expires_at: old.expires_at } : {}) }
+        };
+      }
+      payload.allow.ops = ops;
+    }
     const draftHash = rolePermissionDraftHash(draft);
     if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
     else if (mode === "copy") copyMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
@@ -1631,20 +1662,57 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
               ) : null}
               {detailOpsGrants.length > 0 ? (
                 <section className="grid gap-2 rounded-md border border-border-default p-3" aria-label="控制面授权摘要" data-testid="role-ops-summary">
-                  <h3 className="text-sm font-semibold">控制面授权（只读）</h3>
+                  <h3 className="text-sm font-semibold">控制面授权</h3>
                   <ul className="grid gap-2 text-xs">
-                    {detailOpsGrants.map((grant, index) => (
+                    {detailOpsGrants.map((grant, index) => {
+                      const preset = grant.wiki_initial_readers;
+                      const edit = draft.wikiPresetEdits?.[index];
+                      const selection = edit?.mode ?? (!preset ? "off" : !preset.roles.length ? "empty" : preset.roles.includes("*") ? "all" : "roles");
+                      const ids = edit?.ids ?? (preset && !preset.roles.includes("*") ? preset.roles.join(", ") : "");
+                      const paths = [...(grant.wiki_keys ?? []), ...(grant.wiki_path_prefixes ?? []).map(path => path + "/")];
+                      return (
                       <li key={`${grant.tools.join(",")}-${index}`}>
                         <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
                         <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
-                        <p className="mt-1 text-fg-muted">
-                          授权连接：
-                          {grant.connections?.length
-                            ? <code className="notranslate" translate="no">{grant.connections.join("、")}</code>
-                            : "未配置"}
-                        </p>
+                        {paths.length ? (
+                          <p className="mt-1 text-fg-muted">授权文档和目录 <code className="notranslate" translate="no">{paths.join("、")}</code></p>
+                        ) : (
+                          <p className="mt-1 text-fg-muted">授权连接：
+                            {grant.connections?.length
+                              ? <code className="notranslate" translate="no">{grant.connections.join("、")}</code>
+                              : "未配置"}
+                          </p>
+                        )}
+                        {grant.allowed_target_roles && <p>可授角色上限 <code className="notranslate" translate="no">{grant.allowed_target_roles.join("、")}</code></p>}
+                        {grant.tools.includes("gov_wiki_content_apply") && (
+                          <div className="mt-2 grid gap-2">
+                            <p>新建文档的当前预设 <code className="notranslate" translate="no">{!preset ? "未设置" :
+                              !preset.roles.length ? "无人可见" : preset.roles.includes("*") ? "全部角色可见" : preset.roles.join("、")}</code></p>
+                            {preset && <p className="text-fg-muted">批准人 <code className="notranslate" translate="no">{preset.approved_by}</code> · 版本 <code className="notranslate" translate="no">{preset.version}</code>
+                              {preset.expires_at && <> · 到期时间 <time className="notranslate" translate="no">{preset.expires_at}</time></>}</p>}
+                            {canManageConfigCopy && detail?.source === "yaml" && (
+                              <>
+                                <label className="grid gap-1">初始读者
+                                  <select className="pl-input" value={selection} onChange={e => editWikiPreset(index, e.target.value, ids)}>
+                                    <option value="off">不设置或撤回预设</option>
+                                    <option value="roles">指定角色</option>
+                                    <option value="empty">无人可见</option>
+                                    <option value="all">全部角色可见</option>
+                                  </select>
+                                </label>
+                                {selection === "roles" && <label className="grid gap-1">读者角色标识
+                                  <input className="pl-input notranslate" translate="no" value={ids} placeholder="多个标识用逗号分隔"
+                                    onChange={e => editWikiPreset(index, "roles", e.target.value)} />
+                                </label>}
+                                <p>保存变更后，旧预演失效，已有文档读者保持不变。</p>
+                              </>
+                            )}
+                            {selection === "off" && <p>请由有权管理员在 Wiki 页面预建受限文档，作者随后可更新正文。</p>}
+                            {selection === "all" && <p className="text-warning-strong">此范围内的新文档将对全部角色公开。作者新建时还需确认。</p>}
+                          </div>
+                        )}
                       </li>
-                    ))}
+                    );})}
                   </ul>
                 </section>
               ) : null}

@@ -51,7 +51,10 @@ import { parseRowPolicySqlCondition } from "../proxy/row-policy-sql.js";
 import { isControlPlaneTool, isOpsAssetKind, getOpsToolSpec } from "../ops/control-plane.js";
 import {
   grantHasWikiTargetScope,
+  normalizeGovernanceTool,
+  normalizeOpsGrant,
   normalizeOpsTargetRoles,
+  normalizeWikiInitialReaders,
   normalizeOpsWikiDirectoryPrefix,
   normalizeOpsWikiKey
 } from "../ops/ops-grants.js";
@@ -153,6 +156,9 @@ import { expandRowPolicyTemplatesInConfig, type AccessConfigWithTemplates } from
 import { actorIdFromRequest } from "../auth/guard.js";
 import { auditActorFields, stableWalOperationActorKey, trustedActorFromRequest } from "../security/request-actor.js";
 import type { FastifyRequest } from "fastify";
+import { isDeepStrictEqual } from "node:util";
+import { computeCandidateConfigDigest } from "./access-object-version.js";
+import type { RacsReceipt } from "./access-write-status.js";
 import { summarizeRoleSkillAccess } from "../proxy/skill-acl.js";
 import {
   contextReferencesToRole,
@@ -209,6 +215,36 @@ function mergeStoredOpsForPatch(patchAllow: unknown, storedAllow: YamlRole["allo
     : undefined;
   if (!storedOps) return patchAllow as YamlRole["allow"];
   return { ...(patchAllow as Record<string, unknown>), ops: storedOps } as YamlRole["allow"];
+}
+
+// Owner 复核、预演绑定成功后，签注服务端元数据。入参中的版本和变更人不可重放。
+// 保存其他字段、原样回传已签注的同一条授权时，保留原版本。
+function stampWikiInitialReaders(role: YamlRole, request: FastifyRequest, previous?: YamlRole) {
+  for (const grant of role.allow?.ops ?? []) {
+    const preset = grant.wiki_initial_readers;
+    if (!preset) continue;
+    const unchanged = preset.version && preset.approved_by && previous?.allow?.ops?.some(
+      old => isDeepStrictEqual(old, grant)
+    );
+    if (!unchanged) {
+      preset.version = randomUUID();
+      preset.approved_by = actorIdFromRequest(request);
+    }
+  }
+}
+
+// 创建与复制都重新签注。写回执记录实际落盘候选，重放仍按原始请求身份匹配。
+function stampNewWikiRole(config: YamlAccessConfig, roleId: string, request: FastifyRequest, audit: { racsReceipt?: RacsReceipt }) {
+  const role = config.roles?.[roleId];
+  if (!role?.allow?.ops?.some(grant => grant.wiki_initial_readers)) return;
+  stampWikiInitialReaders(role, request);
+  if (audit.racsReceipt) {
+    audit.racsReceipt = {
+      ...audit.racsReceipt,
+      committedObjectVersion: serializeBaseObjectVersion(readRoleBaseObjectVersion(config, roleId)!),
+      candidateConfigDigest: computeCandidateConfigDigest(config).toLowerCase()
+    };
+  }
 }
 
 function findRole(config: YamlAccessConfig, roleId: string): ResolvedRole | undefined {
@@ -1201,12 +1237,14 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
       for (const key of Object.keys(raw)) {
         if (
           key !== "tools"
+          && key !== "actions"
           && key !== "asset_kinds"
           && key !== "connections"
           && key !== "instance_scope"
           && key !== "wiki_keys"
           && key !== "wiki_path_prefixes"
           && key !== "allowed_target_roles"
+          && key !== "wiki_initial_readers"
         ) {
           return { ok: false, reason: `allow.ops entry ${key} is not allowed` };
         }
@@ -1215,7 +1253,9 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         || raw.tools.some((item) => typeof item !== "string" || !item.trim())) {
         return { ok: false, reason: "allow.ops tools must be a non-empty string array" };
       }
-      const grantTools = (raw.tools as string[]).map((item) => item.trim()).filter(Boolean);
+      const grantTools = (raw.tools as string[]).map((item) => normalizeGovernanceTool(item.trim())).filter(Boolean);
+      const actionGrant = raw.actions === undefined ? undefined : normalizeOpsGrant(raw);
+      if (actionGrant && !actionGrant.ok) return { ok: false, reason: "allow.ops actions invalid" };
       if (grantTools.includes("*")) {
         return { ok: false, reason: "allow.ops tools must not contain '*'" };
       }
@@ -1290,6 +1330,10 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         }
         allowedTargetRoles = normalized;
       }
+      const initial = normalizeWikiInitialReaders(raw.wiki_initial_readers);
+      if (raw.wiki_initial_readers !== undefined && (!initial || !grantTools.includes("gov_wiki_content_apply") || !assetKinds.includes("wiki"))) {
+        return { ok: false, reason: "wiki_initial_readers 需要 Wiki 正文授权、明确的读者集合及有效的 UTC 到期时间（可选）。" };
+      }
       for (const tool of grantTools) {
         const spec = getOpsToolSpec(tool);
         if (spec?.wikiScoped) {
@@ -1305,7 +1349,9 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
         }
       }
       built.push({
+        ...(initial ? { wiki_initial_readers: initial } : {}),
         tools: grantTools,
+        ...(actionGrant?.ok ? { actions: actionGrant.value.actions } : {}),
         asset_kinds: assetKinds,
         ...(grantConnections ? { connections: grantConnections } : {}),
         ...(instanceScope ? { instance_scope: instanceScope } : {}),
@@ -2951,6 +2997,7 @@ async function handleWalRolePatch(
       fresh.config,
       operationId
     );
+    stampWikiInitialReaders(freshValidated.value, request, freshExisting);
     const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const command: WalRoleRouteWriteCommand = {
       kind: "patch",
@@ -3390,6 +3437,7 @@ async function handleWalRoleCreate(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
+    stampWikiInitialReaders(validated.value, request);
     const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "create",
@@ -3751,6 +3799,7 @@ async function handleWalRoleCopy(
       ? (resolveRolesAgentRacsOperation(versionMode, typeof body.operationId === "string" ? body.operationId : undefined) as { operationId: string }).operationId
       : walOperationIdOrReject(body, deferred);
     if (!operationId) return;
+    stampWikiInitialReaders(validated.value, request);
     const candidate = await walCandidateAccessDigest(freshConfigWithRole);
     const outcome = await port.commitRoleWrite({
       kind: "copy",
@@ -4544,8 +4593,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [roleId]: validated.value }
       };
-      const freshYaml = await stringifyAccessYamlDocument(freshConfigWithRole);
-      const freshDiff = makeDiff(fresh.raw, freshYaml);
       const freshAttribution = buildRowPolicyAuditAttribution(
         roleId,
         undefined,
@@ -4572,6 +4619,9 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         settleRowPolicyProof?.("confirmed_not_committed");
         return;
       }
+      stampNewWikiRole(freshConfigWithRole, roleId, request, protocol.audit);
+      const freshYaml = await stringifyAccessYamlDocument(freshConfigWithRole);
+      const freshDiff = makeDiff(fresh.raw, freshYaml);
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,
@@ -5126,6 +5176,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // have finished; release parsed manifests and field Sets BEFORE YAML
       // serialization, disk write, and runtime reload (counts remain readable).
       phaseWindow.dispose();
+      stampWikiInitialReaders(freshValidated.value, request, freshExisting);
       const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const freshAttribution = buildRowPolicyAuditAttribution(
         request.params.roleId,
@@ -5861,8 +5912,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [newRoleId]: validated.value }
       };
-      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
-
       const freshGuard = await guardRoleIdForCreate(newRoleId, request.body?.acknowledgeContextReferences === true);
       if (freshGuard) {
         settleRowPolicyProof?.("confirmed_not_committed");
@@ -5877,6 +5926,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         settleRowPolicyProof?.("confirmed_not_committed");
         return;
       }
+      stampNewWikiRole(freshConfigWithRole, newRoleId, request, protocol.audit);
+      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
       const writeResult = await writeAccessYaml(projectRoot, freshConfigWithRole, {
       enabled: true,
       idempotencyKey: protocol.audit.idempotencyKey,

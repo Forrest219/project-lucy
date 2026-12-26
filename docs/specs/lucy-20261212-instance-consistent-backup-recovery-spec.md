@@ -7,7 +7,7 @@
 | 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
 | 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.3，2026-12-25 委托人批准 S3 开发；Wave-2 已落地：`wal-role-commit-worker.ts` 日志路径隔离与 `consistent-recovery.ts` 一致捕获、`security_baseline.json` 导出、独立卷恢复与 Session 零复活双保险核心引擎；全进程冻结与 Docker UAT 待后续）；未实现完整编排／未执行 UAT |
+| 状态 | S3｜开发授权已获得（v0.3）。已接入恢复命令、跨进程冻结和独立卷隔离，真实执行代复核见跑次。仍缺全拓扑冻结、WAL 重签、局部准入与 MIP。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
 | 架构对齐 | AUTH-01 · AUTH-03 · AUTH-05 · AUTH-07 · 治理面 §2 · AR-01 · AR-02 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |

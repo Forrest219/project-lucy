@@ -6,7 +6,7 @@
 | 版本 | v0.3 |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 |
 | 日期 | 2026-12-25 |
-| 状态 | S3｜开发授权已获得（v0.3，Wave-2 遥测排除、`fsync` 原子写、跨进程域锁与目录代底座已落地；`shared_operations` 与 `enforced` 写面待 `REQ-0251` 后接入）；未执行 UAT |
+| 状态 | S3｜开发授权已获得（v0.3）。已接入范围投影、受控写入、共享操作账本和分组恢复。完整状态矩阵、跨模块恢复及用户路径待验证。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
 | 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/delegated-metric-maintenance/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |

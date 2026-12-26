@@ -21,7 +21,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.4，2026-12-25 委托人批准 S3 开发；Wave-1 现网安全盲区已封堵：`all-enabled-wide-package.ts` 手工 `tableSelectors` 宽包、`routes/row-policy.ts` Owner 门禁、`lucy_ops_reader` 删除保护、`admins-store.ts` `mcp-delegations` 保留 ID 与根级键透传；MCP 工具注册与 `duty_grants` 引擎待后续波次）；UAT：NOT RUN。 |
+| 状态 | S3｜开发授权已获得（v0.4）。已接入角色和行策略受托只读工具及兼容别名。角色写入与模板绑定、共同提交和恢复待完成。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
 | 关联需求 | [REQ-0177](../backlog/entries/REQ-0177-ops-config-assistant-access-governance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-access-governance-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

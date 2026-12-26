@@ -550,6 +550,7 @@ function buildFetchMock(
           data: {
             key: decodeURIComponent(restorePreviewMatch[1]),
             versionId: decodeURIComponent(restorePreviewMatch[2]),
+            currentFileVersion: "sha256:preview-baseline",
             targetTitle: "指标服务表设计草案",
             diff: "@@\n-Detailed notes here.\n+历史版本内容。\n"
           }
@@ -1971,7 +1972,7 @@ describe("WikiEditor Markdown file operations (M47)", () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         "/api/wiki/global%2Fsuperstore-analysis-playbook.md/versions/v-create/restore",
-        expect.objectContaining({ method: "POST" })
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ expected_version: "sha256:preview-baseline" }) })
       );
     });
     await waitFor(() => {

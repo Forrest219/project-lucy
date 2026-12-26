@@ -9,7 +9,7 @@
 | 原 S2 文档授权 | 2026-12-25 委托人批准清理 v0.44.0 注记、对齐 REQ-0251／REQ-0252 并推进 S2 定稿；仅文档维护，不发运行开发授权，不实施、不执行 UAT |
 | 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（v0.5 修订 2026-12-25） |
-| 状态 | S5｜功能合同已收口（2026-12-25 隔离 Docker `lean` 15/16 PASS WITH FINDINGS，历史跑次 `CAW-11/16` 记 PASS，覆盖缺口见评估 F06，`CAW-09` 保留 FINDING（FAIL）；见[收口记录](../reviews/2026-12-25-req0175-s5-closure-record.md)）；≠ 可上线 |
+| 状态 | S5｜功能合同已收口（v0.5）。Wiki 初始读者、正文与访问分授、恢复和独立问数复验。保留 12 月 25 日 CAW-09 失败及本次复测限制。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **PASS WITH FINDINGS** |
 | 授权边界 | 2026-12-25 委托人已授予 v0.45.0 梯队 A S3 开发授权（同波纳入 `gov_wiki_access_apply`），已完成实现、CR 与隔离 Docker UAT |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) SC-01–17；[跑次报告](../qa/uat/suites/ops-config-assistant-wiki-content/runs/2026-12-25-req0175-lean/report.md)（15/16 PASS WITH FINDINGS） |
 | 关联 Spec | [Wiki 正文 Spec](../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) |

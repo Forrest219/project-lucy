@@ -8,15 +8,15 @@
 | 稳定 ID | REQ-0251 |
 | 版本 | v0.2 |
 | 日期 | 2026-12-25 |
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.2，2026-12-25 独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0251-s2-independent-review.md)）；设计冻结，未获运行开发授权；未执行 UAT |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得。终稿已确权（v0.2，2026-12-25 独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0251-s2-independent-review.md)）。已接入账户职责、有限委托、预检和待激活处理。部分普通任务仍无可委派入口，完整交接及 MIP 待验证。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT NOT RUN |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · ADJ-004 · ADJ-005 |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
 | 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |
 | 台账号 | 无 |
-| 授权边界 | 委托人批准 0.45 根节点套件推进至 S2 定稿；本次不做实现、不做 UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
+| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
 | 需求正文 | [REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-ops-duty-separation-plan.md) |
 | 总纲与姊妹合同 | [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限与授权总纲 v1.0](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [MCP 总纲 v0.10-draft](../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [REQ-0262 非 MCP 契约去代号](lucy-20261212-system-contracts-decodenaming-spec.md) |
@@ -169,11 +169,11 @@ New terms:
 无；不新增一级分组、二级菜单或分页 Tab。
 
 ### Follow-up Needed
-交互六问仍未评；仅文档，不执行浏览器。实现后须 `lint:design-system` 及真实前台浏览器计时。
+交互设计评审结论见下。实现后须 `lint:design-system` 及真实前台浏览器计时。
 
-## 2026-12-27 静态预评依据
+## 2026-12-27 交互设计正式评审依据
 
-本表说明待验证的设计决定，不回填下方正式签字。适用 E1–E9，基准页与控件规范见 [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md)。
+评审人 Codex 主协调 Agent。核对登录账户页现有名册、编辑抽屉及页头，参照 Agent 名册的局部加载、筛选、确认和列表控件。按下表冻结交互设计，实际页面效果另由 DU-09 验证。适用 E1–E9，基准页与控件规范见 [新页蓝图](../../webui/docs/design-system/25-new-page-blueprint.md)。
 
 | 问题 | 当前依据和应核对的动作 |
 |---|---|
@@ -210,12 +210,12 @@ New terms:
 
 ## 交互评审
 
-- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：未评
-- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：未评
-- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：未评
-- Q4 决定信息是否足够；截断或隐藏时能否看见原因：未评
-- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：未评
-- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：未评
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 修订记录
 

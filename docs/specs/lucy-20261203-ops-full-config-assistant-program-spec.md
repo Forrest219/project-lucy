@@ -8,7 +8,7 @@
 | 本次优化计划版本 | v0.45.0（C1a／C1b／C2／C3 统一收归 `v0.45.0` 窗口） |
 | 本次优化批次 | 0.45-P1-A（C1a／C1b／C2／C3） |
 | 架构对齐 | MCP §5.3 · MCP ADR-01 · MCP ADR-04 · 治理面 §3.1 |
-| 本轮文档授权 | 2026-12-27 委托人批准收口前评估与合同对齐。保留 2026-12-25 已确权的 S2 基线，无独立开发授权。 |
+| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -19,8 +19,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | **S2** |
-| 状态 | S2｜v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0176 S2、0177/0178 S3（后三项 UAT NOT RUN）。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
+| 阶段 | **S3** |
+| 状态 | S3｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0176 S3、0177/0178 S3（后三项 UAT NOT RUN）。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
 | 稳定 ID | REQ-0182（REQ-0174 单独承接实例恢复） |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |

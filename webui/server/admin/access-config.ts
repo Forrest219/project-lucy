@@ -241,6 +241,7 @@ export interface YamlRole {
 
 /** L25-16 — `allow.ops[]` 的单条 grant（Spec §3.2.1）。 */
 export interface YamlOpsGrant {
+  actions?: string[];
   tools: string[];
   asset_kinds: string[];
   connections?: string[];
@@ -251,6 +252,7 @@ export interface YamlOpsGrant {
   wiki_path_prefixes?: string[];
   /** REQ-0175 — `gov_wiki_access_apply` 可变更的目标角色上限。 */
   allowed_target_roles?: string[];
+  wiki_initial_readers?: import("../ops/ops-grants.js").WikiInitialReaders;
 }
 
 export interface YamlAccessConfig {

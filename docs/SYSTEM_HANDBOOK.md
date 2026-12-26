@@ -3857,6 +3857,10 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
 | `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
+| `gov_role_read` | 控制面·授权角色 | 查看获授角色的范围与影响。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_row_policy_read` | 控制面·行策略 | 查看获授角色的静态行策略模板引用。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_agent_read` | 控制面·助手身份 | 查看指定助手的启用状态与授权角色。须有对应工具授权和所有者委托，不能用于修改 |
+| `gov_token_read` | 控制面·凭证 | 查看指定助手的脱敏凭证标识与有效期。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_wiki_content_apply` | 控制面·Wiki 正文 | 预览→提交批量上传／新建／更新／恢复 Wiki 正文；严禁改 ACL；`allow.ops`＋精确 `wiki_keys` 或 `wiki_path_prefixes` |
 | `gov_wiki_access_apply` | 控制面·Wiki 访问范围 | 预览→提交批量变更 Wiki 对象级 `allowed_roles`；严禁改正文；`allow.ops`＋Wiki 范围＋`allowed_target_roles` |
 | `gov_schema_manifest_apply` | 控制面·Schema Manifest | 单表 create-only 追加（preview→commit，省略 `dry_run` 默认预演）；复用 P1-90 校验与无锁内层；`allow.ops`＋精确连接 |

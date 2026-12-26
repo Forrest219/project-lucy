@@ -5,10 +5,11 @@ import {
   MetricItemSchema,
   type MetricBindingStatus,
   type MetricGovernanceStatus,
-  type MetricItem,
+
   type MetricVerifiedQuery
 } from "../../../shared/metric-schema";
 import {
+  type MetricRow,
   type MetricBindingOptions,
   type MetricDomainSummary,
   type MetricUpsertPayload
@@ -19,7 +20,8 @@ import { Button, requestConfirm, SideDrawer, StatusPill } from "../ui";
 export type MetricDrawerProps = {
   open: boolean;
   mode: "create" | "edit";
-  metric: MetricItem | null;
+  metric: MetricRow | null;
+  onContextChange?: (domain:string,name:string) => void;
   domains: MetricDomainSummary[];
   bindingOptions: MetricBindingOptions | null;
   readOnly: boolean;
@@ -49,6 +51,7 @@ export function MetricDrawer({
   readOnly,
   onClose,
   onSave,
+  onContextChange,
   onDelete
 }: MetricDrawerProps) {
   // Section 1: 基础口径 (expanded by default)
@@ -92,6 +95,13 @@ export function MetricDrawer({
   const generatedName = useRef("");
   const lastOwner = useRef("");
   const closePending = useRef(false);
+
+  const restricted = metric?.binding_restricted === true;
+  useEffect(() => {
+    if (!open || !onContextChange || restricted || mode !== "create") return;
+    const timer = setTimeout(() => onContextChange(domain.trim(),name.trim()),300);
+    return () => clearTimeout(timer);
+  },[open,onContextChange,domain,name,restricted,mode]);
 
   const effectiveBindingStatus: MetricBindingStatus = bindingStatus === "unbound"
     ? "unbound"
@@ -238,7 +248,7 @@ export function MetricDrawer({
       setErrorMessage("请填写口径说明。");
       return;
     }
-    if (bindingStatus !== "unbound" && (!connection.trim() || !source.trim())) {
+    if (!restricted && bindingStatus !== "unbound" && (!connection.trim() || !source.trim())) {
       setErrorMessage("请选择数据源连接与语义源表，或关闭语义层绑定后保存纯文字口径。");
       setBindingExpanded(true);
       return;
@@ -303,6 +313,10 @@ export function MetricDrawer({
       ...(cleanedQueries.length > 0 ? { verified_queries: cleanedQueries } : {})
     };
 
+    if (restricted) delete payload.binding;
+    if (metric?.metric_type) payload.metric_type = metric.metric_type;
+    if (metric?.datatype) payload.datatype = metric.datatype;
+    if (metric?.format) payload.format = metric.format;
     const checked = MetricItemSchema.safeParse(payload);
     if (!checked.success) {
       setErrorMessage(checked.error.issues[0]?.message ?? "请检查指标信息后重试。");
@@ -392,7 +406,7 @@ export function MetricDrawer({
               {GOVERNANCE_LABELS[metric.governance.status]}
             </StatusPill>
             <StatusPill tone={effectiveBindingStatus === "bound" ? "success" : effectiveBindingStatus === "partial" ? "info" : "neutral"} size="xs">
-              {BINDING_LABELS[effectiveBindingStatus]}
+              {restricted ? "来源范围未获授" : BINDING_LABELS[effectiveBindingStatus]}
             </StatusPill>
           </span>
         ) : (
@@ -656,11 +670,13 @@ export function MetricDrawer({
               }
               size="xs"
             >
-              {BINDING_LABELS[effectiveBindingStatus]}
+              {restricted ? "来源范围未获授" : BINDING_LABELS[effectiveBindingStatus]}
             </StatusPill>
           </button>
 
-          {bindingExpanded ? (
+          {bindingExpanded && restricted ? (
+            <p className="p-4 text-sm text-fg-muted">无权查看或修改来源。保存口径将保留原绑定。</p>
+          ) : bindingExpanded ? (
             <div id="metric-binding-section" className="flex flex-col gap-3 border-t border-border-default p-4" onChangeCapture={() => setBindingDirty(true)}>
               {bindingOptions?.degraded ? (
                 <div className="rounded-md border border-warning-strong/40 bg-warning-soft px-3 py-2 text-xs text-warning-strong">

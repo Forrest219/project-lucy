@@ -6,7 +6,7 @@
 | 总账 | REQ-0177 |
 | 关联 | [Spec](../../../../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) · [Plan](../../../../plans/lucy-20261203-ops-config-assistant-access-governance-plan.md) |
 | 环境 | 隔离 Docker lean；窄包／宽包夹具；已有问数 Token 热读对照；**WebUI 臂**须真实前台浏览器＋即时计时，页面与 API 耗时分列 |
-| 结果 | **NOT RUN**（S3，服务端局部核验不能替代本套正式跑次） |
+| 结果 | **NOT RUN**（正式全套未执行，局部工程验证见记录，[2026-12-27 记录](runs/2026-12-27-integration/report.md)） |
 | MIP | 豁免（suite-faces）：本套件验收授权面控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。当前仍 NOT RUN |
 
 ## 2026-12-27 执行设计
@@ -46,4 +46,4 @@
 
 ## 跑次
 
-尚无。
+[2026-12-27 工程核验](runs/2026-12-27-integration/report.md)。已接入角色和行策略受托只读工具及兼容别名。角色写入与模板绑定、共同提交和恢复待完成。

@@ -20,7 +20,7 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
-import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
+import { CONTROL_PLANE_TOOLS, getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   runOpsCommit,
   runOpsPreview,
@@ -278,9 +278,9 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
       name: OPS_TOOL_WIKI_CONTENT,
       description:
         "配置助手 Wiki 正文写工具（preview → commit）：upload（对齐 /api/wiki/upload/*）、" +
-        "单篇 create/update（对齐 PUT /api/wiki/:key）、指定版本 restore。不改对象 ACL；" +
+        "单篇 create/update（对齐 PUT /api/wiki/:key）、指定版本 restore。已有文档保留当前读者；" +
         "落盘前全量展开校验（all-or-nothing），任一越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。" +
-        "新建不存在的 key 必须显式传 expected: null（或 must_not_exist: true）。",
+        "新建需显式传 expected: null（或 must_not_exist: true），allowed_roles 须与所有者预设一致。无预设请由有权管理员在 Wiki 页面预建受限文档。",
       inputSchema: {
         type: "object",
         properties: {
@@ -412,6 +412,16 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         additionalProperties: false
       }
     },
+    ...CONTROL_PLANE_TOOLS.filter(tool => tool.delegatedRead).map(({ name, description }) => ({
+      name, description,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          view: { type: "string", enum: name === "gov_role_read" ? ["list", "detail", "impact"] : ["list", "detail"] },
+          target_id: { type: "string", minLength: 1 }
+        }
+      }
+    })),
     ...probeDescriptors()
   ];
 }
@@ -495,6 +505,8 @@ export type OpsAuthorityActorContextResult =
 export interface OpsToolAuthority {
   /** 快照内复核 token 身份（含吊销）；吊销／未知／快照不可解析 → `null`。 */
   authenticateToken(tokenHash: string): Promise<string | null>;
+  /** Read a verified in-process snapshot. Never serialize this or fall back to disk. */
+  governanceSnapshot?(actor: string): Promise<import("../proxy/identity.js").AccessConfig | null>;
   /** 快照内解析调用者当前已提交的角色 grant；绝不读取运行时 YAML。 */
   resolveActor(userId: string): Promise<OpsAuthorityActorContextResult>;
   /**
@@ -527,6 +539,7 @@ export interface OpsWriteConfirmationInput {
     id: string;
     connectionId: string;
     wikiKey?: string;
+    wikiInitialReaders?: string;
     targetRoles?: readonly string[];
   }>;
 }
@@ -596,6 +609,9 @@ export function createSnapshotOpsAuthority(snapshot: OpsAuthoritySnapshotSource)
   };
 
   return {
+    async governanceSnapshot() {
+      return (await load())?.config ?? null;
+    },
     async authenticateToken(tokenHash) {
       const resolved = await load();
       if (!resolved) return null;
@@ -662,6 +678,9 @@ export function createRefreshingOpsAuthority(reader: {
     return createSnapshotOpsAuthority(source);
   };
   return {
+    async governanceSnapshot(actor) {
+      return (await readCurrent())?.governanceSnapshot?.(actor) ?? null;
+    },
     async authenticateToken(tokenHash) {
       const authority = await readCurrent();
       if (!authority) return null;
@@ -883,6 +902,11 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return rootBlocked;
   }
 
+  if (spec.delegatedRead) {
+    const { readDelegatedGovernance } = await import("./delegated-governance.js");
+    return readDelegatedGovernance(invocation);
+  }
+
   // D15 / REQ-0264：只读工具不走 preview/commit，也不要求适配器写路径。
   if (!spec.write) {
     if (spec.connectionScoped) {
@@ -1083,6 +1107,7 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   if (dryRun) {
     const preview = await runOpsPreview({
       adapter,
+      grants,
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,

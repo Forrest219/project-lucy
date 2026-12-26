@@ -352,6 +352,7 @@ export type WikiVersionListResponse = {
 };
 
 export type WikiVersionRestorePreview = {
+  currentFileVersion: string;
   key: string;
   versionId: string;
   targetTitle: string;
@@ -1650,9 +1651,10 @@ export async function writeWiki(
   projectRoot: string,
   key: string,
   input: WikiWriteInput,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  contentOnly = false
 ): Promise<WikiPreview> {
-  return withWikiWriteQueue(() => writeWikiUnlocked(projectRoot, key, input, actor));
+  return withWikiWriteQueue(() => writeWikiUnlocked(projectRoot, key, input, actor, contentOnly));
 }
 
 /**
@@ -1664,7 +1666,8 @@ export async function writeWikiUnlocked(
   projectRoot: string,
   key: string,
   input: WikiWriteInput,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  contentOnly = false
 ): Promise<WikiPreview> {
   const normalized = normalizeWikiKey(key);
   {
@@ -1678,6 +1681,9 @@ export async function writeWikiUnlocked(
     const nextAcl = aclOfDeclaration(readAclDeclaration(preview.proposedMarkdown));
     const aclChanged = canonicalAclKey(currentAcl) !== canonicalAclKey(nextAcl);
 
+    if (contentOnly && (!existed || aclChanged)) {
+      throw new ForbiddenPathError("此职责仅可维护现有正文。新建文档或修改读者范围请联系所有者。");
+    }
     if (aclChanged) {
       await mutateWikiAccessUnlocked({
         projectRoot,
@@ -2138,6 +2144,7 @@ export async function previewWikiVersionRestore(
   return {
     key: detail.key,
     versionId: detail.versionId,
+    currentFileVersion: wikiContentHash(currentText),
     targetTitle: versionTitle(detail.rawMarkdown, detail.key),
     diff: previewDiff(currentText, restoredMarkdown, relPathForKey(detail.key)),
     proposedMarkdown: restoredMarkdown

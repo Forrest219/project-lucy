@@ -166,6 +166,7 @@ export type RolePermissionDraft = {
    * 仅 lucy_config 复制模式使用；普通新建／编辑／复制保持缺省，不参与序列化。
    */
   opsConnections?: string[];
+  wikiPresetEdits?: Record<number, { mode: string; ids: string }>;
 };
 
 export type PermissionRisk = "expanded" | "contracted" | "mixed" | "unchanged";
@@ -642,7 +643,10 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
   const opsConnections = draft.opsConnections === undefined
     ? undefined
     : [...new Set(draft.opsConnections.map((connection) => connection.trim()).filter(Boolean))].sort();
-  const opsPart = opsConnections === undefined ? {} : { opsConnections };
+  const opsPart = {
+    ...(opsConnections === undefined ? {} : { opsConnections }),
+    ...(draft.wikiPresetEdits ? { wikiPresetEdits: draft.wikiPresetEdits } : {})
+  };
   if (draft.scope.mode === "catalog_bound") {
     return {
       roleId: draft.roleId.trim(),

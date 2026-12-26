@@ -8,6 +8,7 @@ import { resolveContentPaths } from "./paths.js";
 import { resolveProjectRoot } from "./project.js";
 
 export type MetricHealthCode =
+  | "METRIC_BINDING_UNVERIFIED"
   | "METRIC_SOURCE_MISSING"
   | "METRIC_MEASURE_REF_BROKEN"
   | "METRIC_SEGMENT_BROKEN"
@@ -500,7 +501,26 @@ export async function checkMetricCatalogHealth(projectRootArg?: string): Promise
     buildSemanticIndex(semanticLayerDir)
   ]);
 
-  const bindingIssues = evaluateMetricBindings(catalog.metrics, semanticIndex);
+  const report = summarizeMetricHealth(catalog.metrics, semanticIndex);
+  healthCache.set(projectRoot, { fingerprint, report });
+  return report;
+}
+
+/** Scoped callers cannot reuse a global report, even for synonym-only checks. */
+export async function scopedMetricHealth(projectRoot: string, metrics: MetricItem[]) {
+  const paths = await resolveContentPaths(projectRoot);
+  const index = await buildSemanticIndex(paths.semanticLayer);
+  return summarizeMetricHealth(metrics, index);
+}
+
+function summarizeMetricHealth(metrics: MetricItem[], semanticIndex: SemanticIndex) {
+  const catalog = { metrics };
+  const visible = metrics.filter(m => !("binding_restricted" in m));
+  const bindingIssues = evaluateMetricBindings(visible, semanticIndex);
+  for (const m of metrics) {
+    if ("binding_restricted" in m) bindingIssues.push({ metricId: m.id, code: "METRIC_BINDING_UNVERIFIED",
+      message: "来源范围未获授或无法核验，绑定健康状态未知", severity: "warning" });
+  }
   const synonymIssues = evaluateSynonymConflicts(catalog.metrics);
   const issues = [...bindingIssues, ...synonymIssues].sort((a, b) => {
     const idCmp = a.metricId.localeCompare(b.metricId);
@@ -540,7 +560,6 @@ export async function checkMetricCatalogHealth(projectRootArg?: string): Promise
     issues
   };
 
-  healthCache.set(projectRoot, { fingerprint, report });
   return report;
 }
 

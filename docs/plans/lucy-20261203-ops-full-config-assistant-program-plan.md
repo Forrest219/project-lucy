@@ -7,7 +7,7 @@
 | 版本 | v0.5 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-27 委托人批准收口前评估与合同对齐。保留 2026-12-25 已确权的 S2 基线，无独立开发授权。 |
+| 本轮文档授权 | 2026-12-27 委托人批准收口前评估与合同对齐。保留 2026-12-25 已确权的 S2 基线。 |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
@@ -16,10 +16,10 @@
 | 字段 | 内容 |
 |---|---|
 | 稳定 ID | REQ-0182（REQ-0174 单独承接实例恢复） |
-| 状态 | S2｜v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0176 S2、0177/0178 S3（后三项 UAT NOT RUN）。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
+| 状态 | S3｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0176 S3、0177/0178 S3（后三项 UAT NOT RUN）。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
 | 关联 Spec | [产品线 Spec](../specs/lucy-20261203-ops-full-config-assistant-program-spec.md) |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
-| 授权边界 | 2026-12-25 仅终稿确权（S2）；未获开发授权；子条各自授权，本次不实施、不执行 UAT |
+| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
 | 验收 | 四子 Spec 与各自套件，[测试台](../qa/uat/INDEX.md)按子项取证 |
 | 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md)，按独立子项保留验收结论 |
 

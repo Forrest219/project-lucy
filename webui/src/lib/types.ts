@@ -1088,6 +1088,7 @@ export type WikiVersionListResponse = {
 };
 
 export type WikiVersionRestorePreview = {
+  currentFileVersion: string;
   key: string;
   versionId: string;
   targetTitle: string;
@@ -1321,6 +1322,10 @@ export type RoleAllowConfig = {
 
 /** L25-16 / REQ-0161 — `allow.ops[]` 单条 grant 的线上形状。 */
 export type RoleOpsGrant = {
+  wiki_keys?: string[];
+  wiki_path_prefixes?: string[];
+  allowed_target_roles?: string[];
+  wiki_initial_readers?: { roles: string[]; version?: string; approved_by?: string; expires_at?: string };
   tools: string[];
   asset_kinds: string[];
   connections?: string[];
