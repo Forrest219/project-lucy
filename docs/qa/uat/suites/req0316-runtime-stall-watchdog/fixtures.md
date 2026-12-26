@@ -17,3 +17,8 @@
 - **`LUCY_OPS_STEP_UAT=1`**：基础 compose 不注入；`UAT-0316-05` 依赖 `/api/admin/ops-step-uat/diagnostic`，须经 override（同 `deploy/compose/docker-compose.demo.uat-inject.override.yml` 做法）显式注入。
 - **档位与复用**：Day-0 用 lean 2C/4Gi 栈；`UAT-0316-04` 优先复用已达标 scale named volume（先 `check` 再决定是否 `ensure`，仅资源限额 FAIL 不得重灌数据）。
 - **收尾**：`down` 不带 `-v`；`UAT-0316-04/07` 造的 `uat0316_*` 角色须在同一会话清理，残留须在报告登记。
+
+## 2026-12-27 复验要求
+
+- 独立合成存量卷首次启动前准备模式 0 且达到 512 MiB 的 audit.sqlite，关闭主动维护迁移。启动后再次读取实际模式，记录告警时窗、批次与清理前后水位。模式 2 对照单列。
+- SC-04 仅采本轮 500 策略编译的真实诊断，独立预览与模拟证明只作单测。独占托管证明缺失时保持严格路径，缓存项 BLOCKED。SC-02 核对完整的替换序列和熔断次数，初始启动不算替换。

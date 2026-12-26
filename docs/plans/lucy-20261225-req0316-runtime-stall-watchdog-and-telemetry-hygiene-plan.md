@@ -5,8 +5,8 @@
 | 文档类型 | 实施计划 Plan（运行时稳定性止血） |
 | 稳定 ID | `REQ-0316` |
 | 版本 | `v1.0` |
-| 阶段 | S5 |
-| 状态 | S5｜v1.0 功能合同已收口（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 UAT PASS：Day-0 与第二梯队 15 分钟混部压测全绿；≠ 可上线） |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜v1.0 复核 FAIL，SC-02 失败计数错误，SC-03/04 待补实测，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 授权边界 | 已获终稿确权（S2）与运行代码开发授权（S3，2026-12-25 委托人明示）。授权范围仅限本 Spec 闭口层级与配对 Plan：Watchdog 止血、主线程防阻塞、监听器清理、Prompt 兜底与遥测口径；不实施 REQ-0319／REQ-0318。发布取证／上线另需授权；UAT 须按测试台约定执行 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0316 Spec](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) |
@@ -14,8 +14,8 @@
 | 验收 | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) + 单元测试与故障注入回归（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`） |
 | 目标版本 | `v0.44.3`（P0 紧急止血） |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) |
-| 更新日期 | 2026-12-26 |
+| 历史收口（已撤回） | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) |
+| 更新日期 | 2026-12-27 |
 
 ## 目标
 
@@ -32,7 +32,7 @@
 1. 本 Spec 套件已完成 S2 终稿确权（见[终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md)），并取得委托人针对 `REQ-0316` 的明示 **S3 开发授权**。
 2. 确认目标基线分支基于 `origin/main`（`0.44.2`），且工作区无未归档脏改动干扰回归测试。
 3. 协同确认 `REQ-0317`（`ed58e5f6`，UAT 防 503 洗绿与进程连续性硬门禁）进展：本条所有新增 UAT 脚本须零违规通过 `npm run lint:uat-anti-greenwash` 并接入 `process-continuity-gate` / `stability-sentinel --mode=gate`。
-4. 环境档位准备：遵循 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，Day-0 采用隔离 Docker `lean`（2C/2Gi 限额）+ 自建小批量 50k trace / 500 条行级策略夹具，严禁无故抬档至 `target-10k`。
+4. 环境档位准备：遵循 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，Day-0 采用隔离 Docker `lean`（2C/4Gi 限额）+ 自建小批量 50k trace / 500 条行级策略夹具，严禁无故抬档至 `target-10k`。
 
 ## 浏览器验证
 
@@ -59,7 +59,7 @@
 ## 验收
 
 1. **自动化单测与集成测试**：全部既有测试通过，且新增 Watchdog 状态机测试、`trace/evidence` 分片压测、`ServerResponse` 监听器计数测试（100 并发 SSE 连接监听器数量恒为 `1`）、`dataQaInstructions` 缺失回退测试、`usage-classification.test.ts` 回归单测全部通过。
-2. **第一梯队 Day-0（隔离 Docker `lean` 2C/2Gi 栈）**：5–10 分钟快验 [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) 核心用例 `UAT-0316-R0` + `UAT-0316-01`–`06`（含纯 MCP `mip local` 局部对照），全程挂接 `REQ-0317` `process-continuity-gate`。
+2. **第一梯队 Day-0（隔离 Docker `lean` 2C/4Gi 栈）**：5–10 分钟快验 [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) 核心用例 `UAT-0316-R0` + `UAT-0316-01`–`07`（含纯 MCP `mip local` 局部对照），全程挂接 `REQ-0317` `process-continuity-gate`。
 3. **第二梯队 2C 受限容器混部压测**：在 `cpus=2` 限额下并发执行 trace 清理、策略编译与 50 路 MCP 请求持续 15 分钟，挂接 `stability-sentinel --mode=gate`，满足 `MaxListenersExceededWarning = 0`、`/api/internal/liveness-progress` P99 `< 150ms`、`budget denied` 杀进程次数 `= 0`、`processRunId` 恒定。
 
 ## 完成定义

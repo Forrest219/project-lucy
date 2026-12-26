@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0316` |
 | 台账号 | 无 |
 | 版本 | `v1.0` |
-| 阶段 | S5 |
-| 状态 | S5｜v1.0 功能合同已收口（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 UAT PASS：Day-0 `UAT-0316-R0`＋`01`–`07` 与第二梯队 15 分钟混部压测全绿；纯 MCP `mip local` 局部对照无回退；≠ 可上线） |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜v1.0 复核 FAIL，SC-02 失败计数错误，SC-03/04 待补实测，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 优先级 | P0（目标版本 `v0.44.3` 紧急止血） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0316](../backlog/entries/REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md) |
@@ -15,8 +15,8 @@
 | 关联 UAT | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [REQ-0316/0319/0318 S2 独立终审与 REQ-0317 协同评审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) · [2026-12-26 跑次报告](../qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/report.md) |
-| 更新日期 | 2026-12-26 |
+| 历史收口（已撤回） | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) · [2026-12-26 跑次报告](../qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/report.md) |
+| 更新日期 | 2026-12-27 |
 
 ## 闭口层级
 
@@ -167,13 +167,13 @@ function onResponseCleanup(res, fn):
 | `SC-05` | `ServerResponse` 监听器防泄漏与 `diagnostic-collector` 治理 | 100 并发 SSE/HTTP 连接反复断连全程 `MaxListenersExceededWarning === 0`，单 `ServerResponse` `close` 监听器恒为 `1`；5s 内 5 次诊断采集仅启动 1 个子进程，超时先 `SIGTERM` 后 `3s` 再 `SIGKILL` | `UAT-0316-05` · `diagnostic-collector` / 响应清理单测 |
 | `SC-06` | `dataQaInstructions` 内建兜底模板 | 移除项目与镜像配置文件后触发 Data QA `initialize`，返回 `source="builtin_fallback"` 且 `length > 0`，递增 `data_qa_instructions_fallback_total` 并输出 `warn` 日志 | `UAT-0316-06` · `data-qa-instructions` 单测 |
 | `SC-07` | `GET /mcp 404` 遥测口径净化 | 20 次无会话 `GET /mcp 404` + 10 次正常业务调用后，业务用量统计仅计入 10 次正常调用；`access_log` 原始行与 `mcp_get_404_total` 均完整保留 | `UAT-0316-06` · `usage-classification.test.ts` |
-| `SC-08` | 与 `REQ-0317` 门禁协同与合法主路径无回归 | 新增 UAT 脚本零违规通过 `npm run lint:uat-anti-greenwash`；全部实栈压测场景接入 `process-continuity-gate` / `stability-sentinel --mode=gate` 验证 `processRunId` 恒定与 `unclean_exit_detected === 0`；纯 MCP 合法查询局部对照无性能回退 | `UAT-0316-R0` · `UAT-0316-01`–`06` |
+| `SC-08` | 与 `REQ-0317` 门禁协同与合法主路径无回归 | 新增 UAT 脚本零违规通过 `npm run lint:uat-anti-greenwash`；全部实栈压测场景接入 `process-continuity-gate` / `stability-sentinel --mode=gate` 验证 `processRunId` 恒定与 `unclean_exit_detected === 0`；纯 MCP 合法查询局部对照无性能回退 | `UAT-0316-R0` · `UAT-0316-01`–`07` |
 
 ## 夹具与验证边界
 
 - **最低充分档位**（引用 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，禁止无故抬档至 `target-10k`）：
-  - **第一梯队 Day-0（隔离 Docker `lean` 栈，2C/2Gi 限额）**：5–10 分钟快验 `UAT-0316-R0`、`UAT-0316-01`、`UAT-0316-02`、`UAT-0316-05`、`UAT-0316-06`，自建小批量 50,000 条 trace 与 500 条行级策略夹具验 `UAT-0316-03`、`UAT-0316-04`。
-  - **第二梯队长周期回归（隔离 Docker `lean` / `scale` 2C/2Gi 栈）**：15 分钟混部压测（trace 清理 + 策略编译 + 50 路 MCP 并发），全程挂接 `REQ-0317` `stability-sentinel --mode=gate`。
+  - **第一梯队 Day-0（隔离 Docker `lean` 栈，2C/4Gi 限额）**：5–10 分钟快验 `UAT-0316-R0`、`UAT-0316-01`、`UAT-0316-02`、`UAT-0316-05`、`UAT-0316-06`，自建小批量 50,000 条 trace 与 500 条行级策略夹具验 `UAT-0316-03`、`UAT-0316-04`。
+  - **第二梯队长周期回归（隔离 Docker `lean` / `scale` 2C/4Gi 栈）**：15 分钟混部压测（trace 清理 + 策略编译 + 50 路 MCP 并发），全程挂接 `REQ-0317` `stability-sentinel --mode=gate`。
 - **MIP 分级**：`mip local`（主线程让出、守卫 fence 缓存与兜底模板属局部热路径修复，不改变共享并发池与权限模型；随功能用例记录纯 MCP 局部计时对照即可）。
 
 ## 非功能性约束与兼容性
