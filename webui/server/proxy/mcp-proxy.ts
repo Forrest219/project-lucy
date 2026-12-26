@@ -162,6 +162,22 @@ import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loa
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
 import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
+import {
+  buildStarterQuestionsWithDeadline,
+  buildStarterQuestionsWithDeadlineOutcome,
+  hasStarterPromptAccess,
+  isReservedStarterPromptName,
+  renderStarterInstructionsSection,
+  renderStarterPromptText,
+  starterQuestionsRequestAllowed,
+  starterQuestionsTestHooks,
+  STARTER_CATALOG_BUDGET_MS,
+  STARTER_INSTRUCTIONS_BUDGET_MS,
+  STARTER_PROMPT_BUDGET_MS,
+  STARTER_PROMPT_DESCRIPTION,
+  STARTER_PROMPT_NAME,
+  type StarterQuestionsResult
+} from "./starter-questions.js";
 import { readConnections, readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
 import { readSourcePendingFlagCached } from "../publish-authority-source.js";
 import {
@@ -4216,7 +4232,8 @@ type InstructionsWork = {
   openSpans: SpanHandle[];
   participationProof: ParticipationProofMetrics;
   skillVerification: SkillDiscoveryMetrics;
-  timings: Partial<Record<"begin_visibility" | "tool_visibility" | "skill_verify", number>>;
+  deadlineMonoMs?: number;
+  timings: Partial<Record<"begin_visibility" | "tool_visibility" | "skill_verify" | "starter_ms", number>>;
   skillDiscovery?: { root: string; snapshot: SkillDiscoverySnapshot };
   skillDiscoveryFailed?: boolean;
 };
@@ -4473,15 +4490,15 @@ async function decideInitializeInstructions(
   const buildSpan = currentTrace()?.start("instructions_build");
   const openSpans: SpanHandle[] = [];
   const controller = new AbortController();
+  const deadlineMonoMs = ctx.ingressMonoMs + (instructionsDecisionTestHooks.deadlineMs ?? INSTRUCTIONS_DYNAMIC_DEADLINE_MS);
   const work: InstructionsWork = {
-    signal: controller.signal, openSpans, timings: {},
+    signal: controller.signal, openSpans, timings: {}, deadlineMonoMs,
     participationProof: { checks: 0, joins: 0, batches: 0 },
     skillVerification: skillDiscoveryMetrics()
   };
   const closeOpenChildren = (reasonCode: "timeout" | "cancelled") => {
     for (const span of openSpans) span.end({ status: "error", reasonCode });
   };
-  const deadlineMonoMs = ctx.ingressMonoMs + (instructionsDecisionTestHooks.deadlineMs ?? INSTRUCTIONS_DYNAMIC_DEADLINE_MS);
   const barrier = currentBarrierHandle();
 
   const conclude = (decision: InstructionsDecision): InstructionsDecision => {
@@ -4630,8 +4647,15 @@ async function buildRoleAwareInstructionsUntimed(
     }
     throwIfInstructionsWorkAborted(work);
 
-    if (catalog.connections.length === 0 && catalog.sources.length === 0 && accessibleSkills.length === 0) return fallback();
-    const { hideBegin, visibleTools } = await resolveInstructionsVisibility(identity, sessionId, work);
+    let preResolvedVisibility: Awaited<ReturnType<typeof resolveInstructionsVisibility>> | undefined;
+    if (catalog.connections.length === 0 && catalog.sources.length === 0 && accessibleSkills.length === 0) {
+      preResolvedVisibility = await resolveInstructionsVisibility(identity, sessionId, work);
+      throwIfInstructionsWorkAborted(work);
+      // Empty catalogue: preserve legacy md fallback unless this identity actually has a starter/discovery surface,
+      // in which case the dynamic instructions carry the explicit no-visible-data guidance.
+      if (!hasStarterPromptAccess(preResolvedVisibility.visibleTools) && accessibleSkills.length === 0) return fallback();
+    }
+    const { hideBegin, visibleTools } = preResolvedVisibility ?? await resolveInstructionsVisibility(identity, sessionId, work);
     throwIfInstructionsWorkAborted(work);
     const catalogTool = visibleTools.has("lucy_catalog")
       ? "`lucy_catalog`"
@@ -4640,6 +4664,41 @@ async function buildRoleAwareInstructionsUntimed(
         : "the visible catalog tool";
     const sourceLines = catalog.sources.map(formatVisibleScopeSourceLine);
     const exampleLines = catalog.examples.map((example) => `- ${example}`);
+    // REQ-0290 Wave A: role-aware starter section with its own soft budget derived from the
+    // remaining handshake deadline (never steal the final reserve or push past the 1s line).
+    let starterSection: string[] = [];
+    if (hasStarterPromptAccess(visibleTools) || accessibleSkills.length > 0) {
+      const reserveMs = 50;
+      const remainingForStarter = work?.deadlineMonoMs !== undefined
+        ? work.deadlineMonoMs - questionBudget.monoNow() - reserveMs
+        : undefined;
+      const configuredBudget = starterQuestionsTestHooks.instructionsBudgetMs ?? STARTER_INSTRUCTIONS_BUDGET_MS;
+      const starterBudget = remainingForStarter === undefined
+        ? configuredBudget
+        : Math.min(configuredBudget, remainingForStarter);
+      if (starterBudget > 0) {
+        const starterStart = performance.now();
+        try {
+          const starter = await buildStarterQuestionsWithDeadline(
+            identity,
+            {
+              catalog,
+              accessibleSkills,
+              visibleTools,
+              signal: work?.signal
+            },
+            starterBudget
+          );
+          // null on timeout/failure: keep full role-aware instructions without the starter section.
+          if (starter) starterSection = renderStarterInstructionsSection(starter);
+        } catch (err) {
+          if (work?.signal.aborted) throw err;
+          starterSection = [];
+        } finally {
+          if (work) work.timings.starter_ms = Math.round((performance.now() - starterStart) * 10) / 10;
+        }
+      }
+    }
     const skillLines = accessibleSkills.map((skill) => (
       `- [${skill.name}] (${skill.uri}): ${skill.title} - ${skill.description}`
     ));
@@ -4672,7 +4731,8 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       "## Query Examples",
       "",
-      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."])
+      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."]),
+      ...(starterSection.length > 0 ? ["", ...starterSection] : [])
     ].join("\n");
   } catch (err) {
     // 已取消的工作不得悄悄回落成 md 文本再被当作成功结果。
@@ -11560,18 +11620,20 @@ async function buildDenialRepairPayload(
         data = await (toolName === "connection_list"
           ? connectionList(identity)
           : bounded
-            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
+            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs ?? {} })
             : kxCatalog(identity));
       } catch (error) {
+        if (bounded) catalogWorkActive -= 1;
         if (bounded && (readWait.signal.aborted || res.destroyed)) {
           await settleCatalogWithoutResult("client_disconnected", "cancelled");
           return;
         }
         handler.end({ status: "error", reasonCode: "internal_error", attrs: { handler: "catalog" } });
         throw error;
-      } finally {
-        if (bounded) catalogWorkActive -= 1;
       }
+      // Keep the bounded catalog concurrency slot until the additive starter phase finishes
+      // (P0-2 capacity accounting includes the full local catalog handler).
+      try {
       // 构建完成时客户端若已离开，不得记成功（P0-2）。
       if (bounded && (readWait.signal.aborted || res.destroyed)) {
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
@@ -11581,12 +11643,76 @@ async function buildDenialRepairPayload(
       const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
         ? await trimCatalogPartitionProjection(identity, data)
         : data;
+      // REQ-0290 Wave A: additive role-scoped starterQuestions (first top-level page only).
+      let responseData: unknown = projectedData;
+      if ((toolName === "lucy_catalog" || toolName === "kx_catalog") && starterQuestionsRequestAllowed(toolArgs)) {
+        try {
+          const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+          const catalogRecord = data && typeof data === "object" && !Array.isArray(data)
+            ? data as { sources?: unknown; examples?: unknown }
+            : {};
+          const outcome = await buildStarterQuestionsWithDeadlineOutcome(
+            identity,
+            {
+              catalog: {
+                sources: Array.isArray(catalogRecord.sources)
+                  ? catalogRecord.sources.filter((source): source is { connectionId?: string; schema?: string; sourceName: string; table?: string } =>
+                      Boolean(source) && typeof source === "object"
+                      && typeof (source as { sourceName?: unknown }).sourceName === "string")
+                  : [],
+                examples: Array.isArray(catalogRecord.examples)
+                  ? catalogRecord.examples.filter((item): item is string => typeof item === "string")
+                  : []
+              },
+              visibleTools,
+              signal: readWait.signal
+            },
+            starterQuestionsTestHooks.catalogBudgetMs ?? STARTER_CATALOG_BUDGET_MS
+          );
+          if (readWait.signal.aborted || res.destroyed) {
+            await settleCatalogWithoutResult("client_disconnected", "cancelled");
+            return;
+          }
+          if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            const starter = outcome.result;
+            responseData = starter
+              ? {
+                  ...(projectedData as Record<string, unknown>),
+                  starterQuestions: starter.starterQuestions,
+                  ...(starter.reason !== "ok" ? { starterQuestionsReason: starter.reason } : {})
+                }
+              : {
+                  ...(projectedData as Record<string, unknown>),
+                  starterQuestions: [],
+                  starterQuestionsReason: outcome.reason === "timeout" ? "timeout" : "unavailable"
+                };
+          }
+        } catch (error) {
+          if (readWait.signal.aborted || res.destroyed) {
+            await settleCatalogWithoutResult("client_disconnected", "cancelled");
+            return;
+          }
+          if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            responseData = {
+              ...(projectedData as Record<string, unknown>),
+              starterQuestions: [],
+              starterQuestionsReason: "unavailable"
+            };
+          }
+          // Additive field is fail-open for non-abort errors: catalog read still succeeds.
+        }
+      }
+      // P0-2 invariant: re-check disconnect after the additive starter await before recording success.
+      if (readWait.signal.aborted || res.destroyed) {
+        await settleCatalogWithoutResult("client_disconnected", "cancelled");
+        return;
+      }
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
         result: {
-          content: [{ type: "text", text: JSON.stringify(projectedData, null, 2) }]
+          content: [{ type: "text", text: JSON.stringify(responseData, null, 2) }]
         }
       });
       handler.end({
@@ -11631,6 +11757,9 @@ async function buildDenialRepairPayload(
         matchedRule: decision.reason
       });
       return;
+      } finally {
+        if (bounded) catalogWorkActive -= 1;
+      }
     }
     if (toolName === "lucy_certified_route" || toolName === "lucy_report_template") {
       await writeCertifiedRouteResponse(identity, toolName, toolArgs, {
@@ -12728,22 +12857,39 @@ async function buildDenialRepairPayload(
 
   if (rpcMethod === "prompts/list") {
     let prompts: Array<{ name: string; description: string; arguments?: Array<{ name: string; description: string; required: boolean }> }> = [];
+    // REQ-0290 Wave A: reserved fixed starter prompt first; Skill prompts follow.
+    // REQ-0252 registry naming is canonical-only in this candidate (SC-03/SC-10 remain
+    // NOT RUN until REQ-0252 lands; no heuristic legacy name source here).
+    const promptVisibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+    let starterListingVisible = hasStarterPromptAccess(promptVisibleTools);
     try {
       const allSkills = await loadAllSkillsFresh();
       const accessible = await filterAccessibleSkills(identity, allSkills, "discover");
-      prompts = accessible.map((s) => ({
-        name: s.name,
-        description: s.description,
-        arguments: [
-          {
-            name: "context",
-            description: "Optional business context or focus dimension",
-            required: false
-          }
-        ]
-      }));
+      const skillPrompts = accessible
+        .filter((s) => !isReservedStarterPromptName(s.name))
+        .map((s) => ({
+          name: s.name,
+          description: s.description,
+          arguments: [
+            {
+              name: "context",
+              description: "Optional business context or focus dimension",
+              required: false
+            }
+          ]
+        }));
+      if (skillPrompts.length > 0) starterListingVisible = true;
+      prompts = [
+        ...(starterListingVisible
+          ? [{ name: STARTER_PROMPT_NAME, description: STARTER_PROMPT_DESCRIPTION, arguments: [] }]
+          : []),
+        ...skillPrompts
+      ];
     } catch (err) {
       console.error("[lucy-proxy] failed to load prompts/list", err);
+      if (starterListingVisible) {
+        prompts = [{ name: STARTER_PROMPT_NAME, description: STARTER_PROMPT_DESCRIPTION, arguments: [] }];
+      }
     }
 
     const responsePayload = {
@@ -12779,6 +12925,131 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "prompts/get") {
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
     const promptName = typeof params?.name === "string" ? params.name.trim() : "";
+    if (isReservedStarterPromptName(promptName)) {
+      const promptBudget = starterQuestionsTestHooks.promptBudgetMs ?? STARTER_PROMPT_BUDGET_MS;
+      let starterUnavailableReason: "timeout" | "unavailable" | null = null;
+      let starter: StarterQuestionsResult = { starterQuestions: [], reason: "no_composable_material" };
+      const promptVisibleTools = new Set<string>();
+
+      // Whole reserved-prompt flow (tool visibility + access preflight + catalog + starter) shares one hard budget/abort.
+      const promptStartedAt = Date.now();
+      const promptController = new AbortController();
+      const promptTimer = setTimeout(() => promptController.abort(), promptBudget);
+      const aborted = new Promise<never>((_, reject) => {
+        if (promptController.signal.aborted) reject(new Error("prompt_budget_aborted"));
+        else promptController.signal.addEventListener("abort", () => reject(new Error("prompt_budget_aborted")), { once: true });
+      });
+      aborted.catch(() => undefined);
+      let promptAccess = false;
+      try {
+        const allowedTools = await Promise.race([
+          allowedToolNames(identity).catch(() => [] as string[]),
+          aborted
+        ]);
+        for (const tool of allowedTools) promptVisibleTools.add(tool);
+        promptAccess = hasStarterPromptAccess(promptVisibleTools);
+        if (!promptAccess) {
+          promptAccess = await Promise.race([
+            (async () => {
+              const allSkills = await loadAllSkillsFresh();
+              const accessibleSkills = await filterAccessibleSkills(identity, allSkills, "discover");
+              return accessibleSkills.some((skill) => !isReservedStarterPromptName(skill.name));
+            })(),
+            aborted
+          ]);
+        }
+        if (promptAccess) {
+          const catalog = await Promise.race([
+            cachedLucyCatalog(identity, { signal: promptController.signal, filter: {} }),
+            aborted
+          ]);
+          const remaining = Math.max(1, promptBudget - (Date.now() - promptStartedAt));
+          const outcome = await Promise.race([
+            buildStarterQuestionsWithDeadlineOutcome(
+              identity,
+              {
+                catalog: { sources: catalog.sources, examples: catalog.examples },
+                visibleTools: promptVisibleTools,
+                signal: promptController.signal
+              },
+              remaining
+            ),
+            aborted
+          ]);
+          if (outcome.result) starter = outcome.result;
+          else if (outcome.reason === "timeout" || outcome.reason === "aborted") starterUnavailableReason = "timeout";
+          else starterUnavailableReason = "unavailable";
+        }
+      } catch {
+        starterUnavailableReason = promptController.signal.aborted ? "timeout" : "unavailable";
+      } finally {
+        clearTimeout(promptTimer);
+      }
+
+      if (!promptAccess) {
+        // Same denial as an unknown skill prompt (minimal disclosure).
+        const errPayload = contextUnavailableRpc(requestId, "skill_not_found");
+        const responseBody = JSON.stringify(errPayload);
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: rpcMethod,
+          outcome: "error",
+          errorDetail: `prompt_not_found:${promptName}`,
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, "prompt_not_found")),
+        });
+        return;
+      }
+
+      const responsePayload = {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          description: STARTER_PROMPT_DESCRIPTION,
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: starterUnavailableReason
+                  ? "当前暂无法生成可问示例，请稍后再试。"
+                  : renderStarterPromptText(starter)
+              }
+            }
+          ]
+        }
+      };
+      const responseBody = JSON.stringify(responsePayload);
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: rpcMethod,
+        outcome: "ok",
+        ...(starterUnavailableReason
+          ? { errorDetail: starterUnavailableReason === "timeout" ? "starter_questions_timeout" : "starter_questions_unavailable" }
+          : {}),
+        executionEvidence: executionEvidenceFromObservation({
+          executed: true,
+          authorizationAllowed: true
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, "allowed")),
+      });
+      return;
+    }
     const skill = promptName ? await getSkillByName(promptName, undefined, undefined, { fresh: true }) : null;
     if (!skill) {
       const errPayload = contextUnavailableRpc(requestId, "skill_not_found");
