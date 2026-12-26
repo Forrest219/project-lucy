@@ -1,0 +1,52 @@
+{
+  "lucy-req0316-cb-81a50c309b965fbd": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-req0316-cb-m27b": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-req0316-cb-m27c": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-uat-req0316-m27-legacy": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-uat-req0316-m27-control": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-uat-req0316-m27-legacy3": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-rs0310-q8-063ee5b0-b70a-402f-8139-1e8ba02f15fb": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-rs0310-q8-71d050f0-d484-42a0-803b-c3ce74b524a7": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  },
+  "lucy-rs0310-q8-202b7da8-462f-4547-893d-ce2a6a7ae521": {
+    "volumes": 1,
+    "containers": 0,
+    "networks": 0
+  }
+}

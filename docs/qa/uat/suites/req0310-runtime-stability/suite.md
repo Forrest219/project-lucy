@@ -3,11 +3,17 @@
 | 字段 | 内容 |
 |---|---|
 | 套件 ID | UAT-SUITE-REQ0310-RUNTIME-STABILITY |
-| 合同与状态 | v1.0 · S3 · NOT RUN，待候选 |
+| 合同与状态 | v1.0 · S4.1 · BLOCKED，[候选交接与用例分项](../../../../reviews/2026-12-27-req0316-split-and-0310-handoff.md) |
 | 关联需求 | [REQ-0310](../../../../backlog/entries/REQ-0310-runtime-stability.md) · [Spec](../../../../specs/lucy-20261224-req0310-runtime-stability-spec.md) · [Plan](../../../../plans/lucy-20261224-req0310-runtime-stability-plan.md) |
 | 验收面 | webui、api、mcp，strict，mip linked |
 | 最低环境 | 隔离 Docker，局部 lean，容量与复现 scale，性能按 [UAT-MIP](../mcp-inquiry-performance/suite.md) 专项夹具 |
 | 执行文件 | [用例](cases.md) · [夹具与判据](fixtures.md) · [版本门禁](../../../../releases/v0.44.2-scope.md) |
+
+## 2026-12-27 功能候选交接
+
+- [RS-00、11 双路径校准运行方法及首败](runs/2026-12-27-dual/report.md)。使用独立 Nginx、直连和同一判定器，保留换代与故障负控。
+- [RS-05、06、08、09 隔离故障注入](runs/2026-12-27-lean/report.md)。按各分项判定。
+- [RS-12 目录组件矩阵](runs/2026-12-27-catalog/report.md)。四档文件数及固定文件数跨字节上限，未覆盖全部真实问数与 ACL 组合。
 
 ## 开发验证入口
 
@@ -42,3 +48,19 @@ RS-00 冻结指纹，先用 RS-11 反例验明判定器，随后贯穿各臂采�
 每次留存机器可读清单及原始脱敏证据，含 commit、平台镜像摘要、构建与运行编号、重试序号、夹具与负载脚本摘要、各臂时钟、事件游标、预期及实际计数、代理与直连逐笔记录、黑匣子和资源时间序列。记录每件证据的路径、字节数和 SHA-256。受控存储留原件，仓库仅存脱敏报告和可核验引用。重跑另建批次，不能覆写或删除旧失败。
 
 指定测试实例的环境核验见[调查记录](../../../../reviews/2026-12-24-req0310-incident-baseline.md)。其账号仅覆盖管理面，不能替代业务身份、干净构建或新版本验收。
+
+### 2026-12-27 混合校准工具准备
+
+`scripts/uat/req0310-mixed.mjs` 为测试适配器提供以下函数。只用合成数据，执行入口仍需独立核验 RS-00。用 `node --test scripts/uat/__tests__/req0310-continuity.test.mjs` 验证判定器和虚拟时钟；不能据此登记实栈 PASS。
+
+- `armQuestions` 保留 P/R 原八笔。U 以合成唯一键、地区和备注分组，金额改用 SUM，保留重复值、NULL 和行数分布。真实开跑前必须独立对账 SQL、列宽、行域、执行许可与量级。U 受保护明细拒绝另栈验证。
+- `naturalCycle` 每轮接收四个独立管理会话适配器（各自校验对应读取及并发连接读）、业务查询、真实初态采集与逐条观测回调。每分钟独立调度一次管理读，组间从完成后计 180 秒，核验重叠。连续三条 SSE、R 臂重建、全程采样与负载下限由外层编排。上游失败与生成器欠载分列。
+- `dualSample` 在每秒单调钟触发时并行读直连及代理三探针与心跳、退出增量。把同窗业务观测写入 requests 后交 `checkContinuity`。外部 PID 采样、轮转游标、延迟事件与内存序列另行核对。`checkNegativeControls` 仅核对负控的运行号、用例、目标代际、请求号、错误码、时窗与次数，禁止抵扣正向失败。
+- 前轮摸底时为 S3 / NOT RUN。腾讯云旧实例的版本与探针预检、0316 局部回归均不抵扣 RS 或 RG。当时未交接候选，8 GiB 独立 S-M 仍缺。
+
+### 2026-12-27 开发复跑
+
+[Q8 逐轮记录](runs/2026-12-27-q8/report.md) 保留预热发布、明细问数的三次失败和 7b77db53f 的原始直连复测。经委托人明确批准，`detail-grain.ts` 与 `semantic-identity.ts` 将大 YAML 的解析移入已有 Worker，保留逐次校验与发布阶段边界。未完成正式 RS 或 RG 验收。
+
+- `scheduleDualSamples` 每秒独立发起双路径采样，排空在途观察。缺样不赶采。用 `reconcileExitWindow` 按真实退出时间归属并去重迟到记录。
+- `matchesCandidate` 校对预先冻结的运行号、提交与镜像标识。对脱敏条目使用 `buildEvidenceManifest` 和 `checkEvidenceManifest` 核对清单、字节数及 SHA-256。文件重算通过只代表证据一致。

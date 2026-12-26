@@ -1,0 +1,13 @@
+[lucy] webui-replace: TERM pid=392
+[lucy] webui-replace: KILL pid=392
+[lucy] webui-exit: pid=392 generation=000000001 status=137 action=startup_deadline parentSignal=KILL
+[lucy] webui-replace: started pid=1979 generation=2 reason=startup_deadline
+[lucy] webui-replace: TERM pid=1979
+[lucy] webui-replace: KILL pid=1979
+[lucy] webui-exit: pid=1979 generation=000000002 status=137 action=confirmed_stall parentSignal=KILL
+[lucy] webui-replace: started pid=2708 generation=3 reason=confirmed_stall
+[lucy] drain: begin pid=2708 budget=20s
+[lucy] drain: ack received
+[lucy] webui-exit: pid=2708 generation=000000003 status=0 action=instance_stop parentSignal=TERM
+[lucy] drain: lucy settled exit
+[lucy] drain: stopping supervisor pid=285

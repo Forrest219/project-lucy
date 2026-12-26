@@ -1,0 +1,56 @@
+{
+  "at": "2026-12-26T23:40:59.715Z",
+  "node": "v22.23.5",
+  "current": {
+    "processRunId": "2a6e59c3-3edb-40b0-8893-e82cda5b55fb",
+    "batch": "1798328444-2-17347",
+    "generation": 2,
+    "pid": 1403,
+    "startedAt": "2026-12-26T23:40:58.997Z",
+    "updatedAt": "2026-12-26T23:40:59.496Z",
+    "cleanExit": false
+  },
+  "previous": {
+    "processRunId": "7a2faee2-7e43-44c7-b474-4b8351407aea",
+    "batch": "1798328444-2-17347",
+    "generation": 1,
+    "pid": 354,
+    "startedAt": "2026-12-26T23:40:46.506Z",
+    "updatedAt": "2026-12-26T23:40:57.076Z",
+    "cleanExit": false
+  },
+  "budget": {
+    "attempts": [
+      1798328458552
+    ],
+    "lastPid": 354,
+    "lastReason": "unexpected_exit",
+    "nextAllowedAtMs": null
+  },
+  "exits": [
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 1,
+      "pid": 354,
+      "tsMs": 1798328457723,
+      "kind": "fatal",
+      "origin": "uncaughtException",
+      "mode": "600",
+      "bytes": 120,
+      "leaked": false
+    },
+    {
+      "batch": "1798328444-2-17347",
+      "generation": 1,
+      "pid": 354,
+      "tsMs": 1798328458000,
+      "kind": "parent",
+      "status": 1,
+      "action": "unexpected_exit",
+      "parentSignal": "none",
+      "mode": "600",
+      "bytes": 153,
+      "leaked": false
+    }
+  ]
+}

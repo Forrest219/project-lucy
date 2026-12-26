@@ -4,6 +4,9 @@
  * Fail-closed if REQ-0317 process-continuity-gate is missing.
  * Never prints credentials, cookies, tokens, or bootstrap secrets.
  */
+import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
+import { exerciseStreams } from "./lib/req0316-streams.mjs";
+import { collectorVerdict, diagnosticReply, diagnosticWindow, combinedVerdict, compileEvidence, policyCommit, policyVerdict, strictPolicyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -38,7 +41,7 @@ const MCP = (process.env.LUCY_MCP_URL || "http://127.0.0.1:57916/mcp").replace(/
 const CONTAINER = process.env.LUCY_DEMO_CONTAINER || "";
 const OUT = process.env.LUCY_UAT_OUT || path.resolve("inbox/uat-req0316-day0");
 const ROLE_RUN = (process.env.LUCY_UAT_ROLE_RUN || Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "run";
-const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "/Users/forrest/Desktop/lucywebui logi.txt";
+const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "";
 const BOOTSTRAP_TOKEN_FILE = process.env.LUCY_BOOTSTRAP_TOKEN_FILE || "";
 const MCP_QUERY_CONNECTION = "sqlite-demo";
 const MCP_QUERY_MEASURES = ["orders.row_count"];
@@ -63,6 +66,7 @@ function creds() {
   const envId = (process.env.LUCY_DEMO_ADMIN_ID || "").trim();
   const envPw = process.env.LUCY_DEMO_ADMIN_PASSWORD || "";
   if (envId && envPw) return { adminId: envId, password: envPw };
+  if (!LOGIN_FILE) throw new Error("explicit isolated demo credentials required");
   return parseLoginFile(LOGIN_FILE);
 }
 
@@ -181,37 +185,6 @@ function dockerExecScript(script, { timeoutMs = 60_000 } = {}) {
   return { status: result.status ?? 1, stdout: result.stdout || "", stderr: result.stderr || "" };
 }
 
-/** Run an ESM/TS script inside the container via tsx from /app/webui. */
-function dockerExecTsModule(script, { timeoutMs = 120_000 } = {}) {
-  if (!CONTAINER) return { status: 2, stdout: "", stderr: "LUCY_DEMO_CONTAINER unset" };
-  const fileName = `.uat0316-harness-${process.pid}-${Date.now()}.mts`;
-  const filePath = `/app/webui/${fileName}`;
-  const write = spawnSync("docker", ["exec", "-i", CONTAINER, "sh", "-c", `cat > ${filePath}`], {
-    input: script,
-    encoding: "utf8",
-    timeout: 30_000,
-    maxBuffer: 4 * 1024 * 1024,
-  });
-  if ((write.status ?? 1) !== 0) {
-    return { status: write.status ?? 1, stdout: write.stdout || "", stderr: write.stderr || "harness write failed" };
-  }
-  try {
-    const result = spawnSync(
-      "docker",
-      ["exec", "-w", "/app/webui", "-e", "KTX_PROJECT_ROOT=/data/lucy", "-e", "LUCY_CONTENT_ROOT=/data/lucy/config", CONTAINER,
-        "node", "--import", "tsx", filePath],
-      {
-        encoding: "utf8",
-        timeout: timeoutMs,
-        maxBuffer: 16 * 1024 * 1024,
-      }
-    );
-    return { status: result.status ?? 1, stdout: result.stdout || "", stderr: result.stderr || "" };
-  } finally {
-    spawnSync("docker", ["exec", CONTAINER, "rm", "-f", filePath], { encoding: "utf8", timeout: 15_000 });
-  }
-}
-
 function lastJsonLine(stdout) {
   const lines = String(stdout || "").trim().split(/\r?\n/).filter(Boolean);
   for (let i = lines.length - 1; i >= 0; i -= 1) {
@@ -294,7 +267,9 @@ async function mcpQueryOnce(bearer) {
     const result = call.json?.result;
     const rows = result?.structuredContent?.rows ?? result?.data?.rows ?? [];
     const isError = result?.isError === true;
-    const ok = call.status === 200 && !call.json?.error && Boolean(result) && !isError && Array.isArray(rows) && rows.length > 0;
+    const values = Object.values(rows?.[0] ?? {});
+    const ok = call.status === 200 && !call.json?.error && Boolean(result) && !isError
+      && Array.isArray(rows) && rows.length === 1 && values.length === 1 && Number(values[0]) === 6;
     return {
       ok,
       ms: call.ms,
@@ -402,13 +377,14 @@ async function waitForDiagnosticState(cookie, predicate, timeoutMs = 45_000) {
     if (last && predicate(last)) return last;
     await sleep(500);
   }
-  return last;
+  return null;
 }
 
 async function waitForDiagnosticReady(cookie, timeoutMs = 45_000) {
   return waitForDiagnosticState(
     cookie,
-    (state) => state.inFlight !== true && Number(state.cooldownRemainingMs ?? 0) === 0,
+    (state) => state.inFlight === false && state.backgroundEnabled === false && state.cooldownRemainingMs === 0
+      && Number.isSafeInteger(state.skippedInFlight) && Number.isFinite(state.lastFinishedAt),
     timeoutMs
   );
 }
@@ -460,13 +436,35 @@ function readLivenessProgress() {
   try { return JSON.parse(String(row.stdout || "").trim()); } catch { return null; }
 }
 
-function readRemainingTraces() {
+function readRemainingTraces(prefix) {
   const row = docker([
     "exec", CONTAINER, "node", "-e",
-    `const Database=require('/app/webui/node_modules/better-sqlite3'); try { const db=new Database('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true}); console.log(db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id LIKE 'uat0316-%'").get().n); } catch (e) { process.stdout.write(''); }`,
+    `const Database=require('/app/webui/node_modules/better-sqlite3'); try { const db=new Database('/data/lucy/.ktx-ui/audit.sqlite',{readonly:true}); console.log(db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id GLOB '${prefix}*'").get().n); } catch (e) { process.stdout.write(''); }`,
   ], 20_000);
-  const value = Number(String(row.stdout || "").trim());
-  return Number.isFinite(value) ? value : null;
+  const value = row.stdout.trim();
+  return row.status === 0 && /^\d+$/.test(value) ? Number(value) : null;
+}
+
+// Only after recording the purge observation, remove this run's synthetic
+// rows in indexed, bounded transactions. Never wipe a previous run's rows.
+function cleanupSeed(prefix) {
+  const result = dockerExecScript(`
+    const Database = require('/app/webui/node_modules/better-sqlite3');
+    const db = new Database('/data/lucy/.ktx-ui/audit.sqlite', { fileMustExist: true });
+    const pattern = '${prefix}*';
+    const remove = db.prepare("DELETE FROM trace_events WHERE id IN (" +
+      "SELECT id FROM trace_events INDEXED BY idx_trace_events_trace " +
+      "WHERE trace_id GLOB ? AND span_id GLOB ? LIMIT 250)");
+    let deleted = 0;
+    for (let i = 0; i < 200; i++) {
+      const n = remove.run(pattern, '${prefix}span-*').changes;
+      deleted += n;
+      if (n === 0) break;
+    }
+    db.close();
+    console.log(JSON.stringify({ deleted }));
+  `);
+  return { deleted: lastJsonLine(result.stdout)?.deleted ?? null, remaining: readRemainingTraces(prefix) };
 }
 
 async function waitForCleanEventLoop(maxWaitMs = 130_000) {
@@ -476,8 +474,8 @@ async function waitForCleanEventLoop(maxWaitMs = 130_000) {
     const health = await api("/api/health", { timeoutMs: 3_000 });
     const eventLoop = health.json?.data?.eventLoop ?? null;
     last = { status: health.status, eventLoop };
-    const maxMs = Number(eventLoop?.maxMs);
-    const p99Ms = Number(eventLoop?.p99Ms);
+    const maxMs = eventLoop?.maxMs;
+    const p99Ms = eventLoop?.p99Ms;
     if (health.status === 200 && Number.isFinite(maxMs) && Number.isFinite(p99Ms) && maxMs < 50 && p99Ms < 50) {
       return { clean: true, waitedMs: Date.now() - startedAt, baseline: last };
     }
@@ -536,6 +534,7 @@ async function caseR0(cookie, bearer) {
   });
   const continuity = evaluateProcessContinuity(before, after, { sinceMs: resolveEffectiveSinceMs(before, sinceMs) });
   const ok = livez.status === 200 && readyz.status === 200 && version.status === 200
+    && health.status === 200 && version.json?.data?.gitDirty === false && Boolean(version.json.data.gitSha)
     && Boolean(before.processRunId) && before.uncleanExitCount === 0
     && mcp.ok && continuity.pass;
   record("UAT-0316-R0", ok ? "PASS" : "FAIL", {
@@ -587,6 +586,7 @@ async function case01(cookie, bearer) {
   let livezUnavailableMs = null;
   let cooldownBudgetMs = null;
   let postRecoveryMcp = null;
+  let postRecoveryAdmin = null;
   let continuity = null;
   const liveSamples = [];
   let sigstopAt = null;
@@ -612,7 +612,7 @@ async function case01(cookie, bearer) {
       const t0 = Date.now();
       const live = await api("/api/livez", { timeoutMs: 2_000 });
       liveSamples.push({ atMs: t0, status: live.status, ms: live.ms });
-      if (live.status === 200) { livezRecoveredAt = t0; break; }
+      if (live.status === 200) { livezRecoveredAt = Date.now(); break; }
       await sleep(500);
     }
     const logDeadline = Date.now() + 12_000;
@@ -623,13 +623,12 @@ async function case01(cookie, bearer) {
     }
     // REQ-0316 S4 calibration: after recovery, verify the pure MCP main path is
     // immediately usable (the freeze must not leave the data plane unavailable).
-    postRecoveryMcp = await mcpCatalogOnce(bearer);
+    postRecoveryAdmin = Boolean((await readDiagnosticState(cookie)));
+    postRecoveryMcp = await mcpQueryOnce(bearer);
     const logs = containerLogs(sinceMs);
     hold = logs.includes("webui-replace: budget_denied_hold");
     recovered = logs.includes("webui-replace: recovered_during_cooldown");
-    const holdIdx = logs.lastIndexOf("budget_denied_hold");
-    const relevant = holdIdx >= 0 ? logs.slice(holdIdx) : logs;
-    termKill = /webui-replace: (TERM|KILL) pid=/.test(relevant);
+    termKill = /webui-replace: (TERM|KILL) pid=/.test(logs);
     const nextAllowedMatch = /budget_denied_hold[^\n]*nextAllowedAtMs=(\d+)/.exec(logs);
     const nextAllowedAtMs = nextAllowedMatch ? Number(nextAllowedMatch[1]) : seededNextAllowedAtMs;
     cooldownBudgetMs = Number.isFinite(nextAllowedAtMs) && sigstopAt !== null
@@ -650,13 +649,16 @@ async function case01(cookie, bearer) {
     writeReplaceBudget(previousBudget);
   }
   const freezeWithinBudget = livezUnavailableMs !== null && cooldownBudgetMs !== null && livezUnavailableMs < cooldownBudgetMs;
-  const ok = hold && recovered && !termKill && afterPid === pid && afterRun === runId
+  const injectedFreezeMs = sigcontAt !== null && sigstopAt !== null ? sigcontAt - sigstopAt : null;
+  const extraRecoveryMs = livezRecoveredAt !== null && sigcontAt !== null ? livezRecoveredAt - sigcontAt : null;
+  const ok = postRecoveryAdmin && livezRecoveredAt !== null && hold && recovered && !termKill && afterPid === pid && afterRun === runId
     && continuity?.evaluated?.pass && postRecoveryMcp?.ok === true && freezeWithinBudget;
   record("UAT-0316-01", ok ? "PASS" : "FAIL", {
     summary: `hold=${hold} recovered=${recovered} termKill=${termKill} pid=${pid}->${afterPid} freezeMs=${livezUnavailableMs} budgetMs=${cooldownBudgetMs} postMcp=${postRecoveryMcp?.ok}`,
     hostLoad,
     hold, recovered, termKill, pid, afterPid, runId, afterRun,
     sigstopAtMs: sigstopAt, sigcontAtMs: sigcontAt, livezRecoveredAtMs: livezRecoveredAt,
+    injectedFreezeMs, extraRecoveryMs, postRecoveryAdmin,
     livezUnavailableMs, cooldownBudgetMs, freezeWithinBudget,
     livezOk, liveSamples,
     postRecoveryMcp,
@@ -673,22 +675,23 @@ async function case03(cookie, bearer) {
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
   const cleanWindow = await waitForCleanEventLoop(130_000);
+  const prefix = "uat0316-" + ROLE_RUN + "-" + Date.now() + "-";
   const seed = docker(["exec", CONTAINER, "node", "-e", `
     const Database = require('/app/webui/node_modules/better-sqlite3');
     const db = new Database('/data/lucy/.ktx-ui/audit.sqlite');
     const auto = db.pragma('auto_vacuum', { simple: true });
-    db.prepare("DELETE FROM trace_events WHERE trace_id LIKE 'uat0316-%'").run();
+    const bytes = db.pragma("page_count", { simple: true }) * db.pragma("page_size", { simple: true });
     const insertTrace = db.prepare("INSERT INTO trace_events (trace_id, span_id, span_type, actor_kind, status, started_at, created_at) VALUES (?, ?, 'query', 'agent', 'ok', ?, ?)");
     const old = new Date(Date.now() - 400 * 86400000).toISOString();
     const tx = db.transaction(() => {
-      for (let i = 0; i < 50000; i++) insertTrace.run('uat0316-' + i, 'uat0316-span-' + i, old, old);
+      for (let i = 0; i < 50000; i++) insertTrace.run('${prefix}' + i, '${prefix}span-' + i, old, old);
     });
     try { tx(); } catch (err) {
       console.log(JSON.stringify({ ok: false, auto, error: String(err && err.message || err) }));
       process.exit(0);
     }
-    const n = db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id LIKE 'uat0316-%'").get().n;
-    console.log(JSON.stringify({ ok: n === 50000, auto, inserted: n }));
+    const n = db.prepare("SELECT COUNT(*) AS n FROM trace_events WHERE trace_id GLOB '${prefix}*'").get().n;
+    console.log(JSON.stringify({ ok: n === 50000, auto, bytes, inserted: n }));
   `], 120_000);
   let seedJson = null;
   try { seedJson = JSON.parse(seed.stdout.trim().split("\n").pop()); } catch { seedJson = { ok: false, raw: seed.stdout.slice(0, 200), stderr: seed.stderr.slice(0, 200) }; }
@@ -704,8 +707,8 @@ async function case03(cookie, bearer) {
         atMs: t0,
         status: health.status,
         ms: health.ms,
-        eventLoopMaxMs: Number.isFinite(Number(eventLoop?.maxMs)) ? Number(eventLoop.maxMs) : null,
-        eventLoopP99Ms: Number.isFinite(Number(eventLoop?.p99Ms)) ? Number(eventLoop.p99Ms) : null,
+        eventLoopMaxMs: Number.isFinite(eventLoop?.maxMs) ? eventLoop.maxMs : null,
+        eventLoopP99Ms: Number.isFinite(eventLoop?.p99Ms) ? eventLoop.p99Ms : null,
       });
       await sleep(200);
     }
@@ -731,6 +734,7 @@ async function case03(cookie, bearer) {
   `], 40_000);
 
   let purgeCalls = 0;
+  let purgeErrors = 0;
   let purgeTriggered = false;
   const purgeDeadline = Date.now() + 12_000;
   while (Date.now() < purgeDeadline) {
@@ -741,8 +745,9 @@ async function case03(cookie, bearer) {
       call = { ok: false };
     }
     purgeCalls += 1;
+    if (!call.ok) purgeErrors++;
     if (purgeCalls === 1 || purgeCalls % 5 === 0) {
-      const remaining = readRemainingTraces();
+      const remaining = readRemainingTraces(prefix);
       if (remaining !== null && remaining < 50000) { purgeTriggered = true; break; }
     }
     await sleep(200 + (call.ok ? 0 : 100));
@@ -754,7 +759,7 @@ async function case03(cookie, bearer) {
   stopHealth = true;
   await healthLoop;
 
-  const finalRemaining = readRemainingTraces();
+  const finalRemaining = readRemainingTraces(prefix);
   const remainingRows = finalRemaining === null ? null : finalRemaining;
   purgeTriggered = purgeTriggered || (remainingRows !== null && remainingRows < 50000);
   const hostLoadEnd = sampleHostLoad();
@@ -762,7 +767,11 @@ async function case03(cookie, bearer) {
   const latencies = samples.filter((s) => s.status === 200).map((s) => s.ms);
   const logs = containerLogs(sinceMs);
   const dbstat = /dbstat/i.test(logs);
-  const vacuumWarns = (logs.match(/purge skips incremental_vacuum/g) || []).length;
+  // Startup may emit the one allowed warning before R0. This is a fresh,
+  // isolated container. Count all its logs and keep the per-case count too.
+  const lifetime = docker(["logs", CONTAINER], 30_000);
+  const vacuumWarns = lifetime.status === 0
+    ? ((lifetime.stdout + lifetime.stderr).match(/purge skips incremental_vacuum/g) || []).length : null;
   const continuity = await win.finish();
   const p99Ms = p99(latencies);
   const clientMaxMs = latencies.length ? Math.max(...latencies) : null;
@@ -778,7 +787,7 @@ async function case03(cookie, bearer) {
     cleanEventLoopWindow: cleanWindow,
     seed: seedJson,
     autoVacuum: seedJson?.auto ?? null,
-    purge: { calls: purgeCalls, triggered: purgeTriggered, remaining: remainingRows },
+    purge: { calls: purgeCalls, errors: purgeErrors, triggered: purgeTriggered, remaining: remainingRows },
     p99Ms,
     clientMaxMs,
     probeSampleCount: samples.length,
@@ -787,30 +796,22 @@ async function case03(cookie, bearer) {
     serverEventLoopP99Ms,
     healthSampleCount: healthSamples.length,
     vacuumWarns,
+    cleanup: cleanupSeed(prefix),
+    purgeFailed: logs.includes("lazy trace purge failed"),
+    purgeWindowWarns: (logs.match(/purge skips incremental_vacuum/g) || []).length,
     dbstat,
+    confirmedStall: /confirmed_stall/.test(logs),
+    healthFailures: healthSamples.filter(r => r.status !== 200).length,
+    samples, healthSamples,
     continuity: continuity.evaluated,
   };
 
-  if (seedJson?.ok !== true) {
-    record("UAT-0316-03", "FAIL", { summary: `seed failed: ${JSON.stringify(seedJson).slice(0, 160)}`, ...baseDetail });
-    return;
-  }
-  if (!purgeTriggered) {
-    // REQ-0316 S4 calibration: an un-triggered purge is BLOCKED, never PASS.
-    record("UAT-0316-03", "BLOCKED", {
-      summary: `purge not triggered within observation; remaining=${remainingRows} p99=${p99Ms} serverEventLoopMax=${serverEventLoopMaxMs}`,
-      blockedReason: "purge_not_triggered",
-      ...baseDetail,
-    });
-    return;
-  }
-  const ok = purgeTriggered && remainingRows !== null && remainingRows < 50000
-    && p99Ms !== null && p99Ms < 150
-    && serverEventLoopMaxMs !== null && serverEventLoopMaxMs < 50
-    && continuity.evaluated.pass && vacuumWarns <= 1 && !dbstat;
-  record("UAT-0316-03", ok ? "PASS" : "FAIL", {
+  const result = traceVerdict(baseDetail);
+  record("UAT-0316-03", result.verdict, {
+    modeVerdict: result.modeVerdict,
+    ...(result.verdict === "BLOCKED" ? { blockedReason: seedJson?.auto !== 0 ? "legacy_mode_missing" : "trace_evidence_missing" } : {}),
     summary: `autoVacuum=${seedJson?.auto} purgeTriggered=${purgeTriggered} remaining=${remainingRows} clientP99=${p99Ms} clientMax=${clientMaxMs} serverEventLoopMax=${serverEventLoopMaxMs} vacuumWarns=${vacuumWarns} load1Max=${hostLoadCombined.maxLoad1}/${HOST_CPU_COUNT}`,
-    hostLoadPolluted: !ok && hostLoadCombined.overBudget,
+    hostLoadPolluted: result.verdict !== "PASS" && hostLoadCombined.overBudget,
     ...baseDetail,
   });
 }
@@ -945,7 +946,7 @@ async function triggerPolicyCommitAndSampleLivez(cookie) {
   const during = liveSamples.filter((row) => row.atMs >= compileStartedAt - 100 && row.atMs <= compileFinishedAt + 500);
   const latencies = during.filter((row) => row.status === 200).map((row) => row.ms);
   return {
-    put: { status: put.status, ms: put.ms, ok: put.json?.ok !== false },
+    put: policyCommit(put),
     compileStartedAt,
     compileFinishedAt,
     sampleCount: during.length,
@@ -956,73 +957,90 @@ async function triggerPolicyCommitAndSampleLivez(cookie) {
   };
 }
 
-function measureFenceCacheHitRate() {
-  return dockerExecTsModule(`
-    import { createSameGenerationFenceVerifier } from "./server/proxy/ambiguity-catalog-share.ts";
-    const baseProof = {
-      state: "proven",
-      instanceId: "uat0316-inst",
-      contentRootId: "uat0316-root",
-      generation: 3,
-      manifestDigest: "digest-a",
-      coveredFiles: {},
-    };
-    let liveCalls = 0;
-    const verifier = createSameGenerationFenceVerifier(async () => {
-      liveCalls += 1;
-      return "managed";
+async function collectLiveCompile(cookie, sample, processRunId, before) {
+  const params = new URLSearchParams({ kind: "policy_compile", processRunId,
+    sinceMs: String(sample.compileStartedAt), limit: "100" });
+  const deadline = Date.now() + 15_000;
+  let diagnostic;
+  do {
+    const state = await readDiagnosticState(cookie);
+    const causal = await api("/api/admin/diagnostics/causal?" + params, { cookie, timeoutMs: 5_000 });
+    const evidence = compileEvidence(causal.json?.data?.entries, {
+      processRunId, sinceMs: sample.compileStartedAt, untilMs: sample.compileFinishedAt,
+      policyVersion: state?.policyVersion, previousVersion: before?.policyVersion,
+      compileGeneration: state?.compileGeneration,
     });
-    const sameGenLookups = 200;
-    for (let i = 0; i < sameGenLookups; i += 1) {
-      await verifier({ projectRoot: "/data/lucy", proof: baseProof });
-    }
-    const sameGeneration = {
-      lookups: sameGenLookups,
-      liveCalls,
-      hits: sameGenLookups - liveCalls,
-      hitRate: (sameGenLookups - liveCalls) / sameGenLookups,
-    };
-    const liveBeforeChange = liveCalls;
-    const changedProof = { ...baseProof, generation: 4, manifestDigest: "digest-b" };
-    const genChangeLookups = 20;
-    for (let i = 0; i < genChangeLookups; i += 1) {
-      await verifier({ projectRoot: "/data/lucy", proof: changedProof });
-    }
-    const generationChanged = {
-      lookups: genChangeLookups,
-      liveCalls: liveCalls - liveBeforeChange,
-      hits: genChangeLookups - (liveCalls - liveBeforeChange),
-      hitRate: (genChangeLookups - (liveCalls - liveBeforeChange)) / genChangeLookups,
-    };
-    console.log(JSON.stringify({ sameGeneration, generationChanged }));
-  `, { timeoutMs: 60_000 });
+    diagnostic = { ...evidence, status: causal.status, currentGeneration: state?.compileGeneration ?? null };
+    if (diagnostic.complete) break;
+    await sleep(500);
+  } while (Date.now() < deadline);
+  return diagnostic;
 }
 
-function measurePreviewCompileSlice() {
-  return dockerExecTsModule(`
-    import { previewRowPolicyDraft, readLastCompileSliceMaxMs } from "./server/proxy/row-policy-preview.ts";
-    const outcome = await previewRowPolicyDraft({
-      roleId: "sqlite_east",
-      tables: [{ connection: "sqlite-demo", schema: "main", name: "orders" }],
-    });
-    console.log(JSON.stringify({ ok: outcome.ok, maxSliceMs: readLastCompileSliceMaxMs() }));
-  `, { timeoutMs: 120_000 });
+// v1.1. Measure real pure-MCP guard entries separately from responses and
+// from proof hits. Use six workers, below the eight in-flight slots and
+// 60-call question budget, without changing admission or retrying refusals.
+async function strictLoad(cookie, bearer) {
+  const before = await readDiagnosticState(cookie);
+  const sinceMs = Date.now();
+  const start = performance.now();
+  const requests = [];
+  await Promise.all(Array.from({ length: 6 }, async (_, worker) => {
+    for (let round = 0; round < 8; round++) {
+      const sentMs = performance.now() - start;
+      const result = await mcpQueryOnce(bearer);
+      requests.push({ worker, round, sentMs, ...result });
+    }
+  }));
+  const untilMs = Date.now();
+  const after = await readDiagnosticState(cookie);
+  return { sinceMs, untilMs, requests, before: before?.guardCatalog, after: after?.guardCatalog,
+    policyBefore: before?.policyVersion, policyAfter: after?.policyVersion };
 }
 
-async function case04(cookie) {
+// Observe ordinary and post-WAL revalidation with an actual HTTP proxy and
+// disposable upstream. A different runtime tree must not attest this image.
+function strictHttpCases(version) {
+  const gitSha = version?.gitSha;
+  if (!/^[0-9a-f]{40}$/.test(gitSha) || version.gitDirty !== false) return null;
+  const cwd = path.resolve(here, "../../webui");
+  const diff = spawnSync("git", ["diff", "--quiet", gitSha, "--", "server", ":(exclude)server/__tests__"], { cwd });
+  if (diff.status !== 0) return { gitSha, treeMatches: false };
+  const filename = "server/__tests__/mcp-proxy-execution-stale.test.ts";
+  const output = path.resolve(OUT, "proxy-tests.internal.json");
+  if (existsSync(output)) throw new Error("fresh Vitest path required");
+  const run = spawnSync("node_modules/.bin/vitest", ["run", filename, "--testTimeout", "30000",
+    "--reporter=json", "--outputFile=" + output], { cwd, timeout: 150_000,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR } });
+  if (!existsSync(output)) return null;
+  const result = JSON.parse(readFileSync(output, "utf8"));
+  const assertions = result.testResults.flatMap(t => t.assertionResults);
+  const direct = assertions.find(r => r.title.startsWith("REQ-0316 exercises the strict file guard"));
+  const rows = assertions
+    .filter(r => r.title.startsWith("P1-70 real HTTP "))
+    .map(r => ({ mode: r.title.match(/\(([a-z_-]+)\)$/)?.[1], status: r.status, ms: r.duration }));
+  return { gitSha, treeMatches: true, exitCode: run.status, success: result.success, rows,
+    direct: { status: direct?.status, sentMs: direct?.meta?.sentMs, elapsedMs: direct?.meta?.elapsedMs } };
+}
+
+async function case04(cookie, bearer) {
+  const strict = process.env.LUCY_UAT_SC04 !== "v1.0";
+  let load = null;
   const hostLoad = sampleHostLoad();
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
   const preHealth = await api("/api/health");
-  const preBatchPolicyVersion = preHealth.json?.data?.policy?.policyVersion ?? null;
+  const preCommit = await readDiagnosticState(cookie);
+  const preBatchPolicyVersion = preCommit?.policyVersion ?? preHealth.json?.data?.policy?.policyVersion ?? null;
   const servingGenBefore = readServingGeneration();
   const lpBefore = readLivenessProgress();
   let backup = null;
   let batch = null;
   let compileSample = null;
   let compileDiagnostic = { entries: 0, maxSliceMs: null, origins: [] };
-  let cacheHit = null;
-  let previewHarness = null;
+  let guardBefore = null;
+  let guardAfter = null;
+  let guardProbe = null;
   let cleanup = null;
   let error = null;
 
@@ -1036,35 +1054,16 @@ async function case04(cookie) {
       throw new Error(`batch access.yaml write failed: ${JSON.stringify(batch).slice(0, 200)}`);
     }
     compileSample = await triggerPolicyCommitAndSampleLivez(cookie);
-    await sleep(500);
-    const causal = await api(`/api/admin/diagnostics/causal?kind=policy_compile&sinceMs=${encodeURIComponent(String(compileSample.compileStartedAt - 500))}&limit=100`, { cookie, timeoutMs: 20_000 });
-    const entries = Array.isArray(causal.json?.data?.entries) ? causal.json.data.entries : [];
-    const values = [];
-    const origins = new Set();
-    for (const entry of entries) {
-      const ts = Number(entry?.tsMs ?? entry?.ts);
-      if (Number.isFinite(ts) && ts < compileSample.compileStartedAt - 500) continue;
-      const value = Number(entry?.timingsMs?.maxSliceMs ?? entry?.timingsMs?.maxObservedSliceMs ?? entry?.evidence?.maxSliceMs);
-      if (Number.isFinite(value)) {
-        values.push(value);
-        if (entry?.origin) origins.add(String(entry.origin));
-      }
-    }
-    compileDiagnostic = {
-      entries: entries.length,
-      maxSliceMs: values.length ? Math.max(...values) : null,
-      origins: [...origins],
-    };
-    const cacheRes = measureFenceCacheHitRate();
-    const cacheJson = lastJsonLine(cacheRes.stdout);
-    cacheHit = cacheJson ? { ...cacheJson, exitStatus: cacheRes.status } : { error: cacheRes.stderr.slice(0, 300), exitStatus: cacheRes.status };
-    const previewRes = measurePreviewCompileSlice();
-    const previewJson = lastJsonLine(previewRes.stdout);
-    previewHarness = previewJson ? { ...previewJson, exitStatus: previewRes.status } : { error: previewRes.stderr.slice(0, 300), exitStatus: previewRes.status };
+    compileDiagnostic = await collectLiveCompile(cookie, compileSample, win.before.processRunId, preCommit);
+    guardBefore = (await readDiagnosticState(cookie))?.guardCatalog ?? null;
+    guardProbe = await mcpQueryOnce(bearer);
+    guardAfter = (await readDiagnosticState(cookie))?.guardCatalog ?? null;
+    if (strict) load = await strictLoad(cookie, bearer);
   } catch (err) {
     error = err instanceof Error ? err.message : String(err);
   } finally {
     try {
+      if (!backup?.sha256) throw new Error("no verified access backup");
       const restoreRes = restoreAccessYamlBackup();
       const restored = lastJsonLine(restoreRes.stdout);
       const commitAttempts = [];
@@ -1076,15 +1075,14 @@ async function case04(cookie) {
           body: { enabledTables: ["orders", "people"], dryRun: false },
           timeoutMs: 180_000,
         });
-        commitAttempts.push({ status: postCleanupPut.status, ms: postCleanupPut.ms, error: postCleanupPut.error ?? null });
+        commitAttempts.push(policyCommit(postCleanupPut));
         if (postCleanupPut.status === 200) break;
         await sleep(1000);
       }
       let postPolicyVersion = null;
       const versionDeadline = Date.now() + 60_000;
       while (Date.now() < versionDeadline) {
-        const postHealth = await api("/api/health", { timeoutMs: 8_000 });
-        postPolicyVersion = postHealth.json?.data?.policy?.policyVersion ?? null;
+        postPolicyVersion = (await readDiagnosticState(cookie))?.policyVersion ?? null;
         if (preBatchPolicyVersion === null || postPolicyVersion === preBatchPolicyVersion) break;
         await sleep(1000);
       }
@@ -1107,10 +1105,9 @@ async function case04(cookie) {
 
   const servingGenAfter = readServingGeneration();
   const lpAfter = readLivenessProgress();
-  const postHealth = await api("/api/health");
   const hostLoadEnd = sampleHostLoad();
   const hostLoadCombined = combineHostLoad(hostLoad, hostLoadEnd);
-  const postPolicyVersion = postHealth.json?.data?.policy?.policyVersion ?? null;
+  const postPolicyVersion = cleanup?.postPolicyVersion ?? null;
   const generationConsistent = Boolean(
     servingGenBefore?.generationId
     && servingGenAfter?.generationId === servingGenBefore.generationId
@@ -1118,50 +1115,16 @@ async function case04(cookie) {
     && lpAfter?.processGeneration === lpBefore.processGeneration
   );
   const continuity = await win.finish();
-  const harnessMaxSliceMs = Number.isFinite(Number(previewHarness?.maxSliceMs)) ? Number(previewHarness.maxSliceMs) : null;
-  const liveMaxSliceMs = Number.isFinite(Number(compileDiagnostic?.maxSliceMs)) ? Number(compileDiagnostic.maxSliceMs) : null;
-  const effectiveMaxSliceMs = Math.max(
-    liveMaxSliceMs ?? Number.NEGATIVE_INFINITY,
-    harnessMaxSliceMs ?? Number.NEGATIVE_INFINITY
-  );
-  const hasMaxSlice = Number.isFinite(effectiveMaxSliceMs);
-  const cacheSame = cacheHit?.sameGeneration ?? null;
-  const cacheChanged = cacheHit?.generationChanged ?? null;
-  const cacheOk = Boolean(
-    cacheSame && Number(cacheSame.hitRate) >= 0.95 && Number(cacheSame.liveCalls) <= 1
-    && cacheChanged && Number(cacheChanged.liveCalls) >= 1
-  );
-  const liveP99 = compileSample?.p99Ms ?? null;
-  const cleanupOk = Boolean(
-    cleanup?.restored && cleanup?.restoreShaMatchesBackup === true
-    && cleanup?.commitStatus === 200 && cleanup?.residualRoles === 0
-  );
-  const ok = !error
-    && batch?.rolesAdded === 500
-    && compileSample?.put?.status === 200
-    && liveP99 !== null && liveP99 < 150
-    && hasMaxSlice && effectiveMaxSliceMs > 0 && effectiveMaxSliceMs < 50
-    && generationConsistent
-    && cacheOk
-    && cleanupOk
-    && continuity.evaluated.pass;
-  record("UAT-0316-04", ok ? "PASS" : "FAIL", {
-    summary: `batchRoles=${batch?.rolesAdded ?? 0} commit=${compileSample?.put?.status} livezP99=${liveP99} maxSliceMs=${hasMaxSlice ? effectiveMaxSliceMs : "null"} liveMaxSlice=${liveMaxSliceMs} harnessMaxSlice=${harnessMaxSliceMs} genConsistent=${generationConsistent} cacheHitRate=${cacheSame?.hitRate ?? "null"} cleanup=${cleanupOk} load1Max=${hostLoadCombined.maxLoad1}/${HOST_CPU_COUNT}`,
-    hostLoadPolluted: !ok && hostLoadCombined.overBudget,
+  const generationObserved = Boolean(servingGenBefore?.generationId && servingGenAfter?.generationId
+    && Number.isInteger(lpBefore?.processGeneration) && Number.isInteger(lpAfter?.processGeneration));
+  const detail = {
+    error, batch, compile: compileSample, compileDiagnostic,
+    maxSliceMs: compileDiagnostic.maxSliceMs, guardBefore, guardAfter, guardProbe,
+    cacheHitRate: null, generationObserved,
     hostLoad,
     hostLoadEnd,
     hostLoadCombined,
-    error,
     backup: backup ? { sha256: backup.sha256, bytes: backup.bytes, hasUat0316: backup.hasUat0316 } : null,
-    batch,
-    compile: compileSample,
-    compileDiagnostic,
-    previewHarness,
-    maxSliceMs: hasMaxSlice ? effectiveMaxSliceMs : null,
-    liveMaxSliceMs,
-    harnessMaxSliceMs,
-    cacheHitRate: cacheSame?.hitRate ?? null,
-    cacheMeasurement: cacheHit,
     generation: {
       servingBefore: servingGenBefore,
       servingAfter: servingGenAfter,
@@ -1173,114 +1136,117 @@ async function case04(cookie) {
     },
     cleanup,
     continuity: continuity.evaluated,
+  };
+  if (strict) {
+    const version = report.cases["UAT-0316-R0"].versionData;
+    detail.contract = "v1.1";
+    detail.load = load;
+    detail.gitSha = version.gitSha;
+    detail.httpCases = strictHttpCases(version);
+  }
+  const result = strict ? strictPolicyVerdict(detail) : policyVerdict(detail);
+  record("UAT-0316-04", result.verdict, {
+    ...detail, ...result,
+    summary: "compile=" + result.compileVerdict + " maxSliceMs=" + detail.maxSliceMs
+      + " gaps=" + result.gaps.join(",") + " failures=" + result.failures.join(","),
   });
 }
 
+// Select exclusively the current wave's server-issued operation IDs via the
+// unique audit index. A refused GET, HTML error or stale stream cannot qualify.
+async function readDisconnects(operations, sinceMs) {
+  const script = `
+    const Database = require('/app/webui/node_modules/better-sqlite3');
+    const db = new Database('/data/lucy/.ktx-ui/audit.sqlite', { readonly: true });
+    const ids = ${JSON.stringify(operations)};
+    const stmt = db.prepare("SELECT count(*) AS n FROM access_log WHERE operation_id IN (" +
+      ids.map(() => '?').join(',') + ") AND ingress_kind='stream' AND tool='GET' AND outcome='error' " +
+      "AND error_detail='subscription_closed_before_finish' AND ts >= ?");
+    console.log(JSON.stringify(stmt.get(...ids, ${JSON.stringify(new Date(sinceMs).toISOString())})));
+    db.close();
+  `;
+  let n = null;
+  for (let i = 0; i < 10; i++) {
+    const row = dockerExecScript(script, { timeoutMs: 5_000 });
+    if (row.status !== 0) return null;
+    n = lastJsonLine(row.stdout)?.n ?? null;
+    if (n === operations.length) break;
+    await sleep(500);
+  }
+  return n;
+}
+
+function caseLogs(sinceMs) {
+  const row = docker(["logs", "--timestamps", "--since", new Date(sinceMs).toISOString(), CONTAINER], 30_000);
+  return row.status === 0 ? row.stdout + "\n" + row.stderr : null;
+}
+
 async function case05(cookie, bearer) {
-  const hostLoad = sampleHostLoad();
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
-  let accepted = 0;
-  let busy = 0;
-  let skippedBefore = 0;
-  let skippedAfter = 0;
-  let timeoutHold = { status: 0, json: null, text: "", ms: 0 };
-  let timeoutSigterm = 0;
-  let timeoutStartedAt = null;
-  let warnings = 0;
-  let sigterm = 0;
-  try {
-    // Pause the periodic background collector so the burst owns the slot.
-    await api("/api/admin/ops-step-uat/background", { method: "POST", cookie, body: { enabled: false }, timeoutMs: 20_000 });
-    const readyBefore = await waitForDiagnosticReady(cookie, 45_000);
-    skippedBefore = Number(readyBefore?.skippedInFlight ?? 0);
-    await Promise.all(Array.from({ length: 100 }, async (_, i) => {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 30);
-      try {
-        await fetch(MCP, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            accept: "application/json, text/event-stream",
-            authorization: `Bearer ${bearer}`,
-          },
-          body: JSON.stringify({ jsonrpc: "2.0", id: i + 10, method: "tools/call", params: { name: "lucy_catalog", arguments: {} } }),
-          signal: ac.signal,
-        });
-      } catch { /* disconnect is the point */ }
-      clearTimeout(timer);
+  const detail = { sinceMs, hostLoad: sampleHostLoad(), paused: false };
+  const original = await readDiagnosticState(cookie);
+  async function setBackground(enabled) {
+    const res = await api("/api/admin/ops-step-uat/background", {
+      method: "POST", cookie, body: { enabled }, timeoutMs: 20_000
+    });
+    return res.status === 200 && res.json?.ok === true &&
+      (await readDiagnosticState(cookie))?.backgroundEnabled === enabled;
+  }
+  async function trigger(holdMs) {
+    return diagnosticReply(await api("/api/admin/ops-step-uat/diagnostic", {
+      method: "POST", cookie, timeoutMs: 8_000,
+      body: { steps: ["probe_execution"], holdMs, lifecycle: "production" },
     }));
-    const diagnosticBody = { steps: ["probe_execution"], holdMs: 4_000, lifecycle: "production" };
-    const diagnosticBursts = await Promise.all(Array.from({ length: 5 }, () => api("/api/admin/ops-step-uat/diagnostic", {
-      method: "POST",
-      cookie,
-      body: diagnosticBody,
-      timeoutMs: 8_000,
-    })));
-    accepted = diagnosticBursts.filter((row) => row.status === 202).length;
-    busy = diagnosticBursts.filter((row) => row.status === 409).length;
-    // Wait for the single accepted collect to actually settle before injecting
-    // the timeout hold, otherwise the slot is still busy (409) and the
-    // SIGTERM -> 3s -> SIGKILL path is never exercised.
-    const afterBurst = await waitForDiagnosticState(
-      cookie,
-      (state) => state.inFlight !== true && Number(state.skippedInFlight ?? 0) > skippedBefore,
-      20_000
-    );
-    skippedAfter = Number(afterBurst?.skippedInFlight ?? skippedBefore);
-    // The collector enforces a 30s minimum cooldown after every attempt
-    // (success or failure); wait it out so the timeout trigger is accepted.
-    await waitForDiagnosticReady(cookie, 45_000);
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      timeoutStartedAt = Date.now();
-      timeoutHold = await api("/api/admin/ops-step-uat/diagnostic", {
-        method: "POST",
-        cookie,
-        body: { steps: ["probe_execution"], holdMs: 8_000, lifecycle: "production" },
-        timeoutMs: 8_000,
-      });
-      if (timeoutHold.status !== 409) break;
-      await waitForDiagnosticReady(cookie, 45_000);
+  }
+  async function settle(before) {
+    return waitForDiagnosticState(cookie, state => state.inFlight === false &&
+      state.backgroundEnabled === false && state.lastFinishedAt > before.lastFinishedAt, 20_000);
+  }
+  try {
+    if (typeof original?.backgroundEnabled === "boolean") {
+      detail.paused = !original.backgroundEnabled || await setBackground(false);
+      if (detail.paused) {
+        detail.streams = await exerciseStreams(init => fetch(MCP, {
+          ...init, redirect: "error", headers: { ...init.headers, authorization: "Bearer " + bearer }
+        }), readDisconnects);
+        const ready = await waitForDiagnosticReady(cookie);
+        if (ready) {
+          const startMs = Date.now();
+          const start = performance.now();
+          const replies = await Promise.all(Array.from({ length: 5 }, () => trigger(4_000)));
+          const elapsedMs = performance.now() - start;
+          const opId = replies.find(r => r.opId)?.opId;
+          const end = opId ? await settle(ready) : null;
+          const logs = caseLogs(startMs);
+          detail.burst = { replies, elapsedMs, before: ready.skippedInFlight, after: end?.skippedInFlight,
+            evidence: diagnosticWindow(logs, opId, startMs, Date.now()) };
+          // No retry: a busy slot is a first-class BLOCKED injection.
+          const idle = end && await waitForDiagnosticReady(cookie);
+          if (idle) {
+            const timeoutStart = Date.now();
+            const reply = await trigger(8_000);
+            const settled = reply.opId && await settle(idle);
+            detail.timeout = { reply, evidence: settled
+              ? diagnosticWindow(caseLogs(timeoutStart), reply.opId, timeoutStart, Date.now()) : null };
+          }
+        }
+      }
     }
-    await sleep(9_000);
-    const timeoutLogs = containerLogs(timeoutStartedAt);
-    timeoutSigterm = (timeoutLogs.match(/diagnostic-collector].*SIGTERM/g) || []).length;
-    const logs = containerLogs(sinceMs);
-    warnings = (logs.match(/MaxListenersExceededWarning/g) || []).length;
-    sigterm = (logs.match(/diagnostic-collector].*SIGTERM/g) || []).length;
   } finally {
-    try {
-      await api("/api/admin/ops-step-uat/background", { method: "POST", cookie, body: { enabled: true }, timeoutMs: 20_000 });
-    } catch { /* best-effort restore */ }
+    if (typeof original?.backgroundEnabled === "boolean") {
+      detail.restored = original.backgroundEnabled ? await setBackground(true)
+        : (await readDiagnosticState(cookie))?.backgroundEnabled === false;
+    }
   }
-  const continuity = await win.finish();
-  const singleFlight = accepted === 1 && busy >= 4;
-  const skippedSeen = skippedAfter > skippedBefore;
-  const timeoutInjected = timeoutHold.status === 202;
-  const timeoutTerminated = timeoutSigterm > 0;
-  const hardOk = warnings === 0 && singleFlight && skippedSeen && continuity.evaluated.pass;
-  let verdict = hardOk && timeoutInjected && timeoutTerminated ? "PASS" : "FAIL";
-  let blockedReason = null;
-  if (timeoutHold.status === 409) {
-    // REQ-0316 S4 calibration: a 409 timeout injection is BLOCKED, never PASS.
-    verdict = hardOk ? "BLOCKED" : "FAIL";
-    blockedReason = "timeout_injection_409";
-  }
-  record("UAT-0316-05", verdict, {
-    summary: `maxListeners=${warnings} accepted=${accepted} busy=${busy} skippedInFlight=${skippedBefore}->${skippedAfter} timeoutStatus=${timeoutHold.status} timeoutSigterm=${timeoutSigterm} sigterm=${sigterm}${blockedReason ? ` blocked=${blockedReason}` : ""}`,
-    hostLoad,
-    ...(blockedReason ? { blockedReason } : {}),
-    warnings,
-    accepted,
-    busy,
-    skippedBefore,
-    skippedAfter,
-    timeoutStatus: timeoutHold.status,
-    timeoutSigterm,
-    sigterm,
-    continuity: continuity.evaluated,
-  });
+  detail.continuity = (await win.finish()).evaluated;
+  detail.untilMs = Date.now();
+  const logs = caseLogs(sinceMs);
+  detail.warnings = logs ? (logs.match(/MaxListenersExceededWarning/g) ?? []).length : null;
+  const checked = collectorVerdict(detail);
+  record("UAT-0316-05", checked.verdict, { ...detail, ...checked,
+    summary: "serverClosed=" + detail.streams?.waves.map(r => r.serverClosed).join(",") +
+      " warnings=" + detail.warnings + " failures=" + checked.failures.join(",") + " gaps=" + checked.gaps.join(",") });
 }
 
 function mipNoRegression(baseline, candidate) {
@@ -1363,7 +1329,7 @@ async function case06(cookie, bearer, baseline) {
     qa = fallbackHealth?.json?.data?.dataQaInstructions ?? {};
     for (let i = 0; i < 10; i += 1) {
       const row = await mcpCall(fallbackToken, "tools/call", { name: "lucy_catalog", arguments: {} }, 100 + i);
-      if (row.status === 200 && !row.json?.error) businessOk += 1;
+      if (row.status === 200 && row.json?.result && !row.json.error && !row.json.result.isError) businessOk += 1;
     }
     auditAfter = await api(`/api/admin/audit?includeSummary=1&limit=5&since=${encodeURIComponent(auditSince)}`, { cookie, timeoutMs: 30_000 });
     lint = spawnSync("node", [path.resolve(here, "../lint/uat-anti-greenwash-gate.mjs")], { encoding: "utf8" });
@@ -1381,9 +1347,9 @@ async function case06(cookie, bearer, baseline) {
   const lintOk = lint.status === 0;
   const mipComparison = mipNoRegression(baseline, mipCandidate);
   const mipOk = Boolean(mipCandidate?.allOk && mipComparison?.noRegression === true);
-  const usageOk = businessDelta === null ? businessOk === 10 : businessDelta === 10;
-  const ok = fallbackOk && get404Ok && businessOk === 10 && usageOk && lintOk && mipOk && continuity?.evaluated?.pass;
-  record("UAT-0316-06", ok ? "PASS" : "FAIL", {
+  const ok = fallbackOk && get404Ok && businessOk === 10 && lintOk && mipOk && continuity?.evaluated?.pass;
+  const verdict = !ok ? "FAIL" : businessDelta === null ? "BLOCKED" : businessDelta === 10 ? "PASS" : "FAIL";
+  record("UAT-0316-06", verdict, {
     summary: `fallback=${qa.source}/${qa.length} get404=${before404}->${after404} business=${businessOk} businessDelta=${businessDelta} lint=${lint.status} mipN=${mipCandidate?.n ?? 0} mipMedian=${mipCandidate?.medianMs === null ? "null" : mipCandidate?.medianMs?.toFixed(1)} baselineMedian=${baseline?.medianMs === null || baseline?.medianMs === undefined ? "null" : baseline.medianMs.toFixed(1)} load1Max=${hostLoadCombined.maxLoad1}/${HOST_CPU_COUNT}`,
     hostLoadPolluted: !ok && hostLoadCombined.overBudget,
     hostLoad,
@@ -1442,7 +1408,7 @@ async function case07(cookie, bearer) {
     if (setup.status !== 200) {
       throw new Error(`base role create failed status=${setup.status} code=${setup.json?.error?.code ?? "unknown"} message=${(setup.json?.error?.message ?? "").slice(0, 160)}`);
     }
-    preWriteMcp = await mcpCatalogOnce(bearer);
+    preWriteMcp = await mcpQueryOnce(bearer);
     const allowAfterTable = {
       connections: ["sqlite-demo"],
       tableSelectors: [{ connection: "sqlite-demo", schema: "main", names: ["orders", "people"], row_access: "all" }],
@@ -1479,7 +1445,7 @@ async function case07(cookie, bearer) {
       tools: [...tools],
       ok: tables.has("orders") && tables.has("people") && tools.has("data_catalog_list") && tools.has("data_query_run") && tools.has("data_schema_get"),
     };
-    postWriteMcp = await mcpCatalogOnce(bearer);
+    postWriteMcp = await mcpQueryOnce(bearer);
     ktxMcpAliveAfter = await isKtxMcpProcessAlive();
     const logs = containerLogs(sinceMs);
     logsCheck = {
@@ -1549,7 +1515,8 @@ async function case07(cookie, bearer) {
 
 function summarizeDiagnosticCollectorLogs() {
   if (!CONTAINER) return null;
-  const logs = containerLogs();
+  const logs = caseLogs(Date.parse(report.startedAt));
+  if (!logs) return null;
   const closedLines = logs.split(/\r?\n/).filter((line) => line.includes("[diagnostic-collector] closed pid="));
   const parsed = closedLines.map((line) => ({
     aborted: /aborted=true/.test(line),
@@ -1572,6 +1539,15 @@ function summarizeDiagnosticCollectorLogs() {
 async function main() {
   await mkdir(OUT, { recursive: true });
   const only = new Set((process.env.LUCY_UAT_ONLY || "R0,03,01,04,05,06,07").split(",").map((s) => s.trim()).filter(Boolean));
+  if (!only.size || [...only].some(id => !["R0","01","03","04","05","06","07"].includes(id))) {
+    throw new Error("unknown/empty Day-0 selection, run SC-02 on its own stack");
+  }
+  if (process.env.LUCY_UAT_SC04 && !["v1.0", "v1.1"].includes(process.env.LUCY_UAT_SC04)) {
+    throw new Error("SC-04 expects v1.0 or v1.1");
+  }
+  if (only.has("04") && process.env.LUCY_UAT_SC04 !== "v1.0") only.add("R0");
+  if (existsSync(path.join(OUT, "report.json"))) throw new Error("fresh report path required");
+  report.stack = assertIsolatedStack({ container: CONTAINER, web: WEB, mcp: MCP });
   const session = await loginOrBootstrap();
   const bearer = process.env.LUCY_MCP_BEARER || await issueMcpToken(session.cookie);
   let baseline = null;
@@ -1579,6 +1555,7 @@ async function main() {
     const r0 = await caseR0(session.cookie, bearer);
     baseline = r0.baseline;
     if (!r0.ok) {
+      report.verdict = "FAIL";
       await writeFile(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
       process.exit(1);
     }
@@ -1587,7 +1564,7 @@ async function main() {
   // the intentional SIGSTOP stall injected in 01.
   if (only.has("03")) await case03(session.cookie, bearer);
   if (only.has("01")) await case01(session.cookie, bearer);
-  if (only.has("04")) await case04(session.cookie);
+  if (only.has("04")) await case04(session.cookie, bearer);
   if (only.has("05")) await case05(session.cookie, bearer);
   if (only.has("06")) await case06(session.cookie, bearer, baseline);
   if (only.has("07")) await case07(session.cookie, bearer);
@@ -1598,14 +1575,14 @@ async function main() {
   const verdicts = Object.values(report.cases).map((c) => c.verdict);
   const stormOk = !diagnosticCollector || diagnosticCollector.startStormDetected === false;
   report.globalChecks = { noDiagnosticCollectorStartStorm: stormOk };
-  report.verdict = verdicts.every((v) => v === "PASS") && stormOk ? "PASS" : "FAIL";
+  report.verdict = stormOk ? combinedVerdict(verdicts) : "FAIL";
   await writeFile(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({
     verdict: report.verdict,
     cases: Object.fromEntries(Object.entries(report.cases).map(([k, v]) => [k, v.verdict])),
     diagnosticCollector,
   }));
-  process.exit(report.verdict === "PASS" ? 0 : 1);
+  process.exit(report.verdict === "PASS" ? 0 : report.verdict === "BLOCKED" ? 2 : 1);
 }
 
 main().catch((err) => {

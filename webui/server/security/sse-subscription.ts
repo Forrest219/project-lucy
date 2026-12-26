@@ -1,3 +1,4 @@
+import { offResponseCleanup, onResponseCleanup } from "../proxy/response-cleanup.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { digestBody, type ReleaseLedger, type ReleaseOperationContext } from "./ledger.js";
 import { openDurableSseHandshake } from "./sse-handshake.js";
@@ -37,9 +38,9 @@ async function releaseFrame(
     // The same authorization barrier wraps the actual write synchronously.
     handoff = await new Promise<boolean>((resolve) => {
       const closed = () => resolve(false);
-      res.once("close", closed);
+      onResponseCleanup(res, closed);
       res.write(bytes, (error) => {
-        res.off("close", closed);
+        offResponseCleanup(res, closed);
         resolve(!error && !res.destroyed);
       });
     });
@@ -84,7 +85,7 @@ export async function forwardDurableSubscription(
     stopUpstream();
     if (!res.writableEnded && !res.destroyed) res.destroy();
   };
-  res.once("close", stopUpstream);
+  onResponseCleanup(res, stopUpstream);
   let delivered = false;
   try {
     for await (const raw of upstream) {
@@ -106,11 +107,11 @@ export async function forwardDurableSubscription(
     }
     if (frames.hasPartialFrame || !upstream.complete || !writable(res, input)) return;
     delivered = await new Promise<boolean>((resolve) => {
-      res.once("close", () => resolve(false));
-      res.end(() => resolve(res.writableFinished));
+      onResponseCleanup(res, (event) => resolve(event === "finish" && res.writableFinished));
+      res.end();
     });
   } finally {
-    res.off("close", stopUpstream);
+    offResponseCleanup(res, stopUpstream);
     if (!delivered) kill();
     else clearTimeout(partialTimer);
     try {

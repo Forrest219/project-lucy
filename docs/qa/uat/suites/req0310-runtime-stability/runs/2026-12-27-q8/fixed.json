@@ -1,0 +1,4276 @@
+{
+  "sha256": "5cc1811545b8a416df716f73b63411c836827bf9a3a38d44072886b3302ff75b",
+  "verdict": {
+    "verdict": "FAIL",
+    "scope": "direct-smoke",
+    "ticks": 108,
+    "count": {
+      "admin": 4,
+      "mcp": 8
+    },
+    "failures": [
+      "request_failed"
+    ],
+    "missing": [
+      "cadence"
+    ],
+    "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509"
+  },
+  "nonOk": [
+    [
+      2,
+      "readyz",
+      1802
+    ],
+    [
+      2,
+      "livez",
+      1802
+    ],
+    [
+      2,
+      "health",
+      1803
+    ]
+  ],
+  "late": [
+    [
+      4,
+      1074
+    ]
+  ],
+  "tickStart": 1798324432648,
+  "events": [
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 0,
+      "tsMs": 1798324432648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 16
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 16
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 68
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:48.313Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 697.1,
+        "heapUsedMb": 74
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 296
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 1,
+      "tsMs": 1798324433647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 15
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 13
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 15
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:53.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 759.9,
+        "heapUsedMb": 110.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 206
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 2,
+      "tsMs": 1798324434648,
+      "direct": {
+        "readyz": {
+          "status": 0,
+          "ok": false,
+          "ms": 1802
+        },
+        "livez": {
+          "status": 0,
+          "ok": false,
+          "ms": 1802
+        },
+        "health": {
+          "status": 0,
+          "ok": false,
+          "ms": 1803
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:53.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 759.9,
+        "heapUsedMb": 110.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 1815
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 3,
+      "tsMs": 1798324436465,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1248
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1251
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 1253
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:53.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 759.9,
+        "heapUsedMb": 110.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 1255
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 4,
+      "tsMs": 1798324437722,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 19
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 19
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 19
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:53.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 759.9,
+        "heapUsedMb": 110.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 186
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 5,
+      "tsMs": 1798324437910,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:53.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 759.9,
+        "heapUsedMb": 110.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 123
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 6,
+      "tsMs": 1798324438647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 12
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:58.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 943.3,
+        "heapUsedMb": 292.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 173
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 7,
+      "tsMs": 1798324439647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:58.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 943.3,
+        "heapUsedMb": 292.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 124
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 8,
+      "tsMs": 1798324440649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:58.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 943.3,
+        "heapUsedMb": 292.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 118
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 9,
+      "tsMs": 1798324441649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:58.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 943.3,
+        "heapUsedMb": 292.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 81
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 10,
+      "tsMs": 1798324442647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:33:58.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 943.3,
+        "heapUsedMb": 292.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 84
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 11,
+      "tsMs": 1798324443647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:03.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 961.1,
+        "heapUsedMb": 308.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 167
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 12,
+      "tsMs": 1798324444649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:03.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 961.1,
+        "heapUsedMb": 308.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 151
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 13,
+      "tsMs": 1798324445649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:03.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 961.1,
+        "heapUsedMb": 308.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 118
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 14,
+      "tsMs": 1798324446649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 9
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:03.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 961.1,
+        "heapUsedMb": 308.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 117
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 15,
+      "tsMs": 1798324447647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:03.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 961.1,
+        "heapUsedMb": 308.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 96
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 16,
+      "tsMs": 1798324448648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:08.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 614.6,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 113
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 17,
+      "tsMs": 1798324449649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:08.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 614.6,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 79
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 18,
+      "tsMs": 1798324450647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:08.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 614.6,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 181
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 19,
+      "tsMs": 1798324451649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:08.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 614.6,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 104
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 20,
+      "tsMs": 1798324452651,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 16
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 16
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 22
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:08.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 614.6,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 184
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 21,
+      "tsMs": 1798324453649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:13.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 617.5,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 92
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 22,
+      "tsMs": 1798324454653,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:13.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 617.5,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 160
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 23,
+      "tsMs": 1798324455650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:13.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 617.5,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 115
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 24,
+      "tsMs": 1798324456649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:13.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 617.5,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 218
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 25,
+      "tsMs": 1798324457649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:13.314Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 617.5,
+        "heapUsedMb": 304
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 78
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 26,
+      "tsMs": 1798324458649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:18.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619,
+        "heapUsedMb": 309.4
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 99
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 27,
+      "tsMs": 1798324459650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:18.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619,
+        "heapUsedMb": 309.4
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 72
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 28,
+      "tsMs": 1798324460649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:18.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619,
+        "heapUsedMb": 309.4
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 95
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 29,
+      "tsMs": 1798324461648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:18.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619,
+        "heapUsedMb": 309.4
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 73
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 30,
+      "tsMs": 1798324462648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:18.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619,
+        "heapUsedMb": 309.4
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 69
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 31,
+      "tsMs": 1798324463648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:23.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619.1,
+        "heapUsedMb": 310
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 86
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 32,
+      "tsMs": 1798324464650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:23.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619.1,
+        "heapUsedMb": 310
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 60
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 33,
+      "tsMs": 1798324465650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:23.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619.1,
+        "heapUsedMb": 310
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 63
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 34,
+      "tsMs": 1798324466647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:23.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619.1,
+        "heapUsedMb": 310
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 82
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 35,
+      "tsMs": 1798324467649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:23.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 619.1,
+        "heapUsedMb": 310
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 48
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 36,
+      "tsMs": 1798324468649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 12
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 12
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 13
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:28.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 818,
+        "heapUsedMb": 348.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 48
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 37,
+      "tsMs": 1798324469649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:28.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 818,
+        "heapUsedMb": 348.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 58
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 38,
+      "tsMs": 1798324470650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:28.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 818,
+        "heapUsedMb": 348.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 59
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 39,
+      "tsMs": 1798324471648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:28.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 818,
+        "heapUsedMb": 348.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 91
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 40,
+      "tsMs": 1798324472649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:28.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 818,
+        "heapUsedMb": 348.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 76
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 41,
+      "tsMs": 1798324473649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:33.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 839.7,
+        "heapUsedMb": 368.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 81
+    },
+    {
+      "at": 1798324474561,
+      "request": {
+        "id": "1",
+        "kind": "admin",
+        "status": 200,
+        "ok": true,
+        "ms": 123
+      }
+    },
+    {
+      "at": 1798324474565,
+      "request": {
+        "id": "2",
+        "kind": "admin",
+        "status": 200,
+        "ok": true,
+        "ms": 418
+      }
+    },
+    {
+      "at": 1798324474565,
+      "request": {
+        "id": "3",
+        "kind": "admin",
+        "status": 200,
+        "ok": true,
+        "ms": 659
+      }
+    },
+    {
+      "at": 1798324474565,
+      "request": {
+        "id": "4",
+        "kind": "admin",
+        "status": 200,
+        "ok": true,
+        "ms": 142
+      }
+    },
+    {
+      "at": 1798324474566,
+      "request": {
+        "id": "5",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 1,
+      "rows": 1,
+      "digest": "fbb5c0092159f02a41db050353e82b91f756de48e1692a3636434a6db176414d",
+      "bytes": 3579,
+      "ms": 9551,
+      "admin": 4,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 42,
+      "tsMs": 1798324474649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:33.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 839.7,
+        "heapUsedMb": 368.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 51
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 43,
+      "tsMs": 1798324475647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:33.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 839.7,
+        "heapUsedMb": 368.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 56
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 44,
+      "tsMs": 1798324476649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:33.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 839.7,
+        "heapUsedMb": 368.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 56
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 45,
+      "tsMs": 1798324477648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:33.315Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 839.7,
+        "heapUsedMb": 368.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 64
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 46,
+      "tsMs": 1798324478649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:38.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1071.3,
+        "heapUsedMb": 417.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 92
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 47,
+      "tsMs": 1798324479649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:38.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1071.3,
+        "heapUsedMb": 417.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 83
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 48,
+      "tsMs": 1798324480648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:38.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1071.3,
+        "heapUsedMb": 417.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 54
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 49,
+      "tsMs": 1798324481648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:38.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1071.3,
+        "heapUsedMb": 417.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 62
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 50,
+      "tsMs": 1798324482649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:38.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1071.3,
+        "heapUsedMb": 417.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 82
+    },
+    {
+      "at": 1798324483421,
+      "request": {
+        "id": "6",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 2,
+      "rows": 714,
+      "digest": "07ec4c4b7c47c0863793693cbb43e2df27037220c6552db5c00563c3b058139d",
+      "bytes": 101111,
+      "ms": 8853,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 51,
+      "tsMs": 1798324483650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:43.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1282.1,
+        "heapUsedMb": 422.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 49
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 52,
+      "tsMs": 1798324484649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:43.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1282.1,
+        "heapUsedMb": 422.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 59
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 53,
+      "tsMs": 1798324485648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:43.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1282.1,
+        "heapUsedMb": 422.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 83
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 54,
+      "tsMs": 1798324486649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:43.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1282.1,
+        "heapUsedMb": 422.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 67
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 55,
+      "tsMs": 1798324487647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:43.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1282.1,
+        "heapUsedMb": 422.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 72
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 56,
+      "tsMs": 1798324488649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 17
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 17
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 16
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:48.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1406.9,
+        "heapUsedMb": 468.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 107
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 57,
+      "tsMs": 1798324489649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:48.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1406.9,
+        "heapUsedMb": 468.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 59
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 58,
+      "tsMs": 1798324490649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:48.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1406.9,
+        "heapUsedMb": 468.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 82
+    },
+    {
+      "at": 1798324491599,
+      "request": {
+        "id": "7",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 3,
+      "rows": 874,
+      "digest": "5fa30247886f2e3a07af3641c042be10f42da43c2357516f925f4c90db1f0a8f",
+      "bytes": 132117,
+      "ms": 8177,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 59,
+      "tsMs": 1798324491649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 9
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 9
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:48.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1406.9,
+        "heapUsedMb": 468.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 57
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 60,
+      "tsMs": 1798324492649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:48.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1406.9,
+        "heapUsedMb": 468.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 73
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 61,
+      "tsMs": 1798324493648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:53.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1419.9,
+        "heapUsedMb": 140.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 53
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 62,
+      "tsMs": 1798324494649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:53.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1419.9,
+        "heapUsedMb": 140.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 65
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 63,
+      "tsMs": 1798324495649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:53.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1419.9,
+        "heapUsedMb": 140.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 62
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 64,
+      "tsMs": 1798324496649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:53.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1419.9,
+        "heapUsedMb": 140.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 74
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 65,
+      "tsMs": 1798324497648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:53.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1419.9,
+        "heapUsedMb": 140.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 53
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 66,
+      "tsMs": 1798324498649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:58.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1651.4,
+        "heapUsedMb": 149.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 64
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 67,
+      "tsMs": 1798324499648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:58.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1651.4,
+        "heapUsedMb": 149.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 101
+    },
+    {
+      "at": 1798324500160,
+      "request": {
+        "id": "8",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 4,
+      "rows": 959,
+      "digest": "b3daaa46e1971f6693106031353f0a0f2848d2b45989381b14fa0f3bcd71d55a",
+      "bytes": 154907,
+      "ms": 8558,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 68,
+      "tsMs": 1798324500649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:58.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1651.4,
+        "heapUsedMb": 149.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 102
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 69,
+      "tsMs": 1798324501649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:58.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1651.4,
+        "heapUsedMb": 149.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 87
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 70,
+      "tsMs": 1798324502649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:34:58.320Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1651.4,
+        "heapUsedMb": 149.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 161
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 71,
+      "tsMs": 1798324503649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 24
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 24
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 24
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:03.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1646.4,
+        "heapUsedMb": 103.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 80
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 72,
+      "tsMs": 1798324504647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:03.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1646.4,
+        "heapUsedMb": 103.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 68
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 73,
+      "tsMs": 1798324505649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:03.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1646.4,
+        "heapUsedMb": 103.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 81
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 74,
+      "tsMs": 1798324506649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:03.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1646.4,
+        "heapUsedMb": 103.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 60
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 75,
+      "tsMs": 1798324507649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:03.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1646.4,
+        "heapUsedMb": 103.1
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 71
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 76,
+      "tsMs": 1798324508650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:08.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1655,
+        "heapUsedMb": 147.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 53
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 77,
+      "tsMs": 1798324509649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:08.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1655,
+        "heapUsedMb": 147.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 63
+    },
+    {
+      "at": 1798324510455,
+      "request": {
+        "id": "9",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 5,
+      "rows": 955,
+      "digest": "a3c0479e07c6343e52edc2c2faecc1b474fb2702a390429737ef9eb0a893e9e1",
+      "bytes": 164781,
+      "ms": 10294,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 78,
+      "tsMs": 1798324510649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:08.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1655,
+        "heapUsedMb": 147.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 54
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 79,
+      "tsMs": 1798324511649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:08.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1655,
+        "heapUsedMb": 147.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 91
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 80,
+      "tsMs": 1798324512649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:08.319Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1655,
+        "heapUsedMb": 147.5
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 66
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 81,
+      "tsMs": 1798324513649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:13.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1640.2,
+        "heapUsedMb": 126.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 80
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 82,
+      "tsMs": 1798324514649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:13.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1640.2,
+        "heapUsedMb": 126.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 68
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 83,
+      "tsMs": 1798324515649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:13.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1640.2,
+        "heapUsedMb": 126.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 62
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 84,
+      "tsMs": 1798324516649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:13.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1640.2,
+        "heapUsedMb": 126.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 67
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 85,
+      "tsMs": 1798324517649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:13.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1640.2,
+        "heapUsedMb": 126.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 57
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 86,
+      "tsMs": 1798324518649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:18.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1621.2,
+        "heapUsedMb": 140.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 60
+    },
+    {
+      "at": 1798324518793,
+      "request": {
+        "id": "10",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 6,
+      "rows": 707,
+      "digest": "a8d96c43fd66a061d193a7d45564ca457d3fe1bfe8965ae1383d4b166ec8480c",
+      "bytes": 130973,
+      "ms": 8336,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 87,
+      "tsMs": 1798324519649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 7
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 14
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:18.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1621.2,
+        "heapUsedMb": 140.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 49
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 88,
+      "tsMs": 1798324520648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:18.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1621.2,
+        "heapUsedMb": 140.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 45
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 89,
+      "tsMs": 1798324521648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:18.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1621.2,
+        "heapUsedMb": 140.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 45
+    },
+    {
+      "at": 1798324522200,
+      "request": {
+        "id": "11",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 7,
+      "rows": 18,
+      "digest": "c28c4349f6e053efe2f9dc4d23c1cc978051e5a7d9aa5b1426fbfde7fcc84412",
+      "bytes": 4219,
+      "ms": 3407,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 90,
+      "tsMs": 1798324522649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:18.321Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1621.2,
+        "heapUsedMb": 140.2
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 43
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 91,
+      "tsMs": 1798324523648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:23.322Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1619.5,
+        "heapUsedMb": 162.9
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 53
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 92,
+      "tsMs": 1798324524650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:23.322Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1619.5,
+        "heapUsedMb": 162.9
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 58
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 93,
+      "tsMs": 1798324525649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:23.322Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1619.5,
+        "heapUsedMb": 162.9
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 52
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 94,
+      "tsMs": 1798324526648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:23.322Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1619.5,
+        "heapUsedMb": 162.9
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 53
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 95,
+      "tsMs": 1798324527648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:23.322Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1619.5,
+        "heapUsedMb": 162.9
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 52
+    },
+    {
+      "at": 1798324528565,
+      "request": {
+        "id": "12",
+        "kind": "mcp",
+        "status": 200,
+        "ok": true
+      }
+    },
+    {
+      "round": 0,
+      "position": 8,
+      "rows": 201,
+      "digest": "39826e73cf13737b7a472c95d58700e2b66e49cc7a48381fcadd3e75a74aceca",
+      "bytes": 43065,
+      "ms": 6365,
+      "admin": 0,
+      "streams": 3
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 96,
+      "tsMs": 1798324528649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:28.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1626.3,
+        "heapUsedMb": 177
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 38
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 97,
+      "tsMs": 1798324529649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:28.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1626.3,
+        "heapUsedMb": 177
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 73
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 98,
+      "tsMs": 1798324530649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:28.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1626.3,
+        "heapUsedMb": 177
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 54
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 99,
+      "tsMs": 1798324531650,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 5
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:28.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1626.3,
+        "heapUsedMb": 177
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 83
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 100,
+      "tsMs": 1798324532648,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:28.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1626.3,
+        "heapUsedMb": 177
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 51
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 101,
+      "tsMs": 1798324533649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:33.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1206.4,
+        "heapUsedMb": 90.6
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 56
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 102,
+      "tsMs": 1798324534649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:33.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1206.4,
+        "heapUsedMb": 90.6
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 60
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 103,
+      "tsMs": 1798324535647,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 1
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:33.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1206.4,
+        "heapUsedMb": 90.6
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 86
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 104,
+      "tsMs": 1798324536649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 9
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:33.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1206.4,
+        "heapUsedMb": 90.6
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 49
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 105,
+      "tsMs": 1798324537649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:33.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 1206.4,
+        "heapUsedMb": 90.6
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 66
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 106,
+      "tsMs": 1798324538649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:38.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 467.5,
+        "heapUsedMb": 90.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 56
+    },
+    {
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509",
+      "tick": 107,
+      "tsMs": 1798324539649,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 2
+        }
+      },
+      "heartbeat": {
+        "pid": 335,
+        "batch": "1798324410-2-19065",
+        "generation": 1,
+        "startedAt": "2026-12-26T22:33:32.207Z",
+        "updatedAt": "2026-12-26T22:35:38.323Z",
+        "cleanExit": false,
+        "processRunId": "e2ef1342-4305-4380-a961-e6096f2b6b84",
+        "rssMb": 467.5,
+        "heapUsedMb": 90.3
+      },
+      "newUncleanExits": 0,
+      "oomKills": 0,
+      "requests": [],
+      "sampleMs": 47
+    },
+    {
+      "verdict": "FAIL",
+      "scope": "direct-smoke",
+      "ticks": 108,
+      "count": {
+        "admin": 4,
+        "mcp": 8
+      },
+      "failures": [
+        "request_failed"
+      ],
+      "missing": [
+        "cadence"
+      ],
+      "runId": "lucy-rs0310-q8-519ea2bd-fb35-4210-a209-1b9582701509"
+    }
+  ],
+  "causal": {
+    "count": 3,
+    "kinds": {
+      "policy_compile": 1,
+      "event_loop_stall": 1,
+      "process_exit": 1
+    },
+    "stalls": [
+      {
+        "offsetMs": -14417,
+        "kind": "policy_compile",
+        "timingsMs": {
+          "compileMs": 30
+        }
+      },
+      {
+        "offsetMs": 5067,
+        "kind": "event_loop_stall",
+        "stallMs": 3059,
+        "suppressedCount": 0
+      }
+    ]
+  },
+  "commit": "3b84382cab06fc3bdbfdb039f67ddeb93633c038",
+  "imageId": "sha256:f2c70e9f229eed08f37d266601568945845264ccd97086cc302a925aea094457",
+  "sampling": false,
+  "queryStartOffsetMs": 32367
+}

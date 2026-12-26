@@ -1,0 +1,46 @@
+{
+  "fromMs": 1798328285516,
+  "toMs": 1798328289678,
+  "before": {
+    "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+    "pid": 300,
+    "generation": 1,
+    "startedAt": "2026-12-26T23:36:42.803Z",
+    "updatedAt": "2026-12-26T23:38:03.555Z",
+    "cleanExit": false,
+    "batch": "1798328201-2-5433"
+  },
+  "after": {
+    "processRunId": "24dc1878-b9fa-4b23-96fc-2851c24aa112",
+    "pid": 4261,
+    "generation": 2,
+    "startedAt": "2026-12-26T23:38:08.134Z",
+    "updatedAt": "2026-12-26T23:38:08.973Z",
+    "cleanExit": false,
+    "batch": "1798328201-2-5433"
+  },
+  "containerPidBefore": "884036",
+  "containerPidAfter": "884036",
+  "sameContainer": true,
+  "result": {
+    "verdict": "FAIL",
+    "scope": "dual-path",
+    "ticks": 2,
+    "count": {
+      "admin": 0,
+      "mcp": 0
+    },
+    "failures": [
+      "generation_changed"
+    ],
+    "missing": [
+      "newUncleanExits",
+      "oomKills",
+      "response",
+      "requests",
+      "cadence",
+      "admin",
+      "mcp"
+    ]
+  }
+}

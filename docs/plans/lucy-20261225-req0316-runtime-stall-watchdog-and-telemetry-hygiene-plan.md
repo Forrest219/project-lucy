@@ -4,9 +4,9 @@
 | --- | --- |
 | 文档类型 | 实施计划 Plan（运行时稳定性止血） |
 | 稳定 ID | `REQ-0316` |
-| 版本 | `v1.0` |
-| 阶段 | S5 |
-| 状态 | S5｜v1.0 功能合同已收口（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 UAT PASS：Day-0 与第二梯队 15 分钟混部压测全绿；≠ 可上线） |
+| 版本 | `v1.1` |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜v1.1 严格路径实压发生非预期换代，候选 7b77db53f。[委托人拆分决策](../reviews/2026-12-27-req0316-split-and-0310-handoff.md) · [v1.0 返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 授权边界 | 已获终稿确权（S2）与运行代码开发授权（S3，2026-12-25 委托人明示）。授权范围仅限本 Spec 闭口层级与配对 Plan：Watchdog 止血、主线程防阻塞、监听器清理、Prompt 兜底与遥测口径；不实施 REQ-0319／REQ-0318。发布取证／上线另需授权；UAT 须按测试台约定执行 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0316 Spec](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) |
@@ -14,15 +14,15 @@
 | 验收 | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) + 单元测试与故障注入回归（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`） |
 | 目标版本 | `v0.44.3`（P0 紧急止血） |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) |
-| 更新日期 | 2026-12-26 |
+| 历史收口（已撤回） | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) |
+| 更新日期 | 2026-12-27 |
 
 ## 目标
 
 面向 `v0.44.3` 紧急止血补丁，交付 6 项可独立验证、零 WebUI 表面变更的运行时修复：
 1. 修复 `scripts/runtime/docker-entrypoint.sh:1357-1367` 中 `budget denied` 仍调用 `lucy_stop_webui_for_replace` 杀进程不拉起的致命状态机缺陷，并严格保持 `REQ-0317` 进程连续性黑盒契约。
 2. 消除 `webui/server/trace/evidence.ts:958, 1003, 1267` 主线程同步 `dbstat` 全扫与大事务删除阻塞，并收敛 `auto_vacuum=INCREMENTAL` 迁移告警。
-3. 为 `webui/server/proxy/ambiguity-catalog-share.ts` / `mcp-proxy.ts:8896, 13206` 的 `resolveAmbiguityCatalogForGuard` 补齐同代发布证明的 `verifyManagedContentFence` 校验复用，并将 `webui/server/proxy/acl.ts` 的 `policy_compile` 切片让出收紧至 `16ms`。
+3. 保障 `resolveAmbiguityCatalogForGuard` 缺证严格读取与 `policy_compile` 的 `16ms` 让出预算。可信证明与缓存复用独立跟踪至 [REQ-0327](../backlog/entries/REQ-0327-catalog-fence-proof-and-reuse.md)。
 4. 通过 `onResponseCleanup` 统一注册器修复 `mcp-proxy.ts` 12+ 处 `ServerResponse` `close` 监听器泄漏（消除 `MaxListenersExceededWarning`），并为 `webui/server/runtime/diagnostic-collector.ts:138-144` 增加单飞收敛与 `SIGTERM → 3s → SIGKILL` 优雅超时阶梯。
 5. 为 `mcp-proxy.ts:4091-4129` 的 `loadDataQaInstructions()` 增加版本化内建兜底模板（`source=builtin_fallback`）与可观测计数。
 6. 将无会话 `GET /mcp 404` 探活/失活重连响应从 `webui/server/proxy/usage-classification.ts:255-299` 的 `defaultUsageConditionSql()` 业务用量统计中剥离，并保留独立 `mcp_get_404_total` 计数。
@@ -32,7 +32,7 @@
 1. 本 Spec 套件已完成 S2 终稿确权（见[终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md)），并取得委托人针对 `REQ-0316` 的明示 **S3 开发授权**。
 2. 确认目标基线分支基于 `origin/main`（`0.44.2`），且工作区无未归档脏改动干扰回归测试。
 3. 协同确认 `REQ-0317`（`ed58e5f6`，UAT 防 503 洗绿与进程连续性硬门禁）进展：本条所有新增 UAT 脚本须零违规通过 `npm run lint:uat-anti-greenwash` 并接入 `process-continuity-gate` / `stability-sentinel --mode=gate`。
-4. 环境档位准备：遵循 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，Day-0 采用隔离 Docker `lean`（2C/2Gi 限额）+ 自建小批量 50k trace / 500 条行级策略夹具，严禁无故抬档至 `target-10k`。
+4. 环境档位准备：遵循 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，Day-0 采用隔离 Docker `lean`（2C/4Gi 限额）+ 自建小批量 50k trace / 500 条行级策略夹具，严禁无故抬档至 `target-10k`。
 
 ## 浏览器验证
 
@@ -48,7 +48,7 @@
 ### Phase 2：事件循环主线程防阻塞（G-02 & G-03）
 - 重构 `webui/server/trace/evidence.ts`：移除热路径 `dbstat`（L958）同步查询，改为 `PRAGMA`/增量字节估算；将 `selectPurgeCandidates()`（L1003）与删除改造为带索引分页（`<= 200`）+ `setImmediate` 分片让出 + 单轮 `150ms` 时间预算。
 - 收敛 `auto_vacuum != 2` 日志刷屏（24h 节流告警）并实现受控启动期迁移开关（默认 `< 512 MiB` 或显式开关）。
-- 在 `webui/server/proxy/ambiguity-catalog-share.ts` 与 `mcp-proxy.ts:8896, 13206` 为 `resolveAmbiguityCatalogForGuard` 接入同代发布证明的 `verifyManagedContentFence` 校验复用（遵守 `REQ-0173` 无 TTL/mtime 纪律）；将 `webui/server/proxy/acl.ts` 的 `policy_compile` 让出片收紧至 `16ms` 并增加 `maxSliceMs` 因果诊断字段与 generation 校验。
+- 复核普通及恢复后真实代理入口的严格校验、变代、撤权零外发与合法恢复。保留 500 条策略的实栈编译诊断、代次核对和严格负载时间线。按 16ms 预算让出并验收最长切片与探活。仅在运行代码、镜像和适用条件一致时沿用未变项实测，逐项重判。
 
 ### Phase 3：资源泄漏、兜底模板与遥测口径（G-04, G-05, G-06）
 - 引入 `onResponseCleanup(res, fn)`（`WeakMap<ServerResponse, Set<CleanupFn>>`）统一响应清理注册器，收敛 `mcp-proxy.ts` 分散的 12+ 处 `res.once/on("close", ...)` 绑定。
@@ -59,7 +59,7 @@
 ## 验收
 
 1. **自动化单测与集成测试**：全部既有测试通过，且新增 Watchdog 状态机测试、`trace/evidence` 分片压测、`ServerResponse` 监听器计数测试（100 并发 SSE 连接监听器数量恒为 `1`）、`dataQaInstructions` 缺失回退测试、`usage-classification.test.ts` 回归单测全部通过。
-2. **第一梯队 Day-0（隔离 Docker `lean` 2C/2Gi 栈）**：5–10 分钟快验 [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) 核心用例 `UAT-0316-R0` + `UAT-0316-01`–`06`（含纯 MCP `mip local` 局部对照），全程挂接 `REQ-0317` `process-continuity-gate`。
+2. **第一梯队 Day-0（隔离 Docker `lean` 2C/4Gi 栈）**：5–10 分钟快验 [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) 核心用例 `UAT-0316-R0` + `UAT-0316-01`–`07`（含纯 MCP `mip local` 局部对照），全程挂接 `REQ-0317` `process-continuity-gate`。
 3. **第二梯队 2C 受限容器混部压测**：在 `cpus=2` 限额下并发执行 trace 清理、策略编译与 50 路 MCP 请求持续 15 分钟，挂接 `stability-sentinel --mode=gate`，满足 `MaxListenersExceededWarning = 0`、`/api/internal/liveness-progress` P99 `< 150ms`、`budget denied` 杀进程次数 `= 0`、`processRunId` 恒定。
 
 ## 完成定义

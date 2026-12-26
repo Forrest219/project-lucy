@@ -1,0 +1,10 @@
+{
+  "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+  "commit": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+  "imageDigest": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+  "productVersion": "0.44.2",
+  "seconds": 20,
+  "admin": 1,
+  "mcp": 1,
+  "expectedErrors": []
+}

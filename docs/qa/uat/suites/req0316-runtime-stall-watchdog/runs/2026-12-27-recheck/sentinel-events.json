@@ -1,0 +1,2074 @@
+[
+  {
+    "ts": "2026-12-26T22:48:12.333Z",
+    "tick": 0,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325292407
+    },
+    "livez": {
+      "status": 200,
+      "ms": 22
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 7,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 7
+    },
+    "login": {
+      "status": 200,
+      "ms": 49,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 22.184,
+      "maxMs": 30.9
+    }
+  },
+  {
+    "ts": "2026-12-26T22:48:27.412Z",
+    "tick": 1,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325307424
+    },
+    "livez": {
+      "status": 200,
+      "ms": 5
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 5
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 87.359,
+      "maxMs": 172.36
+    }
+  },
+  {
+    "ts": "2026-12-26T22:48:42.430Z",
+    "tick": 2,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325322776
+    },
+    "livez": {
+      "status": 200,
+      "ms": 142
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 142,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 145
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 84.345,
+      "maxMs": 172.36
+    }
+  },
+  {
+    "ts": "2026-12-26T22:48:57.877Z",
+    "tick": 3,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325337879
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 86.245,
+      "maxMs": 176.423
+    }
+  },
+  {
+    "ts": "2026-12-26T22:49:12.881Z",
+    "tick": 4,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325352934
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {
+      "status": 200,
+      "ms": 47,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 86.245,
+      "maxMs": 176.423
+    }
+  },
+  {
+    "ts": "2026-12-26T22:49:27.940Z",
+    "tick": 5,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325367948
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 86.245,
+      "maxMs": 176.423
+    }
+  },
+  {
+    "ts": "2026-12-26T22:49:42.952Z",
+    "tick": 6,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325382956
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 86.245,
+      "maxMs": 176.423
+    }
+  },
+  {
+    "ts": "2026-12-26T22:49:57.963Z",
+    "tick": 7,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325397973
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 5,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 5
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 47.415,
+      "maxMs": 91.554
+    }
+  },
+  {
+    "ts": "2026-12-26T22:50:12.979Z",
+    "tick": 8,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325413022
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 9
+    },
+    "login": {
+      "status": 200,
+      "ms": 33,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 47.415,
+      "maxMs": 91.554
+    }
+  },
+  {
+    "ts": "2026-12-26T22:50:28.032Z",
+    "tick": 9,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325428040
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 47.415,
+      "maxMs": 91.554
+    }
+  },
+  {
+    "ts": "2026-12-26T22:50:43.045Z",
+    "tick": 10,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325443093
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 21
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 47.415,
+      "maxMs": 91.554
+    }
+  },
+  {
+    "ts": "2026-12-26T22:50:58.173Z",
+    "tick": 11,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325458180
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 29.393,
+      "maxMs": 43.09
+    }
+  },
+  {
+    "ts": "2026-12-26T22:51:13.185Z",
+    "tick": 12,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325473292
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {
+      "status": 200,
+      "ms": 53,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 29.524,
+      "maxMs": 43.09
+    }
+  },
+  {
+    "ts": "2026-12-26T22:51:28.345Z",
+    "tick": 13,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325488352
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 29.59,
+      "maxMs": 46.334
+    }
+  },
+  {
+    "ts": "2026-12-26T22:51:43.356Z",
+    "tick": 14,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325503392
+    },
+    "livez": {
+      "status": 200,
+      "ms": 13
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 13,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 13
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 29.59,
+      "maxMs": 46.334
+    }
+  },
+  {
+    "ts": "2026-12-26T22:51:58.402Z",
+    "tick": 15,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325518419
+    },
+    "livez": {
+      "status": 200,
+      "ms": 9
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 9,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 12
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 29.196,
+      "maxMs": 46.334
+    }
+  },
+  {
+    "ts": "2026-12-26T22:52:13.425Z",
+    "tick": 16,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325533511
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {
+      "status": 200,
+      "ms": 82,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 29.196,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:52:28.534Z",
+    "tick": 17,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325548540
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.391,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:52:43.546Z",
+    "tick": 18,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325563549
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.834,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:52:58.562Z",
+    "tick": 19,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325578574
+    },
+    "livez": {
+      "status": 200,
+      "ms": 6
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 6,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 9
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.834,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:53:13.577Z",
+    "tick": 20,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325593620
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {
+      "status": 200,
+      "ms": 40,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 32.834,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:53:28.646Z",
+    "tick": 21,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325608656
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.834,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:53:43.660Z",
+    "tick": 22,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325623690
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.834,
+      "maxMs": 58.72
+    }
+  },
+  {
+    "ts": "2026-12-26T22:53:58.707Z",
+    "tick": 23,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325638712
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.326,
+      "maxMs": 127.271
+    }
+  },
+  {
+    "ts": "2026-12-26T22:54:13.724Z",
+    "tick": 24,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325653770
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {
+      "status": 200,
+      "ms": 42,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 32.326,
+      "maxMs": 127.271
+    }
+  },
+  {
+    "ts": "2026-12-26T22:54:28.790Z",
+    "tick": 25,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325668802
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.258,
+      "maxMs": 288.358
+    }
+  },
+  {
+    "ts": "2026-12-26T22:54:43.835Z",
+    "tick": 26,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325683851
+    },
+    "livez": {
+      "status": 200,
+      "ms": 11
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 11,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 12
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.258,
+      "maxMs": 320.602
+    }
+  },
+  {
+    "ts": "2026-12-26T22:54:58.878Z",
+    "tick": 27,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325698900
+    },
+    "livez": {
+      "status": 200,
+      "ms": 12
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 13,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 16
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.258,
+      "maxMs": 320.602
+    }
+  },
+  {
+    "ts": "2026-12-26T22:55:13.905Z",
+    "tick": 28,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325713945
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {
+      "status": 200,
+      "ms": 37,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 38.83,
+      "maxMs": 320.602
+    }
+  },
+  {
+    "ts": "2026-12-26T22:55:28.987Z",
+    "tick": 29,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325729000
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 37.421,
+      "maxMs": 320.602
+    }
+  },
+  {
+    "ts": "2026-12-26T22:55:44.006Z",
+    "tick": 30,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325744021
+    },
+    "livez": {
+      "status": 200,
+      "ms": 8
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 7,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 10
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.258,
+      "maxMs": 320.602
+    }
+  },
+  {
+    "ts": "2026-12-26T22:55:59.062Z",
+    "tick": 31,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325759066
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 34.734,
+      "maxMs": 274.465
+    }
+  },
+  {
+    "ts": "2026-12-26T22:56:14.071Z",
+    "tick": 32,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325774180
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 6,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 9
+    },
+    "login": {
+      "status": 200,
+      "ms": 97,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 34.734,
+      "maxMs": 274.465
+    }
+  },
+  {
+    "ts": "2026-12-26T22:56:29.213Z",
+    "tick": 33,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325789223
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 34.734,
+      "maxMs": 274.465
+    }
+  },
+  {
+    "ts": "2026-12-26T22:56:44.229Z",
+    "tick": 34,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325804263
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.127,
+      "maxMs": 274.465
+    }
+  },
+  {
+    "ts": "2026-12-26T22:56:59.291Z",
+    "tick": 35,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325819301
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 6
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.127,
+      "maxMs": 107.741
+    }
+  },
+  {
+    "ts": "2026-12-26T22:57:14.305Z",
+    "tick": 36,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325834380
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {
+      "status": 200,
+      "ms": 70,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 35.127,
+      "maxMs": 107.741
+    }
+  },
+  {
+    "ts": "2026-12-26T22:57:29.417Z",
+    "tick": 37,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325849423
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.127,
+      "maxMs": 192.807
+    }
+  },
+  {
+    "ts": "2026-12-26T22:57:44.427Z",
+    "tick": 38,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325864439
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.127,
+      "maxMs": 192.807
+    }
+  },
+  {
+    "ts": "2026-12-26T22:57:59.470Z",
+    "tick": 39,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325879473
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 34.832,
+      "maxMs": 192.807
+    }
+  },
+  {
+    "ts": "2026-12-26T22:58:14.473Z",
+    "tick": 40,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325894577
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 14
+    },
+    "login": {
+      "status": 200,
+      "ms": 87,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 34.308,
+      "maxMs": 192.807
+    }
+  },
+  {
+    "ts": "2026-12-26T22:58:29.600Z",
+    "tick": 41,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325909607
+    },
+    "livez": {
+      "status": 200,
+      "ms": 5
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 5,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 6
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 33.44,
+      "maxMs": 192.807
+    }
+  },
+  {
+    "ts": "2026-12-26T22:58:44.610Z",
+    "tick": 42,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325924615
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 33.309,
+      "maxMs": 192.807
+    }
+  },
+  {
+    "ts": "2026-12-26T22:58:59.644Z",
+    "tick": 43,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325939658
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.555,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T22:59:14.662Z",
+    "tick": 44,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325954702
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {
+      "status": 200,
+      "ms": 37,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 32.555,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T22:59:29.740Z",
+    "tick": 45,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325969744
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.555,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T22:59:44.747Z",
+    "tick": 46,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325984751
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 32.555,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T22:59:59.777Z",
+    "tick": 47,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798325999780
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 30.654,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T23:00:14.784Z",
+    "tick": 48,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326014826
+    },
+    "livez": {
+      "status": 200,
+      "ms": 1
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 1
+    },
+    "login": {
+      "status": 200,
+      "ms": 40,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 30.654,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T23:00:29.850Z",
+    "tick": 49,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326029863
+    },
+    "livez": {
+      "status": 200,
+      "ms": 9
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 8,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 9
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 30.654,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T23:00:44.868Z",
+    "tick": 50,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326044890
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 3,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 3
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 31.31,
+      "maxMs": 53.51
+    }
+  },
+  {
+    "ts": "2026-12-26T23:01:00.076Z",
+    "tick": 51,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326060124
+    },
+    "livez": {
+      "status": 200,
+      "ms": 26
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 29,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 31
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 37.454,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:01:15.133Z",
+    "tick": 52,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326075173
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {
+      "status": 200,
+      "ms": 36,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 41.615,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:01:30.211Z",
+    "tick": 53,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326090221
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 5
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 38.207,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:01:45.224Z",
+    "tick": 54,
+    "level": "ok",
+    "flags": [],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326105228
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.815,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:02:00.255Z",
+    "tick": 55,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326120269
+    },
+    "livez": {
+      "status": 200,
+      "ms": 4
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 34.865,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:02:15.276Z",
+    "tick": 56,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326135333
+    },
+    "livez": {
+      "status": 200,
+      "ms": 9
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 8,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 10
+    },
+    "login": {
+      "status": 200,
+      "ms": 45,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 34.865,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:02:30.389Z",
+    "tick": 57,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326150425
+    },
+    "livez": {
+      "status": 200,
+      "ms": 3
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 4,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 4
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 34.865,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:02:45.430Z",
+    "tick": 58,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326165435
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 2,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 34.865,
+      "maxMs": 124.912
+    }
+  },
+  {
+    "ts": "2026-12-26T23:03:00.473Z",
+    "tick": 59,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326180477
+    },
+    "livez": {
+      "status": 200,
+      "ms": 2
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 1,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 2
+    },
+    "login": {},
+    "eventLoop": {
+      "p99Ms": 35.226,
+      "maxMs": 53.182
+    }
+  },
+  {
+    "ts": "2026-12-26T23:03:15.482Z",
+    "tick": 60,
+    "level": "warn",
+    "flags": [
+      "status_degraded"
+    ],
+    "runtime": {
+      "processRunId": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExitDetectedAt": null,
+      "summaryStatus": 200,
+      "causalStatus": 200,
+      "serverNowMs": 1798326195589
+    },
+    "livez": {
+      "status": 200,
+      "ms": 6
+    },
+    "readyz": {
+      "status": 200,
+      "ms": 7,
+      "ok": true
+    },
+    "health": {
+      "status": 200,
+      "ms": 7
+    },
+    "login": {
+      "status": 200,
+      "ms": 85,
+      "ok": true
+    },
+    "eventLoop": {
+      "p99Ms": 37.814,
+      "maxMs": 87.949
+    }
+  }
+]

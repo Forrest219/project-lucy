@@ -1,0 +1,25 @@
+[
+  "2026-12-26T23:30:12.807539797Z [lucy] webui-replace: upstream_changed generation=1",
+  "2026-12-26T23:34:10.865313881Z [lucy] webui-replace: upstream_changed generation=1",
+  {
+    "tsMs": 1798328078398,
+    "pid": 10219,
+    "durationMs": 5633.346371000003,
+    "error": "SQLite read process exited before returning a result (code 0, signal null)."
+  },
+  {
+    "tsMs": 1798328114998,
+    "pid": 10219,
+    "durationMs": 10260.793573999996,
+    "error": "SQLite read process exited before returning a result (code 0, signal null)."
+  },
+  {
+    "tsMs": 1798328115020,
+    "pid": 10219,
+    "durationMs": 10314.257165999996,
+    "error": "SQLite read process exited before returning a result (code 0, signal null)."
+  },
+  "2026-12-26T23:35:24.755351359Z [lucy] webui-replace: TERM pid=336",
+  "2026-12-26T23:35:27.934170490Z [lucy] webui-exit: pid=336 generation=000000001 status=0 action=confirmed_stall parentSignal=TERM",
+  "2026-12-26T23:35:27.953454569Z [lucy] webui-replace: started pid=13824 generation=2 reason=confirmed_stall"
+]

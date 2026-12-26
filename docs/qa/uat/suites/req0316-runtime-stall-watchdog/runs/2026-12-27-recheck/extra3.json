@@ -1,0 +1,15 @@
+{
+  "timing": {
+    "pid": 12832,
+    "term": 1798325112989,
+    "lastNoTerm": 1798325112981,
+    "lastPending": 1798325115981,
+    "end": 1798325115989
+  },
+  "killLog": [
+    "[diagnostic-collector] closed pid=12832 aborted=true code=null signal=SIGKILL",
+    "[diagnostic-collector] escalate pid=12832 signal=SIGKILL"
+  ],
+  "restored": 200,
+  "live": 200
+}

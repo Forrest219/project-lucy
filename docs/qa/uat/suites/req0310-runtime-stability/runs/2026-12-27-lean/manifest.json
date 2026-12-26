@@ -1,0 +1,187 @@
+[
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/access.exit",
+    "bytes": 2,
+    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/access.jsonl",
+    "bytes": 1786,
+    "sha256": "e13315e9f9f60550d515b7a5ee82d0a20975d0877bde67193e6794be742011af"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/beforeloss.json",
+    "bytes": 2177,
+    "sha256": "0a3afed7d776f1512f448356472f9ec2527bfbc804d018e33d61913276047eeb"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/boundaries.json",
+    "bytes": 1278,
+    "sha256": "18e6f753c1d6ed1baecf2d8fca0a70e9270c8961b06defc31d6b4c06511e09b8"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/chain.log",
+    "bytes": 922,
+    "sha256": "032cc9327a6063eac55c3852454efe0667375dbd8638574d54026d3e4eae6009"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/cleanup.json",
+    "bytes": 88,
+    "sha256": "124c0a228cd5d7f2c77ce9c2a32050bb2f5f92eccfd7910c37570b1a10e0beeb"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/deadline-preflight.txt",
+    "bytes": 330,
+    "sha256": "4b66649654e547042d67e75970dc67457f6ed006ed70492468da360cd5360959"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/deadline.log",
+    "bytes": 733,
+    "sha256": "f8c6453af7270a0784e0f50070ed25eef96fee254fe46bbb4a2c646ea3e817a6"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/end-fixture.txt",
+    "bytes": 109,
+    "sha256": "b335a6610738cb14abc84d1afe9de514e223494ed2229699280925661dc5a0a2"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/exploratory.json",
+    "bytes": 7996,
+    "sha256": "94f7b9e05f1507da6ba2930e87b80416a2d70300f8aba9cdc883bd8cc6bf0ca4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/fault-preflight.txt",
+    "bytes": 327,
+    "sha256": "be91b4e8f3f777ee61e7b7dcab416a4d8570c1f4a35587710378b3cd89118a1b"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/fault-version.json",
+    "bytes": 80,
+    "sha256": "166525886176f58dfe9fe48c9cd602e1e758e284b21c40d215e791d3d68c2ce4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/fault1.json",
+    "bytes": 379,
+    "sha256": "ce7ef156c042d8e76ef1e55f7b8004c96b2d753332dbb971be269f02e94626b8"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/fault2.json",
+    "bytes": 1293,
+    "sha256": "10b69c9fa3550fe9bde8d7e45874fa7bcb9b9dc88d40983f4067eb93b1fbd99c"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/fault3.json",
+    "bytes": 1853,
+    "sha256": "2da6d13841526bb76b0466e2225a4267a1e14602df74a64406d2913b1383a4c5"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/fault4.json",
+    "bytes": 2168,
+    "sha256": "27642a105b045dfa143c5fd48ba90d35a62d8a5cb238fb68a397b8ee19ae9354"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/full-cgroup.txt",
+    "bytes": 22,
+    "sha256": "87d116a8db6d7dd9f8e4bd1480ac94564786d5316028f381505d7c47583ec70f"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/gen2.json",
+    "bytes": 806,
+    "sha256": "0ffdbefeaf0629eed6854a43cf2ace797e4c2ae204a63e20d08b16957dcdc8f9"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/gen3.json",
+    "bytes": 1366,
+    "sha256": "e02d8296617d49c6294540eb80e593e71f70a9cef1610be445149ac12bca9277"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/held.json",
+    "bytes": 2177,
+    "sha256": "973ac8acbb9393fda288161d10080ed27c57e23346281b348417b4babbdba3d1"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/loss-state.txt",
+    "bytes": 10,
+    "sha256": "e8d9fa00c8a54f63e6946f6ebf8ae0daa8f3caf19707591d7695c5c89cfd9596"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/loss.json",
+    "bytes": 2177,
+    "sha256": "cada6635c156fb7ec842d4f0c5a3a5c69c93b53a1c0e5b8d009940e997a0d3e7"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/low-cgroup.txt",
+    "bytes": 22,
+    "sha256": "87d116a8db6d7dd9f8e4bd1480ac94564786d5316028f381505d7c47583ec70f"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/negative.json",
+    "bytes": 879,
+    "sha256": "5d8256f5691091ebd70f68a1c9ef3dcbd5d04db59475d43f28d53a5f3aca84c4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/plan.json",
+    "bytes": 2768,
+    "sha256": "5295424031ed6303f6415cef9be5b084e72443d78004cb6103a15022e81f5422"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/recovered.json",
+    "bytes": 2177,
+    "sha256": "aa0a190c85e3c2af81458a9d678419a52d990c687c819f4e8f269bdd9afc60ab"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/replace-version.json",
+    "bytes": 80,
+    "sha256": "166525886176f58dfe9fe48c9cd602e1e758e284b21c40d215e791d3d68c2ce4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/restart-version.json",
+    "bytes": 80,
+    "sha256": "166525886176f58dfe9fe48c9cd602e1e758e284b21c40d215e791d3d68c2ce4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/restart.json",
+    "bytes": 2176,
+    "sha256": "5a63e07544e95db22b2fa91d16de91a182c743e7cae3317a8ffbff41b81ca1c4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/stop.json",
+    "bytes": 1654,
+    "sha256": "95f39fa11061f9b06e48b00c8731874125763b4966f941d4ba9d3ee0799208f4"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/unclean.json",
+    "bytes": 963,
+    "sha256": "6372723e9df9784784a586866eff4b1bc9663909ce04a1a590c2a402d82b8a4b"
+  },
+  {
+    "path": "docs/qa/uat/suites/req0310-runtime-stability/runs/2026-12-27-lean/verdict.json",
+    "bytes": 180,
+    "sha256": "daec6ca47417ce97eaf50a6943fde0e175e884b3b81d1a49059f90eeddedf8bd"
+  },
+  {
+    "path": "scripts/uat/req0310-lean-boundaries.mjs",
+    "bytes": 3943,
+    "sha256": "dae8230fc2649dc0e29a9383346e91d6430c2b467e294ca22d3a6467927a8385"
+  },
+  {
+    "path": "scripts/uat/req0310-lean-inject.cjs",
+    "bytes": 1032,
+    "sha256": "25df6881eb7f6b25736347c9ffe4b97793f58a40fe0f4eaea07278a74377fc4e"
+  },
+  {
+    "path": "scripts/uat/req0310-lean-probe.mjs",
+    "bytes": 6779,
+    "sha256": "923e7854d23a52e5aa2885f21156e0ecafc650c8a2fb9c23a2d2770ed814faeb"
+  },
+  {
+    "path": "scripts/uat/req0310-lean-snapshot.cjs",
+    "bytes": 1247,
+    "sha256": "69a78f3c49c0549f50602149b2d933a559b8a772a0f8a2e7f357b9f25a987654"
+  },
+  {
+    "path": "scripts/uat/req0310-lean-verify.mjs",
+    "bytes": 4882,
+    "sha256": "a3fc61ba3ee7fe694d3dcd4c2f7d8360cc08ccaabc60536272e7f2e352bf1803"
+  }
+]

@@ -1,3 +1,4 @@
+import { offResponseCleanup, onResponseCleanup } from "../proxy/response-cleanup.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ClientRequest, ServerResponse } from "node:http";
 import { getProcessLifecyclePhase, tryAdmitBusinessWork } from "./process-drain.js";
@@ -48,13 +49,13 @@ export function waitForTableReload(res: ServerResponse): Promise<void> | undefin
   return new Promise<void>((resolve) => {
     const done = () => {
       clearTimeout(timer);
-      res.off("close", done);
+      offResponseCleanup(res, done);
       waitingPosts.delete(done);
       resolve();
     };
     const timer = setTimeout(done, ms);
     waitingPosts.add(done);
-    res.once("close", done);
+    onResponseCleanup(res, done);
   });
 }
 
@@ -177,13 +178,7 @@ export function admitMcpProcessWork(res: ServerResponse) {
   rpcSettles.add(settled);
   admitted.ticket.registerSettle(() => settled);
   const responseSettled = new Promise<void>((resolve) => {
-    const done = () => {
-      res.off("finish", done);
-      res.off("close", done);
-      resolve();
-    };
-    res.once("finish", done);
-    res.once("close", done);
+    onResponseCleanup(res, () => resolve());
   });
   return {
     ok: true as const,

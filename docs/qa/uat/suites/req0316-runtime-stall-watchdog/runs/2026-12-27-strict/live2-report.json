@@ -1,0 +1,1330 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "startedAt": "2026-12-26T23:38:07.798Z",
+  "web": "http://127.0.0.1:19436",
+  "mcp": "http://127.0.0.1:19437/mcp",
+  "container": "lucy-uat-req0316-strict1227-b-lucy-1",
+  "hostLoadInitial": {
+    "load1": 9.25,
+    "load5": 18.04,
+    "load15": 16.73,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-26T23:38:07.799Z"
+  },
+  "cases": {
+    "UAT-0316-R0": {
+      "verdict": "PASS",
+      "summary": "livez=200 readyz=200 mcpN=5 medianMs=20.9 p95Ms=43.2 runId=7ca9e0e8-f11c-43c4-98eb-146ece36f190 load1=9.25/10",
+      "hostLoad": {
+        "load1": 9.25,
+        "load5": 18.04,
+        "load15": 16.73,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T23:38:07.965Z"
+      },
+      "livez": 200,
+      "readyz": 200,
+      "version": 200,
+      "versionData": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "healthStatus": "ok",
+      "eventLoopAtR0": {
+        "p99Ms": 23.806,
+        "maxMs": 201.589,
+        "windowSeconds": 60
+      },
+      "mcpInitMs": 59.794917,
+      "mcpBaseline": {
+        "n": 5,
+        "okCount": 5,
+        "allOk": true,
+        "minMs": 12.642750000000035,
+        "medianMs": 20.88975000000005,
+        "p95Ms": 43.18995799999993,
+        "maxMs": 43.18995799999993,
+        "samplesMs": [
+          23.45558299999999,
+          12.642750000000035,
+          17.437667000000033,
+          20.88975000000005,
+          43.18995799999993
+        ],
+        "attempts": [
+          {
+            "ok": true,
+            "ms": 23.45558299999999,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 12.642750000000035,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 17.437667000000033,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 20.88975000000005,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 43.18995799999993,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          }
+        ]
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+          "processRunIdAfter": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798328287974
+        }
+      }
+    },
+    "UAT-0316-04": {
+      "verdict": "PASS",
+      "error": null,
+      "batch": {
+        "rolesAdded": 500,
+        "userAdded": 1,
+        "bytes": 271298,
+        "sha256": "1de0b1009d5c71f5252267cff3d329b26a017021b4f2e669cb37b320afad26bb"
+      },
+      "compile": {
+        "put": {
+          "status": 200,
+          "ms": 1800.404584,
+          "ok": true,
+          "written": true,
+          "policyRuntimeAck": true,
+          "policyVersion": "4dbb644fa79b7e4e8d7eae8255a617540d18287c789d00675f1253c85848b869",
+          "verdict": "PASS"
+        },
+        "compileStartedAt": 1798328289212,
+        "compileFinishedAt": 1798328291012,
+        "sampleCount": 54,
+        "okCount": 54,
+        "p99Ms": 9.695999999999913,
+        "maxMs": 9.695999999999913,
+        "samples": [
+          {
+            "atMs": 1798328289212,
+            "status": 200,
+            "ms": 1.989334000000099
+          },
+          {
+            "atMs": 1798328289256,
+            "status": 200,
+            "ms": 1.8641249999998308
+          },
+          {
+            "atMs": 1798328289299,
+            "status": 200,
+            "ms": 1.3809170000001814
+          },
+          {
+            "atMs": 1798328289341,
+            "status": 200,
+            "ms": 1.3099999999999454
+          },
+          {
+            "atMs": 1798328289384,
+            "status": 200,
+            "ms": 1.6384579999999005
+          },
+          {
+            "atMs": 1798328289426,
+            "status": 200,
+            "ms": 1.6054999999998927
+          },
+          {
+            "atMs": 1798328289470,
+            "status": 200,
+            "ms": 1.5765829999998004
+          },
+          {
+            "atMs": 1798328289514,
+            "status": 200,
+            "ms": 1.094957999999906
+          },
+          {
+            "atMs": 1798328289557,
+            "status": 200,
+            "ms": 9.695999999999913
+          },
+          {
+            "atMs": 1798328289608,
+            "status": 200,
+            "ms": 0.9207499999999982
+          },
+          {
+            "atMs": 1798328289651,
+            "status": 200,
+            "ms": 1.1047499999999673
+          },
+          {
+            "atMs": 1798328289693,
+            "status": 200,
+            "ms": 1.2720420000000559
+          },
+          {
+            "atMs": 1798328289735,
+            "status": 200,
+            "ms": 1.0823749999999563
+          },
+          {
+            "atMs": 1798328289778,
+            "status": 200,
+            "ms": 1.1295000000000073
+          },
+          {
+            "atMs": 1798328289821,
+            "status": 200,
+            "ms": 1.090167000000065
+          },
+          {
+            "atMs": 1798328289864,
+            "status": 200,
+            "ms": 0.896708000000217
+          },
+          {
+            "atMs": 1798328289907,
+            "status": 200,
+            "ms": 2.006040999999641
+          },
+          {
+            "atMs": 1798328289951,
+            "status": 200,
+            "ms": 1.1920420000001286
+          },
+          {
+            "atMs": 1798328289994,
+            "status": 200,
+            "ms": 1.4180830000000242
+          },
+          {
+            "atMs": 1798328290037,
+            "status": 200,
+            "ms": 1.045082999999977
+          },
+          {
+            "atMs": 1798328290080,
+            "status": 200,
+            "ms": 1.1903330000000096
+          },
+          {
+            "atMs": 1798328290124,
+            "status": 200,
+            "ms": 1.0572919999999613
+          },
+          {
+            "atMs": 1798328290167,
+            "status": 200,
+            "ms": 1.3079580000003261
+          },
+          {
+            "atMs": 1798328290209,
+            "status": 200,
+            "ms": 2.0370410000000447
+          },
+          {
+            "atMs": 1798328290253,
+            "status": 200,
+            "ms": 1.5577499999999418
+          },
+          {
+            "atMs": 1798328290296,
+            "status": 200,
+            "ms": 1.1502080000000205
+          },
+          {
+            "atMs": 1798328290340,
+            "status": 200,
+            "ms": 1.3288330000000315
+          },
+          {
+            "atMs": 1798328290382,
+            "status": 200,
+            "ms": 0.9606669999998303
+          },
+          {
+            "atMs": 1798328290425,
+            "status": 200,
+            "ms": 0.8569159999997282
+          },
+          {
+            "atMs": 1798328290468,
+            "status": 200,
+            "ms": 0.9619589999997515
+          },
+          {
+            "atMs": 1798328290511,
+            "status": 200,
+            "ms": 0.9472920000002887
+          },
+          {
+            "atMs": 1798328290554,
+            "status": 200,
+            "ms": 0.8091250000002219
+          },
+          {
+            "atMs": 1798328290597,
+            "status": 200,
+            "ms": 0.848540999999841
+          },
+          {
+            "atMs": 1798328290639,
+            "status": 200,
+            "ms": 0.9912500000000364
+          },
+          {
+            "atMs": 1798328290682,
+            "status": 200,
+            "ms": 0.8017909999998665
+          },
+          {
+            "atMs": 1798328290723,
+            "status": 200,
+            "ms": 0.8387910000001284
+          },
+          {
+            "atMs": 1798328290765,
+            "status": 200,
+            "ms": 0.9265829999999369
+          },
+          {
+            "atMs": 1798328290807,
+            "status": 200,
+            "ms": 1.3942080000001624
+          },
+          {
+            "atMs": 1798328290851,
+            "status": 200,
+            "ms": 2.9880410000000666
+          },
+          {
+            "atMs": 1798328290896,
+            "status": 200,
+            "ms": 1.0290829999999005
+          },
+          {
+            "atMs": 1798328290939,
+            "status": 200,
+            "ms": 1.70575000000008
+          },
+          {
+            "atMs": 1798328290983,
+            "status": 200,
+            "ms": 1.007959000000028
+          },
+          {
+            "atMs": 1798328291025,
+            "status": 200,
+            "ms": 0.7909579999995913
+          },
+          {
+            "atMs": 1798328291067,
+            "status": 200,
+            "ms": 0.8186660000001211
+          },
+          {
+            "atMs": 1798328291109,
+            "status": 200,
+            "ms": 1.035874999999578
+          },
+          {
+            "atMs": 1798328291152,
+            "status": 200,
+            "ms": 0.9651659999999538
+          },
+          {
+            "atMs": 1798328291195,
+            "status": 200,
+            "ms": 0.9306250000004184
+          },
+          {
+            "atMs": 1798328291237,
+            "status": 200,
+            "ms": 1.2473340000001372
+          },
+          {
+            "atMs": 1798328291279,
+            "status": 200,
+            "ms": 1.293500000000222
+          },
+          {
+            "atMs": 1798328291322,
+            "status": 200,
+            "ms": 1.584374999999909
+          },
+          {
+            "atMs": 1798328291365,
+            "status": 200,
+            "ms": 1.560917000000245
+          },
+          {
+            "atMs": 1798328291408,
+            "status": 200,
+            "ms": 1.4652499999997417
+          },
+          {
+            "atMs": 1798328291452,
+            "status": 200,
+            "ms": 1.8031250000003638
+          },
+          {
+            "atMs": 1798328291494,
+            "status": 200,
+            "ms": 2.259458999999879
+          }
+        ]
+      },
+      "compileDiagnostic": {
+        "entries": 1,
+        "rows": [
+          {
+            "tsMs": 1798328289568,
+            "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+            "policyVersion": "4dbb644fa79b7e4e8d7eae8255a617540d18287c789d00675f1253c85848b869",
+            "origin": "commitEffectivePolicy",
+            "compileGeneration": 5,
+            "rowPolicyCount": 501,
+            "maxSliceMs": 8.1
+          }
+        ],
+        "sinceMs": 1798328289212,
+        "untilMs": 1798328291012,
+        "processRunId": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+        "policyVersion": "4dbb644fa79b7e4e8d7eae8255a617540d18287c789d00675f1253c85848b869",
+        "previousVersion": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+        "maxSliceMs": 8.1,
+        "complete": true,
+        "status": 200,
+        "currentGeneration": 5
+      },
+      "maxSliceMs": 8.1,
+      "guardBefore": {
+        "buildsStarted": 0,
+        "buildsCompleted": 0,
+        "completedHits": 0,
+        "joinsWaited": 0,
+        "drops": 0,
+        "cancelledWaits": 0,
+        "strictFallbacks": 0,
+        "verifierAvailable": false
+      },
+      "guardAfter": {
+        "buildsStarted": 0,
+        "buildsCompleted": 0,
+        "completedHits": 0,
+        "joinsWaited": 0,
+        "drops": 0,
+        "cancelledWaits": 0,
+        "strictFallbacks": 1,
+        "verifierAvailable": false
+      },
+      "guardProbe": {
+        "ok": true,
+        "ms": 1918.8834590000001,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "cacheHitRate": null,
+      "generationObserved": true,
+      "hostLoad": {
+        "load1": 9.25,
+        "load5": 18.04,
+        "load15": 16.73,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T23:38:08.580Z"
+      },
+      "hostLoadEnd": {
+        "load1": 8.42,
+        "load5": 17.12,
+        "load15": 16.44,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T23:38:33.954Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 9.25,
+          "load5": 18.04,
+          "load15": 16.73,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T23:38:08.580Z"
+        },
+        "end": {
+          "load1": 8.42,
+          "load5": 17.12,
+          "load15": 16.44,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T23:38:33.954Z"
+        },
+        "maxLoad1": 9.25,
+        "cpuCount": 10,
+        "overBudget": false
+      },
+      "backup": {
+        "sha256": "f274c36406862b832a176818759b798ae1c0299528f6ce821bfe9d4ec8005dce",
+        "bytes": 5658,
+        "hasUat0316": false
+      },
+      "generation": {
+        "servingBefore": {
+          "generationId": "gen-idx_20261226_233728_323_75919ebd",
+          "upstreamExecutionGenerationId": "gen-idx_20261226_233728_323_75919ebd",
+          "activatedAt": "2026-12-26T23:37:28.338Z",
+          "admissionMode": "OPEN",
+          "expectedSetRequired": false,
+          "semanticDefinitionDigest": "sha256:3709e9bb34b93f48a6b30a314ff24376a49c33a13b98e63bc92563535de39b74",
+          "indexConsumptionDigest": "sha256:3305967fa0a856b3c9b7804a8642e8ad0aec6a0bc223a5626cac3f1fa35d5905",
+          "ledgers": {}
+        },
+        "servingAfter": {
+          "generationId": "gen-idx_20261226_233728_323_75919ebd",
+          "upstreamExecutionGenerationId": "gen-idx_20261226_233728_323_75919ebd",
+          "activatedAt": "2026-12-26T23:37:28.338Z",
+          "admissionMode": "OPEN",
+          "expectedSetRequired": false,
+          "semanticDefinitionDigest": "sha256:3709e9bb34b93f48a6b30a314ff24376a49c33a13b98e63bc92563535de39b74",
+          "indexConsumptionDigest": "sha256:3305967fa0a856b3c9b7804a8642e8ad0aec6a0bc223a5626cac3f1fa35d5905",
+          "ledgers": {}
+        },
+        "processGenerationBefore": 1,
+        "processGenerationAfter": 1,
+        "policyVersionBefore": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+        "policyVersionAfter": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+        "consistent": true
+      },
+      "cleanup": {
+        "restored": {
+          "sha256": "f274c36406862b832a176818759b798ae1c0299528f6ce821bfe9d4ec8005dce",
+          "bytes": 5658,
+          "uat0316RoleLines": 0,
+          "hasUat0316": false
+        },
+        "restoreShaMatchesBackup": true,
+        "commitStatus": 200,
+        "commitAttempts": [
+          {
+            "status": 200,
+            "ms": 1505.8506669999988,
+            "ok": true,
+            "written": true,
+            "policyRuntimeAck": true,
+            "policyVersion": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+            "verdict": "PASS"
+          }
+        ],
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "dc09d098c6ff4295b136a631064d467d78be4d26d010e755d16f9114ee82f3bb",
+        "policyVersionRestored": true
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+          "processRunIdAfter": "7ca9e0e8-f11c-43c4-98eb-146ece36f190",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798328288582
+        }
+      },
+      "contract": "v1.1",
+      "load": {
+        "sinceMs": 1798328293794,
+        "untilMs": 1798328312238,
+        "requests": [
+          {
+            "worker": 0,
+            "round": 0,
+            "sentMs": 0.04679199999918637,
+            "ok": true,
+            "ms": 2162.0562090000003,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 0,
+            "sentMs": 0.39770899999984977,
+            "ok": true,
+            "ms": 2184.1173329999992,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 0,
+            "sentMs": 0.5397089999996751,
+            "ok": true,
+            "ms": 2186.2578330000006,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 0,
+            "sentMs": 0.18133399999987887,
+            "ok": true,
+            "ms": 2189.098041,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 0,
+            "sentMs": 0.2562919999991209,
+            "ok": true,
+            "ms": 2191.9030409999996,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 0,
+            "sentMs": 0.6084589999991294,
+            "ok": true,
+            "ms": 2191.846875000001,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 1,
+            "sentMs": 2162.1322499999997,
+            "ok": true,
+            "ms": 1889.2412919999997,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 1,
+            "sentMs": 2189.295458999999,
+            "ok": true,
+            "ms": 1948.5288330000003,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 1,
+            "sentMs": 2184.6160839999993,
+            "ok": true,
+            "ms": 1975.9382080000014,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 1,
+            "sentMs": 2192.1722919999993,
+            "ok": true,
+            "ms": 1972.9835000000003,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 1,
+            "sentMs": 2186.812416999999,
+            "ok": true,
+            "ms": 2001.8123339999984,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 1,
+            "sentMs": 2192.463416999999,
+            "ok": true,
+            "ms": 2017.2524169999997,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 2,
+            "sentMs": 4137.859624999999,
+            "ok": true,
+            "ms": 1918.4949159999996,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 2,
+            "sentMs": 4165.182708999999,
+            "ok": true,
+            "ms": 1994.869166999999,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 2,
+            "sentMs": 4160.674499999999,
+            "ok": true,
+            "ms": 2007.8559999999998,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 2,
+            "sentMs": 4209.738292,
+            "ok": true,
+            "ms": 1979.5397080000002,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 2,
+            "sentMs": 4051.410958999999,
+            "ok": true,
+            "ms": 2150.576832999999,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 2,
+            "sentMs": 4188.643209,
+            "ok": true,
+            "ms": 2074.497083,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 3,
+            "sentMs": 6160.080375,
+            "ok": true,
+            "ms": 2399.841541,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 3,
+            "sentMs": 6056.4455419999995,
+            "ok": true,
+            "ms": 2516.8378749999993,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 3,
+            "sentMs": 6202.007416999999,
+            "ok": true,
+            "ms": 2483.958417,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 3,
+            "sentMs": 6189.291292,
+            "ok": true,
+            "ms": 2499.6489580000016,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 3,
+            "sentMs": 6168.547709,
+            "ok": true,
+            "ms": 2524.988165999999,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 3,
+            "sentMs": 6263.153375,
+            "ok": true,
+            "ms": 2479.3917920000004,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 4,
+            "sentMs": 8693.615791999999,
+            "ok": true,
+            "ms": 2264.3209579999984,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 4,
+            "sentMs": 8685.9815,
+            "ok": true,
+            "ms": 2357.042625,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 4,
+            "sentMs": 8573.303,
+            "ok": true,
+            "ms": 2472.4506249999995,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 4,
+            "sentMs": 8742.55775,
+            "ok": true,
+            "ms": 2321.2280840000003,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 4,
+            "sentMs": 8559.998916999999,
+            "ok": true,
+            "ms": 2516.736375000002,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 4,
+            "sentMs": 8688.955875,
+            "ok": true,
+            "ms": 2442.244708,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 5,
+            "sentMs": 10958.004625,
+            "ok": true,
+            "ms": 2287.162666999997,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 5,
+            "sentMs": 11045.769584,
+            "ok": true,
+            "ms": 2314.1998749999984,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 5,
+            "sentMs": 11043.034459,
+            "ok": true,
+            "ms": 2418.7452080000003,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 5,
+            "sentMs": 11063.795250000001,
+            "ok": true,
+            "ms": 2494.721375000001,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 5,
+            "sentMs": 11131.216333999999,
+            "ok": true,
+            "ms": 2515.280541,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 5,
+            "sentMs": 11076.7525,
+            "ok": true,
+            "ms": 2600.688833,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 6,
+            "sentMs": 13245.379458999998,
+            "ok": true,
+            "ms": 2909.9890830000004,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 6,
+            "sentMs": 13359.986749999998,
+            "ok": true,
+            "ms": 2896.371959,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 6,
+            "sentMs": 13677.452833999998,
+            "ok": true,
+            "ms": 2590.0815829999992,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 6,
+            "sentMs": 13558.534167,
+            "ok": true,
+            "ms": 2715.4134169999998,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 6,
+            "sentMs": 13461.827374999999,
+            "ok": true,
+            "ms": 2839.846916999999,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 6,
+            "sentMs": 13646.515249999999,
+            "ok": true,
+            "ms": 2656.627292000001,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 4,
+            "round": 7,
+            "sentMs": 16273.958292000001,
+            "ok": true,
+            "ms": 2070.829750000001,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 2,
+            "round": 7,
+            "sentMs": 16267.548208999999,
+            "ok": true,
+            "ms": 2095.9055829999998,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 1,
+            "round": 7,
+            "sentMs": 16256.368874999998,
+            "ok": true,
+            "ms": 2180.2090000000026,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 5,
+            "round": 7,
+            "sentMs": 16303.150416999999,
+            "ok": true,
+            "ms": 2135.2069169999995,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 0,
+            "round": 7,
+            "sentMs": 16301.683791999998,
+            "ok": true,
+            "ms": 2140.3693329999987,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          },
+          {
+            "worker": 3,
+            "round": 7,
+            "sentMs": 16155.385250000001,
+            "ok": true,
+            "ms": 2288.362916000002,
+            "status": 200,
+            "isError": false,
+            "rowCount": 1,
+            "errorCode": null
+          }
+        ],
+        "before": {
+          "buildsStarted": 0,
+          "buildsCompleted": 0,
+          "completedHits": 0,
+          "joinsWaited": 0,
+          "drops": 0,
+          "cancelledWaits": 0,
+          "strictFallbacks": 1,
+          "verifierAvailable": false
+        },
+        "after": {
+          "buildsStarted": 0,
+          "buildsCompleted": 0,
+          "completedHits": 0,
+          "joinsWaited": 0,
+          "drops": 0,
+          "cancelledWaits": 0,
+          "strictFallbacks": 49,
+          "verifierAvailable": false
+        },
+        "policyBefore": "4dbb644fa79b7e4e8d7eae8255a617540d18287c789d00675f1253c85848b869",
+        "policyAfter": "4dbb644fa79b7e4e8d7eae8255a617540d18287c789d00675f1253c85848b869"
+      },
+      "gitSha": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+      "httpCases": {
+        "gitSha": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+        "treeMatches": true,
+        "exitCode": 0,
+        "success": true,
+        "rows": [
+          {
+            "mode": "lucy_query",
+            "status": "passed",
+            "ms": 5620.348290999999
+          },
+          {
+            "mode": "lucy_read_source",
+            "status": "passed",
+            "ms": 355.76316700000007
+          },
+          {
+            "mode": "lucy_explain_query",
+            "status": "passed",
+            "ms": 408.1000840000006
+          },
+          {
+            "mode": "revoke",
+            "status": "passed",
+            "ms": 360.439625
+          },
+          {
+            "mode": "term",
+            "status": "passed",
+            "ms": 270.2789159999993
+          },
+          {
+            "mode": "disconnect",
+            "status": "passed",
+            "ms": 296.1190000000006
+          },
+          {
+            "mode": "term-revalidate",
+            "status": "passed",
+            "ms": 390.5672079999995
+          },
+          {
+            "mode": "disconnect-before-dispatch",
+            "status": "passed",
+            "ms": 356.56879200000094
+          },
+          {
+            "mode": "term-before-dispatch",
+            "status": "passed",
+            "ms": 215.7478749999991
+          },
+          {
+            "mode": "catalog-refresh",
+            "status": "passed",
+            "ms": 239.17575000000033
+          },
+          {
+            "mode": "catalog-unreadable",
+            "status": "passed",
+            "ms": 287.4262920000001
+          }
+        ],
+        "direct": {
+          "status": "passed",
+          "sentMs": [
+            2.6338749999995343,
+            10.27008399999977,
+            21.86933399999907,
+            30.18920900000012,
+            42.03308399999878,
+            51.716583999999784,
+            61.373459000000366,
+            71.87441699999908,
+            81.91499999999905,
+            92.28737499999988,
+            102.37737500000003,
+            112.44170899999881,
+            122.85079199999927,
+            131.52441699999872,
+            141.5131249999995,
+            151.6642499999998,
+            161.9969999999994,
+            170.7290840000005,
+            187.45087500000045,
+            191.38004199999887,
+            202.4422089999989,
+            211.35483399999976,
+            220.9771669999991,
+            231.31825000000026,
+            242.49562499999956,
+            251.58279199999924,
+            261.95979199999965,
+            271.10533399999986,
+            282.1389170000002,
+            291.1650840000002,
+            303.104041999999,
+            310.8775000000005,
+            322.0200420000001,
+            331.13620900000024,
+            341.9133750000001,
+            352.6163749999996,
+            362.6967919999988,
+            371.77529200000026,
+            382.39508399999977,
+            392.52920900000026,
+            400.4443339999998,
+            410.60345899999993,
+            421.73133400000006,
+            431.52920900000026,
+            442.33591700000034,
+            452.73504200000025,
+            461.89666699999907,
+            470.86504199999945,
+            481.264541999999,
+            492.25224999999955,
+            502.50504199999887,
+            510.8431669999991,
+            521.2175420000003,
+            534.5178749999995,
+            542.0848750000005,
+            552.7259999999987,
+            561.3783339999991,
+            571.2842499999988,
+            583.1772920000003,
+            591.9298749999998,
+            602.5474589999994,
+            611.921542,
+            622.2857499999991,
+            633.8437919999997,
+            642.0825000000004,
+            652.2676670000001,
+            662.9974170000005,
+            672.5163339999999,
+            683.0769170000003,
+            693.1955839999991,
+            701.7420000000002,
+            712.8898749999989,
+            722.0915839999998,
+            732.9654169999994,
+            741.9397919999992,
+            752.7055839999994,
+            762.1643339999991,
+            774.0773339999996,
+            781.4200419999997,
+            792.7622919999994,
+            803.2007089999988,
+            813.8802500000002,
+            822.0739999999987,
+            833.0577919999996,
+            841.521999999999,
+            851.9401669999988,
+            863.1456669999989,
+            872.116958999999,
+            881.9986669999998,
+            892.1983749999999,
+            904.1178749999999,
+            912.9674169999998,
+            922.5236669999995,
+            932.9442920000001,
+            943.2205839999988,
+            953.0688339999997,
+            961.9524590000001,
+            973.4847090000003,
+            983.6526670000003,
+            992.5191670000004
+          ],
+          "elapsedMs": 993.7949169999993
+        }
+      },
+      "compileVerdict": "PASS",
+      "cacheRequirement": "REQ-0327",
+      "failures": [],
+      "gaps": [],
+      "summary": "compile=PASS maxSliceMs=8.1 gaps= failures="
+    }
+  },
+  "stack": {
+    "project": "lucy-uat-req0316-strict1227-b",
+    "image": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+    "volume": "lucy-uat-req0316-strict1227-b_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "diagnosticCollector": {
+    "closedTotal": 1,
+    "succeeded": 1,
+    "aborted": 0,
+    "sigterm": 0,
+    "sigkillEscalations": 0,
+    "startStormDetected": false
+  },
+  "hostLoadFinal": {
+    "load1": 13.47,
+    "load5": 17.87,
+    "load15": 16.72,
+    "cpuCount": 10,
+    "overBudget": true,
+    "sampledAt": "2026-12-26T23:38:45.917Z"
+  },
+  "finishedAt": "2026-12-26T23:38:45.917Z",
+  "globalChecks": {
+    "noDiagnosticCollectorStartStorm": true
+  },
+  "verdict": "PASS"
+}

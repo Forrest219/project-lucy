@@ -5,9 +5,9 @@
 | 文档类型 | 功能合同 Spec（运行时稳定性止血） |
 | 稳定 ID | `REQ-0316` |
 | 台账号 | 无 |
-| 版本 | `v1.0` |
-| 阶段 | S5 |
-| 状态 | S5｜v1.0 功能合同已收口（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 UAT PASS：Day-0 `UAT-0316-R0`＋`01`–`07` 与第二梯队 15 分钟混部压测全绿；纯 MCP `mip local` 局部对照无回退；≠ 可上线） |
+| 版本 | `v1.1` |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜v1.1 严格路径实压发生非预期换代，候选 7b77db53f。[委托人拆分决策](../reviews/2026-12-27-req0316-split-and-0310-handoff.md) · [v1.0 返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 优先级 | P0（目标版本 `v0.44.3` 紧急止血） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0316](../backlog/entries/REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md) |
@@ -15,8 +15,8 @@
 | 关联 UAT | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [REQ-0316/0319/0318 S2 独立终审与 REQ-0317 协同评审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) · [2026-12-26 跑次报告](../qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/report.md) |
-| 更新日期 | 2026-12-26 |
+| 历史收口（已撤回） | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) · [2026-12-26 跑次报告](../qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/report.md) |
+| 更新日期 | 2026-12-27 |
 
 ## 闭口层级
 
@@ -75,10 +75,10 @@
 3. **离线/启动期 `auto_vacuum=INCREMENTAL` 安全迁移**：
    - 运行期间若检测到 `PRAGMA auto_vacuum != 2`，不再反复刷屏输出 `purge skips incremental_vacuum`（仅启动期或每 24h 告警一次并暴露只读诊断字段）；提供受控启动期/维护窗口迁移开关（默认仅当数据库体积 `< 512 MiB` 或显式开启维护迁移开关时在 WebUI 监听前执行一次 `PRAGMA auto_vacuum = INCREMENTAL; VACUUM;`），迁移失败时回退只读告警而不阻塞服务启动。
 
-### 3. `resolveAmbiguityCatalogForGuard` 缓存与 `policy_compile` 细粒度让出（G-03）
+### 3. `resolveAmbiguityCatalogForGuard` 严格校验与 `policy_compile` 细粒度让出（G-03）
 
-1. **同代 Fence 校验复用（遵守 `REQ-0173` 权威纪律）**：
-   - 在 `webui/server/proxy/ambiguity-catalog-share.ts` 与 `mcp-proxy.ts:8896, 13206` 中，为 `resolveAmbiguityCatalogForGuard` 复用与主路径一致的 `verifyManagedContentFence` 同代证明结果缓存（严格绑定 `{instanceId, contentRootId, generation, manifestDigest}` 发布证明键，**严禁**使用 TTL/mtime/watcher 作为权威替代），证明缺失或代次变化时一律严格回退实时校验。
+1. **严格实时校验（遵守 `REQ-0173` 权威纪律）**：
+   - 普通与恢复后请求均按当前权威校验。缺少独占托管证明或代次变化时必须实时读取。禁止用 TTL、mtime 或 watcher 推断内容未变。撤权或授权不可决不得外发，合法身份仍能完成问数。证明生产、同代缓存复用与命中率验收整体移交 [REQ-0327](../backlog/entries/REQ-0327-catalog-fence-proof-and-reuse.md)。
 2. **`policy_compile` 细粒度分片让出**：
    - 在既有 `policy-compile-coalescer.ts` 合并与 `acl.ts` `touchCompileRoleSlice / yieldCompileSlice`（当前 `<= 100ms`）基础上，将同步切片预算收紧至 **`16ms`**（每处理 `N` 条规则或累计耗时达到 `16ms` 即 `await yieldToEventLoop()`），并通过编译代次（`generation`）校验防并发覆盖，确保 2C CPU 节流环境下编译高峰期 `/api/internal/liveness-progress` 与 `/api/livez` 响应延迟 `< 200ms`。
 3. **编译阶段可观测指标**：在 `policy_compile` 因果诊断记录中补充最长同步片耗时（`maxSliceMs`）及规则条数，单次 `maxSliceMs > 100ms` 时输出 `warn` 日志。
@@ -163,18 +163,18 @@ function onResponseCleanup(res, fn):
 | `SC-01` | Watchdog `budget denied` 禁止杀进程并允许自愈 | 冷却窗内触发 `confirmed_stall` 时日志输出 `webui-replace: budget_denied_hold`，不发送 `TERM`/`KILL`，WebUI PID 与 `processRunId` 均不变（`REQ-0317` 连续性门禁 PASS）；卡顿解除后记录 `recovered_during_cooldown` 且服务 0 断流 | `UAT-0316-01` · Watchdog 状态机单测 |
 | `SC-02` | Watchdog 连续替换失败熔断退出 | 注入启动必败故障且连续替换失败达到阈值（3 次）时，输出 `webui-replace: circuit_open_exit` 并主动退出 supervisor，无 60s 悬空等待 | `UAT-0316-02` · Watchdog 状态机单测 |
 | `SC-03` | `trace/evidence` 分批让出清理与探活延迟 | 50,000 条记录（`auto_vacuum=0`）触发清理时无主线程 `dbstat` 全表扫描、日志 24h 内仅告警一次；并发 `/api/internal/liveness-progress` P99 `< 150ms`、单次事件循环卡顿 `< 50ms`、无 `confirmed_stall` | `UAT-0316-03` · `trace-evidence` 分片单测 |
-| `SC-04` | `policy_compile` 细粒度让出与守卫 fence 缓存 | 500 条行级策略编译期间 `maxSliceMs < 50ms`、`/api/livez` P99 `< 150ms` 且 generation 一致；`resolveAmbiguityCatalogForGuard` 同代证明下缓存命中率 `>= 95%`，证明变更立即回退实时校验 | `UAT-0316-04` · `policy-compile` / `ambiguity-catalog-share` 单测 |
+| `SC-04` | `policy_compile` 细粒度让出与严格守卫 | ≥500 条行级策略真实编译期间 `maxSliceMs < 50ms`、`/api/livez` P99 `< 150ms` 且 generation 一致。实压下无异常阻塞，普通与恢复后请求在缺证或变代时走实时校验，撤权不外发，合法访问可恢复 | `UAT-0316-04/07` · 编译诊断、真实 MCP 与代理集成负控 |
 | `SC-05` | `ServerResponse` 监听器防泄漏与 `diagnostic-collector` 治理 | 100 并发 SSE/HTTP 连接反复断连全程 `MaxListenersExceededWarning === 0`，单 `ServerResponse` `close` 监听器恒为 `1`；5s 内 5 次诊断采集仅启动 1 个子进程，超时先 `SIGTERM` 后 `3s` 再 `SIGKILL` | `UAT-0316-05` · `diagnostic-collector` / 响应清理单测 |
 | `SC-06` | `dataQaInstructions` 内建兜底模板 | 移除项目与镜像配置文件后触发 Data QA `initialize`，返回 `source="builtin_fallback"` 且 `length > 0`，递增 `data_qa_instructions_fallback_total` 并输出 `warn` 日志 | `UAT-0316-06` · `data-qa-instructions` 单测 |
 | `SC-07` | `GET /mcp 404` 遥测口径净化 | 20 次无会话 `GET /mcp 404` + 10 次正常业务调用后，业务用量统计仅计入 10 次正常调用；`access_log` 原始行与 `mcp_get_404_total` 均完整保留 | `UAT-0316-06` · `usage-classification.test.ts` |
-| `SC-08` | 与 `REQ-0317` 门禁协同与合法主路径无回归 | 新增 UAT 脚本零违规通过 `npm run lint:uat-anti-greenwash`；全部实栈压测场景接入 `process-continuity-gate` / `stability-sentinel --mode=gate` 验证 `processRunId` 恒定与 `unclean_exit_detected === 0`；纯 MCP 合法查询局部对照无性能回退 | `UAT-0316-R0` · `UAT-0316-01`–`06` |
+| `SC-08` | 与 `REQ-0317` 门禁协同与合法主路径无回归 | 新增 UAT 脚本零违规通过 `npm run lint:uat-anti-greenwash`；全部实栈压测场景接入 `process-continuity-gate` / `stability-sentinel --mode=gate` 验证 `processRunId` 恒定与 `unclean_exit_detected === 0`；纯 MCP 合法查询局部对照无性能回退 | `UAT-0316-R0` · `UAT-0316-01`–`07` |
 
 ## 夹具与验证边界
 
 - **最低充分档位**（引用 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，禁止无故抬档至 `target-10k`）：
-  - **第一梯队 Day-0（隔离 Docker `lean` 栈，2C/2Gi 限额）**：5–10 分钟快验 `UAT-0316-R0`、`UAT-0316-01`、`UAT-0316-02`、`UAT-0316-05`、`UAT-0316-06`，自建小批量 50,000 条 trace 与 500 条行级策略夹具验 `UAT-0316-03`、`UAT-0316-04`。
-  - **第二梯队长周期回归（隔离 Docker `lean` / `scale` 2C/2Gi 栈）**：15 分钟混部压测（trace 清理 + 策略编译 + 50 路 MCP 并发），全程挂接 `REQ-0317` `stability-sentinel --mode=gate`。
-- **MIP 分级**：`mip local`（主线程让出、守卫 fence 缓存与兜底模板属局部热路径修复，不改变共享并发池与权限模型；随功能用例记录纯 MCP 局部计时对照即可）。
+  - **第一梯队 Day-0（隔离 Docker `lean` 栈，2C/4Gi 限额）**：5–10 分钟快验 `UAT-0316-R0`、`UAT-0316-01`、`UAT-0316-02`、`UAT-0316-05`、`UAT-0316-06`，自建小批量 50,000 条 trace 与 500 条行级策略夹具验 `UAT-0316-03`、`UAT-0316-04`。
+  - **第二梯队长周期回归（隔离 Docker `lean` / `scale` 2C/4Gi 栈）**：15 分钟混部压测（trace 清理 + 策略编译 + 50 路 MCP 并发），全程挂接 `REQ-0317` `stability-sentinel --mode=gate`。
+- **MIP 分级**：`mip local`（主线程让出、严格守卫与兜底模板属局部热路径修复，不改变共享并发池与权限模型；随功能用例记录纯 MCP 局部计时对照即可）。
 
 ## 非功能性约束与兼容性
 

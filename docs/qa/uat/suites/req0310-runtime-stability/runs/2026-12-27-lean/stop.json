@@ -1,0 +1,72 @@
+{
+  "at": "2026-12-26T23:40:38.780Z",
+  "node": "v22.23.5",
+  "current": {
+    "processRunId": "34b5b1dc-5b0e-4692-a5d1-4b28e7666ee5",
+    "batch": "1798328353-2-3209",
+    "generation": 3,
+    "pid": 2708,
+    "startedAt": "2026-12-26T23:40:36.959Z",
+    "updatedAt": "2026-12-26T23:40:38.005Z",
+    "cleanExit": true
+  },
+  "previous": {
+    "processRunId": "90094a5f-5234-4b92-bf8f-ec91a679d529",
+    "batch": "1798328353-2-3209",
+    "generation": 2,
+    "pid": 1979,
+    "startedAt": "2026-12-26T23:40:18.174Z",
+    "updatedAt": "2026-12-26T23:40:24.142Z",
+    "cleanExit": false
+  },
+  "budget": {
+    "attempts": [
+      1798328409928,
+      1798328430683
+    ],
+    "lastPid": 1979,
+    "lastReason": "confirmed_stall",
+    "nextAllowedAtMs": null
+  },
+  "exits": [
+    {
+      "batch": "1798328353-2-3209",
+      "generation": 1,
+      "pid": 392,
+      "tsMs": 1798328415000,
+      "kind": "parent",
+      "status": 137,
+      "action": "startup_deadline",
+      "parentSignal": "KILL",
+      "mode": "600",
+      "bytes": 155,
+      "leaked": false
+    },
+    {
+      "batch": "1798328353-2-3209",
+      "generation": 2,
+      "pid": 1979,
+      "tsMs": 1798328435000,
+      "kind": "parent",
+      "status": 137,
+      "action": "confirmed_stall",
+      "parentSignal": "KILL",
+      "mode": "600",
+      "bytes": 155,
+      "leaked": false
+    },
+    {
+      "batch": "1798328353-2-3209",
+      "generation": 3,
+      "pid": 2708,
+      "tsMs": 1798328438000,
+      "kind": "parent",
+      "status": 0,
+      "action": "instance_stop",
+      "parentSignal": "TERM",
+      "mode": "600",
+      "bytes": 151,
+      "leaked": false
+    }
+  ]
+}

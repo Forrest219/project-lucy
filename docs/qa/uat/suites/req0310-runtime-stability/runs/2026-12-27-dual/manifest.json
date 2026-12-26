@@ -1,0 +1,32 @@
+{
+  "runId": "e61b0aa2-b97c-4253-b2d7-d393c9d16e9f",
+  "commit": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+  "imageDigest": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+  "files": [
+    {
+      "path": "plan.json",
+      "bytes": 299,
+      "sha256": "d8b50540b68fb6f4b42edc3a4af3d90e5782f65ecc99960468e811959f879eb5"
+    },
+    {
+      "path": "preflight.json",
+      "bytes": 1798,
+      "sha256": "2a362ea7406dfb99bc61e92d4f47456d31ac5e69c50aa8cd59e04c383b9e7970"
+    },
+    {
+      "path": "samples.json",
+      "bytes": 26184,
+      "sha256": "8a0a75365c72cd4927596ebc1820718a297a3182075bdc102c4a9da8a0f46cd8"
+    },
+    {
+      "path": "controls.json",
+      "bytes": 3929,
+      "sha256": "40bfe325f408742a05039737b3a7e4c593d0c21e6fb0d0c4e0e873c057618452"
+    },
+    {
+      "path": "drain.json",
+      "bytes": 18404,
+      "sha256": "0e114daa3fdc5028b764b21d4ac4576d2e11a2ed0b3abdb09e35b088aac3e179"
+    }
+  ]
+}

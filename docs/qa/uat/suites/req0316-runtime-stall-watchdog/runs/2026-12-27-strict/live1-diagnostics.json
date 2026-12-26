@@ -1,0 +1,146 @@
+{
+  "rows": [
+    {
+      "tsMs": 1798327804185,
+      "kind": "policy_compile",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 1,
+      "policyVersion": "46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+      "rowPolicyCount": 0,
+      "maxSliceMs": 0.88
+    },
+    {
+      "tsMs": 1798327809001,
+      "kind": "policy_compile",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 2,
+      "policyVersion": "8633e262b2db22ec2900312aaf014ff161184e822e48184751bf2ad1f1216d9d",
+      "rowPolicyCount": 0,
+      "maxSliceMs": 0.38
+    },
+    {
+      "tsMs": 1798327809004,
+      "kind": "policy_compile",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "origin": "coalesced_trigger",
+      "policyVersion": "8633e262b2db22ec2900312aaf014ff161184e822e48184751bf2ad1f1216d9d"
+    },
+    {
+      "tsMs": 1798327809149,
+      "kind": "policy_compile",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 3,
+      "policyVersion": "789cf6b87c656cbbfdefab7ffbad85460068a8c2df450088f35edffd64f418fb",
+      "rowPolicyCount": 1,
+      "maxSliceMs": 0.34
+    },
+    {
+      "tsMs": 1798328045838,
+      "kind": "policy_compile",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 4,
+      "policyVersion": "33b4641a02be16ae2a3277d1d044a16961bd9cbf22edf9bf48707ec24a481ef8",
+      "rowPolicyCount": 1,
+      "maxSliceMs": 0.41
+    },
+    {
+      "tsMs": 1798328048040,
+      "kind": "policy_compile",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 5,
+      "policyVersion": "cb935aa40e88cd5cbce35767d15096e74c6a077149aee30ad3dd141af43c28a6",
+      "rowPolicyCount": 501,
+      "maxSliceMs": 8.12
+    },
+    {
+      "tsMs": 1798328126069,
+      "kind": "event_loop_stall",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "stallMs": 8505,
+      "rssMb": 327.8,
+      "inFlightCount": 5,
+      "topInFlightElapsedMs": 22654
+    },
+    {
+      "tsMs": 1798328127014,
+      "kind": "process_exit",
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "rssMb": 379.2,
+      "inFlightCount": 2,
+      "signal": "SIGTERM"
+    },
+    {
+      "tsMs": 1798328131376,
+      "kind": "policy_compile",
+      "processRunId": "8837f3ff-88d7-470a-b5f4-1a2b0672bc87",
+      "origin": "commitEffectivePolicy",
+      "compileGeneration": 1,
+      "policyVersion": "33b4641a02be16ae2a3277d1d044a16961bd9cbf22edf9bf48707ec24a481ef8",
+      "rowPolicyCount": 1,
+      "maxSliceMs": 2.39
+    }
+  ],
+  "hb": [
+    {
+      "processRunId": "6bac5fd6-6250-4086-8cd8-c71956e2a7b9",
+      "pid": 336,
+      "updatedAt": "2026-12-26T23:35:27.014Z",
+      "generation": 1,
+      "eventLoopP99Ms": 351.273,
+      "eventLoopMaxMs": 8749.318,
+      "cleanExit": true,
+      "rssMb": 379.2
+    },
+    {
+      "processRunId": "8837f3ff-88d7-470a-b5f4-1a2b0672bc87",
+      "pid": 13824,
+      "updatedAt": "2026-12-26T23:37:08.494Z",
+      "generation": 2,
+      "eventLoopP99Ms": 26.837,
+      "eventLoopMaxMs": 348.652,
+      "cleanExit": false,
+      "rssMb": 285.5
+    }
+  ],
+  "cgroup": [
+    "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "usage_usec 195877550\nuser_usec 170138164\nsystem_usec 25739386\nnice_usec 0\nnr_periods 4025\nnr_throttled 444\nthrottled_usec 90137259\nnr_bursts 0\nburst_usec 0"
+  ],
+  "audit": [
+    {
+      "outcome": "denied",
+      "decision_reason": null,
+      "n": 4,
+      "ms": 0
+    },
+    {
+      "outcome": "error",
+      "decision_reason": "SERVICE_DRAINING",
+      "n": 2,
+      "ms": 263
+    },
+    {
+      "outcome": "error",
+      "decision_reason": "upstream_error",
+      "n": 3,
+      "ms": 22381
+    },
+    {
+      "outcome": "ok",
+      "decision_reason": "allowed",
+      "n": 45,
+      "ms": 24324
+    },
+    {
+      "outcome": "ok",
+      "decision_reason": "upstream_session_recovered",
+      "n": 1,
+      "ms": 6693
+    }
+  ]
+}

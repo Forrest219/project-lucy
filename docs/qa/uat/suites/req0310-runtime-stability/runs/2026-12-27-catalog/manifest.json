@@ -1,0 +1,19 @@
+{
+  "case": "RS-12",
+  "scope": "component only",
+  "runtimeCommit": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+  "node": "22.20.0",
+  "platform": "darwin-arm64",
+  "source": "webui/scripts/req0310-catalog.mts",
+  "initialScriptSHA256": "972d2c8de49a37fc8b2a5632793c812191f823b91300ad588bd637e08e9f05b1",
+  "paddedScriptSHA256": "027e3036eeaaf1c96ace5ddf3be2739651d8c62689b9169f6e95278a8431517e",
+  "samples": 315,
+  "logicalReads": 765,
+  "files": [
+    {
+      "path": "samples.jsonl",
+      "bytes": 56150,
+      "sha256": "0df2f07dc19711c559e38ac8f4376a2fcc256af2248e818bca0705c7638f1000"
+    }
+  ]
+}

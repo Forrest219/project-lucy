@@ -103,7 +103,7 @@ async function waitForAuditRow(requestId: string): Promise<Record<string, unknow
 }
 
 describe("MCP execution stale classification", () => {
-  it.each(["lucy_query", "lucy_read_source", "lucy_explain_query", "revoke", "term", "disconnect", "term-revalidate", "disconnect-before-dispatch", "term-before-dispatch", "catalog-refresh"])(
+  it.each(["lucy_query", "lucy_read_source", "lucy_explain_query", "revoke", "term", "disconnect", "term-revalidate", "disconnect-before-dispatch", "term-before-dispatch", "catalog-refresh", "catalog-unreadable"])(
     "P1-70 real HTTP retains tool semantics and higher-priority response while waiting (%s)", async (mode) => {
       const accessFile = path.join(projectRoot, "webui/config/access.yaml");
       const { readFile } = await import("node:fs/promises");
@@ -140,6 +140,10 @@ describe("MCP execution stale classification", () => {
       if (mode === "disconnect-before-dispatch") process.env.LUCY_QUESTION_BUDGET = "off";
       const drain = await import("../runtime/process-drain.js");
       const { buildProxy } = await import("../proxy/mcp-proxy.js");
+      // REQ-0316 SC-04 v1.1: observe the real resolver. Do not inject a
+      // management verifier or replace either the catalog or the ACL.
+      const guardCatalog = await import("../proxy/ambiguity-catalog-share.js");
+      const resolver = vi.spyOn(guardCatalog, "resolveAmbiguityCatalogForGuard");
       const coordinator = await import("../publish-coordinator.js");
       const journal = await import("../semantic-recovery-journal.js");
       const guardApi = await import("../proxy/query-guardrails.js");
@@ -186,7 +190,7 @@ describe("MCP execution stale classification", () => {
       const original = await readFile(path.join(projectRoot, target), "utf8");
       const candidate = mode === "catalog-refresh"
         ? original.replace("    table: finance.other_funds\n", "    table: finance.other_funds\n    columns: [campaign_id]\n")
-        : original;
+        : mode === "catalog-unreadable" ? "tables: [\n" : original;
       const writer = coordinator.withPublishCoordinator("manifest_upload", async () => {
         let stage!: ReturnType<typeof coordinator.registerPublishWriteStage>;
         const wal = await journal.createRecoveryJournal(projectRoot, {
@@ -250,6 +254,13 @@ describe("MCP execution stale classification", () => {
           expect(businessCalls).toBe(0);
           expect((await journal.listOpenRecoveryJournals(projectRoot))[0]?.phase)
             .toBe(mode === "disconnect" ? "write_in_progress" : "files_saved");
+        } else if (mode === "catalog-unreadable") {
+          release(); await writer;
+          const response = await request;
+          expect(response.status).toBe(200);
+          expect(response.body.result.isError).toBe(true);
+          expect(JSON.parse(response.body.result.content[0].text).code).toBe("semantic_catalog_unavailable");
+          expect(businessCalls).toBe(0);
         } else if (mode === "catalog-refresh") {
           release(); await writer;
           const fresh = await guardApi.loadAmbiguityCatalogFromDir(path.join(projectRoot, "semantic-layer"));
@@ -299,15 +310,51 @@ describe("MCP execution stale classification", () => {
           } finally { db.close(); }
         }
         if (mode === "revoke" || mode === "term") expect(businessCalls).toBe(0);
+        if (["lucy_query", "catalog-refresh", "catalog-unreadable", "revoke"].includes(mode)) {
+          const scopes = resolver.mock.calls.map(([args]) => args.scope);
+          expect(scopes).toEqual(mode === "revoke" ? ["ordinary"] : ["ordinary", "afterRecovery"]);
+          expect(guardCatalog.readGuardCatalogDiagnostic().verifierAvailable).toBe(false);
+          for (const result of resolver.mock.results) {
+            expect(await result.value).toMatchObject({ provenance: "strict", expectation: null });
+          }
+        }
       } finally {
         phaseRelease(); release(); await writer; await request.catch(() => undefined);
-        restorePhase(); spy.mockRestore(); drain.resetProcessDrainForTests();
+        resolver.mockRestore(); restorePhase(); spy.mockRestore(); drain.resetProcessDrainForTests();
         server.closeAllConnections(); upstream.closeAllConnections();
         await new Promise<void>((resolve) => server.close(() => resolve()));
         await new Promise<void>((resolve) => upstream.close(() => resolve()));
       }
     }
   );
+
+  it("REQ-0316 exercises the strict file guard at a 10 ms dispatch interval", async ({ task }) => {
+    // This is a direct filesystem load probe, not 100 end-to-end MCP calls/s.
+    const guard = await import("../proxy/ambiguity-catalog-share.js");
+    const before = guard.readGuardCatalogDiagnostic();
+    const start = performance.now();
+    const sentMs: number[] = [];
+    const pending = Array.from({ length: 100 }, async (_, i) => {
+      await new Promise(resolve => setTimeout(resolve, i * 10));
+      sentMs.push(performance.now() - start);
+      return guard.resolveAmbiguityCatalogForGuard({
+        scope: i % 2 === 0 ? "ordinary" : "afterRecovery",
+        projectRoot, semanticLayerDir: path.join(projectRoot, "semantic-layer")
+      });
+    });
+    const outcomes = await Promise.all(pending);
+    Object.assign(task.meta, { sentMs, elapsedMs: performance.now() - start });
+    for (const outcome of outcomes) {
+      expect(outcome).toMatchObject({ provenance: "strict", expectation: null });
+      if ("cancelled" in outcome) throw new Error("unexpected cancellation");
+      expect(outcome.integrityError).toBeUndefined();
+      expect(outcome.catalog.sources.map(source => source.sourceName)).toEqual(["funds"]);
+    }
+    const after = guard.readGuardCatalogDiagnostic();
+    expect(after.verifierAvailable).toBe(false);
+    expect(after.strictFallbacks - before.strictFallbacks).toBe(100);
+    expect(after.completedHits).toBe(before.completedHits);
+  });
 
   it("P1-70 keeps initial WAL persistence failure closed after the real owner was registered", async () => {
     const events: Record<string, unknown>[] = [];

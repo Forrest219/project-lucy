@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-26T23:40:54.375Z",
+  "node": "v22.23.5",
+  "current": {
+    "processRunId": "7a2faee2-7e43-44c7-b474-4b8351407aea",
+    "batch": "1798328444-2-17347",
+    "generation": 1,
+    "pid": 354,
+    "startedAt": "2026-12-26T23:40:46.506Z",
+    "updatedAt": "2026-12-26T23:40:52.074Z",
+    "cleanExit": false
+  },
+  "previous": null,
+  "budget": null,
+  "exits": []
+}

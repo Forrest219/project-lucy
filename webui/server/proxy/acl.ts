@@ -2393,7 +2393,10 @@ function recordCompileSlices(tracker: CompileSliceTracker, origin: string, evide
       `[acl] policy compile maxSliceMs=${Math.round(tracker.maxObservedSliceMs)} exceeded 100ms origin=${origin}`
     );
   }
-  if (!compileDiagnosticDue({ sliceOverrun, totalCompileMs })) return;
+  // Keep normal production sampling. A fast full commit must still leave
+  // its own evidence on an isolated UAT stack, even below the slow-log gate.
+  const captureCommit = origin === "commitEffectivePolicy" && process.env.LUCY_OPS_STEP_UAT === "1";
+  if (!captureCommit && !compileDiagnosticDue({ sliceOverrun, totalCompileMs })) return;
   const eventLoopP99Ms = eventLoopDelaySnapshot().p99Ms;
   console.warn(
     `[acl] policy compile diagnostic origin=${origin} compileMs=${Math.round(totalCompileMs)} eventLoopP99Ms=${Math.round(eventLoopP99Ms)} maxSliceMs=${Math.round(tracker.maxObservedSliceMs)}`
@@ -4851,6 +4854,8 @@ export interface PolicyRuntimeStatus {
 }
 
 interface EffectivePolicySnapshot {
+  /** Only an actual compile pass carries this id. Hydration is not a compile. */
+  compileGeneration?: number;
   policyVersion: string;
   accessConfigDigest: string;
   sourceMapVersion: string;
@@ -5007,6 +5012,14 @@ function policyDegradeIssues(snapshot: EffectivePolicySnapshot | null): PolicyDe
     issues.push({ agentId, reason: "agent_compile_failed" });
   }
   return issues;
+}
+
+/** Snapshot identity for the existing, isolated ops-step UAT diagnostic route. */
+export function readCommittedCompileIdentity() {
+  return {
+    policyVersion: effectivePolicyRef?.policyVersion ?? null,
+    compileGeneration: effectivePolicyRef?.compileGeneration ?? null
+  };
 }
 
 export function getPolicyRuntimeStatus(): PolicyRuntimeStatus {
@@ -5570,6 +5583,7 @@ async function commitEffectivePolicyUnlocked(
   policyRoleCompileInvocationCount = 0;
   policyRoleCompilePhysicalCount = 0;
   const tracker = createCompileSliceTracker();
+  let rowPolicyCount = 0;
   await compileSlices.run(tracker, async () => {
     // Rebind each referenced role for this generation before any Agent composes
     // it. Cold Agents remain lazy, but their roles cannot consult newer fields
@@ -5577,14 +5591,24 @@ async function commitEffectivePolicyUnlocked(
     const passRoleIds = collectReferencedRoleIds(agentIndex);
     for (const roleId of passRoleIds) {
       await touchCompileRoleSlice();
-      await compileRoleFromArguments(roleCompileArgs, roleId, config.roles?.[roleId], undefined, 0, roleCompileMemo);
+      const role = config.roles?.[roleId];
+      const result = await compileRoleFromArguments(roleCompileArgs, roleId, role, undefined, 0, roleCompileMemo);
+      // Count successful logical row policies, including equivalent definitions
+      // resolved from this pass's memo. Unreferenced or failed roles do not count.
+      if (result.ok && Array.isArray(role?.allow?.tableSelectors)) {
+        for (const selector of role.allow.tableSelectors) {
+          if (selector?.row_access === "scoped" && selector.row_policy != null) rowPolicyCount += 1;
+        }
+      }
     }
-    if (prepareRolesOnly) return;
     // REQ-0171 T02（N-01）— 兼容提交路径完成 Spec §2 的两层索引替换：提交只按
     // AgentMetaIndex 去重预编角色，不逐主体物化 byUserId；主体在请求时按本代
     // 钉住参数集组合（subjectResults 有界缓存）。快照模式（REQ-0133 Phase A）
     // 仍保留活跃集预热物化与其独立降级口径。
-    if (!snapshotMode) return;
+    if (prepareRolesOnly || !snapshotMode) {
+      closeCompileRoleSlice();
+      return;
+    }
     let userSliceStarted = performance.now();
     for (const user of config.users ?? []) {
       if (!user?.id) continue;
@@ -5614,9 +5638,13 @@ async function commitEffectivePolicyUnlocked(
         userSliceStarted = performance.now();
       }
     }
+    closeCompileRoleSlice();
   });
   const compileMs = performance.now() - compileStarted;
   recordCompileSlices(tracker, "commitEffectivePolicy", {
+    compileGeneration,
+    policyVersion,
+    rowPolicyCount,
     compiledUsers,
     compileMs: Math.round(compileMs),
     outcome: "full"
@@ -5663,6 +5691,7 @@ async function commitEffectivePolicyUnlocked(
     committedIndex: committedRoleIndex
   });
   const nextPolicy: EffectivePolicySnapshot = {
+    compileGeneration,
     policyVersion,
     accessConfigDigest,
     sourceMapVersion: state.version,

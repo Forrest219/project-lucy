@@ -1,0 +1,86 @@
+[
+  {
+    "inFlight": 64,
+    "observed": 64
+  },
+  {
+    "inFlight": 65,
+    "observed": 64
+  },
+  {
+    "name": "2KiB",
+    "admitted": 1,
+    "rejected": 0
+  },
+  {
+    "name": "2KiB+1",
+    "admitted": 0,
+    "rejected": 1
+  },
+  {
+    "name": "damaged",
+    "admitted": 0,
+    "rejected": 1
+  },
+  {
+    "name": "legacy",
+    "admitted": 0,
+    "rejected": 1
+  },
+  {
+    "name": "64KiB",
+    "admitted": 0,
+    "rejected": 1
+  },
+  {
+    "name": "64KiB+1",
+    "admitted": 0,
+    "rejected": 1
+  },
+  {
+    "samePidRecords": 1,
+    "admitted": 1,
+    "rejected": 0,
+    "repeatIdentical": true
+  },
+  {
+    "samePidRecords": 2,
+    "admitted": 2,
+    "rejected": 0,
+    "repeatIdentical": true
+  },
+  {
+    "samePidRecords": 32,
+    "admitted": 32,
+    "rejected": 0,
+    "repeatIdentical": true
+  },
+  {
+    "samePidRecords": 33,
+    "admitted": 33,
+    "rejected": 0,
+    "repeatIdentical": true
+  },
+  {
+    "samePidRecords": 64,
+    "admitted": 64,
+    "rejected": 0,
+    "repeatIdentical": true
+  },
+  {
+    "samePidRecords": 65,
+    "admitted": 64,
+    "rejected": 1,
+    "repeatIdentical": true
+  },
+  {
+    "writerGeneration": 32,
+    "retained": 32,
+    "firstGeneration": 1
+  },
+  {
+    "writerGeneration": 33,
+    "retained": 32,
+    "firstGeneration": 2
+  }
+]

@@ -5,8 +5,8 @@
 | 文档类型 | Spec |
 | 版本 | v1.0 |
 | 日期 | 2026-12-24 |
-| 阶段 | S3 |
-| 状态 | S3｜终稿已确权，开发授权已获得，实施中。见[委托人确权记录](../reviews/2026-12-24-req0310-incident-baseline.md) |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜候选 7b77db53f 已交付功能验收，规模环境阻塞。[测试交接](../reviews/2026-12-27-req0316-split-and-0310-handoff.md) · [委托人确权记录](../reviews/2026-12-24-req0310-incident-baseline.md) |
 | 关联需求 | [REQ-0310](../backlog/entries/REQ-0310-runtime-stability.md)，P0，LUCY-043 |
 | 台账号 | 无 |
 | 目标版本 | v0.44.2 |

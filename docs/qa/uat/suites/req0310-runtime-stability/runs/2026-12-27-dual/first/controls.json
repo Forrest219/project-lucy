@@ -1,0 +1,189 @@
+{
+  "controls": [
+    {
+      "name": "pid_reuse",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "gateway_502",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "gateway_503",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "app_500",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "http200_tool_error",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "timeout",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "reset",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "lost_tick",
+      "expected": "BLOCKED",
+      "actual": "BLOCKED"
+    },
+    {
+      "name": "old_duplicates",
+      "expected": "VERIFIED",
+      "actual": "VERIFIED",
+      "newUncleanExits": 0,
+      "expectedCount": 0
+    },
+    {
+      "name": "late_duplicates",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "newUncleanExits": 1,
+      "expectedCount": 1
+    },
+    {
+      "name": "one_denial",
+      "expected": "PASS",
+      "actual": "PASS"
+    },
+    {
+      "name": "extra_denial",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    },
+    {
+      "name": "foreign_id",
+      "expected": "FAIL",
+      "actual": "FAIL"
+    }
+  ],
+  "live": [
+    {
+      "runId": "2ed8342a-e644-4b7a-bb24-5f4778552003-negative-502",
+      "tick": 0,
+      "tsMs": 1798328235122,
+      "monotonicMs": 30470.898542,
+      "direct": {
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 10
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 502,
+          "ok": false,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 11
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:13.543Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 310.4,
+        "heapUsedMb": 66,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 79475
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    },
+    {
+      "runId": "2ed8342a-e644-4b7a-bb24-5f4778552003-negative-503",
+      "tick": 0,
+      "tsMs": 1798328235176,
+      "monotonicMs": 30524.481,
+      "direct": {
+        "readyz": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 3
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 4
+        }
+      },
+      "gateway": {
+        "readyz": {
+          "status": 503,
+          "ok": false,
+          "ms": 2
+        },
+        "health": {
+          "status": 200,
+          "ok": true,
+          "ms": 6
+        },
+        "livez": {
+          "status": 200,
+          "ok": true,
+          "ms": 8
+        }
+      },
+      "requests": [],
+      "heartbeat": {
+        "processRunId": "a4319091-fcf4-40c5-8060-8b08200a12c8",
+        "pid": 300,
+        "startedAt": "2026-12-26T23:36:42.803Z",
+        "updatedAt": "2026-12-26T23:37:13.543Z",
+        "generation": 1,
+        "batch": "1798328201-2-5433",
+        "cleanExit": false,
+        "rssMb": 310.4,
+        "heapUsedMb": 66,
+        "osPid": 300,
+        "startTicks": 3532989,
+        "rssPages": 79475
+      },
+      "oomKills": 0,
+      "newUncleanExits": 0
+    }
+  ]
+}

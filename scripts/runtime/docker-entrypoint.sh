@@ -1098,7 +1098,7 @@ wait_for_ktx_ready() {
 
 # REQ-0143 — remember healthy KTX pid + instance start time for WebUI-only recovery paths.
 lucy_capture_ktx_instance_identity() {
-  local pid started_at=""
+  local pid="" started_at=""
   if [[ -f "${KTX_PID_FILE}" ]]; then
     pid="$(tr -d '[:space:]' < "${KTX_PID_FILE}" 2>/dev/null || true)"
   fi
@@ -1118,8 +1118,8 @@ lucy_capture_ktx_instance_identity() {
 lucy_ktx_instance_unchanged() {
   local snap_pid="${LUCY_KTX_INSTANCE_PID}" snap_started="${LUCY_KTX_INSTANCE_STARTED_AT}"
   local pid="" started_at=""
-  [[ -n "${snap_pid}" && -n "${snap_started}" ]] || return 1
   lucy_capture_ktx_instance_identity
+  [[ -n "${snap_pid}" && -n "${snap_started}" ]] || return 1
   pid="${LUCY_KTX_INSTANCE_PID}"
   started_at="${LUCY_KTX_INSTANCE_STARTED_AT}"
   [[ "${pid}" == "${snap_pid}" && "${started_at}" == "${snap_started}" ]] || return 1
@@ -1304,34 +1304,27 @@ lucy_webui_supervisor_tick() {
 }
 
 lucy_webui_supervisor_replace() {
-  local reason="${1:-stall}" tick_json replace_flag old_pid
-  if ! lucy_webui_replace_allowed "${LUCY_PID}" "${reason}"; then
+  local reason="${1:-stall}" old_pid="${LUCY_PID}"
+  if ! lucy_webui_replace_allowed "${old_pid}" "${reason}"; then
     return 1
   fi
+  # The old writer must be gone before admitting a successor. A failed
+  # stop is distinct from a denied budget and from a failed successor.
   LUCY_EXIT_ACTION="${reason}"
-  old_pid="${LUCY_PID}"
-  if kill -0 "${old_pid}" >/dev/null 2>&1; then
-    if ! lucy_stop_webui_for_replace "${old_pid}"; then
-      return 1
-    fi
-  else
-    lucy_reap_webui "${old_pid}"
+  if [[ "${LUCY_REAPED_PID:-}" != "${old_pid}" ]] && ! lucy_stop_webui_for_replace "${old_pid}"; then
+    return 2
   fi
   LUCY_WEBUI_GENERATION=$((LUCY_WEBUI_GENERATION + 1))
+  LUCY_WEBUI_PENDING_GENERATION="${LUCY_WEBUI_GENERATION}"
   lucy_start_webui
-  if ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
-    lucy_webui_record_replace_failure
-    echo "[lucy] webui-replace: start_failed pid=${LUCY_PID} reason=${reason} failures=${LUCY_WEBUI_REPLACE_FAILURES}" >&2
-    return 1
-  fi
-  lucy_webui_reset_replace_failures
   echo "[lucy] webui-replace: started pid=${LUCY_PID} generation=${LUCY_WEBUI_GENERATION} reason=${reason}" >&2
   return 0
 }
 
 lucy_supervise_webui_and_ktx() {
   local exit_status=0 cooling=0 startup_ready=0 sched upstream_ok write_admitted tick_json replace_flag
-  local progress_file="${KTX_UI_DIR}/.liveness-progress.$$.json" now next_tick remaining
+  local progress_file="${KTX_UI_DIR}/.liveness-progress.$$.json" now next_tick remaining reason progress
+  local stable_ktx="" current_ktx
   lucy_capture_ktx_instance_identity
   LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
   lucy_start_webui
@@ -1345,94 +1338,95 @@ lucy_supervise_webui_and_ktx() {
     fi
 
     now="$(lucy_monotonic_ms)"
-    if [[ "${cooling}" -eq 1 ]]; then
-      if kill -0 "${LUCY_PID}" >/dev/null 2>&1 && lucy_fetch_liveness_progress "${progress_file}"; then
-        sched=1
-        replace_flag="$(lucy_webui_supervisor_tick "1" "@${progress_file}" "1" "0" 2>/dev/null || echo '{}')"
-        replace_flag="$(node -e '
-          try { process.stdout.write(JSON.parse(process.argv[1]).replaceRecommended ? "1" : "0"); }
-          catch (_) { process.stdout.write("0"); }
-        ' "${replace_flag}")"
-        rm -f "${progress_file}" >/dev/null 2>&1 || true
-        if [[ "${replace_flag}" != "1" ]]; then
-          lucy_webui_recovered_during_cooldown "${LUCY_PID}"
-          cooling=0
-        fi
-      else
-        rm -f "${progress_file}" >/dev/null 2>&1 || true
+    reason=""
+    upstream_ok=0
+    if lucy_upstream_supports_local_fault; then
+      upstream_ok=1
+      # Compare confirmed identities, never a missing PID file or a failed
+      # port probe. A different healthy KTX starts a new failure chain.
+      current_ktx="${LUCY_KTX_INSTANCE_PID}:${LUCY_KTX_INSTANCE_STARTED_AT}"
+      if [[ -n "${stable_ktx}" && "${stable_ktx}" != "${current_ktx}" ]]; then
+        lucy_webui_reset_replace_failures
+        echo "[lucy] webui-replace: upstream_changed generation=${LUCY_WEBUI_GENERATION}" >&2
       fi
-      if [[ "${cooling}" -eq 1 ]] && [[ "$(( $(date +%s) * 1000 ))" -ge "${LUCY_WEBUI_RETRY_AFTER_MS}" ]] && lucy_ktx_instance_unchanged; then
-        if lucy_webui_circuit_should_open; then
-          lucy_webui_circuit_open_exit
-          shutdown 78
-        fi
-        if lucy_webui_supervisor_replace "cooldown_elapsed"; then
-          cooling=0
-          startup_ready=0
-        elif [[ "${LUCY_WEBUI_RETRY_AFTER_MS}" -gt 0 ]]; then
-          lucy_webui_budget_denied_hold "${LUCY_PID}" "cooldown_elapsed" "${LUCY_WEBUI_RETRY_AFTER_MS}" "${LUCY_WEBUI_CONSECUTIVE_STALLS}"
-        else
-          lucy_webui_record_replace_failure
-        fi
-      fi
-    elif ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
+      stable_ktx="${current_ktx}"
+    fi
+    if [[ "${LUCY_REAPED_PID:-}" == "${LUCY_PID}" ]] || ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
       lucy_reap_webui "${LUCY_PID}"
-      if lucy_webui_circuit_should_open; then
-        lucy_webui_circuit_open_exit
-        shutdown 78
-      fi
-      if lucy_ktx_instance_unchanged && lucy_webui_supervisor_replace "unexpected_exit"; then
-        startup_ready=0
-      else
-        lucy_webui_record_replace_failure
-        cooling=1
-      fi
+      reason="unexpected_exit"
     else
       sched=0
       write_admitted=0
-      upstream_ok=0
+      progress="-"
       if lucy_fetch_liveness_progress "${progress_file}"; then
-        sched=1
-        read -r write_admitted startup_ready < <(node -e '
-          const fs = require("node:fs");
+        # Reject stale / malformed observations, including during cooldown.
+        # startupReady is set only after WebUI and the proxy have both started.
+        read -r sched write_admitted < <(node -e '
           try {
-            const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-            if (p.processGeneration !== Number(process.argv[2])) { console.log(0, process.argv[3]); process.exit(0); }
-            console.log(p.writeAdmitted === true ? 1 : 0, p.startupReady === true ? 1 : process.argv[3]);
-          } catch (_) { console.log(0, process.argv[3]); }
-        ' "${progress_file}" "${LUCY_WEBUI_GENERATION}" "${startup_ready}")
-      fi
-      replace_flag=0
-      if [[ "${startup_ready}" -eq 1 ]]; then
-        if lucy_upstream_supports_local_fault; then upstream_ok=1; fi
-        if [[ "${sched}" -eq 1 ]]; then
-          tick_json="$(lucy_webui_supervisor_tick "1" "@${progress_file}" "${write_admitted}" "${upstream_ok}" 2>/dev/null || echo '{}')"
-        else
-          tick_json="$(lucy_webui_supervisor_tick "0" "-" "0" "${upstream_ok}" 2>/dev/null || echo '{}')"
+            const p = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+            const ready = p.processGeneration === Number(process.argv[2]) && p.startupReady === true;
+            console.log(ready ? 1 : 0, ready && p.writeAdmitted === true ? 1 : 0);
+          } catch (_) { console.log(0, 0); }
+        ' "${progress_file}" "${LUCY_WEBUI_GENERATION}")
+        if [[ "${sched}" == "1" ]]; then
+          progress="@${progress_file}"
+          if [[ "${startup_ready}" == "0" ]]; then
+            startup_ready=1
+            lucy_webui_settle_replacement ready
+          fi
         fi
+      fi
+      if [[ "${startup_ready}" == "1" ]]; then
+        tick_json="$(lucy_webui_supervisor_tick "${sched}" "${progress}" "${write_admitted}" "${upstream_ok}" 2>/dev/null || echo '{}')"
         replace_flag="$(node -e '
-          try { process.stdout.write(JSON.parse(process.argv[1]).replaceRecommended ? "1" : "0"); }
-          catch (_) { process.stdout.write("0"); }
+          try {
+            const flag = JSON.parse(process.argv[1]).replaceRecommended;
+            process.stdout.write(flag === true ? "1" : flag === false ? "0" : "unknown");
+          } catch (_) { process.stdout.write("unknown"); }
         ' "${tick_json}")"
+        if [[ "${replace_flag}" == "1" ]]; then
+          reason="confirmed_stall"
+        elif [[ "${cooling}" == "1" && "${sched}" == "1" && "${replace_flag}" == "0" ]]; then
+          lucy_webui_recovered_during_cooldown "${LUCY_PID}"
+          cooling=0
+        fi
       elif [[ "$(( now - LUCY_WEBUI_STARTED_MS ))" -ge 55000 ]]; then
-        replace_flag=1
+        reason="startup_deadline"
       fi
       rm -f "${progress_file}" >/dev/null 2>&1 || true
-      if [[ "${replace_flag}" == "1" ]]; then
-        local reason="confirmed_stall"
-        if [[ "${startup_ready}" -eq 0 ]]; then reason="startup_deadline"; fi
-        lucy_webui_note_stall
-        if lucy_webui_circuit_should_open; then
-          lucy_webui_circuit_open_exit
-          shutdown 78
+    fi
+
+    if [[ -n "${reason}" ]]; then
+      if [[ "${upstream_ok}" != "1" ]]; then
+        # A changed / unavailable KTX is not evidence of a local startup failure.
+        if [[ "${cooling}" == "0" ]]; then
+          echo "[lucy] webui-replace: upstream_hold pid=${LUCY_PID} reason=${reason} generation=${LUCY_WEBUI_GENERATION}" >&2
         fi
-        if lucy_webui_supervisor_replace "${reason}"; then
-          startup_ready=0
-        else
-          # REQ-0316 G-01: budget denied must hold the live process. Never TERM/KILL here.
-          lucy_webui_budget_denied_hold "${LUCY_PID}" "${reason}" "${LUCY_WEBUI_RETRY_AFTER_MS}" "${LUCY_WEBUI_CONSECUTIVE_STALLS}"
-          cooling=1
-          echo "[lucy] webui-replace: waiting for safe replacement; KTX retained" >&2
+        # Keep the original observation until a healthy KTX can be compared.
+        if [[ "${LUCY_WEBUI_PENDING_GENERATION}" == "${LUCY_WEBUI_GENERATION}" && -z "${LUCY_WEBUI_PENDING_FAILURE_MS}" ]]; then
+          LUCY_WEBUI_PENDING_FAILURE_MS="${now}"
+        fi
+        cooling=1
+      else
+        lucy_webui_settle_replacement "${reason}" "${now}"
+        if lucy_webui_circuit_should_open; then
+          lucy_webui_circuit_open_exit || shutdown "$?"
+        fi
+        if [[ "${cooling}" == "0" || "$(( $(date +%s) * 1000 ))" -ge "${LUCY_WEBUI_RETRY_AFTER_MS}" ]]; then
+          if [[ "${cooling}" == "1" ]]; then
+            reason="cooldown_elapsed"
+          elif [[ "${reason}" != "unexpected_exit" ]]; then
+            lucy_webui_note_stall
+          fi
+          if lucy_webui_supervisor_replace "${reason}"; then
+            cooling=0
+            startup_ready=0
+          else
+            if [[ "$?" == "1" && "${LUCY_REAPED_PID:-}" != "${LUCY_PID}" ]]; then
+              lucy_webui_budget_denied_hold "${LUCY_PID}" "${reason}" "${LUCY_WEBUI_RETRY_AFTER_MS}" "${LUCY_WEBUI_CONSECUTIVE_STALLS}"
+            fi
+            cooling=1
+          fi
         fi
       fi
     fi

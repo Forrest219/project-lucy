@@ -1,4 +1,5 @@
 import { parseDocument } from "yaml";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "../yaml-parse-async.js";
 import { buildHivePartitionProfile, unknownPartitionProfile, type HivePartitionProfile } from "../hive/partition-profile.js";
 import { resolveProjectRoot } from "../project.js";
 import {
@@ -176,7 +177,18 @@ async function publishedYaml(view: DetailGrainView, logicalPath: string): Promis
   const result = await readVerifiedCoveredBytes(view.projectRoot, view.proof, logicalPath);
   if (result.state === "absent") return undefined;
   if (result.state !== "ok") throw new PublishedContentUnavailableError(result.state);
-  const document = parseDocument(result.bytes.toString("utf8"));
+  // Verify every read before dispatch. Do not cache by path or retry a
+  // worker failure on the request thread. json uses parseDocument().toJSON().
+  const text = result.bytes.toString("utf8");
+  if (result.bytes.byteLength >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    try {
+      return await parseYamlOffMainThread(text, { json: true });
+    } catch (error) {
+      if (error instanceof Error && error.name === "YAMLParseError") return null;
+      throw error;
+    }
+  }
+  const document = parseDocument(text);
   if (document.errors.length) return null;
   return document.toJSON();
 }

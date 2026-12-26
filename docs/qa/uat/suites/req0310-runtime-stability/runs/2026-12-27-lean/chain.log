@@ -1,0 +1,10 @@
+[lucy] webui-replace: upstream_changed generation=1
+[lucy] webui-exit: pid=354 generation=000000001 status=1 action=unexpected_exit parentSignal=none
+[lucy] webui-replace: started pid=1403 generation=2 reason=unexpected_exit
+[lucy] webui-exit: pid=1403 generation=000000002 status=1 action=unexpected_exit parentSignal=none
+[lucy] webui-replace: started pid=1701 generation=3 reason=unexpected_exit
+[lucy] webui-exit: pid=1701 generation=000000003 status=137 action=unexpected_exit parentSignal=none
+[lucy] webui-replace: started pid=2005 generation=4 reason=unexpected_exit
+[lucy] webui-replace: budget denied reason=confirmed_stall diagnostics={"allowed":false,"nextAllowedAtMs":1798330258552,"lastPid":1701,"lastReason":"unexpected_exit"}
+[lucy] webui-replace: budget_denied_hold reason=confirmed_stall nextAllowedAtMs=1798330258552 consecutiveStalls=1 pid=2005
+[lucy] webui-replace: recovered_during_cooldown pid=2005

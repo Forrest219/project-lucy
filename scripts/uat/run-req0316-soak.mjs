@@ -9,7 +9,7 @@
  * 收集 /api/internal/liveness-progress（容器内 loopback 200ms 采样）P99、
  * watchdog budget denied 杀进程次数、MaxListenersExceededWarning 与进程连续性。
  *
- * 失败/缺失一律 fail-closed（exit 1），参数/环境错误 exit 2。
+ * 失败 exit 1，缺证、参数与环境阻塞 exit 2。
  * 永不打印口令、Cookie、Token 或业务数据明细。
  *
  * Env：LUCY_DEMO_WEBUI、LUCY_MCP_URL、LUCY_DEMO_CONTAINER、LUCY_UAT_OUT、
@@ -18,6 +18,8 @@
  *      LUCY_UAT_ROLE_RUN、LUCY_UAT_SEED_INTERVAL_MS（120000）、
  *      LUCY_UAT_COMPILE_INTERVAL_MS（90000）。
  */
+import { combinedVerdict, policyCommit } from "./lib/req0316-verdicts.mjs";
+import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -53,7 +55,7 @@ const STREAM_TICK_MS = Number(process.env.LUCY_UAT_TRACE_STREAM_TICK_MS || 250);
 const SKIP_COMPILE = process.env.LUCY_UAT_SKIP_COMPILE === "1";
 const COMPILE_INTERVAL_MS = Number(process.env.LUCY_UAT_COMPILE_INTERVAL_MS || 90_000);
 const ROLE_RUN = (process.env.LUCY_UAT_ROLE_RUN || Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "soak";
-const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "/Users/forrest/Desktop/lucywebui logi.txt";
+const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "";
 const HOST_CPU_COUNT = os.cpus().length || 1;
 const SENTINEL = path.join(here, "stability-sentinel.mjs");
 const TRACE_PREFIX = "uat0316-";
@@ -74,6 +76,7 @@ function creds() {
   const envId = (process.env.LUCY_DEMO_ADMIN_ID || "").trim();
   const envPw = process.env.LUCY_DEMO_ADMIN_PASSWORD || "";
   if (envId && envPw) return { adminId: envId, password: envPw };
+  if (!LOGIN_FILE) throw new Error("explicit isolated demo credentials required");
   return parseLoginFile(LOGIN_FILE);
 }
 function cookieFrom(res) {
@@ -140,6 +143,7 @@ function containerLogs(sinceMs) {
   const res = spawnSync("docker", ["logs", "--since", new Date(sinceMs).toISOString(), CONTAINER], {
     encoding: "utf8", timeout: 30_000, maxBuffer: 64 * 1024 * 1024,
   });
+  if (res.status !== 0) throw new Error("container logs unavailable");
   return (res.stdout || "") + (res.stderr || "");
 }
 
@@ -362,6 +366,15 @@ async function main() {
     process.exit(2);
   }
   await mkdir(OUT, { recursive: true });
+  if (existsSync(path.join(OUT, "soak-report.json")) || existsSync(path.join(OUT, "soak-sentinel.json"))) {
+    throw new Error("fresh soak output directory required");
+  }
+  if (!Number.isInteger(SOAK_MS) || SOAK_MS < 900_000 || WORKERS !== 50 || SKIP_COMPILE
+      || !(COMPILE_INTERVAL_MS > 0 && COMPILE_INTERVAL_MS < SOAK_MS)
+      || !(STREAM_ROWS_PER_TICK > 0 || (SEED_ROWS > 0 && SEED_INTERVAL_MS > 0))) {
+    throw new Error("soak requires 15 minutes, 50 workers, trace seeds and compile cycles");
+  }
+  const stack = assertIsolatedStack({ container: CONTAINER, web: WEB, mcp: MCP });
   const startedAtMs = Date.now();
   const { cookie, adminId, password } = await login();
   const bearer = await issueMcpToken(cookie, `uat-0316-soak-${startedAtMs}`);
@@ -370,6 +383,7 @@ async function main() {
     startedAt: new Date(startedAtMs).toISOString(),
     web: WEB,
     container: CONTAINER,
+    stack,
     soakMs: SOAK_MS,
     mcpWorkers: WORKERS,
     seedIntervalMs: SEED_INTERVAL_MS,
@@ -379,8 +393,12 @@ async function main() {
   };
 
   // Baseline state
-  const preHealth = await api("/api/health");
-  const prePolicyVersion = preHealth.json?.data?.policy?.policyVersion ?? null;
+  const currentPolicy = async () => {
+    const state = await api("/api/admin/ops-step-uat/diagnostic-state", { cookie, timeoutMs: 8_000 });
+    return state.json?.data?.policyVersion ?? null;
+  };
+  const prePolicyVersion = await currentPolicy();
+  if (!prePolicyVersion) throw new Error("missing initial UAT policy identity");
   const backup = lastJsonLine((await dockerExec(BACKUP_YAML_CODE)).stdout);
   if (!backup?.sha256) throw new Error("access.yaml backup failed");
   const batch = lastJsonLine((await dockerExec(BATCH_ROLES_CODE)).stdout);
@@ -398,11 +416,7 @@ async function main() {
       body: { enabledTables: ["orders", "people"], dryRun: false },
       timeoutMs: 120_000,
     });
-    initialCompile = {
-      status: initialCompileRes.status,
-      ms: Math.round(initialCompileRes.ms * 10) / 10,
-      ok: initialCompileRes.status === 200 && initialCompileRes.json?.ok !== false,
-    };
+    initialCompile = policyCommit(initialCompileRes);
   }
 
   // Attach the stability sentinel for the full soak window (plus margin).
@@ -472,7 +486,8 @@ async function main() {
     }
   })();
 
-  const deadline = startedAtMs + SOAK_MS;
+  const loadStart = Date.now();
+  const deadline = loadStart + SOAK_MS;
 
   // Trace purge load: re-seed 50k old trace rows every interval; MCP calls trigger the purge.
   const seedRecords = [];
@@ -511,7 +526,7 @@ async function main() {
         body: { enabledTables: tables, dryRun: false },
         timeoutMs: 180_000,
       });
-      compileRecords.push({ cycle, tables, startedAt: compileStartedAt, finishedAt: Date.now(), status: r.status, ms: Math.round(r.ms * 10) / 10, ok: r.status === 200 && r.json?.ok !== false });
+      compileRecords.push({ cycle, tables, startedAt: compileStartedAt, finishedAt: Date.now(), ...policyCommit(r) });
       const next = Date.now() + COMPILE_INTERVAL_MS;
       while (compileLoopRunning && Date.now() < deadline && Date.now() < next) await sleep(1_000);
     }
@@ -554,6 +569,7 @@ async function main() {
   seedLoopRunning = false;
   compileLoopRunning = false;
   await Promise.all([workers, seedLoop, compileLoop].flat());
+  const loadElapsedMs = Date.now() - loadStart;
   let traceStream = null;
   if (streamDone) {
     const streamRes = await streamDone;
@@ -572,20 +588,21 @@ async function main() {
   try {
     const restored = lastJsonLine((await dockerExec(RESTORE_YAML_CODE)).stdout);
     let postPut = null;
+    const commitAttempts = [];
     for (let attempt = 0; attempt < 3; attempt += 1) {
       postPut = await api("/api/connections/sqlite-demo/enabled-tables", {
         method: "PUT", cookie,
         body: { enabledTables: ["orders", "people"], dryRun: false },
         timeoutMs: 180_000,
       });
+      commitAttempts.push(policyCommit(postPut));
       if (postPut.status === 200) break;
       await sleep(1_000);
     }
     let postPolicyVersion = null;
     const versionDeadline = Date.now() + 15_000;
     while (Date.now() < versionDeadline) {
-      const h = await api("/api/health", { timeoutMs: 8_000 });
-      postPolicyVersion = h.json?.data?.policy?.policyVersion ?? null;
+      postPolicyVersion = await currentPolicy();
       if (prePolicyVersion === null || postPolicyVersion === prePolicyVersion) break;
       await sleep(1_000);
     }
@@ -598,7 +615,8 @@ async function main() {
       residualRoles: residual?.roleCount ?? null,
       residualUsers: residual?.userIds ?? null,
       postPolicyVersion,
-      policyVersionRestored: prePolicyVersion === null || postPolicyVersion === prePolicyVersion,
+      commitAttempts,
+      policyVersionRestored: postPolicyVersion === prePolicyVersion && commitAttempts.at(-1)?.policyVersion === prePolicyVersion,
       leftoverTraceRows: leftoverTraces?.traceRows ?? null,
     };
   } catch (err) {
@@ -693,26 +711,35 @@ async function main() {
   const seedOk = STREAM_ROWS_PER_TICK > 0
     ? (traceStream?.inserted > 0 && traceStream?.errors === 0)
     : (SEED_ROWS <= 0 ? seedRecords.length === 0 : (seedRecords.length > 0 && seedRecords.every((s) => s.ok)));
-  const compileOk = compileRecords.length > 0 && compileRecords.every((c) => c.ok);
+  const compileVerdict = combinedVerdict([initialCompile.verdict,
+    combinedVerdict(compileRecords.map(c => c.verdict))]);
   const sentinelOk = sentinelExit.code === 0 && sentinelSummary?.verdict === "PASS" && sentinelSummary?.continuityVerified === true;
   const cleanupOk = Boolean(
     cleanup?.restored && cleanup?.shaMatchesBackup === true && cleanup?.commitStatus === 200
-    && cleanup?.residualRoles === 0 && (cleanup?.residualUsers?.length ?? 1) === 0
+    && cleanup?.leftoverTraceRows === 0 && cleanup?.residualRoles === 0 && (cleanup?.residualUsers?.length ?? 1) === 0
   );
+  const restoreVerdict = combinedVerdict([
+    combinedVerdict((cleanup?.commitAttempts ?? []).map(attempt => attempt.verdict)),
+    !cleanup?.postPolicyVersion || !cleanup.commitAttempts?.at(-1)?.policyVersion
+      ? "BLOCKED" : cleanup.policyVersionRestored ? "PASS" : "FAIL"
+  ]);
   const checks = [
-    { name: "soak wall-clock >= configured", pass: elapsedMs >= SOAK_MS - 5_000, detail: { elapsedMs, soakMs: SOAK_MS } },
+    { name: "mixed load >= configured", pass: loadElapsedMs >= SOAK_MS, detail: { loadElapsedMs, soakMs: SOAK_MS } },
+    { name: "all 50 workers active", pass: new Set(mcpCalls.map(c => c.worker)).size === 50 },
+    { name: "no missed health calls or confirmed stalls", pass: healthSummary.samples > 0 && healthSummary.non200 === 0 && logCounts.confirmedStall === 0 },
     { name: "liveness-progress 100% 200", pass: liveness.samples > 0 && liveness.non200 === 0, detail: { statuses: liveness.statuses, samples: liveness.samples } },
     { name: "liveness-progress P99 < 150ms", pass: liveness.p99Ms !== null && liveness.p99Ms < 150, detail: { p99Ms: liveness.p99Ms } },
-    { name: "MCP calls: no unexpected errors (reload refusals tracked separately)", pass: mcpSummary.total > 0 && mcpSummary.unexpectedErrors === 0, detail: { total: mcpSummary.total, ok: mcpSummary.ok, okRatePct: mcpSummary.okRatePct, reloadRefusals: mcpSummary.reloadRefusals, unexpectedErrors: mcpSummary.unexpectedErrors, errorCodes: mcpSummary.errorCodes } },
+    { name: "MCP calls: all successful including reload windows", pass: mcpSummary.total > 0 && mcpSummary.ok === mcpSummary.total, detail: { total: mcpSummary.total, ok: mcpSummary.ok, okRatePct: mcpSummary.okRatePct, reloadRefusals: mcpSummary.reloadRefusals, unexpectedErrors: mcpSummary.unexpectedErrors, errorCodes: mcpSummary.errorCodes } },
     { name: "trace purge load seeded", pass: seedOk, detail: { rounds: seedRecords.length, records: seedRecords.slice(0, 3) } },
-    { name: "policy compile loops OK", pass: compileOk, detail: { cycles: compileRecords.length, failures: compileRecords.filter((c) => !c.ok).slice(0, 5) } },
+    { name: "policy compile loops OK", pass: compileVerdict === "PASS", verdict: compileVerdict, detail: { cycles: compileRecords.length, failures: compileRecords.filter((c) => !c.ok).slice(0, 5) } },
     { name: "MaxListenersExceededWarning === 0", pass: logCounts.maxListenersWarnings === 0, detail: { count: logCounts.maxListenersWarnings } },
     { name: "watchdog budget-denied kills === 0", pass: logCounts.watchdogTerm === 0 && logCounts.watchdogKill === 0 && logCounts.circuitOpenExit === 0, detail: logCounts },
     { name: "process continuity", pass: continuity.pass === true, detail: continuity },
     { name: "stability-sentinel --mode=gate PASS", pass: sentinelOk, detail: { exit: sentinelExit, verdict: sentinelSummary?.verdict ?? null, continuityVerified: sentinelSummary?.continuityVerified ?? null, violations: (sentinelSummary?.violations ?? []).slice(0, 10), metrics: sentinelSummary?.metrics ?? null } },
     { name: "fixture cleanup", pass: cleanupOk, detail: cleanup },
+    { name: "policy restoration", pass: restoreVerdict === "PASS", verdict: restoreVerdict },
   ];
-  const verdict = checks.every((c) => c.pass) ? "PASS" : "FAIL";
+  const verdict = combinedVerdict(checks.map(c => c.verdict ?? (c.pass ? "PASS" : "FAIL")));
   Object.assign(report, {
     finishedAt: new Date(finishedAtMs).toISOString(),
     elapsedMs,
@@ -750,7 +777,7 @@ async function main() {
     sentinel: { exit: sentinelExit, verdict: sentinelSummary?.verdict ?? null, continuityVerified: sentinelSummary?.continuityVerified ?? null },
     failedChecks: checks.filter((c) => !c.pass).map((c) => c.name),
   }));
-  process.exit(verdict === "PASS" ? 0 : 1);
+  process.exit(verdict === "PASS" ? 0 : verdict === "BLOCKED" ? 2 : 1);
 }
 
 main().catch((err) => {

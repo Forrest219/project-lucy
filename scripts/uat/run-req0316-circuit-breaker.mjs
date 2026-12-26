@@ -9,7 +9,7 @@
  *   - the log contains `webui-replace: circuit_open_exit`;
  *   - the supervisor exits actively (expected code 78) instead of silently holding
  *     for 60s (actual elapsed time from the first startup failure is recorded);
- *   - the disposable stack is removed with `docker compose -p <project> down -v`.
+ *   - the disposable stack is removed with `docker compose -p <project> down`.
  *
  * The full structured report is written to `<out>/UAT-0316-02.json` and printed to stdout.
  * No credentials or secret values are ever printed.
@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, "../..");
 export const DEFAULT_IMAGE = "project-lucy:uat-req0316-s3-efe2";
-export const DEFAULT_PROJECT = "lucy-req0316-cb-efe2";
+export const DEFAULT_PROJECT = "lucy-req0316-cb-" + randomBytes(8).toString("hex");
 export const PROJECT_PREFIX = "lucy-req0316-cb-";
 export const DEFAULT_THRESHOLD = 3;
 export const CIRCUIT_EXIT_CODE = 78;
@@ -96,11 +96,14 @@ export function analyzeCircuitLogs(rawLogs, { threshold = DEFAULT_THRESHOLD } = 
   return {
     injectedStartupFailures: injectedFailureLines.length,
     startFailedEvents: startFailedLines.length,
+    startFailedGenerations: startFailedLines.map(line => Number(/generation=(\d+)/.exec(line.text)?.[1]) || null),
+    initialExitCount: countOf(/webui-exit: [^\n]*\bgeneration=0*1\b/g),
+    failureTimes: startFailedLines.map(line => line.tsMs),
     startFailedFailureCounters: failureCounters,
     circuitOpened: circuitLines.length > 0,
     circuitOpenCount: circuitLines.length,
     consecutiveReplaceFailuresReported: circuitCounters.length ? Math.max(...circuitCounters) : 0,
-    thresholdReached: circuitCounters.some((value) => value >= threshold),
+    thresholdReached: circuitCounters.length === 1 && circuitCounters[0] === threshold,
     budgetDeniedHoldEvents: countOf(/webui-replace: budget_denied_hold/g),
     recoveredDuringCooldownEvents: countOf(/webui-replace: recovered_during_cooldown/g),
     stopConfirmFailures: countOf(/webui-replace: failed to confirm old pid=/g),
@@ -122,23 +125,40 @@ export function evaluateCircuitBreaker({
   const circuitOpenMs = Number.isFinite(analysis?.circuitOpenAtMs) ? analysis.circuitOpenAtMs : null;
   const finishedMs = Number.isFinite(finishedAtMs) ? finishedAtMs : null;
   const firstFailureToCircuitOpenMs =
-    firstFailureMs !== null && circuitOpenMs !== null ? Math.max(0, circuitOpenMs - firstFailureMs) : null;
+    firstFailureMs !== null && circuitOpenMs !== null ? circuitOpenMs - firstFailureMs : null;
   const firstFailureToExitMs =
-    firstFailureMs !== null && finishedMs !== null ? Math.max(0, finishedMs - firstFailureMs) : null;
+    firstFailureMs !== null && finishedMs !== null ? finishedMs - firstFailureMs : null;
   const activeExit = exitStatus === "exited" && exitCode === CIRCUIT_EXIT_CODE;
-  const noSilentWait = firstFailureToExitMs !== null && firstFailureToExitMs < MAX_EXIT_ELAPSED_MS;
+  const times = analysis.failureTimes ?? [];
+  const counters = analysis.startFailedFailureCounters ?? [];
+  const generations = analysis.startFailedGenerations ?? [];
+  const noSilentWait = firstFailureToCircuitOpenMs !== null && firstFailureToCircuitOpenMs >= 0
+    && firstFailureToExitMs !== null && firstFailureToExitMs >= firstFailureToCircuitOpenMs
+    && firstFailureToExitMs < MAX_EXIT_ELAPSED_MS;
   const checks = {
-    injectedStartupFailure: analysis.injectedStartupFailures > 0 || analysis.startFailedEvents > 0,
-    circuitOpenLogged: analysis.circuitOpened === true,
-    thresholdReached: analysis.thresholdReached === true,
+    injectedStartupFailure: analysis.injectedStartupFailures === threshold + 1,
+    initialExitOnce: analysis.initialExitCount === 1,
+    exactlyThreeReplacements: threshold === DEFAULT_THRESHOLD && analysis.startFailedEvents === threshold,
+    counters: counters.length === threshold && counters.every((n, i) => n === i + 1),
+    generations: generations.length === threshold && generations.every((n, i) => n === i + 2),
+    ordered: times.length === threshold && times.every((t, i) => Number.isFinite(t)
+      && t >= (times[i - 1] ?? firstFailureMs) && t <= circuitOpenMs),
+    circuitOpenLogged: analysis.circuitOpened === true && analysis.circuitOpenCount === 1,
+    thresholdReached: analysis.consecutiveReplaceFailuresReported === threshold,
     activeSupervisorExit: activeExit,
     noSilent60sWait: noSilentWait,
-    cleanupDownV: cleanupOk === true,
+    cleanupDownPreserveVolume: cleanupOk === true,
   };
   const pass = Object.values(checks).every(Boolean);
+  const violation = (exitStatus === "exited" && !activeExit) || analysis.timedOutWhileWaiting
+    || analysis.circuitOpenCount > 1 || analysis.injectedStartupFailures > threshold + 1
+    || counters.some((n, i) => n !== i + 1) || generations.some((n,i) => n !== null && n !== i + 2)
+    || (analysis.circuitOpened && (!checks.thresholdReached || !checks.exactlyThreeReplacements))
+    || (times.every(Number.isFinite) && times.length === threshold && circuitOpenMs !== null && !checks.ordered)
+    || firstFailureToExitMs >= MAX_EXIT_ELAPSED_MS || !cleanupOk;
   return {
     pass,
-    verdict: pass ? "PASS" : "FAIL",
+    verdict: pass ? "PASS" : violation ? "FAIL" : "BLOCKED",
     checks,
     firstFailureToCircuitOpenMs,
     firstFailureToExitMs,
@@ -241,10 +261,12 @@ async function main() {
   const threshold = Number.isInteger(requestedThreshold) && requestedThreshold > 0
     ? requestedThreshold
     : DEFAULT_THRESHOLD;
+  if (requestedThreshold !== DEFAULT_THRESHOLD) throw new Error("SC-02 requires threshold 3");
   const waitTimeoutMs = Number(process.env.LUCY_UAT_CIRCUIT_TIMEOUT_MS || 300_000);
   const outDir = process.env.LUCY_UAT_OUT || path.resolve(REPO_ROOT, "inbox/uat-req0316-day0");
   const reportFile = process.env.LUCY_UAT_CIRCUIT_REPORT || path.join(outDir, "UAT-0316-02.json");
 
+  if (existsSync(reportFile)) throw new Error("fresh circuit-breaker report path required");
   const report = {
     suite: "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
     case: "UAT-0316-02",
@@ -276,6 +298,7 @@ async function main() {
   let overrideFile = null;
   let composeEnv = process.env;
   let containerId = null;
+  let ownsStack = false;
   let scenarioRan = false;
   let fatalError = null;
 
@@ -331,10 +354,16 @@ async function main() {
         LUCY_IMAGE: image,
         LUCY_SQLITE_DEMO_IMAGE: image,
         LUCY_SQLITE_DEMO_SECRET_DIR: secretDir,
-        LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: String(webPort),
-        LUCY_SQLITE_DEMO_PROXY_HOST_PORT: String(proxyPort),
+        LUCY_SQLITE_DEMO_WEBUI_HOST_PORT: "127.0.0.1:" + webPort,
+        LUCY_SQLITE_DEMO_PROXY_HOST_PORT: "127.0.0.1:" + proxyPort,
       };
 
+      const label = "label=com.docker.compose.project=" + project;
+      for (const query of [["ps", "-aq"], ["volume", "ls", "-q"], ["network", "ls", "-q"]]) {
+        const existing = runSync("docker", [...query, "--filter", label]);
+        if (existing.status !== 0 || existing.stdout.trim()) throw new Error("fresh circuit-breaker project required");
+      }
+      ownsStack = true;
       const up = runSync("docker", [...composeArgs(), "up", "-d", "--no-build"], {
         env: composeEnv,
         timeoutMs: 120_000,
@@ -342,7 +371,7 @@ async function main() {
       if (up.status !== 0) {
         fatalError = `docker compose up failed: ${(up.stderr || up.stdout || up.error || "").trim().slice(-400)}`;
       } else {
-        const ps = runSync("docker", [...composeArgs(), "ps", "-q", "lucy"], {
+        const ps = runSync("docker", [...composeArgs(), "ps", "-a", "-q", "lucy"], {
           env: composeEnv,
           timeoutMs: 30_000,
         });
@@ -385,6 +414,7 @@ async function main() {
         report.container.timedOut = timedOut;
 
         const logResult = runSync("docker", ["logs", "-t", containerId], { timeoutMs: 60_000 });
+        if (logResult.status !== 0) throw new Error("container logs unavailable");
         const rawLogs = [logResult.stdout, logResult.stderr].filter(Boolean).join("\n");
         const analysis = analyzeCircuitLogs(rawLogs, { threshold });
         report.logs = {
@@ -398,10 +428,10 @@ async function main() {
   } catch (err) {
     fatalError = err instanceof Error ? err.message : String(err);
   } finally {
-    if (overrideFile) {
+    if (ownsStack) {
       const down = runSync(
         "docker",
-        [...composeArgs(), "down", "-v", "--remove-orphans"],
+        [...composeArgs(), "down"],
         { env: composeEnv, timeoutMs: 180_000 },
       );
       const label = `label=com.docker.compose.project=${project}`;
@@ -419,18 +449,18 @@ async function main() {
       const volumesLeft = residualVolumes.stdout.split(/\s+/).filter(Boolean).length;
       report.cleanup = {
         attempted: true,
-        ok: down.status === 0 && containersLeft === 0 && volumesLeft === 0,
+        ok: down.status === 0 && residualContainers.status === 0 && residualVolumes.status === 0 && containersLeft === 0 && volumesLeft > 0,
         status: down.status,
         residualContainers: containersLeft,
         residualVolumes: volumesLeft,
-        command: `docker compose -p ${project} -f ${SQLITE_DEMO_COMPOSE_FILE} -f ${overrideFile} down -v --remove-orphans`,
+        command: `docker compose -p ${project} -f ${SQLITE_DEMO_COMPOSE_FILE} -f ${overrideFile} down`,
       };
     } else if (tempDir) {
       report.cleanup = {
         attempted: false,
         ok: false,
         status: null,
-        command: `docker compose -p ${project} down -v --remove-orphans`,
+        command: `docker compose -p ${project} down`,
       };
     }
     if (tempDir) {
@@ -472,7 +502,7 @@ async function main() {
     within60sLimitMs: evaluation.within60sLimitMs,
     elapsedThresholdMet: evaluation.elapsedThresholdMet,
   };
-  report.verdict = evaluation.pass ? "PASS" : "FAIL";
+  report.verdict = evaluation.verdict;
   report.finishedAt = new Date().toISOString();
 
   await mkdir(path.dirname(reportFile), { recursive: true });

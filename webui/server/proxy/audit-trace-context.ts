@@ -4,6 +4,7 @@
  * 让 `forwardToUpstream` / 握手 / 审计出口这些模块级函数能拿到当前请求的
  * `TraceRecorder`，而不必给 60 多个调用点逐一传参。
  */
+import { onResponseCleanup } from "./response-cleanup.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerResponse } from "node:http";
 import { TraceRecorder, type SpanHandle } from "./audit-trace-span.js";
@@ -76,16 +77,16 @@ export class TraceRequestContext {
         this.settle();
       }
     };
-    res.once("close", () => {
-      this.lockCostEnd("connection_close");
-      this.settle();
-    });
     // 兜底：响应既不 end 也不 close（异常挂起）时，审计行仍须收尾，不让 pending 永久不归零。
     this.safetyTimer = setTimeout(() => {
       this.lockCostEnd("safety_settle");
       this.settle();
     }, SETTLE_SAFETY_MS);
     this.safetyTimer.unref();
+    onResponseCleanup(res, () => {
+      this.lockCostEnd("connection_close");
+      this.settle();
+    });
   }
 }
 

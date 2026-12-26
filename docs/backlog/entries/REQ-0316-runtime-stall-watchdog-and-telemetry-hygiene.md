@@ -4,12 +4,12 @@
 | --- | --- |
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0316` |
-| 阶段 | `S3`（开发授权已获得；以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S4.2`（[v1.1 拆分与复验](../../reviews/2026-12-27-req0316-split-and-0310-handoff.md)） |
 | 优先级 | P0（紧急止血，目标版本 `v0.44.3`） |
 | 领域 | 运行时稳定性 / Watchdog 守护 / 事件循环治理 / 遥测口径 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0316 Spec](../../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（v1.0，S3） |
-| Plan | [REQ-0316 Plan](../../plans/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-plan.md)（v1.0，S3） |
+| Spec | [REQ-0316 Spec](../../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（v1.1，S4.2） |
+| Plan | [REQ-0316 Plan](../../plans/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-plan.md)（v1.1，S4.2） |
 | UAT 套件 | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [S2 独立终审记录](../../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
@@ -38,7 +38,7 @@
 - **纳入本条（`v0.44.3` P0 紧急止血）**：
   1. 修复 `scripts/runtime/docker-entrypoint.sh:1357-1367` `budget denied` 分支语义（拒绝预算即禁止杀进程；增加受控自愈/熔断逃生阀与结构化告警，严格保持 `REQ-0317` 黑盒心跳与 `unclean_exit_detected` 契约）。
   2. 治理 `webui/server/trace/evidence.ts` 主线程阻塞（拆批/让出事件循环、避免热路径全表 `dbstat`、安全迁移 `auto_vacuum=INCREMENTAL`）。
-  3. 治理 `resolveAmbiguityCatalogForGuard` 同代 fence 校验复用、`policy_compile` 更细粒度分片让出（`<= 16ms`）、`ServerResponse` `close` 监听器泄漏及 `diagnostic-collector` 单飞与优雅超时阶梯。
+  3. 治理 `resolveAmbiguityCatalogForGuard` 严格校验（同代复用转 [REQ-0327](REQ-0327-catalog-fence-proof-and-reuse.md)）、`policy_compile` 更细粒度分片让出（`<= 16ms`）、`ServerResponse` `close` 监听器泄漏及 `diagnostic-collector` 单飞与优雅超时阶梯。
   4. 为 `dataQaInstructions` 增加可观测内建兜底模板与启动自检告警。
   5. 净化 `GET /mcp 404` 遥测与用量统计口径（`webui/server/proxy/usage-classification.ts`）。
 - **明确排除（已拆出至独立 REQ / Roadmap）**：

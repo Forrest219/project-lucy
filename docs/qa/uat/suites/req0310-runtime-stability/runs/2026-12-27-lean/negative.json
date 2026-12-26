@@ -1,0 +1,68 @@
+[
+  {
+    "file": "stop.json",
+    "field": [
+      "current",
+      "cleanExit"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "stop.json",
+    "field": [
+      "exits",
+      0,
+      "status"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "fault2.json",
+    "field": [
+      "previous",
+      "cleanExit"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "held.json",
+    "field": [
+      "current",
+      "processRunId"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "recovered.json",
+    "field": [
+      "budget",
+      "nextAllowedAtMs"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "recovered.json",
+    "field": [
+      "exits",
+      0,
+      "origin"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "loss.json",
+    "field": [
+      "current",
+      "cleanExit"
+    ],
+    "exit": 1
+  },
+  {
+    "file": "restart.json",
+    "field": [
+      "previous",
+      "processRunId"
+    ],
+    "exit": 1
+  }
+]

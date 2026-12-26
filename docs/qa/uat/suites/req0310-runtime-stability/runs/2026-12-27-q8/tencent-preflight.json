@@ -1,0 +1,480 @@
+{
+  "scope": "REQ-0310 / REQ-0316 Tencent existing-instance preflight only, not RS, RG or SC acceptance",
+  "baseline": {
+    "tag": "v0.44.2",
+    "commit": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+    "pr254": "a8d1e3869109b5b38175ac7fb5e467918011526a",
+    "main": "282c0aefbc58cabb9bd0f01613e5eacd42cad383"
+  },
+  "hostObservation": {
+    "provider": "Tencent Cloud (DMI positive)",
+    "platform": "Linux x86_64",
+    "cpus": 2,
+    "ramMiB": 3723,
+    "availableMiB": 1954,
+    "rootFreeGiBApprox": 22,
+    "compose": "v5.3.1",
+    "currentServiceContainerLimitBytes": 0,
+    "existingServiceWritableBind": true,
+    "versionFile": "0.44.2",
+    "buildRevision": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72-dirty",
+    "source": "read-only SSH, free -m, df -h, nproc, docker inspect and /app build files, point-in-time"
+  },
+  "method": {
+    "time": "UTC",
+    "route": "server loopback via HTTP, direct 5174 and gateway 18080",
+    "probe": "6 groups of three endpoints per route in parallel, 2s after each group, timeout 2s, no retries. HTTP 200 + JSON + ok === true. Timings in ms include body read. Version requests separate.",
+    "heartbeat": "before/after only. runIdHash is SHA-256 prefix of processRunId. container fields are container ID, image ID, startedAt, OOMKilled, RestartCount.",
+    "fileDigest": "SHA-256 on 9 selected /app paths vs git blobs. absent is a missing path. Image ID is local, not a registry manifest digest."
+  },
+  "probe": {
+    "utcStart": "2026-12-26T21:58:33.947+00:00",
+    "before": {
+      "pid": 446,
+      "startedAt": "2026-12-26T09:31:01.170Z",
+      "updatedAt": "2026-12-26T21:58:33.791Z",
+      "generation": 1,
+      "rssMb": 526.1,
+      "heapUsedMb": 191.6,
+      "eventLoopP99Ms": 22.757,
+      "eventLoopMaxMs": 35.881,
+      "cleanExit": false,
+      "runIdHash": "775ce646a7d47152",
+      "container": "51eac6d5c8305bf38de9eb32ad7abd903b7c23ecdeead2cc78978a9060d5535f sha256:f86d2e95f879de224843413e6e83d28f1edaed2dc320f6dc1c0430f2e9e904ab 2026-12-26T09:29:45.082066811Z false 0"
+    },
+    "samples": [
+      {
+        "at": "2026-12-26T21:58:34.091+00:00",
+        "route": "direct",
+        "endpoint": "version",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "version": {
+          "gitSha": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+          "gitDirty": true
+        },
+        "ms": 14.82
+      },
+      {
+        "at": "2026-12-26T21:58:34.091+00:00",
+        "route": "gateway",
+        "endpoint": "version",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "version": {
+          "gitSha": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+          "gitDirty": true
+        },
+        "ms": 194.47
+      },
+      {
+        "at": "2026-12-26T21:58:34.286+00:00",
+        "route": "direct",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 3.93
+      },
+      {
+        "at": "2026-12-26T21:58:34.287+00:00",
+        "route": "direct",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 7.82
+      },
+      {
+        "at": "2026-12-26T21:58:34.287+00:00",
+        "route": "direct",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 10.31
+      },
+      {
+        "at": "2026-12-26T21:58:34.289+00:00",
+        "route": "gateway",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 21.68
+      },
+      {
+        "at": "2026-12-26T21:58:34.290+00:00",
+        "route": "gateway",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 45.27
+      },
+      {
+        "at": "2026-12-26T21:58:34.291+00:00",
+        "route": "gateway",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 46.24
+      },
+      {
+        "at": "2026-12-26T21:58:36.338+00:00",
+        "route": "direct",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 6.13
+      },
+      {
+        "at": "2026-12-26T21:58:36.338+00:00",
+        "route": "direct",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 4.18
+      },
+      {
+        "at": "2026-12-26T21:58:36.339+00:00",
+        "route": "direct",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 8.58
+      },
+      {
+        "at": "2026-12-26T21:58:36.339+00:00",
+        "route": "gateway",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 5.88
+      },
+      {
+        "at": "2026-12-26T21:58:36.341+00:00",
+        "route": "gateway",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 9.61
+      },
+      {
+        "at": "2026-12-26T21:58:36.341+00:00",
+        "route": "gateway",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 9.59
+      },
+      {
+        "at": "2026-12-26T21:58:38.352+00:00",
+        "route": "direct",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 4.79
+      },
+      {
+        "at": "2026-12-26T21:58:38.354+00:00",
+        "route": "direct",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 6.15
+      },
+      {
+        "at": "2026-12-26T21:58:38.354+00:00",
+        "route": "direct",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 6.89
+      },
+      {
+        "at": "2026-12-26T21:58:38.356+00:00",
+        "route": "gateway",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 8.49
+      },
+      {
+        "at": "2026-12-26T21:58:38.356+00:00",
+        "route": "gateway",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 7.46
+      },
+      {
+        "at": "2026-12-26T21:58:38.356+00:00",
+        "route": "gateway",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 11.77
+      },
+      {
+        "at": "2026-12-26T21:58:40.369+00:00",
+        "route": "direct",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 3.12
+      },
+      {
+        "at": "2026-12-26T21:58:40.370+00:00",
+        "route": "direct",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 4.59
+      },
+      {
+        "at": "2026-12-26T21:58:40.370+00:00",
+        "route": "direct",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 30.38
+      },
+      {
+        "at": "2026-12-26T21:58:40.370+00:00",
+        "route": "gateway",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 12.94
+      },
+      {
+        "at": "2026-12-26T21:58:40.371+00:00",
+        "route": "gateway",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 7.78
+      },
+      {
+        "at": "2026-12-26T21:58:40.372+00:00",
+        "route": "gateway",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 39.45
+      },
+      {
+        "at": "2026-12-26T21:58:42.411+00:00",
+        "route": "direct",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 4.39
+      },
+      {
+        "at": "2026-12-26T21:58:42.412+00:00",
+        "route": "direct",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 2.41
+      },
+      {
+        "at": "2026-12-26T21:58:42.412+00:00",
+        "route": "direct",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 11.01
+      },
+      {
+        "at": "2026-12-26T21:58:42.413+00:00",
+        "route": "gateway",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 13.23
+      },
+      {
+        "at": "2026-12-26T21:58:42.413+00:00",
+        "route": "gateway",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 10.52
+      },
+      {
+        "at": "2026-12-26T21:58:42.413+00:00",
+        "route": "gateway",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 16.2
+      },
+      {
+        "at": "2026-12-26T21:58:44.431+00:00",
+        "route": "direct",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 3.03
+      },
+      {
+        "at": "2026-12-26T21:58:44.431+00:00",
+        "route": "direct",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 6.3
+      },
+      {
+        "at": "2026-12-26T21:58:44.431+00:00",
+        "route": "direct",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 11.13
+      },
+      {
+        "at": "2026-12-26T21:58:44.432+00:00",
+        "route": "gateway",
+        "endpoint": "livez",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 7.19
+      },
+      {
+        "at": "2026-12-26T21:58:44.433+00:00",
+        "route": "gateway",
+        "endpoint": "readyz",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 10.57
+      },
+      {
+        "at": "2026-12-26T21:58:44.433+00:00",
+        "route": "gateway",
+        "endpoint": "health",
+        "http": 200,
+        "json": true,
+        "ok": true,
+        "ms": 16.21
+      }
+    ],
+    "after": {
+      "pid": 446,
+      "startedAt": "2026-12-26T09:31:01.170Z",
+      "updatedAt": "2026-12-26T21:58:43.790Z",
+      "generation": 1,
+      "rssMb": 528.2,
+      "heapUsedMb": 192.6,
+      "eventLoopP99Ms": 22.823,
+      "eventLoopMaxMs": 35.881,
+      "cleanExit": false,
+      "runIdHash": "775ce646a7d47152",
+      "container": "51eac6d5c8305bf38de9eb32ad7abd903b7c23ecdeead2cc78978a9060d5535f sha256:f86d2e95f879de224843413e6e83d28f1edaed2dc320f6dc1c0430f2e9e904ab 2026-12-26T09:29:45.082066811Z false 0"
+    },
+    "utcEnd": "2026-12-26T21:58:44.602+00:00"
+  },
+  "sourceComparison": {
+    "ts": "2026-12-26T21:59:14Z",
+    "id": "sha256:f86d2e95f879de224843413e6e83d28f1edaed2dc320f6dc1c0430f2e9e904ab",
+    "files": [
+      {
+        "file": "scripts/runtime/docker-entrypoint.sh",
+        "remote": "c558525255296ad736e042972c4a24bfd1faa264e8f5ae1daaf435cc3d962dd9",
+        "tag": "c558525255296ad736e042972c4a24bfd1faa264e8f5ae1daaf435cc3d962dd9",
+        "pr254": "f5c9b2a1d8af43ffb23a2bbcf4bf56504336156c59baabb9c3b4de3c1822e147"
+      },
+      {
+        "file": "scripts/runtime/webui-exit-monitor.mjs",
+        "remote": "e8ed491cc3b4ac2130b5f39e5c3559a0729ed2346f964f8b9778be2fe60bb33f",
+        "tag": "e8ed491cc3b4ac2130b5f39e5c3559a0729ed2346f964f8b9778be2fe60bb33f",
+        "pr254": "e8ed491cc3b4ac2130b5f39e5c3559a0729ed2346f964f8b9778be2fe60bb33f"
+      },
+      {
+        "file": "webui/server/semantic-directory-watches.ts",
+        "remote": "5df1e9c1074661af593b93ab14fe97791e266a76e1c004b1f09aa814b5a9e40c",
+        "tag": "5df1e9c1074661af593b93ab14fe97791e266a76e1c004b1f09aa814b5a9e40c",
+        "pr254": "5df1e9c1074661af593b93ab14fe97791e266a76e1c004b1f09aa814b5a9e40c"
+      },
+      {
+        "file": "webui/server/display-snapshot.ts",
+        "remote": "e2d6ec680ebe501d4afc5c5bc8a899ebb424b2d3c1f6520fd0db4081bfebb844",
+        "tag": "e2d6ec680ebe501d4afc5c5bc8a899ebb424b2d3c1f6520fd0db4081bfebb844",
+        "pr254": "e2d6ec680ebe501d4afc5c5bc8a899ebb424b2d3c1f6520fd0db4081bfebb844"
+      },
+      {
+        "file": "webui/server/trace/evidence.ts",
+        "remote": "9ef07976871c73739735737ca4c26c0d38ea14379370e0e768c568d0f04fd820",
+        "tag": "9ef07976871c73739735737ca4c26c0d38ea14379370e0e768c568d0f04fd820",
+        "pr254": "7ec7e4c52a3bc7efb0ac375464ff9ecc24c031acceba1f4fd5fc89334d99b4c1"
+      },
+      {
+        "file": "webui/server/proxy/ambiguity-catalog-share.ts",
+        "remote": "2607602cc1a098f897ab84891ca395c879641d5a97d042bf5d0bbc54febcfc0f",
+        "tag": "2607602cc1a098f897ab84891ca395c879641d5a97d042bf5d0bbc54febcfc0f",
+        "pr254": "b54fb675a8c0f20e5f8b103b51e98849db05afd43204f16d4c05a42b169a068b"
+      },
+      {
+        "file": "webui/server/runtime/authorization-write-liveness.ts",
+        "remote": "016b072291625d423f630ae6c6d4e0fc7b6b84cabf2a70620d78d1ac6e420af0",
+        "tag": "016b072291625d423f630ae6c6d4e0fc7b6b84cabf2a70620d78d1ac6e420af0",
+        "pr254": "11582792d46e0e2cb0c572f1023d2af29b6cc48a0825edef61838a2977c84809"
+      },
+      {
+        "file": "webui/server/proxy/mcp-proxy.ts",
+        "remote": "4a035694359df350519161d018c7ed919822983a9879a4c4041d59085b32c967",
+        "tag": "4a035694359df350519161d018c7ed919822983a9879a4c4041d59085b32c967",
+        "pr254": "65d73ef89d110338cd97f7bc6b050ab98aa43cd1f2b6ccb5e1286be9021f3795"
+      },
+      {
+        "file": "scripts/runtime/webui-replace-watchdog.sh",
+        "remote": "absent",
+        "tag": "absent",
+        "pr254": "78cb40d97159a59fe482b4ef17c63ae419bb5836dcb0f82172a0448f60a86c51"
+      }
+    ]
+  },
+  "notRun": [
+    "business and admin sessions",
+    "fault injection",
+    "load, MIP and browser",
+    "RS-00..13",
+    "RG-01..07",
+    "SC-01..08 on PR candidate"
+  ]
+}

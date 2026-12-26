@@ -1,3 +1,4 @@
+import { onResponseCleanup } from "./response-cleanup.js";
 import { noteResponseDenial } from "../security/response-commit.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
@@ -376,9 +377,7 @@ export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse
     typeof stamp === "number" ? [] : stamp.retiredGuards, options.checksCatalogScope !== false);
   inflight.add(request);
   if (typeof stamp !== "number") stamp.release();
-  const release = () => request.release();
-  res.once("close", release);
-  res.once("finish", release);
+  onResponseCleanup(res, () => request.release());
   return request;
 }
 

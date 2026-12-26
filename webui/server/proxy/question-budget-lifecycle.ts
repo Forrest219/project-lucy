@@ -1,4 +1,5 @@
-import type { ClientRequest, ServerResponse } from "node:http";
+import { onResponseCleanup } from "./response-cleanup.js";
+import type { ClientRequest } from "node:http";
 
 export type BudgetFailedKind =
   | "timed_out"
@@ -13,7 +14,7 @@ export type BudgetSettleFlags = {
   failedKind?: BudgetFailedKind;
 };
 
-type BudgetResponse = Pick<ServerResponse, "once">;
+type BudgetResponse = Pick<NodeJS.EventEmitter, "once" | "off">;
 
 type UpstreamHandle = Pick<ClientRequest, "once" | "destroy"> & {
   destroyed?: boolean;
@@ -34,7 +35,6 @@ export function bindQuestionBudgetSettlement(input: {
   onDeadline: (upstream: UpstreamHandle | null) => void;
 }): void {
   let settled = false;
-  let clientGone = false;
 
   const timer = setTimeout(() => {
     if (settled) return;
@@ -56,14 +56,12 @@ export function bindQuestionBudgetSettlement(input: {
     settleOnce(input.now(), { clientDisconnected: true });
   };
 
-  input.res.once("finish", () => {
-    if (clientGone) return;
-    settleOnce(input.now());
-  });
-
-  input.res.once("close", () => {
+  onResponseCleanup(input.res, (event) => {
     if (settled) return;
-    clientGone = true;
+    if (event === "finish") {
+      settleOnce(input.now());
+      return;
+    }
     input.onDisconnected();
     const upstream = input.getUpstream();
     if (!upstream || upstream.destroyed) {
