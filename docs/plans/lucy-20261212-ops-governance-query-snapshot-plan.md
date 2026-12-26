@@ -5,12 +5,12 @@
 | 文档类型 / 版本 | 配对实施计划／v1.0 |
 | 日期 | 2026-12-19（v1.0 S2 终稿确权；v0.4-draft 2026-12-18；v0.3-draft 2026-12-18；v0.2-draft 2026-12-18；初稿 2026-12-12） |
 | 稳定 ID / 台账号 | REQ-0230／无 |
-| 状态 | S2｜终稿已确权（v1.0）；设计冻结，未获开发授权 |
-| 授权边界 | 委托人 2026-12-12 授权起草 Spec 套件；2026-12-18 授权修订至 v0.4-draft；2026-12-19 正式确权推进至 S2（v1.0）；下列实施任务均未开工，运行代码、私有配置与客户环境操作不在本轮授权内，待独立 S3 开发授权 |
+| 状态 | S4.1｜开发授权已获得（2026-12-24）；运行代码与单测已交付并完成自 CR；UAT NOT RUN；Docker T1／T6 按委托人指示 SKIPPED；≠ 可上线 |
+| 授权边界 | 委托人 2026-12-12 授权起草 Spec 套件；2026-12-18 授权修订至 v0.4-draft；2026-12-19 正式确权推进至 S2（v1.0）；2026-12-24 委托人授权 S3 运行代码开发，严格按 Spec／Plan 推进到 CR 并进入 UAT 状态，暂不进行 Docker 验证。T1／T6 Docker 本轮 SKIPPED |
 | 架构对齐 | MCP §6.3 · 治理面 §2 · AUTH-06 · AR-04 · ADJ-004 · ADJ-005 |
 | 验收 | 配对 Spec SC-01–SC-13；测试台 `UAT-SUITE-OPS-GOVERNANCE-QUERY-SNAPSHOT`（当前 NOT RUN） |
 | 目标版本 / 优先级 | v0.45.0（本次设计计划）／P1（沿用池内；是否升 P0 待裁定，不入既有核心分母） |
-| 配套 | [Spec](../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [需求正文](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) · [首轮评审记录](../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../reviews/2026-12-18-req0230-s2-adversarial-review.md) |
+| 配套 | [Spec](../specs/lucy-20261212-ops-governance-query-snapshot-spec.md) · [需求正文](../backlog/entries/REQ-0230-ops-governance-source-silent-wrong-data-without-source-name.md) · [UAT](../qa/uat/suites/ops-governance-query-snapshot/suite.md) · [起草核查记录](../reviews/2026-12-12-req0230-draft-evidence-review.md) · [首轮评审记录](../reviews/2026-12-18-req0230-spec-suite-review.md) · [S2 对抗性评审记录](../reviews/2026-12-18-req0230-s2-adversarial-review.md) · [2026-12-24 实现 CR](../reviews/2026-12-24-req0230-implementation-cr.md) |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
 | 本次文档授权 | 2026-12-12 委托人批准 P0／P1 Spec 套件优化；2026-12-18 委托人授权修订至 v0.4-draft；2026-12-19 委托人正式确权推进至 S2（v1.0）并更新套件登记状态；仅文档、不实现、不构建镜像、不执行 UAT；待独立 S3 开发授权 |
@@ -89,7 +89,8 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
-| v1.0 | 2026-12-19 | 委托人正式确权推进至 S2（终稿已确权），设计冻结；未获 S3 运行代码开发授权，UAT 保持 NOT RUN |
+| v1.0 | 2026-12-24 | 获 S3 开发授权后完成 T2–T5／T7 代码、单测与自 CR，阶段推进至 S4.1；T1／T6 Docker 与 UAT 按委托人指示暂缓，测试台保持 NOT RUN |
+| v1.0 | 2026-12-19 | 委托人正式确权推进至 S2（终稿已确权），设计冻结；当时尚未进入后续开发阶段，UAT 保持 NOT RUN |
 | v0.4-draft | 2026-12-18 | 按 2026-12-18 S2 复核与校正意见闭环修订：补 `ADJ-005` 架构对齐与两段式鉴权（Pre-parse 预检防未授权源探测）；区分结构化全算子与字符串单谓词（含 `in (...)` 列表与 `is [not] null`）；冻结读源工具规范名 `data_schema_get` 与 `snapshot_id` 读源元数据边界；精确表述上游 SQLite 读完／取消确认即释放绑定；补齐 `OGQS-09` `max(+20%, +50ms)` 与 0% 意外错误率数值红线；未改运行代码 |
 | v0.3-draft | 2026-12-18 | 按 2026-12-18 S2 对抗性评审修订 T2–T6 与风险表：对齐 `ADJ-004` 双轨工具名与动态恢复派生；补严格单谓词字符串筛选解析、物理鉴权先于物化、`traceId+randomUUID` 唯一绑定键、禁用 `lucy-ops` `inferSingleSourceQueryArgs` 兜底、最终出站合取断言落点、冻结 `inquiry-feedback.ts` 分类映射与 `OGQS-09` 红线；披露既有 GC 覆盖旧代机制；未改运行代码 |
 | v0.2-draft | 2026-12-18 | 按首轮评审修订 T2–T6：严格来源解析、连接别名冲突、非正式载体错误优先级、绑定 `try/finally` 释放、审计原因码登记、MIP local 理由与 SC-10–13 测试台承接；未改运行代码 |
