@@ -22,6 +22,7 @@ import { resolveMcpEndpoint } from "./runtime-config";
 import { loadContentPaths, invalidateContentPathsCache, resolveContentPaths } from "./paths";
 import { readCatalogYaml } from "./catalog-yaml-cache";
 import { invalidateAccessConfigCache } from "./proxy/identity.js";
+import { withD10Write } from "./proxy/d10-write-registry.js";
 import type {
   AddSchemaPreview,
   AddSchemaResult,
@@ -703,7 +704,7 @@ export async function writeKtxYaml(
   assertKtxYamlParses(serialized, "Failed to serialize ktx.yaml");
   if (!opts.dryRun) {
     const paths = await loadContentPaths();
-    await safeWrite(paths, root, "ktx.yaml", serialized);
+    await withD10Write(["config"], () => safeWrite(paths, root, "ktx.yaml", serialized));
   }
   return { doc, serialized, oldText };
 }

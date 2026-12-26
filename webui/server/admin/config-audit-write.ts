@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { assertReadable, safeRemove, safeWriteAtomic } from "../fs-safe.js";
 import { loadContentPaths } from "../paths.js";
+import { withD10Write, type D10Domain } from "../proxy/d10-write-registry.js";
 import { auditDiffForContent } from "../security/redaction.js";
 import {
   recordConfigChange,
@@ -9,6 +10,13 @@ import {
   type ConfigAuditAssetKind,
   type ConfigAuditWriteStatus
 } from "./audit.js";
+
+function d10DomainForConfigPath(relPath: string): D10Domain | null {
+  const normalized = relPath.replace(/\\/g, "/");
+  if (normalized === "ktx.yaml" || normalized.endsWith("/ktx.yaml")) return "config";
+  if (normalized === "webui/config/access.yaml" || normalized.endsWith("/access.yaml")) return "policy";
+  return null;
+}
 
 /**
  * Lucy v0.25 — durable configuration-audit intent / terminal primitives.
@@ -270,6 +278,20 @@ async function commitTerminalOrRollback(
 }
 
 export async function auditedWriteFile(
+  projectRoot: string,
+  relPath: string,
+  content: string,
+  auditIntent?: AuditIntent,
+  options: AuditedWriteOptions = {}
+): Promise<{ auditId?: number }> {
+  const domain = d10DomainForConfigPath(relPath);
+  if (domain) {
+    return withD10Write([domain], () => auditedWriteFileUnregistered(projectRoot, relPath, content, auditIntent, options));
+  }
+  return auditedWriteFileUnregistered(projectRoot, relPath, content, auditIntent, options);
+}
+
+async function auditedWriteFileUnregistered(
   projectRoot: string,
   relPath: string,
   content: string,

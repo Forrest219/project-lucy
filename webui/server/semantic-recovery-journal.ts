@@ -36,6 +36,7 @@ import { mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile } from 
 import path from "node:path";
 import { syncContentToProjectRoot, syncVerifiedMirrorTargets } from "./content-mirror";
 import { resolveContentPaths } from "./paths";
+import { withD10Write } from "./proxy/d10-write-registry.js";
 import type { SemanticTableIdentity } from "./semantic-identity";
 
 const JOURNALS_DIR_REL = ".ktx-ui/semantic-recovery-journals";
@@ -273,16 +274,18 @@ export async function atomicReplaceTarget(
   content: string,
   surface: RecoveryJournalSurface = "content_root"
 ): Promise<void> {
-  const abs = await resolveTargetAbsolute(projectRoot, relPath, surface);
-  await mkdir(path.dirname(abs), { recursive: true });
-  const temp = path.join(path.dirname(abs), `.${path.basename(abs)}.tmp-${randomUUID()}`);
-  try {
-    await writeFile(temp, content, "utf8");
-    await rename(temp, abs);
-  } catch (error) {
-    await rm(temp, { force: true }).catch(() => undefined);
-    throw error;
-  }
+  return withD10Write(["exposure"], async () => {
+    const abs = await resolveTargetAbsolute(projectRoot, relPath, surface);
+    await mkdir(path.dirname(abs), { recursive: true });
+    const temp = path.join(path.dirname(abs), `.${path.basename(abs)}.tmp-${randomUUID()}`);
+    try {
+      await writeFile(temp, content, "utf8");
+      await rename(temp, abs);
+    } catch (error) {
+      await rm(temp, { force: true }).catch(() => undefined);
+      throw error;
+    }
+  });
 }
 
 /**

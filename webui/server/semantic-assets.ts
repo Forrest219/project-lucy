@@ -41,6 +41,7 @@ import { createTwoFilesPatch } from "diff";
 
 type YamlDocument = ReturnType<typeof parseDocument>;
 import { readProject } from "./project";
+import { withD10Write } from "./proxy/d10-write-registry.js";
 import { assertSafeTarget } from "./catalog-assets";
 import { findManifestOverlayField, manifestOverlayMessage } from "./semantic-manifest-guard.js";
 import {
@@ -3069,6 +3070,7 @@ async function promoteFile(
       403
     );
   }
+  return withD10Write(["exposure"], async () => {
   const tempName = `.${randomUUID()}.semantic-publish.tmp`;
   const tempAbs = path.join(safety.safeParentAbs, tempName);
   await writeFile(tempAbs, content, "utf8");
@@ -3092,6 +3094,7 @@ async function promoteFile(
   // prepareSemanticLayerForKtx, but the daemon reads per request).
   await syncRuntimeMirror(projectRoot);
   return { overwritten: safety.exists };
+  });
 }
 
 // ─── REQ-0246 source write gates ──────────────────────────────────────────

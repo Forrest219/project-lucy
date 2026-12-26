@@ -20,6 +20,10 @@
 
 **2026-12-25 正式确权**。委托人明示确权 D10／PGD-F06 修复终稿，仅冻结补件设计（S2），未授权实施（无新增 S3）。原 REQ-0222 核心保持 S5／PASS WITH FINDINGS，外延保持 FUP FAIL。修后 D10-01–12 全部 NOT RUN。见[确权记录](../../reviews/2026-12-25-req0222-d10-kimi-review.md)。
 
+**2026-12-25 开发授权**。委托人明示「授权开发」。D10 补件开发授权已获得，补件进入 S3。原一期授权不扩展到本批；二期 `require` 仍不在范围。候选基线为合入 PR #232 后的 `c1a52f36`。核心阶段仍为 S5，FUP 仍为 FAIL，修后 D10-01–12 仍为 NOT RUN。接入前先做受影响场景的 A 基线、写入口盘点和隔离验证。见[授权记录](../../reviews/2026-12-25-req0222-d10-kimi-review.md)。
+
+**2026-12-25 UAT 口径修正**。委托人要求按当前主干 UAT 要求修正 D10 验收。FUP 登记 `mip linked`。功能用 `lean` 纯 MCP。性能只跑受影响场景的 MIP PR 档，不把 nightly、release、`SOAK`、`LONG_FOLLOW` 或全局规模档列为开工或功能收口前置。核心仍为 S5，FUP 仍为 FAIL，修后 D10-01–12 仍为 NOT RUN。见[验收矩阵](../../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md)。
+
 ## 来源与背景
 
 - 提出日期 / 来源：2026-12-09，[现场报告交叉验证记录](../../reviews/2026-12-09-hive-partition-detail-field-investigation.md) E7；承接 [2026-11-26 外部目录分区边界 Spike 证据评审](../../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md)。

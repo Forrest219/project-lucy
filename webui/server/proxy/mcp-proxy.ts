@@ -111,7 +111,7 @@ import {
 } from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveCanonicalSourceKey, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -122,7 +122,6 @@ import {
   METRIC_SEARCH_TOOL
 } from "./metric-tools.js";
 import { isUnscopedMetadataDenial, UNSCOPED_METADATA_GATE_TOOLS } from "./unscoped-metadata-denial.js";
-import { resolveCanonicalSourceKey } from "./acl.js";
 import { parseFilterStringField } from "./caliber-binding.js";
 import { normalizeSchemaPrefixedFieldRefs } from "./schema-prefixed-field-reference.js";
 import { projectDetailResult } from "./detail-result-projection.js";
@@ -186,6 +185,8 @@ import {
   captureDetailGrainView, detailGrainViewIsCurrent, resolvePublishedDetailGrain, publishedPartitionProfile, publishedPartitionKeysVisible,
   type DetailGrainView, type DetailGrainOrigin, type DetailGrainFailure
 } from "./detail-grain.js";
+import { partitionKeysEligibleForIdentity, projectCatalogPartitionData, stripCatalogPartitionData } from "./catalog-partition-projection.js";
+import { attachD10Ticket, d10SendAllowed, d10TicketOf } from "./d10-write-registry.js";
 import {
   buildDetailSyncGuidanceReceipt,
   isPublishSyncDetailReason,
@@ -6508,63 +6509,17 @@ function rowCapBatchContextFromDetail(
 
 /**
  * REQ-0222 D10：请求级裁剪目录投影中的分区字段。
- * `off`（缺省）→ 去掉 partitionKeys／partitionStatus；`warn` → 保留。
- * 不改缓存条目；Hive 直连连接不在此裁剪（按 engine／origin 跳过）。
+ * 先去掉四项，再仅在 warn 且同代字段资格可证时恢复。异常不得回退未裁剪结果。
+ * 不改缓存条目。
  */
 async function trimCatalogPartitionProjection(
   identity: Identity,
   data: unknown
 ): Promise<typeof data> {
   try {
-    if (!data || typeof data !== "object" || Array.isArray(data)) return data;
-    const record = data as Record<string, unknown>;
-    const sources = record.sources;
-    if (!Array.isArray(sources) || sources.length === 0) return data;
-    const projectRoot = await resolveProjectRoot();
-    const project = await readProject(projectRoot);
-    const modeByConn = new Map<string, Awaited<ReturnType<typeof readPartitionGuardMode>>>();
-    const connMeta = new Map(
-      project.connections.map((c) => [c.id, c] as const)
-    );
-
-    const nextSources = [];
-    for (const raw of sources) {
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        nextSources.push(raw);
-        continue;
-      }
-      const source = { ...(raw as Record<string, unknown>) };
-      const connectionId = typeof source.connectionId === "string"
-        ? source.connectionId
-        : typeof source.connection_id === "string"
-          ? source.connection_id
-          : "";
-      if (!connectionId) {
-        nextSources.push(source);
-        continue;
-      }
-      const meta = connMeta.get(connectionId);
-      // Hive 直连保持现状不裁。
-      if (meta?.origin === "hive" || meta?.engine === "hive") {
-        nextSources.push(source);
-        continue;
-      }
-      if (!modeByConn.has(connectionId)) {
-        modeByConn.set(connectionId, await readPartitionGuardMode(projectRoot, connectionId));
-      }
-      if (modeByConn.get(connectionId) === "warn") {
-        nextSources.push(source);
-        continue;
-      }
-      delete source.partitionKeys;
-      delete source.partitionStatus;
-      delete source.partition_keys;
-      delete source.partition_status;
-      nextSources.push(source);
-    }
-    return { ...record, sources: nextSources };
+    return await projectCatalogPartitionData(identity, data) as typeof data;
   } catch {
-    return data;
+    return stripCatalogPartitionData(data) as typeof data;
   }
 }
 
@@ -6602,6 +6557,20 @@ async function resolvePartitionScanDisclosure(input: {
           );
           if (verdict.denyReason) { visibleKeyNames = null; break; }
           visibleKeyNames.push(key.name);
+        }
+        if (visibleKeyNames) {
+          const canonical = await resolveCanonicalSourceKey(connectionId, sourceName);
+          const eligible = canonical
+            ? await partitionKeysEligibleForIdentity({
+              identity: input.identity,
+              connectionId,
+              schema: canonical.schema,
+              sourceName,
+              table: canonical.physicalTable,
+              keys: profile.keys
+            })
+            : false;
+          if (!eligible) visibleKeyNames = null;
         }
         if ((await detailGrainViewIsCurrent(view)) !== "current") {
           profile = { status: "unknown", keys: [] };
@@ -11103,6 +11072,17 @@ async function buildDenialRepairPayload(
         tokenHash: hashRequestBearer(normalizeHeader(req.headers.authorization)),
         projectRoot
       });
+      // 显式提交的回执在本次写入之后生成。写前钉住的票据会被这次写入作废；
+      // 发送前按当前代次重新钉住，回执本身仍受撤权屏障约束。并发的后续写入仍会使新票据失效。
+      if (
+        WAVE_A_OPS_WRITE_TOOL_NAMES.includes(toolName) &&
+        opsArgs.dry_run === false &&
+        typeof opsArgs.idempotency_key === "string" && opsArgs.idempotency_key.trim() !== "" &&
+        typeof opsArgs.plan_id === "string" && opsArgs.plan_id.trim() !== "" &&
+        typeof opsArgs.confirm_digest === "string" && opsArgs.confirm_digest.trim() !== ""
+      ) {
+        attachD10Ticket(res);
+      }
       const isError = envelope.ok === false;
       const payload = envelope.ok ? envelope.data : envelope.error;
       const responseBody = renderFailureBody({
@@ -11577,10 +11557,31 @@ async function buildDenialRepairPayload(
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
         return;
       }
-      // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
-      const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
-        ? await trimCatalogPartitionProjection(identity, data)
-        : data;
+      // REQ-0222 D10：目录入口先删四项，再按同代资格恢复。代次变化时最多重建一次。
+      // 票据在闸门准入时钉住，覆盖目录构建；重建前重新钉住。
+      let projectedData: unknown = data;
+      if (toolName === "lucy_catalog" || toolName === "kx_catalog") {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (attempt === 1) {
+            attachD10Ticket(res);
+            data = await (toolName === "lucy_catalog"
+              ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
+              : kxCatalog(identity));
+          }
+          projectedData = await trimCatalogPartitionProjection(identity, data);
+          if (d10SendAllowed(d10TicketOf(res))) break;
+          if (attempt === 1) {
+            const staleBody = renderFailureBody({
+              jsonrpc: "2.0",
+              id: requestId,
+              result: { isError: true, content: [{ type: "text", text: "目录授权已变化，请重试。" }] }
+            }, { origin: "local", reason: "d10_version_changed", category: "capacity", traceId }, { visiblePrefix: "目录授权已变化，请重试。" });
+            res.writeHead(503, { "content-type": "application/json", "retry-after": "1" });
+            res.end(staleBody);
+            return;
+          }
+        }
+      }
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
@@ -14401,6 +14402,8 @@ async function buildDenialRepairPayload(
       });
       return;
     }
+    // 基础指引在代次变化后重新生成，不含旧名单。写前票据已失效，发送前按当前代次重新钉住。
+    if (decision.kind === "basic") attachD10Ticket(res);
     const initResult = await writeInitializeResponse(
       upstream,
       upstreamBody,

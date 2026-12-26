@@ -9,7 +9,7 @@
 | 阶段 | S5 |
 | 收口范围 | scoped：核心套件 PGD-R0／01／05／06／07；不含 FUP（PGD-F01–F10）、SC 余臂、二期 `require`；FUP 挂 v0.41.0 |
 | 状态 | S5｜v0.4；功能合同已收口（2026-12-10，scoped：核心套件；一期仅 `off`／`warn`）。证据＝合入后跑次 [2026-12-10-v041-s5-core](../qa/uat/suites/doris-external-hive-partition-guard/runs/2026-12-10-v041-s5-core/report.md)（镜像 `uat-0221-0222-v041`／`gitSha=2cc268e8`）＋[收口记录](../reviews/2026-12-10-req0221-0222-s5-closure-record.md)。测试台核心 PASS WITH FINDINGS；FUP FAIL（挂 `v0.41.0`）。不入核心分母。≠ 可上线 |
-| P1 修复补件 | D10／PGD-F06 终稿于 2026-12-25 经委托人明示确权（仅补件 S2），未授权实施。原 v0.4 核心 S5／PASS WITH FINDINGS、FUP FAIL 不变。[专项复验](../qa/uat/suites/doris-external-hive-partition-guard-fup/runs/2026-12-25-codex-pgd-f06.md) · [验收矩阵](../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md) · [终审与确权记录](../reviews/2026-12-25-req0222-d10-kimi-review.md) |
+| P1 修复补件 | D10／PGD-F06 终稿于 2026-12-25 经委托人明示确权。同日委托人明示「授权开发」，D10 补件开发授权已获得，补件阶段 S3。同日委托人要求按当前主干 UAT 要求修正验收口径：功能 `lean` 纯 MCP，性能 `mip linked` 且只跑受影响场景的 MIP PR 档。原 v0.4 核心仍为 S5／PASS WITH FINDINGS，FUP FAIL 不变。修后 D10-01–12 仍为 NOT RUN。候选基线 `c1a52f36`。[专项复验](../qa/uat/suites/doris-external-hive-partition-guard-fup/runs/2026-12-25-codex-pgd-f06.md) · [验收矩阵](../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md) · [终审、确权与授权记录](../reviews/2026-12-25-req0222-d10-kimi-review.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 |
 | 需求来源 | 委托人 2026-12-09 授权起草；[现场报告交叉验证记录](../reviews/2026-12-09-hive-partition-detail-field-investigation.md) E7；承接 [2026-11-26 外部目录分区边界 Spike 证据评审](../reviews/2026-11-26-external-catalog-partition-bound-spike-evidence-review.md)；[评审记录](../reviews/2026-12-09-rowcap-partition-guard-suite-codex-review.md) |
 | 实施主体 | 预期：`webui/server/catalog-show.ts`（白名单）、`webui/server/catalog-database.ts`、`webui/server/schema-structure-batch.ts`、`webui/server/hive/partition-profile.ts`（复用三态）、`webui/server/proxy/mcp-proxy.ts`（`tools/call` 处理器内注入前快照挂载点）、`webui/server/proxy/answer-verifiability.ts`、`docs/specs/lucy-20261107-answer-verifiability-spec.md`（增补可选字段）（待开发授权后复核） |
@@ -25,6 +25,8 @@
 | v0.3 | 2026-12-09 按 Codex 对抗评审第 2 轮修订：（1）新增 D10：分区键写入 Manifest 会随既有目录投影（`lucy_catalog`／`kx_catalog` 的 `partitionKeys`）外露，mysql 类型连接的目录投影须按 `off`／`warn` 与字段可见性裁剪，不得绕过字段权限；（2）D2 去掉 `SHOW PARTITIONS` 回退，catalog 类型证据取同一 DDL 的 Hive 风格段；（3）D4 采集只探测、不自动 `REFRESH CATALOG`，旧证据保留语义简化为不覆盖；（4）D5 新增探测使用独立预算，不侵占既有列读取；（5）D7 判定输入改为用户原始 `filters`（行策略与明细规划改写之前），多源取最弱、多级分区表一期一律 `unknown`；（6）D8 与既有失败边界对齐：`partitionScan` 失败只降级为 `unknown`，去掉持久审计承诺；（7）一期保留合成高分区基数的元数据读取臂（不需大数据），OQ-2 仅指二期大体量数据夹具；（8）零退化改为「新增拒绝为零」；（9）二期逃生降为待证提案。 |
 | v0.2 | 2026-12-09 按 Codex 对抗评审第 1 轮修订：① 承接 11 月 Spike 结论重新分期：**一期**＝只读元数据采集（`SHOW CREATE TABLE`，须新增白名单）与 `off`／`warn` 披露；**二期**＝`require` 拒绝，须 H1／H2／H4 证据与委托人 Go 裁定，不在本条出口；② 元数据来源由 `SHOW PARTITIONS` 改为 `SHOW CREATE TABLE`（空结果无法区分空分区表与非分区表）；③ 披露改为 `answer_verifiability.partitionScan` 可选字段，三载体投影；④ 谓词判定改为请求级、保守、仅判定用户显式过滤，明确与 Hive 直连判定口径的差异；⑤ 采集与门禁启用分离，存量与新建默认均为 `off`；⑥ 补保存发布链、缓存刷新（`REFRESH CATALOG`）、批量预算与取消、字段可见性；⑦ 画像与第一性原理按分期重判；⑧ 量化改为二期前置证据，与静态门禁分列。 |
 | v0.1 | 2026-12-09 初稿。承接现场 `hive-1`／`hive-jd`（mysql 类型连接通向 Doris 外部 Catalog）无分区判定的缺口。 |
+
+2026-12-25：D10 补件终稿确权后，委托人明示「授权开发」。核心阶段仍为 S5，合同版本仍为 v0.4。同日委托人要求按当前主干 UAT 要求修正 D10 验收口径，不改写当时确权结论。
 
 ## 闭口层级
 
@@ -146,7 +148,7 @@ New terms:
 
 2026-12-11 OrbStack 发现：目录上传并同步索引新增分区元数据后，`warn` 查询在重启前仍省略披露，重启后恢复。查询出口必须按当前已验证的生效发布代读取分区证据，而不能依赖未随发布更新的旧权限来源快照。发布证据不可用或来源身份不一致时降级 `unknown`，保持查询可用；`off` 不产块。新增验收：无需重启，从无元数据更新为分区、改变键及恢复后，纯 MCP 立刻反映 `unfiltered`／`filtered`／`unknown`，并核验字段隐藏与权限拒绝。
 
-## D10 目录权限修复补件（P1 终稿已确权，2026-12-25）
+## D10 目录权限修复补件（P1 开发授权已获得，2026-12-25）
 
 适用一期 D10、SC-06 和 FUP PGD-F06。原 v0.4 核心合同、0.41 的 S5 和历史跑次均保留。[修前专项](../qa/uat/suites/doris-external-hive-partition-guard-fup/runs/2026-12-25-codex-pgd-f06.md)在合成上游复现目录元数据泄露。下列是修复后的要求，非现有能力声明。逐条验收见[矩阵](../qa/uat/suites/doris-external-hive-partition-guard-fup/d10-acceptance.md)。
 
@@ -225,4 +227,4 @@ for attempt in [0, 1]:                                          # 07–10
 
 ### D10-C · 可用性与出口
 
-P1 问数方合法可见且可过滤键仍可发现，受限用户可用其余字段继续查询（D10-01–06）。P2 治理方收权、恢复与回退即时生效（07–09）。P3 运维方按脱敏原因、耗时和失败计数排查（09–11）。P4 管理层只读真实结论，遵守核心和外延分列（12）。不新增导航、角色或数据源权限。本补件仅完成终稿确权，实施须另获委托人授权。
+P1 问数方合法可见且可过滤键仍可发现，受限用户可用其余字段继续查询（D10-01–06）。P2 治理方收权、恢复与回退即时生效（07–09）。P3 运维方按脱敏原因、耗时和失败计数排查（09–11）。P4 管理层只读真实结论，遵守核心和外延分列（12）。不新增导航、角色或数据源权限。本补件开发授权已获得。功能验收用 `lean` 纯 MCP。性能按主干分级登记 `mip linked`，只跑受影响场景的 MIP PR 档。接入服务前仍须完成受影响场景的 A 基线、写入口盘点和隔离验证，不把 nightly 或 release 全量列为开工前置。修后验收未跑前不得主张已修复。

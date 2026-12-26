@@ -17,6 +17,7 @@ import path from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { resolveProjectRoot } from "../project.js";
 import { loadContentPaths } from "../paths.js";
+import { withD10Write } from "./d10-write-registry.js";
 
 // ─── Reason codes (Spec D13) ────────────────────────────────────────────────
 
@@ -810,20 +811,22 @@ export async function activateExecutionGenerationStratB(
   next: Omit<ActivatedSnapshot, "admissionMode"> & { admissionMode?: AdmissionMode },
   options: { projectRoot?: string } = {}
 ): Promise<ActivatedSnapshot> {
-  const stopped: ActivatedSnapshot = {
-    ...next,
-    admissionMode: "STOP_ADMISSION",
-    upstreamExecutionGenerationId: next.upstreamExecutionGenerationId
-  };
-  await persistServingGeneration(stopped, options);
-  // Drain is a no-op barrier in-process for unit tests; production waits on in-flight.
-  const open: ActivatedSnapshot = {
-    ...next,
-    admissionMode: "OPEN",
-    upstreamExecutionGenerationId: next.generationId
-  };
-  await persistServingGeneration(open, options);
-  return open;
+  return withD10Write(["exposure"], async () => {
+    const stopped: ActivatedSnapshot = {
+      ...next,
+      admissionMode: "STOP_ADMISSION",
+      upstreamExecutionGenerationId: next.upstreamExecutionGenerationId
+    };
+    await persistServingGeneration(stopped, options);
+    // Drain is a no-op barrier in-process for unit tests; production waits on in-flight.
+    const open: ActivatedSnapshot = {
+      ...next,
+      admissionMode: "OPEN",
+      upstreamExecutionGenerationId: next.generationId
+    };
+    await persistServingGeneration(open, options);
+    return open;
+  });
 }
 
 /**

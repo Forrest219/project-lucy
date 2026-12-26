@@ -7,12 +7,12 @@
 | 合同版本 | Spec／Plan v0.4 外延 SC；委托人 2026-12-10 批准自核心套件拆出；**目标列车 `v0.41.0`（2026-12-10 委托人裁定自 v0.45.0 改挂回 v0.41.0 同列车非核心跟踪）** |
 | 关联 | [核心套件](../doris-external-hive-partition-guard/suite.md) · [Spec](../../../../specs/lucy-20261209-doris-external-hive-partition-guard-spec.md) · [拆套记录](../../../../superpowers/plans/2026-12-10-req0221-0222-uat-suite-split.md) · [v0.41 范围](../../../../releases/v0.41.0-scope.md) |
 | 环境 | 同核心 lab 或等价隔离 Docker；纯 MCP |
-| 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict` |
+| 验收面 | `suite-faces.json`：`faces=[mcp]`、`tier=strict`、`mip linked`。D10 触及权限热路径、共享目录缓存和响应提交，按主干分级关联 [UAT-MIP](../mcp-inquiry-performance/cases.md) 的受影响 PR 档场景 |
 | 结果 | **FAIL**（v0.41.0 同列车非核心跟踪。PGD-F06 隐藏分区键臂失败，[12-25 专项](runs/2026-12-25-codex-pgd-f06.md)复现目录泄露，PGD-F05、F09、F10 已取证，高分区基数、直连与上游语句对照等仍待补） |
 
 ## P1 · D10 目录权限（SC-06／PGD-F06）
 
-[最新专项](runs/2026-12-25-codex-pgd-f06.md)复现于 0.44.2 主干测试镜像，原列车、核心 S5 与 FUP FAIL 保留。按[修复验收矩阵](d10-acceptance.md)分开记录修前观测、修后待验和整套判定。D10 补件已于 2026-12-25 经委托人[正式确权](../../../../reviews/2026-12-25-req0222-d10-kimi-review.md)，未授权实施，修后 D10-01–12 均为 NOT RUN。
+[最新专项](runs/2026-12-25-codex-pgd-f06.md)复现于 0.44.2 主干测试镜像，原列车、核心 S5 与 FUP FAIL 保留。按[修复验收矩阵](d10-acceptance.md)分开记录修前观测、修后待验和整套判定。D10 补件已于 2026-12-25 经委托人[正式确权](../../../../reviews/2026-12-25-req0222-d10-kimi-review.md)。同日委托人明示「授权开发」，补件开发授权已获得。同日委托人要求按当前主干 UAT 要求修正验收口径：功能用 `lean` 纯 MCP，性能只跑受影响场景的 MIP PR 档。修后 D10-01–12 均为 NOT RUN。候选 `d1b74be8` 的 Day-0 主路径已观察，不改变本句判定。
 
 ## 范围
 
@@ -21,6 +21,8 @@
 **列车归属：** 2026-12-10 委托人裁定自 `v0.45.0` 改挂回 `v0.41.0`（同列车非核心跟踪，不入五道闸分母，仍不含二期 `require`）；仍须与核心套件分开记账。
 
 ## 夹具与执行前置
+
+功能验收夹具档为 `lean`，复用已有卷或小批量自建。详见[夹具](fixtures.md)。MIP PR 档按主干 lite 夹具执行。不把 `scale` 或更高档列为本套件 D10 功能开跑前置。
 
 | 代号 | 定义 | 缺失时 |
 |---|---|---|
