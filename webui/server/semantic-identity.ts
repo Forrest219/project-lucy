@@ -59,6 +59,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "./yaml-parse-async.js";
 import { ENABLED_TABLE_NAME_RE } from "../src/lib/enabled-table-identity.js";
 import { resolveContentPaths, type ContentPaths } from "./paths";
 
@@ -223,6 +224,12 @@ async function readYamlRecordDetailed(absPath: string): Promise<YamlReadResult> 
     return { status: "broken", reason: `read_failed:${(error as NodeJS.ErrnoException).code ?? "unknown"}` };
   }
   try {
+    // The same large manifest is read during Q8 publication, before the
+    // first query. Keep the phase-local read and broken-document contract.
+    if (Buffer.byteLength(text) >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+      const jsonValue = await parseYamlOffMainThread(text, { json: true });
+      return { status: "ok", value: valueAsRecord(jsonValue), jsonValue };
+    }
     const doc = parseDocument(text, { prettyErrors: true });
     if (doc.errors.length > 0) return { status: "broken", reason: "yaml_parse_failed" };
     const jsonValue: unknown = doc.toJSON();

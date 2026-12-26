@@ -1,3 +1,7 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createSemanticPhaseReadContext } from "../semantic-identity.js";
 import { describe, expect, it, vi } from "vitest";
 import { publishedPlainDetailColumns, type DetailGrainView } from "../proxy/detail-grain.js";
 import { parseYamlOffMainThread } from "../yaml-parse-async.js";
@@ -46,4 +50,24 @@ describe("REQ-0310 published detail YAML", () => {
     vi.mocked(parseYamlOffMainThread).mockRejectedValueOnce(new Error("worker stopped"));
     await expect(publishedPlainDetailColumns(view)).rejects.toThrow("worker stopped");
   });
+});
+
+it("offloads Q8 manifest parsing on publish, deduplicates within a phase and rereads on the next", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "req0310-yaml-"));
+  const file = path.join(root, "main.yaml");
+  try {
+    await writeFile(file, pad + yaml);
+    const phase = await createSemanticPhaseReadContext(root);
+    vi.clearAllMocks();
+    const [first, second] = await Promise.all([phase.readYamlDetailed(file), phase.readYamlDetailed(file)]);
+    expect(first).toBe(second);
+    expect(first).toMatchObject({ status: "ok", value: { tables: { orders: { columns: ["id", "region"] } } } });
+    expect(parseYamlOffMainThread).toHaveBeenCalledTimes(1);
+    await writeFile(file, pad + "tables: [");
+    const next = await createSemanticPhaseReadContext(root);
+    expect(await next.readYamlDetailed(file)).toEqual({ status: "broken", reason: "yaml_parse_failed" });
+    expect(parseYamlOffMainThread).toHaveBeenCalledTimes(2);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
