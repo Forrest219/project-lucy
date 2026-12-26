@@ -2488,6 +2488,79 @@ export function acquirePolicyRuntimeForQueryForTests(): Promise<
   return acquirePolicyRuntimeForQuery();
 }
 
+/**
+ * REQ-0316 S4.2 — pure display / metadata Role keys that never influence
+ * `compileRole`'s output. `description` in particular is edited independently
+ * of policy (a description-only PATCH changes no grant); including it in a
+ * semantic definition key made every Role in a bulk fixture compile on its own.
+ * `compileRole` reads only `permission_model_version`, `allow` (and rejects
+ * `constraints`); everything outside this display set stays semantic.
+ *
+ * Shared by the commit pass (`compileRoleCached` definition cache) and the
+ * row-policy preview (`compileCandidateRoles` definition cache) so both paths
+ * agree on what 「同一角色定义」 means.
+ */
+const NON_SEMANTIC_ROLE_KEYS = new Set([
+  "description",
+  "displayName",
+  "display_name",
+  "name",
+  "label",
+  "note",
+  "updatedAt",
+  "createdAt"
+]);
+
+export function roleCompileDefinitionKey(role: Record<string, unknown>): string {
+  const semantic: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(role)) {
+    if (NON_SEMANTIC_ROLE_KEYS.has(key)) continue;
+    semantic[key] = value;
+  }
+  return stableJson(semantic);
+}
+
+/**
+ * `compileRole` consults the Role id for catalog-bound resolution and legacy
+ * shapes. Anything that can observe the id keeps its own compile; plain
+ * selector-based Roles share their compiled sourceRefs by definition.
+ */
+export function roleIdSensitiveRole(role: {
+  allow?: {
+    source_scope?: string;
+    connections?: unknown;
+    tables?: unknown;
+    tableSelectors?: Array<{ row_policy?: { template?: unknown } | unknown }>;
+  };
+}): boolean {
+  const allow = role.allow;
+  if (!allow) return true;
+  if (allow.source_scope === "catalog_bound") return true;
+  if (Array.isArray(allow.connections) && allow.connections.includes("*")) return true;
+  if (Array.isArray(allow.tables)) return true;
+  return (allow.tableSelectors ?? []).some((selector) => {
+    const policy = selector.row_policy;
+    return Boolean(policy && typeof policy === "object" && "template" in (policy as Record<string, unknown>));
+  });
+}
+
+/**
+ * A Role's compiled artifact carries its own `roleId` (in the role body and the
+ * per-selector traces). Definition-cache hits serve another Role id, so the
+ * shared artifact is projected with the requesting id — every other field is
+ * byte-identical by definition.
+ */
+function deriveCompiledRoleForRoleId(
+  compiled: Extract<CompiledRoleResult, { ok: true }>,
+  roleId: string
+): Extract<CompiledRoleResult, { ok: true }> {
+  return {
+    ...compiled,
+    role: { ...compiled.role, roleId },
+    selectorTraces: compiled.selectorTraces.map((trace) => ({ ...trace, roleId }))
+  };
+}
+
 async function compileRoleCached(
   roleId: string,
   role: NonNullable<AccessConfig["roles"]>[string] | undefined,
@@ -2514,6 +2587,16 @@ async function compileRoleCached(
      * threads an explicit phase.
      */
     catalogPhase?: RowPolicyCatalogPhase;
+    /**
+     * REQ-0316 — pass-local semantic definition cache (commit role pass only).
+     * Roles whose semantic definition is identical (only display metadata such
+     * as `description` differs) and that are not role-id-sensitive share one
+     * compile result, projected onto each Role id. Never seeded across passes;
+     * the resulting per-role artifacts are still recorded in `memo` under each
+     * role's own `inputDigest`, so the committed RolePolicyIndex, generation
+     * memo and request-time resolution stay per-role identical.
+     */
+    definitionCache?: Map<string, Extract<CompiledRoleResult, { ok: true }>>;
   }
 ): Promise<CompiledRoleResult> {
   const withDiagnostic = (result: CompiledRoleResult): CompiledRoleResult => {
@@ -2551,6 +2634,18 @@ async function compileRoleCached(
   const memo = options.memo;
   const memoHit = memo?.get(roleId, inputDigest);
   if (memoHit) return withDiagnostic(memoHit);
+  const definitionCache = options.definitionCache;
+  const definitionKey = definitionCache && role && !roleIdSensitiveRole(role)
+    ? roleCompileDefinitionKey(role as Record<string, unknown>)
+    : undefined;
+  if (definitionCache && definitionKey) {
+    const cached = definitionCache.get(definitionKey);
+    if (cached) {
+      const derived = deriveCompiledRoleForRoleId(cached, roleId);
+      if (memo) memo.set(roleId, inputDigest, derived);
+      return withDiagnostic(derived);
+    }
+  }
   policyRoleCompileInvocationCount += 1;
   const failureSteps: RoleCompileStep[] = [];
   const compile = () => compileRole(roleId, role, policy, state, enabledTables, failureSteps, 0, templates, options.catalogPhase ?? memo?.catalogPhase);
@@ -2559,6 +2654,9 @@ async function compileRoleCached(
   if (tracker) recordCompileSlices(tracker, "compileRole", { roleId });
   const artifact = compiled.ok ? compiled : { ...compiled, failureSteps };
   if (memo) memo.set(roleId, inputDigest, artifact);
+  if (definitionCache && definitionKey && compiled.ok) {
+    definitionCache.set(definitionKey, compiled);
+  }
   return withDiagnostic(artifact);
 }
 
@@ -2586,6 +2684,12 @@ type RoleCompileArgumentSet = Readonly<{
    * pass, never published into the committed generation).
    */
   catalogPhase?: RowPolicyCatalogPhase;
+  /**
+   * REQ-0316 — pass-local semantic Role definition cache. Set ONLY on the
+   * commit pass's local argument set (see `commitEffectivePolicyUnlocked`);
+   * never published into a committed generation or request-time context.
+   */
+  definitionCache?: Map<string, Extract<CompiledRoleResult, { ok: true }>>;
 }>;
 
 function compileRoleFromArguments(
@@ -2602,7 +2706,8 @@ function compileRoleFromArguments(
     verifyPreparedDependencies: args.verifyPreparedDependencies,
     enabledTablesDigest: args.enabledTablesDigest,
     defaults: args.defaults,
-    catalogPhase: args.catalogPhase
+    catalogPhase: args.catalogPhase,
+    definitionCache: args.definitionCache
   });
 }
 
@@ -5171,6 +5276,8 @@ async function hydratePolicyRuntimeFromSnapshot(
 
 type StagedPolicyCommit = {
   content: string;
+  /** Pre-parsed projection of `content`; avoids a second whole-document parse on the write path. */
+  parsedConfig?: AccessConfig;
   candidateOperationId?: string;
   beforePublish: (status: PolicyRuntimeStatus) => Promise<void>;
 };
@@ -5191,8 +5298,12 @@ async function commitEffectivePolicyUnlocked(
     accessYamlContent = content;
     let parsed: unknown;
     try {
-      const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
-      parsed = await parseAccessYamlDocument(content);
+      if (staged?.parsedConfig) {
+        parsed = staged.parsedConfig;
+      } else {
+        const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
+        parsed = await parseAccessYamlDocument(content);
+      }
     } catch (err) {
       throw err;
     }
@@ -5389,7 +5500,13 @@ async function commitEffectivePolicyUnlocked(
     // 整份清单重读），且读到的是当前字节而非旧 display cache。该对象只挂在本地
     // 参数集上、随本趟结束即弃：已提交代次使用下方另行构造的 requestRoleCompileContext
     // （保持无 phase），数据面请求永不复用它；其余提交路径不挂，行为不变。
-    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined
+    catalogPhase: prepareRolesOnly ? createRowPolicyCatalogPhase() : undefined,
+    // REQ-0316 — pass-local definition-level dedupe: bulk fixtures give each
+    // Role a distinct `description` while sharing one semantic definition, so
+    // per-role-id memo keys still miss for every peer. Peers reuse the single
+    // compile (projected onto their own roleId) instead of re-walking the
+    // source map and re-reading catalogs hundreds of times on the commit path.
+    definitionCache: new Map()
   };
   policyRoleCompileInvocationCount = 0;
   const tracker = createCompileSliceTracker();

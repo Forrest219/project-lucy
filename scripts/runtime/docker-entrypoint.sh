@@ -117,6 +117,8 @@ KTX_RELOAD_CAPABILITY_FILE="${KTX_UI_DIR}/ktx-reload.capability"
 KTX_READY_FILE="${KTX_UI_DIR}/ktx-ready"
 WEBUI_REPLACE_BUDGET_CLI="${APP_ROOT}/scripts/runtime/webui-replace-budget.ts"
 WEBUI_REPLACE_TICK_CLI="${APP_ROOT}/scripts/runtime/webui-replace-supervisor-tick.ts"
+# REQ-0316 S4.2 — precompiled 2s watchdog tick (no tsx cold start per tick).
+WEBUI_REPLACE_TICK_BUNDLE="${WEBUI_ROOT}/dist/runtime-js/webui-replace-supervisor-tick.mjs"
 # shellcheck source=scripts/runtime/webui-replace-watchdog.sh
 source "${APP_ROOT}/scripts/runtime/webui-replace-watchdog.sh"
 WEBUI_SUPERVISOR_STATE_FILE="${KTX_UI_DIR}/webui-replace-supervisor-state.json"
@@ -1265,7 +1267,12 @@ lucy_webui_supervisor_tick() {
   local schedulable="${1:-0}" progress="${2:--}" write_admitted="${3:-0}" upstream_ok="${4:-0}"
   local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
   local cli="${WEBUI_REPLACE_TICK_CLI}"
-  if [[ -x "${tsx_bin}" ]]; then
+  # REQ-0316 S4.2 — the tick runs every 2s. Prefer the precompiled single-file
+  # bundle so the 2C container never cold-starts tsx (and its esbuild loader)
+  # on every tick; fall back to the TypeScript entry only in source dev.
+  if [[ -f "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
+    node "${WEBUI_REPLACE_TICK_BUNDLE}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
+  elif [[ -x "${tsx_bin}" ]]; then
     "${tsx_bin}" "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
   else
     node --import tsx "${cli}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"

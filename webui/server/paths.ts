@@ -15,7 +15,7 @@
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import { ProjectError } from "./project";
+import { ProjectError } from "./project-error";
 
 const CONTENT_DIR_NAMES = ["semantic-layer", "wiki", "evals", "skills"] as const;
 export type ContentDirName = (typeof CONTENT_DIR_NAMES)[number];

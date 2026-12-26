@@ -25,12 +25,13 @@ it("terminates a real FIFO reader at deadline, recovers without releasing the ol
   await writeFile(path.join(root, "ktx.yaml"), "connections: {}\n");
   const state = path.join(root, ".ktx-ui", "ktx-reload.state.json");
   execFileSync("mkfifo", [state]); // No writer: actual open/read waits in the OS.
+  let nowMs = Date.now();
   const service = new DiagnosticSnapshotService({
     deadlineMs: 3_000,
     intervalMs: 0,
     collect: (signal) => collectDiagnosticIo(signal, {
       observations: [], ktxRuntime: { ready: true, status: "ready" }
-    })
+    }, { now: () => nowMs })
   });
   const start = performance.now();
   service.tickForce();
@@ -41,6 +42,9 @@ it("terminates a real FIFO reader at deadline, recovers without releasing the ol
   expect(service.isCollecting()).toBe(false);
   expect(service.readPublished().diagnostics.freshness).toBe("unknown");
 
+  // A timed-out attempt also opens the 30s minimum cooldown; advance past it
+  // before the recovery collect.
+  nowMs += 30_001;
   await rename(state, state + ".old-fifo");
   await writeFile(state, "{}");
   service.tickForce();

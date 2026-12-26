@@ -2,9 +2,10 @@ import Database from "better-sqlite3";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  PURGE_BUSY_TIMEOUT_MS,
   TRACE_MAX_BYTES,
   TRACE_MAX_ROWS,
   TRACE_RETENTION_DAYS,
@@ -727,6 +728,60 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
     expect(second.reason).toBe("noop");
     expect(second.deletedTraceEvents).toBe(0);
     expect(second.hasMore).toBe(false);
+  });
+
+  it("uses a short busy_timeout and pauses gracefully on SQLITE_BUSY, resuming next cycle", async () => {
+    expect(PURGE_BUSY_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(PURGE_BUSY_TIMEOUT_MS).toBeLessThan(50);
+    const dbFile = (db.pragma("database_list") as Array<{ name: string; file: string }>).find(
+      (row) => row.name === "main"
+    )?.file;
+    expect(dbFile).toBeTruthy();
+    const blocker = new Database(dbFile!, { timeout: 0 });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const traceId of ["trace-a", "trace-b", "trace-c"]) {
+        writeAgedTrace(traceId, 1, 0);
+      }
+      const busyBefore = Number(db.pragma("busy_timeout", { simple: true }));
+      expect(busyBefore).toBe(5000);
+
+      blocker.exec("BEGIN IMMEDIATE");
+      const started = performance.now();
+      const first = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        chunkSize: 1
+      });
+      const elapsedMs = performance.now() - started;
+
+      expect(first.deletedTraceEvents).toBe(0);
+      expect(first.hasMore).toBe(true);
+      expect(elapsedMs).toBeLessThan(1_000);
+      expect(Number(db.pragma("busy_timeout", { simple: true }))).toBe(busyBefore);
+      expect(
+        warn.mock.calls.some((args) => String(args[0]).includes("trace purge paused on SQLITE_BUSY"))
+      ).toBe(true);
+      expect(
+        (db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events`).get() as { cnt: number }).cnt
+      ).toBe(3);
+
+      blocker.exec("ROLLBACK");
+      const second = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        chunkSize: 1
+      });
+      expect(second.deletedTraceEvents).toBe(3);
+      expect((db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events`).get() as { cnt: number }).cnt).toBe(0);
+    } finally {
+      warn.mockRestore();
+      try {
+        blocker.close();
+      } catch {
+        // ignore
+      }
+    }
   });
 });
 

@@ -1047,6 +1047,65 @@ interface PurgeChunkDeletion {
   deletedEvidenceEvents: number;
   vacuumPages: number;
   evictedTraceRange: { from: string; to: string } | null;
+  /** REQ-0316 S4.2 — a chunk hit SQLITE_BUSY; the round ended early and resumes next cycle. */
+  interruptedByBusy: boolean;
+}
+
+/**
+ * REQ-0316 S4.2 — purge write transactions wait only briefly for a competing
+ * writer. The shared hot-store connection defaults to `busy_timeout = 5000`,
+ * and that synchronous wait blocks the Proxy event loop for up to 5s when the
+ * maintenance worker / another writer holds the lock. 25ms absorbs transient
+ * checkpoints while staying inside the 50ms event-loop slice budget; real
+ * contention ends the current round and resumes on the next schedule.
+ */
+export const PURGE_BUSY_TIMEOUT_MS = 25;
+
+function sqliteBusyCode(error: unknown): string | null {
+  if (!error || typeof error !== "object") return null;
+  const code = (error as { code?: unknown }).code;
+  if (
+    typeof code === "string" &&
+    (code === "SQLITE_BUSY" ||
+      code === "SQLITE_LOCKED" ||
+      code.startsWith("SQLITE_BUSY_") ||
+      code.startsWith("SQLITE_LOCKED_"))
+  ) {
+    return code;
+  }
+  const message = (error as { message?: unknown }).message;
+  if (typeof message === "string" && /database is locked|SQLITE_BUSY|SQLITE_LOCKED/i.test(message)) {
+    return "SQLITE_BUSY";
+  }
+  return null;
+}
+
+/** Run one synchronous SQLite stretch with a short busy timeout, restoring the connection setting afterwards. */
+function runWithShortBusyTimeout<T>(database: Database.Database, fn: () => T): T {
+  let previous: number | null = null;
+  let applied = false;
+  try {
+    const raw = database.pragma("busy_timeout", { simple: true });
+    const parsed = typeof raw === "number" ? raw : Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      previous = parsed;
+      database.pragma(`busy_timeout = ${PURGE_BUSY_TIMEOUT_MS}`);
+      applied = true;
+    }
+  } catch {
+    applied = false;
+  }
+  try {
+    return fn();
+  } finally {
+    if (applied && previous !== null) {
+      try {
+        database.pragma(`busy_timeout = ${Math.trunc(previous)}`);
+      } catch {
+        // Connection closed or unusable; nothing to restore.
+      }
+    }
+  }
 }
 
 function countTraceStoreRows(database: Database.Database): number {
@@ -1449,8 +1508,25 @@ async function deletePurgeChunks(
   let vacuumPages = 0;
   let evictedFrom: string | null = null;
   let evictedTo: string | null = null;
+  let interruptedByBusy = false;
+  let processedChunks = 0;
   for (let index = 0; index < chunks.length; index += 1) {
-    const chunkResult = runChunk(chunks[index]);
+    let chunkResult: ReturnType<typeof runChunk>;
+    try {
+      chunkResult = runWithShortBusyTimeout(database, () => runChunk(chunks[index]));
+    } catch (error) {
+      const busyCode = sqliteBusyCode(error);
+      if (!busyCode) throw error;
+      // A competing writer holds the lock. Stop this round gracefully (the
+      // deleted chunks are already committed) and let the next maintenance
+      // schedule continue from the remaining rows.
+      interruptedByBusy = true;
+      console.warn(
+        `[trace-evidence] trace purge paused on ${busyCode} after ${processedChunks}/${chunks.length} chunk(s); remaining work resumes on the next cycle`
+      );
+      break;
+    }
+    processedChunks += 1;
     deletedEvidenceEvents += chunkResult.deletedEvidenceEvents;
     deletedTraceEvents += chunkResult.deletedTraceEvents;
     if (chunkResult.evictedTraceRange) {
@@ -1459,7 +1535,9 @@ async function deletePurgeChunks(
       if (evictedTo === null || to > evictedTo) evictedTo = to;
     }
     if (vacuum.enabled) {
-      vacuumPages += runIncrementalVacuumStep(database, vacuum.stepPages);
+      vacuumPages += runWithShortBusyTimeout(database, () =>
+        runIncrementalVacuumStep(database, vacuum.stepPages)
+      );
     }
     if (index < chunks.length - 1) {
       await yieldToEventLoop();
@@ -1469,7 +1547,8 @@ async function deletePurgeChunks(
     deletedTraceEvents,
     deletedEvidenceEvents,
     vacuumPages,
-    evictedTraceRange: evictedFrom && evictedTo ? { from: evictedFrom, to: evictedTo } : null
+    evictedTraceRange: evictedFrom && evictedTo ? { from: evictedFrom, to: evictedTo } : null,
+    interruptedByBusy
   };
 }
 
@@ -1610,13 +1689,16 @@ async function purgeTraceEvidenceUnlocked(
   await ensureAuxiliaryTraceBytesSeeded(database);
   const postCapacity = measureTraceStoreCapacity(database);
   const hasMore =
-    countTraceStoreRows(database) > maxRows
+    deleted.interruptedByBusy
+    || countTraceStoreRows(database) > maxRows
     || postCapacity.storeBytes === null
     || postCapacity.storeBytes > maxBytes
     || selection.candidates.length >= (options.pageLimit ?? PURGE_SELECT_PAGE_LIMIT);
-  const maintenanceLogId =
-    deleted.deletedTraceEvents > 0 || deleted.deletedEvidenceEvents > 0
-      ? writeTraceEvictionMaintenanceLog(database, {
+  let maintenanceLogId: number | null = null;
+  if (deleted.deletedTraceEvents > 0 || deleted.deletedEvidenceEvents > 0) {
+    try {
+      maintenanceLogId = runWithShortBusyTimeout(database, () =>
+        writeTraceEvictionMaintenanceLog(database, {
           now,
           candidateTraceCount: selection.candidates.length,
           deletedTraceEvents: deleted.deletedTraceEvents,
@@ -1624,7 +1706,15 @@ async function purgeTraceEvidenceUnlocked(
           evictedTraceRange: deleted.evictedTraceRange,
           reason
         })
-      : null;
+      );
+    } catch (error) {
+      const busyCode = sqliteBusyCode(error);
+      if (!busyCode) throw error;
+      console.warn(
+        `[trace-evidence] trace purge maintenance log skipped on ${busyCode}; the next cycle continues`
+      );
+    }
+  }
   lastPurgeDurationMs = performance.now() - purgeStartedAt;
 
   return {

@@ -19,6 +19,6 @@
 
 ## 验收范围与退出准则
 
-- **第一梯队 Day-0（隔离 Docker `lean` 2C/2Gi 栈）**：`UAT-0316-R0` 及 `UAT-0316-01`–`06` 全部 `PASS`，全程 `processRunId` 恒定（`UAT-0316-02` 熔断负控除外）、`unclean_exit_detected === 0`、`MaxListenersExceededWarning === 0`，纯 MCP `mip local` 局部对照无回退。
-- **第二梯队（2C/2Gi 15 分钟混部压测）**：挂接 `stability-sentinel --mode=gate`，`/api/internal/liveness-progress` P99 `< 150ms`、`budget denied` 杀进程次数 `= 0`。
+- **第一梯队 Day-0（隔离 Docker `lean` 2C/4Gi 栈）**：`UAT-0316-R0` 及 `UAT-0316-01`–`07` 全部 `PASS`，全程 `processRunId` 恒定（`UAT-0316-02` 熔断负控除外）、`unclean_exit_detected === 0`、`MaxListenersExceededWarning === 0`，纯 MCP `mip local` 局部对照无回退。
+- **第二梯队（2C/4Gi 15 分钟混部压测）**：挂接 `stability-sentinel --mode=gate`，`/api/internal/liveness-progress` P99 `< 150ms`、`budget denied` 杀进程次数 `= 0`。
 - 跑次脱敏报告落本目录 `runs/` 并同步登记 `docs/qa/uat/INDEX.md`。

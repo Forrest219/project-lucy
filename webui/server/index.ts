@@ -239,7 +239,13 @@ import {
 } from "./admin/mcp-runtime.js";
 import { markExecutionRuntimePending } from "./admin/mcp-runtime-reload.js";
 import { readKtxYamlDigest, snapshotExecutionRuntimeObservations } from "./mcp-runtime-state.js";
-import { collectDiagnosticIo, readDiagnosticCollectorGate, type DiagnosticStepHold } from "./runtime/diagnostic-collector.js";
+import {
+  collectDiagnosticIo,
+  diagnosticCollectCooldownRemainingMs,
+  noteDiagnosticCollectorSkip,
+  readDiagnosticCollectorGate,
+  type DiagnosticStepHold
+} from "./runtime/diagnostic-collector.js";
 import { getMcpGet404Total } from "./proxy/mcp-get-404-counter.js";
 import {
   createOpsStepId,
@@ -1246,6 +1252,8 @@ export function buildServer(options: {
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
   const diagnosticSnapshot = new DiagnosticSnapshotService({
     deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
+    cooldownActive: () => diagnosticCollectCooldownRemainingMs() > 0,
+    onSkip: () => noteDiagnosticCollectorSkip(),
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
       // Hold the shared slot while the collector child runs. The slot is the
@@ -4811,7 +4819,11 @@ export function buildServer(options: {
       return { opId };
     },
     setBackgroundEnabled: (enabled) => diagnosticSnapshot.setBackgroundEnabledForUat(enabled),
-    waitForIdle: () => diagnosticSnapshot.waitUntilIdle()
+    waitForIdle: () => diagnosticSnapshot.waitUntilIdle(),
+    readDiagnosticState: () => ({
+      ...readDiagnosticCollectorGate(),
+      backgroundEnabled: diagnosticSnapshot.isBackgroundEnabled()
+    })
   });
   registerGovernanceObservabilityRoutes(app);
   registerUiUsageRoutes(app);

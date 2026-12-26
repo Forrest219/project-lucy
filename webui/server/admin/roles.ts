@@ -3227,8 +3227,6 @@ async function handleWalRoleCreate(
       error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
     });
   }
-  const proposedYaml = await stringifyAccessYamlDocument(newConfig);
-  const diff = makeDiff(initial.raw, proposedYaml);
   const gateInput = await buildRoleGateInput({
     targetKind: "role",
     targetId: roleId,
@@ -3238,6 +3236,8 @@ async function handleWalRoleCreate(
   });
   const gate = evaluateAccessGovernanceGate(gateInput);
   if (dryRun) {
+    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
+    const diff = makeDiff(initial.raw, proposedYaml);
     let preview: Record<string, string> = {};
     try {
       preview = await walRacsPreviewKeys({
@@ -4334,7 +4334,13 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (typeof roleId !== "string" || !roleId.trim()) {
       return reply.status(400).send({ ok: false, error: { code: "BAD_REQUEST", message: "roleId is required" } });
     }
-    const validated = await resolveRoleForWrite(roleId, role as YamlRole, { allowTemplateId: true });
+    // Read the document once and reuse it for the write validation preview so
+    // large access.yaml files are not re-read/re-parsed per preview call.
+    const { config, raw } = await readAccessYaml(projectRoot);
+    const validated = await resolveRoleForWrite(roleId, role as YamlRole, {
+      allowTemplateId: true,
+      reuse: { accessConfig: config }
+    });
     if (!validated.ok) {
       return reply.status(validated.status).send({
         ok: false,
@@ -4348,7 +4354,6 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
     if (!dryRun && request.body?.baseObjectVersion && await replayRecordedRolesAgentWrite(request, reply,
       resolveAccessWriteVersionMode(request.body), "role", roleId,
       { ...request.body, patch: { action: "create", value: validated.value, copySourceId: null } })) return;
-    const { config, raw } = await readAccessYaml(projectRoot);
     if (config.roles?.[roleId]) {
       return reply.status(409).send({ ok: false, error: { code: "ROLE_ID_TAKEN", message: `role '${roleId}' already exists` } });
     }
@@ -4385,20 +4390,21 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         error: { code: templateDiagnostics.blocking.code, message: templateDiagnostics.blocking.message }
       });
     }
-    // re-stringify via the same stringify used by write
-    const proposedYaml = await stringifyAccessYamlDocument(newConfig);
-    const diff = makeDiff(raw, proposedYaml);
-
     // Access Governance Gate — Tiered Access Governance Gate (P1 / 64).
     const gateInput = await buildRoleGateInput({
       targetKind: "role",
       targetId: roleId,
       oldRole: undefined,
-      newRole: validated.value
+      newRole: validated.value,
+      reuse: { accessConfig: config }
     });
     const gate = evaluateAccessGovernanceGate(gateInput);
 
     if (dryRun) {
+      // Dry-run only: the non-dry-run path serializes the fresh candidate once
+      // inside the publish window (shared with the persisted write bytes).
+      const proposedYaml = await stringifyAccessYamlDocument(newConfig);
+      const diff = makeDiff(raw, proposedYaml);
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: true,
         config, candidate: newConfig, gate, fields: request.body ?? {}, value: validated.value });
       return {
@@ -4541,7 +4547,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         ...freshConfig,
         roles: { ...(freshConfig.roles ?? {}), [roleId]: validated.value }
       };
-      const freshDiff = makeDiff(fresh.raw, await stringifyAccessYamlDocument(freshConfigWithRole));
+      const freshYaml = await stringifyAccessYamlDocument(freshConfigWithRole);
+      const freshDiff = makeDiff(fresh.raw, freshYaml);
       const freshAttribution = buildRowPolicyAuditAttribution(
         roleId,
         undefined,
@@ -4555,7 +4562,10 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         settleRowPolicyProof?.("confirmed_not_committed");
         return reply.status(freshGuard.status).send({ ok: false, error: freshGuard });
       }
-      const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({ targetKind: "role", targetId: roleId, newRole: validated.value }));
+      const freshGate = evaluateAccessGovernanceGate(await buildRoleGateInput({
+        targetKind: "role", targetId: roleId, newRole: validated.value,
+        reuse: { accessConfig: freshConfig }
+      }));
       const protocol = await prepareRolesAgentMutation({ request, reply, kind: "role", objectId: roleId, action: "create", dryRun: false,
         config: freshConfig, candidate: freshConfigWithRole, gate: freshGate, fields: request.body ?? {}, value: validated.value });
       if (!protocol) {
@@ -4603,21 +4613,35 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       diff: freshDiff,
       ...auditActorFields(trustedActorFromRequest(request)),
       source: "admin_roles_api"
-    }).catch((error: unknown) => {
+    }, undefined, { content: freshYaml }).catch((error: unknown) => {
       settleRowPolicyProof?.("uncertain");
       throw error;
     });
     settleRowPolicyProof?.(rowPolicyProofTerminalFor(writeResult));
 
-      const detail = await readAccessYaml(projectRoot);
-      const finalResolved = findRole(detail.config, roleId);
+      // A committed write persisted exactly `freshYaml`: read only the raw file
+      // version (no second full YAML parse) unless the write did not commit, in
+      // which case fall back to the on-disk document as before.
+      let detailConfig = freshConfigWithRole;
+      let detailVersion: string;
+      if (writeResult.status === "committed") {
+        detailVersion = (await readAccessYamlVersion(projectRoot)).version;
+      } else {
+        const detail = await readAccessYaml(projectRoot);
+        detailConfig = detail.config;
+        detailVersion = detail.version;
+      }
+      const finalResolved = findRole(detailConfig, roleId);
       if (!finalResolved) {
         return reply.status(500).send({ ok: false, error: { code: "INTERNAL", message: "role was not persisted" } });
       }
-      const summary = buildRoleSummary(detail.config, finalResolved);
-      const preview = await previewRolePermissionsForAdmin(roleId, { role: finalResolved.role });
+      const summary = buildRoleSummary(detailConfig, finalResolved);
+      const preview = await previewRolePermissionsForAdmin(roleId, {
+        role: finalResolved.role,
+        config: detailConfig as never
+      });
       const response = accessWriteResponseBody(writeResult, {
-        version: detail.version,
+        version: detailVersion,
         policyVersion: writeResult.policyVersion,
         policyRuntimeAck: writeResult.policyRuntimeAck,
         auditId: writeResult.auditId,
@@ -5395,7 +5419,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
             error: { code: "VERSION_CONFLICT", message: "yaml has been modified by another source, please refresh" }
           });
         }
-        const freshConfig = await parseAccessYamlDocument(fresh.raw) as YamlAccessConfig;
+        // readAccessYaml already parsed the exact fresh bytes; reuse it.
+        const freshConfig = fresh.config;
         // REQ-0172 (B-1): admit a carried previewProof — post auth + RACS
         // receipt replay, post fresh CAS decode, before the durable intent.
         const admission = admitRowPolicyPreviewProof(request.body?.rowPolicyConfirmation, {
@@ -5465,7 +5490,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         targetKind: "role",
         targetId: request.params.roleId,
         oldRole: existingRole,
-        newRole: { description: existingRole.description }
+        newRole: { description: existingRole.description },
+        reuse: { accessConfig: config }
       });
       const gate = evaluateAccessGovernanceGate(gateInput);
 
@@ -5536,7 +5562,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         diff,
         ...auditActorFields(trustedActorFromRequest(request)),
         source: "admin_roles_api"
-      }).catch((error: unknown) => {
+      }, undefined, { content: proposedYaml }).catch((error: unknown) => {
         settleRowPolicyProof?.("uncertain");
         throw error;
       });
@@ -5544,7 +5570,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       // Spec §14.3.2 — only `committed` is a success. `recovery_required` is
       // 503 with written:false; a rollback is not a saved deletion.
       const response = accessWriteResponseBody(writeResult, {
-        version: (await readAccessYaml(projectRoot)).version,
+        version: (await readAccessYamlVersion(projectRoot)).version,
         policyVersion: writeResult.policyVersion,
         policyRuntimeAck: writeResult.policyRuntimeAck,
         gate

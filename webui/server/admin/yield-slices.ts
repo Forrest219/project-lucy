@@ -44,16 +44,24 @@ export function resumeCompileSlice(): void {
 
 export function yieldToEventLoop(): Promise<void> {
   compileSliceYieldHook?.();
+  const resume = (resolve: () => void): void => {
+    // Restart the synchronous-slice clock AFTER the yield returns. Without
+    // this, the macrotask wait of the yield itself (which can be 10s of ms
+    // under 2C contention) was charged to the next slice and reported as a
+    // false maxSliceMs overrun.
+    compileSliceResumeHook?.();
+    resolve();
+  };
   return new Promise<void>((resolve) => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {
       port1.close();
       port2.close();
       if (timersAreFake()) {
-        resolve();
+        resume(resolve);
         return;
       }
-      setImmediate(resolve);
+      setImmediate(() => resume(resolve));
     };
     port2.postMessage(0);
   });

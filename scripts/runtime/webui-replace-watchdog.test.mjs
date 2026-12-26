@@ -77,6 +77,18 @@ test("REQ-0316 SC-02: three consecutive replace failures open the circuit", () =
   assert.match(result.stderr, /webui-replace: circuit_open_exit/);
 });
 
+test("REQ-0316 S4.2: supervisor tick uses the precompiled bundle before tsx", async () => {
+  const source = await readFile(entrypoint, "utf8");
+  const match = source.match(/lucy_webui_supervisor_tick\(\) \{[\s\S]*?\n\}/);
+  assert.ok(match, "supervisor tick function must exist");
+  const body = match[0];
+  const bundleIdx = body.indexOf('node "${WEBUI_REPLACE_TICK_BUNDLE}"');
+  const tsxIdx = body.indexOf('"${tsx_bin}" "${cli}"');
+  assert.ok(bundleIdx >= 0, "tick must execute the compiled bundle with plain node");
+  assert.ok(tsxIdx > bundleIdx, "tsx must remain a fallback after the bundle check");
+  assert.match(source, /WEBUI_REPLACE_TICK_BUNDLE="\$\{WEBUI_ROOT\}\/dist\/runtime-js\/webui-replace-supervisor-tick\.mjs"/);
+});
+
 test("REQ-0316 SC-02: two replace failures do not open the circuit", () => {
   const result = runHelper(`
     lucy_webui_record_replace_failure

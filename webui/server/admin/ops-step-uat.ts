@@ -30,6 +30,8 @@ export type OpsStepUatDependencies = {
   startDiagnostic: (input: OpsStepUatDiagnosticInput) => { opId: string };
   setBackgroundEnabled: (enabled: boolean) => void | Promise<void>;
   waitForIdle?: () => Promise<void>;
+  /** Live diagnostic collector gate (single-flight + cooldown) for deterministic UAT timing. */
+  readDiagnosticState?: () => Record<string, unknown>;
 };
 
 type ReadFault = { mode: "delay"; delayMs: number; token: string } | { mode: "error"; token: string };
@@ -136,6 +138,11 @@ export function registerOpsStepUatRoutes(
   app.delete("/api/admin/ops-step-uat/role-save-hold", async () => {
     clearRoleSaveUatPreCommitHold();
     return { ok: true, data: { holdMs: 0 } };
+  });
+
+  /** 实时诊断采集门状态（单飞／冷却），供 UAT 在注入超时前等待槽位真正可用。 */
+  app.get("/api/admin/ops-step-uat/diagnostic-state", async () => {
+    return { ok: true, data: dependencies.readDiagnosticState?.() ?? null };
   });
 
   app.post<{ Body: Partial<OpsStepUatDiagnosticInput> }>(

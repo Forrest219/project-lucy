@@ -419,7 +419,8 @@ async function writeAccessYamlInBarrier(
   projectRoot: string,
   config: YamlAccessConfig,
   audit?: AccessConfigAuditIntent,
-  guardSync?: AccessWriteGuardSync
+  guardSync?: AccessWriteGuardSync,
+  writeOptions?: { content?: string }
 ): Promise<AccessConfigWriteResult> {
   const toWrite: YamlAccessConfig = {
     ...config,
@@ -428,8 +429,10 @@ async function writeAccessYamlInBarrier(
       tokens: u.tokens.map(({ ...t }) => t)
     }))
   };
-  const { stringifyAccessYamlDocument } = await import("../yaml-parse-async.js");
-  const content = await stringifyAccessYamlDocument(toWrite);
+  const content = writeOptions?.content ?? await (async () => {
+    const { stringifyAccessYamlDocument } = await import("../yaml-parse-async.js");
+    return stringifyAccessYamlDocument(toWrite);
+  })();
   return writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
@@ -617,9 +620,17 @@ async function writeAccessConfigFileWithAuditClosureInner(
     computeAccessConfigDigest,
     evaluateRuntimeAck
   } = await import("../proxy/acl.js");
-  // Digest of the exact YAML bytes we are about to persist (post-stringify parse).
+  // Parse the outgoing bytes ONCE and reuse that projection for the digest,
+  // the recovery point, the narrowing analysis and the policy commit. A large
+  // access document (hundreds of Roles) previously got parsed 4-5 times per
+  // write, each parse off-thread on 2C containers.
   const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
-  const expectedDigest = computeAccessConfigDigest(await parseAccessYamlDocument(content) as Parameters<typeof computeAccessConfigDigest>[0]);
+  const parsedContent = await parseAccessYamlDocument(content) as Parameters<typeof computeAccessConfigDigest>[0];
+  const parsedPrevious = previousRaw === undefined
+    ? undefined
+    : await parseAccessYamlDocument(previousRaw) as Parameters<typeof computeAccessConfigDigest>[0];
+  // Digest of the exact YAML bytes we are about to persist (post-stringify parse).
+  const expectedDigest = computeAccessConfigDigest(parsedContent);
   await yieldToEventLoop();
 
   /**
@@ -630,18 +641,18 @@ async function writeAccessConfigFileWithAuditClosureInner(
    */
   const recoveryPoint = {
     raw: previousRaw,
-    accessConfigDigest: previousRaw === undefined
+    accessConfigDigest: parsedPrevious === undefined
       ? ""
-      : computeAccessConfigDigest(await parseAccessYamlDocument(previousRaw) as Parameters<typeof computeAccessConfigDigest>[0])
+      : computeAccessConfigDigest(parsedPrevious)
   };
   await yieldToEventLoop();
 
   let narrowingAnalysis: AccessWriteNarrowingAnalysis = { scope: null, guard: null };
-  if (previousRaw !== undefined) {
+  if (previousRaw !== undefined && parsedPrevious !== undefined) {
     try {
       narrowingAnalysis = await analyzeAccessWriteNarrowing(
-        await parseAccessYamlDocument(previousRaw) as AccessConfigLike,
-        await parseAccessYamlDocument(content) as AccessConfigLike
+        parsedPrevious as AccessConfigLike,
+        parsedContent as AccessConfigLike
       );
     } catch {
       narrowingAnalysis = {
@@ -968,6 +979,7 @@ async function writeAccessConfigFileWithAuditClosureInner(
     }
     const status = await commitEffectivePolicy({
       content,
+      parsedConfig: parsedContent,
       candidateOperationId: currentAccessWriteCandidateOperationId(),
       beforePublish: async (candidateStatus) => {
         requirePermit();
@@ -1026,8 +1038,14 @@ async function writeAccessConfigFileWithAuditClosureInner(
     });
     releaseInFlightAccessConfigIntent(intentId);
     committedStatus = status;
-    const { parseAccessYamlDocument } = await import("../yaml-parse-async.js");
-    const onDiskDigest = computeAccessConfigDigest(await parseAccessYamlDocument(await readFile(accessPath, "utf8")) as Parameters<typeof computeAccessConfigDigest>[0]);
+    // The file was written atomically from `content`: comparing the bytes on
+    // disk avoids re-parsing the whole document just to recompute a digest we
+    // already know from those exact bytes. Any byte difference still falls back
+    // to the parsed digest so the failure semantics are unchanged.
+    const onDiskRaw = await readFile(accessPath, "utf8");
+    const onDiskDigest = onDiskRaw === content
+      ? expectedDigest
+      : computeAccessConfigDigest(await parseAccessYamlDocument(onDiskRaw) as Parameters<typeof computeAccessConfigDigest>[0]);
     if (onDiskDigest !== expectedDigest || !evaluateRuntimeAck(committedStatus, expectedDigest)) {
       throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
     }

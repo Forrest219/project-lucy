@@ -87,6 +87,7 @@ describe("REQ-0316 config audit must not stall the event loop", () => {
         {
           enabled: true,
           changeType: "role_create",
+          assetKind: "governance",
           actor: "uat",
           diff
         },
