@@ -47,6 +47,7 @@ import {
   queryConfigAuditSummary,
 } from "./audit.js";
 import { redactAuditText } from "../security/redaction.js";
+import { tryReserveBackgroundHelper } from "./reconciliation-memory-budget.js";
 import { readCgroupMemoryLimitMb } from "../runtime/cgroup-memory.js";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -555,7 +556,16 @@ export function registerDiagnosticsIncidentBundleRoutes(app: FastifyInstance): v
           class: "diagnostic_bundle",
           identity: actor.actorId,
           signal: ac.signal,
-          run: () => assembleIncidentBundle(hours),
+          run: async () => {
+            // REQ-0289 F09: diagnostic bundle shares the memory reserve table.
+            const admission = await tryReserveBackgroundHelper("diagnostic_bundle");
+            if (!admission.ok) throw new WorkloadCapacityBusyError();
+            try {
+              return await assembleIncidentBundle(hours);
+            } finally {
+              admission.release();
+            }
+          },
         });
 
         const ts = formatBundleTs(new Date());

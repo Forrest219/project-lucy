@@ -24,6 +24,56 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/process-continuity-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "spawns local Node subprocess children and writes synthetic blackbox files only under a temporary directory",
+      "command": "node --test scripts/uat/__tests__/process-continuity-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/req0296-0297-scale-uat.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure synthetic in-memory assertions and temporary credential/login fixtures; no Docker or network",
+      "command": "node --test scripts/uat/__tests__/req0296-0297-scale-uat.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/roles-agent-scale-stress.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses injected in-memory API stubs and short timers; no Docker or network",
+      "command": "node --test scripts/uat/__tests__/roles-agent-scale-stress.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/ops-step-suite.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "pure synthetic assertions and temporary login fixtures; no Playwright, Docker or network",
+      "command": "node --test scripts/uat/__tests__/ops-step-suite.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/lint/uat-anti-greenwash-gate.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "builds synthetic UAT source trees and baseline fixtures under a temporary directory; writes nothing else",
+      "command": "node --test scripts/lint/uat-anti-greenwash-gate.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/client-skills/lucy-connect.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

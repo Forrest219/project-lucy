@@ -1,363 +1,432 @@
-#!/usr/bin/env node
 /**
- * process-continuity-gate.mjs — UAT 进程连续性硬门禁（REQ-0317 §3.1）。
+ * process-continuity-gate.mjs — 共享的 UAT 进程连续性硬门禁助手。
  *
- * HTTP 权威入口：GET /api/admin/diagnostics/runtime-summary 与
- * GET /api/admin/diagnostics/causal。容器黑盒入口：
- * /data/lucy/.ktx-ui/runtime-heartbeat.json、runtime-heartbeat.prev.json、
- * causal-diagnostics.jsonl。诊断缺失一律 fail-closed。
+ * 解决错题 2026-12-25：容器内 supervisor 拉起 Node 进程时，Docker `RestartCount`
+ * 与 `State.StartedAt` 保持不变，单靠 `docker inspect` 会漏检 OOM / 未捕获异常重启。
+ *
+ * 两条硬红线（缺一不可，缺失数据时 fail-closed）：
+ * 1. `processRunId` 前后恒定（非空字符串且 `before.processRunId === after.processRunId`）
+ * 2. 测试窗口内 `unclean_exit_detected === 0`
+ *
+ * 支持两条采集通道：
+ * - HTTP：管理面诊断端点（`runtime-summary` + `causal`），窗口起点优先采用服务端时钟。
+ * - Container：容器内黑盒文件（`runtime-heartbeat.json` / `.prev.json` / `causal-diagnostics.jsonl`）。
  */
 import { execFileSync } from "node:child_process";
 
-const HEARTBEAT_PATH = "/data/lucy/.ktx-ui/runtime-heartbeat.json";
-const PREV_HEARTBEAT_PATH = "/data/lucy/.ktx-ui/runtime-heartbeat.prev.json";
-const CAUSAL_PATH = "/data/lucy/.ktx-ui/causal-diagnostics.jsonl";
-const PREV_HEARTBEAT_GRACE_MS = 5_000;
+export const DEFAULT_CONTAINER_BLACKBOX_DIR = "/data/lucy/.ktx-ui";
 
-function nonEmptyId(value) {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed ? trimmed : null;
+function normalizeRunId(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function parseServerNowMs(until) {
-  if (typeof until !== "string" || !until.trim()) return null;
-  const ms = Date.parse(until);
-  return Number.isFinite(ms) ? ms : null;
-}
-
-function parseDetectedAtMs(lastUncleanExit) {
-  const raw = lastUncleanExit && typeof lastUncleanExit === "object" ? lastUncleanExit.detectedAt : null;
-  if (typeof raw !== "string" || !raw.trim()) return null;
-  const ms = Date.parse(raw);
-  return Number.isFinite(ms) ? ms : null;
-}
-
-function entryTsMs(entry) {
-  if (!entry || typeof entry !== "object") return null;
-  if (typeof entry.tsMs === "number" && Number.isFinite(entry.tsMs)) return entry.tsMs;
-  if (typeof entry.ts === "string") {
-    const parsed = Date.parse(entry.ts);
-    return Number.isFinite(parsed) ? parsed : null;
+function parseTimestampMs(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? ms : null;
   }
   return null;
 }
 
-async function probeJson(fetchFn, url, init, timeoutMs) {
-  try {
-    const res = await fetchFn(url, {
-      ...init,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    const text = await res.text();
-    let json = null;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      json = null;
-    }
-    return { status: res.status, json, error: null };
-  } catch (err) {
-    return {
-      status: 0,
-      json: null,
-      error: err instanceof Error ? err.message.slice(0, 160) : String(err).slice(0, 160),
-    };
+/**
+ * 计算连续性校验窗口的权威起点（纯服务端时钟锚定）：
+ * - 优先使用 `before.serverNowMs`（与 `causal-diagnostics.jsonl` 的 `tsMs` 同源）；
+ * - 仅当 `before.serverNowMs === null` 时回退宿主机 `Math.max(0, fallbackSinceMs - 1000)`。
+ * 严禁使用 `Math.min(sinceMs, serverNowMs)` 混用两套时钟。
+ */
+export function resolveEffectiveSinceMs(before, fallbackSinceMs) {
+  if (before && typeof before.serverNowMs === "number" && Number.isFinite(before.serverNowMs)) {
+    return before.serverNowMs;
   }
+  if (typeof fallbackSinceMs === "number" && Number.isFinite(fallbackSinceMs)) {
+    return Math.max(0, fallbackSinceMs - 1000);
+  }
+  return null;
+}
+
+function parseServerNowMs(summaryJson) {
+  const until = summaryJson?.data?.window?.until;
+  if (typeof until === "number" && Number.isFinite(until)) return until;
+  if (typeof until === "string" && until.trim()) {
+    const ms = Date.parse(until);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
 }
 
 /**
- * 窗口权威起点：优先 before.serverNowMs；仅当缺失时回退宿主机 sinceMs-1000。
- * 禁止 Math.min(sinceMs, serverNowMs) 混用两套时钟。
+ * 通过管理面 HTTP 诊断端点采集当前进程标识与窗口内 `unclean_exit_detected` 计数。
+ * 依赖 `GET /api/admin/diagnostics/runtime-summary?hours=1`（轻量无重活 permit）
+ * 与 `GET /api/admin/diagnostics/causal?kind=unclean_exit_detected&sinceMs=...`。
  */
-export function resolveEffectiveSinceMs(before, sinceMs) {
-  if (before && Number.isFinite(before.serverNowMs)) return before.serverNowMs;
-  const host = Number.isFinite(sinceMs) ? sinceMs : (Number.isFinite(before?.sinceMs) ? before.sinceMs : Date.now());
-  return Math.max(0, host - 1000);
-}
-
 export async function captureProcessContinuityHttp({
   baseUrl,
   cookie,
   sinceMs,
-  timeoutMs = 8_000,
+  timeoutMs = 10_000,
   fetchFn = globalThis.fetch,
-} = {}) {
+}) {
   const root = String(baseUrl || "").replace(/\/+$/, "");
-  const safeSince = Number.isFinite(sinceMs) ? sinceMs : 0;
   const headers = cookie ? { cookie } : {};
+  const init = () => ({ method: "GET", headers, signal: AbortSignal.timeout(timeoutMs) });
+  const safeSince = Number.isFinite(Number(sinceMs)) ? Math.max(0, Math.floor(Number(sinceMs))) : 0;
+
   const [summaryRes, causalRes] = await Promise.all([
-    probeJson(fetchFn, `${root}/api/admin/diagnostics/runtime-summary?hours=1`, { method: "GET", headers }, timeoutMs),
-    probeJson(
-      fetchFn,
-      `${root}/api/admin/diagnostics/causal?kind=unclean_exit_detected&sinceMs=${encodeURIComponent(String(safeSince))}&limit=50`,
-      { method: "GET", headers },
-      timeoutMs,
-    ),
+    fetchFn(`${root}/api/admin/diagnostics/runtime-summary?hours=1`, init()).catch((err) => ({
+      status: 0,
+      text: async () => "",
+      error: err instanceof Error ? err.message : String(err),
+    })),
+    fetchFn(
+      `${root}/api/admin/diagnostics/causal?kind=unclean_exit_detected&sinceMs=${safeSince}&limit=50`,
+      init(),
+    ).catch((err) => ({
+      status: 0,
+      text: async () => "",
+      error: err instanceof Error ? err.message : String(err),
+    })),
   ]);
 
-  const summaryData = summaryRes.status === 200 && summaryRes.json?.data && typeof summaryRes.json.data === "object"
-    ? summaryRes.json.data
-    : null;
-  const processRunId = nonEmptyId(summaryData?.processRunId);
-  const serverNowMs = parseServerNowMs(summaryData?.window?.until);
-  const lastUncleanExit = summaryData?.lastUncleanExit && typeof summaryData.lastUncleanExit === "object"
-    ? summaryData.lastUncleanExit
-    : null;
+  let summaryJson = null;
+  if (summaryRes.status === 200) {
+    try {
+      summaryJson = JSON.parse(await summaryRes.text());
+    } catch {
+      summaryJson = null;
+    }
+  }
+  let causalJson = null;
+  if (causalRes.status === 200) {
+    try {
+      causalJson = JSON.parse(await causalRes.text());
+    } catch {
+      causalJson = null;
+    }
+  }
 
+  const processRunId = normalizeRunId(summaryJson?.data?.processRunId);
+  const serverNowMs = parseServerNowMs(summaryJson);
+  const startedAt = typeof summaryJson?.data?.startedAt === "string" ? summaryJson.data.startedAt : null;
+  const uptimeS = typeof summaryJson?.data?.uptimeS === "number" ? summaryJson.data.uptimeS : null;
+  const lastUncleanExit = summaryJson?.data?.lastUncleanExit ?? null;
+
+  const rawEntries = causalJson?.data?.entries;
+  const hasCausalEntries = causalRes.status === 200 && Array.isArray(rawEntries);
+  let uncleanExitEntries = null;
   let uncleanExitCount = null;
-  let totalMatched = null;
-  const causalData = causalRes.status === 200 && causalRes.json?.data && typeof causalRes.json.data === "object"
-    ? causalRes.json.data
-    : null;
-  if (summaryRes.status === 200 && causalRes.status === 200 && Array.isArray(causalData?.entries)) {
-    const filtered = causalData.entries.filter((entry) => {
-      const ts = entryTsMs(entry);
-      return ts === null ? true : ts >= safeSince;
-    });
-    const matched = Number(causalData.totalMatched);
-    totalMatched = Number.isFinite(matched) ? matched : 0;
-    uncleanExitCount = Math.max(filtered.length, Number.isFinite(matched) ? matched : 0);
+  if (hasCausalEntries) {
+    uncleanExitEntries = rawEntries.filter((e) => e && e.kind === "unclean_exit_detected");
+    const totalMatched = causalJson?.data?.totalMatched;
+    uncleanExitCount = Math.max(
+      uncleanExitEntries.length,
+      Number.isFinite(totalMatched) ? totalMatched : 0,
+    );
   }
 
   return {
-    channel: "http",
-    processRunId,
-    serverNowMs,
-    startedAt: typeof summaryData?.startedAt === "string" ? summaryData.startedAt : null,
-    uptimeS: typeof summaryData?.uptimeS === "number" ? summaryData.uptimeS : null,
-    lastUncleanExit,
-    lastUncleanExitDetectedAt: parseDetectedAtMs(lastUncleanExit),
-    uncleanExitCount,
-    totalMatched,
+    source: "http",
+    capturedAt: new Date().toISOString(),
+    sinceMs: safeSince,
     summaryStatus: summaryRes.status,
     causalStatus: causalRes.status,
-    sinceMs: safeSince,
-    prevHeartbeatUnclean: false,
-    error: summaryRes.error || causalRes.error || null,
+    processRunId,
+    serverNowMs,
+    startedAt,
+    uptimeS,
+    lastUncleanExit,
+    uncleanExitCount,
+    uncleanExits: uncleanExitEntries === null ? [] : uncleanExitEntries.slice(0, 5),
   };
 }
 
-function defaultContainerRead(containerName, filePath) {
-  try {
-    const stdout = execFileSync(
-      "docker",
-      ["exec", containerName, "cat", filePath],
-      { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-    );
-    return stdout;
-  } catch (err) {
-    const wrapped = new Error(err instanceof Error ? err.message : String(err));
-    const stderr = typeof err?.stderr === "string" ? err.stderr : "";
-    if (/No such file|ENOENT/i.test(stderr) || /No such file|ENOENT/i.test(wrapped.message)) {
-      wrapped.code = "ENOENT";
-    } else if (/Permission denied|EACCES/i.test(stderr) || /Permission denied|EACCES/i.test(wrapped.message)) {
-      wrapped.code = "EACCES";
-    } else {
-      wrapped.code = err?.code || "EIO";
+function containerScript({ dir, safeSince }) {
+  return `
+const fs = require("node:fs");
+const dir = ${JSON.stringify(dir)};
+const safeSince = ${JSON.stringify(safeSince)};
+let hb = null;
+let hbValid = false;
+try {
+  const parsed = JSON.parse(fs.readFileSync(dir + "/runtime-heartbeat.json", "utf8"));
+  if (parsed && typeof parsed === "object") {
+    hb = parsed;
+    if (typeof parsed.processRunId === "string" && parsed.processRunId.trim()) hbValid = true;
+  }
+} catch {}
+const processRunId = hbValid ? String(hb.processRunId).trim() : null;
+
+let causalFileState = "ok";
+let causalParseErrors = 0;
+let unclean = [];
+try {
+  const text = fs.readFileSync(dir + "/causal-diagnostics.jsonl", "utf8");
+  for (const line of text.split("\\n")) {
+    if (!line.trim()) continue;
+    let e;
+    try {
+      e = JSON.parse(line);
+    } catch {
+      causalParseErrors += 1;
+      continue;
     }
-    throw wrapped;
+    if (!e || typeof e !== "object") {
+      causalParseErrors += 1;
+      continue;
+    }
+    const ts = typeof e.tsMs === "number" ? e.tsMs : Date.parse(e.ts);
+    if (e.kind === "unclean_exit_detected" && Number.isFinite(ts) && ts >= safeSince) {
+      unclean.push(e);
+    }
+  }
+} catch (err) {
+  if (err && err.code === "ENOENT") {
+    causalFileState = hbValid ? "enoent" : "enoent_unverified";
+  } else {
+    causalFileState = "read_error";
   }
 }
 
-async function readContainerFile(containerName, filePath, deps) {
-  if (typeof deps.readFile === "function") {
-    return deps.readFile(filePath, containerName);
-  }
-  return defaultContainerRead(containerName, filePath);
+let uncleanExitCount = null;
+if (causalFileState === "ok") {
+  uncleanExitCount = causalParseErrors > 0 ? null : unclean.length;
+} else if (causalFileState === "enoent") {
+  uncleanExitCount = 0;
+} else {
+  uncleanExitCount = null;
 }
 
-function parseJsonObject(text) {
+let prevHeartbeatUnclean = false;
+try {
+  const prev = JSON.parse(fs.readFileSync(dir + "/runtime-heartbeat.prev.json", "utf8"));
+  if (prev && typeof prev === "object" && prev.cleanExit !== true) {
+    const updatedMs = Date.parse(prev.updatedAt);
+    const prevRunId = typeof prev.processRunId === "string" && prev.processRunId.trim() ? prev.processRunId.trim() : null;
+    if (Number.isFinite(updatedMs) && updatedMs >= safeSince - 5000 && prevRunId !== processRunId) {
+      prevHeartbeatUnclean = true;
+    }
+  }
+} catch {}
+
+console.log(JSON.stringify({
+  processRunId,
+  serverNowMs: Date.now(),
+  startedAt: typeof hb === "object" && hb && typeof hb.startedAt === "string" ? hb.startedAt : null,
+  uptimeS: typeof hb === "object" && hb && typeof hb.uptimeS === "number" ? hb.uptimeS : null,
+  uncleanExitCount,
+  causalFileState,
+  causalParseErrors,
+  prevHeartbeatUnclean,
+  uncleanExits: unclean.slice(-5),
+}));
+`;
+}
+
+/**
+ * 通过容器内黑盒文件采集进程连续性（适用于无管理员会话的脚本）。
+ * 读取 `/data/lucy/.ktx-ui/runtime-heartbeat.json`、
+ * `runtime-heartbeat.prev.json` 与 `causal-diagnostics.jsonl`。
+ */
+export function captureProcessContinuityContainer(containerName, sinceMs, options = {}) {
+  const safeSince = Number.isFinite(Number(sinceMs)) ? Math.max(0, Math.floor(Number(sinceMs))) : 0;
+  const execFn = options.execFn ?? execFileSync;
+  const dir = options.dir ?? DEFAULT_CONTAINER_BLACKBOX_DIR;
+  const timeoutMs = options.timeoutMs ?? 15_000;
+  const script = containerScript({ dir, safeSince });
+  const base = {
+    source: "container",
+    capturedAt: new Date().toISOString(),
+    sinceMs: safeSince,
+  };
+
+  let raw;
   try {
-    const value = JSON.parse(text);
-    return value && typeof value === "object" ? value : null;
+    raw = execFn("docker", ["exec", containerName, "node", "-e", script], {
+      encoding: "utf8",
+      timeout: timeoutMs,
+    });
+  } catch (err) {
+    return {
+      ...base,
+      serverNowMs: null,
+      processRunId: null,
+      startedAt: null,
+      uptimeS: null,
+      uncleanExitCount: null,
+      causalFileState: "exec_error",
+      causalParseErrors: 0,
+      prevHeartbeatUnclean: false,
+      uncleanExits: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(String(raw).trim());
   } catch {
-    return null;
+    parsed = null;
   }
-}
+  if (!parsed || typeof parsed !== "object") {
+    return {
+      ...base,
+      serverNowMs: null,
+      processRunId: null,
+      startedAt: null,
+      uptimeS: null,
+      uncleanExitCount: null,
+      causalFileState: "parse_error",
+      causalParseErrors: 0,
+      prevHeartbeatUnclean: false,
+      uncleanExits: [],
+    };
+  }
 
-export async function captureProcessContinuityContainer(containerName, sinceMs, deps = {}) {
-  const safeSince = Number.isFinite(sinceMs) ? sinceMs : 0;
-  const nowMs = typeof deps.now === "function" ? deps.now() : Date.now();
-  const result = {
-    channel: "container",
-    processRunId: null,
-    serverNowMs: nowMs,
-    startedAt: null,
-    uptimeS: null,
-    lastUncleanExit: null,
-    lastUncleanExitDetectedAt: null,
-    uncleanExitCount: null,
-    causalFileState: null,
-    causalParseErrors: 0,
-    prevHeartbeatUnclean: false,
-    sinceMs: safeSince,
-    pid: null,
-    error: null,
+  return {
+    ...base,
+    serverNowMs: typeof parsed.serverNowMs === "number" && Number.isFinite(parsed.serverNowMs) ? parsed.serverNowMs : null,
+    processRunId: normalizeRunId(parsed.processRunId),
+    startedAt: typeof parsed.startedAt === "string" ? parsed.startedAt : null,
+    uptimeS: typeof parsed.uptimeS === "number" ? parsed.uptimeS : null,
+    uncleanExitCount:
+      typeof parsed.uncleanExitCount === "number" && Number.isFinite(parsed.uncleanExitCount)
+        ? parsed.uncleanExitCount
+        : null,
+    causalFileState: typeof parsed.causalFileState === "string" ? parsed.causalFileState : "unknown",
+    causalParseErrors:
+      typeof parsed.causalParseErrors === "number" && Number.isFinite(parsed.causalParseErrors)
+        ? parsed.causalParseErrors
+        : 0,
+    prevHeartbeatUnclean: parsed.prevHeartbeatUnclean === true,
+    uncleanExits: Array.isArray(parsed.uncleanExits) ? parsed.uncleanExits : [],
   };
-
-  let heartbeat = null;
-  let heartbeatOk = false;
-  try {
-    const raw = await readContainerFile(containerName, HEARTBEAT_PATH, deps);
-    heartbeat = parseJsonObject(raw);
-    const runId = nonEmptyId(heartbeat?.processRunId);
-    if (heartbeat && runId) {
-      heartbeatOk = true;
-      result.processRunId = runId;
-      result.startedAt = typeof heartbeat.startedAt === "string" ? heartbeat.startedAt : null;
-      result.pid = Number.isInteger(heartbeat.pid) ? heartbeat.pid : null;
-    }
-  } catch (err) {
-    result.error = err instanceof Error ? err.message.slice(0, 160) : String(err).slice(0, 160);
-    heartbeatOk = false;
-  }
-
-  let causalText = null;
-  let causalEnoent = false;
-  try {
-    causalText = await readContainerFile(containerName, CAUSAL_PATH, deps);
-    result.causalFileState = "ok";
-  } catch (err) {
-    if (err?.code === "ENOENT") {
-      causalEnoent = true;
-      result.causalFileState = heartbeatOk ? "enoent" : "enoent_without_heartbeat";
-    } else {
-      result.causalFileState = "read_error";
-      result.error = err instanceof Error ? err.message.slice(0, 160) : String(err).slice(0, 160);
-      result.uncleanExitCount = null;
-    }
-  }
-
-  if (result.causalFileState === "ok") {
-    const lines = String(causalText || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    let parseErrors = 0;
-    let matched = 0;
-    let latestUnclean = null;
-    for (const line of lines) {
-      let entry;
-      try {
-        entry = JSON.parse(line);
-      } catch {
-        parseErrors += 1;
-        continue;
-      }
-      if (entry?.kind !== "unclean_exit_detected") continue;
-      const ts = entryTsMs(entry);
-      if (ts !== null && ts >= safeSince) {
-        matched += 1;
-        if (!latestUnclean || (entryTsMs(latestUnclean) ?? 0) <= ts) latestUnclean = entry;
-      }
-    }
-    result.causalParseErrors = parseErrors;
-    if (parseErrors > 0) {
-      result.uncleanExitCount = null;
-    } else {
-      result.uncleanExitCount = matched;
-      if (latestUnclean) {
-        const detectedAt = typeof latestUnclean.ts === "string"
-          ? latestUnclean.ts
-          : new Date(entryTsMs(latestUnclean)).toISOString();
-        result.lastUncleanExit = { detectedAt, processRunId: latestUnclean.processRunId ?? null };
-        result.lastUncleanExitDetectedAt = entryTsMs(latestUnclean);
-      }
-    }
-  } else if (causalEnoent && heartbeatOk) {
-    result.uncleanExitCount = 0;
-  } else if (causalEnoent && !heartbeatOk) {
-    result.uncleanExitCount = null;
-  }
-
-  try {
-    const prevRaw = await readContainerFile(containerName, PREV_HEARTBEAT_PATH, deps);
-    const prev = parseJsonObject(prevRaw);
-    const prevUpdated = Date.parse(prev?.updatedAt);
-    const prevRunId = nonEmptyId(prev?.processRunId);
-    if (
-      prev &&
-      prev.cleanExit !== true &&
-      Number.isFinite(prevUpdated) &&
-      prevUpdated >= safeSince - PREV_HEARTBEAT_GRACE_MS &&
-      prevRunId &&
-      result.processRunId &&
-      prevRunId !== result.processRunId
-    ) {
-      result.prevHeartbeatUnclean = true;
-    }
-  } catch (err) {
-    if (err?.code !== "ENOENT") {
-      // prev 文件读错不单独作为唯一判据；当前心跳无效时已 fail-closed。
-    }
-  }
-
-  return result;
 }
 
-function rule(name, detail) {
-  return { rule: name, detail };
-}
-
+/**
+ * 评估前后两次进程连续性快照，实现全部 6 条硬红线（缺一不可，缺失数据时 fail-closed）：
+ * 1. process_run_id_missing_before
+ * 2. process_run_id_missing_after
+ * 3. process_run_id_changed
+ * 4. unclean_exit_unverified
+ * 5. unclean_exit_detected_before_window
+ * 6. unclean_exit_detected
+ */
 export function evaluateProcessContinuity(before, after, options = {}) {
   const allowPreexistingUnclean = options.allowPreexistingUnclean === true;
-  const effectiveSinceMs = Number.isFinite(options.sinceMs)
-    ? options.sinceMs
-    : resolveEffectiveSinceMs(before, before?.sinceMs);
   const violations = [];
+  const beforeId = normalizeRunId(before?.processRunId);
+  const afterId = normalizeRunId(after?.processRunId);
 
-  const beforeId = nonEmptyId(before?.processRunId);
-  const afterId = nonEmptyId(after?.processRunId);
-  if (!beforeId) violations.push(rule("process_run_id_missing_before", "before.processRunId missing"));
-  if (!afterId) violations.push(rule("process_run_id_missing_after", "after.processRunId missing"));
+  if (!beforeId) {
+    violations.push({
+      rule: "process_run_id_missing_before",
+      detail: `跑前未采到 processRunId（summaryStatus=${before?.summaryStatus ?? "n/a"}）`,
+    });
+  }
+  if (!afterId) {
+    violations.push({
+      rule: "process_run_id_missing_after",
+      detail: `跑后未采到 processRunId（summaryStatus=${after?.summaryStatus ?? "n/a"}）`,
+    });
+  }
   if (beforeId && afterId && beforeId !== afterId) {
-    violations.push(rule("process_run_id_changed", `${beforeId} -> ${afterId}`));
+    violations.push({
+      rule: "process_run_id_changed",
+      detail: `进程在测试窗口内发生重启：processRunId ${beforeId} -> ${afterId}`,
+    });
   }
 
-  const beforeCount = before?.uncleanExitCount;
-  const afterCount = after?.uncleanExitCount;
-  if (beforeCount === null || beforeCount === undefined || afterCount === null || afterCount === undefined) {
-    violations.push(rule("unclean_exit_unverified", "uncleanExitCount unverified"));
-  }
-  if (!allowPreexistingUnclean && Number.isFinite(beforeCount) && beforeCount > 0) {
-    violations.push(rule("unclean_exit_detected_before_window", `before.uncleanExitCount=${beforeCount}`));
+  const beforeCount =
+    typeof before?.uncleanExitCount === "number" && Number.isFinite(before.uncleanExitCount)
+      ? before.uncleanExitCount
+      : null;
+  const afterCount =
+    typeof after?.uncleanExitCount === "number" && Number.isFinite(after.uncleanExitCount)
+      ? after.uncleanExitCount
+      : null;
+  const beforeParseErrors =
+    typeof before?.causalParseErrors === "number" && before.causalParseErrors > 0
+      ? before.causalParseErrors
+      : 0;
+  const afterParseErrors =
+    typeof after?.causalParseErrors === "number" && after.causalParseErrors > 0
+      ? after.causalParseErrors
+      : 0;
+
+  if (beforeCount === null || afterCount === null || beforeParseErrors > 0 || afterParseErrors > 0) {
+    violations.push({
+      rule: "unclean_exit_unverified",
+      detail: `未能核验 unclean_exit_detected（before=${beforeCount} after=${afterCount} causalStatus=${after?.causalStatus ?? "n/a"} parseErrors=${beforeParseErrors}/${afterParseErrors}）`,
+    });
   }
 
-  const beforeDetectedAtMs = parseDetectedAtMs(before?.lastUncleanExit);
-  const afterDetectedAtMs = parseDetectedAtMs(after?.lastUncleanExit)
-    ?? (Number.isFinite(after?.lastUncleanExitDetectedAt) ? after.lastUncleanExitDetectedAt : null);
+  if (!allowPreexistingUnclean && beforeCount !== null && beforeCount > 0) {
+    violations.push({
+      rule: "unclean_exit_detected_before_window",
+      detail: `跑前基线已存在 ${beforeCount} 次 unclean_exit_detected，拒绝在已污染基线上判绿`,
+    });
+  }
 
-  let uncleanDetected = false;
-  if (Number.isFinite(afterCount) && afterCount > 0) {
-    if (!allowPreexistingUnclean) {
-      uncleanDetected = true;
-    } else {
-      const beforeN = Number.isFinite(beforeCount) ? beforeCount : 0;
-      if (afterCount > beforeN) uncleanDetected = true;
-      if (afterDetectedAtMs !== null && (beforeDetectedAtMs === null || afterDetectedAtMs > beforeDetectedAtMs)) {
-        uncleanDetected = true;
+  const fallbackSince =
+    typeof options.sinceMs === "number"
+      ? options.sinceMs
+      : typeof before?.sinceMs === "number"
+        ? before.sinceMs
+        : null;
+  const effectiveSinceMs = resolveEffectiveSinceMs(before, fallbackSince);
+  const afterDetectedRaw = after?.lastUncleanExit?.detectedAt ?? after?.lastUncleanExitDetectedAt ?? null;
+  const beforeDetectedRaw = before?.lastUncleanExit?.detectedAt ?? before?.lastUncleanExitDetectedAt ?? null;
+  const afterDetectedMs = parseTimestampMs(afterDetectedRaw);
+  const beforeDetectedMs = parseTimestampMs(beforeDetectedRaw);
+  const preexistingBaseline = allowPreexistingUnclean && beforeCount !== null && beforeCount > 0;
+  const reasons = [];
+
+  if (afterCount !== null && afterCount > 0) {
+    if (preexistingBaseline) {
+      const countIncreased = afterCount > beforeCount;
+      const newerDetected =
+        afterDetectedMs !== null &&
+        (beforeDetectedMs === null
+          ? effectiveSinceMs !== null
+            ? afterDetectedMs >= effectiveSinceMs
+            : true
+          : afterDetectedMs > beforeDetectedMs);
+      if (countIncreased || newerDetected) {
+        reasons.push(
+          `跑后 unclean_exit_detected 计数 ${afterCount} 超过基线 ${beforeCount}${newerDetected ? ` 或出现新的 detectedAt=${afterDetectedRaw}` : ""}`,
+        );
       }
+    } else {
+      reasons.push(`测试窗口内检测到 ${afterCount} 次 unclean_exit_detected`);
     }
-  }
-  if (afterDetectedAtMs !== null && afterDetectedAtMs >= effectiveSinceMs) {
-    if (!allowPreexistingUnclean) {
-      uncleanDetected = true;
-    } else if (beforeDetectedAtMs === null || afterDetectedAtMs > beforeDetectedAtMs) {
-      uncleanDetected = true;
-    }
-  }
-  if (after?.prevHeartbeatUnclean === true) uncleanDetected = true;
-  if (uncleanDetected) {
-    violations.push(rule("unclean_exit_detected", `after.uncleanExitCount=${afterCount}`));
   }
 
-  const pass = violations.length === 0;
+  if (afterDetectedMs !== null && effectiveSinceMs !== null && afterDetectedMs >= effectiveSinceMs) {
+    if (preexistingBaseline) {
+      if (beforeDetectedMs === null || afterDetectedMs > beforeDetectedMs) {
+        reasons.push(`runtime-summary 报告窗口内存在 lastUncleanExit（detectedAt=${afterDetectedRaw} >= since=${effectiveSinceMs}）`);
+      }
+    } else {
+      reasons.push(`runtime-summary 报告窗口内存在 lastUncleanExit（detectedAt=${afterDetectedRaw} >= since=${effectiveSinceMs}）`);
+    }
+  }
+
+  if (after?.prevHeartbeatUnclean === true) {
+    reasons.push("容器 runtime-heartbeat.prev.json 表明上一个进程非干净退出（5s 心跳兜底）");
+  }
+
+  if (reasons.length > 0) {
+    violations.push({ rule: "unclean_exit_detected", detail: reasons.join("；") });
+  }
+
   return {
-    pass,
-    verdict: pass ? "PASS" : "FAIL",
+    pass: violations.length === 0,
+    verdict: violations.length === 0 ? "PASS" : "FAIL",
     violations,
     detail: {
       processRunIdBefore: beforeId,
       processRunIdAfter: afterId,
-      uncleanExitCount: afterCount ?? null,
+      uncleanExitCount: afterCount,
       lastUncleanExit: after?.lastUncleanExit ?? null,
       effectiveSinceMs,
     },

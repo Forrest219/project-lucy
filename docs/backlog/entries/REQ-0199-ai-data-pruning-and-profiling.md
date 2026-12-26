@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0199` |
 | 类型 | `需求` |
 | 优先级 | `P1`（拟规划 `0.45` 列车；**不入 0.40 核心分母**） |
-| 阶段 | `S1`（方案草稿；**未入活跃池主表**，见 `docs/backlog/README.md`「草稿／评审中」） |
-| 目标版本 | `—`（拟规划 `0.45`；`0.40` 聚焦架构／万表／4 类连接 `verified` 底座） |
-| 授权边界 | **仅落盘需求池草稿，不构成 Spec、终稿确权或开发授权**。进入开发前须按 `docs/governance/DEVELOPMENT.md` 完成：前置依赖收敛 → 独立 Spec → 配对 Plan → 终稿确权 → 委托人另发开发授权；若涉及一级／二级导航或页内分页 Tab 变更，须另获委托人独立明示确认 |
+| 阶段 | `S2`（2026-12-25 委托人批准推进至 S2 终稿确权，Spec／Plan v1.0 设计冻结，挂车 `v0.45.0` `0.45-AI-W1`；硬前置 `P1-26` 同批 S2；待 S3 开发授权） |
+| 目标版本 | `v0.45.0`（`0.45-AI-W1` 第一顺位 `P1-0`） |
+| 授权边界 | **已完成 S2 终稿确权，不构成 S3 开发授权或上线放行**。进入开发前须先独立合入 `P1-26`（`REQ-030-047`）最小修复 PR 并过复测，再另获委托人针对 `REQ-0199` 的 S3 开发授权；不改变一级／二级导航或页内分页 Tab |
 
 ## 来源与背景
 
@@ -95,8 +95,11 @@
 
 ## 关联
 
+- 配对 Spec：[REQ-0199 Spec](../../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S2｜v1.0`，已裁定 `OQ-1`–`OQ-3` 全选方案 A，并按冻名令定名为 `gov_field_exposure_get`／`gov_field_exposure_set`／`gov_table_preview`／`gov_table_profile`）
+- 配对 Plan：[REQ-0199 Plan](../../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S2｜v1.0`）
+- S2 独立终审：[2026-12-25-req0199-s2-independent-review.md](../../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） · UAT 套件：[`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)（`NOT RUN`）
 - 字段暴露父 Spec（P0-A）：[lucy-20261107-semantic-source-field-exposure-spec.md](../../specs/lucy-20261107-semantic-source-field-exposure-spec.md)
-- 字段暴露落点修复（P1-26，前置依赖）：[lucy-20261114-field-exposure-ledger-landing-fix-spec.md](../../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md)
+- 字段暴露落点修复（P1-26，硬前置）：[lucy-20261114-field-exposure-ledger-landing-fix-spec.md](../../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md)（同批 `S2｜v1.0`，[S2 终审](../../reviews/2026-12-25-p126-s2-independent-review.md)）
 - 完整配置助手 MCP（伞形）：[REQ-0182](REQ-0182-ops-full-config-assistant-mcp.md) · 语义发布 MCP：[REQ-0176](REQ-0176-ops-config-assistant-semantic-publish.md)
 - 数据库接入工作流与双栏选表选列：[REQ-0140](REQ-0140-database-connection-onboarding-ux.md)
 - 0.40 前置底座：[REQ-0171](REQ-0171-control-data-plane-decoupling.md) · [REQ-0161](REQ-0161-lucy-config-control-plane-role.md) · [REQ-0190](REQ-0190-data-connections-verified-support.md)

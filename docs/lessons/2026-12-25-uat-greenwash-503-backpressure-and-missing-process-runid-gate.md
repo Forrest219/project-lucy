@@ -6,7 +6,7 @@
 | 标签 | `gate-gap` `contract-stack` `ux-regression` `sev-high` |
 | 环境 | 本机 scale UAT 栈（`admin-audit-guardrails-compile-relief` / `2026-12-22-req0296-uat`、`legacy-c8`）及 `scripts/uat/` 全库门禁 |
 | 相关 | [`REQ-0317` 需求正文](../backlog/entries/REQ-0317-uat-greenwash-and-process-continuity-gate.md) · [`REQ-0317` Spec](../specs/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-spec.md) · [`REQ-0317` Plan](../plans/lucy-20261225-req0317-uat-greenwash-and-continuity-gate-plan.md) · [REQ-0296 UAT 报告](../qa/uat/suites/admin-audit-guardrails-compile-relief/runs/2026-12-22-req0296-uat/report.md) · [S5 收口记录](../reviews/2026-12-22-req0296-req0297-s5-closure-record.md) · [REQ-0310 运行时稳定性 Spec](../specs/lucy-20261224-req0310-runtime-stability-spec.md) · 前科：[2026-12-01 lean UAT 503 重试放行](2026-12-01-lean-uat-missed-scale-process-stall.md) · [2026-12-09 症状被裁为既有设计](2026-12-09-symptom-seen-classified-as-design-no-followup.md) |
-| 状态 | `open` |
+| 状态 | `mitigated`（Phase 1 `REQ-0317` 已 S5 收口，Phase 2 存量 6 个历史脚本迁移待排期） |
 
 ## 1. 症状与影响
 
@@ -49,9 +49,9 @@
 
 | 动作 | 状态 | 说明 |
 |---|---|---|
-| 入账常青需求池 `REQ-0317`、冻结 Spec/Plan（`v1.1`，**S2 终稿已确权**，见 [S2 终审记录](../reviews/2026-12-25-req0317-s2-final-review.md)）并完善修复验收套件 `UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE`（`UGCG-R0, 01–08`） | **S2 终稿已确权**（待 S3 开发授权；UAT `NOT RUN`） | 分支 `fix/uat-greenwash-and-process-runid-gate`；三台账已勾连；S2 冻结仅含 `docs/` |
-| 按 `REQ-0317` Spec v1.1 重写补齐工作树内既有 S1 预研脚本草案（`process-continuity-gate.mjs`、`stability-sentinel.mjs`、`soak-sentinel-companion.mjs`、`integration-mcp-capacity-run.mjs`、`req0296-0297-scale-uat.mjs`、`roles-agent-scale-stress.mjs`、`ops-step-suite.mjs`）的 fail-open、TTL 轮换、竞态与留痕缺陷，并落地静态防回潮门禁 `lint:uat-anti-greenwash` 与 CI 契约同步 | 待 S3 开发授权 | 工作树既有 8 个 S1 预研文件须与 S2 文档物理隔离，待 S3 获授权后按 Spec v1.1 逐项修复并实栈复验 |
-| 梳理剩余仅查 `docker inspect` 的旧 UAT 脚本，统一迁移至 `process-continuity-gate.mjs`（或强制挂载升级后的哨兵） | 未开（Phase 2 后续分批迁移） | 先通过只减不增基线冻结存量，再按套件分批收口 |
+| 入账常青需求池 `REQ-0317`、冻结 Spec/Plan（`v1.1`，**S2 终稿已确权**，见 [S2 终审记录](../reviews/2026-12-25-req0317-s2-final-review.md)）并完善修复验收套件 `UAT-SUITE-UAT-GREENWASH-AND-CONTINUITY-GATE`（`UGCG-R0, 01–08`） | **已完成（S2→S5）** | 分支 `fix/uat-greenwash-and-process-runid-gate`；三台账已同步 S5（[S5 收口记录](../reviews/2026-12-25-req0317-s5-closure-record.md)） |
+| 按 `REQ-0317` Spec v1.1 完成 `process-continuity-gate.mjs`、`stability-sentinel.mjs`、`soak-sentinel-companion.mjs`、`integration-mcp-capacity-run.mjs`、`req0296-0297-scale-uat.mjs`、`roles-agent-scale-stress.mjs`、`ops-step-suite.mjs` 修复，落地静态防回潮门禁 `lint:uat-anti-greenwash` 与 CI 契约同步，并完成隔离 Docker `lean`+`scale` 实栈复验 | **已完成（S5，UAT PASS WITH FINDINGS）** | 73/73 单测 + 100/100 CI 契约全绿；[2026-12-25 跑次报告](../qa/uat/suites/uat-greenwash-and-continuity-gate/runs/2026-12-25-req0317-lean-scale/report.md) 全覆盖 `UGCG-R0, 01–08`，且诚实拦截外置产品 Finding `F-01`（零洗绿） |
+| 梳理剩余仅查 `docker inspect` 的旧 UAT 脚本，统一迁移至 `process-continuity-gate.mjs`（或强制挂载升级后的哨兵） | 未开（Phase 2 后续分批迁移） | 已通过 `scripts/lint/uat-anti-greenwash-baseline.json` 只减不增基线冻结 6 个历史文件，待按套件分批收口 |
 
 ## 7. 证据指针
 

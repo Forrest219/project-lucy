@@ -1178,6 +1178,7 @@ lucy_start_webui() {
   LUCY_PARENT_SIGNAL=none
   LUCY_EXIT_ACTION=unexpected_exit
   export LUCY_WEBUI_PROCESS_GENERATION="${gen}"
+  prepare_reconciliation_worker_bundle
   LUCY_WEBUI_PARENT_SUPERVISED=1 node --import "${APP_ROOT}/scripts/runtime/webui-exit-monitor.mjs" --import tsx server/index.ts &
   LUCY_PID="$!"
   LUCY_WEBUI_STARTED_MS="$(lucy_monotonic_ms)"
@@ -1263,13 +1264,36 @@ lucy_fetch_liveness_progress() {
   return 1
 }
 
+RECON_WORKER_RUNTIME_ENTRY="${WEBUI_ROOT}/server/admin/reconciliation-worker-runtime.ts"
+RECON_WORKER_RUNTIME_BUNDLE="${WEBUI_ROOT}/node_modules/.cache/lucy-reconciliation-worker-runtime.mjs"
+
+prepare_reconciliation_worker_bundle() {
+  local esbuild_bin="${WEBUI_ROOT}/node_modules/.bin/esbuild"
+  if [[ -f "${RECON_WORKER_RUNTIME_ENTRY}" && -x "${esbuild_bin}" ]]; then
+    mkdir -p "$(dirname "${RECON_WORKER_RUNTIME_BUNDLE}")" 2>/dev/null || true
+    if [[ ! -f "${RECON_WORKER_RUNTIME_BUNDLE}" || "${RECON_WORKER_RUNTIME_ENTRY}" -nt "${RECON_WORKER_RUNTIME_BUNDLE}" ]]; then
+      local tmp_bundle="${RECON_WORKER_RUNTIME_BUNDLE}.tmp.$$"
+      if "${esbuild_bin}" "${RECON_WORKER_RUNTIME_ENTRY}" --bundle --platform=node --format=esm --external:better-sqlite3 --external:yaml --outfile="${tmp_bundle}" >/dev/null 2>&1; then
+        mv -f "${tmp_bundle}" "${RECON_WORKER_RUNTIME_BUNDLE}"
+      else
+        rm -f "${tmp_bundle}" >/dev/null 2>&1 || true
+      fi
+    fi
+    if [[ -f "${RECON_WORKER_RUNTIME_BUNDLE}" ]]; then
+      export LUCY_RECONCILIATION_WORKER_BUNDLE="${RECON_WORKER_RUNTIME_BUNDLE}"
+    fi
+  fi
+}
+
 lucy_webui_supervisor_tick() {
   local schedulable="${1:-0}" progress="${2:--}" write_admitted="${3:-0}" upstream_ok="${4:-0}"
   local tsx_bin="${WEBUI_ROOT}/node_modules/.bin/tsx"
   local cli="${WEBUI_REPLACE_TICK_CLI}"
   # REQ-0316 S4.2 — the tick runs every 2s. Prefer the precompiled single-file
-  # bundle so the 2C container never cold-starts tsx (and its esbuild loader)
-  # on every tick; fall back to the TypeScript entry only in source dev.
+  # bundle (built into dist/runtime-js by webui build) so the 2C container never
+  # cold-starts tsx (and its esbuild loader) on every tick; fall back to the
+  # TypeScript entry only in source dev. (main's runtime pre-bundle to /tmp is
+  # dropped in favour of the image-build bundle.)
   if [[ -f "${WEBUI_REPLACE_TICK_BUNDLE}" ]]; then
     node "${WEBUI_REPLACE_TICK_BUNDLE}" "${PROJECT_ROOT}" "${schedulable}" "${progress}" "${write_admitted}" "${upstream_ok}"
   elif [[ -x "${tsx_bin}" ]]; then

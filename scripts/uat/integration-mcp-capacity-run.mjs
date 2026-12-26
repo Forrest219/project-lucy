@@ -228,9 +228,17 @@ async function runHighPressureGate({ health, cap, tokE, tokI1, tokI2 }) {
 
   const sentinelDir = path.join(REPO_ROOT, "inbox", `imc-hp-sentinel-${Date.now()}`);
   mkdirSync(sentinelDir, { recursive: true });
-  const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || process.env.LUCY_DEMO_ADMIN_ID || "").trim();
+  const sentinelAdminId = (process.env.LUCY_SENTINEL_ADMIN_ID || "").trim();
   const sentinelPasswordFile = (process.env.LUCY_SENTINEL_PASSWORD_FILE || "").trim();
-  const sentinelContainer = (process.env.LUCY_DEMO_CONTAINER || process.env.LUCY_CONTAINER || "").trim();
+  const sentinelContainer = (process.env.LUCY_SENTINEL_CONTAINER || "").trim();
+  const hasSentinelCreds = Boolean(
+    sentinelAdminId && (process.env.LUCY_SENTINEL_ADMIN_PASSWORD || sentinelPasswordFile)
+  );
+  const sentinelContinuityOpts = hasSentinelCreds
+    ? { adminId: sentinelAdminId, passwordFile: sentinelPasswordFile, continuityMode: "http" }
+    : sentinelContainer
+      ? { continuityMode: "container", container: sentinelContainer }
+      : { allowUnauthenticatedNoContinuity: true };
   const sentinel = startSoakSentinel({
     baseUrl: WEBUI,
     mcpUrl: MCP,
@@ -240,12 +248,7 @@ async function runHighPressureGate({ health, cap, tokE, tokI1, tokI2 }) {
     p99ThresholdMs: 250,
     p99Consecutive: 3,
     maxEventLoopMs: 1000,
-    adminId: sentinelAdminId,
-    passwordFile: sentinelPasswordFile,
-    continuityMode: sentinelContainer && !sentinelAdminId ? "container" : "",
-    container: sentinelContainer,
-    // 无管理员凭据且无容器通道时显式降级；摘要 continuityVerified=false，不得主张连续性通过。
-    allowUnauthenticatedNoContinuity: !sentinelAdminId && !sentinelContainer,
+    ...sentinelContinuityOpts,
   });
 
   try {

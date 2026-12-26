@@ -3,18 +3,19 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档名称 | 单实例一致恢复点与安全恢复 |
-| 文档类型 / 版本 | 功能 Spec／v0.1-draft |
-| 日期 | 2026-12-12 |
+| 文档类型 / 版本 | 功能 Spec／v0.3 |
+| 日期 | 2026-12-25 |
 | 稳定 ID / 台账号 | REQ-0174／无 |
-| 阶段 | S1 |
-| 状态 | S1｜草案；委托人已授权本次 Spec 套件设计优化，终稿未确权；未获运行开发授权，未实现、未执行 UAT |
+| 阶段 | S2 |
+| 状态 | S2｜终稿已确权（v0.3，2026-12-25 二轮源码级独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0174-s2-independent-review.md)）；设计冻结，未获运行开发授权，未实现、未执行 UAT |
+| 架构对齐 | AUTH-01 · AUTH-03 · AUTH-05 · AUTH-07 · 治理面 §2 · AR-01 · AR-02 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-C |
-| 授权边界 | 2026-12-12 委托人批准 P0／P1 套件优化，只设计与 CR；不实现、不启动 Docker、不备份或恢复真实实例、不执行 UAT，不操作客户配置或凭据 |
+| 授权边界 | 委托人批准 0.45 第二批套件推进至 S2 定稿；只设计与独立评审；不实现、不启动 Docker、不备份或恢复真实实例、不执行 UAT，不操作客户配置或凭据 |
 | 需求正文 | [REQ-0174](../backlog/entries/REQ-0174-instance-consistent-backup-recovery.md) |
 | 配对 Plan | [实施计划](../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md) |
-| 设计依据 | [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) STORY-05／08、SYS-02／03；[REQ-0251](../backlog/entries/REQ-0251-ops-duty-separation-and-mcp-alignment.md) |
+| 设计依据 | [MCP 总纲](../design/design-2026-12-11-mcp-capability-architecture-spec.md) STORY-05／08、SYS-02／03；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) |
 | 测试台 | 待登记；本轮仅验收设计，无跑次或通过结论 |
 
 ## 闭口层级
@@ -55,29 +56,49 @@
 
 ## 3. 决策与状态边界
 
-### D1 一份清单绑定一个恢复点
+### D1 一份清单绑定一个恢复点（含 `main @ 2a8feae9` 全量权威载体与排除清单）
 
-恢复点清单至少包含：格式版本、逻辑实例 ID、恢复点 ID、源产品／镜像与配置身份、捕获起止时间、权威载体及确认代次、数据库一致副本元数据、业务资产文件摘要、撤权／凭据和账户安全检查点摘要、预算／审计边界、可重建投影、未包含项及原因、完整性摘要和完成状态。
+恢复点清单（`schema_version: 1`，未知主版本一律 fail-closed 拒绝；兼容矩阵须显式登记 [REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 根级 `builtin_id_schema_version` 与中性／旧式 Role 及连接 ID 映射，防止恢复窗内别名碰撞）至少包含：格式版本、逻辑实例 ID（**统一复用现网 `.ktx-ui/semantic-instance-id`**，锚点 `webui/server/semantic-release-snapshots.ts:25,115-141`，禁止另造第二套实例 ID）、恢复点 ID、源产品／镜像与配置身份、捕获起止时间、全部权威载体及确认代次、数据库一致副本元数据、业务资产文件摘要、撤权／凭据和账户安全检查点摘要、预算／审计边界、可重建投影、未包含项及原因、完整性摘要和完成状态。
+
+**冻结的权威载体与写冻结参与方清单（`main @ 2a8feae9` 全量实核）：**
+1. **核心安全、认证与会话权威库（第一类必纳）**：
+   - `.ktx-ui/security.sqlite`（`webui/server/security/schema.ts`、`security/store.ts`、`auth/account-state.ts`，WAL + `synchronous=FULL` + `0700`/`0600`）：承载 `bootstrap_state`（引导已消费标记；缺失重建空库会默认 `'open'` 静默重开 bootstrap）、`admin_account_state`（`session_epoch` 与停用／墓碑状态）、`admin_sessions`、`role_id_tombstones`、`security_events`（append-only 安全主账本）、`pending_operations` 与 `wiki_access_*`。
+   - `admins.yaml`（`webui/server/auth/admins-store.ts`，含 `REQ-0251` v0.2 `duty_policy`/`duty_grants`/`mcp_delegations`，S3 须先改造 `admins-store.ts` 保留根级字段防擦除）。
+   - **密钥边界（明确分列）**：`.ktx-ui/webui-session-secret`（`webui/server/auth/session.ts:14,40-87`）**明确列为「恢复时强制不继承／强制轮换」**，严禁将其与旧 `security.sqlite` 一起恢复；`.ktx-ui/ktx-internal-token`（`admin/mcp-runtime-reload.ts:496`）与 `.ktx-ui/rejection-fingerprint.key`（`proxy/rejection-guard.ts:17`）在独立目标卷恢复时按实例独立重生成或显式声明轮换策略，避免与源实例共享内部通信密钥。
+2. **访问治理与持久吊销权威**：
+   - legacy `access.yaml` 或 WAL 权限库 `.lucy-access/access.sqlite`（`webui/server/access-store/wal-schema.ts`、`wal-write-service.ts`、`wal-location.ts`、`runtime/wal-role-commit-worker.ts`、`admin/access-config.ts`、`access-recovery.ts`），以及恢复门控文件 `.ktx-ui/access-recovery.json`、`.ktx-ui/access-write-recovery.json`。注：`wal-rollback-bundle.ts` 仅作 WAL→legacy 离线回退工具，非在线全量备份；恢复落盘须严格满足 `wal-location.ts:10-32` 的 `0700`/`0600`、`nlink === 1`、非 symlink 校验。
+3. **数据源连接与私有凭据材料**：
+   - `ktx.yaml`（`webui/server/project.ts:684-700`、`paths.ts:152`）及数据库连接私有密码目录 `.ktx/secrets/<connId>-password`、`.lucy/hive-secrets/<connId>-password`（`webui/server/fs-safe.ts:31,503-651`、`hive/connection-runtime.ts:6`）。
+   - 卷外只读安全／集成私有材料引用清单（校验存在性与权限，不打日志、不进公开清单）：`LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE`、`LUCY_OIDC_CONFIG_FILE`/`LUCY_OIDC_CLIENT_SECRET_FILE`（须满足 `oidc-runtime.ts:31,70` 权限硬校验 `0400/0440/0600/0640`）、`LUCY_SMTP_PROFILE_FILE`/`LUCY_SMTP_PASSWORD_FILE`/`LUCY_SMTP_CA_FILE`。
+4. **内容根业务资产、指标目录与发布代次状态机**：
+   - `<contentRoot>`（默认 `config/` 或 `.`）下全部权威业务资产：`semantic-layer/**`（含 `_exposure/*.yaml`）、`wiki/**`（`wiki.ts`）、`skills/**`（`skills/writer.ts`）、`caliber-bindings/**` 及 `.caliber-binding/active-generation.json`（`proxy/caliber-binding-registry.ts`）、`semantic-tasks/**`（`proxy/context-delivery.ts`）、`metrics/**`（`metric-store.ts`，捕获前须确认无未决 `.metric-move-*.json` 跨域移动日志，否则拒绝签发完成点）、`evals/**`（`eval/cases.ts`），以及站点品牌 `webui/config/branding.yaml` 与 `branding/*`（`branding.ts`）。
+   - 发布代次权威状态文件：`.ktx-ui/publish-workbench/**`（`publish-workbench-state.ts`）、`.ktx-ui/semantic-instance-id`、`.ktx-ui/semantic-asset-releases.json`、`.ktx-ui/semantic-release-snapshots/**`、`.ktx-ui/semantic-release-snapshot-leases.json`（`semantic-release-snapshots.ts`）、`.ktx-ui/semantic-execution-stale.json`（`semantic-execution-settle.ts`）、`.ktx-ui/field-exposure/{expected-ledgers,serving-generation.json,drafts/**}`（`proxy/field-exposure.ts`，为 `publish-authority.ts:144` 验证执行层激活的必要依据）、`.ktx-ui/semantic-recovery-journals/**` 与 `.ktx-ui/semantic-idempotency.json`。
+5. **预算、审计、评测与操作历史库（全仓 6 个 SQLite 库闭环分类）**：
+   - **必纳权威库（4 个）**：① `.ktx-ui/security.sqlite`（见第 1 类）；② `.lucy-access/access.sqlite`（见第 2 类）；③ `.ktx-ui/audit.sqlite`（主写者 `webui/server/proxy/audit.ts`、`admin/audit.ts`、`ops/ops-idempotency.ts`、`notifications/outbox.ts`、`trace/evidence.ts`，含 `question_budget_state`、`question_budget_idempotency`、`revoked_tokens`、`config_change_log`、`access_log`、`ops_operations`、`notification_outbox`、`trace_events` 等）及冷产物 `.ktx-ui/audit-cold/query-artifacts/*`；④ `.ktx-ui/eval/runs.sqlite`（`webui/server/eval/db.ts`、`field-questions.ts`）与 `.ktx-ui/eval/{runs/*.json,monitor-config.json}`。注：`proxy/question-budget-lifecycle.ts` 为纯内存回调、`sqlite-metadata.ts` 为外部业务数据源只读探测器，均不属于本地权威载体。
+   - **显式归类为可重建／可排除的 2 个 SQLite 库与投影**：⑤ `.ktx-ui/detail-fetch.sqlite`（短期分页续取会话，恢复时显式排除并自动建空库）；⑥ `.ktx/db.sqlite` 与 `<projectRoot>/runtime/**`（KTX 内部运行库与同级资产镜像，恢复落盘后强制执行 `sync_runtime_mirror` + KTX reload + 核验 `.ktx-ui/field-exposure/serving-generation.json` 重建并验证执行层就绪）。另显式登记为可重建投影／排除项：`compiled-manifest-store.ts` YAML→JSON 编译缓存、`.ktx-ui/{policy-snapshot,object-types,live-table-*}.json`、临时会话目录（`caliber-binding/sessions`、`source-ambiguity/journeys`）、`ops-steps.jsonl`/运行日志、以及本条独立任务账本本身。未来若落地 Live Report / Report Viewer 独立账户与 Session（当前源码无持久化实现），须作为新权威载体并升格 manifest 主版本。
+   - **操作账本恢复边界**：`audit.sqlite` 中已提交的历史 `ops_operations`／`shared_operations` 记录随恢复点保留只读可追溯性，同时目标实例在恢复激活时递增 `restore_epoch`（并纳入操作 `instance_binding`），确保恢复前旧 `idempotency_key` 不会与恢复后新操作发生跨恢复点碰撞。
 
 清单不得输出 Token、数据库口令、引导密钥或结果单元格。含安全状态的备份本体由操作者在 Git、inbox、公共上传及构建上下文之外的私有目录保存（目录 0700、文件 0600），日志只输出恢复点 ID、摘要和非敏感结果。源凭据引用与必要私有材料是否齐备须明确登记，不能以重发同名密钥代替一致性核对。
 
 ### D2 有界冻结与一致捕获
 
-1. 开始前确认唯一写者、存储模式与恢复点涉及的写面，先持久记录本次捕获意图和所有者标识，再建立有界写冻结；不以进程内变量假装控制另一进程的写者。
+1. 开始前确认唯一写者、存储模式与恢复点涉及的全量写面（以上述 5 类权威载体及 4 个权威 SQLite 库为闭环），先在**独立于被捕获业务状态边界之外的持久任务账本**（独立 SQLite／JSONL，位于备份排除项清单内，避免捕获日志自我突变导致摘要永不收敛）记录本次捕获意图和所有者标识，再建立**跨进程／多线程统一写冻结屏障**（覆盖 `lucy-control-plane`、split-process 下的 `lucy-mcp-proxy`、`ktx-daemon`、独立 `fork()` 子进程 `wal-role-commit-worker.ts`［S3 须一并修复其硬编码 `/data/lucy/.ktx-ui/wal-worker.log` 路径以支持独立目录／测试卷］、后台写入/维护 `worker_threads`［`audit-rebuild-write-worker`、`trace-maintenance-worker`］与定时器［notification/discovery/retention］，并排空会阻断 WAL checkpoint 的只读 workers［`audit-trace-read`/`audit-summary`/`agent-statistics`］）；不以单进程内 Promise 链或 `.ktx-ui/semantic-publish.lock` 假装控制全量写者。
 2. 冻结窗口总预算由内部任务参数给出，默认 30 秒、上限 60 秒；超时必须失败退出并释放本操作可证明持有的冻结，不留无主锁。业务读若仍可按当前已确认权限处理则继续；需要等待的写按既有可重试信封说明未受理及下一步，不伪装成功。
-3. 等待相关已受理写操作到可证明边界，刷新必要持久状态。SQLite 使用其一致性备份／快照机制，不能仅复制一个热数据库文件而漏掉 WAL；其它文件须在同一写冻结中固定代次和摘要。
+3. 等待相关已受理写操作到可证明边界（含 `.metric-move-*.json`、Wiki 批处理与访问治理共同提交窗口收敛），刷新必要持久状态。对全部 4 个权威 SQLite 库统一使用 `better-sqlite3` 在线一致备份 API（`db.backup()` 或 `VACUUM INTO`），严禁直接复制热库文件而漏掉 WAL；其它文件须在同一写冻结中固定代次和摘要（补齐 `fsync`）。
 4. 捕获前后复核权威／文件代次及写者状态，任一不一致、未结束写入、数据库副本或文件校验失败即终止，不生成可恢复完成标记。恢复点清单原子标记完成后释放冻结；不为了完成备份无限延长阻断。
 5. 捕获中进程退出、回包丢失或任务重试时，按持久任务／恢复点 ID 查终态；未完成产物隔离，重试不覆盖原始完整备份，不能凭部分文件报成功。任务登记与执行日志不参与业务状态一致边界，不形成自我变化导致永远无法捕获。
 
 ### D3 独立卷恢复和代次核对
 
-先验证清单、完整性、实例绑定、格式／产品兼容及私有材料完整性，再恢复到独立空目标卷；不覆盖运行中的源卷，不共享两份可写配置。将恢复点、可重建投影与安全检查点按声明分别恢复和验证；业务文件落盘不等于执行层已采用该代语义。
+先验证清单、完整性、实例绑定（`.ktx-ui/semantic-instance-id`）、`schema_version` 兼容及私有材料完整性，再恢复到独立空目标卷；不覆盖运行中的源卷，不共享两份可写配置。恢复落盘时必须：① 对全部 SQLite 库清除残留 `-wal`/`-shm` 文件、采用独立文件复制（禁止硬链接以保证 `nlink === 1`）并恢复 `0700`/`0600` 属主与权限（满足 `wal-location.ts`、`security/store.ts` 与 `oidc-runtime.ts` 硬校验）；② 将 `<contentRoot>` 与 `ktx.yaml` 落盘后强制执行 `sync_runtime_mirror`、触发 KTX reload 并校验 `.ktx-ui/field-exposure/serving-generation.json` 与 `publish-authority` 一致（业务文件落盘不等于执行层已采用该代语义）。
 
-恢复核对包括：权限权威及账户、持久吊销／认领已消费状态、语义与发布代次、预算状态与审计边界、连接凭据引用及执行层就绪。缺材料或不兼容明确失败；不自动重开 bootstrap、不签发新实例身份绕过原绑定。旧备份与当前业务／安全状态不同须分别披露，不能只比较目录文件数。
+恢复核对包括：权限权威及账户、`.ktx-ui/security.sqlite` 中的持久吊销／`bootstrap_state = 'consumed'` 状态、语义与发布代次、预算状态与审计边界、连接凭据引用及执行层就绪。缺材料或不兼容明确失败；不自动重开 bootstrap、不签发新实例身份绕过原绑定。旧备份与当前业务／安全状态不同须分别披露，不能只比较目录文件数。
 
 ### D4 安全状态新鲜度与凭据不复活
 
-恢复点自己的摘要只能证明“这份备份未损坏”，不能证明“它包含最新撤权”。恢复准入必须另取得同一逻辑实例的可信安全基线：由当前已确认的安全权威／受控保留记录提供的账户、授权、凭据与撤权检查点及其来源、时点和完整性证明。不得把恢复点自带同一摘要循环当成独立新鲜度证据，也不以 wall clock 较大推断新旧。
+恢复点自己的摘要只能证明“这份备份未损坏”，不能证明“它包含最新撤权”。恢复准入必须另取得同一逻辑实例的**独立可信安全基线**：
+- **冻结来源与保留方式**：由在线或最近一次已确认的安全权威导出的独立带摘要检查点文件（`security_baseline.json`，保存于备份归档之外的操作者私有带外目录，权限 `0700`/`0600`，写入采用 temp-write + `fsync` + rename 原子替换，缺失或不可解析一律 fail-closed 进入 `isolated`），绑定 `logical_instance_id`（`.ktx-ui/semantic-instance-id`）、单调递增的 `admins.yaml` `duty_policy.generation/digest`、活跃／停用账户与 `security.sqlite` `admin_account_state.session_epoch` 摘要、`access-store` `policy_revision`、持久吊销账本摘要及 `bootstrap_state = 'consumed'` 状态。
+- **比较规则**：严格按单调 `generation`/`policy_revision` 与完整性摘要比较，不得把恢复点自带摘要循环当成独立新鲜度证据，也不以 wall clock 较大推断新旧。
 
 | 安全判定 | 行为 |
 |---|---|
@@ -85,7 +106,9 @@
 | 已知基线较新但缺少适用变更／材料不一致 | 隔离受影响授权范围，给出需要补齐的基线／变更；无证据部分不返回业务数据 |
 | 基线缺失、来源不可信、无法比较或恢复任务中断 | 保持隔离，不激活导入的历史 MCP Token 或登录 Session，不伪称已恢复安全状态 |
 
-安全隔离的补偿必须可执行：可信恢复操作者通过现有安全恢复 Runbook 核实当前合法所有者身份及治理入口；在独立目标实例完成对受影响导入凭据的持久禁用／吊销、必要的明确重新授权，再由合法所有者使用既有签发流程重签。新签发前先证明旧受影响凭据已拒绝，纯 MCP 用户更新凭据后原问题应成交。缺合法治理身份时如实保持隔离，指明缺哪项身份／基线材料；不能从旧备份中的过期权限推导新的所有者资格。本条不新增密码找回、管理员认领或绕过身份核验入口，实施前 Plan 必须证明该既有恢复路径真实可达。
+**历史 WebUI Session 零复活双保险（强制）：** 无论安全基线判定如何，恢复到独立目标卷时均须在实例对外提供服务前执行两道强制隔离动作：① **严禁继承旧 `.ktx-ui/webui-session-secret`**（删除并重新生成；若通过 `LUCY_WEBUI_SESSION_SECRET` 环境变量注入，启动恢复检查必须核验已轮换为区别于源实例摘要的新密钥）；② **离线对目标卷 `.ktx-ui/security.sqlite` 执行原子 SQL 吊销全部导入的 `admin_sessions`（`SET revoked_at = <restore_ts>`）并递增所有 `admin_account_state.session_epoch`**。由此保证即使误复用环境变量，任何历史 Cookie 均 100% fail-closed 返回 `401`。
+
+**SC-05 既有合法所有者恢复入口可达性（冻结路径）：** 独立目标实例处于 `isolated`（恢复隔离）状态时，所有导入的历史 MCP Token（数据面与控制面）及全部历史 WebUI Session 一律 fail-closed 拒绝，**但允许带外核验确认的当前有效本地密码 Owner 经新鲜认证登录控制面既有治理入口**（`/admin/accounts`、`/admin/tokens`、`/admin/agents`、`/admin/roles`，代码锚点：`webui/server/auth/admins-store.ts`、`webui/server/admin/tokens.ts`、`webui/server/admin/agents.ts` 及 [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) 的 Owner 可信治理支路；严禁自动重开 `webui/server/auth/bootstrap.ts` 认领）。合法 Owner 登录后在独立目标实例完成对受影响导入凭据的持久禁用／吊销、必要的明确重新授权，再使用既有签发流程重签；新签发前先证明旧受影响凭据已拒绝，纯 MCP 用户更新凭据后原问题应成交。缺有效合法本地密码 Owner 身份时如实保持隔离，指明缺哪项身份／基线材料；不能从旧备份中的过期权限推导新的所有者资格。本条不新增密码找回、管理员认领或绕过身份核验入口。
 
 无论使用安全基线补齐还是隔离后重签，都必须保留引导认领消费状态和已知持久吊销。已吊销 Token 不得因恢复旧卷、重发密钥、改实例 ID 或重启而复活；无证据时不将“原 Token 可用”作为恢复成功条件。未受影响且安全状态可证明的范围不得被无理由扩大冻结。
 
@@ -183,22 +206,24 @@ New terms:
 
 未来UI沿用以上全称，工具ID、路径、URL及专业英文按标准添加翻译防御。本轮无DOM变更。
 
-## 6. 落盘清单与待决策
+## 6. 落盘清单与设计冻结核对
 
 | 检查 | 本稿处理 |
 |---|---|
-| 身份／阶段／配对 | 日期slug一致，REQ-0174，S1；需求正文／两级索引由需求台维护者同步 |
-| 核心流程／闭口层级 | 已定义D1–D5、伪代码和SC-01–08；仅本功能局部证伪，发布组合另列 |
-| 画像／主路径 | 四画像及P2／P3负向补偿已挂SC；核心读者故事不新建画像 |
+| 身份／阶段／配对 | 日期 slug 一致，`REQ-0174`，S2 v0.3 终稿已确权；需求正文／两级索引已同步 |
+| 核心流程／闭口层级 | 已定义 D1–D5、伪代码和 SC-01–08；仅本功能局部证伪，发布组合另列 |
+| 画像／主路径 | 四画像及 P2／P3 负向补偿已挂 SC；核心读者故事不新建画像 |
 | 术语／交互／导航 | 新术语登记于本节；有效豁免，无导航改动 |
-| 测试台／证据 | 待后续登记；本轮不执行、不主张PASS，不挂客户现场前置 |
+| 测试台／证据 | 待后续登记；本轮不执行、不主张 PASS，不挂客户现场前置 |
 | 夹具与复用 | lean、独立目标卷、复用底座；不重灌规模数据 |
-| 尚待终稿冻结 | 实际权威载体／冻结参与方清单、可信安全基线的当前来源及保留方式、既有所有者恢复入口可达性、任务持久存储与格式兼容策略；逐项给代码／合同锚点后再申请运行授权 |
+| 设计冻结项（v0.3 已闭合全部源码核验缺口） | ① 全量权威载体与 6 个 SQLite 库闭环分类（补齐 `.ktx-ui/security.sqlite`、`ktx.yaml`、密码文件、内容根、发布状态文件与 `eval/runs.sqlite`，修正 3 处错误代码锚点）；② 统一复用 `.ktx-ui/semantic-instance-id` 与多进程／worker 统一冻结屏障；③ 历史 WebUI Session 零复活双保险（禁继承/轮换密钥 + 离线吊销 `admin_sessions` 与递增 `session_epoch`）＋本地密码 Owner 新鲜登录 SC-05 恢复路径＋操作账本 `restore_epoch` 隔离；④ 恢复落盘 `0700`/`0600`/`nlink===1`、清 `-wal`/`-shm` 与 `sync_runtime_mirror` + KTX reload 闭环 |
 
-这些待决项不能交给实现者猜。尤其SC-05的合法所有者恢复路径未证可达时，本稿不得终稿确权或实施，不能用新开bootstrap临时填洞。
+上述全部设计锚点均已在 v0.3 中闭合；后续进入 S3 实现时须先待 `REQ-0251`（含 `admins-store.ts` 根级字段保留）就绪，另获运行开发授权并在真实 Docker 独立卷上跑齐 SC-01–SC-08 证据。
 
 ## 修订记录
 
 | 版本 | 日期 | 说明 |
 |---|---|---|
+| v0.3 | 2026-12-25 | 按二轮源码级独立审阅（`main @ 2a8feae9`）闭合 4 项 Major：① D1 补齐 `.ktx-ui/security.sqlite`、`ktx.yaml`、连接密码、内容根全量业务资产与全仓 6 个 SQLite 库闭环分类，修正 `question-budget-lifecycle.ts`/`sqlite-metadata.ts`/`compiled-manifest-store.ts` 三处错配锚点；② 统一实例 ID 复用 `.ktx-ui/semantic-instance-id` 并补齐 `audit.sqlite` 操作账本 `restore_epoch` 隔离；③ D2/D3 补齐多进程／worker 统一写冻结、只读 worker 排空、解包 `0700`/`0600`/`nlink===1`、清 `-wal`/`-shm` 与 `sync_runtime_mirror` + KTX reload；④ D4/SC-05 冻结历史 WebUI Session 零复活双保险（禁继承/轮换密钥 + 离线吊销 `admin_sessions` & 递增 `session_epoch`）与本地密码 Owner 新鲜登录可达边界；二轮独立终审裁决 READY 并维持 **S2 终稿确权**（未获 S3 开发授权） |
+| v0.2 | 2026-12-25 | 补齐头部「架构对齐」字段并衔接 REQ-0251 v0.2／REQ-0262 v0.4；闭合原 §6 全部四项待决设计项；经一轮独立终审推进至 S2 |
 | v0.1-draft | 2026-12-12 | P1-C设计首稿；承接REQ-0174的单实例一致备份、独立卷恢复和安全新鲜度；未实现／未执行，不启动REQ-0139 |

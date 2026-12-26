@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SENTINEL_SCRIPT_PATH = path.resolve(HERE, "../stability-sentinel.mjs");
 
-export function buildSoakSentinelArgs({
+export function buildSentinelArgs({
   baseUrl,
   mcpUrl = "",
   intervalMs = 15_000,
@@ -23,13 +23,16 @@ export function buildSoakSentinelArgs({
   logPath = "",
   adminId = "",
   passwordFile = "",
-  p99ThresholdMs = 250,
-  p99Consecutive = 3,
-  maxEventLoopMs = 1000,
   continuityMode = "",
   container = "",
   allowUnauthenticatedNoContinuity = false,
+  p99ThresholdMs = 250,
+  p99Consecutive = 3,
+  maxEventLoopMs = 1000,
 } = {}) {
+  if (!baseUrl) throw new Error("startSoakSentinel requires baseUrl");
+  if (!outPath) throw new Error("startSoakSentinel requires outPath");
+
   const args = [
     SENTINEL_SCRIPT_PATH,
     "--mode=gate",
@@ -61,19 +64,16 @@ export function startSoakSentinel({
   logPath = "",
   adminId = "",
   passwordFile = "",
+  continuityMode = "",
+  container = "",
+  allowUnauthenticatedNoContinuity = false,
   p99ThresholdMs = 250,
   p99Consecutive = 3,
   maxEventLoopMs = 1000,
   stopGraceMs = 30_000,
   nodeBin = process.execPath,
-  continuityMode = "",
-  container = "",
-  allowUnauthenticatedNoContinuity = false,
 } = {}) {
-  if (!baseUrl) throw new Error("startSoakSentinel requires baseUrl");
-  if (!outPath) throw new Error("startSoakSentinel requires outPath");
-
-  const args = buildSoakSentinelArgs({
+  const args = buildSentinelArgs({
     baseUrl,
     mcpUrl,
     intervalMs,
@@ -82,12 +82,12 @@ export function startSoakSentinel({
     logPath,
     adminId,
     passwordFile,
-    p99ThresholdMs,
-    p99Consecutive,
-    maxEventLoopMs,
     continuityMode,
     container,
     allowUnauthenticatedNoContinuity,
+    p99ThresholdMs,
+    p99Consecutive,
+    maxEventLoopMs,
   });
 
   const child = spawn(nodeBin, args, {

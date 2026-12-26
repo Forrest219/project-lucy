@@ -2,13 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 版本 | v0.2-draft |
+| 版本 | v0.4 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 本轮文档授权 | 2026-12-12 委托人批准 Before／After 建议及 P0／P1 Spec 套件文档优化；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
-| 撰写日期 | 2026-12-03 |
-| 状态 | S0｜v0.2-draft。仅文档优化；终稿未确权；未获开发授权；UAT：NOT RUN。 |
-| 授权边界 | 2026-12-12 仅文档优化授权；未终稿确权；未获开发授权；后续实施与 UAT 均须另行授权 |
+| 本轮文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
+| 状态 | S2｜终稿已确权（v0.4，2026-12-25 二轮源码级独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0178-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 授权边界 | 2026-12-25 已完成 S2 终稿确权（设计冻结）；未获 S3 运行开发授权；后续实施与 UAT 均须另行授权 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) SC-01–17；[UAT-SUITE-OPS-CA-CREDENTIALS](../qa/uat/suites/ops-config-assistant-credentials/suite.md)；当前 NOT RUN |
 | 关联 Spec | [凭证面 Spec](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) |
 
@@ -18,7 +18,7 @@
 
 ## 开工前置（开发授权后）
 
-终稿确权；委托人开发授权；Docker lean；0161 §5.2.1 夹具（首次／扩权／失权重授）。先关闭0177 §8.2.1／0251同文件委托 Schema 与可信 Owner 创建／撤销入口的设计依赖；不得预设委托入口已存在。Owner WebUI 高危正向与 C3 MCP 负控按 Spec §7.2.2 分列。
+终稿确权（已完成 S2 v0.4）；委托人 S3 开发授权；Docker lean；0161 §5.2.1 夹具（首次／扩权／失权重授）。先待 `REQ-0251`／`REQ-0177` 落地 `admins.yaml` 顶层保留、统一 `digest`/CAS、`mcp-delegations` 保留 ID 防撞及 `allow.ops` 双轨规范名与 `actions` 白名单；同步在 S3 封堵 `tokens.ts` 普通分支跳过 `runtimeAck`、`agents.ts` 宽包启停/删除 `every` 漏防与 `DELETE .../tokens/:label` 缺失 `dryRun` 三处现网盲区，并接入单轨幂等键映射。Owner WebUI 高危正向与 C3 MCP 负控按 Spec §7.2.2 分列。
 
 ## 实施步骤（开发授权后）
 
@@ -49,7 +49,7 @@ SC-01–SC-17 证据齐全。本条收口不表示可上线。
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-以 [Spec §7](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) 为新增合同。本轮不创建、签发、续期、吊销实际凭据，不改配置或执行UAT；S0／NOT RUN保持。
+以 [Spec §7](../specs/lucy-20261203-ops-config-assistant-credentials-spec.md)（v0.4）为新增合同。当前阶段为 **S2 终稿已确权**、UAT `NOT RUN`（原 S0 历史阶段已自 2026-12-25 晋升活跃池主表）；本轮不创建、签发、续期、吊销实际凭据，不改配置或执行 UAT，未获 S3 运行开发授权。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|

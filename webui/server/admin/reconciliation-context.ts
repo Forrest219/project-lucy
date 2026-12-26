@@ -410,7 +410,8 @@ export type ProjectionCoverageReason =
   | "covered"
   | "deadline_exceeded"
   | "store_unavailable"
-  | "projection_failed";
+  | "projection_failed"
+  | "cancelled";
 
 export type ProjectionCoverageResult = {
   covered: boolean;
@@ -441,6 +442,10 @@ export async function waitUntilProjectionCovers(input: {
   pollIntervalMs?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** 批间让出事件循环（默认 setImmediate）；不让出时逐批同步追平可能阻塞主线程。 */
+  yieldToLoop?: () => Promise<void>;
+  /** R3：取消/断连/排空先作废任务，停止投影追平。 */
+  signal?: AbortSignal;
   onAttempt?: (status: ProjectionStatus) => void;
 }): Promise<ProjectionCoverageResult> {
   const now = input.now ?? (() => Date.now());
@@ -448,12 +453,26 @@ export async function waitUntilProjectionCovers(input: {
   const pollIntervalMs = input.pollIntervalMs ?? RECONCILIATION_PROJECTION_POLL_MS;
   const sleep =
     input.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const yieldToLoop =
+    input.yieldToLoop ?? (() => new Promise<void>((resolve) => setImmediate(resolve)));
   const startedAt = now();
   const deadlineAt = startedAt + deadlineMs;
 
   let lastStatus: ProjectionStatus = projectionStatus(input.store, input.target, now);
 
   for (;;) {
+    if (input.signal?.aborted) {
+      return {
+        covered: false,
+        reason: "cancelled",
+        watermarkSeq: input.watermarkSeq,
+        cursor: lastStatus.cursor,
+        latestSeq: lastStatus.latestSeq,
+        lag: lastStatus.lag,
+        waitedMs: now() - startedAt,
+        status: lastStatus
+      };
+    }
     if (lastStatus.reason === "security_store_unavailable") {
       return {
         covered: false,
@@ -468,9 +487,12 @@ export async function waitUntilProjectionCovers(input: {
     }
 
     // 追平：把账本事件投影进审计库（与 `admin/audit.ts` 读路径同一模式）。
+    // R2/F12：每次只投影 1 批（≤ SLICE_EVENTS），批间让出事件循环并重查截止，
+    // 避免单次追平长时间占住主线程。
     if (lastStatus.cursor < input.watermarkSeq) {
+      const beforeCursor = lastStatus.cursor;
       try {
-        runProjection(input.store, input.target);
+        runProjection(input.store, input.target, { maxBatches: 1 });
       } catch {
         lastStatus = {
           ...lastStatus,
@@ -489,6 +511,24 @@ export async function waitUntilProjectionCovers(input: {
         };
       }
       lastStatus = projectionStatus(input.store, input.target, now);
+      if (lastStatus.cursor < input.watermarkSeq) {
+        if (now() >= deadlineAt) {
+          input.onAttempt?.(lastStatus);
+          return {
+            covered: false,
+            reason: "deadline_exceeded",
+            watermarkSeq: input.watermarkSeq,
+            cursor: lastStatus.cursor,
+            latestSeq: lastStatus.latestSeq,
+            lag: lastStatus.lag,
+            waitedMs: now() - startedAt,
+            status: lastStatus
+          };
+        }
+        if (lastStatus.cursor === beforeCursor) await sleep(pollIntervalMs);
+        else await yieldToLoop();
+        continue;
+      }
     }
 
     input.onAttempt?.(lastStatus);

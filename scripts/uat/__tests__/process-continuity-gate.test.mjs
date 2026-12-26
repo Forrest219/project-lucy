@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-/**
- * REQ-0317 SC-01：共享进程连续性硬门禁库正负控与 fail-closed。
- */
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
 import {
   captureProcessContinuityContainer,
   captureProcessContinuityHttp,
@@ -11,353 +12,319 @@ import {
   resolveEffectiveSinceMs,
 } from "../lib/process-continuity-gate.mjs";
 
-const RUN_A = "run-aaa-111";
-const RUN_B = "run-bbb-222";
-const SERVER_NOW = "2026-12-25T07:00:00.000Z";
-const SERVER_NOW_MS = Date.parse(SERVER_NOW);
-const HOST_SINCE = SERVER_NOW_MS + 60_000;
+const SINCE = 1_700_000_000_000;
 
-function snap(overrides = {}) {
-  return {
-    processRunId: RUN_A,
-    serverNowMs: SERVER_NOW_MS,
-    startedAt: "2026-12-25T06:00:00.000Z",
-    uptimeS: 3600,
-    lastUncleanExit: null,
-    uncleanExitCount: 0,
-    prevHeartbeatUnclean: false,
-    sinceMs: SERVER_NOW_MS,
-    ...overrides,
-  };
-}
-
-function jsonResponse(status, body) {
-  return {
-    status,
-    text: async () => JSON.stringify(body),
-    json: async () => body,
-  };
-}
-
-function makeHttpFetch({ summary, causal, summaryStatus = 200, causalStatus = 200, throwOn } = {}) {
+function mockHttp({ summary = {}, causal = {} } = {}) {
   return async (url) => {
-    if (throwOn && String(url).includes(throwOn)) {
-      throw new Error("timeout");
+    if (url.includes("/api/admin/diagnostics/runtime-summary")) {
+      return {
+        status: summary.status ?? 200,
+        text: async () =>
+          summary.text ??
+          JSON.stringify({
+            ok: true,
+            data: {
+              processRunId: "run-123",
+              startedAt: "2026-12-25T03:00:00.000Z",
+              uptimeS: 3600,
+              window: { until: "2026-12-25T04:00:00.000Z" },
+              lastUncleanExit: null,
+              ...(summary.data || {}),
+            },
+          }),
+      };
     }
-    if (String(url).includes("/api/admin/diagnostics/runtime-summary")) {
-      return jsonResponse(summaryStatus, summary ?? { ok: true, data: {} });
+    if (url.includes("/api/admin/diagnostics/causal")) {
+      return {
+        status: causal.status ?? 200,
+        text: async () =>
+          causal.text ??
+          JSON.stringify({
+            ok: true,
+            data: {
+              entries: [
+                { kind: "unclean_exit_detected", ts: "2026-12-25T04:01:00.000Z", evidence: { prevRunId: "run-000" } },
+              ],
+              totalMatched: 1,
+              ...(causal.data || {}),
+            },
+          }),
+      };
     }
-    if (String(url).includes("/api/admin/diagnostics/causal")) {
-      return jsonResponse(causalStatus, causal ?? { ok: true, data: { entries: [], totalMatched: 0 } });
-    }
-    return jsonResponse(404, { ok: false });
+    return { status: 404, text: async () => "" };
   };
 }
 
-test("evaluateProcessContinuity：processRunId 恒定且 uncleanExitCount === 0 判 PASS", () => {
-  const result = evaluateProcessContinuity(snap(), snap({ serverNowMs: SERVER_NOW_MS + 1000 }));
-  assert.equal(result.pass, true);
-  assert.equal(result.verdict, "PASS");
-  assert.equal(result.violations.length, 0);
-  assert.equal(result.detail.processRunIdBefore, RUN_A);
-  assert.equal(result.detail.processRunIdAfter, RUN_A);
-  assert.equal(result.detail.uncleanExitCount, 0);
+function withTempDir(t, prefix = "pcg-") {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+function localExec(script) {
+  return execFileSync(process.execPath, ["-e", script], { encoding: "utf8" });
+}
+
+test("evaluateProcessContinuity：processRunId 恒定且 uncleanExitCount=0 时 PASS", () => {
+  const before = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0 };
+  const after = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0, lastUncleanExit: null };
+  const res = evaluateProcessContinuity(before, after);
+  assert.equal(res.pass, true);
+  assert.equal(res.verdict, "PASS");
+  assert.equal(res.violations.length, 0);
 });
 
-test("evaluateProcessContinuity：processRunId 变更判 process_run_id_changed", () => {
-  const result = evaluateProcessContinuity(snap(), snap({ processRunId: RUN_B }));
-  assert.equal(result.pass, false);
-  assert.equal(result.verdict, "FAIL");
-  assert.ok(result.violations.some((v) => v.rule === "process_run_id_changed"));
+test("evaluateProcessContinuity：processRunId 变更判 FAIL（模拟容器内 supervisor 重启）", () => {
+  const before = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0 };
+  const after = { processRunId: "run-bbb", sinceMs: SINCE, uncleanExitCount: 0 };
+  const res = evaluateProcessContinuity(before, after);
+  assert.equal(res.pass, false);
+  assert.equal(res.verdict, "FAIL");
+  assert.ok(res.violations.some((v) => v.rule === "process_run_id_changed"));
 });
 
-test("evaluateProcessContinuity：跑前 processRunId 缺失判 process_run_id_missing_before", () => {
-  const result = evaluateProcessContinuity(snap({ processRunId: null }), snap());
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "process_run_id_missing_before"));
+test("evaluateProcessContinuity：unclean_exit_detected > 0 判 FAIL", () => {
+  const before = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0 };
+  const after = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 2 };
+  const res = evaluateProcessContinuity(before, after);
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_detected"));
 });
 
-test("evaluateProcessContinuity：跑后 processRunId 空串判 process_run_id_missing_after", () => {
-  const result = evaluateProcessContinuity(snap(), snap({ processRunId: "  " }));
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "process_run_id_missing_after"));
-});
-
-test("evaluateProcessContinuity：uncleanExitCount 为 null 判 unclean_exit_unverified", () => {
-  const result = evaluateProcessContinuity(snap(), snap({ uncleanExitCount: null }));
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "unclean_exit_unverified"));
-});
-
-test("evaluateProcessContinuity：跑前已有 unclean 且默认不允许基线污染判 unclean_exit_detected_before_window", () => {
-  const result = evaluateProcessContinuity(snap({ uncleanExitCount: 1 }), snap({ uncleanExitCount: 1 }));
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "unclean_exit_detected_before_window"));
-});
-
-test("evaluateProcessContinuity：跑后 uncleanExitCount > 0 判 unclean_exit_detected", () => {
-  const result = evaluateProcessContinuity(snap(), snap({ uncleanExitCount: 2 }));
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "unclean_exit_detected"));
-});
-
-test("evaluateProcessContinuity：lastUncleanExit.detectedAt >= effectiveSinceMs 判 unclean_exit_detected", () => {
-  const result = evaluateProcessContinuity(
-    snap(),
-    snap({
-      uncleanExitCount: 0,
-      lastUncleanExit: { detectedAt: SERVER_NOW },
-    }),
-    { sinceMs: SERVER_NOW_MS },
+test("evaluateProcessContinuity：缺失 processRunId 或无法核验 unclean_exit 时 fail-closed", () => {
+  const res = evaluateProcessContinuity(
+    { processRunId: null, summaryStatus: 401 },
+    { processRunId: null, summaryStatus: 401, uncleanExitCount: null, causalStatus: 401 },
   );
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "unclean_exit_detected"));
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "process_run_id_missing_before"));
+  assert.ok(res.violations.some((v) => v.rule === "process_run_id_missing_after"));
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_unverified"));
 });
 
-test("evaluateProcessContinuity：容器通道 prevHeartbeatUnclean 判 unclean_exit_detected", () => {
-  const result = evaluateProcessContinuity(snap(), snap({ prevHeartbeatUnclean: true }));
-  assert.equal(result.pass, false);
-  assert.ok(result.violations.some((v) => v.rule === "unclean_exit_detected"));
+test("evaluateProcessContinuity：causalParseErrors > 0 视同无法核验（fail-closed）", () => {
+  const res = evaluateProcessContinuity(
+    { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0, causalParseErrors: 1 },
+    { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0, lastUncleanExit: null },
+  );
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_unverified"));
 });
 
-test("evaluateProcessContinuity：allowPreexistingUnclean 仅在新增计数或新 detectedAt 时触发", () => {
-  const before = snap({
+test("evaluateProcessContinuity：跑前已污染基线触发 unclean_exit_detected_before_window", () => {
+  const oldDetectedAt = "2026-12-25T00:00:00Z";
+  const before = {
+    processRunId: "run-aaa",
+    sinceMs: SINCE,
     uncleanExitCount: 1,
-    lastUncleanExit: { detectedAt: "2026-12-25T06:30:00.000Z" },
-  });
-  const same = evaluateProcessContinuity(
-    before,
-    snap({
-      uncleanExitCount: 1,
-      lastUncleanExit: { detectedAt: "2026-12-25T06:30:00.000Z" },
-    }),
-    { allowPreexistingUnclean: true, sinceMs: SERVER_NOW_MS },
-  );
-  assert.equal(same.pass, true);
-
-  const grown = evaluateProcessContinuity(
-    before,
-    snap({
-      uncleanExitCount: 2,
-      lastUncleanExit: { detectedAt: "2026-12-25T07:01:00.000Z" },
-    }),
-    { allowPreexistingUnclean: true, sinceMs: SERVER_NOW_MS },
-  );
-  assert.equal(grown.pass, false);
-  assert.ok(grown.violations.some((v) => v.rule === "unclean_exit_detected"));
-});
-
-test("resolveEffectiveSinceMs：优先纯服务端时钟，禁止 Math.min 混用宿主机时钟", () => {
-  const before = snap({ serverNowMs: SERVER_NOW_MS, sinceMs: HOST_SINCE });
-  const effective = resolveEffectiveSinceMs(before, HOST_SINCE);
-  assert.equal(effective, SERVER_NOW_MS);
-  assert.notEqual(effective, HOST_SINCE);
-  assert.notEqual(effective, Math.min(HOST_SINCE, SERVER_NOW_MS - 1));
-});
-
-test("resolveEffectiveSinceMs：仅当 serverNowMs 缺失时回退宿主机 sinceMs-1000", () => {
-  const before = snap({ serverNowMs: null, sinceMs: HOST_SINCE });
-  assert.equal(resolveEffectiveSinceMs(before, HOST_SINCE), Math.max(0, HOST_SINCE - 1000));
-});
-
-test("captureProcessContinuityHttp：提取 processRunId、window.until 与 totalMatched", async () => {
-  const fetchFn = makeHttpFetch({
-    summary: {
-      ok: true,
-      data: {
-        processRunId: RUN_A,
-        startedAt: "2026-12-25T06:00:00.000Z",
-        uptimeS: 12,
-        window: { until: SERVER_NOW, since: "2026-12-25T06:00:00.000Z", hours: 1 },
-        lastUncleanExit: null,
-      },
-    },
-    causal: {
-      ok: true,
-      data: {
-        processRunId: RUN_A,
-        entries: [{ kind: "unclean_exit_detected", tsMs: SERVER_NOW_MS - 10 }],
-        totalMatched: 3,
-      },
-    },
-  });
-  const cap = await captureProcessContinuityHttp({
-    baseUrl: "http://127.0.0.1:9",
-    cookie: "lucy_admin_session=x",
-    sinceMs: SERVER_NOW_MS - 1000,
-    fetchFn,
-  });
-  assert.equal(cap.processRunId, RUN_A);
-  assert.equal(cap.serverNowMs, SERVER_NOW_MS);
-  assert.equal(cap.uncleanExitCount, 3);
-  assert.equal(cap.totalMatched, 3);
-});
-
-test("captureProcessContinuityHttp：诊断 401/500/超时 fail-closed 置 null", async () => {
-  const unauth = await captureProcessContinuityHttp({
-    baseUrl: "http://127.0.0.1:9",
-    cookie: "lucy_admin_session=x",
-    sinceMs: SERVER_NOW_MS,
-    fetchFn: makeHttpFetch({ summaryStatus: 401, causalStatus: 401, summary: { ok: false }, causal: { ok: false } }),
-  });
-  assert.equal(unauth.processRunId, null);
-  assert.equal(unauth.uncleanExitCount, null);
-  assert.equal(unauth.summaryStatus, 401);
-
-  const serverErr = await captureProcessContinuityHttp({
-    baseUrl: "http://127.0.0.1:9",
-    cookie: "lucy_admin_session=x",
-    sinceMs: SERVER_NOW_MS,
-    fetchFn: makeHttpFetch({ summaryStatus: 500, causalStatus: 500, summary: { ok: false }, causal: { ok: false } }),
-  });
-  assert.equal(serverErr.uncleanExitCount, null);
-
-  const timedOut = await captureProcessContinuityHttp({
-    baseUrl: "http://127.0.0.1:9",
-    cookie: "lucy_admin_session=x",
-    sinceMs: SERVER_NOW_MS,
-    timeoutMs: 20,
-    fetchFn: makeHttpFetch({ throwOn: "runtime-summary" }),
-  });
-  assert.equal(timedOut.processRunId, null);
-  assert.equal(timedOut.uncleanExitCount, null);
-});
-
-test("captureProcessContinuityHttp：totalMatched > entries.length 仍按真实命中计数", async () => {
-  const fetchFn = makeHttpFetch({
-    summary: {
-      ok: true,
-      data: {
-        processRunId: RUN_A,
-        window: { until: SERVER_NOW },
-        lastUncleanExit: null,
-      },
-    },
-    causal: {
-      ok: true,
-      data: {
-        entries: Array.from({ length: 2 }, (_, i) => ({ kind: "unclean_exit_detected", tsMs: SERVER_NOW_MS + i })),
-        totalMatched: 51,
-      },
-    },
-  });
-  const cap = await captureProcessContinuityHttp({
-    baseUrl: "http://127.0.0.1:9",
-    cookie: "c",
-    sinceMs: SERVER_NOW_MS,
-    fetchFn,
-  });
-  const verdict = evaluateProcessContinuity(snap({ uncleanExitCount: 0 }), cap, { sinceMs: SERVER_NOW_MS });
-  assert.equal(cap.uncleanExitCount, 51);
-  assert.equal(verdict.pass, false);
-  assert.ok(verdict.violations.some((v) => v.rule === "unclean_exit_detected"));
-});
-
-function containerReader(files) {
-  return async (filePath) => {
-    if (!(filePath in files)) {
-      const err = new Error(`ENOENT: ${filePath}`);
-      err.code = "ENOENT";
-      throw err;
-    }
-    const value = files[filePath];
-    if (value && value.error) {
-      const err = new Error(value.error.message || value.error.code);
-      err.code = value.error.code;
-      throw err;
-    }
-    return typeof value === "string" ? value : JSON.stringify(value);
+    serverNowMs: SINCE + 5000,
+    lastUncleanExit: { detectedAt: oldDetectedAt },
   };
-}
+  const after = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 1, lastUncleanExit: { detectedAt: oldDetectedAt } };
+  const res = evaluateProcessContinuity(before, after, { sinceMs: SINCE });
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_detected_before_window"));
 
-const HB = "/data/lucy/.ktx-ui/runtime-heartbeat.json";
-const PREV = "/data/lucy/.ktx-ui/runtime-heartbeat.prev.json";
-const CAUSAL = "/data/lucy/.ktx-ui/causal-diagnostics.jsonl";
-
-test("captureProcessContinuityContainer：优先比较数字 tsMs，ENOENT 且心跳有效计 0", async () => {
-  const cap = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS - 1000, {
-    readFile: containerReader({
-      [HB]: { processRunId: RUN_A, pid: 12, startedAt: SERVER_NOW, updatedAt: SERVER_NOW, cleanExit: false },
-    }),
-    now: () => SERVER_NOW_MS,
+  const ok = evaluateProcessContinuity(before, after, {
+    sinceMs: SINCE,
+    allowPreexistingUnclean: true,
   });
-  assert.equal(cap.processRunId, RUN_A);
-  assert.equal(cap.causalFileState, "enoent");
-  assert.equal(cap.uncleanExitCount, 0);
-  assert.equal(cap.serverNowMs, SERVER_NOW_MS);
+  assert.equal(ok.pass, true, JSON.stringify(ok.violations));
+
+  const newCount = evaluateProcessContinuity(before, { ...after, uncleanExitCount: 2, lastUncleanExit: { detectedAt: "2026-12-25T00:00:00Z" } }, {
+    sinceMs: SINCE,
+    allowPreexistingUnclean: true,
+  });
+  assert.equal(newCount.pass, false);
+  assert.ok(newCount.violations.some((v) => v.rule === "unclean_exit_detected"));
+
+  const newerDetected = evaluateProcessContinuity(before, { ...after, lastUncleanExit: { detectedAt: "2026-12-25T01:00:00Z" } }, {
+    sinceMs: SINCE,
+    allowPreexistingUnclean: true,
+  });
+  assert.equal(newerDetected.pass, false);
+  assert.ok(newerDetected.violations.some((v) => v.rule === "unclean_exit_detected"));
 });
 
-test("captureProcessContinuityContainer：tsMs 优先于 Date.parse(ts)，窗口内 unclean 计数", async () => {
-  const oldTs = "2020-01-01T00:00:00.000Z";
-  const cap = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS - 500, {
-    readFile: containerReader({
-      [HB]: { processRunId: RUN_A, pid: 12, startedAt: SERVER_NOW, updatedAt: SERVER_NOW, cleanExit: false },
-      [CAUSAL]: [
-        JSON.stringify({ kind: "unclean_exit_detected", ts: oldTs, tsMs: SERVER_NOW_MS - 100 }),
-        JSON.stringify({ kind: "other", tsMs: SERVER_NOW_MS }),
-      ].join("\n"),
-    }),
-    now: () => SERVER_NOW_MS,
-  });
-  assert.equal(cap.uncleanExitCount, 1);
+test("evaluateProcessContinuity：lastUncleanExit.detectedAt >= effectiveSinceMs 触发 unclean_exit_detected", () => {
+  const before = { processRunId: "run-aaa", sinceMs: SINCE, uncleanExitCount: 0, serverNowMs: Date.parse("2026-12-25T04:00:00Z") };
+  const after = {
+    processRunId: "run-aaa",
+    sinceMs: SINCE,
+    uncleanExitCount: 0,
+    lastUncleanExit: { detectedAt: "2026-12-25T04:00:01Z" },
+  };
+  const res = evaluateProcessContinuity(before, after, { sinceMs: SINCE });
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_detected"));
+  assert.equal(res.detail.effectiveSinceMs, Date.parse("2026-12-25T04:00:00Z"));
 });
 
-test("captureProcessContinuityContainer：EACCES / JSON 损坏 fail-closed 置 uncleanExitCount null", async () => {
-  const eacces = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS, {
-    readFile: containerReader({
-      [HB]: { processRunId: RUN_A, pid: 12, startedAt: SERVER_NOW, updatedAt: SERVER_NOW, cleanExit: false },
-      [CAUSAL]: { error: { code: "EACCES", message: "permission denied" } },
-    }),
-    now: () => SERVER_NOW_MS,
-  });
-  assert.equal(eacces.uncleanExitCount, null);
-
-  const corrupt = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS, {
-    readFile: containerReader({
-      [HB]: { processRunId: RUN_A, pid: 12, startedAt: SERVER_NOW, updatedAt: SERVER_NOW, cleanExit: false },
-      [CAUSAL]: "{not-json\n",
-    }),
-    now: () => SERVER_NOW_MS,
-  });
-  assert.equal(corrupt.uncleanExitCount, null);
-  assert.ok(corrupt.causalParseErrors > 0);
+test("resolveEffectiveSinceMs：优先纯服务端时钟，仅 null 时回退宿主机 sinceMs - 1000（严禁 Math.min）", () => {
+  assert.equal(resolveEffectiveSinceMs({ serverNowMs: 1_000, sinceMs: 5_000 }, 5_000), 1_000);
+  assert.equal(resolveEffectiveSinceMs({ serverNowMs: 9_000, sinceMs: 5_000 }, 5_000), 9_000);
+  assert.equal(resolveEffectiveSinceMs({ serverNowMs: null }, 5_000), 4_000);
+  assert.equal(resolveEffectiveSinceMs({ serverNowMs: null }, 200), 0);
 });
 
-test("captureProcessContinuityContainer：心跳缺失或 processRunId 非法 fail-closed", async () => {
-  const missing = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS, {
-    readFile: containerReader({}),
-    now: () => SERVER_NOW_MS,
+test("captureProcessContinuityHttp：从 runtime-summary 与 causal 端点正确采集，并解析 serverNowMs/totalMatched", async () => {
+  const sinceMs = Date.parse("2026-12-25T04:00:00.000Z");
+  const snap = await captureProcessContinuityHttp({
+    baseUrl: "http://127.0.0.1:55176",
+    cookie: "sid=abc",
+    sinceMs,
+    fetchFn: mockHttp(),
   });
-  assert.equal(missing.processRunId, null);
+  assert.equal(snap.processRunId, "run-123");
+  assert.equal(snap.uncleanExitCount, 1);
+  assert.equal(snap.summaryStatus, 200);
+  assert.equal(snap.causalStatus, 200);
+  assert.equal(snap.serverNowMs, Date.parse("2026-12-25T04:00:00.000Z"));
 
-  const badJson = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS, {
-    readFile: containerReader({ [HB]: "{bad" }),
-    now: () => SERVER_NOW_MS,
-  });
-  assert.equal(badJson.processRunId, null);
-});
-
-test("captureProcessContinuityContainer：prevHeartbeatUnclean 5s 兜底", async () => {
-  const cap = await captureProcessContinuityContainer("lucy-1", SERVER_NOW_MS, {
-    readFile: containerReader({
-      [HB]: { processRunId: RUN_B, pid: 99, startedAt: SERVER_NOW, updatedAt: SERVER_NOW, cleanExit: false },
-      [PREV]: {
-        processRunId: RUN_A,
-        pid: 12,
-        startedAt: "2026-12-25T06:00:00.000Z",
-        updatedAt: new Date(SERVER_NOW_MS - 4000).toISOString(),
-        cleanExit: false,
+  const truncated = await captureProcessContinuityHttp({
+    baseUrl: "http://127.0.0.1:55176",
+    cookie: "sid=abc",
+    sinceMs,
+    fetchFn: mockHttp({
+      causal: {
+        data: {
+          entries: [{ kind: "unclean_exit_detected", tsMs: Date.parse("2026-12-25T04:01:00.000Z") }],
+          totalMatched: 60,
+        },
       },
-      [CAUSAL]: "",
     }),
-    now: () => SERVER_NOW_MS,
   });
-  assert.equal(cap.prevHeartbeatUnclean, true);
-  const verdict = evaluateProcessContinuity(
-    snap({ processRunId: RUN_A }),
-    cap,
-    { sinceMs: SERVER_NOW_MS },
+  assert.equal(truncated.uncleanExitCount, 60, "totalMatched 大于 entries 数量时不得被 limit=50 截断漏计");
+  const evalTruncated = evaluateProcessContinuity(
+    { processRunId: "run-1", uncleanExitCount: 0, serverNowMs: sinceMs },
+    { processRunId: "run-1", uncleanExitCount: truncated.uncleanExitCount, lastUncleanExit: null },
+    { sinceMs },
   );
-  assert.equal(verdict.pass, false);
-  assert.ok(verdict.violations.some((v) => v.rule === "process_run_id_changed" || v.rule === "unclean_exit_detected"));
+  assert.equal(evalTruncated.pass, false);
+  assert.ok(evalTruncated.violations.some((v) => v.rule === "unclean_exit_detected"));
+});
+
+test("captureProcessContinuityHttp：诊断端点 401/500/超时 fail-closed", async () => {
+  const failed = await captureProcessContinuityHttp({
+    baseUrl: "http://127.0.0.1:55176",
+    cookie: "sid=abc",
+    sinceMs: SINCE,
+    fetchFn: mockHttp({ summary: { status: 500 }, causal: { status: 500 } }),
+  });
+  assert.equal(failed.processRunId, null);
+  assert.equal(failed.uncleanExitCount, null);
+  assert.equal(failed.serverNowMs, null);
+  const res = evaluateProcessContinuity(failed, failed, { sinceMs: SINCE });
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "process_run_id_missing_before"));
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_unverified"));
+
+  const rejected = await captureProcessContinuityHttp({
+    baseUrl: "http://127.0.0.1:55176",
+    cookie: "sid=abc",
+    sinceMs: SINCE,
+    fetchFn: mockHttp({ summary: { status: 401 }, causal: { status: 401 } }),
+  });
+  assert.equal(rejected.processRunId, null);
+  assert.equal(rejected.uncleanExitCount, null);
+
+  const timingOut = await captureProcessContinuityHttp({
+    baseUrl: "http://127.0.0.1:55176",
+    cookie: "sid=abc",
+    sinceMs: SINCE,
+    fetchFn: async () => {
+      throw new Error("timeout");
+    },
+  });
+  assert.equal(timingOut.summaryStatus, 0);
+  assert.equal(timingOut.uncleanExitCount, null);
+});
+
+test("captureProcessContinuityContainer：ENOENT 且 heartbeat 有效时计 0，损坏行/读错/prev 心跳 fail-closed", (t) => {
+  const dir = withTempDir(t);
+  const now = Date.now();
+  writeFileSync(
+    path.join(dir, "runtime-heartbeat.json"),
+    JSON.stringify({ processRunId: "run-container", pid: 12, startedAt: new Date(now - 60_000).toISOString(), updatedAt: new Date(now).toISOString(), cleanExit: false }),
+  );
+
+  const enoent = captureProcessContinuityContainer("fake", now - 60_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(enoent.processRunId, "run-container");
+  assert.equal(enoent.causalFileState, "enoent");
+  assert.equal(enoent.uncleanExitCount, 0);
+  assert.equal(typeof enoent.serverNowMs, "number");
+  assert.equal(evaluateProcessContinuity(enoent, enoent, { sinceMs: now - 60_000 }).pass, true);
+
+  writeFileSync(
+    path.join(dir, "causal-diagnostics.jsonl"),
+    `${JSON.stringify({ kind: "unclean_exit_detected", tsMs: now - 10_000, ts: "old" })}\n{bad-json\n`,
+  );
+  const corrupted = captureProcessContinuityContainer("fake", now - 60_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(corrupted.causalParseErrors, 1);
+  assert.equal(corrupted.uncleanExitCount, null);
+  const corruptEval = evaluateProcessContinuity(enoent, corrupted, { sinceMs: now - 60_000 });
+  assert.equal(corruptEval.pass, false);
+  assert.ok(corruptEval.violations.some((v) => v.rule === "unclean_exit_unverified"));
+
+  writeFileSync(
+    path.join(dir, "causal-diagnostics.jsonl"),
+    `${JSON.stringify({ kind: "unclean_exit_detected", tsMs: now - 10_000, ts: "1970-01-01T00:00:00Z" })}\n${JSON.stringify({ kind: "unclean_exit_detected", tsMs: now - 120_000, ts: "old" })}\n`,
+  );
+  const counted = captureProcessContinuityContainer("fake", now - 60_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(counted.uncleanExitCount, 1, "tsMs 优先于 ts，且早于窗口的条目不计入");
+  const countedEval = evaluateProcessContinuity(enoent, counted, { sinceMs: now - 60_000 });
+  assert.equal(countedEval.pass, false);
+  assert.ok(countedEval.violations.some((v) => v.rule === "unclean_exit_detected"));
+
+  rmSync(path.join(dir, "causal-diagnostics.jsonl"));
+  mkdirSync(path.join(dir, "causal-diagnostics.jsonl"));
+  const nonEnoent = captureProcessContinuityContainer("fake", now - 60_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(nonEnoent.causalFileState, "read_error");
+  assert.equal(nonEnoent.uncleanExitCount, null);
+});
+
+test("captureProcessContinuityContainer：runtime-heartbeat.prev.json 5s 兜底判定 prevHeartbeatUnclean", (t) => {
+  const dir = withTempDir(t);
+  const now = Date.now();
+  writeFileSync(
+    path.join(dir, "runtime-heartbeat.json"),
+    JSON.stringify({ processRunId: "run-new", pid: 20, startedAt: new Date(now - 10_000).toISOString(), updatedAt: new Date(now).toISOString(), cleanExit: false }),
+  );
+  writeFileSync(
+    path.join(dir, "runtime-heartbeat.prev.json"),
+    JSON.stringify({ processRunId: "run-old", cleanExit: false, updatedAt: new Date(now - 3_000).toISOString() }),
+  );
+  writeFileSync(path.join(dir, "causal-diagnostics.jsonl"), "");
+
+  const before = {
+    processRunId: "run-new",
+    uncleanExitCount: 0,
+    serverNowMs: now - 10_000,
+  };
+  const after = captureProcessContinuityContainer("fake", now - 10_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(after.prevHeartbeatUnclean, true);
+  const res = evaluateProcessContinuity(before, after, { sinceMs: now - 10_000 });
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_detected"));
+
+  // 旧归档超出 5s 兜底窗口时不应误报
+  writeFileSync(
+    path.join(dir, "runtime-heartbeat.prev.json"),
+    JSON.stringify({ processRunId: "run-old", cleanExit: false, updatedAt: new Date(now - 30_000).toISOString() }),
+  );
+  const stale = captureProcessContinuityContainer("fake", now - 10_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(stale.prevHeartbeatUnclean, false);
+});
+
+test("captureProcessContinuityContainer：heartbeat 缺失或损坏时 processRunId=null 且 ENOENT 不得 fail-open", (t) => {
+  const dir = withTempDir(t);
+  const now = Date.now();
+  const snap = captureProcessContinuityContainer("fake", now - 60_000, { dir, execFn: (cmd, args) => localExec(args[4]) });
+  assert.equal(snap.processRunId, null);
+  assert.equal(snap.uncleanExitCount, null, "heartbeat 无效时 causal ENOENT 不得计 0");
+  assert.equal(snap.causalFileState, "enoent_unverified");
+  const res = evaluateProcessContinuity(snap, snap, { sinceMs: now });
+  assert.equal(res.pass, false);
+  assert.ok(res.violations.some((v) => v.rule === "process_run_id_missing_before"));
+  assert.ok(res.violations.some((v) => v.rule === "unclean_exit_unverified"));
 });
