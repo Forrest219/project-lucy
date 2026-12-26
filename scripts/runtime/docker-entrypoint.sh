@@ -1324,6 +1324,7 @@ lucy_webui_supervisor_replace() {
 lucy_supervise_webui_and_ktx() {
   local exit_status=0 cooling=0 startup_ready=0 sched upstream_ok write_admitted tick_json replace_flag
   local progress_file="${KTX_UI_DIR}/.liveness-progress.$$.json" now next_tick remaining reason progress
+  local stable_ktx="" current_ktx
   lucy_capture_ktx_instance_identity
   LUCY_WEBUI_GENERATION="${LUCY_WEBUI_PROCESS_GENERATION:-1}"
   lucy_start_webui
@@ -1339,7 +1340,17 @@ lucy_supervise_webui_and_ktx() {
     now="$(lucy_monotonic_ms)"
     reason=""
     upstream_ok=0
-    if lucy_upstream_supports_local_fault; then upstream_ok=1; fi
+    if lucy_upstream_supports_local_fault; then
+      upstream_ok=1
+      # Compare confirmed identities, never a missing PID file or a failed
+      # port probe. A different healthy KTX starts a new failure chain.
+      current_ktx="${LUCY_KTX_INSTANCE_PID}:${LUCY_KTX_INSTANCE_STARTED_AT}"
+      if [[ -n "${stable_ktx}" && "${stable_ktx}" != "${current_ktx}" ]]; then
+        lucy_webui_reset_replace_failures
+        echo "[lucy] webui-replace: upstream_changed generation=${LUCY_WEBUI_GENERATION}" >&2
+      fi
+      stable_ktx="${current_ktx}"
+    fi
     if [[ "${LUCY_REAPED_PID:-}" == "${LUCY_PID}" ]] || ! kill -0 "${LUCY_PID}" >/dev/null 2>&1; then
       lucy_reap_webui "${LUCY_PID}"
       reason="unexpected_exit"
@@ -1391,10 +1402,13 @@ lucy_supervise_webui_and_ktx() {
         if [[ "${cooling}" == "0" ]]; then
           echo "[lucy] webui-replace: upstream_hold pid=${LUCY_PID} reason=${reason} generation=${LUCY_WEBUI_GENERATION}" >&2
         fi
-        LUCY_WEBUI_PENDING_GENERATION=""
+        # Keep the original observation until a healthy KTX can be compared.
+        if [[ "${LUCY_WEBUI_PENDING_GENERATION}" == "${LUCY_WEBUI_GENERATION}" && -z "${LUCY_WEBUI_PENDING_FAILURE_MS}" ]]; then
+          LUCY_WEBUI_PENDING_FAILURE_MS="${now}"
+        fi
         cooling=1
       else
-        lucy_webui_settle_replacement "${reason}"
+        lucy_webui_settle_replacement "${reason}" "${now}"
         if lucy_webui_circuit_should_open; then
           lucy_webui_circuit_open_exit || shutdown "$?"
         fi

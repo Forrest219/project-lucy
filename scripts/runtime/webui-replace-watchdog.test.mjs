@@ -65,9 +65,9 @@ test("REQ-0316 SC-01: cooldown recovery clears consecutive stalls", () => {
 
 test("REQ-0316 SC-02: three consecutive replace failures open the circuit", () => {
   const result = runHelper(`
-    lucy_webui_record_replace_failure
-    lucy_webui_record_replace_failure
-    lucy_webui_record_replace_failure
+    lucy_webui_record_replace_failure 1000
+    lucy_webui_record_replace_failure 2000
+    lucy_webui_record_replace_failure 3000
     if lucy_webui_circuit_should_open; then
       lucy_webui_circuit_open_exit
       exit $?
@@ -92,8 +92,8 @@ test("REQ-0316 S4.2: supervisor tick uses the precompiled bundle before tsx", as
 
 test("REQ-0316 SC-02: two replace failures do not open the circuit", () => {
   const result = runHelper(`
-    lucy_webui_record_replace_failure
-    lucy_webui_record_replace_failure
+    lucy_webui_record_replace_failure 1000
+    lucy_webui_record_replace_failure 2000
     if lucy_webui_circuit_should_open; then
       lucy_webui_circuit_open_exit
       exit $?
@@ -120,15 +120,16 @@ async function supervise(t, scenario, lastTick) {
     KTX_UI_DIR="$2"
     SUPERVISOR_PID=100
     LUCY_WEBUI_RETRY_AFTER_MS=0
-    tick=1
+    tick=1 offset=0
+    LUCY_KTX_INSTANCE_PID=200 LUCY_KTX_INSTANCE_STARTED_AT=first
     lucy_capture_ktx_instance_identity() { :; }
     lucy_ktx_instance_unchanged() { [[ "$upstream" == 1 ]]; }
     lucy_upstream_supports_local_fault() { lucy_ktx_instance_unchanged; }
-    lucy_monotonic_ms() { echo $((tick * 2000)); }
+    lucy_monotonic_ms() { echo $((tick * 2000 + offset)); }
     lucy_start_webui() {
       LUCY_REAPED_PID=""
       LUCY_PID=$((100 + LUCY_WEBUI_GENERATION))
-      LUCY_WEBUI_STARTED_MS=$((tick * 2000))
+      LUCY_WEBUI_STARTED_MS=$((tick * 2000 + offset))
       echo "start $LUCY_PID"
     }
     kill() { [[ "$1" == -0 && ( "$2" == 100 || "$alive" == 1 ) ]]; }
@@ -249,4 +250,44 @@ test("SC-02: startup deadline is settled once even when cooldown spans multiple 
   assert.equal((result.stderr.match(/start_failed/g) ?? []).length, 1);
   assert.match(result.stdout, /tick=5 failures=1/);
   assert.doesNotMatch(result.stdout, /stop |start 103/);
+});
+
+test("SC-02: failure exactly 30 minutes old expires, newer failures still count", async (t) => {
+  const result = await supervise(t, `
+    if [[ "$tick" -eq 4 ]]; then offset=1796000; fi
+  `, 5);
+  assert.equal(result.status, 78, result.stderr);
+  assert.match(result.stdout, /start 105/);
+  assert.match(result.stderr, /failures=2 generation=4/);
+  assert.match(result.stderr, /failures=3 generation=5/);
+});
+
+test("SC-02: new verified KTX generation breaks the startup failure chain", async (t) => {
+  const result = await supervise(t, `
+    if [[ "$tick" -eq 4 ]]; then upstream=0; LUCY_KTX_INSTANCE_PID=201; fi
+  `, 6);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /tick=5 failures=0/);
+  assert.match(result.stderr, /failures=1 generation=5/);
+  assert.doesNotMatch(result.stderr, /circuit_open_exit/);
+});
+
+test("SC-02: temporary KTX probe gap defers a failed child until same-instance confirmation", async (t) => {
+  const result = await supervise(t, `
+    if [[ "$tick" -eq 4 ]]; then upstream=0; fi
+  `, 5);
+  assert.equal(result.status, 78, result.stderr);
+  assert.match(result.stdout, /tick=4 failures=2/);
+  assert.match(result.stderr, /failures=3 generation=4/);
+  assert.doesNotMatch(result.stdout, /start 105/);
+});
+
+test("SC-02: an expired failure cannot become fresh after a prolonged KTX probe gap", async (t) => {
+  const result = await supervise(t, `
+    if [[ "$tick" -eq 2 ]]; then upstream=0; fi
+    if [[ "$tick" -eq 3 ]]; then offset=1800000; alive=1; fi
+  `, 3);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /failures=1 generation=2/);
+  assert.match(result.stdout, /tick=3 failures=0/);
 });
