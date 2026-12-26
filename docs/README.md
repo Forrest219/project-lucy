@@ -2,6 +2,8 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- [系统手册门户与免登录深链 Spec](specs/lucy-20261227-help-center-major-upgrade-spec.md) · REQ-0326（P1，v0.45.0 非核心）· S2｜v1.0 终稿已确权，未获开发授权。[Plan](plans/lucy-20261227-help-center-major-upgrade-plan.md) · [UAT](qa/uat/suites/req0326-help-center-major-upgrade/suite.md) · [审阅](reviews/2026-12-27-req0326-help-center-final-review.md)
+
 - [公开 MCP 接入首页（`/start`）Spec](specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) · REQ-0320（P1，待排期）· S1｜v0.1 草案（待独立终审与 S2 确权；未获开发授权；未改运行代码）。[正文](backlog/entries/REQ-0320-public-mcp-start-intro.md) · [Plan](plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) · [UAT](qa/uat/suites/req0320-public-mcp-start-intro/suite.md)（NOT RUN）。
 
 - [访问日志（traceSchema=1）SQL 下推分页去 5 万行上限与全站大窗口隐患治理 Spec](specs/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md)：REQ-0314（P1，`v0.45.0` 同列车非核心跟踪），S5｜v1.0 UAT PASS 已收口（PR1 `72c10c48`、PR2 `3396c511`、PR3 `a52e44f9` 全波次完成并通过 `ASPG-R0`/`ASPG-01`–`ASPG-12` 与真实前台 Chrome `E1`–`E18` 验收；≠ 可上线）。[正文](backlog/entries/REQ-0314-audit-sql-pagination-and-large-window-guardrails.md) · [Plan](plans/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md) · [R1 交叉审阅](reviews/2026-12-25-req0314-spec-suite-cross-review.md) · [S2/S3 确权](reviews/2026-12-25-req0314-s2-s3-confirmation.md) · [浏览器验证](reviews/2026-12-25-req0314-browser-verification.md) · [UAT](qa/uat/suites/req0314-audit-sql-pagination/suite.md)（PASS）。
