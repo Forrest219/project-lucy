@@ -5,7 +5,7 @@
 | 需求 ID | [REQ-0289](../backlog/entries/REQ-0289-reconciliation-completeness-explainability.md) |
 | Spec / Plan | [Spec v0.6.1（路线 A）](../specs/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-spec.md) · [Plan v0.6.1（路线 A）](../plans/lucy-20261220-req0289-reconciliation-completeness-explainability-and-evidence-pack-plan.md) |
 | 终稿确权与评审 | [v0.6 终稿确权与终审](../reviews/2026-12-24-req0289-v06-review.md) · [合同评审](../reviews/2026-12-24-req0289-contract-review.md) |
-| 代码提交 | 分支 `fix/req0289-v06-reconciliation`，功能候选 `4b610f675d3880ea78959aa92689193411eee48b`（PR [#250](https://github.com/Forrest219/project-lucy/pull/250)，已转 Ready，待合入 `main`） |
+| 代码提交 | 分支 `fix/req0289-v06-reconciliation`，功能候选 `4b610f675d3880ea78959aa92689193411eee48b`（PR [#250](https://github.com/Forrest219/project-lucy/pull/250) 已合入 `main`，合并提交 `c59f1f3cd35ce35d2df4978bfd059c6509ecf04d`） |
 | UAT 套件与跑次 | `UAT-SUITE-RECONCILIATION-CLOSURE-PACK` · [2026-12-26 腾讯云 2C/4Gi x86_64 干净宿主机跑次](../qa/uat/suites/reconciliation-closure-pack/runs/2026-12-26-req0289-v061-lean-2c4g-cloud-x86/report.md)（**PASS**） |
 | 结论 | **S5｜功能合同已收口（UAT PASS）**；≠ 可上线；≠ 替代 Release Gate |
 
