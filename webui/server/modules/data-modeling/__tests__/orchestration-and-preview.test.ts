@@ -384,14 +384,14 @@ describe("REQ-0306 Task 2 — data_modeling_status", () => {
   it("SC-03: preserves pending guidance on product refresh and cache hit", async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({
       product_id: "p_pending", name: "test", status: "draft", sync_state: "not_pushed",
-      awaiting_confirmation: true, missing_fields: ["definitions", "status", "sensitive_value"]
+      awaiting_confirmation: true, missing_fields: ["inherited_row_policy_keys", "definitions", "status", "sensitive_value"]
     }));
     for (const source of ["engine", "cache"]) {
       const result = await executeDataModelingStatus({ product_id: "p_pending" }, makeIdentity(), {
         ...enabledConfig(), fetchImpl, deps: { checkToolChannel: allowChannel, writeAuditLog: makeAuditCollector().writeAuditLog }
       });
       expect(result).toMatchObject({ ok: true, source, product_name: "test", awaiting_confirmation: true,
-        missing_fields: ["status", "definitions"], next_step: expect.stringContaining("确认验收卡") });
+        missing_fields: ["status", "definitions", "inherited_row_policy_keys"], next_step: expect.stringContaining("确认验收卡") });
     }
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });

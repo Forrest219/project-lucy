@@ -68,7 +68,7 @@ export function confirmationFields(body: Record<string, unknown>) {
   return {
     awaiting_confirmation: true as const,
     missing_fields: ["status", "name", "business_question", "grain", "owner", "developer", "reviewer",
-      "sources", "definitions", "acceptance.method", "outputs", "confirmed.by", "confirmed.at", "open_questions", "card"]
+      "sources", "definitions", "acceptance.method", "outputs", "confirmed.by", "confirmed.at", "open_questions", "inherited_row_policy_keys", "card"]
       .filter(field => missing.includes(field))
   };
 }
