@@ -350,6 +350,11 @@ import { registerWebSecurity } from "./web-security.js";
 import { registerSkillsRoutes } from "./admin/skills.js";
 import { registerMetricRoutes } from "./metrics.js";
 import { registerNotificationRoutes } from "./admin/notifications.js";
+import { registerDataModelingStagingRoutes } from "./modules/data-modeling/staging-routes.js";
+import {
+  reconcileDataModelingToggle,
+  stopDataModelingFreshnessRefresh
+} from "./modules/data-modeling/freshness-cache.js";
 import { initNotifications } from "./notifications/init.js";
 import { registerCaseRoutes } from "./eval/cases.js";
 import { registerSecurityCandidateRoutes } from "./eval/security-candidates.js";
@@ -4904,6 +4909,13 @@ export function buildServer(options: {
   registerMetricRoutes(app);
   // Lucy v0.25 / L25-05 — 可选 SMTP 通知：只读状态端点（owner-only）。
   registerNotificationRoutes(app);
+  registerDataModelingStagingRoutes(app);
+  app.addHook("onReady", async () => {
+    reconcileDataModelingToggle();
+  });
+  app.addHook("onClose", async () => {
+    stopDataModelingFreshnessRefresh();
+  });
 
   app.setNotFoundHandler(async (request, reply) => {
     if (request.url.startsWith("/api/")) {

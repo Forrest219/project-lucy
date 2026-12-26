@@ -16,8 +16,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜v0.2 终稿已确权（2026-12-22 独立终审通过，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)）。**未获开发授权；禁止改运行代码。** 挂 **`v0.50.0`（能力测试）**，定位为可独立开关的积木式增值模块（默认关闭）。UAT：NOT RUN。≠ 可上线 |
+| 阶段 | S3 |
+| 状态 | S3｜v0.2 开发授权已获得（2026-12-22 独立终审通过并获委托人放行 S3 第二波 `I2 + I3`，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)）。挂 **`v0.50.0`（能力测试）**，定位为可独立开关的积木式增值模块（默认关闭）。UAT：NOT RUN。≠ 可上线 |
 | 关联需求 | `REQ-0250`（`v0.50.0` 能力测试 · 数据加工与调度增值模块 I3） |
 | 对侧规格 | `project-moz/docs/specs/spec-006-async-lifecycle-and-publish-callback.md`（`SPEC-006`；Moz 为参考实现引擎） |
 
@@ -113,7 +113,40 @@
 
 ## 10. 导航 IA
 
-不强制新增一级导航；薄状态视图以条件挂载插槽形式随 `v0.50.0` 能力测试范围评审确认具体落点，`modules.data_modeling.enabled=false` 时零导航变化。S3 触及工作台前端插槽前须按 [`lucy-20261107-ui-interaction-contract-gate-spec.md`](lucy-20261107-ui-interaction-contract-gate-spec.md) 补全元素清单与 Q1–Q6 评审并走真实前台浏览器计时；若落点涉及新增页内分页 Tab 或二级导航，须另获委托人导航 IA 独立确认（落盘清单第 21 条）。
+不新增一级或二级导航，不新增页内分页 Tab；薄状态视图以条件挂载插槽形式挂入既有 `/publish/workbench`，`modules.data_modeling.enabled=false` 时零导航与零界面变化。
+
+## 交互合同
+
+- 路由：/publish/workbench
+- 基准页：/admin/agents
+- 一件事：当 `modules.data_modeling.enabled=true` 时，在既有发布工作台条件插槽中以只读薄视图展示外部加工任务异步生命周期与同步状态，并允许 `staged` 条目直达待审发布项；当 `enabled=false` 时零渲染、零轮询、零指令注入。
+- 状态：首访：模块开启时展示外部加工异步状态只读插槽；空：暂无外部加工追踪记录时展示空态说明；加载：读取只读状态快照时展示局部加载态；错误：外部加工引擎不可达或权限不足（Permission Denied）时优雅降级为「加工引擎状态暂不可用」或权限提示，零影响在线问数与治理；0 条：当前无在途异步任务时显示 0 条；成功：展示 `handoff_id`、`product_id`、阶段（`draft/building/in_review/scheduled_paused/prod_ready/degraded/blocked`）与 `sync_state`；部分：部分产品水位不可用时该条目新鲜度诚实标为 `unknown` 且其余条目正常展示。
+- 主动作：保持发布工作台既有主动作唯一 primary；本插槽仅提供只读刷新与 `staged` 条目直达发布待审区链接；不做新页面、不做新导航、不做写外部数据库或触发 Airflow 的旁路按钮。
+- 决定信息：用户与管理员凭 `handoff_id`、`product_id`、生命周期阶段、`sync_state` 与 `freshness_state` 判断加工进度并跳转待审批次。
+- 术语：已登记（发布工作台；新增 `加工血缘`、`物理新鲜度` 已登记于 Terminology Compliance，客户可见文案严禁硬编码 `moz`）。
+- 台账：无新台账
+- 状态维度：模块关闭零渲染（`enabled=false`）、引擎不可达降级、无记录空态与正常状态列表互斥且文案可区分，同一状态维度不得互相否定。
+
+## 元素清单
+
+- E1｜/publish/workbench｜首访｜模块开启态下在发布工作台条件插槽加载外部加工异步状态快照｜`enabled=false` 时零渲染
+- E2｜/publish/workbench｜空｜无在途外部加工任务时展示空态说明｜不阻断工作台既有操作
+- E3｜/publish/workbench｜加载｜拉取只读状态快照时展示局部加载态｜有界超时，不阻塞主页面
+- E4｜/publish/workbench｜错误｜外部加工引擎不可达或无权限时展示降级/Permission Denied 提示｜Lucy 健康探针与问数/治理零降级
+- E5｜/publish/workbench｜0 条｜追踪列表为 0 条时清晰展示 0 计数｜不误报异常
+- E6｜/publish/workbench｜成功｜展示 `handoff_id`、`product_id`、阶段、新鲜度与 `sync_state`｜面向客户文案零 `moz` 代号，机器标识加 `translate="no"` 与 `notranslate`
+- E7｜/publish/workbench｜部分｜单条水位缺失时展示 `unknown`、`stale_error` 时展示超 SLA 警示｜不伪造刷新时间
+- E8｜/publish/workbench｜主动作｜`sync_state == staged` 条目提供直达待审发布批次跳转动作｜无任何写外部库或触发 Airflow 的旁路按钮
+- E9｜/publish/workbench｜决定信息｜阶段、`sync_state`、`data_as_of` 与 `freshness_state`｜支持快速定位待审成品与滞后告警
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 11. Terminology Compliance
 

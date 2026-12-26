@@ -385,6 +385,9 @@ export function translateIncomingToolCall(
     case "gov_source_semantic_get":
       executionToolName = "gov_source_semantic_get";
       break;
+    case "gov_staging_submit":
+      executionToolName = "gov_staging_submit";
+      break;
     case "obs_status_get":
       if (args.scope === "publish") {
         executionToolName = "lucy_ops_publish_status";
