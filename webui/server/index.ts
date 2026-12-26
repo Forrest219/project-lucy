@@ -56,7 +56,10 @@ import { SCHEMA_REQUEST_TIMEOUT_MS } from "./schema-read-deadline.js";
 import { CALL_BUDGET_MS, parseRequestedTables } from "./schema-structure-batch";
 import { withHeavyWorkPermit, WorkloadCapacityBusyError } from "./runtime/heavy-work-capacity.js";
 import { serializeRequestForLog } from "./runtime/log-redaction.js";
-import { tryReserveBackgroundHelper } from "./admin/reconciliation-memory-budget.js";
+import {
+  reconciliationReservedBytes,
+  tryReserveBackgroundHelper
+} from "./admin/reconciliation-memory-budget.js";
 import { hashSessionJti } from "./security/store.js";
 import {
   addSchema,
@@ -1247,8 +1250,13 @@ export function buildServer(options: {
     done();
   });
   // P1-61 — background diagnostic snapshot; probe routes only read memory.
+  // REQ-0289: defer periodic diagnostic tsx forks while an active reconciliation
+  // page holds a memory reservation so 2C containers are not CPU-throttled by
+  // competing diagnostic collector forks (resumes immediately once the page finishes).
   const diagnosticSnapshot = new DiagnosticSnapshotService({
-    deferTick: options.splitReadOnlyTest ? backgroundSlotBusy : undefined,
+    deferTick: () =>
+      (Boolean(options.splitReadOnlyTest) && backgroundSlotBusy()) ||
+      reconciliationReservedBytes() > 0,
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
       // Hold the shared slot while the collector child runs. The slot is the
