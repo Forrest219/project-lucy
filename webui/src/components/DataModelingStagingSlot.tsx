@@ -2,6 +2,15 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiGet, apiPost } from "../lib/apiClient";
 
+type StagingProduct = {
+  id: string;
+  name: string;
+  owner?: string;
+} & (
+  | { revision_id: string; git_sha?: never }
+  | { git_sha: string; revision_id?: never }
+);
+
 export interface StagingBatchSummary {
   batchId: string;
   publishId: string;
@@ -12,12 +21,7 @@ export interface StagingBatchSummary {
   submittedBy: string;
   approvedBy?: string;
   approvedAt?: string;
-  product: {
-    id: string;
-    name: string;
-    owner?: string;
-    git_sha: string;
-  };
+  product: StagingProduct;
   targetSchema: string;
   targetEngine: string;
   viewNames: string[];
@@ -80,7 +84,7 @@ export interface StagingBatchDetailResponse {
       settledAt: string;
     };
     bundle: {
-      product: { id: string; name: string; git_sha: string };
+      product: StagingProduct;
       evidence_summary: {
         check_result: string;
         row_policy_preservation: string;
