@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { projectGovernanceRead } from "../ops/delegated-governance.js";
 import { normalizeOpsGrant } from "../ops/ops-grants.js";
+import { resolveToolOrAlias } from "../mcp/tool-registry.js";
 import { translateIncomingToolCall } from "../mcp/tool-profile.js";
 import type { AccessConfig } from "../proxy/identity.js";
 import { opsToolDescriptors } from "../ops/ops-tools.js";
@@ -28,14 +29,18 @@ function fixture(tool: string) {
     current: vi.fn(async () => true), config: async () => config, keys: async () => ["sales", "customer"],
     authorize: vi.fn(async () => [ticket])
   };
-  return { reader, config, ticket, run: (args = {}) => projectGovernanceRead("helper", tool.replace(/^lucy_ops_/, "gov_"), args, reader) };
+  return { reader, config, ticket, run: (args = {}) => projectGovernanceRead("helper", tool.replace(/^ops_/, "gov_"), args, reader) };
 }
 
 describe("delegated governance read", () => {
   it.each(["role", "agent", "token", "row_policy"])("canonical and legacy %s are read only", async kind => {
     const tool = "gov_" + kind + "_read";
-    const legacy = "lucy_ops_" + kind + "_read";
+    const legacy = "ops_" + kind + "_read";
     const { run } = fixture(legacy);
+    expect(resolveToolOrAlias("lucy_" + legacy)).toBeUndefined();
+    const unknown = fixture(tool);
+    unknown.config.roles!.assistant.allow!.ops = [{ tools: ["lucy_" + legacy], asset_kinds: ["governance"] }];
+    expect(await unknown.run()).toMatchObject({ ok: false });
     expect(opsToolDescriptors().some(t => t.name === tool)).toBe(true);
     expect(translateIncomingToolCall(legacy, {})).toMatchObject({ executionToolName: tool });
     const result = await run();

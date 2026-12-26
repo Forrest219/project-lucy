@@ -2,7 +2,7 @@ import Database from "better-sqlite3";
 import { lstat, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance } from "fastify";
-import { resolveProjectRoot } from "../project-read.js";
+import { configuredProjectRoot, resolveProjectRoot } from "../project-read.js";
 import { participateInFreeze, type Ingress } from "./write-freeze.js";
 
 export const ADMISSION_DIR = ".ktx-ui/recovery-admission";
@@ -139,12 +139,8 @@ export async function recoveryIngress(ingress: Ingress, projectRoot?: string): P
   const guard: IngressGuard = { root: "" };
   async function initialize() {
     const root = projectRoot ?? await resolveProjectRoot().catch(error => {
-      const args = process.argv.slice(2);
-      const argument = args.find(arg => arg.startsWith("--project="))?.slice(10) ??
-        (args.includes("--project") ? args[args.indexOf("--project") + 1] : undefined);
-      // Explicit projects can reach the HTTP shell before ktx.yaml is seeded.
-      const configured = argument ?? process.env.KTX_PROJECT_ROOT;
-      if (configured) return path.resolve(configured);
+      const configured = configuredProjectRoot();
+      if (configured) return configured;
       if (process.env.NODE_ENV === "test") return undefined;
       throw error;
     });

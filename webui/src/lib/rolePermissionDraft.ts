@@ -83,10 +83,21 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_wiki_inventory",
   "gov_wiki_content_apply",
   "gov_wiki_access_apply",
+  "gov_role_read",
+  "gov_row_policy_read",
+  "gov_agent_read",
+  "gov_token_read",
   "gov_schema_manifest_apply",
   "gov_source_semantic_get",
   "lucy_ops_diagnose",
 ] as const;
+
+const controlPlaneNames = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
+
+/** The admin catalog may display an alias and supply its canonical name separately. */
+export function isControlPlaneCandidate(tool: { name: string; canonicalName?: string }): boolean {
+  return controlPlaneNames.has(tool.name) || (tool.canonicalName !== undefined && controlPlaneNames.has(tool.canonicalName));
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

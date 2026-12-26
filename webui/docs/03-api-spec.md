@@ -1687,3 +1687,7 @@ type WikiUploadAccessSelection =
 提交时保留原预演参数，补充 plan_id、confirm_digest、idempotency_key。预演有效期五分钟，进程重启或基线变化须重新预演。提交结果未知时先原键原参重试，按原操作号核对。pending_runtime 表示尚待激活，不能当作生效。参数错误返回 400，策略过期或幂等冲突返回 409，权威不可用返回 503。
 
 首次从 legacy 切到 enforced 前，所有者须核对 GET 返回的 unavailable_routes。仍需清单内操作时应保留现状。确认可以停止后，预演和提交均须携带与当前清单一致的 acknowledged_unavailable_digest（取自 unavailable_digest）。缺失或过期返回 409 DUTY_CUTOVER_IMPACT。生效后不能直接降级为 legacy。
+
+## 受控指标写入（REQ-0253）
+
+职责隔离生效后，普通未绑定草稿可携带 `Idempotency-Key` 直接保存。高影响操作先预演，再携带同一份内容、幂等键、`X-Gateway-Operation-Id` 和 `X-Gateway-Confirm-Digest` 确认。操作号兼容存量请求头，两者不一致时拒绝。更新或删除使用强 `If-Match`，新建使用 `If-None-Match: *`。结果未知时以原操作号查回，避免生成新键重复提交。

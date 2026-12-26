@@ -111,7 +111,7 @@ CIO-03对应授予与执行分离；OPS-01／02／04对应Excel字典导入、�
 | 场景 | 原HTTP路径的控制字段 | 可执行结果 |
 |---|---|---|
 | POST／PUT／DELETE可选预演；高影响必做 | 原方法／路径query `dryRun=true`，原业务payload；DELETE不带业务定义。导入沿body.dryRun，query与body同时出现而冲突则400 | 原Fastify包络中返回`data.preview={operation_id,confirm_digest,base_revision,expires_at,required_actions,targets,diff,impact}`；不改业务Schema |
-| enforced中的新变更请求 | 所有写携带`Idempotency-Key`；普通草稿不强制预演，服务端认领时生成operation_id。高影响另带`X-Lucy-Operation-Id`及`X-Lucy-Confirm-Digest` | 同一业务调用不要求额外MCP前置或人工审批；缺控制字段为428，并提供原路径预演／补字段下一步 |
+| enforced中的新变更请求 | 所有写携带`Idempotency-Key`；普通草稿不强制预演，服务端认领时生成operation_id。高影响另带`X-Gateway-Operation-Id`及`X-Gateway-Confirm-Digest` | 同一业务调用不要求额外MCP前置或人工审批；缺控制字段为428，并提供原路径预演／补字段下一步 |
 | 更新／删除高影响提交 | `If-Match`带预演返回的单个强revision（不接受`*`）；跨域和引用依赖revision留在服务端预演中 | 在写锁内CAS；不匹配为412，零新业务写入并要求重新预演。普通草稿若主动带If-Match也必须校验 |
 | 新建即certified／deprecated | `If-None-Match: *`及有效预演；无现有对象，不伪造一个If-Match值 | 锁内证明目标不存在且预演域／依赖状态仍一致；冲突为409／412，不覆盖已有对象 |
 | 回包丢失、处理中或已删除对象查回 | `GET /api/metrics?operation_id=<id>`，或`GET /api/metrics/:original_id?operation_id=<id>` | receipt query模式先于普通列表／对象存在查询分派；原始路径ID必须匹配操作的原／目标键。返回`data.receipt`，即使DELETE已使对象不存在仍可查；不新增导航或Tab |

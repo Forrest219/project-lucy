@@ -81,7 +81,7 @@ async function preview(method:"PUT"|"DELETE",body?:object) {
   expect(res.statusCode,res.body).toBe(200);
   const p = res.json().data.preview;
   return { "idempotency-key":"change-"+p.operation_id,"if-match":p.base_revision,
-    "x-lucy-operation-id":p.operation_id,"x-lucy-confirm-digest":p.confirm_digest };
+    "x-gateway-operation-id":p.operation_id,"x-gateway-confirm-digest":p.confirm_digest };
 }
 it("binds UID, old and new domains, strong revision and replay before post-delete lookup", async () => {
   expect((await request("POST","",draft)).statusCode).toBe(428);
@@ -91,10 +91,12 @@ it("binds UID, old and new domains, strong revision and replay before post-delet
   expect((await request("PUT","/sales.gmv?dryRun=true",{...draft,domain:"other"})).statusCode).toBe(403);
   expect((await request("DELETE","/sales.gmv",undefined,{"idempotency-key":"delete"})).statusCode).toBe(428);
   const headers = await preview("DELETE");
+  const ambiguous = await request("DELETE","/sales.gmv",undefined,{...headers,"x-lucy-operation-id":"conflict"});
+  expect(ambiguous.statusCode).toBe(400);
   const committed = await request("DELETE","/sales.gmv",undefined,headers);
   expect(committed.json().data.receipt.status).toBe("completed");
   expect((await request("DELETE","/sales.gmv",undefined,headers)).json().data.replayed).toBe(true);
-  const query = "?operation_id="+headers["x-lucy-operation-id"];
+  const query = "?operation_id="+headers["x-gateway-operation-id"];
   expect((await request("GET","/sales.gmv"+query)).statusCode).toBe(200);
   await authorize(["draft.create"],2);
   expect((await request("GET",query)).statusCode).toBe(404);
@@ -122,7 +124,7 @@ it.each(["after_claim","after_first_write","after_generation","after_persisted"]
     failure = point;
     const result = await request("PUT","/sales.gmv",body,headers);
     expect(result.statusCode,result.body).toBe(202);
-    const query = "?operation_id="+headers["x-lucy-operation-id"];
+    const query = "?operation_id="+headers["x-gateway-operation-id"];
     resetAuditDbForTests();
     if (point === "after_first_write") {
       // A half-moved metric is never visible at the destination before catalog publication.
@@ -191,7 +193,7 @@ it("requires all capabilities for each lifecycle transition and checks certifica
   const res = await request("POST","?dryRun=true",certified);
   expect(res.statusCode,res.body).toBe(200);
   const plan = res.json().data.preview;
-  const headers = {"idempotency-key":"cert","x-lucy-operation-id":plan.operation_id,"x-lucy-confirm-digest":plan.confirm_digest};
+  const headers = {"idempotency-key":"cert","x-gateway-operation-id":plan.operation_id,"x-gateway-confirm-digest":plan.confirm_digest};
   expect((await request("POST","",certified,headers)).statusCode).toBe(428);
   expect((await request("POST","",certified,{...headers,"if-none-match":"*"})).statusCode).toBe(200);
   await authorize(["uncertify","draft.update"],3);
@@ -218,7 +220,7 @@ it("refuses unauthorized completion after revocation and can restore a verified 
   const headers = await preview("PUT",body);
   failure = "after_first_write";
   expect((await request("PUT","/sales.gmv",body,headers)).statusCode).toBe(202);
-  const query = "?operation_id="+headers["x-lucy-operation-id"];
+  const query = "?operation_id="+headers["x-gateway-operation-id"];
   await authorize(["receipt.read"],2);
   expect((await request("POST",query+"&recovery=complete",{})).statusCode).toBe(403);
   await authorize(metricActionNames,3);

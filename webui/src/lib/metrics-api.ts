@@ -142,7 +142,7 @@ export function fetchMetricHealth(): Promise<MetricHealthReport> {
 }
 
 function confirmationHeaders(plan:MetricPreview) {
-  return { "Idempotency-Key":plan.operation_id, "X-Lucy-Operation-Id":plan.operation_id, "X-Lucy-Confirm-Digest":plan.confirm_digest };
+  return { "Idempotency-Key":plan.operation_id, "X-Gateway-Operation-Id":plan.operation_id, "X-Gateway-Confirm-Digest":plan.confirm_digest };
 }
 
 export async function importMetricsCsvApi(payload:MetricImportRequest, plan?:MetricPreview):Promise<MetricCsvImportResponse> {

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { configuredProjectRoot } from "../project-read.js";
 import { computePolicyDigest } from "../config-digest.js";
 import { normalizeWikiKey } from "../wiki-key.js";
 import { findAdminByUid, loadAdminsConfig, withAdminsWrite } from "./admins-store.js";
@@ -23,7 +24,9 @@ function routeKey(req: FastifyRequest) {
 
 async function check(req: FastifyRequest): Promise<RequestDuty | null | false> {
   const endpoint = dutyEndpoints.get(routeKey(req));
-  const config = await loadAdminsConfig({ fresh: true });
+  // Open mode can precede ktx.yaml, but must still read this instance's policy.
+  const projectRoot = req.lucyAdmin?.authMode === "open" ? configuredProjectRoot() : undefined;
+  const config = await loadAdminsConfig({ fresh: true, projectRoot });
   const uid = req.lucyAdmin?.session?.uid;
   const account = uid ? findAdminByUid(config, uid) : undefined;
   const verified = !!uid && account?.enabled && req.lucyAdmin?.admin?.account_uid === uid;

@@ -27,6 +27,20 @@
 ## 基线、分工与验证
 
 - 基线为 main 的 efbd44c94 和文档 PR #258 的 116d10083d4a5969409d5023aedf82738e7feb6c。通过独立工作树整合职责、指标、知识和恢复四条线。主 Agent 负责只读工具、交叉审阅、整合测试及裁决。各工程分支的测试数量有重叠，不相加。
-- 前一集成镜像 sha256:a22df6d0997b34617a256895456ffbeb82dc77c71188237e9f2f080f93e32ea1。最终本机验收镜像 sha256:53184161f639d43b354b169a8b46b74e4b060dec1947aced0a6c381a3e6768a3。均为上述文档基线加工作树代码，镜像报告 dirty。只运行本机 Docker 夹具。
-- 最终定向 Vitest 42 文件 840 项通过，包括权限、Wiki、指标、恢复和语义批量回归。首次沙盒禁止监听导致语义回归失败，获准监听后 4 文件 38 项通过，最后又纳入组合回归。早期别名路由和对象代次类型问题均已修复。类型检查通过。仓库全量测试未运行。
+- 前一集成镜像 sha256:a22df6d0997b34617a256895456ffbeb82dc77c71188237e9f2f080f93e32ea1。协议修正前的本机验收镜像 sha256:53184161f639d43b354b169a8b46b74e4b060dec1947aced0a6c381a3e6768a3。均为上述文档基线加工作树代码，镜像报告 dirty。只运行本机 Docker 夹具。
+- 协议修正前定向 Vitest 42 文件 840 项通过，包括权限、Wiki、指标、恢复和语义批量回归。首次沙盒禁止监听导致语义回归失败，获准监听后 4 文件 38 项通过，最后又纳入组合回归。早期别名路由和对象代次类型问题均已修复。类型检查通过。本机仓库全量测试未运行。
 - 交叉审阅发现逐对象加载会混用不同权限代，旧格式凭据可能漏报，历史撤销项可能堵塞列表，同一助手无法并存多个委托。现以同一策略快照生成清单并在返回前复核，按原身份解析器识别凭据，按绑定关系限制多委托。恢复目标启动时核对独立审计代次与准入标记，执行代过期后重验。
+
+## 协议修正与复验
+
+[PR #262](https://github.com/Forrest219/project-lucy/pull/262) 指向 main，包含前置 #258。[首轮 Lucy CI](https://github.com/Forrest219/project-lucy/actions/runs/52025947495) 第一次执行基于 1c5c7958c8c1b55c309e47546a6d65760ede108d，基线 efbd44c94ae5382d01bdabcc1c5870048045f26d。spec-checks 检出新代号，workflow-contracts 检出手册工具数断言滞后。远端 PR 档 MCP 作业成功，场景回执含 SEED_ONLY。
+
+1. 按 REQ-0262 收敛四个新别名至 ops_role_read、ops_row_policy_read、ops_agent_read、ops_token_read。规范名仍为 gov_ 系列。指标确认采用 X-Gateway-Confirm-Digest 和 X-Gateway-Operation-Id。已存在的旧操作号头保留读取，冲突时拒绝。同步 Spec、API 与测试。手册校验从 43 项调整为 47 项并核对新增工具。未放宽冻结基线。
+2. 在上述提交加修正的工作树构建镜像 sha256:c99c415d5af06fee7e68f05eb727affddc9823f1616f08c2953c70ff83b6b8c4。代号冻结对照 origin/main、手册和冻结相关 20 项、权限与指标定向 Vitest 31 项通过。[受托读取](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-integration/mcp-neutral.json) 18 项符合预期。早期前台、Wiki 与恢复记录仍归原镜像。
+3. [本机 MIP](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-integration/report.md) 首轮 FAIL，隔离复验 340/340，哨兵通过，仅 SEED_ONLY。[追加 Wiki 数据消费](../qa/uat/suites/ops-config-assistant-wiki-content/runs/2026-12-27-integration/report.md) 首轮中断，清理后复跑 17/17。两次异常的归因仍未确定。Claude Code 与 Kimi 对同一份只读合成投影复算一致。正式性能与跨模块验收继续保留。
+
+### 首轮三个 Vitest 分片与前台复核
+
+- 角色授权页控制面名单、建模开关前后工具数以及 Skill 与 Wiki 的用量排除清单未同步，已修正。浏览器还复现了仅核对名称时四个别名进入普通授权候选的问题。改为同时检查候选的规范名。[末次角色页与 MCP 证据](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-integration/report.md) 对应 f35a253a 镜像，普通问数候选继续可见，四个控制面别名不再出现。
+- 访问写入状态两套测试在缺少 ktx.yaml 时触发职责拒绝。开放模式从显式项目根重新读取账户策略，配置损坏仍拒绝。语义导出夹具用普通文本模拟审计库，触发恢复隔离。正常路径使用真实 SQLite，新增损坏库拒绝导出的回归。未改变恢复放行条件。
+- 首轮分片二的 trace-evidence 两项延迟为 86.17 ms 和 51.05 ms，均高于 50 ms，原因未明。相同阈值在本机单文件 40 项通过。其余定向复验 18 文件 156 项通过。CI 汇总 spec-and-webui 与 ci-required 随首轮失败。远端结果按修正后的 PR 提交单独核对。

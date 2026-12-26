@@ -98,8 +98,11 @@ function header(req: FastifyRequest, name:string) {
   return h;
 }
 function controls(req:FastifyRequest) {
-  const planId = header(req,"x-lucy-operation-id");
-  const confirm = header(req,"x-lucy-confirm-digest");
+  const canonical = header(req,"x-gateway-operation-id");
+  const legacy = header(req,"x-lucy-operation-id");
+  if (canonical && legacy && canonical !== legacy) invalid();
+  const planId = canonical ?? legacy;
+  const confirm = header(req,"x-gateway-confirm-digest");
   const revision = header(req,"if-match");
   const absent = header(req,"if-none-match");
   const key = header(req,"idempotency-key");
