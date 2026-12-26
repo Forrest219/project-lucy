@@ -243,6 +243,16 @@ import {
   rebuildGovernanceSnapshotAtomic,
   releaseGovernanceMaterializationBind
 } from "../ops-evidence/governance-snapshot.js";
+import {
+  assertTopLevelSnapshotConjunct,
+  canonicalizeAllConnectionAliases,
+  clientSuppliedSnapshotIdAnywhere,
+  makeGovernanceBindId,
+  OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN,
+  opsGovernanceRecoveryHint,
+  redactGovernanceSnapshotIdFromReadSource,
+  resolveOpsGovernanceQuery
+} from "../ops-evidence/ops-governance-query.js";
 import { readAccessYamlVersion } from "../admin/access-config.js";
 import { readKtxYamlDigest, recordExecutionRuntimeObservation } from "../mcp-runtime-state.js";
 import {
@@ -7827,7 +7837,20 @@ async function writeLucySemanticResponse(
         }, { origin: "local", reason: trimmed.reason, category: "governance", traceId });
         forceJson = true;
       } else {
-        body = JSON.stringify(trimmed.payload);
+        const argsRecordForRedact = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+          ? (toolArgs as Record<string, unknown>)
+          : {};
+        const redactConn =
+          primary?.connectionId ??
+          (typeof argsRecordForRedact.connectionId === "string" ? argsRecordForRedact.connectionId : undefined);
+        const redactSource =
+          primary?.sourceName ??
+          (typeof argsRecordForRedact.sourceName === "string" ? argsRecordForRedact.sourceName : undefined);
+        const payload =
+          redactConn === OPS_EVIDENCE_CONNECTION_ID && isOpsEvidenceGovernanceSource(redactSource)
+            ? redactGovernanceSnapshotIdFromReadSource(trimmed.payload)
+            : trimmed.payload;
+        body = JSON.stringify(payload);
         forceJson = true;
       }
     } catch {
@@ -9615,19 +9638,136 @@ async function handlePostTraced(
     }
   }
 
-  // Spec 20261101 §4.1 / D27 — lucy-ops：剥离 gov.*；治理源绑定 snapshot；旧源拒 gov。
+  // REQ-0230 — lucy-ops：连接别名、Pre-parse ACL、严格来源解析；物化延后到细粒度 ACL 之后。
+  const respondExistingAclDeny = async (reason: string): Promise<void> => {
+    const denial = toolName && DENIAL_REPAIR_TOOLS.has(toolName)
+      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined)
+      : null;
+    const tracked = await trackRejection(traceContext, reason);
+    const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
+    const visibleDenial = `Access denied: ${reason}${denial?.text ?? ""}${repeatText}`;
+    const denialData = { ...(denial?.payload ?? {}), reason: publicFailureCode(reason) };
+    const mappedDenialCategory = classifyLocalReasonCategory(reason);
+    const denialCategory: "input" | "governance" | "authorization" =
+      mappedDenialCategory === "input" || mappedDenialCategory === "governance"
+        ? mappedDenialCategory
+        : "authorization";
+    const responseBody = renderFailureBody(
+      {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text: visibleDenial }],
+          data: denialData
+        }
+      },
+      {
+        origin: "local",
+        reason,
+        category: denialCategory,
+        traceId
+      },
+      {
+        visiblePrefix: [denial?.text?.trim(), repeatText.trim()].filter(Boolean).join(" ") || undefined
+      }
+    );
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "lucy_query",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "denied",
+      decisionReason: reason,
+      errorDetail: reason,
+      executionEvidence: executionEvidenceFromObservation({
+        notExecuted: true,
+        authorizationDenied: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, reason))
+    });
+  };
   let governanceBindId: string | undefined;
+  let pendingOpsGovernance:
+    | {
+        sourceName: string;
+        parsed: Exclude<ReturnType<typeof parseAndStripGovFilters>, { code: string }>;
+        sourceWasOmitted: boolean;
+      }
+    | undefined;
+  let boundGovernanceMaterializationId: string | undefined;
+  let boundGovernanceSourceName: string | undefined;
+  const releaseGovernanceBind = (): void => {
+    if (!governanceBindId) return;
+    releaseGovernanceMaterializationBind(governanceBindId);
+    governanceBindId = undefined;
+  };
+  const respondOpsGovernanceError = async (
+    code: string,
+    category: "input" | "governance",
+    text: string
+  ): Promise<void> => {
+    const publicCode = publicFailureCode(code);
+    const hint = opsGovernanceRecoveryHint(publicCode, requestToolProfile);
+    const responseBody = renderFailureBody(
+      {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          isError: true,
+          content: [{ type: "text", text }],
+          data: { reason: publicCode, hint, next_step: hint }
+        }
+      },
+      { origin: "local", category, reason: publicCode, traceId },
+      { visiblePrefix: hint }
+    );
+    res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+    res.end(responseBody);
+    recordRequestAudit({
+      ts: new Date().toISOString(),
+      userId: identity.userId,
+      client: identity.client,
+      tool: toolName ?? "lucy_query",
+      tables: queryTables.length > 0 ? queryTables : undefined,
+      argsSummary,
+      ...queryMeta,
+      outcome: "error",
+      errorDetail: code,
+      executionEvidence: executionEvidenceFromObservation({
+        notExecuted: true,
+        authorizationAllowed: true
+      }),
+      durationMs: Date.now() - start,
+      responseBytes: Buffer.byteLength(responseBody),
+      requestId,
+      ...requestMeta,
+      ...(await auditMeta(identity, publicFailureCode(code)))
+    });
+  };
   if (rpcMethod === "tools/call" && toolName === "lucy_query" && toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)) {
     const record = toolArgs as Record<string, unknown>;
-    const connectionId =
-      typeof record.connectionId === "string"
-        ? record.connectionId
-        : typeof record.connection_id === "string"
-          ? record.connection_id
-          : typeof record.connection === "string"
-            ? record.connection
-            : undefined;
-    const sourceName =
+    const connCanon = canonicalizeAllConnectionAliases(record);
+    if (!connCanon.ok) {
+      await respondInvalidArguments(
+        connCanon.reason === "invalid"
+          ? "invalid_arguments:lucy_query:connection_alias_invalid"
+          : "invalid_arguments:lucy_query:connection_alias_conflict",
+        "请统一 connectionId／connection_id／connection 为同一非空连接后重试。"
+      );
+      return;
+    }
+    const connectionId = connCanon.ok && !connCanon.omitted ? connCanon.value : undefined;
+    const sourceNameHint =
       typeof record.sourceName === "string"
         ? record.sourceName
         : typeof record.source_name === "string"
@@ -9639,7 +9779,31 @@ async function handlePostTraced(
               : undefined;
 
     if (connectionId === OPS_EVIDENCE_CONNECTION_ID || (typeof record.filters !== "undefined" && connectionId)) {
-      const parsed = parseAndStripGovFilters(record.filters, { connectionId, sourceName });
+      if (connectionId === OPS_EVIDENCE_CONNECTION_ID) {
+        const channel = await checkToolChannelOnly(identity, toolName);
+        if (!channel.allowed) {
+          await respondExistingAclDeny(channel.reason ?? "denied");
+          return;
+        }
+        const perms = await effectivePermissions(identity).catch(() => null);
+        const connections = perms?.ok ? perms.permissions.connections : [];
+        const sources = perms?.ok ? perms.permissions.sources : [];
+        // Spec 149：lucy-ops 只认显式列出，`*` 不算授权。
+        const hasOpsConnection = connections.includes(OPS_EVIDENCE_CONNECTION_ID);
+        const hasOpsSource = sources.some((entry) => entry.connectionId === OPS_EVIDENCE_CONNECTION_ID);
+        if (!hasOpsConnection || !hasOpsSource) {
+          const reason = !hasOpsConnection
+            ? `unknown_or_forbidden_connection:${OPS_EVIDENCE_CONNECTION_ID}`
+            : "explicit_table_required:<empty>";
+          await respondExistingAclDeny(reason);
+          return;
+        }
+      }
+
+      const parsed = parseAndStripGovFilters(record.filters, {
+        connectionId,
+        sourceName: connectionId === OPS_EVIDENCE_CONNECTION_ID ? undefined : sourceNameHint
+      });
       if (isGovFilterError(parsed)) {
         const reason = parsed.reason;
         const responseBody = jsonRpcToolResult(requestId, `Invalid arguments: ${reason}`, { isError: true, feedback: { origin: "local", category: "input", reason: publicFailureCode(reason), traceId } });
@@ -9649,7 +9813,7 @@ async function handlePostTraced(
           ts: new Date().toISOString(),
           userId: identity.userId,
           client: identity.client,
-          tool: toolName,
+          tool: toolName ?? "lucy_query",
           tables: queryTables.length > 0 ? queryTables : undefined,
           argsSummary,
           ...queryMeta,
@@ -9670,63 +9834,43 @@ async function handlePostTraced(
 
       if (connectionId === OPS_EVIDENCE_CONNECTION_ID) {
         let stripped = applyStrippedGovFilters(record, parsed);
-        if (isOpsEvidenceGovernanceSource(sourceName)) {
-          try {
-            const projectRoot = await resolveProjectRoot();
-            const accessVer = await readAccessYamlVersion(projectRoot).catch(() => ({ version: "unknown", raw: "" }));
-            const ktxDigest = await readKtxYamlDigest(projectRoot).catch(() => "unknown");
-            const filtersDigest = digestGovFiltersForKey({
-              trust: parsed.trust,
-              focus: parsed.focus,
-              rowFilters: parsed.rowFilters
-            });
-            const database = await getAdminAuditDb();
-            const bound = await rebuildGovernanceSnapshotAtomic(database, {
-              window: parsed.window,
-              trust: parsed.trust,
-              focus: parsed.focus,
-              filtersDigest,
-              versions: {
-                accessConfigVersion: accessVer.version,
-                policyVersion: ktxDigest,
-                sourceMapVersion: ktxDigest,
-                capabilityDigest: ktxDigest
-              },
-              projectRoot
-            });
-            governanceBindId = `${requestId}:${bound.materializationId}`;
-            bindGovernanceMaterialization(governanceBindId, bound.materializationId);
-            stripped = injectSnapshotIdFilter(stripped, bound.materializationId, sourceName!);
-          } catch (error) {
-            // REQ-0219 §2.1 — GovernanceSnapshotUnreadyError.message 可能含库错误文本，替换。
-            const reason = error instanceof GovernanceSnapshotUnreadyError
-              ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
-              : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
-            const responseBody = jsonRpcToolResult(requestId, reason, { isError: true, feedback: { origin: "local", category: "governance", reason: OPS_EVIDENCE_GOVERNANCE_UNREADY, traceId } });
-            res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
-            res.end(responseBody);
-            recordRequestAudit({
-              ts: new Date().toISOString(),
-              userId: identity.userId,
-              client: identity.client,
-              tool: toolName,
-              tables: queryTables.length > 0 ? queryTables : undefined,
-              argsSummary,
-              ...queryMeta,
-              outcome: "error",
-              errorDetail: reason,
-              executionEvidence: executionEvidenceFromObservation({
-                notExecuted: true,
-                authorizationAllowed: true
-              }),
-              durationMs: Date.now() - start,
-              responseBytes: Buffer.byteLength(responseBody),
-              requestId,
-              ...requestMeta,
-              ...(await auditMeta(identity, reason))
-            });
+        const sourceMap = await committedSourceMap().catch(() => null);
+        const resolved = await resolveOpsGovernanceQuery({
+          args: stripped,
+          resolve: async (conn, source) => {
+            if (!sourceMap || sourceMap.compileError) return null;
+            return resolveCanonicalSourceKey(conn, source, { sourceMap });
+          }
+        });
+        if (resolved.kind === "error") {
+          if (resolved.code === "invalid_arguments") {
+            await respondInvalidArguments(resolved.message, opsGovernanceRecoveryHint(resolved.code, requestToolProfile));
             return;
           }
+          await respondOpsGovernanceError(
+            resolved.code,
+            "input",
+            `${resolved.code}: ${opsGovernanceRecoveryHint(resolved.code, requestToolProfile)}`
+          );
+          return;
+        }
+        if (resolved.kind === "legacy") {
+          const legacyParsed = parseAndStripGovFilters(record.filters, {
+            connectionId,
+            sourceName: resolved.sourceName
+          });
+          if (isGovFilterError(legacyParsed)) {
+            await respondInvalidArguments(legacyParsed.reason);
+            return;
+          }
+          stripped = applyStrippedGovFilters({ ...stripped, sourceName: resolved.sourceName }, legacyParsed);
+        } else if (resolved.kind === "governance") {
+          const omitted = !["sourceName", "source_name", "source", "table"].some((key) => {
+            const value = stripped[key];
+            return typeof value === "string" && value.trim().length > 0;
+          });
+          stripped = { ...resolved.args };
+          pendingOpsGovernance = { sourceName: resolved.sourceName, parsed, sourceWasOmitted: omitted };
         }
         toolArgs = stripped;
         const params =
@@ -9736,11 +9880,6 @@ async function handlePostTraced(
         if (params) params.arguments = stripped;
       }
     }
-  }
-  if (governanceBindId) {
-    res.on("close", () => {
-      if (governanceBindId) releaseGovernanceMaterializationBind(governanceBindId);
-    });
   }
 
   /**
@@ -10482,11 +10621,15 @@ async function buildDenialRepairPayload(
       const inferredPermissions = await effectivePermissions(identity).catch(() => null);
       if (inferredPermissions?.ok) {
         queryPermissionSnapshotHash = inferredPermissions.permissions.snapshotHash;
-        const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, preStage4Args);
-        if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
-          beforeSourceInference = deepCopyJson(preStage4Args);
-          toolArgs = inferred.args;
-          setAuditExecArgs(toolArgs);
+        // REQ-0230：治理路径已补规范 sourceName；省略来源时禁止 inferSingleSourceQueryArgs 兜底。
+        const skipOpsInfer = Boolean(pendingOpsGovernance?.sourceWasOmitted);
+        if (!skipOpsInfer) {
+          const inferred = inferSingleSourceQueryArgs(inferredPermissions.permissions, preStage4Args);
+          if (inferred.normalizedCount > 0 || inferred.inferredSourceName !== undefined) {
+            beforeSourceInference = deepCopyJson(preStage4Args);
+            toolArgs = inferred.args;
+            setAuditExecArgs(toolArgs);
+          }
         }
       }
       // REQ-0284 Stage 5 — deterministic order_by alias binding (8-row decision table, zero downstream on rejection).
@@ -11021,6 +11164,71 @@ async function buildDenialRepairPayload(
         // allow / skip_bound → 继续既有 guardrails／上游／explain
       }
     }
+    // REQ-0230 — 细粒度 ACL 通过后才物化／绑定；客户端 snapshot_id 在物化前拒绝。
+    if (pendingOpsGovernance && toolName === "lucy_query") {
+      const currentArgs =
+        toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+          ? (toolArgs as Record<string, unknown>)
+          : {};
+      if (
+        clientSuppliedSnapshotIdAnywhere(currentArgs) ||
+        (argsBeforeRewrite && clientSuppliedSnapshotIdAnywhere(argsBeforeRewrite))
+      ) {
+        await respondOpsGovernanceError(
+          OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN,
+          "input",
+          `${OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN}: ${opsGovernanceRecoveryHint(OPS_GOVERNANCE_SNAPSHOT_FILTER_FORBIDDEN, requestToolProfile)}`
+        );
+        return;
+      }
+      try {
+        const projectRoot = await resolveProjectRoot();
+        const accessVer = await readAccessYamlVersion(projectRoot).catch(() => ({ version: "unknown", raw: "" }));
+        const ktxDigest = await readKtxYamlDigest(projectRoot).catch(() => "unknown");
+        const parsed = pendingOpsGovernance.parsed;
+        const filtersDigest = digestGovFiltersForKey({
+          trust: parsed.trust,
+          focus: parsed.focus,
+          rowFilters: parsed.rowFilters
+        });
+        const database = await getAdminAuditDb();
+        const bound = await rebuildGovernanceSnapshotAtomic(database, {
+          window: parsed.window,
+          trust: parsed.trust,
+          focus: parsed.focus,
+          filtersDigest,
+          versions: {
+            accessConfigVersion: accessVer.version,
+            policyVersion: ktxDigest,
+            sourceMapVersion: ktxDigest,
+            capabilityDigest: ktxDigest
+          },
+          projectRoot
+        });
+        governanceBindId = makeGovernanceBindId(traceId);
+        bindGovernanceMaterialization(governanceBindId, bound.materializationId);
+        boundGovernanceMaterializationId = bound.materializationId;
+        boundGovernanceSourceName = pendingOpsGovernance.sourceName;
+        res.on("close", () => {
+          releaseGovernanceBind();
+        });
+        const injected = injectSnapshotIdFilter(currentArgs, bound.materializationId, pendingOpsGovernance.sourceName);
+        toolArgs = injected;
+        setAuditExecArgs(toolArgs);
+        const params =
+          parsedRpc?.params && typeof parsedRpc.params === "object" && !Array.isArray(parsedRpc.params)
+            ? (parsedRpc.params as Record<string, unknown>)
+            : undefined;
+        if (params) params.arguments = injected;
+      } catch (error) {
+        releaseGovernanceBind();
+        const reason = error instanceof GovernanceSnapshotUnreadyError
+          ? formatAuditErrorWithExternal(OPS_EVIDENCE_GOVERNANCE_UNREADY, error.message)
+          : `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:rebuild_failed`;
+        await respondOpsGovernanceError(OPS_EVIDENCE_GOVERNANCE_UNREADY, "governance", reason);
+        return;
+      }
+    }
     // Spec 99 §6 — Proxy-only forced_filters injection for lucy_query; strip any user-supplied alias.
     if (toolName === "lucy_query") {
       const argsRecord =
@@ -11038,12 +11246,27 @@ async function buildDenialRepairPayload(
       // REQ-0137 §3.0(5) / §3.2.3 — forward the guard-normalized args
       // (AST-rebuilt expr + CanonicalFilterTree compiled to parenthesized SQL),
       // never the raw user strings.
-      const normalizedArgsRecord =
+      const rewrittenArgs =
         decision.normalizedArgs &&
         typeof decision.normalizedArgs === "object" &&
         !Array.isArray(decision.normalizedArgs)
           ? (decision.normalizedArgs as Record<string, unknown>)
           : argsRecord;
+      // 行策略 normalizedArgs 可能丢掉刚注入的 snapshot 合取；保留改写后的业务参数并补回合取。
+      const normalizedArgsRecord =
+        boundGovernanceMaterializationId && boundGovernanceSourceName
+          ? assertTopLevelSnapshotConjunct(
+              rewrittenArgs,
+              boundGovernanceSourceName,
+              boundGovernanceMaterializationId
+            )
+            ? rewrittenArgs
+            : injectSnapshotIdFilter(
+                rewrittenArgs,
+                boundGovernanceMaterializationId,
+                boundGovernanceSourceName
+              )
+          : rewrittenArgs;
       originalUserFilters =
         argsBeforeRewrite.filters ?? normalizedArgsRecord.filters ?? argsRecord.filters;
       forcedFiltersForAv = decision.forcedFilters;
@@ -13875,7 +14098,10 @@ async function buildDenialRepairPayload(
       readSourceBundle,
       recordAuditEntry: recordRequestAudit
     });
-    if (hiveHandled) return;
+    if (hiveHandled) {
+      releaseGovernanceBind();
+      return;
+    }
   }
 
   // REQ-0183: plan against activated bytes, then check every final field.
@@ -13899,6 +14125,7 @@ async function buildDenialRepairPayload(
             detailReason: prepared.detailReason
           })
         : undefined;
+      releaseGovernanceBind();
       await respondInvalidArguments(prepared.denyReason, prepared.hint, data, audit, traceDetailExecution);
       return;
     }
@@ -13941,6 +14168,29 @@ async function buildDenialRepairPayload(
     } else if (toolName === "lucy_query") {
       upstreamTool = "sl_query";
       upstreamArgs = lucyQueryUpstreamArgs(toolArgs, identity.workloadClass);
+      if (boundGovernanceMaterializationId && boundGovernanceSourceName) {
+        if (!assertTopLevelSnapshotConjunct(
+          upstreamArgs,
+          boundGovernanceSourceName,
+          boundGovernanceMaterializationId
+        )) {
+          releaseGovernanceBind();
+          await respondOpsGovernanceError(
+            OPS_EVIDENCE_GOVERNANCE_UNREADY,
+            "governance",
+            `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:snapshot_conjunct_missing`
+          );
+          return;
+        }
+      } else if (pendingOpsGovernance) {
+        releaseGovernanceBind();
+        await respondOpsGovernanceError(
+          OPS_EVIDENCE_GOVERNANCE_UNREADY,
+          "governance",
+          `${OPS_EVIDENCE_GOVERNANCE_UNREADY}:bind_missing`
+        );
+        return;
+      }
     } else if (toolName === "wiki_search") {
       upstreamArgs = wikiSearchUpstreamArgs(toolArgs);
     }
@@ -13981,6 +14231,7 @@ async function buildDenialRepairPayload(
       const audit = viewState === "error"
         ? { reason: "detail_grain_internal_error", detail: formatDetailGrainAuditDetail("execution_recheck_error") }
         : { reason: "field_exposure_unavailable", detail: formatDetailGrainAuditDetail("execution_recheck_stale") };
+      releaseGovernanceBind();
       await respondInvalidArguments(
         "field_exposure_unavailable",
         hintForDetailGrainDenial(reason),
@@ -14043,7 +14294,10 @@ async function buildDenialRepairPayload(
         - questionBudget.monoNow()
       ))
     });
-    if (handled) return;
+    if (handled) {
+      releaseGovernanceBind();
+      return;
+    }
   }
   if (trackKtxUpstream) trackUpstreamSemanticEnter();
   try {
@@ -14322,6 +14576,8 @@ async function buildDenialRepairPayload(
     throw err;
   } finally {
     if (trackKtxUpstream) trackUpstreamSemanticLeave();
+    // REQ-0230：上游 SQLite 读取完成即释放绑定；close 路径幂等。
+    releaseGovernanceBind();
   }
 
   // Classify the complete, original upstream response exactly once. JSON-RPC
