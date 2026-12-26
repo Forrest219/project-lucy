@@ -921,7 +921,11 @@ function makeRequestAbortSignal(reply: FastifyReply): {
   const onClose = () => {
     if (!reply.raw.writableFinished) controller.abort();
   };
-  reply.raw.on("close", onClose);
+  if (reply.raw.destroyed || (reply.raw.closed && !reply.raw.writableFinished)) {
+    controller.abort();
+  } else {
+    reply.raw.on("close", onClose);
+  }
   return {
     signal: controller.signal,
     dispose: () => reply.raw.off("close", onClose)

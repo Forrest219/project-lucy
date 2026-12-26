@@ -207,28 +207,32 @@ export function collectUsageRows(
     .join(", ");
   // R2：分批扫描（每批 ≤500 行；下一批大小按上一批平均行宽自适应以贴合 ≤1 MiB），
   // 单行 ≤1 MiB、全页 ≤125,000 调用，批间检查读事务 ≤15 s。
+  // 预编译首批与续批语句，并用快速列宽估算避免 10 万行级循环里逐行 JSON.stringify。
+  const firstBatchStmt = database.prepare(
+    `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} ORDER BY ts ASC, id ASC LIMIT @fetchSize`
+  );
+  const nextBatchStmt = database.prepare(
+    `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} AND (ts > @afterTs OR (ts = @afterTs AND id > @afterId)) ORDER BY ts ASC, id ASC LIMIT @fetchSize`
+  );
   const rows: Array<Record<string, unknown>> = [];
   let fetchSize = RECONCILIATION_SCAN_BATCH_ROWS;
   let afterTs: string | null = null;
   let afterId: number | null = null;
   let scanned = 0;
   for (;;) {
-    const batchConditions = [...conditions];
-    const batchParams: Record<string, unknown> = { ...params };
-    if (afterTs !== null && afterId !== null) {
-      batchConditions.push("(ts > @afterTs OR (ts = @afterTs AND id > @afterId))");
-      batchParams.afterTs = afterTs;
-      batchParams.afterId = afterId;
-    }
-    const batch = database
-      .prepare(
-        `SELECT ${projection} FROM access_log WHERE ${batchConditions.join(" AND ")} ORDER BY ts ASC, id ASC LIMIT ${fetchSize}`
-      )
-      .all(batchParams) as Array<Record<string, unknown>>;
+    const batch = (
+      afterTs === null || afterId === null
+        ? firstBatchStmt.all({ ...params, fetchSize })
+        : nextBatchStmt.all({ ...params, afterTs, afterId, fetchSize })
+    ) as Array<Record<string, unknown>>;
     if (batch.length === 0) break;
     let batchBytes = 0;
     for (const row of batch) {
-      const rowBytes = Buffer.byteLength(JSON.stringify(row), "utf8");
+      const fastEstimate = estimateRowBytesUpperBound(row);
+      const rowBytes =
+        fastEstimate > RECONCILIATION_MAX_ROW_BYTES / 2
+          ? Buffer.byteLength(JSON.stringify(row), "utf8")
+          : fastEstimate;
       if (rowBytes > RECONCILIATION_MAX_ROW_BYTES) {
         throw new ReconciliationWorkBudgetError("row_bytes_exceeded");
       }
@@ -363,6 +367,26 @@ export const RECONCILIATION_MAX_CALLS_PER_PAGE = 125_000;
 export const RECONCILIATION_MAX_GROUPS_PER_DIM = 125_000;
 export const RECONCILIATION_MAX_MEMBERS_TOTAL = 750_000;
 export const RECONCILIATION_READ_TXN_BUDGET_MS = 15_000;
+
+/**
+ * 零分配单行字节数保守上界估算（用于 10 万行扫描热循环）；
+ * 仅在估算接近 1 MiB 阈值时才回退到精确 `Buffer.byteLength(JSON.stringify(row))`。
+ */
+function estimateRowBytesUpperBound(row: Record<string, unknown>): number {
+  let total = 512; // 35 列键名与 JSON 分隔符常数上界
+  for (const key in row) {
+    const value = row[key];
+    if (typeof value === "string") {
+      // 保守按 UTF-8 最多 3 字节/UTF-16 码元估算
+      total += value.length * 3;
+    } else if (typeof value === "number") {
+      total += 24;
+    } else if (value !== null && value !== undefined) {
+      total += 64;
+    }
+  }
+  return total;
+}
 
 export class ReconciliationWorkBudgetError extends Error {
   readonly code = "RECONCILIATION_RESOURCE_LIMIT";
