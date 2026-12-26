@@ -18,6 +18,7 @@
  *      LUCY_UAT_ROLE_RUN、LUCY_UAT_SEED_INTERVAL_MS（120000）、
  *      LUCY_UAT_COMPILE_INTERVAL_MS（90000）。
  */
+import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -53,7 +54,7 @@ const STREAM_TICK_MS = Number(process.env.LUCY_UAT_TRACE_STREAM_TICK_MS || 250);
 const SKIP_COMPILE = process.env.LUCY_UAT_SKIP_COMPILE === "1";
 const COMPILE_INTERVAL_MS = Number(process.env.LUCY_UAT_COMPILE_INTERVAL_MS || 90_000);
 const ROLE_RUN = (process.env.LUCY_UAT_ROLE_RUN || Date.now().toString(36)).replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "soak";
-const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "/Users/forrest/Desktop/lucywebui logi.txt";
+const LOGIN_FILE = process.env.LUCY_DEMO_LOGIN_FILE || "";
 const HOST_CPU_COUNT = os.cpus().length || 1;
 const SENTINEL = path.join(here, "stability-sentinel.mjs");
 const TRACE_PREFIX = "uat0316-";
@@ -74,6 +75,7 @@ function creds() {
   const envId = (process.env.LUCY_DEMO_ADMIN_ID || "").trim();
   const envPw = process.env.LUCY_DEMO_ADMIN_PASSWORD || "";
   if (envId && envPw) return { adminId: envId, password: envPw };
+  if (!LOGIN_FILE) throw new Error("explicit isolated demo credentials required");
   return parseLoginFile(LOGIN_FILE);
 }
 function cookieFrom(res) {
@@ -140,6 +142,7 @@ function containerLogs(sinceMs) {
   const res = spawnSync("docker", ["logs", "--since", new Date(sinceMs).toISOString(), CONTAINER], {
     encoding: "utf8", timeout: 30_000, maxBuffer: 64 * 1024 * 1024,
   });
+  if (res.status !== 0) throw new Error("container logs unavailable");
   return (res.stdout || "") + (res.stderr || "");
 }
 
@@ -362,6 +365,15 @@ async function main() {
     process.exit(2);
   }
   await mkdir(OUT, { recursive: true });
+  if (existsSync(path.join(OUT, "soak-report.json")) || existsSync(path.join(OUT, "soak-sentinel.json"))) {
+    throw new Error("fresh soak output directory required");
+  }
+  if (!Number.isInteger(SOAK_MS) || SOAK_MS < 900_000 || WORKERS !== 50 || SKIP_COMPILE
+      || !(COMPILE_INTERVAL_MS > 0 && COMPILE_INTERVAL_MS < SOAK_MS)
+      || !(STREAM_ROWS_PER_TICK > 0 || (SEED_ROWS > 0 && SEED_INTERVAL_MS > 0))) {
+    throw new Error("soak requires 15 minutes, 50 workers, trace seeds and compile cycles");
+  }
+  const stack = assertIsolatedStack({ container: CONTAINER, web: WEB, mcp: MCP });
   const startedAtMs = Date.now();
   const { cookie, adminId, password } = await login();
   const bearer = await issueMcpToken(cookie, `uat-0316-soak-${startedAtMs}`);
@@ -370,6 +382,7 @@ async function main() {
     startedAt: new Date(startedAtMs).toISOString(),
     web: WEB,
     container: CONTAINER,
+    stack,
     soakMs: SOAK_MS,
     mcpWorkers: WORKERS,
     seedIntervalMs: SEED_INTERVAL_MS,
@@ -472,7 +485,8 @@ async function main() {
     }
   })();
 
-  const deadline = startedAtMs + SOAK_MS;
+  const loadStart = Date.now();
+  const deadline = loadStart + SOAK_MS;
 
   // Trace purge load: re-seed 50k old trace rows every interval; MCP calls trigger the purge.
   const seedRecords = [];
@@ -554,6 +568,7 @@ async function main() {
   seedLoopRunning = false;
   compileLoopRunning = false;
   await Promise.all([workers, seedLoop, compileLoop].flat());
+  const loadElapsedMs = Date.now() - loadStart;
   let traceStream = null;
   if (streamDone) {
     const streamRes = await streamDone;
@@ -693,17 +708,19 @@ async function main() {
   const seedOk = STREAM_ROWS_PER_TICK > 0
     ? (traceStream?.inserted > 0 && traceStream?.errors === 0)
     : (SEED_ROWS <= 0 ? seedRecords.length === 0 : (seedRecords.length > 0 && seedRecords.every((s) => s.ok)));
-  const compileOk = compileRecords.length > 0 && compileRecords.every((c) => c.ok);
+  const compileOk = initialCompile.ok === true && compileRecords.length > 0 && compileRecords.every((c) => c.ok);
   const sentinelOk = sentinelExit.code === 0 && sentinelSummary?.verdict === "PASS" && sentinelSummary?.continuityVerified === true;
   const cleanupOk = Boolean(
     cleanup?.restored && cleanup?.shaMatchesBackup === true && cleanup?.commitStatus === 200
-    && cleanup?.residualRoles === 0 && (cleanup?.residualUsers?.length ?? 1) === 0
+    && cleanup?.leftoverTraceRows === 0 && cleanup?.residualRoles === 0 && (cleanup?.residualUsers?.length ?? 1) === 0
   );
   const checks = [
-    { name: "soak wall-clock >= configured", pass: elapsedMs >= SOAK_MS - 5_000, detail: { elapsedMs, soakMs: SOAK_MS } },
+    { name: "mixed load >= configured", pass: loadElapsedMs >= SOAK_MS, detail: { loadElapsedMs, soakMs: SOAK_MS } },
+    { name: "all 50 workers active", pass: new Set(mcpCalls.map(c => c.worker)).size === 50 },
+    { name: "no missed health calls or confirmed stalls", pass: healthSummary.samples > 0 && healthSummary.non200 === 0 && logCounts.confirmedStall === 0 },
     { name: "liveness-progress 100% 200", pass: liveness.samples > 0 && liveness.non200 === 0, detail: { statuses: liveness.statuses, samples: liveness.samples } },
     { name: "liveness-progress P99 < 150ms", pass: liveness.p99Ms !== null && liveness.p99Ms < 150, detail: { p99Ms: liveness.p99Ms } },
-    { name: "MCP calls: no unexpected errors (reload refusals tracked separately)", pass: mcpSummary.total > 0 && mcpSummary.unexpectedErrors === 0, detail: { total: mcpSummary.total, ok: mcpSummary.ok, okRatePct: mcpSummary.okRatePct, reloadRefusals: mcpSummary.reloadRefusals, unexpectedErrors: mcpSummary.unexpectedErrors, errorCodes: mcpSummary.errorCodes } },
+    { name: "MCP calls: all successful including reload windows", pass: mcpSummary.total > 0 && mcpSummary.ok === mcpSummary.total, detail: { total: mcpSummary.total, ok: mcpSummary.ok, okRatePct: mcpSummary.okRatePct, reloadRefusals: mcpSummary.reloadRefusals, unexpectedErrors: mcpSummary.unexpectedErrors, errorCodes: mcpSummary.errorCodes } },
     { name: "trace purge load seeded", pass: seedOk, detail: { rounds: seedRecords.length, records: seedRecords.slice(0, 3) } },
     { name: "policy compile loops OK", pass: compileOk, detail: { cycles: compileRecords.length, failures: compileRecords.filter((c) => !c.ok).slice(0, 5) } },
     { name: "MaxListenersExceededWarning === 0", pass: logCounts.maxListenersWarnings === 0, detail: { count: logCounts.maxListenersWarnings } },
