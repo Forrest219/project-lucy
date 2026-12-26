@@ -9,7 +9,7 @@
 | 本次优化计划版本 | 待排期 |
 | 优先级 | P1（现场 P0–01 关闭证据按 P0 执行；不入既有核心分母） |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-10 |
-| 状态 | S3｜v0.6.1 路线 A 终稿已由委托人明确确权（最低配置 `2C/4Gi`），2026-12-24 / 2026-12-26 开发授权已获得，实施中。[S3 授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)。0.44.2 r3 源码与本地候选历史 FAIL 保留，增补验收进行中 |
+| 状态 | S5｜v0.6.1 路线 A 功能合同已收口（2026-12-26 腾讯云 2C/4Gi x86_64 干净宿主机 UAT PASS，见 [S5 收口记录](../reviews/2026-12-26-req0289-s5-closure-record.md)；历史 FAIL 保留；≠ 可上线） |
 | 授权边界 | 2026-12-24 / 2026-12-26 委托人明示「授权修正仓库规范最低配置为 2C/4Gi、确认选路线 A、授权修复 spec 套件后进入开发，推进至 S5，授权调用 Claude Code 完成开发与 UAT，CR 与验收确认后 commit 并推送 PR」；仍受[授权登记](../reviews/2026-12-24-req0289-s3-authorization.md)所列红线约束 |
 | 验收 | Spec SC-01–SC-05（完整性可解释、关单证据包、fail-closed 与权限不退化、P0–01 关单覆盖、既有回归与可观测）。复用历史证据，按授权补齐缺口 |
 | 2026-12-24 复核 | [终稿确权与授权记录](../reviews/2026-12-24-req0289-contract-review.md) · [历史时间线](../reviews/2026-12-24-req0289-authorization-history.md) · [验收用例](../qa/uat/suites/reconciliation-closure-pack/cases.md) |
