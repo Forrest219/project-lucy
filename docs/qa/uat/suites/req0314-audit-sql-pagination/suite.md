@@ -6,12 +6,12 @@
 | --- | --- |
 | 套件 ID | `UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION` |
 | 覆盖需求 | `REQ-0314`（`v0.45.0` 同列车非核心跟踪） |
-| 对应 Spec | [REQ-0314 Spec](../../../specs/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md)（`S3｜v1.0`） |
-| 对应 Plan | [REQ-0314 Plan](../../../plans/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md)（`S3｜v1.0`） |
+| 对应 Spec | [REQ-0314 Spec](../../../specs/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md)（`S5｜v1.0`） |
+| 对应 Plan | [REQ-0314 Plan](../../../plans/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md)（`S5｜v1.0`） |
 | 验收面 | `suite-faces.json`：`faces=[webui, api]`、`tier=strict`、`mip exempt`（仅改管理端审计与运维读路径、流式导出及管理前端，不改变 MCP 问询执行算法、权限裁决或响应提交） |
 | 依赖夹具 | [fixtures.md](./fixtures.md) |
 | 用例清单 | [cases.md](./cases.md)（`ASPG-R0`、`ASPG-01`–`ASPG-12`） |
-| 当前状态 | **PASS WITH GAP**（PR1 `72c10c48` [PR1 R3](runs/2026-12-25-req0314-pr1-scale-r3/report.md)：`ASPG-R0`、`ASPG-01`–`ASPG-07` 全 PASS，含 2C/2Gi 100 万行卷、真实前台 Chrome `E1`–`E9` 与 5 分钟 `/api/livez` P99 146.3 ms；PR2 `3396c511` [PR2 R6](runs/2026-12-25-req0314-pr2-scale-r6/report.md)：`ASPG-08`–`ASPG-11` 与真实前台 Chrome `E10`–`E18` 全 PASS，冷 30d map 2.39 s/livez P99 86.4 ms、sources P95 109.2 ms、6 项流式导出与对账/治理/监控全 <200 ms livez P99、0 `confirmed_stall`、0 泄漏临时 ZIP；PR1/PR2 历史复测闭环见 [PR1 R1](runs/2026-12-25-req0314-pr1-scale-day0/report.md) / [PR1 R2](runs/2026-12-25-req0314-pr1-scale-r2/report.md) / [PR2 R1](runs/2026-12-25-req0314-pr2-scale-day0/report.md) / [PR2 R2](runs/2026-12-25-req0314-pr2-scale-r2/report.md) / [PR2 R3](runs/2026-12-25-req0314-pr2-scale-r3/report.md) / [PR2 R4](runs/2026-12-25-req0314-pr2-scale-r4/report.md) / [PR2 R5](runs/2026-12-25-req0314-pr2-scale-r5/report.md)；仅余 `ASPG-12` P2 长尾清理按 `OQ-3` 延后至 PR3） |
+| 当前状态 | **PASS**（PR1 `72c10c48` [PR1 R3](runs/2026-12-25-req0314-pr1-scale-r3/report.md)：`ASPG-R0`、`ASPG-01`–`ASPG-07` 与真实前台 Chrome `E1`–`E9` 全 PASS，5 分钟 `/api/livez` P99 146.3 ms；PR2 `3396c511` [PR2 R6](runs/2026-12-25-req0314-pr2-scale-r6/report.md)：`ASPG-08`–`ASPG-11` 与真实前台 Chrome `E10`–`E18` 全 PASS、0 `confirmed_stall`、0 泄漏临时 ZIP；PR3 `a52e44f9` [PR3 ASPG-12](runs/2026-12-25-req0314-pr3-lean-aspg12/report.md)：`ASPG-12` / `SC-13` / `SC-14` 全 PASS（362/362 回归）；全套件 13 项用例闭口通过，历史复测闭环见 [PR1 R1](runs/2026-12-25-req0314-pr1-scale-day0/report.md) / [PR1 R2](runs/2026-12-25-req0314-pr1-scale-r2/report.md) / [PR2 R1](runs/2026-12-25-req0314-pr2-scale-day0/report.md) / [PR2 R2](runs/2026-12-25-req0314-pr2-scale-r2/report.md) / [PR2 R3](runs/2026-12-25-req0314-pr2-scale-r3/report.md) / [PR2 R4](runs/2026-12-25-req0314-pr2-scale-r4/report.md) / [PR2 R5](runs/2026-12-25-req0314-pr2-scale-r5/report.md)） |
 
 ## 验收目标
 

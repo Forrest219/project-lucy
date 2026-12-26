@@ -4,15 +4,15 @@
 | --- | --- |
 | 文档类型 / 版本 | Spec / v1.0 |
 | 稳定 ID | `REQ-0314` |
-| 阶段 | S3 |
+| 阶段 | S5 |
 | 日期 | 2026-12-25 |
 | 目标版本 | `v0.45.0`（同列车非核心跟踪；不入既有核心分母） |
 | 架构对齐 | 治理面 §3 · 治理面 §4 · 治理面 §5 |
-| 状态 | S3｜v1.0 终稿已确权，开发授权已获得（2026-12-25 委托人裁定 `OQ-1`/`OQ-2`/`OQ-3` 均采纳方案 A 并明示终稿确权与 S3 开发授权，交互评审 Q1–Q6 全部通过；按 PR1→PR2→PR3 分批实施；UAT NOT RUN；≠ 可上线） |
+| 状态 | S5｜v1.0 UAT PASS 已收口（PR1 Wave 1–2 `72c10c48`、PR2 Wave 3 `3396c511`、PR3 Wave 4 `a52e44f9` 全波次完成并通过 `ASPG-R0`/`ASPG-01`–`ASPG-12` 与真实前台 Chrome `E1`–`E18` 验收；≠ 可上线） |
 | 授权边界 | 已完成 S2 终稿确权并取得委托人 S3 开发授权，允许按 PR1（Wave 1–2）→ PR2（Wave 3）→ PR3（Wave 4）修改运行代码并执行隔离 UAT；不改导航 IA；≠ 可上线 |
 | 需求正文 | [REQ-0314 正文](../backlog/entries/REQ-0314-audit-sql-pagination-and-large-window-guardrails.md) |
 | 配对 Plan | [REQ-0314 Plan](../plans/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md) |
-| 测试台套件 | [`UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION`](../qa/uat/suites/req0314-audit-sql-pagination/suite.md)（`NOT RUN`） |
+| 测试台套件 | [`UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION`](../qa/uat/suites/req0314-audit-sql-pagination/suite.md)（`PASS`） |
 | 评审与确权记录 | [R1 交叉审阅](../reviews/2026-12-25-req0314-spec-suite-cross-review.md) · [S2 确权与 S3 授权](../reviews/2026-12-25-req0314-s2-s3-confirmation.md) |
 | 关联基线 | [REQ-0301 Spec](lucy-20261222-req0301-audit-trace-read-off-main-thread-spec.md) · [REQ-0296 Spec](lucy-20261222-req0296-admin-audit-guardrails-and-config-compile-relief-spec.md) · [REQ-0153 Spec](lucy-20261201-admin-audit-turns-first-page-spec.md) · [v0.45.0 范围单](../releases/v0.45.0-scope.md) |
 
@@ -386,7 +386,7 @@ New terms: 无（沿用「访问日志」「问询记录」「调用流水」「
 
 | 版本 | 日期 | 变更摘要 |
 | --- | --- | --- |
-| `v1.0` | `2026-12-25` | 2026-12-25 委托人明示批准 S2 终稿确权并授予 S3 开发授权（[确权记录](../reviews/2026-12-25-req0314-s2-s3-confirmation.md)），交互评审 Q1–Q6 全部签字通过；阶段推进至 `S3`，优先实施 PR1（Wave 1–2）。 |
+| `v1.0` | `2026-12-25` | 2026-12-25 委托人明示批准 S2 终稿确权并授予 S3 开发授权（[确权记录](../reviews/2026-12-25-req0314-s2-s3-confirmation.md)），交互评审 Q1–Q6 全部签字通过；PR1（`72c10c48`）→ PR2（`3396c511`）→ PR3（`a52e44f9`）全波次实施并通过测试台 `ASPG-R0`/`ASPG-01`–`ASPG-12` 与真实前台 Chrome `E1`–`E18` 验收（`PASS`），推进至 `S5` 功能合同收口（≠ 可上线）。 |
 | `v0.3-draft` | `2026-12-25` | 委托人明示采纳 `OQ-1`（A：复用已有列 SQL 下推 + `deliveryState`/`shape` 有界流式批扫）、`OQ-2`（A：小表启动幂等建 + `access_log(call_access_class, ts)` 后台维护 Worker 错峰建）、`OQ-3`（A：PR1→PR2→PR3 分三批合入），开放问题全部关闭；待委托人明示 S2 终稿确权、交互评审签字与 S3 开发授权。 |
 | `v0.2-draft` | `2026-12-25` | 完成 R1 源码级交叉审阅（[审阅报告](../reviews/2026-12-25-req0314-spec-suite-cross-review.md)）并正式落盘：补齐全部治理必填小节（交互合同、元素清单 `E1`–`E18`、交互评审六问、闭口层级、核心流程伪代码、受影响 4 画像、Terminology Compliance、Design System Compliance）；修复 `B-01`–`B-09`（补齐 `Audit.tsx` 翻页携带 `readToken` 与 `turnsQuery.error` 横幅、修正 `OQ-1` 复用既有 `call_access_class` 且不静态物化破坏水印的 `deliveryOutcome`、修正 `Facets` 8 维单 facet 契约、修正 `OQ-2` 移除冗余 `idx_al_ts_id_desc` 与大库建索引防阻塞、修正 ZIP 导出流式临时文件方案与路由名 `/api/admin/audit/export-pack-v2`、修正 `/api/admin/audit/sources` 完整统计与 `/api/eval/monitor/field` `clientFamily()` 折叠、修正路由名 `/admin/usage`）；清除全部破损链接；阶段推进 `S0 → S1`。 |
 | `v0.1-draft` | `2026-12-25` | 初始 Spec 草案。 |

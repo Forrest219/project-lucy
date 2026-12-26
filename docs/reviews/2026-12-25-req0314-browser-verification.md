@@ -29,4 +29,4 @@
 - E17：通过 — 时间窗切换、视图 Tab、Schema 层/问询种类/访问等级/Agent/连接筛选与「对照访问日志」深链控件组完整可用（PR2 R6 报告 `02-access-map-30d.png`）。
 - E18：通过 — 窗口范围、快照覆盖率与 `config/policy` 哈希、计数与截断上限说明等决定信息在默认、30 天与截断态均完整渲染（PR2 R6 报告 `01`/`02`/`02b`/`03`）。
 
-> 本文件仅汇总前台浏览器交互合同验证（`E1`–`E18`）证据，不代表全项发布闭口；PR3（Wave 4 `ASPG-12` P2 长尾清理）尚未合入，`REQ-0314` 保持 `S3`、UAT 套件保持 `PASS WITH GAP`。
+> 本文件汇总前台浏览器交互合同验证（`E1`–`E18`）证据；叠加 PR3（Wave 4 `ASPG-12` P2 长尾清理，无前端变更，见 [PR3 ASPG-12 报告](../qa/uat/suites/req0314-audit-sql-pagination/runs/2026-12-25-req0314-pr3-lean-aspg12/report.md)），`REQ-0314` 全套件 UAT 判定 `PASS` 并推进至 `S5` 功能合同收口（≠ 可上线）。

@@ -6,9 +6,9 @@
 | 稳定 ID | `REQ-0314` |
 | 类型 | `需求` |
 | 优先级 | `P1` |
-| 阶段 | `S3`（2026-12-25 完成 R1 交叉审阅、S2 终稿确权并取得委托人 S3 开发授权，`v1.0`；按 PR1→PR2→PR3 分批实施） |
+| 阶段 | `S5`（2026-12-25 PR1 `72c10c48` + PR2 `3396c511` + PR3 `a52e44f9` 全波次完成并通过 `ASPG-R0`/`ASPG-01`–`ASPG-12` 与 `E1`–`E18` 验收，UAT PASS 已收口，`v1.0`；≠ 可上线） |
 | 目标版本 | `v0.45.0` |
-| 授权边界 | 已获委托人 S2 终稿确权与 S3 开发授权，进入 PR1（Wave 1–2）开发与隔离 UAT；≠ 可上线 |
+| 授权边界 | 已完成 PR1–PR3 全波次开发与测试台全套件 UAT `PASS` 闭口；≠ 可上线 |
 
 ## 来源与背景
 
@@ -33,8 +33,8 @@
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
 - 目标版本范围：[v0.45.0 发版范围单](../../releases/v0.45.0-scope.md)
-- 规格说明：[lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md](../../specs/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md)（`v1.0`，`S3`）
-- 实施计划：[lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md](../../plans/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md)（`v1.0`，`S3`）
-- 评审与确权：[R1 交叉审阅](../../reviews/2026-12-25-req0314-spec-suite-cross-review.md) · [S2 确权与 S3 授权](../../reviews/2026-12-25-req0314-s2-s3-confirmation.md)
-- 测试台套件：[`UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION`](../../qa/uat/suites/req0314-audit-sql-pagination/suite.md)（`NOT RUN`）
+- 规格说明：[lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md](../../specs/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-spec.md)（`v1.0`，`S5`）
+- 实施计划：[lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md](../../plans/lucy-20261225-req0314-audit-sql-pagination-and-large-window-guardrails-plan.md)（`v1.0`，`S5`）
+- 评审与确权：[R1 交叉审阅](../../reviews/2026-12-25-req0314-spec-suite-cross-review.md) · [S2 确权与 S3 授权](../../reviews/2026-12-25-req0314-s2-s3-confirmation.md) · [浏览器验证](../../reviews/2026-12-25-req0314-browser-verification.md)
+- 测试台套件：[`UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION`](../../qa/uat/suites/req0314-audit-sql-pagination/suite.md)（`PASS`）
 - 前序基线：[REQ-0301](REQ-0301-audit-trace-read-off-main-thread.md) · [REQ-0296](REQ-0296-admin-audit-guardrails-and-config-compile-relief.md) · [REQ-0153](REQ-0153-admin-audit-turns-first-page.md)
