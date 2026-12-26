@@ -299,6 +299,48 @@ describe("R2 computeFinalRowsForTable — union keeps the DNF shape", () => {
 });
 
 describe("R2 previewRowPolicyDraft — the in-memory candidate", () => {
+  it("keeps policy_compile maxSliceMs under 50ms for a scoped role preview", async () => {
+    projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+    process.env.LUCY_CONTENT_ROOT = ".";
+    const { previewRowPolicyDraft, readLastCompileSliceMaxMs } = await loadPreview();
+    let maxDelayMs = 0;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      maxDelayMs = Math.max(maxDelayMs, now - last - 10);
+      last = now;
+    }, 10);
+    try {
+      const outcome = await previewRowPolicyDraft({
+        roleId: "east_role",
+        role: {
+          permission_model_version: 2,
+          allow: {
+            connections: ["warehouse"],
+            tableSelectors: [
+              {
+                connection: "warehouse",
+                schema: "fin",
+                names: ["fin_ledger"],
+                row_access: "scoped",
+                row_policy: { predicates: [{ field: "region", op: "eq", value: "East" }] }
+              }
+            ],
+            tools: ["lucy_query"]
+          }
+        },
+        tables: [TABLE]
+      });
+      expect(outcome.ok).toBe(true);
+    } finally {
+      clearInterval(timer);
+    }
+    expect(readLastCompileSliceMaxMs()).toBeGreaterThan(0);
+    expect(readLastCompileSliceMaxMs()).toBeLessThan(50);
+    expect(maxDelayMs).toBeLessThan(50);
+  });
+
   it("previews the union across Roles and the AND result of an Agent with personal row limits", async () => {
     projectRoot = await makeProject(TWO_RESTRICTED_ROLES);
     process.env.KTX_PROJECT_ROOT = projectRoot;

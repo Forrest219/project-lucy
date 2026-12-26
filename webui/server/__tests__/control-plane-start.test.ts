@@ -14,7 +14,8 @@ vi.mock("../proxy/mcp-proxy.js", () => ({
   buildProxy: () => {
     throw new Error("REQ-0171 T05b: control-plane-only start must never build a Proxy instance");
   },
-  getDataQaInstructionsStatus: () => ({ source: "default", length: 0, lastError: null, loadedAt: null })
+  getDataQaInstructionsStatus: () => ({ source: "default", length: 0, lastError: null, loadedAt: null }),
+  loadDataQaInstructions: async () => undefined
 }));
 
 const ENV_KEYS = [

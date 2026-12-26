@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from "fastify";
 import { parse, parseDocument } from "yaml";
-import { buildProxy, getDataQaInstructionsStatus } from "./proxy/mcp-proxy.js";
+import { buildProxy, getDataQaInstructionsStatus, loadDataQaInstructions } from "./proxy/mcp-proxy.js";
 import { setWebUiListeningForPolicy } from "./proxy/policy-warmup.js";
 import { serveStaticAsset } from "./static-assets";
 import { addTiming, registerEntryPerformanceTiming, withRequestTiming } from "./entry-performance-timing";
@@ -252,7 +252,14 @@ import {
 } from "./admin/mcp-runtime.js";
 import { markExecutionRuntimePending } from "./admin/mcp-runtime-reload.js";
 import { readKtxYamlDigest, snapshotExecutionRuntimeObservations } from "./mcp-runtime-state.js";
-import { collectDiagnosticIo, type DiagnosticStepHold } from "./runtime/diagnostic-collector.js";
+import {
+  collectDiagnosticIo,
+  diagnosticCollectCooldownRemainingMs,
+  noteDiagnosticCollectorSkip,
+  readDiagnosticCollectorGate,
+  type DiagnosticStepHold
+} from "./runtime/diagnostic-collector.js";
+import { getMcpGet404Total } from "./proxy/mcp-get-404-counter.js";
 import {
   createOpsStepId,
   getOpsStepJournal,
@@ -1001,6 +1008,9 @@ async function collectDependencyDiagnostics(
     },
     execution: io.execution,
     dataQaInstructions: getDataQaInstructionsStatus(),
+    mcpGet404Total: getMcpGet404Total(),
+    mcp_get_404_total: getMcpGet404Total(),
+    diagnosticCollector: readDiagnosticCollectorGate(),
     ...(contentLayout ? { contentLayout } : {})
   };
 }
@@ -1051,7 +1061,10 @@ function unknownDiagnosticData(processIdentity: {
       healthy: policyHealthy
     },
     execution,
-    dataQaInstructions: getDataQaInstructionsStatus()
+    dataQaInstructions: getDataQaInstructionsStatus(),
+    mcpGet404Total: getMcpGet404Total(),
+    mcp_get_404_total: getMcpGet404Total(),
+    diagnosticCollector: readDiagnosticCollectorGate()
   };
 }
 
@@ -1273,6 +1286,8 @@ export function buildServer(options: {
     deferTick: () =>
       (Boolean(options.splitReadOnlyTest) && backgroundSlotBusy()) ||
       reconciliationReservedBytes() > 0,
+    cooldownActive: () => diagnosticCollectCooldownRemainingMs() > 0,
+    onSkip: () => noteDiagnosticCollectorSkip(),
     async collect(signal, uatTrigger) {
       if (await options.controlAdmissionPaused?.()) throw new WorkloadCapacityBusyError();
       // Hold the shared slot while the collector child runs. The slot is the
@@ -1300,6 +1315,10 @@ export function buildServer(options: {
   let stopHealthObservability: () => void = () => undefined;
   app.addHook("onReady", async () => {
     stopHealthObservability = startHealthObservabilityRefresh();
+    // SC-06 startup self-check: publish loader status before the first initialize.
+    void loadDataQaInstructions().catch((error) => {
+      app.log.warn({ err: error }, "[lucy-proxy] data-qa-instructions startup load failed");
+    });
   });
   // REQ-0314 PR2 ASPG-10: async best-effort startup sweep of orphaned
   // `lucy-audit-export-*.zip` temp files older than 1h (e.g. left by a killed
@@ -4882,7 +4901,11 @@ export function buildServer(options: {
       return { opId };
     },
     setBackgroundEnabled: (enabled) => diagnosticSnapshot.setBackgroundEnabledForUat(enabled),
-    waitForIdle: () => diagnosticSnapshot.waitUntilIdle()
+    waitForIdle: () => diagnosticSnapshot.waitUntilIdle(),
+    readDiagnosticState: () => ({
+      ...readDiagnosticCollectorGate(),
+      backgroundEnabled: diagnosticSnapshot.isBackgroundEnabled()
+    })
   });
   registerGovernanceObservabilityRoutes(app);
   registerUiUsageRoutes(app);

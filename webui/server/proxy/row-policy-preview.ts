@@ -38,6 +38,9 @@ import {
   buildAgentMeta,
   buildAdminPermissionContext,
   compileRoleForPreview,
+  readLastCompileSliceMaxMs,
+  roleCompileDefinitionKey,
+  roleIdSensitiveRole,
   computePolicyVersion,
   createPreviewRoleCompileMemo,
   resolvePreviewAgentFinalRows,
@@ -1255,15 +1258,39 @@ export async function compileCandidateRoles(
     }
     return compiledRoles;
   }
+  // Within one preview phase, Roles with byte-identical definitions (only the
+  // map key differs) compile to identical sourceRefs. The UAT-style bulk
+  // fixture creates hundreds of such row policies; dropping those duplicate
+  // compiles removes the O(roles) preview/verification cost without sharing
+  // anything across phases. Role-id-sensitive shapes (catalog_bound, wildcard
+  // connections, legacy tables, template references) keep per-role compiles.
+  const definitionCompileCache = new Map<string, CapabilitySourceRef[]>();
+  let tick = 0;
   for (const id of roleIds) {
     throwIfPreviewAborted(aborted);
-    const synthesized = synthesizeAllGrantSourceRefs(
-      candidate.roles?.[id] as { allow?: { source_scope?: string; tables?: unknown; tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: unknown; prefix?: string }> } } | undefined,
-      sourceMapIndex
-    );
+    tick += 1;
+    if (tick > 1 && (tick - 1) % 16 === 0) await yieldToEventLoop();
+    const role = candidate.roles?.[id] as {
+      allow?: {
+        source_scope?: string;
+        connections?: unknown;
+        tables?: unknown;
+        tableSelectors?: Array<{ connection?: string; schema?: string; names?: string[]; row_access?: string; row_policy?: { template?: unknown } | unknown; prefix?: string }>;
+      };
+    } | undefined;
+    const synthesized = synthesizeAllGrantSourceRefs(role, sourceMapIndex);
     if (synthesized) {
       compiledRoles.set(id, { sourceRefs: synthesized });
       continue;
+    }
+    let definitionKey: string | undefined;
+    if (role?.allow && !roleIdSensitiveRole(role)) {
+      definitionKey = roleCompileDefinitionKey(role as Record<string, unknown>);
+      const cached = definitionCompileCache.get(definitionKey);
+      if (cached) {
+        compiledRoles.set(id, { sourceRefs: cached });
+        continue;
+      }
     }
     const { compiled, sourceRefs } = await compileRoleForPreview(id, context, roleCompileMemo, candidate, catalogPhase);
     if (!compiled.ok) {
@@ -1283,6 +1310,7 @@ export async function compileCandidateRoles(
       continue;
     }
     compiledRoles.set(id, { sourceRefs });
+    if (definitionKey) definitionCompileCache.set(definitionKey, sourceRefs ?? []);
   }
   return compiledRoles;
 }
@@ -2001,6 +2029,8 @@ function unmatchedDisplayOutcome(table: RequestedTableIdentity): RowPolicyPrevie
  *
  * The confirmation is signed ONLY when every affected table succeeded.
  */
+export { readLastCompileSliceMaxMs };
+
 export async function previewRowPolicyDraft(
   request: RowPolicyPreviewRequest
 ): Promise<RowPolicyPreviewOutcome> {

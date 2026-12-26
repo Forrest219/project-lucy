@@ -36,8 +36,7 @@ import {
   readKtxYamlDigest,
   recordExecutionRuntimeObservation
 } from "../mcp-runtime-state.js";
-import { acknowledgeOpsEvidenceReload } from "../ops-evidence/readiness.js";
-import { readProject, resolveProjectRoot } from "../project.js";
+import { readProject, resolveProjectRoot } from "../project-read.js";
 import { getProcessLifecyclePhase } from "../runtime/process-drain.js";
 import {
   acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs,
@@ -986,6 +985,9 @@ async function runReload(
       // 写戳失败仅记告警，不阻断重载成功。
       if (receipt.actualDigest) {
         try {
+          // Loaded lazily so diagnostic readers (readReloadState) do not pull
+          // the ops-evidence / project write graph into short-lived workers.
+          const { acknowledgeOpsEvidenceReload } = await import("../ops-evidence/readiness.js");
           await acknowledgeOpsEvidenceReload(projectRoot, receipt.actualDigest);
         } catch (error) {
           console.warn(

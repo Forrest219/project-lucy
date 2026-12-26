@@ -155,8 +155,8 @@ describe("Spec 189 §5.1 — TypeScript ↔ SQLite parity", () => {
   function classifyInSqlite(rows: Array<{ tool: string; eval_mark: number | null; args_summary: string | null }>) {
     const db = new Database(":memory:");
     try {
-      db.exec("CREATE TABLE access_log (id INTEGER PRIMARY KEY, tool TEXT, eval_mark INTEGER, args_summary TEXT)");
-      const insert = db.prepare("INSERT INTO access_log (tool, eval_mark, args_summary) VALUES (?, ?, ?)");
+      db.exec("CREATE TABLE access_log (id INTEGER PRIMARY KEY, tool TEXT, eval_mark INTEGER, args_summary TEXT, outcome TEXT, ingress_kind TEXT, error_detail TEXT)");
+      const insert = db.prepare("INSERT INTO access_log (tool, eval_mark, args_summary, outcome) VALUES (?, ?, ?, 'ok')");
       for (const r of rows) insert.run(r.tool, r.eval_mark, r.args_summary);
       const usage = db
         .prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${defaultUsageConditionSql().sql}`)
@@ -248,8 +248,8 @@ describe("Spec 189 §5.1 — no compat row limit on usage aggregation", () => {
   it("aggregates more than 5000 window rows without truncation", () => {
     const db = new Database(":memory:");
     try {
-      db.exec("CREATE TABLE access_log (id INTEGER PRIMARY KEY, tool TEXT, eval_mark INTEGER, args_summary TEXT)");
-      const insert = db.prepare("INSERT INTO access_log (tool, eval_mark, args_summary) VALUES (?, ?, ?)");
+      db.exec("CREATE TABLE access_log (id INTEGER PRIMARY KEY, tool TEXT, eval_mark INTEGER, args_summary TEXT, outcome TEXT, ingress_kind TEXT, error_detail TEXT)");
+      const insert = db.prepare("INSERT INTO access_log (tool, eval_mark, args_summary, outcome) VALUES (?, ?, ?, 'ok')");
       const total = 5200;
       const seed = db.transaction(() => {
         for (let i = 0; i < total; i += 1) {
@@ -266,6 +266,28 @@ describe("Spec 189 §5.1 — no compat row limit on usage aggregation", () => {
       expect(usage.n).toBe(total / 2);
       expect(protocol.n).toBe(total / 2);
       expect(usage.n + protocol.n).toBe(total);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("excludes unauthenticated GET /mcp 404 probes from default usage", () => {
+    expect(classifyUsage({
+      tool: "GET",
+      ingressKind: "stream",
+      outcome: "error",
+      errorDetail: "upstream_status=404"
+    })).toBe("protocol");
+    const db = new Database(":memory:");
+    try {
+      db.exec("CREATE TABLE access_log (id INTEGER PRIMARY KEY, tool TEXT, eval_mark INTEGER, args_summary TEXT, outcome TEXT, ingress_kind TEXT, error_detail TEXT)");
+      const insert = db.prepare("INSERT INTO access_log (tool, eval_mark, args_summary, outcome, ingress_kind, error_detail) VALUES (?, 0, NULL, ?, ?, ?)");
+      for (let i = 0; i < 20; i += 1) insert.run("GET", "error", "stream", "upstream_status=404");
+      for (let i = 0; i < 10; i += 1) insert.run("lucy_query", "ok", "tools_call", null);
+      const usage = db.prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${defaultUsageConditionSql().sql}`).get() as { n: number };
+      const protocol = db.prepare(`SELECT COUNT(*) AS n FROM access_log WHERE ${protocolConditionSql().sql}`).get() as { n: number };
+      expect(usage.n).toBe(10);
+      expect(protocol.n).toBe(20);
     } finally {
       db.close();
     }

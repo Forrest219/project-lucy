@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"vite\" \"tsx watch server/index.ts\"",
-    "build": "vite build && tsx scripts/precompress-assets.mts",
+    "build": "vite build && tsx scripts/precompress-assets.mts && node scripts/build-diagnostic-worker.mjs",
     "start": "tsx server/index.ts",
     "pretest": "npm run lint:terminology && npm run lint:ia-boundary && npm run lint:url-driven-input && npm run lint:copy-surfaces && npm run lint:button-feedback && npm run lint:design-system",
     "test": "vitest run --maxWorkers=1",

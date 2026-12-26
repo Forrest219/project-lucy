@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { parentPort } from "node:worker_threads";
-import { parse, parseDocument } from "yaml";
+import { parse, parseDocument, stringify } from "yaml";
 
 const OVERLAY_ONLY_KEYS = ["grain", "measures", "segments"];
 
@@ -123,14 +124,39 @@ function handleParseManifest(text) {
   return { status: "ok", overlayKey, tableNames, tableEntries };
 }
 
+function splitJsonLedgerEntries(text) {
+  const value = JSON.parse(text);
+  const ledger = value && typeof value === "object" ? value.ledger : null;
+  const entries = ledger && typeof ledger === "object" && Array.isArray(ledger.entries) ? ledger.entries : [];
+  return {
+    ok: true,
+    window: value && typeof value === "object" ? value.window ?? null : null,
+    checkpoint: value && typeof value === "object" ? value.checkpoint ?? null : null,
+    verifiedPlan: value && typeof value === "object" ? value.verifiedPlan ?? null : null,
+    ledger: {
+      latestSeq: ledger && typeof ledger === "object" ? ledger.latestSeq : undefined,
+      latestHash: ledger && typeof ledger === "object" ? ledger.latestHash : undefined,
+      cutoverFrozen: ledger && typeof ledger === "object" ? ledger.cutoverFrozen : undefined,
+      seenOperations: ledger && typeof ledger === "object" ? ledger.seenOperations : undefined
+    },
+    entryJson: entries.map((entry) => JSON.stringify(entry))
+  };
+}
+
 parentPort?.on("message", (task) => {
-  const { id, op, text, json, compiledMaxBytes } = task;
+  const { id, op, text, json, compiledMaxBytes, value } = task;
   try {
     const result = op === "parseManifest"
       ? handleParseManifest(text)
       : op === "parseJson"
         ? { ok: true, value: JSON.parse(text) }
-        : handleParse(text, Boolean(json), Number(compiledMaxBytes) || 0);
+        : op === "parseJsonSplitEntries"
+          ? splitJsonLedgerEntries(text)
+        : op === "readJsonSplitEntries"
+          ? splitJsonLedgerEntries(readFileSync(text, "utf8"))
+        : op === "stringify"
+          ? { ok: true, value: stringify(value, { lineWidth: 0, aliasDuplicateObjects: false }) }
+          : handleParse(text, Boolean(json), Number(compiledMaxBytes) || 0);
     parentPort.postMessage({ id, ok: true, result });
   } catch (error) {
     parentPort.postMessage({ id, ok: false, error: serializeError(error) });

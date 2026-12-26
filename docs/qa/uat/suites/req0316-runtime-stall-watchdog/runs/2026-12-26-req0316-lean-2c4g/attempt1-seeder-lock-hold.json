@@ -1,0 +1,1055 @@
+{
+  "suite": "REQ-0316-SOAK-2C4G",
+  "startedAt": "2026-12-26T14:59:19.158Z",
+  "web": "http://127.0.0.1:55323",
+  "container": "lucy-uat-req0316-s42-lucy-1",
+  "soakMs": 900000,
+  "mcpWorkers": 50,
+  "seedIntervalMs": 30000,
+  "compileIntervalMs": 90000,
+  "hostLoadInitial": {
+    "load1": 2.01,
+    "load5": 3.18,
+    "load15": 3.05,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-26T14:59:19.420Z"
+  },
+  "errors": [],
+  "finishedAt": "2026-12-26T15:14:40.163Z",
+  "elapsedMs": 921005,
+  "hostLoadFinal": {
+    "load1": 2.22,
+    "load5": 2.2,
+    "load15": 2.44,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-26T15:14:40.237Z"
+  },
+  "prePolicyVersion": "c2149d71465a452fac50029eab4798b41f084ceb07a437ef59f5832a8c207cd3",
+  "initialCompile": {
+    "status": 200,
+    "ms": 1482.1,
+    "ok": true
+  },
+  "backup": {
+    "sha256": "a11054f8685920b63421618ca22ac14abd38e95c75c3dd35f6c4baad252bcce7",
+    "bytes": 16535
+  },
+  "batch": {
+    "rolesAdded": 500,
+    "bytes": 279660,
+    "sha256": "4003624c384a620bbc4f574b66ff2ee6515b1f514b8ad42507084ac08e420c6a"
+  },
+  "liveness": {
+    "samples": 4312,
+    "ok200": 4264,
+    "non200": 48,
+    "statuses": {
+      "0": 48,
+      "200": 4264
+    },
+    "p50Ms": 3,
+    "p95Ms": 20,
+    "p99Ms": 31,
+    "maxMs": 2812,
+    "probeExit": 0,
+    "probeStderr": "",
+    "slowSamples": [
+      {
+        "at": 1798297161259,
+        "ms": 3003,
+        "status": 0
+      },
+      {
+        "at": 1798297164462,
+        "ms": 2999,
+        "status": 0
+      },
+      {
+        "at": 1798297167662,
+        "ms": 3004,
+        "status": 0
+      },
+      {
+        "at": 1798297170869,
+        "ms": 2163,
+        "status": 0
+      },
+      {
+        "at": 1798297186205,
+        "ms": 74,
+        "status": 200
+      },
+      {
+        "at": 1798297186569,
+        "ms": 113,
+        "status": 200
+      },
+      {
+        "at": 1798297187595,
+        "ms": 190,
+        "status": 200
+      },
+      {
+        "at": 1798297187986,
+        "ms": 83,
+        "status": 200
+      },
+      {
+        "at": 1798297188475,
+        "ms": 306,
+        "status": 200
+      },
+      {
+        "at": 1798297188982,
+        "ms": 117,
+        "status": 200
+      },
+      {
+        "at": 1798297189300,
+        "ms": 194,
+        "status": 200
+      },
+      {
+        "at": 1798297189769,
+        "ms": 407,
+        "status": 200
+      },
+      {
+        "at": 1798297190377,
+        "ms": 311,
+        "status": 200
+      },
+      {
+        "at": 1798297190893,
+        "ms": 293,
+        "status": 200
+      },
+      {
+        "at": 1798297191387,
+        "ms": 2812,
+        "status": 200
+      },
+      {
+        "at": 1798297194633,
+        "ms": 73,
+        "status": 200
+      },
+      {
+        "at": 1798297197289,
+        "ms": 194,
+        "status": 200
+      },
+      {
+        "at": 1798297197887,
+        "ms": 96,
+        "status": 200
+      },
+      {
+        "at": 1798297205574,
+        "ms": 96,
+        "status": 200
+      },
+      {
+        "at": 1798297206307,
+        "ms": 62,
+        "status": 200
+      },
+      {
+        "at": 1798297213590,
+        "ms": 80,
+        "status": 200
+      },
+      {
+        "at": 1798297221982,
+        "ms": 88,
+        "status": 200
+      },
+      {
+        "at": 1798297224409,
+        "ms": 61,
+        "status": 200
+      },
+      {
+        "at": 1798297522605,
+        "ms": 72,
+        "status": 200
+      },
+      {
+        "at": 1798297621139,
+        "ms": 89,
+        "status": 200
+      },
+      {
+        "at": 1798297712839,
+        "ms": 77,
+        "status": 200
+      },
+      {
+        "at": 1798297988199,
+        "ms": 92,
+        "status": 200
+      }
+    ]
+  },
+  "mcp": {
+    "total": 11225,
+    "ok": 10928,
+    "non200": 297,
+    "jsonRpcOrToolErrors": 0,
+    "reloadRefusals": 0,
+    "unexpectedErrors": 297,
+    "okRatePct": 97.35,
+    "statuses": {
+      "0": 295,
+      "200": 10928,
+      "503": 2
+    },
+    "errorCodes": [
+      -32000,
+      "SERVICE_DRAINING",
+      "fetch_failed"
+    ],
+    "byKind": {
+      "lucy_query": {
+        "n": 1125,
+        "ok": 1095,
+        "non200": 30,
+        "error": 0,
+        "maxMs": 11646.1
+      },
+      "wiki_search": {
+        "n": 6725,
+        "ok": 6548,
+        "non200": 177,
+        "error": 0,
+        "maxMs": 10225.7
+      },
+      "lucy_catalog": {
+        "n": 3375,
+        "ok": 3285,
+        "non200": 90,
+        "error": 0,
+        "maxMs": 11428.1
+      }
+    },
+    "firstSampleFailures": [
+      {
+        "atMs": 1798297171302,
+        "worker": 0,
+        "kind": "lucy_query",
+        "status": 503,
+        "ms": 10078.6,
+        "ok": false,
+        "errorCode": -32000
+      },
+      {
+        "atMs": 1798297171307,
+        "worker": 1,
+        "kind": "lucy_query",
+        "status": 503,
+        "ms": 9999.6,
+        "ok": false,
+        "errorCode": "SERVICE_DRAINING"
+      },
+      {
+        "atMs": 1798297173032,
+        "worker": 2,
+        "kind": "lucy_query",
+        "status": 0,
+        "ms": 11646.1,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173037,
+        "worker": 0,
+        "kind": "lucy_query",
+        "status": 0,
+        "ms": 1735.2,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173038,
+        "worker": 49,
+        "kind": "wiki_search",
+        "status": 0,
+        "ms": 7892.9,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173039,
+        "worker": 48,
+        "kind": "wiki_search",
+        "status": 0,
+        "ms": 7970.9,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173039,
+        "worker": 47,
+        "kind": "wiki_search",
+        "status": 0,
+        "ms": 8053.4,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173040,
+        "worker": 46,
+        "kind": "wiki_search",
+        "status": 0,
+        "ms": 8133.7,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173041,
+        "worker": 45,
+        "kind": "wiki_search",
+        "status": 0,
+        "ms": 8214.8,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      },
+      {
+        "atMs": 1798297173041,
+        "worker": 44,
+        "kind": "wiki_search",
+        "status": 0,
+        "ms": 8295.9,
+        "ok": false,
+        "errorCode": "fetch_failed"
+      }
+    ]
+  },
+  "health": {
+    "samples": 444,
+    "non200": 7,
+    "maxEventLoopP99Ms": 2441.085,
+    "maxEventLoopMaxMs": 5079.302
+  },
+  "logs": {
+    "maxListenersWarnings": 0,
+    "confirmedStall": 2,
+    "budgetDeniedHold": 0,
+    "recoveredDuringCooldown": 0,
+    "watchdogTerm": 1,
+    "watchdogKill": 1,
+    "startFailed": 0,
+    "circuitOpenExit": 0
+  },
+  "seedRecords": [
+    {
+      "round": 1,
+      "seededAt": 1798297161220,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 2,
+      "seededAt": 1798297191221,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 3,
+      "seededAt": 1798297221221,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 4,
+      "seededAt": 1798297251221,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 5,
+      "seededAt": 1798297281221,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 6,
+      "seededAt": 1798297311222,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 7,
+      "seededAt": 1798297341223,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 8,
+      "seededAt": 1798297371225,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 9,
+      "seededAt": 1798297401225,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 10,
+      "seededAt": 1798297431225,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 11,
+      "seededAt": 1798297461226,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 12,
+      "seededAt": 1798297491226,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 13,
+      "seededAt": 1798297521226,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 14,
+      "seededAt": 1798297551227,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 15,
+      "seededAt": 1798297581227,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 16,
+      "seededAt": 1798297611227,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 17,
+      "seededAt": 1798297641228,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 18,
+      "seededAt": 1798297671228,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 19,
+      "seededAt": 1798297701229,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 20,
+      "seededAt": 1798297731230,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 21,
+      "seededAt": 1798297761231,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 22,
+      "seededAt": 1798297791231,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 23,
+      "seededAt": 1798297821231,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 24,
+      "seededAt": 1798297851231,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 25,
+      "seededAt": 1798297881231,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 26,
+      "seededAt": 1798297911231,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 27,
+      "seededAt": 1798297941232,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 28,
+      "seededAt": 1798297971232,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 29,
+      "seededAt": 1798298001232,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 30,
+      "seededAt": 1798298031233,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    }
+  ],
+  "traceStream": null,
+  "compileRecords": [
+    {
+      "cycle": 1,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798297251307,
+      "finishedAt": 1798297254345,
+      "status": 200,
+      "ms": 3038.5,
+      "ok": true
+    },
+    {
+      "cycle": 2,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798297344426,
+      "finishedAt": 1798297346043,
+      "status": 200,
+      "ms": 1616.6,
+      "ok": true
+    },
+    {
+      "cycle": 3,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798297436114,
+      "finishedAt": 1798297437820,
+      "status": 200,
+      "ms": 1705.8,
+      "ok": true
+    },
+    {
+      "cycle": 4,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798297527895,
+      "finishedAt": 1798297529462,
+      "status": 200,
+      "ms": 1567.5,
+      "ok": true
+    },
+    {
+      "cycle": 5,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798297619530,
+      "finishedAt": 1798297621256,
+      "status": 200,
+      "ms": 1725.8,
+      "ok": true
+    },
+    {
+      "cycle": 6,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798297711332,
+      "finishedAt": 1798297712949,
+      "status": 200,
+      "ms": 1617.7,
+      "ok": true
+    },
+    {
+      "cycle": 7,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798297803028,
+      "finishedAt": 1798297804690,
+      "status": 200,
+      "ms": 1661.5,
+      "ok": true
+    },
+    {
+      "cycle": 8,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798297894779,
+      "finishedAt": 1798297896618,
+      "status": 200,
+      "ms": 1838.7,
+      "ok": true
+    },
+    {
+      "cycle": 9,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798297986700,
+      "finishedAt": 1798297988330,
+      "status": 200,
+      "ms": 1629.4,
+      "ok": true
+    }
+  ],
+  "continuity": {
+    "pass": false,
+    "verdict": "FAIL",
+    "violations": [
+      {
+        "rule": "process_run_id_changed",
+        "detail": "进程在测试窗口内发生重启：processRunId 691f3c21-6f64-44ec-8906-357467ee141a -> 1da63a74-492c-47b3-bc65-cfc77d7a44e8"
+      },
+      {
+        "rule": "unclean_exit_detected",
+        "detail": "测试窗口内检测到 1 次 unclean_exit_detected；runtime-summary 报告窗口内存在 lastUncleanExit（detectedAt=2026-12-26T14:59:45.028Z >= since=1798297159643）"
+      }
+    ],
+    "detail": {
+      "processRunIdBefore": "691f3c21-6f64-44ec-8906-357467ee141a",
+      "processRunIdAfter": "1da63a74-492c-47b3-bc65-cfc77d7a44e8",
+      "uncleanExitCount": 1,
+      "lastUncleanExit": {
+        "detectedAt": "2026-12-26T14:59:45.028Z",
+        "prevRunId": "691f3c21-6f64-44ec-8906-357467ee141a",
+        "lastHeartbeatAt": "2026-12-26T14:59:16.359Z",
+        "lastRssMb": 329.1,
+        "cgroupMemoryLimitMb": 4096,
+        "memoryUtilizationRatio": 0.08,
+        "lastEventLoopMaxMs": 148.9,
+        "inFlightCount": 0,
+        "topInFlightRoute": null,
+        "topInFlightElapsedMs": null
+      },
+      "effectiveSinceMs": 1798297159643
+    }
+  },
+  "sentinel": {
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "verdict": "FAIL",
+    "continuityVerified": false,
+    "metrics": {
+      "httpErrors": 1,
+      "loginFailures": 1,
+      "restartSignals": 1,
+      "uncleanExitSignals": 1,
+      "continuityUnverifiedTicks": 4,
+      "observedProcessRunIds": [
+        "1da63a74-492c-47b3-bc65-cfc77d7a44e8"
+      ],
+      "selfHealTriggers": 0,
+      "degradedTicks": 28,
+      "maxObservedP99Ms": 2441.085,
+      "maxObservedEventLoopMs": 5079.302,
+      "maxConsecutiveP99Breach": 3
+    },
+    "violations": [
+      {
+        "rule": "login_availability",
+        "ts": "2026-12-26T14:59:21.252Z",
+        "detail": "status=0 error=The operation was aborted due to timeout"
+      },
+      {
+        "rule": "continuity_unverified",
+        "ts": "2026-12-26T14:59:21.252Z",
+        "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+      },
+      {
+        "rule": "http_availability",
+        "ts": "2026-12-26T14:59:44.281Z",
+        "detail": "livez=200 readyz=503(warming_up) health=200"
+      },
+      {
+        "rule": "continuity_unverified",
+        "ts": "2026-12-26T14:59:44.281Z",
+        "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+      },
+      {
+        "rule": "unexpected_restart",
+        "ts": "2026-12-26T14:59:44.281Z",
+        "detail": "uptimeS 回退：42s -> 11s"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T14:59:44.281Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "continuity_unverified",
+        "ts": "2026-12-26T14:59:59.302Z",
+        "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T14:59:59.302Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "continuity_unverified",
+        "ts": "2026-12-26T15:00:14.377Z",
+        "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+      },
+      {
+        "rule": "event_loop_p99",
+        "ts": "2026-12-26T15:00:14.377Z",
+        "detail": "连续 3 轮 p99 > 250ms（当前 272.368ms）"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T15:00:14.377Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "unclean_exit_detected",
+        "ts": "2026-12-26T15:00:29.406Z",
+        "detail": "测试窗口内存在 1 次 unclean_exit_detected"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T15:00:29.406Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T15:00:45.400Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T15:01:00.416Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T15:01:15.555Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      },
+      {
+        "rule": "event_loop_max",
+        "ts": "2026-12-26T15:01:30.580Z",
+        "detail": "单次 max=5079.302ms > 1000ms"
+      }
+    ]
+  },
+  "cleanup": {
+    "restored": {
+      "sha256": "a11054f8685920b63421618ca22ac14abd38e95c75c3dd35f6c4baad252bcce7",
+      "bytes": 16535,
+      "hasUat0316": false
+    },
+    "shaMatchesBackup": true,
+    "commitStatus": 200,
+    "residualRoles": 0,
+    "residualUsers": [],
+    "postPolicyVersion": "107ce9f6d12790f007cfa8fe964eb108573e5ee3cb1bd8f857da4ba69eaed937",
+    "policyVersionRestored": false,
+    "leftoverTraceRows": 0
+  },
+  "checks": [
+    {
+      "name": "soak wall-clock >= configured",
+      "pass": true,
+      "detail": {
+        "elapsedMs": 921005,
+        "soakMs": 900000
+      }
+    },
+    {
+      "name": "liveness-progress 100% 200",
+      "pass": false,
+      "detail": {
+        "statuses": {
+          "0": 48,
+          "200": 4264
+        },
+        "samples": 4312
+      }
+    },
+    {
+      "name": "liveness-progress P99 < 150ms",
+      "pass": true,
+      "detail": {
+        "p99Ms": 31
+      }
+    },
+    {
+      "name": "MCP calls: no unexpected errors (reload refusals tracked separately)",
+      "pass": false,
+      "detail": {
+        "total": 11225,
+        "ok": 10928,
+        "okRatePct": 97.35,
+        "reloadRefusals": 0,
+        "unexpectedErrors": 297,
+        "errorCodes": [
+          -32000,
+          "SERVICE_DRAINING",
+          "fetch_failed"
+        ]
+      }
+    },
+    {
+      "name": "trace purge load seeded",
+      "pass": true,
+      "detail": {
+        "rounds": 30,
+        "records": [
+          {
+            "round": 1,
+            "seededAt": 1798297161220,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 2,
+            "seededAt": 1798297191221,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 3,
+            "seededAt": 1798297221221,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "policy compile loops OK",
+      "pass": true,
+      "detail": {
+        "cycles": 9,
+        "failures": []
+      }
+    },
+    {
+      "name": "MaxListenersExceededWarning === 0",
+      "pass": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "watchdog budget-denied kills === 0",
+      "pass": false,
+      "detail": {
+        "maxListenersWarnings": 0,
+        "confirmedStall": 2,
+        "budgetDeniedHold": 0,
+        "recoveredDuringCooldown": 0,
+        "watchdogTerm": 1,
+        "watchdogKill": 1,
+        "startFailed": 0,
+        "circuitOpenExit": 0
+      }
+    },
+    {
+      "name": "process continuity",
+      "pass": false,
+      "detail": {
+        "pass": false,
+        "verdict": "FAIL",
+        "violations": [
+          {
+            "rule": "process_run_id_changed",
+            "detail": "进程在测试窗口内发生重启：processRunId 691f3c21-6f64-44ec-8906-357467ee141a -> 1da63a74-492c-47b3-bc65-cfc77d7a44e8"
+          },
+          {
+            "rule": "unclean_exit_detected",
+            "detail": "测试窗口内检测到 1 次 unclean_exit_detected；runtime-summary 报告窗口内存在 lastUncleanExit（detectedAt=2026-12-26T14:59:45.028Z >= since=1798297159643）"
+          }
+        ],
+        "detail": {
+          "processRunIdBefore": "691f3c21-6f64-44ec-8906-357467ee141a",
+          "processRunIdAfter": "1da63a74-492c-47b3-bc65-cfc77d7a44e8",
+          "uncleanExitCount": 1,
+          "lastUncleanExit": {
+            "detectedAt": "2026-12-26T14:59:45.028Z",
+            "prevRunId": "691f3c21-6f64-44ec-8906-357467ee141a",
+            "lastHeartbeatAt": "2026-12-26T14:59:16.359Z",
+            "lastRssMb": 329.1,
+            "cgroupMemoryLimitMb": 4096,
+            "memoryUtilizationRatio": 0.08,
+            "lastEventLoopMaxMs": 148.9,
+            "inFlightCount": 0,
+            "topInFlightRoute": null,
+            "topInFlightElapsedMs": null
+          },
+          "effectiveSinceMs": 1798297159643
+        }
+      }
+    },
+    {
+      "name": "stability-sentinel --mode=gate PASS",
+      "pass": false,
+      "detail": {
+        "exit": {
+          "code": 1,
+          "signal": null
+        },
+        "verdict": "FAIL",
+        "continuityVerified": false,
+        "violations": [
+          {
+            "rule": "login_availability",
+            "ts": "2026-12-26T14:59:21.252Z",
+            "detail": "status=0 error=The operation was aborted due to timeout"
+          },
+          {
+            "rule": "continuity_unverified",
+            "ts": "2026-12-26T14:59:21.252Z",
+            "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+          },
+          {
+            "rule": "http_availability",
+            "ts": "2026-12-26T14:59:44.281Z",
+            "detail": "livez=200 readyz=503(warming_up) health=200"
+          },
+          {
+            "rule": "continuity_unverified",
+            "ts": "2026-12-26T14:59:44.281Z",
+            "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+          },
+          {
+            "rule": "unexpected_restart",
+            "ts": "2026-12-26T14:59:44.281Z",
+            "detail": "uptimeS 回退：42s -> 11s"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-26T14:59:44.281Z",
+            "detail": "单次 max=5079.302ms > 1000ms"
+          },
+          {
+            "rule": "continuity_unverified",
+            "ts": "2026-12-26T14:59:59.302Z",
+            "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+          },
+          {
+            "rule": "event_loop_max",
+            "ts": "2026-12-26T14:59:59.302Z",
+            "detail": "单次 max=5079.302ms > 1000ms"
+          },
+          {
+            "rule": "continuity_unverified",
+            "ts": "2026-12-26T15:00:14.377Z",
+            "detail": "本轮未采集到 process continuity（无 admin cookie / 诊断端点不可用）"
+          },
+          {
+            "rule": "event_loop_p99",
+            "ts": "2026-12-26T15:00:14.377Z",
+            "detail": "连续 3 轮 p99 > 250ms（当前 272.368ms）"
+          }
+        ],
+        "metrics": {
+          "httpErrors": 1,
+          "loginFailures": 1,
+          "restartSignals": 1,
+          "uncleanExitSignals": 1,
+          "continuityUnverifiedTicks": 4,
+          "observedProcessRunIds": [
+            "1da63a74-492c-47b3-bc65-cfc77d7a44e8"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 28,
+          "maxObservedP99Ms": 2441.085,
+          "maxObservedEventLoopMs": 5079.302,
+          "maxConsecutiveP99Breach": 3
+        }
+      }
+    },
+    {
+      "name": "fixture cleanup",
+      "pass": true,
+      "detail": {
+        "restored": {
+          "sha256": "a11054f8685920b63421618ca22ac14abd38e95c75c3dd35f6c4baad252bcce7",
+          "bytes": 16535,
+          "hasUat0316": false
+        },
+        "shaMatchesBackup": true,
+        "commitStatus": 200,
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "107ce9f6d12790f007cfa8fe964eb108573e5ee3cb1bd8f857da4ba69eaed937",
+        "policyVersionRestored": false,
+        "leftoverTraceRows": 0
+      }
+    }
+  ],
+  "verdict": "FAIL"
+}

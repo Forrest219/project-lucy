@@ -507,12 +507,12 @@ export async function resolveAmbiguityCatalogForGuard(
       verifyManagedContentFence?: PublishFenceManagementVerifier;
     }
   ) => Promise<PublishReuseAssessment> = options.assessReuse ?? assessPublishReuse;
+  const liveFence = options.verifyManagedContentFence ?? defaultFenceVerifier;
+  const cachedFence = liveFence ? createSameGenerationFenceVerifier(liveFence) : undefined;
   const assess = (projectRoot: string): Promise<PublishReuseAssessment> =>
     assessRead(projectRoot, {
       ...(options.contentPaths ? { contentPaths: options.contentPaths } : {}),
-      ...(options.verifyManagedContentFence
-        ? { verifyManagedContentFence: options.verifyManagedContentFence }
-        : {})
+      ...(cachedFence ? { verifyManagedContentFence: cachedFence } : {})
     });
 
   const strictDecision = async (): Promise<GuardCatalogResolution> => {
@@ -593,4 +593,45 @@ export function readAmbiguityCatalogShareCounters(): Readonly<ShareTableCounters
 /** Tests only: drop all remembered builds (between fixture generations). */
 export function resetAmbiguityCatalogShare(): void {
   defaultShareTable.reset();
+  fenceProofCache.clear();
+}
+
+const fenceProofCache = new Map<string, "managed" | "not_managed" | "unknown">();
+let defaultFenceVerifier: PublishFenceManagementVerifier | undefined;
+
+export function fenceProofCacheKey(proof: PublishAuthorityProof): string {
+  return [proof.instanceId, proof.contentRootId, String(proof.generation), proof.manifestDigest].join(":");
+}
+
+function proofCacheAdmissible(proof: PublishAuthorityProof): boolean {
+  return Boolean(proof.instanceId && proof.contentRootId && proof.manifestDigest && Number.isFinite(proof.generation));
+}
+
+export function createSameGenerationFenceVerifier(
+  live: PublishFenceManagementVerifier
+): PublishFenceManagementVerifier {
+  return async (context) => {
+    if (!proofCacheAdmissible(context.proof)) {
+      return live(context);
+    }
+    const key = fenceProofCacheKey(context.proof);
+    const cached = fenceProofCache.get(key);
+    if (cached) return cached;
+    const answer = await live(context);
+    fenceProofCache.set(key, answer);
+    if (fenceProofCache.size > 32) {
+      const first = fenceProofCache.keys().next().value;
+      if (first) fenceProofCache.delete(first);
+    }
+    return answer;
+  };
+}
+
+export function setManagedContentFenceVerifier(verifier: PublishFenceManagementVerifier | undefined): void {
+  defaultFenceVerifier = verifier;
+}
+
+export function getCachedManagedContentFenceVerifier(): PublishFenceManagementVerifier | undefined {
+  if (!defaultFenceVerifier) return undefined;
+  return createSameGenerationFenceVerifier(defaultFenceVerifier);
 }

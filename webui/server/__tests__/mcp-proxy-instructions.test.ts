@@ -278,6 +278,47 @@ describe("MCP proxy initialize instructions injection", () => {
       expect(body.result.instructions).toContain("pass `question` with the user's original wording");
       expect(body.result.instructions).toContain("pass `followUp=true`");
       expect(body.result.instructions).toContain("equivalent to begin only in capturing the original wording");
+      const { getDataQaInstructionsStatus } = await import("../proxy/mcp-proxy");
+      const status = getDataQaInstructionsStatus();
+      expect(status.source).toBe("project");
+      expect(status.length).toBeGreaterThan(0);
+      expect(status.loadedAt).not.toBeNull();
+    } finally {
+      await closeAll(upstream, server);
+    }
+  });
+
+  it("records builtin fallback status after initialize when data-QA files are absent", async () => {
+    const { rm } = await import("node:fs/promises");
+    await rm(path.join(projectRoot, "webui", "config", "data-qa-instructions.md"), { force: true });
+    const { upstream, server, proxyPort } = await startProxy(async (req, res) => {
+      await readRequestBody(req);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        jsonrpc: "2.0",
+        id: "init-fallback-status",
+        result: {
+          protocolVersion: "2024-11-05",
+          serverInfo: { name: "ktx", version: "0.12.0" },
+          capabilities: { tools: {} },
+          instructions: ""
+        }
+      }));
+    });
+
+    try {
+      const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: initializeRequest("init-fallback-status")
+      });
+      expect(res.status).toBe(200);
+      const { getDataQaInstructionsStatus } = await import("../proxy/mcp-proxy");
+      const status = getDataQaInstructionsStatus();
+      expect(status.source).toBe("builtin_fallback");
+      expect(status.length).toBeGreaterThan(0);
+      expect(status.fallbackTotal).toBeGreaterThan(0);
+      expect(status.loadedAt).not.toBeNull();
     } finally {
       await closeAll(upstream, server);
     }

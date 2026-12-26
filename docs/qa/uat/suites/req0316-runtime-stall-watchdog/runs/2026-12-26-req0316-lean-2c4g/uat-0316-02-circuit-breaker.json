@@ -1,0 +1,77 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "case": "UAT-0316-02",
+  "scenario": "Watchdog consecutive replace failure circuit breaker",
+  "startedAt": "2026-12-26T14:58:08.321Z",
+  "finishedAt": "2026-12-26T14:58:17.771Z",
+  "verdict": "PASS",
+  "checks": {
+    "injectedStartupFailure": true,
+    "circuitOpenLogged": true,
+    "thresholdReached": true,
+    "activeSupervisorExit": true,
+    "noSilent60sWait": true,
+    "cleanupDownV": true
+  },
+  "compose": {
+    "project": "lucy-req0316-cb-efe2",
+    "image": "project-lucy:uat-req0316-r3",
+    "baseFile": "deploy/compose/docker-compose.sqlite-demo.yml",
+    "overrideFile": "/private/tmp/lucy-req0316-cb-vgpHPt/override.yml",
+    "imageId": "sha256:db03c69647fa49bcd0abe4eedd6f67ba2873d45348c25ef1fd8a9f8307210399"
+  },
+  "faultInjection": {
+    "kind": "startup_always_fails",
+    "mechanism": "PATH node shim exits 1 when the WebUI entrypoint server/index.ts is launched",
+    "threshold": 3,
+    "env": {
+      "LUCY_WEBUI_CIRCUIT_LIMIT": "3"
+    }
+  },
+  "container": {
+    "id": "3a5152598357",
+    "state": "exited",
+    "exitCode": 78,
+    "finishedAt": "2026-12-26T14:58:17.553616712Z",
+    "finishedAtMs": 1798297097553,
+    "timedOut": false
+  },
+  "logs": {
+    "injectedStartupFailures": 3,
+    "startFailedEvents": 2,
+    "startFailedFailureCounters": [
+      1,
+      3
+    ],
+    "circuitOpened": true,
+    "circuitOpenCount": 1,
+    "consecutiveReplaceFailuresReported": 4,
+    "thresholdReached": true,
+    "budgetDeniedHoldEvents": 0,
+    "recoveredDuringCooldownEvents": 0,
+    "stopConfirmFailures": 0,
+    "supervisorShutdownLogged": true,
+    "firstFailureAtMs": 1798297093302,
+    "circuitOpenAtMs": 1798297097364,
+    "rawBytes": 3536,
+    "timedOutWhileWaiting": false
+  },
+  "timing": {
+    "firstFailureAt": "2026-12-26T14:58:13.302Z",
+    "circuitOpenAt": "2026-12-26T14:58:17.364Z",
+    "containerFinishedAt": "2026-12-26T14:58:17.553616712Z",
+    "firstFailureToCircuitOpenMs": 4062,
+    "firstFailureToExitMs": 4251,
+    "within60sLimitMs": 60000,
+    "elapsedThresholdMet": true
+  },
+  "cleanup": {
+    "attempted": true,
+    "ok": true,
+    "status": 0,
+    "residualContainers": 0,
+    "residualVolumes": 0,
+    "command": "docker compose -p lucy-req0316-cb-efe2 -f /Users/forrest/GitHub/project-lucy/inbox/wt-req0316-s3-efe2/deploy/compose/docker-compose.sqlite-demo.yml -f /private/tmp/lucy-req0316-cb-vgpHPt/override.yml down -v --remove-orphans"
+  },
+  "error": null
+}

@@ -2,9 +2,10 @@ import Database from "better-sqlite3";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  PURGE_BUSY_TIMEOUT_MS,
   TRACE_MAX_BYTES,
   TRACE_MAX_ROWS,
   TRACE_RETENTION_DAYS,
@@ -13,7 +14,9 @@ import {
   hashArtifact,
   listTraceEvents,
   prepareTraceDatabase,
+  migrateAuditAutoVacuumIfSafe,
   purgeTraceEvidence,
+  readAutoVacuumDiagnostic,
   recordMcpToolsCall,
   writeEvidenceEvents,
   writeTraceEvent
@@ -726,6 +729,60 @@ describe("trace/evidence — REQ-0133 Phase C chunked purge", () => {
     expect(second.deletedTraceEvents).toBe(0);
     expect(second.hasMore).toBe(false);
   });
+
+  it("uses a short busy_timeout and pauses gracefully on SQLITE_BUSY, resuming next cycle", async () => {
+    expect(PURGE_BUSY_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(PURGE_BUSY_TIMEOUT_MS).toBeLessThan(50);
+    const dbFile = (db.pragma("database_list") as Array<{ name: string; file: string }>).find(
+      (row) => row.name === "main"
+    )?.file;
+    expect(dbFile).toBeTruthy();
+    const blocker = new Database(dbFile!, { timeout: 0 });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const traceId of ["trace-a", "trace-b", "trace-c"]) {
+        writeAgedTrace(traceId, 1, 0);
+      }
+      const busyBefore = Number(db.pragma("busy_timeout", { simple: true }));
+      expect(busyBefore).toBe(5000);
+
+      blocker.exec("BEGIN IMMEDIATE");
+      const started = performance.now();
+      const first = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        chunkSize: 1
+      });
+      const elapsedMs = performance.now() - started;
+
+      expect(first.deletedTraceEvents).toBe(0);
+      expect(first.hasMore).toBe(true);
+      expect(elapsedMs).toBeLessThan(1_000);
+      expect(Number(db.pragma("busy_timeout", { simple: true }))).toBe(busyBefore);
+      expect(
+        warn.mock.calls.some((args) => String(args[0]).includes("trace purge paused on SQLITE_BUSY"))
+      ).toBe(true);
+      expect(
+        (db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events`).get() as { cnt: number }).cnt
+      ).toBe(3);
+
+      blocker.exec("ROLLBACK");
+      const second = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        chunkSize: 1
+      });
+      expect(second.deletedTraceEvents).toBe(3);
+      expect((db.prepare(`SELECT COUNT(*) AS cnt FROM trace_events`).get() as { cnt: number }).cnt).toBe(0);
+    } finally {
+      warn.mockRestore();
+      try {
+        blocker.close();
+      } catch {
+        // ignore
+      }
+    }
+  });
 });
 
 describe("trace/evidence — purge candidate selection streams the trace list", () => {
@@ -959,5 +1016,187 @@ describe("REQ-0133 / G-043-CSCP-C — maxBytes capacity gate regression", () => 
     expect(second.deletedEvidenceEvents).toBe(0);
     expect(second.maintenanceLogId).toBeNull();
     expect((db.prepare(`SELECT COUNT(*) AS cnt FROM audit_maintenance_log`).get() as { cnt: number }).cnt).toBe(1);
+  });
+});
+
+describe("trace/evidence — REQ-0316 G-02", () => {
+  it("keeps the event loop responsive while selecting purge candidates from a large aged store", async () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const old = "2020-01-01T00:00:00.000Z";
+      const insert = db.prepare(
+        `INSERT INTO trace_events (trace_id, span_id, span_type, actor_kind, status, started_at, created_at)
+         VALUES (?, ?, 'query', 'agent', 'ok', ?, ?)`
+      );
+      const seed = db.transaction(() => {
+        for (let i = 0; i < 20000; i += 1) {
+          insert.run(`aged-${i}`, `span-${i}`, old, old);
+        }
+      });
+      seed();
+
+      let maxDelayMs = 0;
+      let last = performance.now();
+      const timer = setInterval(() => {
+        const now = performance.now();
+        maxDelayMs = Math.max(maxDelayMs, now - last - 10);
+        last = now;
+      }, 10);
+
+      const result = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        pageLimit: 200,
+        roundBudgetMs: 150
+      });
+      clearInterval(timer);
+
+      expect(result.deletedTraceEvents).toBeGreaterThan(0);
+      expect(maxDelayMs).toBeLessThan(50);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps the event loop responsive while seeding auxiliary byte capacity", async () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const old = "2020-01-01T00:00:00.000Z";
+      const payload = "x".repeat(2048);
+      const insert = db.prepare(
+        `INSERT INTO trace_events (trace_id, span_id, span_type, actor_kind, status, started_at, created_at, metadata_json)
+         VALUES (?, ?, 'query', 'agent', 'ok', ?, ?, ?)`
+      );
+      const seed = db.transaction(() => {
+        for (let i = 0; i < 20000; i += 1) {
+          insert.run(`aged-${i}`, `span-${i}`, old, old, payload);
+        }
+      });
+      seed();
+
+      let maxDelayMs = 0;
+      let last = performance.now();
+      const timer = setInterval(() => {
+        const now = performance.now();
+        maxDelayMs = Math.max(maxDelayMs, now - last - 10);
+        last = now;
+      }, 10);
+
+      const result = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        pageLimit: 200,
+        roundBudgetMs: 150
+      });
+      clearInterval(timer);
+
+      expect(result.deletedTraceEvents).toBeGreaterThan(0);
+      expect(result.capacity.auxiliaryTraceBytes).not.toBeNull();
+      expect(maxDelayMs).toBeLessThan(50);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not rescan payload bytes after a purge deletes aged traces", async () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const old = "2020-01-01T00:00:00.000Z";
+      const payload = "x".repeat(2048);
+      const insert = db.prepare(
+        `INSERT INTO trace_events (trace_id, span_id, span_type, actor_kind, status, started_at, created_at, metadata_json)
+         VALUES (?, ?, 'query', 'agent', 'ok', ?, ?, ?)`
+      );
+      const seed = db.transaction(() => {
+        for (let i = 0; i < 20000; i += 1) {
+          insert.run(`aged-${i}`, `span-${i}`, old, old, payload);
+        }
+      });
+      seed();
+
+      const first = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        pageLimit: 200,
+        roundBudgetMs: 150
+      });
+      expect(first.deletedTraceEvents).toBeGreaterThan(0);
+
+      const prepared: string[] = [];
+      const originalPrepare = db.prepare.bind(db);
+      db.prepare = ((sql: string) => {
+        prepared.push(sql);
+        return originalPrepare(sql);
+      }) as typeof db.prepare;
+
+      let maxDelayMs = 0;
+      let last = performance.now();
+      const timer = setInterval(() => {
+        const now = performance.now();
+        maxDelayMs = Math.max(maxDelayMs, now - last - 10);
+        last = now;
+      }, 10);
+
+      const second = await purgeTraceEvidence(db, {
+        now: new Date("2026-08-20T00:00:00.000Z"),
+        retentionDays: 30,
+        pageLimit: 200,
+        roundBudgetMs: 150
+      });
+      clearInterval(timer);
+      db.prepare = originalPrepare;
+
+      expect(second.deletedTraceEvents).toBeGreaterThan(0);
+      expect(
+        prepared.some(
+          (sql) => sql.includes("LENGTH(IFNULL(trace_id") && !/WHERE trace_id\s*=/.test(sql)
+        )
+      ).toBe(false);
+      expect(maxDelayMs).toBeLessThan(50);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("does not query dbstat on the capacity hot path", async () => {
+    const source = await import("node:fs/promises").then((fs) =>
+      fs.readFile(new URL("../trace/evidence.ts", import.meta.url), "utf8")
+    );
+    expect(source).not.toMatch(/FROM dbstat/);
+  });
+
+  it("exposes a readonly auto_vacuum diagnostic and keeps purge bounded", async () => {
+    const { db, cleanup } = createTempDb();
+    try {
+      const diagnostic = readAutoVacuumDiagnostic(db);
+      expect(diagnostic.incremental).toBe(true);
+      writeTraceEvent(db, {
+        traceId: "trace-g02",
+        spanId: "span-g02",
+        spanType: "mcp_tools_call",
+        actorKind: "agent",
+        actorId: "a1",
+        status: "ok",
+        startedAt: new Date().toISOString()
+      });
+      const result = await purgeTraceEvidence(db, { now: new Date(), pageLimit: 200, roundBudgetMs: 150 });
+      expect(result.capacity.storeBytes).not.toBeNull();
+      const metrics = await getTraceDiagnosticMetrics(db);
+      expect(metrics.autoVacuumIncremental).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("startup migration failure does not throw", () => {
+    const db = new Database(":memory:");
+    try {
+      db.pragma("auto_vacuum = NONE");
+      db.exec("CREATE TABLE t (id INTEGER)");
+      const result = migrateAuditAutoVacuumIfSafe(db);
+      expect(result).toHaveProperty("migrated");
+    } finally {
+      db.close();
+    }
   });
 });

@@ -16,6 +16,7 @@
 
 | 文档 | 说明 |
 |---|---|
+| [2026-12-25 现场故障修复总纲（Program Roadmap）](lucy-20261225-field-gap-remediation-program.md) | **v1.0（2026-12-25，S2 终稿已确权）**：统筹 `v0.44.3` `REQ-0316` 紧急止血与后续列车；2026-12-25 委托人明示授予 `REQ-0316` 与 `REQ-0317` S3 开发授权。`REQ-0319`／`REQ-0318` 仍待分批授权；≠ 可上线 |
 | [产品架构框架与roadmap对齐](lucy-20261212-product-architecture-framework.md) | **v1.0（2026-12-12，REQ-0258）**：Codex CLI R2 READY确权；MCP／权限／治理面共同框架、规则归属、共同接口、差集和roadmap接入。 |
 | [权限与授权体系总纲：设计蓝图发布计划](lucy-20261212-permission-authorization-blueprint.md) | **v0.3（2026-12-12，REQ-0258／S0）**：计划已批准并执行；权限总纲／产品框架v1.0经Codex CLI R2 READY发布；规则归属、冲突处理与14组正反设计走查完成，运行功能另行承接。 |
 | [GitHub Releases 正式版+预览双通道（仅委托人可打）](lucy-20261211-github-releases-dual-channel.md) | **v0.1（2026-12-11）**：Latest=`vX.Y.Z`＋Pre-release=`vX.Y.Z-rc.N`；正式正文 Features／Fixes／Changelog；**只有 xingchen 可打**。≠ 开发授权；≠ 可上线；不代替 P1-51。 |

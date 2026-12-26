@@ -1,11 +1,14 @@
 /** Read-only diagnostics in an OS process that the owner can actually terminate. */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readMcpRuntimeStatus, type DiagnosticStepObserver } from "../admin/mcp-runtime.js";
+import {
+  readMcpRuntimeExecutionStatus,
+  type DiagnosticStepObserver
+} from "../admin/mcp-runtime-execution.js";
 import { collectContentLayout } from "../content-layout.js";
 import { recordExecutionRuntimeObservation } from "../mcp-runtime-state.js";
 import { resolveContentPaths } from "../paths.js";
-import { resolveProjectRoot } from "../project.js";
+import { resolveProjectRoot } from "../project-read.js";
 import { opsStepReasonFromError, type OpsReasonCode, type OpsStepName } from "./ops-step-journal.js";
 import type {
   DiagnosticCollectorInput,
@@ -113,10 +116,10 @@ function startWorker(): void {
       // The existing bounded runtime refresh owns CLI checks; do not duplicate
       // it in each short-lived reader, nor invent readiness before it completes.
       const ktxRuntime = input.ktxRuntime;
-      const mcp = await readMcpRuntimeStatus(async () => input.probe ?? {
+      const execution = await readMcpRuntimeExecutionStatus(async () => input.probe ?? {
         status: "reachable", checkedAt: new Date().toISOString()
       }, observer);
-      const data: DiagnosticCollectorResult = { contentLayout, ktxRuntime, execution: mcp.execution };
+      const data: DiagnosticCollectorResult = { contentLayout, ktxRuntime, execution };
       process.send?.({ ok: true, data }, () => process.exit(0));
     } catch {
       process.send?.({ ok: false }, () => process.exit(1));

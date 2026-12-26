@@ -1245,6 +1245,7 @@ Lucy v0.25 / P0-4 §3.4：表以**完整身份** `连接.Schema.表` 标识。�
 测试挡板（Spec D11）：仅当 `LUCY_OPS_STEP_UAT=1` 时注册，否则路由不存在（404）。只用于 UAT 托住步骤与注入故障，不得替代真实业务操作；挡板忙时返回 `409 OPS_STEP_UAT_BUSY`。
 
 - `POST /api/admin/ops-step-uat/reset`：重置步骤账与挡板状态。
+- `GET /api/admin/ops-step-uat/diagnostic-state`：读取诊断采集门的实时状态（`inFlight`／`skippedInFlight`／`lastFinishedAt`／`cooldownRemainingMs`／`backgroundEnabled`），用于 UAT 超时注入前确定性等待槽位与冷却窗清空。
 - `POST /api/admin/ops-step-uat/diagnostic` `{ steps, holdMs, lifecycle? }`：按已登记诊断步骤（`read_project`／`read_ktx_yaml`／`read_catalog_reloads`／`read_reload_state`／`probe_execution`）启动一次可托住的诊断，`holdMs` 0–3,700,000，`lifecycle` 为 `production`（默认）或 `isolated`；返回 `202`。
 - `POST /api/admin/ops-step-uat/sync-section` `{ holdMs? }`：先返回 `202 { opId }`，随后进入 `uat_sync_section` 同步段占住事件循环，`holdMs` 0–10,000（默认 10,000）。
 - `POST /api/admin/ops-step-uat/background` `{ enabled }`：暂停或恢复后台诊断采集；暂停时等待在途采集结束后返回。

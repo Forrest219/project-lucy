@@ -27,20 +27,47 @@ function timersAreFake(): boolean {
  * the fake-timer path resolves through a `MessageChannel` macrotask instead
  * and the promise cannot stay pending.
  */
+let compileSliceYieldHook: (() => void) | null = null;
+let compileSliceResumeHook: (() => void) | null = null;
+
+/** Compile tracker closes the current sync slice whenever the loop is yielded. */
+export function setCompileSliceYieldHook(hook: (() => void) | null, resume?: (() => void) | null): void {
+  compileSliceYieldHook = hook;
+  compileSliceResumeHook = resume ?? null;
+}
+
+export function closeCompileSlice(): void {
+  compileSliceYieldHook?.();
+}
+
+/** Drop await/I/O wait from the sync slice clock after an awaited catalog read. */
+export function resumeCompileSlice(): void {
+  compileSliceResumeHook?.();
+}
+
 export function yieldToEventLoop(): Promise<void> {
+  compileSliceYieldHook?.();
+  const resume = (resolve: () => void): void => {
+    // Restart the synchronous-slice clock AFTER the yield returns. Without
+    // this, the macrotask wait of the yield itself (which can be 10s of ms
+    // under 2C contention) was charged to the next slice and reported as a
+    // false maxSliceMs overrun.
+    compileSliceResumeHook?.();
+    resolve();
+  };
   if (timersAreFake()) {
     return new Promise<void>((resolve) => {
       const { port1, port2 } = new MessageChannel();
       port1.onmessage = () => {
         port1.close();
         port2.close();
-        resolve();
+        resume(resolve);
       };
       port2.postMessage(0);
     });
   }
   return new Promise<void>((resolve) => {
-    setTimeout(resolve, 0);
+    setTimeout(() => resume(resolve), 0);
   });
 }
 
@@ -81,8 +108,15 @@ export async function mapSlicesYielding<T, R>(
  * `startedAt` has reached half the compile slice budget. Callers check it per
  * item and only then await {@link yieldToEventLoop}.
  */
+/**
+ * Cold-start catalog/source-map batching keeps the historical 100ms slice
+ * budget (50ms half-budget yield). REQ-0316 tightened only the policy-compile
+ * slice budget (`COMPILE_SLICE_MAX_MS = 16`), not these read-only builders.
+ */
+export const COLD_START_SLICE_MAX_MS = 100;
+
 export function coldStartSliceSpent(startedAt: number): boolean {
-  return performance.now() - startedAt >= COMPILE_SLICE_MAX_MS / 2;
+  return performance.now() - startedAt >= COLD_START_SLICE_MAX_MS / 2;
 }
 
 const COLD_START_SORT_RUN = 1024;

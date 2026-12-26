@@ -9,6 +9,7 @@ import { countEntryPerf } from "../entry-performance-timing.js";
 import { isTokenRevoked } from "./audit.js";
 import { actorFromToken, evalMarkFromToken, type ActorKind } from "./question-experience.js";
 import { parseAccessConfigTextInScope } from "./access-config-parse-scope.js";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseAccessYamlDocument } from "../yaml-parse-async.js";
 import { assertNoAdminPrincipalId } from "../admin/forbidden-admin-principal.js";
 
 interface UserToken {
@@ -157,7 +158,7 @@ async function loadConfig(options: { fresh?: boolean } = {}): Promise<AccessConf
   countEntryPerf("accessReads");
   let parsed: unknown;
   try {
-    parsed = parse(content);
+    parsed = await parseAccessYamlDocument(content);
   } catch (err) {
     configCache = null;
     configLoadedAt = 0;
@@ -188,14 +189,25 @@ export function parseAccessConfigText(content: string): AccessConfig {
   return parseAccessConfigTextInScope(content, parseAccessConfigTextFresh);
 }
 
-function parseAccessConfigTextFresh(content: string): AccessConfig {
-  const parsed = parse(content) as unknown;
+function assertParsedAccessConfig(parsed: unknown): AccessConfig {
   if (!parsed || typeof parsed !== "object" || !Array.isArray((parsed as AccessConfig).users)) {
     throw new Error("invalid_access_config_shape");
   }
   // REQ-0170 SC-05 — report path and refuse; never silently map to Admin MCP.
   assertNoAdminPrincipalId(parsed);
   return parsed as AccessConfig;
+}
+
+function parseAccessConfigTextFresh(content: string): AccessConfig {
+  return assertParsedAccessConfig(parse(content) as unknown);
+}
+
+/** Async access parse: documents at the large-file threshold stay off the event loop. */
+export async function parseAccessConfigTextAsync(content: string): Promise<AccessConfig> {
+  if (content.length < OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    return parseAccessConfigText(content);
+  }
+  return assertParsedAccessConfig(await parseAccessYamlDocument(content));
 }
 
 export async function getAccessConfig(options: { fresh?: boolean } = {}): Promise<AccessConfig> {
