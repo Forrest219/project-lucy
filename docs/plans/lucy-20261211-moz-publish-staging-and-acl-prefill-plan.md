@@ -3,10 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 分阶段实施计划／**v0.2** |
-| 日期 / 功能编号 | 2026-12-22／**REQ-0249**（P1，目标列车 **`v0.50.0` 能力测试**，拟待开线授权） |
+| 日期 / 功能编号 | 2026-12-22／**REQ-0249**（P1，目标列车 **`v0.50.0` 能力测试**，S3 第二波已授权） |
 | 架构对齐 | MCP §6.1 · MCP §6.3 · AUTH-06 · AUTH-08 · 治理面 §2 · AR-02 · AR-05 · ADJ-004 · ADJ-005 |
-| 状态 | S2｜v0.2 终稿已确权（2026-12-22 独立终审通过，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)；定档 `v0.50.0` 能力测试；未获开发授权） |
-| 授权边界 | **未获开发授权**。起草 Plan ≠ 终稿确权 ≠ 开工授权；未获开发授权前不得修改运行代码 |
+| 状态 | S3｜v0.2 开发授权已获得（2026-12-22 获委托人放行 S3 第二波 `I2 + I3`，见[终审报告](../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md)） |
+| 授权边界 | **开发授权已获得（2026-12-22 S3 第二波）**。在独立 worktree `feat/req0249-0250-wave2` 实施 |
 | 验收 | Spec `SC-01`–`SC-14`（最低充分夹具档：`lean`，复用既有 named volume，双栈 compose 显式项目名、会话结束 `down` 保留卷，见 [`scale-baseline.md` §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)；须执行双态回归：`modules.data_modeling.enabled=false` 零足迹 ＋ `enabled=true` 联调 ＋ 动态关闭安全） |
 | 关联 | [Spec](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md) · [需求正文](../backlog/entries/REQ-0249-moz-publish-staging-and-acl-prefill.md) · [v0.50.0 范围单](../releases/v0.50.0-scope.md) · 对侧 `project-moz` `SPEC-005` |
 
@@ -31,11 +31,15 @@
 
 ### Task 2：接收、幂等与结构校验 — 映射 `SC-01`／`SC-02`／`SC-03`／`SC-04`／`SC-05`
 
-- 文件：`webui/server/modules/data-modeling/staging.ts`、`webui/server/ops/ops-tools.ts`（复用 `invokeOpsTool` / `normalizeOpsIdempotencyKey`）、`webui/server/proxy/acl.ts`（`checkToolChannelOnly`）、`audit.sqlite` 幂等表、overlay/Wiki 草稿落盘。
+- 文件：`webui/server/modules/data-modeling/staging.ts`、`webui/server/ops/ops-tools.ts`（复用 `normalizeOpsIdempotencyKey`）、`ops/ops-locks.ts` 与 `ops/ops-idempotency.ts`、`webui/server/proxy/acl.ts`（`checkToolChannelOnly`）、`audit.sqlite` 幂等表、overlay/Wiki 草稿落盘。
 - 改动：`data_modeling_publisher` 写权校验（对齐 `REQ-0200` 顺序）；`idempotency_key` 幂等；`publish.v1.json` Schema＋PASS 证据＋禁 `ods_`＋overlay YAML 校验；staged 落盘不碰生效态。
-- 单测：越权拒绝、幂等去重、结构校验、staged 不可见。
+- 单测和联调覆盖越权拒绝、结构校验、staged 不可见及 [Spec §2.1](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md#21-与-spec-006-的传输和恢复约定2026-12-27-联调候选) 的传输和恢复约定。
+- 真实 MCP 与默认落盘路径核验同键并发、异内容拒绝、不同主体拒绝、仅时间戳变化、重启重放和 HTTP 200 业务失败。逐项比对文件索引、批次数、`ops_operations` 终态与 `config_change_log` 两类主体。审批并发只结算一次，原审批回执补记时禁止二次重载。
+- 对照声明逐件检查语义草稿和 Wiki 正文，验证无 Wiki、内联 Wiki 及重启重放。缺件、多件和冲突内容均不得落单。注入提交者审计失败，确认重放恢复前无法审批，同时验证旧缺件批次不因行权豁免而放行。
 
 ### Task 3：发布工作台血缘权限预填插槽 — 映射 `SC-06`／`SC-07`／`SC-08`
+
+- 按 SC-08 复验多上游混合豁免、历史批次重放与重启审批。只要视图仍要求行策略或留有继承键，无策略的普通审批必须失败。另验覆盖全部继承键的模板、全量合法豁免和管理员明确确认并记录原因的路径。
 
 - 文件：发布工作台前端条件插槽与 `access.yaml` 预填逻辑（仅 `modules.data_modeling.enabled=true` 渲染，文案去供应商代号）。
 - 改动：展示 `upstream_lineage` / `row_policy_inheritance`；`L25-14` 行策略模板预填；防误放行硬门闩（未配行策略即开放给受限角色时阻断＋二次确认）。
@@ -64,4 +68,7 @@
 
 ## 浏览器验证
 
-本条涉及发布工作台条件插槽增强，S3 触及前端插槽改动前须按 `lint:spec-docs` 交互合同门禁补全完整元素清单与 Q1–Q6 评审并执行真实前台浏览器＋即时计时；当前 S2 终稿未执行浏览器验证。
+- 路由：/publish/workbench
+- 视口：1920×1080
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9
+- 证据：未执行

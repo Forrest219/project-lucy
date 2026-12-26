@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0250` |
 | 类型 | 需求 |
 | 优先级 | P1（Lucy × Moz 可开关数据加工与调度增值模块 · 能力测试波次 I3） |
-| 阶段 | S2（以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | S3（以配对 Spec 头部「阶段」格为唯一事实源） |
 | 目标版本 | `v0.50.0`（能力测试；独立可开关增值模块，与 `v0.45.0` `REQ-0214` 解耦） |
 | 关联制品 | [Spec](../../specs/lucy-20261211-moz-freshness-and-unified-journey-spec.md) · [Plan](../../plans/lucy-20261211-moz-freshness-and-unified-journey-plan.md) · [S2 终审报告](../../reviews/2026-12-22-req0248-0250-moz-spec006-s2-final-review.md) · [v0.50.0 范围单](../../releases/v0.50.0-scope.md) · 对侧 `project-moz/docs/specs/spec-006-async-lifecycle-and-publish-callback.md` |
 | 授权边界 | 入池与起草 Spec 不等于终稿确权，不等于开发授权。未获开发授权前禁止改运行代码 |
