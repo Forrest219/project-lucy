@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lucy.local/schemas/data-modeling/preview.v1.schema.json",
+  "title": "Data Modeling SPI Preview v1",
+  "description": "Neutral read-only sample preview contract returned by GET /spi/products/<id>/preview (aligned with SPEC-007 moz.preview.v1).",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "product_id",
+    "generated_at",
+    "preview_only",
+    "publish_approval_required",
+    "row_policy_protected",
+    "limit",
+    "gate_summary",
+    "table",
+    "row_count",
+    "columns",
+    "metrics_diff",
+    "sample"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "moz.preview.v1"
+    },
+    "product_id": { "type": "string", "minLength": 1 },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "preview_only": { "type": "boolean", "const": true },
+    "publish_approval_required": { "type": "boolean", "const": true },
+    "row_policy_protected": { "type": "boolean" },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "gate_summary": {
+      "type": "object",
+      "required": ["check_result", "row_policy_preservation", "zero_leak"],
+      "properties": {
+        "check_result": { "type": "string" },
+        "row_policy_preservation": { "type": "string" },
+        "zero_leak": { "type": "string" },
+        "checked_at": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "table": { "type": "string", "minLength": 1 },
+    "row_count": { "type": "integer", "minimum": 0 },
+    "columns": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "metrics_diff": {
+      "type": "object",
+      "required": ["before", "after"],
+      "properties": {
+        "before": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "after": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "sample": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -62,7 +62,20 @@ export interface FreshnessSnapshot {
   fetched_at: string;
 }
 
+export function confirmationFields(body: Record<string, unknown>) {
+  if (body.awaiting_confirmation !== true) return {};
+  const missing = Array.isArray(body.missing_fields) ? body.missing_fields : [];
+  return {
+    awaiting_confirmation: true as const,
+    missing_fields: ["status", "name", "business_question", "grain", "owner", "developer", "reviewer",
+      "sources", "definitions", "acceptance.method", "outputs", "confirmed.by", "confirmed.at", "open_questions", "card"]
+      .filter(field => missing.includes(field))
+  };
+}
+
 export interface ProductLifecycleStatus {
+  awaiting_confirmation?: true;
+  missing_fields?: string[];
   product_id: string;
   product_name?: string;
   status: ProductLifecycleStage;
@@ -73,6 +86,7 @@ export interface ProductLifecycleStatus {
   sync_state: ProductSyncState;
   data_as_of: string | null;
   sla_warning?: string;
+  gate_summary?: Record<string, unknown> | null;
   batch_id?: string | null;
   updated_at: string;
 }
@@ -355,6 +369,10 @@ export function setCachedProductStatus(status: ProductLifecycleStatus): void {
 
 export function getCachedFreshnessSnapshot(productId: string): FreshnessSnapshot | undefined {
   return freshnessByProductId.get(productId);
+}
+
+export function getCachedProductStatus(productId: string): ProductLifecycleStatus | undefined {
+  return statusByProductId.get(productId);
 }
 
 export function listCachedProductStatuses(): ProductLifecycleStatus[] {
@@ -646,9 +664,17 @@ export async function refreshProductStatus(
   }
 
   const body = fetched.data;
+  if (body.product_id !== productId || (prodMeta?.handoff_id && body.handoff_id != null &&
+      body.handoff_id !== prodMeta.handoff_id)) return degradedStatus("identity_mismatch");
   const freshnessState = normalizeFreshnessState(body.freshness_state);
   const syncState = normalizeSyncState(body.sync_state ?? body.lucy_sync_state ?? localSyncState);
+  const gateSummary = isRecord(body.gate_summary)
+    ? { ...body.gate_summary }
+    : body.gate_summary === null
+      ? null
+      : undefined;
   const statusObj: ProductLifecycleStatus = {
+    ...confirmationFields(body),
     product_id: productId,
     product_name: prodMeta?.product_name,
     status: normalizeLifecycleStage(body.status),
@@ -659,6 +685,7 @@ export async function refreshProductStatus(
     sync_state: syncState,
     data_as_of: freshnessState === "unknown" ? null : existingFreshness?.data_as_of ?? null,
     ...(freshnessState === "stale_error" ? { sla_warning: STALE_ERROR_SLA_WARNING } : {}),
+    ...(gateSummary !== undefined ? { gate_summary: gateSummary } : {}),
     batch_id: prodMeta?.batch_id ?? null,
     updated_at: now.toISOString()
   };
