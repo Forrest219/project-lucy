@@ -1,0 +1,873 @@
+{
+  "suite": "REQ-0316-SOAK-2C4G",
+  "startedAt": "2026-12-26T22:48:10.254Z",
+  "web": "http://127.0.0.1:55467",
+  "container": "lucy-uat-req0316-m27-control-lucy-1",
+  "stack": {
+    "project": "lucy-uat-req0316-m27-control",
+    "image": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+    "volume": "lucy-uat-req0316-m27-control_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "soakMs": 900000,
+  "mcpWorkers": 50,
+  "seedIntervalMs": 30000,
+  "compileIntervalMs": 90000,
+  "hostLoadInitial": {
+    "load1": 11.4,
+    "load5": 10.92,
+    "load15": 13.7,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-26T22:48:10.348Z"
+  },
+  "errors": [],
+  "finishedAt": "2026-12-26T23:03:17.912Z",
+  "elapsedMs": 907658,
+  "hostLoadFinal": {
+    "load1": 6.75,
+    "load5": 8.69,
+    "load15": 10.72,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-26T23:03:18.019Z"
+  },
+  "prePolicyVersion": "6cbc3c1df05a586c87d00ea794c81fe4fc345e5abf3bd5a9068813882ae4d304",
+  "initialCompile": {
+    "status": 200,
+    "ms": 1728.3065000000001,
+    "ok": true,
+    "written": true,
+    "policyRuntimeAck": true,
+    "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84",
+    "verdict": "PASS"
+  },
+  "backup": {
+    "sha256": "e5a55394ff6e75540a11cda0b494bce44397cbd9d671a9831544b46b333517dd",
+    "bytes": 5929
+  },
+  "batch": {
+    "rolesAdded": 500,
+    "bytes": 272057,
+    "sha256": "e06f791e249808deb2ab44e56ac4b5c5b69c66a509415611843cb8de44dafb4b"
+  },
+  "liveness": {
+    "samples": 4412,
+    "ok200": 4412,
+    "non200": 0,
+    "statuses": {
+      "200": 4412
+    },
+    "p50Ms": 2,
+    "p95Ms": 14,
+    "p99Ms": 31,
+    "maxMs": 209,
+    "probeExit": 0,
+    "probeStderr": "",
+    "slowSamples": [
+      {
+        "at": 1798325293198,
+        "ms": 81,
+        "status": 200
+      },
+      {
+        "at": 1798325294105,
+        "ms": 71,
+        "status": 200
+      },
+      {
+        "at": 1798325294799,
+        "ms": 93,
+        "status": 200
+      },
+      {
+        "at": 1798325295092,
+        "ms": 79,
+        "status": 200
+      },
+      {
+        "at": 1798325295989,
+        "ms": 79,
+        "status": 200
+      },
+      {
+        "at": 1798325297099,
+        "ms": 68,
+        "status": 200
+      },
+      {
+        "at": 1798325298186,
+        "ms": 84,
+        "status": 200
+      },
+      {
+        "at": 1798325299091,
+        "ms": 81,
+        "status": 200
+      },
+      {
+        "at": 1798325301005,
+        "ms": 66,
+        "status": 200
+      },
+      {
+        "at": 1798325301479,
+        "ms": 93,
+        "status": 200
+      },
+      {
+        "at": 1798325304869,
+        "ms": 99,
+        "status": 200
+      },
+      {
+        "at": 1798325309495,
+        "ms": 76,
+        "status": 200
+      },
+      {
+        "at": 1798325322385,
+        "ms": 110,
+        "status": 200
+      },
+      {
+        "at": 1798325322696,
+        "ms": 76,
+        "status": 200
+      },
+      {
+        "at": 1798325325684,
+        "ms": 83,
+        "status": 200
+      },
+      {
+        "at": 1798325333598,
+        "ms": 76,
+        "status": 200
+      },
+      {
+        "at": 1798325384282,
+        "ms": 103,
+        "status": 200
+      },
+      {
+        "at": 1798325659618,
+        "ms": 93,
+        "status": 200
+      },
+      {
+        "at": 1798325665000,
+        "ms": 155,
+        "status": 200
+      },
+      {
+        "at": 1798325666582,
+        "ms": 185,
+        "status": 200
+      },
+      {
+        "at": 1798325667788,
+        "ms": 180,
+        "status": 200
+      },
+      {
+        "at": 1798325669581,
+        "ms": 65,
+        "status": 200
+      },
+      {
+        "at": 1798325669846,
+        "ms": 209,
+        "status": 200
+      },
+      {
+        "at": 1798325670255,
+        "ms": 133,
+        "status": 200
+      },
+      {
+        "at": 1798325701663,
+        "ms": 117,
+        "status": 200
+      },
+      {
+        "at": 1798325771998,
+        "ms": 70,
+        "status": 200
+      },
+      {
+        "at": 1798325843393,
+        "ms": 111,
+        "status": 200
+      },
+      {
+        "at": 1798326054165,
+        "ms": 114,
+        "status": 200
+      },
+      {
+        "at": 1798326061663,
+        "ms": 97,
+        "status": 200
+      },
+      {
+        "at": 1798326069337,
+        "ms": 62,
+        "status": 200
+      }
+    ]
+  },
+  "mcp": {
+    "total": 11250,
+    "ok": 11250,
+    "non200": 0,
+    "jsonRpcOrToolErrors": 0,
+    "reloadRefusals": 0,
+    "unexpectedErrors": 0,
+    "okRatePct": 100,
+    "statuses": {
+      "200": 11250
+    },
+    "errorCodes": [],
+    "byKind": {
+      "lucy_catalog": {
+        "n": 3375,
+        "ok": 3375,
+        "non200": 0,
+        "error": 0,
+        "maxMs": 1948
+      },
+      "wiki_search": {
+        "n": 6750,
+        "ok": 6750,
+        "non200": 0,
+        "error": 0,
+        "maxMs": 1754.9
+      },
+      "lucy_query": {
+        "n": 1125,
+        "ok": 1125,
+        "non200": 0,
+        "error": 0,
+        "maxMs": 5682.5
+      }
+    },
+    "firstSampleFailures": []
+  },
+  "health": {
+    "samples": 450,
+    "non200": 0,
+    "maxEventLoopP99Ms": 87.359,
+    "maxEventLoopMaxMs": 320.602
+  },
+  "logs": {
+    "maxListenersWarnings": 0,
+    "confirmedStall": 0,
+    "budgetDeniedHold": 0,
+    "recoveredDuringCooldown": 0,
+    "watchdogTerm": 0,
+    "watchdogKill": 0,
+    "startFailed": 0,
+    "circuitOpenExit": 0
+  },
+  "seedRecords": [
+    {
+      "round": 1,
+      "seededAt": 1798325292310,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 2,
+      "seededAt": 1798325322311,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 3,
+      "seededAt": 1798325352312,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 4,
+      "seededAt": 1798325382312,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 5,
+      "seededAt": 1798325412312,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 6,
+      "seededAt": 1798325442313,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 7,
+      "seededAt": 1798325472314,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 8,
+      "seededAt": 1798325502315,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 9,
+      "seededAt": 1798325532315,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 10,
+      "seededAt": 1798325562315,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 11,
+      "seededAt": 1798325592315,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 12,
+      "seededAt": 1798325622316,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 13,
+      "seededAt": 1798325652317,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 14,
+      "seededAt": 1798325682318,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 15,
+      "seededAt": 1798325712320,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 16,
+      "seededAt": 1798325742320,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 17,
+      "seededAt": 1798325772320,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 18,
+      "seededAt": 1798325802321,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 19,
+      "seededAt": 1798325832322,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 20,
+      "seededAt": 1798325862322,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 21,
+      "seededAt": 1798325892323,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 22,
+      "seededAt": 1798325922323,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 23,
+      "seededAt": 1798325952324,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 24,
+      "seededAt": 1798325982324,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 25,
+      "seededAt": 1798326012325,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 26,
+      "seededAt": 1798326042325,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 27,
+      "seededAt": 1798326072326,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 28,
+      "seededAt": 1798326102329,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 29,
+      "seededAt": 1798326132330,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 30,
+      "seededAt": 1798326162331,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    }
+  ],
+  "traceStream": null,
+  "compileRecords": [
+    {
+      "cycle": 1,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798325382391,
+      "finishedAt": 1798325384432,
+      "status": 200,
+      "ms": 2040.8443340000085,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 2,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798325474514,
+      "finishedAt": 1798325476202,
+      "status": 200,
+      "ms": 1687.5100419999799,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 3,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798325566285,
+      "finishedAt": 1798325567972,
+      "status": 200,
+      "ms": 1686.8053749999963,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 4,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798325658045,
+      "finishedAt": 1798325659799,
+      "status": 200,
+      "ms": 1753.9592500000144,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 5,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798325749882,
+      "finishedAt": 1798325751563,
+      "status": 200,
+      "ms": 1680.165833999985,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 6,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798325841645,
+      "finishedAt": 1798325843596,
+      "status": 200,
+      "ms": 1951.2080839999253,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 7,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798325933684,
+      "finishedAt": 1798325935369,
+      "status": 200,
+      "ms": 1684.9936669999734,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 8,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798326025451,
+      "finishedAt": 1798326027142,
+      "status": 200,
+      "ms": 1690.9285840000957,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84",
+      "verdict": "PASS"
+    },
+    {
+      "cycle": 9,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798326117225,
+      "finishedAt": 1798326118913,
+      "status": 200,
+      "ms": 1688.2466669999994,
+      "ok": true,
+      "written": true,
+      "policyRuntimeAck": true,
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa",
+      "verdict": "PASS"
+    }
+  ],
+  "continuity": {
+    "pass": true,
+    "verdict": "PASS",
+    "violations": [],
+    "detail": {
+      "processRunIdBefore": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "processRunIdAfter": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+      "uncleanExitCount": 0,
+      "lastUncleanExit": null,
+      "effectiveSinceMs": 1798325290578
+    }
+  },
+  "sentinel": {
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "verdict": "PASS",
+    "continuityVerified": true,
+    "metrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "uncleanExitSignals": 0,
+      "continuityUnverifiedTicks": 0,
+      "observedProcessRunIds": [
+        "94098e75-4b20-4c4b-a183-17cb254f7ca9"
+      ],
+      "selfHealTriggers": 0,
+      "degradedTicks": 28,
+      "maxObservedP99Ms": 87.359,
+      "maxObservedEventLoopMs": 320.602,
+      "maxConsecutiveP99Breach": 0
+    },
+    "violations": []
+  },
+  "cleanup": {
+    "restored": {
+      "sha256": "e5a55394ff6e75540a11cda0b494bce44397cbd9d671a9831544b46b333517dd",
+      "bytes": 5929,
+      "hasUat0316": false
+    },
+    "shaMatchesBackup": true,
+    "commitStatus": 200,
+    "residualRoles": 0,
+    "residualUsers": [],
+    "postPolicyVersion": "6cbc3c1df05a586c87d00ea794c81fe4fc345e5abf3bd5a9068813882ae4d304",
+    "commitAttempts": [
+      {
+        "status": 200,
+        "ms": 1663.2727080000332,
+        "ok": true,
+        "written": true,
+        "policyRuntimeAck": true,
+        "policyVersion": "6cbc3c1df05a586c87d00ea794c81fe4fc345e5abf3bd5a9068813882ae4d304",
+        "verdict": "PASS"
+      }
+    ],
+    "policyVersionRestored": true,
+    "leftoverTraceRows": 0
+  },
+  "checks": [
+    {
+      "name": "mixed load >= configured",
+      "pass": true,
+      "detail": {
+        "loadElapsedMs": 900680,
+        "soakMs": 900000
+      }
+    },
+    {
+      "name": "all 50 workers active",
+      "pass": true
+    },
+    {
+      "name": "no missed health calls or confirmed stalls",
+      "pass": true
+    },
+    {
+      "name": "liveness-progress 100% 200",
+      "pass": true,
+      "detail": {
+        "statuses": {
+          "200": 4412
+        },
+        "samples": 4412
+      }
+    },
+    {
+      "name": "liveness-progress P99 < 150ms",
+      "pass": true,
+      "detail": {
+        "p99Ms": 31
+      }
+    },
+    {
+      "name": "MCP calls: all successful including reload windows",
+      "pass": true,
+      "detail": {
+        "total": 11250,
+        "ok": 11250,
+        "okRatePct": 100,
+        "reloadRefusals": 0,
+        "unexpectedErrors": 0,
+        "errorCodes": []
+      }
+    },
+    {
+      "name": "trace purge load seeded",
+      "pass": true,
+      "detail": {
+        "rounds": 30,
+        "records": [
+          {
+            "round": 1,
+            "seededAt": 1798325292310,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 2,
+            "seededAt": 1798325322311,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 3,
+            "seededAt": 1798325352312,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "policy compile loops OK",
+      "pass": true,
+      "verdict": "PASS",
+      "detail": {
+        "cycles": 9,
+        "failures": []
+      }
+    },
+    {
+      "name": "MaxListenersExceededWarning === 0",
+      "pass": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "watchdog budget-denied kills === 0",
+      "pass": true,
+      "detail": {
+        "maxListenersWarnings": 0,
+        "confirmedStall": 0,
+        "budgetDeniedHold": 0,
+        "recoveredDuringCooldown": 0,
+        "watchdogTerm": 0,
+        "watchdogKill": 0,
+        "startFailed": 0,
+        "circuitOpenExit": 0
+      }
+    },
+    {
+      "name": "process continuity",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+          "processRunIdAfter": "94098e75-4b20-4c4b-a183-17cb254f7ca9",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798325290578
+        }
+      }
+    },
+    {
+      "name": "stability-sentinel --mode=gate PASS",
+      "pass": true,
+      "detail": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "verdict": "PASS",
+        "continuityVerified": true,
+        "violations": [],
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "observedProcessRunIds": [
+            "94098e75-4b20-4c4b-a183-17cb254f7ca9"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 28,
+          "maxObservedP99Ms": 87.359,
+          "maxObservedEventLoopMs": 320.602,
+          "maxConsecutiveP99Breach": 0
+        }
+      }
+    },
+    {
+      "name": "fixture cleanup",
+      "pass": true,
+      "detail": {
+        "restored": {
+          "sha256": "e5a55394ff6e75540a11cda0b494bce44397cbd9d671a9831544b46b333517dd",
+          "bytes": 5929,
+          "hasUat0316": false
+        },
+        "shaMatchesBackup": true,
+        "commitStatus": 200,
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "6cbc3c1df05a586c87d00ea794c81fe4fc345e5abf3bd5a9068813882ae4d304",
+        "commitAttempts": [
+          {
+            "status": 200,
+            "ms": 1663.2727080000332,
+            "ok": true,
+            "written": true,
+            "policyRuntimeAck": true,
+            "policyVersion": "6cbc3c1df05a586c87d00ea794c81fe4fc345e5abf3bd5a9068813882ae4d304",
+            "verdict": "PASS"
+          }
+        ],
+        "policyVersionRestored": true,
+        "leftoverTraceRows": 0
+      }
+    },
+    {
+      "name": "policy restoration",
+      "pass": true,
+      "verdict": "PASS"
+    }
+  ],
+  "verdict": "PASS"
+}

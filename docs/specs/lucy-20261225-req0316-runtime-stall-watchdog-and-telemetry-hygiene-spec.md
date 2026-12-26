@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0316` |
 | 台账号 | 无 |
 | 版本 | `v1.0` |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 复核 FAIL，SC-02 失败计数错误，SC-03/04 待补实测，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 候选 7b77db53f BLOCKED，SC-04 真实目录证明缺失，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 优先级 | P0（目标版本 `v0.44.3` 紧急止血） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0316](../backlog/entries/REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md) |

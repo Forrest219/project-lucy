@@ -1,0 +1,2213 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "startedAt": "2026-12-26T22:40:15.258Z",
+  "web": "http://127.0.0.1:55467",
+  "mcp": "http://127.0.0.1:57867/mcp",
+  "container": "lucy-uat-req0316-m27-legacy3-lucy-1",
+  "hostLoadInitial": {
+    "load1": 17.13,
+    "load5": 19.96,
+    "load15": 17.86,
+    "cpuCount": 10,
+    "overBudget": true,
+    "sampledAt": "2026-12-26T22:40:15.259Z"
+  },
+  "cases": {
+    "UAT-0316-R0": {
+      "verdict": "PASS",
+      "summary": "livez=200 readyz=200 mcpN=5 medianMs=18.2 p95Ms=23.1 runId=3866e003-2fcc-4522-b44a-7843db9e81dc load1=17.13/10",
+      "hostLoad": {
+        "load1": 17.13,
+        "load5": 19.96,
+        "load15": 17.86,
+        "cpuCount": 10,
+        "overBudget": true,
+        "sampledAt": "2026-12-26T22:40:15.352Z"
+      },
+      "livez": 200,
+      "readyz": 200,
+      "version": 200,
+      "versionData": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+        "gitDirty": false,
+        "bundledKtxVersion": "0.16.0"
+      },
+      "healthStatus": "ok",
+      "eventLoopAtR0": {
+        "p99Ms": 60.752,
+        "maxMs": 162.267,
+        "windowSeconds": 60
+      },
+      "mcpInitMs": 38.238249999999994,
+      "mcpBaseline": {
+        "n": 5,
+        "okCount": 5,
+        "allOk": true,
+        "minMs": 13.796791999999982,
+        "medianMs": 18.18604199999993,
+        "p95Ms": 23.11016699999999,
+        "maxMs": 23.11016699999999,
+        "samplesMs": [
+          15.960584000000011,
+          13.796791999999982,
+          23.11016699999999,
+          18.18604199999993,
+          20.653374999999983
+        ],
+        "attempts": [
+          {
+            "ok": true,
+            "ms": 15.960584000000011,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 13.796791999999982,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 23.11016699999999,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 18.18604199999993,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 20.653374999999983,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          }
+        ]
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798324815358
+        }
+      }
+    },
+    "UAT-0316-03": {
+      "verdict": "PASS",
+      "modeVerdict": "PASS",
+      "summary": "autoVacuum=0 purgeTriggered=true remaining=49800 clientP99=19 clientMax=19 serverEventLoopMax=30.278 vacuumWarns=1 load1Max=17.13/10",
+      "hostLoadPolluted": false,
+      "hostLoad": {
+        "load1": 17.13,
+        "load5": 19.96,
+        "load15": 17.86,
+        "cpuCount": 10,
+        "overBudget": true,
+        "sampledAt": "2026-12-26T22:40:15.925Z"
+      },
+      "hostLoadEnd": {
+        "load1": 7.64,
+        "load5": 16,
+        "load15": 16.62,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:42:26.861Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 17.13,
+          "load5": 19.96,
+          "load15": 17.86,
+          "cpuCount": 10,
+          "overBudget": true,
+          "sampledAt": "2026-12-26T22:40:15.925Z"
+        },
+        "end": {
+          "load1": 7.64,
+          "load5": 16,
+          "load15": 16.62,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T22:42:26.861Z"
+        },
+        "maxLoad1": 17.13,
+        "cpuCount": 10,
+        "overBudget": true
+      },
+      "cleanEventLoopWindow": {
+        "clean": true,
+        "waitedMs": 112266,
+        "baseline": {
+          "status": 200,
+          "eventLoop": {
+            "p99Ms": 22.413,
+            "maxMs": 26.214,
+            "windowSeconds": 60
+          }
+        }
+      },
+      "seed": {
+        "ok": true,
+        "auto": 0,
+        "bytes": 539353088,
+        "inserted": 50000
+      },
+      "autoVacuum": 0,
+      "purge": {
+        "calls": 1,
+        "errors": 0,
+        "triggered": true,
+        "remaining": 49800
+      },
+      "p99Ms": 19,
+      "clientMaxMs": 19,
+      "probeSampleCount": 90,
+      "probe200Count": 90,
+      "serverEventLoopMaxMs": 30.278,
+      "serverEventLoopP99Ms": 23.167,
+      "healthSampleCount": 90,
+      "vacuumWarns": 1,
+      "cleanup": {
+        "deleted": 49800,
+        "remaining": 0
+      },
+      "purgeFailed": false,
+      "purgeWindowWarns": 0,
+      "dbstat": false,
+      "confirmedStall": false,
+      "healthFailures": 0,
+      "samples": [
+        {
+          "status": 200,
+          "ms": 19
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 3
+        },
+        {
+          "status": 200,
+          "ms": 3
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 6
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 3
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 0
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 3
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 3
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 0
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 0
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 0
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 0
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 2
+        },
+        {
+          "status": 200,
+          "ms": 0
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 1
+        },
+        {
+          "status": 200,
+          "ms": 0
+        }
+      ],
+      "healthSamples": [
+        {
+          "atMs": 1798324928442,
+          "status": 200,
+          "ms": 6.316333000009763,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324928650,
+          "status": 200,
+          "ms": 1.5105000000039581,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324928854,
+          "status": 200,
+          "ms": 1.363708000004408,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324929057,
+          "status": 200,
+          "ms": 1.6749589999963064,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324929260,
+          "status": 200,
+          "ms": 2.940375000005588,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324929466,
+          "status": 200,
+          "ms": 1.916666000004625,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324929667,
+          "status": 200,
+          "ms": 5.745999999999185,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324929874,
+          "status": 200,
+          "ms": 2.6074999999982538,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324930079,
+          "status": 200,
+          "ms": 2.4944590000086464,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324930284,
+          "status": 200,
+          "ms": 1.2682919999933802,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324930487,
+          "status": 200,
+          "ms": 2.2020420000044396,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324930690,
+          "status": 200,
+          "ms": 3.0877500000060536,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324930895,
+          "status": 200,
+          "ms": 2.291832999995677,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324931099,
+          "status": 200,
+          "ms": 1.5777090000046883,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324931303,
+          "status": 200,
+          "ms": 2.0234999999956926,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324931506,
+          "status": 200,
+          "ms": 1.4619579999998678,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324931708,
+          "status": 200,
+          "ms": 1.5771249999961583,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324931911,
+          "status": 200,
+          "ms": 1.7519159999937983,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324932115,
+          "status": 200,
+          "ms": 4.622417000005953,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 23.167
+        },
+        {
+          "atMs": 1798324932322,
+          "status": 200,
+          "ms": 1.5775419999990845,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324932524,
+          "status": 200,
+          "ms": 1.4100829999952111,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324932728,
+          "status": 200,
+          "ms": 1.6486670000012964,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324932933,
+          "status": 200,
+          "ms": 1.456917000003159,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324933136,
+          "status": 200,
+          "ms": 2.253375000000233,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324933340,
+          "status": 200,
+          "ms": 1.3126249999913853,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324933542,
+          "status": 200,
+          "ms": 2.1489159999910044,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324933746,
+          "status": 200,
+          "ms": 2.563540999995894,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324933951,
+          "status": 200,
+          "ms": 1.6942500000004657,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324934155,
+          "status": 200,
+          "ms": 1.2666670000035083,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324934359,
+          "status": 200,
+          "ms": 3.243124999993597,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324934563,
+          "status": 200,
+          "ms": 1.8083750000077998,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324934766,
+          "status": 200,
+          "ms": 1.2796249999955762,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324934969,
+          "status": 200,
+          "ms": 1.7700839999888558,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324935173,
+          "status": 200,
+          "ms": 2.3853330000129063,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324935376,
+          "status": 200,
+          "ms": 1.6478749999951106,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324935580,
+          "status": 200,
+          "ms": 1.8418339999916498,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324935784,
+          "status": 200,
+          "ms": 2.2757500000006985,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324935989,
+          "status": 200,
+          "ms": 2.3468750000029104,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324936191,
+          "status": 200,
+          "ms": 2.0200000000040745,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324936395,
+          "status": 200,
+          "ms": 1.0935830000089481,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324936599,
+          "status": 200,
+          "ms": 1.683208000002196,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324936803,
+          "status": 200,
+          "ms": 1.6352909999986878,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324937006,
+          "status": 200,
+          "ms": 2.4236669999954756,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324937211,
+          "status": 200,
+          "ms": 2.490250000002561,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324937416,
+          "status": 200,
+          "ms": 2.8210830000025453,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324937621,
+          "status": 200,
+          "ms": 1.4208329999964917,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324937825,
+          "status": 200,
+          "ms": 1.5293339999916498,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324938027,
+          "status": 200,
+          "ms": 1.6263750000071013,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324938230,
+          "status": 200,
+          "ms": 1.4634579999983544,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324938434,
+          "status": 200,
+          "ms": 1.5134169999946607,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324938638,
+          "status": 200,
+          "ms": 1.4032090000109747,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324938840,
+          "status": 200,
+          "ms": 1.4092500000115251,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324939043,
+          "status": 200,
+          "ms": 1.5630830000009155,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324939247,
+          "status": 200,
+          "ms": 1.6433340000075987,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324939451,
+          "status": 200,
+          "ms": 2.4493750000110595,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324939655,
+          "status": 200,
+          "ms": 1.2328750000015134,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324939858,
+          "status": 200,
+          "ms": 1.4326250000012806,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324940061,
+          "status": 200,
+          "ms": 1.6587080000026617,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324940263,
+          "status": 200,
+          "ms": 1.480875000008382,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324940466,
+          "status": 200,
+          "ms": 1.5787080000009155,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324940669,
+          "status": 200,
+          "ms": 1.4729999999981374,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324940871,
+          "status": 200,
+          "ms": 4.128458000006503,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324941078,
+          "status": 200,
+          "ms": 1.5594169999967562,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324941282,
+          "status": 200,
+          "ms": 1.6418329999869457,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.446
+        },
+        {
+          "atMs": 1798324941484,
+          "status": 200,
+          "ms": 1.4092499999969732,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.446
+        },
+        {
+          "atMs": 1798324941687,
+          "status": 200,
+          "ms": 1.8777499999996508,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.446
+        },
+        {
+          "atMs": 1798324941889,
+          "status": 200,
+          "ms": 4.6414999999979045,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.446
+        },
+        {
+          "atMs": 1798324942096,
+          "status": 200,
+          "ms": 1.3216249999968568,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.446
+        },
+        {
+          "atMs": 1798324942299,
+          "status": 200,
+          "ms": 1.5076660000049742,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324942502,
+          "status": 200,
+          "ms": 1.3457499999931315,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324942705,
+          "status": 200,
+          "ms": 1.3218340000021271,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324942908,
+          "status": 200,
+          "ms": 1.2945839999883901,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324943111,
+          "status": 200,
+          "ms": 1.2599590000027092,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.413
+        },
+        {
+          "atMs": 1798324943313,
+          "status": 200,
+          "ms": 1.6187500000087311,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324943517,
+          "status": 200,
+          "ms": 2.141916999986279,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324943721,
+          "status": 200,
+          "ms": 2.1988750000018626,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324943924,
+          "status": 200,
+          "ms": 1.5359999999927823,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324944128,
+          "status": 200,
+          "ms": 1.303833999991184,
+          "eventLoopMaxMs": 26.214,
+          "eventLoopP99Ms": 22.708
+        },
+        {
+          "atMs": 1798324944330,
+          "status": 200,
+          "ms": 1.2467500000057044,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324944534,
+          "status": 200,
+          "ms": 1.4492089999985183,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324944738,
+          "status": 200,
+          "ms": 1.4187499999970896,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324944941,
+          "status": 200,
+          "ms": 1.351249999992433,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.757
+        },
+        {
+          "atMs": 1798324945144,
+          "status": 200,
+          "ms": 1.4775829999998678,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324945347,
+          "status": 200,
+          "ms": 1.299708999998984,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324945550,
+          "status": 200,
+          "ms": 1.919540999995661,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324945755,
+          "status": 200,
+          "ms": 1.683374999993248,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324945957,
+          "status": 200,
+          "ms": 2.242540999999619,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.79
+        },
+        {
+          "atMs": 1798324946162,
+          "status": 200,
+          "ms": 1.4949580000102287,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.839
+        },
+        {
+          "atMs": 1798324946365,
+          "status": 200,
+          "ms": 1.481666999985464,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.839
+        },
+        {
+          "atMs": 1798324946568,
+          "status": 200,
+          "ms": 1.5262079999956768,
+          "eventLoopMaxMs": 30.278,
+          "eventLoopP99Ms": 22.839
+        }
+      ],
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798324815933
+        }
+      }
+    },
+    "UAT-0316-01": {
+      "verdict": "PASS",
+      "summary": "hold=true recovered=true termKill=false pid=336->336 freezeMs=7671 budgetMs=1796940 postMcp=true",
+      "hostLoad": {
+        "load1": 7.64,
+        "load5": 16,
+        "load15": 16.62,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:42:27.139Z"
+      },
+      "hold": true,
+      "recovered": true,
+      "termKill": false,
+      "pid": 336,
+      "afterPid": 336,
+      "runId": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+      "afterRun": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+      "sigstopAtMs": 1798324947263,
+      "sigcontAtMs": 1798324954903,
+      "livezRecoveredAtMs": 1798324954934,
+      "injectedFreezeMs": 7640,
+      "extraRecoveryMs": 31,
+      "postRecoveryAdmin": true,
+      "livezUnavailableMs": 7671,
+      "cooldownBudgetMs": 1796940,
+      "freezeWithinBudget": true,
+      "livezOk": true,
+      "liveSamples": [
+        {
+          "atMs": 1798324947263,
+          "status": 0,
+          "ms": 1503.4437500000058
+        },
+        {
+          "atMs": 1798324949292,
+          "status": 0,
+          "ms": 1503.0967079999973
+        },
+        {
+          "atMs": 1798324951328,
+          "status": 0,
+          "ms": 1502.4746670000022
+        },
+        {
+          "atMs": 1798324953353,
+          "status": 0,
+          "ms": 1503.2907909999776
+        },
+        {
+          "atMs": 1798324954933,
+          "status": 200,
+          "ms": 1.0585409999766853
+        }
+      ],
+      "postRecoveryMcp": {
+        "ok": true,
+        "ms": 1644.7514170000213,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798324947141
+        }
+      }
+    },
+    "UAT-0316-04": {
+      "verdict": "BLOCKED",
+      "error": null,
+      "batch": {
+        "rolesAdded": 500,
+        "userAdded": 1,
+        "bytes": 271298,
+        "sha256": "2d90b3623ebe7dcb6e8f2c94869cf62dc07b920ad22265279d8fe7fea8f1a0fd"
+      },
+      "compile": {
+        "put": {
+          "status": 200,
+          "ms": 1679.929541999998,
+          "ok": true,
+          "written": true,
+          "policyRuntimeAck": true,
+          "policyVersion": "e6e3f6766915bd5e83f46434d869f4fe875c2219f0c1df8fb35d0a83abfae22e",
+          "verdict": "PASS"
+        },
+        "compileStartedAt": 1798324957687,
+        "compileFinishedAt": 1798324959367,
+        "sampleCount": 51,
+        "okCount": 51,
+        "p99Ms": 6.043000000005122,
+        "maxMs": 6.043000000005122,
+        "samples": [
+          {
+            "atMs": 1798324957687,
+            "status": 200,
+            "ms": 1.106999999989057
+          },
+          {
+            "atMs": 1798324957728,
+            "status": 200,
+            "ms": 2.123416999995243
+          },
+          {
+            "atMs": 1798324957772,
+            "status": 200,
+            "ms": 1.3975830000126734
+          },
+          {
+            "atMs": 1798324957814,
+            "status": 200,
+            "ms": 1.2414170000120066
+          },
+          {
+            "atMs": 1798324957856,
+            "status": 200,
+            "ms": 1.1883749999979045
+          },
+          {
+            "atMs": 1798324957900,
+            "status": 200,
+            "ms": 6.043000000005122
+          },
+          {
+            "atMs": 1798324957946,
+            "status": 200,
+            "ms": 1.518167000001995
+          },
+          {
+            "atMs": 1798324957988,
+            "status": 200,
+            "ms": 1.193667000014102
+          },
+          {
+            "atMs": 1798324958031,
+            "status": 200,
+            "ms": 2.7108749999897555
+          },
+          {
+            "atMs": 1798324958075,
+            "status": 200,
+            "ms": 1.0402499999909196
+          },
+          {
+            "atMs": 1798324958118,
+            "status": 200,
+            "ms": 1.244542000000365
+          },
+          {
+            "atMs": 1798324958161,
+            "status": 200,
+            "ms": 1.3072079999838024
+          },
+          {
+            "atMs": 1798324958205,
+            "status": 200,
+            "ms": 0.9172079999989364
+          },
+          {
+            "atMs": 1798324958248,
+            "status": 200,
+            "ms": 1.8964169999817386
+          },
+          {
+            "atMs": 1798324958292,
+            "status": 200,
+            "ms": 1.1128329999919515
+          },
+          {
+            "atMs": 1798324958333,
+            "status": 200,
+            "ms": 2.430332999996608
+          },
+          {
+            "atMs": 1798324958378,
+            "status": 200,
+            "ms": 1.1857919999747537
+          },
+          {
+            "atMs": 1798324958421,
+            "status": 200,
+            "ms": 1.108458000002429
+          },
+          {
+            "atMs": 1798324958464,
+            "status": 200,
+            "ms": 1.124374999984866
+          },
+          {
+            "atMs": 1798324958506,
+            "status": 200,
+            "ms": 1.3614590000070166
+          },
+          {
+            "atMs": 1798324958549,
+            "status": 200,
+            "ms": 1.1096250000118744
+          },
+          {
+            "atMs": 1798324958592,
+            "status": 200,
+            "ms": 2.5165000000270084
+          },
+          {
+            "atMs": 1798324958635,
+            "status": 200,
+            "ms": 1.236457999999402
+          },
+          {
+            "atMs": 1798324958679,
+            "status": 200,
+            "ms": 1.2580830000224523
+          },
+          {
+            "atMs": 1798324958723,
+            "status": 200,
+            "ms": 1.0944580000068527
+          },
+          {
+            "atMs": 1798324958765,
+            "status": 200,
+            "ms": 1.2327089999744203
+          },
+          {
+            "atMs": 1798324958809,
+            "status": 200,
+            "ms": 1.2788329999893904
+          },
+          {
+            "atMs": 1798324958852,
+            "status": 200,
+            "ms": 1.771166999998968
+          },
+          {
+            "atMs": 1798324958896,
+            "status": 200,
+            "ms": 1.486624999990454
+          },
+          {
+            "atMs": 1798324958940,
+            "status": 200,
+            "ms": 2.0660829999833368
+          },
+          {
+            "atMs": 1798324958984,
+            "status": 200,
+            "ms": 1.519666000007419
+          },
+          {
+            "atMs": 1798324959027,
+            "status": 200,
+            "ms": 1.0412500000093132
+          },
+          {
+            "atMs": 1798324959071,
+            "status": 200,
+            "ms": 1.2635840000002645
+          },
+          {
+            "atMs": 1798324959113,
+            "status": 200,
+            "ms": 1.1608330000017304
+          },
+          {
+            "atMs": 1798324959156,
+            "status": 200,
+            "ms": 1.110166999977082
+          },
+          {
+            "atMs": 1798324959197,
+            "status": 200,
+            "ms": 0.8480419999978039
+          },
+          {
+            "atMs": 1798324959239,
+            "status": 200,
+            "ms": 1.1849159999983385
+          },
+          {
+            "atMs": 1798324959281,
+            "status": 200,
+            "ms": 1.2105830000073183
+          },
+          {
+            "atMs": 1798324959324,
+            "status": 200,
+            "ms": 1.1399169999931473
+          },
+          {
+            "atMs": 1798324959366,
+            "status": 200,
+            "ms": 1.1958339999837335
+          },
+          {
+            "atMs": 1798324959409,
+            "status": 200,
+            "ms": 0.9972499999857973
+          },
+          {
+            "atMs": 1798324959452,
+            "status": 200,
+            "ms": 1.1094579999917187
+          },
+          {
+            "atMs": 1798324959496,
+            "status": 200,
+            "ms": 0.8622499999764841
+          },
+          {
+            "atMs": 1798324959539,
+            "status": 200,
+            "ms": 1.026917000010144
+          },
+          {
+            "atMs": 1798324959582,
+            "status": 200,
+            "ms": 1.1180830000084825
+          },
+          {
+            "atMs": 1798324959625,
+            "status": 200,
+            "ms": 1.1605839999974705
+          },
+          {
+            "atMs": 1798324959668,
+            "status": 200,
+            "ms": 1.121584000007715
+          },
+          {
+            "atMs": 1798324959711,
+            "status": 200,
+            "ms": 1.096625000005588
+          },
+          {
+            "atMs": 1798324959754,
+            "status": 200,
+            "ms": 1.1872499999881256
+          },
+          {
+            "atMs": 1798324959796,
+            "status": 200,
+            "ms": 0.9034580000152346
+          },
+          {
+            "atMs": 1798324959839,
+            "status": 200,
+            "ms": 1.4596249999885913
+          }
+        ]
+      },
+      "compileDiagnostic": {
+        "entries": 1,
+        "rows": [
+          {
+            "tsMs": 1798324957909,
+            "processRunId": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+            "policyVersion": "e6e3f6766915bd5e83f46434d869f4fe875c2219f0c1df8fb35d0a83abfae22e",
+            "origin": "commitEffectivePolicy",
+            "compileGeneration": 5,
+            "rowPolicyCount": 501,
+            "maxSliceMs": 8.1
+          }
+        ],
+        "sinceMs": 1798324957687,
+        "untilMs": 1798324959367,
+        "processRunId": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+        "policyVersion": "e6e3f6766915bd5e83f46434d869f4fe875c2219f0c1df8fb35d0a83abfae22e",
+        "previousVersion": "9d19bb174fe3781139984be4b2b84365e4a7577e9138704c97c39f3c06f4d331",
+        "maxSliceMs": 8.1,
+        "complete": true,
+        "status": 200,
+        "currentGeneration": 5
+      },
+      "maxSliceMs": 8.1,
+      "guardBefore": {
+        "buildsStarted": 0,
+        "buildsCompleted": 0,
+        "completedHits": 0,
+        "joinsWaited": 0,
+        "drops": 0,
+        "cancelledWaits": 0,
+        "strictFallbacks": 1,
+        "verifierAvailable": false
+      },
+      "guardAfter": {
+        "buildsStarted": 0,
+        "buildsCompleted": 0,
+        "completedHits": 0,
+        "joinsWaited": 0,
+        "drops": 0,
+        "cancelledWaits": 0,
+        "strictFallbacks": 2,
+        "verifierAvailable": false
+      },
+      "guardProbe": {
+        "ok": true,
+        "ms": 415.13891700000386,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "cacheHitRate": null,
+      "generationObserved": true,
+      "hostLoad": {
+        "load1": 6.78,
+        "load5": 15.53,
+        "load15": 16.45,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:42:37.243Z"
+      },
+      "hostLoadEnd": {
+        "load1": 6.55,
+        "load5": 15.34,
+        "load15": 16.37,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:42:42.140Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 6.78,
+          "load5": 15.53,
+          "load15": 16.45,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T22:42:37.243Z"
+        },
+        "end": {
+          "load1": 6.55,
+          "load5": 15.34,
+          "load15": 16.37,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T22:42:42.140Z"
+        },
+        "maxLoad1": 6.78,
+        "cpuCount": 10,
+        "overBudget": false
+      },
+      "backup": {
+        "sha256": "a6552c4145eea9beb64dc8a6a2b15ceb9830f9323837f1ee8b6c7f2842a0297b",
+        "bytes": 5658,
+        "hasUat0316": false
+      },
+      "generation": {
+        "servingBefore": {
+          "generationId": "gen-idx_20261226_224015_155_d9afa743",
+          "upstreamExecutionGenerationId": "gen-idx_20261226_224015_155_d9afa743",
+          "activatedAt": "2026-12-26T22:40:15.157Z",
+          "admissionMode": "OPEN",
+          "expectedSetRequired": false,
+          "semanticDefinitionDigest": "sha256:3709e9bb34b93f48a6b30a314ff24376a49c33a13b98e63bc92563535de39b74",
+          "indexConsumptionDigest": "sha256:3305967fa0a856b3c9b7804a8642e8ad0aec6a0bc223a5626cac3f1fa35d5905",
+          "ledgers": {}
+        },
+        "servingAfter": {
+          "generationId": "gen-idx_20261226_224015_155_d9afa743",
+          "upstreamExecutionGenerationId": "gen-idx_20261226_224015_155_d9afa743",
+          "activatedAt": "2026-12-26T22:40:15.157Z",
+          "admissionMode": "OPEN",
+          "expectedSetRequired": false,
+          "semanticDefinitionDigest": "sha256:3709e9bb34b93f48a6b30a314ff24376a49c33a13b98e63bc92563535de39b74",
+          "indexConsumptionDigest": "sha256:3305967fa0a856b3c9b7804a8642e8ad0aec6a0bc223a5626cac3f1fa35d5905",
+          "ledgers": {}
+        },
+        "processGenerationBefore": 1,
+        "processGenerationAfter": 1,
+        "policyVersionBefore": "9d19bb174fe3781139984be4b2b84365e4a7577e9138704c97c39f3c06f4d331",
+        "policyVersionAfter": "9d19bb174fe3781139984be4b2b84365e4a7577e9138704c97c39f3c06f4d331",
+        "consistent": true
+      },
+      "cleanup": {
+        "restored": {
+          "sha256": "a6552c4145eea9beb64dc8a6a2b15ceb9830f9323837f1ee8b6c7f2842a0297b",
+          "bytes": 5658,
+          "uat0316RoleLines": 0,
+          "hasUat0316": false
+        },
+        "restoreShaMatchesBackup": true,
+        "commitStatus": 200,
+        "commitAttempts": [
+          {
+            "status": 200,
+            "ms": 1360.6950419999775,
+            "ok": true,
+            "written": true,
+            "policyRuntimeAck": true,
+            "policyVersion": "9d19bb174fe3781139984be4b2b84365e4a7577e9138704c97c39f3c06f4d331",
+            "verdict": "PASS"
+          }
+        ],
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "9d19bb174fe3781139984be4b2b84365e4a7577e9138704c97c39f3c06f4d331",
+        "policyVersionRestored": true
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798324957246
+        }
+      },
+      "compileVerdict": "PASS",
+      "cacheVerdict": "BLOCKED",
+      "failures": [],
+      "gaps": [
+        "verifier_unavailable"
+      ],
+      "summary": "compile=PASS maxSliceMs=8.1 gaps=verifier_unavailable failures="
+    },
+    "UAT-0316-05": {
+      "verdict": "PASS",
+      "sinceMs": 1798324962145,
+      "hostLoad": {
+        "load1": 6.55,
+        "load5": 15.34,
+        "load15": 16.37,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:42:42.149Z"
+      },
+      "paused": true,
+      "streams": {
+        "initialized": 100,
+        "initStatuses": {
+          "200": 100
+        },
+        "notifyStatuses": {
+          "202": 100
+        },
+        "waves": [
+          {
+            "attempted": 100,
+            "statuses": {
+              "200": 100
+            },
+            "arrived": 100,
+            "open": 100,
+            "premature": 0,
+            "aborted": 100,
+            "serverClosed": 100,
+            "startedAt": 1798324963653,
+            "finishedAt": 1798324964618
+          },
+          {
+            "attempted": 100,
+            "statuses": {
+              "200": 100
+            },
+            "arrived": 100,
+            "open": 100,
+            "premature": 0,
+            "aborted": 100,
+            "serverClosed": 100,
+            "startedAt": 1798324964618,
+            "finishedAt": 1798324965445
+          }
+        ],
+        "deleted": 100,
+        "sessions": 100
+      },
+      "burst": {
+        "replies": [
+          {
+            "status": 409,
+            "busy": true,
+            "opId": null
+          },
+          {
+            "status": 202,
+            "busy": false,
+            "opId": "ops_0ca98ff17111c03440e395127caa77d4"
+          },
+          {
+            "status": 409,
+            "busy": true,
+            "opId": null
+          },
+          {
+            "status": 409,
+            "busy": true,
+            "opId": null
+          },
+          {
+            "status": 409,
+            "busy": true,
+            "opId": null
+          }
+        ],
+        "elapsedMs": 5.621541000000434,
+        "before": 0,
+        "after": 4,
+        "evidence": {
+          "opId": "ops_0ca98ff17111c03440e395127caa77d4",
+          "sinceMs": 1798324968424,
+          "untilMs": 1798324973002,
+          "steps": [
+            "enter",
+            "leave"
+          ],
+          "closed": [
+            {
+              "pid": 7513,
+              "aborted": false,
+              "code": "0",
+              "signal": "null"
+            }
+          ]
+        }
+      },
+      "timeout": {
+        "reply": {
+          "status": 202,
+          "busy": false,
+          "opId": "ops_4bafe3416c0230f2d6f4d746727cfbd1"
+        },
+        "evidence": {
+          "opId": "ops_4bafe3416c0230f2d6f4d746727cfbd1",
+          "sinceMs": 1798325002704,
+          "untilMs": 1798325007881,
+          "steps": [
+            "enter",
+            "aborted"
+          ],
+          "closed": [
+            {
+              "pid": 8801,
+              "aborted": true,
+              "code": "null",
+              "signal": "SIGTERM"
+            }
+          ]
+        }
+      },
+      "restored": true,
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798324962147
+        }
+      },
+      "untilMs": 1798325007901,
+      "warnings": 0,
+      "failures": [],
+      "gaps": [],
+      "scope": "live SSE disconnects, collector single-flight and cooperative timeout",
+      "separateEvidence": [
+        "per-response listener peak",
+        "non-cooperative TERM to KILL escalation"
+      ],
+      "summary": "serverClosed=100,100 warnings=0 failures= gaps="
+    },
+    "UAT-0316-06": {
+      "verdict": "PASS",
+      "summary": "fallback=builtin_fallback/291 get404=0->20 business=10 businessDelta=10 lint=0 mipN=5 mipMedian=14.4 baselineMedian=18.2 load1Max=6.04/10",
+      "hostLoadPolluted": false,
+      "hostLoad": {
+        "load1": 6.04,
+        "load5": 13.91,
+        "load15": 15.79,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:43:27.935Z"
+      },
+      "hostLoadEnd": {
+        "load1": 5.88,
+        "load5": 12.25,
+        "load15": 15.01,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:44:38.659Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 6.04,
+          "load5": 13.91,
+          "load15": 15.79,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T22:43:27.935Z"
+        },
+        "end": {
+          "load1": 5.88,
+          "load5": 12.25,
+          "load15": 15.01,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-26T22:44:38.659Z"
+        },
+        "maxLoad1": 6.04,
+        "cpuCount": 10,
+        "overBudget": false
+      },
+      "qa": {
+        "source": "builtin_fallback",
+        "length": 291,
+        "lastError": "ENOENT: no such file or directory, open '/app/webui/config/data-qa-instructions.md'",
+        "loadedAt": "2026-12-26T22:43:58.178Z",
+        "fallbackTotal": 1
+      },
+      "before404": 0,
+      "after404": 20,
+      "getStatuses": [
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404
+      ],
+      "businessOk": 10,
+      "businessDelta": 10,
+      "lintStatus": 0,
+      "mipLocal": {
+        "baseline": {
+          "n": 5,
+          "okCount": 5,
+          "allOk": true,
+          "minMs": 13.796791999999982,
+          "medianMs": 18.18604199999993,
+          "p95Ms": 23.11016699999999,
+          "maxMs": 23.11016699999999,
+          "samplesMs": [
+            15.960584000000011,
+            13.796791999999982,
+            23.11016699999999,
+            18.18604199999993,
+            20.653374999999983
+          ],
+          "attempts": [
+            {
+              "ok": true,
+              "ms": 15.960584000000011,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 13.796791999999982,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 23.11016699999999,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 18.18604199999993,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 20.653374999999983,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            }
+          ]
+        },
+        "candidate": {
+          "n": 5,
+          "okCount": 5,
+          "allOk": true,
+          "minMs": 9.974250000028405,
+          "medianMs": 14.412125000002561,
+          "p95Ms": 24.175625000003492,
+          "maxMs": 24.175625000003492,
+          "samplesMs": [
+            24.175625000003492,
+            17.048749999987194,
+            10.327375000022585,
+            14.412125000002561,
+            9.974250000028405
+          ],
+          "attempts": [
+            {
+              "ok": true,
+              "ms": 24.175625000003492,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 17.048749999987194,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 10.327375000022585,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 14.412125000002561,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 9.974250000028405,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            }
+          ]
+        },
+        "comparison": {
+          "baselineMedianMs": 18.18604199999993,
+          "candidateMedianMs": 14.412125000002561,
+          "deltaMs": -3.7739169999973683,
+          "budgetMs": 150,
+          "noRegression": true
+        }
+      },
+      "auditSummary": {
+        "protocolCalls": 21,
+        "businessCalls": 15,
+        "deniedCalls": 0,
+        "dataBearingCalls": 0,
+        "primaryStatus": {
+          "succeeded": 16,
+          "failed": 0,
+          "denied": 0,
+          "budget_stopped": 0,
+          "cancelled": 0,
+          "timeout": 0,
+          "indeterminate": 0,
+          "unknown": 20
+        },
+        "primaryStatusClosed": true,
+        "legacyOutcome": {
+          "ok": 16,
+          "error": 20
+        }
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798325007938
+        }
+      }
+    },
+    "UAT-0316-07": {
+      "verdict": "PASS",
+      "summary": "setup=200 addTable=200 addTool=200 verified=true preMcp=true postMcp=true ktxMcp=true->true runId=true termKill=0 cleanup=true",
+      "hostLoad": {
+        "load1": 5.88,
+        "load5": 12.25,
+        "load15": 15.01,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-26T22:44:38.659Z"
+      },
+      "error": null,
+      "cleanWriteWindow": true,
+      "cleanWriteWindowNote": "clean write window: sequential admin writes, no parallel long-running job holding the publish lock",
+      "roleId": "uat0316_w_my505w2i",
+      "setup": {
+        "status": 200,
+        "code": null,
+        "message": null
+      },
+      "writeAddTable": {
+        "status": 200,
+        "ok": true
+      },
+      "writeAddTool": {
+        "status": 200,
+        "ok": true
+      },
+      "verified": {
+        "tables": [
+          "orders",
+          "people"
+        ],
+        "tools": [
+          "data_catalog_list",
+          "data_query_run",
+          "data_schema_get"
+        ],
+        "ok": true
+      },
+      "preWriteMcp": {
+        "ok": true,
+        "ms": 553.3211669999873,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "postWriteMcp": {
+        "ok": true,
+        "ms": 413.4582079999964,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "ktxMcpAliveBefore": true,
+      "ktxMcpAliveAfter": true,
+      "logsCheck": {
+        "termKill": 0,
+        "confirmedStall": 0
+      },
+      "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+      "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+      "uncleanExitCount": 0,
+      "cleanup": {
+        "attempted": true,
+        "deletedStatus": 200,
+        "residualInAccessYaml": 0,
+        "ok": true
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "processRunIdAfter": "3866e003-2fcc-4522-b44a-7843db9e81dc",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798325078662
+        }
+      }
+    }
+  },
+  "stack": {
+    "project": "lucy-uat-req0316-m27-legacy3",
+    "image": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d",
+    "volume": "lucy-uat-req0316-m27-legacy3_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "diagnosticCollector": {
+    "closedTotal": 8,
+    "succeeded": 7,
+    "aborted": 1,
+    "sigterm": 1,
+    "sigkillEscalations": 0,
+    "startStormDetected": false
+  },
+  "hostLoadFinal": {
+    "load1": 5.88,
+    "load5": 12.25,
+    "load15": 15.01,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-26T22:44:40.078Z"
+  },
+  "finishedAt": "2026-12-26T22:44:40.078Z",
+  "globalChecks": {
+    "noDiagnosticCollectorStartStorm": true
+  },
+  "verdict": "BLOCKED"
+}

@@ -4,12 +4,12 @@
 | --- | --- |
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0316` |
-| 阶段 | `S4.2`（[2026-12-27 返工记录](../../reviews/2026-12-27-req0316-recheck.md)） |
+| 阶段 | `S4.1`（[2026-12-27 BLOCKED 复测记录](../../reviews/2026-12-27-req0316-recheck.md)） |
 | 优先级 | P0（紧急止血，目标版本 `v0.44.3`） |
 | 领域 | 运行时稳定性 / Watchdog 守护 / 事件循环治理 / 遥测口径 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0316 Spec](../../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（v1.0，S4.2） |
-| Plan | [REQ-0316 Plan](../../plans/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-plan.md)（v1.0，S4.2） |
+| Spec | [REQ-0316 Spec](../../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（v1.0，S4.1） |
+| Plan | [REQ-0316 Plan](../../plans/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-plan.md)（v1.0，S4.1） |
 | UAT 套件 | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [S2 独立终审记录](../../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |

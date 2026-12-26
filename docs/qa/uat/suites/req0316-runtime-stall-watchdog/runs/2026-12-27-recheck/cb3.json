@@ -1,0 +1,85 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "case": "UAT-0316-02",
+  "scenario": "Watchdog consecutive replace failure circuit breaker",
+  "startedAt": "2026-12-26T22:39:46.497Z",
+  "finishedAt": "2026-12-26T22:40:00.444Z",
+  "verdict": "PASS",
+  "checks": {
+    "injectedStartupFailure": true,
+    "initialExitOnce": true,
+    "exactlyThreeReplacements": true,
+    "counters": true,
+    "generations": true,
+    "ordered": true,
+    "circuitOpenLogged": true,
+    "thresholdReached": true,
+    "activeSupervisorExit": true,
+    "noSilent60sWait": true,
+    "cleanupDownPreserveVolume": true
+  },
+  "compose": {
+    "project": "lucy-req0316-cb-m27c",
+    "image": "project-lucy:recheck-0316-7b77db53f4",
+    "baseFile": "deploy/compose/docker-compose.sqlite-demo.yml",
+    "imageId": "sha256:2a573a40601396dd66b37f588f1f2d7ae58fb8c44c0d739ce64ca1163932cf3d"
+  },
+  "faultInjection": {
+    "kind": "startup_always_fails",
+    "mechanism": "PATH node shim exits 1 when the WebUI entrypoint server/index.ts is launched",
+    "threshold": 3,
+    "env": {
+      "LUCY_WEBUI_CIRCUIT_LIMIT": "3"
+    }
+  },
+  "container": {
+    "id": "72a05362e7e8",
+    "state": "exited",
+    "exitCode": 78,
+    "finishedAt": "2026-12-26T22:39:59.785483386Z",
+    "finishedAtMs": 1798324799785,
+    "timedOut": false
+  },
+  "logs": {
+    "injectedStartupFailures": 4,
+    "startFailedEvents": 3,
+    "startFailedGenerations": [
+      2,
+      3,
+      4
+    ],
+    "initialExitCount": 1,
+    "failureTimes": [
+      1798324795566,
+      1798324797585,
+      1798324799581
+    ],
+    "startFailedFailureCounters": [
+      1,
+      2,
+      3
+    ],
+    "circuitOpened": true,
+    "circuitOpenCount": 1,
+    "consecutiveReplaceFailuresReported": 3,
+    "thresholdReached": true,
+    "budgetDeniedHoldEvents": 0,
+    "recoveredDuringCooldownEvents": 0,
+    "stopConfirmFailures": 0,
+    "supervisorShutdownLogged": true,
+    "firstFailureAtMs": 1798324793519,
+    "circuitOpenAtMs": 1798324799581,
+    "rawBytes": 4209,
+    "timedOutWhileWaiting": false
+  },
+  "timing": {
+    "firstFailureAt": "2026-12-26T22:39:53.519Z",
+    "circuitOpenAt": "2026-12-26T22:39:59.581Z",
+    "containerFinishedAt": "2026-12-26T22:39:59.785483386Z",
+    "firstFailureToCircuitOpenMs": 6062,
+    "firstFailureToExitMs": 6266,
+    "within60sLimitMs": 60000,
+    "elapsedThresholdMet": true
+  },
+  "error": null
+}

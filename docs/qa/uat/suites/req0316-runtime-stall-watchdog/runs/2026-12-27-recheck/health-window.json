@@ -1,0 +1,175 @@
+{
+  "samples": [
+    {
+      "ts": "2026-12-26T22:53:22.042Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:53:37.060Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:53:52.065Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:54:07.070Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:54:22.074Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:54:37.097Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:54:52.102Z",
+      "status": 200,
+      "health": "ok",
+      "ready": true,
+      "policyHealthy": true,
+      "globalDegraded": false,
+      "agentDegradedCount": 0,
+      "execution": "ok",
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84"
+    },
+    {
+      "ts": "2026-12-26T22:55:07.122Z",
+      "status": 200,
+      "health": "ok",
+      "ready": true,
+      "policyHealthy": true,
+      "globalDegraded": false,
+      "agentDegradedCount": 0,
+      "execution": "ok",
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84"
+    },
+    {
+      "ts": "2026-12-26T22:55:22.126Z",
+      "status": 200,
+      "health": "ok",
+      "ready": true,
+      "policyHealthy": true,
+      "globalDegraded": false,
+      "agentDegradedCount": 0,
+      "execution": "ok",
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84"
+    },
+    {
+      "ts": "2026-12-26T22:55:37.135Z",
+      "status": 200,
+      "health": "ok",
+      "ready": true,
+      "policyHealthy": true,
+      "globalDegraded": false,
+      "agentDegradedCount": 0,
+      "execution": "ok",
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84"
+    },
+    {
+      "ts": "2026-12-26T22:55:52.140Z",
+      "status": 200,
+      "health": "ok",
+      "ready": true,
+      "policyHealthy": true,
+      "globalDegraded": false,
+      "agentDegradedCount": 0,
+      "execution": "ok",
+      "policyVersion": "c7ce7e5b563d7c25634c8635d38ee6eeb6e3850a5f4ec4ec014540708f54ad84"
+    },
+    {
+      "ts": "2026-12-26T22:56:07.159Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:56:22.162Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    },
+    {
+      "ts": "2026-12-26T22:56:37.178Z",
+      "status": 200,
+      "health": "degraded",
+      "ready": true,
+      "policyHealthy": false,
+      "globalDegraded": false,
+      "agentDegradedCount": 1,
+      "execution": "ok",
+      "policyVersion": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa"
+    }
+  ],
+  "fixture": {
+    "ts": "2026-12-26T22:53:52.037Z",
+    "state": "degraded",
+    "version": "5f8775d9b6358a4f90661bdaeda93afda3016b9afb9032328e7cdd51aa0936aa",
+    "degradedFixtures": [
+      "east_agent"
+    ]
+  },
+  "restored": {
+    "gitSha": "7b77db53f407f046a04ec12ec0b91cf9d77f8e64",
+    "gitDirty": false,
+    "status": "ok",
+    "policy": true,
+    "ready": true,
+    "degradedAgents": 0,
+    "execution": "ok"
+  }
+}

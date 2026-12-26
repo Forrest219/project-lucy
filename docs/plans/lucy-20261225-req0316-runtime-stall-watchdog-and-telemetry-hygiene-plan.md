@@ -5,8 +5,8 @@
 | 文档类型 | 实施计划 Plan（运行时稳定性止血） |
 | 稳定 ID | `REQ-0316` |
 | 版本 | `v1.0` |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 复核 FAIL，SC-02 失败计数错误，SC-03/04 待补实测，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 候选 7b77db53f BLOCKED，SC-04 真实目录证明缺失，见[返工记录](../reviews/2026-12-27-req0316-recheck.md) |
 | 授权边界 | 已获终稿确权（S2）与运行代码开发授权（S3，2026-12-25 委托人明示）。授权范围仅限本 Spec 闭口层级与配对 Plan：Watchdog 止血、主线程防阻塞、监听器清理、Prompt 兜底与遥测口径；不实施 REQ-0319／REQ-0318。发布取证／上线另需授权；UAT 须按测试台约定执行 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0316 Spec](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) |
