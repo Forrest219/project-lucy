@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setCompileSliceYieldHook, yieldToEventLoop } from "../admin/yield-slices.js";
 
 const savedRoot = process.env.KTX_PROJECT_ROOT;
@@ -9,6 +9,7 @@ const savedContent = process.env.LUCY_CONTENT_ROOT;
 const tempDirs: string[] = [];
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   if (savedRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = savedRoot;
   if (savedContent === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -177,6 +178,8 @@ describe("REQ-0316 compile slice budget", () => {
       maxDelayMs = Math.max(maxDelayMs, now - last - 10);
       last = now;
     }, 10);
+    const diagnostics = await import("../runtime/causal-diagnostics.js");
+    vi.stubEnv("LUCY_OPS_STEP_UAT", "1");
     let status: Awaited<ReturnType<typeof acl.commitEffectivePolicy>>;
     try {
       status = await acl.commitEffectivePolicy();
@@ -184,6 +187,17 @@ describe("REQ-0316 compile slice budget", () => {
       clearInterval(timer);
     }
     expect(status.degradedGlobal).toBe(false);
+    const identity = acl.readCommittedCompileIdentity();
+    expect(identity.policyVersion).toBe(status.policyVersion);
+    expect(identity.compileGeneration).toBeGreaterThan(0);
+    await diagnostics.flushCausalDiagnosticsForTests();
+    const { entries } = await diagnostics.readCausalDiagnostics({ projectRoot: root, kind: "policy_compile" });
+    const current = entries.filter(e => e.origin === "commitEffectivePolicy" &&
+      e.processRunId === diagnostics.PROCESS_RUN_ID && e.evidence?.compileGeneration === identity.compileGeneration);
+    expect(current).toHaveLength(1);
+    expect(current[0].evidence).toMatchObject({ policyVersion: status.policyVersion, rowPolicyCount: 500 });
+    expect(current[0].timingsMs?.maxSliceMs).toBeGreaterThan(0);
+    expect(current[0].timingsMs?.maxSliceMs).toBeLessThan(50);
     expect(maxDelayMs).toBeLessThan(50);
     expect(acl.readLastCompileSliceMaxMs()).toBeGreaterThan(0);
     expect(acl.readLastCompileSliceMaxMs()).toBeLessThan(50);
