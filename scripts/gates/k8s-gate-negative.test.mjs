@@ -123,6 +123,47 @@ test("kind H3 gate requires distinct N-1 and N config IDs", async () => {
   assert.match(src, /K8S_GATE_N1_REF/);
 });
 
+test("daily kind retries only a failed N-1 uv download, once with identical arguments", async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "lucy-kind-download-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bin = path.join(root, "scripts/gates");
+  await mkdir(bin, { recursive: true });
+  for (const script of ["k8s-kind-h3-gate.sh", "k8s-gate-lib.sh"])
+    await cp(path.join(repoRoot, "scripts/gates", script), path.join(bin, script));
+  await cp(path.join(repoRoot, "deploy/k8s/gate"), path.join(root, "deploy/k8s/gate"), { recursive: true });
+  const stub = (name, body) => writeFile(path.join(bin, name), "#!/bin/bash\nset -eu\n" + body, { mode: 0o755 });
+  for (const cmd of ["helm", "kubectl", "kind"]) await stub(cmd, "exit 1");
+  await stub("git", `
+    if [[ "$3" == worktree && "$4" == add ]]; then mkdir -p "$6/deploy/k8s/helm/lucy"; fi
+    if [[ "$3" == rev-parse ]]; then echo head; fi
+  `);
+  await stub("sleep", "exit 0");
+  await stub("docker", `
+    echo "$*" >> "$TRACE"
+    if [[ "$MODE" == other ]]; then echo 'checksum mismatch' >&2; exit 1; fi
+    if [[ "$*" == *:ci-n-1* && "$MODE" == recover && "$(wc -l < "$TRACE")" -gt 1 ]]; then exit 0; fi
+    echo '#16 12.20 ktx could not download uv 0.11.21 (required to install the ktx Python runtime). Check network access to github.com and retry: ktx admin runtime install --yes.' >&2
+    if [[ "$MODE" == interrupted ]]; then exit 130; fi
+    if [[ "$*" == *:ci-n-1* ]]; then exit 1; fi
+    exit 28
+  `);
+  for (const [mode, expected, status] of [["other", 1, 1], ["interrupted", 1, 130], ["local", 1, 1], ["persistent", 2, 1], ["recover", 3, 28]]) {
+    const trace = path.join(root, mode);
+    const result = run("bash", ["scripts/gates/k8s-kind-h3-gate.sh"], {
+      cwd: root, timeout: 10000, env: {
+        PATH: bin + path.delimiter + process.env.PATH, TMPDIR: root, TRACE: trace, MODE: mode,
+        GITHUB_ACTIONS: mode === "local" ? "false" : "true", K8S_GATE_PARALLEL: "1"
+      }
+    });
+    assert.equal(result.status, status, mode + result.stderr);
+    const calls = (await readFile(trace, "utf8")).trim().split("\n");
+    assert.equal(calls.length, expected, mode);
+    assert.equal((result.stdout.match(/retrying identical baseline build once/g) || []).length, expected > 1 ? 1 : 0);
+    if (expected > 1) assert.equal(calls[0], calls[1]);
+    if (mode === "recover") assert.match(calls[2], /:ci-n /); // candidate download failure remains fatal
+  }
+});
+
 test("daily kind waits for both isolated upgrades and rejects failures or missing rollback evidence", async t => {
   const root = await mkdtemp(path.join(tmpdir(), "lucy-kind-pair-"));
   t.after(() => rm(root, { recursive: true, force: true }));

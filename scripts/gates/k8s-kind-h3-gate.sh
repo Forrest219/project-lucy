@@ -50,6 +50,7 @@ if [[ "${K8S_GATE_PARALLEL:-0}" == 1 && "$FIXTURES" == "uid0 uid10001" &&
 fi
 
 N1_WORKTREE=""
+N1_BUILD_LOG=""
 EVIDENCE_ROOT=""
 UPGRADE_VALUES=""
 
@@ -86,6 +87,7 @@ collect_failure_diagnostics() {
 cleanup() {
   local rc=$?
   if [[ "${rc}" -ne 0 ]]; then collect_failure_diagnostics || true; fi
+  if [[ -n "$N1_BUILD_LOG" ]]; then rm -f "$N1_BUILD_LOG"; fi
   if [[ -n "${UPGRADE_VALUES}" && -f "${UPGRADE_VALUES}" ]]; then
     rm -f "${UPGRADE_VALUES}"
   fi
@@ -136,6 +138,30 @@ mkdir -p "${EVIDENCE_ROOT}"
 } > "${EVIDENCE_ROOT}/refs.txt"
 log "evidence dir ${EVIDENCE_ROOT}"
 
+# The pinned baseline predates the candidate's uv bootstrap. Keep both attempts
+# in the job log and keep the temporary copy out of uploaded gate evidence.
+build_baseline_image() {
+  if [[ "${GITHUB_ACTIONS:-}" != true || "$PARALLEL" != 1 ]]; then
+    docker build "$@"
+    return
+  fi
+  local -a codes
+  N1_BUILD_LOG="$(mktemp "${TMPDIR:-/tmp}/lucy-n1-build.XXXXXX")"
+  if docker build "$@" 2>&1 | tee "$N1_BUILD_LOG"; then
+    return 0
+  else
+    codes=("${PIPESTATUS[@]}")
+  fi
+  if [[ "${codes[1]}" != 0 ]]; then return "${codes[1]}"; fi
+  if [[ "${codes[0]}" != 1 ]] || ! grep -Eq '^#[0-9]+ [0-9.]+ ktx could not download uv [0-9]+\.[0-9]+\.[0-9]+ \(required to install the ktx Python runtime\)\. Check network access to github\.com and retry:' "$N1_BUILD_LOG"; then
+    return "${codes[0]}"
+  fi
+  echo 'n1_build_retry=uv_download' >> "${EVIDENCE_ROOT}/refs.txt"
+  log "N-1 uv download failed; retrying identical baseline build once"
+  sleep 5
+  docker build "$@"
+}
+
 if [[ "${SKIP_BUILD}" != "1" ]]; then
   N1_WORKTREE="$(mktemp -d "${TMPDIR:-/tmp}/lucy-n1-wt.XXXXXX")"
   log "creating N-1 worktree at ${N1_REF} → ${N1_WORKTREE}"
@@ -145,7 +171,7 @@ if [[ "${SKIP_BUILD}" != "1" ]]; then
   [[ -d "${N1_CHART}" ]] || fail "N-1 chart missing at ${N1_CHART}"
 
   log "building N-1 image from ${N1_REF} → ${IMAGE_REPO}:${IMAGE_N1_TAG}"
-  docker build \
+  build_baseline_image \
     --build-arg "KTX_VERSION=${KTX_VERSION}" \
     --build-arg "TARGETPLATFORM=linux/amd64" \
     --build-arg "TARGETARCH=amd64" \
