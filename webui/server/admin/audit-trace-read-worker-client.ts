@@ -2,10 +2,11 @@
  * REQ-0301 — read-only audit trace read worker client.
  *
  * Measured tsx/esm cold start exceeds 150ms (198–262ms), so the default is a
- * capacity-1 warm Worker with a 30s idle reclaim. Every job still opens and
- * closes its own read-only SQLite handles; timeout/OOM/error destroys the
- * warm Worker and the next job rebuilds it. Callers must hold a
- * `submitHeavyWork("audit_trace_read")` permit.
+ * capacity-1 warm Worker with a 3 minute idle reclaim (kept above the UI 30s
+ * poll interval so consecutive page polls reuse the warm Worker). Every job
+ * still opens and closes its own read-only SQLite handles;
+ * timeout/OOM/error destroys the warm Worker and the next job rebuilds it.
+ * Callers must hold a `submitHeavyWork("audit_trace_read")` permit.
  */
 import { Worker } from "node:worker_threads";
 import type {
@@ -65,7 +66,7 @@ export type AuditTraceReadWorkerHandle = {
   settled: () => Promise<void>;
 };
 
-const WORKER_IDLE_TTL_MS = 30_000;
+const WORKER_IDLE_TTL_MS = 180_000;
 
 type WarmSlot = {
   worker: Worker;

@@ -68,13 +68,13 @@ async function api(method, urlPath, body, { raw = false } = {}) {
   });
   const set = res.headers.getSetCookie?.() || [];
   for (const c of set) {
-    const m = String(c).match(/^(lucy_admin_session=[^;]+)/);
+    const m = String(c).match(/^((?:console_admin_session|lucy_admin_session)=[^;]+)/);
     if (m) cookieJar.value = m[1];
   }
   // fallback: single set-cookie header
   const sc = res.headers.get("set-cookie");
   if (sc) {
-    const m = sc.match(/(lucy_admin_session=[^;]+)/);
+    const m = sc.match(/((?:console_admin_session|lucy_admin_session)=[^;]+)/);
     if (m) cookieJar.value = m[1];
   }
   const text = await res.text();

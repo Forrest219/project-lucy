@@ -66,6 +66,11 @@ import { recordDiscoveryAudit } from "./discovery-audit.js";
 import { recordConfigChange } from "./audit.js";
 import { requireOwner } from "../auth/guard.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
+import {
+  hasTableListPaginationQuery,
+  parseTableListPaginationQuery,
+  type NormalizedTableListPagination
+} from "../table-list-pagination.js";
 
 /** At most 20 tables per column-level deep check (Spec 190 §7.4). */
 export const MAX_STRUCTURE_DIFF_TABLES = 20;
@@ -148,10 +153,40 @@ function errorResponse(
 
 // ─── GET /api/connections/:connId/live-tables ────────────────────────────────
 
+function withPagePagination(
+  value: LiveTablesResponse,
+  pagination: NormalizedTableListPagination
+): LiveTablesResponse {
+  const hasMore = value.hasMore ?? false;
+  const nextCursor = value.nextCursor ?? null;
+  return {
+    ...value,
+    hasMore,
+    nextCursor,
+    pageLimit: value.pageLimit ?? pagination.limit,
+    totalKnown: false,
+    pagination: {
+      limit: pagination.limit,
+      cursor: pagination.afterTable ?? null,
+      nextCursor,
+      hasMore,
+      prefix: pagination.prefix ?? null
+    }
+  };
+}
+
 async function handleLiveTables(
   request: FastifyRequest<{
     Params: { connId: string };
-    Querystring: { schema?: string; refresh?: string; purpose?: string };
+    Querystring: {
+      schema?: string;
+      refresh?: string;
+      purpose?: string;
+      cursor?: string;
+      afterTable?: string;
+      limit?: string;
+      prefix?: string;
+    };
   }>,
   reply: FastifyReply
 ): Promise<{ ok: true; data: LiveTablesResponse }> {
@@ -173,8 +208,16 @@ async function handleLiveTables(
   const { connId } = request.params;
   const generation = displayGenerations().L;
   const refresh = truthyFlag(request.query?.refresh);
+  // REQ-0314 PR3 / T10 — optional keyset pagination on the same route. With
+  // none of cursor/afterTable/limit/prefix the response stays byte-compatible.
+  let pagination: NormalizedTableListPagination | null = null;
+  if (hasTableListPaginationQuery(request.query)) {
+    const parsed = parseTableListPaginationQuery(request.query ?? {});
+    if (!parsed.ok) throw apiError("BAD_REQUEST", parsed.message);
+    pagination = parsed.pagination;
+  }
 
-  if (!refresh) {
+  if (!pagination && !refresh) {
     if (purpose === "manual") {
       // Warm path: memory cache, then a fresh successful snapshot. No probe, no database.
       const connection = (await readConnections(projectRoot)).find((item) => item.id === connId);
@@ -197,10 +240,16 @@ async function handleLiveTables(
       ? (await loadDiscoveryConfig(projectRoot, connId))?.intervalMs
       : undefined;
   try {
+    const baseKey = liveTableProbeKey({ projectRoot, connectionId: connId, schema, generation, purpose });
+    // A paginated read is a different task per page; it never shares an
+    // unpaged probe result with the regular route.
+    const key = pagination
+      ? `${baseKey}\u0000page\u0000${pagination.limit}\u0000${pagination.prefix ?? ""}\u0000${pagination.afterTable ?? ""}`
+      : baseKey;
     const { value, timing } = await liveTableProbeScheduler.submit({
       // `purpose` is part of the key: a manual read and the background poll
       // never share one task (Spec 190 §6.4).
-      key: liveTableProbeKey({ projectRoot, connectionId: connId, schema, generation, purpose }),
+      key,
       generation,
       purpose,
       signal: clientAbortSignal(reply),
@@ -209,7 +258,12 @@ async function handleLiveTables(
           projectRoot,
           connId,
           schema,
-          { refresh: true, purpose, intervalMs },
+          {
+            refresh: true,
+            purpose,
+            intervalMs,
+            ...(pagination ? { pagination } : {})
+          },
           { currentGeneration: () => displayGenerations().L }
         )
     });
@@ -224,6 +278,7 @@ async function handleLiveTables(
       },
       "live tables read channel"
     );
+    const data = pagination ? withPagePagination(value, pagination) : value;
     await recordDiscoveryAudit({
       actor: actor.actorId,
       connectionId: connId,
@@ -232,10 +287,10 @@ async function handleLiveTables(
       outcome: value.status === "ok" ? "ok" : "error",
       reason: value.reason ?? null,
       latencyMs: value.latencyMs ?? 0,
-      tableCount: value.tables.length,
+      tableCount: data.tables.length,
       requestId: actor.requestId
     });
-    return { ok: true, data: value };
+    return { ok: true, data };
   } catch (err) {
     if (err instanceof LiveTablesConnectionNotFoundError) {
       throw apiError(err.code, err.message, 404);
@@ -256,7 +311,11 @@ async function handleLiveTables(
         tableCount: 0,
         requestId: actor.requestId
       });
-      return { ok: true, data: errorResponse(connId, schema, reason) };
+      const base = errorResponse(connId, schema, reason);
+      return {
+        ok: true,
+        data: pagination ? withPagePagination(base, pagination) : base
+      };
     }
     throw err;
   }
@@ -744,7 +803,15 @@ async function handleDiscoveryUpdate(
 export function registerLiveDiscoveryRoutes(app: FastifyInstance): void {
   app.get<{
     Params: { connId: string };
-    Querystring: { schema?: string; refresh?: string; purpose?: string };
+    Querystring: {
+      schema?: string;
+      refresh?: string;
+      purpose?: string;
+      cursor?: string;
+      afterTable?: string;
+      limit?: string;
+      prefix?: string;
+    };
   }>("/api/connections/:connId/live-tables", async (request, reply) =>
     withRequestTiming(request, () => handleLiveTables(request, reply))
   );

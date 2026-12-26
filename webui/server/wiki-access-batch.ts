@@ -564,6 +564,26 @@ export async function commitWikiAccessBatch(
   },
   actor?: TrustedActor
 ): Promise<WikiBatchResult> {
+  return withWikiWriteQueue(() => commitWikiAccessBatchUnlocked(projectRoot, request, actor));
+}
+
+/**
+ * REQ-0175 — queue-held form of {@link commitWikiAccessBatch}. Callers MUST
+ * already hold `withWikiWriteQueue`.
+ */
+export async function commitWikiAccessBatchUnlocked(
+  projectRoot: string,
+  request: {
+    operation_id?: string;
+    plan_digest?: string;
+    idempotency_key?: string;
+    items?: Array<{ key: string; expected_version?: string }>;
+    action?: unknown;
+    confirmed_empty?: boolean;
+    confirmed_all?: boolean;
+  },
+  actor?: TrustedActor
+): Promise<WikiBatchResult> {
   const operationId = String(request.operation_id ?? "").trim();
   const planDigest = String(request.plan_digest ?? "").trim();
   const idempotencyKey = String(request.idempotency_key ?? "").trim();
@@ -577,7 +597,7 @@ export async function commitWikiAccessBatch(
     throw new WikiAccessError("wiki_batch_preview_stale", "缺少幂等键。", 409);
   }
 
-  return withWikiWriteQueue(async () => {
+  {
     const store = await loadStore();
 
     // 1. The idempotency record comes first.
@@ -813,7 +833,7 @@ export async function commitWikiAccessBatch(
     // REQ-0151 CR P2 — 批量 ACL 改写完成后失效 enrichment 快照（mtime 粒度窗口兜底）。
     invalidateEnrichmentSnapshot();
     return journalToResult(finalJournal, { action, summary: plan.summary });
-  });
+  }
 }
 
 /** Read a durable bulk authorization result by its operation id. */

@@ -344,6 +344,212 @@ export function proveExactAsOfS(input: ProveExactAsOfSInput): AsOfSProof {
   };
 }
 
+export type AsOfSStreamProver = {
+  addBatch(input: {
+    rows: readonly AsOfScopeRow[];
+    replayedMutationIds?: readonly number[];
+    excludedSourceIds?: readonly number[];
+  }): void;
+  finalize(): AsOfSProof;
+};
+
+/**
+ * REQ-0314 T8／T9 — streaming equivalent of `proveExactAsOfS`.
+ *
+ * Callers feed keyset batches of scope rows (in ascending `id` order, matching
+ * export ordering) plus the per-batch replay/exclusion evidence from
+ * `projectAttributionAsOfS`. Missing-set ordering and dimension reasons match
+ * `proveExactAsOfS` for the same inputs, but scope rows are never accumulated.
+ */
+export function createAsOfSStreamProver(input: {
+  db: Database.Database;
+  seqUpperBound: number;
+  unplaceableRowIds?: readonly number[];
+}): AsOfSStreamProver {
+  const { db, seqUpperBound } = input;
+  const baseFactsMissing: string[] = [];
+  const preRevisionMissing: string[] = [];
+  const mutationMissing: string[] = [];
+  const revisionPending: Array<{ id: number; message: string }> = [];
+  const preRelationMissing: string[] = [];
+  const relationMissing: string[] = [];
+
+  const mutationTableExists = tableExists(db, "access_log_attribution_mutations");
+  const associationRevisionsExists = tableExists(db, "association_revisions");
+  const associationRevisionsLedgerSeqAbsent =
+    associationRevisionsExists && !columnExists(db, "association_revisions", "ledger_seq");
+  const sourcesTableExists = tableExists(db, "access_log_sources");
+  const sourcesLedgerSeqAbsent = sourcesTableExists && !columnExists(db, "access_log_sources", "ledger_seq");
+
+  let baseline: number | null = null;
+  if (!mutationTableExists) {
+    preRevisionMissing.push("attribution_mutation_journal_absent");
+  } else if (!tableExists(db, "access_log_asof_meta")) {
+    preRevisionMissing.push("attribution_journal_baseline_absent");
+  } else {
+    baseline = readAttributionJournalBaseline(db);
+    if (baseline === null) {
+      preRevisionMissing.push("attribution_journal_baseline_unknown");
+    } else if (seqUpperBound < baseline) {
+      preRevisionMissing.push(`pre_baseline_bound:${baseline}`);
+    }
+  }
+  if (!sourcesTableExists) {
+    preRelationMissing.push("source_table_absent");
+  } else if (sourcesLedgerSeqAbsent) {
+    preRelationMissing.push("source_ledger_seq_absent");
+  }
+
+  return {
+    addBatch(batch) {
+      const rows = batch.rows;
+      for (const row of rows) {
+        if (row.ledgerSeq === null) {
+          baseFactsMissing.push(`unpositioned_row:${row.id}`);
+        } else if (row.ledgerSeq > seqUpperBound) {
+          baseFactsMissing.push(`row_after_bound:${row.id}`);
+        }
+      }
+      const scopeIds = rows.map((row) => row.id);
+
+      if (mutationTableExists && scopeIds.length > 0) {
+        const info = db.prepare(`PRAGMA table_info(access_log_attribution_mutations)`).all() as Array<{ name: string }>;
+        const names = new Set(info.map((column) => column.name));
+        const replayed = new Set(batch.replayedMutationIds ?? []);
+        const mutations = queryInChunks(scopeIds, (chunk, placeholders) =>
+          db
+            .prepare(
+              `SELECT id, access_log_id, ledger_seq
+                 FROM access_log_attribution_mutations
+                WHERE access_log_id IN (${placeholders})`
+            )
+            .all(...chunk) as Array<{ id: number; access_log_id: number; ledger_seq: number | null }>
+        ).sort((a, b) => a.access_log_id - b.access_log_id || a.id - b.id);
+        void names;
+        for (const mutation of mutations) {
+          if (mutation.ledger_seq === null) {
+            mutationMissing.push(`undated_attribution_mutation:${mutation.id}`);
+          } else if (mutation.ledger_seq >= seqUpperBound && !replayed.has(mutation.id)) {
+            mutationMissing.push(`attribution_mutation_after_bound:${mutation.id}`);
+          }
+        }
+      }
+
+      if (associationRevisionsExists && !associationRevisionsLedgerSeqAbsent) {
+        const scopeTurnIds = [
+          ...new Set(rows.map((row) => row.turnId).filter((id): id is string => !!id))
+        ];
+        if (scopeTurnIds.length > 0) {
+          const revisions = queryInChunks(scopeTurnIds, (chunk, placeholders) =>
+            db
+              .prepare(
+                `SELECT id, ledger_seq
+                   FROM association_revisions
+                  WHERE original_turn_id IN (${placeholders})`
+              )
+              .all(...chunk) as Array<{ id: number; ledger_seq: number | null }>
+          );
+          for (const revision of revisions) {
+            if (revision.ledger_seq === null) {
+              revisionPending.push({ id: revision.id, message: `undated_association_revision:${revision.id}` });
+            } else if (revision.ledger_seq > seqUpperBound) {
+              revisionPending.push({ id: revision.id, message: `association_revision_after_bound:${revision.id}` });
+            }
+          }
+        }
+      }
+
+      if (sourcesTableExists && !sourcesLedgerSeqAbsent && scopeIds.length > 0) {
+        const excludedSources = new Set(batch.excludedSourceIds ?? []);
+        const sources = queryInChunks(scopeIds, (chunk, placeholders) =>
+          db
+            .prepare(
+              `SELECT id, access_log_id, ledger_seq
+                 FROM access_log_sources
+                WHERE access_log_id IN (${placeholders})`
+            )
+            .all(...chunk) as Array<{ id: number; access_log_id: number; ledger_seq: number | null }>
+        ).sort((a, b) => a.access_log_id - b.access_log_id || a.id - b.id);
+        for (const source of sources) {
+          if (source.ledger_seq === null) {
+            relationMissing.push(`unpositioned_source:${source.id}`);
+          } else if (source.ledger_seq > seqUpperBound && !excludedSources.has(source.id)) {
+            relationMissing.push(`source_after_bound:${source.id}`);
+          }
+        }
+      }
+    },
+    finalize(): AsOfSProof {
+      const baseFacts = [
+        ...baseFactsMissing,
+        ...(input.unplaceableRowIds ?? []).map((id) => `unpositioned_row:${id}`)
+      ];
+      const revisions = [
+        ...preRevisionMissing,
+        ...mutationMissing,
+        ...(associationRevisionsLedgerSeqAbsent
+          ? ["association_revisions_ledger_seq_absent"]
+          : []),
+        ...[...revisionPending]
+          .sort((a, b) => a.id - b.id)
+          .map((entry) => entry.message)
+      ];
+      const relations = [...preRelationMissing, ...relationMissing];
+      const missingSets: Record<string, string[]> = {
+        baseFacts,
+        revisions,
+        relations,
+        aggregates: []
+      };
+      const baseFactsOk = baseFacts.length === 0;
+      const revisionsOk = revisions.length === 0;
+      const relationsOk = relations.length === 0;
+      if (!baseFactsOk) missingSets.aggregates.push("derived_from_base_facts");
+      if (!revisionsOk) missingSets.aggregates.push("derived_from_revisions");
+      if (!relationsOk) missingSets.aggregates.push("derived_from_relations");
+      const aggregatesOk = missingSets.aggregates.length === 0;
+      const dimensions: AsOfProofDimension[] = [
+        {
+          id: "baseFacts",
+          ok: baseFactsOk,
+          reason: baseFactsOk ? "rows_positioned" : "row_position_undeterminable",
+          missingCount: missingSets.baseFacts.length
+        },
+        {
+          id: "revisions",
+          ok: revisionsOk,
+          reason: revisionsOk
+            ? "attribution_revisions_positioned"
+            : "attribution_revision_history_incomplete",
+          missingCount: missingSets.revisions.length
+        },
+        {
+          id: "relations",
+          ok: relationsOk,
+          reason: relationsOk ? "source_rows_positioned" : "source_rows_position_undeterminable",
+          missingCount: missingSets.relations.length
+        },
+        {
+          id: "aggregates",
+          ok: aggregatesOk,
+          reason: aggregatesOk ? "derived_from_proven_dimensions" : "upstream_dimension_not_proven",
+          missingCount: missingSets.aggregates.length
+        }
+      ];
+      const missingTotal = Object.values(missingSets).reduce((sum, list) => sum + list.length, 0);
+      return {
+        proofVersion: AS_OF_PROOF_VERSION,
+        ok: baseFactsOk && revisionsOk && relationsOk && aggregatesOk,
+        seqUpperBound,
+        actualBound: { from: baseline ?? 0, to: seqUpperBound },
+        dimensions,
+        missingSets,
+        missingTotal
+      };
+    }
+  };
+}
+
 /**
  * 诊断性不完整结果的载荷（Spec §3.1／§5：正式完整模式失败时，
  * 只允许返回显式 `diagnostic_incomplete`、实际证据界与缺失集合）。

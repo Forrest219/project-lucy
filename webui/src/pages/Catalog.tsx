@@ -690,17 +690,19 @@ export function Catalog() {
               <tr>
                 <th scope="col" className="pl-catalog-table-select-col">
                   <span className="sr-only">选择</span>
-                  <input
-                    type="checkbox"
-                    checked={allFilteredSelected}
-                    ref={(node) => {
-                      if (node) node.indeterminate = !allFilteredSelected && someFilteredSelected;
-                    }}
-                    onChange={toggleSelectAllFiltered}
-                    disabled={!factsReady || filteredKeys.length === 0}
-                    aria-label="选择全部筛选结果"
-                    data-testid="catalog-select-all"
-                  />
+                  <label className="pl-checkbox-hit">
+                    <input
+                      type="checkbox"
+                      checked={allFilteredSelected}
+                      ref={(node) => {
+                        if (node) node.indeterminate = !allFilteredSelected && someFilteredSelected;
+                      }}
+                      onChange={toggleSelectAllFiltered}
+                      disabled={!factsReady || filteredKeys.length === 0}
+                      aria-label="选择全部筛选结果"
+                      data-testid="catalog-select-all"
+                    />
+                  </label>
                 </th>
                 <SortableTh columnId="table" sortState={sortState} onSortChange={setSortState}>
                   表名
@@ -737,13 +739,15 @@ export function Catalog() {
                 return (
                   <tr key={rowKey} data-testid={`catalog-row-${table.table}`}>
                     <td className="pl-catalog-table-select-col">
-                      <input
-                        type="checkbox"
-                        checked={selectedSet.has(rowKey)}
-                        onChange={() => toggleTableSelection(table)}
-                        aria-label={`选择 ${fullRef}`}
-                        data-testid={`catalog-row-select-${table.table}`}
-                      />
+                      <label className="pl-checkbox-hit">
+                        <input
+                          type="checkbox"
+                          checked={selectedSet.has(rowKey)}
+                          onChange={() => toggleTableSelection(table)}
+                          aria-label={`选择 ${fullRef}`}
+                          data-testid={`catalog-row-select-${table.table}`}
+                        />
+                      </label>
                     </td>
                     <td className="pl-catalog-table-name">
                       <div className="pl-catalog-table-name-cell">

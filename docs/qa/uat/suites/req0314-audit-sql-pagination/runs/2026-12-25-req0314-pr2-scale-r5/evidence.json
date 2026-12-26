@@ -1,0 +1,2117 @@
+{
+ "suite": "UAT-SUITE-REQ0314-AUDIT-SQL-PAGINATION",
+ "scope": "REQ-0314 PR2 retest R5: ASPG-08..ASPG-11, SC-08..SC-12, E10..E18",
+ "runId": "2026-12-25-req0314-pr2-scale-r5",
+ "generatedAt": "2026-12-25T08:35:00Z",
+ "verdict": "FAIL",
+ "verdictNote": "ASPG-08 PASS (cold 30d access-map 200 @8352.7ms, livez P99 135.3ms; all E10-E18 PASS) and ASPG-09 PASS on the final clean recreate (literal P95 98.4ms / livez P99 79.2ms; retest 30.4/64.3ms). ASPG-10 FAIL: all 6 export endpoints functionally correct and hygiene clean, but turns CSV livez P99 459.8ms and inquiry-pack 5394.6ms with livez P99 4794.9ms (sub-second assertion) due to a residual synchronous full index scan (`SCAN access_log USING INDEX idx_al_ts`) in the inquiry-pack call-row query; the R4 turnId fast path itself is verified fixed (EXPLAIN shows PK lookups for turns). ASPG-11 FAIL on livez tail assertions: monitor PASS (44.0/93.7ms), governance PASS in attempt2 (193.6ms) but FAIL in attempt1 (218.4ms), reconciliation FAIL both attempts (300.0ms / 1162.6ms) amid diagnostic-collector respawn storms and host CPU contention (load 5-8.7). confirmed_stall=0, leaked temp ZIP=0, RestartCount=0, OOMKilled=false. Per hard constraint 8, verdict is FAIL.",
+ "candidate": {
+  "branch": "feat/req0314-pr2-site-wide-large-window",
+  "headCommit": "0b0c69f23b9896be363d11095f9cf3c4cc779730",
+  "shortSha": "0b0c69f2",
+  "gitDirty": false,
+  "lucyVersion": "0.44.2",
+  "image": "project-lucy:uat-req0314-pr2-0b0c69f2",
+  "imageId": "sha256:d07221587b616acdddba93a5d529c7fd1b0406b1345b66d77eacbf177ef04cc8",
+  "imageSizeBytes": 5580633110,
+  "imageArchitecture": "arm64",
+  "buildRevisionFile": "0b0c69f23b9896be363d11095f9cf3c4cc779730",
+  "buildArgs": {
+   "KTX_VERSION": "0.16.0",
+   "TARGETPLATFORM": "linux/arm64",
+   "TARGETARCH": "arm64",
+   "LUCY_GIT_SHA": "0b0c69f23b9896be363d11095f9cf3c4cc779730",
+   "LUCY_GIT_DIRTY": "0"
+  },
+  "buildExit": 0,
+  "buildStartedAt": "2026-12-25T07:48:11Z",
+  "buildFinishedAt": "2026-12-25T07:57:10Z",
+  "buildCache": {
+   "cachedSteps": 18,
+   "cachedStepIds": [
+    "#8",
+    "#9",
+    "#10",
+    "#11",
+    "#12",
+    "#13",
+    "#14",
+    "#15",
+    "#16",
+    "#17",
+    "#18",
+    "#19",
+    "#20",
+    "#21",
+    "#22",
+    "#23",
+    "#24",
+    "#25"
+   ],
+   "note": "18 steps CACHED (supervisor build + stage-1 base through 13/20: apt, ktx CLI, patches, groupadd, uv). Rebuilt: 14/20 ktx-runtime (237.7s; pypi 60s timeout then tsinghua mirror), 15/20 COPY package.json, 16/20 npm ci root, 17/20 COPY webui package.json, 18/20 npm --prefix webui ci, 19/20 COPY . ., 20/20 final Vite build (34.9s), plus image export (201.9s). Exact prescribed warm-cache buildx command used."
+  }
+ },
+ "isolatedStack": {
+  "composeProject": "lucy-uat-req0314",
+  "baseCompose": "deploy/compose/docker-compose.sqlite-demo.yml",
+  "overrideCompose": "inbox/docker-compose.req0314-scale.override.yml",
+  "webuiHostPort": 55291,
+  "proxyHostPort": 57991,
+  "volume": "lucy-uat-req0314_lucy-sqlite-demo-data",
+  "volumeReusedNotReseeded": true,
+  "lucyDataInit": "no-op (echo skip); exited 0; audit.sqlite untouched",
+  "authResetBeforeStart": {
+   "adminsYamlDeleted": true,
+   "adminSessionsDeleted": 1,
+   "pendingOperationsDeleted": 1,
+   "authRateBucketsDeleted": 1,
+   "bootstrapStateReset": 1,
+   "auditSqliteUntouched": true,
+   "auditSqliteSizeBytes": 1477345280,
+   "auditSqliteStatBefore": "1477345280:1798183343420",
+   "auditSqliteStatAfter": "1477345280:1798183343420"
+  },
+  "bootstrap": {
+   "adminId": "uatowner-pr2r5",
+   "status": 200,
+   "ms": 16374.0,
+   "role": "owner",
+   "authMode": "required",
+   "meStatus": 200,
+   "note": "Bootstrap ran during first cold startup under heavy host load (response logged 16,374.0 ms at 07:59:35.708Z); session cookie persisted in security.sqlite across the supervisor restart and subsequent external recreates."
+  }
+ },
+ "startup": {
+  "firstStackStartAt": "2026-12-25T07:57:58.3Z",
+  "firstServerListeningAt": "2026-12-25T07:59:17.166Z",
+  "firstLivezAtApprox": "2026-12-25T07:59:17.7Z",
+  "firstHealthAt": "2026-12-25T07:59:18.75Z",
+  "startupDeadlineReplacements": 2,
+  "startupDeadlineReplacementsNote": "First cold startup exceeded the supervisor startup deadline twice (pid 362 -> 995 at 07:59:53Z, pid 995 -> 1615 at 08:01:03Z; reason=startup_deadline). Third generation survived. Healthy after warm page cache; 0 replacements on later recreates. RestartCount stayed 0 (these were supervisor process replacements, not container restarts).",
+  "prewarm": {
+   "initialAttempts": "No prewarm log line materialized for the first three generations: audit-sources worker spawn timed out at 15 s during cold tsx compile under contention; two manual diagnostic GET /api/admin/audit/sources probes returned 503 AUDIT_QUERY_BUSY after 15.6 s / 15.2 s.",
+   "recreate1At": "2026-12-25T08:12:02.715Z",
+   "recreate1LivezAt": "2026-12-25T08:12:49.297Z",
+   "recreate1Line": "2026-12-25T08:12:53.620333826Z [audit-sources] startup prewarm ready in 4501ms",
+   "recreate1Ms": 4501,
+   "recreate2At": "2026-12-25T08:25:57.199Z",
+   "recreate2LivezAt": "2026-12-25T08:26:40.675Z",
+   "recreate2Line": "2026-12-25T08:26:46.101375247Z [audit-sources] startup prewarm ready in 5613ms",
+   "recreate2Ms": 5613,
+   "finalRecreateStartup": {
+    "recreateStartAt": "2026-12-25T08:25:57.19918361Z",
+    "firstLivezAt": "2026-12-25T08:26:40.675Z",
+    "firstLivezMsAfterRecreateStart": 43476,
+    "firstLivezMsAfterPollStart": 48619,
+    "health": {
+     "status": "degraded",
+     "gitSha": "0b0c69f23b9896be363d11095f9cf3c4cc779730",
+     "gitDirty": false,
+     "lucyVersion": "0.44.2",
+     "bundledKtxVersion": "0.16.0",
+     "policy": {
+      "policyVersion": "46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+      "degradedGlobal": false,
+      "degradedAgents": [
+       "demo_agent",
+       "east_agent"
+      ],
+      "healthy": false
+     }
+    },
+    "prewarm": {
+     "line": "2026-12-25T08:26:46.101375247Z [audit-sources] startup prewarm ready in 5613ms",
+     "at": "2026-12-25T08:26:46.101375247Z",
+     "ms": 5613
+    }
+   },
+   "manualRestartsDuringRun": 3,
+   "manualRestartNote": "Three external `docker compose up -d --no-build --force-recreate --no-deps lucy` recreates after the initial start (08:04:08Z, 08:12:02Z, 08:25:57Z) to recover from startup-deadline replacements and obtain a deterministic prewarm line; no in-place restart used. Container RestartCount stayed 0 and named volume was never reseeded."
+  },
+  "health": {
+   "status": 200,
+   "gitSha": "0b0c69f23b9896be363d11095f9cf3c4cc779730",
+   "gitDirty": false,
+   "lucyVersion": "0.44.2",
+   "statusField": "degraded",
+   "policyDegradedAgents": [
+    "demo_agent",
+    "east_agent"
+   ],
+   "policyHealthy": false,
+   "bundledKtxVersion": "0.16.0"
+  }
+ },
+ "containerLimits": {
+  "name": "lucy-uat-req0314-lucy-1",
+  "NanoCpus": "2000000000",
+  "Memory": "2147483648",
+  "MemorySwap": "4294967296",
+  "cgroupCpuMax": "200000 100000",
+  "cgroupMemoryMax": "2147483648",
+  "OOMKilled": false,
+  "RestartCount": 0,
+  "finalStatus": "running before teardown (exited 143 on compose down)"
+ },
+ "fixture": {
+  "watermarks": {
+   "access_log": 1000000,
+   "access_log_30d": 250000,
+   "access_log_sources": 83467,
+   "conversation_turns": 30000,
+   "inferred_turns": 3773,
+   "auth_failure_log": 500,
+   "ledger_seq_nonnull": 0,
+   "role_ids_nonempty": 0,
+   "association_status_nonnull": 0,
+   "access_trace_span": 0,
+   "sqlite_stat1_rows": 52
+  },
+  "indexesRequired": {
+   "idx_al_assoc_ts": true,
+   "idx_als_ts": true,
+   "idx_al_ledger_seq": true,
+   "idx_al_monitor_field": true
+  },
+  "indexesTotalAccessAndSmallTables": 41,
+  "indexesQueryScope": [
+   "access_log",
+   "access_log_sources",
+   "inferred_turn_access_logs",
+   "inferred_turns",
+   "conversation_turns",
+   "auth_failure_log",
+   "access_trace_span"
+  ],
+  "grantFixtureObservation": "reused volume grant state=partial (demo_agent/east_agent role_resolution_failed), nodes=0, hourly detail rows=0; ledger_seq and role_ids are NULL across all 1,000,000 rows; not reseeded or modified. audit.sqlite size 1,477,345,280 B unchanged; access_log still 1,000,000 rows after tests.",
+  "exploreExplain": {
+   "db": "/data/lucy/.ktx-ui/audit.sqlite",
+   "windowParams": {
+    "since": "2026-11-25T08:25:31.913Z",
+    "until": "2026-12-25T08:25:31.914Z"
+   },
+   "queries": [
+    {
+     "label": "AUDIT_SOURCES_RECORDED_SQL",
+     "plan": [
+      "SCAN als",
+      "SEARCH al USING INTEGER PRIMARY KEY (rowid=?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+     ],
+     "resultRows": 2,
+     "directMs": 1528.7
+    },
+    {
+     "label": "AUDIT_SOURCES_LEGACY_SQL",
+     "plan": [
+      "SEARCH al USING INDEX idx_al_client_ip_ts (ANY(client_ip) AND ts>? AND ts<?)",
+      "CORRELATED SCALAR SUBQUERY 1",
+      "SEARCH als USING INDEX idx_als_log (access_log_id=?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+     ],
+     "resultRows": 8,
+     "directMs": 1044.4
+    },
+    {
+     "label": "INQUIRY_PACK_REPORTED_TURN_INSERT_SQL",
+     "plan": [
+      "SEARCH access_log USING COVERING INDEX idx_al_lucy_turn_id (lucy_turn_id=?)",
+      "USING INDEX sqlite_autoindex_inquiry_pack_turn_ids_1 FOR IN-OPERATOR"
+     ],
+     "resultRows": null,
+     "changes": 8,
+     "directMs": 1.6
+    },
+    {
+     "label": "INQUIRY_PACK_INFERRED_TURN_INSERT_SQL",
+     "plan": [
+      "SCAN ital",
+      "SEARCH t USING PRIMARY KEY (id=?)"
+     ],
+     "resultRows": null,
+     "changes": 0,
+     "directMs": 56.8
+    }
+   ],
+   "inquiryPackMatchedRowsForTurn": 8,
+   "notes": [
+    "AUDIT_SOURCES_RECORDED_SQL and AUDIT_SOURCES_LEGACY_SQL contain no SCAN access_log.",
+    "INQUIRY_PACK_REPORTED_TURN_INSERT_SQL uses covering index idx_al_lucy_turn_id (no access_log scan).",
+    "INQUIRY_PACK_INFERRED_TURN_INSERT_SQL scans inferred_turn_access_logs (small table) with PK lookup into the temp set."
+   ],
+   "inquiryPackCallQuery": {
+    "label": "INQUIRY_PACK_CALL_ROWS_SQL",
+    "sql": "SELECT access_log.* FROM access_log JOIN temp.inquiry_pack_matched_ids m ON m.access_log_id = access_log.id WHERE 1=1 ORDER BY ts DESC, id DESC LIMIT @limit",
+    "plan": [
+     "SCAN access_log USING INDEX idx_al_ts",
+     "SEARCH m USING PRIMARY KEY (access_log_id=?)"
+    ],
+    "matchedRows": 8,
+    "directMsCold": 16698,
+    "directMsWarm": 727,
+    "note": "Residual bottleneck: SQLite satisfies ORDER BY ts DESC, id DESC by scanning 1,000,000 entries of idx_al_ts and probing temp matched-id PK for each row, instead of starting from the 8-row matched-id temp table; runs synchronously on the main thread in export-inquiry-pack."
+   }
+  }
+ },
+ "cases": {
+  "ASPG-08": {
+   "status": "PASS",
+   "reasons": [
+    "API arm PASS: cold GET /api/admin/access-map?window=720h 200 @8352.7 ms (R4 503 @20,748.9 ms); warm 200 @21.6 ms; view=table 200 @4835.3 ms; 0 503s; nodes=0/edges=0/detail.rows=0; livez 136 samples 0 non-200, P95 71.9 / P99 135.3 / max 178.8 ms; window 2026-11-25T08:13:20.166Z~2026-12-25T08:13:20.166Z; grant=partial.",
+    "Foreground Chrome (chrome channel, headless=false, 1920x1080, dpr=1, Asia/Shanghai, Chrome/159.0.0.0) E10-E18 all PASS, pageerror=0, console.error=2 (both expected E13 400 responses), unexpected=0.",
+    "E10 4902/3409 ms (independent warm API 75 ms); E11 1134/1095 ms (indep 13.4 ms); E14 1353/997 ms (indep 81.8 ms); E12 live cold 30d click 23732/23658 ms 200 PASS (server 23612.8 ms; independent warm API 869.7 ms); E12_table 15099/15007 ms 200 PASS (indep 263.9 ms); E13 invalid window=bogus 400 @1150/420 ms, Chinese error + retry 400; E16 controlled page.route truncation injection rendered both notices (42/24/24 and 2001/2000/1) on live 200 base; E17 controls + 30d deep link correct; E18 resident decision line on default/30d map/30d table + truncation notices.",
+    "E12 remains close to the 30 s access-map read-worker timeout: 23,612.8 ms server time under host contention (R4 503 at 20 s timeout; timeout now 30 s)."
+   ],
+   "apiAttempts": [
+    {
+     "runAt": "2026-12-25T08:13:33.909Z",
+     "requests": [
+      {
+       "label": "cold_map_720h",
+       "url": "/api/admin/access-map?window=720h",
+       "status": 200,
+       "ms": 8352.7,
+       "error": null,
+       "errorMessage": null,
+       "nodes": 0,
+       "edges": 0,
+       "truncated": false,
+       "metaTruncation": {
+        "truncated": false,
+        "columns": []
+       },
+       "detail": null,
+       "window": {
+        "startIso": "2026-11-25T08:13:20.166Z",
+        "endIso": "2026-12-25T08:13:20.166Z",
+        "asOf": "2026-12-25T08:13:20.166Z"
+       },
+       "grantState": "partial"
+      },
+      {
+       "label": "warm_map_720h",
+       "url": "/api/admin/access-map?window=720h",
+       "status": 200,
+       "ms": 21.6,
+       "error": null,
+       "errorMessage": null,
+       "nodes": 0,
+       "edges": 0,
+       "truncated": false,
+       "metaTruncation": {
+        "truncated": false,
+        "columns": []
+       },
+       "detail": null,
+       "window": {
+        "startIso": "2026-11-25T08:13:20.166Z",
+        "endIso": "2026-12-25T08:13:20.166Z",
+        "asOf": "2026-12-25T08:13:20.166Z"
+       },
+       "grantState": "partial"
+      },
+      {
+       "label": "table_720h",
+       "url": "/api/admin/access-map?window=720h&view=table",
+       "status": 200,
+       "ms": 4835.3,
+       "error": null,
+       "errorMessage": null,
+       "nodes": 0,
+       "edges": 0,
+       "truncated": false,
+       "metaTruncation": {
+        "truncated": false,
+        "columns": []
+       },
+       "detail": {
+        "rows": 0,
+        "totalRowCount": 0,
+        "truncated": false
+       },
+       "window": {
+        "startIso": "2026-11-25T08:13:28.512Z",
+        "endIso": "2026-12-25T08:13:28.512Z",
+        "asOf": "2026-12-25T08:13:28.512Z"
+       },
+       "grantState": "partial"
+      }
+     ],
+     "livez": {
+      "startedAt": "2026-12-25T08:13:20.005Z",
+      "endedAt": "2026-12-25T08:13:33.797Z",
+      "count": 136,
+      "non200Count": 0,
+      "non200": [],
+      "min": 1.9,
+      "p50": 9,
+      "p95": 71.9,
+      "p99": 135.3,
+      "max": 178.8,
+      "mean": 24.7
+     },
+     "assertions": {
+      "all200": true,
+      "no503": true,
+      "livezP99Under200": true,
+      "livezNon200Zero": true
+     },
+     "pass": true
+    }
+   ],
+   "browserElements": [
+    {
+     "element": "E10",
+     "scenario": "default 168h first load; empty-node map state with resident decision line",
+     "status": 200,
+     "browserMs": 4902,
+     "apiMs": 3409,
+     "independentApiMs": 75,
+     "independentApiStatus": 200,
+     "independentNodes": 0,
+     "independentEdges": 0,
+     "screenshot": "01-access-map-default.png",
+     "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-12-18T08:13:41.227Z ~ 2026-12-25T08:13:41.227Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "emptyText": "尚无 Agent 授权关系。前往 Agent 凭据",
+     "controls": {
+      "window": true,
+      "layers": true,
+      "inquiryKind": true,
+      "accessGrade": true,
+      "agent": true,
+      "connection": true,
+      "deeplinkHref": "/admin/audit?view=calls&hours=168&inquiryKind=management&accessGrade=exclude_connect",
+      "windowTabs": [
+       "近 24 小时",
+       "近 7 天",
+       "近 30 天"
+      ],
+      "selectedWindow": "近 7 天"
+     },
+     "result": "PASS"
+    },
+    {
+     "element": "E11",
+     "scenario": "non-matching agent filter -> empty state, no error banner",
+     "status": 200,
+     "browserMs": 1134,
+     "apiMs": 1095,
+     "independentApiMs": 13.4,
+     "independentApiStatus": 200,
+     "independentNodes": 0,
+     "errorBannerCount": 0,
+     "emptyText": "当前筛选范围内没有匹配的关系。",
+     "screenshot": "05a-access-map-filter-empty.png",
+     "result": "PASS"
+    },
+    {
+     "element": "E14",
+     "scenario": "168h + non-matching agent hourly-detail table -> 0-row empty state",
+     "status": 200,
+     "browserMs": 1353,
+     "apiMs": 997,
+     "independentApiMs": 81.8,
+     "independentApiStatus": 200,
+     "independentDetail": {
+      "rows": 0,
+      "totalRowCount": 0
+     },
+     "errorBannerCount": 0,
+     "tableEmptyText": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+     "screenshot": "05b-access-map-filter-table-empty.png",
+     "result": "PASS"
+    },
+    {
+     "element": "E12",
+     "scenario": "live 30d window=720h map click -> 200 and renders decision info",
+     "status": 200,
+     "browserMs": 23732,
+     "apiMs": 23658,
+     "independentApiMs": 869.7,
+     "independentApiStatus": 200,
+     "independentNodes": 0,
+     "independentEdges": 0,
+     "independentTruncated": false,
+     "independentMetaTruncation": {
+      "truncated": false,
+      "columns": []
+     },
+     "errorBannerText": null,
+     "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T08:14:34.753Z ~ 2026-12-25T08:14:34.753Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "emptyText": "尚无 Agent 授权关系。前往 Agent 凭据",
+     "controls": {
+      "window": true,
+      "layers": true,
+      "inquiryKind": true,
+      "accessGrade": true,
+      "agent": true,
+      "connection": true,
+      "deeplinkHref": "/admin/audit?view=calls&hours=720&inquiryKind=management&accessGrade=exclude_connect",
+      "windowTabs": [
+       "近 24 小时",
+       "近 7 天",
+       "近 30 天"
+      ],
+      "selectedWindow": "近 30 天"
+     },
+     "screenshot": "02-access-map-30d.png",
+     "result": "PASS"
+    },
+    {
+     "element": "E12_table",
+     "scenario": "live 30d hourly-detail table load -> 200, zero-row empty state + decision line",
+     "path": "tab-click",
+     "status": 200,
+     "browserMs": 15099,
+     "apiMs": 15007,
+     "independentApiMs": 263.9,
+     "independentApiStatus": 200,
+     "independentDetail": {
+      "rows": 0,
+      "totalRowCount": 0,
+      "truncated": false
+     },
+     "errorBannerText": null,
+     "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T08:15:02.159Z ~ 2026-12-25T08:15:02.159Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "tableEmptyText": "当前窗口与筛选下没有调用明细。可调整统计窗口、问询种类或访问等级后再看。",
+     "tableRowCount": 0,
+     "screenshot": "02b-access-map-30d-table.png",
+     "result": "PASS"
+    },
+    {
+     "element": "E13",
+     "scenario": "invalid window=bogus -> Chinese error banner + access-map-error-retry (retry 400)",
+     "status": 400,
+     "browserMs": 1150,
+     "apiMs": 420,
+     "independentApiMs": null,
+     "independentApiStatus": 400,
+     "errorBannerText": "统计窗口只能是 24h、168h 或 720hURL 参数非法时不会静默纠正；请修正参数后重试。重试",
+     "retryButtonVisible": true,
+     "retryStatus": 400,
+     "screenshot": "04-access-map-error.png",
+     "result": "PASS"
+    },
+    {
+     "element": "E16",
+     "scenario": "controlled page.route injection of truncated:true (columns 42/24/24 + detail 2001/2000/1) on live 200 base",
+     "status": 200,
+     "browserMs": 2476,
+     "apiMs": null,
+     "independentApiMs": null,
+     "routeHits": 1,
+     "baseGrantState": "partial",
+     "baseTruncatedBefore": false,
+     "baseDetailRowsBefore": 0,
+     "columnTruncationNotice": "图列节点超过上限（每列最多 24 个），已折叠并截断显示：Agent 实际 42 个，显示 24 个（上限 24 个）",
+     "detailTruncationNotice": "小时明细共匹配 2001 条，超过单页上限 2000 条，已按上限截断显示：当前页展示 1 条。",
+     "residentText": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T08:15:02.159Z ~ 2026-12-25T08:15:02.159Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "renderedDetailRows": 1,
+     "screenshot": "03-access-map-truncation.png",
+     "result": "PASS"
+    },
+    {
+     "element": "E17",
+     "scenario": "time-window switch, filter/layer/audit deep-link controls after 30d switch",
+     "status": 200,
+     "browserMs": 23732,
+     "apiMs": 23658,
+     "independentApiMs": 869.7,
+     "controls": {
+      "window": true,
+      "layers": true,
+      "inquiryKind": true,
+      "accessGrade": true,
+      "agent": true,
+      "connection": true,
+      "deeplinkHref": "/admin/audit?view=calls&hours=720&inquiryKind=management&accessGrade=exclude_connect",
+      "windowTabs": [
+       "近 24 小时",
+       "近 7 天",
+       "近 30 天"
+      ],
+      "selectedWindow": "近 30 天"
+     },
+     "result": "PASS"
+    },
+    {
+     "element": "E18",
+     "scenario": "decision info: window range / snapshot hash / coverage / counts / truncation flags / cap explanation",
+     "status": 200,
+     "browserMs": 23732,
+     "apiMs": 23658,
+     "independentApiMs": 869.7,
+     "defaultResident": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-12-18T08:13:41.227Z ~ 2026-12-25T08:13:41.227Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "thirtyDayResident": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T08:14:34.753Z ~ 2026-12-25T08:14:34.753Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "thirtyDayTableResident": "关联口径：已确认关联 · 问询种类：管理相关 · 访问等级：排除连接窗口起止：2026-11-25T08:15:02.159Z ~ 2026-12-25T08:15:02.159Z快照：可关联 0／需复核 0 · 缺失 0低覆盖率不代表低越权率：缺失快照只保留需复核，不判确凿越权。config 77448f019bae92df · policy 46a63229eb18a2d52d4eb8f6788821cb998bf93768ffaba47f11c25e7e984c8e",
+     "truncationNoticesPresent": true,
+     "result": "PASS"
+    },
+    {
+     "element": "E15",
+     "scenario": "30d >50k-row topology & hourly detail (reused fixture grant=partial -> 0 nodes/0 rows; zero-error load)",
+     "status": 200,
+     "browserMs": 15099,
+     "apiMs": 15007,
+     "independentApiMs": 869.7,
+     "mapNodes": 0,
+     "mapEdges": 0,
+     "detailRows": 0,
+     "screenshots": [
+      "02-access-map-30d.png",
+      "02b-access-map-30d-table.png"
+     ],
+     "result": "PASS"
+    }
+   ],
+   "pageErrorCount": 0,
+   "consoleErrorCount": 2,
+   "unexpectedConsoleErrorCount": 0,
+   "browserConsoleErrors": [
+    {
+     "phase": "E13",
+     "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    },
+    {
+     "phase": "E13",
+     "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    }
+   ]
+  },
+  "ASPG-09": {
+   "status": "PASS",
+   "reasons": [
+    "First clean-recreate attempt (08:12:53Z prewarm 4501ms; literal run at +3.06s): all 10 calls 200, defaulted=true, structurally consistent {connections:2, schemas:1, topTables:4, deniedTables:4, tables==topTables}; callMs [466.8,17.5,10.4,11.9,23.2,21.6,87.4,21,203.5,12.7] -> P95 466.8 ms >= 200; livez 16 samples 0 non-200, P99 243.8 ms >= 200. Spikes coincided with diagnostic-collector SIGKILL storms under host load ~8.5 (earlier initial container start also saw two startup_deadline webui replacements and two manual diagnostic probes returning 503 after 15.5 s worker timeouts).",
+    "Final clean-recreate literal run (08:26:46Z prewarm 5613ms; literal run at +7.71s): all 10 calls 200, defaulted=true, structurally consistent; callMs [98.4,11.3,62.4,8.6,8.2,5.6,7.4,8.1,8.4,6.8] -> P95 98.4 ms < 200; livez 12 samples 0 non-200, P99 79.2 ms < 200; 32-day guard 400 AUDIT_TIME_RANGE_EXCEEDED detail {maxDays:31, requestedDays:32}; PASS.",
+    "Within-30s-TTL retest (08:26:47Z, +9.04s after prewarm): all 10 calls 200, defaulted=true, structurally consistent; callMs [25.2,7.9,4.9,4.9,4.7,30.4,5.3,4.8,5.3,4.8] -> P95 30.4 ms; livez 11 samples 0 non-200, P99 64.3 ms; guard 400; PASS.",
+    "EXPLAIN QUERY PLAN: recorded 'SCAN als + SEARCH al USING INTEGER PRIMARY KEY (rowid=?) + TEMP B-TREE GROUP BY' (2 rows, 1528.7 ms direct); legacy 'SEARCH al USING INDEX idx_al_client_ip_ts + CORRELATED SUBQUERY + SEARCH als USING INDEX idx_als_log + TEMP B-TREE GROUP BY' (8 rows, 1044.4 ms direct); zero SCAN access_log."
+   ],
+   "attempts": [
+    {
+     "label": "first clean recreate literal (08:12:53Z prewarm; failed under collector/host contention)",
+     "pass": false,
+     "runAt": "2026-12-25T08:12:56.679Z",
+     "prewarmAt": "2026-12-25T08:12:53.620333826Z",
+     "prewarmMs": 4501,
+     "sincePrewarmSeconds": 3.06,
+     "all200": true,
+     "allDefaulted": true,
+     "structurallyConsistent": true,
+     "callMs": [
+      466.8,
+      17.5,
+      10.4,
+      11.9,
+      23.2,
+      21.6,
+      87.4,
+      21,
+      203.5,
+      12.7
+     ],
+     "latency": {
+      "count": 10,
+      "min": 10.4,
+      "p50": 21,
+      "p95": 466.8,
+      "p99": 466.8,
+      "max": 466.8,
+      "mean": 87.6
+     },
+     "livez": {
+      "startedAt": "2026-12-25T08:12:56.819Z",
+      "endedAt": "2026-12-25T08:12:58.571Z",
+      "count": 16,
+      "non200Count": 0,
+      "non200": [],
+      "min": 3.6,
+      "p50": 7.6,
+      "p95": 243.8,
+      "p99": 243.8,
+      "max": 243.8,
+      "mean": 55.4
+     },
+     "guard32d": {
+      "status": 400,
+      "ms": 13.8,
+      "code": "AUDIT_TIME_RANGE_EXCEEDED",
+      "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+      "detail": {
+       "maxDays": 31,
+       "requestedDays": 32
+      },
+      "pass": true
+     },
+     "counts": {
+      "connections": 2,
+      "schemas": 1,
+      "topTables": 4,
+      "deniedTables": 4,
+      "tables": 4,
+      "tablesEqualsTopTables": true,
+      "hasKeys": true
+     }
+    },
+    {
+     "label": "final clean recreate literal-immediate (08:26:46Z prewarm)",
+     "pass": true,
+     "runAt": "2026-12-25T08:26:53.812Z",
+     "prewarmAt": "2026-12-25T08:26:46.101375247Z",
+     "prewarmMs": 5613,
+     "sincePrewarmSeconds": 7.71,
+     "all200": true,
+     "allDefaulted": true,
+     "structurallyConsistent": true,
+     "callMs": [
+      98.4,
+      11.3,
+      62.4,
+      8.6,
+      8.2,
+      5.6,
+      7.4,
+      8.1,
+      8.4,
+      6.8
+     ],
+     "latency": {
+      "count": 10,
+      "min": 5.6,
+      "p50": 8.2,
+      "p95": 98.4,
+      "p99": 98.4,
+      "max": 98.4,
+      "mean": 22.5
+     },
+     "livez": {
+      "startedAt": "2026-12-25T08:26:53.915Z",
+      "endedAt": "2026-12-25T08:26:54.955Z",
+      "count": 12,
+      "non200Count": 0,
+      "non200": [],
+      "min": 3.3,
+      "p50": 6.5,
+      "p95": 79.2,
+      "p99": 79.2,
+      "max": 79.2,
+      "mean": 17.3
+     },
+     "guard32d": {
+      "status": 400,
+      "ms": 16.1,
+      "code": "AUDIT_TIME_RANGE_EXCEEDED",
+      "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+      "detail": {
+       "maxDays": 31,
+       "requestedDays": 32
+      },
+      "pass": true
+     },
+     "counts": {
+      "connections": 2,
+      "schemas": 1,
+      "topTables": 4,
+      "deniedTables": 4,
+      "tables": 4,
+      "tablesEqualsTopTables": true,
+      "hasKeys": true
+     }
+    },
+    {
+     "label": "within-30s-TTL retest (same cache window)",
+     "pass": true,
+     "runAt": "2026-12-25T08:26:55.139Z",
+     "prewarmAt": "2026-12-25T08:26:46.101375247Z",
+     "prewarmMs": 5613,
+     "sincePrewarmSeconds": 9.04,
+     "all200": true,
+     "allDefaulted": true,
+     "structurallyConsistent": true,
+     "callMs": [
+      25.2,
+      7.9,
+      4.9,
+      4.9,
+      4.7,
+      30.4,
+      5.3,
+      4.8,
+      5.3,
+      4.8
+     ],
+     "latency": {
+      "count": 10,
+      "min": 4.7,
+      "p50": 4.9,
+      "p95": 30.4,
+      "p99": 30.4,
+      "max": 30.4,
+      "mean": 9.8
+     },
+     "livez": {
+      "startedAt": "2026-12-25T08:26:55.181Z",
+      "endedAt": "2026-12-25T08:26:56.181Z",
+      "count": 11,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.5,
+      "p50": 5.7,
+      "p95": 64.3,
+      "p99": 64.3,
+      "max": 64.3,
+      "mean": 11.8
+     },
+     "guard32d": {
+      "status": 400,
+      "ms": 8.9,
+      "code": "AUDIT_TIME_RANGE_EXCEEDED",
+      "message": "单次审计查询时间窗不能超过 31 天，请缩小时间范围后重试。",
+      "detail": {
+       "maxDays": 31,
+       "requestedDays": 32
+      },
+      "pass": true
+     },
+     "counts": {
+      "connections": 2,
+      "schemas": 1,
+      "topTables": 4,
+      "deniedTables": 4,
+      "tables": 4,
+      "tablesEqualsTopTables": true,
+      "hasKeys": true
+     }
+    }
+   ],
+   "counts": {
+    "connections": 2,
+    "schemas": 1,
+    "topTables": 4,
+    "deniedTables": 4,
+    "tables": 4,
+    "tablesEqualsTopTables": true,
+    "hasKeys": true
+   }
+  },
+  "ASPG-10": {
+   "status": "FAIL",
+   "reasons": [
+    "All 6 export endpoints returned the expected status: turns CSV 200 (33,773 data rows, 26 cols); v1 includeProtocol=1 200 (32,824 access_log rows, testzip=null, 5/5 manifest SHA-256 matchStrict); v1 default 200 (32,816 rows, testzip=null, 5/5 matchStrict, includeProtocol=false); v2 diagnostic 200 (testzip=null, 2/2 matchStrict, asOf=14/ledgerUpperSeq=14/spans present, integrityVerification.fileHashOk=true); inquiry pack 200 (testzip=null, turns.csv 1 data row + calls.csv 8 data rows, SHA-256 identical to R4: 9cd5d38e...); 64 MiB guard 413 ERR_AUDIT_EXPORT_TOO_LARGE with Chinese time-slicing guidance; /tmp/lucy-audit-export-*.zip = 0 at every checkpoint and final; RSS 459.9-675.2 MiB / 2 GiB; RestartCount=0, OOMKilled=false, confirmed_stall=0.",
+    "FAIL hard latency assertions: turns CSV livez P99 459.8 ms (max 4720.2 ms; 825 samples, 0 non-200) and inquiry-pack livez P99 4794.9 ms + client TTFB 5394.6 ms (sub-second assertion failed).",
+    "Residual inquiry-pack bottleneck is a code-level query plan, independent of the R4 turnId fast path: auditTurnExportBatches now resolves turnId via PK (verified), but the follow-up call-row query in iterateInquiryPackCallRowsBatches (`SELECT access_log.* FROM access_log JOIN temp.inquiry_pack_matched_ids m ... ORDER BY ts DESC, id DESC LIMIT @limit`) plans as `SCAN access_log USING INDEX idx_al_ts` + `SEARCH m USING PRIMARY KEY (access_log_id=?)`: SQLite walks the 1,000,000-entry ts index to satisfy ORDER BY instead of starting from the 8-row matched-id temp table. Direct SQL on the 1M DB: 16,698 ms cold / 727 ms warm; server request 5,388.6 ms with a 4,794.9 ms main-thread /api/livez stall.",
+    "turns CSV took 102,377.0 ms server time (R4 40,475.1 ms) under sustained host CPU contention (host load 5-8.7 on 10 vCPU, cgroup 2C throttling, diagnostic-collector respawn storms), with repeated 1-5 s /api/livez stalls (top 4720.2 / 1155.1 / 875.9 / 864.8 ms)."
+   ],
+   "exports": {
+    "turnsCsv": {
+     "status": 200,
+     "ms": 4942,
+     "totalClientMs": 102418.4,
+     "contentType": "text/csv; charset=utf-8",
+     "csv": {
+      "records": 33774,
+      "dataRows": 33773,
+      "headerCols": 26,
+      "bom": false
+     },
+     "sha256": "c8fd28ac6b2762f403aa35efddbc0fc9a82cf1a347d6b2590f5f0265450f3c8c",
+     "sizeBytes": 12974037,
+     "livez": {
+      "startedAt": "2026-12-25T08:15:29.811Z",
+      "endedAt": "2026-12-25T08:17:12.744Z",
+      "count": 825,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.3,
+      "p50": 30,
+      "p95": 209,
+      "p99": 459.8,
+      "max": 4720.2,
+      "mean": 67.1
+     },
+     "error": null,
+     "serverResponseTimeMs": 102377,
+     "pass": false
+    },
+    "v1IncludeProtocol": {
+     "status": 200,
+     "ms": 41228.6,
+     "totalClientMs": 41432.6,
+     "sizeBytes": 12045468,
+     "sha256": "ae7babca990a0dfb533e7f7fdbd4b7ed517fcca880d76c4244a7b34cefef6dc7",
+     "testzip": null,
+     "csvRows": {
+      "access_log.csv": {
+       "records": 32825,
+       "dataRows": 32824,
+       "headerCols": 77,
+       "bom": true
+      },
+      "access_log_sources.csv": {
+       "records": 11040,
+       "dataRows": 11039,
+       "headerCols": 11,
+       "bom": true
+      },
+      "auth_failure_log.csv": {
+       "records": 50,
+       "dataRows": 49,
+       "headerCols": 9,
+       "bom": true
+      }
+     },
+     "manifestSummary": {
+      "schemaVersion": "audit-export-manifest/v1",
+      "linkedHandshakeRowCount": 0,
+      "includeProtocol": true,
+      "limits": {
+       "maxRows": 10000,
+       "maxBytes": 67108864,
+       "exportedUncompressedBytes": 11980088
+      },
+      "completeness": {
+       "complete": false,
+       "projection": {
+        "complete": true,
+        "cursor": 14,
+        "latestSeq": 14,
+        "lag": 0,
+        "delayMs": 0
+       },
+       "rowsWithoutPermissionSnapshot": 32824,
+       "rowsWithoutPolicyVersion": 32824,
+       "missingPermissionSnapshotHashesCount": 0,
+       "missingSourceAccessLogIdsCount": 4457
+      }
+     },
+     "manifestFileChecks": [
+      {
+       "name": "access_log.csv",
+       "declared": "e13c3dc3867a106cc6ab74647f3fc35065ae8bfe96784584219bac337dc85194",
+       "actual": "e13c3dc3867a106cc6ab74647f3fc35065ae8bfe96784584219bac337dc85194",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "access_log_sources.csv",
+       "declared": "573ad5ac3f3659c8572b83e8a9f3555069a03e3b19888ce33e3f03c73d8d85d8",
+       "actual": "573ad5ac3f3659c8572b83e8a9f3555069a03e3b19888ce33e3f03c73d8d85d8",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "permission_snapshots.jsonl",
+       "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "auth_failure_log.csv",
+       "declared": "ddf8b5bfacdfabb2783a9b3a451d2a9a63e9557c1150ea56366ca701d586217e",
+       "actual": "ddf8b5bfacdfabb2783a9b3a451d2a9a63e9557c1150ea56366ca701d586217e",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "audit_maintenance_log.jsonl",
+       "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "match": true,
+       "matchStrict": true
+      }
+     ],
+     "allManifestFilesMatch": true,
+     "livez": {
+      "startedAt": "2026-12-25T08:17:14.756Z",
+      "endedAt": "2026-12-25T08:17:56.786Z",
+      "count": 412,
+      "non200Count": 0,
+      "non200": [],
+      "min": 1.7,
+      "p50": 7.1,
+      "p95": 82.5,
+      "p99": 147.1,
+      "max": 188.6,
+      "mean": 18.4
+     },
+     "error": null,
+     "serverResponseTimeMs": 41424.3,
+     "accessLogRows": 32824,
+     "pass": true
+    },
+    "v1Default": {
+     "status": 200,
+     "ms": 38757.8,
+     "totalClientMs": 39032.4,
+     "sizeBytes": 12042377,
+     "sha256": "6450a05a236bbfeca78b89a79fef74b9c46159dee8fb2ebc5f7f2caafcb98c70",
+     "testzip": null,
+     "csvRows": {
+      "access_log.csv": {
+       "records": 32817,
+       "dataRows": 32816,
+       "headerCols": 77,
+       "bom": true
+      },
+      "access_log_sources.csv": {
+       "records": 11036,
+       "dataRows": 11035,
+       "headerCols": 11,
+       "bom": true
+      },
+      "auth_failure_log.csv": {
+       "records": 50,
+       "dataRows": 49,
+       "headerCols": 9,
+       "bom": true
+      }
+     },
+     "manifestSummary": {
+      "schemaVersion": "audit-export-manifest/v1",
+      "linkedHandshakeRowCount": 0,
+      "includeProtocol": false,
+      "limits": {
+       "maxRows": 10000,
+       "maxBytes": 67108864,
+       "exportedUncompressedBytes": 11976995
+      },
+      "completeness": {
+       "complete": false,
+       "projection": {
+        "complete": true,
+        "cursor": 14,
+        "latestSeq": 14,
+        "lag": 0,
+        "delayMs": 0
+       },
+       "rowsWithoutPermissionSnapshot": 32816,
+       "rowsWithoutPolicyVersion": 32816,
+       "missingPermissionSnapshotHashesCount": 0,
+       "missingSourceAccessLogIdsCount": 4457
+      }
+     },
+     "manifestFileChecks": [
+      {
+       "name": "access_log.csv",
+       "declared": "6781a4c4583919b28589a3da01986adc51ba1edc8787da260894941a88012c43",
+       "actual": "6781a4c4583919b28589a3da01986adc51ba1edc8787da260894941a88012c43",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "access_log_sources.csv",
+       "declared": "677d44592978519c62e1f407d07b9ad28cb7fb3bc2ad14444769024beb3f3096",
+       "actual": "677d44592978519c62e1f407d07b9ad28cb7fb3bc2ad14444769024beb3f3096",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "permission_snapshots.jsonl",
+       "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "auth_failure_log.csv",
+       "declared": "ddf8b5bfacdfabb2783a9b3a451d2a9a63e9557c1150ea56366ca701d586217e",
+       "actual": "ddf8b5bfacdfabb2783a9b3a451d2a9a63e9557c1150ea56366ca701d586217e",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "audit_maintenance_log.jsonl",
+       "declared": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "actual": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+       "match": true,
+       "matchStrict": true
+      }
+     ],
+     "allManifestFilesMatch": true,
+     "livez": {
+      "startedAt": "2026-12-25T08:17:58.540Z",
+      "endedAt": "2026-12-25T08:18:38.160Z",
+      "count": 389,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.1,
+      "p50": 6.8,
+      "p95": 76.8,
+      "p99": 155.4,
+      "max": 199.9,
+      "mean": 17.9
+     },
+     "error": null,
+     "serverResponseTimeMs": 39022.5,
+     "accessLogRows": 32816,
+     "pass": true
+    },
+    "v2Diagnostic": {
+     "status": 200,
+     "ms": 16402.9,
+     "totalClientMs": 16418.8,
+     "upperSeqHeader": "14",
+     "sizeBytes": 1350358,
+     "sha256": "a4bfe5bed04e2bfab27b47cd4f1201c47606e0bc5c7c1a9d226a813f28c2bf95",
+     "testzip": null,
+     "csvRows": {
+      "calls-v2.csv": {
+       "records": 1,
+       "dataRows": 0,
+       "headerCols": 47,
+       "bom": false
+      },
+      "turns.csv": {
+       "records": 1,
+       "dataRows": 0,
+       "headerCols": 26,
+       "bom": false
+      }
+     },
+     "manifestSummary": {
+      "schemaVersion": "audit-export-manifest/v2",
+      "exportMode": "diagnostic",
+      "asOf": 14,
+      "ledgerUpperSeq": 14,
+      "projectionComplete": true,
+      "scopeComplete": false,
+      "combinedComplete": false,
+      "integrityVerification": {
+       "fileHashOk": true,
+       "relationCheckOk": true
+      },
+      "spans": {
+       "ledgerUpperSeq": 14,
+       "unsequenced": 0
+      },
+      "diagnosticIncomplete": [
+       "as_of_s_unprovable",
+       "baseFacts:unpositioned_row:967185",
+       "baseFacts:unpositioned_row:967186",
+       "baseFacts:unpositioned_row:967187",
+       "baseFacts:unpositioned_row:967188"
+      ],
+      "diagnosticIncompleteCount": 32819,
+      "proofFields": {
+       "asOf": true,
+       "ledgerUpperSeq": true,
+       "spansLedgerUpperSeq": true,
+       "spansUnsequenced": true,
+       "projectionComplete": true,
+       "asOfProofOnManifest": false
+      }
+     },
+     "manifestFileChecks": [
+      {
+       "name": "calls-v2.csv",
+       "declared": "3b02947519203c5ac0c31dafc459ffa5a8b5709e2df8e78570d0a7c22f32e698",
+       "actual": "3b02947519203c5ac0c31dafc459ffa5a8b5709e2df8e78570d0a7c22f32e698",
+       "match": true,
+       "matchStrict": true
+      },
+      {
+       "name": "turns.csv",
+       "declared": "b552cb184457a65334feec14a31547dac3a82db42dd89d00a0d1c774e8b3ca6e",
+       "actual": "b552cb184457a65334feec14a31547dac3a82db42dd89d00a0d1c774e8b3ca6e",
+       "match": true,
+       "matchStrict": true
+      }
+     ],
+     "allManifestFilesMatch": true,
+     "livez": {
+      "startedAt": "2026-12-25T08:18:39.959Z",
+      "endedAt": "2026-12-25T08:18:57.017Z",
+      "count": 169,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.4,
+      "p50": 7.2,
+      "p95": 67.4,
+      "p99": 119.6,
+      "max": 162.6,
+      "mean": 16.9
+     },
+     "error": null,
+     "serverResponseTimeMs": 16411.4,
+     "pass": true
+    },
+    "inquiryPack": {
+     "status": 200,
+     "ms": 5394.6,
+     "totalClientMs": 5395.5,
+     "sizeBytes": 4625,
+     "sha256": "9cd5d38e4a1d0e4d6ff1721b419f8dbf5e17a715ee00d1c75333e4ac74cfe63e",
+     "testzip": null,
+     "entries": [
+      {
+       "name": "turns.csv",
+       "size": 769,
+       "compressType": 0
+      },
+      {
+       "name": "calls.csv",
+       "size": 3646,
+       "compressType": 0
+      }
+     ],
+     "csvRows": {
+      "turns.csv": {
+       "records": 2,
+       "dataRows": 1,
+       "headerCols": 26,
+       "bom": true
+      },
+      "calls.csv": {
+       "records": 9,
+       "dataRows": 8,
+       "headerCols": 77,
+       "bom": true
+      }
+     },
+     "fileHashes": {
+      "turns.csv": {
+       "sha256": "d57d9c6271b7c4e44f0bc9d8d2f155f603091896eb87aa4280bc7f3e0c730b43",
+       "size": 769,
+       "sha256WithoutBom": "197f03ba3f6b233be849c6a17995f920bed8d54198bdab15f952151aa1cac141"
+      },
+      "calls.csv": {
+       "sha256": "c99a5b4a42d8845444a20bba1ac6bfed3e0fd3fb1c2a57f0d5c3f95c259b00a2",
+       "size": 3646,
+       "sha256WithoutBom": "91252fcee72f7fd6ace3eb55cc5c7a15390619fb01b1c2aa59370116ee5cd4ae"
+      }
+     },
+     "livez": {
+      "startedAt": "2026-12-25T08:18:58.670Z",
+      "endedAt": "2026-12-25T08:19:04.697Z",
+      "count": 11,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.9,
+      "p50": 22,
+      "p95": 4794.9,
+      "p99": 4794.9,
+      "max": 4794.9,
+      "mean": 487.3
+     },
+     "error": null,
+     "serverResponseTimeMs": 5388.6,
+     "pass": false
+    },
+    "guard413": {
+     "status": 413,
+     "ms": 219137.9,
+     "totalClientMs": 219138.4,
+     "error": {
+      "code": "ERR_AUDIT_EXPORT_TOO_LARGE",
+      "message": "导出内容超过 67108864 字节上限（约 64 MiB），请按时间切片缩小筛选范围后重试"
+     },
+     "jsonParsed": true,
+     "bodySize": 175,
+     "contentType": "application/json; charset=utf-8",
+     "hasTimeSliceGuidance": true,
+     "livez": {
+      "startedAt": "2026-12-25T08:19:06.651Z",
+      "endedAt": "2026-12-25T08:22:46.698Z",
+      "count": 2130,
+      "non200Count": 0,
+      "non200": [],
+      "min": 1.7,
+      "p50": 11.6,
+      "p95": 98.8,
+      "p99": 173.1,
+      "max": 420.1,
+      "mean": 25.9
+     },
+     "serverResponseTimeMs": 219130.9,
+     "pass": true
+    }
+   },
+   "hygiene": {
+    "tmpZipBefore": 0,
+    "rssBefore": {
+     "raw": "675.2MiB / 2GiB",
+     "rssMiB": 675.2,
+     "limitMiB": 2048
+    },
+    "tmpZipAfterTurns": 0,
+    "rssAfterTurns": {
+     "raw": "463.3MiB / 2GiB",
+     "rssMiB": 463.3,
+     "limitMiB": 2048
+    },
+    "tmpZipAfterV1Proto": 0,
+    "rssAfterV1Proto": {
+     "raw": "583.6MiB / 2GiB",
+     "rssMiB": 583.6,
+     "limitMiB": 2048
+    },
+    "tmpZipAfterV1Default": 0,
+    "rssAfterV1Default": {
+     "raw": "482.8MiB / 2GiB",
+     "rssMiB": 482.8,
+     "limitMiB": 2048
+    },
+    "tmpZipAfterV2": 0,
+    "rssAfterV2": {
+     "raw": "459.9MiB / 2GiB",
+     "rssMiB": 459.9,
+     "limitMiB": 2048
+    },
+    "tmpZipAfterInquiry": 0,
+    "rssAfterInquiry": {
+     "raw": "528.3MiB / 2GiB",
+     "rssMiB": 528.3,
+     "limitMiB": 2048
+    },
+    "tmpZipAfter413": 0,
+    "rssAfter413": {
+     "raw": "466.2MiB / 2GiB",
+     "rssMiB": 466.2,
+     "limitMiB": 2048
+    },
+    "tmpZipFinal": 0,
+    "rssFinal": {
+     "raw": "465.5MiB / 2GiB",
+     "rssMiB": 465.5,
+     "limitMiB": 2048
+    },
+    "tmpZipLeakFree": true
+   },
+   "logRequests": [
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:08:38.994169630Z",
+     "status": 503,
+     "responseTimeMs": 15588,
+     "completed": "2026-12-25T08:08:54.585660018Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:09:32.096925628Z",
+     "status": 503,
+     "responseTimeMs": 15247.4,
+     "completed": "2026-12-25T08:09:47.443947935Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.011650572Z",
+     "status": 200,
+     "responseTimeMs": 335,
+     "completed": "2026-12-25T08:12:57.345724625Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.365387001Z",
+     "status": 200,
+     "responseTimeMs": 5.9,
+     "completed": "2026-12-25T08:12:57.374254538Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.379450227Z",
+     "status": 200,
+     "responseTimeMs": 4.9,
+     "completed": "2026-12-25T08:12:57.384829500Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.388913726Z",
+     "status": 200,
+     "responseTimeMs": 6,
+     "completed": "2026-12-25T08:12:57.396834177Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.401089195Z",
+     "status": 200,
+     "responseTimeMs": 17.6,
+     "completed": "2026-12-25T08:12:57.420944030Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.424241919Z",
+     "status": 200,
+     "responseTimeMs": 13.5,
+     "completed": "2026-12-25T08:12:57.440088236Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.509234990Z",
+     "status": 200,
+     "responseTimeMs": 26.5,
+     "completed": "2026-12-25T08:12:57.529773411Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.533028509Z",
+     "status": 200,
+     "responseTimeMs": 15.5,
+     "completed": "2026-12-25T08:12:57.549197703Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.555484730Z",
+     "status": 200,
+     "responseTimeMs": 195.2,
+     "completed": "2026-12-25T08:12:57.751072816Z"
+    },
+    {
+     "url": "/api/admin/audit/sources",
+     "started": "2026-12-25T08:12:57.759183100Z",
+     "status": 200,
+     "responseTimeMs": 6.2,
+     "completed": "2026-12-25T08:12:57.767320093Z"
+    },
+    {
+     "url": "/api/admin/audit/sources?since=<iso>&until=<iso>",
+     "started": "2026-12-25T08:12:58.687029233Z",
+     "status": 400,
+     "responseTimeMs": 7.5,
+     "completed": "2026-12-25T08:12:58.695868896Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h",
+     "started": "2026-12-25T08:13:20.151049184Z",
+     "status": 200,
+     "responseTimeMs": 8321.9,
+     "completed": "2026-12-25T08:13:28.473202630Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h",
+     "started": "2026-12-25T08:13:28.491558459Z",
+     "status": 200,
+     "responseTimeMs": 10.1,
+     "completed": "2026-12-25T08:13:28.502540964Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h&view=table",
+     "started": "2026-12-25T08:13:28.506571481Z",
+     "status": 200,
+     "responseTimeMs": 4830.2,
+     "completed": "2026-12-25T08:13:33.390138021Z"
+    },
+    {
+     "url": "/api/admin/access-map",
+     "started": "2026-12-25T08:13:41.217164776Z",
+     "status": 200,
+     "responseTimeMs": 3427,
+     "completed": "2026-12-25T08:13:44.709537832Z"
+    },
+    {
+     "url": "/api/admin/ui-usage/page-view",
+     "started": "2026-12-25T08:13:41.492275001Z",
+     "status": 200,
+     "responseTimeMs": 40.7,
+     "completed": "2026-12-25T08:13:41.534217976Z"
+    },
+    {
+     "url": "/api/admin/access-map",
+     "started": "2026-12-25T08:13:44.853742896Z",
+     "status": 200,
+     "responseTimeMs": 44,
+     "completed": "2026-12-25T08:13:44.894160196Z"
+    },
+    {
+     "url": "/api/admin/access-map?agent=__uat_nonexistent_agent__",
+     "started": "2026-12-25T08:13:44.932777195Z",
+     "status": 200,
+     "responseTimeMs": 1085.2,
+     "completed": "2026-12-25T08:13:46.021925367Z"
+    },
+    {
+     "url": "/api/admin/access-map?agent=__uat_nonexistent_agent__",
+     "started": "2026-12-25T08:13:46.203102255Z",
+     "status": 200,
+     "responseTimeMs": 8.8,
+     "completed": "2026-12-25T08:13:46.211497258Z"
+    },
+    {
+     "url": "/api/admin/access-map?agent=__uat_nonexistent_agent__&window=168h&view=table",
+     "started": "2026-12-25T08:13:46.264582876Z",
+     "status": 200,
+     "responseTimeMs": 958.3,
+     "completed": "2026-12-25T08:13:47.232031729Z"
+    },
+    {
+     "url": "/api/admin/ui-usage/page-view",
+     "started": "2026-12-25T08:13:46.601382765Z",
+     "status": 200,
+     "responseTimeMs": 52.8,
+     "completed": "2026-12-25T08:13:46.654465716Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=168h&view=table&agent=__uat_nonexistent_agent__",
+     "started": "2026-12-25T08:13:47.749459253Z",
+     "status": 200,
+     "responseTimeMs": 69.8,
+     "completed": "2026-12-25T08:13:47.815612608Z"
+    },
+    {
+     "url": "/api/admin/access-map",
+     "started": "2026-12-25T08:14:34.613242606Z",
+     "status": 200,
+     "responseTimeMs": 15,
+     "completed": "2026-12-25T08:14:34.632310625Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h",
+     "started": "2026-12-25T08:14:34.725425916Z",
+     "status": 200,
+     "responseTimeMs": 23612.8,
+     "completed": "2026-12-25T08:14:58.423421873Z"
+    },
+    {
+     "url": "/api/admin/ui-usage/page-view",
+     "started": "2026-12-25T08:14:34.991276924Z",
+     "status": 200,
+     "responseTimeMs": 101.8,
+     "completed": "2026-12-25T08:14:35.096961658Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h",
+     "started": "2026-12-25T08:15:00.658021102Z",
+     "status": 200,
+     "responseTimeMs": 789.6,
+     "completed": "2026-12-25T08:15:01.635415592Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h&view=table",
+     "started": "2026-12-25T08:15:01.704608796Z",
+     "status": 200,
+     "responseTimeMs": 14898.5,
+     "completed": "2026-12-25T08:15:16.544690560Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h&view=table",
+     "started": "2026-12-25T08:15:18.777474904Z",
+     "status": 200,
+     "responseTimeMs": 234.2,
+     "completed": "2026-12-25T08:15:19.025333025Z"
+    },
+    {
+     "url": "/api/admin/ui-usage/page-view",
+     "started": "2026-12-25T08:15:19.813750459Z",
+     "status": 200,
+     "responseTimeMs": 194.6,
+     "completed": "2026-12-25T08:15:20.012568984Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=bogus",
+     "started": "2026-12-25T08:15:19.903528274Z",
+     "status": 400,
+     "responseTimeMs": 227.4,
+     "completed": "2026-12-25T08:15:20.132713961Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=bogus",
+     "started": "2026-12-25T08:15:20.198136687Z",
+     "status": 400,
+     "responseTimeMs": 21.7,
+     "completed": "2026-12-25T08:15:20.219439426Z"
+    },
+    {
+     "url": "/api/admin/ui-usage/page-view",
+     "started": "2026-12-25T08:15:22.149425064Z",
+     "status": 200,
+     "responseTimeMs": 267.6,
+     "completed": "2026-12-25T08:15:22.416122369Z"
+    },
+    {
+     "url": "/api/admin/access-map?window=720h&view=table",
+     "started": "2026-12-25T08:15:22.231388920Z",
+     "status": 200,
+     "responseTimeMs": 267.2,
+     "completed": "2026-12-25T08:15:22.499286189Z"
+    },
+    {
+     "url": "/api/admin/audit/turns/export?hours=720",
+     "started": "2026-12-25T08:15:29.927235634Z",
+     "status": 200,
+     "responseTimeMs": 102377,
+     "completed": "2026-12-25T08:17:12.308979648Z"
+    },
+    {
+     "url": "/api/admin/audit/export-pack?since=<iso>&until=<iso>&includeProtocol=1",
+     "started": "2026-12-25T08:17:14.895722263Z",
+     "status": 200,
+     "responseTimeMs": 41424.3,
+     "completed": "2026-12-25T08:17:56.321238610Z"
+    },
+    {
+     "url": "/api/admin/audit/export-pack?since=<iso>&until=<iso>",
+     "started": "2026-12-25T08:17:58.660320910Z",
+     "status": 200,
+     "responseTimeMs": 39022.5,
+     "completed": "2026-12-25T08:18:37.685463451Z"
+    },
+    {
+     "url": "/api/admin/audit/export-pack-v2?from=<iso>&until=<iso>&mode=diagnostic&confirmDiagnostic=true",
+     "started": "2026-12-25T08:18:40.105984674Z",
+     "status": 200,
+     "responseTimeMs": 16411.4,
+     "completed": "2026-12-25T08:18:56.518176618Z"
+    },
+    {
+     "url": "/api/admin/audit/export-inquiry-pack?turnId=lucy_req0314_t_29999",
+     "started": "2026-12-25T08:18:58.832960054Z",
+     "status": 200,
+     "responseTimeMs": 5388.6,
+     "completed": "2026-12-25T08:19:04.224112828Z"
+    },
+    {
+     "url": "/api/admin/audit/export-pack?since=<iso>&until=<iso>&includeProtocol=1",
+     "started": "2026-12-25T08:19:06.787625138Z",
+     "status": 413,
+     "responseTimeMs": 219130.9,
+     "completed": "2026-12-25T08:22:45.916071072Z"
+    },
+    {
+     "url": "/api/admin/governance/overview?hours=1000",
+     "started": "2026-12-25T08:24:25.905153476Z",
+     "status": 200,
+     "responseTimeMs": 20216.6,
+     "completed": "2026-12-25T08:24:46.126594930Z"
+    },
+    {
+     "url": "/api/admin/governance/agents?hours=720",
+     "started": "2026-12-25T08:24:46.140188757Z",
+     "status": 200,
+     "responseTimeMs": 20168.8,
+     "completed": "2026-12-25T08:25:06.303340669Z"
+    },
+    {
+     "url": "/api/admin/governance/agents?hours=720",
+     "started": "2026-12-25T08:25:06.322000651Z",
+     "status": 200,
+     "responseTimeMs": 97.5,
+     "completed": "2026-12-25T08:25:06.419083205Z"
+    },
+    {
+     "url": "/api/admin/audit/reconciliation/usage?hours=168&mode=diagnostic",
+     "started": "2026-12-25T08:25:08.496027767Z",
+     "status": 200,
+     "responseTimeMs": 13030.9,
+     "completed": "2026-12-25T08:25:21.526324761Z"
+    }
+   ]
+  },
+  "ASPG-11": {
+   "status": "FAIL",
+   "reasons": [
+    "monitor/field PASS (both attempts): unbound 200 @24.9 ms (bound=false, rows=[]), temp domain uat-pr2-r5-tmp bound 200 @917.1 ms (bound=true, rows=[] valid array), config restored exactly (configAfterMatchesBefore=true), livez P99 44.0 ms (attempt1) / 93.7 ms (attempt2), 0 non-200.",
+    "governance FAIL in attempt1 (livez P99 218.4 ms, max 367.5 ms) but PASS in attempt2 after clean recreate (livez P99 193.6 ms; overview?hours=1000 200 @20,221.1 ms windowClamped=true effectiveHours=720 windowHours=720; agents?hours=720 200 @8,265.3 ms then 200 @347.8 ms cache hit). Attempt2 assertions all pass; host noise makes the tail borderline.",
+    "reconciliation FAIL both attempts on livez P99: attempt1 200 @13,000.5 ms with livez P99 300.0 ms (max 1989.7 ms, 109 samples, 0 non-200); attempt2 200 @6,490.0 ms with livez P99 1162.6 ms (max 1162.6 ms, 60 samples, 0 non-200; single spike at 08:27:52.412Z coincides with diagnostic-collector SIGKILL at 08:27:45/55). asOfProof structure valid in both (proofVersion=v2p5-1, seqUpperBound=15, 4 dimensions, missingTotal=65329) and diagnosticIncomplete shows expected diagnostic_incomplete/as_of_s_unprovable fail-closed disclosure on fixture with ledger_seq NULL.",
+    "Final log audit: confirmed_stall = 0 across live log and final container logs; webui-replace = 4 (2 pairs during the very first cold startup, reason=startup_deadline); RestartCount = 0; OOMKilled = false."
+   ],
+   "monitor": {
+    "unbound": {
+     "status": 200,
+     "ms": 167,
+     "bound": false,
+     "rows": [],
+     "rowsValid": true,
+     "message": "尚未为该评测域绑定角色"
+    },
+    "configPutStatus": 200,
+    "boundCall": {
+     "status": 200,
+     "ms": 1557.2,
+     "body": {
+      "bound": true,
+      "rows": []
+     },
+     "rowsValid": true,
+     "error": null
+    },
+    "configRestorePutStatus": 200,
+    "livez": {
+     "startedAt": "2026-12-25T08:27:12.665Z",
+     "endedAt": "2026-12-25T08:27:14.887Z",
+     "count": 23,
+     "non200Count": 0,
+     "non200": [],
+     "min": 5,
+     "p50": 33.3,
+     "p95": 86.3,
+     "p99": 93.7,
+     "max": 93.7,
+     "mean": 34.3
+    },
+    "configAfterMatchesBefore": true,
+    "configBeforeSummary": {
+     "domains": []
+    },
+    "configAfterSummary": {
+     "domains": []
+    },
+    "assertions": {
+     "unbound200": true,
+     "bound200": true,
+     "rowsValid": true,
+     "configRestoredExactly": true,
+     "livezP99Under200": true,
+     "livezNon200Zero": true
+    },
+    "casePass": true
+   },
+   "governance": {
+    "attempt1": {
+     "overview": {
+      "status": 200,
+      "ms": 20269.4,
+      "windowClamped": true,
+      "effectiveHours": 720,
+      "windowHours": 720,
+      "hasUsageOverview": true,
+      "hasP95": false,
+      "error": null
+     },
+     "agents": [
+      {
+       "status": 200,
+       "ms": 20183.9,
+       "windowHours": 720,
+       "agentCount": 3,
+       "error": null
+      },
+      {
+       "status": 200,
+       "ms": 120.3,
+       "windowHours": 720,
+       "agentCount": 3,
+       "error": null
+      }
+     ],
+     "livez": {
+      "startedAt": "2026-12-25T08:24:25.723Z",
+      "endedAt": "2026-12-25T08:25:06.898Z",
+      "count": 385,
+      "non200Count": 0,
+      "non200": [],
+      "min": 1.4,
+      "p50": 15.9,
+      "p95": 163.4,
+      "p99": 218.4,
+      "max": 367.5,
+      "mean": 37.2
+     },
+     "assertions": {
+      "overview200": true,
+      "windowClampedTrue": true,
+      "effectiveHours720": true,
+      "agentsBoth200": true,
+      "agentsSecondFaster": true,
+      "livezP99Under200": false,
+      "livezNon200Zero": true
+     },
+     "casePass": false
+    },
+    "attempt2": {
+     "overview": {
+      "status": 200,
+      "ms": 20221.1,
+      "windowClamped": true,
+      "effectiveHours": 720,
+      "windowHours": 720,
+      "hasUsageOverview": true,
+      "hasP95": true,
+      "error": null
+     },
+     "agents": [
+      {
+       "status": 200,
+       "ms": 8265.3,
+       "windowHours": 720,
+       "agentCount": 3,
+       "error": null
+      },
+      {
+       "status": 200,
+       "ms": 347.8,
+       "windowHours": 720,
+       "agentCount": 3,
+       "error": null
+      }
+     ],
+     "livez": {
+      "startedAt": "2026-12-25T08:27:15.079Z",
+      "endedAt": "2026-12-25T08:27:44.452Z",
+      "count": 283,
+      "non200Count": 0,
+      "non200": [],
+      "min": 1.7,
+      "p50": 9.9,
+      "p95": 124.3,
+      "p99": 193.6,
+      "max": 233.1,
+      "mean": 27.5
+     },
+     "assertions": {
+      "overview200": true,
+      "windowClampedTrue": true,
+      "effectiveHours720": true,
+      "agentsBoth200": true,
+      "agentsSecondFaster": true,
+      "livezP99Under200": true,
+      "livezNon200Zero": true
+     },
+     "casePass": true
+    },
+    "casePass": true
+   },
+   "reconciliation": {
+    "attempt1": {
+     "status": 200,
+     "ms": 13000.5,
+     "ok": true,
+     "error": null,
+     "asOfProof": {
+      "ok": false,
+      "proofVersion": "v2p5-1",
+      "seqUpperBound": 15,
+      "dimensions": 4,
+      "missingTotal": 65329,
+      "keys": [
+       "proofVersion",
+       "ok",
+       "seqUpperBound",
+       "actualBound",
+       "dimensions",
+       "missingSets",
+       "missingTotal"
+      ]
+     },
+     "diagnosticIncomplete": {
+      "status": "diagnostic_incomplete",
+      "reason": "as_of_s_unprovable",
+      "missingTotal": null,
+      "dimensions": null
+     },
+     "calls": {
+      "returned": 0,
+      "complete": true,
+      "totalMatched": 0
+     },
+     "livez": {
+      "startedAt": "2026-12-25T08:25:08.326Z",
+      "endedAt": "2026-12-25T08:25:21.932Z",
+      "count": 109,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.8,
+      "p50": 28.7,
+      "p95": 160.2,
+      "p99": 300,
+      "max": 1989.7,
+      "mean": 64.3
+     },
+     "rssBefore": {
+      "raw": "581.5MiB / 2GiB",
+      "rssMiB": 581.5,
+      "limitMiB": 2048
+     },
+     "rssAfter": {
+      "raw": "654.1MiB / 2GiB",
+      "rssMiB": 654.1,
+      "limitMiB": 2048
+     },
+     "assertions": {
+      "status200": true,
+      "asOfProofValid": true,
+      "livezP99Under200": false,
+      "livezNon200Zero": true,
+      "rssBounded": true
+     },
+     "casePass": false,
+     "asOfProofNote": "Diagnostic mode: asOfProof.ok=false and diagnosticIncomplete.status=diagnostic_incomplete (reason=as_of_s_unprovable) is the expected fail-closed disclosure on the reused fixture where access_log.ledger_seq is NULL for all 1,000,000 rows; proof structure is present and returned with 200."
+    },
+    "attempt2": {
+     "status": 200,
+     "ms": 6490,
+     "ok": true,
+     "error": null,
+     "asOfProof": {
+      "ok": false,
+      "proofVersion": "v2p5-1",
+      "seqUpperBound": 16,
+      "dimensions": 4,
+      "missingTotal": 65313,
+      "keys": [
+       "proofVersion",
+       "ok",
+       "seqUpperBound",
+       "actualBound",
+       "dimensions",
+       "missingSets",
+       "missingTotal"
+      ]
+     },
+     "diagnosticIncomplete": {
+      "status": "diagnostic_incomplete",
+      "reason": "as_of_s_unprovable",
+      "missingTotal": null,
+      "dimensions": null
+     },
+     "calls": {
+      "returned": 0,
+      "complete": true,
+      "totalMatched": 0
+     },
+     "livez": {
+      "startedAt": "2026-12-25T08:27:45.863Z",
+      "endedAt": "2026-12-25T08:27:52.965Z",
+      "count": 60,
+      "non200Count": 0,
+      "non200": [],
+      "min": 2.9,
+      "p50": 6.1,
+      "p95": 66.2,
+      "p99": 1162.6,
+      "max": 1162.6,
+      "mean": 37.4
+     },
+     "rssBefore": {
+      "raw": "491.1MiB / 2GiB",
+      "rssMiB": 491.1,
+      "limitMiB": 2048
+     },
+     "rssAfter": {
+      "raw": "637.6MiB / 2GiB",
+      "rssMiB": 637.6,
+      "limitMiB": 2048
+     },
+     "assertions": {
+      "status200": true,
+      "asOfProofValid": true,
+      "livezP99Under200": false,
+      "livezNon200Zero": true,
+      "rssBounded": true
+     },
+     "casePass": false,
+     "asOfProofNote": "Diagnostic mode: asOfProof.ok=false and diagnosticIncomplete.status=diagnostic_incomplete (reason=as_of_s_unprovable) is the expected fail-closed disclosure on the reused fixture where access_log.ledger_seq is NULL for all 1,000,000 rows; proof structure is present and returned with 200."
+    },
+    "casePass": false
+   }
+  }
+ },
+ "processIncidents": [
+  {
+   "id": "ENV-R5-01",
+   "kind": "host-cpu-contention",
+   "detail": "Host 10 vCPU load 5.0-8.7 during run; co-tenant containers doris-lab-2014-be-1/fe-1 spiked to 246%/144% at times; container cgroup 2C heavily throttled (nr_throttled 2684, throttled_usec 775s by 08:09Z). Startup took 47-79 s; worker spawns (tsx compile) slowed to 13 s+ during contention."
+  },
+  {
+   "id": "ENV-R5-02",
+   "kind": "diagnostic-collector-respawn-storm",
+   "detail": "diagnostic-collector-worker.ts is forked every 10 s; under CPU contention many runs were SIGKILLed at the 10 s deadline (e.g., 08:06:00-08:11:01, 08:15:35-08:16:20, 08:27:25-08:27:55) and respawned, consuming CPU and coinciding with /api/livez tail spikes (reconciliation attempt2 1162.6 ms spike at 08:27:52.412Z). When host load eased the collector completed normally (code=0)."
+  },
+  {
+   "id": "ENV-R5-03",
+   "kind": "prewarm-timeout-probe",
+   "detail": "Two manual diagnostic GET /api/admin/audit/sources calls on the initial container (08:08:54Z, 08:09:47Z) returned 503 AUDIT_QUERY_BUSY after 15,588 ms / 15,247 ms worker timeouts while the host was loaded; not part of the formal ASPG-09 attempts. Subsequent clean recreates produced startup prewarm lines (4501 ms, 5613 ms)."
+  }
+ ],
+ "confirmedStallCountTotal": 0,
+ "containerLogAudit": {
+  "logSources": [
+   "inbox/req0314-tmp/lucy-logs-live.log (all generations, 07:57:58Z-08:28:52Z)",
+   "inbox/req0314-tmp/results/final-container-logs.log (final container via docker compose logs)"
+  ],
+  "confirmedStallOccurrences": 0,
+  "webuiReplaceOccurrences": 4,
+  "webuiReplaceNote": "4 lines = 2 TERM/started pairs during the very first cold startup, both reason=startup_deadline; 0 webui-replace after 08:01:03Z. Five webui-exit lines = 2 startup_deadline exits + 3 external recreate instance_stop exits.",
+  "webuiExitOccurrences": 5,
+  "oomMentions": 0,
+  "finalTmpZipCount": 0
+ },
+ "webuiEvidence": {
+  "mode": "foreground",
+  "browser": {
+   "channel": "chrome",
+   "headless": false,
+   "viewport": "1920x1080",
+   "deviceScaleFactor": 1,
+   "timezoneId": "Asia/Shanghai",
+   "observedEnv": {
+    "innerWidth": 1920,
+    "innerHeight": 1080,
+    "devicePixelRatio": 1,
+    "timezone": "Asia/Shanghai",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+   }
+  },
+  "summaryTableRow": "| WebUI 证据 | 前台 | 23732 ms | 23658 ms |",
+  "representative": {
+   "element": "E12 (live cold 30d map click, window=720h)",
+   "browserMs": 23732,
+   "pageApiMs": 23658,
+   "independentApiMs": 869.7,
+   "note": "Largest browser timing among successful foreground elements; server log responseTime 23612.8 ms. Cache was allowed to expire (>61 s since ASPG-08 API arm) before the click so E12 measured a live 30d build."
+  },
+  "rows": [
+   {
+    "element": "E10",
+    "scenario": "default 168h first load; empty-node map state with resident decision line",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 4902,
+    "apiMs": 3409,
+    "independentApiMs": 75,
+    "screenshot": "01-access-map-default.png",
+    "screenshots": null
+   },
+   {
+    "element": "E11",
+    "scenario": "non-matching agent filter -> empty state, no error banner",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 1134,
+    "apiMs": 1095,
+    "independentApiMs": 13.4,
+    "screenshot": "05a-access-map-filter-empty.png",
+    "screenshots": null
+   },
+   {
+    "element": "E14",
+    "scenario": "168h + non-matching agent hourly-detail table -> 0-row empty state",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 1353,
+    "apiMs": 997,
+    "independentApiMs": 81.8,
+    "screenshot": "05b-access-map-filter-table-empty.png",
+    "screenshots": null
+   },
+   {
+    "element": "E12",
+    "scenario": "live 30d window=720h map click -> 200 and renders decision info",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 23732,
+    "apiMs": 23658,
+    "independentApiMs": 869.7,
+    "screenshot": "02-access-map-30d.png",
+    "screenshots": null
+   },
+   {
+    "element": "E12_table",
+    "scenario": "live 30d hourly-detail table load -> 200, zero-row empty state + decision line",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 15099,
+    "apiMs": 15007,
+    "independentApiMs": 263.9,
+    "screenshot": "02b-access-map-30d-table.png",
+    "screenshots": null
+   },
+   {
+    "element": "E13",
+    "scenario": "invalid window=bogus -> Chinese error banner + access-map-error-retry (retry 400)",
+    "result": "PASS",
+    "status": 400,
+    "browserMs": 1150,
+    "apiMs": 420,
+    "independentApiMs": null,
+    "screenshot": "04-access-map-error.png",
+    "screenshots": null
+   },
+   {
+    "element": "E16",
+    "scenario": "controlled page.route injection of truncated:true (columns 42/24/24 + detail 2001/2000/1) on live 200 base",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 2476,
+    "apiMs": null,
+    "independentApiMs": null,
+    "screenshot": "03-access-map-truncation.png",
+    "screenshots": null
+   },
+   {
+    "element": "E17",
+    "scenario": "time-window switch, filter/layer/audit deep-link controls after 30d switch",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 23732,
+    "apiMs": 23658,
+    "independentApiMs": 869.7,
+    "screenshot": null,
+    "screenshots": null
+   },
+   {
+    "element": "E18",
+    "scenario": "decision info: window range / snapshot hash / coverage / counts / truncation flags / cap explanation",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 23732,
+    "apiMs": 23658,
+    "independentApiMs": 869.7,
+    "screenshot": null,
+    "screenshots": null
+   },
+   {
+    "element": "E15",
+    "scenario": "30d >50k-row topology & hourly detail (reused fixture grant=partial -> 0 nodes/0 rows; zero-error load)",
+    "result": "PASS",
+    "status": 200,
+    "browserMs": 15099,
+    "apiMs": 15007,
+    "independentApiMs": 869.7,
+    "screenshot": null,
+    "screenshots": [
+     "02-access-map-30d.png",
+     "02b-access-map-30d-table.png"
+    ]
+   }
+  ],
+  "pageErrorCount": 0,
+  "consoleErrorCount": 2,
+  "unexpectedConsoleErrorCount": 0
+ },
+ "observations": [
+  {
+   "id": "OBS-PR2-R5-01",
+   "level": "P1",
+   "text": "ASPG-10 inquiry-pack residual stall: after the R4 turnId fast path, `iterateInquiryPackCallRowsBatches` call-row query still plans as `SCAN access_log USING INDEX idx_al_ts` + temp matched-id PK probe, walking 1,000,000 idx_al_ts entries to satisfy ORDER BY ts DESC, id DESC instead of driving from the 8-row temp matched table. Request 5,388.6 ms (client 5,394.6 ms), livez P99 4,794.9 ms; direct SQL 16,698 ms cold / 727 ms warm. ZIP SHA-256 identical to R4 (9cd5d38e4a1d0e4d6ff1721b419f8dbf5e17a715ee00d1c75333e4ac74cfe63e), proving content correctness while sub-second/livez assertions fail."
+  },
+  {
+   "id": "OBS-PR2-R5-02",
+   "level": "P1",
+   "text": "ASPG-10 turns CSV: 200, 33,773 data rows, SHA-256 unchanged from R3/R4 (c8fd28ac...), tmp ZIP 0; but server time 102,377.0 ms (R4 40,475.1 ms) with livez P99 459.8 ms / max 4,720.2 ms under host CPU contention. v1/v2/413 stages all passed livez P99 (147.1 / 155.4 / 119.6 / 173.1 ms)."
+  },
+  {
+   "id": "OBS-PR2-R5-03",
+   "level": "P1",
+   "text": "ASPG-11 reconciliation livez tail failed both attempts (300.0 ms attempt1; 1,162.6 ms attempt2 single spike coinciding with diagnostic-collector SIGKILL cycle). Governance passed attempt2 (193.6 ms livez P99, overview 20,221.1 ms, agents 8,265.3 -> 347.8 ms cache hit) but missed attempt1 (218.4 ms). as-of S proof structure valid in both."
+  },
+  {
+   "id": "OBS-PR2-R5-04",
+   "level": "环境",
+   "text": "Host was not idle: 10 vCPU load 5.0-8.7, doris-lab-2014-be-1/fe-1 co-tenants up to 246%/144%, cgroup 2C throttling; diagnostic-collector respawn storms (SIGKILL at 10 s) and supervisor startup_deadline replacements (2 during first cold start) added contention. These do not explain the inquiry-pack query plan (verified directly on SQLite)."
+  },
+  {
+   "id": "OBS-PR2-R5-05",
+   "level": "运维",
+   "text": "`docker compose run` in Compose v5.5.0 has no `--no-build` flag; run steps omitted it and relied on pull_policy: never + image pin, while `up -d --no-build` used the flag as specified."
+  },
+  {
+   "id": "OBS-PR2-R5-06",
+   "level": "性能",
+   "text": "E12 live 30d map click succeeded at 23,612.8 ms server time, only ~6.4 s under the 30 s access-map read-worker timeout under host contention; API arm cold call was 8,352.7 ms when quieter."
+  }
+ ],
+ "teardown": {
+  "command": "docker compose -p lucy-uat-req0314 -f deploy/compose/docker-compose.sqlite-demo.yml -f inbox/docker-compose.req0314-scale.override.yml down",
+  "containersAfter": 0,
+  "volumePreserved": true,
+  "volumeReseeded": false,
+  "removedEphemeral": [
+   "inbox/req0314-secrets",
+   "inbox/req0314-tmp",
+   "inbox/docker-compose.req0314-scale.override.yml"
+  ],
+  "redactionGate": {
+   "scannedFiles": 9,
+   "findings": 0
+  }
+ }
+}

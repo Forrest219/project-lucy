@@ -103,7 +103,7 @@ describe("StatusPill", () => {
     expect(soft).toHaveClass("rounded-pill");
     expect(soft).toHaveClass("bg-warning-soft");
     expect(soft).toHaveClass("text-warning-strong");
-    expect(soft).toHaveClass("text-[10px]");
+    expect(soft).toHaveClass("text-xs");
 
     rerender(
       <StatusPill tone="info" variant="outline" size="sm" data-testid="pill">

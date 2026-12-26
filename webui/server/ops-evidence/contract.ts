@@ -15,9 +15,13 @@
 
 export {
   OPS_EVIDENCE_CONNECTION_ID,
+  OPS_EVIDENCE_CONNECTION_ID_CANONICAL,
   OPS_EVIDENCE_ROLE_ID,
+  OPS_EVIDENCE_ROLE_ID_CANONICAL,
   OPS_EVIDENCE_SKILL_NAME,
-  OPS_EVIDENCE_DEMO_USER_ID
+  OPS_EVIDENCE_DEMO_USER_ID,
+  isOpsEvidenceConnectionId,
+  isOpsEvidenceRole
 } from "../../src/lib/opsEvidence.js";
 
 import {
@@ -27,8 +31,16 @@ import {
   OPS_EVIDENCE_DEMO_USER_ID
 } from "../../src/lib/opsEvidence.js";
 
-/** 运维问数 Skill / Wiki 的目录名（内容根与项目根镜像都按这个名字落位）。 */
+/**
+ * 运维问数 Skill / Wiki 的目录名（内容根与项目根镜像都按这个名字落位）。
+ * REQ-0262 Wave P0-A — 兼容期仍以旧目录名为模板落位名；v3 迁移后为
+ * `platform-telemetry`，运行期两套目录名均识别（canonical 优先）。
+ */
 export const OPS_EVIDENCE_ASSET_DIR = OPS_EVIDENCE_CONNECTION_ID;
+export const OPS_EVIDENCE_ASSET_DIR_CANONICAL = "platform-telemetry";
+
+/** 旧/新遥测连接目录名（canonical 优先）。 */
+export const OPS_EVIDENCE_ASSET_DIRS = [OPS_EVIDENCE_ASSET_DIR_CANONICAL, OPS_EVIDENCE_ASSET_DIR] as const;
 
 /** W0 — Spec 149 两张调用流水视图（无 snapshot_id）。 */
 export const OPS_EVIDENCE_LEGACY_SOURCE_NAMES = ["ops_calls", "ops_call_tables"] as const;

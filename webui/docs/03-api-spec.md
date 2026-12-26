@@ -139,6 +139,7 @@ POST   /api/eval/security-candidates/:id/promote
 GET    /api/eval/field-questions
 POST   /api/eval/field-questions/extract
 POST   /api/eval/field-questions/:id/promote
+POST   /api/eval/drafts/from-journey
 
 POST   /api/connections/probe
 
@@ -607,7 +608,7 @@ REQ-0150：`/overview`「待处理事项」用的轻量 pending 摘要。响应 
 
 `POST /api/connections/:connId/schema-structure` 预览指定 schema 的物理表结构，请求体 `{ schema }`；缺 `schema` 返回 `BAD_REQUEST`。`GET /api/connections/:connectionId/import-scope`（Spec 183）只读返回已发现物理表的导入范围分布。Spec 190 起该端点新增 `discoverySource`（`manual` / `continuous` / `none`）：未传 `discovered` 时改读 `.ktx-ui/live-table-snapshots.json` 中当前代次的成功快照，**不**为填满 `discovered` 而连库。
 
-`GET /api/connections/:connId/live-tables`（Spec 190）只读返回单个 Schema 的库内表清单（表名、表类型、列数、注释）。Query：`schema`（**必填**，标识符白名单）、`refresh=1`（绕过面向人工的 10 分钟 TTL）、`purpose`（`manual` / `automatic`，两套缓存互不命中）。成功与失败均返回 HTTP 200 + `data.status`；失败时 `data.reason` 取封闭词表（`PROTOCOL_UNSUPPORTED` / `TABLE_LIST_UNSUPPORTED` / `CONNECTION_FAILED` / `AUTH_FAILED` / `SCHEMA_NOT_FOUND` / `SCHEMA_NOT_VISIBLE` / `TABLE_LIST_TOO_LARGE` / `QUERY_FAILED` / `PROBE_QUEUE_FULL` / `PROBE_QUEUE_TIMEOUT` / `GENERATION_INVALIDATED` / `PROVIDER_UNAVAILABLE`）。`data.servedFrom`（REQ-0166，只读机器字段）取 `memory_cache` / `snapshot` / `live`：`purpose=manual` 且无 `refresh=1` 时先查进程内人工缓存，再查 10 分钟内的成功快照（均不连库、不入探测队列），最后才读库；`refresh=1` 与 `purpose=automatic` 不走前两者。普通 MySQL 手动读库优先走 metadata channel，失败回退 `ktx sql`。channel 与回退共用同一个 120 秒总截止，用尽后不再起 `ktx`，返回 `CONNECTION_FAILED`。仅 `servedFrom=live` 时附带非用户可见的 `readChannel`（`metadata` / `ktx` / `ktx_fallback`）与 `channelReason`（`unavailable` / `query_failed` / `timeout`），服务端同时输出 `liveTablesChannel` 日志供取证。缺 `schema` 或 schema 非法返回 400，连接不存在返回 404。
+`GET /api/connections/:connId/live-tables`（Spec 190）只读返回单个 Schema 的库内表清单（表名、表类型、列数、注释）。Query：`schema`（**必填**，标识符白名单）、`refresh=1`（绕过面向人工的 10 分钟 TTL）、`purpose`（`manual` / `automatic`，两套缓存互不命中）。成功与失败均返回 HTTP 200 + `data.status`；失败时 `data.reason` 取封闭词表（`PROTOCOL_UNSUPPORTED` / `TABLE_LIST_UNSUPPORTED` / `CONNECTION_FAILED` / `AUTH_FAILED` / `SCHEMA_NOT_FOUND` / `SCHEMA_NOT_VISIBLE` / `TABLE_LIST_TOO_LARGE` / `QUERY_FAILED` / `PROBE_QUEUE_FULL` / `PROBE_QUEUE_TIMEOUT` / `GENERATION_INVALIDATED` / `PROVIDER_UNAVAILABLE`）。`data.servedFrom`（REQ-0166，只读机器字段）取 `memory_cache` / `snapshot` / `live`：`purpose=manual` 且无 `refresh=1` 时先查进程内人工缓存，再查 10 分钟内的成功快照（均不连库、不入探测队列），最后才读库；`refresh=1` 与 `purpose=automatic` 不走前两者。普通 MySQL 手动读库优先走 metadata channel，失败回退 `ktx sql`。channel 与回退共用同一个 120 秒总截止，用尽后不再起 `ktx`，返回 `CONNECTION_FAILED`。仅 `servedFrom=live` 时附带非用户可见的 `readChannel`（`metadata` / `ktx` / `ktx_fallback`）与 `channelReason`（`unavailable` / `query_failed` / `timeout`），服务端同时输出 `liveTablesChannel` 日志供取证。缺 `schema` 或 schema 非法返回 400，连接不存在返回 404。可选分页参数：`cursor`（或 `afterTable`，上一页末表名）、`limit`（1–2000，默认 500）、`prefix`（表名前缀）；传入任一即按 keyset 分页返回 `data.hasMore` / `data.nextCursor` / `data.pageLimit` / `data.totalKnown=false` 与 `data.pagination`，未传时保持原有全量 fail-closed 语义。
 
 `GET /api/connections/:connId/table-diff`（Spec 190）只读返回**当前对账状态**（按最新成功快照 + Schema Manifest + `enabled_tables` 每次重算，不累积）与**表清单差异**（本轮库 vs 上一份快照）。Query：`schema`（可选，缺省=全部 Schema）、`includeEvents=1`（附带变更事件历史）。连接不存在返回 404 `CONNECTION_NOT_FOUND`；Manifest 与库表的 Schema / 表名比较大小写不敏感（与 Spec 183 的 `normalizeRef` 同口径）。
 
@@ -962,6 +963,10 @@ Field Questions：
 - `GET /api/eval/field-questions`（返回 `field_question` 表全部记录，按 `updated_at` 倒序）
 - `POST /api/eval/field-questions/extract`（请求体为现场提问包；抽取分组后落库，拒绝抽取时返回 `422`，成功返回 `data.inserted`）
 - `POST /api/eval/field-questions/:id/promote`（返回用例草稿 `data.draft`；⚠️ 当前只返回内存草稿，**不写入 eval case**，用例仍需人工落地）
+
+Journey Draft（REQ-030-020 最小面 / REQ-030-025 D9）：
+
+- `POST /api/eval/drafts/from-journey`（请求体 `{ turnId }` 或 `{ journey }`，可选 `domain` / `write: true`；从审计问询旅程确定性反推 `tool_assertions`（含选表 regex 断言槽），题干为脱敏合成文本，`review_status: needs_review`；仅写 `inbox/eval-drafts/<domain>/<id>.yaml`，绝不自进 `evals/**` 或跑批；返回 `data.draft_yaml` / `data.draft_path` / `data.assertion_count` / `data.review_status` / `data.auto_registered: false` / `data.auto_batched: false`）
 
 常见错误码：`RUNNER_BUSY` `RUN_NOT_FOUND` `RUNNER_PRECHECK_FAILED` `NO_CASES_SELECTED` `UNSUPPORTED_SELECTION_MODE`。
 

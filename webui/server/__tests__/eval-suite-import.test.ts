@@ -119,7 +119,9 @@ describe("POST /api/eval/suites/import", () => {
       format: "legacy_migration"
     });
     expect(res.body.data.warnings[0]).toContain("legacy Eval YAML migrated");
-    expect(res.body.data.proposedYaml).toContain("lucy_eval_schema_version: 1");
+    expect(res.body.data.proposedYaml).toContain("eval_schema_version: 1");
+    expect(res.body.data.proposedYaml).not.toContain("lucy_eval_schema_version");
+    expect(res.body.data.proposedYaml).toContain("kind: eval_suite");
     expect(res.body.data.proposedYaml).not.toContain("domain: kx_financial\n    expected_measures");
 
     await app.close();
@@ -189,7 +191,8 @@ describe("POST /api/eval/suites/import", () => {
       path.join(projectRoot, "evals", "kx_financial", "eval", "kx_financial-eval-cases.yaml"),
       "utf8"
     );
-    expect(written).toContain("kind: lucy_eval_suite");
+    expect(written).toContain("kind: eval_suite");
+    expect(written).not.toContain("lucy_eval_suite");
     expect(written).toContain("suite_hash: sha256:");
     expect(written).toContain("id: kx-income-001");
 
@@ -212,7 +215,12 @@ describe("POST /api/eval/suites/import", () => {
     expect(res.headers["x-lucy-suite-id"]).toBe("kx_financial_v1");
     expect(res.headers["x-lucy-suite-hash"]).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(res.headers["x-lucy-runner-command"]).toContain("lucy-eval-runner.mjs");
-    expect(res.text).toContain("lucy_eval_schema_version: 1");
+    // REQ-0262 SC-02: canonical X-Eval-* headers dual-written equal to legacy.
+    expect(res.headers["x-eval-suite-id"]).toBe(res.headers["x-lucy-suite-id"]);
+    expect(res.headers["x-eval-suite-hash"]).toBe(res.headers["x-lucy-suite-hash"]);
+    expect(res.headers["x-eval-runner-command"]).toBe(res.headers["x-lucy-runner-command"]);
+    expect(res.text).toContain("eval_schema_version: 1");
+    expect(res.text).not.toContain("lucy_eval_schema_version");
     expect(res.text).toContain("suite_hash: sha256:");
 
     await app.close();

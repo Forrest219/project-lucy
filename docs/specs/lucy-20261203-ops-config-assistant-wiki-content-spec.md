@@ -19,8 +19,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.5，2026-12-25 独立终审闭合 3 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0175-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（v0.5，2026-12-25 隔离 Docker `lean` 15/16 PASS WITH FINDINGS，真实前台 Chrome `CAW-11/16` 全绿，`CAW-09` 夹具缺口保留；见[收口记录](../reviews/2026-12-25-req0175-s5-closure-record.md)）；≠ 可上线 |
 | 关联需求 | [REQ-0175](../backlog/entries/REQ-0175-ops-config-assistant-wiki-content.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

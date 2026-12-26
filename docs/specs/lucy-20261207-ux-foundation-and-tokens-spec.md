@@ -6,8 +6,8 @@
 | 日期 / 目标版本 | 2026-12-25／`v0.45.0` |
 | 功能编号 / 优先级 | `REQ-0214`（伞形子项 1/4）／`P1` |
 | 台账号 | 无 |
-| 阶段 | **S2** |
-| 状态 | S2｜终稿已确权（2026-12-25 委托人已拍板 OQ-01–OQ-03 整包采纳，并通过[独立终审](../reviews/2026-12-25-req0214-ux-foundation-s2-independent-review.md) `READY`）；未获开发授权；UAT NOT RUN |
+| 阶段 | **S5** |
+| 状态 | S5｜功能合同已收口（2026-12-25 隔离 Docker `lean` 真实前台 Chrome `159.0.8154.113` 10/10 页面×视口 PASS；6/6 可触发浮层焦点合同通过，2 处 `/skills` 可选预检浮层 skipped；见[收口记录](../reviews/2026-12-25-req0214-ux-foundation-s5-closure-record.md)与[跑次](../qa/uat/suites/ux-foundation-and-tokens/runs/2026-12-25-req0214-lean-browser/report.md)）；≠ 可上线 |
 | 授权边界 | 仅允许文档定稿、评审与索引登记；不得修改运行代码、设计系统正文、导航 IA 或页面实现。未来施工须另获委托人开发授权 |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-ux-foundation-and-tokens-plan.md](../plans/lucy-20261207-ux-foundation-and-tokens-plan.md) |

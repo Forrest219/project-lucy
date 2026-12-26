@@ -196,6 +196,17 @@ export type TraceReadBlock = {
   completeness: TraceReadCompleteness;
 };
 
+/**
+ * REQ-0314 — optional bounded-scan paging metadata on trace list responses.
+ * Older servers omit these fields; consumers must treat them as optional.
+ */
+export type TraceReadListPagingMeta = {
+  totalExact?: boolean;
+  partialScan?: boolean;
+  hasMore?: boolean;
+  scannedRows?: number;
+};
+
 export type TraceReadFacetValue = { value: string; count: number };
 
 export type TraceReadFacetResponse = {

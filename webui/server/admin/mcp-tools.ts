@@ -60,6 +60,20 @@ function buildKnownToolsFromRegistry(): KnownToolEntry[] {
         legacyAliases: aliasNames
       });
     }
+    // REQ-0175 — canonical-only control-plane tools (no legacy alias, e.g.
+    // gov_wiki_content_apply / gov_wiki_access_apply) must still appear in the
+    // admin tool catalog.
+    if (reg.legacyAliases.length === 0 && !seen.has(reg.canonicalName)) {
+      seen.add(reg.canonicalName);
+      entries.push({
+        name: reg.canonicalName,
+        description: reg.description,
+        canonicalName: reg.canonicalName,
+        capabilityId: reg.capabilityId,
+        domain: reg.domain,
+        legacyAliases: []
+      });
+    }
   }
 
   return entries;

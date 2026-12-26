@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../index";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit";
 import { resetGovernanceUsageCachesForTests } from "../admin/governance-observability";
+import { runGovernanceAuditQueries } from "../admin/governance-audit-core";
 
 let projectRoot: string;
 let previousRoot: string | undefined;
@@ -294,7 +295,25 @@ describe("REQ-0159 — tokens single-pass lastUsed + window activity", () => {
     expect(agentA?.lastUsed).toBeTruthy();
     expect(agentB).toMatchObject({ activeInWindow: false, calls: 0, stale: true });
     expect(agentB?.lastUsed).toBe(oldTs);
-    expect(tokenScans).toBe(1);
+    // REQ-0314 PR2 ASPG-11: the token aggregate moved off the main thread into
+    // the read-only governance-audit worker → 0 main-thread scans.
+    expect(tokenScans).toBe(0);
     await app.close();
+
+    // The single-access_log-scan property is preserved inside the pure core.
+    const coreStatements: string[] = [];
+    const countingDb = {
+      prepare(sql: string) {
+        coreStatements.push(sql);
+        return db.prepare(sql);
+      }
+    } as unknown as typeof db;
+    runGovernanceAuditQueries(
+      { kinds: ["token-usage-maps"], hours: 168, nowIso: new Date().toISOString() },
+      countingDb
+    );
+    expect(
+      coreStatements.filter((sql) => /\bFROM access_log\b/i.test(sql))
+    ).toHaveLength(1);
   });
 });

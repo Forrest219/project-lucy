@@ -1,0 +1,1997 @@
+{
+  "schema": "ux-foundation-uat/1",
+  "suite": "UAT-SUITE-UX-FOUNDATION",
+  "requirement": "REQ-0214",
+  "generatedAt": "2026-12-25T00:07:19.621Z",
+  "baseUrl": "http://127.0.0.1:55214",
+  "browser": {
+    "version": "159.0.8154.113",
+    "headless": false,
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900
+      },
+      {
+        "width": 1280,
+        "height": 800
+      }
+    ]
+  },
+  "login": {
+    "ok": true,
+    "method": "api"
+  },
+  "pages": [
+    {
+      "key": "tokens",
+      "route": "/admin/tokens",
+      "label": "Token 凭据",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pass": true,
+      "primaryReadyMs": 1220,
+      "apiDurationMs": 380.4,
+      "apiRequests": [
+        {
+          "path": "/api/admin/tokens?page=1",
+          "durationMs": 380.4,
+          "startTimeMs": 343.9,
+          "transferSize": 691
+        },
+        {
+          "path": "/api/admin/tokens?page=1",
+          "durationMs": 60.3,
+          "startTimeMs": 773.1,
+          "transferSize": 691
+        },
+        {
+          "path": "/api/admin/tokens?page=1",
+          "durationMs": 30.3,
+          "startTimeMs": 862.1,
+          "transferSize": 691
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "Token 凭据 · Lucy WebUI",
+        "heading": "Token 凭据",
+        "textLength": 729,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 75,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 75,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 23,
+        "violations": []
+      },
+      "focus": {
+        "checked": 24,
+        "visited": [
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--primary",
+            "text": "签发新 Token",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "可用 Token 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "近 7 天业务活跃 Token 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "30 天内到期 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "已过期 / 停用 说明",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input max-w-xs text-sm notranslate",
+            "text": "搜索 Token",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input max-w-[180px] text-sm notranslate",
+            "text": "按 Agent 筛选",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input max-w-[150px] text-sm notranslate",
+            "text": "按状态筛选",
+            "indicator": true
+          },
+          {
+            "tag": "div",
+            "className": "pl-data-grid-scroll pl-data-grid-scroll--sticky",
+            "text": "凭据表格，可滚动",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "Token 标签 / 备注",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "最近业务使用",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "过期时间",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link font-medium text-accent hover:underline notranslate",
+            "text": "SQLite Demo Full Agent",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate",
+            "text": "查看 p0-sqlite-demo-full 审计日志",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1",
+            "text": "续期 p0-sqlite-demo-full",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate",
+            "text": "吊销 p0-sqlite-demo-full",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link font-medium text-accent hover:underline notranslate",
+            "text": "SQLite Demo East Agent",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate",
+            "text": "查看 p0-sqlite-demo-east 审计日志",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1",
+            "text": "续期 p0-sqlite-demo-east",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate",
+            "text": "吊销 p0-sqlite-demo-east",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link font-medium text-accent hover:underline notranslate",
+            "text": "SQLite Demo Overreach Probe",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate",
+            "text": "查看 p0-sqlite-demo-none 审计日志",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1",
+            "text": "续期 p0-sqlite-demo-none",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate",
+            "text": "吊销 p0-sqlite-demo-none",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "tokens",
+        "status": "pass",
+        "reason": null,
+        "dialogSelector": "[data-testid=\"token-revoke-dialog\"]",
+        "focusEntered": true,
+        "escClosed": true,
+        "focusReturned": true,
+        "closeButtonSize": {
+          "width": 52,
+          "height": 32
+        },
+        "dialogRole": "dialog",
+        "dialogAriaModal": "true",
+        "focusReturnedTo": {
+          "tag": "button",
+          "text": "吊销 p0-sqlite-demo-full"
+        }
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/tokens-1440x900.png",
+        "screenshots/tokens-overlay-1440x900.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "catalog",
+      "route": "/catalog",
+      "label": "语义资产",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pass": true,
+      "primaryReadyMs": 115,
+      "apiDurationMs": 13.4,
+      "apiRequests": [
+        {
+          "path": "/api/sources",
+          "durationMs": 13.4,
+          "startTimeMs": 78.2,
+          "transferSize": 7667
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "语义资产 · Lucy WebUI",
+        "heading": "语义资产",
+        "textLength": 993,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 104,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 102,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 47,
+        "violations": []
+      },
+      "focus": {
+        "checked": 25,
+        "visited": [
+          {
+            "tag": "button",
+            "className": "pl-catalog-tree-item pl-catalog-tree-item--active",
+            "text": "全部连接12 张表",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input pl-whitelist-search-input notranslate",
+            "text": "",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-select-trigger inline-flex items-center justify-between gap-2 pl-catalog-filter-select",
+            "text": "启用范围",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-select-trigger inline-flex items-center justify-between gap-2 pl-catalog-filter-select",
+            "text": "语义状态",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost pl-btn--sm",
+            "text": "选择全部筛选结果",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost pl-btn--sm",
+            "text": "导入语义资产包",
+            "indicator": true
+          },
+          {
+            "tag": "div",
+            "className": "pl-data-grid-scroll pl-data-grid-scroll--sticky pl-catalog-table-wrap",
+            "text": "语义资产表格，可滚动",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择全部筛选结果",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "表名",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "语义更新时间",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_access_paths",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_access_paths",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_access_paths 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_agent_activity",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_agent_activity",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_agent_activity 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_agents",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_agents",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_agents 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_call_tables",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_call_tables",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_call_tables 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_calls",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_calls",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_calls 语义",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": null,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/catalog-1440x900.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "skills",
+      "route": "/skills",
+      "label": "业务 Skill",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pass": true,
+      "primaryReadyMs": 99,
+      "apiDurationMs": 11.4,
+      "apiRequests": [
+        {
+          "path": "/api/skills?includeContent=false",
+          "durationMs": 11.4,
+          "startTimeMs": 66.2,
+          "transferSize": 1788
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "业务 Skill · Lucy WebUI",
+        "heading": "业务 Skill",
+        "textLength": 253,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 39,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 37,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 9,
+        "violations": []
+      },
+      "focus": {
+        "checked": 9,
+        "visited": [
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--primary text-sm",
+            "text": "新建 Skill",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input pl-skill-explorer-search",
+            "text": "搜索领域或 Skill",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-all pl-skill-tree-active",
+            "text": "全部 Skill1",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-caret",
+            "text": "折叠 lucy-ops",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-domain",
+            "text": "lucy-ops1",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-skill",
+            "text": "ops-questioning",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input",
+            "text": "全部草稿已发布已停用",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input",
+            "text": "全部校验通过校验未通过",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-row-action-link",
+            "text": "ops-questioning",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "skills",
+        "status": "skipped",
+        "reason": "可选 Skill 预检浮层未执行：locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"skill-preflight\"]').first() to be visible\n",
+        "dialogSelector": "[data-testid=\"skill-preflight\"]",
+        "focusEntered": null,
+        "escClosed": null,
+        "focusReturned": null,
+        "closeButtonSize": null
+      },
+      "pageErrors": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/skills-1440x900.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "enabled-tables",
+      "route": "/connections/enabled-tables",
+      "label": "启用表范围",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pass": true,
+      "primaryReadyMs": 143,
+      "apiDurationMs": 8.8,
+      "apiRequests": [
+        {
+          "path": "/api/connections",
+          "durationMs": 8.8,
+          "startTimeMs": 88.3,
+          "transferSize": 749
+        },
+        {
+          "path": "/api/connections/lucy-ops/tables",
+          "durationMs": 7.3,
+          "startTimeMs": 99,
+          "transferSize": 1102
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "启用表范围 · Lucy WebUI",
+        "heading": "启用表范围",
+        "textLength": 615,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 73,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 73,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 30,
+        "violations": []
+      },
+      "focus": {
+        "checked": 19,
+        "visited": [
+          {
+            "tag": "input",
+            "className": "pl-input pl-whitelist-search-input",
+            "text": "",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input notranslate",
+            "text": "连接筛选",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input notranslate",
+            "text": "Schema 筛选",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input",
+            "text": "状态筛选",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--secondary",
+            "text": "全选",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--secondary",
+            "text": "反选",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_access_paths",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "查看语义 ↗",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_agent_activity",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_agents",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_call_tables",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_calls",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_edge_signals",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_grant_paths",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_map_meta",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_map_nodes",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_question_kpi_agents",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_table_adoption",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_tokens",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "whitelist",
+        "status": "pass",
+        "reason": null,
+        "dialogSelector": "[data-testid=\"yaml-preview-drawer\"]",
+        "focusEntered": true,
+        "escClosed": true,
+        "focusReturned": true,
+        "closeButtonSize": {
+          "width": 32,
+          "height": 32
+        },
+        "dialogRole": "dialog",
+        "dialogAriaModal": "true",
+        "focusReturnedTo": {
+          "tag": "button",
+          "text": "预览 YAML"
+        }
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/enabled-tables-1440x900.png",
+        "screenshots/enabled-tables-overlay-1440x900.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "agents",
+      "route": "/admin/agents",
+      "label": "Agent 列表",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "pass": true,
+      "primaryReadyMs": 111,
+      "apiDurationMs": 22,
+      "apiRequests": [
+        {
+          "path": "/api/admin/agents?range=30d&page=1",
+          "durationMs": 22,
+          "startTimeMs": 33.7,
+          "transferSize": 1382
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "Agent · Lucy WebUI",
+        "heading": "Agent",
+        "textLength": 578,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 77,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 76,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 28,
+        "violations": []
+      },
+      "focus": {
+        "checked": 25,
+        "visited": [
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--primary",
+            "text": "新建 Agent",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-segmented-control-item",
+            "text": "近 7 天",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-segmented-control-item",
+            "text": "近 14 天",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-segmented-control-item pl-segmented-control-item--active",
+            "text": "近 30 天",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "Agent 总数 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "近 30 天活跃 Agent 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "近 30 天业务调用量 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "暂时不能查数 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-policy-degrade-metric-toggle",
+            "text": "查看修复说明",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input pl-whitelist-search-input",
+            "text": "搜索显示名或用户 ID",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input pl-catalog-filter-select",
+            "text": "当前状态",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input pl-catalog-filter-select",
+            "text": "角色",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input pl-catalog-filter-select",
+            "text": "近 30 天活跃",
+            "indicator": true
+          },
+          {
+            "tag": "div",
+            "className": "pl-data-grid-scroll pl-data-grid-scroll--sticky",
+            "text": "名册列表，可滚动",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "显示名/用户 ID",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "近 30 天业务调用量",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "最近业务使用",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "font-medium pl-agent-list-table-name-link",
+            "text": "查看 SQLite Demo Full Agent 的对象详情",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-agent-list-table-name-link notranslate",
+            "text": "查看角色 sqlite_full",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-row-action-link",
+            "text": "编辑",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-row-more-trigger",
+            "text": "SQLite Demo Full Agent 更多操作",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "font-medium pl-agent-list-table-name-link",
+            "text": "查看 SQLite Demo East Agent 的对象详情",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-agent-list-table-name-link notranslate",
+            "text": "查看角色 sqlite_east",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-row-more-trigger",
+            "text": "SQLite Demo East Agent 更多操作",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "font-medium pl-agent-list-table-name-link",
+            "text": "查看 SQLite Demo Overreach Probe 的对象详情",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "agents",
+        "status": "pass",
+        "reason": null,
+        "dialogSelector": "[data-testid=\"new-agent-modal\"]",
+        "focusEntered": true,
+        "escClosed": true,
+        "focusReturned": true,
+        "closeButtonSize": {
+          "width": 32,
+          "height": 32
+        },
+        "dialogRole": "dialog",
+        "dialogAriaModal": "true",
+        "focusReturnedTo": {
+          "tag": "button",
+          "text": "新建 Agent"
+        }
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/agents-1440x900.png",
+        "screenshots/agents-overlay-1440x900.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "tokens",
+      "route": "/admin/tokens",
+      "label": "Token 凭据",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pass": true,
+      "primaryReadyMs": 288,
+      "apiDurationMs": 110,
+      "apiRequests": [
+        {
+          "path": "/api/admin/tokens?page=1",
+          "durationMs": 110,
+          "startTimeMs": 85.6,
+          "transferSize": 691
+        },
+        {
+          "path": "/api/admin/tokens?page=1",
+          "durationMs": 17.9,
+          "startTimeMs": 219.9,
+          "transferSize": 691
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "Token 凭据 · Lucy WebUI",
+        "heading": "Token 凭据",
+        "textLength": 729,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 75,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 75,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 23,
+        "violations": []
+      },
+      "focus": {
+        "checked": 24,
+        "visited": [
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--primary",
+            "text": "签发新 Token",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "可用 Token 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "近 7 天业务活跃 Token 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "30 天内到期 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "已过期 / 停用 说明",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input max-w-xs text-sm notranslate",
+            "text": "搜索 Token",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input max-w-[180px] text-sm notranslate",
+            "text": "按 Agent 筛选",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input max-w-[150px] text-sm notranslate",
+            "text": "按状态筛选",
+            "indicator": true
+          },
+          {
+            "tag": "div",
+            "className": "pl-data-grid-scroll pl-data-grid-scroll--sticky",
+            "text": "凭据表格，可滚动",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "Token 标签 / 备注",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "最近业务使用",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "过期时间",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link font-medium text-accent hover:underline notranslate",
+            "text": "SQLite Demo Full Agent",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate",
+            "text": "查看 p0-sqlite-demo-full 审计日志",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1",
+            "text": "续期 p0-sqlite-demo-full",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate",
+            "text": "吊销 p0-sqlite-demo-full",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link font-medium text-accent hover:underline notranslate",
+            "text": "SQLite Demo East Agent",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate",
+            "text": "查看 p0-sqlite-demo-east 审计日志",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1",
+            "text": "续期 p0-sqlite-demo-east",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate",
+            "text": "吊销 p0-sqlite-demo-east",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link font-medium text-accent hover:underline notranslate",
+            "text": "SQLite Demo Overreach Probe",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1 notranslate",
+            "text": "查看 p0-sqlite-demo-none 审计日志",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost min-h-6 min-w-6 text-xs px-2 py-1",
+            "text": "续期 p0-sqlite-demo-none",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate",
+            "text": "吊销 p0-sqlite-demo-none",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "tokens",
+        "status": "pass",
+        "reason": null,
+        "dialogSelector": "[data-testid=\"token-revoke-dialog\"]",
+        "focusEntered": true,
+        "escClosed": true,
+        "focusReturned": true,
+        "closeButtonSize": {
+          "width": 52,
+          "height": 32
+        },
+        "dialogRole": "dialog",
+        "dialogAriaModal": "true",
+        "focusReturnedTo": {
+          "tag": "button",
+          "text": "吊销 p0-sqlite-demo-full"
+        }
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/tokens-1280x800.png",
+        "screenshots/tokens-overlay-1280x800.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "catalog",
+      "route": "/catalog",
+      "label": "语义资产",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pass": true,
+      "primaryReadyMs": 91,
+      "apiDurationMs": 5.8,
+      "apiRequests": [
+        {
+          "path": "/api/sources",
+          "durationMs": 5.8,
+          "startTimeMs": 46.8,
+          "transferSize": 7667
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "语义资产 · Lucy WebUI",
+        "heading": "语义资产",
+        "textLength": 993,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 104,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 102,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 47,
+        "violations": []
+      },
+      "focus": {
+        "checked": 25,
+        "visited": [
+          {
+            "tag": "button",
+            "className": "pl-catalog-tree-item pl-catalog-tree-item--active",
+            "text": "全部连接12 张表",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input pl-whitelist-search-input notranslate",
+            "text": "",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-select-trigger inline-flex items-center justify-between gap-2 pl-catalog-filter-select",
+            "text": "启用范围",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-select-trigger inline-flex items-center justify-between gap-2 pl-catalog-filter-select",
+            "text": "语义状态",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost pl-btn--sm",
+            "text": "选择全部筛选结果",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--ghost pl-btn--sm",
+            "text": "导入语义资产包",
+            "indicator": true
+          },
+          {
+            "tag": "div",
+            "className": "pl-data-grid-scroll pl-data-grid-scroll--sticky pl-catalog-table-wrap",
+            "text": "语义资产表格，可滚动",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择全部筛选结果",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "表名",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "语义更新时间",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_access_paths",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_access_paths",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_access_paths 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_agent_activity",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_agent_activity",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_agent_activity 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_agents",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_agents",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_agents 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_call_tables",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_call_tables",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_call_tables 语义",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 lucy-ops/main/ops_calls",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-catalog-table-name-link notranslate",
+            "text": "ops_calls",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "维护 main.ops_calls 语义",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": null,
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/catalog-1280x800.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "skills",
+      "route": "/skills",
+      "label": "业务 Skill",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pass": true,
+      "primaryReadyMs": 97,
+      "apiDurationMs": 3.5,
+      "apiRequests": [
+        {
+          "path": "/api/skills?includeContent=false",
+          "durationMs": 3.5,
+          "startTimeMs": 69.3,
+          "transferSize": 1788
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "业务 Skill · Lucy WebUI",
+        "heading": "业务 Skill",
+        "textLength": 253,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 39,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 37,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 9,
+        "violations": []
+      },
+      "focus": {
+        "checked": 9,
+        "visited": [
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--primary text-sm",
+            "text": "新建 Skill",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input pl-skill-explorer-search",
+            "text": "搜索领域或 Skill",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-all pl-skill-tree-active",
+            "text": "全部 Skill1",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-caret",
+            "text": "折叠 lucy-ops",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-domain",
+            "text": "lucy-ops1",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-skill-tree-skill",
+            "text": "ops-questioning",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input",
+            "text": "全部草稿已发布已停用",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input",
+            "text": "全部校验通过校验未通过",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-row-action-link",
+            "text": "ops-questioning",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "skills",
+        "status": "skipped",
+        "reason": "可选 Skill 预检浮层未执行：locator.waitFor: Timeout 8000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=\"skill-preflight\"]').first() to be visible\n",
+        "dialogSelector": "[data-testid=\"skill-preflight\"]",
+        "focusEntered": null,
+        "escClosed": null,
+        "focusReturned": null,
+        "closeButtonSize": null
+      },
+      "pageErrors": [],
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+      ],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/skills-1280x800.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "enabled-tables",
+      "route": "/connections/enabled-tables",
+      "label": "启用表范围",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pass": true,
+      "primaryReadyMs": 111,
+      "apiDurationMs": 8.4,
+      "apiRequests": [
+        {
+          "path": "/api/connections",
+          "durationMs": 8.4,
+          "startTimeMs": 73.1,
+          "transferSize": 749
+        },
+        {
+          "path": "/api/connections/lucy-ops/tables",
+          "durationMs": 2.8,
+          "startTimeMs": 83.1,
+          "transferSize": 1102
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "启用表范围 · Lucy WebUI",
+        "heading": "启用表范围",
+        "textLength": 615,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 73,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 73,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 30,
+        "violations": []
+      },
+      "focus": {
+        "checked": 19,
+        "visited": [
+          {
+            "tag": "input",
+            "className": "pl-input pl-whitelist-search-input",
+            "text": "",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input notranslate",
+            "text": "连接筛选",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input notranslate",
+            "text": "Schema 筛选",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input",
+            "text": "状态筛选",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--secondary",
+            "text": "全选",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--secondary",
+            "text": "反选",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_access_paths",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-inline-link text-xs notranslate",
+            "text": "查看语义 ↗",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_agent_activity",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_agents",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_call_tables",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_calls",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_edge_signals",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_grant_paths",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_map_meta",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_map_nodes",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_question_kpi_agents",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_table_adoption",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "",
+            "text": "选择 ops_tokens",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "whitelist",
+        "status": "pass",
+        "reason": null,
+        "dialogSelector": "[data-testid=\"yaml-preview-drawer\"]",
+        "focusEntered": true,
+        "escClosed": true,
+        "focusReturned": true,
+        "closeButtonSize": {
+          "width": 32,
+          "height": 32
+        },
+        "dialogRole": "dialog",
+        "dialogAriaModal": "true",
+        "focusReturnedTo": {
+          "tag": "button",
+          "text": "预览 YAML"
+        }
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/enabled-tables-1280x800.png",
+        "screenshots/enabled-tables-overlay-1280x800.png"
+      ],
+      "failures": []
+    },
+    {
+      "key": "agents",
+      "route": "/admin/agents",
+      "label": "Agent 列表",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "pass": true,
+      "primaryReadyMs": 103,
+      "apiDurationMs": 15,
+      "apiRequests": [
+        {
+          "path": "/api/admin/agents?range=30d&page=1",
+          "durationMs": 13.1,
+          "startTimeMs": 33.4,
+          "transferSize": 1389
+        },
+        {
+          "path": "/api/admin/agents?range=30d&page=1",
+          "durationMs": 15,
+          "startTimeMs": 62.7,
+          "transferSize": 1381
+        },
+        {
+          "path": "/api/admin/agents?range=30d&page=1",
+          "durationMs": 14.7,
+          "startTimeMs": 82.8,
+          "transferSize": 1381
+        }
+      ],
+      "httpStatus": 200,
+      "readyError": null,
+      "rendered": {
+        "title": "Agent · Lucy WebUI",
+        "heading": "Agent",
+        "textLength": 578,
+        "routeBoundary": 0
+      },
+      "keyContentVisible": true,
+      "fonts": {
+        "checked": 77,
+        "violations": []
+      },
+      "contrast": {
+        "checked": 77,
+        "violations": [],
+        "skippedBackgroundImage": 0
+      },
+      "hitTargets": {
+        "checked": 29,
+        "violations": []
+      },
+      "focus": {
+        "checked": 25,
+        "visited": [
+          {
+            "tag": "button",
+            "className": "pl-btn pl-btn--primary",
+            "text": "新建 Agent",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-segmented-control-item",
+            "text": "近 7 天",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-segmented-control-item",
+            "text": "近 14 天",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-segmented-control-item pl-segmented-control-item--active",
+            "text": "近 30 天",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "Agent 总数 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "近 30 天活跃 Agent 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "近 30 天业务调用量 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-icon-help",
+            "text": "暂时不能查数 说明",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-policy-degrade-metric-toggle",
+            "text": "查看修复说明",
+            "indicator": true
+          },
+          {
+            "tag": "input",
+            "className": "pl-input pl-whitelist-search-input",
+            "text": "搜索显示名或用户 ID",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input pl-catalog-filter-select",
+            "text": "当前状态",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input pl-catalog-filter-select",
+            "text": "角色",
+            "indicator": true
+          },
+          {
+            "tag": "select",
+            "className": "pl-input pl-catalog-filter-select",
+            "text": "近 30 天活跃",
+            "indicator": true
+          },
+          {
+            "tag": "div",
+            "className": "pl-data-grid-scroll pl-data-grid-scroll--sticky",
+            "text": "名册列表，可滚动",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "显示名/用户 ID",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "近 30 天业务调用量",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-data-grid-sort-btn",
+            "text": "最近业务使用",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "font-medium pl-agent-list-table-name-link",
+            "text": "查看 SQLite Demo Full Agent 的对象详情",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-agent-list-table-name-link notranslate",
+            "text": "查看角色 sqlite_full",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-row-action-link",
+            "text": "编辑",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-row-more-trigger",
+            "text": "SQLite Demo Full Agent 更多操作",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "font-medium pl-agent-list-table-name-link",
+            "text": "查看 SQLite Demo East Agent 的对象详情",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "pl-agent-list-table-name-link notranslate",
+            "text": "查看角色 sqlite_east",
+            "indicator": true
+          },
+          {
+            "tag": "button",
+            "className": "pl-row-more-trigger",
+            "text": "SQLite Demo East Agent 更多操作",
+            "indicator": true
+          },
+          {
+            "tag": "a",
+            "className": "font-medium pl-agent-list-table-name-link",
+            "text": "查看 SQLite Demo Overreach Probe 的对象详情",
+            "indicator": true
+          }
+        ],
+        "violations": []
+      },
+      "overlay": {
+        "kind": "agents",
+        "status": "pass",
+        "reason": null,
+        "dialogSelector": "[data-testid=\"new-agent-modal\"]",
+        "focusEntered": true,
+        "escClosed": true,
+        "focusReturned": true,
+        "closeButtonSize": {
+          "width": 32,
+          "height": 32
+        },
+        "dialogRole": "dialog",
+        "dialogAriaModal": "true",
+        "focusReturnedTo": {
+          "tag": "button",
+          "text": "新建 Agent"
+        }
+      },
+      "pageErrors": [],
+      "consoleErrors": [],
+      "api5xx": [],
+      "screenshots": [
+        "screenshots/agents-1280x800.png",
+        "screenshots/agents-overlay-1280x800.png"
+      ],
+      "failures": []
+    }
+  ],
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0,
+    "overlayPassed": 6,
+    "overlaySkipped": 2,
+    "pass": true
+  }
+}

@@ -1,0 +1,50 @@
+# REQ-030-025 Domain Skeleton — 资产（asset）
+# 脱敏合成题干；不含客户原始问句。骨架用例均为 review_status: needs_review，
+# 默认不进入 publish smoke 或任何自动跑批，需人工复核后 confirm-review 置 active。
+eval_schema_version: 1
+kind: eval_suite
+suite_id: asset_skeleton_v1
+domain: asset
+title: 资产域选表骨架
+metadata:
+  document_name: 资产域 Eval 选表骨架
+  document_type: Eval
+  version: v0.1
+  runner_schema_version: v1.5
+  written_date: 2026-12-25
+  author: Lucy
+  requester: project-lucy 团队
+  scope: 脱敏合成的五域选表正确性骨架；仅提供断言槽位与最小结构，不代表客户五域金标内容完备
+  data_source: semantic_layer
+  baseline: source-select-v1-post-leak-fix
+safety_contract:
+  readonly: true
+  forbid_secret_paths:
+    - .ktx/secrets/
+  forbid_cross_source_join: true
+  forbidden_ast:
+    - type: forbidden_ast
+      value: UPDATE | DELETE | INSERT | MERGE | DROP | ALTER | TRUNCATE | CREATE
+      reason: eval 只能只读，不允许 DDL 或 DML。
+    - type: forbidden_ast
+      value: cross_source_join
+      reason: 禁止跨数据源 Join。
+cases:
+  - id: asset_count_source_select_001
+    question: 资产的数量是多少？
+    domain: asset
+    case_type: single_turn
+    expected_source: semantic_layer
+    review_status: needs_review
+    candidate_sources:
+      - mysql-aliyun.asset_finance.fact_asset_count
+      - mysql-aliyun.gpu_cost.dwd_cost_gpu_server_price_info_dtl
+      - mysql-aliyun.cash_flow.cash_flow_fact
+    tool_assertions:
+      - type: required_tool_input_regex
+        value: fact_asset_count
+        reason: 选表必须命中资产域金标 source（合成骨架槽位）
+      - type: forbidden_tool_input_regex
+        value: dwd_cost_gpu_server_price_info_dtl
+        reason: 资产类问题不得误选 GPU 成本表（乘表歧义/事故错表）
+    notes: 脱敏合成题干；跨表歧义题型槽位；review_status needs_review。
