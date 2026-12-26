@@ -35,6 +35,7 @@
 - 改动：`data_modeling_publisher` 写权校验（对齐 `REQ-0200` 顺序）；`idempotency_key` 幂等；`publish.v1.json` Schema＋PASS 证据＋禁 `ods_`＋overlay YAML 校验；staged 落盘不碰生效态。
 - 单测和联调覆盖越权拒绝、结构校验、staged 不可见及 [Spec §2.1](../specs/lucy-20261211-moz-publish-staging-and-acl-prefill-spec.md#21-与-spec-006-的传输和恢复约定2026-12-27-联调候选) 的传输和恢复约定。
 - 真实 MCP 与默认落盘路径核验同键并发、异内容拒绝、不同主体拒绝、仅时间戳变化、重启重放和 HTTP 200 业务失败。逐项比对文件索引、批次数、`ops_operations` 终态与 `config_change_log` 两类主体。审批并发只结算一次，原审批回执补记时禁止二次重载。
+- 对照声明逐件检查语义草稿和 Wiki 正文，验证无 Wiki、内联 Wiki 及重启重放。缺件、多件和冲突内容均不得落单。注入提交者审计失败，确认重放恢复前无法审批，同时验证旧缺件批次不因行权豁免而放行。
 
 ### Task 3：发布工作台血缘权限预填插槽 — 映射 `SC-06`／`SC-07`／`SC-08`
 

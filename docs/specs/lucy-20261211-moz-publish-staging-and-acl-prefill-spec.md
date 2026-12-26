@@ -51,6 +51,7 @@
 
 - 使用 Bearer 服务身份经 `/mcp` 初始化，沿用会话发起 `tools/call`。同一条可写 `allow.ops` 须显式包含 `gov_staging_submit` 并覆盖 `governance`、`semantic`、`wiki` 三个域。普通数据面工具授权、通配和只读范围均无效。登记为控制面写工具，执行由专用处理器完成。
 - `arguments` 含 `bundle`、`idempotency_key`、按路径映射的 `overlays` 与 `wiki_contents`。顶层键可省略，提供时必须与包内键归一化后一致。同一主体以相同键重投相同内容时返回原批次，忽略 `exported_at` 与 `evidence_summary.checked_at` 的时钟差异。主体或成品内容变化时拒绝，原审批和人工编辑保留。
+- 每个 `overlay_file` 都须有对应的非空 YAML 正文。未声明 Wiki 时可省略 `wiki_contents`。已声明 Wiki 时须按路径提供非空正文，兼容 `wiki_files[].content` 内联形式，同时提供时两份正文须一致。缺件、多件、重名路径或内容冲突均在暂存前拒绝。旧批次缺件阻断审批，须另键提交完整替代包。提交审计未完成的批次只能由原主体用原键重放恢复，行权豁免不能绕过以上检查。
 - HTTP 200 只说明传输成功。检查 JSON-RPC 请求关联、`error` 和 `result.isError`，解析 `result.content[0].text` 中的 JSON，核对 `batch_id`、`publish_id`、`idempotency_key`、`status`、`deduplicated` 和 `staged_views`。拒绝、未知状态或回执缺失不能记为送审成功。回执丢失按原键重放，已发布状态不倒退。
 - 提交与审批分别经共享写窗串行化。提交先在 `ops_operations` 记入意图和批次 ID，落盘并记 D8 提交者后终结。同键可接续未完成的写入。审批前记录操作者和开始时间，若进程中断且实际效果不明，禁止重复发布，人工核对生效文件、权限、热重载及审计后再恢复。已落盘的批准记录若缺终结审计，仅补写原审批者的 D8 回执。未连接重载通道的 `reloaded=false` 必须保留，不能作为授权问数成功的证据。
 

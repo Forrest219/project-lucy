@@ -160,6 +160,7 @@ export interface StagedBatchRecord {
   overlayContents: Record<string, string>;
   wikiContents: Record<string, string>;
   settlement?: StagedBatchSettlement;
+  submissionAuditPending?: boolean;
   approvalInFlight?: { actor: string; startedAt: string };
   approvalAuditPending?: { requestId?: string; sessionId?: string | null };
 }
@@ -185,6 +186,7 @@ export function govStagingSubmitToolDescriptor(): Record<string, unknown> {
       "Idempotently submit an external data-modeling publish bundle (publish.v1) with semantic overlay and Wiki drafts into the fail-closed staging queue for administrator review.",
     inputSchema: {
       type: "object",
+      required: ["bundle", "overlays"],
       properties: {
         bundle: {
           type: "object",
@@ -197,12 +199,12 @@ export function govStagingSubmitToolDescriptor(): Record<string, unknown> {
         overlays: {
           type: "object",
           additionalProperties: { type: "string" },
-          description: "Optional map of overlay_file path to KTX semantic-layer overlay YAML content."
+          description: "One KTX semantic-layer YAML document per declared view, keyed by overlay_file."
         },
         wiki_contents: {
           type: "object",
           additionalProperties: { type: "string" },
-          description: "Optional map of wiki_files[].path to Markdown draft content."
+          description: "Markdown for every declared Wiki path without inline content. Omit if no Wiki is declared."
         }
       }
     }
@@ -681,6 +683,7 @@ function extractSubmitArgs(rawArgs: unknown): {
   topIdempotencyKey?: unknown;
   overlays: Record<string, string>;
   wikiContents: Record<string, string>;
+  malformed?: boolean;
 } {
   if (!isPlainObject(rawArgs)) {
     return { bundle: rawArgs, overlays: {}, wikiContents: {} };
@@ -689,28 +692,48 @@ function extractSubmitArgs(rawArgs: unknown): {
   const topIdempotencyKey =
     rawArgs.idempotency_key ?? rawArgs.idempotencyKey ?? (isPlainObject(bundle) ? bundle.idempotency_key : undefined);
 
-  const overlays: Record<string, string> = {};
-  if (isPlainObject(rawArgs.overlays)) {
-    for (const [k, v] of Object.entries(rawArgs.overlays)) {
-      if (typeof v === "string") overlays[k] = v;
+  let malformed = false;
+  const textMap = (raw: unknown): Record<string, string> => {
+    const files: Record<string, string> = Object.create(null);
+    if (raw === undefined) return files;
+    if (!isPlainObject(raw)) {
+      malformed = true;
+      return files;
     }
-  }
-
-  const wikiContents: Record<string, string> = {};
-  if (isPlainObject(rawArgs.wiki_contents)) {
-    for (const [k, v] of Object.entries(rawArgs.wiki_contents)) {
-      if (typeof v === "string") wikiContents[k] = v;
+    for (const [key, value] of Object.entries(raw)) {
+      if (typeof value !== "string") malformed = true;
+      else files[key] = value;
     }
-  }
+    return files;
+  };
+  const overlays = textMap(rawArgs.overlays);
+  const wikiContents = textMap(rawArgs.wiki_contents);
   if (isPlainObject(bundle) && Array.isArray(bundle.wiki_files)) {
     for (const wf of bundle.wiki_files) {
-      if (isPlainObject(wf) && typeof wf.path === "string" && typeof wf.content === "string" && !wikiContents[wf.path]) {
+      if (isPlainObject(wf) && typeof wf.path === "string" && typeof wf.content === "string" && !Object.hasOwn(wikiContents, wf.path)) {
         wikiContents[wf.path] = wf.content;
       }
     }
   }
 
-  return { bundle, topIdempotencyKey, overlays, wikiContents };
+  return { bundle, topIdempotencyKey, overlays, wikiContents, malformed };
+}
+
+// Recheck at approval too: older staged records could lack declared files.
+function completeDrafts(
+  bundle: PublishV1Payload, overlays: Record<string, string>, wikiContents: Record<string, string>
+): boolean {
+  const views = bundle.target_storage.views;
+  const wiki = bundle.wiki_files ?? [];
+  const matches = (paths: string[], files: Record<string, string>) =>
+    isPlainObject(files) && paths.length === Object.keys(files).length &&
+    new Set(paths).size === paths.length && paths.every(key =>
+      isSafeRelativePath(key) && key === path.posix.normalize(key) && !key.includes("\\") &&
+      Object.hasOwn(files, key) && typeof files[key] === "string" && files[key].trim().length > 0
+    );
+  return matches(views.map(view => view.overlay_file), overlays) &&
+    matches(wiki.map(file => file.path), wikiContents) &&
+    wiki.every(file => file.content === undefined || file.content === wikiContents[file.path]);
 }
 
 /**
@@ -751,7 +774,7 @@ export async function executeGovStagingSubmit(
   }
 
   // 3. Extract args & normalize idempotency key
-  const { bundle: rawBundle, topIdempotencyKey, overlays, wikiContents } = extractSubmitArgs(rawArgs);
+  const { bundle: rawBundle, topIdempotencyKey, overlays, wikiContents, malformed } = extractSubmitArgs(rawArgs);
   const normalizedKey = normalizeOpsIdempotencyKey(topIdempotencyKey);
   if (!normalizedKey) {
     return {
@@ -778,8 +801,8 @@ export async function executeGovStagingSubmit(
   if (normalizeOpsIdempotencyKey(bundle.idempotency_key) !== normalizedKey) {
     return stagingFailure("ops_idempotency_conflict", "Bundle and request idempotency keys must agree.");
   }
-  if (Object.keys(wikiContents).some((key) => !isSafeRelativePath(key) || !bundle.wiki_files?.some((file) => file.path === key))) {
-    return stagingFailure("invalid_publish_bundle", "Wiki paths must be safe and declared by the bundle.");
+  if (malformed || !completeDrafts(bundle, overlays, wikiContents)) {
+    return stagingFailure("invalid_publish_bundle", "Provide exactly one non-empty draft per declared overlay and Wiki path.");
   }
 
   const store = options.deps?.store ?? (await createDefaultStagingStore());
@@ -851,19 +874,20 @@ async function persistSubmission(
       attempt: 1, execSet: [batchId], groupIds: [], result: null, plan: { batchId }
     });
   }
-  const persisted = existing ?? await store.saveNewBatch({
+  let persisted = existing ?? await store.saveNewBatch({
     batchId, idempotencyKey: normalizedKey, publishId: bundle.publish_id, status: "staged",
     createdAt: ts, updatedAt: ts, submittedBy: identity.userId,
     submittedActorRole: DATA_MODELING_PUBLISHER_GRANT, bundle,
-    stagedOverlayPaths: {}, stagedWikiPaths: {}, overlayContents: overlays, wikiContents
+    stagedOverlayPaths: {}, stagedWikiPaths: {}, overlayContents: overlays, wikiContents,
+    submissionAuditPending: true
   });
 
   // Retry the idempotent D8 write after a crash between staging and terminal audit.
-  if (!existing || (db && prior?.status !== "succeeded")) {
+  if (db ? prior?.status !== "succeeded" : persisted.submissionAuditPending) {
     const auditWriter =
       options.deps?.recordConfigChange ??
       (await import("../../admin/audit.js")).recordConfigChange;
-    await auditWriter({
+    const auditId = await auditWriter({
       filePath: `${STAGING_DIR_REL}/batches/${batchId}/batch.json`,
       changeType: "data_modeling_staging_submit",
       actor: identity.userId,
@@ -885,7 +909,11 @@ async function persistSubmission(
         status: persisted.status
       }
     });
+    if (auditId === undefined) throw new Error("Missing staging audit receipt");
     if (db) finalizeOperationRow(db, key, "succeeded", { batchId });
+  }
+  if (persisted.submissionAuditPending) {
+    persisted = await store.updateBatch({ ...persisted, submissionAuditPending: false });
   }
 
   return {
@@ -1815,6 +1843,17 @@ async function approveUnderLock(
   if (batch.status === "approved_published") return finishApprovalAudit(batch, store, options);
   if (batch.status !== "staged" || batch.approvalInFlight) {
     return { ok: false, code: "staging_batch_not_approvable", message: "This batch is rejected or requires settlement recovery." };
+  }
+  // Older batches predate the file marker. A pending database claim still
+  // requires replay by the original submitter before the first settlement.
+  const legacyClaim = batch.submissionAuditPending === undefined && !options.deps?.settleAndReload
+    ? loadOperationRow(await getOpsDatabase(), operationKey(batch.idempotencyKey, GOV_STAGING_SUBMIT_TOOL))
+    : undefined;
+  if (batch.submissionAuditPending || (legacyClaim && legacyClaim.status !== "succeeded")) {
+    return { ok: false, code: "staging_submission_audit_pending", message: "Retry submission with the original key to recover its audit receipt before approval." };
+  }
+  if (!completeDrafts(batch.bundle, batch.overlayContents, batch.wikiContents)) {
+    return { ok: false, code: "staging_batch_incomplete", message: "Staged drafts do not match the declared files. Submit a complete replacement." };
   }
 
   const loadAccess =

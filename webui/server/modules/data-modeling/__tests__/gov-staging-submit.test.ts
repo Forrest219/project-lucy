@@ -64,6 +64,11 @@ columns:
 
 const VALID_WIKI_MD = `# Daily Sales Summary\n\nAggregated regional GMV derived from governed orders.\n`;
 
+const drafts = {
+  overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML },
+  wiki_contents: { "sales/daily-summary.md": VALID_WIKI_MD }
+};
+
 function makeValidBundle(overrides: Partial<PublishV1Payload> = {}): PublishV1Payload {
   return {
     schema_version: PUBLISH_SCHEMA_VERSION,
@@ -414,7 +419,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     const dir = await makeTempDir();
     const audit = vi.fn(async () => 1);
     const submit = (key: string) => executeGovStagingSubmit(PUBLISHER_IDENTITY,
-      { bundle: makeValidBundle({ idempotency_key: key }) },
+      { ...drafts, bundle: makeValidBundle({ idempotency_key: key }) },
       {
         env: { LUCY_MODULE_DATA_MODELING_ENABLED: "true" },
         deps: { store: new FileStagingStore(dir), checkToolChannel: async () => ({ allowed: true }), recordConfigChange: audit }
@@ -433,22 +438,109 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       deps: { store, checkToolChannel: async () => ({ allowed: true as const }), recordConfigChange: async () => 1 }
     };
     const bundle = makeValidBundle();
-    expect(await executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle }, opts)).toMatchObject({ ok: true });
-    for (const args of [{ bundle: { ...bundle, publish_id: "changed" } }, { bundle, idempotency_key: "different" }]) {
+    expect(await executeGovStagingSubmit(PUBLISHER_IDENTITY, { ...drafts, bundle }, opts)).toMatchObject({ ok: true });
+    for (const args of [{ ...drafts, bundle: { ...bundle, publish_id: "changed" } }, { ...drafts, bundle, idempotency_key: "different" }]) {
       expect(await executeGovStagingSubmit(PUBLISHER_IDENTITY, args, opts)).toMatchObject({
         ok: false, reason: "ops_idempotency_conflict"
       });
     }
-    expect(await executeGovStagingSubmit(ORDINARY_AGENT_IDENTITY, { bundle }, opts)).toMatchObject({
+    expect(await executeGovStagingSubmit(ORDINARY_AGENT_IDENTITY, { ...drafts, bundle }, opts)).toMatchObject({
       ok: false, reason: "ops_idempotency_actor_mismatch"
     });
     expect(await store.listBatches()).toHaveLength(1);
   });
 
+  it.each([
+    ["missing overlay", { overlays: {} }],
+    ["unlisted overlay", { overlays: { ...drafts.overlays, "extra.yml": VALID_OVERLAY_YAML } }],
+    ["missing Wiki", { wiki_contents: {} }],
+    ["empty Wiki", { wiki_contents: { "sales/daily-summary.md": " " } }],
+    ["unlisted Wiki", { wiki_contents: { ...drafts.wiki_contents, "extra.md": "extra" } }],
+    ["malformed extra", { wiki_contents: { ...drafts.wiki_contents, "extra.md": 23 } }],
+    ["conflicting inline Wiki", { bundle: makeValidBundle({ wiki_files: [
+      { path: "sales/daily-summary.md", title: "Daily Sales Summary", content: "different" }
+    ] }) }]
+  ])("SC-05 rejects %s before staging or audit", async (_case, changes) => {
+    const store = new InMemoryStagingStore();
+    const audit = vi.fn(async () => 1);
+    const result = await executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle: makeValidBundle(), ...drafts, ...changes }, {
+      env: { LUCY_MODULE_DATA_MODELING_ENABLED: "true" },
+      deps: { store, checkToolChannel: async () => ({ allowed: true }), recordConfigChange: audit }
+    });
+    expect(result).toMatchObject({ ok: false, reason: "invalid_publish_bundle" });
+    expect(await store.listBatches()).toHaveLength(0);
+    expect(audit).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("SC-05 preserves inline Wiki or no Wiki across restart (inline=%s)", async inline => {
+    const dir = await makeTempDir();
+    const bundle = makeValidBundle();
+    if (inline) bundle.wiki_files![0].content = VALID_WIKI_MD;
+    else delete bundle.wiki_files;
+    const audit = vi.fn(async () => 1);
+    const submit = () => executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle, overlays: drafts.overlays }, {
+      env: { LUCY_MODULE_DATA_MODELING_ENABLED: "true" },
+      deps: { store: new FileStagingStore(dir), checkToolChannel: async () => ({ allowed: true }), recordConfigChange: audit }
+    });
+    const result = await submit();
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.batch.wikiContents).toEqual(inline ? drafts.wiki_contents : {});
+    expect(await submit()).toMatchObject({ ok: true, deduplicated: true, batchId: result.batchId });
+    expect(audit).toHaveBeenCalledTimes(1);
+  });
+
+  it("SC-05 blocks approval of legacy incomplete batches even with a policy waiver", async () => {
+    const env = { LUCY_MODULE_DATA_MODELING_ENABLED: "true" };
+    const store = new InMemoryStagingStore();
+    const submitted = await executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle: makeValidBundle(), ...drafts }, {
+      env, deps: { store, checkToolChannel: async () => ({ allowed: true }), recordConfigChange: async () => 1 }
+    });
+    if (!submitted.ok) throw new Error(submitted.reason);
+    const settle = vi.fn();
+    for (const missing of [{ overlayContents: {} }, { wikiContents: {} }]) {
+      await store.updateBatch({ ...submitted.batch, ...missing });
+      expect(await approveStagingBatch(submitted.batchId, {
+        targetRoles: [], waiverConfirmed: true, waiverReason: "explicit exemption"
+      }, {
+        env, adminActor: "admin_alice", deps: { store, getAccessConfig: async () => makeAccessConfig(), settleAndReload: settle }
+      })).toMatchObject({ ok: false, code: "staging_batch_incomplete" });
+    }
+    expect(settle).not.toHaveBeenCalled();
+  });
+
+  it("SC-10 holds submission pending until the submitter replays and D8 recovers", async () => {
+    const dir = await makeTempDir();
+    const env = { LUCY_MODULE_DATA_MODELING_ENABLED: "true" };
+    const audit = vi.fn(async () => 1).mockRejectedValueOnce(new Error("audit unavailable"));
+    const submit = () => executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle: makeValidBundle(), ...drafts }, {
+      env, deps: { store: new FileStagingStore(dir), checkToolChannel: async () => ({ allowed: true }), recordConfigChange: audit }
+    });
+    expect(await submit()).toMatchObject({ ok: false, reason: "staging_persistence_failed" });
+    const [batch] = await new FileStagingStore(dir).listBatches();
+    const settle = vi.fn(async () => ({
+      reloaded: true, publishedTables: ["dm_sales.dm_sales_daily_summary"], settledAt: new Date().toISOString()
+    }));
+    const approve = () => approveStagingBatch(batch.batchId, {
+      targetRoles: ["regional_sales_analyst"],
+      rowPoliciesByView: { dm_sales_daily_summary: { template: "region_east_scope" } }
+    }, {
+      env, adminActor: "admin_alice", deps: {
+        store: new FileStagingStore(dir), getAccessConfig: async () => makeAccessConfig(),
+        settleAndReload: settle, recordConfigChange: async () => 2
+      }
+    });
+    expect(await approve()).toMatchObject({ ok: false, code: "staging_submission_audit_pending" });
+    expect(settle).not.toHaveBeenCalled();
+    expect(await submit()).toMatchObject({ ok: true, deduplicated: true, batchId: batch.batchId });
+    expect(await approve()).toMatchObject({ ok: true });
+    expect(audit).toHaveBeenCalledTimes(2);
+    expect(settle).toHaveBeenCalledTimes(1);
+  });
+
   it("SC-10 serializes approval and repairs D8 attribution without replaying the publication", async () => {
     const store = new InMemoryStagingStore();
     const env = { LUCY_MODULE_DATA_MODELING_ENABLED: "true" };
-    const submitted = await executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle: makeValidBundle() }, {
+    const submitted = await executeGovStagingSubmit(PUBLISHER_IDENTITY, { ...drafts, bundle: makeValidBundle() }, {
       env, deps: { store, checkToolChannel: async () => ({ allowed: true }), recordConfigChange: async () => 1 }
     });
     if (!submitted.ok) throw new Error(submitted.reason);
@@ -533,7 +625,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       PUBLISHER_IDENTITY,
       {
         bundle: makeValidBundle(),
-        overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML }
+        ...drafts
       },
       {
         config: { modules: { data_modeling: { enabled: true } } },
@@ -572,7 +664,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       PUBLISHER_IDENTITY,
       {
         bundle: makeValidBundle(),
-        overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML }
+        ...drafts
       },
       {
         config: { modules: { data_modeling: { enabled: true } } },
@@ -654,7 +746,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       PUBLISHER_IDENTITY,
       {
         bundle: makeValidBundle(),
-        overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML }
+        ...drafts
       },
       {
         config: { modules: { data_modeling: { enabled: true } } },
@@ -748,7 +840,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       PUBLISHER_IDENTITY,
       {
         bundle: makeValidBundle({ idempotency_key: "modeling:b1:prod", publish_id: "pub_b1" }),
-        overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML }
+        ...drafts
       },
       {
         config: { modules: { data_modeling: { enabled: moduleEnabled } } },
@@ -787,7 +879,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     b2Bundle.target_storage.views[0].name = "dm_sales_unapproved_draft";
     const b2 = await executeGovStagingSubmit(
       PUBLISHER_IDENTITY,
-      { bundle: b2Bundle },
+      { ...drafts, bundle: b2Bundle },
       {
         config: { modules: { data_modeling: { enabled: moduleEnabled } } },
         deps: { checkToolChannel: async () => ({ allowed: true }), store }
@@ -814,7 +906,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
     // 3. New submissions & approvals rejected when toggled off
     const rejectedSubmit = await executeGovStagingSubmit(
       PUBLISHER_IDENTITY,
-      { bundle: makeValidBundle({ idempotency_key: "modeling:b3:prod" }) },
+      { ...drafts, bundle: makeValidBundle({ idempotency_key: "modeling:b3:prod" }) },
       {
         config: { modules: { data_modeling: { enabled: moduleEnabled } } },
         deps: { checkToolChannel: async () => ({ allowed: true }), store }
@@ -968,7 +1060,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       const store = new InMemoryStagingStore();
       const submitted = await executeGovStagingSubmit(
         PUBLISHER_IDENTITY,
-        { bundle: makeValidBundle({ idempotency_key: "modeling:fail_closed_01:prod" }) },
+        { ...drafts, bundle: makeValidBundle({ idempotency_key: "modeling:fail_closed_01:prod" }) },
         {
           config: { modules: { data_modeling: { enabled: true } } },
           deps: { checkToolChannel: async () => ({ allowed: true }), store }
@@ -1287,7 +1379,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       PUBLISHER_IDENTITY,
       {
         bundle: makeValidBundle(),
-        overlays: { "dm_sales/dm_sales_daily_summary.yaml": VALID_OVERLAY_YAML }
+        ...drafts
       },
       {
         config: { modules: { data_modeling: { enabled: true } } },
@@ -1384,7 +1476,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
       inherited_from_tables: ["dwd.dwd_orders", "dwd.dwd_customers"],
       waiver: { reason: "Only customers exempted", approved_by: "governance", approved_at: "2026-12-26T08:00:00Z" }
     };
-    const submit = () => executeGovStagingSubmit(PUBLISHER_IDENTITY, { bundle }, {
+    const submit = () => executeGovStagingSubmit(PUBLISHER_IDENTITY, { ...drafts, bundle }, {
       env, deps: {
         store: new FileStagingStore(dir), checkToolChannel: async () => ({ allowed: true }), recordConfigChange: async () => 1
       }
@@ -1486,6 +1578,7 @@ describe("REQ-0249 (I2) — gov_staging_submit, Staging Store, ACL Prefill & App
           PUBLISHER_IDENTITY,
           {
             bundle,
+            wiki_contents: drafts.wiki_contents,
             overlays: {
               "dm_sales/dm_sales_daily_summary.yaml":
                 "name: dm_sales_daily_summary\ngrain:\n  - biz_date\n  - region_id\ncolumns:\n  - name: region_id\n    type: string\n"
