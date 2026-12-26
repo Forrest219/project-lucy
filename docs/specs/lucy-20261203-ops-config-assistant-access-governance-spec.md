@@ -8,11 +8,12 @@
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 |
-| 本轮文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 原 S2 文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
+| 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md)；L25-16 后续期 `lucy_ops_role_apply`／`row_policy_apply` |
+| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S5)](lucy-20261212-system-contracts-decodenaming-spec.md)；L25-16 后续期 `lucy_ops_role_apply`／`row_policy_apply` |
 | 适用范围 | 授权角色与行策略的 MCP 治理；对接「追加 token 读范围」类场景 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-access-governance-spec.md |
 | 台账号 | 无 |
@@ -42,7 +43,7 @@
 |---|---|
 | 等价与改造锚点 | `/api/admin/roles`、`/api/admin/roles/:roleId` 预览／保存语义（`main @ 2a8feae9` 代码锚点：`webui/server/admin/roles.ts`、`webui/server/admin/all-enabled-wide-package.ts`、`webui/server/admin/access-config.ts`、`webui/server/access-governance-gate.ts`、`webui/server/admin/role-templates.ts`）。S3 须在 `tool-registry.ts` 与 `control-plane.ts` 同步登记规范写工具 `gov_role_apply`（旧别名 `lucy_ops_role_apply`）与独立只读工具 `gov_role_read`（旧别名 `lucy_ops_role_read`，支持 `view: "list" | "detail" | "impact"`，永不生成写 `plan_id`/`confirm_digest`） |
 | 能力 | 写工具仅承接预演／提交：新建／复制／原地修改数据面授权（connections、tableSelectors、tools、行授予等既有字段）；列表／详情／影响集由独立只读工具 `gov_role_read` 承接（§8.2），不得因获只读而能写 |
-| 窄包（含手工 `tableSelectors` 补齐） | 有效范围**未**覆盖「当前全部业务已启用表」，且候选能力与受影响 Agent 均在调用方明确委托上限内时，持完整 grant 的配置助手可提交；不是只凭站点 Ops 标签放行。**S3 强制补丁**：现网 `all-enabled-wide-package.ts:56-75` 仅查 `lucy_admin` 与 `source_scope === "catalog_bound"`、**漏检手工 `tableSelectors` 拼出的全启用表等价包**，S3 必须先扩展该函数展开校验 `tableSelectors` 覆盖全部业务已启用表，否则禁止激活 C2 |
+| 窄包（含手工 `tableSelectors` 补齐） | 有效范围**未**覆盖「当前全部业务已启用表」，且候选能力与受影响 Agent 均在调用方明确委托上限内时，持完整 grant 的配置助手可提交；不是只凭站点 Ops 标签放行。**Wave-1 修复前**：原 `all-enabled-wide-package.ts:56-75` 仅查 `lucy_admin` 与 `source_scope === "catalog_bound"`、**漏检手工 `tableSelectors` 拼出的全启用表等价包**。现已补强，C2 激活前须保留回归证据 |
 | 宽包、内置模板全集与 `lucy-ops` 禁区 | 有效范围覆盖全部已启用表（含手工 `tableSelectors` 拼出的等价包）、写入／变更 `allow.ops`、**新建／覆盖／修改／删除任何 `ROLE_TEMPLATES` 保留 ID 全集（`role-templates.ts:72-270`，覆盖 `REQ-0262` §2.3 核心双 ID `system_catalog_explorer`/`lucy_admin`、`system_usage_analyst`/`lucy_ops_reader`、`template_config_operator`/`lucy_config`、`template_ops_observer`/`lucy_ops_probe_reader` 及其他预置模板 ID，禁止沿用 `roles.ts:4256` 的 `allowTemplateId: true` 同名覆盖，并补齐 `lucy_ops_reader` 删除保护）或授予平台遥测连接（`platform-telemetry`/`lucy-ops`，显式列为 C2/C3 委托绝对禁区，不因 `all-enabled-wide-package.ts:31-33` 剔除 `lucy-ops` 而漏防）**：MCP 提交一律拒绝且无写入，迁移窗内新旧双 ID 等价拦截防别名碰撞；授权范围内的预览可显示影响并给所有者既有 WebUI 治理下一步。Admin 站点身份或 Agent 自称 Admin 均不为此 MCP 工具增加高危提交通道 |
 | 校验 | capability 元组并集、非法配置失败关闭；过渡期不因 data+ops 同在而拒绝（REQ-0170）；S3 同步改造 `roles.ts:1188-1203`、`ops-grants.ts:23-29` 与 `acl.ts:439` 使 `allow.ops[].tools` 通过 `tool-registry.ts` 双轨接受规范名（`gov_*`）与旧名（`lucy_ops_*`）并支持白名单可选 `actions?: string[]` 字段 |
 | 影响集 | 预览列出引用该 Role 的 Agent；保存走既有访问配置写协调 |
@@ -51,7 +52,7 @@
 
 | 项 | 合同 |
 |---|---|
-| 等价与现网静态模板边界 | 对齐 `webui/server/admin/row-policy-templates.ts`、`webui/server/admin/routes/row-policy.ts` 与 `row-policy-authority-generation.ts`；S3 同步登记规范写工具 `gov_row_policy_apply`（兼容 `lucy_ops_row_policy_apply`）与只读工具 `gov_row_policy_read`（兼容 `lucy_ops_row_policy_read`）。**现网 Schema 冻结边界**：`row-policy-templates.ts:213` 仅支持静态 v1 `predicates` 模板（无参数化机制）。因此 v0.45.0 C2 冻结为「**仅允许在 Role 上绑定／解绑 Owner 预先批准并列入委托白名单 `allowed_row_policy_templates: string[]` 的静态模板名**」，禁止经 MCP 新建／编辑／删除模板定义、禁止传入任意内联 SQL 谓词或未列明模板；参数化模板归后续独立增强。S3 同步在 `routes/row-policy.ts:370-560` 为模板 CRUD 补齐 `requireOwnerForOps` 门禁，防止借篡改模板绕过窄包委托 |
+| 等价与现网静态模板边界 | 对齐 `webui/server/admin/row-policy-templates.ts`、`webui/server/admin/routes/row-policy.ts` 与 `row-policy-authority-generation.ts`；S3 同步登记规范写工具 `gov_row_policy_apply`（兼容 `lucy_ops_row_policy_apply`）与只读工具 `gov_row_policy_read`（兼容 `lucy_ops_row_policy_read`）。**现网 Schema 冻结边界**：`row-policy-templates.ts:213` 仅支持静态 v1 `predicates` 模板（无参数化机制）。因此 v0.45.0 C2 冻结为「**仅允许在 Role 上绑定／解绑 Owner 预先批准并列入委托白名单 `allowed_row_policy_templates: string[]` 的静态模板名**」，禁止经 MCP 新建／编辑／删除模板定义、禁止传入任意内联 SQL 谓词或未列明模板；参数化模板归后续独立增强。Wave-1 已在 `routes/row-policy.ts` 为模板 CRUD 补齐 `requireOwnerForOps` 门禁，防止借篡改模板绕过窄包委托 |
 | 边界 | 与 Role 窄／宽门禁一致；放大谓词等既有事故合同不得回退 |
 
 ### 1.3 可选：对象 ACL 批量
@@ -125,7 +126,7 @@ New terms: None（授权角色≠站点角色；tableSelectors、全启用表沿
 
 ### 8.1 四类核心用户与 Before／After
 
-依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。新设计只描述委托范围内的日常窄包维护；系统运维职责与数据治理职责可分授／兼岗，业务查询另授，现有权限不在本次迁移。
+依据 [MCP 总纲 v0.10-draft §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。新设计只描述委托范围内的日常窄包维护；系统运维职责与数据治理职责可分授／兼岗，业务查询另授，现有权限不在本次迁移。
 
 | 核心用户／场景 | Before：原设计差集 | After：可核对的承诺 |
 |---|---|---|
@@ -156,7 +157,7 @@ persist through existing coordinator -> runtime confirmation/recovery -> origina
 #### 8.2.1 Owner 委托创建／撤销与单一权威（对齐 REQ-0251 v0.2 S2）
 
 1. **存储事实源唯一、Digest 规范化序列化、顶层保留与跨 REQ 共享 CAS。** 委托持久化是 [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) `admins.yaml`（`webui/server/auth/admins-store.ts`）／`duty_policy.mcp_delegations` 的扩展，与该文件的 `generation`/`digest`、审计安全写网关和持久后运行确认共用一个权威，不另建委托文件、数据库或从 `access.yaml` 复制第二份。**S3 存储层前置改造**：现网 `admins-store.ts:76-83,397-418` 仅输出 `{ version, admins }` 会静默擦除根级未知键，S3 必须先由 `REQ-0251` 改造 `admins-store.ts` 完整读写根级 `duty_policy`（含 `mcp_delegations`）与 `duty_grants`。严格遵循统一规范化序列化公式：`duty_policy.digest = sha256(canonicalJson({ schema_version, mode, generation, duty_grants, mcp_delegations }))`（单一哈希位置，避免 REQ-0251/0177/0178 重复哈希分歧）；全部写入方共享乐观并发控制（CAS 校验 `expected_generation` 与单条 `revision`），每次成功写入递增 `generation` 并重算 `digest`；委托收窄或延展统一走 `revoke` + `create`（不提供原地扩权编辑），消除单条 `revision` 语义歧义。
-2. **人和 Agent 独立与零僵尸委托交集裁决。** 每条记录至少含服务端生成的 `delegation_id`、从已鉴权 Owner 会话取得的 `issuer_account_uid`、显式 `delegate_agent_id`、完整 `capabilities:[{capability_id,action,view}]`、`scope`、生效／到期时间、`revision` 与有效／撤销状态。`subject_account_uid` 仅在受托主体确无已绑定 WebUI 账户时允许省略；若存在或后续绑定了 WebUI 账户，运行时一律按 REQ-0251 v0.2 规则将 `mcp_delegations` 与该主体的现行 `duty_grants` 取**实时交集**裁决（撤回或收窄基础 `duty_grants` 立即生效，严禁残留僵尸委托）。不按姓名、邮箱或可复用账户 id 推断，不为 Explorer 强造 WebUI 账户，不由人的职责生成 Agent 或 Token。issuer UID 只作真实授予者身份和审计来源，不能由请求填写。
+2. **人和 Agent 独立与零僵尸委托交集裁决。** 每条记录至少含服务端生成的 `delegation_id`、从已鉴权 Owner 会话取得的 `issuer_account_uid`、显式 `delegate_agent_id`、完整 `capabilities:[{capability_id,action,view}]`、`scope`、生效／到期时间、`revision` 与有效／撤销状态。`subject_account_uid` 仅在 0251 明确核验受托主体无绑定时允许省略；若存在已绑定 WebUI 账户，运行时按 REQ-0251 v0.2 规则将 `mcp_delegations` 与该主体的现行 `duty_grants` 取**实时交集**裁决（撤回或收窄基础 `duty_grants` 立即生效，严禁残留僵尸委托）。关系变更后按 §8.4 先撤旧委托再显式新建。不按姓名、邮箱或可复用账户 id 推断，不为 Explorer 强造 WebUI 账户，不由人的职责生成 Agent 或 Token。issuer UID 只作真实授予者身份和审计来源，不能由请求填写。
 3. **范围与可授上限分清。** C2 的 scope 显式列目标 Role／允许创建的规范 ID 范围、受影响 Agent，以及可授 capability—连接—来源—静态行策略模板白名单（`allowed_row_policy_templates`）的完整元组；C3 扩展见 REQ-0178 §7.2.1。缺 action／view／scope 不等于全授；空目标、`*`、任意谓词、`ROLE_TEMPLATES` 保留 ID 全集（含 REQ-0262 双 ID 别名）、`platform-telemetry`/`lucy-ops` 连接与笛卡尔拼接不放行。受托 Agent 每次仍须同时满足自身 `allow.ops` 的一条完整 grant 和当前委托上限，二者不能互相补权；站点职责记录不是 Agent 的额外 Role。
 4. **可信 Owner 入口是拟新增动作（含保留 ID 防撞）。** 在现有 `/admin/accounts` 页面内承载委托列表、预演、确认和撤销，不新增导航或 Tab。API 拟在现有账户管理路由树（`webui/server/auth/routes.ts:354-985`）扩展 `GET /api/admin/admins/mcp-delegations` 及固定的 `POST /api/admin/admins/mcp-delegations/create/preview`、`create/commit`、`revoke/preview`、`revoke/commit`。**路由防撞约束**：现网 `ADMIN_ID_RE`（`admins-store.ts:84`）允许创建 `id = "mcp-delegations"` 的管理员账户，S3 必须将 `mcp-delegations` 加入保留管理员 ID 黑名单，并将静态委托路由注册在 `:adminId` 参数路由之前。这些路径均未实现；后续由可信服务端 registry 将其实际 method＋route＋固定动作登记为 REQ-0251 的账户／高危治理支路（受 REQ-0251 v0.2 最小权白名单约束），复用原已鉴权 Owner 硬门禁，**不再要求普通 duty grant**，空 duty 的合法首位 Owner 也能建立委托。请求字段、自称 Admin、委托内容或 MCP 工具调用不能选择／绕入该支路；普通业务路由仍无豁免。
 5. **最小预演／提交合同。** 创建预演显式接收受托 Agent、可选受托账户 UID、完整能力／scope／有效期和 `expected_policy_generation`；服务端核对真实 Agent、Role、目标和上限，返回目标差异、generation／digest、`plan_id` 与 `confirm_digest`，无业务写入。提交携带原计划／摘要、`expected_policy_generation` 与幂等键，在 REQ-0251 唯一写窗口内重新验证 Owner、完整目标、委托内容与全部版本，再原子写同文件并等待运行确认；冲突重做预演，不先写独立委托库。撤销按固定 revoke 路由以 `delegation_id`＋expected revision／generation 预演并提交，持久记录撤销且递增代次；回包丢失只重放原回执，失败／重启沿 REQ-0251 持久目标恢复，不能复活已撤委托。Owner 列表只返回治理所需脱敏元数据，不返回任何 Token。
@@ -173,6 +174,15 @@ persist through existing coordinator -> runtime confirmation/recovery -> origina
 | SC-19 | 同人组合两职责包不放大委托，分人时互不继承；显式获授 Explorer 与已有 data+ops 单钥仍合法；首次／扩权／失权重授按完整有效写权全集处理，不因新增工具另算首次 |
 
 最低充分档 **lean**，复用现有卷，专属 A/T1、B/T2、交叉拒绝、窄／宽包与共享 Role 多 Agent 小夹具；引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不重灌万表。后续先 Day-0 普通追加读范围、宽包负控与原消费者成交，再补竞态恢复；SC-10 的既有角色页回归仍真实前台浏览器＋即时计时，与 API 分列。现有 SC-01–14 原义不改，本轮增量尚未执行，测试台仍 NOT RUN。
+
+### 8.4 2026-12-27 评估补遗 · 首次委托与人员变更（F01、F02、F07、F09）
+
+[0251](lucy-20261212-ops-duty-separation-spec.md) 持有站点入口与人和 Agent 的关联事实，§8.2.1 只消费该事实。使用站点端点分类核对所有者的治理动作，MCP 注册表只登记真实工具。两者共享能力语义，不通过包名或角色名放行。
+
+1. 所有者从 `/admin/accounts` 区分“分配本人职责”和“委托助手”，选择实际执行的 Agent，核对其正式角色、工具、动作与对象上限。先由所有者按 0161 准备工具写权并完成首次获写凭证转换，再创建有限委托。缺工具、缺委托、无对应对象分别告知处理人。当前无法在角色页准备所需授权时，使用有权人员的既有角色及行策略管理路径，不把模板复制当作新工具开通。
+2. 关联由所有者经 0251 核验，绑定到 Agent 的不可变身份或受控代次。仅确认无绑定时可省略账户 UID。已绑定则核对有效账户 UID，将其当前职责与委托实时取交集，另验受托 Agent 自身完整授权。关联未知或失效时仅拒绝受影响的委托操作，提示所有者核对。请求缺字段、账户同名重建或账户被停用均不能推导为无绑定。
+3. 关联建立、改绑、解除或 Agent 重建使原委托和预演失效。按 0251 同一策略代次变更，先使旧委托失效，再按新关系显式新建。未确认运行生效前不得按旧关系继续提交。预演、提交临界区与敏感读出前复核当前关系及授权。已授权的无关业务读取保持可用。0178 复用此规则。
+4. 操作人复核变更对象、引用 Agent 与受影响范围，普通窄包按批准模板执行，高危交所有者在现有 WebUI 处理。回执区分已保存、执行已确认、列表已刷新和原用户已验证，待刷新时查原回执，避免重复写入。见 SC-15–19。
 
 ## Changelog
 

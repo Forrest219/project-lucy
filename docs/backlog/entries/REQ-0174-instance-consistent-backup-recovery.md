@@ -8,7 +8,8 @@
 | 优先级 | P0（0.40 架构盘点建议） |
 | 阶段 | S3｜v0.3（2026-12-25 委托人批准 S3 开发；Wave-2 一致恢复点核心引擎与 WAL 日志隔离已落地） |
 | 目标版本 | v0.45.0（计划标签） |
-| 授权边界 | 2026-12-25 推进至 S2 终稿确权（设计冻结）；本次不做实现、不做 UAT；未获本功能运行开发授权 |
+| 授权边界 | 2026-12-25 已获 S3 开发授权，工程核验见 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)。正式 UAT NOT RUN，本轮只修订文档。 |
+| 测试台 | [套件](../../qa/uat/suites/instance-consistent-backup-recovery/suite.md) · NOT RUN |
 
 ## 背景与方向
 
@@ -24,6 +25,6 @@ REQ-0171 T10 覆盖权限存储迁移与回退，语义整批恢复单列于 REQ
 
 [常青需求池](../README.md)
 
-## 2026-12-12 套件优化现值
+## 2026-12-12 套件优化历史（当前阶段见头部）
 
 本条已形成独立 [Spec](../../specs/lucy-20261212-instance-consistent-backup-recovery-spec.md)／[Plan](../../plans/lucy-20261212-instance-consistent-backup-recovery-plan.md)，阶段 S1；计划版本 v0.45.0，批次 P1-C。原观察及证据保留，现行合同以该 Spec 为准；未执行运行实现或 UAT。

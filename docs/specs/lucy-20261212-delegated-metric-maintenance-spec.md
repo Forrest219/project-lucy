@@ -12,11 +12,12 @@
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
+| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/delegated-metric-maintenance/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |
 | 台账号 | 无 |
-| 授权边界 | 委托人批准 0.45 第二批套件推进至 S2 定稿；本次不做实现、不做 UAT。计划标签不产生上线放行，不覆盖既有功能授权与证据 |
+| 授权边界 | 既有 S3 开发授权和 Wave-2 进展保留。本轮仅补充合同与验收设计，不执行 UAT，不据此激活新写权限 |
 | 需求正文 | [REQ-0253](../backlog/entries/REQ-0253-delegated-metric-maintenance.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) |
-| 总纲与上游定稿 | [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限与授权总纲 v1.0](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) |
+| 总纲与上游定稿 | [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限与授权总纲 v1.0](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4（P0/P1 已收口）](lucy-20261212-system-contracts-decodenaming-spec.md) |
 
 ## 闭口层级
 
@@ -42,7 +43,7 @@ CIO-03对应授予与执行分离；OPS-01／02／04对应Excel字典导入、�
 
 规范指标对象是当前模型的 `<domain>.<name>`；`key` 在本条只指此完整 ID，不指显示名。对象范围编码为 `metrics/<domain>/<name>`；域范围必须显式声明 `metrics/<domain>/` 的路径段边界，匹配前必须拒绝 `<domain>`/`<name>` 中的 `/`, `\`, `..`, `%`, 空段与控制字符，不以字符串前缀、空 scope 或 `*` 表示全部。创建尚不存在的对象时仍以声明目标的规范键及域边界完整授权；重命名／跨域移动同时授权原键和目标键，不能因目标不存在跳过。现行路由锚点：`webui/server/metrics.ts`（含 `L286` `/api/metrics/binding-options`、`L293` `/api/metrics/health` 及列表／详情／写入／导入 8 条路由）。
 
-绑定来源为 **committed source map**（`loadSourceMapSnapshot()`，对齐 `webui/server/admin/roles.ts:299`）的 `(connection_id, canonical_source_key)`，**S3 必须改造现行 `metrics.ts:105-218` 与 `metric-checks.ts:235-320` 直扫磁盘 `semantic-layer/` 的行为**；其中 `connection_id` 必须先执行 [REQ-0262 v0.4 (S2)](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 规范化映射，再强制排除平台遥测连接（`platform-telemetry`／`lucy-ops` 不得隐式暴露为业务指标绑定候选）。WebUI 使用站点职责中的独立来源元数据能力（站点能力注册表契约名 `source.metadata`，动作 `list/read`，视图 `metric_binding`）及显式 connection/source 对象范围，不使用账号到 Agent 的隐式映射。`GET /api/metrics/health` 的 `healthCache`（`metric-checks.ts:65`）在 `enforced` 模式下须改为按主体可见范围键控或实时投影，严禁复用全局未过滤缓存导致跨主体信息泄露。来源元数据权限只提供列、度量、维度等获授结构，不执行 SQL、不返回事实行，不自动产生 MCP／业务查询权限。指标写范围与来源元数据范围是两个必要条件：每个条件各有一条完整 grant 覆盖对应能力／动作／对象，禁止拆拼某一条件的 capability、连接和对象片段。
+绑定来源为 **committed source map**（`loadSourceMapSnapshot()`，对齐 `webui/server/admin/roles.ts:299`）的 `(connection_id, canonical_source_key)`，**S3 必须改造现行 `metrics.ts:105-218` 与 `metric-checks.ts:235-320` 直扫磁盘 `semantic-layer/` 的行为**；其中 `connection_id` 必须先执行 [REQ-0262 v0.4（P0/P1 已收口）](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 规范化映射，再强制排除平台遥测连接（`platform-telemetry`／`lucy-ops` 不得隐式暴露为业务指标绑定候选）。WebUI 使用站点职责中的独立来源元数据能力（站点能力注册表契约名 `source.metadata`，动作 `list/read`，视图 `metric_binding`）及显式 connection/source 对象范围，不使用账号到 Agent 的隐式映射。`GET /api/metrics/health` 的 `healthCache`（`metric-checks.ts:65`）在 `enforced` 模式下须改为按主体可见范围键控或实时投影，严禁复用全局未过滤缓存导致跨主体信息泄露。来源元数据权限只提供列、度量、维度等获授结构，不执行 SQL、不返回事实行，不自动产生 MCP／业务查询权限。指标写范围与来源元数据范围是两个必要条件：每个条件各有一条完整 grant 覆盖对应能力／动作／对象，禁止拆拼某一条件的 capability、连接和对象片段。
 
 | 现有端点／读取面 | enforced 目标投影与授权 | 无权／缺证行为 |
 |---|---|---|
@@ -184,6 +185,19 @@ else:
 
 沿用metrics列表及现有Drawer／导入Modal，显示实际可执行动作和范围；王五可把Excel先导为草稿再渐进绑定，不要求把所有指标一次认证。无写权时说明需要的职责／范围及责任人，不让用户反复试按钮。按钮隐藏不替代后端校验；加载、失败和字段错误保留编辑／映射草稿。人工选表／映射等待与机器处理计时分列；不新增导航或分页Tab。
 
+## 2026-12-27 评估补遗 · 从指标维护到业务复验
+
+本条沿用 [REQ-0251](lucy-20261212-ops-duty-separation-spec.md) 站点端点注册与职责授权。现有 [指标清单](../../webui/src/pages/Metrics.tsx) 和 [写接口](../../webui/server/metrics.ts) 仍按所有者等原条件控制写入。以下路径仅在新策略生效并通过对应验证后开放，不新增指标维护 MCP 工具。
+
+| 用户任务 | 本步完成标志 | 缺项或失败时的下一步 |
+|---|---|---|
+| 治理人员从 `/metrics` 选域，单条编辑或预览 Excel/CSV 导入 | 普通草稿一次保存。导入按实际行、对象和操作分别列出结果 | 无可见对象与筛选无匹配分开显示。越界整批零写并保留映射，不泄露未授条目。I/O 部分完成时先查原操作，只处理确认未落地项 |
+| 核对来源，交指标责任人确认高影响变更 | 无候选时仍能保存未绑定的新草稿。已有绑定不可见时原样保留。认证、绑定变更、跨域移动、废弃等逐项显示差异和影响 | 无权时提示所需动作与获授权的交接路径。接手人用本人身份重读并重新预演，不能沿用别人的确认或回执。过期、撤权或版本冲突保留获授范围内草稿 |
+| 原操作者查看结果 | 已知操作号时按本人权限查回。普通草稿首次回包丢失且未取得操作号时，用原幂等键和原参数查同一效果 | 处理中或待恢复时禁止换键重做。失去写权但仍有独立回执权限时只能读脱敏结果。无权读回执时交有权人员按审计关联处理 |
+| 业务方确认口径修复 | 将指标定义、Wiki 说明、语义发布、运行确认及原用户复验分别记录，标明责任人、适用性和下一步 | 仅需要字典修订时不要求额外发布。涉及计算变化时按 [0176](lucy-20261203-ops-config-assistant-semantic-publish-spec.md) 走合法批次或现有 `/publish/workbench` 路径。无合法发布条件则明确待发布，不能用保存回执证明答案已变 |
+
+各项独立提交，确认不跨主体、资产或操作复用。部分成功保留已完成结果，撤销已生效项按对应合同另行确认。授权范围内由原问数身份复问受影响业务题和无关对照题并比对独立真值，同时核查未授范围仍不可见。相关断言归 SC-01、03–08。
+
 ## 验收与完成定义
 
 | ID | 后续必须核对的行为（本次未执行） |
@@ -274,9 +288,9 @@ S2 已完成设计态交互六问评审；仅文档，不执行浏览器。S3 �
 
 ## 启用前置（S3 实施与激活门禁）
 
-- **上游契约与代码落地前置**：`REQ-0251` v0.2（S2，须先完成 S3 落地含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与 241 条路由分类）、`REQ-0262` v0.4（S2，须先完成 Wave P0 连接 ID 规范化落地）及 `audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`（采用 `account:<account_uid>` 命名空间，对齐 `request-actor.ts:123-127`）。
+- **上游契约与代码落地前置**：`REQ-0251` v0.2（S2，须先完成 S3 落地含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与开工基线的全量受保护路由分类）、`REQ-0262` v0.4（Wave P0 已收口，须在本条候选复核新旧连接 ID 等价排除）及 `audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`（采用 `account:<account_uid>` 命名空间，对齐 `request-actor.ts:123-127`）。
 - **运行时激活前置（S3 必验）**：完成 `metrics.ts`（`binding-options`/`health` 切 committed source map、排除 `platform-telemetry`/`lucy-ops`、按主体隔离 `healthCache`、`PUT` 防省略 `binding` 误清、`config_change_log`）与 `metric-store.ts` 跨进程域锁＋`fsync`＋`metric-catalog-generation.json`＋`shared_operations` 交叉对账及 `.corrupt` 受控恢复入口；未取得局部故障证据前不得激活 `enforced` 写面。
-- 本条处于 S2 设计定稿阶段，未获 S3 运行开发授权、未实现、未执行 UAT；新增接口模式与控制字段在实现验收前不得宣称现行可调用。
+- 本条维持 S3，Wave-2 已有[局部实机记录](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)，职责策略、共享操作账本与完整写权限尚未联通，正式 UAT 未执行。
 
 ## 修订记录
 

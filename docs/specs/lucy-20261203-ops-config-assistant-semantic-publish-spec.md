@@ -7,12 +7,13 @@
 | 版本 | v0.3 |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P1-A |
-| 架构对齐 | MCP §5.3 · MCP ADR-01 · MCP ADR-04 · 治理面 §3.1 |
-| 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
+| 架构对齐 | MCP §5.3 · MCP ADR-01 · MCP ADR-04 · AUTH-06 · AUTH-08 · AUTH-09 · 治理面 §3.1 · AR-02 · AR-05 |
+| 原 S2 文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
+| 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[L25-16 §3.3 W-B](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；L25-11 语义批量；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-and-host-ops-spec.md)；[REQ-0252 v1.0 S2](lucy-20261212-mcp-tool-naming-dual-track-spec.md)；[REQ-0262 v0.4 S2](lucy-20261212-codename-stop-bleeding-spec.md) |
+| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[L25-16 §3.3 W-B](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；L25-11 语义批量；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0252 v1.0 S5](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-0262 v0.4 S5](lucy-20261212-system-contracts-decodenaming-spec.md) |
 | 适用范围 | `lucy_ops_semantic_publish`（canonical 规范名 `gov_semantic_publish`，双轨别名按 `REQ-0252`）；S3 阻塞显式保留 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md |
 | 台账号 | 无 |
@@ -39,7 +40,7 @@
 
 | 工具 | 合同 |
 |---|---|
-| `lucy_ops_semantic_publish` | 等价 Catalog＋发布工作台；`asset_kinds` 含 `publish`／语义发布域（与 L25-16 登记表对齐）；**整批阻断**；执行集＝完整已确认影响集；控制面不外层抢发布锁 |
+| `gov_semantic_publish`（兼容 `lucy_ops_semantic_publish`） | 等价 Catalog＋发布工作台；`asset_kinds` 含 `publish`／语义发布域（与 L25-16 登记表对齐）；**整批阻断**；执行集＝完整已确认影响集；控制面不外层抢发布锁 |
 | 批次 | D8＝(b) 显式批次交接：建批与消费分授权、分审计；禁止伪装 actor |
 | 预览提交 | `planDigest` CAS；缺失／不匹配拒绝 |
 
@@ -116,7 +117,7 @@ New terms: None（语义发布、配置助手、批次沿用既有术语；工�
 
 ### 9.1 四类核心用户与 Before／After
 
-依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。仅补齐一次业务规则变更的发布消费闭环，不把本条扩为自动建模、独立 reindex 或全量 OPS。
+依据 [MCP 总纲 v0.10-draft §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。仅补齐一次业务规则变更的发布消费闭环，不把本条扩为自动建模、独立 reindex 或全量 OPS。
 
 | 核心用户／场景 | Before：原设计差集 | After：可核对的承诺 |
 |---|---|---|
@@ -160,13 +161,20 @@ recover/replay under existing idempotency -> verify original authorized query pl
 
 ## 10. `main @ 2a8feae9` 代码基线校准与上游 S2 对齐
 
-1. **控制面现状与禁止提前占位**：`webui/server/ops/control-plane.ts` 当前注册 15 个 `lucy_ops_*` 工具（`connection_tables`、`source_import`、5 个 `concept_*`、7 个只读探针与 `diagnose`），`lucy_ops_semantic_publish` 尚未注册；在 §3 全部 S3 前置关闭并获独立开发授权前，禁止在 `control-plane.ts` 做关闭态／feature-flag 占位注册。
+1. **控制面现状与禁止提前占位**：`webui/server/ops/control-plane.ts` 该历史基线注册 15 个 `lucy_ops_*` 工具（`connection_tables`、`source_import`、5 个 `concept_*`、7 个只读探针与 `diagnose`），`lucy_ops_semantic_publish` 尚未注册；在 §3 全部 S3 前置关闭并获独立开发授权前，禁止在 `control-plane.ts` 做关闭态／feature-flag 占位注册。
 2. **锁顺序与跨异步防自死锁锚点**：`webui/server/publish-coordinator.ts` 持有单一发布锁（`PUBLISH_COORDINATOR_LOCK_REL = ".ktx-ui/semantic-publish.lock"`），提供可重入的 `withPublishCoordinator`（异步上下文 `AsyncLocalStorage`）及跨异步重建索引的 `acquirePublishCoordinatorLock` / `releasePublishCoordinatorLock`；`webui/server/ops/ops-locks.ts` 固化控制面写锁顺序（`withKtxYamlWriteLock → withDisplayWriteBarrier → withPublishCoordinator`）并将 `PublishCoordinatorBusyError` 映射为 `ops_publish_window_busy`。按 SC-05，`gov_semantic_publish` / `lucy_ops_semantic_publish` 必须直接复用既有发布协调器入口，不得在调用批量发布服务前额外预抢外层锁、不得在 `AsyncLocalStorage` 链外重复调用 `acquirePublishCoordinatorLock`，且 D8 交接／故障恢复路径严禁逆序申请 `KtxYamlWriteLock` 或 `DisplayWriteBarrier`。
-3. **上游 S2 合同对齐**：
+3. **上游合同对齐**：
    - **`REQ-0251` v0.2 S2（职责分离）**：发布者身份、建批者归因与 `duty_policy.digest` 绑定，且 `duty_policy.digest` 须在**执行提交时刻**二次复核（防止 stage→publish 窗口撤权逃逸）；系统运维探针角色不得跨面获得语义发布写权。
-   - **`REQ-0252` v1.0 S2（双轨命名）**：`ToolRegistry` 下注册 canonical 名 `gov_semantic_publish`，并保留 `lucy_ops_semantic_publish` 为稳定 legacy 别名；两别名强制共享同一幂等键、D8 批次状态、锁包裹与鉴权内核，防止切换别名绕过整批阻断或引发双发。
-   - **`REQ-0262` v0.4 S2（去代号）**：工具描述与对外反馈文案（含 `ops_publish_window_busy` 提示）统一使用领域中性表述（`"MCP 网关"` / `"服务端"`），不泄露内部项目代号或波次编号。
+   - **`REQ-0252` v1.0 S5（双轨命名）**：`ToolRegistry` 下注册 canonical 名 `gov_semantic_publish`，并保留 `lucy_ops_semantic_publish` 为稳定 legacy 别名；两别名强制共享同一幂等键、D8 批次状态、锁包裹与鉴权内核，防止切换别名绕过整批阻断或引发双发。
+   - **`REQ-0262` v0.4 S5（去代号，P2 后置）**：工具描述与对外反馈文案（含 `ops_publish_window_busy` 提示）统一使用领域中性表述（`"MCP 网关"` / `"服务端"`），不泄露内部项目代号或波次编号。
 4. **S2 定稿与 S3 前置严格隔离**：本 Spec 完成 S2 终稿确权仅锁定功能与验收合同，**绝不**豁免 §3 的四项 S3 开工前置（L25-11 已关闭且 G30 只产校验报告不打开 W-B；合法 staged 计划、W-B/G31/D8 消费证据及委托人独立 S3 开发授权均须齐备后方可施工）。
+
+## 11. 2026-12-27 评估补遗 · 一次业务口径修订（F07–F10）
+
+1. **定位**　由数据治理人员取得业务责任人确认的口径、期间与独立期望，记录原问数身份的原题及无关对照。只列本次需改的语义、Wiki、指标和各自负责人。关联不明时标为待确认，不能自动断言全部依赖均已找到。
+2. **交接**　语义整批只包含获准发布的语义资产。Wiki 按 0175 独立维护，指标按 0253 及当时可用的指标清单入口处理，各自持有版本、确认和回执。未取得 §3 合法批次、W-B/G31 证据、D8 消费授权及开发授权前，保留有权人员在 `/publish/workbench` 的既有路径，不开放发布 MCP。
+3. **提交**　消费前和提交临界区核对建批人、受托消费者、实例、全部前像与影响集、发布授权及 §10 的 0251 策略摘要。缺少可核验策略或发生变更时不提交，指明须重建计划或重新授权。校验报告不能转换为计划，旧名与规范名不得重复发布。
+4. **退出**　分别报告资产保存、语义发布、索引与执行层采用、原题复验。部分完成时标明仍在使用的已知口径，未知则待核验。按 `/publish/history` 或既有操作回执查回原批次，只续办未完成项。不得承诺跨 Wiki、指标和语义的全局回滚。SC-11–14 需证明原题、无关题、未授范围与恢复后同入口可用。
 
 ## Changelog
 

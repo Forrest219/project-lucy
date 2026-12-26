@@ -15,7 +15,7 @@
 
 ## 期望结果
 
-前置关闭后实现 `lucy_ops_semantic_publish`；不挡 C1a／C2／C3。
+前置关闭且开发获批后实现 `gov_semantic_publish`（兼容 `lucy_ops_semantic_publish`）；不挡 C1a／C2／C3。
 
 ## 关联
 

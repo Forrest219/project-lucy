@@ -8,11 +8,11 @@
 | 本次优化计划版本 | v0.45.0（C1a／C1b／C2／C3 统一收归 `v0.45.0` 窗口） |
 | 本次优化批次 | 0.45-P1-A（C1a／C1b／C2／C3） |
 | 架构对齐 | MCP §5.3 · MCP ADR-01 · MCP ADR-04 · 治理面 §3.1 |
-| 本轮文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（四子波全部 S2；伞形无独立开发授权，不实施、不执行 UAT） |
+| 本轮文档授权 | 2026-12-27 委托人批准收口前评估与合同对齐。保留 2026-12-25 已确权的 S2 基线，无独立开发授权。 |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [设计 v0.1](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；[L25-16](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-and-host-ops-spec.md)；[REQ-0252 v1.0 S2](lucy-20261212-mcp-tool-naming-dual-track-spec.md)；[REQ-0262 v0.4 S2](lucy-20261212-codename-stop-bleeding-spec.md) |
+| 基于材料 | [设计 v0.1](../design/design-2026-12-03-ops-full-config-assistant-mcp.md)；[L25-16](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；[REQ-0161](lucy-20261202-lucy-config-control-plane-role-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0252 v1.0 S5](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-0262 v0.4 S5（P0/P1）](lucy-20261212-system-contracts-decodenaming-spec.md) |
 | 适用范围 | 分期成功标准、共享协议、与子条边界；Docker／MCP |
 | 输出位置 | docs/specs/lucy-20261203-ops-full-config-assistant-program-spec.md |
 | 台账号 | 无 |
@@ -20,12 +20,13 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | **S2** |
-| 状态 | S2｜v0.5 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0182-s2-independent-review.md`](../reviews/2026-12-25-req0182-s2-independent-review.md)；四子波全部 S2：C1a `REQ-0175` v0.5、C1b `REQ-0176` v0.3、C2 `REQ-0177` v0.3、C3 `REQ-0178` v0.3）。伞形无独立实现出口；**≠ S3 开发授权；≠ UAT PASS；≠ 可上线**；各子套件 UAT：NOT RUN。 |
-| 稳定 ID | REQ-0182（旧草稿撞号 REQ-0174；总计划 0174 仍＝整实例恢复指代／待入池） |
+| 状态 | S2｜v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0176 S2、0177/0178 S3（后三项 UAT NOT RUN）。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
+| 稳定 ID | REQ-0182（REQ-0174 单独承接实例恢复） |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |
 | 子条 | [C1a](lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [C1b](lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [C2](lucy-20261203-ops-config-assistant-access-governance-spec.md) · [C3](lucy-20261203-ops-config-assistant-credentials-spec.md) |
 | 测试台 | 见各子套件；本伞形不单独宣称 PASS |
+| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md)，按独立子项保留验收结论 |
 
 ## 闭口层级
 
@@ -41,7 +42,7 @@ Wave-1 仅接通启用表与单表语义导入。运维上传 Wiki／改授权�
 
 ## 2. 共享协议（子条必须遵守）
 
-1. 子条当前工具 ID 作为既有接口身份保留；目标命名与统一注册表遵循 [MCP 总纲 v0.4](../design/design-2026-12-11-mcp-capability-architecture-spec.md) 的兼容迁移合同，不能按 `lucy_ops_` 前缀推导授权，也不在本轮切名。写类仍 `preview → commit`；提交带 `plan_id`／`confirm_digest`／`idempotency_key`（沿用 L25-16）。
+1. 子条当前工具 ID 作为既有接口身份保留；目标命名与统一注册表遵循 [MCP 总纲 v0.10-draft](../design/design-2026-12-11-mcp-capability-architecture-spec.md) 的兼容迁移合同，不能按 `lucy_ops_` 前缀推导授权，也不在本轮切名。写类仍 `preview → commit`；提交带 `plan_id`／`confirm_digest`／`idempotency_key`（沿用 L25-16）。
 2. 授权仅 `allow.ops` 精确 grant；禁止 `*` 连接通配；禁止跨 grant 拼接工具×域×连接。
 3. 身份与高危门禁引用 REQ-0170：窄包 vs 全启用表／`allow.ops`；过渡期单钥；首次控制面写权转换以 [REQ-0161 §5.2.1](lucy-20261202-lucy-config-control-plane-role-spec.md#521-协议复用边界) 三组统一预期为完整不变量，0170 §3.4／本产品线摘要不得替代该节。
 4. 审计须区分 MCP 控制面来源与委托人；不得硬编码为纯 `ui_admin` 冒充（W-B／发布类另遵 G15 阶段限定）。
@@ -51,7 +52,7 @@ Wave-1 仅接通启用表与单表语义导入。运维上传 Wiki／改授权�
 
 | 波 | 目标版本 | 子 Spec | 阻塞 |
 |---|---|---|---|
-| C1a | **`v0.45.0`** | Wiki 正文（±访问，`REQ-0175` v0.5 S2；直接启用 `gov_wiki_*` 规范名） | 无 L25-11 硬依赖；原 2026-12-17 推迟至 `v0.44.0`，2026-12-25 Batch 1 终稿确权时已统一收归 `v0.45.0` 交付窗口 |
+| C1a | **`v0.45.0`** | Wiki 正文及对象授权（`REQ-0175` v0.5 S5；直接启用 `gov_wiki_*` 规范名） | 无 L25-11 硬依赖；原 2026-12-17 推迟至 `v0.44.0`，2026-12-25 Batch 1 终稿确权时已统一收归 `v0.45.0` 交付窗口 |
 | C1b | **`v0.45.0`** | 语义发布（`REQ-0176`） | 复用 L25-11 已关闭功能合同；其 G30「报告不产计划」不打开 W-B。合法 staged 计划、W-B／G31、D8 消费证据及独立授权仍以子 Spec §3 为准 |
 | C2 | **`v0.45.0`** | 授权角色／行策略（`REQ-0177`） | 建议 C1a 协议评审通过后开开发（评审可并行） |
 | C3 | **`v0.45.0`** | Agent／Token（`REQ-0178`） | 建议 C2 门禁评审通过后 |
@@ -97,7 +98,7 @@ New terms: None（站点角色／授权角色／配置助手／全启用表／�
 
 ### 8.1 四类核心用户与 Before／After
 
-依据 [MCP 总纲 v0.4 §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。
+依据 [MCP 总纲 v0.10-draft §1.3–1.5／§3](../design/design-2026-12-11-mcp-capability-architecture-spec.md)。
 
 | 核心用户／场景 | Before：原设计差集 | After：四子项如何承接 |
 |---|---|---|
@@ -121,7 +122,22 @@ New terms: None（站点角色／授权角色／配置助手／全启用表／�
 
 最低充分档 **lean**，各子条复用已有 Docker named volume，专属小批量目标与独立身份；水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。四子项各先 Day-0 约束＋合法成交，按自己的 SC 补竞态／故障恢复；涉及既有 WebUI 回归仍前台浏览器＋即时计时，与 API 分列，不以整包旅程代替功能合同。
 
-本轮已完成四子波目标版本统一与 S2 终稿确权，不启动 Docker、不实施权限或工具迁移、不执行 UAT。截至 2026-12-25，四子波全部定版 S2（C1a `REQ-0175` v0.5、C1b `REQ-0176` v0.3、C2 `REQ-0177` v0.3、C3 `REQ-0178` v0.3）且统一归口 `v0.45.0`，共享命名、职责分离与去代号合同分别锚定 `REQ-0252` v1.0 S2、`REQ-0251` v0.2 S2 与 `REQ-0262` v0.4 S2。**宣称同基线约束**：未来宣称「完整配置助手就绪」须四个子套件在同一 `v0.45.0` 发布基线与同一组上游策略基线下全部取得 `PASS`（禁止跨版本拼凑绿灯，C1b 若阻塞不得移出分母）。**S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**：伞形无独立开发授权，各子套件均保持 `NOT RUN`，且 C1b（`REQ-0176`）的 W-B／G31／D8／合法 staged 计划 S3 前置不因 S2 定稿自动关闭。
+四子项须在同一产品候选、上游策略及身份范围基线上各自完成功能合同与测试台 PASS。C1a 的历史 PASS WITH FINDINGS 不能替代完整 PASS。C1b 在合法待发布批次、W-B／G31、D8 交接和开发授权齐备前仍未开放。
+
+## 9. 从用户任务到验收（2026-12-27 评估补遗）
+
+同一次维护先记录原问题、使用者已获授的范围、明确期间和独立期望结果。只带出相关资产。将每个子步骤的原回执与任务关联，不引入第二个操作账本或跨域事务。界面和 MCP 各按真实授权投影，禁止把不可见对象列给申请人。
+
+| 操作者与起点 | 行动和交接 | 何时结束或继续 |
+|---|---|---|
+| 所有者准备助手 | 先在登录账户核对人的职责，再核对正式授权角色、助手 Agent 与凭证。C2/C3 另须有效委托。仅用 MCP 的人不强制新建登录账户 | 缺少一项就说明是哪一类条件、由谁处理。没有受支持的配置入口时，保留获授人员已有的 WebUI 办理路径 |
+| 数据治理人员修正口径 | 先确定知识、语义、指标中哪些受影响。新建知识须核对初始读者，更新正文不扩大范围。指标由 0253 单独承接。整批发布尚未开放时由合法人员到发布工作台办理 | 分别列出草稿、读者、发布、运行采用和验证状态。某项失败只续办该项，变更范围或策略过期先重读再预演。仅改手册时提示“规程已更新，计算结果待核对” |
+| 业务人员接入或交接 | 受托人按限额维护普通授权角色、静态行策略和目标 Agent。高危事项交所有者。凭证通过受支持的私有路径交付 | 交付未确认不得写“已接入”。由本人原客户端完成首问。撤回时逐项核对站点、委托、Agent 和凭证，验证原会话、新调用与无关用户 |
+| 运维恢复后的复验 | 0174 独立完成恢复准入。只将已确认的影响范围、恢复进度和下一步交给业务用户 | 当前用户复问原题并核对参考值，已撤身份拒绝。原因未知时不得推断缺权，也不承诺未建立的自动通知或完成时间 |
+
+面向用户逐项显示“谁处理、对象和范围、已完成、待处理、下一步”。区分权限不足、策略尚未生效、服务暂不可用与业务结果为空。权限不足交对应授权人，状态待确认先查原操作，服务异常保留原问题并说明重试路径，确已完成的空结果才按空结果展示。术语、同名对象与状态在登录账户、授权角色、Agent、Token、发布工作台和 MCP 之间保持一致。不得让业务用户复制密钥、解释内部代次或自行进入管理后台排障。
+
+复用四子条 SC 和[评估报告的七条路径](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md)，其中 0251、0253、0174 独立判定，不因依赖联验成为伞形子项。
 
 ## Changelog
 

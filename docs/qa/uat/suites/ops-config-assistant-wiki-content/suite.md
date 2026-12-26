@@ -7,7 +7,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) v0.5 · [Plan](../../../../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md) v0.5 |
 | 范围裁定 | **委托人已拍板：同波纳入 `gov_wiki_access_apply`**（SC-05、SC-06、SC-14 的 ACL 分授部分全部为必做，不再是可选集外）。规范工具名：`gov_wiki_content_apply` / `gov_wiki_access_apply`。 |
 | 环境 | 隔离 Docker `lean`（复用既有 named volume）；真实 Public MCP（`:7879`，Bearer token）；独立正文／ACL／消费者／问数对照身份；**WebUI 回归臂**须真实前台浏览器（`headless:false`，页面可见且聚焦）＋即时计时，页面与 API 耗时分列；缺证不得 PASS |
-| MIP | 豁免（suite-faces）：本套件验收配置助手控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。当前仍 NOT RUN |
+| MIP | 豁免（suite-faces）：本套件验收配置助手控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。本项不主张问询性能通过 |
 | 驱动脚本 | `scripts/uat/req0175-wiki-mcp-uat.mjs`（纯 MCP 正反控 + Playwright 前台浏览器回归 + 即时计时） |
 | 结果 | **PASS WITH FINDINGS**（2026-12-25 隔离 Docker `lean` 15/16 PASS，真实前台 Chrome `CAW-11/16` 全绿；`CAW-09` 夹具缺口如实保留；[跑次报告](runs/2026-12-25-req0175-lean/report.md)） |
 
@@ -62,6 +62,19 @@
 - 证据无明文 Token／Cookie／密码；任何凭据出现即该跑次作废。
 - 浏览器臂必须前台可见且聚焦；页面耗时与 API 耗时分别记录，不得互相替代。
 
+## 2026-12-27 复验设计
+
+[收口评估](../../../../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) F01、F03、F06。以下增量 **NOT RUN**。先逐项核对可复用的同候选原证据，缺项另记新跑次，保留失败与缺证。不能把脚本返回成功当作下列业务断言全部成立。
+
+| 用例 | 补验操作与退出条件 |
+|---|---|
+| CAW-R0／01／07 | 从未配置助手的实例开始，所有者核对正文与授权两项工具、目录、读者上限、目标 Agent 及凭据。记录真实准备入口，区分 API 夹具与客户界面自助。仅能复制固定工具模板时给出有权者代办路径，不能据此宣称界面已能配置全部范围。 |
+| CAW-09 | **首次 Wiki 写入前**以独立问数身份冻结授权摘要、数据面工具集与有业务库的原题参考值，随后依次变更正文和 ACL，再同身份、同参数复问。原题与无关题均符合独立真值，权限不扩大且越界仍拒绝。两次连续查目录不能充当前后对照。 |
+| CAW-11／16 | 在前台逐一完成编辑保存、上传替换、恢复历史版本和保存读者，确认内容及读者范围。独立消费者搜索、读取并回答一题依赖修订规则的问题，核对依据及参考答案。另验无关事实题、未授身份拒绝。保存实际动作、人工确认点与页面／API 分列计时，按钮可见和搜到标记不构成完成。 |
+| CAW-02／03／14 | 按 0175 补遗，对单篇和批量新建核对所有者预批的初始读者，预演显示受众。与预批不符、缺预批、临时扩大或预演后所有者撤回／换版预设均拒绝且零写入。改由有权者在 WebUI 预建受限文档后，作者可合法更新。替换／恢复不改变现有读者，单独重授仍按 ACL 角色上限与确认规则。 |
+| CAW-10／17 | 补齐失去全部有效写权后再授予的场景。保留旧钥时重授受阻，持久吊销后重授并重签，新钥可在限定范围操作，旧钥新旧会话均拒绝。与已有写权扩权保留原钥分开记录。 |
+| CAW-15 | 预演后撤权或并发改版，提交被拒且目标版本不变。分别注入真实写入失败、运行确认失败、丢回包与重启，核对落盘、实际读取、操作终态和审计。同键重放不多写版本，修复后原合法任务完成。 |
+
 ## 跑次
 
-尚无。
+[2026-12-25 隔离 Docker lean](runs/2026-12-25-req0175-lean/report.md) · [原始脱敏记录](runs/2026-12-25-req0175-lean/report.json)。历史 **PASS WITH FINDINGS**，15/16，CAW-09 为 FINDING（FAIL）。本次不改变该批判定。

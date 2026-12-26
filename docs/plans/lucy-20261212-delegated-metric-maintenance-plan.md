@@ -4,23 +4,25 @@
 |---|---|
 | 文档类型 | Plan |
 | 版本 | v0.3 |
+| 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 |
 | 日期 | 2026-12-25 |
 | 状态 | S3｜开发授权已获得（v0.3，Wave-2 遥测排除、`fsync` 原子写、跨进程域锁与目录代底座已落地；`shared_operations` 与 `enforced` 写面待 `REQ-0251` 后接入）；未执行 UAT |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
-| 授权边界 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；本次不实现、不启动环境、不执行 UAT，未获 S3 开发授权。下列施工与验证均是后续计划 |
+| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/delegated-metric-maintenance/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |
+| 授权边界 | 保留 2026-12-25 的 S3 授权和 Wave-2 已有进展。本轮仅补充合同与验证计划，不实施或执行 UAT |
 | 验收 | [Spec](../specs/lucy-20261212-delegated-metric-maintenance-spec.md) SC-01–SC-08；全部未执行 |
 
 ## 目标
 
 指标日常维护职责分授与受控状态变更；承接CIO／系统运维／数据Ops／Explorer的场景，保留原合法主路径和既有已收口合同。
 
-## 开工前置
+## 后续联通前置
 
-1. 独立终稿确权、明确运行开发与验证授权；计划版本不是开工口令。
+1. 沿用既有终稿确权和 S3 开发授权。Wave-2 已有局部实测，正式验收与启用另行核对。
 2. 核对相关Spec现值、候选代码／配置与旧协议面，冻结适配和回滚边界。
 3. 最低充分夹具lean、复用已有卷；已有S4／S5历史证据不冒充本增量证据。
-4. **上游代码落地前置**：先等 `REQ-0251`（含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与 241 条路由分类；WebUI-only 能力不塞入 MCP `TOOL_REGISTRY`）与 `REQ-0262` Wave P0（连接 ID 规范化）就绪；在 `.ktx-ui/audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`，主键统一采用 `(instance_binding, account:<account_uid>, op.metric.maintenance, idempotency_key)`（对齐 `request-actor.ts:123-127`）。
+4. **上游代码落地前置**：先等 `REQ-0251`（含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与开工基线的全量受保护路由分类；WebUI-only 能力不塞入 MCP `TOOL_REGISTRY`）就绪，复核已收口的 `REQ-0262` Wave P0 连接 ID 规范化；在 `.ktx-ui/audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`，主键统一采用 `(instance_binding, account:<account_uid>, op.metric.maintenance, idempotency_key)`（对齐 `request-actor.ts:123-127`）。
 5. **存储与路由改造前置**：改造 `metrics.ts`（`binding-options`/`health` 切 `loadSourceMapSnapshot()`、排除 `platform-telemetry`/`lucy-ops`、`healthCache` 主体隔离、`PUT` 防省略 `binding` 误清、`config_change_log`）与 `metric-store.ts`（跨进程文件域锁 + `fsync` + `metric-catalog-generation.json` + `.metric-move-<operation_id>.json` 与 `shared_operations` 交叉对账及 `.corrupt` 受控恢复入口）；未取得局部故障证据前不得激活 `enforced` 新写面。
 
 ## 后续实施步骤（本次不执行）
@@ -33,6 +35,13 @@
 6. 先持久认领与意图再产生文件效果，后确认目录代与终态；三处局部故障分别设计：认领后未写、目标已写／源未删、全部效果成立／终态未写。读者不见半移动，重启恢复核对before/after摘要，合法接手者和受影响范围恢复入口必须可达。
 7. 原metrics页面按实际身份投影动作，走Excel草稿、纠错、绑定、状态维护与复读；预演失效保留表单并在原入口重验，未知结果提供同operation查回，删除成功不靠404判断。不新增导航、分页Tab或MCP维护工具。
 8. 设计前台浏览器计时及同窗普通问数对照，逐条挂SC-01–08。完整运行、故障注入、造数与浏览器验证只在后续另获授权时执行；本轮全部停留在设计。
+
+## 2026-12-27 评估补遗 · 业务路径补验
+
+- SC-01–05 在同一销售域准备草稿维护者、仅可认证的负责人、无来源读取权者与其他域用户。核对列表、详情与写回权限一致。验证仅改说明不清除隐藏绑定，跨人交接须重新预演。越界导入与实际写入中断分别取证。
+- SC-06/07 对照普通保存丢回包、高影响预演过期、原操作者撤权和跨域移动中断。分别证明原键查回、无额外效果、旧确认不可复用以及接手人不能读取前任的个人回执。
+- SC-08 复用[收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md)路径 3、4。固定期间，华东有效订单 100、全退 40、未付 20，华南有效 70。仅改说明不宣称计算变化。语义确认后，华东身份按已付未退款口径应答 100，无关的华东原始订单笔数为 3，华南独立身份应答 70。各身份不得读另一范围。记录独立参考值、实际路径、各项回执及未完成原因，不预填结果。
+- 站点专属指标动作不进入 MCP 工具清单。复用同一能力标识不产生跨通道授权。前台成功、权限拒绝和回到原草稿继续各独立取证，保留已有 Q1–Q6 设计态结论。
 
 ## 验收设计的重点证伪
 
