@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SENTINEL_SCRIPT_PATH = path.resolve(HERE, "../stability-sentinel.mjs");
 
-export function startSoakSentinel({
+export function buildSentinelArgs({
   baseUrl,
   mcpUrl = "",
   intervalMs = 15_000,
@@ -23,11 +23,12 @@ export function startSoakSentinel({
   logPath = "",
   adminId = "",
   passwordFile = "",
+  continuityMode = "",
+  container = "",
+  allowUnauthenticatedNoContinuity = false,
   p99ThresholdMs = 250,
   p99Consecutive = 3,
   maxEventLoopMs = 1000,
-  stopGraceMs = 30_000,
-  nodeBin = process.execPath,
 } = {}) {
   if (!baseUrl) throw new Error("startSoakSentinel requires baseUrl");
   if (!outPath) throw new Error("startSoakSentinel requires outPath");
@@ -48,6 +49,46 @@ export function startSoakSentinel({
   if (logPath) args.push(`--log=${logPath}`);
   if (adminId) args.push(`--admin-id=${adminId}`);
   if (passwordFile) args.push(`--password-file=${passwordFile}`);
+  if (continuityMode) args.push(`--continuity-mode=${continuityMode}`);
+  if (container) args.push(`--container=${container}`);
+  if (allowUnauthenticatedNoContinuity) args.push("--allow-unauthenticated-no-continuity");
+  return args;
+}
+
+export function startSoakSentinel({
+  baseUrl,
+  mcpUrl = "",
+  intervalMs = 15_000,
+  timeoutMs = 8_000,
+  outPath,
+  logPath = "",
+  adminId = "",
+  passwordFile = "",
+  continuityMode = "",
+  container = "",
+  allowUnauthenticatedNoContinuity = false,
+  p99ThresholdMs = 250,
+  p99Consecutive = 3,
+  maxEventLoopMs = 1000,
+  stopGraceMs = 30_000,
+  nodeBin = process.execPath,
+} = {}) {
+  const args = buildSentinelArgs({
+    baseUrl,
+    mcpUrl,
+    intervalMs,
+    timeoutMs,
+    outPath,
+    logPath,
+    adminId,
+    passwordFile,
+    continuityMode,
+    container,
+    allowUnauthenticatedNoContinuity,
+    p99ThresholdMs,
+    p99Consecutive,
+    maxEventLoopMs,
+  });
 
   const child = spawn(nodeBin, args, {
     stdio: ["ignore", "pipe", "pipe"],
