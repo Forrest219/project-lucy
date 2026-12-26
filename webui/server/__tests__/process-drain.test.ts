@@ -18,7 +18,8 @@ import {
   SERVICE_DRAINING_MESSAGE,
   TOTAL_EXIT_BUDGET_S,
   tryAdmitBusinessWork,
-  getProcessDrain
+  getProcessDrain,
+  registerDrainingSyncListener
 } from "../runtime/process-drain";
 import {
   resetHeavyWorkCapacityForTests,
@@ -276,5 +277,35 @@ describe("P1-63 process drain", () => {
     // Direct observe path (watcher may be racy on some FS).
     await beginInstanceShutdown({ drainBudgetMs: 20 });
     expect(["STOPPING", "STOPPED"]).toContain(getProcessLifecyclePhase());
+  });
+
+  it("REQ-0289 §2.3 B: draining sync listeners run at phase switch, before exitTestament's first await", async () => {
+    markProcessServing();
+    const order: string[] = [];
+    const unsubscribe = registerDrainingSyncListener(() => {
+      // Same tick as the transition: phase must already read DRAINING.
+      order.push(`listener:${getProcessLifecyclePhase()}`);
+    });
+    const second = registerDrainingSyncListener(() => {
+      order.push("listener2");
+      throw new Error("isolated listener failure");
+    });
+    getProcessDrain().setExitTestament(async () => {
+      order.push("exitTestament:start");
+      await new Promise<void>((resolve) => setTimeout(resolve, 5));
+      order.push("exitTestament:end");
+    });
+    const shutdown = beginInstanceShutdown({ drainBudgetMs: 20 });
+    // 同步段已全部执行，且两个排空监听器先于 exitTestament 启动；
+    // exitTestament 内部的第一个 await 尚未恢复。
+    expect(order).toEqual(["listener:DRAINING", "listener2", "exitTestament:start"]);
+    await shutdown;
+    expect(order).toEqual(["listener:DRAINING", "listener2", "exitTestament:start", "exitTestament:end"]);
+    // Rejected new work is 503 SERVICE_DRAINING while draining.
+    const denied = tryAdmitBusinessWork();
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.error.code).toBe(SERVICE_DRAINING);
+    unsubscribe();
+    second();
   });
 });

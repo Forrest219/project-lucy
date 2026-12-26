@@ -1,0 +1,2 @@
+lucy-1  | 2026-12-24T11:12:55.159346973Z [lucy] webui-exit: pid=388 generation=000000001 status=137 action=confirmed_stall parentSignal=KILL
+lucy-1  | 2026-12-24T11:12:55.169927667Z [lucy] webui-replace: started pid=2466 generation=2 reason=confirmed_stall

@@ -121,6 +121,7 @@ export type ClosureCsvManifest = {
     derivationVersion: string;
     classificationVersion: string;
     complete: boolean;
+    status: CompletenessExplanation["status"];
     note: string;
   };
   completenessExplanation: CompletenessExplanation;
@@ -559,6 +560,7 @@ export function buildClosureManifest(input: {
   completenessExplanation: CompletenessExplanation;
 }): ClosureCsvManifest {
   const { context, page } = input;
+  const diagnostic = input.completenessExplanation.covers.course === "diagnostic";
   return {
     schemaVersion: "audit-reconciliation-csv-manifest/v1",
     pack: "closure_v1",
@@ -582,10 +584,14 @@ export function buildClosureManifest(input: {
       metricUnit: context.metricUnit,
       derivationVersion: context.derivationVersion,
       classificationVersion: context.classificationVersion,
-      complete: page.complete,
-      note: page.complete
-        ? "本次证据包覆盖该筛选下的全部匹配行"
-        : "本次证据包为分页结果的一部分，不构成完整集合；请沿 nextCursor 翻完"
+      // R2：分页翻完与正式关单资格相互独立；诊断包即使翻完也不得签作完整。
+      status: diagnostic ? "diagnostic_incomplete" : input.completenessExplanation.status,
+      complete: !diagnostic && page.complete && input.completenessExplanation.status === "complete",
+      note: diagnostic
+        ? "诊断包仅供排查，不可用于正式关单"
+        : page.complete
+          ? "本次证据包覆盖该筛选下的全部匹配行"
+          : "本次证据包为分页结果的一部分，不构成完整集合；请沿 nextCursor 翻完"
     },
     completenessExplanation: input.completenessExplanation
   };

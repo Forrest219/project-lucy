@@ -27,17 +27,23 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { randomUUID } from "node:crypto";
 import { getAuditDb } from "./audit.js";
 import { resolveTurnCorrelationKey } from "./audit-inquiry-serial.js";
-import { getSecurityStore } from "../security/instance.js";
+import { getReconciliationSecurityStore } from "../security/instance.js";
 import { sha256Hex, stableJson } from "../config-digest.js";
 import { trustedActorFromRequest } from "../security/request-actor.js";
+import { findAdminByUid, loadAdminsConfig } from "../auth/admins-store.js";
+import { readSessionCookiePair, SESSION_IDLE_MS } from "../auth/session.js";
+import { hashSessionJti } from "../security/store.js";
 // F-02：精确 as-of S 的证明由 P0-1 提供（P0-4 不自建第二套口径）。
 import {
+  AS_OF_PROOF_VERSION,
   buildDiagnosticIncomplete,
-  createAsOfSStreamProver,
-  projectAttributionAsOfS,
   type AsOfSProof
 } from "../proxy/audit-as-of-proof.js";
 import {
+  RECONCILIATION_ATTRIBUTION_RULE_VERSION,
+  RECONCILIATION_BUDGET_RULE_VERSION,
+  RECONCILIATION_CLASSIFICATION_VERSION,
+  RECONCILIATION_DERIVATION_VERSION,
   RECONCILIATION_PROJECTION_DEADLINE_MS,
   buildReconciliationTimeRange,
   captureLedgerWatermarkSeq,
@@ -47,7 +53,6 @@ import {
   resolveReconciliationWindowHours,
   waitUntilProjectionCovers,
   withFrozenAuditSnapshot,
-  withFrozenAuditSnapshotAsync,
   type AuditCoverage,
   type Completeness,
   type MetricUnit,
@@ -55,73 +60,48 @@ import {
   type ReconciliationFilterInput
 } from "./reconciliation-context.js";
 import {
-  buildInquiryReconciliation,
-  buildTableEvidenceSet,
-  buildTableEvidenceSetYielding,
-  collectUnplaceableRowIdsBatched,
   getReconciliationPorts,
-  hasPositionedAccessLogRows,
-  iterateAccessLogRowsBatched,
-  groupSourceRowsByCall,
-  isProtocolTool,
-  paginateByKey,
   probeColumns,
-  proveInquiryAsOfS,
-  readSourceRowsForCalls,
-  reconcileTokens,
-  RECONCILIATION_BATCH_SIZE,
-  type SourceRow,
-  type AccessLogRow,
-  type ActiveTokenObservation,
   type ConfiguredTokenIdentity,
-  type ConfiguredTokenSnapshot,
-  type UnknownIdentityObservation
+  type ConfiguredTokenSnapshot
 } from "./reconciliation.js";
-import {
-  buildReconciliationCsvBundle,
-  callAttemptRowsFrom,
-  inquirySummaryRowFrom,
-  tableListRowsFrom
-} from "./reconciliation-csv.js";
-import { yieldToEventLoop } from "./yield-slices.js";
 import {
   buildCompletenessExplanation,
   type CompletenessExplanationInput
 } from "./reconciliation-completeness.js";
+import type { ReconciliationWorkerJobResult } from "./reconciliation-execution-core.js";
+import {
+  ReconciliationControlError,
+  ReconciliationExecutionTimeoutError,
+  ReconciliationResourceLimitError,
+  ReconciliationWorkerReadError,
+  runReconciliationPageJob,
+  type ReconciliationPagePrepareControl
+} from "./reconciliation-read-worker-client.js";
+import {
+  InvalidReconciliationCursor,
+  actorBindingDigest,
+  assertCursorBinding,
+  assertCursorRules,
+  captureAccessLogRowBound,
+  computeScopeDigest,
+  dbGenerationOf,
+  sealCursor,
+  sliceByPosition,
+  unsealCursor,
+  type CursorEndpoint,
+  type CursorPayload,
+  type CursorRuleVersions,
+  type ReconciliationActorBinding
+} from "./reconciliation-cursor.js";
 import {
   CLOSURE_DIMENSIONS,
-  buildClosureCsvFiles,
-  buildClosureDetail,
   buildClosureManifest,
-  buildClosureSummary,
   type ClosurePageInfo
 } from "./reconciliation-closure-pack.js";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 500;
-
-/**
- * REQ-0314 PR2 ASPG-11: chunked + macrotask-yielding wrapper around
- * `readSourceRowsForCalls` so a wide reconciliation window never issues 65
- * synchronous `IN (...)` source queries in a single event-loop tick.
- */
-async function readSourceRowsForCallsYielding(
-  database: import("better-sqlite3").Database,
-  callIds: number[],
-  seqUpperBound?: number
-): Promise<SourceRow[]> {
-  if (callIds.length === 0) return [];
-  const rows: SourceRow[] = [];
-  const CHUNK = RECONCILIATION_BATCH_SIZE;
-  for (let start = 0; start < callIds.length; start += CHUNK) {
-    rows.push(
-      ...readSourceRowsForCalls(database, callIds.slice(start, start + CHUNK), seqUpperBound)
-    );
-    await yieldToEventLoop();
-  }
-  rows.sort((a, b) => a.id - b.id);
-  return rows;
-}
 
 type ReconciliationMode = "complete" | "diagnostic";
 
@@ -195,31 +175,106 @@ function asOfSUnprovableError(
   });
 }
 
-function appendAsOfBound(
-  conditions: string[],
-  params: Record<string, unknown>,
-  columns: Set<string>,
-  context: ReconciliationContext
-): void {
-  if (columns.has("ledger_seq")) {
-    // Unary `+` keeps time-windowed scans on `idx_al_ts` instead of
-    // `idx_al_ledger_seq` (REQ-0314 PR2 ASPG-11).
-    conditions.push("+ledger_seq <= @watermarkSeq");
-    params.watermarkSeq = context.watermarkSeq;
-    return;
-  }
-  // Only an explicitly diagnostic context can reach this fallback; complete
-  // mode fails while opening the context when ledger_seq is unavailable.
-  conditions.push("id <= @rowBound");
-  params.rowBound = context.rowBoundAccessLogId;
+
+function hasSessionCookie(request: FastifyRequest): boolean {
+  const pair = readSessionCookiePair(request);
+  return pair.canonical !== undefined || pair.legacy !== undefined;
 }
 
-// REQ-0314 T9: unplaceable rows are collected via `collectUnplaceableRowIdsBatched`
-// (keyset cursor, bounded memory) inside `collectUsageRows`.
+type AuditReadAuthority =
+  | { ok: true }
+  | { ok: false; status: 401 | 503; code: string; message: string };
 
 /**
- * 权限 + meta-audit 前置检查。
+ * REQ-0289 R4 — 路由受理前的实时权威身份校验。
  *
+ * - 只读、不续期、不写撤销；
+ * - 同一新快照核对会话（撤销/绝对到期/空闲到期/epoch）与账户（存在/启用）；
+ * - required 模式禁止按显示名回退；缺少已验 UID 或身份失效一律 401；
+ * - open 模式携带失效凭据不得降级为 local-admin；
+ * - 权限/配置/存储不可用 503 对应专码。
+ *
+ * 仅在全局认证钩子挂载 `request.lucyAdmin` 时执行；没有该上下文的直连
+ * 适配器（单测）沿用既有 actor 解析。
+ */
+async function revalidateAuditReadAuthority(request: FastifyRequest): Promise<AuditReadAuthority> {
+  const ctx = request.lucyAdmin;
+  if (!ctx) return { ok: true };
+  if (ctx.stateUnavailable) {
+    return {
+      ok: false,
+      status: 503,
+      code: "AUTH_STATE_UNAVAILABLE",
+      message: "认证状态暂不可用，请稍后重试或联系部署人员"
+    };
+  }
+  const mode = ctx.authMode ?? (ctx.admin ? "required" : "open");
+  if (ctx.admin && ctx.session) {
+    const uid = ctx.admin.account_uid ?? "";
+    let admin;
+    try {
+      admin = findAdminByUid(await loadAdminsConfig({ fresh: true }), uid);
+    } catch {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_CONFIG_UNAVAILABLE",
+        message: "管理员配置不可用，请联系部署人员修复后重试"
+      };
+    }
+    if (
+      !uid ||
+      !admin ||
+      !admin.enabled ||
+      admin.account_uid !== ctx.admin.account_uid ||
+      admin.role !== ctx.admin.role
+    ) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    const security = await getReconciliationSecurityStore();
+    if (!security.ok) {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_STATE_UNAVAILABLE",
+        message: "认证状态暂不可用，请稍后重试或联系部署人员"
+      };
+    }
+    const snapshot = security.value.validateSessionForAuditRead(
+      hashSessionJti(ctx.session.jti),
+      { now: Date.now(), idleMs: SESSION_IDLE_MS }
+    );
+    if (!snapshot.ok) {
+      return {
+        ok: false,
+        status: 503,
+        code: "AUTH_STATE_UNAVAILABLE",
+        message: "认证状态暂不可用，请稍后重试或联系部署人员"
+      };
+    }
+    if (!snapshot.value.valid) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    const session = snapshot.value.session;
+    if (session.accountUid !== ctx.session.uid || session.issuedEpoch !== ctx.session.ep) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    return { ok: true };
+  }
+  if (mode === "open") {
+    // 携带失效凭据不得降级为本地身份；清除凭据后可重新发起。
+    if (ctx.session === null && hasSessionCookie(request)) {
+      return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+    }
+    return { ok: true };
+  }
+  return { ok: false, status: 401, code: "AUTH_REQUIRED", message: "需要登录" };
+}
+
+/**
+ * 权限 + meta-audit 前置检查（REQ-0289 R4 顺序：先实时身份/账户，再持久审计）。
+ *
+ * - 身份/会话/账户失效 → 401；认证状态或配置不可用 → 503 专码；
  * - actor 不可解析 → 401（不猜身份）；
  * - 安全账本不可用 → 503（无法记录 meta-audit，拒绝敏感读取，EA-11 闭环）；
  * - meta-audit 写入失败 → 503（**不静默放行**）。
@@ -228,33 +283,43 @@ async function requireAdminAuditRead(
   request: FastifyRequest,
   reply: FastifyReply
 ): Promise<{ ok: true; actor: ReturnType<typeof trustedActorFromRequest> } | { ok: false }> {
+  const authority = await revalidateAuditReadAuthority(request);
+  if (!authority.ok) {
+    reply.code(authority.status);
+    await reply.send({
+      ok: false,
+      error: { code: authority.code, message: authority.message }
+    });
+    return { ok: false };
+  }
+
   let actor: ReturnType<typeof trustedActorFromRequest>;
   try {
     actor = trustedActorFromRequest(request);
   } catch {
     reply.code(401);
+    await reply.send({
+      ok: false,
+      error: { code: "AUTH_REQUIRED", message: "需要登录" }
+    });
     return { ok: false };
   }
 
-  const security = await getSecurityStore();
+  const security = await getReconciliationSecurityStore();
   if (!security.ok) {
     reply.code(503);
+    await reply.send({
+      ok: false,
+      error: {
+        code: "RECONCILIATION_READ_REFUSED",
+        message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
+      }
+    });
     return { ok: false };
   }
 
   // ★ D-25：meta-audit 的 event_id 必须**跨进程重启唯一**。
-  //
-  // Fastify 的 `request.id` 是**每进程计数器**（base-36）：进程重启后从低位重新走，
-  // 会复用上一轮用过的 id。而 `security_events.event_id` 是 `TEXT NOT NULL UNIQUE` 列
-  // → 重启后凡是复用过的 request id 都会撞唯一约束 → store 抛 SECURITY_CONFLICT
-  // → 本守卫把「安全账本不可用」与「id 撞车」混为一谈，把一次合法的管理员读取
-  // 误判成 503 RECONCILIATION_READ_REFUSED。
-  //
-  // 实证（2026-10-25 W6 重建后冒烟）：W4 那轮写过 reconciliation-read-req-9 / -req-d；
-  // 重建后计数器重新走到 req-9 / req-d 时，这两次读取 503，其余 200。
-  //
-  // 修法：每次读取用随机 UUID 派生唯一 id；`request.id` 降级为**可追溯信息**
-  // （trace_id 与 object_hash 都保留它），不再承担唯一性职责。
+  // （原注释保留：request.id 是每进程计数器，重启后会撞唯一约束。）
   const readToken = randomUUID();
   const requestRef = String(request.id ?? "");
 
@@ -273,6 +338,13 @@ async function requireAdminAuditRead(
   });
   if (!meta.ok) {
     reply.code(503);
+    await reply.send({
+      ok: false,
+      error: {
+        code: "RECONCILIATION_READ_REFUSED",
+        message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
+      }
+    });
     return { ok: false };
   }
   return { ok: true, actor };
@@ -319,30 +391,110 @@ function emptyAuditCoverage(): AuditCoverage {
 export type ReconciliationContextBundle = {
   context: ReconciliationContext;
   coverage: { covered: boolean; reason: string; cursor: number; lag: number };
+  /** 整列不可用（不是单行缺值）：诊断模式也要在解释里显式列出。 */
+  ledgerSeqUnavailable: boolean;
+  dbGeneration: string;
+  windowHours: number;
+  rules: CursorRuleVersions;
+  actorBinding: string | null;
+  cursor: {
+    /** 仅当本请求携带并通过验签的游标时非空。 */
+    payload: CursorPayload | null;
+    position: string | null;
+  };
 };
 
 /**
- * 构造统一对账上下文（E2 + E3）。
+ * 构造统一对账上下文（E2 + E3 + REQ-0289 R1）。
  *
- * 顺序：捕获账本上界 S → 等待投影追平 S → 冻结快照 → 冻结上下文。
- * 投影未追平时：**正式模式抛错**（由调用方转 409），诊断模式显式标注。
+ * 首屏：捕获 S → 追平投影 → 捕获稳定行上界 B/库代次 → 冻结快照与上下文。
+ * 续页：只恢复原游标绑定的 S/B/时间窗/快照/摘要，不新捕获水位或时间；
+ * 任何错配/换代/进程重启一律 400 RECONCILIATION_CURSOR_INVALID。
  */
 export async function openReconciliationContext(input: {
   filter: ReconciliationFilterInput;
   metricUnit: MetricUnit;
   mode: ReconciliationMode;
   instanceId?: string;
+  entry?: CursorEndpoint;
+  actor?: ReconciliationActorBinding;
+  cursor?: unknown;
+  /** R2：可选把投影追平包进许可/预算控制；缺省直接调用 waitUntilProjectionCovers。 */
+  catchUp?: (args: {
+    store: import("../security/store.js").SecurityStore;
+    target: import("better-sqlite3").Database;
+    watermarkSeq: number;
+    deadlineMs: number;
+    signal?: AbortSignal;
+  }) => Promise<import("./reconciliation-context.js").ProjectionCoverageResult>;
 }): Promise<ReconciliationContextBundle> {
-  const windowHours = resolveReconciliationWindowHours(input.filter);
-  if (!windowHours.ok) {
-    const error = new Error("window_hours_invalid") as Error & { code?: string };
-    error.code = windowHours.code;
+  const entry = input.entry ?? "usage";
+  const windowHoursResult = resolveReconciliationWindowHours(input.filter);
+  if (!windowHoursResult.ok) {
+    const error = new Error(windowHoursResult.code) as Error & { code?: string };
+    error.code = windowHoursResult.code;
     throw error;
   }
+  const windowHours = windowHoursResult.windowHours;
   const filter = normalizeReconciliationFilter(input.filter);
-  const timeRange = buildReconciliationTimeRange(filter, Date.now(), windowHours.windowHours);
+  const instanceId = input.instanceId ?? resolveInstanceId();
+  const rules: CursorRuleVersions = {
+    classificationVersion: RECONCILIATION_CLASSIFICATION_VERSION,
+    derivationVersion: RECONCILIATION_DERIVATION_VERSION,
+    attributionRuleVersion: RECONCILIATION_ATTRIBUTION_RULE_VERSION,
+    budgetRuleVersion: RECONCILIATION_BUDGET_RULE_VERSION,
+    proofVersion: AS_OF_PROOF_VERSION
+  };
+  const actorBinding = input.actor ? actorBindingDigest(input.actor) : null;
 
-  const security = await getSecurityStore();
+  let payload: CursorPayload | null = null;
+  if (input.cursor !== undefined && input.cursor !== null) {
+    if (!input.actor || actorBinding === null) throw new InvalidReconciliationCursor();
+    payload = unsealCursor(input.cursor);
+    if (entry === "closure_v1") {
+      // closure_v1 首屏可由 usage 的 closureCursor 启动；后续页只续本端。
+      assertCursorBinding(
+        payload,
+        {
+          target: "closure_v1",
+          mode: input.mode,
+          actor: actorBinding,
+          instanceId,
+          filter,
+          metricUnit: input.metricUnit,
+          windowHours
+        },
+        {
+          allowedPurpose: payload.purpose,
+          expectedIssuedBy: payload.purpose === "closure_start" ? "usage" : "closure_v1",
+          windowHours
+        }
+      );
+    } else {
+      if (payload.purpose !== "page") throw new InvalidReconciliationCursor();
+      assertCursorBinding(
+        payload,
+        {
+          target: entry,
+          mode: input.mode,
+          actor: actorBinding,
+          instanceId,
+          filter,
+          metricUnit: input.metricUnit,
+          windowHours
+        },
+        { allowedPurpose: "page", expectedIssuedBy: entry, windowHours }
+      );
+    }
+    assertCursorRules(payload, rules);
+  }
+
+  // 续页沿用原时间窗；首屏才以当前时间为右端。
+  const timeRange = payload
+    ? { ...payload.timeRange }
+    : buildReconciliationTimeRange(filter, Date.now(), windowHours);
+
+  const security = await getReconciliationSecurityStore();
   if (!security.ok) {
     const error = new Error("security_store_unavailable") as Error & { code?: string };
     error.code = "RECONCILIATION_SECURITY_STORE_UNAVAILABLE";
@@ -354,14 +506,25 @@ export async function openReconciliationContext(input: {
     error.code = "RECONCILIATION_SECURITY_STORE_UNAVAILABLE";
     throw error;
   }
+  if (payload && watermark.watermarkSeq < payload.watermarkSeq) {
+    // 账本上界回退（恢复/重置）无法还原原上下文。
+    throw new InvalidReconciliationCursor();
+  }
+  const watermarkSeq = payload ? payload.watermarkSeq : watermark.watermarkSeq;
 
   const database = await getAuditDb();
-  const coverage = await waitUntilProjectionCovers({
+  const dbGeneration = await dbGenerationOf(database);
+  if (payload && payload.dbGeneration !== dbGeneration) throw new InvalidReconciliationCursor();
+
+  const coverageArgs = {
     store: security.value,
     target: database,
-    watermarkSeq: watermark.watermarkSeq,
+    watermarkSeq,
     deadlineMs: RECONCILIATION_PROJECTION_DEADLINE_MS
-  });
+  };
+  const coverage = input.catchUp
+    ? await input.catchUp(coverageArgs)
+    : await waitUntilProjectionCovers(coverageArgs);
 
   const reasons: string[] = [];
   if (!coverage.covered) reasons.push(`projection_not_covered:${coverage.reason}`);
@@ -369,7 +532,7 @@ export async function openReconciliationContext(input: {
     const error = new Error("projection_not_covered") as ReconciliationErrorWithCompleteness;
     error.code = "RECONCILIATION_PROJECTION_NOT_COVERED";
     throw attachCompleteness(error, {
-      watermarkSeq: watermark.watermarkSeq,
+      watermarkSeq,
       metricUnit: input.metricUnit,
       timeRange,
       filter,
@@ -377,26 +540,28 @@ export async function openReconciliationContext(input: {
     });
   }
 
+  // R1.1 ①：稳定行上界 B 必须能证明单调（AUTOINCREMENT + sqlite_sequence）。
+  const currentBound = captureAccessLogRowBound(database);
+  if (!currentBound.ok) {
+    // 续页遇到序号重置/回灌/单调性不再可证：旧链禁止继续（400），不发新链（500）。
+    if (payload) throw new InvalidReconciliationCursor();
+    const error = new Error(currentBound.reason) as Error & { code?: string };
+    error.code = "RECONCILIATION_READ_FAILED";
+    throw error;
+  }
+  if (payload && currentBound.rowBound < payload.rowBoundAccessLogId) {
+    // 序号被重置/回灌：无法继续原链。
+    throw new InvalidReconciliationCursor();
+  }
+  const rowBound = payload ? payload.rowBoundAccessLogId : currentBound.rowBound;
+
   const snapshot = withFrozenAuditSnapshot(database, () => {
     const info = probeColumns(database, "access_log");
-    if (!info.has("id")) return { rowBound: 0, matchedRowCount: 0, hasLedgerSeq: false };
-    const row = database.prepare("SELECT IFNULL(MAX(id), 0) AS m FROM access_log").get() as {
-      m: number;
-    };
-    const rowBound = Number(row.m ?? 0);
+    if (!info.has("id")) return { rowBound, matchedRowCount: 0, hasLedgerSeq: false };
     const hasLedgerSeq = info.has("ledger_seq");
-    // D-20: MAX(id) is only a snapshot identifier. Row membership is bounded
-    // by the canonical ledger sequence S, never by the projection's own id.
-    const countRow = hasLedgerSeq
-      ? database.prepare("SELECT COUNT(*) AS c FROM access_log WHERE ledger_seq <= ?").get(
-          watermark.watermarkSeq
-        )
-      : database.prepare("SELECT COUNT(*) AS c FROM access_log WHERE id <= ?").get(rowBound);
-    return {
-      rowBound,
-      matchedRowCount: Number((countRow as { c: number }).c ?? 0),
-      hasLedgerSeq
-    };
+    // R2：许可外不预跑 COUNT/大查询。快照标识由实例、筛选、S 与冻结行上界 B
+    // 决定，不依赖全表计数（集合成员变化由续页稳定摘要判定）。
+    return { rowBound, matchedRowCount: 0, hasLedgerSeq };
   });
 
   if (!snapshot.hasLedgerSeq) reasons.push("ledger_seq_column_unavailable");
@@ -404,7 +569,7 @@ export async function openReconciliationContext(input: {
     const error = new Error("ledger_seq_column_unavailable") as ReconciliationErrorWithCompleteness;
     error.code = "RECONCILIATION_LEDGER_SEQ_UNAVAILABLE";
     throw attachCompleteness(error, {
-      watermarkSeq: watermark.watermarkSeq,
+      watermarkSeq,
       metricUnit: input.metricUnit,
       timeRange,
       filter,
@@ -422,17 +587,19 @@ export async function openReconciliationContext(input: {
         ? "ledger_seq_column_unavailable"
         : `projection_not_covered:${coverage.reason}`
   };
+  const computedSnapshotId = computeReconciliationSnapshotId({
+    watermarkSeq,
+    filter,
+    rowBoundAccessLogId: snapshot.rowBound,
+    matchedRowCount: snapshot.matchedRowCount
+  });
   const contextInput = {
-    instanceId: input.instanceId ?? resolveInstanceId(),
+    instanceId,
     filter,
     timeRange,
-    watermarkSeq: watermark.watermarkSeq,
-    snapshotId: computeReconciliationSnapshotId({
-      watermarkSeq: watermark.watermarkSeq,
-      filter,
-      rowBoundAccessLogId: snapshot.rowBound,
-      matchedRowCount: snapshot.matchedRowCount
-    }),
+    watermarkSeq,
+    // 续页保留首屏快照标识；成员变化由稳定摘要判定。
+    snapshotId: payload ? payload.snapshotId : computedSnapshotId,
     rowBoundAccessLogId: snapshot.rowBound,
     metricUnit: input.metricUnit,
     completeness
@@ -456,280 +623,87 @@ export async function openReconciliationContext(input: {
       reason: coverage.reason,
       cursor: coverage.cursor,
       lag: coverage.lag
+    },
+    ledgerSeqUnavailable: !snapshot.hasLedgerSeq,
+    dbGeneration,
+    windowHours,
+    rules,
+    actorBinding,
+    cursor: {
+      payload,
+      position: payload?.position ?? null
     }
   };
+}
+
+/** 续页重建后摘要不一致：无法归因时保守记基础事实缺失（R1.1 ⑤）。 */
+function scopeDigestMismatchProof(proof: AsOfSProof): AsOfSProof {
+  const missingSets: Record<string, string[]> = {};
+  for (const key of Object.keys(proof.missingSets)) {
+    missingSets[key] = [...(proof.missingSets[key] ?? [])];
+  }
+  missingSets.baseFacts = [...(missingSets.baseFacts ?? []), "scope_digest_changed"];
+  for (const key of Object.keys(missingSets)) {
+    if (key !== "baseFacts") missingSets[key] = missingSets[key] ?? [];
+  }
+  const dimensions = proof.dimensions.map((dimension) => {
+    if (dimension.id !== "baseFacts") return dimension;
+    return {
+      ...dimension,
+      ok: false,
+      reason: dimension.reason ?? "scope_digest_changed",
+      missingCount: dimension.missingCount + 1
+    };
+  });
+  return {
+    ...proof,
+    ok: false,
+    dimensions,
+    missingSets,
+    missingTotal: proof.missingTotal + 1
+  };
+}
+
+function sealForBundle(
+  bundle: ReconciliationContextBundle,
+  input: {
+    issuedBy: CursorEndpoint;
+    target: CursorEndpoint;
+    purpose: "page" | "closure_start";
+    mode: ReconciliationMode;
+    position: string | null;
+    scopeDigest: string;
+  }
+): string {
+  if (!bundle.actorBinding) throw new InvalidReconciliationCursor();
+  return sealCursor({
+    instanceId: bundle.context.instanceId,
+    issuedBy: input.issuedBy,
+    target: input.target,
+    purpose: input.purpose,
+    mode: input.mode,
+    actor: bundle.actorBinding,
+    filter: bundle.context.filter,
+    timeRange: bundle.context.timeRange,
+    metricUnit: bundle.context.metricUnit,
+    windowHours: bundle.windowHours,
+    watermarkSeq: bundle.context.watermarkSeq,
+    rowBoundAccessLogId: bundle.context.rowBoundAccessLogId,
+    dbGeneration: bundle.dbGeneration,
+    snapshotId: bundle.context.snapshotId,
+    rules: bundle.rules,
+    scopeDigest: input.scopeDigest,
+    position: input.position,
+    issuedAt: Date.now()
+  });
 }
 
 function resolveInstanceId(): string {
   return process.env.LUCY_AGENT_AUDIT_INSTANCE_ID ?? "lucy-default";
 }
 
-type UsageRow = {
-  unitId: string;
-  ts: string;
-  tool: string;
-  turnId: string | null;
-  tokenIdentity: string | null;
-  tokenIdentityKind: "hash_prefix" | "credential_principal_id" | null;
-  protocol: boolean;
-};
-
 /**
- * 读取窗口内的调用行并派生 Token 观察。
- *
- * 活跃 Token 只统计**至少一个独立工具调用**的身份；协议事件单独计数，不偷换分母。
- * `credential_principal_id` 缺列或全 NULL 时回落到 `token_hash_prefix`；
- * 前缀存在碰撞风险时以 `identityAmbiguity` 标注（不静默当成确定身份）。
- */
-async function collectUsageRows(
-  database: import("better-sqlite3").Database,
-  context: ReconciliationContext
-): Promise<{
-  rows: UsageRow[];
-  protocolEventCount: number;
-  scopeRows: AccessLogRow[];
-  unplaceableRowIds: number[];
-  asOfProof: AsOfSProof;
-}> {
-  const info = probeColumns(database, "access_log");
-  // 审计库尚无 access_log 表（新库 / 未初始化）：返回空集合而不是 500。
-  if (!info.has("id")) {
-    const prover = createAsOfSStreamProver({
-      db: database,
-      seqUpperBound: context.watermarkSeq,
-      unplaceableRowIds: []
-    });
-    return {
-      rows: [],
-      protocolEventCount: 0,
-      scopeRows: [],
-      unplaceableRowIds: [],
-      asOfProof: prover.finalize()
-    };
-  }
-  // 筛选条件与账本上界分开构造：同一筛选还要用来查「命中范围但位置不可判定」
-  // 的行（F-02），否则视图会静默丢掉它们并自称完整。
-  const filterConditions = ["ts >= @from", "ts < @to"];
-  const params: Record<string, unknown> = {
-    from: context.timeRange.from,
-    to: context.timeRange.to
-  };
-  if (context.filter.user) {
-    filterConditions.push("user_id = @user");
-    params.user = context.filter.user;
-  }
-  if (context.filter.tool) {
-    filterConditions.push("tool = @tool");
-    params.tool = context.filter.tool;
-  }
-  if (context.filter.outcome) {
-    filterConditions.push("outcome = @outcome");
-    params.outcome = context.filter.outcome;
-  }
-  if (context.filter.tokenHashPrefix && info.has("token_hash_prefix")) {
-    filterConditions.push("token_hash_prefix = @tokenHashPrefix");
-    params.tokenHashPrefix = context.filter.tokenHashPrefix;
-  }
-  if (context.filter.sessionId && info.has("lucy_session_id")) {
-    filterConditions.push("lucy_session_id = @sessionId");
-    params.sessionId = context.filter.sessionId;
-  }
-  if (context.filter.platform && info.has("lucy_platform")) {
-    filterConditions.push("lucy_platform = @platform");
-    params.platform = context.filter.platform;
-  }
-  const conditions = [...filterConditions];
-  appendAsOfBound(conditions, params, info, context);
-  // REQ-0314 T9: keyset-batched unplaceable-row collection.
-  const unplaceableRowIds = await collectUnplaceableRowIdsBatched(database, {
-    where: filterConditions.join(" AND "),
-    params,
-    columns: info
-  });
-
-  // REQ-0289 closure pack needs the verifiable identity / primary-status
-  // columns from the same frozen scope rows; missing columns stay NULL.
-  const projection = [
-    "id",
-    "ts",
-    "tool",
-    "lucy_turn_id",
-    "token_hash_prefix",
-    "credential_principal_id",
-    "ledger_seq",
-    "user_id",
-    "request_id",
-    "outcome",
-    "decision_reason",
-    "error_detail",
-    "duration_ms",
-    "response_row_count",
-    "lucy_session_id",
-    "lucy_platform",
-    "client",
-    "token_label",
-    "attempt_id",
-    "parent_attempt_id",
-    "association_status",
-    "effective_turn_id",
-    "original_turn_id",
-    "event_type",
-    "turn_wall_clock_ms",
-    "primary_status",
-    "authorization_status",
-    "execution_status",
-    "delivery_status",
-    "actor_id",
-    "actor_kind",
-    "matched_role_id",
-    "reported_role",
-    "reported_client",
-    "inferred_client",
-    "tables"
-  ]
-    .map((column) => (info.has(column) ? column : `NULL AS ${column}`))
-    .join(", ");
-
-  // REQ-0314 T9: stream keyset batches, project attribution per batch, and
-  // accumulate the as-of S proof without one full-window `.all()` call.
-  const prover = createAsOfSStreamProver({
-    db: database,
-    seqUpperBound: context.watermarkSeq,
-    unplaceableRowIds
-  });
-  const usageRows: UsageRow[] = [];
-  const scopeRows: AccessLogRow[] = [];
-  // `conditions` embeds `+ledger_seq <= @watermarkSeq` (applyAsOf: false). When
-  // no row is positioned yet, that predicate rejects the whole window; skip the
-  // synchronous window-wide scan and let the proof report unplaceable rows only.
-  const scopeCanMatch = !info.has("ledger_seq") || hasPositionedAccessLogRows(database);
-  const scopeBatches = scopeCanMatch
-    ? iterateAccessLogRowsBatched(database, {
-        where: conditions.join(" AND "),
-        params,
-        applyAsOf: false,
-        projectionSql: projection
-      })
-    : null;
-  for await (const batch of scopeBatches ?? []) {
-    // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
-    const projected = projectAttributionAsOfS(database, batch, context.watermarkSeq);
-    prover.addBatch({
-      rows: projected.rows.map((row) => ({
-        id: Number(row.id),
-        ledgerSeq:
-          row.ledger_seq === null || row.ledger_seq === undefined ? null : Number(row.ledger_seq),
-        turnId: row.lucy_turn_id ?? null
-      })),
-      replayedMutationIds: projected.replayedMutationIds,
-      excludedSourceIds: projected.excludedSourceIds
-    });
-    for (const row of projected.rows) {
-      scopeRows.push(row);
-      const tool = String(row.tool ?? "");
-      const principal = row.credential_principal_id ?? null;
-      const prefix = row.token_hash_prefix ?? null;
-      usageRows.push({
-        unitId: String(row.id),
-        ts: String(row.ts ?? ""),
-        tool,
-        turnId: row.lucy_turn_id ? String(row.lucy_turn_id) : null,
-        tokenIdentity: principal ?? prefix,
-        tokenIdentityKind: principal ? "credential_principal_id" : prefix ? "hash_prefix" : null,
-        protocol: isProtocolTool(tool)
-      });
-    }
-    await yieldToEventLoop();
-  }
-
-  return {
-    rows: usageRows,
-    protocolEventCount: usageRows.filter((row) => row.protocol).length,
-    // F-02：同一批已回放的范围行，供 as-of S 证明使用。
-    scopeRows,
-    // F-02：命中筛选但位置不可判定的行（视图范围不可证明完整）。
-    unplaceableRowIds,
-    asOfProof: prover.finalize()
-  };
-}
-
-async function buildTokenReconciliationInput(
-  usageRows: UsageRow[],
-  protocolEventCount: number
-): Promise<{
-  active: ActiveTokenObservation[];
-  unknownIdentity: UnknownIdentityObservation[];
-}> {
-  const activeMap = new Map<string, ActiveTokenObservation>();
-  const unknownRequests = new Set<string>();
-  let unknownCallCount = 0;
-  let unknownLastSeen: string | null = null;
-
-  for (let start = 0; start < usageRows.length; start += RECONCILIATION_BATCH_SIZE) {
-    const slice = usageRows.slice(start, start + RECONCILIATION_BATCH_SIZE);
-    for (const row of slice) {
-      if (row.protocol) continue; // 协议行不进入业务工具调用分母
-      if (!row.tokenIdentity) {
-        unknownCallCount += 1;
-        unknownRequests.add(row.unitId);
-        if (!unknownLastSeen || row.ts > unknownLastSeen) unknownLastSeen = row.ts;
-        continue;
-      }
-      const key = `${row.tokenIdentityKind ?? "hash_prefix"}:${row.tokenIdentity}`;
-      const existing = activeMap.get(key);
-      if (existing) {
-        existing.toolCallCount += 1;
-        if (!existing.firstSeenAt || row.ts < existing.firstSeenAt) existing.firstSeenAt = row.ts;
-        if (!existing.lastSeenAt || row.ts > existing.lastSeenAt) existing.lastSeenAt = row.ts;
-        continue;
-      }
-      activeMap.set(key, {
-        identity: row.tokenIdentity,
-        identityKind: row.tokenIdentityKind ?? "hash_prefix",
-        toolCallCount: 1,
-        firstSeenAt: row.ts,
-        lastSeenAt: row.ts
-      });
-    }
-    await yieldToEventLoop();
-  }
-
-  const active: ActiveTokenObservation[] = [...activeMap.values()].map((observation) => ({
-    identity: observation.identity,
-    identityKind: observation.identityKind,
-    toolCallCount: observation.toolCallCount,
-    firstSeenAt: observation.firstSeenAt,
-    lastSeenAt: observation.lastSeenAt
-  }));
-
-  const unknownIdentity: UnknownIdentityObservation[] =
-    unknownCallCount > 0
-      ? [
-          {
-            reason: "missing_persistent_identity",
-            callCount: unknownCallCount,
-            distinctRequestIds: unknownRequests.size,
-            lastSeenAt: unknownLastSeen
-          }
-        ]
-      : [];
-
-  return { active, unknownIdentity };
-}
-
-/**
- * 把配置里的 Token 哈希规范成与运行时**完全一致**的形态。
- *
- * 运行时的 `identity.ts` 用 `"sha256:" + sha256(明文)`，写入审计的
- * `token_hash_prefix` 是该哈希的前 19 字符（`sha256:` + 13 位 hex）。
- * 配置里的 `token.hash` 可能是：
- *   - `"sha256:<hex>"`（标准）
- *   - 裸 `<hex>`（无 scheme）
- *   - `{ sha256: "<hex>" }`（对象形态）
- * 三种都要归一到同一个身份，否则对账会把配置 Token 误判为「未活跃」。
- *
- * 口径与 `server/proxy/identity.ts` 的 `configuredTokenHashes()` 保持一致
- * （只做身份归一，不做明文比较）。
+ * 把配置里的 Token 哈希规范成与运行时**完全一致**的形态（身份归一，不做明文比较）。
  */
 export function canonicalConfiguredHash(raw: unknown): string | null {
   if (typeof raw === "string") {
@@ -826,79 +800,52 @@ type ClosureExportRequest = FastifyRequest<{
  * current paged detail from the same frozen as-of-S scope rows as usage/export;
  * pagination only limits the detail page, while summaries always cover the
  * full matched set and disclose page progress through completenessExplanation.
+ *
+ * v0.6 R1: 续页恢复游标绑定的 S/B/时间窗/快照，重建原集合并核对稳定摘要；
+ * 摘要变化不拼接（正式 409 / 诊断披露缺口并不续发）。
  */
-async function buildClosureExportData(input: {
+function buildClosureExportData(input: {
   request: ClosureExportRequest;
   mode: ReconciliationMode;
   bundle: ReconciliationContextBundle;
-  database: import("better-sqlite3").Database;
-}): Promise<{ ok: true; data: Record<string, unknown> }> {
-  const { request, mode, bundle, database } = input;
+  result: Extract<ReconciliationWorkerJobResult, { kind: "closure_v1" }>;
+}): { ok: true; data: Record<string, unknown> } {
+  const { request, mode, bundle, result } = input;
   const limit = boundedLimit(request.query.limit);
-  const cursor = request.query.cursor ?? null;
-  const built = await withFrozenAuditSnapshotAsync(database, async () => {
-    const usage = await collectUsageRows(database, bundle.context);
-    const page = paginateByKey({
-      items: usage.scopeRows,
-      keyOf: (row) => `${row.ts}::${row.id}`,
-      cursor,
-      limit
-    });
-    const sourcesAll = groupSourceRowsByCall(
-      await readSourceRowsForCallsYielding(
-        database,
-        usage.scopeRows.map((row) => row.id),
-        bundle.context.watermarkSeq
-      )
-    );
-    const sourcesPage = groupSourceRowsByCall(
-      await readSourceRowsForCallsYielding(
-        database,
-        page.items.map((row) => row.id),
-        bundle.context.watermarkSeq
-      )
-    );
-    const asOfProof = usage.asOfProof;
-    const differences =
-      usage.unplaceableRowIds.length > 0
-        ? [
-            {
-              id: "unpositioned_row",
-              detail: "命中筛选但缺少账本序号，无法按 S 定位",
-              affectedCallIds: usage.unplaceableRowIds.map(String)
-            }
-          ]
-        : [];
-    const summary = buildClosureSummary({
-      context: bundle.context,
-      rows: usage.scopeRows,
-      sourcesByCall: sourcesAll,
-      differences
-    });
-    const detail = buildClosureDetail({
-      context: bundle.context,
-      rows: page.items,
-      sourcesByCall: sourcesPage
-    });
-    return { page, asOfProof, summary, detail };
-  });
+  const rawCursor = request.query.cursor ?? null;
+  if (result.cursorInvalid) throw new InvalidReconciliationCursor();
 
-  if (!built.asOfProof.ok && mode === "complete") {
-    throw asOfSUnprovableError(bundle.context, bundle.coverage, built.asOfProof);
+  const effectiveProof = result.digestMatches
+    ? result.asOfProof
+    : scopeDigestMismatchProof(result.asOfProof);
+  if (!effectiveProof.ok && mode === "complete") {
+    throw asOfSUnprovableError(bundle.context, bundle.coverage, effectiveProof);
   }
+  const nextCursor =
+    result.digestMatches && result.slice.nextPosition
+      ? sealForBundle(bundle, {
+          issuedBy: "closure_v1",
+          target: "closure_v1",
+          purpose: "page",
+          mode,
+          position: result.slice.nextPosition,
+          scopeDigest: result.scopeDigest
+        })
+      : null;
   const pageInfo: ClosurePageInfo = {
     limit,
-    cursor,
-    nextCursor: built.page.nextCursor,
-    returned: built.page.returned,
-    totalMatched: built.page.totalMatched,
-    complete: built.page.complete
+    cursor: rawCursor,
+    nextCursor,
+    returned: result.slice.returned,
+    totalMatched: result.slice.totalMatched,
+    complete: result.digestMatches ? result.slice.complete : false
   };
   const completenessExplanation = buildCompletenessExplanation({
     mode,
     context: bundle.context,
     projectionCoverage: bundle.coverage,
-    asOfProof: built.asOfProof,
+    ledgerSeqUnavailable: bundle.ledgerSeqUnavailable,
+    asOfProof: effectiveProof,
     page: {
       returned: pageInfo.returned,
       totalMatched: pageInfo.totalMatched,
@@ -907,11 +854,7 @@ async function buildClosureExportData(input: {
     }
   });
   logReconciliationCompleteness(request, "export_closure_v1", completenessExplanation);
-  const files = buildClosureCsvFiles({
-    context: bundle.context,
-    summary: built.summary,
-    detail: built.detail
-  });
+  const files = result.files;
   const manifest = buildClosureManifest({
     context: bundle.context,
     files,
@@ -928,8 +871,8 @@ async function buildClosureExportData(input: {
     CLOSURE_DIMENSIONS.map((dimension) => [
       dimension,
       {
-        summary: built.summary.filter((row) => row.dimension === dimension),
-        detail: built.detail.filter((row) => row.dimension === dimension)
+        summary: result.summary.filter((row) => row.dimension === dimension),
+        detail: result.detail.filter((row) => row.dimension === dimension)
       }
     ])
   );
@@ -938,8 +881,8 @@ async function buildClosureExportData(input: {
     data: {
       reconciliationContext: bundle.context,
       projectionCoverage: bundle.coverage,
-      asOfProof: built.asOfProof,
-      diagnosticIncomplete: built.asOfProof.ok ? null : buildDiagnosticIncomplete(built.asOfProof),
+      asOfProof: effectiveProof,
+      diagnosticIncomplete: effectiveProof.ok ? null : buildDiagnosticIncomplete(effectiveProof),
       completenessExplanation,
       page: pageInfo,
       closure: {
@@ -959,53 +902,244 @@ async function buildClosureExportData(input: {
   };
 }
 
+function actorPermitIdentity(actor: {
+  accountUid: string | null;
+  actorId: string;
+  authMode: string;
+}): string {
+  return actor.accountUid
+    ? `account:${actor.accountUid}`
+    : `actor:${actor.authMode}:${actor.actorId}`;
+}
+
+function makeRequestAbortSignal(reply: FastifyReply): {
+  signal: AbortSignal;
+  dispose: () => void;
+} {
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!reply.raw.writableFinished) controller.abort();
+  };
+  if (reply.raw.destroyed || (reply.raw.closed && !reply.raw.writableFinished)) {
+    controller.abort();
+  } else {
+    reply.raw.on("close", onClose);
+  }
+  return {
+    signal: controller.signal,
+    dispose: () => reply.raw.off("close", onClose)
+  };
+}
+
+/**
+ * R2/F13 — 在单次 `audit_export` 许可内打开上下文并追平投影。
+ *
+ * 使用同一单调硬截止与取消信号，受控追平由主进程原写路径分批完成。
+ */
+function projectionCatchUpFor(
+  control: ReconciliationPagePrepareControl
+): NonNullable<Parameters<typeof openReconciliationContext>[0]["catchUp"]> {
+  return async (args) => {
+    const coverage = await waitUntilProjectionCovers({
+      ...args,
+      deadlineMs: Math.min(args.deadlineMs, control.remainingWorkMs()),
+      signal: control.signal
+    });
+    if (control.signal.aborted) {
+      throw new ReconciliationControlError(499, "HEAVY_WORK_ABORTED", "请求已取消，请重试。");
+    }
+    if (control.remainingMs() <= 0) {
+      throw new ReconciliationExecutionTimeoutError();
+    }
+    return coverage;
+  };
+}
+
+function turnNotFoundError(): Error & { code: string } {
+  return Object.assign(new Error("turn not found"), { code: "TURN_NOT_FOUND" });
+}
+
+function sendReconciliationFailure(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  error: unknown,
+  mode: ReconciliationMode,
+  verb: "读取" | "导出",
+  fallbackCode: "RECONCILIATION_READ_FAILED" | "RECONCILIATION_EXPORT_FAILED"
+): unknown {
+  if (error instanceof ReconciliationControlError) {
+    if (error.statusCode === 499) {
+      // 禁止对外输出 HTTP 499 JSON。客户端断连直接结束不写响应体；
+      // 内部取消按首次终因锁定的对外终态输出（客户端层已映射为对应状态码）。
+      if (
+        reply.raw.destroyed ||
+        reply.raw.closed ||
+        reply.raw.writableEnded ||
+        reply.sent
+      ) {
+        return undefined;
+      }
+      const locked = error.lockedTerminal;
+      if (!locked) return undefined;
+      reply.code(locked.statusCode);
+      if (locked.retryAfterSeconds) reply.header("Retry-After", String(locked.retryAfterSeconds));
+      return {
+        ok: false,
+        error: {
+          code: locked.code,
+          message: locked.message,
+          ...(locked.detail ? { detail: locked.detail } : {})
+        }
+      };
+    }
+    reply.code(error.statusCode);
+    if (error.retryAfterSeconds) reply.header("Retry-After", String(error.retryAfterSeconds));
+    return {
+      ok: false,
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.detail ? { detail: error.detail } : {})
+      }
+    };
+  }
+  if (
+    error instanceof ReconciliationExecutionTimeoutError ||
+    error instanceof ReconciliationResourceLimitError ||
+    error instanceof ReconciliationWorkerReadError
+  ) {
+    reply.code(error.statusCode);
+    return { ok: false, error: { code: error.code, message: error.message } };
+  }
+  const code = (error as { code?: string } | null)?.code;
+  if (error instanceof InvalidReconciliationCursor || code === "RECONCILIATION_CURSOR_INVALID") {
+    reply.code(400);
+    return {
+      ok: false,
+      error: {
+        code: "RECONCILIATION_CURSOR_INVALID",
+        message: "对账游标无效、已失效或与请求不匹配，请从第一页重新读取"
+      }
+    };
+  }
+  const completenessDetail = reconciliationErrorDetail(error, mode);
+  if (completenessDetail) {
+    logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
+  }
+  if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
+    reply.code(409);
+    return {
+      ok: false,
+      error: {
+        code,
+        message: `投影未追平账本上界 S，正式对账${verb}失败（不静默换用较新数据）`,
+        ...(completenessDetail ? { detail: completenessDetail } : {})
+      }
+    };
+  }
+  if (code === "RECONCILIATION_LEDGER_SEQ_UNAVAILABLE") {
+    reply.code(409);
+    return {
+      ok: false,
+      error: {
+        code,
+        message: "审计行缺少账本序号，无法证明对账范围完整",
+        ...(completenessDetail ? { detail: completenessDetail } : {})
+      }
+    };
+  }
+  if (code === "RECONCILIATION_AS_OF_S_UNPROVABLE") {
+    reply.code(409);
+    return {
+      ok: false,
+      error: {
+        code,
+        message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
+        ...(completenessDetail ? { detail: completenessDetail } : {})
+      }
+    };
+  }
+  if (code === "RECONCILIATION_WINDOW_HOURS_INVALID") {
+    reply.code(400);
+    return {
+      ok: false,
+      error: { code, message: "时间窗口只接受 24、168 或 720 小时" }
+    };
+  }
+  if (code === "TURN_NOT_FOUND") {
+    reply.code(404);
+    return { ok: false, error: { code: "TURN_NOT_FOUND" } };
+  }
+  if (code === "RECONCILIATION_SECURITY_STORE_UNAVAILABLE") {
+    reply.code(503);
+    return { ok: false, error: { code, message: "安全账本不可用，无法确定账本上界" } };
+  }
+  reply.code(500);
+  return { ok: false, error: { code: fallbackCode } };
+}
+
 export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
   // ── ① 问询详情 ────────────────────────────────────────────────────────────
   app.get<{
     Params: { turnId: string };
-    Querystring: { mode?: string };
+    Querystring: { mode?: string; cursor?: string };
   }>("/api/admin/audit/reconciliation/inquiries/:turnId", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
-    if (!guard.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "RECONCILIATION_READ_REFUSED",
-          message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-        }
-      };
-    }
-
-    const requestedTurnId = request.params.turnId?.trim();
-    if (!requestedTurnId) {
-      reply.code(400);
-      return { ok: false, error: { code: "TURN_ID_REQUIRED" } };
-    }
+    if (!guard.ok) return;
 
     const mode = readMode(request.query.mode);
     try {
-      const database = await getAuditDb();
-      let turnId = requestedTurnId;
-      if (/^\d+$/.test(requestedTurnId)) {
-        const resolved = resolveTurnCorrelationKey(database, requestedTurnId);
-        if (!resolved) {
-          reply.code(404);
-          return { ok: false, error: { code: "TURN_NOT_FOUND" } };
-        }
-        turnId = resolved;
+      const requestedTurnId = request.params.turnId?.trim();
+      if (!requestedTurnId) {
+        reply.code(400);
+        return { ok: false, error: { code: "TURN_ID_REQUIRED" } };
       }
-      const bundle = await openReconciliationContext({
-        filter: { turnId },
-        metricUnit: "tool_call",
-        mode
-      });
-      const detail = withFrozenAuditSnapshot(database, () =>
-        buildInquiryReconciliation({ db: database, context: bundle.context, turnId })
-      );
+      if ((request.query as { cursor?: unknown }).cursor !== undefined) {
+        // 问询详情没有分页游标合同；混传游标按 R1.4 拒绝。
+        throw new InvalidReconciliationCursor();
+      }
+      let bundle: ReconciliationContextBundle | undefined;
+      const abort = makeRequestAbortSignal(reply);
+      let result: ReconciliationWorkerJobResult;
+      try {
+        result = await runReconciliationPageJob({
+          identity: actorPermitIdentity(guard.actor),
+          signal: abort.signal,
+          revalidate: () => revalidateAuditReadAuthority(request),
+          prepare: async (control) => {
+            const database = await getAuditDb();
+            let turnId = requestedTurnId;
+            // 数值问询序号解析移入许可内，避免许可外异步/写库操作。
+            if (/^\d+$/.test(requestedTurnId)) {
+              const resolved = resolveTurnCorrelationKey(database, requestedTurnId);
+              if (!resolved) throw turnNotFoundError();
+              turnId = resolved;
+            }
+            bundle = await openReconciliationContext({
+              filter: { turnId },
+              metricUnit: "tool_call",
+              mode,
+              entry: "inquiries",
+              actor: guard.actor,
+              catchUp: projectionCatchUpFor(control)
+            });
+            return {
+              job: { kind: "inquiries", context: bundle.context, turnId },
+              database,
+              expectedDbGeneration: bundle.dbGeneration
+            };
+          }
+        });
+      } finally {
+        abort.dispose();
+      }
+      if (result.kind !== "inquiries") {
+        throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
+      }
+      if (!bundle) throw new ReconciliationWorkerReadError("对账上下文缺失");
+      const detail = result.inquiry;
       // F-02：精确 as-of S 证明（范围 = 该问询读到的同一批行）。
-      const asOfProof = withFrozenAuditSnapshot(database, () =>
-        proveInquiryAsOfS(database, bundle.context, turnId)
-      );
+      const asOfProof = result.asOfProof;
       if (!asOfProof.ok && mode === "complete") {
         throw asOfSUnprovableError(bundle.context, bundle.coverage, asOfProof);
       }
@@ -1013,6 +1147,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         mode,
         context: bundle.context,
         projectionCoverage: bundle.coverage,
+        ledgerSeqUnavailable: bundle.ledgerSeqUnavailable,
         asOfProof
       });
       logReconciliationCompleteness(request, "inquiries", completenessExplanation);
@@ -1028,46 +1163,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         }
       };
     } catch (error) {
-      const code = (error as { code?: string }).code;
-      const completenessDetail = reconciliationErrorDetail(error, mode);
-      if (completenessDetail) {
-        logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
-      }
-      if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: {
-            code,
-            message: "投影未追平账本上界 S，正式对账读取失败（不静默换用较新数据）",
-            ...(completenessDetail ? { detail: completenessDetail } : {})
-          }
-        };
-      }
-      if (code === "RECONCILIATION_LEDGER_SEQ_UNAVAILABLE") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: { code, message: "审计行缺少账本序号，无法证明对账范围完整" }
-        };
-      }
-      if (code === "RECONCILIATION_AS_OF_S_UNPROVABLE") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: {
-            code,
-            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
-            ...(completenessDetail ? { detail: completenessDetail } : {})
-          }
-        };
-      }
-      if (code === "RECONCILIATION_SECURITY_STORE_UNAVAILABLE") {
-        reply.code(503);
-        return { ok: false, error: { code, message: "安全账本不可用，无法确定账本上界" } };
-      }
-      reply.code(500);
-      return { ok: false, error: { code: "RECONCILIATION_READ_FAILED" } };
+      return sendReconciliationFailure(request, reply, error, mode, "读取", "RECONCILIATION_READ_FAILED");
     }
   });
 
@@ -1076,73 +1172,96 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
     Querystring: ReconciliationFilterInput & { mode?: string; limit?: string; cursor?: string };
   }>("/api/admin/audit/reconciliation/usage", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
-    if (!guard.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "RECONCILIATION_READ_REFUSED",
-          message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-        }
-      };
-    }
+    if (!guard.ok) return;
 
     const mode = readMode(request.query.mode);
     try {
-      const bundle = await openReconciliationContext({
-        filter: request.query,
-        metricUnit: "tool_call",
-        mode
-      });
-      const database = await getAuditDb();
-      const configured = await readConfiguredTokenSnapshot();
-      const usage = await withFrozenAuditSnapshotAsync(database, async () => {
-        const rows = await collectUsageRows(database, bundle.context);
-        const tokenInput = await buildTokenReconciliationInput(rows.rows, rows.protocolEventCount);
-        const tokenReconciliation = reconcileTokens({
-          context: bundle.context,
-          configured,
-          active: tokenInput.active,
-          unknownIdentity: tokenInput.unknownIdentity,
-          protocolEventCount: rows.protocolEventCount
+      let bundle: ReconciliationContextBundle | undefined;
+      const abort = makeRequestAbortSignal(reply);
+      let result: ReconciliationWorkerJobResult;
+      try {
+        result = await runReconciliationPageJob({
+          identity: actorPermitIdentity(guard.actor),
+          signal: abort.signal,
+          revalidate: () => revalidateAuditReadAuthority(request),
+          prepare: async (control) => {
+            const database = await getAuditDb();
+            bundle = await openReconciliationContext({
+              filter: request.query,
+              metricUnit: "tool_call",
+              mode,
+              entry: "usage",
+              actor: guard.actor,
+              cursor: (request.query as { cursor?: unknown }).cursor,
+              catchUp: projectionCatchUpFor(control)
+            });
+            const configured = await readConfiguredTokenSnapshot();
+            return {
+              job: {
+                kind: "usage",
+                context: bundle.context,
+                configured,
+                limit: boundedLimit(request.query.limit),
+                position: bundle.cursor.position,
+                expectedScopeDigest: bundle.cursor.payload?.scopeDigest ?? null
+              },
+              database,
+              expectedDbGeneration: bundle.dbGeneration
+            };
+          }
         });
-        // 完整表排行（Spec §3.4／§4.2）：与问询详情共用同一份表身份推导。
-        // 读的是**同一批已筛选、已回放的范围行**，不另起一次查询，也不另造一套口径。
-        const sourcesByCall = groupSourceRowsByCall(
-          await readSourceRowsForCallsYielding(
-            database,
-            rows.scopeRows.map((row) => row.id),
-            bundle.context.watermarkSeq
-          )
-        );
-        const tables = await buildTableEvidenceSetYielding(rows.scopeRows, sourcesByCall);
-        // F-02：精确 as-of S 证明（范围 = 本次读到的同一批行）。
-        const asOfProof = rows.asOfProof;
-        return { tokenReconciliation, usageRows: rows.rows, tables, asOfProof };
-      });
-
-      // F-02：上游不能证明按 S 精确重建时，**正式完整读取失败关闭**；
-      // 诊断模式返回显式不完整与实际证据界 / 缺失集合。
-      if (!usage.asOfProof.ok && mode === "complete") {
-        throw asOfSUnprovableError(bundle.context, bundle.coverage, usage.asOfProof);
+      } finally {
+        abort.dispose();
       }
+      if (result.kind !== "usage") {
+        throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
+      }
+      if (!bundle) throw new ReconciliationWorkerReadError("对账上下文缺失");
+      if (result.cursorInvalid) throw new InvalidReconciliationCursor();
 
-      const page = paginateByKey({
-        items: usage.usageRows,
-        keyOf: (row) => `${row.ts}::${row.unitId}`,
-        cursor: request.query.cursor ?? null,
-        limit: boundedLimit(request.query.limit)
-      });
+      // R1.2：续页重建原集合后核对稳定摘要；不符不得拼接（正式 409，诊断披露缺口）。
+      const effectiveProof = result.digestMatches
+        ? result.asOfProof
+        : scopeDigestMismatchProof(result.asOfProof);
+      if (!effectiveProof.ok && mode === "complete") {
+        throw asOfSUnprovableError(bundle.context, bundle.coverage, effectiveProof);
+      }
+      const nextCursor =
+        result.digestMatches && result.slice.nextPosition
+          ? sealForBundle(bundle, {
+              issuedBy: "usage",
+              target: "usage",
+              purpose: "page",
+              mode,
+              position: result.slice.nextPosition,
+              scopeDigest: result.scopeDigest
+            })
+          : null;
+      // R1.3：usage 首屏另给 closureCursor，仅启动同范围同模式的 closure_v1 第 1 页。
+      const closureCursor =
+        bundle.cursor.payload === null && result.digestMatches
+          ? sealForBundle(bundle, {
+              issuedBy: "usage",
+              target: "closure_v1",
+              purpose: "closure_start",
+              mode,
+              position: null,
+              scopeDigest: result.scopeDigest
+            })
+          : null;
+      const pageInfo = {
+        nextCursor,
+        complete: result.digestMatches ? result.slice.complete : false,
+        totalMatched: result.slice.totalMatched,
+        returned: result.slice.returned
+      };
       const completenessExplanation = buildCompletenessExplanation({
         mode,
         context: bundle.context,
         projectionCoverage: bundle.coverage,
-        asOfProof: usage.asOfProof,
-        page: {
-          returned: page.returned,
-          totalMatched: page.totalMatched,
-          nextCursor: page.nextCursor,
-          complete: page.complete
-        }
+        ledgerSeqUnavailable: bundle.ledgerSeqUnavailable,
+        asOfProof: effectiveProof,
+        page: pageInfo
       });
       logReconciliationCompleteness(request, "usage", completenessExplanation);
 
@@ -1152,73 +1271,28 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
           reconciliationContext: bundle.context,
           projectionCoverage: bundle.coverage,
           // F-02：as-of S 证明结果（正式模式不可证明时不会走到这里）。
-          asOfProof: usage.asOfProof,
-          diagnosticIncomplete: usage.asOfProof.ok ? null : buildDiagnosticIncomplete(usage.asOfProof),
+          asOfProof: effectiveProof,
+          diagnosticIncomplete: effectiveProof.ok ? null : buildDiagnosticIncomplete(effectiveProof),
           completenessExplanation,
-          tokenReconciliation: usage.tokenReconciliation,
+          tokenReconciliation: result.tokenReconciliation,
           // 完整表排行：连接 / Schema / 表三元组，同名不同连接或 Schema 不合并。
           tables: {
-            complete: usage.tables.complete,
-            incomplete: usage.tables.incomplete,
-            unknownBucket: usage.tables.unknownBucket
+            complete: result.tables.complete,
+            incomplete: result.tables.incomplete,
+            unknownBucket: result.tables.unknownBucket
           },
           calls: {
-            items: page.items,
-            nextCursor: page.nextCursor,
-            complete: page.complete,
-            totalMatched: page.totalMatched,
-            returned: page.returned
+            items: result.slice.items,
+            nextCursor: pageInfo.nextCursor,
+            complete: pageInfo.complete,
+            totalMatched: pageInfo.totalMatched,
+            returned: pageInfo.returned,
+            ...(bundle.cursor.payload === null && result.digestMatches ? { closureCursor } : {})
           }
         }
       };
     } catch (error) {
-      const code = (error as { code?: string }).code;
-      const completenessDetail = reconciliationErrorDetail(error, mode);
-      if (completenessDetail) {
-        logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
-      }
-      if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: {
-            code,
-            message: "投影未追平账本上界 S，正式对账读取失败（不静默换用较新数据）",
-            ...(completenessDetail ? { detail: completenessDetail } : {})
-          }
-        };
-      }
-      if (code === "RECONCILIATION_LEDGER_SEQ_UNAVAILABLE") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: { code, message: "审计行缺少账本序号，无法证明对账范围完整" }
-        };
-      }
-      if (code === "RECONCILIATION_AS_OF_S_UNPROVABLE") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: {
-            code,
-            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
-            ...(completenessDetail ? { detail: completenessDetail } : {})
-          }
-        };
-      }
-      if (code === "RECONCILIATION_WINDOW_HOURS_INVALID") {
-        reply.code(400);
-        return {
-          ok: false,
-          error: { code, message: "时间窗口只接受 24、168 或 720 小时" }
-        };
-      }
-      if (code === "RECONCILIATION_SECURITY_STORE_UNAVAILABLE") {
-        reply.code(503);
-        return { ok: false, error: { code, message: "安全账本不可用，无法确定账本上界" } };
-      }
-      reply.code(500);
-      return { ok: false, error: { code: "RECONCILIATION_READ_FAILED" } };
+      return sendReconciliationFailure(request, reply, error, mode, "读取", "RECONCILIATION_READ_FAILED");
     }
   });
 
@@ -1227,15 +1301,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
     Querystring: ReconciliationFilterInput & { mode?: string; limit?: string; cursor?: string; pack?: string };
   }>("/api/admin/audit/reconciliation/export", async (request, reply) => {
     const guard = await requireAdminAuditRead(request, reply);
-    if (!guard.ok) {
-      return {
-        ok: false,
-        error: {
-          code: "RECONCILIATION_READ_REFUSED",
-          message: "无法确认管理员身份或无法记录 meta-audit，拒绝本次对账读取"
-        }
-      };
-    }
+    if (!guard.ok) return;
 
     const mode = readMode(request.query.mode);
     const pack = readExportPack(request.query.pack);
@@ -1250,68 +1316,71 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
       };
     }
     try {
-      const bundle = await openReconciliationContext({
-        filter: request.query,
-        metricUnit: "tool_call",
-        mode
-      });
-      const database = await getAuditDb();
-
+      let bundle: ReconciliationContextBundle | undefined;
+      const abort = makeRequestAbortSignal(reply);
+      let result: ReconciliationWorkerJobResult;
+      try {
+        result = await runReconciliationPageJob({
+          identity: actorPermitIdentity(guard.actor),
+          signal: abort.signal,
+          revalidate: () => revalidateAuditReadAuthority(request),
+          prepare: async (control) => {
+            const database = await getAuditDb();
+            bundle = await openReconciliationContext({
+              filter: request.query,
+              metricUnit: "tool_call",
+              mode,
+              entry: pack === "closure_v1" ? "closure_v1" : "export",
+              actor: guard.actor,
+              cursor: (request.query as { cursor?: unknown }).cursor,
+              catchUp: projectionCatchUpFor(control)
+            });
+            if (pack === "closure_v1") {
+              return {
+                job: {
+                  kind: "closure_v1",
+                  context: bundle.context,
+                  limit: boundedLimit(request.query.limit),
+                  position: bundle.cursor.position,
+                  expectedScopeDigest: bundle.cursor.payload?.scopeDigest ?? null
+                },
+                database,
+                expectedDbGeneration: bundle.dbGeneration
+              };
+            }
+            const configured = await readConfiguredTokenSnapshot();
+            return {
+              job: { kind: "export", context: bundle.context, configured },
+              database,
+              expectedDbGeneration: bundle.dbGeneration
+            };
+          }
+        });
+      } finally {
+        abort.dispose();
+      }
+      if (!bundle) throw new ReconciliationWorkerReadError("对账上下文缺失");
       if (pack === "closure_v1") {
-        const closureData = await buildClosureExportData({
+        if (result.kind !== "closure_v1") {
+          throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
+        }
+        const closureData = buildClosureExportData({
           request,
           mode,
           bundle,
-          database
+          result
         });
         reply.header("Cache-Control", "private, no-store");
         return closureData;
       }
-      const configured = await readConfiguredTokenSnapshot();
-
-      const built = await withFrozenAuditSnapshotAsync(database, async () => {
-        const usage = await collectUsageRows(database, bundle.context);
-        const tokenInput = await buildTokenReconciliationInput(usage.rows, usage.protocolEventCount);
-        const tokenReconciliation = reconcileTokens({
-          context: bundle.context,
-          configured,
-          active: tokenInput.active,
-          unknownIdentity: tokenInput.unknownIdentity,
-          protocolEventCount: usage.protocolEventCount
-        });
-
-        // Reuse the exact filtered/as-of usage selection; do not run a second
-        // unbounded turn query that could mix post-S or out-of-filter calls in.
-        const turnIds = new Set(
-          usage.rows.map((row) => row.turnId).filter((turnId): turnId is string => Boolean(turnId))
-        );
-
-        const inquiries = [...turnIds].map((turnId) =>
-          buildInquiryReconciliation({ db: database, context: bundle.context, turnId })
-        );
-
-        const bundleFiles = buildReconciliationCsvBundle({
-          context: bundle.context,
-          inquirySummary: inquiries.map(inquirySummaryRowFrom),
-          tableList: inquiries.flatMap(tableListRowsFrom),
-          calls: inquiries.flatMap(callAttemptRowsFrom),
-          tokenReconciliation,
-          configuredIdentities: configured.tokens.map((token) => ({
-            identity: token.identity,
-            identityKind: token.identityKind,
-            userId: token.userId,
-            enabled: token.enabled,
-            expired: token.expired,
-            createdAt: token.createdAt
-          })),
-          activeIdentities: tokenInput.active,
-          extraDifferences: inquiries.flatMap((inquiry) => inquiry.differences),
-          exclusions: inquiries.flatMap((inquiry) => inquiry.exclusions),
-          complete: true
-        });
-
-        return { bundleFiles, tokenReconciliation, asOfProof: usage.asOfProof };
-      });
+      if (result.kind !== "export") {
+        throw new ReconciliationWorkerReadError("对账 Worker 返回任务类型不匹配");
+      }
+      const built = {
+        bundleFiles: result.bundleFiles,
+        tokenReconciliation: result.tokenReconciliation,
+        asOfProof: result.asOfProof
+      };
 
       // F-02：正式完整导出必须失败关闭；诊断模式显式披露不完整与缺失集合。
       if (!built.asOfProof.ok && mode === "complete") {
@@ -1321,6 +1390,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         mode,
         context: bundle.context,
         projectionCoverage: bundle.coverage,
+        ledgerSeqUnavailable: bundle.ledgerSeqUnavailable,
         asOfProof: built.asOfProof
       });
       logReconciliationCompleteness(request, "export", completenessExplanation);
@@ -1348,53 +1418,7 @@ export function registerAuditReconciliationRoutes(app: FastifyInstance): void {
         }
       };
     } catch (error) {
-      const code = (error as { code?: string }).code;
-      const completenessDetail = reconciliationErrorDetail(error, mode);
-      if (completenessDetail) {
-        logReconciliationCompleteness(request, "error", completenessDetail.completenessExplanation);
-      }
-      if (code === "RECONCILIATION_PROJECTION_NOT_COVERED") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: {
-            code,
-            message: "投影未追平账本上界 S，正式对账导出失败（不静默换用较新数据）",
-            ...(completenessDetail ? { detail: completenessDetail } : {})
-          }
-        };
-      }
-      if (code === "RECONCILIATION_LEDGER_SEQ_UNAVAILABLE") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: { code, message: "审计行缺少账本序号，无法证明对账范围完整" }
-        };
-      }
-      if (code === "RECONCILIATION_AS_OF_S_UNPROVABLE") {
-        reply.code(409);
-        return {
-          ok: false,
-          error: {
-            code,
-            message: "无法证明基础事实、归属修订、关联与聚合可按账本上界 S 精确重建，正式对账读取失败",
-            ...(completenessDetail ? { detail: completenessDetail } : {})
-          }
-        };
-      }
-      if (code === "RECONCILIATION_WINDOW_HOURS_INVALID") {
-        reply.code(400);
-        return {
-          ok: false,
-          error: { code, message: "时间窗口只接受 24、168 或 720 小时" }
-        };
-      }
-      if (code === "RECONCILIATION_SECURITY_STORE_UNAVAILABLE") {
-        reply.code(503);
-        return { ok: false, error: { code, message: "安全账本不可用，无法确定账本上界" } };
-      }
-      reply.code(500);
-      return { ok: false, error: { code: "RECONCILIATION_EXPORT_FAILED" } };
+      return sendReconciliationFailure(request, reply, error, mode, "导出", "RECONCILIATION_EXPORT_FAILED");
     }
   });
 }

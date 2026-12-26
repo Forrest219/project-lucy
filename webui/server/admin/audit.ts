@@ -35,6 +35,7 @@ import { formatAuditLocalTimestamp as formatAuditLocalTimestampIn } from "./audi
 import { ActorUnresolvedError, trustedActorFromRequest } from "../security/request-actor.js";
 import { hashSessionJti } from "../security/store.js";
 import { submitHeavyWork, withHeavyWorkPermit, WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
+import { tryReserveBackgroundHelper } from "./reconciliation-memory-budget.js";
 import { runAuditSummaryInWorker, AuditSummaryTimeoutError, type AuditSummaryWorkerResult } from "./audit-summary-worker-client.js";
 import { spawnGovernanceAuditWorker } from "./governance-audit-worker-client.js";
 import { runAuditSourcesCore, type AuditSourcesCoreResult } from "./audit-sources-core.js";
@@ -4903,7 +4904,16 @@ function runAuditExportHeavy<T>(
     identity: trustedActorFromRequest(request).actorId,
     deadlineMs: options.deadlineMs,
     revalidate: () => revalidateHeavyExportRequest(request),
-    run
+    run: async () => {
+      // REQ-0289 F09: legacy audit exports share the memory reserve table too.
+      const admission = await tryReserveBackgroundHelper("audit_export");
+      if (!admission.ok) throw new WorkloadCapacityBusyError();
+      try {
+        return await run();
+      } finally {
+        admission.release();
+      }
+    }
   });
 }
 
@@ -5605,10 +5615,19 @@ export function registerAuditRoutes(app: FastifyInstance) {
             identity: actor.actorId,
             deadlineMs: 5000,
             signal: request.signal,
-            run: () => runAuditSummaryInWorker(
-              { dbPath, sumSql, groupBySql, countSql, params, busyTimeoutMs: 4000 },
-              getSummaryTimeoutMs()
-            )
+            run: async () => {
+              // REQ-0289 F09: summary Worker shares the memory reserve table.
+              const admission = await tryReserveBackgroundHelper("audit_summary_worker");
+              if (!admission.ok) throw new WorkloadCapacityBusyError();
+              try {
+                return await runAuditSummaryInWorker(
+                  { dbPath, sumSql, groupBySql, countSql, params, busyTimeoutMs: 4000 },
+                  getSummaryTimeoutMs()
+                );
+              } finally {
+                admission.release();
+              }
+            }
           });
           setSummaryInCache(cacheKey, workerResult);
           total = workerResult.total ?? null;
