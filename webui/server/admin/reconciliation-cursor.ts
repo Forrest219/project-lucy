@@ -12,7 +12,7 @@
  *   - 位置必须属于原集合且后面仍有行。
  */
 
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import type Database from "better-sqlite3";
 import { sha256Hex, stableJson } from "../config-digest.js";
@@ -479,9 +479,6 @@ export function computeScopeDigest(input: {
     const right = `${b.ts}::${Number(b.id)}`;
     return left < right ? -1 : left > right ? 1 : 0;
   });
-  const calls = sortedRows.map((row) =>
-    callTuple(row, input.sourcesByCall.get(Number(row.id)) ?? [])
-  );
   const proofInput = input.proof ?? null;
   const proofMissing = proofInput
     ? {
@@ -493,18 +490,28 @@ export function computeScopeDigest(input: {
         )
       }
     : null;
-  const canonical = stableJson({
-    schema: SCOPE_DIGEST_SCHEMA,
-    wm: input.context.watermarkSeq,
-    bound: input.context.rowBoundAccessLogId,
-    unit: input.context.metricUnit,
-    from: input.context.timeRange.from,
-    to: input.context.timeRange.to,
-    filter: input.context.filter,
-    unplaceable: [...input.unplaceableRowIds].map(Number).sort((a, b) => a - b),
-    calls,
-    proof: proofMissing,
-    extra: input.extra ?? null
-  });
-  return sha256Hex(`${SCOPE_DIGEST_SCHEMA}\n${canonical}`);
+  // 流式分项哈希：避免 10 万行级先构造超大嵌套数组与整串 stableJson 造成 CPU 与峰值堆翻倍。
+  const hash = createHash("sha256");
+  hash.update(SCOPE_DIGEST_SCHEMA);
+  hash.update("\n");
+  hash.update(
+    stableJson({
+      schema: SCOPE_DIGEST_SCHEMA,
+      wm: input.context.watermarkSeq,
+      bound: input.context.rowBoundAccessLogId,
+      unit: input.context.metricUnit,
+      from: input.context.timeRange.from,
+      to: input.context.timeRange.to,
+      filter: input.context.filter,
+      unplaceable: [...input.unplaceableRowIds].map(Number).sort((a, b) => a - b),
+      proof: proofMissing,
+      extra: input.extra ?? null,
+      callCount: sortedRows.length
+    })
+  );
+  for (const row of sortedRows) {
+    hash.update("\n");
+    hash.update(JSON.stringify(callTuple(row, input.sourcesByCall.get(Number(row.id)) ?? [])));
+  }
+  return hash.digest("hex");
 }

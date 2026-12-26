@@ -205,57 +205,33 @@ export function collectUsageRows(
   ]
     .map((column) => (info.has(column) ? column : `NULL AS ${column}`))
     .join(", ");
-  // R2：分批扫描（每批 ≤500 行；下一批大小按上一批平均行宽自适应以贴合 ≤1 MiB），
-  // 单行 ≤1 MiB、全页 ≤125,000 调用，批间检查读事务 ≤15 s。
-  // 预编译首批与续批语句，并用快速列宽估算避免 10 万行级循环里逐行 JSON.stringify。
-  const firstBatchStmt = database.prepare(
-    `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} ORDER BY ts ASC, id ASC LIMIT @fetchSize`
-  );
-  const nextBatchStmt = database.prepare(
-    `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} AND (ts > @afterTs OR (ts = @afterTs AND id > @afterId)) ORDER BY ts ASC, id ASC LIMIT @fetchSize`
+  // R2：单游标流式分批扫描（每 500 行检查一次读事务预算 ≤15 s、单行 ≤1 MiB、
+  // 全页 ≤125,000 调用），避免 keyset `OR` 条件下 SQLite 退化为 O(N²) 重复扫描。
+  const scanStmt = database.prepare(
+    `SELECT ${projection} FROM access_log WHERE ${conditions.join(" AND ")} ORDER BY ts ASC, id ASC`
   );
   const rows: Array<Record<string, unknown>> = [];
-  let fetchSize = RECONCILIATION_SCAN_BATCH_ROWS;
-  let afterTs: string | null = null;
-  let afterId: number | null = null;
   let scanned = 0;
-  for (;;) {
-    const batch = (
-      afterTs === null || afterId === null
-        ? firstBatchStmt.all({ ...params, fetchSize })
-        : nextBatchStmt.all({ ...params, afterTs, afterId, fetchSize })
-    ) as Array<Record<string, unknown>>;
-    if (batch.length === 0) break;
-    let batchBytes = 0;
-    for (const row of batch) {
-      const fastEstimate = estimateRowBytesUpperBound(row);
-      const rowBytes =
-        fastEstimate > RECONCILIATION_MAX_ROW_BYTES / 2
-          ? Buffer.byteLength(JSON.stringify(row), "utf8")
-          : fastEstimate;
-      if (rowBytes > RECONCILIATION_MAX_ROW_BYTES) {
-        throw new ReconciliationWorkBudgetError("row_bytes_exceeded");
-      }
-      batchBytes += rowBytes;
-      scanned += 1;
-      if (scanned > RECONCILIATION_MAX_CALLS_PER_PAGE) {
-        throw new ReconciliationWorkBudgetError("call_count_exceeded");
-      }
-      rows.push(row);
+  for (const rawRow of scanStmt.iterate(params)) {
+    const row = rawRow as Record<string, unknown>;
+    const fastEstimate = estimateRowBytesUpperBound(row);
+    const rowBytes =
+      fastEstimate > RECONCILIATION_MAX_ROW_BYTES / 2
+        ? Buffer.byteLength(JSON.stringify(row), "utf8")
+        : fastEstimate;
+    if (rowBytes > RECONCILIATION_MAX_ROW_BYTES) {
+      throw new ReconciliationWorkBudgetError("row_bytes_exceeded");
     }
-    assertReadTxnBudget(budget);
-    const avgRowBytes = Math.max(1, Math.floor(batchBytes / batch.length));
-    fetchSize = Math.max(
-      1,
-      Math.min(
-        RECONCILIATION_SCAN_BATCH_ROWS,
-        Math.floor(RECONCILIATION_SCAN_BATCH_BYTES / avgRowBytes) || 1
-      )
-    );
-    const last = batch[batch.length - 1]!;
-    afterTs = String(last.ts);
-    afterId = Number(last.id);
+    scanned += 1;
+    if (scanned > RECONCILIATION_MAX_CALLS_PER_PAGE) {
+      throw new ReconciliationWorkBudgetError("call_count_exceeded");
+    }
+    rows.push(row);
+    if (scanned % RECONCILIATION_SCAN_BATCH_ROWS === 0) {
+      assertReadTxnBudget(budget);
+    }
   }
+  assertReadTxnBudget(budget);
 
   // 与问询详情同一套前像：用量行和随后的证明都看回放后的问询编号。
   const projected = projectAttributionAsOfS(
@@ -372,18 +348,45 @@ export const RECONCILIATION_READ_TXN_BUDGET_MS = 15_000;
  * 零分配单行字节数保守上界估算（用于 10 万行扫描热循环）；
  * 仅在估算接近 1 MiB 阈值时才回退到精确 `Buffer.byteLength(JSON.stringify(row))`。
  */
+const ROW_STRING_COLUMNS = [
+  "ts",
+  "tool",
+  "lucy_turn_id",
+  "token_hash_prefix",
+  "credential_principal_id",
+  "user_id",
+  "request_id",
+  "outcome",
+  "decision_reason",
+  "error_detail",
+  "lucy_session_id",
+  "lucy_platform",
+  "client",
+  "token_label",
+  "attempt_id",
+  "parent_attempt_id",
+  "association_status",
+  "effective_turn_id",
+  "original_turn_id",
+  "event_type",
+  "primary_status",
+  "authorization_status",
+  "execution_status",
+  "delivery_status",
+  "actor_id",
+  "actor_kind",
+  "matched_role_id",
+  "reported_role",
+  "reported_client",
+  "inferred_client",
+  "tables"
+] as const;
+
 function estimateRowBytesUpperBound(row: Record<string, unknown>): number {
-  let total = 512; // 35 列键名与 JSON 分隔符常数上界
-  for (const key in row) {
-    const value = row[key];
-    if (typeof value === "string") {
-      // 保守按 UTF-8 最多 3 字节/UTF-16 码元估算
-      total += value.length * 3;
-    } else if (typeof value === "number") {
-      total += 24;
-    } else if (value !== null && value !== undefined) {
-      total += 64;
-    }
+  let total = 512;
+  for (let i = 0; i < ROW_STRING_COLUMNS.length; i += 1) {
+    const value = row[ROW_STRING_COLUMNS[i]!];
+    if (typeof value === "string") total += value.length * 3;
   }
   return total;
 }
