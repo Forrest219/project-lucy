@@ -377,17 +377,25 @@ export function projectAttributionAsOfS<T extends ReplayableRow>(
   unreplayableMutationIds: number[];
   excludedSourceIds: number[];
 } {
-  const projected = rows.map((row) => ({ ...row }));
+  // Copy-on-write: avoid cloning 100k+ row objects and building a 100k Map when
+  // no attribution mutations need replay (cuts Worker V8 heap peak in half).
+  const projected: T[] = [...rows];
   const replayedMutationIds: number[] = [];
   const unreplayableMutationIds: number[] = [];
-  const byRow = new Map<number, T>();
-  for (const row of projected) byRow.set(Number(row.id), row);
+  let cachedIds: number[] | null = null;
+  const getIds = (): number[] => {
+    if (cachedIds === null) {
+      cachedIds = new Array<number>(projected.length);
+      for (let i = 0; i < projected.length; i += 1) cachedIds[i] = Number(projected[i]!.id);
+    }
+    return cachedIds;
+  };
 
   if (tableExists(db, "access_log_attribution_mutations") && projected.length > 0) {
     const info = db.prepare(`PRAGMA table_info(access_log_attribution_mutations)`).all() as Array<{ name: string }>;
     const names = new Set(info.map((column) => column.name));
     const canReplay = names.has("before_turn_id") && names.has("before_association_status");
-    const ids = projected.map((row) => Number(row.id));
+    const ids = getIds();
     const selected = canReplay
       ? "id, access_log_id, ledger_seq, before_turn_id, before_association_status"
       : "id, access_log_id, ledger_seq";
@@ -408,14 +416,25 @@ export function projectAttributionAsOfS<T extends ReplayableRow>(
         before_association_status?: string | null;
       }>
     ).sort((a, b) => b.id - a.id);
+    let indexByRowId: Map<number, number> | null = null;
+    const clonedIndices = new Set<number>();
     for (const mutation of mutations) {
       if (mutation.ledger_seq === null || mutation.ledger_seq < seqUpperBound) continue;
       if (!canReplay) {
         unreplayableMutationIds.push(mutation.id);
         continue;
       }
-      const row = byRow.get(mutation.access_log_id);
-      if (!row) continue;
+      if (indexByRowId === null) {
+        indexByRowId = new Map<number, number>();
+        for (let i = 0; i < projected.length; i += 1) indexByRowId.set(Number(projected[i]!.id), i);
+      }
+      const idx = indexByRowId.get(mutation.access_log_id);
+      if (idx === undefined) continue;
+      if (!clonedIndices.has(idx)) {
+        projected[idx] = { ...projected[idx]! };
+        clonedIndices.add(idx);
+      }
+      const row = projected[idx]!;
       row.lucy_turn_id = mutation.before_turn_id ?? null;
       row.effective_turn_id = mutation.before_turn_id ?? null;
       row.association_status = mutation.before_association_status ?? null;
@@ -429,7 +448,7 @@ export function projectAttributionAsOfS<T extends ReplayableRow>(
     columnExists(db, "access_log_sources", "ledger_seq") &&
     projected.length > 0
   ) {
-    const ids = projected.map((row) => Number(row.id));
+    const ids = getIds();
     const late = queryInChunks(ids, (chunk, placeholders) =>
       db
         .prepare(

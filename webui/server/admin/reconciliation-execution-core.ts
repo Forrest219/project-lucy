@@ -118,7 +118,7 @@ export type UsageRow = {
 export function collectUsageRows(
   database: import("better-sqlite3").Database,
   context: ReconciliationContext,
-  budgetOptions?: ReconciliationExecutionBudgetOptions
+  budgetOptions?: ReconciliationExecutionBudgetOptions & { includeUsageRows?: boolean }
 ): { rows: UsageRow[]; protocolEventCount: number; scopeRows: AccessLogRow[]; unplaceableRowIds: number[] } {
   const budget = createExecutionBudget(budgetOptions);
   const info = probeColumns(database, "access_log");
@@ -249,24 +249,27 @@ export function collectUsageRows(
       })
     : projected.rows;
 
-  const usageRows: UsageRow[] = scopedRows.map((row) => {
-    const tool = String(row.tool ?? "");
-    const principal = row.credential_principal_id ?? null;
-    const prefix = row.token_hash_prefix ?? null;
-    return {
-      unitId: String(row.id),
-      ts: String(row.ts ?? ""),
-      tool,
-      turnId: row.lucy_turn_id ? String(row.lucy_turn_id) : null,
-      tokenIdentity: principal ?? prefix,
-      tokenIdentityKind: principal ? "credential_principal_id" : prefix ? "hash_prefix" : null,
-      protocol: isProtocolTool(tool)
-    };
-  });
+  const includeUsageRows = budgetOptions?.includeUsageRows !== false;
+  const usageRows: UsageRow[] = includeUsageRows
+    ? scopedRows.map((row) => {
+        const tool = String(row.tool ?? "");
+        const principal = row.credential_principal_id ?? null;
+        const prefix = row.token_hash_prefix ?? null;
+        return {
+          unitId: String(row.id),
+          ts: String(row.ts ?? ""),
+          tool,
+          turnId: row.lucy_turn_id ? String(row.lucy_turn_id) : null,
+          tokenIdentity: principal ?? prefix,
+          tokenIdentityKind: principal ? "credential_principal_id" : prefix ? "hash_prefix" : null,
+          protocol: isProtocolTool(tool)
+        };
+      })
+    : [];
 
   return {
     rows: usageRows,
-    protocolEventCount: usageRows.filter((row) => row.protocol).length,
+    protocolEventCount: includeUsageRows ? usageRows.filter((row) => row.protocol).length : 0,
     // F-02：同一批已回放的范围行，供 as-of S 证明使用。
     scopeRows: scopedRows,
     // F-02：命中筛选但位置不可判定的行（视图范围不可证明完整）。
@@ -624,7 +627,10 @@ export function executeReconciliationWorkerJob(
     }
 
     if (job.kind === "closure_v1") {
-      const usage = collectUsageRows(database, job.context, budget);
+      const usage = collectUsageRows(database, job.context, {
+        ...budget,
+        includeUsageRows: false
+      });
       const sourcesAll = groupSourceRowsByCall(
         readSourceRowsForCalls(
           database,

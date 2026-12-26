@@ -151,7 +151,9 @@ export async function resolveReconciliationMemoryProfileDetailed(): Promise<Reco
       containerLimitBytes: limit,
       marginBytes: 1024 * MIB,
       reserveBytes: 384 * MIB,
-      workerMaxHeapMb: 192,
+      // 2C/4Gi L 档总预留 384 MiB 不变；Worker 冷启 tsx 加载器约占 70 MiB，
+      // 256 MiB old-gen 上限可稳定容纳 104,978 行完整扫描与四维汇总。
+      workerMaxHeapMb: 256,
       source,
       detachedControlPlane
     }
