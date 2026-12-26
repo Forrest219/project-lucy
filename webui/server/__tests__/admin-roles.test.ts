@@ -1123,6 +1123,41 @@ defaults:
     expect(yaml).toContain("lucy_admin:");
     await app.close();
   });
+
+  it("REQ-0177 S3 B6: returns 403 PROTECTED_ROLE when deleting formal lucy_ops_reader", async () => {
+    await rm(projectRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    projectRoot = await makeProject(`roles:
+  lucy_ops_reader:
+    description: 平台用量分析
+    allow:
+      connections:
+        - lucy-ops
+      tools:
+        - lucy_query
+users: []
+defaults:
+  deny_tools:
+    - sql_execution
+`);
+    process.env.KTX_PROJECT_ROOT = projectRoot;
+
+    const app = buildServer();
+    await app.ready();
+    const dryRun = await request(app.server)
+      .delete("/api/admin/roles/lucy_ops_reader")
+      .send({ dryRun: true })
+      .expect(403);
+    expect(dryRun.body.error.code).toBe("PROTECTED_ROLE");
+
+    const res = await request(app.server)
+      .delete("/api/admin/roles/lucy_ops_reader")
+      .send({ dryRun: false })
+      .expect(403);
+    expect(res.body.error.code).toBe("PROTECTED_ROLE");
+    const yaml = await readFile(path.join(projectRoot, "webui/config/access.yaml"), "utf8");
+    expect(yaml).toContain("lucy_ops_reader:");
+    await app.close();
+  });
 });
 
 describe("POST /api/admin/roles/:roleId/copy", () => {

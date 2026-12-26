@@ -3,6 +3,7 @@ import {
   ADMIN_ID_RE,
   AdminsConfigError,
   enabledAdmins,
+  isReservedAdminId,
   loadAdminsConfig,
   saveAdminsConfig,
   withAdminsWrite,
@@ -90,7 +91,12 @@ export async function reconcileBootstrapOnStartup(): Promise<void> {
   });
 }
 
-async function createOwner(store: SecurityStore, input: BootstrapInput, passwordHash: string): Promise<BootstrapOutcome> {
+async function createOwner(
+  store: SecurityStore,
+  input: BootstrapInput,
+  passwordHash: string,
+  preservedRoot?: Record<string, unknown>
+): Promise<BootstrapOutcome> {
   const record: WebuiAdminRecord = {
     id: input.adminId,
     account_uid: randomUUID(),
@@ -111,7 +117,11 @@ async function createOwner(store: SecurityStore, input: BootstrapInput, password
   if (!prepared.ok) return stateUnavailable();
   try {
     await withAdminsWrite(() => saveAdminsConfig(
-      { version: "1", admins: [record] },
+      {
+        ...(preservedRoot ? { preservedRoot } : {}),
+        version: "1",
+        admins: [record]
+      },
       {
         changeType: "admin_bootstrap",
         actor: input.adminId,
@@ -172,11 +182,14 @@ export function runBootstrap(input: BootstrapInput): Promise<BootstrapOutcome> {
     if (!ADMIN_ID_RE.test(input.adminId)) {
       return fail(400, "ADMIN_ID_INVALID", "管理员 id 需为 2–32 位小写字母开头的字母数字/_/-");
     }
+    if (isReservedAdminId(input.adminId)) {
+      return fail(400, "ADMIN_ID_RESERVED", `管理员 id '${input.adminId}' 为系统保留，不能创建或重命名为此 id`);
+    }
     try {
       assertPasswordPolicy(input.password);
     } catch (error) {
       return fail(400, "PASSWORD_TOO_SHORT", error instanceof Error ? error.message : "密码不符合要求");
     }
-    return createOwner(store.value, input, await hashPassword(input.password));
+    return createOwner(store.value, input, await hashPassword(input.password), config.preservedRoot);
   });
 }

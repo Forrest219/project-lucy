@@ -19,8 +19,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S2 |
-| 状态 | S2｜终稿已确权（v0.4，2026-12-25 二轮源码级独立终审闭合 4 项 Major 后裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0177-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 阶段 | S3 |
+| 状态 | S3｜开发授权已获得（v0.4，2026-12-25 委托人批准 S3 开发；Wave-1 现网安全盲区已封堵：`all-enabled-wide-package.ts` 手工 `tableSelectors` 宽包、`routes/row-policy.ts` Owner 门禁、`lucy_ops_reader` 删除保护、`admins-store.ts` `mcp-delegations` 保留 ID 与根级键透传；MCP 工具注册与 `duty_grants` 引擎待后续波次）；UAT：NOT RUN。 |
 | 关联需求 | [REQ-0177](../backlog/entries/REQ-0177-ops-config-assistant-access-governance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-access-governance-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |

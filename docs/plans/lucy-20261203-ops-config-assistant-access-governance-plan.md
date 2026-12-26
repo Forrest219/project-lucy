@@ -7,7 +7,7 @@
 | 本次优化批次 | P1-A |
 | 本轮文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
-| 状态 | S2｜终稿已确权（v0.4，2026-12-25 二轮源码级独立终审裁决 READY，见[独立终审记录](../reviews/2026-12-25-req0177-s2-independent-review.md)）；设计冻结，未获开发授权；UAT：NOT RUN。 |
+| 状态 | S3｜开发授权已获得（v0.4，Wave-1 现网安全盲区已落地；MCP 工具与委托引擎待后续波次）；UAT：NOT RUN。 |
 | 授权边界 | 2026-12-25 已完成 S2 终稿确权（设计冻结）；未获 S3 运行开发授权；后续实施与 UAT 均须另行授权 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) SC-01–19；[UAT-SUITE-OPS-CA-ACCESS](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)；当前 NOT RUN |
 | 关联 Spec | [授权面 Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |

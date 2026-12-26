@@ -525,7 +525,7 @@ function NewAgentModal({
     <ModalDialog
       open
       onClose={() => void closeCreation()}
-      closeDisabled={submitting}
+      closeDisabled={submitting || Boolean(pendingOperation)}
       size="lg"
       title={<>新建 <span className="notranslate" translate="no">Agent</span></>}
       data-testid="new-agent-modal"

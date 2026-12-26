@@ -195,7 +195,7 @@ class FakeWalPort implements WalTokenRoutePort {
     const committed = {
       status: "committed" as const,
       policyRev: ++this.policyRev,
-      ack: null,
+      ack: { policyVersion: "confirmed", policyRuntimeAck: true },
       result
     };
     this.ledger.set(mutation.operationId, committed);
@@ -307,9 +307,9 @@ describe("WalTokenRoutePort — issue", () => {
     expect(data.hash).toBe(hashOf(data.token));
     expect(data.token_hint).toBe(buildTokenDisplayHint(data.token));
     expect(data.policyRev).toBe(901);
-    // 运行确认不在本端口证明范围：绝不把未知状态写成已确认。
-    expect(data.runtimeAck).toBeUndefined();
-    expect(data.policyRuntimeAck).toBeUndefined();
+    // REQ-0178 S3 — 仅持久且 runtimeAck===true 才交付明文；成功回执镜像运行确认。
+    expect(data.runtimeAck).toBe(true);
+    expect(data.policyRuntimeAck).toBe(true);
 
     expect(port.mutations).toHaveLength(1);
     const mutation = port.mutations[0];
@@ -461,6 +461,39 @@ describe("WalTokenRoutePort — issue", () => {
     });
     expect(response.json().data.token).toBeUndefined();
     expect(response.json().data.clientConfigs).toBeUndefined();
+  });
+
+  it("REQ-0178 S3: withholds plaintext for an ordinary (non-Wave-A) token until runtimeAck is true", async () => {
+    const port = new FakeWalPort([fakeAgent({ holdsWaveAWrite: false })]);
+    const wal = await buildWalApp(port);
+    port.nextOutcome = {
+      status: "committed",
+      policyRev: 902,
+      ack: { policyVersion: "pending", policyRuntimeAck: false },
+      result: { agentId: "zhangsan", label: "ordinary-pending", hashPrefix: "sha256:bbbbbb" }
+    };
+    const response = await wal.inject({
+      method: "POST",
+      url: "/api/admin/agents/zhangsan/tokens",
+      payload: { label: "ordinary-pending", expires_at: expiryInDays(30) }
+    });
+    expect(response.statusCode).toBe(503);
+    const body = response.json();
+    expect(body).toMatchObject({
+      ok: false,
+      error: { code: "WAL_TOKEN_WRITE_UNCONFIRMED" },
+      data: { persisted: true, runtimeAck: false, operationId: port.mutations[0].operationId }
+    });
+    expect(body.error.detail).toMatchObject({
+      persisted: true,
+      runtimeAck: false,
+      recoveryRequired: true
+    });
+    expect(typeof body.error.detail.nextStep).toBe("string");
+    expect(body.error.detail.nextStep).toContain("吊销");
+    expect(body.data.token).toBeUndefined();
+    expect(body.data.clientConfigs).toBeUndefined();
+    expect(JSON.stringify(body)).not.toMatch(/"token"\s*:/);
   });
 
   it("replays a committed issue without re-delivering plaintext", async () => {

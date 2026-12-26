@@ -70,14 +70,15 @@ function renderPage(path = "/skills?skill=kx_financial/profit-check") {
   );
 }
 
-function stubApis(options: { detail?: SkillAsset } = {}) {
+function stubApis(options: { detail?: SkillAsset; summaries?: SkillAsset[]; holdPut?: Promise<void> } = {}) {
   const detail = options.detail ?? skill;
+  const summaries = options.summaries ?? [detail];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     if (url === "/api/skills?includeContent=false" && method === "GET") {
-      const { content: _content, ...summary } = skill;
-      return new Response(JSON.stringify({ ok: true, count: 1, skills: [summary] }));
+      const summaryList = summaries.map(({ content: _content, ...summary }) => summary);
+      return new Response(JSON.stringify({ ok: true, count: summaryList.length, skills: summaryList }));
     }
     if (url === "/api/skills/kx_financial/profit-check" && method === "GET") {
       return new Response(JSON.stringify({ ok: true, skill: detail }));
@@ -102,6 +103,7 @@ function stubApis(options: { detail?: SkillAsset } = {}) {
       return new Response(JSON.stringify({ ok: true, preview: previewFor(body, "create") }));
     }
     if (url === "/api/skills/kx_financial/profit-check" && method === "PUT") {
+      if (options.holdPut) await options.holdPut;
       const body = JSON.parse(String(init?.body));
       return new Response(JSON.stringify({ ok: true, skill: { ...skill, ...body, file_version: "version-2" } }));
     }
@@ -353,5 +355,80 @@ describe("skills list staleTime r2 (REQ-0160 review)", () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+});
+
+describe("REQ-0214 S3 基准页原语收敛", () => {
+  it("maps skill status and validation labels to semantic StatusPill tones at 12px", async () => {
+    const published: SkillAsset = { ...skill, status: "published" };
+    const deprecated: SkillAsset = {
+      ...skill,
+      name: "old-skill",
+      status: "deprecated",
+      uri: "lucy-skill://kx_financial/old-skill"
+    };
+    stubApis({ summaries: [published, deprecated] });
+    renderPage("/skills");
+
+    const rows = await screen.findAllByTestId("skills-row");
+    const statuses = rows.map((row) => within(row).getByTestId("skill-status"));
+    expect(statuses.map((el) => el.getAttribute("data-tone"))).toEqual(["success", "danger"]);
+    for (const pill of statuses) {
+      expect(pill).toHaveAttribute("data-size", "xs");
+      expect(pill).toHaveClass("text-xs");
+      expect(pill).not.toHaveClass("pl-status-badge");
+    }
+
+    const validation = screen.getAllByTestId("skill-validation")[0].querySelector("[data-tone]");
+    expect(validation).toHaveAttribute("data-tone", "success");
+    expect(validation).toHaveAttribute("data-size", "xs");
+  });
+
+  it("renders list loading and error states through AsyncRegion with retry", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ ok: false, error: "boom" }), { status: 500 }))
+    );
+    renderPage("/skills");
+
+    const error = await screen.findByTestId("async-region-error");
+    expect(error).toHaveTextContent("业务 Skill加载失败：boom");
+    expect(screen.getByTestId("async-region-retry")).toBeInTheDocument();
+    expect(screen.queryByText("正在加载业务 Skill…")).not.toBeInTheDocument();
+  });
+
+  it("preflight uses ModalDialog with an accessible name and closes back to edit", async () => {
+    stubApis();
+    renderPage();
+    fireEvent.click(await screen.findByTestId("skill-edit"));
+    fireEvent.click(screen.getByTestId("skill-save"));
+
+    const dialog = await screen.findByTestId("skill-preflight");
+    expect(screen.getByRole("dialog", { name: "保存 Skill 前预检" })).toBe(dialog);
+    expect(screen.getByTestId("skill-preflight-close")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "返回编辑" }));
+    await waitFor(() => expect(screen.queryByTestId("skill-preflight")).not.toBeInTheDocument());
+  });
+
+  it("preflight closeDisabled protects the in-flight save", async () => {
+    let release!: () => void;
+    const holdPut = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetchMock = stubApis({ holdPut });
+    renderPage();
+    fireEvent.click(await screen.findByTestId("skill-edit"));
+    fireEvent.click(screen.getByTestId("skill-save"));
+    const dialog = await screen.findByTestId("skill-preflight");
+
+    fireEvent.click(within(dialog).getByTestId("skill-preflight-confirm"));
+    await waitFor(() => expect(screen.getByTestId("skill-preflight-close")).toBeDisabled());
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByTestId("skill-preflight")).toBeInTheDocument();
+
+    release();
+    await waitFor(() => expect(screen.queryByTestId("skill-preflight")).not.toBeInTheDocument());
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true);
   });
 });
