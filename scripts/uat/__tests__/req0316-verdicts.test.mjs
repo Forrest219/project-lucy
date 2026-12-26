@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { analyzeCircuitLogs, evaluateCircuitBreaker, FAULT_MARKER } from "../run-req0316-circuit-breaker.mjs";
-import { compileEvidence, policyCommit, policyVerdict, traceVerdict, combinedVerdict } from "../lib/req0316-verdicts.mjs";
+import { exerciseStreams } from "../lib/req0316-streams.mjs";
+import { collectorVerdict, diagnosticReply, diagnosticWindow, compileEvidence, policyCommit, policyVerdict, traceVerdict, combinedVerdict } from "../lib/req0316-verdicts.mjs";
 import { assertIsolatedStack } from "../lib/req0316-isolation.mjs";
 
 const archive = new URL("../../../docs/qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/", import.meta.url);
@@ -123,4 +124,83 @@ test("fixture writes require same project, volume, service, resources and loopba
     inspect.replace("4294967296", "0")]) {
     assert.throws(() => assertIsolatedStack(options, () => bad));
   }
+});
+
+function mockStreams(mode) {
+  let seq = 0, sessions = 0;
+  return async function send(init) {
+    if (init.method === "DELETE") return new Response(null);
+    if (init.method === "POST") {
+      const rpc = JSON.parse(init.body);
+      if (rpc.method === "notifications/initialized") return new Response(null, { status: 202 });
+      return Response.json({ id: rpc.id, result: { protocolVersion: "2025-03-26" } },
+        { headers: { "mcp-session-id": "private-session-" + ++sessions } });
+    }
+    const index = ++seq;
+    if (mode === "busy" && index === 1) return new Response(null, { status: 429 });
+    if (mode === "html" && index === 1) return new Response("sign-in page");
+    const op = String(mode === "reuse" ? index % 100 : index).padStart(36, "0");
+    const stream = new ReadableStream({ start(controller) {
+      if (mode === "eof" && index === 1) controller.close();
+      else init.signal.addEventListener("abort", () => controller.error(init.signal.reason), { once: true });
+    } });
+    return new Response(stream, { headers: { "content-type": "text/event-stream; charset=utf-8",
+      "x-gateway-operation-id": "mcp_" + op } });
+  };
+}
+
+const accepted = id => diagnosticReply({ status: 202, json: { ok: true, data: { opId: "ops_" + id.repeat(32) } } });
+const busy = diagnosticReply({ status: 409, json: { ok: false, error: { code: "OPS_STEP_UAT_BUSY" } } });
+function evidence(id, since, aborted = false) {
+  const op_id = accepted(id).opId;
+  const log = [
+    ...["enter", aborted ? "fail" : "leave"].map(phase => JSON.stringify({ op_id,
+      op: "diagnostic_collect", step: "probe_execution", phase, reason_code: aborted ? "aborted" : "" })),
+    "[diagnostic-collector] closed pid=" + id + " aborted=" + aborted +
+      (aborted ? " code=null signal=SIGTERM" : " code=0 signal=null")
+  ].map(line => new Date(since + 100).toISOString() + " " + line);
+  return diagnosticWindow(log.join("\n"), op_id, since, since + 1000);
+}
+const readyWave = { statuses: { 200: 100 }, attempted: 100, arrived: 100,
+  open: 100, aborted: 100, serverClosed: 100, premature: 0 };
+const collector = {
+  sinceMs: start - 5000, untilMs: start + 40_000,
+  continuity: { pass: true }, paused: true, restored: true, warnings: 0,
+  streams: { initialized: 100, sessions: 100, deleted: 100, waves: [readyWave, readyWave] },
+  burst: { replies: [accepted("1"), busy, busy, busy, busy], elapsedMs: 100,
+    before: 14, after: 18, evidence: evidence("1", start) },
+  timeout: { reply: accepted("2"), evidence: evidence("2", start + 35_000, true) }
+};
+
+test("SC-05 admits only two waves of 100 simultaneous authorized SSE disconnects with fresh server receipts", async () => {
+  for (const [mode, expected] of [["ok", "PASS"], ["busy", "BLOCKED"], ["html", "BLOCKED"],
+    ["reuse", "BLOCKED"], ["eof", "FAIL"], ["no-audit", "BLOCKED"]]) {
+    const streams = await exerciseStreams(mockStreams(mode), async ids => mode === "no-audit" ? null : ids.length);
+    assert.equal(collectorVerdict({ ...collector, streams }).verdict, expected, mode);
+    assert.equal(streams.deleted, 100);
+    assert.equal(JSON.stringify(streams).includes("private-session"), false);
+  }
+});
+
+test("SC-05 old summaries, partial logs, unrelated 409s, slow bursts and recycled children cannot pass", () => {
+  assert.equal(collectorVerdict(previous["UAT-0316-05"]).verdict, "BLOCKED");
+  const { burst, timeout } = collector;
+  const other = diagnosticReply({ status: 409, json: { ok: false, error: { code: "OTHER" } } });
+  assert.equal(collectorVerdict(collector).verdict, "PASS");
+  for (const gap of [
+    { sinceMs: start + 500 }, { warnings: null }, { burst: { ...burst, elapsedMs: 5001 } },
+    { burst: { ...burst, replies: [...burst.replies.slice(0, 4), other] } },
+    { burst: { ...burst, after: null } }, { timeout: { reply: busy } },
+    { timeout: { ...timeout, evidence: burst.evidence } },
+    { timeout: { ...timeout, evidence: { ...timeout.evidence, steps: [] } } },
+    { timeout: { ...timeout, evidence: { ...timeout.evidence, closed: [] } } },
+  ]) assert.equal(collectorVerdict({ ...collector, ...gap }).verdict, "BLOCKED");
+  for (const failure of [
+    { burst: { ...burst, after: 15 } }, { burst: { ...burst, after: 19 } },
+    { burst: { ...burst, replies: [accepted("1"), accepted("2"), busy, busy, busy] } },
+    { burst: { ...burst, evidence: { ...burst.evidence, closed: [...burst.evidence.closed, ...burst.evidence.closed] } } },
+    { warnings: 1 }, { restored: false }, { warnings: 1, timeout: { reply: busy } },
+  ]) assert.equal(collectorVerdict({ ...collector, ...failure }).verdict, "FAIL");
+  const stale = new Date(start - 1).toISOString() + " [diagnostic-collector] closed pid=1 aborted=true code=null signal=SIGTERM";
+  assert.equal(diagnosticWindow(stale, accepted("1").opId, start, start + 100).closed.length, 0);
 });

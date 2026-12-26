@@ -5,7 +5,8 @@
  * Never prints credentials, cookies, tokens, or bootstrap secrets.
  */
 import { assertIsolatedStack } from "./lib/req0316-isolation.mjs";
-import { combinedVerdict, compileEvidence, policyCommit, policyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
+import { exerciseStreams } from "./lib/req0316-streams.mjs";
+import { collectorVerdict, diagnosticReply, diagnosticWindow, combinedVerdict, compileEvidence, policyCommit, policyVerdict, traceVerdict } from "./lib/req0316-verdicts.mjs";
 import { spawn, spawnSync } from "node:child_process";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
@@ -376,13 +377,14 @@ async function waitForDiagnosticState(cookie, predicate, timeoutMs = 45_000) {
     if (last && predicate(last)) return last;
     await sleep(500);
   }
-  return last;
+  return null;
 }
 
 async function waitForDiagnosticReady(cookie, timeoutMs = 45_000) {
   return waitForDiagnosticState(
     cookie,
-    (state) => state.inFlight !== true && Number(state.cooldownRemainingMs ?? 0) === 0,
+    (state) => state.inFlight === false && state.backgroundEnabled === false && state.cooldownRemainingMs === 0
+      && Number.isSafeInteger(state.skippedInFlight) && Number.isFinite(state.lastFinishedAt),
     timeoutMs
   );
 }
@@ -1094,111 +1096,101 @@ async function case04(cookie, bearer) {
   });
 }
 
+// Select exclusively the current wave's server-issued operation IDs via the
+// unique audit index. A refused GET, HTML error or stale stream cannot qualify.
+async function readDisconnects(operations, sinceMs) {
+  const script = `
+    const Database = require('/app/webui/node_modules/better-sqlite3');
+    const db = new Database('/data/lucy/.ktx-ui/audit.sqlite', { readonly: true });
+    const ids = ${JSON.stringify(operations)};
+    const stmt = db.prepare("SELECT count(*) AS n FROM access_log WHERE operation_id IN (" +
+      ids.map(() => '?').join(',') + ") AND ingress_kind='stream' AND tool='GET' AND outcome='error' " +
+      "AND error_detail='subscription_closed_before_finish' AND ts >= ?");
+    console.log(JSON.stringify(stmt.get(...ids, ${JSON.stringify(new Date(sinceMs).toISOString())})));
+    db.close();
+  `;
+  let n = null;
+  for (let i = 0; i < 10; i++) {
+    const row = dockerExecScript(script, { timeoutMs: 5_000 });
+    if (row.status !== 0) return null;
+    n = lastJsonLine(row.stdout)?.n ?? null;
+    if (n === operations.length) break;
+    await sleep(500);
+  }
+  return n;
+}
+
+function caseLogs(sinceMs) {
+  const row = docker(["logs", "--timestamps", "--since", new Date(sinceMs).toISOString(), CONTAINER], 30_000);
+  return row.status === 0 ? row.stdout + "\n" + row.stderr : null;
+}
+
 async function case05(cookie, bearer) {
-  const hostLoad = sampleHostLoad();
   const sinceMs = Date.now();
   const win = await continuityWindow(cookie, sinceMs);
-  let accepted = 0;
-  let busy = 0;
-  let skippedBefore = 0;
-  let skippedAfter = 0;
-  let timeoutHold = { status: 0, json: null, text: "", ms: 0 };
-  let timeoutSigterm = 0;
-  let timeoutStartedAt = null;
-  let warnings = 0;
-  let sigterm = 0;
-  try {
-    // Pause the periodic background collector so the burst owns the slot.
-    await api("/api/admin/ops-step-uat/background", { method: "POST", cookie, body: { enabled: false }, timeoutMs: 20_000 });
-    const readyBefore = await waitForDiagnosticReady(cookie, 45_000);
-    skippedBefore = Number(readyBefore?.skippedInFlight ?? 0);
-    await Promise.all(Array.from({ length: 100 }, async (_, i) => {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 30);
-      try {
-        await fetch(MCP, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            accept: "application/json, text/event-stream",
-            authorization: `Bearer ${bearer}`,
-          },
-          body: JSON.stringify({ jsonrpc: "2.0", id: i + 10, method: "tools/call", params: { name: "lucy_catalog", arguments: {} } }),
-          signal: ac.signal,
-        });
-      } catch { /* disconnect is the point */ }
-      clearTimeout(timer);
+  const detail = { sinceMs, hostLoad: sampleHostLoad(), paused: false };
+  const original = await readDiagnosticState(cookie);
+  async function setBackground(enabled) {
+    const res = await api("/api/admin/ops-step-uat/background", {
+      method: "POST", cookie, body: { enabled }, timeoutMs: 20_000
+    });
+    return res.status === 200 && res.json?.ok === true &&
+      (await readDiagnosticState(cookie))?.backgroundEnabled === enabled;
+  }
+  async function trigger(holdMs) {
+    return diagnosticReply(await api("/api/admin/ops-step-uat/diagnostic", {
+      method: "POST", cookie, timeoutMs: 8_000,
+      body: { steps: ["probe_execution"], holdMs, lifecycle: "production" },
     }));
-    const diagnosticBody = { steps: ["probe_execution"], holdMs: 4_000, lifecycle: "production" };
-    const diagnosticBursts = await Promise.all(Array.from({ length: 5 }, () => api("/api/admin/ops-step-uat/diagnostic", {
-      method: "POST",
-      cookie,
-      body: diagnosticBody,
-      timeoutMs: 8_000,
-    })));
-    accepted = diagnosticBursts.filter((row) => row.status === 202).length;
-    busy = diagnosticBursts.filter((row) => row.status === 409).length;
-    // Wait for the single accepted collect to actually settle before injecting
-    // the timeout hold, otherwise the slot is still busy (409) and the
-    // SIGTERM -> 3s -> SIGKILL path is never exercised.
-    const afterBurst = await waitForDiagnosticState(
-      cookie,
-      (state) => state.inFlight !== true && Number(state.skippedInFlight ?? 0) > skippedBefore,
-      20_000
-    );
-    skippedAfter = Number(afterBurst?.skippedInFlight ?? skippedBefore);
-    // The collector enforces a 30s minimum cooldown after every attempt
-    // (success or failure); wait it out so the timeout trigger is accepted.
-    await waitForDiagnosticReady(cookie, 45_000);
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      timeoutStartedAt = Date.now();
-      timeoutHold = await api("/api/admin/ops-step-uat/diagnostic", {
-        method: "POST",
-        cookie,
-        body: { steps: ["probe_execution"], holdMs: 8_000, lifecycle: "production" },
-        timeoutMs: 8_000,
-      });
-      if (timeoutHold.status !== 409) break;
-      await waitForDiagnosticReady(cookie, 45_000);
+  }
+  async function settle(before) {
+    return waitForDiagnosticState(cookie, state => state.inFlight === false &&
+      state.backgroundEnabled === false && state.lastFinishedAt > before.lastFinishedAt, 20_000);
+  }
+  try {
+    if (typeof original?.backgroundEnabled === "boolean") {
+      detail.paused = !original.backgroundEnabled || await setBackground(false);
+      if (detail.paused) {
+        detail.streams = await exerciseStreams(init => fetch(MCP, {
+          ...init, redirect: "error", headers: { ...init.headers, authorization: "Bearer " + bearer }
+        }), readDisconnects);
+        const ready = await waitForDiagnosticReady(cookie);
+        if (ready) {
+          const startMs = Date.now();
+          const start = performance.now();
+          const replies = await Promise.all(Array.from({ length: 5 }, () => trigger(4_000)));
+          const elapsedMs = performance.now() - start;
+          const opId = replies.find(r => r.opId)?.opId;
+          const end = opId ? await settle(ready) : null;
+          const logs = caseLogs(startMs);
+          detail.burst = { replies, elapsedMs, before: ready.skippedInFlight, after: end?.skippedInFlight,
+            evidence: diagnosticWindow(logs, opId, startMs, Date.now()) };
+          // No retry: a busy slot is a first-class BLOCKED injection.
+          const idle = end && await waitForDiagnosticReady(cookie);
+          if (idle) {
+            const timeoutStart = Date.now();
+            const reply = await trigger(8_000);
+            const settled = reply.opId && await settle(idle);
+            detail.timeout = { reply, evidence: settled
+              ? diagnosticWindow(caseLogs(timeoutStart), reply.opId, timeoutStart, Date.now()) : null };
+          }
+        }
+      }
     }
-    await sleep(9_000);
-    const timeoutLogs = containerLogs(timeoutStartedAt);
-    timeoutSigterm = (timeoutLogs.match(/diagnostic-collector].*SIGTERM/g) || []).length;
-    const logs = containerLogs(sinceMs);
-    warnings = (logs.match(/MaxListenersExceededWarning/g) || []).length;
-    sigterm = (logs.match(/diagnostic-collector].*SIGTERM/g) || []).length;
   } finally {
-    try {
-      await api("/api/admin/ops-step-uat/background", { method: "POST", cookie, body: { enabled: true }, timeoutMs: 20_000 });
-    } catch { /* best-effort restore */ }
+    if (typeof original?.backgroundEnabled === "boolean") {
+      detail.restored = original.backgroundEnabled ? await setBackground(true)
+        : (await readDiagnosticState(cookie))?.backgroundEnabled === false;
+    }
   }
-  const continuity = await win.finish();
-  const singleFlight = accepted === 1 && busy >= 4;
-  const skippedSeen = skippedAfter > skippedBefore;
-  const timeoutInjected = timeoutHold.status === 202;
-  const timeoutTerminated = timeoutSigterm > 0;
-  const hardOk = warnings === 0 && singleFlight && skippedSeen && continuity.evaluated.pass;
-  let verdict = hardOk && timeoutInjected && timeoutTerminated ? "PASS" : "FAIL";
-  let blockedReason = null;
-  if (timeoutHold.status === 409) {
-    // REQ-0316 S4 calibration: a 409 timeout injection is BLOCKED, never PASS.
-    verdict = hardOk ? "BLOCKED" : "FAIL";
-    blockedReason = "timeout_injection_409";
-  }
-  record("UAT-0316-05", verdict, {
-    summary: `maxListeners=${warnings} accepted=${accepted} busy=${busy} skippedInFlight=${skippedBefore}->${skippedAfter} timeoutStatus=${timeoutHold.status} timeoutSigterm=${timeoutSigterm} sigterm=${sigterm}${blockedReason ? ` blocked=${blockedReason}` : ""}`,
-    hostLoad,
-    ...(blockedReason ? { blockedReason } : {}),
-    warnings,
-    accepted,
-    busy,
-    skippedBefore,
-    skippedAfter,
-    timeoutStatus: timeoutHold.status,
-    timeoutSigterm,
-    sigterm,
-    continuity: continuity.evaluated,
-  });
+  detail.continuity = (await win.finish()).evaluated;
+  detail.untilMs = Date.now();
+  const logs = caseLogs(sinceMs);
+  detail.warnings = logs ? (logs.match(/MaxListenersExceededWarning/g) ?? []).length : null;
+  const checked = collectorVerdict(detail);
+  record("UAT-0316-05", checked.verdict, { ...detail, ...checked,
+    summary: "serverClosed=" + detail.streams?.waves.map(r => r.serverClosed).join(",") +
+      " warnings=" + detail.warnings + " failures=" + checked.failures.join(",") + " gaps=" + checked.gaps.join(",") });
 }
 
 function mipNoRegression(baseline, candidate) {
@@ -1467,7 +1459,8 @@ async function case07(cookie, bearer) {
 
 function summarizeDiagnosticCollectorLogs() {
   if (!CONTAINER) return null;
-  const logs = containerLogs();
+  const logs = caseLogs(Date.parse(report.startedAt));
+  if (!logs) return null;
   const closedLines = logs.split(/\r?\n/).filter((line) => line.includes("[diagnostic-collector] closed pid="));
   const parsed = closedLines.map((line) => ({
     aborted: /aborted=true/.test(line),
