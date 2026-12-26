@@ -1,0 +1,752 @@
+{
+  "suite": "REQ-0316-SOAK-2C4G",
+  "startedAt": "2026-12-26T15:21:11.547Z",
+  "web": "http://127.0.0.1:55323",
+  "container": "lucy-uat-req0316-s42-lucy-1",
+  "soakMs": 900000,
+  "mcpWorkers": 50,
+  "seedIntervalMs": 30000,
+  "compileIntervalMs": 90000,
+  "hostLoadInitial": {
+    "load1": 2.43,
+    "load5": 2.37,
+    "load15": 2.41,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-26T15:21:11.827Z"
+  },
+  "errors": [],
+  "finishedAt": "2026-12-26T15:36:32.566Z",
+  "elapsedMs": 921019,
+  "hostLoadFinal": {
+    "load1": 2.14,
+    "load5": 2.11,
+    "load15": 2.21,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-26T15:36:32.662Z"
+  },
+  "prePolicyVersion": "33cceedd861e9f664f875e4e0dcace694a59c283f6d7747a8cac856f03340549",
+  "initialCompile": {
+    "status": 200,
+    "ms": 1450.6,
+    "ok": true
+  },
+  "backup": {
+    "sha256": "b226dc89264c077737ceca7aaf9f271a3290f91a552ed088fbb30c440472aa84",
+    "bytes": 17077
+  },
+  "batch": {
+    "rolesAdded": 500,
+    "bytes": 280202,
+    "sha256": "493b742d01c8fa54e778ff7e4ec7c8f9809648a832baf010c74df97a886a193a"
+  },
+  "liveness": {
+    "samples": 4373,
+    "ok200": 4373,
+    "non200": 0,
+    "statuses": {
+      "200": 4373
+    },
+    "p50Ms": 3,
+    "p95Ms": 23,
+    "p99Ms": 39,
+    "maxMs": 206,
+    "probeExit": 0,
+    "probeStderr": "",
+    "slowSamples": [
+      {
+        "at": 1798298474148,
+        "ms": 99,
+        "status": 200
+      },
+      {
+        "at": 1798298475560,
+        "ms": 75,
+        "status": 200
+      },
+      {
+        "at": 1798298476068,
+        "ms": 167,
+        "status": 200
+      },
+      {
+        "at": 1798298476436,
+        "ms": 129,
+        "status": 200
+      },
+      {
+        "at": 1798298476765,
+        "ms": 80,
+        "status": 200
+      },
+      {
+        "at": 1798298477265,
+        "ms": 197,
+        "status": 200
+      },
+      {
+        "at": 1798298477663,
+        "ms": 206,
+        "status": 200
+      },
+      {
+        "at": 1798298478070,
+        "ms": 165,
+        "status": 200
+      },
+      {
+        "at": 1798298478436,
+        "ms": 108,
+        "status": 200
+      },
+      {
+        "at": 1798298486452,
+        "ms": 83,
+        "status": 200
+      },
+      {
+        "at": 1798298494349,
+        "ms": 88,
+        "status": 200
+      },
+      {
+        "at": 1798298502246,
+        "ms": 91,
+        "status": 200
+      },
+      {
+        "at": 1798298518652,
+        "ms": 102,
+        "status": 200
+      },
+      {
+        "at": 1798298565568,
+        "ms": 98,
+        "status": 200
+      },
+      {
+        "at": 1798298565867,
+        "ms": 68,
+        "status": 200
+      },
+      {
+        "at": 1798298933564,
+        "ms": 122,
+        "status": 200
+      },
+      {
+        "at": 1798299025325,
+        "ms": 75,
+        "status": 200
+      },
+      {
+        "at": 1798299300780,
+        "ms": 101,
+        "status": 200
+      }
+    ]
+  },
+  "mcp": {
+    "total": 11224,
+    "ok": 11224,
+    "non200": 0,
+    "jsonRpcOrToolErrors": 0,
+    "reloadRefusals": 0,
+    "unexpectedErrors": 0,
+    "okRatePct": 100,
+    "statuses": {
+      "200": 11224
+    },
+    "errorCodes": [],
+    "byKind": {
+      "lucy_catalog": {
+        "n": 3375,
+        "ok": 3375,
+        "non200": 0,
+        "error": 0,
+        "maxMs": 936.1
+      },
+      "wiki_search": {
+        "n": 6724,
+        "ok": 6724,
+        "non200": 0,
+        "error": 0,
+        "maxMs": 2236.9
+      },
+      "lucy_query": {
+        "n": 1125,
+        "ok": 1125,
+        "non200": 0,
+        "error": 0,
+        "maxMs": 5391
+      }
+    },
+    "firstSampleFailures": []
+  },
+  "health": {
+    "samples": 447,
+    "non200": 0,
+    "maxEventLoopP99Ms": 103.547,
+    "maxEventLoopMaxMs": 367.788
+  },
+  "logs": {
+    "maxListenersWarnings": 0,
+    "confirmedStall": 0,
+    "budgetDeniedHold": 0,
+    "recoveredDuringCooldown": 0,
+    "watchdogTerm": 0,
+    "watchdogKill": 0,
+    "startFailed": 0,
+    "circuitOpenExit": 0
+  },
+  "seedRecords": [
+    {
+      "round": 1,
+      "seededAt": 1798298473640,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 2,
+      "seededAt": 1798298503640,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 3,
+      "seededAt": 1798298533641,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 4,
+      "seededAt": 1798298563642,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 5,
+      "seededAt": 1798298593642,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 6,
+      "seededAt": 1798298623644,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 7,
+      "seededAt": 1798298653644,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 8,
+      "seededAt": 1798298683646,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 9,
+      "seededAt": 1798298713646,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 10,
+      "seededAt": 1798298743646,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 11,
+      "seededAt": 1798298773647,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 12,
+      "seededAt": 1798298803648,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 13,
+      "seededAt": 1798298833649,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 14,
+      "seededAt": 1798298863650,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 15,
+      "seededAt": 1798298893651,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 16,
+      "seededAt": 1798298923652,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 17,
+      "seededAt": 1798298953652,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 18,
+      "seededAt": 1798298983653,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 19,
+      "seededAt": 1798299013654,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 20,
+      "seededAt": 1798299043655,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 21,
+      "seededAt": 1798299073656,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 22,
+      "seededAt": 1798299103657,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 23,
+      "seededAt": 1798299133657,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 24,
+      "seededAt": 1798299163657,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 25,
+      "seededAt": 1798299193657,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 26,
+      "seededAt": 1798299223659,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 27,
+      "seededAt": 1798299253661,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 28,
+      "seededAt": 1798299283662,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 29,
+      "seededAt": 1798299313663,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 30,
+      "seededAt": 1798299343664,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    }
+  ],
+  "traceStream": null,
+  "compileRecords": [
+    {
+      "cycle": 1,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798298563712,
+      "finishedAt": 1798298566873,
+      "status": 200,
+      "ms": 3161.1,
+      "ok": true
+    },
+    {
+      "cycle": 2,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798298656970,
+      "finishedAt": 1798298658698,
+      "status": 200,
+      "ms": 1727.5,
+      "ok": true
+    },
+    {
+      "cycle": 3,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798298748774,
+      "finishedAt": 1798298750358,
+      "status": 200,
+      "ms": 1583.3,
+      "ok": true
+    },
+    {
+      "cycle": 4,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798298840436,
+      "finishedAt": 1798298841974,
+      "status": 200,
+      "ms": 1537.7,
+      "ok": true
+    },
+    {
+      "cycle": 5,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798298932049,
+      "finishedAt": 1798298933721,
+      "status": 200,
+      "ms": 1672.6,
+      "ok": true
+    },
+    {
+      "cycle": 6,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798299023793,
+      "finishedAt": 1798299025465,
+      "status": 200,
+      "ms": 1672.8,
+      "ok": true
+    },
+    {
+      "cycle": 7,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798299115538,
+      "finishedAt": 1798299117279,
+      "status": 200,
+      "ms": 1740.7,
+      "ok": true
+    },
+    {
+      "cycle": 8,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798299207356,
+      "finishedAt": 1798299208965,
+      "status": 200,
+      "ms": 1608.5,
+      "ok": true
+    },
+    {
+      "cycle": 9,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798299299055,
+      "finishedAt": 1798299300948,
+      "status": 200,
+      "ms": 1892.9,
+      "ok": true
+    }
+  ],
+  "continuity": {
+    "pass": true,
+    "verdict": "PASS",
+    "violations": [],
+    "detail": {
+      "processRunIdBefore": "1a8c1eaf-5205-432f-ab05-8663aeb6874a",
+      "processRunIdAfter": "1a8c1eaf-5205-432f-ab05-8663aeb6874a",
+      "uncleanExitCount": 0,
+      "lastUncleanExit": {
+        "detectedAt": "2026-12-26T14:59:45.028Z",
+        "prevRunId": "691f3c21-6f64-44ec-8906-357467ee141a",
+        "lastHeartbeatAt": "2026-12-26T14:59:16.359Z",
+        "lastRssMb": 329.1,
+        "cgroupMemoryLimitMb": 4096,
+        "memoryUtilizationRatio": 0.08,
+        "lastEventLoopMaxMs": 148.9,
+        "inFlightCount": 0,
+        "topInFlightRoute": null,
+        "topInFlightElapsedMs": null
+      },
+      "effectiveSinceMs": 1798298472090
+    }
+  },
+  "sentinel": {
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "verdict": "PASS",
+    "continuityVerified": true,
+    "metrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "uncleanExitSignals": 0,
+      "continuityUnverifiedTicks": 0,
+      "observedProcessRunIds": [
+        "1a8c1eaf-5205-432f-ab05-8663aeb6874a"
+      ],
+      "selfHealTriggers": 0,
+      "degradedTicks": 27,
+      "maxObservedP99Ms": 99.811,
+      "maxObservedEventLoopMs": 367.788,
+      "maxConsecutiveP99Breach": 0
+    },
+    "violations": []
+  },
+  "cleanup": {
+    "restored": {
+      "sha256": "b226dc89264c077737ceca7aaf9f271a3290f91a552ed088fbb30c440472aa84",
+      "bytes": 17077,
+      "hasUat0316": false
+    },
+    "shaMatchesBackup": true,
+    "commitStatus": 200,
+    "residualRoles": 0,
+    "residualUsers": [],
+    "postPolicyVersion": "fc9393b82a353541ab60ecd23f3f42d165b7b854c8e83d954a091c988e072e20",
+    "policyVersionRestored": false,
+    "leftoverTraceRows": 0
+  },
+  "checks": [
+    {
+      "name": "soak wall-clock >= configured",
+      "pass": true,
+      "detail": {
+        "elapsedMs": 921019,
+        "soakMs": 900000
+      }
+    },
+    {
+      "name": "liveness-progress 100% 200",
+      "pass": true,
+      "detail": {
+        "statuses": {
+          "200": 4373
+        },
+        "samples": 4373
+      }
+    },
+    {
+      "name": "liveness-progress P99 < 150ms",
+      "pass": true,
+      "detail": {
+        "p99Ms": 39
+      }
+    },
+    {
+      "name": "MCP calls: no unexpected errors (reload refusals tracked separately)",
+      "pass": true,
+      "detail": {
+        "total": 11224,
+        "ok": 11224,
+        "okRatePct": 100,
+        "reloadRefusals": 0,
+        "unexpectedErrors": 0,
+        "errorCodes": []
+      }
+    },
+    {
+      "name": "trace purge load seeded",
+      "pass": true,
+      "detail": {
+        "rounds": 30,
+        "records": [
+          {
+            "round": 1,
+            "seededAt": 1798298473640,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 2,
+            "seededAt": 1798298503640,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 3,
+            "seededAt": 1798298533641,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "policy compile loops OK",
+      "pass": true,
+      "detail": {
+        "cycles": 9,
+        "failures": []
+      }
+    },
+    {
+      "name": "MaxListenersExceededWarning === 0",
+      "pass": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "watchdog budget-denied kills === 0",
+      "pass": true,
+      "detail": {
+        "maxListenersWarnings": 0,
+        "confirmedStall": 0,
+        "budgetDeniedHold": 0,
+        "recoveredDuringCooldown": 0,
+        "watchdogTerm": 0,
+        "watchdogKill": 0,
+        "startFailed": 0,
+        "circuitOpenExit": 0
+      }
+    },
+    {
+      "name": "process continuity",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "1a8c1eaf-5205-432f-ab05-8663aeb6874a",
+          "processRunIdAfter": "1a8c1eaf-5205-432f-ab05-8663aeb6874a",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": {
+            "detectedAt": "2026-12-26T14:59:45.028Z",
+            "prevRunId": "691f3c21-6f64-44ec-8906-357467ee141a",
+            "lastHeartbeatAt": "2026-12-26T14:59:16.359Z",
+            "lastRssMb": 329.1,
+            "cgroupMemoryLimitMb": 4096,
+            "memoryUtilizationRatio": 0.08,
+            "lastEventLoopMaxMs": 148.9,
+            "inFlightCount": 0,
+            "topInFlightRoute": null,
+            "topInFlightElapsedMs": null
+          },
+          "effectiveSinceMs": 1798298472090
+        }
+      }
+    },
+    {
+      "name": "stability-sentinel --mode=gate PASS",
+      "pass": true,
+      "detail": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "verdict": "PASS",
+        "continuityVerified": true,
+        "violations": [],
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "observedProcessRunIds": [
+            "1a8c1eaf-5205-432f-ab05-8663aeb6874a"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 27,
+          "maxObservedP99Ms": 99.811,
+          "maxObservedEventLoopMs": 367.788,
+          "maxConsecutiveP99Breach": 0
+        }
+      }
+    },
+    {
+      "name": "fixture cleanup",
+      "pass": true,
+      "detail": {
+        "restored": {
+          "sha256": "b226dc89264c077737ceca7aaf9f271a3290f91a552ed088fbb30c440472aa84",
+          "bytes": 17077,
+          "hasUat0316": false
+        },
+        "shaMatchesBackup": true,
+        "commitStatus": 200,
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "fc9393b82a353541ab60ecd23f3f42d165b7b854c8e83d954a091c988e072e20",
+        "policyVersionRestored": false,
+        "leftoverTraceRows": 0
+      }
+    }
+  ],
+  "verdict": "PASS"
+}

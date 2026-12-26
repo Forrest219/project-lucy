@@ -6,8 +6,8 @@
 | 稳定 ID | `REQ-0316` |
 | 台账号 | 无 |
 | 版本 | `v1.0` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-25 委托人明示授予 S3；按 Spec v1.0 与配对 Plan 实施 Phase 1–3；未执行 UAT；≠ 功能合同收口；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 UAT PASS：Day-0 `UAT-0316-R0`＋`01`–`07` 与第二梯队 15 分钟混部压测全绿；纯 MCP `mip local` 局部对照无回退；≠ 可上线） |
 | 优先级 | P0（目标版本 `v0.44.3` 紧急止血） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0316](../backlog/entries/REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md) |
@@ -15,7 +15,8 @@
 | 关联 UAT | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../roadmap/lucy-20261225-field-gap-remediation-program.md) |
 | 独立终审 | [REQ-0316/0319/0318 S2 独立终审与 REQ-0317 协同评审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 更新日期 | 2026-12-25 |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) · [2026-12-26 跑次报告](../qa/uat/suites/req0316-runtime-stall-watchdog/runs/2026-12-26-req0316-lean-2c4g/report.md) |
+| 更新日期 | 2026-12-26 |
 
 ## 闭口层级
 

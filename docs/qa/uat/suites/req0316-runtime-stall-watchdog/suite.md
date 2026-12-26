@@ -5,12 +5,12 @@
 | 套件编号 | `UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG` |
 | 目录 | `docs/qa/uat/suites/req0316-runtime-stall-watchdog/` |
 | 对应需求 | [REQ-0316](../../../backlog/entries/REQ-0316-runtime-stall-watchdog-and-telemetry-hygiene.md) |
-| 对应 Spec | [REQ-0316 Spec](../../../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（v1.0，S3） |
-| 对应 Plan | [REQ-0316 Plan](../../../plans/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-plan.md)（v1.0，S3） |
+| 对应 Spec | [REQ-0316 Spec](../../../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md)（v1.0，S5） |
+| 对应 Plan | [REQ-0316 Plan](../../../plans/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-plan.md)（v1.0，S5） |
 | 目标版本 | `v0.44.3` |
 | 验证面 | `api` · `mcp`（`mip local` 局部对照；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S3｜开发授权已获得（NOT RUN，代码落地后按 Day-0 → 第二梯队执行） |
+| 状态 | S5｜PASS（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 Day-0 `UAT-0316-R0`＋`01`–`07` 与第二梯队 15 分钟混部压测全通过；[跑次报告](runs/2026-12-26-req0316-lean-2c4g/report.md)） |
 
 ## 套件文件
 

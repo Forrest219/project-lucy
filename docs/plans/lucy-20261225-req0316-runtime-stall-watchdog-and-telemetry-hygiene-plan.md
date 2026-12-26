@@ -5,8 +5,8 @@
 | 文档类型 | 实施计划 Plan（运行时稳定性止血） |
 | 稳定 ID | `REQ-0316` |
 | 版本 | `v1.0` |
-| 阶段 | S3 |
-| 状态 | S3｜v1.0 开发授权已获得（2026-12-25 委托人明示授予 S3；按本 Plan Phase 1–3 实施；未执行 UAT；≠ 功能合同收口；≠ 可上线） |
+| 阶段 | S5 |
+| 状态 | S5｜v1.0 功能合同已收口（2026-12-26 隔离 Docker `lean` 2C/4Gi 实栈 UAT PASS：Day-0 与第二梯队 15 分钟混部压测全绿；≠ 可上线） |
 | 授权边界 | 已获终稿确权（S2）与运行代码开发授权（S3，2026-12-25 委托人明示）。授权范围仅限本 Spec 闭口层级与配对 Plan：Watchdog 止血、主线程防阻塞、监听器清理、Prompt 兜底与遥测口径；不实施 REQ-0319／REQ-0318。发布取证／上线另需授权；UAT 须按测试台约定执行 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 对应 Spec | [REQ-0316 Spec](../specs/lucy-20261225-req0316-runtime-stall-watchdog-and-telemetry-hygiene-spec.md) |
@@ -14,7 +14,8 @@
 | 验收 | [`UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG`](../qa/uat/suites/req0316-runtime-stall-watchdog/suite.md) + 单元测试与故障注入回归（接入 `REQ-0317` 进程连续性门禁与 `lint:uat-anti-greenwash`） |
 | 目标版本 | `v0.44.3`（P0 紧急止血） |
 | 独立终审 | [S2 独立终审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
-| 更新日期 | 2026-12-25 |
+| 收口记录 | [S3→S5 功能合同收口记录](../reviews/2026-12-26-req0316-s5-closure-record.md) |
+| 更新日期 | 2026-12-26 |
 
 ## 目标
 
