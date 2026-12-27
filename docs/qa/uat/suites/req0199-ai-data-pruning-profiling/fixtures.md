@@ -19,3 +19,11 @@
 
 - 桌面视口固定 `1920×1080`、`dpr=1`、`Asia/Shanghai`，Chrome `headless:false` 真实前台窗口。
 - 浏览器导航/交互就绪计时与同窗口 API 耗时分列登记，完整覆盖 `/catalog/:conn/:schema/:table`（`E1`–`E9`）与 `/connections/enabled-tables`（`E10`–`E18`）。
+
+## 4. 可重复构造宽表
+
+在仓库根目录运行 `node scripts/uat/req0199/fixture.mjs sqlite` 输出建表和插入 SQL。MySQL、PostgreSQL 分别使用 `mysql` 和 `postgres`。只将 SQL 交给专属隔离空库，保留中文字符集。脚本不连接数据库，不删除同名表。每次从空库构造，结束移除专属测试连接并按套件恢复，保留 Compose 卷。
+
+- 运行 `node --test scripts/uat/req0199/fixture.test.mjs` 复核 SQLite 内存夹具。此测试只证明造数结果，不能替代三引擎联验。
+- 全表真值为 6,000 笔订单，60 个客户，两区各半，金额最小 10、最大 60,000，技术批次 10 种。长文本 2,048 字节，另有六列中文各 3,072 字节。即使单格截至 512 字节，100 行仍会触发 256 KiB 上限。核对字节数和 UTF-8 完整性，不能把全表真值当作任意样本统计。
+- 在治理配置中将 `order_amount` 绑定度量、`region` 绑定行策略、`customer_id` 绑定关联，先发布再验证 B1。两张表的物理列相同，空表用于对照。每次验证读取实际采样行数，建议不得直接修改线上配置。
