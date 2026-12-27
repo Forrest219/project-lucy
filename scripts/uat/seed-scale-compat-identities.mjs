@@ -50,7 +50,7 @@ const IDENTITIES = [
 ];
 
 /** 本脚本新增的辅助角色（测试基建夹具；不改 compat profile 合同语义）。 */
-const EXTRA_ROLE_YAML = `  uat_compat_readonly_mysql:
+const LEGACY_READONLY_ROLE = `  uat_compat_readonly_mysql:
     description: UAT MCP-PERF 只读 demo-mysql 角色（基线夹具，勿用于生产）
     allow:
       connections:
@@ -68,6 +68,11 @@ const EXTRA_ROLE_YAML = `  uat_compat_readonly_mysql:
         - lucy_query
         - lucy_begin_question
         - lucy_continue_question`;
+
+// P1-54 §3 uses demo_readonly for the legal path. Its access template lets
+// the agent discover semantic keys on these three sources before querying.
+// Preserve the exact previous block for repeat seeds on existing volumes.
+const EXTRA_ROLE_YAML = LEGACY_READONLY_ROLE + "\n        - lucy_read_source";
 
 /** token 明文 → 环境变量名（与题库 tokenRef 对齐）。 */
 const TOKEN_ENV = new Map([
@@ -189,8 +194,12 @@ export function mergeCompatFixtureRoles(original, profileYaml) {
   if (!legacy?.trim()) throw new Error("无法识别 fixtureRoles 块");
   const normalized = stringify(fixtures, { lineWidth: 0 }).trimEnd().replace(/^/gm, "  ");
   const block = `${EXTRA_ROLE_YAML}\n${normalized}\n`;
-  const oldBlock = `${EXTRA_ROLE_YAML}\n${legacy.trimEnd()}\n`;
-  const rest = original.replaceAll(oldBlock, "").replaceAll(block, "");
+  let rest = original;
+  for (const auxiliary of [LEGACY_READONLY_ROLE, EXTRA_ROLE_YAML]) {
+    for (const body of [legacy.trimEnd(), normalized]) {
+      rest = rest.replaceAll(`${auxiliary}\n${body}\n`, "");
+    }
+  }
   const roles = /^roles:[ \t]*(?:#.*)?\r?$/m;
   if (!roles.test(rest)) throw new Error("缺少 access.yaml roles 段");
   return rest.replace(roles, header => `${header}\n${block.trimEnd()}`);
