@@ -32,14 +32,20 @@ async function operation(name,session,fn,expected){
   const start=t(),before=await qa();
   try {
     await fn(item);
-    const after=await qa();
+    item.status="PASS";
+  } catch(e) {
+    item.failure=/^(probe\.[a-z_]+|tools\/call (http|rpc) -?\d+)$/.test(e.message)?e.message:"transport";
+    item.status="FAIL";
+    process.exitCode=1;
+  }
+  const after=await qa().catch(()=>null);
+  if(after) {
     item.requests=after.requests-before.requests;
     item.business=after.business-before.business;
     item.writes=after.writes-before.writes;
-    check(item.requests===expected && item.business===expected && item.writes===0,"accounting");
-    item.status="PASS";
-  } catch(e) {
-    item.failure=/^probe\.[a-z_]+$/.test(e.message)?e.message:"transport";
+  }
+  if(!after || item.requests!==expected || item.business!==expected || item.writes!==0){
+    item.accounting=after?"mismatch":"unavailable";
     item.status="FAIL";
     process.exitCode=1;
   }
