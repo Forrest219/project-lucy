@@ -129,3 +129,5 @@ finally:
 [三项 P0 复验](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/p0-gates/report.md) 含审计查询对照、写入适配和异机恢复校验。实际写入接入、恢复介质与旧版业务仍未通过，未停服。
 
 [首次接入与大表复验](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/first-entry/report.md) 记录三线并行授权和后续保留旧服务的决定。只读检查包已安装，真实写入覆盖和独立恢复仍阻断。隔离复现旧版排队 503，主干合成复测通过。S3，未切换，完整 UAT NOT RUN。
+
+[四路写入与超时复核](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/write-paths/report.md) 记录委托人批准并行接入和复验、保留腾讯云旧服务。四路选定事务的隔离验证通过，未证明全站无旁路。主干月窗在资源争用下复现 8 秒级 503。S3，现场升级 BLOCKED，完整 UAT NOT RUN。

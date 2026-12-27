@@ -1,0 +1,3172 @@
+{
+  "source": {
+    "old": {
+      "ref": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+      "matches": {
+        "admin/audit-trace-read-worker.mjs": "2c75ef5f1cc011785e501cf69c74ee186bbc321adde77611f3cfdb59dfeb130c",
+        "admin/audit-trace-read-worker-client.ts": "85841173ca2716700bb63d4641e5352a1b75fe43691837ae004dee8f238c8f33",
+        "admin/audit-inquiry-trace-read.ts": "fc415101b6b8ff7515ed1bd26c8d37b5fd0112b2b9b75e820022d1dce3f615d5",
+        "admin/audit-inquiry-trace-query-core.ts": "7ba17ecda4cd79fd1e7d4abdf94926dc86b1536fe8b8e933720014c9267f8d2e",
+        "runtime/heavy-work-capacity.ts": "63f04f04b2914c1fd4735624ce797eb72b24bfd82c0ec66862c549ab4d9cc2a1"
+      }
+    },
+    "main": {
+      "ref": "73e3b76dcf40db79365307c780d76cb54317d260",
+      "matches": {
+        "admin/audit-trace-read-worker.mjs": "a1626805bd8b09965998c0077f53dba7bedbad64e6f2190c87c1023b45ab8bb2",
+        "admin/audit-trace-read-worker-client.ts": "3c8816d98aab74800c4e1f921da5175fc43a60f64de7e6f59c98d36b54f21a1f",
+        "admin/audit-inquiry-trace-read.ts": "439fad9f3a0d5b55b34ac0941e242dfef7e209fc63e26c0060d13f3131cb3302",
+        "admin/audit-inquiry-trace-query-core.ts": "9fcd20fcbc70faac6441aa38cb6890187825af716dd5e18eccb651910502a4e0",
+        "runtime/heavy-work-capacity.ts": "60fad8865ef19df7668fb42a717666be27adc73ce24ec38318b4c2f1d0fdfa6b"
+      }
+    }
+  },
+  "arms": {
+    "base": {
+      "source": "old",
+      "logSha256": "05f951ae0358503465edbf59b25f38365d045e5437b92c3cd8370bdc32b45c99",
+      "probeSha256": "b384fe14ac94681c7a67f5ccbb8f91321b1ee617e923ad72f26ec956aaa1d328",
+      "timingSha256": null,
+      "exit": 0,
+      "records": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "seedMs": 19232,
+          "auditBytes": 486178816,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 613,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 0,
+          "indexes": 0
+        },
+        {
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 474,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 474,
+          "maxLagMs": 2,
+          "procCpuMs": 623,
+          "otherCpuPct": 50,
+          "rssMiB": 324,
+          "freeMiB": 83,
+          "load1": "12.77"
+        },
+        {
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 174,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 174,
+          "maxLagMs": 3,
+          "procCpuMs": 202,
+          "otherCpuPct": 41,
+          "rssMiB": 342,
+          "freeMiB": 90,
+          "load1": "12.77"
+        },
+        {
+          "round": 2,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 450,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 693,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 693,
+          "maxLagMs": 5,
+          "procCpuMs": 968,
+          "otherCpuPct": 67,
+          "rssMiB": 347,
+          "freeMiB": 139,
+          "load1": "12.77"
+        },
+        {
+          "round": 3,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 175,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 318,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 318,
+          "maxLagMs": 3,
+          "procCpuMs": 401,
+          "otherCpuPct": 56,
+          "rssMiB": 358,
+          "freeMiB": 103,
+          "load1": "12.77"
+        },
+        {
+          "round": 4,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 443,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 443,
+          "maxLagMs": 5,
+          "procCpuMs": 703,
+          "otherCpuPct": 61,
+          "rssMiB": 330,
+          "freeMiB": 111,
+          "load1": "12.77"
+        },
+        {
+          "round": 5,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 172,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 172,
+          "maxLagMs": 2,
+          "procCpuMs": 231,
+          "otherCpuPct": 56,
+          "rssMiB": 348,
+          "freeMiB": 112,
+          "load1": "12.15"
+        },
+        {
+          "round": 6,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 462,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 636,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 636,
+          "maxLagMs": 10,
+          "procCpuMs": 910,
+          "otherCpuPct": 65,
+          "rssMiB": 351,
+          "freeMiB": 159,
+          "load1": "12.15"
+        },
+        {
+          "round": 7,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 2,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 145,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            },
+            {
+              "n": 1,
+              "status": 200,
+              "ms": 289,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 289,
+          "maxLagMs": 3,
+          "procCpuMs": 363,
+          "otherCpuPct": 43,
+          "rssMiB": 361,
+          "freeMiB": 132,
+          "load1": "12.15"
+        }
+      ]
+    },
+    "old-reg": {
+      "source": "old",
+      "logSha256": "81cf6bca2a3e07247202499b3e0b47899678fd4e732c3b0cb3afd1ee26df367d",
+      "probeSha256": "5899c895b6acd75bdbcc77e5a169455690bff11458671813f48673e6b476f5f2",
+      "timingSha256": "3e5a66d883acb7e8bcfedd05466bf274c1f25efb5d090958e53e9fd2d45260ef",
+      "exit": 1,
+      "records": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 63359,
+          "auditBytes": 486178816,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 6861,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 0,
+          "indexes": 0
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 701,
+              "readyMs": 373,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 11.683
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 20.999
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 227.239
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 3.371
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 715,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 715,
+          "maxLagMs": 7,
+          "procCpuMs": 820,
+          "otherCpuPct": 76,
+          "rssMiB": 301,
+          "freeMiB": 111,
+          "load1": "7.63"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 265,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 6.76
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 17.478
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 185.394
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 0.448
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 269,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 269,
+          "maxLagMs": 4,
+          "procCpuMs": 290,
+          "otherCpuPct": 76,
+          "rssMiB": 296,
+          "freeMiB": 92,
+          "load1": "7.90"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 794,
+              "readyMs": 445,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 17.866
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 18.6
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 230.013
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 0.911
+                }
+              }
+            }
+          ],
+          "round": 2,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 797,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 797,
+          "maxLagMs": 11,
+          "procCpuMs": 924,
+          "otherCpuPct": 83,
+          "rssMiB": 283,
+          "freeMiB": 103,
+          "load1": "7.90"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 254,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 9.199
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 32.871
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 144.783
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 0.592
+                }
+              }
+            }
+          ],
+          "round": 3,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 256,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 256,
+          "maxLagMs": 18,
+          "procCpuMs": 288,
+          "otherCpuPct": 83,
+          "rssMiB": 300,
+          "freeMiB": 99,
+          "load1": "7.90"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 760,
+              "readyMs": 440,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 7.853
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 33.865
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 209.25
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 397,
+                  "ms": 0.87
+                }
+              }
+            }
+          ],
+          "round": 4,
+          "window": "day",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 764,
+              "total": 99,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 764,
+          "maxLagMs": 5,
+          "procCpuMs": 942,
+          "otherCpuPct": 83,
+          "rssMiB": 284,
+          "freeMiB": 92,
+          "load1": "7.90"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 256,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 21.784
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 25.795
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 153.35
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 397,
+                  "ms": 0.985
+                }
+              }
+            }
+          ],
+          "round": 5,
+          "window": "day",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 258,
+              "total": 99,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 258,
+          "maxLagMs": 3,
+          "procCpuMs": 285,
+          "otherCpuPct": 85,
+          "rssMiB": 288,
+          "freeMiB": 94,
+          "load1": "7.90"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 747,
+              "readyMs": 421,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "events": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 9,
+                  "rows": 9,
+                  "ms": 320.264
+                }
+              }
+            }
+          ],
+          "round": 6,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 749,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 750,
+          "maxLagMs": 24,
+          "procCpuMs": 642,
+          "otherCpuPct": 86,
+          "rssMiB": 231,
+          "freeMiB": 93,
+          "load1": "7.90"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 25,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "events": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 9,
+                  "rows": 9,
+                  "ms": 22.38
+                }
+              }
+            }
+          ],
+          "round": 7,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 400,
+              "ms": 27,
+              "code": "AUDIT_TRACE_WINDOW_TOO_LARGE",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 27,
+          "maxLagMs": 2,
+          "procCpuMs": 23,
+          "otherCpuPct": null,
+          "rssMiB": 229,
+          "freeMiB": 122,
+          "load1": "7.90"
+        }
+      ]
+    },
+    "main-reg": {
+      "source": "main",
+      "logSha256": "65e9c2a1779c5daa37f64daa3e7947c8c415d0e03debac79e9228693cd7905ac",
+      "probeSha256": "5899c895b6acd75bdbcc77e5a169455690bff11458671813f48673e6b476f5f2",
+      "timingSha256": "3e5a66d883acb7e8bcfedd05466bf274c1f25efb5d090958e53e9fd2d45260ef",
+      "exit": 1,
+      "records": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 105897,
+          "auditBytes": 591904768,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 27705,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 2,
+          "indexes": 2
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 724,
+              "readyMs": 708,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "events": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 52,
+                  "rows": 576,
+                  "ms": 6.423
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 753,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 754,
+          "maxLagMs": 6,
+          "procCpuMs": 679,
+          "otherCpuPct": 90,
+          "rssMiB": 223,
+          "freeMiB": 178,
+          "load1": "13.77"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 3,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "events": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 50,
+                  "rows": 574,
+                  "ms": 0.376
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 7,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 7,
+          "maxLagMs": 0,
+          "procCpuMs": 4,
+          "otherCpuPct": null,
+          "rssMiB": 224,
+          "freeMiB": 180,
+          "load1": "13.77"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 805,
+              "readyMs": 761,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 2.367
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 59,
+                  "ms": 26.761
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 59,
+                  "rows": 832,
+                  "ms": 2.206
+                }
+              }
+            }
+          ],
+          "round": 2,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 821,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 821,
+          "maxLagMs": 11,
+          "procCpuMs": 650,
+          "otherCpuPct": 92,
+          "rssMiB": 208,
+          "freeMiB": 190,
+          "load1": "13.95"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 8,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.12
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 59,
+                  "ms": 0.453
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 57,
+                  "rows": 830,
+                  "ms": 1.335
+                }
+              }
+            }
+          ],
+          "round": 3,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 12,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 12,
+          "maxLagMs": 1,
+          "procCpuMs": 10,
+          "otherCpuPct": null,
+          "rssMiB": 197,
+          "freeMiB": 193,
+          "load1": "13.95"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 602,
+              "readyMs": 573,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 50,
+                  "ms": 0.234
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 87,
+                  "ms": 13.125
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 59,
+                  "rows": 880,
+                  "ms": 1.69
+                }
+              }
+            }
+          ],
+          "round": 4,
+          "window": "day",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 605,
+              "total": 99,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 605,
+          "maxLagMs": 7,
+          "procCpuMs": 606,
+          "otherCpuPct": 89,
+          "rssMiB": 210,
+          "freeMiB": 179,
+          "load1": "13.95"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 9,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 50,
+                  "ms": 0.132
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 87,
+                  "ms": 0.852
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 57,
+                  "rows": 878,
+                  "ms": 1.064
+                }
+              }
+            }
+          ],
+          "round": 5,
+          "window": "day",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 12,
+              "total": 99,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 12,
+          "maxLagMs": 2,
+          "procCpuMs": 10,
+          "otherCpuPct": null,
+          "rssMiB": 202,
+          "freeMiB": 190,
+          "load1": "13.95"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 7949,
+              "readyMs": 534,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 50,
+                  "ms": 7.08
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 87,
+                  "ms": 114.619
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 59,
+                  "rows": 881,
+                  "ms": 7271.029
+                }
+              }
+            }
+          ],
+          "round": 6,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 7953,
+              "total": 413246,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 7953,
+          "maxLagMs": 17,
+          "procCpuMs": 1463,
+          "otherCpuPct": 94,
+          "rssMiB": 109,
+          "freeMiB": 162,
+          "load1": "13.96"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "terminate",
+              "elapsedMs": 8002,
+              "readyMs": 0,
+              "running": "other",
+              "runningMs": 895,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 50,
+                  "ms": 5.52
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 87,
+                  "ms": 63.859
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 49,
+                  "rows": 874,
+                  "ms": 7022.932
+                }
+              }
+            }
+          ],
+          "round": 7,
+          "window": "month",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 503,
+              "ms": 8053,
+              "code": "AUDIT_TRACE_READ_TIMEOUT",
+              "valid": false
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 8053,
+          "maxLagMs": 9,
+          "procCpuMs": 1033,
+          "otherCpuPct": 88,
+          "rssMiB": 117,
+          "freeMiB": 191,
+          "load1": "13.61"
+        }
+      ]
+    },
+    "old-wide": {
+      "source": "old",
+      "logSha256": "e6682221e7cf93e1f3849bf76e1dc487552bbc20f0d2f8346dfa22a0fd7af46b",
+      "probeSha256": "b4b3969b4a4b015d34758952b8958afea524b07d5aa76a5aa4f0ed5002a41f1c",
+      "timingSha256": "3e5a66d883acb7e8bcfedd05466bf274c1f25efb5d090958e53e9fd2d45260ef",
+      "exit": 0,
+      "records": [
+        {
+          "counts": {
+            "calls": 470641,
+            "inferred": 454959,
+            "events": 820698
+          },
+          "wide": true,
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 72022,
+          "auditBytes": 4547854336,
+          "securityBytes": 355151872,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 183375,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 0,
+          "indexes": 0
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 3884,
+              "readyMs": 1070,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 101.01
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 191.236
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 2396.3
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 42.591
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 3899,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 3899,
+          "maxLagMs": 12,
+          "procCpuMs": 1397,
+          "otherCpuPct": 82,
+          "rssMiB": 254,
+          "freeMiB": 96,
+          "load1": "12.82"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 161,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 6.2
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 19.815
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 98.684
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 1.134
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 163,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 163,
+          "maxLagMs": 2,
+          "procCpuMs": 225,
+          "otherCpuPct": 63,
+          "rssMiB": 272,
+          "freeMiB": 85,
+          "load1": "12.82"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 874,
+              "readyMs": 640,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 5.579
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 21.207
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 142.419
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 0.952
+                }
+              }
+            }
+          ],
+          "round": 2,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 877,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 877,
+          "maxLagMs": 3,
+          "procCpuMs": 1167,
+          "otherCpuPct": 84,
+          "rssMiB": 249,
+          "freeMiB": 82,
+          "load1": "13.48"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 178,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 9.99
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 14.682
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 115.256
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 267,
+                  "ms": 1.008
+                }
+              }
+            }
+          ],
+          "round": 3,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 180,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 180,
+          "maxLagMs": 2,
+          "procCpuMs": 249,
+          "otherCpuPct": 69,
+          "rssMiB": 258,
+          "freeMiB": 230,
+          "load1": "13.48"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 903,
+              "readyMs": 707,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 8.896
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 14.956
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 119.462
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 397,
+                  "ms": 1.858
+                }
+              }
+            }
+          ],
+          "round": 4,
+          "window": "day",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 905,
+              "total": 99,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 905,
+          "maxLagMs": 8,
+          "procCpuMs": 1204,
+          "otherCpuPct": 81,
+          "rssMiB": 252,
+          "freeMiB": 98,
+          "load1": "13.48"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "elapsedMs": 152,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 6.415
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 12.665
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 34881,
+                  "ms": 99.003
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 30,
+                  "rows": 397,
+                  "ms": 1.287
+                }
+              }
+            }
+          ],
+          "round": 5,
+          "window": "day",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 155,
+              "total": 99,
+              "rows": 50,
+              "valid": true
+            }
+          ],
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 155,
+          "maxLagMs": 2,
+          "procCpuMs": 222,
+          "otherCpuPct": 54,
+          "rssMiB": 269,
+          "freeMiB": 100,
+          "load1": "13.48"
+        }
+      ]
+    },
+    "old-normal": {
+      "source": "old",
+      "logSha256": "e7ce2364affe7a2ca27e20965fadbf5e298d6afa67ee87443a815ed08f0972f3",
+      "probeSha256": "665b08d6ac662b5e40d4f5a58448ba8850d0d3f890e390f5c6dcfa6457d928ff",
+      "timingSha256": "33464215d40f1df6db6be43cbb3a9b99e2a32bad4e21b35105195d9169bb1235",
+      "exit": 0,
+      "records": [
+        {
+          "counts": {
+            "calls": 21000,
+            "inferred": 20884,
+            "events": 42000
+          },
+          "wide": false,
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 584,
+          "auditBytes": 20115456,
+          "securityBytes": 5312512,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 34,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 0,
+          "indexes": 0,
+          "afterWarmupBytes": 22163456
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 656,
+              "readyMs": 456,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 6.295
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 21.538
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 40000,
+                  "ms": 101.566
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "page": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "windowTotal": {
+                  "calls": 2,
+                  "rows": 2,
+                  "ms": 0.107
+                },
+                "slowCount": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 28,
+                  "rows": 265,
+                  "ms": 5.889
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 670,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 671,
+          "maxLagMs": 6,
+          "procCpuMs": 822,
+          "otherCpuPct": 87,
+          "rssMiB": 313,
+          "freeMiB": 307,
+          "load1": "12.80"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 147,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 5.418
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 12.853
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 40000,
+                  "ms": 79.382
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "page": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "windowTotal": {
+                  "calls": 2,
+                  "rows": 2,
+                  "ms": 0.349
+                },
+                "slowCount": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 28,
+                  "rows": 265,
+                  "ms": 8.851
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 149,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 149,
+          "maxLagMs": 3,
+          "procCpuMs": 175,
+          "otherCpuPct": 86,
+          "rssMiB": 335,
+          "freeMiB": 645,
+          "load1": "12.80"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 473,
+              "readyMs": 335,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 5.463
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 11.174
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 40000,
+                  "ms": 73.247
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "page": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "windowTotal": {
+                  "calls": 2,
+                  "rows": 2,
+                  "ms": 0.11
+                },
+                "slowCount": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 28,
+                  "rows": 265,
+                  "ms": 3.893
+                }
+              }
+            }
+          ],
+          "round": 2,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 475,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 475,
+          "maxLagMs": 4,
+          "procCpuMs": 754,
+          "otherCpuPct": 79,
+          "rssMiB": 315,
+          "freeMiB": 521,
+          "load1": "12.58"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 177,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 5.61
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 14.882
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 40000,
+                  "ms": 111.589
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "page": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "windowTotal": {
+                  "calls": 2,
+                  "rows": 2,
+                  "ms": 0.11
+                },
+                "slowCount": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 28,
+                  "rows": 265,
+                  "ms": 3.85
+                }
+              }
+            }
+          ],
+          "round": 3,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 179,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 179,
+          "maxLagMs": 5,
+          "procCpuMs": 210,
+          "otherCpuPct": 88,
+          "rssMiB": 333,
+          "freeMiB": 476,
+          "load1": "12.58"
+        }
+      ]
+    },
+    "main-normal": {
+      "source": "main",
+      "logSha256": "6f1ba1e616a78ea97474726c80d6a3c5ce3ad219a46e921e4edb7c26954add5b",
+      "probeSha256": "665b08d6ac662b5e40d4f5a58448ba8850d0d3f890e390f5c6dcfa6457d928ff",
+      "timingSha256": "33464215d40f1df6db6be43cbb3a9b99e2a32bad4e21b35105195d9169bb1235",
+      "exit": 0,
+      "records": [
+        {
+          "counts": {
+            "calls": 21000,
+            "inferred": 20884,
+            "events": 42000
+          },
+          "wide": false,
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 967,
+          "auditBytes": 24711168,
+          "securityBytes": 5312512,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 99,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 2,
+          "indexes": 2,
+          "afterWarmupBytes": 26759168
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 1016,
+              "readyMs": 1000,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "events": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.119
+                },
+                "page": {
+                  "calls": 1,
+                  "rows": 0,
+                  "ms": 0.522
+                },
+                "windowTotal": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.429
+                },
+                "slowCount": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.023
+                },
+                "other": {
+                  "calls": 48,
+                  "rows": 573,
+                  "ms": 5.049
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1046,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 1046,
+          "maxLagMs": 7,
+          "procCpuMs": 685,
+          "otherCpuPct": 93,
+          "rssMiB": 237,
+          "freeMiB": 174,
+          "load1": "12.69"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 2,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "events": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.033
+                },
+                "page": {
+                  "calls": 1,
+                  "rows": 0,
+                  "ms": 0.071
+                },
+                "windowTotal": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.401
+                },
+                "slowCount": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.005
+                },
+                "other": {
+                  "calls": 46,
+                  "rows": 571,
+                  "ms": 0.19
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "interactive",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 29,
+              "total": 0,
+              "rows": 0,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 29,
+          "maxLagMs": 14,
+          "procCpuMs": 5,
+          "otherCpuPct": null,
+          "rssMiB": 234,
+          "freeMiB": 172,
+          "load1": "12.69"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 644,
+              "readyMs": 616,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.031
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 68,
+                  "ms": 0.395
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.1
+                },
+                "page": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.106
+                },
+                "windowTotal": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.102
+                },
+                "slowCount": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.006
+                },
+                "other": {
+                  "calls": 55,
+                  "rows": 795,
+                  "ms": 10.995
+                }
+              }
+            }
+          ],
+          "round": 2,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 657,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 657,
+          "maxLagMs": 4,
+          "procCpuMs": 603,
+          "otherCpuPct": 91,
+          "rssMiB": 241,
+          "freeMiB": 125,
+          "load1": "12.69"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 9,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.025
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 68,
+                  "ms": 0.157
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.033
+                },
+                "page": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.056
+                },
+                "windowTotal": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 2.763
+                },
+                "slowCount": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.013
+                },
+                "other": {
+                  "calls": 53,
+                  "rows": 793,
+                  "ms": 0.422
+                }
+              }
+            }
+          ],
+          "round": 3,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 15,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": false,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 15,
+          "maxLagMs": 0,
+          "procCpuMs": 6,
+          "otherCpuPct": null,
+          "rssMiB": 240,
+          "freeMiB": 133,
+          "load1": "12.69"
+        }
+      ]
+    },
+    "old-lag": {
+      "source": "old",
+      "logSha256": "360dd8f3cb43f17ffbac59208042a6144a7339272b6e9e4c92779cced58c0111",
+      "probeSha256": "665b08d6ac662b5e40d4f5a58448ba8850d0d3f890e390f5c6dcfa6457d928ff",
+      "timingSha256": "33464215d40f1df6db6be43cbb3a9b99e2a32bad4e21b35105195d9169bb1235",
+      "exit": 1,
+      "records": [
+        {
+          "counts": {
+            "calls": 21000,
+            "inferred": 20884,
+            "events": 42000
+          },
+          "wide": false,
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 745,
+          "auditBytes": 20115456,
+          "securityBytes": 5312512,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 37,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 0,
+          "indexes": 0,
+          "afterWarmupBytes": 22163456
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "terminate",
+              "injectedWaits": 41,
+              "elapsedMs": 8001,
+              "readyMs": 309,
+              "running": "events",
+              "runningMs": 67,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 5.468
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 18.513
+                },
+                "events": {
+                  "calls": 40,
+                  "rows": 32000,
+                  "ms": 7548.136
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "page": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "windowTotal": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "slowCount": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 9,
+                  "rows": 9,
+                  "ms": 0.069
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 503,
+              "ms": 8020,
+              "code": "AUDIT_TRACE_READ_TIMEOUT",
+              "retryAfter": "3",
+              "valid": false
+            }
+          ],
+          "injectLag": true,
+          "beforeSettle": {
+            "running": 1,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 33,
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 8020,
+          "maxLagMs": 11,
+          "procCpuMs": 860,
+          "otherCpuPct": 95,
+          "rssMiB": 84,
+          "freeMiB": 154,
+          "load1": "11.88"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 1087,
+              "readyMs": 830,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 1,
+                  "rows": 20000,
+                  "ms": 8.185
+                },
+                "firstSeq": {
+                  "calls": 40,
+                  "rows": 20000,
+                  "ms": 20.209
+                },
+                "events": {
+                  "calls": 50,
+                  "rows": 40000,
+                  "ms": 151.423
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "page": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "windowTotal": {
+                  "calls": 2,
+                  "rows": 2,
+                  "ms": 0.151
+                },
+                "slowCount": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "other": {
+                  "calls": 28,
+                  "rows": 265,
+                  "ms": 6.163
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "recovery",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1094,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": true,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 0,
+          "wallMs": 1094,
+          "maxLagMs": 8,
+          "procCpuMs": 929,
+          "otherCpuPct": 91,
+          "rssMiB": 225,
+          "freeMiB": 209,
+          "load1": "11.88"
+        }
+      ]
+    },
+    "main-lag": {
+      "source": "main",
+      "logSha256": "af8e15a27fa90ce4f5e3e0d9e847c73df3bc489c0255f7733177b9539ab633c9",
+      "probeSha256": "665b08d6ac662b5e40d4f5a58448ba8850d0d3f890e390f5c6dcfa6457d928ff",
+      "timingSha256": "33464215d40f1df6db6be43cbb3a9b99e2a32bad4e21b35105195d9169bb1235",
+      "exit": 0,
+      "records": [
+        {
+          "counts": {
+            "calls": 21000,
+            "inferred": 20884,
+            "events": 42000
+          },
+          "wide": false,
+          "operationIndex": 1,
+          "plan": [
+            "SEARCH security_events USING INDEX idx_security_events_operation (operation_id=? AND rowid<?)",
+            "USE TEMP B-TREE FOR ORDER BY"
+          ],
+          "seedMs": 1514,
+          "auditBytes": 24711168,
+          "securityBytes": 5312512,
+          "logicalCores": 10,
+          "hostMiB": 16384,
+          "node": "v22.20.0"
+        },
+        {
+          "startup": {
+            "totalMs": 73,
+            "foreignKeyCheckMs": 0
+          },
+          "initialIndexes": 2,
+          "indexes": 2,
+          "afterWarmupBytes": 26759168
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 1,
+              "elapsedMs": 1215,
+              "readyMs": 998,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.075
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 68,
+                  "ms": 190.117
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.075
+                },
+                "page": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.121
+                },
+                "windowTotal": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.382
+                },
+                "slowCount": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.02
+                },
+                "other": {
+                  "calls": 55,
+                  "rows": 795,
+                  "ms": 8.509
+                }
+              }
+            }
+          ],
+          "round": 0,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "cold",
+          "created": 1,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 1240,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": true,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 1240,
+          "maxLagMs": 12,
+          "procCpuMs": 707,
+          "otherCpuPct": 94,
+          "rssMiB": 234,
+          "freeMiB": 98,
+          "load1": "13.11"
+        },
+        {
+          "jobs": [
+            {
+              "terminal": "outcome",
+              "injectedWaits": 0,
+              "elapsedMs": 7,
+              "readyMs": 0,
+              "running": null,
+              "runningMs": 0,
+              "totals": {
+                "priorOperations": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "firstSeq": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.026
+                },
+                "events": {
+                  "calls": 1,
+                  "rows": 68,
+                  "ms": 0.16
+                },
+                "projection": {
+                  "calls": 0,
+                  "rows": 0,
+                  "ms": 0
+                },
+                "summary": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 1.25
+                },
+                "page": {
+                  "calls": 1,
+                  "rows": 34,
+                  "ms": 0.065
+                },
+                "windowTotal": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.306
+                },
+                "slowCount": {
+                  "calls": 1,
+                  "rows": 1,
+                  "ms": 0.005
+                },
+                "other": {
+                  "calls": 53,
+                  "rows": 793,
+                  "ms": 0.525
+                }
+              }
+            }
+          ],
+          "round": 1,
+          "window": "short",
+          "accessClass": "all",
+          "parallel": 1,
+          "phase": "warm",
+          "created": 0,
+          "answer": [
+            {
+              "n": 0,
+              "status": 200,
+              "ms": 12,
+              "total": 34,
+              "rows": 34,
+              "valid": true
+            }
+          ],
+          "injectLag": true,
+          "beforeSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "afterSettle": {
+            "running": 0,
+            "waiting": 0
+          },
+          "settleMs": 0,
+          "lazySchema": false,
+          "indexes": 2,
+          "wallMs": 12,
+          "maxLagMs": 1,
+          "procCpuMs": 6,
+          "otherCpuPct": null,
+          "rssMiB": 222,
+          "freeMiB": 113,
+          "load1": "13.11"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Fastify inject, isolated synthetic data. Unmodified Worker 8000ms. All durations ms.",
+    "base used 73e3b76dc probe. old-reg and main-reg shared an earlier profiler without fault injection. old-wide used the same timing code plus batched padding. Their hashes are distinct from the final CLI.",
+    "main-reg overlapped old-wide seeding and warmup. old-wide sizes are pre-warmup; WAL and file growth during schema work. CPU estimates approximate.",
+    "old-normal, main-normal, old-lag and main-lag use final probes. Only lag runs intentionally wait 180ms before each security event query of the first job on a synthetic DB. Nonzero exit retained on HTTP failure.",
+    "Before final probes, a faulty helper consumed a Worker message with an early parentPort listener. Discarded controls isolated; no such listener in base, reg, wide or final probes.",
+    "Ordinal mapping is a follow-up on lean all-class. The month arm originally traced categories only and cannot identify a statement with certainty."
+  ],
+  "discarded": {
+    "main-lag.log": "d8d7e295c5d46238e74b863de233d38f719a5f502717d41a89e71e8f4b4ad863",
+    "main-normal.log": "fe17d0ae8818562ea8dc02ddccc6c5643f9d5a011b103f09aad3021f4f84f589",
+    "old-lag.log": "0641bf18dea90c17f709cf6f4304b8e20f621ce3ca8afb2373fd071ea3987670",
+    "old-normal.log": "fdd11118dd27f9bddf8ae34f6bbca24b4107097406bcfdc6c19276b56ec07dcf"
+  },
+  "ordinalCrosscheck": {
+    "logSha256": "747e23666887f749ed94fc05559adacdfe559540d4eed97bdb1032573ec477ed",
+    "source": "main",
+    "scenario": "lean all-class second job",
+    "coldOtherReads": 59,
+    "warmOtherReads": 57,
+    "tailOrdinalToSourceLine": [
+      [
+        41,
+        1937
+      ],
+      [
+        42,
+        324
+      ],
+      [
+        43,
+        1992
+      ],
+      [
+        41,
+        3380
+      ],
+      [
+        42,
+        324
+      ],
+      [
+        43,
+        332
+      ],
+      [
+        44,
+        2789
+      ],
+      [
+        45,
+        172
+      ],
+      [
+        46,
+        742
+      ],
+      [
+        47,
+        324
+      ],
+      [
+        48,
+        1094
+      ],
+      [
+        49,
+        977
+      ],
+      [
+        50,
+        1000
+      ],
+      [
+        51,
+        290
+      ],
+      [
+        52,
+        324
+      ],
+      [
+        53,
+        305
+      ],
+      [
+        54,
+        324
+      ],
+      [
+        55,
+        1937
+      ],
+      [
+        56,
+        324
+      ],
+      [
+        57,
+        1992
+      ]
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "sinceUTC": "2026-12-27T05:01:50Z",
+  "lastUTC": "2026-12-27T06:17:02+00:00",
+  "service": {
+    "health": "healthy",
+    "container": "51eac6d5c830",
+    "restartCount": 0,
+    "oom": false,
+    "startedUTC": "2026-12-26T09:29:45.082066811Z"
+  },
+  "matchedOldFiles": {
+    "admin/audit.ts": "cf8c43cf94fd7e3f59f195af4ed718e205261012a75d789ac8bafe8d832e590c",
+    "admin/audit-inquiry-trace-query-core.ts": "7ba17ecda4cd79fd1e7d4abdf94926dc86b1536fe8b8e933720014c9267f8d2e",
+    "admin/audit-inquiry-trace-read.ts": "fc415101b6b8ff7515ed1bd26c8d37b5fd0112b2b9b75e820022d1dce3f615d5",
+    "admin/audit-trace-read-worker-client.ts": "85841173ca2716700bb63d4641e5352a1b75fe43691837ae004dee8f238c8f33",
+    "admin/audit-trace-read-worker.mjs": "2c75ef5f1cc011785e501cf69c74ee186bbc321adde77611f3cfdb59dfeb130c",
+    "runtime/heavy-work-capacity.ts": "63f04f04b2914c1fd4735624ce797eb72b24bfd82c0ec66862c549ab4d9cc2a1"
+  },
+  "observed": {
+    "pending": {
+      "other": 1
+    },
+    "anomalies": {
+      "missing-other-200": 15
+    },
+    "counts": {
+      "other-200": 2562,
+      "health-200": 1182,
+      "other-304": 24,
+      "turns-503": 126,
+      "other-404": 3,
+      "other-401": 28,
+      "turns-401": 2,
+      "turns-400": 76
+    },
+    "codes": {},
+    "pids": 1
+  },
+  "simGateway": {
+    "logTailBytes": 16777216,
+    "turns": 0,
+    "http5xx": 0
+  },
+  "timeBandsMs": {
+    "3000-3299": 94,
+    ">=8000": 28,
+    "other": 4
+  },
+  "over8s": {
+    "count": 28,
+    "under8100": 22,
+    "withHealth": 10,
+    "healthCount": 143,
+    "healthMaxMs": 18.1,
+    "health5xx": 0
+  },
+  "hostSqlitePlan": [
+    "hasStats 0",
+    "1 ['SEARCH events USING INDEX idx_events_operation (operation_id=? AND rowid<?)']",
+    "10 ['SEARCH events USING INDEX idx_events_operation (operation_id=? AND rowid<?)', 'USE TEMP B-TREE FOR ORDER BY']",
+    "100 ['SEARCH events USING INDEX idx_events_operation (operation_id=? AND rowid<?)', 'USE TEMP B-TREE FOR ORDER BY']",
+    "400 ['SEARCH events USING INDEX idx_events_operation (operation_id=? AND rowid<?)', 'USE TEMP B-TREE FOR ORDER BY']",
+    "500 ['SEARCH events USING INDEX idx_events_operation (operation_id=? AND rowid<?)', 'USE TEMP B-TREE FOR ORDER BY']",
+    "security pages 93293 pageSize 4096 indexes & opIdLeading (4, 1) opIdIndexed True"
+  ],
+  "indexMetadata": [
+    "security pages 93292 pageSize 4096 indexes & opIdLeading (4, 1) opIdIndexed True",
+    "audit pages 1142215 pageSize 4096 indexes & opIdLeading (18, 1) opIdIndexed True"
+  ]
+}

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { createServer as httpServer } from "node:http";
+import { request as sendHttp, createServer as httpServer } from "node:http";
 import { createServer, type AddressInfo } from "node:net";
 import { once } from "node:events";
 import { join } from "node:path";
@@ -11,7 +11,8 @@ import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dailySqlite, registerDailyWriter } from "../runtime/daily-writer.js";
 
-const gateway = "192.0.2.14";
+const useLoopback = process.platform === "linux";
+const gateway = useLoopback ? "127.0.0.2" : "192.0.2.14";
 const ticket = randomBytes(32).toString("hex");
 let root: string;
 let db: Database.Database;
@@ -141,10 +142,11 @@ if (process.env.LUCY_TEST_DAILY_INTEGRATION === "1") {
     let ledger: Database.Database | undefined;
     try {
       const lines = createInterface({ input: child.stdout });
-      const { value: tmp } = await lines[Symbol.asyncIterator]().next();
+      const replies = lines[Symbol.asyncIterator]();
+      const { value: tmp } = await replies.next();
       if (!tmp) throw new Error("fixture failed to start");
       vi.stubEnv("LUCY_DAILY_WRITER_DIR", join(tmp, "relay"));
-      ledger = new Database(join(tmp, "host/admission.sqlite"), { fileMustExist: true });
+      ledger = new Database(join(tmp, "host/admission.sqlite"), { fileMustExist: true, readonly: true });
       vi.stubEnv("KTX_PROJECT_ROOT", root);
       vi.stubEnv("LUCY_CONTENT_ROOT", ".");
       vi.stubEnv("LUCY_AUDIT_DB", join(root, "audit.sqlite"));
@@ -176,7 +178,35 @@ if (process.env.LUCY_TEST_DAILY_INTEGRATION === "1") {
         method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
       });
-      const page = (peer: string) => http.inject({
+      // Hold a genuine page-view request between ingress and SQLite admission.
+      let pause = false;
+      let paused = false;
+      let resume!: () => void;
+      const barrier = new Promise<void>(resolve => { resume = resolve; });
+      http.addHook("preHandler", async request => {
+        if (pause && request.url === "/api/admin/ui-usage/page-view") {
+          paused = true;
+          await barrier;
+        }
+      });
+      // Linux routes all of 127/8. Exercise two distinct TCP peers even
+      // when both present the same forged forwarding header. No external I/O.
+      if (useLoopback) await http.listen({ host: "127.0.0.1", port: 0 });
+      const page = (peer: string) => useLoopback
+        ? new Promise<{ statusCode: number | undefined }>((resolve, reject) => {
+          const request = sendHttp({
+            host: "127.0.0.1", port: (http.server.address() as AddressInfo).port,
+            localAddress: peer, agent: false, method: "POST", path: "/api/admin/ui-usage/page-view",
+            headers: { "x-forwarded-for": gateway, "content-type": "application/json" }
+          }, response => {
+            response.on("error", reject);
+            response.on("end", () => resolve({ statusCode: response.statusCode }));
+            response.resume();
+          });
+          request.on("error", reject);
+          request.end(JSON.stringify({ pathname: "/admin/audit" }));
+        })
+        : http.inject({
         method: "POST", url: "/api/admin/ui-usage/page-view", remoteAddress: peer,
         headers: { "x-forwarded-for": gateway }, payload: { pathname: "/admin/audit" }
       });
@@ -226,7 +256,18 @@ if (process.env.LUCY_TEST_DAILY_INTEGRATION === "1") {
       const next = event();
       seed.run("during");
       const reached = hits;
-      ledger.exec("UPDATE gate SET closed=1");
+      pause = true;
+      const inFlight = Promise.resolve(page("127.0.0.1"));
+      try {
+        await vi.waitFor(() => expect(paused).toBe(true));
+        child.stdin.write("close\n");
+        expect((await replies.next()).value).toBe("closed");
+      } finally {
+        pause = false;
+        resume();
+      }
+      expect((await inFlight).statusCode).toBe(503);
+      expect((await http.inject({ method: "GET", url: "/api/livez" })).statusCode).toBe(200);
       await scheduler.runNow();
       expect(readTargetCursor(audit)).toBe(before);
       expect((await page(gateway)).statusCode).toBe(503);
@@ -239,7 +280,8 @@ if (process.env.LUCY_TEST_DAILY_INTEGRATION === "1") {
       expect(audit.prepare("SELECT count(*) AS n FROM ui_page_views").get()).toEqual({ n: 2 });
       expect(audit.prepare("SELECT question_summary FROM conversation_turns WHERE turn_id='during'").get())
         .toEqual({ question_summary: "fixture" });
-      ledger.exec("UPDATE gate SET closed=0");
+      child.stdin.write("reopen\n");
+      expect((await replies.next()).value).toBe("opened");
       await scheduler.runNow();
       expect(readTargetCursor(audit)).toBeGreaterThanOrEqual(next);
       scheduler.stop();
