@@ -206,13 +206,14 @@ describe("REQ-0330 read admission", () => {
   it("uses minimal environment, constrains V8 and rejects a crashed child even after a reply", async () => {
     vi.stubEnv("NODE_OPTIONS", "--max-old-space-size=4096");
     vi.stubEnv("SECRET_TEST", "private");
+    vi.stubEnv("LC_COLLATE", "zh_CN.UTF-8");
     const seen = vi.fn();
     vi.doMock("node:child_process", () => ({
       fork: (_: URL, args: string[], options: ForkOptions) => {
         const proc = fork("probe", args, { ...options, execArgv: [...options.execArgv!, "-e", `
           process.on("message", () => {
             process.send({ status: "LIMIT", heap: require("node:v8").getHeapStatistics().heap_size_limit,
-              secret: process.env.SECRET_TEST, dir: process.env.LUCY_CONTENT_ROOT }, () => process.exit(1));
+              locale: process.env.LC_COLLATE, secret: process.env.SECRET_TEST, dir: process.env.LUCY_CONTENT_ROOT }, () => process.exit(1));
           })
         `] });
         proc.once("message", seen);
@@ -223,6 +224,7 @@ describe("REQ-0330 read admission", () => {
     await expect(runPublishDiff(async analyze => JSON.stringify(await analyze(job)), new AbortController().signal))
       .rejects.toMatchObject({ statusCode: 503 });
     expect(seen.mock.calls[0][0].secret).toBeUndefined();
+    expect(seen.mock.calls[0][0].locale).toBe("zh_CN.UTF-8");
     expect(seen.mock.calls[0][0].dir).toBe(job.configDir);
     expect(seen.mock.calls[0][0].heap).toBeLessThanOrEqual((1024 + 24) * 1024 * 1024);
   });

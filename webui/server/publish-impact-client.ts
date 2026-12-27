@@ -49,7 +49,15 @@ function isolatedImpact(job: ImpactJob, signal: AbortSignal): Promise<PublishImp
   if (Buffer.byteLength(JSON.stringify(message)) > limits.ipcBytes) throw new PublishDiffError("LIMIT");
   return new Promise((resolve, reject) => {
     const child: ChildProcess = fork(new URL("./publish-impact-worker.mjs", import.meta.url), [], {
-      env: boundedNodeChildEnv({ LUCY_CONTENT_ROOT: job.configDir, TMPDIR: process.env.TMPDIR }, limits.heapMiB),
+      // scan and pendingDigest sort logical paths with localeCompare. Match
+      // the parent's collation without forwarding its full environment.
+      env: boundedNodeChildEnv({
+        LUCY_CONTENT_ROOT: job.configDir,
+        TMPDIR: process.env.TMPDIR,
+        LANG: process.env.LANG,
+        LC_ALL: process.env.LC_ALL,
+        LC_COLLATE: process.env.LC_COLLATE
+      }, limits.heapMiB),
       execArgv: ["--max-old-space-size=" + limits.heapMiB, "--max-semi-space-size=8"],
       serialization: "advanced",
       stdio: ["ignore", "ignore", "ignore", "ipc"]
