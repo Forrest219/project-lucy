@@ -11,6 +11,7 @@ import type {
   McpToolInfo,
   RoleDetail as RoleDetailType,
   RoleOpsGrant,
+  RoleApiGrant,
   RoleRowPolicyPredicate,
   RoleSelector,
 } from "../../lib/types";
@@ -23,6 +24,8 @@ import { PolicyDegradeRepairText } from "../../components/PolicyDegradeBanner";
 import { TagInput } from "../../components/TagInput";
 import { RoleTableGrants } from "../../components/RoleTableGrants";
 import { RoleToolGrants } from "../../components/RoleToolGrants";
+import { ApiGrantReview, ApiRoleGrants, GrantSummary } from "../../components/apiSources/ApiRoleGrants";
+import { grantIssue, matchesBinding, useApiSources } from "../../lib/apiSources";
 import { DisabledSkippedAgentsBanner, RoleRowPolicyPanel } from "../../components/RoleRowPolicyPanel";
 import {
   useRowPolicyPreview,
@@ -112,6 +115,7 @@ type RoleSelectorPayload =
     };
 
 type RoleAllowPayload = {
+  api_sources?: RoleApiGrant[];
   connections?: string[];
   source_scope?: "catalog_bound";
   tableSelectors?: RoleSelectorPayload[];
@@ -376,6 +380,7 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
       ? { mode: "catalog_bound", connections: isCatalogExplorerRoleId(detail.id) ? ["*"] : catalogConnections }
       : { mode: "names", tables: explicitTables(detail.role.allow.tableSelectors) },
     tools: [...(detail.role.allow.tools ?? [])],
+    ...(mode === "edit" && detail.role.allow.api_sources ? { apiSources: detail.role.allow.api_sources } : {}),
   };
   return {
     baseline: rawBaseline,
@@ -384,6 +389,7 @@ export function initializeDraft(detail: RoleDetailType | null, mode: PageMode): 
       description: detail.role.description ?? "",
       scope,
       tools: partitioned.grantable,
+      ...(mode === "edit" && detail.role.allow.api_sources ? { apiSources: structuredClone(detail.role.allow.api_sources) } : {}),
       // REQ-0161 §5.3 — 配置运维复制：授权连接初始待选（空），由所有者显式选择。
       // 按同 ID 识别（源授权面畸形时同样进入合同路径，由专用恢复显示拦下）。
       ...(mode === "copy" && isLucyConfigRoleId(detail.id) ? { opsConnections: [] as string[] } : {}),
@@ -476,6 +482,12 @@ export function serializeDraft(draft: RolePermissionDraft): RoleWritePayload {
       tableSelectors: tableSelectors.length ? tableSelectors : undefined,
       tools: partitioned.grantable.length ? partitioned.grantable : undefined,
     };
+  }
+  if (draft.apiSources !== undefined) {
+    allow.api_sources = draft.apiSources;
+    // Explicit table selection prevents a role with API-only permissions
+    // being interpreted as an unbounded legacy database role.
+    if (!allow.source_scope) allow.tableSelectors ??= [];
   }
   return {
     description: draft.description.trim() || undefined,
@@ -766,6 +778,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   // REQ-0151 v1.5 — mcp-tools 不属于概览主路径：仅在「允许的 MCP 工具」tab 启用拉取。
   // REQ-0161 — 配置运维复制的固定工具说明也读同一份候选元数据。
   const toolsNeeded = activeSection === "tools" || isConfigCopy;
+  const savedRole = mode === "edit" && detail?.source === "yaml";
+  const apiSources = useApiSources(savedRole && (activeSection === "tools" || Boolean(draft.apiSources?.length)));
+  const apiAssets = apiSources.visible ? apiSources.data!.assets.flatMap((a) =>
+    a.active && !a.pending_operation_id ? [a.active] : []) : [];
+  const apiChanged = JSON.stringify(draft.apiSources ?? []) !== JSON.stringify(baseline.apiSources ?? []);
+  const invalidApiGrant = apiChanged && draft.apiSources?.map((grant) =>
+    grantIssue(grant, apiAssets.find((a) => matchesBinding(grant, a)))).find(Boolean);
+  const [apiSaved, setApiSaved] = useState<{ roleId: string; grants: RoleApiGrant[] } | null>(null);
   const toolsQuery = useQuery({
     queryKey: ["admin", "mcp-tools"],
     queryFn: () => apiGet<{ tools: McpToolInfo[] }>("/api/admin/mcp-tools"),
@@ -853,9 +873,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
 
   function updateDraft(next: RolePermissionDraft) {
     setDraft(next);
+    setApiSaved(null);
     setReview(null);
     // Spec 194 §4.2 — 工具恢复为非空后，空工具提示随之消除。
-    if (toolGrantError && partitionGrantableTools(next.tools).grantable.length > 0) {
+    if (toolGrantError && (next.apiSources?.length || partitionGrantableTools(next.tools).grantable.length > 0)) {
       setToolGrantError(null);
     }
   }
@@ -1042,6 +1063,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
     void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
     void queryClient.invalidateQueries({ queryKey: ["admin", "role", targetRoleId] });
+    if (apiChanged && result.runtimeAck === true) {
+      setApiSaved({ roleId: targetRoleId, grants: draft.apiSources ?? [] });
+    }
     setBaseline(draft);
     setRejectedTools([]);
     setMigratedPrefix(false);
@@ -1233,7 +1257,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       && (detail?.role.allow.tableSelectors?.length ?? 0) === 0
       && (detail?.role.allow.connections?.length ?? 0) === 0
       && detail?.role.allow.source_scope !== "catalog_bound";
-    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit });
+    if (apiChanged && (invalidApiGrant || !savedRole || !apiSources.visible || apiSources.isError || apiSources.isFetching)) {
+      setActiveSection("tools");
+      toast.error(invalidApiGrant || "请等待可授操作刷新完成后重新检查。");
+      setTimeout(() => document.getElementById("api-source-grants")?.focus(), 0);
+      return;
+    }
+    const hasApiGrant = savedRole && Boolean(draft.apiSources?.length || baseline.apiSources?.length);
+    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit || hasApiGrant });
     if (validation) {
       setActiveSection(validation.section);
       toast.error(validation.message);
@@ -1256,7 +1287,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
 
   async function confirmReview() {
     if (!review) return;
-    if (review.kind !== "delete" && rolePermissionDraftHash(draft) !== review.draftHash) {
+    if (review.kind !== "delete" && (rolePermissionDraftHash(draft) !== review.draftHash ||
+        (apiChanged && (invalidApiGrant || !apiSources.visible || apiSources.isFetching || apiSources.isError)))) {
       setReview(null);
       toast.error("配置已变化，请重新检查");
       return;
@@ -1353,7 +1385,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   if (needsDetail && detailQuery.isLoading) {
     return <AsyncRegion status="pending" label="角色详情" minHeight={320} />;
   }
-  if (needsDetail && (detailQuery.error || !detail)) {
+  if (needsDetail && !detail) {
     return <div className="pl-notice">加载失败：{detailQuery.error instanceof Error ? detailQuery.error.message : "Role 不存在"}<div className="mt-3"><Link to="/admin/roles" className="pl-btn pl-btn--ghost text-sm">‹ 返回角色权限</Link></div></div>;
   }
 
@@ -1412,6 +1444,11 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         </div>
       ) : null}
 
+      {savedRole && apiSaved?.roleId === roleId && <section className="pl-card notranslate grid gap-2" translate="no" role="status" data-testid="api-grant-receipt">
+        <h3 className="text-sm font-semibold">API 数据源权限已保存，运行已确认</h3>
+        {apiSaved.grants.length ? <GrantSummary grants={apiSaved.grants} active={apiAssets} /> : <p>已撤销全部只读操作授权。</p>}
+        {detailQuery.isFetching ? <p className="text-xs text-fg-muted">展示待刷新…</p> : detailQuery.isError && <button type="button" className="pl-btn pl-btn--secondary" onClick={() => void detailQuery.refetch()}>重试刷新展示</button>}
+      </section>}
       <AccessWriteRecoveryPanel
         error={writeRecoveryError}
         pending={pendingOperation}
@@ -1629,6 +1666,14 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   ) : null}
                 </>
               ) : null}
+              {savedRole && (baseline.apiSources?.length ?? 0) > 0 && <section className="notranslate grid gap-2" translate="no">
+                <h3 className="text-sm font-semibold">已配置的 API 数据源授权</h3>
+                <GrantSummary grants={baseline.apiSources!} active={apiAssets} />
+                <button type="button" className="pl-btn pl-btn--secondary justify-self-start" onClick={() => setActiveSection("tools")}>管理只读操作授权</button>
+              </section>}
+              {mode === "copy" && Boolean(detail?.role.allow.api_sources?.length) && <p className="notranslate text-xs text-fg-muted" translate="no">
+                复制不包含 API 数据源授权。保存新角色后，请单独选择只读操作。
+              </p>}
               {detailOpsGrants.length > 0 ? (
                 <section className="grid gap-2 rounded-md border border-border-default p-3" aria-label="控制面授权摘要" data-testid="role-ops-summary">
                   <h3 className="text-sm font-semibold">控制面授权（只读）</h3>
@@ -1698,7 +1743,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                 </p>
               ) : null}
               {rejectedTools.length > 0 ? <div className="rounded-md border border-warning-strong bg-warning-soft p-3 text-sm text-warning-strong">旧配置包含 {rejectedTools.length} 个系统禁止工具，保存时将移除。</div> : null}
-              <RoleToolGrants candidates={toolsQuery.data?.tools ?? []} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
+              {savedRole && <ApiRoleGrants query={apiSources} active={apiAssets} grants={draft.apiSources ?? []}
+                disabled={mutationPending || Boolean(pendingOperation)}
+                onChange={(next) => updateDraft({ ...draft, apiSources: next.length || baseline.apiSources !== undefined ? next : undefined })} />}
+              <RoleToolGrants candidates={toolsQuery.data?.tools.filter((t) => t.name !== "data_api_run") ?? []} candidatesLoading={toolsNeeded && toolsQuery.isLoading} value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} disabled={isReadOnlyTemplate} />
               {toolsQuery.isError ? <><p className="text-xs text-warning-strong">工具候选暂不可用，可手工填写工具 ID。</p><TagInput value={draft.tools} onChange={(tools) => updateDraft({ ...draft, tools })} placeholder="输入工具 ID 后回车" /></> : null}
                 </>
               )}
@@ -1748,6 +1796,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         impact={review?.impact ?? impact}
         diff={review?.diff ?? ""}
         proposedYaml={review?.proposedYaml}
+        apiGrantReview={savedRole && <ApiGrantReview before={baseline.apiSources ?? []}
+          after={review?.kind === "delete" ? [] : review?.payload?.allow.api_sources ?? []} active={apiAssets} />}
+        stale={review?.kind === "patch" && (review.draftHash !== rolePermissionDraftHash(draft) ||
+          (apiChanged && Boolean(invalidApiGrant || !apiSources.visible || apiSources.isFetching || apiSources.isError)))}
         controlPlaneCopy={review?.kind === "copy" && (review.payload?.allow.ops?.length ?? 0) > 0
           ? { roleId: review.roleId ?? "", grants: review.payload!.allow.ops! }
           : undefined}

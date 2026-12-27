@@ -1309,7 +1309,25 @@ export type RoleSelector =
       row_policy?: RoleRowPolicy;
     };
 
+export type RoleApiGrant = {
+  asset_id: string;
+  contract_digest: string;
+  grant_epoch: number;
+  mode: "A" | "B";
+  scopes: string[];
+  fields: string[];
+  filter_fields: string[];
+  sort_fields: string[];
+  parameter_domains: Record<string, {
+    values?: Array<string | number | boolean>;
+    min?: number;
+    max?: number;
+    max_days?: number;
+  }>;
+};
+
 export type RoleAllowConfig = {
+  api_sources?: RoleApiGrant[];
   connections?: string[];
   /** Spec 131 — when `catalog_bound`, omit tableSelectors; sources = enabled catalog. */
   source_scope?: "catalog_bound";

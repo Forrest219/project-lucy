@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { PermissionImpactSummary } from "../lib/rolePermissionDraft";
 
 /** REQ-0161 §5.3 — 配置运维复制在确认面展示的控制面授权摘要（完整连接 ID 可核对）。 */
@@ -18,6 +18,8 @@ export type RolePermissionReviewDrawerProps = {
   diff: string;
   proposedYaml?: string;
   controlPlaneCopy?: ControlPlaneCopySummary;
+  apiGrantReview?: ReactNode;
+  stale?: boolean;
   onClose: () => void;
   onConfirm: () => void;
   pending?: boolean;
@@ -51,6 +53,8 @@ export function RolePermissionReviewDrawer({
   diff,
   proposedYaml,
   controlPlaneCopy,
+  apiGrantReview,
+  stale,
   onClose,
   onConfirm,
   pending = false,
@@ -99,6 +103,8 @@ export function RolePermissionReviewDrawer({
                 </ul>
               </section>
             ) : null}
+            {apiGrantReview}
+            {stale && <p className="pl-error" role="alert">配置已更新。取消后重新检查权限变更。</p>}
             <section className="grid gap-3" aria-label="结构化变化">
               <h3 className="text-sm font-semibold">结构化变化</h3>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -153,7 +159,7 @@ export function RolePermissionReviewDrawer({
 
           <footer className="pl-drawer-footer pl-drawer-footer-border-t">
             <Dialog.Close className="pl-btn pl-btn--ghost" disabled={pending}>取消</Dialog.Close>
-            <button type="button" data-testid="role-review-confirm" className={`pl-btn ${deleteMode ? "pl-btn--danger" : "pl-btn--primary"}`} onClick={onConfirm} disabled={pending}>
+            <button type="button" data-testid="role-review-confirm" className={`pl-btn ${deleteMode ? "pl-btn--danger" : "pl-btn--primary"}`} onClick={onConfirm} disabled={pending || stale}>
               {pending ? "保存中…" : deleteMode ? "确认删除" : "确认保存"}
             </button>
           </footer>

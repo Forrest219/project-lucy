@@ -58,6 +58,8 @@ import {
   discoveryReasonLabel
 } from "../../components/connections/SchemaDiscoveryCells";
 import { PageHeader } from "../../components/PageHeader";
+import { useApiSources } from "../../lib/apiSources";
+import { ApiSourcesPanel } from "../../components/apiSources/ApiSourcesPanel";
 import { AsyncRegion, asyncStatus } from "../../components/AsyncRegion";
 import { StatusPill, type StatusPillTone } from "../../components/ui";
 import { HiveCardProbe } from "../../components/connections/HiveCardProbe";
@@ -485,6 +487,8 @@ export function ConnectionOverview() {
   // Spec 174 §5: background probes start only after the primary connection cards
   // commit and paint (double rAF); the server queue (concurrency 2) runs them in card order.
   const [probesArmed, setProbesArmed] = useState(false);
+  const apiSources = useApiSources(probesArmed);
+  const createTrigger = useRef<HTMLButtonElement>(null);
   const cardsCommitted = projectQuery.data !== undefined;
   useLayoutEffect(() => {
     if (!cardsCommitted || probesArmed) return;
@@ -855,13 +859,14 @@ export function ConnectionOverview() {
     <div className="pl-page-stack">
       <PageHeader
         title="连接概览"
-        description="查看已接入的数据库，确认能否连上，并选择可以查询的表。"
+        description={apiSources.visible ? "管理数据库连接与 API 数据源，核验可用范围。" : "查看已接入的数据库，确认能否连上，并选择可以查询的表。"}
         actions={
           <div className="flex items-center gap-2">
             <button
               type="button"
               className="pl-btn pl-btn--primary"
               onClick={() => setCreateOpen(true)}
+              ref={createTrigger}
               data-testid="create-connection-btn"
             >
               新建连接
@@ -1819,11 +1824,17 @@ export function ConnectionOverview() {
           })}
       </div>
       </AsyncRegion>
+      <ApiSourcesPanel query={apiSources} />
 
       <Suspense fallback={null}>
       {createOpen ? (
         <CreateConnectionDrawer
           open={createOpen}
+          apiSourceOptions={apiSources.visible ? {
+            targets: apiSources.data?.targets ?? [],
+            returnFocusTo: createTrigger,
+            onRefresh: async () => !(await apiSources.refetch()).isError,
+          } : undefined}
           onClose={() => setCreateOpen(false)}
           existingIds={connections.map((conn) => conn.id)}
         />
