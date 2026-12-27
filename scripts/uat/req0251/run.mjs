@@ -13,7 +13,7 @@ const dir = "inbox/du2-secrets", WEBUI = "http://127.0.0.1:55541", MCP = "http:/
 const inspect = (pattern) => execFileSync("docker", ["inspect", "--format", pattern, CONTAINER], { encoding: "utf8" }).trim();
 assert.equal(inspect('{{index .Config.Labels "com.docker.compose.project"}}'), project);
 const expectedTag = process.env.LUCY_SQLITE_DEMO_IMAGE ?? "project-lucy:ops-s5-du2";
-assert(["project-lucy:ops-s5-du2","project-lucy:ops-s5-casp"].includes(expectedTag));
+assert(["project-lucy:ops-s5-du2","project-lucy:ops-s5-casp-final"].includes(expectedTag));
 assert.equal(inspect('{{.Config.Image}}'), expectedTag);
 assert.equal(inspect('{{.Image}}'), execFileSync("docker",["image","inspect","--format","{{.Id}}",expectedTag],{encoding:"utf8"}).trim());
 for (const [inside, outside] of [["5174", "55541"], ["7879", "57941"]]) {
@@ -864,6 +864,12 @@ finally {
     const revoked = await http("DELETE", "/api/admin/agents/" + agentId + "/tokens/" + label, { cookie: ownerCookie }).catch(() => null);
     if (revoked?.status !== 200)
       cleanup.push({ status: "rejected" });
+  }
+  if (stageName === "publish" && report.outcome === "passed") {
+    for (const id of [...report.fixtures.agents.map(name => "agents/"+name),...report.fixtures.roles.map(name => "roles/"+name)]) {
+      const removed = await http("DELETE","/api/admin/"+id,{cookie:ownerCookie,body:{dryRun:false}}).catch(()=>null);
+      if(removed?.status !== 200) cleanup.push({status:"rejected"});
+    }
   }
   if (cleanup.some(r => r.status === "rejected")) {
     report.outcome = "failed";

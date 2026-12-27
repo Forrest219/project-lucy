@@ -8,7 +8,7 @@ export DU_BATCH
 export LUCY_SQLITE_DEMO_WEBUI_HOST_PORT=127.0.0.1:55541
 export LUCY_SQLITE_DEMO_PROXY_HOST_PORT=127.0.0.1:57941
 export LUCY_SQLITE_DEMO_IMAGE=project-lucy:ops-s5-du2
-if [[ "${1:-}" == "publish" ]]; then export LUCY_SQLITE_DEMO_IMAGE=project-lucy:ops-s5-casp; fi
+if [[ "${1:-}" == "publish" ]]; then export LUCY_SQLITE_DEMO_IMAGE=project-lucy:ops-s5-casp-final; fi
 export LUCY_SQLITE_DEMO_SECRET_DIR="$PWD/inbox/du2-secrets"
 export COMPOSE_PARALLEL_LIMIT=1
 mkdir -p "$LUCY_SQLITE_DEMO_SECRET_DIR"

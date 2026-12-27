@@ -9,8 +9,8 @@
 | 原 S2 文档授权 | 2026-12-25 v0.45.0 Batch 3 S2 终稿确权（纯文档定版；不发运行开发授权，不实施、不执行 UAT） |
 | 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
-| 状态 | S3｜开发授权已获得。v0.3 终稿已确权（2026-12-25 独立对抗评审通过；**Spec §3 发布 MCP S3 开发前置不因 S2 定稿自动关闭**；UAT：NOT RUN）。 |
-| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中。导航、客户环境和发布不在本次范围 |
+| 状态 | S4.1｜v0.3。开发授权已获得，[终审](../reviews/2026-12-25-req0176-s2-independent-review.md)。双名发布与[前台复验](../qa/uat/suites/ops-config-assistant-semantic-publish/runs/2026-12-27-owner/report.md)已完成，整套 BLOCKED，待故障与人员矩阵合验 |
+| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名发布已集成。导航、客户环境和发布不在本次范围 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) SC-01–14；[UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；当前 NOT RUN |
 | 关联 Spec | [语义发布 Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) |
 
@@ -22,7 +22,7 @@
 
 Spec §3 四项同时满足；本条不将「关闭依赖」等同开发授权。
 
-[2026-12-27 发布前置独立复验及分项取证合同](../reviews/2026-12-27-req0176-publish-prerequisites.md)记录了已有管理员维护包和 G31 底层发布窗口的实测边界。[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中。
+[2026-12-27 发布前置独立复验及分项取证合同](../reviews/2026-12-27-req0176-publish-prerequisites.md)记录了已有管理员维护包和 G31 底层发布窗口的实测边界。[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名发布已集成。
 
 ## 评审期
 
@@ -38,7 +38,10 @@ Spec §3 四项同时满足；本条不将「关闭依赖」等同开发授权�
 
 ## 浏览器验证
 
-不适用：交互合同豁免；套件 faces 仅 mcp；问数装载走 MCP 路径。
+- 路由：/admin/roles/new、/publish/workbench、/admin/accounts、/publish/history
+- 视口：1920×1080
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16
+- 证据：docs/reviews/2026-12-27-req0176-browser.md
 
 ## 验收
 
@@ -58,7 +61,7 @@ Spec §3 四项同时满足；本条不将「关闭依赖」等同开发授权�
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-本次对齐 [Spec §9–11](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md)；S3 已授权，[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中，UAT NOT RUN。L25-11 已关闭及其 G30 的报告边界是复用基线，**不打开 W-B**；本条原发布消费门槛仍按 Spec §3 独立核对。
+本次对齐 [Spec §9–11](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md)；S3 已授权，[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名发布已集成，UAT BLOCKED。L25-11 已关闭及其 G30 的报告边界是复用基线，**不打开 W-B**；本条原发布消费门槛仍按 Spec §3 独立核对。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|

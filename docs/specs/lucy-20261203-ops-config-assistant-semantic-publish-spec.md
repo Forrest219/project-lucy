@@ -20,9 +20,9 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | **S3** |
-| 状态 | S3｜开发授权已获得。v0.3 终稿已确权（2026-12-25 独立对抗评审通过，报告见 [`2026-12-25-req0176-s2-independent-review.md`](../reviews/2026-12-25-req0176-s2-independent-review.md)）。**§3 发布 MCP S3 开发前置（W-B／G31／D8／合法 staged 计划）不因 S2 定稿自动关闭**；UAT：NOT RUN。 |
-| 前置复核 | [2026-12-27 五组隔离验证](../reviews/2026-12-27-req0176-publish-prerequisites.md)。[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中 |
+| 阶段 | **S4.1** |
+| 状态 | S4.1｜v0.3。开发授权已获得，[终审](../reviews/2026-12-25-req0176-s2-independent-review.md)。双名发布与[前台复验](../qa/uat/suites/ops-config-assistant-semantic-publish/runs/2026-12-27-owner/report.md)已完成，整套 BLOCKED，待故障与人员矩阵合验 |
+| 前置复核 | [2026-12-27 五组隔离验证](../reviews/2026-12-27-req0176-publish-prerequisites.md)。[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名发布已集成 |
 | 关联需求 | [REQ-0176](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -102,10 +102,45 @@ D8：建批与消费分授权、分审计
 
 不增删导航。不触发 IA 独立确认。
 
-## 交互合同豁免
+## 交互合同
 
-- 原因：不改变用户可见 WebUI 表面；本条 MCP-only，问数装载验 MCP／既有 reload。
-- 不改变：语义发布工作台、Catalog 页的控件与文案。
+- 路由：/admin/roles/new、/publish/workbench、/admin/accounts、/publish/history
+- 基准页：/admin/agents
+- 一件事：将一个已核对的语义批次交给指定助手发布并核实来源
+- 状态：首访：显示原页面与交接控件；空：不适用：仅核对已有合法批次的交接增量；加载：不适用：复用原页面加载，不引入独立加载过程；错误：不适用：复用原有预演错误和重试，新增标识校验就地提示；0 条：不适用：原发布记录空结果保持不变；成功：记录可查且可复问；部分：不适用：整批提交不允许部分成交
+- 主动作：各表单沿用唯一 primary，工作台交接只读，不做自动授权或自动签发
+- 决定信息：核对批次及摘要、全量连接、受托助手、有效期和发布来源，问数可用性单独确认
+- 术语：已登记的发布工作台、授权角色、配置助手、连接和发布记录
+- 台账：无新台账
+- 状态维度：受理、索引与问数装载逐项核对，同一状态维度不得互相否定
+
+## 元素清单
+
+- E1｜/admin/roles/new｜首访｜选定单一发布连接｜245 ms 进入新建表单
+- E2｜/admin/roles/new｜成功｜选定单一发布连接｜核对发布连接 112 ms，确认 220 ms
+- E3｜/admin/roles/new｜主动作｜选定单一发布连接｜由所有者预演及确认授权
+- E4｜/admin/roles/new｜决定信息｜选定单一发布连接｜清空业务工具，仅保留 sqlite-demo 发布范围
+- E5｜/publish/workbench｜首访｜完整批次交接｜172 ms 进入批次面板
+- E6｜/publish/workbench｜成功｜完整批次交接｜31 ms 展开交接信息，无额外 API
+- E7｜/publish/workbench｜主动作｜完整批次交接｜建批人核对交接标识
+- E8｜/publish/workbench｜决定信息｜完整批次交接｜页面交接键与建批校验结果、完整连接清单相等
+- E9｜/admin/accounts｜首访｜指定范围及有效期｜875 ms 到当前版本
+- E10｜/admin/accounts｜成功｜指定范围及有效期｜120 ms 预演，109 ms 生效，后续撤回 109 ms
+- E11｜/admin/accounts｜主动作｜指定范围及有效期｜只填计划号时就地提示且不能预演，补全后出现确认
+- E12｜/admin/accounts｜决定信息｜指定范围及有效期｜确认框显示完整交接标识。仅另行指定的助手获得本次委托
+- E13｜/publish/history｜首访｜按助手发布筛选｜99 ms 到发布记录
+- E14｜/publish/history｜成功｜按助手发布筛选｜选择助手发布后 337 ms 在表中读到记录
+- E15｜/publish/history｜主动作｜按助手发布筛选｜触发方式提交 mcp_publish 过滤
+- E16｜/publish/history｜决定信息｜按助手发布筛选｜表格与同条件导出的 CSV 均显示助手发布
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 8. Terminology Compliance
 
@@ -182,5 +217,5 @@ recover/replay under existing idempotency -> verify original authorized query pl
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | v0.3 | 2026-12-25 | v0.45.0 Batch 3 终稿确权（S2）：补充 `架构对齐` 头、`main @ 2a8feae9` 锁与控制面基线校准，吸收独立对抗评审 Minor 意见（跨异步锁边界、双轨别名强同源、执行期 `duty_policy.digest` 复核、禁止 S3 前占位注册），对齐 `REQ-0251`/`REQ-0252`/`REQ-0262` S2；独立评审 `PASS WITH MINOR`（零 Major）；S3 前置显式保留 |
-| v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT NOT RUN，不实施、不执行 UAT |
+| v0.2-draft | 2026-12-12 | v0.45.0／P1-A：按总纲 v0.4 优化职责、Before／After、精确授权及主路径／恢复验收设计；仅文档授权，阶段 S0、UAT BLOCKED，不实施、不执行 UAT |
 | v0.1-draft | 2026-12-03 | 初稿；显式阻塞；暂不开发 |

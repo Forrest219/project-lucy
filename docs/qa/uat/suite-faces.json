@@ -694,6 +694,7 @@
     "UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH": {
       "dir": "ops-config-assistant-semantic-publish",
       "faces": [
+        "webui",
         "mcp"
       ],
       "tier": "strict",
