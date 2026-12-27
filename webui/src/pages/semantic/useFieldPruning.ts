@@ -82,13 +82,14 @@ function checkScope(snapshot: Snapshot, url: string) {
 
 // Keep samples out of shared query caches. Switching editor tabs retains local
 // changes, but changing the physical target invalidates every in-flight read.
-export function useFieldPruning(url: string, enabled: boolean, quick = false) {
+export function useFieldPruning(url: string, enabled: boolean, quick = false, referencesKey?: readonly unknown[]) {
   const [session, setSession] = useState(() => initial(url));
   const current = session.url === url ? session : initial(url);
   const controller = useRef<AbortController | null>(null);
-  const opened = useRef(false);
   const { exposure, profile, hidden, filter, save } = current;
   const snapshot = exposure.value;
+  const dirty = !!snapshot && (snapshot.draftExcluded.length !== hidden.size ||
+    snapshot.draftExcluded.some(column => !hidden.has(column)));
 
   function patch(fields: Partial<Session>) {
     setSession(prev => prev.url === url && !prev.denied ? { ...prev, ...fields } : prev);
@@ -96,8 +97,14 @@ export function useFieldPruning(url: string, enabled: boolean, quick = false) {
 
   function fail(raw: unknown, action: "exposure" | "preview" | "profile" | "save") {
     const error = raw as ApiError;
-    if (error.status === 401 || error.status === 403) {
+    // Duties are independent. A probe denial must not revoke an authorized
+    // editor's inventory, or discard a separate in-progress draft.
+    if (error.status === 401 || (error.status === 403 && action === "exposure")) {
       patch({ ...initial(url), denied: true });
+    } else if (error.status === 403) {
+      const message = action === "save" ? "当前账号没有保存字段暴露草稿的权限，已保留本次修改。"
+        : action === "profile" ? "当前账号没有生成字段画像的权限。" : "当前账号没有查看样本预览的权限。";
+      patch({ [action]: { error: message } });
     } else if (action === "save") {
       const stale = error.code === "FIELD_EXPOSURE_REVISION_CHANGED";
       const detail = error.detail as { conflicts?: Reference[] } | undefined;
@@ -136,9 +143,11 @@ export function useFieldPruning(url: string, enabled: boolean, quick = false) {
   }
 
   async function read() {
-    const signal = controller.current?.signal;
-    if (!signal || signal.aborted) return;
-    patch({ ...initial(url), exposure: { pending: true } });
+    // Late results from a previous inventory cannot repopulate this one.
+    controller.current?.abort();
+    controller.current = new AbortController();
+    const signal = controller.current.signal;
+    setSession({ ...initial(url), exposure: { pending: true } });
     try {
       const value = checkScope(await apiGet<Snapshot>(url + "/field-exposure", { signal }), url);
       if (signal.aborted) return;
@@ -150,19 +159,15 @@ export function useFieldPruning(url: string, enabled: boolean, quick = false) {
   }
 
   useEffect(() => {
-    const next = new AbortController();
-    controller.current = next;
-    opened.current = false;
     setSession(initial(url));
-    return () => next.abort();
+    return () => controller.current?.abort();
   }, [url]);
 
   useEffect(() => {
-    if (url && enabled && !opened.current) {
-      opened.current = true;
-      void read();
-    }
-  }, [url, enabled]);
+    // Re-check references on clean re-entry or an accepted Join. A local
+    // edit keeps its original revision for the server's conflict check.
+    if (url && enabled && !dirty && !save.pending) void read();
+  }, [url, enabled, referencesKey]);
 
   const fields = useMemo(() => {
     const stats = new Map(profile.value?.columns.map(column => [column.name, column]));
@@ -192,9 +197,6 @@ export function useFieldPruning(url: string, enabled: boolean, quick = false) {
       filter === "exposed" ? field.exposed : filter === "hidden" ? !field.exposed : !!field.suggestion
     ).map(field => field.name));
   }, [fields, snapshot, filter]);
-
-  const dirty = !!snapshot && (snapshot.draftExcluded.length !== hidden.size ||
-    snapshot.draftExcluded.some(column => !hidden.has(column)));
 
   function edit(excluded: Set<string>) {
     if (!save.pending) patch({ hidden: excluded, save: save.stale ? save : {} });

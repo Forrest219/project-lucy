@@ -10,7 +10,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { physicalTableScope } from "../pages/semantic/useFieldPruning";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -310,6 +310,101 @@ describe("SC-13 workbench field exposure (component)", () => {
     expect(button("保存")).toHaveClass("pl-btn--primary");
     fireEvent.click(button("采纳 AI 描述：secret"));
     expect(screen.getByDisplayValue("Must stay in inventory when unexposed")).toBeInTheDocument();
+  });
+
+  it("preserves the inventory and unsaved set when independently denied preview, profile or save", async () => {
+    let allowed = false;
+    vi.stubGlobal("fetch", stubEditorFetch((path, init) => {
+      if (path === "field-exposure" && init?.method !== "PUT") return success(snapshot);
+      if (path === "field-exposure" && allowed) {
+        expect(JSON.parse(String(init?.body)).excludedColumns).toEqual(["secret"]);
+        return success({ dryRun: false, activated: false,
+          results: [{ ...snapshot, revision: "two", draftExcluded: ["secret"], hasDraft: true }] });
+      }
+      return failure("FORBIDDEN", 403);
+    }));
+    await open();
+    fireEvent.click(await screen.findByTestId("adpp-toggle-secret"));
+    fireEvent.click(button("查看样本预览"));
+    expect(await screen.findByTestId("adpp-preview-error")).toHaveTextContent("没有查看样本预览的权限");
+    fireEvent.click(button("生成画像"));
+    expect(await screen.findByTestId("adpp-profile-error")).toHaveTextContent("没有生成字段画像的权限");
+    fireEvent.click(button("保存草稿"));
+    await screen.findByText(/没有保存字段暴露草稿的权限/);
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(screen.queryByText(/private diagnostic/)).not.toBeInTheDocument();
+    allowed = true;
+    fireEvent.click(button("保存草稿"));
+    expect(await screen.findByTestId("adpp-saved")).toBeInTheDocument();
+  });
+
+  it("clears cached samples and controls when a fresh inventory read is denied", async () => {
+    let revoked = false;
+    vi.stubGlobal("fetch", stubEditorFetch(path => {
+      if (path === "preview") return success({columns:["secret"], rows:[["sample"]], rowCount:1,
+        rowCountEstimated:false, truncated:false});
+      return revoked ? failure("FORBIDDEN", 403) : success(snapshot);
+    }));
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "查看样本预览" }));
+    await screen.findByText("sample");
+    revoked = true;
+    fireEvent.click(screen.getByRole("tab", { name: /^基础语义/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^字段/ }));
+    await screen.findByTestId("adpp-denied");
+    expect(screen.queryByText("sample")).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("keeps a dirty exposure draft after a separate header save and guards navigation", async () => {
+    const fetch = stubEditorFetch();
+    vi.stubGlobal("fetch", fetch);
+    await open();
+    fireEvent.click(await screen.findByTestId("adpp-toggle-secret"));
+    fireEvent.click(button("采纳 AI 描述：secret"));
+    fireEvent.click(button("保存"));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(expect.stringMatching(/表语义已保存/), expect.anything()));
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(button("保存草稿")).toBeEnabled();
+    expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith("/field-exposure") && init?.method === "PUT")).toBe(false);
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
+    fireEvent.click(screen.getByRole("link", {name:/返回语义资产/}));
+    expect(screen.getByTestId("adpp-dirty")).toBeInTheDocument();
+    fireEvent.click(button("重置未保存修改"));
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(true);
+  });
+
+  it("protects pending pruning from Join acceptance and rechecks references on clean re-entry", async () => {
+    let accepted = false;
+    const get = vi.fn(() => success(accepted ? { ...snapshot, revision:"next",
+      references:[...snapshot.references,{...reference,column:"secret"}] } : snapshot));
+    const fetch = stubEditorFetch(get);
+    vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+      if (url.endsWith("/join-suggestions")) return Promise.resolve(success({revision: "a".repeat(64),
+        suggestions: accepted ? [] : [{id:"d".repeat(64), targetSchema:"dbo",target:"rows",sourceColumn:"secret",
+          targetColumn:"id",relationship:"many_to_one",evidence:["naming"]}]}));
+      if (url.endsWith("/join-suggestions/accept")) {
+        accepted = true;
+        return Promise.resolve(success({saved:true,activated:false}));
+      }
+      return fetch(url, init);
+    });
+    await open();
+    fireEvent.click(await screen.findByTestId("adpp-toggle-secret"));
+    const tab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", {name}));
+    tab(/^关联/);
+    expect(await screen.findByRole("button", {name:"采纳"})).toBeDisabled();
+    tab(/^字段/);
+    expect(screen.getByTestId("adpp-toggle-secret")).not.toBeChecked();
+    expect(get).toHaveBeenCalledTimes(1);
+    fireEvent.click(button("重置未保存修改"));
+    tab(/^关联/);
+    await waitFor(() => expect(button("采纳")).toBeEnabled());
+    fireEvent.click(button("采纳"));
+    await screen.findByRole("link", {name:"前往发布工作台"});
+    tab(/^字段/);
+    expect(await screen.findByTestId("adpp-toggle-secret")).toBeDisabled();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it("E2 distinguishes an empty physical inventory from an unavailable source", async () => {
