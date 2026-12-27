@@ -794,6 +794,7 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     ["invalid_filter_field", /字段/],
     ["invalid_order_by_field", /排序字段/],
     ["invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped", /表达式|子查询/],
+    ["invalid_arguments:lucy_query:filters_op_unsupported", /运算符/],
     ["invalid_arguments:lucy_query:query_shape_unsupported", /子查询/],
     ["row_policy_query_shape_forbidden", /子查询/],
     ["source_ambiguity_gate", /跨连接|来源/]
@@ -808,6 +809,13 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     expect(feedback.userAction).not.toContain("失败原因尚未确认");
     expect(feedback.userMessage).toMatch(/[一-鿿]/);
     expect(feedback.userAction).toMatch(/[一-鿿]/);
+  });
+
+  it("lists supported filter operators and directs ranges to gte + lt", () => {
+    const feedback = buildInquiryFeedback({ origin: "local", reason: "invalid_arguments:lucy_query:filters_op_unsupported" });
+    expect(feedback.userAction).toContain("between");
+    expect(feedback.userAction).toMatch(/gte.*lt/);
+    expect(feedback.userAction).toContain("is_not_null");
   });
 
   it("keeps real ACL permission denials as authorization", () => {

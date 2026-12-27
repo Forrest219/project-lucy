@@ -22,6 +22,8 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     const visible = new Set(["data_query_run", "data_schema_get"]);
     expect(databaseQueryGuide(visible, "canonical")).toMatch(/source\.measure.*source\.segment/);
     expect(databaseQueryGuide(visible, "canonical")).not.toContain("data_schema_get");
+    const core = staticCoreRuleLines({ catalogTool: "lucy_catalog", questionReportingLines: [], budgetExhaustedLine: "" });
+    expect(core.join("\n")).toMatch(/gte.*lt.*between is not supported/);
     expect(databaseQueryGuide(visible, "legacy")).toBe("");
     expect(databaseQueryGuide(new Set(["data_query_run"]), "canonical")).not.toContain("data_schema_get");
     expect(databaseQueryGuide(new Set(["data_catalog_list"]), "canonical")).toBe("");

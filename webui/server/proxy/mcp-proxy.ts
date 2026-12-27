@@ -2033,7 +2033,11 @@ function semanticQueryInputProperties(maxLimit: number) {
         type: "object",
         properties: {
           field: { type: "string", minLength: 1 },
-          op: { type: "string" },
+          op: {
+            type: "string",
+            description:
+              "Operator: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null. For a range use gte + lt (between is not supported)."
+          },
           value: {},
           values: { type: "array" }
         },
@@ -4448,7 +4452,7 @@ export function staticCoreRuleLines(options: {
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
     '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
-    "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
+    "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available. Supported structured ops: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null; for a range use gte + lt (between is not supported).",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
     "- Interpret POC `DATE` / `DATETIME` values as Asia/Shanghai business dates when the visible source documentation says so."
   ];
