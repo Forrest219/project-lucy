@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 | Spec |
 | 稳定 ID | REQ-0330 |
-| 版本 | v1.0 |
+| 版本 | v1.1 |
 | 阶段 | S3 |
 | 状态 | S3｜独立终审通过，开发授权已获得，实施中 |
 | 目标版本 | 待排期 |
@@ -48,3 +48,10 @@ scanOnceAndCaptureSnapshot()
 impact = await boundedImpact(snapshot, resolvedRoot, cancellation)
 return existingReadWithEvidenceAndImpact()
 ```
+
+## v1.1 复核细则
+
+- 授权通过才抢单槽，不排队。55 s 包含根解析、主进程一次增量扫描、快照、最多四路证据、子进程影响分析和复核、域映射、序列化至交付响应（不含网络）。超过截止不再交付迟到结果。主线程同步片段不能由 JS 定时器抢占，CI 按整个请求的最大额外延迟约束。
+- 主进程传受信 projectRoot、解析后的 configDir 和快照。子进程使用固定根与最小环境，无令牌、账户、端口继承，不重用上次任务。父进程先取文件证据，子进程结果提交前绕过缓存复验文件集合、摘要与基线代次、状态，父进程再核对内容根，发现漂移返回冲突。提供乐观一致性，不主张消除瞬时改回或复验后的并发写入。子进程复核不改变主进程扫描缓存。写入前原有校验保留。
+- 双向任务 JSON 各 ≤8 MiB，HTTP 体 ≤32 MiB，单文件仍按 8 MiB。主进程限制证据累计量。断开、超时、排空终止任务，等待进程关闭后释放。非业务异常只允许固定错误消息，ok 为 false，error 含 code、message。PUBLISH_DIFF_ 前缀下 BUSY 429、CHANGED 409、LIMIT 422、UNAVAILABLE 503、TIMEOUT 504。断开不回包。忙或故障后重试，冲突刷新重读，容量失败须给出缩减范围的处置路径。破损清单保留 blocking 和 complete=false，不暴露原始异常。
+- CI 仅证明临时 HTTP 控制面、探针业务判据与进程身份，未启动 KTX。Docker 实栈另验 KTX、MySQL、前台与纯 MCP。CR 指代码审查，MIP local 指按本次管理读风险进行局部 MCP 并发对照。失败留档，不放宽预算。
