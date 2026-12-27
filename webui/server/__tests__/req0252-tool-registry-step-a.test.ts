@@ -22,11 +22,11 @@ import { accessGrade, accessGradeSql } from "../proxy/usage-classification.js";
 import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
 
 describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Migration", () => {
-  it("registers 36 active canonical entries when data_modeling is disabled and 37 when enabled, passing fail-closed startup validation", () => {
-    expect(TOOL_REGISTRY.length).toBe(37);
-    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(37);
-    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(36);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(37);
+  it("registers 37 active canonical entries when data_modeling is disabled and 38 when enabled, passing fail-closed startup validation", () => {
+    expect(TOOL_REGISTRY.length).toBe(38);
+    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(38);
+    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(37);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(38);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: true })).toBe(true);
     expect(validateToolRegistry(TOOL_REGISTRY)).toEqual({ ok: true, errors: [] });
@@ -79,6 +79,8 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(canonicalizeToolName("lucy_query")).toBe("data_query_run");
     expect(canonicalizeToolName("kx_catalog")).toBe("data_catalog_list");
     expect(canonicalizeToolName("lucy_ops_connection_tables")).toBe("gov_connection_tables_apply");
+    expect(canonicalizeToolName("lucy_ops_semantic_publish")).toBe("gov_semantic_publish");
+    expect(operationNamespaceForTool("lucy_ops_semantic_publish")).toBe(operationNamespaceForTool("gov_semantic_publish"));
     expect(canonicalizeToolName("lucy_ops_source_import")).toBe("gov_source_semantic_apply");
 
     // Cross-alias idempotency namespace must be identical for canonical and legacy alias

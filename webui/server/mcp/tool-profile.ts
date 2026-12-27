@@ -189,6 +189,7 @@ function toInternalExecutionArgs(
   // REQ-0175 / REQ-0264 — these canonical control-plane tools take snake_case
   // input across their whole schema; never rewrite their keys to legacy camelCase.
   if (
+    canonicalName === "gov_semantic_publish" ||
     canonicalName === "gov_role_apply" ||
     canonicalName === "gov_row_policy_apply" ||
     canonicalName === "gov_wiki_content_apply" ||
@@ -354,6 +355,9 @@ export function translateIncomingToolCall(
       break;
     case "gov_connection_tables_apply":
       executionToolName = "lucy_ops_connection_tables";
+      break;
+    case "gov_semantic_publish":
+      executionToolName = "lucy_ops_semantic_publish";
       break;
     case "gov_source_semantic_apply":
       executionToolName = "lucy_ops_source_import";

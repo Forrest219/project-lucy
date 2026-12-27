@@ -26,6 +26,9 @@ export type BatchAuthority = {
   creator: string;
   creatorUid: string;
   effectiveTargets: string[];
+  refs: Array<{ connectionId: string; schema: string; table: string }>;
+  candidates: string[];
+  expiresAt: string;
 };
 
 export class BatchHandoffDenied extends Error {
@@ -156,6 +159,7 @@ export async function authorizeBatchConsumption(
     validationId: plan.validationId, batchId: plan.batchId, scopeId: plan.scopeId,
     planDigest: plan.planDigest, instanceId: plan.instanceId, creator: plan.creator,
     creatorUid: plan.creatorUid, effectiveTargets: plan.effectiveTargets,
+    refs: plan.refs, candidates: plan.candidates, expiresAt: plan.expiresAt,
     consumer: identity.userId, consumerGeneration: agent.object_generation, issuer: issuer.id,
     delegationId: ticket.delegation_id, dutyDigest: state.policy.digest
   };

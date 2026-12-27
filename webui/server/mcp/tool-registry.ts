@@ -434,6 +434,28 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     accessGrade: "control"
   },
   {
+    capabilityId: "cap.gov.semantic.publish",
+    canonicalName: "gov_semantic_publish",
+    title: "整批发布已交接的语义资产",
+    description: "仅消费所有者已明确交接的暂存维护包。先用 validation_id 和 targets 预演，再确认完整影响集并整批提交。任何一项不满足均阻断，受理不等于问数面已生效。重试请保持原幂等键。",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["lucy_ops_semantic_publish"],
+    legacyAliases: [{ alias: "lucy_ops_semantic_publish" }],
+    budgetTier: "none",
+    connectionScoped: true,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["semantic", "publish"],
+    atomicity: "batch_all_or_nothing",
+    paramWhitelistMap: {
+      validation_id: ["validationId"], plan_id: ["planId"], confirm_digest: ["confirmDigest"],
+      plan_digest: ["planDigest"], dry_run: ["dryRun"], idempotency_key: ["idempotencyKey"]
+    },
+    operationNamespaceId: "op.gov.semantic.publish",
+    accessGrade: "control"
+  },
+  {
     capabilityId: "cap.gov.source_semantic.apply",
     canonicalName: "gov_source_semantic_apply",
     title: "批量导入源表语义",

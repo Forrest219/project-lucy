@@ -1337,6 +1337,11 @@ export function validateRoleShape(role: unknown): { ok: true; value: YamlRole } 
       }
       for (const tool of grantTools) {
         const spec = getOpsToolSpec(tool);
+        if (tool === "lucy_ops_semantic_publish" && (!grantConnections?.length ||
+            grantConnections.some(id => id.includes("*")) ||
+            !spec?.managedAssetKinds.every(kind => assetKinds.includes(kind)))) {
+          return { ok: false, reason: "语义发布需要在同一条授权中指定具体连接及 semantic、publish 两个资产域。" };
+        }
         if (spec?.wikiScoped) {
           if (!grantHasWikiTargetScope({
             ...(wikiKeys ? { wiki_keys: wikiKeys } : {}),
