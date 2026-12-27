@@ -31,6 +31,8 @@
  */
 
 import { createHash } from "node:crypto";
+import { isMap, parseDocument } from "yaml";
+import { PENDING_JOINS_KEY } from "./join-inference.js";
 import { chmod, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
@@ -95,7 +97,18 @@ export const PUBLISH_SCAN_CACHE_MAX_ENTRIES = 8192;
 /** stat/read concurrency for one scan — keeps bind-mount walks off the serial path. */
 const PUBLISH_SCAN_STAT_CONCURRENCY = 8;
 
+// A separate upload can capture the entire content tree as its byte baseline.
+// Even if those bytes match, private edges still need explicit confirmation.
+function containsJoinDraft(bytes: Buffer): boolean {
+  if (!bytes.includes(PENDING_JOINS_KEY)) return false;
+  const doc = parseDocument(bytes.toString("utf8"));
+  const tables = doc.get("tables", true);
+  return doc.errors.length > 0 || (isMap(tables) &&
+    tables.items.some(({ value }) => isMap(value) && value.has(PENDING_JOINS_KEY)));
+}
+
 interface PublishScanDigestEntry {
+  pendingJoins?: true;
   digest: string;
   mtimeMs: number;
   ctimeMs: number;
@@ -224,6 +237,7 @@ export type PublishContentKind =
   | "field_exposure";
 
 export interface PublishContentFile {
+  pendingJoins?: true;
   /** Content-root relative, POSIX separators: `semantic-layer/...` / `wiki/...`. */
   logicalPath: string;
   /** SHA-256 of the raw file bytes. */
@@ -451,6 +465,7 @@ async function performPublishContentScan(
         files.push({
           logicalPath: entry.logicalPath,
           digest: cached.digest,
+          ...(cached.pendingJoins ? { pendingJoins: true } : {}),
           size: info.size,
           kind: entry.kind
         });
@@ -458,7 +473,10 @@ async function performPublishContentScan(
       }
       const bytes = await readFile(entry.abs);
       const digest = sha256(bytes);
+      const flags = entry.kind === "schema_manifest" && containsJoinDraft(bytes)
+        ? { pendingJoins: true as const } : {};
       files.push({
+        ...flags,
         logicalPath: entry.logicalPath,
         digest,
         size: info.size,
@@ -473,6 +491,7 @@ async function performPublishContentScan(
           entry.logicalPath,
           {
             digest,
+            ...flags,
             mtimeMs: info.mtimeMs,
             ctimeMs: info.ctimeMs,
             size: info.size,
@@ -1007,7 +1026,7 @@ export function computePendingChanges(
       });
       continue;
     }
-    if (baselineDigest !== file.digest) {
+    if (baselineDigest !== file.digest || file.pendingJoins) {
       changes.push({
         logicalPath: file.logicalPath,
         changeType: "modified",
