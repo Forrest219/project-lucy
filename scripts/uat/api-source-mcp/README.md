@@ -65,3 +65,29 @@ node scripts/uat/api-source-mcp/expiry.mjs
 - `fence.mjs filter` 从华东、华西同一可用状态出发，只移除华东的可选筛选列。保留日期下推必要列，分别测两个范围，结束后恢复原授权。
 - `agent-budget.mjs --local-check` 在普通栈、显式续查配置和独占业务窗口执行。先实耗 60 次预算，再以本地客户端核对停止、占位符还原、继续与计数。另获外部合成问数授权后，`agent-budget.mjs --live` 重新建立并耗用一个独立窗口，改由两轮 Kimi CLI 发问。回环转发器只在进程内绑定测试身份与同一后端会话，真实凭据保留本机。两个命令的额度与结果分开记。
 - 冻结 R1 在同一普通栈独占窗口、空绑定、无其他待发布文件时运行。使用 `LUCY_0207_CANDIDATE` 指定完整运行提交，`LUCY_SQLITE_DEMO_IMAGE` 为对应本地候选。先确认 SQLite 订单数为 6。执行 `node scripts/uat/api-source-mcp/frozen-r1.mjs --run`，观察专用目录绑定发布、读回、撤回、恢复默认预算和清空待发布差异。保留原冒烟及独立诊断，不把请求编号对照替代原判。异常时先核实同一临时目录的单条待撤回差异，避免合并提交其他配置。
+
+## 发送校验和在途撤权
+
+仅供正在运行的独占 `lucy0207` 普通测试栈，需预先完成 `seed.mjs --roles`，设置 `LUCY_SQLITE_DEMO_IMAGE` 并核对当前镜像 SHA 和工作树一致。不要在还有其他请求时注入故障。测试脚本只在忽略目录生成两个临时源码副本并只读覆盖到测试服务。记录原件及副本摘要。停点只暂停合成身份 apifence，等待上限 6 秒。故障为一次性标记，给下一份有业务结果的响应依次破坏 text、structured 或 meta。正式实现没有停点开关。
+
+```sh
+node scripts/uat/api-source-mcp/checkpoints.mjs generate
+compose0207() {
+  docker compose -p lucy0207 -f deploy/compose/docker-compose.sqlite-demo.yml -f deploy/compose/docker-compose.api-source-mcp.yml -f deploy/compose/docker-compose.api-source-budget.yml "$@"
+}
+compose0207 -f inbox/uat-api-source-mcp/checkpoints/overlay.yml up -d --no-build --no-deps --wait lucy
+node scripts/uat/api-source-mcp/checkpoints.mjs corrupt
+for phase in pre between final
+do
+  LUCY_0207_CHECKPOINT="$phase" node scripts/uat/api-source-mcp/fence.mjs
+done
+compose0207 up -d --no-build --no-deps --wait lucy
+compose0207 exec -T lucy sha256sum /app/webui/server/modules/api-sources/mcp.ts /app/webui/server/modules/api-sources/executor.ts
+node scripts/uat/api-source-mcp/journey.mjs
+```
+
+停点预期已发 0、1、2 次。每次先校验授权已持久化，再释放请求，复查上游次数与原会话新请求。中断也须去除挂载、核对原摘要并清场。无会话样本共用身份预算，累计多轮可能停止，确认原因后用同一身份明确续查。负载完成后在对应栈运行 `node scripts/uat/api-source-mcp/load-receipts.mjs ordinary "$LUCY_0207_CANDIDATE"`，拆分原项目使用 `split`，勿跨卷混读。
+
+## MIP 证据复核
+
+真实宿主外发范围需有授权，具体抽取与独立 SQL 步骤见[宿主复核](mip-agent-replay.md)。同一 PR 档的两份纯 MCP 原件可在本机用 `node scripts/uat/api-source-mcp/mip-control.mjs "$main_dir" "$candidate_dir"` 检查。每个目录含 attempts.ndjson、runner.json 和 sentinel.json。逐一验算原件摘要、题组及合法对照、每组 20 个样本、判定器分组结果和夹具指纹。结果仅用于归因，退出码 0 只说明可以复算。单次 FAIL、哨兵告警、基线状态和缺证要分别登记，禁止只取正确样本作为成功率分母。

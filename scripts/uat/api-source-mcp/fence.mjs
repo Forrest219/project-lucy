@@ -2,7 +2,12 @@
 // request. An in-flight operation never shares the same connection slot.
 import {setTimeout as wait} from "node:timers/promises";
 import {login,admin,assign,call,qa,sessionFor} from "./client.mjs";
+import {arm,arrived,release} from "./checkpoints.mjs";
 const id="apifence";
+const phase=process.env.LUCY_0207_CHECKPOINT??"inflight";
+const counts={inflight:1,pre:0,between:1,final:2};
+if(!Object.hasOwn(counts,phase))throw Error("unknown checkpoint");
+const paused=phase!=="inflight";
 const from="2026-12-01",to="2026-12-02",day="paged_net.day";
 const asset={connection_id:"sales_live",source:"paged_net"};
 const base={...asset,dimensions:[{field:day}],measures:["paged_net.net_amount"],
@@ -24,17 +29,24 @@ const arg=async(scope,session)=>{
 const main=async(change,after,scope)=>{
   const session=await sessionFor(id);
   const input=await arg(scope,session);
-  await qa({reset:true,delay_ms:1650});
+  await qa({reset:true,delay_ms:paused?0:1650});
+  if(paused)arm(phase);
   const t=performance.now();
   const work=call(id,"data_query_run",input,session).catch(e=>({error:e.message}));
-  while((await qa()).active!==1 && performance.now()-t<2100) await wait(20);
-  const observed=await qa();
-  if (observed.active!==1 || observed.business!==1){
-    await work;
-    throw Error("first page not observed");
+  let atCommit;
+  try {
+    if(paused) {
+      if(!await arrived())throw Error("checkpoint not reached");
+    } else {
+      while((await qa()).active!==1 && performance.now()-t<2100) await wait(20);
+    }
+    const observed=await qa();
+    if (observed.active!==(paused?0:1) || observed.business!==counts[phase])throw Error("unexpected upstream count");
+    await assign(id,after);
+    atCommit=await qa();
+  } finally {
+    if(paused)release(phase);
   }
-  await assign(id,after);
-  const atCommit=await qa();
   const ms=Math.ceil(performance.now()-t);
   const result=await work;
   for(let i=0;i<100 && (await qa()).active;i++) await wait(35);
@@ -43,11 +55,11 @@ const main=async(change,after,scope)=>{
   const denied=scope==="华东";
   const valid=denied ? (result.error?.endsWith("403")||result.isError===true) && !result.structuredContent?.rows :
     result.structuredContent?.rows?.length===2 && result.structuredContent?.answer_verifiability?.caliber?.scope===scope;
-  const noExtra=denied?end.business===1:end.business===2;
+  const noExtra=end.business===(denied?counts[phase]:2);
   const fresh=await call(id,"data_query_run",input,session).catch(()=>({}));
   const freshValid=denied?fresh.isError===true:fresh.structuredContent?.rows?.length===2;
-  const ok=!!valid && noExtra && freshValid && atCommit.business===1 && !end.active && !end.writes;
-  console.log(JSON.stringify({change,scope,ms,ok,atCommit:atCommit.business,outbound:end.business,
+  const ok=!!valid && noExtra && freshValid && atCommit.business===counts[phase] && !end.active && !end.writes;
+  console.log(JSON.stringify({phase,change,scope,ms,ok,atCommit:atCommit.business,outbound:end.business,
     oldResult:result.error??result.data?.reason??(result.isError?"rejected":"returned"),freshValid}));
   if(!ok) process.exitCode=1;
 };
