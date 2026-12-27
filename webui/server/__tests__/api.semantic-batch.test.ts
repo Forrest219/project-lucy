@@ -27,7 +27,9 @@ import path from "node:path";
 import { promisify } from "node:util";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildServer } from "../index";
+import type { buildServer } from "../index";
+
+let build: typeof buildServer;
 
 let projectRoot: string;
 let testApp: App | undefined;
@@ -94,6 +96,10 @@ beforeEach(async () => {
   await makeProject();
   process.env.KTX_PROJECT_ROOT = projectRoot;
   process.env.LUCY_CONTENT_ROOT = ".";
+  // Isolate each project and its KTX stub before loading the server graph.
+  // Keep listen, HTTP, and all assertions inside the scenario timeout.
+  mockKtx();
+  build = (await import("../index")).buildServer;
 });
 
 afterEach(async () => {
@@ -148,10 +154,11 @@ function mockKtx(): void {
 }
 
 async function freshApp(): Promise<App> {
-  const { buildServer: build } = await import("../index");
   const app = build();
   testApp = app;
-  await app.ready();
+  // Keep one loopback listener for the entire scenario. Supertest otherwise
+  // opens and closes an ephemeral port for each request in the same plan.
+  await app.listen({ host: "127.0.0.1", port: 0 });
   return app;
 }
 
@@ -231,7 +238,6 @@ async function editOverlayInPackage(
 
 describe("D11 / Spec §8 — the request envelope rejects the whole batch", () => {
   it("rejects a malformed files entry by its index and stages nothing", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -256,7 +262,6 @@ describe("D11 / Spec §8 — the request envelope rejects the whole batch", () =
   });
 
   it("rejects 29 valid files plus one wrong-shaped file", async () => {
-    mockKtx();
     const app = await freshApp();
     const files = Array.from({ length: 29 }, (_, index) => ({
       filename: `table-${index}.yaml`,
@@ -273,7 +278,6 @@ describe("D11 / Spec §8 — the request envelope rejects the whole batch", () =
   });
 
   it("rejects a non-array files value instead of silently accepting it", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -284,7 +288,6 @@ describe("D11 / Spec §8 — the request envelope rejects the whole batch", () =
   });
 
   it("rejects a valid package plus one wrong-shaped package", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -302,7 +305,6 @@ describe("D11 / Spec §8 — the request envelope rejects the whole batch", () =
   });
 
   it("still accepts an absent or explicitly empty array", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/validate")
@@ -315,7 +317,6 @@ describe("D11 / Spec §8 — the request envelope rejects the whole batch", () =
 
 describe("D11 / Spec §4.2 — the scope route", () => {
   it("resolves a selection into an actor- and instance-bound snapshot", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/scopes")
@@ -328,7 +329,6 @@ describe("D11 / Spec §4.2 — the scope route", () => {
   });
 
   it("refuses a partial identity instead of guessing a table", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/scopes")
@@ -339,7 +339,6 @@ describe("D11 / Spec §4.2 — the scope route", () => {
   });
 
   it("refuses an identity that does not exist in the model", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/scopes")
@@ -353,7 +352,6 @@ describe("D11 / Spec §4.2 — the scope route", () => {
 
 describe("D4/D7/D12 — the maintenance package round trip", () => {
   it("exports a package whose targets come from the resolved identities", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -367,7 +365,6 @@ describe("D4/D7/D12 — the maintenance package round trip", () => {
   });
 
   it("stages an untouched package as no_change and publishes nothing", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -385,7 +382,6 @@ describe("D4/D7/D12 — the maintenance package round trip", () => {
   });
 
   it("stages an edited overlay as a candidate bound to a plan digest", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -411,7 +407,6 @@ describe("D4/D7/D12 — the maintenance package round trip", () => {
   });
 
   it("refuses a package whose read-only context was edited", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -429,7 +424,6 @@ describe("D4/D7/D12 — the maintenance package round trip", () => {
   });
 
   it("refuses a package that the server never exported", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -453,7 +447,6 @@ describe("D4/D7/D12 — the maintenance package round trip", () => {
 
 describe("D14/D15 — the publish is bound to a plan digest and an idempotency key", () => {
   it("refuses a publish whose plan digest does not match the current plan", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -484,7 +477,6 @@ describe("D14/D15 — the publish is bound to a plan digest and an idempotency k
   });
 
   it("refuses a publish whose confirmed overwrite set changed", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -511,7 +503,6 @@ describe("D14/D15 — the publish is bound to a plan digest and an idempotency k
   });
 
   it("requires an idempotency key for a batch publish", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -534,7 +525,6 @@ describe("D14/D15 — the publish is bound to a plan digest and an idempotency k
   });
 
   it("replays the same idempotency key with the same release and no second write", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -563,7 +553,6 @@ describe("D14/D15 — the publish is bound to a plan digest and an idempotency k
   });
 
   it("refuses the same idempotency key with a different plan", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -600,7 +589,6 @@ describe("D14/D15 — the publish is bound to a plan digest and an idempotency k
 
 describe("D13 / Spec §3.2 — the complete plan preview", () => {
   it("lists the staged candidates and the unrelated pending disk changes", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -623,7 +611,6 @@ describe("D13 / Spec §3.2 — the complete plan preview", () => {
   });
 
   it("PWB-09：批量计划的影响范围与 /api/diff 一致——同一份待办快照、同一套规则", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -650,7 +637,6 @@ describe("D13 / Spec §3.2 — the complete plan preview", () => {
   });
 
   it("refuses the plan of another actor", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -670,7 +656,6 @@ describe("D13 / Spec §3.2 — the complete plan preview", () => {
   });
 
   it("lists an unrelated pending disk change beside the staged candidate", async () => {
-    mockKtx();
     const app = await freshApp();
     const scopeId = await createScope(app);
     const exported = await exportPackage(app, scopeId);
@@ -710,7 +695,6 @@ describe("D13 / Spec §3.2 — the complete plan preview", () => {
 
 describe("L25-11 functional contract — scope, disabled tables, template, malicious package", () => {
   it("stores every submitted identity and does not page-truncate the scope", async () => {
-    mockKtx();
     const app = await freshApp();
     const res = await request(app.server)
       .post("/api/semantic-assets/scopes")
@@ -731,7 +715,6 @@ describe("L25-11 functional contract — scope, disabled tables, template, malic
     await writeFileAt("ktx.yaml", KTX_YAML.replace("      - public.customers\n", ""));
     const before = await readFile(path.join(projectRoot, "ktx.yaml"), "utf8");
     expect(before).not.toContain("public.customers");
-    mockKtx();
     const app = await freshApp();
     const scope = await request(app.server)
       .post("/api/semantic-assets/scopes")
@@ -751,7 +734,6 @@ describe("L25-11 functional contract — scope, disabled tables, template, malic
       "semantic-layer/shop-db/_schema/public.yaml",
       `${MANIFEST}  refunds:\n    table: public.refunds\n    columns:\n      - name: id\n        type: number\n`
     );
-    mockKtx();
     const app = await freshApp();
     const scope = await request(app.server)
       .post("/api/semantic-assets/scopes")
@@ -769,7 +751,6 @@ describe("L25-11 functional contract — scope, disabled tables, template, malic
   });
 
   it("rejects a path-traversal package at the HTTP import and leaves formal files untouched", async () => {
-    mockKtx();
     const app = await freshApp();
     const before = await readFile(path.join(projectRoot, "semantic-layer/shop-db/orders.yaml"), "utf8");
     const { MAINTENANCE_PACKAGE_KIND, buildMaintenanceZip } = await import("../semantic-maintenance-package");
@@ -790,7 +771,6 @@ describe("L25-11 functional contract — scope, disabled tables, template, malic
 
 describe("maintenance-package publish authority", () => {
   async function makePlan() {
-    mockKtx();
     const app = await freshApp();
     const exported = await exportPackage(app, await createScope(app));
     const edited = await editOverlayInPackage(exported.base64, "overlays/shop-db/orders.yaml", EDITED_ORDERS);
