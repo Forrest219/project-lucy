@@ -4,7 +4,7 @@
 export const aggregateHints = {
   aggregate_self_reference: {
     message: "临时度量的输出名与表达式中的字段同名，出现循环引用。",
-    action: "请按可见字段标识写成 sum(source.column)，为结果另取唯一名称，并同步更正引用该名称的排序项。"
+    action: "请保留原聚合函数，用 source.column 引用可见字段，为结果另取唯一名称，并同步更正引用该名称的排序项。"
   },
   aggregate_missing_source: {
     message: "临时聚合表达式没有引用数据来源。",

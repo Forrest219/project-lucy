@@ -31,6 +31,13 @@ describe("REQ-0329 aggregate error feedback", () => {
     expect(local).not.toContain("private_column");
   });
 
+  it.each(["avg", "min", "max", "count"])("retains the requested %s operation", fn => {
+    const reason = aggregateFailureReason(error(cycle), query(fn + "(amount)"));
+    expect(reason).toBe("aggregate_self_reference");
+    expect(aggregateHints[reason!].action).toContain("保留原聚合函数");
+    expect(aggregateHints[reason!].action).not.toContain("sum(");
+  });
+
   it.each([
     [error(cycle, false), query("sum(amount)")],
     [error(column, false), query("sum(orders.金额)")],
