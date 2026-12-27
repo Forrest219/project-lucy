@@ -1,0 +1,4 @@
+services:
+  proof:
+    volumes:
+      - ${KTX_ORIGINAL_ROOT}/node_modules/@kaelio/ktx/dist/connectors/sqlite/connector.js:/usr/local/lib/node_modules/@kaelio/ktx/dist/connectors/sqlite/connector.js:ro

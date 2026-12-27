@@ -1,0 +1,87 @@
+{
+  "sha256": "4fb6b56ceb4f435fe29e2a06277664a31bf4311ce284a37e9c9cdf30ee0ef656",
+  "results": [
+    {
+      "order": [
+        "ok",
+        "exit0",
+        "close"
+      ],
+      "rows": [
+        [
+          6
+        ]
+      ],
+      "kills": [
+        "SIGKILL"
+      ]
+    },
+    {
+      "order": [
+        "exit0",
+        "ok",
+        "close"
+      ],
+      "error": "SQLite read process exited before returning a result (code 0, signal null).",
+      "kills": []
+    },
+    {
+      "order": [
+        "error",
+        "exit0",
+        "close"
+      ],
+      "error": "fixture error",
+      "kills": [
+        "SIGKILL"
+      ]
+    },
+    {
+      "order": [
+        "exit0",
+        "error",
+        "close"
+      ],
+      "error": "SQLite read process exited before returning a result (code 0, signal null).",
+      "kills": []
+    },
+    {
+      "order": [
+        "exit0",
+        "close"
+      ],
+      "error": "SQLite read process exited before returning a result (code 0, signal null).",
+      "kills": []
+    },
+    {
+      "order": [
+        "exit1",
+        "ok",
+        "close"
+      ],
+      "error": "SQLite read process exited before returning a result (code 1, signal null).",
+      "kills": []
+    },
+    {
+      "order": [
+        "signal",
+        "ok",
+        "close"
+      ],
+      "error": "SQLite read process exited before returning a result (code null, signal SIGTERM).",
+      "kills": []
+    },
+    {
+      "order": [
+        "abort",
+        "ok",
+        "exit0",
+        "close"
+      ],
+      "error": "query exceeded 30s",
+      "kills": [
+        "SIGKILL"
+      ]
+    }
+  ]
+}
