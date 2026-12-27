@@ -1,23 +1,104 @@
 #!/usr/bin/env node
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  assertBuildSourceUnchanged,
+  collectBuildSource,
+  resolveOrdinaryBuildSource
+} from "../release/lucy-build-revision.mjs";
 
-function resolveLucyGitSha() {
-  const fromEnv = String(process.env.LUCY_GIT_SHA ?? "").trim();
-  if (/^[0-9a-f]{40}$/.test(fromEnv)) return fromEnv;
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function resolveSmokeSource() {
   try {
-    const sha = execFileSync("git", ["rev-parse", "HEAD"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"]
-    }).trim();
-    if (/^[0-9a-f]{40}$/.test(sha)) return sha;
-  } catch {
-    /* fall through */
+    return resolveOrdinaryBuildSource({ repoRoot: REPO_ROOT, env: process.env });
+  } catch (error) {
+    throw new Error(`refusing Docker smoke build: ${error.message}`);
   }
-  throw new Error("LUCY_GIT_SHA (40 lowercase hex) is required for docker image BUILD_REVISION");
+}
+
+function assertSmokeSourceUnchanged(before, stage) {
+  let after;
+  try {
+    after = collectBuildSource({ repoRoot: REPO_ROOT });
+  } catch (error) {
+    throw new Error(`source recheck after ${stage} failed: ${error.message}`);
+  }
+  assertBuildSourceUnchanged(before, after, stage);
+}
+
+async function verifyImageBuildIdentity(image, expected, env) {
+  const schemaLabel = await run("docker", ["image", "inspect", image, "--format", '{{index .Config.Labels "io.lucy.build.schema"}}'], {
+    capture: true,
+    env,
+    timeoutMs: 60_000
+  });
+  if (schemaLabel.stdout.trim() !== "1") {
+    throw new Error(`${image} image label io.lucy.build.schema expected 1, got ${JSON.stringify(schemaLabel.stdout.trim())}`);
+  }
+  const checkScript = `
+set -eu
+test "$(cat /usr/share/lucy/build/VERSION)" = "$EXPECTED_VERSION"
+test "$(cat /usr/share/lucy/build/BUILD_REVISION)" = "$EXPECTED_REVISION"
+test "$(cat /app/VERSION)" = "$EXPECTED_VERSION"
+test "$(cat /app/BUILD_REVISION)" = "$EXPECTED_REVISION"
+test "$(stat -c '%u:%g:%a' /usr/share/lucy)" = "0:0:555"
+test "$(stat -c '%u:%g:%a' /usr/share/lucy/build)" = "0:0:555"
+for f in VERSION BUILD_REVISION BUILD_INFO.json; do
+  test "$(stat -c '%u:%g:%a' /usr/share/lucy/build/$f)" = "0:0:444"
+done
+node --input-type=commonjs -e '
+const fs = require("node:fs");
+const info = JSON.parse(fs.readFileSync("/usr/share/lucy/build/BUILD_INFO.json", "utf8"));
+const expectedKeys = ["gitDirty", "gitSha", "productVersion", "releaseChannel", "schemaVersion"];
+if (JSON.stringify(Object.keys(info).sort()) !== JSON.stringify(expectedKeys)) process.exit(1);
+if (info.schemaVersion !== 1) process.exit(1);
+if (info.productVersion !== process.env.EXPECTED_VERSION) process.exit(1);
+if (info.releaseChannel !== process.env.EXPECTED_CHANNEL) process.exit(1);
+if (info.gitSha !== process.env.EXPECTED_SHA) process.exit(1);
+if (info.gitDirty !== (process.env.EXPECTED_REVISION.endsWith("-dirty"))) process.exit(1);
+'
+if test -w /usr/share/lucy/build/VERSION; then echo "identity file is writable"; exit 1; fi
+if echo x > /usr/share/lucy/build/VERSION 2>/dev/null; then echo "identity file was replaced"; exit 1; fi
+if rm -f /usr/share/lucy/build/VERSION 2>/dev/null; then echo "identity file was deleted"; exit 1; fi
+if ln -s /tmp /usr/share/lucy/build/escape 2>/dev/null; then echo "identity dir allowed symlink"; exit 1; fi
+if echo x > /usr/share/lucy/build/new-file 2>/dev/null; then echo "identity dir was writable"; exit 1; fi
+`;
+  await run("docker", [
+    "compose", "-f", "docker-compose.yml", "-p", "lucy-p0-smoke", "run", "--rm", "--no-deps", "--pull", "never",
+    "-e", `EXPECTED_VERSION=${expected.productVersion}`,
+    "-e", `EXPECTED_REVISION=${expected.revision}`,
+    "-e", `EXPECTED_CHANNEL=${expected.releaseChannel}`,
+    "-e", `EXPECTED_SHA=${expected.gitSha}`,
+    "--entrypoint", "/bin/sh",
+    "lucy", "-ec", checkScript
+  ], { capture: true, env: { ...env, LUCY_IMAGE: image }, timeoutMs: 60_000 });
+}
+
+async function writeReceipt({ out, entry, imageRef, expected, env }) {
+  const imageIdResult = await run("docker", ["image", "inspect", imageRef, "--format", "{{.Id}}"], {
+    capture: true,
+    env,
+    timeoutMs: 60_000
+  });
+  const imageId = imageIdResult.stdout.trim();
+  await run(process.execPath, [
+    path.join(REPO_ROOT, "scripts/release/lucy-build-receipt.mjs"),
+    "--out", out,
+    "--entry", entry,
+    "--identity-format", "schema1",
+    "--image-ref", imageRef,
+    "--image-id", imageId,
+    "--platform", expected.platform,
+    "--product-version", expected.productVersion,
+    "--release-channel", expected.releaseChannel,
+    "--git-sha", expected.gitSha,
+    "--git-dirty", expected.gitDirtyFlag
+  ], { capture: true, env, timeoutMs: 60_000 });
 }
 
 const args = new Set(process.argv.slice(2));
@@ -256,22 +337,39 @@ async function dockerSmoke() {
   const hostArch = process.arch === "arm64" ? "arm64" : "amd64";
   const targetPlatform = process.env.TARGETPLATFORM ?? `linux/${hostArch}`;
   const targetArch = process.env.TARGETARCH ?? hostArch;
-  const lucyGitSha = resolveLucyGitSha();
-  const lucyGitDirty = String(process.env.LUCY_GIT_DIRTY ?? "0").trim() === "1" ? "1" : "0";
+  const source = resolveSmokeSource();
+  const lucyVersion = source.productVersion;
+  const lucyGitSha = source.gitSha;
+  const lucyGitDirty = source.gitDirtyFlag;
+  const lucyRevision = source.gitDirty ? `${lucyGitSha}-dirty` : lucyGitSha;
+  const expected = {
+    productVersion: lucyVersion,
+    releaseChannel: "preview",
+    gitSha: lucyGitSha,
+    gitDirty: source.gitDirty,
+    gitDirtyFlag: lucyGitDirty,
+    revision: lucyRevision,
+    platform: targetPlatform
+  };
   const composeEnv = {
     LUCY_WEBUI_HOST_PORT: dockerWebPort,
     LUCY_PROXY_HOST_PORT: dockerProxyPort,
     LUCY_ALLOW_PLACEHOLDER_KTX: "1",
+    LUCY_IMAGE: "project-lucy:local",
     TARGETPLATFORM: targetPlatform,
     TARGETARCH: targetArch,
     KTX_VERSION: expectedKtxVersion,
     LUCY_EXPECTED_KTX_VERSION: expectedKtxVersion,
+    LUCY_VERSION: lucyVersion,
+    LUCY_RELEASE_CHANNEL: "preview",
     LUCY_GIT_SHA: lucyGitSha,
     LUCY_GIT_DIRTY: lucyGitDirty
   };
   let buildEnv = {
     TARGETPLATFORM: targetPlatform,
     TARGETARCH: targetArch,
+    LUCY_VERSION: lucyVersion,
+    LUCY_RELEASE_CHANNEL: "preview",
     LUCY_GIT_SHA: lucyGitSha,
     LUCY_GIT_DIRTY: lucyGitDirty
   };
@@ -286,36 +384,57 @@ async function dockerSmoke() {
     "--build-arg", `KTX_VERSION=${expectedKtxVersion}`,
     "--build-arg", `TARGETPLATFORM=${targetPlatform}`,
     "--build-arg", `TARGETARCH=${targetArch}`,
+    "--build-arg", `LUCY_VERSION=${lucyVersion}`,
+    "--build-arg", "LUCY_RELEASE_CHANNEL=preview",
     "--build-arg", `LUCY_GIT_SHA=${lucyGitSha}`,
     "--build-arg", `LUCY_GIT_DIRTY=${lucyGitDirty}`,
     "-t", "project-lucy:p0-smoke",
     "."
   ], { env: buildEnv, timeoutMs: 20 * 60_000 });
-  await run("docker", ["compose", "-p", "lucy-p0-smoke", "up", "-d", "--build"], { env: composeEnv, timeoutMs: 18 * 60_000 });
-  await run("npm", [
-    "run",
-    "smoke:p0:delivery-isolation",
-    "--",
-    "--check-images",
-    "--image",
-    "project-lucy:p0-smoke",
-    "--image",
-    "project-lucy:local"
-  ], { timeoutMs: 10 * 60_000 });
+  assertSmokeSourceUnchanged(source, "docker build");
   try {
+    await run("docker", ["compose", "-p", "lucy-p0-smoke", "up", "-d", "--build"], { env: composeEnv, timeoutMs: 18 * 60_000 });
+    assertSmokeSourceUnchanged(source, "compose build");
+    await run("npm", [
+      "run",
+      "smoke:p0:delivery-isolation",
+      "--",
+      "--check-images",
+      "--image",
+      "project-lucy:p0-smoke",
+      "--image",
+      "project-lucy:local"
+    ], { timeoutMs: 10 * 60_000 });
+    await verifyImageBuildIdentity("project-lucy:p0-smoke", expected, buildEnv);
+    await verifyImageBuildIdentity("project-lucy:local", expected, composeEnv);
+    const receiptDir = process.env.LUCY_BUILD_RECEIPT_DIR ?? "inbox";
+    await writeReceipt({
+      out: path.join(receiptDir, "p0-smoke-build-receipt.json"),
+      entry: "p0-smoke",
+      imageRef: "project-lucy:p0-smoke",
+      expected,
+      env: buildEnv
+    });
+    await writeReceipt({
+      out: path.join(receiptDir, "p0-smoke-compose-build-receipt.json"),
+      entry: "p0-smoke-compose",
+      imageRef: "project-lucy:local",
+      expected,
+      env: composeEnv
+    });
     const health = await waitFor(`http://127.0.0.1:${dockerWebPort}/api/health`, { timeoutMs: 120_000 });
     if (health?.ok !== true) throw new Error("docker /api/health envelope was not ok");
     if (health?.data?.bundledKtxVersion !== expectedKtxVersion) {
       throw new Error(`docker /api/health bundledKtxVersion expected ${expectedKtxVersion}, got ${health?.data?.bundledKtxVersion}`);
     }
+    const version = await run("docker", ["compose", "-p", "lucy-p0-smoke", "exec", "-T", "lucy", "ktx", "--version"], { capture: true, env: composeEnv, timeoutMs: 5 * 60_000 });
+    if (!version.stdout.includes(`@kaelio/ktx ${expectedKtxVersion}`)) {
+      throw new Error(`docker ktx --version expected @kaelio/ktx ${expectedKtxVersion}, got ${version.stdout.trim()}`);
+    }
     // Proxy may lag /api/health by a few seconds after container start; retry.
     const proxyStatus = await waitForMcpStatus(`http://127.0.0.1:${dockerProxyPort}/mcp`, { timeoutMs: 60_000 });
     if (![200, 400, 401, 403].includes(proxyStatus)) {
       throw new Error(`docker MCP proxy returned unexpected HTTP ${proxyStatus}`);
-    }
-    const version = await run("docker", ["compose", "-p", "lucy-p0-smoke", "exec", "-T", "lucy", "ktx", "--version"], { capture: true, env: composeEnv, timeoutMs: 5 * 60_000 });
-    if (!version.stdout.includes(`@kaelio/ktx ${expectedKtxVersion}`)) {
-      throw new Error(`docker ktx --version expected @kaelio/ktx ${expectedKtxVersion}, got ${version.stdout.trim()}`);
     }
     await run("bash", ["scripts/release/assert-image-elf-arch.sh", "project-lucy:local", targetArch], { env: composeEnv, timeoutMs: 5 * 60_000 });
     await run("docker", ["compose", "-p", "lucy-p0-smoke", "ps"], { env: composeEnv, timeoutMs: 5 * 60_000 });
@@ -332,7 +451,7 @@ async function dockerSmoke() {
     });
     throw error;
   } finally {
-    await run("docker", ["compose", "-p", "lucy-p0-smoke", "down", "-v"], { capture: true, env: composeEnv, timeoutMs: 10 * 60_000 }).catch((error) => {
+    await run("docker", ["compose", "-p", "lucy-p0-smoke", "down"], { capture: true, env: composeEnv, timeoutMs: 10 * 60_000 }).catch((error) => {
       console.error(error.message);
     });
   }

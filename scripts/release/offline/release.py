@@ -1,11 +1,14 @@
 """Materialize exactly seven public files. Stage both drafts before publishing either."""
+import json
 import re
 import shutil
 import subprocess
+import tarfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from control import CUSTOMER, HERE, api, config, current, d, env
+import proof
 
 PUBLIC = HERE / "public"
 RECEIPT = HERE / "receipt.json"
@@ -108,8 +111,36 @@ def public(tag, files):
     return r
 
 
+def verify_publish_proof(p):
+    """Re-verify the prepared run's build proof and its binding to the public package before any write."""
+    state = d.read(HERE / "candidate.json")
+    d.require(state["commit"] == p["commit"] and state["revision"] == p["revision"],
+              "candidate batch mismatch")
+    d.require(str(state["run"]) == str(env["SOURCE"]), "candidate run mismatch")
+    src = HERE / "delivery" / state["origin"]
+    receipt = d.read(src / "image.json")
+    doc = d.validate_build_proof(src, p, receipt, require_present=True)
+    d.require(doc["configId"] == receipt["dockerId"] == state["identity"]["configId"],
+              "candidate build proof mismatch")
+    archive = PUBLIC / p["package"]
+    d.require(archive.is_file() and not archive.is_symlink(), "missing public package")
+    with tarfile.open(archive) as tar:
+        member = tar.getmember(p["package"][:-7] + "/BUILD-INFO.json")
+        d.require(member.isfile() and member.size < 1024 * 1024, "invalid package BUILD-INFO")
+        info = json.load(tar.extractfile(member))
+    image = info["image"]
+    d.require(info["git"]["commit"] == p["commit"] and info["git"]["dirty"] is False and
+              info["chart"]["appVersion"] == p["version"] and
+              info["dependencies"]["lucy"] == p["version"], "public package source mismatch")
+    d.require(image["configId"] == doc["configId"] and image["platform"] == proof.PLATFORM and
+              image.get("releaseChannel") == "unknown", "public package image proof mismatch")
+    d.require(image["repository"] + ":" + image["tag"] == receipt["plan"]["image"],
+              "public package image tag mismatch")
+
+
 def publish(p, files):
     d.require(inventory(PUBLIC, p) == files, "unapproved package")
+    verify_publish_proof(p)
     check_latest()
     target = customer("commits/HEAD")["sha"]
     notes = (PUBLIC / "RELEASE_NOTES.md").read_text().strip()
@@ -173,6 +204,13 @@ def verify(p, receipt):
     tar = PUBLIC / p["package"]
     subprocess.run(["bash", "scripts/gates/verify-k8s-package.sh", "--tar", tar, "--outer-sha256",
                     str(tar) + ".sha256"], check=True)
+    with tarfile.open(tar) as archive:
+        member = archive.getmember(p["package"][:-7] + "/BUILD-INFO.json")
+        d.require(member.isfile() and member.size < 1024 * 1024, "invalid package BUILD-INFO")
+        info = json.load(archive.extractfile(member))
+    if "releaseChannel" in info.get("image", {}):
+        d.require(info["image"]["releaseChannel"] == "unknown",
+                  "preview package is not deliverable")
     print("Verified", base + tar.name, fingerprint(receipt))
 
 
