@@ -33,11 +33,13 @@ export function addCanonicalReadSourceReferences(body: string): string {
     if (!object(doc)) return body;
     const qualifiedMeasures = names(doc.measures).map(name => `${source}.${name}`);
     const qualifiedSegments = names(doc.segments).map(name => `${source}.${name}`);
-    if (qualifiedMeasures.length === 0 && qualifiedSegments.length === 0) return body;
+    const qualifiedColumns = names(doc.columns).map(name => `${source}.${name}`);
+    if (qualifiedMeasures.length === 0 && qualifiedSegments.length === 0 && qualifiedColumns.length === 0) return body;
     const augmented = {
       ...data,
       qualified_measures: qualifiedMeasures,
-      qualified_segments: qualifiedSegments
+      qualified_segments: qualifiedSegments,
+      qualified_columns: qualifiedColumns
     };
     textItem.text = JSON.stringify(augmented);
     if (object(result.structuredContent)) result.structuredContent = augmented;
