@@ -51,10 +51,14 @@ export function runCallMonitor(
     const deadline = performance.now() + TIMEOUT_MS;
     let worker: ChildProcess | undefined;
     let settled = false;
+    let exitGrace: NodeJS.Timeout | undefined;
+    function forceStop() {
+      if (worker?.pid && worker.exitCode === null && worker.signalCode === null) worker.kill("SIGKILL");
+    }
     const abort = () => finish();
     const timer = setTimeout(() => finish("CALL_MONITOR_TIMEOUT"), TIMEOUT_MS);
 
-    function finish(code: keyof typeof errors = "CALL_MONITOR_UNAVAILABLE", data?: CallMonitorSnapshot) {
+    function finish(code: keyof typeof errors = "CALL_MONITOR_UNAVAILABLE", data?: CallMonitorSnapshot, replied = false) {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -64,10 +68,10 @@ export function runCallMonitor(
       else reject(new CallMonitorError(code));
 
       if (!worker) release();
-      else if (worker.pid && worker.exitCode === null && worker.signalCode === null) {
-        // The reader owns no writes. Never wait for a busy SQLite step to yield.
-        worker.kill("SIGKILL");
-      }
+      // A reply means SQLite is already closed. Allow normal exit first.
+      // For abort or timeout, a busy native step must not hold the slot.
+      else if (replied) exitGrace = setTimeout(forceStop, 500);
+      else forceStop();
     }
 
     if (signal?.aborted) return abort();
@@ -86,14 +90,15 @@ export function runCallMonitor(
       });
       // close also fires for a failed spawn with no PID and no exit event.
       worker.once("close", () => {
+        clearTimeout(exitGrace);
         release();
         if (!settled) finish();
       });
       worker.on("error", abort);
       worker.once("disconnect", abort);
       worker.once("message", (message: WorkerResult) => {
-        if (message?.ok) finish(undefined, message.data);
-        else finish(message?.limit ? "CALL_MONITOR_LIMIT" : "CALL_MONITOR_UNAVAILABLE");
+        if (message?.ok) finish(undefined, message.data, true);
+        else finish(message?.limit ? "CALL_MONITOR_LIMIT" : "CALL_MONITOR_UNAVAILABLE", undefined, true);
       });
       worker.send({ job, parentPid: process.pid }, error => { if (error) abort(); });
     }).catch(abort);
