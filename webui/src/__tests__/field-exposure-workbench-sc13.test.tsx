@@ -312,6 +312,19 @@ describe("SC-13 workbench field exposure (component)", () => {
     expect(screen.getByDisplayValue("Must stay in inventory when unexposed")).toBeInTheDocument();
   });
 
+  it("E2 distinguishes an empty physical inventory from an unavailable source", async () => {
+    let missing = true;
+    vi.stubGlobal("fetch", stubEditorFetch(() => missing ? failure("FIELD_INVENTORY_EMPTY", 404)
+      : failure("FIELD_INVENTORY_UNAVAILABLE", 409)));
+    await open();
+    expect(await screen.findByTestId("adpp-inventory-empty")).toHaveTextContent("没有可用物理列");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    missing = false;
+    fireEvent.click(button("重新读取"));
+    expect(await screen.findByTestId("async-region-error")).toHaveTextContent("未能读取字段暴露配置");
+    expect(button("采纳 AI 描述：secret")).toBeEnabled();
+  });
+
   it("keeps physical names and percent-encodes URL components", () => {
     expect(physicalTableScope("a+b", "alias", "orders", "db.dbo.t 1").url).toBe("/api/sources/a%2Bb/dbo/t%201");
     expect(physicalTableScope("demo", "main", "alias", "real_table").url).toBe("/api/sources/demo/main/real_table");

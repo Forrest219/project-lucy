@@ -44,6 +44,7 @@ type Session = {
   hidden: Set<string>;
   filter: "all" | "exposed" | "hidden" | "suggested";
   denied?: boolean;
+  noInventory: boolean;
   save: { pending?: boolean; saved?: boolean; error?: string; stale?: boolean; conflicts?: Reference[] };
 };
 
@@ -60,7 +61,7 @@ export function physicalTableScope(conn: string, schema: string, table: string, 
 }
 
 function initial(url: string): Session {
-  return { url, exposure: {}, preview: {}, profile: {}, hidden: new Set(), filter: "all", save: {} };
+  return { url, noInventory: false, exposure: {}, preview: {}, profile: {}, hidden: new Set(), filter: "all", save: {} };
 }
 
 function probeFailure(error: ApiError) {
@@ -106,7 +107,11 @@ export function useFieldPruning(url: string, enabled: boolean, quick = false) {
         : conflicts.length ? "以下字段仍有引用。请保留这些字段，或先移除对应引用再重试。"
           : "未能确认草稿已保存，请重试或重新读取当前草稿。" } });
     } else if (action === "exposure") {
-      patch({ exposure: { error: "未能读取字段暴露配置。" } });
+      if (error.code === "FIELD_INVENTORY_EMPTY") {
+        patch({ ...initial(url), noInventory: true });
+      } else {
+        patch({ exposure: { error: "未能读取字段暴露配置，请核对表结构与源库连接。" } });
+      }
     } else {
       patch({ [action]: { error: probeFailure(error) } });
     }
@@ -133,7 +138,7 @@ export function useFieldPruning(url: string, enabled: boolean, quick = false) {
   async function read() {
     const signal = controller.current?.signal;
     if (!signal || signal.aborted) return;
-    patch({ exposure: { pending: true } });
+    patch({ ...initial(url), exposure: { pending: true } });
     try {
       const value = checkScope(await apiGet<Snapshot>(url + "/field-exposure", { signal }), url);
       if (signal.aborted) return;

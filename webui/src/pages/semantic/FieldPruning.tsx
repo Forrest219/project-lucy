@@ -70,7 +70,9 @@ export function FieldControls({ state, quick = false }: { state: FieldPruning; q
         {" "}<span className="notranslate" translate="no">Agent</span>{" "}数据面生效。所有角色共用同一暴露范围。
       </p>
       {state.denied ? <p className="pl-notice" data-testid="adpp-denied">当前账号没有此连接的数据治理权限。</p> :
-        <AsyncRegion label="字段暴露" status={exposure.error ? "error" : snapshot ? "success" : "pending"}
+        state.noInventory ? <p className="pl-notice" data-testid="adpp-inventory-empty">
+          未找到表或表中没有可用物理列。<Button size="sm" onClick={state.read}>重新读取</Button>
+        </p> : <AsyncRegion label="字段暴露" status={exposure.error ? "error" : snapshot ? "success" : "pending"}
           error={exposure.error && new Error(exposure.error)} onRetry={state.read} minHeight={40}>
           {snapshot && <>
             <div className="flex flex-wrap items-center justify-between gap-2" data-testid="adpp-inventory">
