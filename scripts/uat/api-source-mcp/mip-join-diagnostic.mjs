@@ -92,7 +92,17 @@ const publicReasons = new Set([
 ]);
 
 const options = () => ({ redirect: "error", signal: AbortSignal.timeout(30000) });
-async function attempt(fetcher, token, used, args, groups) {
+// Keep the unfiltered template verdict separate. The active_rows segment
+// compiles into conditional measures, so check it against the active seed.
+export function verifyActiveJoin(payload, truth, sorted) {
+  if (!truth.activeQuery(payload, "manager", truth.data)) return false;
+  const { headers, rows } = payload;
+  if (!headers.includes("order_count")) return false;
+  const i = headers.indexOf("total_sales");
+  return !sorted || rows.every((row, n) => !n || Number(row[i]) <= Number(rows[n - 1][i]));
+}
+
+async function attempt(fetcher, token, used, args, groups, truthActive) {
   let session;
   async function rpc(method, params) {
     const id = method === "notifications/initialized" ? undefined : randomUUID();
@@ -135,10 +145,12 @@ async function attempt(fetcher, token, used, args, groups) {
     return { ok: false, reason: publicReasons.has(code) ? code : "unknown", correct: false };
   }
   const payload = result.structuredContent ?? JSON.parse(result.content[0].text);
-  return { ok: true, reason: null, correct: correct(payload, groups, !!args.order_by) };
+  const outcome = { ok: true, reason: null, correct: correct(payload, groups, !!args.order_by) };
+  if (truthActive && args.segments) outcome.activeCorrect = verifyActiveJoin(payload, truthActive, !!args.order_by);
+  return outcome;
 }
 
-export async function diagnose({ candidate, file, fetcher = fetch }) {
+export async function diagnose({ candidate, file, fetcher = fetch, checkActive = false }) {
   const report = { completed: false, templateCorrect: false, cases: {} };
   try {
     const health = await fetcher("http://127.0.0.1:55217/api/health", options());
@@ -150,8 +162,15 @@ export async function diagnose({ candidate, file, fetcher = fetch }) {
     const token = (fixture.tokens ?? fixture).COMPAT_TOKEN_SCHEMA_MYSQL;
     check(typeof token === "string" && token.trim());
     const groups = await truth();
+    let truthActive;
+    if (checkActive) {
+      const { owner, activeQuery } = await import("./mip-agent-active-segment.mjs");
+      const { data, seedSha256 } = owner();
+      truthActive = { activeQuery, data };
+      report.activeSeedSha256 = seedSha256;
+    }
     const used = new Set();
-    for (const [key, args] of Object.entries(arms)) report.cases[key] = await attempt(fetcher, token.trim(), used, args, groups);
+    for (const [key, args] of Object.entries(arms)) report.cases[key] = await attempt(fetcher, token.trim(), used, args, groups, truthActive);
     report.completed = true;
     report.templateCorrect = report.cases.template.correct;
   } catch {
@@ -161,7 +180,7 @@ export async function diagnose({ candidate, file, fetcher = fetch }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await diagnose({ candidate: process.env.UAT_EXPECTED_CANDIDATE, file: process.env.UAT_COMPAT_TOKEN_FILE });
+  const result = await diagnose({ candidate: process.env.UAT_EXPECTED_CANDIDATE, file: process.env.UAT_COMPAT_TOKEN_FILE, checkActive: process.argv.includes("--active") });
   console.log(JSON.stringify(result));
   if (!result.completed || !result.templateCorrect) process.exitCode = 1;
 }
