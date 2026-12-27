@@ -23,9 +23,6 @@ import { aggregateHints } from "./aggregate-recovery.js";
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
 export const SEGMENT_REPAIR = "核对已授权定义，在 segments 的每个短名前加上所属来源和点号，改为 source.segment 后再查询。保留原有筛选和关联。分析指标时请核实分段与基础指标的来源一致。无法确认时请联系数据治理方。";
 
-export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
-export const SEGMENT_REPAIR = "从已授权的定义核对分段所属来源，在 segments 中使用 source.segment 完整名。该来源须提供本次查询的基础指标。保留原有筛选和关联，无法确认时请联系数据治理方。";
-
 /** Fixed public wording only. A catalog listing alone does not expose definitions. */
 export function databaseDefinitionGuide(schemaListed: boolean): string {
   const discovery = schemaListed
