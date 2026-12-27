@@ -16,13 +16,17 @@
 
 保留既有 Lucy 身份与数据，每日冻结远端 main，安全原地升级并验证页面、503、纯 MCP 与对账。及时报告漏跑、回退与未验证项。单实例允许受控维护间隔，超预算不得签绿。撤销原 v0.3 退役旧栈后新建净卷栈的方案。
 
+## 登记边界
+
+本条只承载一次性建设与工程出口（`S3 → S5`，按单测或出口记录收口），不绑版本、不进版本列车，目标版本恒为 `—`。建成后的每日常驻运行、启用/停用、连续 GREEN 与故障冻结登记在[机制台账](../../runbooks/lucy-tencent-daily-upgrade-and-continuous-qa-runbook.md)，不再占用产品漏斗阶段。
+
 ## 本轮设计增量
 
 沿用 REQ-0327，增加冷启动资格、真实入口分段计时、子进程连续性、审计两条路径及离线故障回放。以 SC-09/10、TQ-17–24 验收。单次升级成功、平滑目标失败、业务回归失败及当时已恢复分别记录。已批准套件开发与离线验收。现场部署、复跑与启用定时均不在本轮。
 
 ## 追踪
 
-[Spec](../../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [验收](../../qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN）。不涉及正式出包、发布、产品运行逻辑或导航变更。
+[Spec](../../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [机制台账](../../runbooks/lucy-tencent-daily-upgrade-and-continuous-qa-runbook.md) · [验收](../../qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN）。不涉及正式出包、发布、产品运行逻辑或导航变更。
 
 [独立终审记录](../../reviews/2026-12-27-req0327-tencent-daily-s2.md) · v0.4 终稿已确权 · [v0.5 独立终审](../../reviews/2026-12-27-req0327-v05-final.md)，[首次手动实测](../../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)旧版检查 RED，已自恢复，未晋升。
 
