@@ -15,7 +15,7 @@
 
 ## 期望结果
 
-前置关闭且开发获批后实现 `gov_semantic_publish`（兼容 `ops_semantic_publish`）；不挡 C1a／C2／C3。
+获授权的助手通过 `gov_semantic_publish`（兼容 `ops_semantic_publish`）预演和提交已交接批次。两个名称共用授权、幂等记录与批次状态，发布及索引结果可查回。
 
 ## 关联
 
