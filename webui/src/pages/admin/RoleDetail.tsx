@@ -66,6 +66,7 @@ import {
 import { useAuthOptional } from "../../lib/auth";
 import { isOpsEvidenceRole, OPS_EVIDENCE_ROLE_WARNING } from "../../lib/opsEvidence";
 import { queryKeys } from "../../lib/queryKeys";
+import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import { AccessWriteRecoveryPanel } from "../../components/admin/AccessWriteRecoveryPanel";
 import {
   accessWriteAckFromCommittedStatus,
@@ -1003,7 +1004,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         if (isConfirmedAccessWriteStatus(status)) {
           const ack = accessWriteAckFromCommittedStatus(status);
           if (writeActionRef.current === "delete") {
-            void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] }); navigate("/admin/roles"); clearWriteRecovery();
+            void cancelAndInvalidateQueries(queryClient, ["admin", "roles"]); navigate("/admin/roles"); clearWriteRecovery();
           } else if (ack && finishSave(ack, "Role 已保存", status.objectId ?? roleId)) clearWriteRecovery();
         }
       });
@@ -1054,7 +1055,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     if (isConfirmedAccessWriteStatus(status)) {
       const ack = accessWriteAckFromCommittedStatus(status);
       if (writeActionRef.current === "delete") {
-            void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] }); navigate("/admin/roles"); clearWriteRecovery();
+            void cancelAndInvalidateQueries(queryClient, ["admin", "roles"]); navigate("/admin/roles"); clearWriteRecovery();
           } else if (ack && finishSave(ack, "Role 已保存", status.objectId ?? roleId)) clearWriteRecovery();
     }
   }
@@ -1083,8 +1084,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
   function finishSave(result: AccessWriteAck, message: string, targetRoleId: string): boolean {
     void queryClient.invalidateQueries({ queryKey: ["admin", "policy-runtime"] });
     if (!toastAccessWriteAck(result, message)) return false;
-    void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+    void cancelAndInvalidateQueries(queryClient, ["admin", "roles"]);
+    void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
     void queryClient.invalidateQueries({ queryKey: ["admin", "role", targetRoleId] });
     if (apiChanged && result.runtimeAck === true) {
       setApiSaved({ roleId: targetRoleId, grants: draft.apiSources ?? [] });
@@ -1203,8 +1204,8 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         const confirmed = await confirmSavedActivation(data as AccessWriteAck);
         if (!confirmed || !toastAccessWriteAck(confirmed, `Role '${roleId}' 已删除`)) return;
         clearWriteRecovery();
-        void queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
-        void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+        void cancelAndInvalidateQueries(queryClient, ["admin", "roles"]);
+        void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
         navigate("/admin/roles");
       }
     },
