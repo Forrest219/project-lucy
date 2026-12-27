@@ -1,0 +1,7 @@
+[{"events":3006,"operations":1503},
+{"pid":264,"run":"0a6cbfeb-5e65-42d9-8ed7-daac41cd6471","rows":[{"arm":"1","verdict":"received_only","n":501,"keys":501},
+{"arm":"2","verdict":"before_prepare","n":501,"keys":501},
+{"arm":"3","verdict":"prepared_unconfirmed","n":501,"keys":501}]},
+{"pid":227,"run":"34fa0c88-23f3-4ab0-b664-75cd02c7019d","rows":[{"arm":"1","verdict":"received_only","n":501,"keys":501},
+{"arm":"2","verdict":"before_prepare","n":501,"keys":501},
+{"arm":"3","verdict":"prepared_unconfirmed","n":501,"keys":501}]}]

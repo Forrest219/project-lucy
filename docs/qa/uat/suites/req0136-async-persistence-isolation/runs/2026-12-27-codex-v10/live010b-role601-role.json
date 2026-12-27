@@ -1,0 +1,11 @@
+{"stack":{"project":"lucy-uat-req0316-iso136-live010b","image":"sha256:76cfe2e693352d20ba7c1e2cf25e0b8e7813aecce940c86c53237ba0a228fd89","volume":"lucy-uat-req0316-iso136-live010b_lucy-sqlite-demo-data","cpu":"2000000000","memory":"4294967296"},"before":{"pid":273,"processRunId":"4f793003-a7b7-47bd-82a9-d5050573ba13"},"calls":[{"action":"createRole","status":200,"ms":62.996207999999996},
+{"action":"createAgent","status":200,"ms":65.620542},
+{"action":"issue","status":200,"ms":22.44079099999999},
+{"action":"addTool","status":200,"ms":61.94066699999996},
+{"action":"removeTool","status":200,"ms":65.53862499999991},
+{"action":"restoreTool","status":200,"ms":48.427291999999966},
+{"action":"resetTool","status":200,"ms":50.63866700000017},
+{"action":"deleteAgent","status":200,"ms":39.87066700000014},
+{"action":"deleteRole","status":200,"ms":31.557374999999865}],"invalid":{"ok":false,"ms":2.2318750000000023,"status":401,"isError":false,"rowCount":0,"errorCode":-32001},"pre":{"ok":false,"ms":15.169667000000004,"status":200,"isError":true,"rowCount":0,"errorCode":"tool_forbidden"},"post":{"ok":true,"ms":427.589375,"status":200,"isError":false,"rowCount":1,"errorCode":null},"revoked":{"ok":false,"ms":20.72716700000001,"status":200,"isError":true,"rowCount":0,"errorCode":"tool_forbidden"},"recovery":[{"ok":true,"ms":381.09229200000004,"status":200,"isError":false,"rowCount":1,"errorCode":null},
+{"ok":true,"ms":391.33895900000016,"status":200,"isError":false,"rowCount":1,"errorCode":null},
+{"ok":true,"ms":493.1066659999997,"status":200,"isError":false,"rowCount":1,"errorCode":null}],"final":{"ok":false,"ms":13.718458999999712,"status":200,"isError":true,"rowCount":0,"errorCode":"tool_forbidden"},"ok":true,"after":{"pid":273,"processRunId":"4f793003-a7b7-47bd-82a9-d5050573ba13"}}

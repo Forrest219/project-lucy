@@ -1,0 +1,10 @@
+{"stack":{"project":"lucy-uat-req0316-iso136-live010b","image":"sha256:76cfe2e693352d20ba7c1e2cf25e0b8e7813aecce940c86c53237ba0a228fd89","volume":"lucy-uat-req0316-iso136-live010b_lucy-sqlite-demo-data","cpu":"2000000000","memory":"4294967296"},"viewport":{"width":1920,"height":1080},"chrome":"159.0.8154.113","users":[{"role":"owner","apis":[{"kind":"turns","ms":477.532,"failed":false},
+{"kind":"detail","ms":142.224,"failed":false}],"errors":0,"listMs":1030.3633330000002,"foreground":true,"rows":16,"detailMs":240.42200000000003,"detailVisible":true,"visibleCalls":12,"ownerOnly":{"status":200,"ms":5.1590000000001055},"faultRoute":{"status":404,"ms":3.3427080000001297}},
+{"role":"operator","apis":[{"kind":"turns","ms":32.415,"failed":false},
+{"kind":"detail","ms":55.036,"failed":false}],"errors":0,"listMs":187.2029160000002,"foreground":true,"rows":16,"detailMs":132.35070799999994,"detailVisible":true,"visibleCalls":12,"ownerOnly":{"status":200,"ms":3.3963330000001406},"faultRoute":{"status":404,"ms":2.7534169999998994}}],"create":200,"active":[{"name":"usage","status":200,"ms":114.26475000000028,"ok":true,"dataPresent":true,"asOf":true,"rows":690,"complete":false},
+{"name":"export","status":200,"ms":56.61491699999988,"ok":true,"dataPresent":true,"asOf":true,"files":5},
+{"name":"export?pack=closure_v1","status":200,"ms":71.81312500000013,"ok":true,"dataPresent":true,"asOf":true,"files":5}],"delete":200,"revoked":[{"name":"usage","status":401,"ms":4.524417000000085,"ok":false,"error":"AUTH_REQUIRED","dataPresent":false},
+{"name":"export","status":401,"ms":4.425500000000284,"ok":false,"error":"AUTH_REQUIRED","dataPresent":false},
+{"name":"export?pack=closure_v1","status":401,"ms":3.0800420000000486,"ok":false,"error":"AUTH_REQUIRED","dataPresent":false}],"remaining":[{"name":"usage","status":200,"ms":125.20508299999983,"ok":true,"dataPresent":true,"asOf":true,"rows":690,"complete":false},
+{"name":"export","status":200,"ms":156.59662500000013,"ok":true,"dataPresent":true,"asOf":true,"files":5},
+{"name":"export?pack=closure_v1","status":200,"ms":103.0637499999998,"ok":true,"dataPresent":true,"asOf":true,"files":5}]}

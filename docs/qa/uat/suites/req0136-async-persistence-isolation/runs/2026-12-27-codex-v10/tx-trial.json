@@ -1,0 +1,7 @@
+[{"large":[{"size":2,"msLeft":1999,"unique":2,"bytes":780534},
+{"size":2,"msLeft":1998,"unique":2,"bytes":780557}],"ordinaryAfter":8,"priorityReads":12},
+{"argv":"trial","first":[{"size":16,"msLeft":999,"unique":16,"bytes":4017},
+{"size":1,"msLeft":1989,"unique":1,"bytes":243}],"isolated":1,"matched":16,"stored":0,"rb":["rejected","rejected","rejected"],"same":["fulfilled","rejected","fulfilled"],"other":[{"size":3,"msLeft":2000,"unique":3,"bytes":669},
+{"size":1,"msLeft":2000,"unique":1,"bytes":210},
+{"size":1,"msLeft":1999,"unique":1,"bytes":214},
+{"size":1,"msLeft":1998,"unique":1,"bytes":210}],"singletons":5,"recovery":true,"frozen":0}]
