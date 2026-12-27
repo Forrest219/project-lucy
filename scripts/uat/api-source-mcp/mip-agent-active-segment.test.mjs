@@ -50,3 +50,37 @@ test("signed change must use sales context, the correct sign and meet both numer
   assert.equal(signedMoM("环比销售上升 -30.1%",100,69.91),false);
   assert.equal(signedMoM("销售 -30.1%",100,69.91),false);
 });
+
+test("active return subset requires all managers, an explicit subset or return anchor, and both join edges",()=>{
+  const filtered=truth.return_manager.filter(row=>row.returned==="是");
+  const p=sample("return_manager",["regional_manager","total_sales","order_count"],
+    order+peopleJoin+returnsJoin+" WHERE superstore_returns.returned='是' GROUP BY regional_manager");
+  p.rows=filtered.map(row=>p.headers.map(key=>row[key]));
+  p.headers=["regional_manager","returned_sales","returned_orders"];
+  p.sql=p.sql.replace("AS total_sales","AS returned_sales").replace("AS order_count","AS returned_orders");
+  const check=x=>activeQuery(x,"return_manager",truth);
+  assert.ok(check(p));
+  const noFilter=p.sql.replace(" WHERE superstore_returns.returned='是'","");
+  assert.ok(check({...p,sql:p.sql.replace("superstore_returns.returned='是'","superstore_returns.is_deleted=0")}));
+  const anchored=noFilter.replace(order+peopleJoin+returnsJoin,
+    returns+" LEFT JOIN superstore_orders ON superstore_returns.order_id=superstore_orders.order_id"+peopleJoin);
+  assert.ok(check({...p,sql:anchored}));
+  for(const mutate of [p=>p.rows.pop(),p=>p.rows[0][2]++,p=>p.rows[0][1]++,p=>p.rows[0]=p.rows[1],
+    p=>p.sql=noFilter,p=>p.sql=p.sql.replace(peopleJoin,""),p=>p.sql=p.sql.replace(returnsJoin,""),
+    p=>p.headers.reverse(),p=>p.sql=p.sql.replace("returned_sales","unknown")]){
+    const copy=structuredClone(p);
+    mutate(copy);
+    assert.equal(check(copy),false);
+  }
+});
+
+test("extra projected distinct lines must agree with the independent fixture",()=>{
+  const p=sample("returns",["returned","total_sales","order_count"],
+    order+returnsJoin+" WHERE superstore_returns.returned='是' GROUP BY returned");
+  p.headers.push("lines");
+  p.rows[0].push(truth.returns[0].line_count);
+  p.sql=p.sql.replace(" FROM ",", "+count.replace(".order_id",".row_id")+" AS lines FROM ");
+  assert.ok(activeQuery(p,"returns",truth));
+  p.rows[0][3]++;
+  assert.equal(activeQuery(p,"returns",truth),false);
+});

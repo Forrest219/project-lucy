@@ -22,7 +22,7 @@ const queries={
   december:"SELECT "+metrics+orders+active+dec,
   region:"SELECT o.region,"+metrics+orders+active+nov+" GROUP BY o.region",
   manager:"SELECT "+manager+","+metrics+orders+people+active+" GROUP BY "+manager,
-  returns:"SELECT r.returned,"+metrics+orders+returns+active+" AND r.returned='是' GROUP BY r.returned",
+  returns:"SELECT r.returned,COUNT(DISTINCT o.row_id) AS line_count,"+metrics+orders+returns+active+" AND r.returned='是' GROUP BY r.returned",
   return_manager:"SELECT "+manager+",r.returned,"+metrics+orders+people+returns+active+" GROUP BY "+manager+",r.returned"
 };
 
@@ -37,6 +37,8 @@ export function owner(){
     // is required before accepting manager-only return status projections.
     const unique=new Set(data.manager.map(r=>r.regional_manager)).size===data.manager.length;
     if(!same(counts,[1,1,1,4,4,1,8])||!unique)throw Error("owner_scope_changed");
+    const statuses=db.prepare("SELECT DISTINCT returned,is_deleted FROM superstore_returns").all();
+    if(statuses.length!==1||statuses[0].returned!=="是"||statuses[0].is_deleted!==0)throw Error("return_scope_changed");
     data.margin=data.region;
     data.sales=data.total;
     return {seedSha256:digest(sql),activeQueriesSha256:digest(JSON.stringify(queries)),counts,data};
@@ -44,6 +46,7 @@ export function owner(){
 }
 
 const expr={
+  line_count:"count(distinctcasewhensuperstore_orders.is_deleted=0thensuperstore_orders.row_idend)",
   total_sales:"sum(casewhensuperstore_orders.is_deleted=0thensuperstore_orders.salesend)",
   total_profit:"sum(casewhensuperstore_orders.is_deleted=0thensuperstore_orders.profitend)",
   order_count:"count(distinctcasewhensuperstore_orders.is_deleted=0thensuperstore_orders.order_idend)"
@@ -51,10 +54,10 @@ const expr={
 expr.profit_margin=expr.total_profit+"/nullif("+expr.total_sales+",0)";
 const matches=(n,v)=>v!=null&&/^-?\d+(?:\.\d+)?$/.test(String(v))&&Math.abs(Number(v)-n)<1e-7;
 export function activeQuery(p,key,truth) {
-  const expected=truth[key];
+  let expected=truth[key];
   const {headers:h,rows}=p;
   if(p.connectionId!=="demo-mysql"||!Array.isArray(h)||new Set(h).size!==h.length||
-    !Array.isArray(rows)||rows.length!==expected.length||p.totalRows!==undefined&&p.totalRows!==rows.length||
+    !Array.isArray(rows)||p.totalRows!==undefined&&p.totalRows!==rows.length||
     rows.some(r=>!Array.isArray(r)||r.length!==h.length))return false;
   const s=String(p.sql).replace(/[\s\x60]/g,"").toLowerCase().replaceAll("dataforai.","");
   if(!s.startsWith("select")||/;|--|union|\/\*|\(select/.test(s))return false;
@@ -65,8 +68,19 @@ export function activeQuery(p,key,truth) {
   if(!same(sources.sort(),tables.sort()))return false;
   if(people&&(!h.includes("regional_manager")||!s.includes("superstore_people.regional_managerasregional_manager")||
     !/superstore_orders\.region=superstore_people\.region|superstore_people\.region=superstore_orders\.region/.test(s)))return false;
-  if(returns&&(!h.includes("returned")||!s.includes("superstore_returns.returnedasreturned")||
+  if(returns&&(
     !/superstore_orders\.order_id=superstore_returns\.order_id|superstore_returns\.order_id=superstore_orders\.order_id/.test(s)))return false;
+  const onlyReturned=key==="return_manager"&&rows.length===truth.manager.length;
+  if(onlyReturned){
+    // Either start with the return relation or explicitly require a matching
+    // return. A WHERE on the right side of a LEFT JOIN excludes NULL rows.
+    if(!s.includes("fromsuperstore_returns")&&
+      !/where[^;]*(?:superstore_returns\.returned='是'|superstore_returns\.is_deleted=0)/.test(s))return false;
+    expected=expected.filter(r=>r.returned==="是");
+  }
+  if(rows.length!==expected.length)return false;
+  if(returns&&(!onlyReturned&&!h.includes("returned")||
+    h.includes("returned")&&!s.includes("superstore_returns.returnedasreturned")))return false;
   if((returns||people||key==="region"||key==="margin")&&!s.includes("groupby"))return false;
   if(["manager","region","margin"].includes(key)&&!h.includes("region"))return false;
   if(h.includes("region")&&!/superstore_(people|orders)\.regionasregion/.test(s))return false;
@@ -77,16 +91,19 @@ export function activeQuery(p,key,truth) {
     if(!s.includes("order_date>='2025-"+month+"-01'")||
       !(s.includes("order_date<='"+last+"'")||s.includes("order_date<'"+end+"'")))return false;
   }else if(s.includes("order_date"))return false;
-  if(!h.includes("total_sales")||key==="total"&&!h.includes("order_count")||
-    key==="margin"&&!h.includes("profit_margin"))return false;
-  for(const k of h){
-    if(["region","regional_manager","returned","order_date_month"].includes(k))continue;
-    if(!Object.hasOwn(expr,k)||!["select",","].some(start=>[",","from"].some(end=>
-      s.includes(start+expr[k]+"as"+k+end))))return false;
-  }
+  // Names may be aliased. Match the full projected expression first,
+  // then bind the cells to the independent reference by metric.
+  const keys=h.map(header=>{
+    if(["region","regional_manager","returned","order_date_month"].includes(header))return header;
+    if(typeof header!=="string"||!/^[_\p{L}\p{N}]+$/u.test(header))return undefined;
+    return Object.keys(expr).find(k=>["select",","].some(start=>[",","from"].some(end=>
+      s.includes(start+expr[k]+"as"+header.toLowerCase()+end))));
+  });
+  if(keys.includes(undefined)||new Set(keys).size!==keys.length||!keys.includes("total_sales")||
+    key==="total"&&!keys.includes("order_count")||key==="margin"&&!keys.includes("profit_margin"))return false;
   const remaining=[...rows];
   for(const target of expected){
-    const i=remaining.findIndex(row=>h.every((key,j)=>{
+    const i=remaining.findIndex(row=>keys.every((key,j)=>{
       if(key==="order_date_month")return month!=null&&row[j]==="2025-"+month+"-01T00:00:00.000Z";
       if(!Object.hasOwn(target,key))return false;
       return typeof target[key]==="number"?matches(target[key],row[j]):row[j]===target[key];
