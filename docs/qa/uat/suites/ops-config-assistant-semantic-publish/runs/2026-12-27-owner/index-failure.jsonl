@@ -1,0 +1,11 @@
+{"stage":"staged","scopeId":"scope_20261227_052342_379_7822a1d0","exportId":"exp_20261227_052342_393_e4fbd6f5","validationId":"val_f3d24787-5fe0-46c8-86f9-7106c4ae58e7","batchId":"batch_96de65fb-8802-4f5c-9cc0-83cd26bba792","planDigest":"87ce9cd9d08ff908189df48b86984723b6e69485efc205f334d3034af5098f7d","candidates":2}
+{"stage":"preview_guards","differentSession":403,"differentInstance":403}
+{"stage":"submit_guards","wrongSessionWithForgedActor":403,"wrongInstance":403}
+{"stage":"handoff_guards","registered":true,"roleFixture":true,"wrongIssuer":403,"wrongBatch":409,"wrongConnection":409,"splitGrant":409,"noTicket":true,"otherConsumer":true,"forgedIdentity":true,"replacedConsumer":true,"revoked":true,"changedPolicy":true,"newUnrelatedFile":true,"claims":0,"writes":0}
+{"stage":"mcp_preview","mode":"mcp-index","canonical":"gov_semantic_publish","legacy":"lucy_ops_semantic_publish","previewMs":40,"planId":"val_f3d24787-5fe0-46c8-86f9-7106c4ae58e7","requested":1,"effective":3,"groups":1,"unauthorized":"hidden_and_denied","forgedPrincipal":"denied","wrongTarget":"denied","changedCommit":"denied","expired":"denied","operations":0}
+{"stage":"claim_rollback","mode":"mcp-index","operations":0,"writes":0,"terminalRows":0}
+{"stage":"mcp_accepted","mode":"mcp-index","acceptMs":1430,"releaseId":"rel_20261227_052348_132_457114cc","operationId":"5475d81053a274013c08763d549a4d801d935b4abd1db77370a3c0e6d35a9da3","outcome":"pending_activation","ok":null,"auditPending":4,"competitor":409}
+{"stage":"mcp_replay","mode":"mcp-index","replayMs":24,"release":{"id":"rel_20261227_052348_132_457114cc","status":"reindex_failed","activationStatus":"unconfirmed","semanticExecutionStatus":"unknown","recoveryRequired":false},"outcome":"pending_activation","ok":null,"queryReady":false,"sameRelease":true,"sameOperation":true,"auditStatus":"pending","auditRows":4,"terminalRows":0}
+{"stage":"manual_index","id":"idx_20261227_052352_266_d37e9342","ok":true,"scopeSize":3,"sameRelease":false,"original":"reindex_failed","outcome":"pending_activation","pendingAudit":4}
+{"stage":"revoked_replay","denied":true}
+{"stage":"complete","mode":"mcp-index"}

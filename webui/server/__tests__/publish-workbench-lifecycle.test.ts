@@ -65,9 +65,15 @@ async function makeProject(): Promise<string> {
   return root;
 }
 
+let activeApp: { close(): Promise<void> } | undefined;
+
 async function buildFreshServer() {
   const { buildServer } = await import("../index");
-  return buildServer();
+  const app = await buildServer();
+  // Own the listener throughout this scenario, including after a failed assertion.
+  await app.listen({ host: "127.0.0.1", port: 0 });
+  activeApp = app;
+  return app;
 }
 
 beforeEach(async () => {
@@ -78,6 +84,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  const app = activeApp;
+  activeApp = undefined;
+  await app?.close();
   if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
   else process.env.KTX_PROJECT_ROOT = previousRoot;
   if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
@@ -112,7 +121,6 @@ describe("publish workbench lifecycle", () => {
     mockKtx(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
 
     const app = await buildFreshServer();
-    await app.ready();
 
     const before = await request(app.server).get("/api/diff").expect(200);
     expect(before.body.data.files.length).toBeGreaterThan(0);
@@ -129,7 +137,6 @@ describe("publish workbench lifecycle", () => {
     expect(baseline?.generation).toBe(1);
     expect(baseline?.files["semantic-layer/demo/ai_intl_ad_daily.yaml"]).toMatch(/^[0-9a-f]{64}$/);
 
-    await app.close();
   });
 
   it("keeps the pending list and the baseline when the index fails", async () => {
@@ -139,7 +146,6 @@ describe("publish workbench lifecycle", () => {
     mockKtx(async () => ({ exitCode: 1, stdout: "", stderr: "reindex failed" }));
 
     const app = await buildFreshServer();
-    await app.ready();
 
     const res = await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
     expect(res.body.data.reindex.ok).toBe(false);
@@ -151,7 +157,6 @@ describe("publish workbench lifecycle", () => {
     expect(after.body.data.baselineState).toBe("uninitialized");
     expect(await readPublishBaseline(projectRoot)).toBeNull();
 
-    await app.close();
   });
 
   it("refuses a confirmation that was bound to an older content version", async () => {
@@ -161,7 +166,6 @@ describe("publish workbench lifecycle", () => {
     mockKtx(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
 
     const app = await buildFreshServer();
-    await app.ready();
 
     const stale = await request(app.server).get("/api/diff").expect(200);
     const staleDigest = stale.body.data.pendingDigest as string;
@@ -184,7 +188,6 @@ describe("publish workbench lifecycle", () => {
     const after = await request(app.server).get("/api/diff").expect(200);
     expect(after.body.data.files.length).toBeGreaterThan(0);
 
-    await app.close();
   });
 
   it("does not consume content that changes while the index runs", async () => {
@@ -202,7 +205,6 @@ describe("publish workbench lifecycle", () => {
     });
 
     const app = await buildFreshServer();
-    await app.ready();
 
     await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
 
@@ -218,7 +220,6 @@ describe("publish workbench lifecycle", () => {
     expect(attempts[0]?.status).toBe("uncertain");
     expect(attempts[0]?.drift?.length).toBeGreaterThan(0);
 
-    await app.close();
   });
 
   it("completes a crashed attempt at startup when the terminal evidence proves it", async () => {
@@ -228,7 +229,6 @@ describe("publish workbench lifecycle", () => {
     mockKtx(async () => ({ exitCode: 0, stdout: "indexed", stderr: "" }));
 
     const app = await buildFreshServer();
-    await app.ready();
 
     // First sync: everything works, and the baseline advances.
     await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
@@ -257,7 +257,6 @@ describe("publish workbench lifecycle", () => {
     expect(again.committed).toEqual([]);
     expect((await readPublishBaseline(projectRoot))?.generation).toBe(2);
 
-    await app.close();
   });
 
   it("never fabricates a success when the terminal evidence is missing", async () => {
@@ -268,7 +267,6 @@ describe("publish workbench lifecycle", () => {
     mockKtx(async () => ({ exitCode: 1, stdout: "", stderr: "reindex failed" }));
 
     const app = await buildFreshServer();
-    await app.ready();
 
     await request(app.server).post("/api/semantic-assets/reindex").send({}).expect(200);
 
@@ -293,6 +291,5 @@ describe("publish workbench lifecycle", () => {
     expect(result.uncertain).toContain("att_no_evidence");
     expect(await readPublishBaseline(projectRoot)).toBeNull();
 
-    await app.close();
   });
 });

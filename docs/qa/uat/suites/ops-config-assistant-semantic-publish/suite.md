@@ -7,7 +7,7 @@
 | 关联 | [Spec](../../../../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) · [Plan](../../../../plans/lucy-20261203-ops-config-assistant-semantic-publish-plan.md) |
 | 环境 | 隔离 Docker；发布夹具；前置未关闭时整套保持 NOT RUN／不得假 PASS |
 | MIP | 豁免（suite-faces）：本套件验收语义发布控制面写／门禁；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。 |
-| 结果 | **BLOCKED**（[前台与复问](runs/2026-12-27-owner/report.md)，故障与人员矩阵待合验） |
+| 结果 | [前台与复问](runs/2026-12-27-owner/report.md) **FAIL**（CASP-12 索引失败后手动同步未结清原操作） |
 
 ## 2026-12-27 执行设计
 
