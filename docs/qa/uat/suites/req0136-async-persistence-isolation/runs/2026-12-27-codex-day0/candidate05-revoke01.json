@@ -1,0 +1,45 @@
+{
+  "stack": {
+    "project": "lucy-uat-req0316-iso136-candidate05",
+    "image": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+    "volume": "lucy-uat-req0316-iso136-candidate05_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "before": {
+    "pid": 279,
+    "processRunId": "940116ac-113d-4f11-ab0f-7fc8c1a6629b"
+  },
+  "calls": [
+    {
+      "action": "listTestCredentials",
+      "status": 200,
+      "ms": 31.706166999999994
+    },
+    {
+      "action": "revokeSynthetic",
+      "status": 200,
+      "ms": 40.313541999999984
+    },
+    {
+      "action": "revokeSynthetic",
+      "status": 200,
+      "ms": 46.22087499999998
+    },
+    {
+      "action": "revokeSynthetic",
+      "status": 200,
+      "ms": 56.19433299999997
+    },
+    {
+      "action": "revokeSynthetic",
+      "status": 200,
+      "ms": 43.053540999999996
+    }
+  ],
+  "issued": 4,
+  "after": {
+    "pid": 279,
+    "processRunId": "940116ac-113d-4f11-ab0f-7fc8c1a6629b"
+  }
+}

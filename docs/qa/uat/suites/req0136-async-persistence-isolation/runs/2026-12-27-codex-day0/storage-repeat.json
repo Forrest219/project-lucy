@@ -1,0 +1,61 @@
+[
+ {
+  "phase": "readonly",
+  "n": 0,
+  "security": "SECURITY_STORE_UNAVAILABLE",
+  "audit": "SQLITE_READONLY"
+ },
+ {
+  "phase": "control",
+  "n": 0,
+  "security": "written",
+  "audit": "written"
+ },
+ {
+  "full": true,
+  "remaining": 0
+ },
+ {
+  "phase": "full",
+  "n": 0,
+  "security": "SECURITY_STORE_UNAVAILABLE",
+  "audit": "SQLITE_IOERR_SHMSIZE"
+ },
+ {
+  "phase": "recovery",
+  "n": 0,
+  "security": "written",
+  "audit": "written"
+ },
+ {
+  "phase": "recovery",
+  "n": 1,
+  "security": "written",
+  "audit": "written"
+ },
+ {
+  "phase": "recovery",
+  "n": 2,
+  "security": "written",
+  "audit": "written"
+ },
+ {
+  "initial": 59,
+  "actions": [
+   "allow",
+   "stop"
+  ],
+  "after": 60,
+  "admitKeys": 1
+ },
+ {
+  "kind": "security",
+  "count": 4,
+  "integrity": "ok"
+ },
+ {
+  "kind": "audit",
+  "count": 5,
+  "integrity": "ok"
+ }
+]

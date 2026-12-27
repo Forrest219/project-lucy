@@ -1,0 +1,562 @@
+{
+ "summary": {
+  "verdict": "FAIL",
+  "continuityVerified": false,
+  "metrics": {
+   "httpErrors": 1,
+   "loginFailures": 1,
+   "restartSignals": 0,
+   "uncleanExitSignals": 0,
+   "continuityUnverifiedTicks": 1,
+   "observedProcessRunIds": [
+    "940116ac-113d-4f11-ab0f-7fc8c1a6629b"
+   ],
+   "selfHealTriggers": 0,
+   "degradedTicks": 0,
+   "maxObservedP99Ms": 82.117,
+   "maxObservedEventLoopMs": 1468.006,
+   "maxConsecutiveP99Breach": 0
+  },
+  "violations": [
+   {
+    "rule": "event_loop_max",
+    "ts": "2026-12-27T05:11:19.582Z",
+    "detail": "单次 max=1468.006ms > 1000ms"
+   },
+   {
+    "rule": "event_loop_max",
+    "ts": "2026-12-27T05:11:34.653Z",
+    "detail": "单次 max=1468.006ms > 1000ms"
+   },
+   {
+    "rule": "event_loop_max",
+    "ts": "2026-12-27T05:11:49.735Z",
+    "detail": "单次 max=1468.006ms > 1000ms"
+   },
+   {
+    "rule": "event_loop_max",
+    "ts": "2026-12-27T05:12:04.787Z",
+    "detail": "单次 max=1468.006ms > 1000ms"
+   },
+   {
+    "rule": "event_loop_max",
+    "ts": "2026-12-27T05:12:19.880Z",
+    "detail": "单次 max=1468.006ms > 1000ms"
+   },
+   {
+    "rule": "http_availability",
+    "ts": "2026-12-27T05:13:50.337Z",
+    "detail": "livez=0 readyz=0(-) health=0"
+   },
+   {
+    "rule": "login_availability",
+    "ts": "2026-12-27T05:13:50.337Z",
+    "detail": "status=0 error=fetch failed"
+   },
+   {
+    "rule": "continuity_unverified",
+    "ts": "2026-12-27T05:13:50.337Z",
+    "detail": "processRunId=null uncleanExitCount=null summaryStatus=0 causalStatus=0"
+   }
+  ]
+ },
+ "ticks": [
+  {
+   "ts": "2026-12-27T05:07:43.851Z",
+   "tick": 0,
+   "eventLoop": {
+    "p99Ms": 82.117,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    17
+   ],
+   "readyz": [
+    200,
+    6
+   ],
+   "health": [
+    200,
+    7
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:07:58.918Z",
+   "tick": 1,
+   "eventLoop": {
+    "p99Ms": 81.92,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    5
+   ],
+   "readyz": [
+    200,
+    5
+   ],
+   "health": [
+    200,
+    8
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:08:13.936Z",
+   "tick": 2,
+   "eventLoop": {
+    "p99Ms": 80.806,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    9
+   ],
+   "readyz": [
+    200,
+    9
+   ],
+   "health": [
+    200,
+    10
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:08:28.959Z",
+   "tick": 3,
+   "eventLoop": {
+    "p99Ms": 80.282,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    1
+   ],
+   "readyz": [
+    200,
+    1
+   ],
+   "health": [
+    200,
+    1
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:08:43.970Z",
+   "tick": 4,
+   "eventLoop": {
+    "p99Ms": 80.282,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    3
+   ],
+   "readyz": [
+    200,
+    3
+   ],
+   "health": [
+    200,
+    3
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:08:59.017Z",
+   "tick": 5,
+   "eventLoop": {
+    "p99Ms": 80.282,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    3
+   ],
+   "readyz": [
+    200,
+    2
+   ],
+   "health": [
+    200,
+    2
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:09:14.032Z",
+   "tick": 6,
+   "eventLoop": {
+    "p99Ms": 80.282,
+    "maxMs": 111.608
+   },
+   "livez": [
+    200,
+    3
+   ],
+   "readyz": [
+    200,
+    2
+   ],
+   "health": [
+    200,
+    2
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:09:29.049Z",
+   "tick": 7,
+   "eventLoop": {
+    "p99Ms": 33.98,
+    "maxMs": 101.122
+   },
+   "livez": [
+    200,
+    8
+   ],
+   "readyz": [
+    200,
+    7
+   ],
+   "health": [
+    200,
+    9
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:09:44.167Z",
+   "tick": 8,
+   "eventLoop": {
+    "p99Ms": 46.531,
+    "maxMs": 226.23
+   },
+   "livez": [
+    200,
+    8
+   ],
+   "readyz": [
+    200,
+    6
+   ],
+   "health": [
+    200,
+    14
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:09:59.351Z",
+   "tick": 9,
+   "eventLoop": {
+    "p99Ms": 58.294,
+    "maxMs": 226.23
+   },
+   "livez": [
+    200,
+    59
+   ],
+   "readyz": [
+    200,
+    25
+   ],
+   "health": [
+    200,
+    56
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:10:14.724Z",
+   "tick": 10,
+   "eventLoop": {
+    "p99Ms": 58.294,
+    "maxMs": 226.23
+   },
+   "livez": [
+    200,
+    28
+   ],
+   "readyz": [
+    200,
+    30
+   ],
+   "health": [
+    200,
+    27
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:10:29.834Z",
+   "tick": 11,
+   "eventLoop": {
+    "p99Ms": 55.247,
+    "maxMs": 226.23
+   },
+   "livez": [
+    200,
+    9
+   ],
+   "readyz": [
+    200,
+    7
+   ],
+   "health": [
+    200,
+    8
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:10:45.097Z",
+   "tick": 12,
+   "eventLoop": {
+    "p99Ms": 55.247,
+    "maxMs": 226.23
+   },
+   "livez": [
+    200,
+    50
+   ],
+   "readyz": [
+    200,
+    22
+   ],
+   "health": [
+    200,
+    22
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:11:00.992Z",
+   "tick": 13,
+   "eventLoop": {
+    "p99Ms": 55.247,
+    "maxMs": 461.898
+   },
+   "livez": [
+    200,
+    35
+   ],
+   "readyz": [
+    200,
+    28
+   ],
+   "health": [
+    200,
+    40
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:11:19.582Z",
+   "tick": 14,
+   "eventLoop": {
+    "p99Ms": 55.247,
+    "maxMs": 1468.006
+   },
+   "livez": [
+    200,
+    10
+   ],
+   "readyz": [
+    200,
+    7
+   ],
+   "health": [
+    200,
+    29
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:11:34.653Z",
+   "tick": 15,
+   "eventLoop": {
+    "p99Ms": 53.346,
+    "maxMs": 1468.006
+   },
+   "livez": [
+    200,
+    3
+   ],
+   "readyz": [
+    200,
+    5
+   ],
+   "health": [
+    200,
+    5
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:11:49.735Z",
+   "tick": 16,
+   "eventLoop": {
+    "p99Ms": 53.346,
+    "maxMs": 1468.006
+   },
+   "livez": [
+    200,
+    2
+   ],
+   "readyz": [
+    200,
+    2
+   ],
+   "health": [
+    200,
+    1
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:12:04.787Z",
+   "tick": 17,
+   "eventLoop": {
+    "p99Ms": 53.346,
+    "maxMs": 1468.006
+   },
+   "livez": [
+    200,
+    10
+   ],
+   "readyz": [
+    200,
+    4
+   ],
+   "health": [
+    200,
+    9
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:12:19.880Z",
+   "tick": 18,
+   "eventLoop": {
+    "p99Ms": 53.346,
+    "maxMs": 1468.006
+   },
+   "livez": [
+    200,
+    5
+   ],
+   "readyz": [
+    200,
+    7
+   ],
+   "health": [
+    200,
+    8
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:12:34.901Z",
+   "tick": 19,
+   "eventLoop": {
+    "p99Ms": 24.887,
+    "maxMs": 68.223
+   },
+   "livez": [
+    200,
+    1
+   ],
+   "readyz": [
+    200,
+    2
+   ],
+   "health": [
+    200,
+    2
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:12:49.921Z",
+   "tick": 20,
+   "eventLoop": {
+    "p99Ms": 24.887,
+    "maxMs": 68.223
+   },
+   "livez": [
+    200,
+    2
+   ],
+   "readyz": [
+    200,
+    1
+   ],
+   "health": [
+    200,
+    3
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:13:04.978Z",
+   "tick": 21,
+   "eventLoop": {
+    "p99Ms": 24.887,
+    "maxMs": 68.223
+   },
+   "livez": [
+    200,
+    3
+   ],
+   "readyz": [
+    200,
+    2
+   ],
+   "health": [
+    200,
+    2
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:13:20.014Z",
+   "tick": 22,
+   "eventLoop": {
+    "p99Ms": 24.887,
+    "maxMs": 68.223
+   },
+   "livez": [
+    200,
+    6
+   ],
+   "readyz": [
+    200,
+    5
+   ],
+   "health": [
+    200,
+    5
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:13:35.045Z",
+   "tick": 23,
+   "eventLoop": {
+    "p99Ms": 63.865,
+    "maxMs": 79.692
+   },
+   "livez": [
+    200,
+    61
+   ],
+   "readyz": [
+    200,
+    60
+   ],
+   "health": [
+    200,
+    64
+   ]
+  },
+  {
+   "ts": "2026-12-27T05:13:50.337Z",
+   "tick": 24,
+   "eventLoop": null,
+   "livez": [
+    0,
+    3
+   ],
+   "readyz": [
+    0,
+    3
+   ],
+   "health": [
+    0,
+    2
+   ]
+  }
+ ]
+}

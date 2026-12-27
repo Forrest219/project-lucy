@@ -1,0 +1,66 @@
+{
+ "red": [
+  "FAIL  server/persistence/audit-cold.test.ts > opens the audit schema for a budget read without loading ACL, retention or snapshot builders",
+  "Test Files  1 failed (1)",
+  "Tests  1 failed (1)",
+  "Duration  913ms (transform 384ms, setup 302ms, import 36ms, tests 433ms, environment 0ms)"
+ ],
+ "focus": [
+  "Test Files  8 passed (8)",
+  "Tests  58 passed (58)",
+  "Duration  19.12s (transform 2.69s, setup 752ms, import 2.21s, tests 15.08s, environment 1ms)"
+ ],
+ "integration": [
+  "Test Files  55 passed (55)",
+  "Tests  563 passed (563)",
+  "Duration  42.60s (transform 6.85s, setup 4.21s, import 3.46s, tests 114.38s, environment 3ms)"
+ ],
+ "high": [
+  "13:10  25 users, load averages: 23.55 14.27 12.12",
+  "FAIL  server/__tests__/budget-state-sqlite-contention.test.ts > waits for a real concurrent WAL writer before checking the idempotency key",
+  "Error: writer_timeout",
+  "FAIL  server/__tests__/budget-state-sqlite-contention.test.ts > waits for a real concurrent WAL writer before checking the idempotency key",
+  "TypeError: Cannot read properties of undefined (reading 'close')",
+  "Test Files  1 failed (1)",
+  "Tests  1 failed | 1 passed (2)",
+  "Duration  7.29s (transform 2.00s, setup 411ms, import 2.06s, tests 4.55s, environment 0ms)",
+  "13:10  25 users, load averages: 25.52 15.01 12.41",
+  "13:10  25 users, load averages: 25.52 15.01 12.41",
+  "Test Files  1 passed (1)",
+  "Tests  2 passed (2)",
+  "Duration  5.78s (transform 2.71s, setup 236ms, import 2.96s, tests 2.30s, environment 0ms)",
+  "13:10  25 users, load averages: 26.92 15.48 12.59",
+  "13:10  25 users, load averages: 26.92 15.48 12.59",
+  "Test Files  1 passed (1)",
+  "Tests  2 passed (2)",
+  "Duration  4.87s (transform 1.67s, setup 336ms, import 1.97s, tests 2.35s, environment 0ms)",
+  "13:10  25 users, load averages: 27.63 16.01 12.81"
+ ],
+ "high-phase": [
+  "13:10  25 users, load averages: 28.62 16.40 12.97",
+  "FAIL  server/__tests__/budget-state-sqlite-contention.test.ts > waits for a real concurrent WAL writer before checking the idempotency key",
+  "FAIL  server/__tests__/budget-state-sqlite-contention.test.ts > waits for a real concurrent WAL writer before checking the idempotency key",
+  "FAIL  server/__tests__/budget-state-sqlite-contention.test.ts > rolls back a real storage failure without committing the idempotency key",
+  "FAIL  server/__tests__/budget-state-sqlite-contention.test.ts > rolls back a real storage failure without committing the idempotency key",
+  "Error: writer_shutdown_timeout",
+  "Test Files  1 failed (1)",
+  "Tests  2 failed (2)",
+  "Duration  24.51s (transform 5.58s, setup 413ms, import 5.84s, tests 7.04s, environment 0ms)",
+  "13:11  25 users, load averages: 23.64 16.26 13.02",
+  "13:11  25 users, load averages: 23.64 16.26 13.02",
+  "Test Files  1 passed (1)",
+  "Tests  2 passed (2)",
+  "Duration  3.62s (transform 491ms, setup 327ms, import 714ms, tests 2.44s, environment 0ms)",
+  "13:11  25 users, load averages: 22.47 16.14 12.99",
+  "13:11  25 users, load averages: 22.47 16.14 12.99",
+  "Test Files  1 passed (1)",
+  "Tests  2 passed (2)",
+  "Duration  2.24s (transform 642ms, setup 149ms, import 731ms, tests 1.16s, environment 0ms)",
+  "13:11  25 users, load averages: 22.47 16.14 12.99"
+ ],
+ "recheck": [
+  "Test Files  5 passed (5)",
+  "Tests  22 passed (22)",
+  "Duration  3.43s (transform 313ms, setup 251ms, import 351ms, tests 2.49s, environment 0ms)"
+ ]
+}

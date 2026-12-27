@@ -1,0 +1,43 @@
+{
+ "image": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+ "commit": "e78e497ca2313f09b82e2e1dc55c94639343b372",
+ "buildDirty": false,
+ "cpu": 2,
+ "GiB": 4,
+ "runDate": "2026-12-27",
+ "clones": {
+  "candidate05": {
+   "sha256": "cc79ec4dc2a4392175a89e01556ce9d74b24638f618c2ba4d7169645ee880db1",
+   "down": true
+  },
+  "fault04": {
+   "sha256": "cc79ec4dc2a4392175a89e01556ce9d74b24638f618c2ba4d7169645ee880db1",
+   "down": true
+  },
+  "candidate05b": {
+   "sha256": "cc79ec4dc2a4392175a89e01556ce9d74b24638f618c2ba4d7169645ee880db1",
+   "down": true
+  }
+ },
+ "harnessSha256": {
+  "safety.cjs": "7d0f00f743aa3c075ae7832dbc41e6663599e692bd67086177d641f6d9a3772b",
+  "capacity.cjs": "8ee374dbceab5e5b3f5dea254d530bc58958f90a94799b069ced2c60e60755f8",
+  "projection.cjs": "a844d77925a74bd9ff040820d9d8ed6791ed73e1b76ce618ef8cd5c182900764",
+  "child.cjs": "2072b39d6ce331c3843c2134d448686cd564f90550907704c8bf787b9013d6ae",
+  "readonly.cjs": "bf0b2bba6247b59bd3d2eb4f66ebae80a719e596c2f2ad989f7dee8f445f9d74",
+  "ro2.cjs": "3975755de1d8abd06191fd7b2d2f86cdf5328c36f671632d6f9f60bf043f7571",
+  "profile.cjs": "1e85582dd36f34c2dbeaffe0d318d5bf0ded2d82dfb457262c28df8521fddf87",
+  "native.cjs": "10564c7b22d34732494b6df8775e2000621a5c028820ca1f253ad7fbba7c12f4",
+  "budget-lab.cjs": "acc94eceba88c32234f76b68ed93a2b0d3c9ec5c6538b48c0ca8715d514f4b46",
+  "budget-replay.cjs": "5d0b4e49aef3e1be34a71c623e43faa9cd75d83caa5a8ec3b79f97db6be5c622",
+  "stream-lab.cjs": "22e6b3d966da6f74ac621db0a8bffb0769c9abd421609569047aa59c5253ac2f",
+  "storage5.sh": "725b3bca31bdea10181f8b01124b8267fc181f0460fa3c26b098103c6171b884",
+  "role5.mjs": "90ca167df899e2ca6edf07b5d9f74f20d5fd8050868d114144d1f5205e5745c3",
+  "streams5.mjs": "81613afbabe6878c9c7fbaae86fbd659cd43bab6108720bb41c3932afe078dfb",
+  "pressure5.mjs": "d087d53a914aa640bead127ca925b25ceb45d9253ff2fafc323bd79d99467413",
+  "fault5.mjs": "708681e5c44644a8fdee8be5dbeaa6e1b9cc46b986ecc41e7214bd88d50e130e",
+  "window.mjs": "2ab7a098847df342906dfb8cde985f4f9bb926e70f58d929417d4608f7ff823a",
+  "browser5.mjs": "3aa84b03d1e0ee66a5b7127811973770e15b3c1ff10f98d838cbd09774683b1c",
+  "clean.mjs": "19b89537c8dcb09c0371e59296fb86de2a1d5b68622cf8ebcc6e4ad6c0620464"
+ }
+}

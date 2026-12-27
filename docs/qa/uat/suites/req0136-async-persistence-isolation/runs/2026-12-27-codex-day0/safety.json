@@ -1,0 +1,5203 @@
+[
+ {
+  "start": 1,
+  "label": "normal",
+  "time": 1781.7
+ },
+ {
+  "request": {
+   "label": "normal",
+   "action": "normal",
+   "target": "",
+   "index": 1,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 4,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 1,
+     "op": "6cbf12f57dd3eae6fec5",
+     "sent": 1806.4,
+     "seen": 1808.5,
+     "batch": 1,
+     "released": 1808.5
+    },
+    {
+     "id": 5,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 2,
+     "op": "6cbf12f57dd3eae6fec5",
+     "sent": 1824.5,
+     "seen": 1825.7,
+     "batch": 1,
+     "released": 1825.7
+    },
+    {
+     "id": 6,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 3,
+     "op": "6cbf12f57dd3eae6fec5",
+     "sent": 1868,
+     "seen": 1869.3,
+     "batch": 1,
+     "released": 1869.3
+    },
+    {
+     "id": 7,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 4,
+     "op": "6cbf12f57dd3eae6fec5",
+     "sent": 1871.9,
+     "seen": 1873.9,
+     "batch": 1,
+     "released": 1873.9
+    }
+   ],
+   "start": 1781.7,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 1784.9,
+   "bodyAt": 1808.9,
+   "upstreamAt": 1854.6,
+   "upstreamMatched": true,
+   "headAt": 1869.8,
+   "finish": 1870.4,
+   "serverClose": 1871.4,
+   "firstByte": 1872.3,
+   "headerOp": "6cbf12f57dd3eae6fec5",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 1872.9,
+   "op": "6cbf12f57dd3eae6fec5",
+   "events": [
+    {
+     "seq": 1,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 2,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 3,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 4,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "dac96bb534fce60e4624",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 2,
+  "label": "invalid",
+  "time": 1929.5
+ },
+ {
+  "request": {
+   "label": "invalid",
+   "action": "invalid",
+   "target": "",
+   "index": 2,
+   "bodyReads": 0,
+   "sentHeaders": 1,
+   "calls": 0,
+   "acks": [],
+   "start": 1929.5,
+   "http": 401,
+   "headerCount": 0,
+   "canary": false,
+   "receivedAt": 1930.2,
+   "headAt": 1931.7,
+   "finish": 1932,
+   "serverClose": 1932.1,
+   "firstByte": 1932.3,
+   "headerOp": null,
+   "bytes": 705,
+   "auditError": false,
+   "clientDone": 1932.5,
+   "op": null,
+   "events": [],
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 3,
+  "label": "invalid-recover-1",
+  "time": 1979
+ },
+ {
+  "request": {
+   "label": "invalid-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 3,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 8,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 5,
+     "op": "a13ec772e7ced5934cd7",
+     "sent": 1980.8,
+     "seen": 1981.8,
+     "batch": 1,
+     "released": 1981.8
+    },
+    {
+     "id": 9,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 6,
+     "op": "a13ec772e7ced5934cd7",
+     "sent": 1982.2,
+     "seen": 1983.2,
+     "batch": 1,
+     "released": 1983.2
+    },
+    {
+     "id": 10,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 7,
+     "op": "a13ec772e7ced5934cd7",
+     "sent": 2006.7,
+     "seen": 2008.9,
+     "batch": 1,
+     "released": 2008.9
+    },
+    {
+     "id": 11,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 8,
+     "op": "a13ec772e7ced5934cd7",
+     "sent": 2009.7,
+     "seen": 2010.4,
+     "batch": 1,
+     "released": 2010.4
+    }
+   ],
+   "start": 1979,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 1980.1,
+   "bodyAt": 1981.9,
+   "upstreamAt": 2001.4,
+   "upstreamMatched": true,
+   "headAt": 2009,
+   "finish": 2009.3,
+   "serverClose": 2009.5,
+   "firstByte": 2009.8,
+   "headerOp": "a13ec772e7ced5934cd7",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 2009.9,
+   "op": "a13ec772e7ced5934cd7",
+   "events": [
+    {
+     "seq": 5,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 6,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 7,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 8,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "429ec4353b1b8cb264be",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 4,
+  "label": "invalid-recover-2",
+  "time": 2057.1
+ },
+ {
+  "request": {
+   "label": "invalid-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 4,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 12,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 9,
+     "op": "4290fd016e282ca1a357",
+     "sent": 2058.5,
+     "seen": 2059.5,
+     "batch": 1,
+     "released": 2059.5
+    },
+    {
+     "id": 13,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 10,
+     "op": "4290fd016e282ca1a357",
+     "sent": 2060.2,
+     "seen": 2061.2,
+     "batch": 1,
+     "released": 2061.2
+    },
+    {
+     "id": 14,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 11,
+     "op": "4290fd016e282ca1a357",
+     "sent": 2079.1,
+     "seen": 2082.1,
+     "batch": 1,
+     "released": 2082.1
+    },
+    {
+     "id": 15,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 12,
+     "op": "4290fd016e282ca1a357",
+     "sent": 2083.8,
+     "seen": 2085.8,
+     "batch": 1,
+     "released": 2085.8
+    }
+   ],
+   "start": 2057.1,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2057.9,
+   "bodyAt": 2059.8,
+   "upstreamAt": 2074.8,
+   "upstreamMatched": true,
+   "headAt": 2082.2,
+   "finish": 2082.7,
+   "serverClose": 2083.1,
+   "firstByte": 2083.9,
+   "headerOp": "4290fd016e282ca1a357",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 2084.3,
+   "op": "4290fd016e282ca1a357",
+   "events": [
+    {
+     "seq": 9,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 10,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 11,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 12,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "af1971bd3afc7acfce19",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 5,
+  "label": "invalid-recover-3",
+  "time": 2132.6
+ },
+ {
+  "request": {
+   "label": "invalid-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 5,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 16,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 13,
+     "op": "46d99e4fd78dba4c7ff2",
+     "sent": 2133.7,
+     "seen": 2134.6,
+     "batch": 1,
+     "released": 2134.6
+    },
+    {
+     "id": 17,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 14,
+     "op": "46d99e4fd78dba4c7ff2",
+     "sent": 2134.9,
+     "seen": 2135.3,
+     "batch": 1,
+     "released": 2135.3
+    },
+    {
+     "id": 18,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 15,
+     "op": "46d99e4fd78dba4c7ff2",
+     "sent": 2146.8,
+     "seen": 2148.6,
+     "batch": 1,
+     "released": 2148.6
+    },
+    {
+     "id": 19,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 16,
+     "op": "46d99e4fd78dba4c7ff2",
+     "sent": 2149.2,
+     "seen": 2149.9,
+     "batch": 1,
+     "released": 2149.9
+    }
+   ],
+   "start": 2132.6,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2133.2,
+   "bodyAt": 2134.7,
+   "upstreamAt": 2144.4,
+   "upstreamMatched": true,
+   "headAt": 2148.7,
+   "finish": 2148.9,
+   "serverClose": 2149,
+   "firstByte": 2149.3,
+   "headerOp": "46d99e4fd78dba4c7ff2",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 2149.5,
+   "op": "46d99e4fd78dba4c7ff2",
+   "events": [
+    {
+     "seq": 13,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 14,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 15,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 16,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "341b62edaba96dda34ba",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 6,
+  "label": "malformed",
+  "time": 2196.3
+ },
+ {
+  "request": {
+   "label": "malformed",
+   "action": "malformed",
+   "target": "",
+   "index": 6,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 0,
+   "acks": [
+    {
+     "id": 20,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 17,
+     "op": "8cddb629435ba49fe474",
+     "sent": 2197.1,
+     "seen": 2198.1,
+     "batch": 1,
+     "released": 2198.1
+    }
+   ],
+   "start": 2196.3,
+   "http": 400,
+   "headerCount": 6,
+   "canary": false,
+   "receivedAt": 2196.8,
+   "bodyAt": 2198.4,
+   "headAt": 2198.7,
+   "finish": 2199,
+   "serverClose": 2199.1,
+   "firstByte": 2199.3,
+   "headerOp": "8cddb629435ba49fe474",
+   "bytes": 744,
+   "auditError": false,
+   "clientDone": 2199.4,
+   "op": "8cddb629435ba49fe474",
+   "events": [
+    {
+     "seq": 17,
+     "phase": "received",
+     "verdict": "received"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": 1,
+    "attempt": "bc359370a14d62fbaf7f",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 7,
+  "label": "malformed-recover-1",
+  "time": 2246.6
+ },
+ {
+  "request": {
+   "label": "malformed-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 7,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 21,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 18,
+     "op": "2ffcdda07058d848d964",
+     "sent": 2248.3,
+     "seen": 2249.5,
+     "batch": 1,
+     "released": 2249.5
+    },
+    {
+     "id": 22,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 19,
+     "op": "2ffcdda07058d848d964",
+     "sent": 2250,
+     "seen": 2251.4,
+     "batch": 1,
+     "released": 2251.4
+    },
+    {
+     "id": 23,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 20,
+     "op": "2ffcdda07058d848d964",
+     "sent": 2264.7,
+     "seen": 2265.5,
+     "batch": 1,
+     "released": 2265.5
+    },
+    {
+     "id": 24,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 21,
+     "op": "2ffcdda07058d848d964",
+     "sent": 2265.9,
+     "seen": 2266.5,
+     "batch": 1,
+     "released": 2266.5
+    }
+   ],
+   "start": 2246.6,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2247.6,
+   "bodyAt": 2249.6,
+   "upstreamAt": 2262.1,
+   "upstreamMatched": true,
+   "headAt": 2265.5,
+   "finish": 2265.7,
+   "serverClose": 2265.8,
+   "firstByte": 2265.9,
+   "headerOp": "2ffcdda07058d848d964",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 2266,
+   "op": "2ffcdda07058d848d964",
+   "events": [
+    {
+     "seq": 18,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 19,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 20,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 21,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "0ce28f9769d1a5b2d4b5",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 8,
+  "label": "malformed-recover-2",
+  "time": 2314.3
+ },
+ {
+  "request": {
+   "label": "malformed-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 8,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 25,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 22,
+     "op": "9b4272d179ec8ee54a9b",
+     "sent": 2315.3,
+     "seen": 2316.2,
+     "batch": 1,
+     "released": 2316.2
+    },
+    {
+     "id": 26,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 23,
+     "op": "9b4272d179ec8ee54a9b",
+     "sent": 2316.7,
+     "seen": 2317.2,
+     "batch": 1,
+     "released": 2317.2
+    },
+    {
+     "id": 27,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 24,
+     "op": "9b4272d179ec8ee54a9b",
+     "sent": 2328.8,
+     "seen": 2330.1,
+     "batch": 1,
+     "released": 2330.1
+    },
+    {
+     "id": 28,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 25,
+     "op": "9b4272d179ec8ee54a9b",
+     "sent": 2330.9,
+     "seen": 2332,
+     "batch": 1,
+     "released": 2332
+    }
+   ],
+   "start": 2314.3,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2314.9,
+   "bodyAt": 2316.3,
+   "upstreamAt": 2326.5,
+   "upstreamMatched": true,
+   "headAt": 2330.3,
+   "finish": 2330.5,
+   "serverClose": 2330.7,
+   "firstByte": 2330.9,
+   "headerOp": "9b4272d179ec8ee54a9b",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 2331.1,
+   "op": "9b4272d179ec8ee54a9b",
+   "events": [
+    {
+     "seq": 22,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 23,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 24,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 25,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "502349e19aa8d522395b",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 9,
+  "label": "malformed-recover-3",
+  "time": 2378.6
+ },
+ {
+  "request": {
+   "label": "malformed-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 9,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 29,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 26,
+     "op": "4dd226f401587e6ef1bc",
+     "sent": 2380.5,
+     "seen": 2381.7,
+     "batch": 1,
+     "released": 2381.7
+    },
+    {
+     "id": 30,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 27,
+     "op": "4dd226f401587e6ef1bc",
+     "sent": 2382.4,
+     "seen": 2383.3,
+     "batch": 1,
+     "released": 2383.3
+    },
+    {
+     "id": 31,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 28,
+     "op": "4dd226f401587e6ef1bc",
+     "sent": 2398.7,
+     "seen": 2402.1,
+     "batch": 1,
+     "released": 2402.1
+    },
+    {
+     "id": 32,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 29,
+     "op": "4dd226f401587e6ef1bc",
+     "sent": 2403.5,
+     "seen": 2405.2,
+     "batch": 1,
+     "released": 2405.2
+    }
+   ],
+   "start": 2378.6,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2379.6,
+   "bodyAt": 2381.8,
+   "upstreamAt": 2394.5,
+   "upstreamMatched": true,
+   "headAt": 2402.3,
+   "finish": 2402.6,
+   "serverClose": 2403.1,
+   "firstByte": 2403.6,
+   "headerOp": "4dd226f401587e6ef1bc",
+   "bytes": 1072,
+   "auditError": false,
+   "clientDone": 2403.8,
+   "op": "4dd226f401587e6ef1bc",
+   "events": [
+    {
+     "seq": 26,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 27,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 28,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 29,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "05553da3689025bb0881",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 10,
+  "label": "received-close",
+  "time": 2452
+ },
+ {
+  "request": {
+   "label": "received-close",
+   "action": "close",
+   "target": "received",
+   "index": 10,
+   "bodyReads": 0,
+   "sentHeaders": 0,
+   "calls": 0,
+   "acks": [
+    {
+     "id": 33,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 30,
+     "op": "bf790fb1017dc0cff4b0",
+     "sent": 2453.6,
+     "seen": 2454.9,
+     "batch": 1,
+     "released": 2466.2
+    }
+   ],
+   "start": 2452,
+   "http": 0,
+   "headerCount": 0,
+   "canary": false,
+   "receivedAt": 2452.8,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 2455.4,
+    "calls": 0,
+    "bodyReads": 0,
+    "sentHeaders": 0,
+    "seq": 30
+   },
+   "error": "ECONNRESET",
+   "clientDone": 2455.9,
+   "serverClose": 2456.6,
+   "op": "bf790fb1017dc0cff4b0",
+   "events": [
+    {
+     "seq": 30,
+     "phase": "received",
+     "verdict": "received"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": 1,
+    "attempt": "7116c5f8f676f4c89379",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 11,
+  "label": "received-close-recover-1",
+  "time": 2513.4
+ },
+ {
+  "request": {
+   "label": "received-close-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 11,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 34,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 31,
+     "op": "062a76010ff6c0b9d861",
+     "sent": 2514.6,
+     "seen": 2515.4,
+     "batch": 1,
+     "released": 2515.4
+    },
+    {
+     "id": 35,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 32,
+     "op": "062a76010ff6c0b9d861",
+     "sent": 2516.2,
+     "seen": 2517,
+     "batch": 1,
+     "released": 2517
+    },
+    {
+     "id": 36,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 33,
+     "op": "062a76010ff6c0b9d861",
+     "sent": 2533.1,
+     "seen": 2535.7,
+     "batch": 1,
+     "released": 2535.7
+    },
+    {
+     "id": 37,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 34,
+     "op": "062a76010ff6c0b9d861",
+     "sent": 2536.5,
+     "seen": 2538.1,
+     "batch": 1,
+     "released": 2538.1
+    }
+   ],
+   "start": 2513.4,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2514,
+   "bodyAt": 2515.6,
+   "upstreamAt": 2529.7,
+   "upstreamMatched": true,
+   "headAt": 2535.9,
+   "finish": 2536.1,
+   "serverClose": 2536.3,
+   "firstByte": 2536.7,
+   "headerOp": "062a76010ff6c0b9d861",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 2537,
+   "op": "062a76010ff6c0b9d861",
+   "events": [
+    {
+     "seq": 31,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 32,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 33,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 34,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "6d47035fe3148dbad737",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 12,
+  "label": "received-close-recover-2",
+  "time": 2587.6
+ },
+ {
+  "request": {
+   "label": "received-close-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 12,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 38,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 35,
+     "op": "1c2efc1b75f3c9220c78",
+     "sent": 2588.3,
+     "seen": 2588.9,
+     "batch": 1,
+     "released": 2588.9
+    },
+    {
+     "id": 39,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 36,
+     "op": "1c2efc1b75f3c9220c78",
+     "sent": 2589.6,
+     "seen": 2590.6,
+     "batch": 1,
+     "released": 2590.6
+    },
+    {
+     "id": 40,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 37,
+     "op": "1c2efc1b75f3c9220c78",
+     "sent": 2608.5,
+     "seen": 2609.3,
+     "batch": 1,
+     "released": 2609.3
+    },
+    {
+     "id": 41,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 38,
+     "op": "1c2efc1b75f3c9220c78",
+     "sent": 2610.1,
+     "seen": 2610.5,
+     "batch": 1,
+     "released": 2610.5
+    }
+   ],
+   "start": 2587.6,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2588,
+   "bodyAt": 2589.1,
+   "upstreamAt": 2600.9,
+   "upstreamMatched": true,
+   "headAt": 2609.4,
+   "finish": 2609.7,
+   "serverClose": 2609.9,
+   "firstByte": 2610.1,
+   "headerOp": "1c2efc1b75f3c9220c78",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 2610.3,
+   "op": "1c2efc1b75f3c9220c78",
+   "events": [
+    {
+     "seq": 35,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 36,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 37,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 38,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "833d1caeb2e3b1a42365",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 13,
+  "label": "received-close-recover-3",
+  "time": 2657.7
+ },
+ {
+  "request": {
+   "label": "received-close-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 13,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 42,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 39,
+     "op": "46c86e729199672d8923",
+     "sent": 2658.5,
+     "seen": 2659.6,
+     "batch": 1,
+     "released": 2659.6
+    },
+    {
+     "id": 43,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 40,
+     "op": "46c86e729199672d8923",
+     "sent": 2660.1,
+     "seen": 2661,
+     "batch": 1,
+     "released": 2661
+    },
+    {
+     "id": 44,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 41,
+     "op": "46c86e729199672d8923",
+     "sent": 2690.5,
+     "seen": 2691.3,
+     "batch": 1,
+     "released": 2691.3
+    },
+    {
+     "id": 45,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 42,
+     "op": "46c86e729199672d8923",
+     "sent": 2691.7,
+     "seen": 2692.7,
+     "batch": 1,
+     "released": 2692.7
+    }
+   ],
+   "start": 2657.7,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 2658.1,
+   "bodyAt": 2659.7,
+   "upstreamAt": 2686.9,
+   "upstreamMatched": true,
+   "headAt": 2691.4,
+   "finish": 2691.5,
+   "serverClose": 2691.6,
+   "firstByte": 2691.8,
+   "headerOp": "46c86e729199672d8923",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 2691.9,
+   "op": "46c86e729199672d8923",
+   "events": [
+    {
+     "seq": 39,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 40,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 41,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 42,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "8fe81a9b3c3aa9126848",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 0,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 14,
+  "label": "received-late",
+  "time": 2741.2
+ },
+ {
+  "request": {
+   "label": "received-late",
+   "action": "late",
+   "target": "received",
+   "index": 14,
+   "bodyReads": 0,
+   "sentHeaders": 1,
+   "calls": 0,
+   "acks": [
+    {
+     "id": 46,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 43,
+     "op": "5c4b1bc9f6082b180dd9",
+     "sent": 2742.3,
+     "seen": 2743.6,
+     "batch": 1,
+     "released": 4743.3
+    },
+    {
+     "id": 47,
+     "generation": 1,
+     "thread": 2,
+     "kind": "confirm",
+     "phase": "received",
+     "seq": 43,
+     "op": "5c4b1bc9f6082b180dd9",
+     "sent": 4743.7,
+     "seen": 4746.9,
+     "batch": 1,
+     "released": 4746.9
+    }
+   ],
+   "start": 2741.2,
+   "http": 503,
+   "headerCount": 0,
+   "canary": false,
+   "receivedAt": 2741.9,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 2744.1,
+    "calls": 0,
+    "bodyReads": 0,
+    "sentHeaders": 0,
+    "seq": 43
+   },
+   "headAt": 4742.8,
+   "finish": 4743.1,
+   "serverClose": 4743.2,
+   "inFlight": {
+    "generation": 1,
+    "thread": 2,
+    "late": 0,
+    "timeouts": 1,
+    "pending": 1,
+    "frozen": 1,
+    "slots": 1,
+    "rescue": 1,
+    "auditSlots": 1
+   },
+   "firstByte": 4743.5,
+   "headerOp": null,
+   "bytes": 533,
+   "auditError": true,
+   "clientDone": 4743.6,
+   "op": "5c4b1bc9f6082b180dd9",
+   "events": [
+    {
+     "seq": 43,
+     "phase": "received",
+     "verdict": "received"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": 1,
+    "attempt": "7c89658b0cd595a4ce86",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 15,
+  "label": "received-late-recover-1",
+  "time": 4811.4
+ },
+ {
+  "request": {
+   "label": "received-late-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 15,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 48,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 44,
+     "op": "c8d4c1dc4867893fc59c",
+     "sent": 4814.5,
+     "seen": 4817.5,
+     "batch": 1,
+     "released": 4817.5
+    },
+    {
+     "id": 49,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 45,
+     "op": "c8d4c1dc4867893fc59c",
+     "sent": 4817.9,
+     "seen": 4822.1,
+     "batch": 1,
+     "released": 4822.1
+    },
+    {
+     "id": 50,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 46,
+     "op": "c8d4c1dc4867893fc59c",
+     "sent": 4938.5,
+     "seen": 4942.3,
+     "batch": 1,
+     "released": 4942.3
+    },
+    {
+     "id": 51,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 47,
+     "op": "c8d4c1dc4867893fc59c",
+     "sent": 4942.8,
+     "seen": 4954.5,
+     "batch": 1,
+     "released": 4954.5
+    }
+   ],
+   "start": 4811.4,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 4814.1,
+   "bodyAt": 4817.6,
+   "upstreamAt": 4897.9,
+   "upstreamMatched": true,
+   "headAt": 4942.4,
+   "finish": 4942.6,
+   "serverClose": 4942.7,
+   "firstByte": 4942.9,
+   "headerOp": "c8d4c1dc4867893fc59c",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 4943,
+   "op": "c8d4c1dc4867893fc59c",
+   "events": [
+    {
+     "seq": 44,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 45,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 46,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 47,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "fe54cc823c19bd8ab8fa",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 16,
+  "label": "received-late-recover-2",
+  "time": 5023.7
+ },
+ {
+  "request": {
+   "label": "received-late-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 16,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 52,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 48,
+     "op": "b799e18f2c38e33b1d3e",
+     "sent": 5026.9,
+     "seen": 5029.5,
+     "batch": 1,
+     "released": 5029.5
+    },
+    {
+     "id": 53,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 49,
+     "op": "b799e18f2c38e33b1d3e",
+     "sent": 5029.8,
+     "seen": 5033.3,
+     "batch": 1,
+     "released": 5033.3
+    },
+    {
+     "id": 54,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 50,
+     "op": "b799e18f2c38e33b1d3e",
+     "sent": 5094.4,
+     "seen": 5110.4,
+     "batch": 1,
+     "released": 5110.4
+    },
+    {
+     "id": 55,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 51,
+     "op": "b799e18f2c38e33b1d3e",
+     "sent": 5111.6,
+     "seen": 5120,
+     "batch": 1,
+     "released": 5120
+    }
+   ],
+   "start": 5023.7,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 5026,
+   "bodyAt": 5029.6,
+   "upstreamAt": 5072.5,
+   "upstreamMatched": true,
+   "headAt": 5110.6,
+   "finish": 5110.9,
+   "serverClose": 5111.1,
+   "firstByte": 5111.7,
+   "headerOp": "b799e18f2c38e33b1d3e",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 5111.8,
+   "op": "b799e18f2c38e33b1d3e",
+   "events": [
+    {
+     "seq": 48,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 49,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 50,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 51,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "5b12cda1455d33583f2f",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 17,
+  "label": "received-late-recover-3",
+  "time": 5173.3
+ },
+ {
+  "request": {
+   "label": "received-late-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 17,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 56,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 52,
+     "op": "8618746c3e554ccfffd2",
+     "sent": 5174.2,
+     "seen": 5174.6,
+     "batch": 1,
+     "released": 5174.6
+    },
+    {
+     "id": 57,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 53,
+     "op": "8618746c3e554ccfffd2",
+     "sent": 5174.8,
+     "seen": 5175.1,
+     "batch": 1,
+     "released": 5175.1
+    },
+    {
+     "id": 58,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 54,
+     "op": "8618746c3e554ccfffd2",
+     "sent": 5250.9,
+     "seen": 5253.9,
+     "batch": 1,
+     "released": 5253.9
+    },
+    {
+     "id": 59,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 55,
+     "op": "8618746c3e554ccfffd2",
+     "sent": 5254.9,
+     "seen": 5264.1,
+     "batch": 1,
+     "released": 5264.1
+    }
+   ],
+   "start": 5173.3,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 5173.7,
+   "bodyAt": 5174.7,
+   "upstreamAt": 5236.7,
+   "upstreamMatched": true,
+   "headAt": 5254.1,
+   "finish": 5254.4,
+   "serverClose": 5254.6,
+   "firstByte": 5255.1,
+   "headerOp": "8618746c3e554ccfffd2",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 5255.3,
+   "op": "8618746c3e554ccfffd2",
+   "events": [
+    {
+     "seq": 52,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 53,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 54,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 55,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "27767460d67e26919525",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 18,
+  "label": "admitted-close",
+  "time": 5312.1
+ },
+ {
+  "request": {
+   "label": "admitted-close",
+   "action": "close",
+   "target": "request_admitted",
+   "index": 18,
+   "bodyReads": 1,
+   "sentHeaders": 0,
+   "calls": 0,
+   "acks": [
+    {
+     "id": 60,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 56,
+     "op": "98c72a50827699189748",
+     "sent": 5314.8,
+     "seen": 5316.9,
+     "batch": 1,
+     "released": 5316.9
+    },
+    {
+     "id": 61,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 57,
+     "op": "98c72a50827699189748",
+     "sent": 5317.6,
+     "seen": 5320.9,
+     "batch": 1,
+     "released": 5335.8
+    },
+    {
+     "id": 62,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_failed",
+     "seq": 58,
+     "op": "98c72a50827699189748",
+     "sent": 5336.3,
+     "seen": 5344.9,
+     "batch": 1,
+     "released": 5344.9
+    }
+   ],
+   "start": 5312.1,
+   "http": 0,
+   "headerCount": 0,
+   "canary": false,
+   "receivedAt": 5312.6,
+   "bodyAt": 5317.1,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 5324.9,
+    "calls": 0,
+    "bodyReads": 1,
+    "sentHeaders": 0,
+    "seq": 57
+   },
+   "error": "ECONNRESET",
+   "clientDone": 5325.1,
+   "serverClose": 5325.2,
+   "op": "98c72a50827699189748",
+   "events": [
+    {
+     "seq": 56,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 57,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 58,
+     "phase": "response_failed",
+     "verdict": "client_closed_before_dispatch"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": 1,
+    "attempt": "8675fd669906d88a290e",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 19,
+  "label": "admitted-close-recover-1",
+  "time": 5407.8
+ },
+ {
+  "request": {
+   "label": "admitted-close-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 19,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 63,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 59,
+     "op": "cc6601db12d9f4e68055",
+     "sent": 5423,
+     "seen": 5424.9,
+     "batch": 1,
+     "released": 5424.9
+    },
+    {
+     "id": 64,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 60,
+     "op": "cc6601db12d9f4e68055",
+     "sent": 5426.2,
+     "seen": 5439.8,
+     "batch": 1,
+     "released": 5439.8
+    },
+    {
+     "id": 65,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 61,
+     "op": "cc6601db12d9f4e68055",
+     "sent": 5548,
+     "seen": 5553.4,
+     "batch": 1,
+     "released": 5553.4
+    },
+    {
+     "id": 66,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 62,
+     "op": "cc6601db12d9f4e68055",
+     "sent": 5554.1,
+     "seen": 5559,
+     "batch": 1,
+     "released": 5559
+    }
+   ],
+   "start": 5407.8,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 5415.2,
+   "bodyAt": 5425.1,
+   "upstreamAt": 5526.2,
+   "upstreamMatched": true,
+   "headAt": 5553.5,
+   "finish": 5553.7,
+   "serverClose": 5553.9,
+   "firstByte": 5554.2,
+   "headerOp": "cc6601db12d9f4e68055",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 5554.3,
+   "op": "cc6601db12d9f4e68055",
+   "events": [
+    {
+     "seq": 59,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 60,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 61,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 62,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "3cbbf525669a4506fa6b",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 20,
+  "label": "admitted-close-recover-2",
+  "time": 5617.5
+ },
+ {
+  "request": {
+   "label": "admitted-close-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 20,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 67,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 63,
+     "op": "349aa4e46f24933e6403",
+     "sent": 5630.3,
+     "seen": 5632.1,
+     "batch": 1,
+     "released": 5632.1
+    },
+    {
+     "id": 68,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 64,
+     "op": "349aa4e46f24933e6403",
+     "sent": 5633.7,
+     "seen": 5634.4,
+     "batch": 1,
+     "released": 5634.4
+    },
+    {
+     "id": 69,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 65,
+     "op": "349aa4e46f24933e6403",
+     "sent": 5704.3,
+     "seen": 5709.1,
+     "batch": 1,
+     "released": 5709.1
+    },
+    {
+     "id": 70,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 66,
+     "op": "349aa4e46f24933e6403",
+     "sent": 5709.8,
+     "seen": 5712.7,
+     "batch": 1,
+     "released": 5712.7
+    }
+   ],
+   "start": 5617.5,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 5618.4,
+   "bodyAt": 5632.2,
+   "upstreamAt": 5696,
+   "upstreamMatched": true,
+   "headAt": 5709.3,
+   "finish": 5709.4,
+   "serverClose": 5709.6,
+   "firstByte": 5709.9,
+   "headerOp": "349aa4e46f24933e6403",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 5710.1,
+   "op": "349aa4e46f24933e6403",
+   "events": [
+    {
+     "seq": 63,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 64,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 65,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 66,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "5d1a58702ce4a014ecb6",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 21,
+  "label": "admitted-close-recover-3",
+  "time": 5756
+ },
+ {
+  "request": {
+   "label": "admitted-close-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 21,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 71,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 67,
+     "op": "713be1e992ab7251a1e5",
+     "sent": 5756.7,
+     "seen": 5761.5,
+     "batch": 1,
+     "released": 5761.5
+    },
+    {
+     "id": 72,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 68,
+     "op": "713be1e992ab7251a1e5",
+     "sent": 5762.8,
+     "seen": 5764.6,
+     "batch": 1,
+     "released": 5764.6
+    },
+    {
+     "id": 73,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 69,
+     "op": "713be1e992ab7251a1e5",
+     "sent": 5812.4,
+     "seen": 5813.8,
+     "batch": 1,
+     "released": 5813.8
+    },
+    {
+     "id": 74,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 70,
+     "op": "713be1e992ab7251a1e5",
+     "sent": 5815,
+     "seen": 5815.8,
+     "batch": 1,
+     "released": 5815.8
+    }
+   ],
+   "start": 5756,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 5756.4,
+   "bodyAt": 5762.4,
+   "upstreamAt": 5809.7,
+   "upstreamMatched": true,
+   "headAt": 5813.9,
+   "finish": 5814.3,
+   "serverClose": 5814.5,
+   "firstByte": 5815,
+   "headerOp": "713be1e992ab7251a1e5",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 5815.1,
+   "op": "713be1e992ab7251a1e5",
+   "events": [
+    {
+     "seq": 67,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 68,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 69,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 70,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "3b56ee8d899bb49f91ab",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 1,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 22,
+  "label": "admitted-late",
+  "time": 5864.4
+ },
+ {
+  "request": {
+   "label": "admitted-late",
+   "action": "late",
+   "target": "request_admitted",
+   "index": 22,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 0,
+   "acks": [
+    {
+     "id": 75,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 71,
+     "op": "ed0ba365e34dcde3acdb",
+     "sent": 5872.3,
+     "seen": 5879.1,
+     "batch": 1,
+     "released": 5879.1
+    },
+    {
+     "id": 76,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 72,
+     "op": "ed0ba365e34dcde3acdb",
+     "sent": 5879.7,
+     "seen": 5887.2,
+     "batch": 1,
+     "released": 7883.3
+    },
+    {
+     "id": 77,
+     "generation": 1,
+     "thread": 2,
+     "kind": "confirm",
+     "phase": "request_admitted",
+     "seq": 72,
+     "op": "ed0ba365e34dcde3acdb",
+     "sent": 7883.9,
+     "seen": 7885,
+     "batch": 1,
+     "released": 7885
+    }
+   ],
+   "start": 5864.4,
+   "http": 503,
+   "headerCount": 6,
+   "canary": false,
+   "receivedAt": 5871.9,
+   "bodyAt": 5879.3,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 5888.7,
+    "calls": 0,
+    "bodyReads": 1,
+    "sentHeaders": 0,
+    "seq": 72
+   },
+   "headAt": 7882,
+   "finish": 7883,
+   "serverClose": 7883.1,
+   "inFlight": {
+    "generation": 1,
+    "thread": 2,
+    "late": 2,
+    "timeouts": 2,
+    "pending": 1,
+    "frozen": 1,
+    "slots": 1,
+    "rescue": 1,
+    "auditSlots": 1
+   },
+   "firstByte": 7883.5,
+   "headerOp": "ed0ba365e34dcde3acdb",
+   "bytes": 599,
+   "auditError": true,
+   "clientDone": 7883.7,
+   "op": "ed0ba365e34dcde3acdb",
+   "events": [
+    {
+     "seq": 71,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 72,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": 1,
+    "attempt": "5218450f02c9bbbc8702",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 23,
+  "label": "admitted-late-recover-1",
+  "time": 7931.5
+ },
+ {
+  "request": {
+   "label": "admitted-late-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 23,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 78,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 73,
+     "op": "49ccf60819bc58405382",
+     "sent": 7932.5,
+     "seen": 7934.1,
+     "batch": 1,
+     "released": 7934.1
+    },
+    {
+     "id": 79,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 74,
+     "op": "49ccf60819bc58405382",
+     "sent": 7934.7,
+     "seen": 7936.4,
+     "batch": 1,
+     "released": 7936.4
+    },
+    {
+     "id": 80,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 75,
+     "op": "49ccf60819bc58405382",
+     "sent": 7978.8,
+     "seen": 7980.7,
+     "batch": 1,
+     "released": 7980.7
+    },
+    {
+     "id": 81,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 76,
+     "op": "49ccf60819bc58405382",
+     "sent": 7981.2,
+     "seen": 7982.1,
+     "batch": 1,
+     "released": 7982.1
+    }
+   ],
+   "start": 7931.5,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 7932,
+   "bodyAt": 7934.3,
+   "upstreamAt": 7968.6,
+   "upstreamMatched": true,
+   "headAt": 7980.8,
+   "finish": 7980.9,
+   "serverClose": 7981,
+   "firstByte": 7981.3,
+   "headerOp": "49ccf60819bc58405382",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 7981.4,
+   "op": "49ccf60819bc58405382",
+   "events": [
+    {
+     "seq": 73,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 74,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 75,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 76,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "62eb4b228327296fe508",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 24,
+  "label": "admitted-late-recover-2",
+  "time": 8029.3
+ },
+ {
+  "request": {
+   "label": "admitted-late-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 24,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 82,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 77,
+     "op": "4410a087fc47eb81cfcc",
+     "sent": 8031.2,
+     "seen": 8032.3,
+     "batch": 1,
+     "released": 8032.3
+    },
+    {
+     "id": 83,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 78,
+     "op": "4410a087fc47eb81cfcc",
+     "sent": 8032.5,
+     "seen": 8033,
+     "batch": 1,
+     "released": 8033
+    },
+    {
+     "id": 84,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 79,
+     "op": "4410a087fc47eb81cfcc",
+     "sent": 8058.4,
+     "seen": 8059.1,
+     "batch": 1,
+     "released": 8059.1
+    },
+    {
+     "id": 85,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 80,
+     "op": "4410a087fc47eb81cfcc",
+     "sent": 8059.5,
+     "seen": 8060.5,
+     "batch": 1,
+     "released": 8060.5
+    }
+   ],
+   "start": 8029.3,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8030.4,
+   "bodyAt": 8032.3,
+   "upstreamAt": 8055.6,
+   "upstreamMatched": true,
+   "headAt": 8059.2,
+   "finish": 8059.4,
+   "serverClose": 8059.4,
+   "firstByte": 8059.6,
+   "headerOp": "4410a087fc47eb81cfcc",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8059.7,
+   "op": "4410a087fc47eb81cfcc",
+   "events": [
+    {
+     "seq": 77,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 78,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 79,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 80,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "e6c0f3b47ca9019fbcde",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 25,
+  "label": "admitted-late-recover-3",
+  "time": 8107.1
+ },
+ {
+  "request": {
+   "label": "admitted-late-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 25,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 86,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 81,
+     "op": "a4b202ffac17647ee22e",
+     "sent": 8108.2,
+     "seen": 8109.5,
+     "batch": 1,
+     "released": 8109.5
+    },
+    {
+     "id": 87,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 82,
+     "op": "a4b202ffac17647ee22e",
+     "sent": 8110,
+     "seen": 8110.9,
+     "batch": 1,
+     "released": 8110.9
+    },
+    {
+     "id": 88,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 83,
+     "op": "a4b202ffac17647ee22e",
+     "sent": 8126.9,
+     "seen": 8128.8,
+     "batch": 1,
+     "released": 8128.8
+    },
+    {
+     "id": 89,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 84,
+     "op": "a4b202ffac17647ee22e",
+     "sent": 8129.9,
+     "seen": 8132,
+     "batch": 1,
+     "released": 8132
+    }
+   ],
+   "start": 8107.1,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8107.5,
+   "bodyAt": 8109.6,
+   "upstreamAt": 8122.7,
+   "upstreamMatched": true,
+   "headAt": 8129,
+   "finish": 8129.4,
+   "serverClose": 8129.7,
+   "firstByte": 8130.2,
+   "headerOp": "a4b202ffac17647ee22e",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8130.5,
+   "op": "a4b202ffac17647ee22e",
+   "events": [
+    {
+     "seq": 81,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 82,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 83,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 84,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "22629ae4b3590817ab48",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 26,
+  "label": "prepare-close",
+  "time": 8179.4
+ },
+ {
+  "request": {
+   "label": "prepare-close",
+   "action": "close",
+   "target": "response_prepared",
+   "index": 26,
+   "bodyReads": 1,
+   "sentHeaders": 0,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 90,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 85,
+     "op": "e4e77d433bee214bb471",
+     "sent": 8180.9,
+     "seen": 8184.8,
+     "batch": 1,
+     "released": 8184.8
+    },
+    {
+     "id": 91,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 86,
+     "op": "e4e77d433bee214bb471",
+     "sent": 8185.4,
+     "seen": 8187.2,
+     "batch": 1,
+     "released": 8187.2
+    },
+    {
+     "id": 92,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 87,
+     "op": "e4e77d433bee214bb471",
+     "sent": 8206.9,
+     "seen": 8208.2,
+     "batch": 1,
+     "released": 8219.4
+    },
+    {
+     "id": 93,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_failed",
+     "seq": 88,
+     "op": "e4e77d433bee214bb471",
+     "sent": 8219.6,
+     "seen": 8220.5,
+     "batch": 1,
+     "released": 8220.5
+    }
+   ],
+   "start": 8179.4,
+   "http": 0,
+   "headerCount": 0,
+   "canary": false,
+   "receivedAt": 8180.3,
+   "bodyAt": 8185,
+   "upstreamAt": 8203.5,
+   "upstreamMatched": true,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 8209.1,
+    "calls": 1,
+    "bodyReads": 1,
+    "sentHeaders": 0,
+    "seq": 87
+   },
+   "error": "ECONNRESET",
+   "clientDone": 8209.5,
+   "serverClose": 8210,
+   "op": "e4e77d433bee214bb471",
+   "events": [
+    {
+     "seq": 85,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 86,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 87,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 88,
+     "phase": "response_failed",
+     "verdict": "client_closed_before_send"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "6beed1bf1eb0c47b6ca5",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 27,
+  "label": "prepare-close-recover-1",
+  "time": 8267.2
+ },
+ {
+  "request": {
+   "label": "prepare-close-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 27,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 94,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 89,
+     "op": "bde0b194d59adecc4df1",
+     "sent": 8268.1,
+     "seen": 8269.3,
+     "batch": 1,
+     "released": 8269.3
+    },
+    {
+     "id": 95,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 90,
+     "op": "bde0b194d59adecc4df1",
+     "sent": 8269.7,
+     "seen": 8270,
+     "batch": 1,
+     "released": 8270
+    },
+    {
+     "id": 96,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 91,
+     "op": "bde0b194d59adecc4df1",
+     "sent": 8291.8,
+     "seen": 8292.4,
+     "batch": 1,
+     "released": 8292.4
+    },
+    {
+     "id": 97,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 92,
+     "op": "bde0b194d59adecc4df1",
+     "sent": 8293,
+     "seen": 8293.6,
+     "batch": 1,
+     "released": 8293.6
+    }
+   ],
+   "start": 8267.2,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8267.7,
+   "bodyAt": 8269.4,
+   "upstreamAt": 8287.5,
+   "upstreamMatched": true,
+   "headAt": 8292.5,
+   "finish": 8292.7,
+   "serverClose": 8292.8,
+   "firstByte": 8293.1,
+   "headerOp": "bde0b194d59adecc4df1",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8293.2,
+   "op": "bde0b194d59adecc4df1",
+   "events": [
+    {
+     "seq": 89,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 90,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 91,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 92,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "10c73f6ec9331287a2a4",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 28,
+  "label": "prepare-close-recover-2",
+  "time": 8341.9
+ },
+ {
+  "request": {
+   "label": "prepare-close-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 28,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 98,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 93,
+     "op": "671e30f120d7b1900ac6",
+     "sent": 8342.7,
+     "seen": 8343.4,
+     "batch": 1,
+     "released": 8343.4
+    },
+    {
+     "id": 99,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 94,
+     "op": "671e30f120d7b1900ac6",
+     "sent": 8343.5,
+     "seen": 8344,
+     "batch": 1,
+     "released": 8344
+    },
+    {
+     "id": 100,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 95,
+     "op": "671e30f120d7b1900ac6",
+     "sent": 8385.2,
+     "seen": 8385.8,
+     "batch": 1,
+     "released": 8385.8
+    },
+    {
+     "id": 101,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 96,
+     "op": "671e30f120d7b1900ac6",
+     "sent": 8386.1,
+     "seen": 8387.1,
+     "batch": 1,
+     "released": 8387.1
+    }
+   ],
+   "start": 8341.9,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8342.4,
+   "bodyAt": 8343.4,
+   "upstreamAt": 8381.8,
+   "upstreamMatched": true,
+   "headAt": 8385.9,
+   "finish": 8386,
+   "serverClose": 8386.1,
+   "firstByte": 8386.2,
+   "headerOp": "671e30f120d7b1900ac6",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8386.3,
+   "op": "671e30f120d7b1900ac6",
+   "events": [
+    {
+     "seq": 93,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 94,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 95,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 96,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "4819ea73f8bd737474f6",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 29,
+  "label": "prepare-close-recover-3",
+  "time": 8438.4
+ },
+ {
+  "request": {
+   "label": "prepare-close-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 29,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 102,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 97,
+     "op": "327d9b4fa4677cf627ce",
+     "sent": 8441.5,
+     "seen": 8442.6,
+     "batch": 1,
+     "released": 8442.6
+    },
+    {
+     "id": 103,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 98,
+     "op": "327d9b4fa4677cf627ce",
+     "sent": 8443.1,
+     "seen": 8443.7,
+     "batch": 1,
+     "released": 8443.7
+    },
+    {
+     "id": 104,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 99,
+     "op": "327d9b4fa4677cf627ce",
+     "sent": 8485.6,
+     "seen": 8486.8,
+     "batch": 1,
+     "released": 8486.8
+    },
+    {
+     "id": 105,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 100,
+     "op": "327d9b4fa4677cf627ce",
+     "sent": 8487.6,
+     "seen": 8489.8,
+     "batch": 1,
+     "released": 8489.8
+    }
+   ],
+   "start": 8438.4,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8439.1,
+   "bodyAt": 8442.7,
+   "upstreamAt": 8478.7,
+   "upstreamMatched": true,
+   "headAt": 8487,
+   "finish": 8487.2,
+   "serverClose": 8487.4,
+   "firstByte": 8487.7,
+   "headerOp": "327d9b4fa4677cf627ce",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8487.9,
+   "op": "327d9b4fa4677cf627ce",
+   "events": [
+    {
+     "seq": 97,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 98,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 99,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 100,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "5bf79e1f1528b3028473",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 30,
+  "label": "prepare-revoke",
+  "time": 8544.9
+ },
+ {
+  "request": {
+   "label": "prepare-revoke",
+   "action": "narrow",
+   "target": "response_prepared",
+   "index": 30,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 106,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 101,
+     "op": "ced4ce8a19200b886b42",
+     "sent": 8546,
+     "seen": 8546.7,
+     "batch": 1,
+     "released": 8546.7
+    },
+    {
+     "id": 107,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 102,
+     "op": "ced4ce8a19200b886b42",
+     "sent": 8546.9,
+     "seen": 8547.7,
+     "batch": 1,
+     "released": 8547.7
+    },
+    {
+     "id": 108,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 103,
+     "op": "ced4ce8a19200b886b42",
+     "sent": 8571.9,
+     "seen": 8572.6,
+     "batch": 1,
+     "released": 8573.7
+    },
+    {
+     "id": 109,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_failed",
+     "seq": 104,
+     "op": "ced4ce8a19200b886b42",
+     "sent": 8573.7,
+     "seen": 8574.4,
+     "batch": 1,
+     "released": 8574.4
+    }
+   ],
+   "start": 8544.9,
+   "http": 403,
+   "headerCount": 6,
+   "canary": false,
+   "receivedAt": 8545.4,
+   "bodyAt": 8546.8,
+   "upstreamAt": 8569.8,
+   "upstreamMatched": true,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 8573,
+    "calls": 1,
+    "bodyReads": 1,
+    "sentHeaders": 0,
+    "seq": 103
+   },
+   "headAt": 8573.3,
+   "finish": 8573.5,
+   "serverClose": 8573.6,
+   "narrowed": 8573.6,
+   "firstByte": 8573.8,
+   "headerOp": "ced4ce8a19200b886b42",
+   "bytes": 797,
+   "auditError": false,
+   "clientDone": 8573.9,
+   "op": "ced4ce8a19200b886b42",
+   "events": [
+    {
+     "seq": 101,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 102,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 103,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 104,
+     "phase": "response_failed",
+     "verdict": "authorization_revoked"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "10712381ba1005b7c775",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 31,
+  "label": "prepare-revoke-recover-1",
+  "time": 8621.7
+ },
+ {
+  "request": {
+   "label": "prepare-revoke-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 31,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 110,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 105,
+     "op": "8a5bde6e836ae2f021b5",
+     "sent": 8628.8,
+     "seen": 8630.8,
+     "batch": 1,
+     "released": 8630.8
+    },
+    {
+     "id": 111,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 106,
+     "op": "8a5bde6e836ae2f021b5",
+     "sent": 8631.2,
+     "seen": 8631.6,
+     "batch": 1,
+     "released": 8631.6
+    },
+    {
+     "id": 112,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 107,
+     "op": "8a5bde6e836ae2f021b5",
+     "sent": 8650.9,
+     "seen": 8651.6,
+     "batch": 1,
+     "released": 8651.6
+    },
+    {
+     "id": 113,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 108,
+     "op": "8a5bde6e836ae2f021b5",
+     "sent": 8651.9,
+     "seen": 8652.8,
+     "batch": 1,
+     "released": 8652.8
+    }
+   ],
+   "start": 8621.7,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8622.6,
+   "bodyAt": 8630.9,
+   "upstreamAt": 8648.8,
+   "upstreamMatched": true,
+   "headAt": 8651.6,
+   "finish": 8651.7,
+   "serverClose": 8651.8,
+   "firstByte": 8652,
+   "headerOp": "8a5bde6e836ae2f021b5",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8652,
+   "op": "8a5bde6e836ae2f021b5",
+   "events": [
+    {
+     "seq": 105,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 106,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 107,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 108,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "0ef22fd3efe2dd637d53",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 32,
+  "label": "prepare-revoke-recover-2",
+  "time": 8699.6
+ },
+ {
+  "request": {
+   "label": "prepare-revoke-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 32,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 114,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 109,
+     "op": "596b79199b658e3ed93f",
+     "sent": 8700.8,
+     "seen": 8701.9,
+     "batch": 1,
+     "released": 8701.9
+    },
+    {
+     "id": 115,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 110,
+     "op": "596b79199b658e3ed93f",
+     "sent": 8702.4,
+     "seen": 8703.5,
+     "batch": 1,
+     "released": 8703.5
+    },
+    {
+     "id": 116,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 111,
+     "op": "596b79199b658e3ed93f",
+     "sent": 8728.4,
+     "seen": 8731.9,
+     "batch": 1,
+     "released": 8731.9
+    },
+    {
+     "id": 117,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 112,
+     "op": "596b79199b658e3ed93f",
+     "sent": 8732.6,
+     "seen": 8733.7,
+     "batch": 1,
+     "released": 8733.7
+    }
+   ],
+   "start": 8699.6,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8700.2,
+   "bodyAt": 8702,
+   "upstreamAt": 8724.9,
+   "upstreamMatched": true,
+   "headAt": 8732.1,
+   "finish": 8732.3,
+   "serverClose": 8732.5,
+   "firstByte": 8732.7,
+   "headerOp": "596b79199b658e3ed93f",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8732.9,
+   "op": "596b79199b658e3ed93f",
+   "events": [
+    {
+     "seq": 109,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 110,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 111,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 112,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "4d7941c88a09cad603f4",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 33,
+  "label": "prepare-revoke-recover-3",
+  "time": 8781.3
+ },
+ {
+  "request": {
+   "label": "prepare-revoke-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 33,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 118,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 113,
+     "op": "21ad890c75261990c7ae",
+     "sent": 8782.3,
+     "seen": 8783.5,
+     "batch": 1,
+     "released": 8783.5
+    },
+    {
+     "id": 119,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 114,
+     "op": "21ad890c75261990c7ae",
+     "sent": 8784.1,
+     "seen": 8784.9,
+     "batch": 1,
+     "released": 8784.9
+    },
+    {
+     "id": 120,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 115,
+     "op": "21ad890c75261990c7ae",
+     "sent": 8807.9,
+     "seen": 8808.7,
+     "batch": 1,
+     "released": 8808.8
+    },
+    {
+     "id": 121,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 116,
+     "op": "21ad890c75261990c7ae",
+     "sent": 8809.2,
+     "seen": 8810,
+     "batch": 1,
+     "released": 8810
+    }
+   ],
+   "start": 8781.3,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 8781.9,
+   "bodyAt": 8783.6,
+   "upstreamAt": 8805.3,
+   "upstreamMatched": true,
+   "headAt": 8808.8,
+   "finish": 8809,
+   "serverClose": 8809.1,
+   "firstByte": 8809.3,
+   "headerOp": "21ad890c75261990c7ae",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 8809.4,
+   "op": "21ad890c75261990c7ae",
+   "events": [
+    {
+     "seq": 113,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 114,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 115,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 116,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "87028c483e0629a9b8bf",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 2,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 34,
+  "label": "prepare-late",
+  "time": 8857.7
+ },
+ {
+  "request": {
+   "label": "prepare-late",
+   "action": "late",
+   "target": "response_prepared",
+   "index": 34,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 122,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 117,
+     "op": "a1a66e8529aa17d7ae52",
+     "sent": 8859.3,
+     "seen": 8860.5,
+     "batch": 1,
+     "released": 8860.5
+    },
+    {
+     "id": 123,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 118,
+     "op": "a1a66e8529aa17d7ae52",
+     "sent": 8861.1,
+     "seen": 8862,
+     "batch": 1,
+     "released": 8862
+    },
+    {
+     "id": 124,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 119,
+     "op": "a1a66e8529aa17d7ae52",
+     "sent": 8878.1,
+     "seen": 8878.9,
+     "batch": 1,
+     "released": 10886.2
+    },
+    {
+     "id": 125,
+     "generation": 1,
+     "thread": 2,
+     "kind": "confirm",
+     "phase": "response_prepared",
+     "seq": 119,
+     "op": "a1a66e8529aa17d7ae52",
+     "sent": 10886.6,
+     "seen": 10888.1,
+     "batch": 1,
+     "released": 10888.1
+    },
+    {
+     "id": 126,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_failed",
+     "seq": 120,
+     "op": "a1a66e8529aa17d7ae52",
+     "sent": 10888.2,
+     "seen": 10888.7,
+     "batch": 1,
+     "released": 10888.7
+    }
+   ],
+   "start": 8857.7,
+   "http": 503,
+   "headerCount": 6,
+   "canary": false,
+   "receivedAt": 8858.7,
+   "bodyAt": 8860.7,
+   "upstreamAt": 8875.5,
+   "upstreamMatched": true,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 8879.3,
+    "calls": 1,
+    "bodyReads": 1,
+    "sentHeaders": 0,
+    "seq": 119
+   },
+   "headAt": 10879,
+   "finish": 10879.7,
+   "serverClose": 10880.1,
+   "firstByte": 10880.4,
+   "headerOp": "a1a66e8529aa17d7ae52",
+   "bytes": 599,
+   "auditError": true,
+   "clientDone": 10880.9,
+   "inFlight": {
+    "generation": 1,
+    "thread": 2,
+    "late": 4,
+    "timeouts": 3,
+    "pending": 1,
+    "frozen": 1,
+    "slots": 2,
+    "rescue": 1,
+    "auditSlots": 1
+   },
+   "op": "a1a66e8529aa17d7ae52",
+   "events": [
+    {
+     "seq": 117,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 118,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 119,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 120,
+     "phase": "response_failed",
+     "verdict": "audit_prepare_failed"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "1e3cc7c9cd94b0028636",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 6,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 35,
+  "label": "prepare-late-recover-1",
+  "time": 10939.8
+ },
+ {
+  "request": {
+   "label": "prepare-late-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 35,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 127,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 121,
+     "op": "d472e24560f16471678e",
+     "sent": 10940.9,
+     "seen": 10946.8,
+     "batch": 1,
+     "released": 10946.8
+    },
+    {
+     "id": 128,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 122,
+     "op": "d472e24560f16471678e",
+     "sent": 10948.2,
+     "seen": 10950.9,
+     "batch": 1,
+     "released": 10950.9
+    },
+    {
+     "id": 129,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 123,
+     "op": "d472e24560f16471678e",
+     "sent": 10986.3,
+     "seen": 10987.1,
+     "batch": 1,
+     "released": 10987.1
+    },
+    {
+     "id": 130,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 124,
+     "op": "d472e24560f16471678e",
+     "sent": 10988.1,
+     "seen": 10988.9,
+     "batch": 1,
+     "released": 10988.9
+    }
+   ],
+   "start": 10939.8,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 10940.4,
+   "bodyAt": 10947.2,
+   "upstreamAt": 10982.6,
+   "upstreamMatched": true,
+   "headAt": 10987.2,
+   "finish": 10987.5,
+   "serverClose": 10987.8,
+   "firstByte": 10988.3,
+   "headerOp": "d472e24560f16471678e",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 10988.4,
+   "op": "d472e24560f16471678e",
+   "events": [
+    {
+     "seq": 121,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 122,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 123,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 124,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "9bf6c57648aa10af45ec",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 6,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 36,
+  "label": "prepare-late-recover-2",
+  "time": 11039.7
+ },
+ {
+  "request": {
+   "label": "prepare-late-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 36,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 131,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 125,
+     "op": "8cc51ca1c6364568ea44",
+     "sent": 11044.4,
+     "seen": 11047,
+     "batch": 1,
+     "released": 11047
+    },
+    {
+     "id": 132,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 126,
+     "op": "8cc51ca1c6364568ea44",
+     "sent": 11047.4,
+     "seen": 11048.2,
+     "batch": 1,
+     "released": 11048.2
+    },
+    {
+     "id": 133,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 127,
+     "op": "8cc51ca1c6364568ea44",
+     "sent": 11072.9,
+     "seen": 11073.4,
+     "batch": 1,
+     "released": 11073.4
+    },
+    {
+     "id": 134,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 128,
+     "op": "8cc51ca1c6364568ea44",
+     "sent": 11073.9,
+     "seen": 11077.6,
+     "batch": 1,
+     "released": 11077.6
+    }
+   ],
+   "start": 11039.7,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 11040.8,
+   "bodyAt": 11047.1,
+   "upstreamAt": 11066.9,
+   "upstreamMatched": true,
+   "headAt": 11073.5,
+   "finish": 11073.7,
+   "serverClose": 11073.7,
+   "firstByte": 11074,
+   "headerOp": "8cc51ca1c6364568ea44",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 11074.1,
+   "op": "8cc51ca1c6364568ea44",
+   "events": [
+    {
+     "seq": 125,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 126,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 127,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 128,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "ce207a64b3f07204e684",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 6,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 37,
+  "label": "prepare-late-recover-3",
+  "time": 11120.7
+ },
+ {
+  "request": {
+   "label": "prepare-late-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 37,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 135,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 129,
+     "op": "f002901878562b829c18",
+     "sent": 11121.9,
+     "seen": 11122.5,
+     "batch": 1,
+     "released": 11122.5
+    },
+    {
+     "id": 136,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 130,
+     "op": "f002901878562b829c18",
+     "sent": 11122.7,
+     "seen": 11123.2,
+     "batch": 1,
+     "released": 11123.2
+    },
+    {
+     "id": 137,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 131,
+     "op": "f002901878562b829c18",
+     "sent": 11153.8,
+     "seen": 11155,
+     "batch": 1,
+     "released": 11155
+    },
+    {
+     "id": 138,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 132,
+     "op": "f002901878562b829c18",
+     "sent": 11155.8,
+     "seen": 11158.4,
+     "batch": 1,
+     "released": 11158.4
+    }
+   ],
+   "start": 11120.7,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 11121.2,
+   "bodyAt": 11122.6,
+   "upstreamAt": 11150.5,
+   "upstreamMatched": true,
+   "headAt": 11155.1,
+   "finish": 11155.4,
+   "serverClose": 11155.6,
+   "firstByte": 11157.5,
+   "headerOp": "f002901878562b829c18",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 11157.7,
+   "op": "f002901878562b829c18",
+   "events": [
+    {
+     "seq": 129,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 130,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 131,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 132,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "075c89380f3108890e8e",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 1,
+    "thread": 2,
+    "late": 6,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 38,
+  "label": "delivery-lost",
+  "time": 11205.8
+ },
+ {
+  "request": {
+   "label": "delivery-lost",
+   "action": "kill",
+   "target": "response_delivered",
+   "index": 38,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 139,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "received",
+     "seq": 133,
+     "op": "da68eeb0f971cdcfa1ad",
+     "sent": 11209.6,
+     "seen": 11211.5,
+     "batch": 1,
+     "released": 11211.5
+    },
+    {
+     "id": 140,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 134,
+     "op": "da68eeb0f971cdcfa1ad",
+     "sent": 11212,
+     "seen": 11213,
+     "batch": 1,
+     "released": 11213
+    },
+    {
+     "id": 141,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 135,
+     "op": "da68eeb0f971cdcfa1ad",
+     "sent": 11227.7,
+     "seen": 11232,
+     "batch": 1,
+     "released": 11232
+    },
+    {
+     "id": 142,
+     "generation": 1,
+     "thread": 2,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 136,
+     "op": "da68eeb0f971cdcfa1ad",
+     "sent": 11232.9,
+     "seen": 11233.8,
+     "batch": 1
+    },
+    {
+     "id": 143,
+     "generation": 2,
+     "thread": 6,
+     "kind": "confirm",
+     "phase": "response_delivered",
+     "seq": 136,
+     "op": "da68eeb0f971cdcfa1ad",
+     "sent": 11239.7,
+     "seen": 11389.8,
+     "batch": 1,
+     "released": 11389.8
+    }
+   ],
+   "start": 11205.8,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 11206.5,
+   "bodyAt": 11211.6,
+   "upstreamAt": 11226,
+   "upstreamMatched": true,
+   "headAt": 11232.2,
+   "finish": 11232.4,
+   "serverClose": 11232.6,
+   "firstByte": 11233,
+   "headerOp": "da68eeb0f971cdcfa1ad",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 11233.2,
+   "faulted": true,
+   "proof": {
+    "matched": true,
+    "time": 11234.4,
+    "calls": 1,
+    "bodyReads": 1,
+    "sentHeaders": 1,
+    "seq": 136
+   },
+   "exited": {
+    "thread": 2,
+    "code": 1,
+    "at": 11238.7
+   },
+   "op": "da68eeb0f971cdcfa1ad",
+   "events": [
+    {
+     "seq": 133,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 134,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 135,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 136,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "9a4ae3d38b1e4b7b81dc",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 2,
+    "thread": 6,
+    "late": 6,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "staleInjected": 11438.5,
+   "failures": []
+  }
+ },
+ {
+  "start": 39,
+  "label": "delivery-lost-recover-1",
+  "time": 11439.3
+ },
+ {
+  "request": {
+   "label": "delivery-lost-recover-1",
+   "action": "normal",
+   "target": "",
+   "index": 39,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 144,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "received",
+     "seq": 137,
+     "op": "cde699b152b7eab25f41",
+     "sent": 11444.9,
+     "seen": 11447.1,
+     "batch": 1,
+     "released": 11447.1
+    },
+    {
+     "id": 145,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 138,
+     "op": "cde699b152b7eab25f41",
+     "sent": 11447.4,
+     "seen": 11448.5,
+     "batch": 1,
+     "released": 11448.5
+    },
+    {
+     "id": 146,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 139,
+     "op": "cde699b152b7eab25f41",
+     "sent": 11486.7,
+     "seen": 11489,
+     "batch": 1,
+     "released": 11489
+    },
+    {
+     "id": 147,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 140,
+     "op": "cde699b152b7eab25f41",
+     "sent": 11489.7,
+     "seen": 11490.3,
+     "batch": 1,
+     "released": 11490.3
+    }
+   ],
+   "start": 11439.3,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 11444.2,
+   "bodyAt": 11447.2,
+   "upstreamAt": 11483.9,
+   "upstreamMatched": true,
+   "headAt": 11489,
+   "finish": 11489.5,
+   "serverClose": 11489.6,
+   "firstByte": 11489.9,
+   "headerOp": "cde699b152b7eab25f41",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 11489.9,
+   "op": "cde699b152b7eab25f41",
+   "events": [
+    {
+     "seq": 137,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 138,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 139,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 140,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "b1c4dac217a8adb4e963",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 2,
+    "thread": 6,
+    "late": 7,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 40,
+  "label": "delivery-lost-recover-2",
+  "time": 11541.9
+ },
+ {
+  "request": {
+   "label": "delivery-lost-recover-2",
+   "action": "normal",
+   "target": "",
+   "index": 40,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 148,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "received",
+     "seq": 141,
+     "op": "fd6495a71fde3d4c9880",
+     "sent": 11544.5,
+     "seen": 11546.9,
+     "batch": 1,
+     "released": 11546.9
+    },
+    {
+     "id": 149,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 142,
+     "op": "fd6495a71fde3d4c9880",
+     "sent": 11547.5,
+     "seen": 11550.1,
+     "batch": 1,
+     "released": 11550.1
+    },
+    {
+     "id": 150,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 143,
+     "op": "fd6495a71fde3d4c9880",
+     "sent": 11613,
+     "seen": 11615,
+     "batch": 1,
+     "released": 11615
+    },
+    {
+     "id": 151,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 144,
+     "op": "fd6495a71fde3d4c9880",
+     "sent": 11615.9,
+     "seen": 11618.2,
+     "batch": 1,
+     "released": 11618.2
+    }
+   ],
+   "start": 11541.9,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 11542.7,
+   "bodyAt": 11547,
+   "upstreamAt": 11602.2,
+   "upstreamMatched": true,
+   "headAt": 11615.2,
+   "finish": 11615.4,
+   "serverClose": 11615.6,
+   "firstByte": 11616,
+   "headerOp": "fd6495a71fde3d4c9880",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 11616.2,
+   "op": "fd6495a71fde3d4c9880",
+   "events": [
+    {
+     "seq": 141,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 142,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 143,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 144,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "98226dbb8c3f6fd15522",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 2,
+    "thread": 6,
+    "late": 7,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "start": 41,
+  "label": "delivery-lost-recover-3",
+  "time": 11665.5
+ },
+ {
+  "request": {
+   "label": "delivery-lost-recover-3",
+   "action": "normal",
+   "target": "",
+   "index": 41,
+   "bodyReads": 1,
+   "sentHeaders": 1,
+   "calls": 1,
+   "acks": [
+    {
+     "id": 152,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "received",
+     "seq": 145,
+     "op": "a5d92ef80c1716c79b92",
+     "sent": 11668.6,
+     "seen": 11670.8,
+     "batch": 1,
+     "released": 11670.8
+    },
+    {
+     "id": 153,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "request_admitted",
+     "seq": 146,
+     "op": "a5d92ef80c1716c79b92",
+     "sent": 11671.2,
+     "seen": 11672.5,
+     "batch": 1,
+     "released": 11672.5
+    },
+    {
+     "id": 154,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "response_prepared",
+     "seq": 147,
+     "op": "a5d92ef80c1716c79b92",
+     "sent": 11698.5,
+     "seen": 11702.2,
+     "batch": 1,
+     "released": 11702.2
+    },
+    {
+     "id": 155,
+     "generation": 2,
+     "thread": 6,
+     "kind": "append",
+     "phase": "response_delivered",
+     "seq": 148,
+     "op": "a5d92ef80c1716c79b92",
+     "sent": 11703.1,
+     "seen": 11706.6,
+     "batch": 1,
+     "released": 11706.6
+    }
+   ],
+   "start": 11665.5,
+   "http": 200,
+   "headerCount": 6,
+   "canary": true,
+   "receivedAt": 11666.6,
+   "bodyAt": 11670.9,
+   "upstreamAt": 11694.5,
+   "upstreamMatched": true,
+   "headAt": 11702.4,
+   "finish": 11702.7,
+   "serverClose": 11702.8,
+   "firstByte": 11703.3,
+   "headerOp": "a5d92ef80c1716c79b92",
+   "bytes": 1073,
+   "auditError": false,
+   "clientDone": 11703.4,
+   "op": "a5d92ef80c1716c79b92",
+   "events": [
+    {
+     "seq": 145,
+     "phase": "received",
+     "verdict": "received"
+    },
+    {
+     "seq": 146,
+     "phase": "request_admitted",
+     "verdict": "admitted"
+    },
+    {
+     "seq": 147,
+     "phase": "response_prepared",
+     "verdict": "ok"
+    },
+    {
+     "seq": 148,
+     "phase": "response_delivered",
+     "verdict": "delivered"
+    }
+   ],
+   "log": {
+    "count": 1,
+    "direct": null,
+    "attempt": "c71d8e1c00a99c05d333",
+    "ingressMatch": true
+   },
+   "attemptMatch": true,
+   "after": {
+    "generation": 2,
+    "thread": 6,
+    "late": 7,
+    "timeouts": 3,
+    "pending": 0,
+    "frozen": 0,
+    "slots": 0,
+    "rescue": 0,
+    "auditSlots": 0
+   },
+   "failures": []
+  }
+ },
+ {
+  "requests": 41,
+  "successfulChecks": 41,
+  "final": {
+   "generation": 2,
+   "thread": null,
+   "late": 7,
+   "timeouts": 3,
+   "pending": 0,
+   "frozen": 0,
+   "slots": 0,
+   "rescue": 0,
+   "auditSlots": 0
+  },
+  "problems": []
+ },
+ {
+  "seed": {
+   "receivedOnly": 501,
+   "admitted": 501,
+   "prepared": 501,
+   "priorMax": 3154
+  }
+ },
+ {
+  "boot": {
+   "mode": "crash",
+   "pid": 87,
+   "exit": 73,
+   "signal": null,
+   "max": 3654,
+   "closed": 536,
+   "duplicate": 0,
+   "unfinished": 1007,
+   "groups": {
+    "a-before_prepare": 499
+   }
+  }
+ },
+ {
+  "boot": {
+   "mode": "scan_refused",
+   "pid": 111,
+   "exit": 74,
+   "signal": null,
+   "max": 4157,
+   "closed": 1039,
+   "duplicate": 0,
+   "unfinished": 504,
+   "groups": {
+    "a-before_prepare": 501,
+    "p-prepared_unconfirmed": 501
+   }
+  }
+ },
+ {
+  "boot": {
+   "mode": "rescan",
+   "pid": 138,
+   "exit": 0,
+   "signal": null,
+   "max": 4661,
+   "closed": 1543,
+   "duplicate": 0,
+   "unfinished": 0,
+   "groups": {
+    "a-before_prepare": 501,
+    "p-prepared_unconfirmed": 501,
+    "r-received_only": 501
+   }
+  }
+ },
+ {
+  "boot": {
+   "mode": "idempotent",
+   "pid": 156,
+   "exit": 0,
+   "signal": null,
+   "max": 4661,
+   "closed": 1543,
+   "duplicate": 0,
+   "unfinished": 0,
+   "groups": {
+    "a-before_prepare": 501,
+    "p-prepared_unconfirmed": 501,
+    "r-received_only": 501
+   }
+  }
+ },
+ {
+  "recoveredLive": [
+   {
+    "op": "ed0ba365e34dcde3acdb",
+    "verdict": "before_prepare"
+   },
+   {
+    "op": "8cddb629435ba49fe474",
+    "verdict": "received_only"
+   },
+   {
+    "op": "bf790fb1017dc0cff4b0",
+    "verdict": "received_only"
+   },
+   {
+    "op": "5c4b1bc9f6082b180dd9",
+    "verdict": "received_only"
+   }
+  ]
+ },
+ {
+  "summary": {
+   "executed": 41,
+   "verified": 41,
+   "problems": [],
+   "scope": "AP-02/03/06 isolated mechanisms only"
+  }
+ }
+]

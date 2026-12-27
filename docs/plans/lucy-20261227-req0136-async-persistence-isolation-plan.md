@@ -14,7 +14,7 @@
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
 | 夹具档 | lean 小批量自建，联验按[规模基线 §0](../qa/uat/scale-baseline.md)复用已有卷 |
-| 开发与复验 | [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 BLOCKED](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-expiry.md) · 保留审计长锁、在途撤权与自然到期三次 FAIL 及复验记录。 |
+| 开发与复验 | [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 BLOCKED](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-day0.md) · 保留审计长锁、在途撤权与自然到期三次 FAIL 及复验记录。 |
 | 独立终审 | [三项独立终审通过](../reviews/2026-12-27-req0136-s2.md) |
 
 ## 目标

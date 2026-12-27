@@ -1,0 +1,28 @@
+{
+ "before": {
+  "processRunId": "a5b987b1-8fe3-483d-8ab2-82bb5a6dc237",
+  "uncleanExitCount": 0,
+  "serverNowMs": 1798348467286,
+  "summaryStatus": null,
+  "ok": null
+ },
+ "after": {
+  "processRunId": "a5b987b1-8fe3-483d-8ab2-82bb5a6dc237",
+  "uncleanExitCount": 0,
+  "serverNowMs": 1798348673956,
+  "summaryStatus": null,
+  "ok": null
+ },
+ "result": {
+  "pass": true,
+  "verdict": "PASS",
+  "violations": [],
+  "detail": {
+   "processRunIdBefore": "a5b987b1-8fe3-483d-8ab2-82bb5a6dc237",
+   "processRunIdAfter": "a5b987b1-8fe3-483d-8ab2-82bb5a6dc237",
+   "uncleanExitCount": 0,
+   "lastUncleanExit": null,
+   "effectiveSinceMs": 1798348467286
+  }
+ }
+}

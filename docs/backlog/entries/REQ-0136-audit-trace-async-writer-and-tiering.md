@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0136` |
 | 类型 | `需求`（审计存储吞吐与事件循环保护） |
 | 优先级 | `P0`（2026-12-27 委托人批准提升，仅限持久化隔离） |
-| 阶段 | `S4.1`（[独立终审通过](../../reviews/2026-12-27-req0136-s2.md)，已授权开发，[BLOCKED](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-expiry.md)） |
+| 阶段 | `S4.1`（[独立终审通过](../../reviews/2026-12-27-req0136-s2.md)，已授权开发，[BLOCKED](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-day0.md)） |
 | 合同 | [Spec](../../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) · [UAT](../../qa/uat/suites/req0136-async-persistence-isolation/suite.md) |
 | 目标版本 | `—`（可调；未挂发版列车） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-27 委托人明示授权本期开发、代码审查及隔离 UAT |

@@ -1,0 +1,991 @@
+{
+ "diag0-2": [
+  {
+   "image": "sha256:10c5d82917924bfdeacc898b210c3dc383a56aaa04c1f7d6295d10970c6f38cb",
+   "revision": "3cf2ab66b6e40e64be22ed8aa31e6cc6e3e00d31",
+   "cpuMax": "200000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 757,
+   "timing": {
+    "send": 2,
+    "entry": 68,
+    "registered": 130,
+    "receive": 133,
+    "loaded": 712,
+    "executed": 756,
+    "reply": 756,
+    "ack": 757
+   },
+   "throttled": 259352,
+   "cpu": 1266396,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -690,
+    "registered": -628,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1499,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -691,
+    "registered": -629,
+    "receive": 0,
+    "loaded": 0,
+    "executed": 0,
+    "reply": 0,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 605,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 292,
+   "timing": {
+    "send": 1,
+    "entry": 53,
+    "registered": 96,
+    "receive": 97,
+    "loaded": 271,
+    "executed": 292,
+    "reply": 292,
+    "ack": 292
+   },
+   "throttled": 0,
+   "cpu": 487003,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -240,
+    "registered": -196,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1455,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 2,
+   "timing": {
+    "send": 0,
+    "entry": -242,
+    "registered": -198,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 2
+   },
+   "throttled": 0,
+   "cpu": 1505,
+   "late": 0
+  }
+ ],
+ "diag1-2": [
+  {
+   "image": "sha256:10c5d82917924bfdeacc898b210c3dc383a56aaa04c1f7d6295d10970c6f38cb",
+   "revision": "3cf2ab66b6e40e64be22ed8aa31e6cc6e3e00d31",
+   "cpuMax": "200000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 536,
+   "timing": {
+    "send": 1,
+    "entry": 62,
+    "registered": 163,
+    "receive": 165,
+    "loaded": 468,
+    "executed": 536,
+    "reply": 536,
+    "ack": 536
+   },
+   "throttled": 0,
+   "cpu": 794395,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -475,
+    "registered": -374,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1961,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 7,
+   "timing": {
+    "send": 0,
+    "entry": -477,
+    "registered": -375,
+    "receive": 0,
+    "loaded": 2,
+    "executed": 6,
+    "reply": 6,
+    "ack": 7
+   },
+   "throttled": 0,
+   "cpu": 2235,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 232,
+   "timing": {
+    "send": 1,
+    "entry": 63,
+    "registered": 143,
+    "receive": 145,
+    "loaded": 217,
+    "executed": 231,
+    "reply": 231,
+    "ack": 231
+   },
+   "throttled": 0,
+   "cpu": 278640,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 6,
+   "timing": {
+    "send": 0,
+    "entry": -169,
+    "registered": -89,
+    "receive": 3,
+    "loaded": 6,
+    "executed": 6,
+    "reply": 6,
+    "ack": 6
+   },
+   "throttled": 0,
+   "cpu": 10868,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 3,
+   "timing": {
+    "send": 0,
+    "entry": -176,
+    "registered": -96,
+    "receive": 0,
+    "loaded": 3,
+    "executed": 3,
+    "reply": 3,
+    "ack": 3
+   },
+   "throttled": 0,
+   "cpu": 3641,
+   "late": 0
+  }
+ ],
+ "diag2-2": [
+  {
+   "image": "sha256:10c5d82917924bfdeacc898b210c3dc383a56aaa04c1f7d6295d10970c6f38cb",
+   "revision": "3cf2ab66b6e40e64be22ed8aa31e6cc6e3e00d31",
+   "cpuMax": "200000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 319,
+   "timing": {
+    "send": 1,
+    "entry": 43,
+    "registered": 92,
+    "receive": 93,
+    "loaded": 293,
+    "executed": 318,
+    "reply": 318,
+    "ack": 319
+   },
+   "throttled": 123778,
+   "cpu": 575098,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 3,
+   "timing": {
+    "send": 0,
+    "entry": -277,
+    "registered": -228,
+    "receive": 1,
+    "loaded": 3,
+    "executed": 3,
+    "reply": 3,
+    "ack": 3
+   },
+   "throttled": 0,
+   "cpu": 10298,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -280,
+    "registered": -231,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 3057,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 138,
+   "timing": {
+    "send": 1,
+    "entry": 41,
+    "registered": 91,
+    "receive": 92,
+    "loaded": 126,
+    "executed": 138,
+    "reply": 138,
+    "ack": 138
+   },
+   "throttled": 0,
+   "cpu": 191426,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 2,
+   "timing": {
+    "send": 0,
+    "entry": -98,
+    "registered": -48,
+    "receive": 1,
+    "loaded": 2,
+    "executed": 2,
+    "reply": 2,
+    "ack": 2
+   },
+   "throttled": 0,
+   "cpu": 7335,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -100,
+    "registered": -50,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 3814,
+   "late": 0
+  }
+ ],
+ "diag5-2": [
+  {
+   "image": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+   "revision": "e78e497ca2313f09b82e2e1dc55c94639343b372",
+   "cpuMax": "200000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 267,
+   "timing": {
+    "send": 1,
+    "receive": 76,
+    "loaded": 245,
+    "started": 245,
+    "finished": 266,
+    "ack": 267
+   },
+   "throttled": 65676,
+   "cpu": 456777,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 3,
+   "timing": {
+    "send": 0,
+    "receive": 0,
+    "loaded": 3,
+    "started": 3,
+    "finished": 3,
+    "ack": 3
+   },
+   "throttled": 0,
+   "cpu": 10300,
+   "late": 0
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "receive": 0,
+    "loaded": 0,
+    "started": 0,
+    "finished": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1740,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 129,
+   "timing": {
+    "send": 0,
+    "receive": 79,
+    "loaded": 113,
+    "started": 113,
+    "finished": 129,
+    "ack": 129
+   },
+   "throttled": 0,
+   "cpu": 197114,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 3,
+   "timing": {
+    "send": 0,
+    "receive": 0,
+    "loaded": 1,
+    "started": 1,
+    "finished": 2,
+    "ack": 2
+   },
+   "throttled": 0,
+   "cpu": 14651,
+   "late": 0
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "receive": 1,
+    "loaded": 1,
+    "started": 1,
+    "finished": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 3808,
+   "late": 0
+  }
+ ],
+ "diag0-0.25": [
+  {
+   "image": "sha256:10c5d82917924bfdeacc898b210c3dc383a56aaa04c1f7d6295d10970c6f38cb",
+   "revision": "3cf2ab66b6e40e64be22ed8aa31e6cc6e3e00d31",
+   "cpuMax": "25000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "writer_timeout",
+   "elapsed": 2004,
+   "timing": {
+    "send": 3,
+    "entry": 208,
+    "registered": 507,
+    "receive": 508,
+    "loaded": 5201,
+    "reply": 5201,
+    "ack": 5202
+   },
+   "throttled": 14044302,
+   "cpu": 1305211,
+   "late": 1
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 388,
+   "timing": {
+    "send": 11,
+    "entry": -5015,
+    "registered": -4717,
+    "receive": 12,
+    "loaded": 13,
+    "executed": 387,
+    "reply": 388,
+    "ack": 388
+   },
+   "throttled": 646500,
+   "cpu": 108508,
+   "late": 1
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -5491,
+    "registered": -5192,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1689,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "writer_timeout",
+   "elapsed": 2000,
+   "timing": {
+    "send": 1,
+    "entry": 801,
+    "registered": 1906,
+    "receive": 1908,
+    "loaded": 4217,
+    "reply": 4217,
+    "ack": 4217
+   },
+   "throttled": 11713875,
+   "cpu": 1064712,
+   "late": 2
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "writer_timeout",
+   "elapsed": 2004,
+   "timing": {
+    "send": 0,
+    "entry": -3425,
+    "registered": -2320,
+    "receive": 0,
+    "loaded": 0,
+    "executed": 7881,
+    "reply": 7881,
+    "ack": 7882
+   },
+   "throttled": 22893638,
+   "cpu": 1925335,
+   "late": 3
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 4,
+   "timing": {
+    "send": 0,
+    "entry": -11398,
+    "registered": -10294,
+    "receive": 1,
+    "loaded": 3,
+    "executed": 3,
+    "reply": 4,
+    "ack": 4
+   },
+   "throttled": 0,
+   "cpu": 6710,
+   "late": 3
+  }
+ ],
+ "diag1-0.25": [
+  {
+   "image": "sha256:10c5d82917924bfdeacc898b210c3dc383a56aaa04c1f7d6295d10970c6f38cb",
+   "revision": "3cf2ab66b6e40e64be22ed8aa31e6cc6e3e00d31",
+   "cpuMax": "25000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "writer_timeout",
+   "elapsed": 2002,
+   "timing": {
+    "send": 1,
+    "entry": 199,
+    "registered": 497,
+    "receive": 498,
+    "loaded": 2305,
+    "reply": 2305,
+    "ack": 2306
+   },
+   "throttled": 4791599,
+   "cpu": 582071,
+   "late": 1
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 97,
+   "timing": {
+    "send": 0,
+    "entry": -2124,
+    "registered": -1826,
+    "receive": 1,
+    "loaded": 3,
+    "executed": 97,
+    "reply": 97,
+    "ack": 97
+   },
+   "throttled": 61330,
+   "cpu": 28928,
+   "late": 1
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -2222,
+    "registered": -1924,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1300,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 1104,
+   "timing": {
+    "send": 1,
+    "entry": 213,
+    "registered": 505,
+    "receive": 506,
+    "loaded": 1006,
+    "executed": 1104,
+    "reply": 1104,
+    "ack": 1104
+   },
+   "throttled": 1281805,
+   "cpu": 278452,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 91,
+   "timing": {
+    "send": 0,
+    "entry": -892,
+    "registered": -600,
+    "receive": 1,
+    "loaded": 1,
+    "executed": 4,
+    "reply": 4,
+    "ack": 91
+   },
+   "throttled": 173778,
+   "cpu": 13266,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 1,
+   "timing": {
+    "send": 0,
+    "entry": -984,
+    "registered": -691,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 1,
+    "reply": 1,
+    "ack": 1
+   },
+   "throttled": 0,
+   "cpu": 1229,
+   "late": 1
+  }
+ ],
+ "diag2-0.25": [
+  {
+   "image": "sha256:10c5d82917924bfdeacc898b210c3dc383a56aaa04c1f7d6295d10970c6f38cb",
+   "revision": "3cf2ab66b6e40e64be22ed8aa31e6cc6e3e00d31",
+   "cpuMax": "25000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "writer_timeout",
+   "elapsed": 2003,
+   "timing": {
+    "send": 1,
+    "entry": 287,
+    "registered": 497,
+    "receive": 585,
+    "loaded": 2601,
+    "reply": 2601,
+    "ack": 2601
+   },
+   "throttled": 5492795,
+   "cpu": 650017,
+   "late": 1
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 279,
+   "timing": {
+    "send": 0,
+    "entry": -2324,
+    "registered": -2114,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 279,
+    "reply": 279,
+    "ack": 279
+   },
+   "throttled": 211188,
+   "cpu": 56388,
+   "late": 1
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 2,
+   "timing": {
+    "send": 0,
+    "entry": -2604,
+    "registered": -2393,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 2,
+    "reply": 2,
+    "ack": 2
+   },
+   "throttled": 0,
+   "cpu": 8351,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 999,
+   "timing": {
+    "send": 1,
+    "entry": 391,
+    "registered": 601,
+    "receive": 689,
+    "loaded": 903,
+    "executed": 999,
+    "reply": 999,
+    "ack": 999
+   },
+   "throttled": 1510023,
+   "cpu": 247133,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 90,
+   "timing": {
+    "send": 0,
+    "entry": -608,
+    "registered": -398,
+    "receive": 0,
+    "loaded": 1,
+    "executed": 90,
+    "reply": 90,
+    "ack": 90
+   },
+   "throttled": 88095,
+   "cpu": 11483,
+   "late": 1
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 2,
+   "timing": {
+    "send": 0,
+    "entry": -699,
+    "registered": -488,
+    "receive": 1,
+    "loaded": 2,
+    "executed": 2,
+    "reply": 2,
+    "ack": 2
+   },
+   "throttled": 0,
+   "cpu": 5754,
+   "late": 1
+  }
+ ],
+ "diag5-0.25": [
+  {
+   "image": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+   "revision": "e78e497ca2313f09b82e2e1dc55c94639343b372",
+   "cpuMax": "25000 100000",
+   "node": "v22.23.5"
+  },
+  {
+   "i": 0,
+   "which": "first",
+   "result": "writer_timeout",
+   "elapsed": 2092,
+   "timing": {
+    "send": 3,
+    "receive": 605,
+    "loaded": 2801,
+    "finished": 2801,
+    "ack": 2801
+   },
+   "throttled": 5866963,
+   "cpu": 700824,
+   "late": 1,
+   "sample": {
+    "phase": "before_execute",
+    "queueMs": 2.2107180000000426,
+    "dispatchMs": 602.2178649999998,
+    "loadMs": 2195.811433,
+    "replyMs": 0.5688769999997021
+   }
+  },
+  {
+   "i": 0,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 100,
+   "timing": {
+    "send": 0,
+    "receive": 0,
+    "loaded": 1,
+    "started": 1,
+    "finished": 100,
+    "ack": 100
+   },
+   "throttled": 65589,
+   "cpu": 32536,
+   "late": 1,
+   "sample": {
+    "phase": "before_execute",
+    "queueMs": 2.2107180000000426,
+    "dispatchMs": 602.2178649999998,
+    "loadMs": 2195.811433,
+    "replyMs": 0.5688769999997021
+   }
+  },
+  {
+   "i": 0,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 3,
+   "timing": {
+    "send": 0,
+    "receive": 0,
+    "loaded": 2,
+    "started": 2,
+    "finished": 3,
+    "ack": 3
+   },
+   "throttled": 0,
+   "cpu": 7649,
+   "late": 1,
+   "sample": {
+    "phase": "before_execute",
+    "queueMs": 2.2107180000000426,
+    "dispatchMs": 602.2178649999998,
+    "loadMs": 2195.811433,
+    "replyMs": 0.5688769999997021
+   }
+  },
+  {
+   "i": 1,
+   "which": "first",
+   "result": "empty",
+   "elapsed": 1001,
+   "timing": {
+    "send": 1,
+    "receive": 594,
+    "loaded": 905,
+    "started": 905,
+    "finished": 1001,
+    "ack": 1001
+   },
+   "throttled": 1495823,
+   "cpu": 236605,
+   "late": 1,
+   "sample": {
+    "phase": "before_execute",
+    "queueMs": 2.2107180000000426,
+    "dispatchMs": 602.2178649999998,
+    "loadMs": 2195.811433,
+    "replyMs": 0.5688769999997021
+   }
+  },
+  {
+   "i": 1,
+   "which": "hot",
+   "result": "empty",
+   "elapsed": 3,
+   "timing": {
+    "send": 0,
+    "receive": 0,
+    "loaded": 1,
+    "started": 1,
+    "finished": 1,
+    "ack": 3
+   },
+   "throttled": 0,
+   "cpu": 9769,
+   "late": 1,
+   "sample": {
+    "phase": "before_execute",
+    "queueMs": 2.2107180000000426,
+    "dispatchMs": 602.2178649999998,
+    "loadMs": 2195.811433,
+    "replyMs": 0.5688769999997021
+   }
+  },
+  {
+   "i": 1,
+   "which": "hot2",
+   "result": "empty",
+   "elapsed": 91,
+   "timing": {
+    "send": 0,
+    "receive": 90,
+    "loaded": 91,
+    "started": 91,
+    "finished": 91,
+    "ack": 91
+   },
+   "throttled": 88364,
+   "cpu": 7564,
+   "late": 1,
+   "sample": {
+    "phase": "before_execute",
+    "queueMs": 2.2107180000000426,
+    "dispatchMs": 602.2178649999998,
+    "loadMs": 2195.811433,
+    "replyMs": 0.5688769999997021
+   }
+  }
+ ]
+}

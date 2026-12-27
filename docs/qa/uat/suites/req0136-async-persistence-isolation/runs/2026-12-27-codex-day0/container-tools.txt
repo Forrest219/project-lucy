@@ -1,0 +1,6 @@
+strace absent
+perf absent
+bpftrace absent
+CapEff:	0000000000000000
+Seccomp:	2
+fsync_unavailable

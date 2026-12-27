@@ -6,6 +6,7 @@ import { Worker } from "node:worker_threads";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { closeAuditDb, loadBudgetState, saveBudgetState, type PersistedBudgetState } from "../proxy/audit.js";
+import { writerStatus } from "../persistence/writer.js";
 
 const require = createRequire(import.meta.url);
 const previousDb = process.env.LUCY_AUDIT_DB;
@@ -31,11 +32,18 @@ beforeEach(async () => {
 afterEach(async () => {
   await worker?.terminate();
   worker = undefined;
-  control.close();
-  await closeAuditDb();
-  if (previousDb === undefined) delete process.env.LUCY_AUDIT_DB;
-  else process.env.LUCY_AUDIT_DB = previousDb;
-  await rm(root, { recursive: true, force: true });
+  const bootstrapFailed = !control?.open;
+  if (control?.open) control.close();
+  try {
+    await closeAuditDb();
+    await rm(root, { recursive: true, force: true });
+  } finally {
+    // Report after drain so even a late ACK can identify the bootstrap phase.
+    // Never mask the original failure or delete a database still owned by a writer.
+    if (bootstrapFailed) console.error("budget schema bootstrap", writerStatus().audit.lastTimeout);
+    if (previousDb === undefined) delete process.env.LUCY_AUDIT_DB;
+    else process.env.LUCY_AUDIT_DB = previousDb;
+  }
 });
 
 it("waits for a real concurrent WAL writer before checking the idempotency key", async () => {
