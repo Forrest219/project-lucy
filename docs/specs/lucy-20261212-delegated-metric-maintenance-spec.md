@@ -6,15 +6,15 @@
 | 稳定 ID | REQ-0253 |
 | 版本 | v0.3 |
 | 日期 | 2026-12-25 |
-| 阶段 | S3 |
-| 状态 | S3｜开发授权已获得（v0.3）。已接入范围投影、受控写入、共享操作账本和分组恢复。完整状态矩阵、跨模块恢复及用户路径待验证。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 阶段 | S5 |
+| 状态 | S5｜功能合同已收口（v0.3）。分域读写、15 格状态矩阵、跨域移动、导入恢复与前台 E1–E9 已验。[验收记录](../qa/uat/suites/delegated-metric-maintenance/runs/2026-12-27-delegated/report.md) |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 |
 | 目标版本 | v0.45.0（计划标签） |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
-| 评估补遗 | 2026-12-27 [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/delegated-metric-maintenance/suite.md) NOT RUN。保留已确权版本及原阶段，补遗不代替正式签字或运行证据 |
+| 评估补遗 | [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/delegated-metric-maintenance/suite.md) · [正式跑次](../qa/uat/suites/delegated-metric-maintenance/runs/2026-12-27-delegated/report.md) |
 | 台账号 | 无 |
-| 授权边界 | 既有 S3 开发授权和 Wave-2 进展保留。本轮仅补充合同与验收设计，不执行 UAT，不据此激活新写权限 |
+| 授权边界 | 2026-12-25 开发授权，2026-12-27 隔离联验及功能收口。部署与生产启用独立决策 |
 | 需求正文 | [REQ-0253](../backlog/entries/REQ-0253-delegated-metric-maintenance.md) |
 | 配对 Plan | [Plan](../plans/lucy-20261212-delegated-metric-maintenance-plan.md) |
 | 总纲与上游定稿 | [产品架构框架](../roadmap/lucy-20261212-product-architecture-framework.md) · [权限与授权总纲 v1.0](../design/design-2026-12-12-permission-authorization-architecture-spec.md) · [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) · [REQ-0262 v0.4（P0/P1 已收口）](lucy-20261212-system-contracts-decodenaming-spec.md) |
@@ -23,7 +23,7 @@
 
 - 层级：功能合同
 - 本条承诺：指标日常维护职责分授与受控状态变更在本条定义接口上成立，旧合法主路径仍可完成。
-- 本条出口：SC-01–SC-08，含能证伪本条的不变量、正反对照与局部故障检查；本次仅设计。
+- 本条出口：SC-01–SC-08，含能证伪本条的不变量、正反对照与局部故障检查。
 - 不在本条出口：整候选发布取证、多副本高可用、第三方模型合规或任意客户环境上线证明。
 - 上线关系：本条收口不表示可上线。
 
@@ -200,7 +200,7 @@ else:
 
 ## 验收与完成定义
 
-| ID | 后续必须核对的行为（本次未执行） |
+| ID | 合同核对项 |
 |---|---|
 | SC-01 | 同为Ops的系统运维身份不能读写未授指标；按账号UID的grant验证列表items/domains/counts/errors、详情、health与binding-options同源过滤。源metadata范围与指标对象写范围分别有正负对照，匿名／伪造Agent不生效，source metadata不返回事实行；无候选仍能保存合法unbound草稿。 |
 | SC-02 | owner仅发权身份在enforced模式不自动获得日常指标写；经明确合法自授后可工作；高危发权和业务治理动作边界分别校验。 |
@@ -247,7 +247,7 @@ New terms:
 无；不新增一级分组、二级菜单或分页 Tab。
 
 ### Follow-up Needed
-S2 已完成设计态交互六问评审；仅文档，不执行浏览器。S3 实现后须通过 `cd webui && npm run lint:design-system` 及真实前台浏览器计时（SC-08）。
+S2 完成设计态交互六问评审。实现后核验 `cd webui && npm run lint:design-system` 及真实前台浏览器计时（SC-08）。
 
 ## 交互合同
 
@@ -290,7 +290,7 @@ S2 已完成设计态交互六问评审；仅文档，不执行浏览器。S3 �
 
 - **上游契约与代码落地前置**：`REQ-0251` v0.2（S2，须先完成 S3 落地含 `admins.yaml` `duty_policy`、独立站点端点能力注册表与开工基线的全量受保护路由分类）、`REQ-0262` v0.4（Wave P0 已收口，须在本条候选复核新旧连接 ID 等价排除）及 `audit.sqlite` 新增跨面共享操作表 `shared_operations`/`shared_operation_plans`（采用 `account:<account_uid>` 命名空间，对齐 `request-actor.ts:123-127`）。
 - **运行时激活前置（S3 必验）**：完成 `metrics.ts`（`binding-options`/`health` 切 committed source map、排除 `platform-telemetry`/`lucy-ops`、按主体隔离 `healthCache`、`PUT` 防省略 `binding` 误清、`config_change_log`）与 `metric-store.ts` 跨进程域锁＋`fsync`＋`metric-catalog-generation.json`＋`shared_operations` 交叉对账及 `.corrupt` 受控恢复入口；未取得局部故障证据前不得激活 `enforced` 写面。
-- 本条维持 S3，Wave-2 已有[局部实机记录](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)，职责策略、共享操作账本与完整写权限尚未联通，正式 UAT 未执行。
+- [Wave-2 底座](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)后续已联通职责、共享账本与受控写入。激活前置及实际恢复见[本次记录](../qa/uat/suites/delegated-metric-maintenance/runs/2026-12-27-delegated/report.md)。
 
 ## 修订记录
 

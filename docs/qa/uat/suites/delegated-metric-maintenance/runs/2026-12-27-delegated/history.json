@@ -1,0 +1,330 @@
+[
+  {
+    "run": "dmmy5778xd",
+    "started": "2026-12-27T01:57:15.889Z",
+    "image": "sha256:ab792d63d923a7f24e0b650607c0686fa0f7dd5596f42594dfe01571b4ae5ff3",
+    "stage": "setup",
+    "reason": "independent sales and scope",
+    "outcome": "failed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 27,
+    "assertions": 5,
+    "lastChecks": [
+      {
+        "phase": "setup",
+        "label": "Public MCP demo_agent orders.region",
+        "ok": true
+      },
+      {
+        "phase": "setup",
+        "label": "independent sales and scope",
+        "ok": false
+      }
+    ]
+  },
+  {
+    "run": "dmmy577qbl",
+    "started": "2026-12-27T01:57:38.433Z",
+    "image": "sha256:ab792d63d923a7f24e0b650607c0686fa0f7dd5596f42594dfe01571b4ae5ff3",
+    "stage": "DM-01",
+    "reason": "source metadata",
+    "outcome": "failed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 17,
+    "assertions": 12,
+    "lastChecks": [
+      {
+        "phase": "DM-01",
+        "label": "sales scope",
+        "ok": true
+      },
+      {
+        "phase": "DM-01",
+        "label": "source metadata",
+        "ok": false
+      }
+    ]
+  },
+  {
+    "run": "dmmy57alh2",
+    "started": "2026-12-27T01:59:52.118Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "outcome": "checks passed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 13,
+    "assertions": 12,
+    "lastChecks": [
+      {
+        "phase": "DM-01",
+        "label": "sales scope",
+        "ok": true
+      },
+      {
+        "phase": "DM-01",
+        "label": "source metadata",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57bqlb",
+    "started": "2026-12-27T02:00:45.407Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "stage": "DM-01",
+    "reason": "draft PUT metrics/sales.dmmy57bqlbbound 400 METRIC_SCHEMA_INVALID expected 403",
+    "outcome": "failed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 38,
+    "assertions": 22,
+    "lastChecks": [
+      {
+        "phase": "DM-01",
+        "label": "isolated health draft",
+        "ok": true
+      },
+      {
+        "phase": "DM-01",
+        "label": "masked edit preserves binding",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57f5l8",
+    "started": "2026-12-27T02:03:24.812Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "stage": "DM-05",
+    "reason": "draft POST metrics/import-csv 400 METRIC_SCHEMA_INVALID expected 200",
+    "outcome": "failed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 197,
+    "assertions": 101,
+    "lastChecks": [
+      {
+        "phase": "DM-04",
+        "label": "effect matches preview",
+        "ok": true
+      },
+      {
+        "phase": "DM-05",
+        "label": "corrected CSV imported",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57fol2",
+    "started": "2026-12-27T02:03:49.430Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "outcome": "checks passed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 219,
+    "assertions": 113,
+    "lastChecks": [
+      {
+        "phase": "DM-07",
+        "label": "Public MCP east_agent orders.region",
+        "ok": true
+      },
+      {
+        "phase": "DM-07",
+        "label": "independent sales and scope",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57hsk8",
+    "started": "2026-12-27T02:05:27.897Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "outcome": "checks passed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 226,
+    "assertions": 116,
+    "lastChecks": [
+      {
+        "phase": "DM-07",
+        "label": "Public MCP east_agent orders.region",
+        "ok": true
+      },
+      {
+        "phase": "DM-07",
+        "label": "independent sales and scope",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57jdao",
+    "started": "2026-12-27T02:06:41.424Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "stage": "DM-08",
+    "reason": "certify unavailable",
+    "outcome": "failed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 219,
+    "assertions": 116,
+    "lastChecks": [
+      {
+        "phase": "DM-08",
+        "label": "foreground E5 clear",
+        "ok": true
+      },
+      {
+        "phase": "DM-08",
+        "label": "certify unavailable",
+        "ok": false
+      }
+    ]
+  },
+  {
+    "run": "dmmy57k0rg",
+    "started": "2026-12-27T02:07:11.836Z",
+    "image": "sha256:c8c955c2f4fd6614dddf5fc591e0bb96adb67cf1ef52f97503a29838b6ddc122",
+    "stage": "setup",
+    "reason": "draft POST auth/login 429 AUTH_RATE_LIMITED expected 200",
+    "outcome": "failed",
+    "cleanup": [],
+    "apiCount": 1,
+    "assertions": 1,
+    "lastChecks": [
+      {
+        "phase": "setup",
+        "label": "dedicated test accounts",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57pdoo",
+    "started": "2026-12-27T02:11:21.864Z",
+    "image": "sha256:b9c98ef8e958d925d862e901ad8228dfb4a3f67e143b16ea0e71c6982ac3a2dc",
+    "outcome": "checks passed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 249,
+    "assertions": 146,
+    "lastChecks": [
+      {
+        "phase": "DM-08",
+        "label": "Public MCP east_agent orders.region",
+        "ok": true
+      },
+      {
+        "phase": "DM-08",
+        "label": "independent sales and scope",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "run": "dmmy57qogj",
+    "started": "2026-12-27T02:12:22.483Z",
+    "image": "sha256:b9c98ef8e958d925d862e901ad8228dfb4a3f67e143b16ea0e71c6982ac3a2dc",
+    "outcome": "checks passed",
+    "cleanup": [
+      {
+        "agent": "demo_agent",
+        "ok": true
+      },
+      {
+        "agent": "east_agent",
+        "ok": true
+      }
+    ],
+    "apiCount": 238,
+    "assertions": 162,
+    "lastChecks": [
+      {
+        "phase": "DM-08",
+        "label": "Public MCP east_agent orders.region",
+        "ok": true
+      },
+      {
+        "phase": "DM-08",
+        "label": "independent sales and scope",
+        "ok": true
+      }
+    ]
+  }
+]
