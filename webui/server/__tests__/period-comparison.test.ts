@@ -108,6 +108,10 @@ describe("explicit previous-month query", () => {
     expect(canonical.ok).toBe(true);
     if (!canonical.ok) return;
     expect(planMonthComparison(canonical.args as Record<string, unknown>)).toEqual(plan);
+    const nested = canonicalizeLucyQueryArgs({ ...args, filters: [{ item: { item: [start, end] } }] });
+    expect(nested.ok).toBe(true);
+    if (!nested.ok) return;
+    expect(planMonthComparison(nested.args as Record<string, unknown>)).toEqual(plan);
   });
 
   it.each([

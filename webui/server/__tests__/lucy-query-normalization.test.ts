@@ -79,6 +79,18 @@ describe("canonicalizeLucyQueryArgs", () => {
       ok: true,
       args: { filters: [filters[0]] }
     });
+    expect(canonicalizeLucyQueryArgs({ filters: [{ item: filters }] })).toEqual({
+      ok: true,
+      args: { filters }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [{ item: { item: filters } }] })).toEqual({
+      ok: true,
+      args: { filters }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [{ item: filters[0] }] })).toEqual({
+      ok: true,
+      args: { filters: [filters[0]] }
+    });
   });
 
   it("does not unwrap objects that merely contain an item key among other fields", () => {
@@ -86,6 +98,10 @@ describe("canonicalizeLucyQueryArgs", () => {
     expect(canonicalizeLucyQueryArgs({ filters: mixed })).toEqual({
       ok: true,
       args: { filters: mixed }
+    });
+    expect(canonicalizeLucyQueryArgs({ filters: [mixed] })).toEqual({
+      ok: true,
+      args: { filters: [mixed] }
     });
   });
 

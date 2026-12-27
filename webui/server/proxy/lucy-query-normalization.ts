@@ -27,13 +27,27 @@ function serializedJsonCandidate(value: unknown): value is string {
   return first === "[" || first === "{";
 }
 
-// Official Agent XML tool calls serialize arrays as { item: [...] }.
+// Official Agent XML tool calls serialize arrays as { item: [...] }, including
+// when that wrapper is nested inside an already-built filters array.
 // Only unwrap that exact wrapper; mixed objects stay fail-closed.
-function unwrapXmlItemList(value: unknown): unknown {
-  if (!isPlainRecord(value)) return value;
+function isXmlItemWrapper(value: unknown): value is Record<string, unknown> {
+  if (!isPlainRecord(value)) return false;
   const keys = Object.keys(value);
-  if (keys.length !== 1 || keys[0] !== "item") return value;
-  const item = value.item;
+  return keys.length === 1 && keys[0] === "item";
+}
+
+function unwrapXmlItemList(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const out: unknown[] = [];
+    for (const entry of value) {
+      const unwrapped = unwrapXmlItemList(entry);
+      if (isXmlItemWrapper(entry) && Array.isArray(unwrapped)) out.push(...unwrapped);
+      else out.push(unwrapped);
+    }
+    return out;
+  }
+  if (!isXmlItemWrapper(value)) return value;
+  const item = unwrapXmlItemList(value.item);
   if (Array.isArray(item)) return item;
   if (isPlainRecord(item)) return [item];
   return value;
