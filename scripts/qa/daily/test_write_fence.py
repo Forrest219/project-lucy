@@ -144,6 +144,27 @@ class GateTest(unittest.TestCase):
         with self.assertRaisesRegex(g.Blocked, "stale"):
             self.gate.verify_observation(p, self.anchor, b)
 
+    def test_earlier_term_only_for_stopped_and_continuously_closed_gate(self):
+        self.close()
+        before = self.gate.observe(self.p, self.anchor)
+        p = dict(self.p, stage="stopped", challenge="9"*64)
+        self.now = 600
+        later = self.gate.observe(p, self.anchor)
+        self.now = 90_000
+        self.gate.verify_observation(p, self.anchor, later, term_mono_ms=1100)
+        for bad in [False, 599, 30_600, 99_000]:
+            with self.assertRaises(g.Blocked):
+                self.gate.verify_observation(p, self.anchor, later, term_mono_ms=bad)
+        with self.assertRaises(g.Blocked):
+            self.gate.verify_observation(self.p, self.anchor, before, term_mono_ms=1100)
+        self.now = 180_500
+        with self.assertRaises(g.Blocked):
+            self.gate.verify_observation(p, self.anchor, later, term_mono_ms=1100)
+        self.gate.reopen(self.p)
+        self.now = 100_000
+        with self.assertRaises(g.Blocked):
+            self.gate.verify_observation(p, self.anchor, later, term_mono_ms=1100)
+
     def test_owner_epoch_and_replay(self):
         self.close()
         current = self.gate.observe(self.p, self.anchor)

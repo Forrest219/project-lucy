@@ -38,7 +38,7 @@ else:
 
 - 使用 `Fence(root, instance, probe=probe)`。首次关闸前调用四路无副作用探测，核对开闸放行记录。probe(route, probe_id) 必须从真实入口发起约定的无副作用写入探测，由对应适配器通过 `request(root, route, {"op": "probe", "id": probe_id})` 返回 result，值为 accepted 或 fenced。探测永不分派业务。适配器只能接受独立观察者授权的此类探测。宿主控制器不得把直接调用套接字当成全入口实测。仅受信观察者能够证明无旁路、未分派和真实终态来源。
 - 控制器持有 restore_guard 对应锁和维护锚点，先记录意图，再调用 `fence(policy, anchor)`。SQLite IMMEDIATE 事务在同一边界截取在途集合并停止发票。调用 `observe(policy, anchor)` 等待既有票据结算，默认最多轮询 5 秒，外部探测与 SQLite I/O 另受控制器总截止约束。每次使用新挑战，两个阶段都须在 TERM 前分别完成四路探测。direct-http 与 direct-mcp 均必须成功，合并到旧回执 direct，coverage 保留明细。
-- 观察方通过 `verify_observation(policy, anchor, observation)` 独立复读同一账本，核对未重开、世代、锚点、探测关联、四路覆盖、终态与 30 秒有效期。停后不得补造停前探针。签名方还须独立证明当时覆盖全部入口和事务、当前无新写及兼容、外部依赖等其余事实。本模块不签发切换许可。
+- 观察方通过 `verify_observation(policy, anchor, observation)` 独立复读同一账本，核对未重开、世代、锚点、探测关联、四路覆盖、终态与 30 秒有效期。停后不得补造停前探针。仅 stopped 场景可额外传入独立观察者从同一 boot、同一旧实例的 stopEvents 核验出的 `term_mono_ms`，探针必须在实际 TERM 前 30 秒内。账本持续冻结、180 秒锚点及独立签名回执的 30 秒期限不变。签名方还须独立证明当时覆盖全部入口和事务、当前无新写及兼容、外部依赖等其余事实。本模块不签发切换许可。
 - `verify_stop` 仅核对受控 stop 当次容器的 Docker events、带时间戳日志、inspect 和运行实例列表。要求容器 TERM、父进程读到 ACK、同 PID 的子进程 inFlight=0 与 status=0、父进程回收、Docker 正常 die、零运行实例。容器可为 143，因脚本捕获 TERM 调用 shutdown 143，绝不以此单独判定成功。deadline、forcing、OOM、KILL、提前退出、事件缺失或预算超限均阻断。主控另行验证实际 argv、单调时钟和完整实例清单。日志与 inspect 含敏感信息，只在内存核验。
 - 只有主控核对恢复或回退安全后方可 `reopen(policy)`。开闸后重新验证原入口写策略与业务读。任何未知结果保留现场，不自动重试或解锁。
 

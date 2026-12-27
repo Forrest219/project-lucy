@@ -173,7 +173,7 @@ class Fence:
     def _challenge(policy, route):
         return g.digest(g.encoded([policy["challenge"], policy["epoch"], route]))
 
-    def _snapshot(self, db, policy, anchor):
+    def _snapshot(self, db, policy, anchor, *, term_mono_ms=None):
         self._context(policy, anchor)
         gate = self._settled(db, policy)
         start = anchor["affectedMonoMs"]
@@ -187,11 +187,19 @@ class Fence:
         settled = max([start] + [item["atMonoMs"] for item in finals])
         coverage = {}
         now = g.host_clock()[1]
+        # No post-stop request can reach the old process. Its coverage probes
+        # must have been fresh at independently observed TERM, not fabricated
+        # after restart. Re-read the still-closed ledger under the same epoch.
+        at = now
+        if term_mono_ms is not None:
+            check(policy["stage"] == "stopped" and type(term_mono_ms) is int
+                  and settled <= term_mono_ms <= now, "wrong-term")
+            at = term_mono_ms
         for route in ROUTES:
             key = self._challenge(policy, route)
             row = db.execute("""SELECT at FROM probes WHERE id=? AND epoch=?
                 AND route=? AND result='fenced'""", (key, gate["epoch"], route)).fetchone()
-            check(row and settled <= row[0] <= now < row[0] + MAX_AGE_MS, "stale-or-missing-probe")
+            check(row and settled <= row[0] <= at < row[0] + MAX_AGE_MS, "stale-or-missing-probe")
             coverage[route] = dict(id=key, atMonoMs=row[0])
         # restore_guard v1 has one 'direct' entry. Require BOTH transports
         # above, retain individual IDs/times, then project their latest time.
@@ -224,10 +232,10 @@ class Fence:
         with self._db() as db:
             return self._snapshot(db, policy, anchor)
 
-    def verify_observation(self, policy, anchor, observation):
+    def verify_observation(self, policy, anchor, observation, *, term_mono_ms=None):
         """Independent observer re-reads all claims before issuing a receipt."""
         with self._db() as db:
-            actual = self._snapshot(db, policy, anchor)
+            actual = self._snapshot(db, policy, anchor, term_mono_ms=term_mono_ms)
             check(g.encoded(actual) == g.encoded(observation), "changed-observation")
 
     def reopen(self, policy):
