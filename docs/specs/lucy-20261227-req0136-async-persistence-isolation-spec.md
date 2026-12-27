@@ -7,7 +7,7 @@
 | 台账号 | 无 |
 | 版本 | v1.1（跨批容量补订已确权） |
 | 阶段 | S4.1 |
-| 状态 | S4.1｜复验阻塞，[独立 CR](../reviews/2026-12-27-req0136-v10-cr.md)，V9 冻结，[V10 复验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v10.md)，Day-0 因独立只读管理身份缺失阻塞 |
+| 状态 | S4.1｜第二梯队待验，[V10 独立 CR](../reviews/2026-12-27-req0136-v10-cr.md) · [管理权限 CR](../reviews/2026-12-27-req0136-ap00-cr.md)，V9 冻结，[V10 复验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v10.md)，[AP-00 补验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-ap00.md) 后完整 Day-0 通过，专项及联验待结 |
 | 优先级 | P0，目标版本待排期 |
 | 授权边界 | 2026-12-27 委托人批准 V10 限范围解冻。仅允许三类独立有键协议流水使用现有合批及相应测试。V9 冻结。完整 Day-0 通过后方可执行专项 MIP 和关联联验。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |
@@ -17,6 +17,8 @@
 | 开发与复验 | [取消链与配对复核](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-exit59.md) · [前轮验证与中断](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md) · [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md) · 保留历史三次 FAIL、过载换代、断连流水缺口和重复登记及复验记录。 |
 | 容量复审 | [V9 首拒与补订建议](../reviews/2026-12-27-req0136-capacity.md) · 补订不授权新候选。 |
 | 独立终审 | [v1.1 容量补订通过](../reviews/2026-12-27-req0136-v11-final.md) · [v1.0 三项独立终审通过](../reviews/2026-12-27-req0136-s2.md) |
+
+AP-00 管理权限按[夹具](../qa/uat/suites/req0136-async-persistence-isolation/fixtures.md)逐动作确认。Admin 与 Ops 分别对应 owner、operator。Ops 可读对账用量，不能创建站点账号。保留非法角色、匿名、越权与撤权负控。此项仅校正测试身份，不改变授权模型。
 
 ## 闭口层级
 

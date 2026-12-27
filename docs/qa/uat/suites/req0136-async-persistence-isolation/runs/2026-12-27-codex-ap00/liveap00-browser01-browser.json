@@ -1,0 +1,10 @@
+{"stack":{"project":"lucy-uat-req0316-iso136-liveap00","image":"sha256:9a4afe57df1e3c4c92681f60625711cbbb17388b1b5d5826d4f0d03ef605682f","volume":"lucy-uat-req0316-iso136-liveap00_lucy-sqlite-demo-data","cpu":"2000000000","memory":"4294967296"},"viewport":{"width":1920,"height":1080},"chrome":"159.0.8154.113","users":[{"role":"owner","apis":[{"kind":"turns","ms":268.873,"failed":false},
+{"kind":"detail","ms":142.044,"failed":false}],"errors":0,"listMs":530.764042,"foreground":true,"rows":10,"detailMs":332.7778330000001,"detailVisible":true,"visibleCalls":3,"ownerOnly":{"status":200,"ms":3.05279100000007},"faultRoute":{"status":404,"ms":1.5137500000000728}},
+{"role":"operator","apis":[{"kind":"turns","ms":48.46,"failed":false},
+{"kind":"detail","ms":8.005,"failed":false}],"errors":0,"listMs":268.73875,"foreground":true,"rows":16,"detailMs":119.28808400000025,"detailVisible":true,"visibleCalls":12,"ownerOnly":{"status":200,"ms":4.468499999999949},"faultRoute":{"status":404,"ms":3.1702500000001237}}],"create":200,"active":[{"name":"usage","status":200,"ms":112.920208,"ok":true,"dataPresent":true,"asOf":true,"rows":690,"complete":false},
+{"name":"export","status":200,"ms":60.03641600000037,"ok":true,"dataPresent":true,"asOf":true,"files":5},
+{"name":"export?pack=closure_v1","status":200,"ms":79.77841699999999,"ok":true,"dataPresent":true,"asOf":true,"files":5}],"delete":200,"revoked":[{"name":"usage","status":401,"ms":2.0743749999996908,"ok":false,"error":"AUTH_REQUIRED","dataPresent":false},
+{"name":"export","status":401,"ms":1.7627500000003238,"ok":false,"error":"AUTH_REQUIRED","dataPresent":false},
+{"name":"export?pack=closure_v1","status":401,"ms":1.3795000000000073,"ok":false,"error":"AUTH_REQUIRED","dataPresent":false}],"remaining":[{"name":"usage","status":200,"ms":115.17833299999984,"ok":true,"dataPresent":true,"asOf":true,"rows":690,"complete":false},
+{"name":"export","status":200,"ms":74.5716669999997,"ok":true,"dataPresent":true,"asOf":true,"files":5},
+{"name":"export?pack=closure_v1","status":200,"ms":74.52304099999992,"ok":true,"dataPresent":true,"asOf":true,"files":5}]}

@@ -1,0 +1,3 @@
+[{"hit":true,"rejected":[["rejected","audit_commit_uncertain",true],
+["rejected","audit_commit_uncertain",true],
+["rejected","audit_commit_uncertain",true]],"initial":3,"final":0,"rows":{"n":3,"distinctN":3},"counts":{"audit.log":1,"audit.confirmLog":3},"batches":[{"size":3,"msLeft":2000,"unique":3,"bytes":657}],"warnings":0,"recovery":true}]

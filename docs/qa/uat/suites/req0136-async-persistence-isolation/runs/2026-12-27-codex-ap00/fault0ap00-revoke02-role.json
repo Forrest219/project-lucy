@@ -1,0 +1,2 @@
+{"stack":{"project":"lucy-uat-req0316-iso136-fault0ap00","image":"sha256:9a4afe57df1e3c4c92681f60625711cbbb17388b1b5d5826d4f0d03ef605682f","volume":"lucy-uat-req0316-iso136-fault0ap00_lucy-sqlite-demo-data","cpu":"2000000000","memory":"4294967296"},"before":{"pid":270,"processRunId":"62698f90-3d15-40b4-8455-6a9fca7eb8d0"},"calls":[{"action":"listTestCredentials","status":200,"ms":9.657374999999988},
+{"action":"revokeSynthetic","status":200,"ms":25.130375000000015}],"issued":1,"after":{"pid":270,"processRunId":"62698f90-3d15-40b4-8455-6a9fca7eb8d0"}}
