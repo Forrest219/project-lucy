@@ -895,7 +895,7 @@ metrics:
   it("keeps catalog tool schema free of unimplemented scope/cursor params", async () => {
     const res = await rpc(DATA_TOKEN, "tools/list");
     const tools = (res.json.result?.tools ?? []) as Array<{ name: string; inputSchema?: { properties?: Record<string, unknown> } }>;
-    const catalog = tools.find((tool) => tool.name === "lucy_catalog");
+    const catalog = tools.find((tool) => tool.name === "data_catalog_list");
     expect(catalog).toBeDefined();
     expect(Object.keys(catalog?.inputSchema?.properties ?? {})).toEqual([]);
   });
