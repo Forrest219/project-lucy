@@ -111,7 +111,7 @@ afterEach(async () => {
     const { readPublishCoordinatorLock } = await import("../publish-coordinator.js");
     await vi.waitFor(async () => {
       expect(await readPublishCoordinatorLock(projectRoot)).toBeNull();
-    });
+    }, { timeout: 8000 });
   } finally {
     try {
       await app?.close();

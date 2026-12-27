@@ -393,6 +393,7 @@ import {
   assertQueryBindAckForSourceWrite,
   type SemanticAssetPublishRequest,
   type SemanticAssetReleaseListQuery,
+  type SemanticAssetReleaseRecord,
   type SemanticAssetReleaseTrigger,
   type SemanticAssetValidateRequest,
   persistSemanticBatchSnapshot
@@ -449,7 +450,7 @@ import {
 import {
   buildPublishHistoryCsvRows,
   formatPublishHistoryExportFilenameStamp,
-  projectPublicRelease
+  projectPublicRelease as projectReleaseStatus
 } from "../src/lib/publishHistoryLabels.js";
 import {
   buildSemanticRestorePackage,
@@ -3922,6 +3923,7 @@ export function buildServer(options: {
             exportId: staged.exportId,
             instanceId,
             actor,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
             candidateDigest: staged.candidateDigest,
             planDigest: staged.planDigest,
             refs: staged.refs,
@@ -3948,6 +3950,9 @@ export function buildServer(options: {
           recovery: { recoveryRequired: false, activationStatus: "unknown" },
           details: {
             batchId: staged.batchId,
+            validationId: staged.validationId,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
+            instanceId,
             exportId: staged.exportId,
             status: staged.status,
             overwriteSet: staged.overwriteSet,
@@ -4074,6 +4079,13 @@ export function buildServer(options: {
     }
   });
 
+  // Keep delegated authority and the consumer's replay key on the server.
+  function projectPublicRelease(record: SemanticAssetReleaseRecord) {
+    if (!record.consumption && record.trigger !== "mcp_publish") return projectReleaseStatus(record);
+    const { consumption: _receipt, idempotencyKey: _clientKey, ...publicRecord } = record;
+    return projectReleaseStatus(publicRecord);
+  }
+
   function parseReleaseListQuery(q: {
     since?: string;
     until?: string;
@@ -4087,6 +4099,7 @@ export function buildServer(options: {
     const trigger =
       q.trigger === "webui_publish" ||
       q.trigger === "webui_manual_reindex" ||
+      q.trigger === "mcp_publish" ||
       q.trigger === "webui_restore"
         ? (q.trigger as SemanticAssetReleaseTrigger)
         : undefined;

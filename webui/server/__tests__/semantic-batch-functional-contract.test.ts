@@ -224,6 +224,25 @@ describe("FC-29 authentication on the batch entries", () => {
   });
 });
 
+// A newly queued report can be invisible until the worker persists it.
+// Only the specific transient miss is retriable. Always require completion.
+async function awaitReport(app: ReturnType<typeof import("../index").buildServer>, id: string) {
+  const deadline = Date.now() + 30_000;
+  do {
+    const polled = await app.inject({ method: "GET", url: "/api/semantic-assets/operations/" + encodeURIComponent(id) });
+    const body = polled.json();
+    if (polled.statusCode !== 404 || body.error?.code !== "BATCH_TASK_NOT_FOUND") {
+      expect(polled.statusCode).toBe(200);
+      if (!["queued", "running"].includes(body.data.status)) {
+        expect(body.data.status).toBe("completed");
+        return body.data;
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  } while (Date.now() < deadline);
+  throw new Error("No completed batch report within 30 seconds");
+}
+
 describe("FC-32 shared legality", () => {
   it("fails the same illegal column on single-table validate, batch check, and import", async () => {
     mockKtx();
@@ -256,15 +275,8 @@ describe("FC-32 shared legality", () => {
       .send({ scopeId: scope.body.data.scopeId });
     expect(started.status).toBe(202);
 
-    let task: { status?: string; results?: Array<{ reasons?: Array<{ code?: string }> }> } = {};
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const polled = await request(app.server).get(
-        `/api/semantic-assets/operations/${started.body.data.operationId}`
-      );
-      task = polled.body.data;
-      if (task.status && task.status !== "queued" && task.status !== "running") break;
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
+    const task: { results?: Array<{ reasons?: Array<{ code?: string }> }> } =
+      await awaitReport(app, started.body.data.operationId);
     const codes = (task.results ?? []).flatMap((result) => result.reasons ?? []).map((reason) => reason.code);
     expect(codes).toContain("COLUMN_TYPE_CONTRACT");
 
@@ -349,15 +361,7 @@ describe("G30 — the batch check produces a report, not a publishable plan", ()
     expect(data).not.toHaveProperty("planDigest");
     expect(data).not.toHaveProperty("candidateDigest");
 
-    let task: Record<string, unknown> = {};
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const polled = await request(app.server).get(
-        `/api/semantic-assets/operations/${String(data.operationId)}`
-      );
-      task = polled.body.data as Record<string, unknown>;
-      if (task.status && task.status !== "queued" && task.status !== "running") break;
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
+    const task = await awaitReport(app, String(data.operationId));
     expect(task.status).toBe("completed");
     // 落库的任务记录同样只有报告。
     expect(task.reportJsonUrl).toBeTruthy();
