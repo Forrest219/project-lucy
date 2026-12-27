@@ -32,6 +32,7 @@ for (const [kind, paths] of Object.entries(dutyInventory)) {
 }
 
 const delegated: Record<string, string[]> = {
+  "semantic.publish": ["consume"],
   gov_role_apply: ["create", "update", "delete"],
   gov_row_policy_apply: ["create", "update", "delete", "bind", "unbind"],
   gov_agent_apply: ["create", "update", "delete", "bind", "unbind", "toggle", "constraints"],

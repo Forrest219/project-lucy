@@ -1971,7 +1971,7 @@ export type ConfigAuditEntry = {
   id: number;
   ts: string;
   actor: string;
-  actorType: "ui_admin" | "batch_job" | "system";
+  actorType: "ui_admin" | "batch_job" | "system" | "mcp_control_plane";
   source?: string;
   sessionId?: string;
   filePath: string;
@@ -2931,7 +2931,7 @@ export type SemanticAssetReindexRecord = {
   stderr?: string;
 };
 
-export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore";
+export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore" | "mcp_publish";
 
 export type SemanticAssetReleaseRecord = {
   id: string;

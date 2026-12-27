@@ -2,7 +2,7 @@
 // Run inside docker-compose.g31-lean.yml with a temporary synthetic project.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,7 +12,7 @@ import { stringify } from "yaml";
 
 assert.equal(process.env.LUCY_G31_LEAN, "1", "Use docker-compose.g31-lean.yml");
 const mode = process.argv[2] ?? "http";
-assert.ok(["http", "window", "failure", "thin", "impact", "volume"].includes(mode));
+assert.ok(["http", "window", "failure", "thin", "impact", "volume", "handoff", "drift", "withdraw"].includes(mode));
 const root = await mkdtemp(path.join(tmpdir(), "lucy-g31-"));
 const audit = path.join(root, ".ktx-ui/audit.sqlite");
 Object.assign(process.env, {
@@ -211,6 +211,197 @@ async function exercise() {
     await writeFile(manifest, original);
     assert.equal((await call(plans)).planDigest, planDigest);
   }
+  if (mode === "handoff" || mode === "withdraw") {
+    const { previewBatchConsumption, consumeSemanticBatch } = await import("../server/semantic-assets.js");
+    const { isControlPlaneTool } = await import("../server/ops/control-plane.js");
+    assert.ok(!isControlPlaneTool("gov_semantic_publish") && !isControlPlaneTool("lucy_ops_semantic_publish"));
+    const ownerPassword = randomUUID();
+    await call("admin/admins", { adminId: "issuer", displayName: "Issuer", role: "owner", password: ownerPassword });
+    const issuer = await call("auth/login", { adminId: "issuer", password: ownerPassword }, 200, "");
+    const identity = { userId: "consumer", tokenHash: "sha256:" + createHash("sha256").update(randomUUID()).digest("hex") };
+    const second = { userId: "other", tokenHash: "sha256:" + createHash("sha256").update(randomUUID()).digest("hex") };
+    // Synthetic role fixture. No production grant, tool registration or role-management claim.
+    const grant = { tools: ["gov_semantic_publish"], asset_kinds: ["semantic", "publish"], connections: [conn] };
+    async function access(grants: typeof grant[], generation = "agent-1") {
+      await writeFile(process.env.LUCY_ACCESS_CONFIG_PATH!, stringify({
+        roles: { publisher: { permission_model_version: 2, allow: { tools: [], ops: grants } } },
+        users: [identity, second].map(({ userId, tokenHash }) => ({
+          id: userId, name: userId, role: "publisher", enabled: true,
+          object_generation: userId === "consumer" ? generation : "other-1",
+          tokens: [{ label: "test", hash: tokenHash }]
+        }))
+      }), { mode: 0o600 });
+    }
+    const pathPrefix = "admin/admins/mcp-delegations/";
+    const ticket = {
+      expected_policy_generation: 0, delegate_agent_id: identity.userId, relationship: "unbound",
+      capabilities: [{ capability_id: "semantic.publish", action: "consume", view: "change" }],
+      scope: { object_keys: [validationId + ":" + planDigest], connection_ids: [conn] },
+      expires_at: new Date(Date.now() + 600_000).toISOString()
+    };
+    async function confirm(action: string, body: Record<string, unknown>) {
+      const { plan_id, confirm_digest } = await call(pathPrefix + action + "/preview", body, 200, issuer);
+      const result = await call(pathPrefix + action + "/commit",
+        { ...body, plan_id, confirm_digest, idempotency_key: randomUUID() }, 200, issuer);
+      assert.equal(result.phase, "active");
+      return result;
+    }
+    const revoke = (item: { generation: number; delegation_id: string }) =>
+      confirm("revoke", { expected_policy_generation: item.generation, delegation_id: item.delegation_id, expected_revision: 1 });
+    const deny = { code: "ops_batch_not_owned" };
+    await access([{ ...grant, asset_kinds: ["publish"] }, { ...grant, asset_kinds: ["semantic"] }]);
+    await call(pathPrefix + "create/preview", ticket, 409, issuer);
+    await access([grant]);
+    await call(pathPrefix + "create/preview", ticket, 403, other);
+    await call(pathPrefix + "create/preview", { ...ticket,
+      scope: { ...ticket.scope, object_keys: [randomUUID() + ":" + planDigest] } }, 409, issuer);
+    await call(pathPrefix + "create/preview", { ...ticket,
+      scope: { ...ticket.scope, connection_ids: ["foreign"] } }, 409, issuer);
+    await assert.rejects(previewBatchConsumption(root, identity, validationId), deny);
+    const first = await confirm("create", ticket);
+    const original = await previewBatchConsumption(root, identity, validationId);
+    assert.equal(original.creator, "builder");
+    assert.equal(original.consumer, "consumer");
+    assert.equal(original.issuer, "issuer");
+    assert.deepEqual(original.effectiveTargets, plan.effectiveTargets);
+    assert.equal(first.digest, original.dutyDigest);
+    const prior = { ...request, confirmationDigest: original.confirmationDigest };
+    await assert.rejects(consumeSemanticBatch(root, second, prior), deny);
+    await assert.rejects(consumeSemanticBatch(root, { ...second, userId: identity.userId }, prior), deny);
+    await access([grant], "replacement");
+    await assert.rejects(consumeSemanticBatch(root, identity, prior), deny);
+    await access([grant]);
+    const revoked = await revoke(first);
+    await assert.rejects(consumeSemanticBatch(root, identity, prior), deny);
+    const current = await confirm("create", { ...ticket, expected_policy_generation: revoked.generation });
+    await assert.rejects(consumeSemanticBatch(root, identity, prior), deny);
+    const latest = await previewBatchConsumption(root, identity, validationId);
+    const submit = { ...request, confirmationDigest: latest.confirmationDigest };
+    const extraDir = path.join(root, "semantic-layer", "not-granted");
+    await mkdir(extraDir);
+    await writeFile(path.join(extraDir, "unrelated.yaml"), "name: unrelated\n");
+    await assert.rejects(consumeSemanticBatch(root, identity, submit), deny);
+    await rm(extraDir, { recursive: true });
+    assert.equal(await readSemanticIdempotencyKey(root, { instanceId, actor: "mcp:consumer",
+      clientKey: request.idempotencyKey }), null);
+    assert.equal(terminal.all(validationId).length, 0);
+    for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
+    emit("handoff_guards", { registered: false, roleFixture: true, wrongIssuer: 403, wrongBatch: 409,
+      wrongConnection: 409, splitGrant: 409, noTicket: true, otherConsumer: true, forgedIdentity: true,
+      replacedConsumer: true, revoked: true, changedPolicy: true, newUnrelatedFile: true, claims: 0, writes: 0 });
+    if (mode === "withdraw") {
+      // Race a real, pre-confirmed owner revocation against KTX validation.
+      // The final check in the write queue must observe the newer authority.
+      const body = { expected_policy_generation: current.generation,
+        delegation_id: current.delegation_id, expected_revision: 1 };
+      const { plan_id, confirm_digest } = await call(pathPrefix + "revoke/preview", body, 200, issuer);
+      const result = consumeSemanticBatch(root, identity, submit).then(() => "accepted", e => e.code);
+      const deadline = Date.now() + 60000;
+      while (!(await readPublishCoordinatorLock(root))) {
+        assert.ok(Date.now() < deadline, "publisher failed to reach final validation");
+        await delay(5);
+      }
+      const lock = await readPublishCoordinatorLock(root);
+      assert.equal(lock?.validationId, validationId);
+      const withdrawn = await call(pathPrefix + "revoke/commit",
+        { ...body, plan_id, confirm_digest, idempotency_key: randomUUID() }, 200, issuer);
+      assert.equal(withdrawn.phase, "active");
+      const reason = await result;
+      assert.equal(reason, deny.code);
+      assert.equal(await readPublishCoordinatorLock(root), null);
+      assert.equal(await readSemanticIdempotencyKey(root, { instanceId, actor: "mcp:consumer",
+        clientKey: request.idempotencyKey }), null);
+      assert.equal(terminal.all(validationId).length, 0);
+      for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
+      emit("revoked_during_commit", { mode, lockPhase: lock?.phase, generation: current.generation,
+        withdrawnGeneration: withdrawn.generation, reason, intents: 0, writes: 0, terminalRows: 0, locked: false });
+      reader.close();
+      emit("complete", { mode });
+      return;
+    }
+    const accepted = await consumeSemanticBatch(root, identity, submit);
+    assert.equal(accepted.status, "reindexing");
+    const deadline = Date.now() + 120_000;
+    while (await readPublishCoordinatorLock(root)) {
+      assert.ok(Date.now() < deadline);
+      await delay(50);
+    }
+    const release = await consumeSemanticBatch(root, identity, submit);
+    assert.equal(release.id, accepted.id);
+    assert.equal(release.status, "published");
+    assert.equal(release.trigger, "mcp_publish");
+    assert.equal(release.actor, identity.userId);
+    assert.equal(release.activationStatus, "confirmed");
+    assert.equal(release.recoveryRequired, false);
+    assert.equal(release.consumption?.delegationId, current.delegation_id);
+    for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, true));
+    const rows = reader.prepare(`SELECT actor, actor_type, source, delegated_from, target_id, new_summary
+      FROM config_change_log WHERE change_type IN ('semantic_publish','semantic_publish_terminal')
+      AND request_id=?`).all(validationId) as Array<Record<string, string>>;
+    assert.equal(rows.length, 2);
+    for (const row of rows) {
+      assert.equal(row.actor, identity.userId);
+      assert.equal(row.actor_type, "mcp_control_plane");
+      assert.equal(row.source, "semantic_batch_consumer");
+      assert.equal(row.delegated_from, "issuer");
+      assert.equal(row.target_id, release.id);
+      assert.equal(JSON.parse(row.new_summary).delegationId, current.delegation_id);
+    }
+    const history = await call(base + "releases?trigger=mcp_publish");
+    const detail = await call(base + "releases/" + release.id + "/status");
+    for (const row of [history.records[0], detail.release]) {
+      assert.equal(row.id, release.id);
+      assert.equal(row.trigger, "mcp_publish");
+      assert.equal("consumption" in row || "idempotencyKey" in row, false);
+    }
+    emit("history", { delegatedReceiptExposed: false, clientKeyExposed: false });
+    // Read the consumed batch in a fresh process, without using any HTTP
+    // session, validation snapshot, parent module cache or command-line token.
+    await assert.rejects(previewBatchConsumption(root, identity, validationId), deny);
+    const replay = execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
+      import {readFileSync,writeSync} from "node:fs";
+      import {parse} from "yaml";
+      import {consumeSemanticBatch} from "./server/semantic-assets.ts";
+      const input = JSON.parse(readFileSync(0, "utf8"));
+      const user = parse(readFileSync(process.env.LUCY_ACCESS_CONFIG_PATH, "utf8")).users[0];
+      const result = await consumeSemanticBatch(process.env.KTX_PROJECT_ROOT,
+        { userId:user.id, tokenHash:user.tokens[0].hash }, input);
+      writeSync(1, "REPLAY " + JSON.stringify({ id:result.id, activation:result.activationStatus,
+        execution:result.semanticExecutionStatus, recovery:result.recoveryRequired, status:result.status }) + "\\n");
+      process.exit(0);
+    `], { encoding: "utf8", timeout: 60000, input: JSON.stringify(submit) });
+    const restarted = JSON.parse(replay.split("\n").find(line => line.startsWith("REPLAY "))!.slice(7));
+    assert.deepEqual(restarted, { id: release.id, activation: "confirmed",
+      execution: release.semanticExecutionStatus, recovery: false, status: "published" });
+    assert.equal(terminal.all(validationId).length, 1);
+    emit("restart_replay", { ...restarted, terminalRows: 1, consumedSnapshot: true });
+    const file = path.join(root, ".ktx-ui/semantic-asset-releases.json");
+    const before = await readFile(file, "utf8");
+    const mutations = ["actor", "trigger", "scopeId", "batchId", "planDigest", "idempotencyKey"];
+    for (const field of mutations) {
+      const sidecar = JSON.parse(before);
+      sidecar.records.find((r: {id:string}) => r.id === release.id)[field] = "foreign";
+      await writeFile(file, JSON.stringify(sidecar));
+      await assert.rejects(consumeSemanticBatch(root, identity, submit), deny);
+    }
+    await writeFile(file, before);
+    // A WebUI username that collides with the MCP key namespace cannot read this release.
+    await assert.rejects(publishSemanticAssets(root, request, {
+      actor: "mcp:" + identity.userId, instanceId
+    }), { statusCode: 409 });
+    emit("replay_guards", { mutations, rejected: mutations.length, webuiCollision: 409 });
+    await revoke(current);
+    await assert.rejects(consumeSemanticBatch(root, identity, submit), deny);
+    assert.equal(terminal.all(validationId).length, 1);
+    emit("handoff", { mode, releaseId: release.id, batchId, producer: stagedAudit.actor,
+      consumer: release.actor, issuer: rows[0].delegated_from, source: rows[0].source, actorType: rows[0].actor_type,
+      ticket: current.delegation_id, scopeCount: latest.effectiveTargets.length, accepted: accepted.status,
+      replay: release.status, activation: release.activationStatus, execution: release.semanticExecutionStatus,
+      sameRelease: true, revokedReplay: "denied", saved: 2, terminalRows: 1 });
+    reader.close();
+    emit("complete", { mode });
+    return;
+  }
   if (mode === "thin") {
     // First prove the edited pair is valid with its manifest on an independent copy.
     const { validateSource } = await import("../server/ktx.js");
@@ -257,10 +448,20 @@ async function exercise() {
   let preAudit: Observation | undefined;
   let preRelease: Observation | undefined;
   let observationError: unknown;
-  const viaApi = !["window", "failure"].includes(mode);
+  const viaApi = !["window", "failure", "drift"].includes(mode);
   const accepted = viaApi ? await call(base + "publish", request)
     : await publishSemanticAssets(root, request, {
       actor: stagedAudit.actor, instanceId,
+      ...(mode === "drift" ? { reindexImpl: async (projectRoot: string) => {
+        const { reindexProject } = await import("../server/ktx.js");
+        const result = await reindexProject(projectRoot);
+        assert.equal(result.exitCode, 0);
+        const target = path.join(directory, "orders.yaml");
+        assert.equal(await readFile(target, "utf8"), overlay("orders", true));
+        await writeFile(target, overlay("orders", true) + "\n# external change\n");
+        emit("target_drift", { indexCode: result.exitCode, lock: !!await readPublishCoordinatorLock(root) });
+        return result;
+      } } : {}),
       beforeTerminalAudit: async () => {
         try { preAudit = await inspect("before_audit", true); }
         catch (error) { observationError = error; throw error; }
@@ -281,7 +482,11 @@ async function exercise() {
   }
   const final = await inspect("after_unlock", false);
   if (observationError) throw observationError;
-  if (!viaApi) {
+  if (mode === "drift") {
+    assert.equal(preAudit, undefined);
+    assert.equal(preRelease?.lock?.phase, "verify_digest");
+    assert.equal(preRelease?.blocked, true);
+  } else if (!viaApi) {
     assert.ok(preAudit && preRelease);
     for (const seen of [preAudit, preRelease]) {
       assert.equal(seen.lock?.validationId, validationId);
@@ -295,7 +500,7 @@ async function exercise() {
     assert.equal(preRelease.lock?.operationId, preAudit.lock?.operationId);
   }
   for (const { release, rows, journal } of preRelease ? [preRelease, final] : [final]) {
-    if (mode === "failure") {
+    if (mode === "failure" || mode === "drift") {
       assert.equal(release.status, "promote_failed");
       assert.equal(release.recoveryRequired, true);
       assert.equal(release.activationStatus, "unconfirmed");
@@ -331,7 +536,7 @@ async function exercise() {
     assert.equal(await readPublishCoordinatorLock(root), null);
     emit("manual_after_unlock", { releaseId: manual.id, ok: manual.reindex.ok });
   }
-  if (mode === "failure") await call(base + "publish", request, 409);
+  if (mode === "failure" || mode === "drift") await call(base + "publish", request, 409);
   reader.close();
   emit("complete", { mode });
 }

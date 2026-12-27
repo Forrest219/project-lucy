@@ -95,6 +95,18 @@ async function checkAssistant(context: Context, input: z.infer<typeof create>) {
   if (input.subject_account_uid && !findAdminByUid(context.config, input.subject_account_uid)?.enabled)
     throw new DutyError("DUTY_ACCOUNT_UNKNOWN", "请重新核验受托账户");
   for (const c of input.capabilities) {
+    if (c.capability_id === "semantic.publish") {
+      // This is an explicit transfer of a staged plan, never a user/role id.
+      // Do not interpret a split authority as the local batch publisher.
+      if (input.capabilities.length !== 1 || context.wal)
+        throw new DutyError("DUTY_TARGET_INVALID", "语义批次需要独立核对建批与消费授权");
+      const { checkHandoffScope } = await import("../semantic-batch-handoff.js");
+      await checkHandoffScope(await resolveProjectRoot(), context.config,
+        grants.flatMap(g => g.ok ? [g.value] : []), scope, input.subject_account_uid).catch(() => {
+          throw new DutyError("DUTY_TARGET_INVALID", "请核对已暂存的语义批次、完整影响范围和受托助手的发布权限");
+        });
+      continue;
+    }
     if (!grants.some(result => {
       if (!result.ok || !result.value.asset_kinds.includes("governance")) return false;
       const { tools, actions } = result.value as typeof result.value & { actions?: string[] };
