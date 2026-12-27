@@ -345,6 +345,30 @@ describe("T07-1 — non-streaming JSON: admitted → prepared → send", () => {
     expect(readAuditWriteHealth().ledger.state).toBe("unavailable");
   });
 
+  it("withholds a response when the bearer expires during upstream execution without a policy edit", async () => {
+    const expires = Date.now() + 60_000;
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"),
+      ACCESS_YAML.replace("        label: barrier-token",
+        `        label: barrier-token\n        expires_at: "${new Date(expires).toISOString()}"`));
+    let clock: { mockRestore(): void } | undefined;
+    await startUpstream((body, res) => {
+      // Advance wall time only. Keep actual socket/worker timers and the durable commit.
+      clock = vi.spyOn(Date, "now").mockReturnValue(expires);
+      answerJson(body, res);
+    });
+    try {
+      const port = await startProxy();
+      const probe = await post(port, readSource("t07-expired"));
+      expect(clock).toBeDefined();
+      expect(probe.status).toBe(403);
+      expect(probe.body).not.toContain(CANARY);
+    } finally {
+      clock?.mockRestore();
+    }
+    await until(() => phasesOf().includes("response_failed"));
+    expect(phasesOf()).not.toContain("response_delivered");
+  });
+
   it.each([true, false])("checks the committed subject before releasing a prepared response (remove tool=%s)", async (remove) => {
     let release!: () => void;
     const held = new Promise<void>(resolve => { release = resolve; });

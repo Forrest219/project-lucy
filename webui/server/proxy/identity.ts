@@ -108,6 +108,8 @@ export interface Identity {
   userId: string;
   tokenLabel: string;
   tokenHashPrefix: string;
+  /** Admission-time expiry for synchronous dispatch and release checks. */
+  tokenExpiresAt?: string | number;
   client?: string;
   clientVersion?: string;
   deviceName?: string;
@@ -375,6 +377,9 @@ function identifyMatchedToken(
       userId,
       tokenLabel: token.label,
       tokenHashPrefix,
+      ...(token.expires_at != null ? {
+        tokenExpiresAt: token.expires_at instanceof Date ? token.expires_at.getTime() : token.expires_at
+      } : {}),
       client: sessionClient?.clientName,
       clientVersion: sessionClient?.clientVersion,
       deviceName: token.device_name ?? undefined,

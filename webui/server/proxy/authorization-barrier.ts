@@ -1,3 +1,4 @@
+import { isTokenExpired } from "./token-expiry.js";
 import { noteResponseDenial } from "../security/response-commit.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
@@ -57,7 +58,7 @@ export type NarrowingScope =
   | { kind: "subjects"; agentIds: string[]; tokenHashes: string[] };
 
 /** What the barrier needs to know about the caller of a request. */
-export type BarrierSubject = { userId: string; tokenHashPrefix: string };
+export type BarrierSubject = Pick<Identity, "userId" | "tokenHashPrefix" | "tokenExpiresAt">;
 
 export interface BarrierHandle {
   readonly agentId: string;
@@ -211,7 +212,8 @@ class GuardedRequest implements BarrierHandle {
     private readonly stamp: number,
     private readonly res: ServerResponse,
     private readonly retiredGuards: NarrowingGuard[],
-    private readonly checksCatalogScope: boolean
+    private readonly checksCatalogScope: boolean,
+    private readonly tokenExpiresAt?: Identity["tokenExpiresAt"]
   ) {
     const target = res as unknown as SendMethods;
     this.send = {
@@ -252,11 +254,11 @@ class GuardedRequest implements BarrierHandle {
   }
 
   isCurrent(): boolean {
-    return !this.cancelled && !narrowedAfter(this.agentId, this.tokenHash, this.stamp);
+    return !this.cancelled && !isTokenExpired(this.tokenExpiresAt) && !narrowedAfter(this.agentId, this.tokenHash, this.stamp);
   }
 
   sendAdmission(): "allow" | "revoke" | "unverified" {
-    if (this.cancelled || narrowedAfter(this.agentId, this.tokenHash, this.stamp)) return "revoke";
+    if (!this.isCurrent()) return "revoke";
     let unverified = false;
     for (const guard of activeNarrowingGuards()) {
       const against = this.admissionFor(guard);
@@ -373,7 +375,7 @@ export function beginGuardedRequest(subject: BarrierSubject, res: ServerResponse
   options: { checksCatalogScope?: boolean } = {}): BarrierHandle {
   const request = new GuardedRequest(subject.userId, subject.tokenHashPrefix,
     typeof stamp === "number" ? stamp : stamp.sequence, res,
-    typeof stamp === "number" ? [] : stamp.retiredGuards, options.checksCatalogScope !== false);
+    typeof stamp === "number" ? [] : stamp.retiredGuards, options.checksCatalogScope !== false, subject.tokenExpiresAt);
   inflight.add(request);
   if (typeof stamp !== "number") stamp.release();
   const release = () => request.release();
