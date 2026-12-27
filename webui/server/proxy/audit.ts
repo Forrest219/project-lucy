@@ -3664,8 +3664,8 @@ export async function attributeInquiryCall(input: {
   /** REQ-0218 D15 / v1.4 — 已解析身份 workloadClass，用于创建时 base 快照。 */
   workloadClass?: "interactive" | "integration";
   now?: number;
-}): Promise<InquiryCaptureAttribution> {
-  if (!inAuditWriter) return runWrite("audit", "audit.attributeInquiryCall", [input]);
+}, deadlineMs?: number): Promise<InquiryCaptureAttribution> {
+  if (!inAuditWriter) return runWrite("audit", "audit.attributeInquiryCall", [input], { deadlineMs });
   const now = input.now ?? Date.now();
   const sessionId = typeof input.sessionId === "string" && input.sessionId.trim()
     ? input.sessionId.trim()

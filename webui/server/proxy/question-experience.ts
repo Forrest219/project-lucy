@@ -560,8 +560,8 @@ export class QuestionBudget {
   }
 
   /** D-24：把 fn 排进 scopeKey 的串行队列（前一环失败不影响后一环）。 */
-  private async withScopeSerialization<T>(scopeKey: string, fn: () => Promise<T>): Promise<T> {
-    const deadline = performance.now() + 2000;
+  private async withScopeSerialization<T>(scopeKey: string, fn: () => Promise<T>, waitMs = 2000): Promise<T> {
+    const deadline = performance.now() + Math.min(2000, waitMs);
     const previous = this.scopeQueues.get(scopeKey) ?? Promise.resolve();
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => {
@@ -676,6 +676,8 @@ export class QuestionBudget {
       /** REQ-0122 D1：工具分层；缺省按 query（旁路入口／旧调用方）。 */
       toolName?: string;
       canDispatch?: () => boolean;
+      /** Remaining time after this admission's prior persistence waits. */
+      persistenceWaitMs?: number;
     }
   ): Promise<BudgetDecision> {
     const scopeKey = this.resolveScopeKey(turnId, fallbackScope, options);
@@ -683,7 +685,10 @@ export class QuestionBudget {
     if (tier === "none") {
       return { action: "allow" };
     }
+    const waitMs = options?.persistenceWaitMs ?? 2000;
+    if (!Number.isFinite(waitMs) || waitMs <= 0) return this.unavailableStop();
     return this.withScopeSerialization(scopeKey, async () => {
+      if (this.remaining(scopeKey) <= 0) return this.unavailableStop();
       const state = await this.loadState(scopeKey, now);
       if (state.processUnavailable) return this.unavailableStop(state);
       // 查询并发只约束 query-tier；轻工具不占 query inflight。
@@ -741,7 +746,7 @@ export class QuestionBudget {
         reopened: decision.reopened,
         ...(decision.exhaustionSnapshot ? { budgetSnapshot: decision.exhaustionSnapshot } : {})
       };
-    });
+    }, waitMs);
   }
 
   /** 装载作用域，供归属冻结之前恢复 turnId。 */
@@ -1409,12 +1414,12 @@ export class QuestionBudget {
     };
   }
 
-  private unavailableStop(state: BudgetState): BudgetStop {
+  private unavailableStop(state?: BudgetState): BudgetStop {
     return {
       action: "stop",
       reason: "question_budget_unavailable",
       partial: true,
-      continueToken: state.presentedToken ?? state.turnId ?? "",
+      continueToken: state?.presentedToken ?? state?.turnId ?? "",
       continuable: false,
       canContinueByCapability: false
     };

@@ -298,6 +298,7 @@ import {
   isEmptyResult,
   isFilterPushdownText,
   isQuestionDataTool,
+  classifyBudgetTier,
   isSlowCall,
   lookupPublishedVersion,
   publishedSourceName,
@@ -9240,13 +9241,20 @@ async function handlePostTraced(
     });
   };
 
+  // Budget preload, inquiry attribution and debit share one persistence
+  // allowance. Do not charge unrelated permission checks or upstream time.
+  let persistenceWaitMs: number | undefined;
   // Spec 138: Session-bound matching is authoritative. Identity-only matching
   // remains a low-confidence compatibility fallback only when one candidate exists.
   if (rpcMethod === "tools/call" && toolName && questionBudgetScopeMode() === "stable" && questionBudgetEnabled()) {
+    const readStart = performance.now();
     const preloaded = await questionBudget.preload(
       budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? ""),
       requestMeta.lucySessionId
     );
+    if (classifyBudgetTier(toolName) !== "none") {
+      persistenceWaitMs = preloaded?.processUnavailable ? 0 : Math.max(0, 2000 - (performance.now() - readStart));
+    }
     if (preloaded?.turnId) {
       // Spec 162 §6.4 / SC-03：归属在**冻结前**从稳定作用域恢复。
       // 注册表条目的 TTL 锚点是**恢复时刻**，不是问询原始起点 ——
@@ -9284,6 +9292,7 @@ async function handlePostTraced(
     // 留痕会话值只取 `mcp-session-id`，会话键含身份键；本次原话优先于请求头。
     executionTurnId = requestMeta.lucyTurnId;
     let inquiryAttribution: InquiryCaptureAttribution = { kind: "none" };
+    const attributionStart = performance.now();
     try {
       inquiryAttribution = await attributeInquiryCall({
         userId: identity.userId,
@@ -9296,10 +9305,14 @@ async function handlePostTraced(
         rpcRequestId: requestId,
         tool: toolName,
         workloadClass: resolveWorkloadClass(identity.workloadClass)
-      });
+      }, persistenceWaitMs);
     } catch (err) {
       // REQ-0218 D1：参数路径的登记失败按投影健康处理，不阻断本次调用。
       console.error("[lucy-proxy] failed to attribute inquiry capture", err);
+    } finally {
+      if (persistenceWaitMs !== undefined) {
+        persistenceWaitMs = Math.max(0, persistenceWaitMs - (performance.now() - attributionStart));
+      }
     }
     const assignInquiryLink = (
       turnId: string | undefined,
@@ -10111,6 +10124,7 @@ async function writeCertifiedRouteResponse(
         sessionId: requestMeta.lucySessionId,
         canContinue,
         canBegin,
+        persistenceWaitMs,
         canDispatch: () => !res.destroyed && !res.writableEnded,
         toolName
       }
@@ -11460,6 +11474,7 @@ async function buildDenialRepairPayload(
         sessionId: requestMeta.lucySessionId,
         canContinue,
         canBegin,
+        persistenceWaitMs,
         canDispatch: () => !res.destroyed && !res.writableEnded,
         toolName
       };

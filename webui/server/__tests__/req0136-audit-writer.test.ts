@@ -163,6 +163,36 @@ describe("REQ-0136 budget recovery", () => {
   const opts = { identityKey: "actor", sessionId: "sess", toolName: "lucy_query" };
   const scopeKey = budgetScopeKey("actor", "sess");
 
+  it.each(["lucy_query", "lucy_read_source"])("does not renew an exhausted persistence wait before %s", async toolName => {
+    const budget = new QuestionBudget();
+    const load = vi.fn(loadBudgetState);
+    const save = vi.fn(saveBudgetState);
+    budget.setPersistence({ ...adapter, load, save });
+    const decision = await budget.consumePersisted(undefined, 1, undefined, undefined, {
+      ...opts, toolName, persistenceWaitMs: 0
+    });
+    expect(decision).toMatchObject({ action: "stop", reason: "question_budget_unavailable" });
+    expect(load).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    const next = await budget.consumePersisted(undefined, 2, undefined, undefined, { ...opts, toolName });
+    expect(next.action).toBe("allow");
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes only the remaining admission wait into load and save", async () => {
+    const budget = new QuestionBudget();
+    const load = vi.fn(loadBudgetState);
+    const save = vi.fn(saveBudgetState);
+    budget.setPersistence({ ...adapter, load, save });
+    await loadBudgetState("warm");
+    const decision = await budget.consumePersisted(undefined, 1, undefined, undefined, {
+      ...opts, persistenceWaitMs: 800
+    });
+    expect(decision.action).toBe("allow");
+    expect(load.mock.calls[0][1]).toBeLessThanOrEqual(800);
+    expect(save.mock.calls[0][4]).toBeLessThanOrEqual(load.mock.calls[0][1]!);
+  });
+
   it("re-decides on a real CAS conflict and does not overspend the final query", async () => {
     const budget = new QuestionBudget();
     let race = true;
