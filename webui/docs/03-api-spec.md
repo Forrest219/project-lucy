@@ -1703,7 +1703,7 @@ type WikiUploadAccessSelection =
 
 ## 受托助手和凭据（REQ-0178）
 
-仅在本地文件权限模式提供单目标 MCP 工具 `gov_agent_apply`（兼容别名 `ops_agent_apply`）。所有者通过现有角色管理 API 授予一条完整的 `allow.ops`，其字段为 `tools: ["gov_agent_apply"]`、`asset_kinds: ["governance"]`、`actions: ["toggle"]`。首次获写遵守原凭据吊销与重签规则。再通过上述所有者委托入口授予 `(gov_agent_apply, toggle, change)`，`scope.object_keys` 与 `scope.agent_ids` 同时包含目标，`scope.role_ids` 覆盖其全部角色。受托人绑定站点账户时还须满足该账户的同一条有效职责范围。
+本地文件权限模式和已启用进程内单写者的分离 Access WAL 模式支持单目标 MCP 工具 `gov_agent_apply`（兼容别名 `ops_agent_apply`）。所有者通过现有角色管理 API 授予一条完整的 `allow.ops`，其字段为 `tools: ["gov_agent_apply"]`、`asset_kinds: ["governance"]`、`actions: ["toggle"]`。首次获写遵守原凭据吊销与重签规则。再通过上述所有者委托入口授予 `(gov_agent_apply, toggle, change)`，`scope.object_keys` 与 `scope.agent_ids` 同时包含目标，`scope.role_ids` 覆盖其全部角色。受托人绑定站点账户时还须满足该账户的同一条有效职责范围。
 
 预演传 `{"action":"toggle","target_id":"shop_reader","enabled":false}`。核对目标、角色和影响提示后原参补充 `dry_run:false`、`plan_id`、`confirm_digest` 和 `idempotency_key`。凭据、角色及个人行限制保持不变。停用后如需永久撤销凭据，所有者仍须另行吊销。仅 `operation_state:"succeeded"` 且 `runtimeAck:true` 证明本次变更完成，响应丢失沿用原键原参核对。重放返回历史回执，不能代替当前状态核对。未确认时先核对原操作，禁止换键重复写入。变更范围、委托或授权后重新预演。高危对象、需要审批的动作和不支持的存储模式交有权人员按既有 WebUI 路径办理。
 
@@ -1711,7 +1711,7 @@ type WikiUploadAccessSelection =
 
 ### 受托凭据操作
 
-`gov_token_apply`（兼容 `lucy_ops_token_issue`）使用相同预演、确认、角色和目标核对。独立授予 `tools: ["gov_token_apply"]`、`asset_kinds: ["governance"]`、`actions` 及对应委托的 `change` 视图。仅支持具有生命周期标识的普通助手。在分离进程或 WAL 权威模式下不可回退文件写入，请由有权人员使用既有管理入口。
+`gov_token_apply`（兼容 `lucy_ops_token_issue`）使用相同预演、确认、角色和目标核对。独立授予 `tools: ["gov_token_apply"]`、`asset_kinds: ["governance"]`、`actions` 及对应委托的 `change` 视图。仅支持具有生命周期标识的普通助手。在分离 Access WAL 模式下，委托操作复用控制进程的唯一权限写入器和 WAL 幂等记录。未确认运行生效前不会交付。未提交的预演在重启后失效，已提交的请求仍须以原键原参核对，重放不会再发送。只读分离模式及独立角色提交工作进程模式不支持该写入，不回退文件写入，请由有权人员使用支持此操作的管理入口。
 
 | 动作 | 除 action、target_id 外的参数 | 结果 |
 |---|---|---|

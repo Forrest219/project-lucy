@@ -783,6 +783,8 @@ export function createOpsAuthorityGroupRecheck(
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
+  /** Internal, control process only. Never constructed from RPC arguments. */
+  credentialWal?: import("../runtime/wal-credential-port.js").CredentialWalPort;
   /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
   tokenHash?: string;
   toolName: string;

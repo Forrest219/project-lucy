@@ -1132,6 +1132,8 @@ const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_ADDITIONAL_READS = [
+  // Owner delegation setup reads the same WAL Agent snapshot as C3.
+  /^\/api\/admin\/admins(?:\/(?:duty-policy|mcp-delegations))?$/,
   /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
   /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
   /^\/api\/admin\/tokens$/,
@@ -1149,6 +1151,8 @@ const SPLIT_WAL_ADDITIONAL_READS = [
 ];
 const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
   POST: [
+    /^\/api\/admin\/admins\/duty-policy\/(?:resume|abort)$/,
+    /^\/api\/admin\/admins\/mcp-delegations\/(?:create|revoke)\/(?:preview|commit)$/,
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,

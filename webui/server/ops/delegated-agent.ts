@@ -35,9 +35,9 @@ const requestSchema = z.discriminatedUnion("action", [
   z.object({ ...confirmation, action: z.literal("bind"), role_ids: z.array(targetId).min(1).max(100) }).strict(),
   z.object({ ...confirmation, action: z.literal("constraints"), constraint }).strict()
 ]);
-type Change = z.infer<typeof requestSchema>;
+export type Change = z.infer<typeof requestSchema>;
 type CredentialTarget = { target_id: string; action: "issue" | "renew" | "revoke" };
-function change(target: Change) {
+export function change(target: Change) {
   if (target.action === "toggle") return { enabled: target.enabled };
   if (target.action === "bind") return { role_ids: [...target.role_ids].sort() };
   return { constraint: target.constraint };
@@ -49,9 +49,16 @@ const unavailable = () => opsDeny("ops_authority_unavailable", { retryable: true
 export async function authorizeAgent(input: OpsToolInvocation, target: Change | CredentialTarget) {
   const name = ["issue", "renew", "revoke"].includes(target.action) ? "gov_token_apply" : agentApplyName;
   const { projectRoot, userId, tokenHash } = input;
-  if (input.toolName !== name || !tokenHash || userId === target.target_id || input.authority || input.dataPlane) return null;
-  if (await resolveAccessConfigPath() !== path.resolve(projectRoot, ACCESS_YAML_REL)) return null;
-  const access = await readAccessYaml(projectRoot);
+  if (input.toolName !== name || !tokenHash || userId === target.target_id || !!input.credentialWal !== !!input.authority || input.dataPlane) return null;
+  if (!input.credentialWal && await resolveAccessConfigPath() !== path.resolve(projectRoot, ACCESS_YAML_REL)) return null;
+  const wal = await input.credentialWal?.snapshot();
+  const access = wal ?? await readAccessYaml(projectRoot);
+  const revoked = wal?.revokedTokens.map(r => r.tokenHash) ?? [];
+  if (input.credentialWal) {
+    const confirmed = await input.authority?.governanceSnapshot?.(userId);
+    if (!wal || !confirmed || computeAccessConfigDigest(confirmed) !== computeAccessConfigDigest(wal.config as AccessConfig))
+      return null;
+  }
   const config = access.config as AccessConfig;
   const [subject] = config.users.filter(user => user.id === userId);
   const targets = access.config.users.filter(user => user.id === target.target_id);
@@ -66,9 +73,13 @@ export async function authorizeAgent(input: OpsToolInvocation, target: Change | 
   const wide = widePackageOptionsFromConnections(await readConnections(projectRoot));
   if (!wide.businessConnectionIds.length) return null;
   const admins = await loadAdminsConfig({ projectRoot, fresh: true });
-  if (await isTokenRevoked(tokenHash)) return null;
-  const principal = createConfirmedTokenHashResolver(config, [])(tokenHash);
+  if (!wal && await isTokenRevoked(tokenHash)) return null;
+  const principal = createConfirmedTokenHashResolver(config, revoked)(tokenHash);
   if (!principal.ok || principal.identity.userId !== userId) return null;
+  const credential = subject.tokens.find(token => token.hash === tokenHash);
+  if (wal && !credential) return null;
+  const credentialExpiry = credential?.expires_at ? new Date(credential.expires_at).getTime() : Number.MAX_SAFE_INTEGER;
+  if (!Number.isFinite(credentialExpiry) || credentialExpiry <= Date.now()) return null;
   const policy = delegationSnapshot(admins);
   const tickets = policy.authorize(subject, {
     capability_id: name, action: target.action, view: "change", object_key: agent.id
@@ -91,7 +102,7 @@ export async function authorizeAgent(input: OpsToolInvocation, target: Change | 
       target_generation: agent.object_generation, delegation: ticket.delegation_id, revision: ticket.revision });
     const proof = planDigestOf({ binding, policy: policy.stamp, version: access.version, wide,
       action: target.action });
-    return { access, grants, agent, roles, proof, binding, ticket, stamp: policy.stamp, delegatedFrom: ticket.subject_account_uid ?? null };
+    return { access, wal, revoked, credentialExpiry, grants, agent, roles, proof, binding, ticket, stamp: policy.stamp, delegatedFrom: ticket.subject_account_uid ?? null };
   }
   return null;
 }
@@ -185,6 +196,8 @@ export async function invokeAgentChange(input: OpsToolInvocation, key: string | 
   if (!parsed.success) return opsDeny("invalid_arguments");
   const target = parsed.data;
   if (!target.dry_run && (!key || !target.plan_id || !target.confirm_digest)) return opsDeny("ops_confirmation_required");
+  if (input.credentialWal && input.authority && !input.dataPlane)
+    return (await import("./delegated-wal.js")).invokeDelegatedWal(input, target, key);
   // Split deployments must use an access WAL writer. No disk fallback.
   if (input.authority || input.dataPlane) return opsDeny("ACCESS_CONTROL_WRITER_UNAVAILABLE", undefined, "请由授权人员在管理页面办理。");
   const run = async () => {
