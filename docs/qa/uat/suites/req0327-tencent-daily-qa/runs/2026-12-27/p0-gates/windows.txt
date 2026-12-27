@@ -1,0 +1,3 @@
+2026-12-27T05:34:06+00:00
+Counts (window, status, latency band, overlaps another >=8s turns request)
+{('first', 503, '3100', False): 36, ('later', 503, '3100', False): 26, ('first', 503, '8000+', False): 14, ('later', 503, '8000+', False): 13, ('first', 503, '3100', True): 8, ('later', 503, 'other', False): 1}) pending 0

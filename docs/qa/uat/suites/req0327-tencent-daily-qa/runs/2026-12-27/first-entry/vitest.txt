@@ -1,0 +1,24 @@
+vitest  25da95acca903e132a166a9e823727b0a0fb3538f92ed49e54d21be3ac5e7aac
+× SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 5106ms
+Error: Test timed out in 5000ms.
+Tests 1 failed | 35 passed (36)
+Start at 13:52:52
+Duration 175.85s (transform 38.76s, setup 1.38s, import 1.44s, tests 171.92s, environment 0ms)
+
+vitest-retest  113f1e357927a455cf4be902fca8ccb654aa8b9c62d97fe94b4bcbba0eaf15c6
+× SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 5212ms
+× SC-05: over capacity maps WorkloadCapacityBusyError to 503 AUDIT_QUERY_BUSY with Retry-After 5327ms
+× SC-05: worker timeout returns 503 AUDIT_TRACE_READ_TIMEOUT and the permit recovers 5188ms
+Error: Test timed out in 5000ms.
+Error: Test timed out in 5000ms.
+Error: Test timed out in 5000ms.
+Tests 3 failed | 6 passed (9)
+Start at 13:56:05
+Duration 52.79s (transform 19.45s, setup 455ms, import 261ms, tests 51.66s, environment 0ms)
+
+vitest-standard  3bce921d3997709b8c98c0cfd3401e019fbdc5a9b8e1c20f3d8ec24f62f851f0
+× server/__tests__/req0301-audit-trace-read-worker.test.ts > REQ-0301 audit trace read worker > SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 5344ms
+Error: Test timed out in 5000ms.
+Tests 1 failed | 8 passed (9)
+Start at 13:57:32
+Duration 38.14s (transform 20.95s, setup 348ms, import 121ms, tests 37.45s, environment 0ms)

@@ -1,0 +1,189 @@
+// REQ-0327. The only sockets visible to Lucy are the unprivileged writer
+// relays. A positive ingress check is advisory; each mutation needs a ticket.
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash, randomBytes } from "node:crypto";
+import { lstat, realpath } from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { createConnection, isIPv4 } from "node:net";
+import path from "node:path";
+import { types } from "node:util";
+import type Database from "better-sqlite3";
+import type { FastifyInstance } from "fastify";
+
+type Route = "gateway" | "direct-http" | "direct-mcp" | "background";
+type Writer = { root: string; route: Route };
+const context = new AsyncLocalStorage<Writer>();
+const unavailable = { code: "DAILY_WRITE_UNAVAILABLE", message: "写入暂不可用，请先核对操作结果。" };
+
+class WriteUnavailable extends Error {
+  readonly statusCode = 503;
+  readonly code = unavailable.code;
+  constructor() { super(unavailable.message); }
+}
+
+export function dailyWriterEnabled() {
+  return process.env.LUCY_DAILY_WRITER_DIR !== undefined || process.env.LUCY_DAILY_GATEWAY_PEER !== undefined;
+}
+
+function writer(route: Route, request?: IncomingMessage): Writer {
+  const root = process.env.LUCY_DAILY_WRITER_DIR;
+  const gateway = process.env.LUCY_DAILY_GATEWAY_PEER;
+  if (!root || !path.isAbsolute(root) || !gateway || !isIPv4(gateway) ||
+      gateway === "0.0.0.0" || gateway === "127.0.0.1") throw new WriteUnavailable();
+  // Only a dedicated, directly observed peer. Never trust Host, Forwarded
+  // or application-supplied headers. A shared NAT cannot use this profile.
+  if (request) {
+    const peer = request.socket.remoteAddress?.replace(/^::ffff:/, "");
+    if (!peer) throw new WriteUnavailable();
+    if (peer === gateway) route = "gateway";
+  }
+  return { root, route };
+}
+
+async function exchange({ root, route }: Writer, payload: object): Promise<string> {
+  try {
+    const socketPath = path.join(root, route + ".sock");
+    const uid = process.geteuid?.();
+    if (uid === undefined || await realpath(root) !== root) throw new WriteUnavailable();
+    const dir = await lstat(root);
+    const sock = await lstat(socketPath);
+    if (!dir.isDirectory() || (dir.uid !== 0 && dir.uid !== uid) || (dir.mode & 0o022) ||
+        !sock.isSocket() || sock.uid !== uid || (sock.mode & 0o777) !== 0o600 ||
+        sock.nlink !== 1 || Buffer.byteLength(socketPath) > 103) throw new WriteUnavailable();
+    // The server closes after one canonical ASCII JSON frame. Never retry,
+    // log the response, or return the ticket to an HTTP caller.
+    return await new Promise<string>((resolve, reject) => {
+      const socket = createConnection(socketPath);
+      let frame = "";
+      const fail = () => { socket.destroy(); reject(new WriteUnavailable()); };
+      const timer = setTimeout(fail, 2000);
+      socket.once("connect", () => socket.write(JSON.stringify(payload) + "\n"));
+      socket.on("data", (chunk: Buffer) => {
+        frame += chunk.toString("utf8");
+        if (frame.length > 1024) fail();
+      });
+      socket.once("error", fail);
+      socket.once("end", () => resolve(frame));
+      socket.once("close", () => { clearTimeout(timer); reject(new WriteUnavailable()); });
+    });
+  } catch {
+    throw new WriteUnavailable();
+  }
+}
+
+async function entry(request: IncomingMessage, direct: "direct-http" | "direct-mcp") {
+  const source = writer(direct, request);
+  if (await exchange(source, { op: "check" }) !== '{"open":true}\n') throw new WriteUnavailable();
+  return source;
+}
+
+export function registerDailyWriter(app: FastifyInstance): void {
+  if (!dailyWriterEnabled()) return;
+  app.addHook("onRequest", (req, reply, done) => {
+    if (req.method === "GET" && ["/api/health", "/api/livez", "/api/readyz"].includes(req.url)) {
+      done();
+      return;
+    }
+    void entry(req.raw, "direct-http").then(
+      source => context.run(source, done),
+      () => { void reply.code(503).send({ ok: false, error: unavailable }); }
+    );
+  });
+}
+
+export function guardDailyMcp(dispatch: (req: IncomingMessage, res: ServerResponse) => Promise<void>) {
+  if (!dailyWriterEnabled()) return dispatch;
+  return async (req: IncomingMessage, res: ServerResponse) => {
+    if (req.method === "GET" && (req.url === "/livez" || req.url === "/readyz")) return dispatch(req, res);
+    let source: Writer;
+    try {
+      source = await entry(req, "direct-mcp");
+    } catch {
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: unavailable }));
+      return;
+    }
+    if (!req.destroyed && !res.destroyed) return context.run(source, dispatch, req, res);
+  };
+}
+
+/**
+ * The body may only use synchronous writes on this connection. No awaits,
+ * external effects or nested transaction boundaries. Startup/migration work
+ * and other stores require separate coverage before a switch is possible.
+ */
+export async function dailySqlite<T>(
+  db: Database.Database,
+  operation: "page-view" | "navigation" | "access-log" | "access-sources" | "mcp-ingress" | "auth-failure" | "purge" | "projection" | "projection-cursor",
+  body: () => T & (T extends PromiseLike<unknown> ? never : unknown)
+): Promise<T> {
+  // The scheduler may have inherited an HTTP async context from its first trigger.
+  const source = operation === "projection" || operation === "projection-cursor" ? undefined : context.getStore();
+  if (!source && !dailyWriterEnabled()) return body();
+  if (types.isAsyncFunction(body)) throw new WriteUnavailable();
+  const target = source ?? writer("background");
+  const match = /^\{"ticket":"([a-f0-9]{64})"\}\n$/.exec(await exchange(target, { op: "begin" }));
+  if (!match) throw new WriteUnavailable();
+  const ticket = match[1];
+  const finish = async (state: "aborted" | "committed") => {
+    if (await exchange(target, { op: "finish", state, ticket }) !== '{"settled":true}\n') {
+      throw new WriteUnavailable();
+    }
+  };
+  const marker = "daily_" + randomBytes(16).toString("hex");
+  try {
+    if (db.inTransaction || db.memory || db.readonly) throw new WriteUnavailable();
+    if (Number(db.pragma("synchronous", { simple: true })) < 2) db.pragma("synchronous = FULL");
+    if (Number(db.pragma("synchronous", { simple: true })) < 2 ||
+        !["wal", "delete", "truncate", "persist"].includes(String(db.pragma("journal_mode", { simple: true })))) {
+      throw new WriteUnavailable();
+    }
+    db.exec("BEGIN IMMEDIATE");
+  } catch (err) {
+    if (db.open && !db.inTransaction) await finish("aborted");
+    throw err;
+  }
+  let value: T;
+  let marked = false;
+  let ambiguous = false;
+  try {
+    db.exec("SAVEPOINT " + marker);
+    marked = true;
+    db.exec(`CREATE TABLE IF NOT EXISTS daily_write_receipts (
+      admission TEXT PRIMARY KEY NOT NULL, route TEXT NOT NULL, operation TEXT NOT NULL
+    )`);
+    db.prepare("INSERT INTO daily_write_receipts VALUES (?, ?, ?)").run(
+      createHash("sha256").update(ticket).digest("hex"), target.route, operation);
+    value = body();
+    if (value != null && typeof (value as { then?: unknown }).then === "function") {
+      ambiguous = true;
+      throw new WriteUnavailable();
+    }
+    // A lost SAVEPOINT can mean an unexpected commit followed by BEGIN.
+    // Never report a terminal based solely on the inTransaction flag.
+    // Check continuity before committing. Leave a fresh marker under the
+    // same outer BEGIN so a failed COMMIT may still prove a rollback.
+    db.exec("RELEASE " + marker + "; SAVEPOINT " + marker + "; COMMIT");
+  } catch (err) {
+    if (db.open && db.inTransaction) {
+      let known = true;
+      try {
+        if (marked) db.exec("ROLLBACK TO " + marker);
+      } catch {
+        // The body may have replaced our transaction. Discard the still
+        // open transaction, but never settle the first one in that case.
+        known = false;
+      }
+      try {
+        db.exec("ROLLBACK");
+      } catch {
+        if (db.open && db.inTransaction) db.close();
+        throw new WriteUnavailable();
+      }
+      if (known && !ambiguous) await finish("aborted");
+    }
+    throw err;
+  }
+  await finish("committed");
+  return value;
+}

@@ -31,6 +31,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits";
+import { currentRuntimeRunId } from "./runtime/runtime-run-id.js";
 import {
   assertVerdictCountsConsistent,
   buildFailedResult,
@@ -54,7 +55,8 @@ export type SemanticBatchTaskStatus =
   | "running"
   | "completed"
   | "cancelled"
-  | "failed";
+  | "failed"
+  | "interrupted_by_restart";
 
 export interface SemanticBatchTask {
   taskId: string;
@@ -76,6 +78,10 @@ export interface SemanticBatchTask {
   reportCsvPath?: string;
   /** Whether the task was cancelled by the operator. */
   cancelled: boolean;
+  /** Runtime process generation that owns the task (REQ-0319 §4.1). */
+  runtimeRunId?: string;
+  /** Reason recorded when a restart orphan is converged. */
+  recoveryReason?: string;
 }
 
 export interface SemanticBatchReport {
@@ -113,6 +119,8 @@ export interface RunSemanticBatchTaskInput {
   signal?: AbortSignal;
   /** Injectable clock. */
   now?: () => number;
+  /** Runtime process generation override (tests only). */
+  runtimeRunId?: string;
   /** Overrides for the fixed budget (tests only; production uses the limits). */
   concurrency?: number;
   perTableTimeoutMs?: number;
@@ -249,6 +257,33 @@ export async function runSemanticBatchTask(
   const results: Array<SemanticTableCheckResult | undefined> = new Array(identities.length);
   const startedAtMs = now();
   const deadline = startedAtMs + taskTimeoutMs;
+  const runtimeRunId = input.runtimeRunId ?? currentRuntimeRunId();
+
+  // Persist the active record before work starts so a crash leaves a
+  // recoverable `running` record for startup reconciliation.
+  const dependencies = sortUniqueSemanticIdentities(input.dependencyIdentities ?? []);
+  await persistSemanticBatchTask(input.projectRoot, {
+    taskId: input.taskId,
+    scopeId: input.scopeId,
+    actor: input.actor,
+    instanceId: input.instanceId,
+    status: "running",
+    createdAt: new Date(startedAtMs).toISOString(),
+    startedAt: new Date(startedAtMs).toISOString(),
+    baselineDigest: input.baselineDigest,
+    dependencyIdentities: dependencies,
+    results: [],
+    summary: {
+      selected: identities.length,
+      passed: 0,
+      failed: 0,
+      notRun: 0,
+      stale: 0,
+      dependencies: dependencies.length
+    },
+    cancelled: false,
+    runtimeRunId
+  });
 
   let nextIndex = 0;
   let cancelled = false;
@@ -372,7 +407,8 @@ export async function runSemanticBatchTask(
     summary,
     reportJsonPath: reportJsonRel,
     reportCsvPath: reportCsvRel,
-    cancelled
+    cancelled,
+    runtimeRunId
   };
 
   await persistSemanticBatchTask(input.projectRoot, task);

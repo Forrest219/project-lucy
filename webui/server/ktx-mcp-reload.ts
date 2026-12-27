@@ -5,6 +5,7 @@ import { KtxCliError } from "./ktx.js";
 import { resetExecutionRuntimeProbeForTests } from "./admin/mcp-runtime.js";
 import { acknowledgeOpsEvidenceReload } from "./ops-evidence/readiness.js";
 import { acquireMcpReloadWindow, awaitReloadDeadline, McpReloadDeadlineError, remainingReloadMs, type McpReloadLease } from "./runtime/mcp-process-work.js";
+import { scheduleConfigReload, type ConfigReloadResult } from "./runtime/config-reload-coalescer.js";
 
 type ExecFileImpl = typeof execFile;
 
@@ -262,7 +263,7 @@ export function reloadKtxMcpExecutionRuntime(
  * not loaded. Ask the supervisor to restart its own child first. The CLI
  * stop/start path remains for a process that is not supervised.
  */
-export async function reloadKtxMcpAfterConfigWrite(
+async function reloadKtxMcpAfterConfigWriteUncoalesced(
   projectRoot: string,
   connectionId?: string,
   enabledTables = false
@@ -274,6 +275,22 @@ export async function reloadKtxMcpAfterConfigWrite(
     console.error("[ktx-mcp-reload] failed to reload KTX MCP after ktx.yaml write:", result.detail);
   }
   return result;
+}
+
+export async function reloadKtxMcpAfterConfigWrite(
+  projectRoot: string,
+  connectionId?: string,
+  enabledTables = false
+): Promise<KtxMcpReloadResult> {
+  const changeType = enabledTables ? "enabled_tables_update" : "config_write";
+  return scheduleConfigReload(
+    projectRoot,
+    { changeType, targetScope: connectionId ?? projectRoot },
+    async (): Promise<ConfigReloadResult> => {
+      const result = await reloadKtxMcpAfterConfigWriteUncoalesced(projectRoot, connectionId, enabledTables);
+      return { status: result.status, detail: result.detail };
+    }
+  );
 }
 
 async function reloadThroughSupervisor(

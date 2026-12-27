@@ -1,6 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ClientRequest, ServerResponse } from "node:http";
 import { getProcessLifecyclePhase, tryAdmitBusinessWork } from "./process-drain.js";
+import { offResponseCleanup, onResponseCleanup } from "../proxy/response-cleanup.js";
+import { computeRetryAfterMs } from "./unavailable-retry-after.js";
 
 export const EXECUTION_RUNTIME_RELOADING = "EXECUTION_RUNTIME_RELOADING";
 export const EXECUTION_RUNTIME_RELOADING_MESSAGE = "执行层正在重载，请在重载完成后重试。系统不会自动重试本次请求。";
@@ -17,7 +19,10 @@ export class McpReloadInProgressError extends Error {
 /** MCP-only work: the HTTP request that owns a reload must never wait for itself. */
 const rpcSettles = new Set<Promise<void>>();
 type ReloadWindow = { requestId: string; deadlineAt: number; acquiredAt: string };
+type ReloadWindowWithGeneration = ReloadWindow & { generation: number };
 let reloadWindow: ReloadWindow | null = null;
+let reloadWindowWithGeneration: ReloadWindowWithGeneration | null = null;
+let reloadGenerationCounter = 0;
 
 function instanceIsStopping(): boolean {
   return ["DRAINING", "STOPPING", "STOPPED"].includes(getProcessLifecyclePhase());
@@ -33,34 +38,137 @@ export function mcpReloadAdmissionError(): McpReloadInProgressError | null {
   return reloadWindow && !instanceIsStopping() ? new McpReloadInProgressError() : null;
 }
 
-// HWS-07: only enabled-table writes can hold a POST before admission.
-// Keep listeners off rpcSettles: the reload itself waits for that set to drain.
-let tableReload: ReloadWindow | null = null;
-const waitingPosts = new Set<() => void>();
+export const RELOAD_HOLD_TIMEOUT_DEFAULT_MS = 4_000;
+export const RELOAD_HOLD_TIMEOUT_MIN_MS = 1_000;
+export const RELOAD_HOLD_TIMEOUT_MAX_MS = 10_000;
+export const RELOAD_HOLD_MAX_QUEUE_DEFAULT = 256;
+export const RELOAD_INFLIGHT_GRACE_DEFAULT_MS = 5_000;
 
-export function waitForTableReload(res: ServerResponse): Promise<void> | undefined {
-  if (!tableReload || tableReload !== reloadWindow || instanceIsStopping()
-    || waitingPosts.size >= 128 || res.destroyed) return;
-  // Draining in-flight queries plus the KTX restart took 6.69 s at 8k enabled
-  // tables. Keep a bounded pre-admission wait within the controller deadline.
-  const ms = Math.min(10_000, tableReload.deadlineAt - Date.now());
-  if (ms <= 0) return;
+function readIntEnv(name: string, fallback: number, min: number, max: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(parsed)));
+}
+
+export function reloadHoldTimeoutMs(): number {
+  return readIntEnv("LUCY_RELOAD_HOLD_TIMEOUT_MS", RELOAD_HOLD_TIMEOUT_DEFAULT_MS, RELOAD_HOLD_TIMEOUT_MIN_MS, RELOAD_HOLD_TIMEOUT_MAX_MS);
+}
+
+export function reloadHoldMaxQueue(): number {
+  return readIntEnv("LUCY_RELOAD_HOLD_MAX_QUEUE", RELOAD_HOLD_MAX_QUEUE_DEFAULT, 1, 100_000);
+}
+
+export function reloadInflightGraceMs(): number {
+  return readIntEnv("LUCY_RELOAD_INFLIGHT_GRACE_MS", RELOAD_INFLIGHT_GRACE_DEFAULT_MS, 0, 30_000);
+}
+
+// Keep listeners off rpcSettles: the reload itself waits for that set to drain.
+const waitingAdmissions = new Map<number, (released: boolean) => void>();
+let waitingAdmissionSeq = 0;
+let bufferedRequestsReleased = 0;
+let rejected503Count = 0;
+const sseSubscriptions = new Set<ServerResponse>();
+
+/**
+ * REQ-0319 §2 — bounded generic admission wait for every reload window
+ * (POST and GET /mcp, all reload sources). Returns undefined when the request
+ * must be refused immediately (no active reload, stopping, queue full or
+ * no remaining window budget) or the response is already gone.
+ */
+export function waitForReloadAdmission(res: ServerResponse): Promise<void> | undefined {
+  if (!reloadWindow || instanceIsStopping() || res.destroyed) return undefined;
+  if (waitingAdmissions.size >= reloadHoldMaxQueue()) return undefined;
+  const ms = Math.min(reloadHoldTimeoutMs(), reloadWindow.deadlineAt - Date.now());
+  if (ms <= 0) return undefined;
   return new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      res.off("close", done);
-      waitingPosts.delete(done);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const entryId = ++waitingAdmissionSeq;
+    let settled = false;
+    const finish = (released: boolean): void => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      offResponseCleanup(res, onCleanup);
+      waitingAdmissions.delete(entryId);
+      if (released) bufferedRequestsReleased += 1;
       resolve();
     };
-    const timer = setTimeout(done, ms);
-    waitingPosts.add(done);
-    res.once("close", done);
+    const onCleanup = (): void => finish(false);
+    timer = setTimeout(() => finish(false), ms);
+    onResponseCleanup(res, onCleanup);
+    waitingAdmissions.set(entryId, finish);
   });
 }
 
-function releaseWaitingPosts() {
-  tableReload = null;
-  for (const done of waitingPosts) done();
+/** Backwards-compatible name used by existing call sites/tests. */
+export function waitForTableReload(res: ServerResponse): Promise<void> | undefined {
+  return waitForReloadAdmission(res);
+}
+
+function releaseWaitingAdmissions(): void {
+  const entries = [...waitingAdmissions.values()];
+  for (const entry of entries) entry(true);
+}
+
+/**
+ * Register an established GET /mcp SSE stream so a reload can send the
+ * standard `lucy_runtime_reload` notice and end the stream gracefully instead
+ * of letting the upstream reset cut it (`subscription_closed_before_finish`).
+ */
+export function registerReloadSseSubscription(res: ServerResponse): () => void {
+  sseSubscriptions.add(res);
+  const unregister = (): void => { sseSubscriptions.delete(res); };
+  onResponseCleanup(res, unregister);
+  return unregister;
+}
+
+export function notifyReloadSseSubscriptions(input: {
+  reason: string;
+  retryAfterMs?: number;
+  generation?: number;
+}): number {
+  let notified = 0;
+  const retryAfterMs = Math.max(1, Math.round(input.retryAfterMs ?? 1_000));
+  const payload = {
+    reason: input.reason,
+    retryAfterMs,
+    ...(typeof input.generation === "number" ? { generation: input.generation } : {})
+  };
+  for (const res of [...sseSubscriptions]) {
+    if (res.destroyed || res.writableEnded) {
+      sseSubscriptions.delete(res);
+      continue;
+    }
+    if (!res.headersSent) continue;
+    try {
+      res.write(`event: lucy_runtime_reload\nretry: ${retryAfterMs}\ndata: ${JSON.stringify(payload)}\n\n`);
+      res.end();
+      notified += 1;
+    } catch {
+      sseSubscriptions.delete(res);
+    }
+  }
+  return notified;
+}
+
+export function noteReload503Rejection(): void {
+  rejected503Count += 1;
+}
+
+export function getReloadAdmissionTelemetry(): {
+  bufferedRequestsReleased: number;
+  rejected503Count: number;
+} {
+  return {
+    bufferedRequestsReleased,
+    rejected503Count
+  };
+}
+
+export function currentMcpReloadGeneration(): number {
+  return reloadWindowWithGeneration?.generation ?? reloadGenerationCounter;
 }
 
 /** A reversible admission lease, owned by the EXISTING reload controller. */
@@ -70,9 +178,19 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, en
   if (instanceIsStopping()) throw new Error("服务正在停止，不能重载执行层");
   if (reloadWindow) throw new McpReloadInProgressError();
   const mine: ReloadWindow = { requestId, deadlineAt, acquiredAt: new Date().toISOString() };
+  const generation = ++reloadGenerationCounter;
   reloadWindow = mine;
-  if (enabledTables) tableReload = mine;
-  console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, activeRpcCount: rpcSettles.size }));
+  reloadWindowWithGeneration = { ...mine, generation };
+  console.info("[lucy-reload]", JSON.stringify({ event: "acquire", ...mine, generation, enabledTables, activeRpcCount: rpcSettles.size }));
+  try {
+    notifyReloadSseSubscriptions({
+      reason: EXECUTION_RUNTIME_RELOADING,
+      retryAfterMs: computeRetryAfterMs(deadlineAt),
+      generation
+    });
+  } catch {
+    // SSE drain notification is best-effort and must not block the reload gate.
+  }
   return {
     requestId,
     assertCanProceed() {
@@ -90,16 +208,23 @@ export function acquireMcpReloadWindow(requestId: string, deadlineAt: number, en
     },
     release() {
       if (reloadWindow !== mine) return;
-      console.info("[lucy-reload]", JSON.stringify({ event: "release", ...mine, releasedAt: new Date().toISOString(), activeRpcCount: rpcSettles.size }));
-      releaseWaitingPosts();
+      console.info("[lucy-reload]", JSON.stringify({ event: "release", ...mine, generation, releasedAt: new Date().toISOString(), activeRpcCount: rpcSettles.size }));
+      releaseWaitingAdmissions();
       reloadWindow = null; // Never changes the irreversible whole-instance phase.
+      reloadWindowWithGeneration = null;
     }
   };
 }
 
 export function resetMcpReloadWorkForTests(): void {
+  for (const entry of [...waitingAdmissions.values()]) entry(false);
+  waitingAdmissions.clear();
+  sseSubscriptions.clear();
+  bufferedRequestsReleased = 0;
+  rejected503Count = 0;
+  reloadGenerationCounter = 0;
+  reloadWindowWithGeneration = null;
   reloadWindow = null;
-  releaseWaitingPosts();
   rpcSettles.clear();
 }
 

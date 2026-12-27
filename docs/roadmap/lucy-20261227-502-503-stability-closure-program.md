@@ -110,6 +110,7 @@ W5 总收口报告 + 三台账 S5 登记
 
 ### W4 审计 503 专项（并行启动）
 
+- 承载需求：[REQ-0331](../backlog/entries/REQ-0331-audit-trace-month-window-timeout.md)（2026-12-27 新建）。
 - 用 `webui/server/__tests__/fixtures/req0314-turns-probe.mjs` 在隔离环境复现 main 月窗 8 秒级 `AUDIT_TRACE_READ_TIMEOUT`（冷/热、双 720h 路径、权限对照、`--inject-event-lag` 负控）。
 - 若确认未被 REQ-0314/0301/0330/0328 覆盖：**先入常青需求池立新 REQ** → Spec/Plan → S2 终审 → S3 授权 → 修复/验证 → 故障关闭记录。
 - 禁止修改 `/api/admin/audit` 的 `503 AUDIT_QUERY_BUSY` 合同；保留首败与无法复现的事实。

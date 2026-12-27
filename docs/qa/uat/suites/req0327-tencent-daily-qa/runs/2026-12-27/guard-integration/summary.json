@@ -1,0 +1,70 @@
+{
+  "cloudSwitch": "BLOCKED",
+  "oldService": "RED",
+  "suite": "NOT RUN",
+  "main": "c452e1520b8812a4762c274b13b5e33296520b20",
+  "observed": "6f59e66d6f6fa0d663db9b04cab0726a6e410a72",
+  "dirty": true,
+  "containerUnchanged": true,
+  "processGeneration": 5,
+  "maxGapSeconds": 1.003,
+  "routes": {
+    "5174/livez": {
+      "http200": 130,
+      "p95ms": 9.7,
+      "maxMs": 23.9
+    },
+    "5174/readyz": {
+      "http200": 130,
+      "p95ms": 14.3,
+      "maxMs": 30.3
+    },
+    "5174/health": {
+      "http200": 130,
+      "p95ms": 34.1,
+      "maxMs": 72.0
+    },
+    "18080/livez": {
+      "http200": 130,
+      "p95ms": 23.9,
+      "maxMs": 60.2
+    },
+    "18080/readyz": {
+      "http200": 130,
+      "p95ms": 21.9,
+      "maxMs": 59.6
+    },
+    "18080/health": {
+      "http200": 130,
+      "p95ms": 33.9,
+      "maxMs": 77.1
+    }
+  },
+  "preflight": {
+    "missingOrUnsafe": [
+      "admission",
+      "background",
+      "backup",
+      "backup.key",
+      "config",
+      "control",
+      "direct-http",
+      "direct-mcp",
+      "fence",
+      "gateway",
+      "install",
+      "observer",
+      "observer.key",
+      "observer.pub",
+      "observerSocket",
+      "policy",
+      "restore_guard",
+      "runtime",
+      "scratch",
+      "siteCollector",
+      "write_fence"
+    ],
+    "result": "BLOCKED",
+    "switchAuthorized": false
+  }
+}

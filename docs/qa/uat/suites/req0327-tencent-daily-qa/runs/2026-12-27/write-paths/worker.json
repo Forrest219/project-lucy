@@ -1,0 +1,156 @@
+{
+  "sources": {
+    "before": {
+      "revision": "73e3b76dc",
+      "file": "webui/server/__tests__/req0301-audit-trace-read-worker.test.ts",
+      "sha256": "2e8ab97bdba9712842e3f396a4e419328ecfd59b3f9099091478e7fa2fe55c72"
+    },
+    "after": {
+      "revision": "087429e39",
+      "file": "webui/server/__tests__/req0301-audit-trace-read-worker.test.ts",
+      "sha256": "4939556943ce875ded351433ef8494898d9ea1a7f9c3c84ef930d7b1ada0c667"
+    }
+  },
+  "runner": "vitest 4.1.9 run --maxWorkers=1 --reporter=verbose",
+  "note": "initial / changed use filter SC-01/SC-06, measurement markers added. Each phase ms measures wall time since the previous marker rounded to nearest millisecond. First marker duration omitted. prestart includes writeLog; import-index includes adapter registration; injected in order calls, turns, facets. whole run has no probes or filters. Verbose duration includes fixture hooks. Test timeout 5000 ms and hook timeout 10000 ms remain defaults for the first case.",
+  "runs": {
+    "initial": {
+      "source": "before",
+      "sha256raw": "73cc630850eafb4c9a0ddaeb3c156a99179822f484b0ec716f2fad5f7fe053ca",
+      "timingOnly": true,
+      "steps": [
+        {
+          "phase": "fixture",
+          "ms": null,
+          "at": 1798351269220
+        },
+        {
+          "phase": "import-security",
+          "ms": 80,
+          "at": 1798351269300
+        },
+        {
+          "phase": "seed-security",
+          "ms": 13,
+          "at": 1798351269313
+        },
+        {
+          "phase": "import-audit",
+          "ms": 1363,
+          "at": 1798351270676
+        },
+        {
+          "phase": "prestart",
+          "ms": 42,
+          "at": 1798351270718
+        }
+      ],
+      "cases": [
+        "SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 5019ms"
+      ],
+      "summary": [
+        "Error: Test timed out in 5000ms.",
+        "Tests  1 failed | 8 skipped (9)",
+        "Start at  14:01:08",
+        "Duration  5.38s (transform 4.09s, setup 182ms, import 72ms, tests 5.02s, environment 0ms)"
+      ]
+    },
+    "changed": {
+      "source": "after",
+      "sha256raw": "3205242103c8a429754ff266b5730deac07c3ef72db81e975db1e70efb22bf6b",
+      "timingOnly": true,
+      "steps": [
+        {
+          "phase": "fixture-import-index",
+          "ms": null,
+          "at": 1798351291351
+        },
+        {
+          "phase": "fixture",
+          "ms": 0,
+          "at": 1798351291351
+        },
+        {
+          "phase": "import-security",
+          "ms": 1,
+          "at": 1798351291352
+        },
+        {
+          "phase": "seed-security",
+          "ms": 10,
+          "at": 1798351291362
+        },
+        {
+          "phase": "import-audit",
+          "ms": 0,
+          "at": 1798351291362
+        },
+        {
+          "phase": "prestart",
+          "ms": 27,
+          "at": 1798351291389
+        },
+        {
+          "phase": "import-index",
+          "ms": 0,
+          "at": 1798351291390
+        },
+        {
+          "phase": "build",
+          "ms": 56,
+          "at": 1798351291446
+        },
+        {
+          "phase": "ready",
+          "ms": 244,
+          "at": 1798351291689
+        },
+        {
+          "phase": "injected",
+          "ms": 565,
+          "at": 1798351292254
+        },
+        {
+          "phase": "injected",
+          "ms": 4,
+          "at": 1798351292258
+        },
+        {
+          "phase": "injected",
+          "ms": 3,
+          "at": 1798351292261
+        }
+      ],
+      "cases": [
+        "SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 5742ms"
+      ],
+      "summary": [
+        "Tests  1 passed | 8 skipped (9)",
+        "Start at  14:01:26",
+        "Duration  5.96s (transform 3.91s, setup 109ms, import 23ms, tests 5.74s, environment 0ms)"
+      ]
+    },
+    "whole": {
+      "source": "after",
+      "sha256raw": "4745616b1fb7569753c1ad80e369fe0f8b5f295c01feba8da15169ae337ba255",
+      "timingOnly": false,
+      "steps": [],
+      "cases": [
+        "SC-01/SC-06: file audit.db + security.db backfill runs in the worker and keeps readToken/facets 5806ms",
+        "SC-03: default cap is 50k (2C/2Gi measured), env override works, and 50k-class windows return 200 without the legacy row refusal 2926ms",
+        "SC-04: low worker heap triggers AUDIT_TRACE_READ_OVERLOADED without touching the main process 1086ms",
+        "SC-05: one admin calls+turns+facets concurrently all succeed without a false 503 542ms",
+        "SC-05: over capacity maps WorkloadCapacityBusyError to 503 AUDIT_QUERY_BUSY with Retry-After 677ms",
+        "SC-05: worker timeout returns 503 AUDIT_TRACE_READ_TIMEOUT and the permit recovers 602ms",
+        "SC-05: abort/disconnect terminates the worker and settles the permit promise 52ms",
+        "SC-06: worker/core source keeps readonly DBs and excludes HMAC/store/main-thread modules 38ms",
+        "SC-07: legacy (non-traceSchema) path and trace turn detail remain untouched 554ms"
+      ],
+      "summary": [
+        "Tests  9 passed (9)",
+        "Start at  14:01:40",
+        "Duration  12.60s (transform 4.24s, setup 157ms, import 35ms, tests 12.28s, environment 0ms)"
+      ]
+    }
+  }
+}

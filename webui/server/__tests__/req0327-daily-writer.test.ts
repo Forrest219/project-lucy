@@ -1,0 +1,309 @@
+import { spawn } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { request as sendHttp, createServer as httpServer } from "node:http";
+import { createServer, type AddressInfo } from "node:net";
+import { once } from "node:events";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import Database from "better-sqlite3";
+import Fastify from "fastify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dailySqlite, registerDailyWriter } from "../runtime/daily-writer.js";
+
+const useLoopback = process.platform === "linux";
+const gateway = useLoopback ? "127.0.0.2" : "192.0.2.14";
+const ticket = randomBytes(32).toString("hex");
+let root: string;
+let db: Database.Database;
+
+beforeEach(async () => {
+  root = await mkdtemp(join(await realpath("/tmp"), "writer-"));
+  vi.stubEnv("LUCY_DAILY_WRITER_DIR", root);
+  vi.stubEnv("LUCY_DAILY_GATEWAY_PEER", gateway);
+  db = new Database(join(root, "fixture.db"));
+  db.exec("CREATE TABLE effects(i INTEGER)");
+});
+
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  db.close();
+  await rm(root, { recursive: true, force: true, maxRetries: 3 });
+});
+
+async function relay(body: (op: string, state: string) => string) {
+  const listener = createServer(s => s.once("data", data => {
+    const { op, state } = JSON.parse(data.toString());
+    s.end(body(op, state));
+  }));
+  const file = join(root, "background.sock");
+  listener.listen(file);
+  await once(listener, "listening");
+  await chmod(file, 0o600);
+  return listener;
+}
+
+describe("REQ-0327 Lucy writer", () => {
+  it("keeps default operation, fails closed on missing relay or partial configuration", async () => {
+    const write = () => dailySqlite(db, "purge", () => db.exec("INSERT INTO effects VALUES (1)"));
+    await expect(write()).rejects.toMatchObject({ statusCode: 503 });
+    vi.stubEnv("LUCY_DAILY_WRITER_DIR", undefined);
+    await expect(write()).rejects.toMatchObject({ statusCode: 503 });
+    vi.stubEnv("LUCY_DAILY_GATEWAY_PEER", undefined);
+    await write();
+    expect(db.prepare("SELECT * FROM effects").all()).toEqual([{ i: 1 }]);
+  });
+
+  it("rejects closed, malformed or unsafe sockets before dispatch", async () => {
+    const run = vi.fn();
+    let response = '{"ticket":null}\n';
+    const server = await relay(() => response);
+    try {
+      await expect(dailySqlite(db, "purge", run)).rejects.toThrow();
+      response = JSON.stringify({ ticket }) + "\n{}\n";
+      await expect(dailySqlite(db, "purge", run)).rejects.toThrow();
+      response = JSON.stringify({ ticket }) + "\n";
+      await chmod(join(root, "background.sock"), 0o666);
+      await expect(dailySqlite(db, "purge", run)).rejects.toThrow();
+      expect(run).not.toHaveBeenCalled();
+    } finally { server.close(); }
+  });
+
+  it("uses the real rollback, never a lost response or a replaced transaction, to declare abort", async () => {
+    const outcomes: string[] = [];
+    const server = await relay((op, state) => {
+      if (op === "begin") return JSON.stringify({ ticket: randomBytes(32).toString("hex") }) + "\n";
+      outcomes.push(state);
+      return state === "committed" ? "" : '{"settled":true}\n';
+    });
+    try {
+      await expect(dailySqlite(db, "purge", () => {
+        db.exec("INSERT INTO effects VALUES(1)");
+        throw new Error("before commit");
+      })).rejects.toThrow("before commit");
+      expect(outcomes).toEqual(["aborted"]);
+      expect(db.prepare("SELECT * FROM effects").all()).toEqual([]);
+      await expect(dailySqlite(db, "purge", () => db.exec("INSERT INTO effects VALUES(2)"))).rejects.toThrow();
+      expect(db.prepare("SELECT * FROM effects").all()).toEqual([{ i: 2 }]);
+      expect(outcomes).toEqual(["aborted", "committed"]);
+      await expect(dailySqlite(db, "purge", () => db.exec("COMMIT; BEGIN"))).rejects.toThrow();
+      expect(outcomes).toEqual(["aborted", "committed"]);
+      expect(db.inTransaction).toBe(false);
+      db.exec("INSERT INTO effects VALUES(3)");
+      expect(db.prepare("SELECT * FROM effects").all()).toEqual([{ i: 2 }, { i: 3 }]);
+    } finally { server.close(); }
+  });
+
+  it("rolls back a failed deferred COMMIT before sharing the connection again", async () => {
+    const outcomes: string[] = [];
+    const server = await relay((op, state) => {
+      if (op === "begin") return JSON.stringify({ ticket }) + "\n";
+      outcomes.push(state);
+      return '{"settled":true}\n';
+    });
+    try {
+      db.exec("PRAGMA foreign_keys = ON; CREATE TABLE p(id INTEGER PRIMARY KEY);" +
+        "CREATE TABLE child(pid INTEGER REFERENCES p(id) DEFERRABLE INITIALLY DEFERRED)");
+      await expect(dailySqlite(db, "purge", () => db.exec("INSERT INTO child VALUES (1)"))).rejects.toThrow(/FOREIGN KEY/);
+      expect(outcomes).toEqual(["aborted"]);
+      expect(db.inTransaction).toBe(false);
+      expect(db.prepare("SELECT * FROM child").all()).toEqual([]);
+      db.exec("INSERT INTO p VALUES (1)");
+    } finally { server.close(); }
+  });
+
+  it("does not let an absent relay dispatch the HTTP handler", async () => {
+    const app = Fastify();
+    const downstream = vi.fn(async () => ({ ok: true }));
+    registerDailyWriter(app);
+    app.post("/write", downstream);
+    try {
+      expect((await app.inject({ method: "POST", url: "/write" })).statusCode).toBe(503);
+      expect(downstream).not.toHaveBeenCalled();
+    } finally { await app.close(); }
+  });
+});
+
+// Explicit integration mode requires python3 + cryptography and the host adapter.
+// The test process alone operates the synthetic gate, never production code.
+if (process.env.LUCY_TEST_DAILY_INTEGRATION === "1") {
+  it("connects real HTTP/MCP handlers and retention to the four broker routes", async () => {
+    const child = spawn("python3", ["-I", "-B", "server/__tests__/fixtures/req0327-relay.py"],
+      { stdio: ["pipe", "pipe", "inherit"] });
+    const exited = once(child, "exit");
+    const upstream = httpServer((_req, res) => {
+      hits++;
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { tools: [] } }));
+    });
+    let hits = 0;
+    let proxy: ReturnType<typeof httpServer> | undefined;
+    let app: import("fastify").FastifyInstance | undefined;
+    let ledger: Database.Database | undefined;
+    try {
+      const lines = createInterface({ input: child.stdout });
+      const replies = lines[Symbol.asyncIterator]();
+      const { value: tmp } = await replies.next();
+      if (!tmp) throw new Error("fixture failed to start");
+      vi.stubEnv("LUCY_DAILY_WRITER_DIR", join(tmp, "relay"));
+      ledger = new Database(join(tmp, "host/admission.sqlite"), { fileMustExist: true, readonly: true });
+      vi.stubEnv("KTX_PROJECT_ROOT", root);
+      vi.stubEnv("LUCY_CONTENT_ROOT", ".");
+      vi.stubEnv("LUCY_AUDIT_DB", join(root, "audit.sqlite"));
+      vi.stubEnv("LUCY_ACCESS_CONFIG_PATH", join(root, "access.yaml"));
+      await writeFile(join(root, "ktx.yaml"), "connections: {}\n");
+      await mkdir(join(root, "webui/config"), { recursive: true });
+      await writeFile(join(root, "webui/config/data-qa-instructions.md"), "Synthetic");
+      const key = randomBytes(32).toString("hex");
+      await writeFile(join(root, "access.yaml"),
+        'users:\n  - id: fixture\n    name: fixture\n    tokens:\n      - hash: "sha256:' +
+        createHash("sha256").update(key).digest("hex") +
+        '"\n        label: fixture\n        created: 2026-01-01\n    allow:\n      connections: []\n      tables: []\n      tools: [wiki_read]\n');
+      upstream.listen(0, "127.0.0.1");
+      await once(upstream, "listening");
+      const port = String((upstream.address() as AddressInfo).port);
+      vi.stubEnv("LUCY_PROXY_UPSTREAM_PORT", port);
+      vi.stubEnv("LUCY_PROXY_LUCY_SKILLS_PORT", port);
+      vi.stubEnv("KTX_INTERNAL_TOKEN", randomBytes(32).toString("hex"));
+      const { buildServer } = await import("../index.js");
+      const { buildProxy } = await import("../proxy/mcp-proxy.js");
+      const { getAuditDatabase, purgeExpiredConversationTurns, writeAccessLogSources } = await import("../proxy/audit.js");
+      const http = buildServer();
+      app = http;
+      const mcp = buildProxy().server;
+      proxy = mcp;
+      mcp.listen(0, "127.0.0.1");
+      await once(mcp, "listening");
+      const call = () => fetch("http://127.0.0.1:" + (mcp.address() as AddressInfo).port + "/mcp", {
+        method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+      });
+      // Hold a genuine page-view request between ingress and SQLite admission.
+      let pause = false;
+      let paused = false;
+      let resume!: () => void;
+      const barrier = new Promise<void>(resolve => { resume = resolve; });
+      http.addHook("preHandler", async request => {
+        if (pause && request.url === "/api/admin/ui-usage/page-view") {
+          paused = true;
+          await barrier;
+        }
+      });
+      // Linux routes all of 127/8. Exercise two distinct TCP peers even
+      // when both present the same forged forwarding header. No external I/O.
+      if (useLoopback) await http.listen({ host: "127.0.0.1", port: 0 });
+      const page = (peer: string) => useLoopback
+        ? new Promise<{ statusCode: number | undefined }>((resolve, reject) => {
+          const request = sendHttp({
+            host: "127.0.0.1", port: (http.server.address() as AddressInfo).port,
+            localAddress: peer, agent: false, method: "POST", path: "/api/admin/ui-usage/page-view",
+            headers: { "x-forwarded-for": gateway, "content-type": "application/json" }
+          }, response => {
+            response.on("error", reject);
+            response.on("end", () => resolve({ statusCode: response.statusCode }));
+            response.resume();
+          });
+          request.on("error", reject);
+          request.end(JSON.stringify({ pathname: "/admin/audit" }));
+        })
+        : http.inject({
+        method: "POST", url: "/api/admin/ui-usage/page-view", remoteAddress: peer,
+        headers: { "x-forwarded-for": gateway }, payload: { pathname: "/admin/audit" }
+      });
+      const audit = await getAuditDatabase();
+      const seed = audit.prepare("INSERT INTO conversation_turns(turn_id,user_id,question_source,question_summary,created_at) VALUES (?, 'fixture', 'reported', 'fixture', '2000-01-01')");
+      seed.run("before");
+      expect((await page(gateway)).statusCode).toBe(200);
+      expect((await page("127.0.0.1")).statusCode).toBe(200);
+      expect((await call()).status).toBe(200);
+      expect(hits).toBeGreaterThan(0);
+      expect((await purgeExpiredConversationTurns()).purged).toBe(1);
+      const committed = ledger.prepare("SELECT route,id FROM writes WHERE state='committed' ORDER BY route");
+      const { getSecurityStore } = await import("../security/instance.js");
+      const { createProjectionScheduler, readTargetCursor } = await import("../security/projector.js");
+      const store = await getSecurityStore();
+      if (!store.ok) throw new Error("test store not ready");
+      await vi.waitFor(() => expect(committed.all().map(x => (x as { route: string }).route))
+        .toEqual(["background", "direct-http", "direct-mcp", "direct-mcp", "gateway"]), { timeout: 5000 });
+      expect(store.value.database.prepare("SELECT route FROM daily_write_receipts WHERE operation='mcp-ingress'").get())
+        .toEqual({ route: "direct-mcp" });
+      const receiptsFor = (database: Database.Database) => database.prepare(
+        "SELECT route,admission AS id FROM daily_write_receipts").all();
+      expect([...receiptsFor(audit), ...receiptsFor(store.value.database)])
+        .toEqual(expect.arrayContaining(committed.all()));
+      const log = audit.prepare("SELECT id,ts FROM access_log LIMIT 1").get() as { id: number; ts: string };
+      const sources = () => writeAccessLogSources(log.id, log.ts, "fixture", "tools/list", [
+        { physicalTable: "sample", extractionMethod: "fixture", confidence: "high" }
+      ]);
+      await sources();
+      const scheduler = createProjectionScheduler({ getStore: getSecurityStore, getTarget: getAuditDatabase });
+      const event = () => {
+        const id = randomBytes(12).toString("hex");
+        const result = store.value.appendEvent({
+          eventId: id, operationId: id, phase: "received", actor: "fixture", actorType: "mcp"
+        });
+        if (!result.ok) throw new Error("test event failed");
+        return result.value.seq;
+      };
+      const first = event();
+      await scheduler.runNow();
+      expect(readTargetCursor(audit)).toBeGreaterThanOrEqual(first);
+      const receipts = (database: Database.Database) => database.prepare(
+        "SELECT operation FROM daily_write_receipts WHERE route='background' ORDER BY rowid DESC LIMIT 1").get();
+      expect(receipts(audit)).toEqual({ operation: "projection" });
+      expect(receipts(store.value.database)).toEqual({ operation: "projection-cursor" });
+      const before = readTargetCursor(audit);
+      const next = event();
+      seed.run("during");
+      const reached = hits;
+      pause = true;
+      const inFlight = Promise.resolve(page("127.0.0.1"));
+      try {
+        await vi.waitFor(() => expect(paused).toBe(true));
+        child.stdin.write("close\n");
+        expect((await replies.next()).value).toBe("closed");
+      } finally {
+        pause = false;
+        resume();
+      }
+      expect((await inFlight).statusCode).toBe(503);
+      expect((await http.inject({ method: "GET", url: "/api/livez" })).statusCode).toBe(200);
+      await scheduler.runNow();
+      expect(readTargetCursor(audit)).toBe(before);
+      expect((await page(gateway)).statusCode).toBe(503);
+      expect((await page("127.0.0.1")).statusCode).toBe(503);
+      expect((await call()).status).toBe(503);
+      expect(hits).toBe(reached);
+      await expect(sources()).rejects.toMatchObject({ statusCode: 503 });
+      expect(audit.prepare("SELECT count(*) AS n FROM access_log_sources").get()).toEqual({ n: 1 });
+      await expect(purgeExpiredConversationTurns()).rejects.toMatchObject({ statusCode: 503 });
+      expect(audit.prepare("SELECT count(*) AS n FROM ui_page_views").get()).toEqual({ n: 2 });
+      expect(audit.prepare("SELECT question_summary FROM conversation_turns WHERE turn_id='during'").get())
+        .toEqual({ question_summary: "fixture" });
+      child.stdin.write("reopen\n");
+      expect((await replies.next()).value).toBe("opened");
+      await scheduler.runNow();
+      expect(readTargetCursor(audit)).toBeGreaterThanOrEqual(next);
+      scheduler.stop();
+      expect((await page(gateway)).statusCode).toBe(200);
+      expect((await call()).status).toBe(200);
+      expect((await page("127.0.0.1")).statusCode).toBe(200);
+      expect((await purgeExpiredConversationTurns()).purged).toBe(1);
+      await vi.waitFor(() => {
+        expect(hits).toBeGreaterThan(reached);
+        expect(ledger!.prepare("SELECT count(*) AS n FROM writes WHERE state IS NULL").get()).toEqual({ n: 0 });
+        expect(committed.all().length).toBeGreaterThanOrEqual(15);
+      });
+    } finally {
+      if (proxy) await new Promise<void>(resolve => proxy!.close(() => resolve()));
+      if (app) await app.close();
+      upstream.close();
+      ledger?.close();
+      child.stdin.end();
+      await exited;
+      (await import("../admin/audit.js")).resetAuditDbForTests();
+      (await import("../proxy/audit.js")).closeAuditDb();
+      (await import("../security/instance.js")).closeSecurityStore();
+    }
+  }, 60000);
+}

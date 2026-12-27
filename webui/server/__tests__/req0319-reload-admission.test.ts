@@ -1,0 +1,78 @@
+import { EventEmitter } from "node:events";
+import type { ServerResponse } from "node:http";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as work from "../runtime/mcp-process-work.js";
+import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
+
+type FakeResponse = ServerResponse & { writes: string[] };
+
+function fakeResponse(): FakeResponse {
+  const res = new EventEmitter() as unknown as FakeResponse;
+  const mutable = res as unknown as Record<string, unknown>;
+  res.writes = [];
+  mutable.headersSent = true;
+  mutable.writableEnded = false;
+  mutable.destroyed = false;
+  (res as unknown as { write: (chunk: unknown) => boolean }).write = (chunk) => {
+    res.writes.push(String(chunk));
+    return true;
+  };
+  (res as unknown as { end: () => FakeResponse }).end = () => {
+    mutable.writableEnded = true;
+    res.emit("finish");
+    return res;
+  };
+  return res;
+}
+
+afterEach(() => {
+  work.resetMcpReloadWorkForTests();
+  resetProcessDrainForTests();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
+
+describe("REQ-0319 reload admission queue and SSE drain", () => {
+  it("notifies an established SSE stream before closing it on reload", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    work.registerReloadSseSubscription(res);
+    const lease = work.acquireMcpReloadWindow("reload-sse", Date.now() + 2_000);
+    const payload = res.writes.join("");
+    expect(payload).toContain("event: lucy_runtime_reload");
+    expect(payload).toContain("retry: 19");
+    expect(payload).toContain("EXECUTION_RUNTIME_RELOADING");
+    expect(res.writableEnded).toBe(true);
+    expect(res.listenerCount("close")).toBe(0);
+    lease.release();
+  });
+
+  it("counts released waiters and times out at the configured budget", async () => {
+    vi.useFakeTimers();
+    markProcessServing();
+    const released = fakeResponse();
+    const lease = work.acquireMcpReloadWindow("reload-release", Date.now() + 60_000);
+    const pending = work.waitForReloadAdmission(released);
+    expect(pending).toBeDefined();
+    lease.release();
+    await pending;
+    expect(work.getReloadAdmissionTelemetry().bufferedRequestsReleased).toBe(1);
+    expect(released.listenerCount("close")).toBe(0);
+
+    const timedOut = fakeResponse();
+    const secondLease = work.acquireMcpReloadWindow("reload-timeout", Date.now() + 60_000);
+    const timeoutPromise = work.waitForReloadAdmission(timedOut);
+    await vi.advanceTimersByTimeAsync(3_999);
+    expect(timedOut.listenerCount("close")).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await timeoutPromise;
+    expect(timedOut.listenerCount("close")).toBe(0);
+    expect(work.getReloadAdmissionTelemetry().bufferedRequestsReleased).toBe(1);
+    secondLease.release();
+  });
+
+  it("records 503 rejection telemetry", () => {
+    work.noteReload503Rejection();
+    expect(work.getReloadAdmissionTelemetry().rejected503Count).toBe(1);
+  });
+});

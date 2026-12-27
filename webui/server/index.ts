@@ -1,4 +1,5 @@
 import { registerRecoveryIngress } from "./recovery/admission.js";
+import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -274,6 +275,7 @@ import {
 import { registerOpsStepRoutes } from "./admin/ops-steps.js";
 import { opsStepUatBusyError, registerOpsStepUatRoutes } from "./admin/ops-step-uat.js";
 import { reloadKtxMcpAfterConfigWrite } from "./ktx-mcp-reload.js";
+import { latestConfigReloadReceipt } from "./runtime/config-reload-coalescer.js";
 
 async function settleExecutionRuntime(
   projectRoot: string,
@@ -290,6 +292,16 @@ async function settleExecutionRuntime(
   err.statusCode = 503;
   err.code = "EXECUTION_RUNTIME_NOT_LOADED";
   throw err;
+}
+
+function executionReloadResponseFields(
+  projectRoot: string,
+  scheduled: boolean
+): { reloadScheduled: boolean; targetGeneration: number } {
+  const receipt = latestConfigReloadReceipt(projectRoot);
+  return scheduled
+    ? { reloadScheduled: receipt?.reloadScheduled ?? true, targetGeneration: receipt?.targetGeneration ?? 0 }
+    : { reloadScheduled: false, targetGeneration: receipt?.targetGeneration ?? 0 };
 }
 import { registerRiskReviewRoutes } from "./admin/risk-review.js";
 import { registerReleaseReadinessRoutes } from "./admin/release-readiness-package.js";
@@ -403,6 +415,7 @@ import {
   type SemanticAssetValidateRequest,
   persistSemanticBatchSnapshot
 } from "./semantic-assets.js";
+import { reconcileSemanticBatchOrphans } from "./runtime/semantic-batch-orphan-reconcile.js";
 import {
   readPublishPendingSnapshot,
   readPublishBaseline,
@@ -1202,6 +1215,7 @@ export function buildServer(options: {
     }
   });
   registerRecoveryIngress(app);
+  registerDailyWriter(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
@@ -3019,6 +3033,7 @@ export function buildServer(options: {
           catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
+          ...executionReloadResponseFields(projectRoot, !dryRun),
           runtimeAck: policyRuntimeAck
         }
       };
@@ -3459,6 +3474,7 @@ export function buildServer(options: {
           catalogRuntimeAck,
           ...executionAck,
           executionRuntimePending,
+          ...executionReloadResponseFields(projectRoot, true),
           runtimeAck: policyRuntimeAck
         }
       };
@@ -3542,10 +3558,21 @@ export function buildServer(options: {
         ? false
         : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId);
       if (dryRun) {
-        return { ok: true, data: { ...sqliteResult, executionRuntimePending: sqlitePending } };
+        return {
+          ok: true,
+          data: { ...sqliteResult, executionRuntimePending: sqlitePending, ...executionReloadResponseFields(projectRoot, false) }
+        };
       }
       const sqliteAck = await executionAckForConnection(connId);
-      return { ok: true, data: { ...sqliteResult, executionRuntimePending: sqlitePending, ...sqliteAck } };
+      return {
+        ok: true,
+        data: {
+          ...sqliteResult,
+          executionRuntimePending: sqlitePending,
+          ...sqliteAck,
+          ...executionReloadResponseFields(projectRoot, true)
+        }
+      };
     }
     if (typeof body.host !== "string" || !body.host.trim()) {
       throw enabledTableError("BAD_REQUEST", "host is required");
@@ -3588,7 +3615,7 @@ export function buildServer(options: {
       ? false
       : await settleExecutionRuntime(projectRoot, digestBefore, connId);
     if (dryRun) {
-      return { ok: true, data: { ...result, executionRuntimePending } };
+      return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, false) } };
     }
     const executionAck = await executionAckForConnection(connId);
     return {
@@ -3596,6 +3623,7 @@ export function buildServer(options: {
       data: {
         ...result,
         executionRuntimePending,
+        ...executionReloadResponseFields(projectRoot, true),
         ...executionAck
       }
     };
@@ -3656,7 +3684,7 @@ export function buildServer(options: {
     const executionRuntimePending = dryRun
       ? false
       : await settleExecutionRuntime(projectRoot, digestBefore);
-    return { ok: true, data: { ...result, executionRuntimePending } };
+    return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, !dryRun) } };
   });
 
   app.post<{
@@ -3680,7 +3708,7 @@ export function buildServer(options: {
     const executionRuntimePending = dryRun
       ? false
       : await settleExecutionRuntime(projectRoot, digestBefore, connId);
-    return { ok: true, data: { ...result, executionRuntimePending } };
+    return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, !dryRun) } };
   });
 
   app.post<{
@@ -3711,7 +3739,7 @@ export function buildServer(options: {
     const executionRuntimePending = dryRun
       ? false
       : await settleExecutionRuntime(projectRoot, digestBefore, connId);
-    return { ok: true, data: { ...result, executionRuntimePending } };
+    return { ok: true, data: { ...result, executionRuntimePending, ...executionReloadResponseFields(projectRoot, !dryRun) } };
   });
 
   // M14: deprecated alias for `/api/connections/:connId/ingest`. The M13
@@ -5427,6 +5455,12 @@ async function recoverSemanticJournals(): Promise<void> {
   await reconcilePublishWorkbenchAttempts(projectRoot).catch((error: unknown) => {
     console.error(
       "[lucy-publish-workbench] pending baseline reconciliation failed",
+      error instanceof Error ? error.message : "unknown"
+    );
+  });
+  await reconcileSemanticBatchOrphans(projectRoot).catch((error: unknown) => {
+    console.error(
+      "[lucy-semantic-batch] orphan task reconciliation failed",
       error instanceof Error ? error.message : "unknown"
     );
   });

@@ -1,0 +1,14 @@
+[Unit]
+Description=Lucy single-instance daily QA dispatch
+ConditionPathExists=/etc/lucy-daily/timer.enabled
+ConditionPathExists=/etc/lucy-daily/dispatch.json
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/usr/bin/python3 -I -B /opt/lucy-daily/host.py timer
+Restart=no
+TimeoutStartSec=infinity
+TimeoutStopSec=infinity
