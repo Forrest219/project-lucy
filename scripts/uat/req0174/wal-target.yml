@@ -1,0 +1,13 @@
+# Test-only overlay on the respective IR-05 service.
+services:
+  runtime:
+    environment:
+      LUCY_SPLIT_READONLY_TEST: "1"
+      LUCY_SPLIT_RUNTIME: "1"
+      LUCY_SPLIT_WAL_READONLY_TEST: "1"
+      LUCY_SPLIT_WAL_WRITE_TEST: "1"
+  # Only the offline restore command is overlaid. Startup and verification
+  # use the unmodified image, including its normal migration checks.
+  restore:
+    volumes:
+      - ../../webui/server/recovery/consistent-recovery.ts:/app/webui/server/recovery/consistent-recovery.ts:ro

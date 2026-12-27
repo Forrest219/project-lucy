@@ -1555,6 +1555,19 @@ export async function restoreToIndependentVolume(input: {
     admission.walBoundary = await walRestoreBoundary(targetAbs);
     admission.contentRoot = manifest.content_root;
     admission.imported = (await accessAuthority(targetAbs)).tokens;
+    // The immutable bundle uses DELETE to avoid sidecars. Re-enable WAL on
+    // the verified, independent target before exposing a completed restore.
+    // Otherwise split startup classifies a completed import as interrupted.
+    if (manifest.authority.mode === "wal") {
+      const access = new Database(path.join(targetAbs, WAL_ACCESS), { fileMustExist: true });
+      try {
+        if (access.pragma("journal_mode = WAL", { simple: true }) !== "wal") {
+          throw new ConsistentRecoveryError("RECOVERY_RESTORE_FAILED", "目标权限库无法启用 WAL，保持隔离。", 409);
+        }
+      } finally {
+        access.close();
+      }
+    }
     if (admission.phase === "pending_execution") admission.sourceDigest = sha256(stableJson(current));
     const isolation = baselineVerdict.status === "matched" ? undefined : baselineIsolationReason(baselineVerdict);
     admission.receipt = {

@@ -303,6 +303,15 @@ describe("REQ-0174 consistent recovery point", () => {
       }
     }
 
+    // Offline archives stay self-contained, but the split authority must open
+    // its target as WAL without triggering a second legacy import.
+    for (const [dir, expected] of [[fixture.outputDir, "delete"], [fixture.targetDir, "wal"]] as const) {
+      const access = new Database(path.join(dir, ".lucy-access/access.sqlite"), { readonly: true, fileMustExist: true });
+      try {
+        expect(access.pragma("journal_mode", { simple: true })).toBe(expected);
+      } finally { access.close(); }
+    }
+
     // Zero-resurrection guard #2: every imported session is revoked and every epoch bumped.
     const targetSecurity = new Database(path.join(fixture.targetDir, ".ktx-ui/security.sqlite"), { readonly: true });
     try {
