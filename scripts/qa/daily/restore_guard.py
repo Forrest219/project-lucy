@@ -18,13 +18,21 @@ headroom). This script never touches an external DB. Protect the policy
 and observer channels independently of the archive. Only a local rehearsal
 is possible without separate host receipts.
 
+The trusted Linux controller must hold an exclusive flock on the private
+policy lockPath, pass that open descriptor on each call and run anchor ONCE
+before its first user-impacting action. Epoch records persist next to the
+lock, outside scratch. All event times are CLOCK_BOOTTIME milliseconds,
+except issuedAtMs / expiresAtMs (wall-clock freshness only).
+
+  anchor --policy P --lock-fd 5
   seal   --policy P --key-fd 3 --archive A --source FROZEN
   verify --policy P --key-fd 3 --archive A --scratch PRIVATE
   guard  --policy P --key-fd 3 --archive A --scratch PRIVATE
-         --issuer-fd 4 --receipt SIGNED
+         --issuer-fd 4 --receipt SIGNED --lock-fd 5
 """
 import argparse
 import base64
+import fcntl
 import hashlib
 import json
 import os
@@ -33,6 +41,7 @@ import shutil
 import sqlite3
 import stat
 import tempfile
+import sys
 import time
 from contextlib import closing
 from pathlib import Path
@@ -99,6 +108,13 @@ def validate_policy(policy):
           and type(policy["epoch"]) is int and policy["epoch"] > 0, "epoch")
     check(policy["stage"] in ("prestop", "stopped")
           and policy["oldImage"] != policy["candidateImage"], "stage")
+    timing = policy["timing"]
+    for field in ("rollbackUpperMs", "marginMs", "prestopRemainingMs", "stoppedRemainingMs",
+                  "stopGraceMs"):
+        check(type(timing.get(field)) is int and timing[field] > 0, "timing-policy")
+    check(timing["stopGraceMs"] >= 45000 and timing["stopGraceMs"] % 1000 == 0
+          and timing["prestopRemainingMs"] >= timing["stopGraceMs"] + timing["stoppedRemainingMs"],
+          "stop-plan")
     for key in ("configuration", "authorization", "secretReferences"):
         safe_path(policy["files"][key]["path"])
     check(len({item["path"] for item in policy["files"].values()}) == len(policy["files"]),
@@ -345,6 +361,9 @@ def validate_data(root, scratch, hashes, policy):
 def verify(archive, scratch, key, policy):
     validate_policy(policy)
     private_dir(scratch)
+    # Do not reuse or delete remnants of an interrupted restore. Keep them
+    # isolated for the controller and refuse to report a clean rehearsal.
+    check(not any(scratch.iterdir()), "scratch-not-empty")
     # At peak: authenticated plaintext + unpacked copy, then unpacked copy
     # + one disposable DB. The encrypted archive already exists elsewhere.
     check(shutil.disk_usage(scratch).free >= 2 * archive.lstat().st_size + RESERVE,
@@ -355,15 +374,73 @@ def verify(archive, scratch, key, policy):
         with tempfile.TemporaryFile(dir=scratch) as plain:
             archive_id = decrypt(archive, plain, key, policy)
             hashes = unpack(plain, root)
+        check(shutil.disk_usage(scratch).free >= archive.lstat().st_size + RESERVE,
+              "scratch-capacity")
         databases = validate_data(root, scratch, hashes, policy)
-        return {"archiveSha256": archive_id, "files": len(hashes), "databases": databases,
-                "policySha256": digest(encoded(policy))}
+    check(not any(scratch.iterdir()), "scratch-not-clean")
+    return {"archiveSha256": archive_id, "files": len(hashes), "databases": databases,
+            "scratchClean": True, "policySha256": digest(encoded(policy))}
 
 
 ROUTES = ("gateway", "direct", "background")
 
 
-def check_receipt(policy, verified, envelope, public_key, now_ms):
+def host_clock():
+    if sys.platform != "linux" or not hasattr(time, "CLOCK_BOOTTIME"):
+        raise Blocked("boot-clock-unavailable")
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    check(re.fullmatch(r"[a-f0-9-]{36}", boot), "boot-id")
+    return boot, time.clock_gettime_ns(time.CLOCK_BOOTTIME) // 1_000_000
+
+
+def locked_record(policy, fd):
+    path = Path(policy["lockPath"])
+    private_dir(path.parent)
+    held = os.fstat(fd)
+    check(stat.S_ISREG(held.st_mode) and held.st_uid == os.geteuid() and held.st_nlink == 1
+          and not held.st_mode & 0o077 and os.path.samestat(path.lstat(), held), "lease-file")
+    # First prove a lock already exists. Then check that the inherited open
+    # description can assert LOCK_EX, rejecting another controller's lock.
+    with path.open("rb") as independent:
+        try:
+            fcntl.flock(independent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            pass
+        else:
+            raise Blocked("lock-not-held")
+    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return path.parent / ("restore-epoch-" + str(policy["epoch"]) + ".json")
+
+
+def create_anchor(policy, fd):
+    validate_policy(policy)
+    check(policy["stage"] == "prestop", "anchor-phase")
+    path = locked_record(policy, fd)
+    boot, start = host_clock()
+    anchor = {"bootId": boot, "affectedMonoMs": start,
+              "identity": anchor_identity(policy)}
+    # Exclusive creation is intentional. A crash leaving a partial record
+    # blocks further validation instead of gifting another recovery window.
+    with path.open("xb") as out:
+        os.fchmod(out.fileno(), 0o600)
+        out.write(encoded(anchor))
+        out.flush()
+        os.fsync(out.fileno())
+    directory = os.open(path.parent, DIR)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+    return anchor
+
+
+def anchor_identity(policy):
+    return digest(encoded({k: policy[k] for k in (
+        "instance", "epoch", "runId", "oldImage", "candidateImage", "mounts",
+        "config", "rehearsal", "timing", "lockPath")}))
+
+
+def check_receipt(policy, verified, envelope, public_key, now_ms, lock_fd):
     """Only the independent host observer, not a candidate, holds the signing key.
 
     The controller must supply a new challenge per stage/attempt under its
@@ -374,13 +451,31 @@ def check_receipt(policy, verified, envelope, public_key, now_ms):
         base64.b64decode(envelope["signature"], validate=True), MAGIC + encoded(body))
     check(body["policySha256"] == verified["policySha256"] == digest(encoded(policy))
           and body["archiveSha256"] == verified["archiveSha256"], "wrong-recovery-point")
-    start, issued, expires = (body[k] for k in ("affectedAtMs", "issuedAtMs", "expiresAtMs"))
-    check(all(type(x) is int for x in (start, issued, expires))
-          and start <= issued <= now_ms < expires <= issued + 30000, "stale-proof")
+    issued_wall, expires = body["issuedAtMs"], body["expiresAtMs"]
+    check(type(issued_wall) is int and type(expires) is int and
+          issued_wall <= now_ms < expires <= issued_wall + 30000, "stale-proof")
+    path = locked_record(policy, lock_fd)
+    st = path.lstat()
+    check(stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid() and not st.st_mode & 0o077
+          and st.st_nlink == 1, "anchor-file")
+    anchor = load(path)
+    boot, now = host_clock()
+    start, issued = anchor["affectedMonoMs"], body["issuedMonoMs"]
+    check(anchor["identity"] == anchor_identity(policy)
+          and body["bootId"] == anchor["bootId"] == boot
+          and type(start) is int and type(body["affectedMonoMs"]) is int
+          and body["affectedMonoMs"] == start and type(issued) is int
+          and 0 <= start <= issued <= now < issued + 30000, "maintenance-anchor")
+    timing = policy["timing"]
+    grace = body.get("stopGraceMs")
+    check(type(grace) is int and grace == timing["stopGraceMs"] and grace >= 45000
+          and body.get("stopArgv") == ["stop", "--timeout", str(grace // 1000), "lucy"],
+          "stop-grace")
     rollback, remaining = body["rollbackReserveMs"], body["candidateRemainingMs"]
-    check(type(rollback) is int and rollback > 0 and type(remaining) is int and remaining > 0
-          and now_ms - start + remaining <= 180000
-          and now_ms - start + remaining + rollback <= 300000, "budget")
+    check(type(rollback) is int and rollback >= timing["rollbackUpperMs"] + timing["marginMs"]
+          and type(remaining) is int and remaining >= timing[policy["stage"] + "RemainingMs"]
+          and now - start + remaining <= 180000
+          and now - start + remaining + rollback <= 300000, "budget")
     check(body["oldReadsCandidateState"] == "verified"
           and body["oldWritesCandidateState"] == "verified"
           and body["externalEffects"] == "reversible"
@@ -394,9 +489,9 @@ def check_receipt(policy, verified, envelope, public_key, now_ms):
           all(valid_hash(i) for i in pending) and len(set(pending)) == len(pending)
           and sorted(pending) == sorted(t["id"] for t in finals)
           and all(t["state"] in ("committed", "aborted") and
-                  type(t["atMs"]) is int and start <= t["atMs"] <= issued for t in finals),
+                  type(t["atMonoMs"]) is int and start <= t["atMonoMs"] <= issued for t in finals),
           "unresolved-write")
-    settled = max([start] + [t["atMs"] for t in finals])
+    settled = max([start] + [t["atMonoMs"] for t in finals])
     probes = body["probes"]
     check(type(probes) is list and sorted(p["route"] for p in probes) == sorted(ROUTES),
           "incomplete-barrier")
@@ -406,7 +501,7 @@ def check_receipt(policy, verified, envelope, public_key, now_ms):
           and body["openTransactions"] == [] and body["admission"] == "closed", "active-write")
     for p in probes:
         expected = digest(encoded([policy["challenge"], policy["epoch"], p["route"]]))
-        check(p["id"] == expected and type(p["atMs"]) is int and settled <= p["atMs"] <= issued
+        check(p["id"] == expected and type(p["atMonoMs"]) is int and settled <= p["atMonoMs"] <= issued
               and p["result"] == "fenced" and p["dispatches"] == 0
               and type(p["dispatches"]) is int, "bypass")
     check(type(body["instances"]) is int, "instance-count")
@@ -418,11 +513,12 @@ def check_receipt(policy, verified, envelope, public_key, now_ms):
         check(body["instances"] == 0 and [x["event"] for x in events] ==
               ["term", "drain-ack", "settled-exit", "zero-instances", "snapshot-sealed"],
               "stop-sequence")
-        times = [e["atMs"] for e in events]
-        check(all(type(t) is int for t in times) and max(p["atMs"] for p in probes) <= times[0]
+        times = [e["atMonoMs"] for e in events]
+        check(all(type(t) is int for t in times) and max(p["atMonoMs"] for p in probes) <= times[0]
               and times == sorted(times) and times[-1] <= issued and
               times[2] - times[0] <= 20000 and times[3] - times[0] <= 40000 and
-              type(body["stopGraceMs"]) is int and body["stopGraceMs"] >= 45000, "unclean-stop")
+              type(body.get("actualStopGraceMs")) is int
+              and body["actualStopGraceMs"] == grace, "unclean-stop")
 
 
 def load(path):
@@ -441,10 +537,11 @@ def read_key(fd):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action", choices=["seal", "verify", "guard"])
-    p.add_argument("--archive", type=Path, required=True)
+    p.add_argument("action", choices=["anchor", "seal", "verify", "guard"])
+    p.add_argument("--archive", type=Path)
     p.add_argument("--policy", type=Path, required=True, help="trusted inventory outside candidate")
-    p.add_argument("--key-fd", required=True, type=int, help="inherited FD with 32 raw bytes")
+    p.add_argument("--lock-fd", type=int, help="controller-held exclusive lock (anchor, guard)")
+    p.add_argument("--key-fd", type=int, help="inherited FD with 32 raw bytes")
     p.add_argument("--source", type=Path, help="stable bind snapshot for seal only")
     p.add_argument("--scratch", type=Path, help="dedicated private 0700 temp directory")
     p.add_argument("--receipt", type=Path, help="guard only: signed independent evidence")
@@ -454,6 +551,11 @@ def main():
     report = {"switchAuthorized": False, "uat": "NOT RUN", "action": args.action}
     try:
         policy = load(args.policy)
+        if args.action == "anchor":
+            report.update(create_anchor(policy, args.lock_fd), result="CLOCK_ANCHORED")
+            print(json.dumps(report, sort_keys=True))
+            return 0
+        check(args.archive is not None and args.key_fd is not None, "missing-inputs")
         key = read_key(args.key_fd)
         if args.action == "seal":
             seal(args.source, args.archive, key, policy)
@@ -462,7 +564,7 @@ def main():
             measured = verify(args.archive, args.scratch, key, policy)
             if args.action == "guard":
                 check_receipt(policy, measured, load(args.receipt), read_key(args.issuer_fd),
-                              time.time_ns() // 1_000_000)
+                              time.time_ns() // 1_000_000, args.lock_fd)
                 report["result"] = "EVIDENCE_CONSISTENT"
             else:
                 report["result"] = "LOCAL_RESTORE_VERIFIED"
