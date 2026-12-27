@@ -1,10 +1,12 @@
-import { FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { FormEvent, type ReactElement, useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { DutyPanel } from "../../components/admin/DutyPanel";
 import { PageHeader } from "../../components/PageHeader";
-import { requestConfirm } from "../../components/ui";
+import { useOverlayFocusReturn } from "../../components/ui/useOverlayFocusReturn";
+import { AsyncRegion, requestConfirm } from "../../components/ui";
 import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from "../../lib/apiClient";
 import { useAuth } from "../../lib/auth";
 import {
@@ -217,6 +219,26 @@ function GuardedButton({
         {text}
       </span>
     </Tooltip.Provider>
+  );
+}
+
+/** Preserve the existing panels and let Radix own focus, including nested confirms. */
+function AccountOverlay({ children, onDismiss, preventEscape }: {
+  children: ReactElement;
+  onDismiss: () => void;
+  preventEscape: boolean;
+}) {
+  const focus = useOverlayFocusReturn();
+  return (
+    <Dialog.Root open onOpenChange={(open) => { if (!open && !preventEscape) onDismiss(); }}>
+      <Dialog.Portal>
+        <Dialog.Content asChild aria-describedby={undefined} aria-modal="true" {...focus}
+          onInteractOutside={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => { if (preventEscape) event.preventDefault(); }}>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -464,7 +486,14 @@ export function AdminAccounts() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {!query.isSuccess ? (
+                <tr>
+                  <td colSpan={ownerView ? 7 : 5}>
+                    <AsyncRegion status={query.status} label="登录账户列表" error={query.error}
+                      onRetry={() => void query.refetch()} minHeight={80} />
+                  </td>
+                </tr>
+              ) : rows.map((row) => (
                 <tr key={row.id} data-testid={`admin-account-row-${row.id}`}>
                   <td className="font-mono notranslate" translate="no">
                     {row.id}
@@ -520,6 +549,7 @@ export function AdminAccounts() {
 
       {managedRow ? (
         <AccountDrawer
+          pending={patchMutation.isPending}
           row={managedRow}
           rows={rows}
           meId={meId}
@@ -540,6 +570,7 @@ export function AdminAccounts() {
 
       {confirmRow ? (
         <DeleteAccountConfirm
+          pending={deleteMutation.isPending}
           row={confirmRow}
           error={
             deleteMutation.isError && deleteMutation.variables === confirmRow.id
@@ -627,13 +658,16 @@ function CreateAccountDialog({
     createMutation.mutate(checked.email);
   }
 
+  const dirty = Boolean(adminId || displayName || email || password || role !== "operator" || bindChecked ||
+    bindingIssuer || bindingSub || bindingEmail);
   return (
+    <AccountOverlay onDismiss={onClose} preventEscape={dirty || createMutation.isPending}>
     <div className="pl-modal-backdrop">
       <div
         className="pl-modal-panel flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden"
         data-testid="admin-account-create-modal"
       >
-        <h2 className="mb-4 shrink-0 text-lg font-semibold">新建账户</h2>
+        <Dialog.Title className="mb-4 shrink-0 text-lg font-semibold">新建账户</Dialog.Title>
         <form className="grid min-h-0 gap-4 overflow-y-auto" onSubmit={onCreate}>
           <label className="grid gap-1">
             <span className="text-sm font-medium">登录账户</span>
@@ -800,7 +834,7 @@ function CreateAccountDialog({
             </p>
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" className="pl-btn pl-btn--ghost" onClick={onClose}>
+            <button type="button" className="pl-btn pl-btn--ghost" disabled={createMutation.isPending} onClick={onClose}>
               取消
             </button>
             <button
@@ -815,6 +849,7 @@ function CreateAccountDialog({
         </form>
       </div>
     </div>
+    </AccountOverlay>
   );
 }
 
@@ -823,6 +858,7 @@ function CreateAccountDialog({
  * the local password, the identity binding and the delete entry live here.
  */
 function AccountDrawer({
+  pending,
   row,
   rows,
   meId,
@@ -839,6 +875,7 @@ function AccountDrawer({
   oidcEnabled: boolean;
   error: string | null;
   onClose: () => void;
+  pending: boolean;
   onOpenDeleteConfirm: () => void;
   onPatch: (body: Record<string, unknown>, onDone?: () => void) => void;
   onChanged: () => void | Promise<void>;
@@ -875,11 +912,12 @@ function AccountDrawer({
     onPatch({ role: next });
   }
 
+  const [bindingBusy, setBindingBusy] = useState(false);
+  const dirty = Boolean(password || email !== (row.email ?? ""));
   return (
+    <AccountOverlay onDismiss={onClose} preventEscape={pending || bindingBusy || dirty}>
     <div
       className="pl-drawer-backdrop notranslate"
-      role="dialog"
-      aria-modal="true"
       aria-label={row.id}
       translate="no"
       data-testid={`admin-account-drawer-${row.id}`}
@@ -887,9 +925,9 @@ function AccountDrawer({
       <div className="pl-drawer-panel">
         <header className="pl-drawer-header">
           <div>
-            <h2 className="pl-panel-title notranslate" translate="no" data-testid="admin-account-drawer-title">
+            <Dialog.Title className="pl-panel-title notranslate" translate="no" data-testid="admin-account-drawer-title">
               {row.id}
-            </h2>
+            </Dialog.Title>
             <p className="pl-notice">
               显示名：{row.displayName || "—"}（只读）
             </p>
@@ -899,6 +937,7 @@ function AccountDrawer({
             className="pl-btn pl-btn--ghost pl-drawer-close"
             onClick={onClose}
             aria-label="关闭"
+            disabled={pending}
             data-testid="admin-account-drawer-close"
           >
             关闭
@@ -1083,6 +1122,7 @@ function AccountDrawer({
               binding={readBinding(row)}
               oidcEnabled={oidcEnabled}
               onChanged={onChanged}
+              onBusyChange={setBindingBusy}
             />
           </section>
         </div>
@@ -1108,6 +1148,7 @@ function AccountDrawer({
         </footer>
       </div>
     </div>
+    </AccountOverlay>
   );
 }
 
@@ -1117,6 +1158,7 @@ function AccountDrawer({
  * trailing whitespace is removed.
  */
 function DeleteAccountConfirm({
+  pending,
   row,
   error,
   onCancel,
@@ -1124,6 +1166,7 @@ function DeleteAccountConfirm({
 }: {
   row: AdminRow;
   error: string | null;
+  pending: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -1131,9 +1174,10 @@ function DeleteAccountConfirm({
   const matches = trimEdges(typed) === row.id;
 
   return (
+    <AccountOverlay onDismiss={onCancel} preventEscape={pending || Boolean(typed)}>
     <div className="pl-modal-backdrop">
-      <div className="pl-modal-panel" role="dialog" aria-modal="true" aria-label="删除登录账户" data-testid="admin-account-delete-modal">
-        <h2 className="mb-2 text-lg font-semibold">删除登录账户</h2>
+      <div className="pl-modal-panel" data-testid="admin-account-delete-modal">
+        <Dialog.Title className="mb-2 text-lg font-semibold">删除登录账户</Dialog.Title>
         <p className="text-sm text-fg-muted">
           输入该登录账户以确认删除。此操作不可撤销。
         </p>
@@ -1160,7 +1204,7 @@ function DeleteAccountConfirm({
           </p>
         )}
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" className="pl-btn pl-btn--ghost" onClick={onCancel} data-testid="admin-account-delete-cancel">
+          <button type="button" className="pl-btn pl-btn--ghost" onClick={onCancel} disabled={pending} data-testid="admin-account-delete-cancel">
             取消
           </button>
           {matches ? (
@@ -1168,6 +1212,7 @@ function DeleteAccountConfirm({
               type="button"
               className="pl-btn pl-btn--danger"
               onClick={onConfirm}
+              disabled={pending}
               data-testid="admin-account-delete-confirm"
             >
               删除账户
@@ -1183,5 +1228,6 @@ function DeleteAccountConfirm({
         </div>
       </div>
     </div>
+    </AccountOverlay>
   );
 }

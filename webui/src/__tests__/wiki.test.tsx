@@ -3390,3 +3390,44 @@ describe("wiki list staleTime r2 (REQ-0160 review)", () => {
     }
   });
 });
+
+it("isolates the editor and automatic preview from a failed document switch (UX-WIKI-048)", async () => {
+  const read = buildFetchMock();
+  const next = "/api/wiki/" + encodeURIComponent("poc/active-analysis.md");
+  let fail = true;
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (fail && String(input) === next && !init?.method) return new Response("", { status: 500 });
+    return read(input, init);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  renderWiki("/wiki?key=global%2Fsuperstore-analysis-playbook.md");
+  expect(await screen.findByTestId("wiki-read-title")).toHaveTextContent("Superstore guide");
+  fireEvent.click(within(screen.getByTestId("wiki-tree")).getByRole("button", { name: /poc\s*1\s*篇，选择目录/ }));
+  fireEvent.click(await screen.findByTestId("wiki-library-document-button-poc/active-analysis.md"));
+  expect(await screen.findByTestId("async-region-error")).toHaveTextContent("文档正文加载失败");
+  fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+  for (const name of ["wiki-read-body", "wiki-edit-button", "wiki-save-preflight", "wiki-delete-document-button"]) {
+    expect(screen.queryByTestId(name)).not.toBeInTheDocument();
+  }
+  expect(fetchMock.mock.calls.some(([url, init]) => String(url) === next && init?.method === "PUT")).toBe(false);
+  fail = false;
+  fireEvent.click(screen.getByTestId("async-region-retry"));
+  fireEvent.click(await screen.findByTestId("wiki-edit-button"));
+  const editor = await screen.findByTestId("wiki-edit-textarea");
+  expect((editor as HTMLTextAreaElement).value).toContain("POC active");
+  await waitFor(() => expect(fetchMock.mock.calls.some(([url, init]) =>
+    String(url) === next && init?.method === "PUT" && String(init.body).includes("POC active")
+  )).toBe(true));
+  expect(fetchMock.mock.calls.some(([url, init]) =>
+    String(url) === next && String(init?.body).includes("Superstore guide")
+  )).toBe(false);
+});
+
+it("keeps the Wiki creation dialogs on the same modal layer as their overlay (UX-WIKI-050)", () => {
+  const css = loadAggregatedCss();
+  for (const selector of [".pl-wiki-new-document-content", ".pl-wiki-preflight-overlay"]) {
+    const rule = css.split(selector + " {")[1]?.split("}")[0];
+    expect(rule).toContain("z-index: var(--z-modal)");
+    expect(rule).not.toMatch(/\bz-\d+\b/);
+  }
+});
