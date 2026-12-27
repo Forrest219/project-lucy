@@ -69,6 +69,7 @@ export const BUSINESS_QA_PRESET = [
 export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_connection_tables",
   "lucy_ops_source_import",
+  "ops_semantic_publish",
   "lucy_ops_concept_list",
   "lucy_ops_concept_show",
   "lucy_ops_concept_summary",
@@ -83,6 +84,14 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_wiki_inventory",
   "gov_wiki_content_apply",
   "gov_wiki_access_apply",
+  "gov_role_apply",
+  "gov_row_policy_apply",
+  "gov_role_read",
+  "gov_row_policy_read",
+  "gov_agent_read",
+  "gov_agent_apply",
+  "gov_token_apply",
+  "gov_token_read",
   "gov_schema_manifest_apply",
   "gov_source_semantic_get",
   "gov_field_exposure_get",
@@ -91,6 +100,13 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "gov_table_profile",
   "lucy_ops_diagnose",
 ] as const;
+
+const controlPlaneNames = new Set<string>(CONTROL_PLANE_TOOL_NAMES);
+
+/** The admin catalog may display an alias and supply its canonical name separately. */
+export function isControlPlaneCandidate(tool: { name: string; canonicalName?: string }): boolean {
+  return controlPlaneNames.has(tool.name) || (tool.canonicalName !== undefined && controlPlaneNames.has(tool.canonicalName));
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -170,6 +186,9 @@ export type RolePermissionDraft = {
    * 仅 lucy_config 复制模式使用；普通新建／编辑／复制保持缺省，不参与序列化。
    */
   opsConnections?: string[];
+  assistantActions?: string[];
+  publishConnections?: string[];
+  wikiPresetEdits?: Record<number, { mode: string; ids: string }>;
 };
 
 export type PermissionRisk = "expanded" | "contracted" | "mixed" | "unchanged";
@@ -646,7 +665,12 @@ export function normalizeRolePermissionDraft(draft: RolePermissionDraft): RolePe
   const opsConnections = draft.opsConnections === undefined
     ? undefined
     : [...new Set(draft.opsConnections.map((connection) => connection.trim()).filter(Boolean))].sort();
-  const opsPart = opsConnections === undefined ? {} : { opsConnections };
+  const opsPart = {
+    ...(opsConnections === undefined ? {} : { opsConnections }),
+    ...(draft.publishConnections ? { publishConnections: [...new Set(draft.publishConnections)].sort() } : {}),
+    ...(draft.assistantActions ? { assistantActions: [...draft.assistantActions].sort() } : {}),
+    ...(draft.wikiPresetEdits ? { wikiPresetEdits: draft.wikiPresetEdits } : {})
+  };
   if (draft.scope.mode === "catalog_bound") {
     return {
       roleId: draft.roleId.trim(),

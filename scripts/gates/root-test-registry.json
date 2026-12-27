@@ -2084,6 +2084,26 @@
       "reason": null
     },
     {
+      "path": "scripts/uat/__tests__/p154-readonly.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads demo and compatibility YAML and mutates only in-memory role fixtures",
+      "command": "node --test scripts/uat/__tests__/p154-readonly.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/req0251/reviews.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "compares synthetic duty grants and migration tasks in memory",
+      "command": "node --test scripts/uat/req0251/reviews.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/uat/__tests__/mip-admin-bootstrap.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

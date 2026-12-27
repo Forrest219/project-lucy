@@ -54,7 +54,7 @@ test("scope-only inference mirrors the profile role rules and preserves explicit
   assert.throws(() => mergeCompatFixtureRoles("users: []\n", profile), /roles/);
 });
 
-test("demo_readonly can discover the semantic keys on exactly the three template sources", () => {
+test("demo_readonly template allows semantic discovery while the query-only control blocks it", () => {
   const template = parse(readFileSync(new URL("../../webui/config/access.yaml.example", import.meta.url), "utf8"));
   const { allow } = parse(mergeCompatFixtureRoles(source, profileYaml)).roles.uat_compat_readonly_mysql;
   const demo = template.roles.demo_readonly.allow;
@@ -63,8 +63,9 @@ test("demo_readonly can discover the semantic keys on exactly the three template
   assert.deepEqual(allow.tableSelectors, demo.tableSelectors);
   assert.deepEqual(allow.tools, [
     "lucy_catalog", "connection_list", "lucy_query",
-    "lucy_begin_question", "lucy_continue_question", "lucy_read_source"
+    "lucy_begin_question", "lucy_continue_question"
   ]);
+  assert.ok(!allow.tools.includes("lucy_read_source"));
 });
 
 test("migrate the five-tool auxiliary role in both old and normalized seeds without duplicate grants", () => {
@@ -72,7 +73,7 @@ test("migrate the five-tool auxiliary role in both old and normalized seeds with
   const start = clean.indexOf("  uat_compat_readonly_mysql:");
   const end = clean.indexOf("  existing:");
   const split = clean.indexOf("  compat_fixture_");
-  const previous = clean.slice(start, split).replace("        - lucy_read_source\n", "");
+  const previous = clean.slice(start, split);
   const legacy = profileYaml.split(/^fixtureRoles:\s*$/m)[1].split(/^\S/m)[0].trimEnd() + "\n";
   for (const roles of [legacy, clean.slice(split, end)]) {
     const input = source.replace("roles:\n", "roles:\n" + (previous + roles).repeat(2));

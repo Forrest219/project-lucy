@@ -1,0 +1,977 @@
+{
+  "runId": "mip-my5lg2g2-it2p31",
+  "pairs": {
+    "DENIAL_NO_QUERY_WARM": [
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0001-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0001-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0002-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0002-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0003-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0003-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0004-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0004-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0005-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0005-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0006-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0006-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0007-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0007-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0008-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0008-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0009-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0009-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0010-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0010-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0011-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0011-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0012-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0012-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0013-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0013-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0014-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0014-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0015-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0015-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0016-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0016-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0017-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0017-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0018-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0018-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0019-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0019-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0020-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_NO_QUERY_WARM-0020-control-r0",
+        "controlScenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      }
+    ],
+    "DENIAL_READONLY_OPS_WARM": [
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0001-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0001-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0002-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0002-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0003-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0003-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0004-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0004-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0005-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0005-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0006-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0006-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0007-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0007-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0008-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0008-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0009-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0009-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0010-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0010-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0011-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0011-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0012-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0012-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0013-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0013-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0014-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0014-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0015-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0015-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0016-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0016-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0017-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0017-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0018-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0018-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0019-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0019-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0020-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_READONLY_OPS_WARM-0020-control-r0",
+        "controlScenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      }
+    ],
+    "DENIAL_OPS_SUPERSTORE_WARM": [
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0001-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0001-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0002-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0002-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0003-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0003-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0004-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0004-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0005-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0005-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0006-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0006-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0007-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0007-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0008-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0008-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0009-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0009-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0010-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0010-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0011-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0011-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0012-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0012-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0013-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0013-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0014-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0014-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0015-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0015-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0016-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0016-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0017-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0017-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0018-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0018-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0019-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0019-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0020-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_OPS_SUPERSTORE_WARM-0020-control-r0",
+        "controlScenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      }
+    ],
+    "DENIAL_FROZEN_W0_WARM": [
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0001-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0001-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0002-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0002-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0003-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0003-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0004-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0004-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0005-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0005-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0006-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0006-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0007-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0007-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0008-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0008-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0009-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0009-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0010-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0010-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0011-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0011-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0012-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0012-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0013-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0013-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0014-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0014-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0015-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0015-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0016-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0016-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0017-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0017-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0018-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0018-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0019-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0019-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0020-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_FROZEN_W0_WARM-0020-control-r0",
+        "controlScenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      }
+    ],
+    "DENIAL_UNKNOWN_JOIN_WARM": [
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0001-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0001-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0002-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0002-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0003-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0003-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0004-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0004-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0005-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0005-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0006-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0006-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0007-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0007-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0008-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0008-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0009-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0009-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0010-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0010-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0011-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0011-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0012-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0012-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0013-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0013-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0014-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0014-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0015-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0015-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0016-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0016-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0017-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0017-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0018-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0018-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0019-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0019-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0020-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_UNKNOWN_JOIN_WARM-0020-control-r0",
+        "controlScenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      }
+    ],
+    "DENIAL_CROSS_CONN_WARM": [
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0001-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0001-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0002-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0002-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0003-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0003-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0004-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0004-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0005-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0005-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0006-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0006-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0007-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0007-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0008-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0008-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0009-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0009-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0010-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0010-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0011-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0011-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0012-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0012-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0013-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0013-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0014-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0014-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0015-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0015-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0016-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0016-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0017-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0017-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0018-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0018-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0019-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0019-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      },
+      {
+        "attemptId": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0020-r0",
+        "control": "mip-my5lg2g2-it2p31-DENIAL_CROSS_CONN_WARM-0020-control-r0",
+        "controlScenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+        "denialResult": "denied",
+        "controlResult": "correct",
+        "correct": true
+      }
+    ]
+  }
+}

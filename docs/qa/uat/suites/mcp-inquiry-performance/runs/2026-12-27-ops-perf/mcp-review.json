@@ -1,0 +1,37 @@
+{
+  "runId": "mip-my5i32f7-4ei8f5",
+  "sha": "git:55ef8138e4fabdbc16bbc7d5068149f27f2296f7",
+  "prStatus": "SEED_ONLY",
+  "count": 340,
+  "correct": 340,
+  "outcomes": {
+    "correct": 220,
+    "denied": 120
+  },
+  "denials": 120,
+  "valid": true,
+  "schema": true,
+  "attemptDigest": "sha256:e7a8708066eaa27d4d6c90ecbb156ac41ced3865572bd952173e107a892b8432",
+  "digestMatched": true,
+  "sentinel": "PASS",
+  "continuity": true,
+  "samples": 12,
+  "maxEventLoopMs": 109.183,
+  "maxP99Ms": 44.007,
+  "rawScan": {
+    "attempts.ndjson": [
+      "raw-business-rows"
+    ],
+    "runner.json": [],
+    "stability-sentinel-summary.json": [],
+    "stability-sentinel.jsonl": []
+  },
+  "publishedScan": {
+    "attempts": []
+  },
+  "redactedAttemptDigest": "sha256:8ad85e2d7a074f2907e954297df0e143025439a6233b81fa83c0552003867527",
+  "redactedSchema": true,
+  "redactedValid": true,
+  "disclosure": "This is a redacted derivative. runner.json omits the absolute local prefix of evidencePath and references the private raw attempt digest. The published attempt file omits payloads, responses, detailed oracle values and messages; trace identifiers are hashed.",
+  "privateRunnerDigest": "sha256:1567af15e50bd4c22a02a22add22140b60988710ee04b9f0ac50c4f4c8467b1e"
+}

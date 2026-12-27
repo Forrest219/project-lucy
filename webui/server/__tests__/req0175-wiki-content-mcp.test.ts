@@ -13,7 +13,9 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as wikiService from "../wiki.js";
+import * as wikiBytes from "../wiki-access-operation.js";
 import { getAuditDb, resetAuditDbForTests } from "../admin/audit.js";
 import { invalidateAccessConfigCache } from "../proxy/identity.js";
 import { closeSecurityStore } from "../security/instance.js";
@@ -53,6 +55,7 @@ function baseAccessYaml(): string {
             - finance
           wiki_keys:
             - ops/guide.md
+          wiki_initial_readers: { roles: [demo_readonly], version: v1, approved_by: owner }
   exact_ops:
     description: wiki content writer (single exact key)
     allow:
@@ -63,6 +66,7 @@ function baseAccessYaml(): string {
             - wiki
           wiki_keys:
             - finance/exact.md
+          wiki_initial_readers: { roles: [demo_readonly], version: v1, approved_by: owner }
   access_ops:
     description: wiki ACL writer (roles cap demo_readonly + lucy_admin)
     allow:
@@ -95,6 +99,7 @@ function baseAccessYaml(): string {
         - tools:
             - ${CONTENT}
             - ${ACCESS}
+          wiki_initial_readers: { roles: [demo_readonly], version: v1, approved_by: owner }
           asset_kinds:
             - wiki
           wiki_path_prefixes:
@@ -294,7 +299,8 @@ describe("REQ-0175 content apply — upload / create / update / restore (SC-02/0
     const previewData = first.previewEnv.ok ? first.previewEnv.data : {};
     expect((previewData.per_target as Array<{ after?: Record<string, unknown> }>)[0]?.after).toMatchObject({
       operation: "upload_create",
-      access_unchanged: true
+      access_unchanged: false,
+      initial_readers: { roles: ["demo_readonly"], version: "v1" }
     });
 
     const committed = expectOk<Record<string, unknown>>(first.commitEnv);
@@ -800,6 +806,7 @@ describe("REQ-0175 submit critical section / TOCTOU / revocation (SC-15)", () =>
             - finance
           wiki_keys:
             - ops/guide.md
+          wiki_initial_readers: { roles: [demo_readonly], version: v1, approved_by: owner }
 `,
         `  content_ops:
     description: revoked content grant
@@ -819,7 +826,8 @@ describe("REQ-0175 submit critical section / TOCTOU / revocation (SC-15)", () =>
       {
         tools: [CONTENT],
         asset_kinds: ["wiki" as const],
-        wiki_path_prefixes: ["finance"]
+        wiki_path_prefixes: ["finance"],
+        wiki_initial_readers: { roles: ["demo_readonly"], version: "v1", approved_by: "owner" }
       }
     ];
     let resolveCalls = 0;
@@ -1126,5 +1134,108 @@ describe("REQ-0175 §5.2.1 write conversion with wiki write tools (SC-10/17)", (
       }]
     });
     expect(expansion).toEqual({ ok: true, transitioningAgents: [] });
+  });
+});
+
+describe("REQ-0175 owner-approved readers on creation", () => {
+  const key = "finance/new.md";
+  const preset = "wiki_initial_readers: { roles: [demo_readonly], version: v1, approved_by: owner }";
+  async function replacePreset(value: string) {
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), baseAccessYaml().replace(preset, value));
+    invalidateAccessConfigCache();
+  }
+
+  it.each(["", preset.replace("version: v1", "version: v1, expires_at: '2001-01-01T00:00:00Z'"),
+    preset + "\n        - tools: [gov_wiki_content_apply]\n          asset_kinds: [wiki]\n          wiki_keys: [finance/new.md]\n          " + preset
+  ])("rejects absent, expired or ambiguous preset (%#) without writing", async (replacement) => {
+    await replacePreset(replacement);
+    const target = { key, content: "body", frontmatter: { allowed_roles: ["demo_readonly"] }, expected: null };
+    expectErr(await call("content_agent", CONTENT, { operation: "create", targets: [target], dry_run: true }),
+      "ops_wiki_initial_readers_required");
+    expect(await readWikiBytes(projectRoot, key)).toBeNull();
+  });
+
+  it("one mismatched audience rejects the entire batch, including an explicitly confirmed public upload", async () => {
+    const targets = [
+      { key, markdown: markdown(["demo_readonly"], "ok"), mode: "create", expected: null },
+      { key: "finance/public.md", markdown: markdown(["*"], "bad"), mode: "create", expected: null, confirmed_all: true }
+    ];
+    expectErr(await call("content_agent", CONTENT, { operation: "upload", targets, dry_run: true }),
+      "ops_wiki_initial_readers_required");
+    for (const target of targets) expect(await readWikiBytes(projectRoot, target.key)).toBeNull();
+  });
+
+  it.each([[], ["*"]].map(roles => ({ roles })))("requires separate confirmation of $roles even when approved", async ({ roles }) => {
+    await replacePreset(preset.replace("[demo_readonly]", JSON.stringify(roles)));
+    const target = { key, content: "new", frontmatter: { allowed_roles: roles }, expected: null };
+    expectErr(await call("content_agent", CONTENT, { operation: "create", targets: [target], dry_run: true }),
+      "wiki_upload_access_required");
+    const confirmed = roles.length ? { confirmed_all: true } : { confirmed_empty: true };
+    const { commitEnv } = await previewThenCommit("content_agent", CONTENT,
+      { operation: "create", targets: [{ ...target, ...confirmed }] }, nextKey("explicit"));
+    expectOk(commitEnv);
+    expect((await readWiki(projectRoot, key)).acl.state).toBe(roles.length ? "all" : "empty");
+  });
+
+  it.each(["", preset.replace("v1", "v2")])("invalidates a stale preview after revocation or rotation (%#)", async replacement => {
+    const target = { key, content: "new", frontmatter: { allowed_roles: ["demo_readonly"] }, expected: null };
+    const { commitEnv } = await previewThenCommit("content_agent", CONTENT,
+      { operation: "create", targets: [target] }, nextKey("stale"), () => replacePreset(replacement));
+    const err = expectErr(commitEnv, "ops_grant_unmatched");
+    expect(err.detail?.reasons).toContain("wiki_initial_readers_stale");
+    expect(await readWikiBytes(projectRoot, key)).toBeNull();
+  });
+
+  it("rechecks the version against fresh authority inside the lock", async () => {
+    let count = 0;
+    const authority = {
+      authenticateToken: async () => "content_agent",
+      resolveActor: async () => ({ ok: true as const, context: {
+        actor: "content_agent", delegatedFrom: null, grants: [{
+          tools: [CONTENT], asset_kinds: ["wiki" as const], wiki_path_prefixes: ["finance"],
+          wiki_initial_readers: { roles: ["demo_readonly"], version: ++count === 4 ? "v2" : "v1", approved_by: "owner" }
+        }]
+      } })
+    };
+    const args = { operation: "create", targets: [{ key, content: "x", frontmatter: { allowed_roles: ["demo_readonly"] }, expected: null }] };
+    const context = { toolName: CONTENT, projectRoot, userId: "content_agent", authority };
+    const preview = expectOk(await invokeOpsTool({ ...context, args: { ...args, dry_run: true } }));
+    expectErr(await invokeOpsTool({ ...context, args: { ...args, dry_run: false, idempotency_key: nextKey("locked"),
+      plan_id: preview.plan_id, confirm_digest: preview.confirm_digest } }), "ops_grant_unmatched");
+    expect(count).toBe(4);
+    expect(await readWikiBytes(projectRoot, key)).toBeNull();
+  });
+});
+
+describe("REQ-0175 写入与运行确认失败", () => {
+  it.each(["before", "after", "readback"])("区分文件未写、已写和复读失败 (%s)", async stage => {
+    const key = "finance/fault.md";
+    const target = { key, operation: "create", content: "persisted", expected: null, frontmatter: { allowed_roles: ["demo_readonly"] } };
+    const originalWrite = wikiService.writeWikiUnlocked;
+    const write = vi.spyOn(wikiService, "writeWikiUnlocked").mockImplementationOnce(async (...args) => {
+      if (stage === "before") throw new Error("simulated failure before writing");
+      const written = await originalWrite(...args);
+      if (stage === "after") throw new Error("simulated failure after writing");
+      vi.spyOn(wikiBytes, "readWikiBytes").mockRejectedValueOnce(new Error("simulated readback failure"));
+      return written;
+    });
+    try {
+      const { commitEnv, commitArgs } = await previewThenCommit("content_agent", CONTENT, { targets: [target] }, nextKey(stage));
+      expect(write).toHaveBeenCalledOnce();
+      if (stage === "before") {
+        expect(commitEnv.ok).toBe(false);
+        expect(await readWikiBytes(projectRoot, key)).toBeNull();
+      } else {
+        expect(expectOk(commitEnv)).toMatchObject({ operation_state: "recovery_required", runtimeAck: false,
+          per_target: [expect.objectContaining({ persisted: true, effect_phase: "written" })] });
+        expect(await readWikiBytes(projectRoot, key)).toContain("persisted");
+        const replay = await call("content_agent", CONTENT, commitArgs);
+        expect(replay.ok).toBe(false);
+        expect(write).toHaveBeenCalledOnce();
+        expect((await listWikiVersions(projectRoot, key)).versions).toHaveLength(1);
+      }
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

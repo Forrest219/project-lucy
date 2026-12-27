@@ -10,12 +10,29 @@ import {
   resolveRequestToolProfile,
   translateIncomingToolCall
 } from "../mcp/tool-profile.js";
-import { filterInstructionToolReferences } from "../proxy/mcp-proxy.js";
+import { databaseQueryGuide, filterInstructionToolReferences, staticCoreRuleLines } from "../proxy/mcp-proxy.js";
 import { isLucySelfName } from "../proxy/request-client-meta.js";
 
 describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wire Projection", () => {
   beforeEach(() => {
     clearSessionToolProfilesForTest();
+  });
+
+  it("describes qualified segments for database queries without mutating the frozen tool", () => {
+    const visible = new Set(["data_query_run", "data_schema_get"]);
+    expect(databaseQueryGuide(visible, "canonical")).toMatch(/source\.measure.*source\.segment/);
+    expect(databaseQueryGuide(visible, "canonical")).not.toContain("data_schema_get");
+    expect(databaseQueryGuide(visible, "legacy")).toBe("");
+    expect(databaseQueryGuide(new Set(["data_query_run"]), "canonical")).not.toContain("data_schema_get");
+    expect(databaseQueryGuide(new Set(["data_catalog_list"]), "canonical")).toBe("");
+    const segments = { type: "array", items: { type: "string" } };
+    const tool = { name: "lucy_query", inputSchema: { properties: { segments } } };
+    const [query] = projectToolsListForProfile([tool], "canonical");
+    expect(query).toMatchObject({ name: "data_query_run", inputSchema: { properties: {
+      segments: { ...segments, description: expect.stringContaining("source.segment") }
+    } } });
+    expect(projectToolsListForProfile([tool], "legacy")).toEqual([tool]);
+    expect(segments).not.toHaveProperty("description");
   });
 
   it("defaults to canonical profile and validates X-MCP-Tool-Profile header strictly", () => {
@@ -147,11 +164,21 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
 
     const bridged = appendLegacySkillAliasBridge("Use data_catalog_list first.", "canonical");
     expect(bridged).toContain("Legacy alias bridge:");
+    expect(bridged).toContain("only listed gov_*/obs_* names");
+    expect(bridged).not.toMatch(/\blucy_ops_\*/);
     expect(appendLegacySkillAliasBridge("Use lucy_catalog first.", "legacy")).toBe("Use lucy_catalog first.");
 
     const visible = new Set(["data_catalog_list", "data_query_run"]);
     const derived = filterInstructionToolReferences("Call lucy_catalog then lucy_query.", visible, "canonical");
     expect(derived).toBe("Call data_catalog_list then data_query_run.");
+  });
+
+  it("only names the visible session schema tool when stopping field guesses", () => {
+    const rule = staticCoreRuleLines({ catalogTool: "lucy_catalog", questionReportingLines: [], budgetExhaustedLine: "" })
+      .find((line) => line.includes("stop guessing names"))!;
+    expect(filterInstructionToolReferences(rule, new Set(["data_schema_get"]), "canonical")).toContain("data_schema_get");
+    expect(filterInstructionToolReferences(rule, new Set(["lucy_read_source"]), "legacy")).toContain("lucy_read_source");
+    expect(filterInstructionToolReferences(rule, new Set(), "canonical")).not.toMatch(/lucy_read_source|data_schema_get/);
   });
 
   it("supports data_catalog_list pagination/filtering and recognizes semantic-mcp-gateway as self client name", () => {

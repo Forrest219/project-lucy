@@ -1,0 +1,5 @@
+project=ir01-profiles-1798360434-bdb848bb image=sha256:0306fa2a7734f7ec955c0c8e3d106cee862456e277e1bbd30c2250cf7ceca27e revision=9f9e95c4b6e59561c1194c37f9e6589cfd8512eb
+phase=setup
+IR-SPLIT {"mode":"setup","name":"start","elapsedMs":0,"at":"2026-12-27T08:33:58.425Z"}
+IR-SPLIT {"mode":"setup","name":"FAIL","elapsedMs":16708,"step":"seed query","reason":["ERR_ASSERTION"],"line":"56","timeout":false}
+down=true exit=1

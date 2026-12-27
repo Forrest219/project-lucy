@@ -1,0 +1,17 @@
+{
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "at": "2026-12-27T06:01:07.163Z",
+  "afterFileTests": {
+    "actors": 0,
+    "roles": 0,
+    "synthetic": true,
+    "remainingConcept": false
+  },
+  "afterWal": {
+    "active": 0,
+    "people": 0,
+    "actors": 0,
+    "roles": 0,
+    "remainingTokens": 0
+  }
+}

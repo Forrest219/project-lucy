@@ -250,8 +250,13 @@ describe("M0 — Neutral SPI Schemas & Module Switch", () => {
 
     // ToolRegistry conditional visibility
     expect(isToolVisibleInRegistry(DATA_HANDOFF_PREPARE_TOOL)).toBe(false);
-    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(32);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(33);
+    const disabled = getActiveToolRegistry({ dataModelingEnabled: false }).map((tool) => tool.canonicalName);
+    const enabled = getActiveToolRegistry({ dataModelingEnabled: true }).map((tool) => tool.canonicalName);
+    expect(disabled).toHaveLength(41);
+    expect(disabled).toContain("gov_semantic_publish");
+    expect(disabled).not.toContain(DATA_HANDOFF_PREPARE_TOOL);
+    expect(enabled).toHaveLength(42);
+    expect(enabled.filter((name) => !disabled.includes(name))).toEqual([DATA_HANDOFF_PREPARE_TOOL]);
 
     // projectToolsListForProfile hides data_handoff_prepare in both canonical and legacy profiles when disabled
     const projectedCanonical = projectToolsListForProfile(

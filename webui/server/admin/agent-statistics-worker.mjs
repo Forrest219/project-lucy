@@ -74,6 +74,11 @@ parentPort.on("message", (job) => {
       observations.set(job.key, { version: observedVersion, result });
       while (observations.size > 32) observations.delete(observations.keys().next().value);
     }
+    if (job.closeAfterRead) {
+      database.close();
+      database = undefined;
+      observations.clear();
+    }
     parentPort.postMessage({ id: job.id, result: { ...result, asOf: job.asOf } });
   } catch (error) {
     parentPort.postMessage({ id: job.id, error: { code: "AGENT_STATISTICS_UNAVAILABLE", message: String(error?.message ?? error) } });

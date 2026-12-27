@@ -1,0 +1,264 @@
+{
+  "run": "dmmy577qbl",
+  "started": "2026-12-27T01:57:38.433Z",
+  "head": "bf299b1806599266ed6b9ac8b3737ee68a1aab0c",
+  "image": "sha256:ab792d63d923a7f24e0b650607c0686fa0f7dd5596f42594dfe01571b4ae5ff3",
+  "api": [
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 7
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 5
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 5
+    },
+    {
+      "phase": "setup",
+      "who": "ops",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 3
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/agents/demo_agent/tokens",
+      "method": "POST",
+      "status": 200,
+      "ms": 20
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/agents/east_agent/tokens",
+      "method": "POST",
+      "status": 200,
+      "ms": 24
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 12
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 5
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 25
+    },
+    {
+      "phase": "setup",
+      "who": "owner",
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "phase": "DM-01",
+      "who": "ops",
+      "path": "metrics",
+      "method": "GET",
+      "status": 403,
+      "code": "METRIC_DUTY_REQUIRED",
+      "ms": 5
+    },
+    {
+      "phase": "DM-01",
+      "who": "draft",
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "phase": "DM-01",
+      "who": "binder",
+      "path": "metrics/binding-options",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "phase": "DM-01",
+      "who": "owner",
+      "path": "admin/agents/demo_agent/tokens",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 28
+    },
+    {
+      "phase": "DM-01",
+      "who": "owner",
+      "path": "admin/agents/east_agent/tokens",
+      "method": "DELETE",
+      "status": 200,
+      "ms": 23
+    }
+  ],
+  "mcp": [
+    {
+      "phase": "setup",
+      "agent": "demo_agent",
+      "fields": [
+        "orders.region",
+        "orders.amount"
+      ],
+      "regions": "East,East,East,North,West,West",
+      "total": 600,
+      "ms": 338
+    },
+    {
+      "phase": "setup",
+      "agent": "demo_agent",
+      "fields": [
+        "people.region",
+        "people.manager"
+      ],
+      "regions": "East,North,West",
+      "total": 0,
+      "ms": 331
+    },
+    {
+      "phase": "setup",
+      "agent": "east_agent",
+      "fields": [
+        "orders.region",
+        "orders.amount"
+      ],
+      "regions": "East,East,East",
+      "total": 300,
+      "ms": 332
+    },
+    {
+      "agent": "demo_agent",
+      "requests": 4
+    },
+    {
+      "agent": "east_agent",
+      "requests": 3
+    }
+  ],
+  "browser": [],
+  "checks": [
+    {
+      "phase": "setup",
+      "label": "dedicated test accounts",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "MCP initialize demo_agent",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "MCP initialize east_agent",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "Public MCP demo_agent orders.region",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "independent sales and scope",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "Public MCP demo_agent people.region",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "independent managers",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "Public MCP east_agent orders.region",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "independent sales and scope",
+      "ok": true
+    },
+    {
+      "phase": "setup",
+      "label": "enforced",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "sales scope",
+      "ok": true
+    },
+    {
+      "phase": "DM-01",
+      "label": "source metadata",
+      "ok": false
+    }
+  ],
+  "cleanup": [
+    {
+      "agent": "demo_agent",
+      "ok": true
+    },
+    {
+      "agent": "east_agent",
+      "ok": true
+    }
+  ],
+  "outcome": "failed",
+  "stage": "DM-01",
+  "reason": "source metadata"
+}

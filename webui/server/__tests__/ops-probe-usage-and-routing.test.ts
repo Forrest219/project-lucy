@@ -59,9 +59,9 @@ function exclusionList(markdown: string): string[] {
   const end = markdown.indexOf("<!-- control-plane-tools:end -->");
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
-  return [...markdown.slice(start, end).matchAll(/`((?:lucy_ops_[a-z_]+|gov_[a-z_]+))`/g)].map(
-    (match) => match[1]!
-  );
+  // The delimited block is exclusively the explicit list. Compare every
+  // entry, including neutral aliases and any unexpected new namespace.
+  return [...markdown.slice(start, end).matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
 }
 
 describe("A1.5／A1.7 Skill 与 Wiki 路由文案", () => {

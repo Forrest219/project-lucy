@@ -1,0 +1,67 @@
+{
+  "mode": "gate",
+  "continuityMode": "http",
+  "baseUrl": "http://127.0.0.1:55545",
+  "startedAt": "2026-12-27T08:39:23.023Z",
+  "endedAt": "2026-12-27T08:49:19.061Z",
+  "verdict": "FAIL",
+  "sampleCount": 40,
+  "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+  },
+  "continuityVerified": true,
+  "metrics": {
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "uncleanExitSignals": 0,
+    "continuityUnverifiedTicks": 0,
+    "observedProcessRunIds": [
+      "77bd4661-709a-4e59-8d95-3d03fd2f8968"
+    ],
+    "selfHealTriggers": 0,
+    "degradedTicks": 40,
+    "maxObservedP99Ms": 54.952,
+    "maxObservedEventLoopMs": 1191.182,
+    "maxConsecutiveP99Breach": 0
+  },
+  "violations": [
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:44:25.116Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:44:40.207Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:44:55.289Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:45:10.309Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:45:25.395Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:45:40.498Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    },
+    {
+      "rule": "event_loop_max",
+      "ts": "2026-12-27T08:45:55.563Z",
+      "detail": "单次 max=1191.182ms > 1000ms"
+    }
+  ]
+}

@@ -5,9 +5,9 @@
 | 稳定 ID | `REQ-0178` |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S3（v0.4，2026-12-25 委托人批准 S3 开发；Wave-1 现网安全盲区已封堵） |
+| 阶段 | S5｜v0.4。已接入助手和凭据元数据受托只读工具及兼容别名。已验证单体文件模式普通助手受托启停、撤权和重启重放。委托绑定、凭据私交、续期、吊销、分离写入、共同恢复及前台翻译防御通过。[同候选复验](../../qa/uat/suites/ops-config-assistant-credentials/runs/2026-12-27-credentials-final/report.md)。[集成裁决](../../reviews/2026-12-27-ops-phase2-decision.md) |
 | 目标版本 | v0.45.0（计划标签） |
-| 授权边界 | 2026-12-25 推进至 S2 终稿确权（设计冻结）；未获开发授权；UAT NOT RUN。Batch 3（2026-12-03）登记。 |
+| 授权边界 | 2026-12-25 已获 S3 开发授权，工程核验见 [Wave-3](../../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)。正式 UAT PASS，2026-12-27 已授权继续开发与隔离验收。 |
 
 ## 来源与目标
 
@@ -15,7 +15,7 @@
 
 ## 期望结果
 
-`lucy_ops_agent_apply`／`lucy_ops_token_issue`；证据无明文。
+目标为 `gov_agent_apply`／`gov_token_apply`。创建凭证、私有交付和本人首问分别核验，证据无明文。
 
 ## 关联
 

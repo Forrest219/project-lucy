@@ -6,6 +6,8 @@
  * Callers must already hold a withHeavyWorkPermit("audit_summary") permit.
  */
 import { Worker } from "node:worker_threads";
+import { admitAuditTask } from "./audit-worker-recovery.js";
+import { WorkloadCapacityBusyError } from "../runtime/heavy-work-capacity.js";
 
 export class AuditSummaryTimeoutError extends Error {
   code = "AUDIT_SUMMARY_TIMEOUT";
@@ -44,10 +46,12 @@ export type AuditSummaryWorkerResult = {
   total?: number;
 };
 
-export function runAuditSummaryInWorker(
+export async function runAuditSummaryInWorker(
   input: AuditSummaryWorkerInput,
   timeoutMs: number
 ): Promise<AuditSummaryWorkerResult> {
+  const release = process.env.LUCY_RECOVERY_ONLINE === "1" ? await admitAuditTask("audit-read") : undefined;
+  if (release === null) throw new WorkloadCapacityBusyError();
   return new Promise<AuditSummaryWorkerResult>((resolve, reject) => {
     let settled = false;
     function settle(fn: () => void): void {
@@ -56,10 +60,17 @@ export function runAuditSummaryInWorker(
       fn();
     }
 
-    const worker = new Worker(new URL("./audit-summary-worker.mjs", import.meta.url), {
-      execArgv: [],
-      workerData: input
-    });
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("./audit-summary-worker.mjs", import.meta.url), {
+        execArgv: [],
+        workerData: input
+      });
+    } catch (error) {
+      release?.();
+      throw error;
+    }
+    if (release) worker.once("exit", release);
 
     const timer = setTimeout(() => {
       void worker.terminate();

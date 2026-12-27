@@ -5,6 +5,17 @@ const permissions = (sources: Array<{ sourceName: string; connectionId?: string;
   ({ sources: sources.map((source) => ({ connectionId: "demo-mysql", schema: "demo", ...source })) }) as never;
 
 describe("REQ-030-113 single-source query normalization", () => {
+  it("keeps single-source segments usable and never picks an owner from multiple sources", () => {
+    const args = { segments: ["approved"], measures: ["invoices.total"], filters: [{ field: "invoices.id", op: ">", value: 0 }] };
+    const one = inferSingleSourceQueryArgs(permissions([{ sourceName: "invoices" }]), args);
+    expect(one.args.segments).toEqual(["invoices.approved"]);
+    expect(one.args.filters).toEqual(args.filters);
+    const two = permissions([{ sourceName: "invoices" }, { sourceName: "vendors" }]);
+    expect(inferSingleSourceQueryArgs(two, args).args).toEqual(args);
+    const explicit = { ...args, segments: ["invoices.approved"] };
+    expect(inferSingleSourceQueryArgs(two, explicit).args).toEqual(explicit);
+  });
+
   it("infers sourceName and qualifies bare measures/dimensions/filters", () => {
     const result = inferSingleSourceQueryArgs(
       permissions([{ sourceName: "uat_ctx_orders_x" }]),
@@ -189,7 +200,7 @@ describe("REQ-030-113 single-source query normalization", () => {
     expect(schemaQualified.normalizedCount).toBe(0);
   });
 
-  it("qualifies a bare segment from the unique source already named by measures", () => {
+  it("does not guess a bare segment when permissions expose several sources", () => {
     const result = inferSingleSourceQueryArgs(
       permissions([{ sourceName: "superstore_orders" }, { sourceName: "superstore_returns" }, { sourceName: "superstore_people" }]),
       {
@@ -201,10 +212,10 @@ describe("REQ-030-113 single-source query normalization", () => {
     expect(result.inferredSourceName).toBeUndefined();
     expect(result.args.sourceName).toBeUndefined();
     expect(result.args.measures).toEqual(["superstore_orders.total_sales", "superstore_orders.order_count"]);
-    expect(result.args.segments).toEqual(["superstore_orders.active_rows"]);
+    expect(result.args.segments).toEqual(["active_rows"]);
   });
 
-  it("qualifies only bare measures and segments when a join already names another source", () => {
+  it("does not guess a bare segment when a join names another source", () => {
     const result = inferSingleSourceQueryArgs(
       permissions([{ sourceName: "superstore_orders" }, { sourceName: "superstore_people" }]),
       {
@@ -219,7 +230,7 @@ describe("REQ-030-113 single-source query normalization", () => {
       { field: "superstore_orders.region" },
       { field: "superstore_people.regional_manager" }
     ]);
-    expect(result.args.segments).toEqual(["superstore_orders.active_rows"]);
+    expect(result.args.segments).toEqual(["active_rows"]);
   });
 
   it("does not guess a source for a bare measure when permissions expose several sources", () => {

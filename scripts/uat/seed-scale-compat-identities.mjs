@@ -19,12 +19,13 @@
  *       LUCY_DEMO_WEBUI_HOST_PORT（55176）
  */
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { parse, stringify } from "yaml";
+import { EXTRA_ROLE_YAML, calibrated, queryOnly, checkCalibrationStack, verifyReadOnlyPair } from "./lib/p154-readonly.mjs";
+import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse, stringify } from "yaml";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const LUCY = process.env.UAT_LUCY_CONTAINER || "compose-lucy-1";
@@ -36,7 +37,7 @@ const SEED = 20261123;
 
 /** 题库 identities → 落台身份（id／绑定角色）。 */
 const IDENTITIES = [
-  { id: "uat_compat_demo_readonly", role: "uat_compat_readonly_mysql", uses: "demo_readonly（只读 demo-mysql；deny_readonly_ops 复用）" },
+  { id: queryOnly, role: "uat_compat_readonly_mysql", uses: "demo_readonly（只读 demo-mysql；deny_readonly_ops 复用）" },
   { id: "uat_compat_demo_ops", role: "lucy_ops_reader", uses: "allow_ops_w0／deny_ops_superstore" },
   { id: "uat_compat_dual_conn", role: "uat_perf_role_a", uses: "dual_conn_readonly（demo-mysql＋lucy-ops 双连接）" },
   { id: "uat_compat_no_query", role: "compat_fixture_no_lucy_query", uses: "deny_no_query" },
@@ -49,34 +50,9 @@ const IDENTITIES = [
   { id: "uat_compat_row_scoped", role: "compat_fixture_row_policy_unproven_gate", uses: "row_scoped_deal" },
 ];
 
-/** 本脚本新增的辅助角色（测试基建夹具；不改 compat profile 合同语义）。 */
-const LEGACY_READONLY_ROLE = `  uat_compat_readonly_mysql:
-    description: UAT MCP-PERF 只读 demo-mysql 角色（基线夹具，勿用于生产）
-    allow:
-      connections:
-        - demo-mysql
-      tableSelectors:
-        - connection: demo-mysql
-          schema: dataforai
-          names:
-            - superstore_orders
-            - superstore_returns
-            - superstore_people
-      tools:
-        - lucy_catalog
-        - connection_list
-        - lucy_query
-        - lucy_begin_question
-        - lucy_continue_question`;
-
-// P1-54 §3 uses demo_readonly for the legal path. Its access template lets
-// the agent discover semantic keys on these three sources before querying.
-// Preserve the exact previous block for repeat seeds on existing volumes.
-const EXTRA_ROLE_YAML = LEGACY_READONLY_ROLE + "\n        - lucy_read_source";
-
 /** token 明文 → 环境变量名（与题库 tokenRef 对齐）。 */
 const TOKEN_ENV = new Map([
-  ["uat_compat_demo_readonly", "COMPAT_TOKEN_READONLY"],
+  [queryOnly, "COMPAT_TOKEN_READONLY"],
   ["uat_compat_demo_ops", "COMPAT_TOKEN_DEMO_OPS"],
   ["uat_compat_dual_conn", "COMPAT_TOKEN_DUAL_CONN"],
   ["uat_compat_no_query", "COMPAT_TOKEN_NO_QUERY"],
@@ -89,7 +65,18 @@ const TOKEN_ENV = new Map([
   ["uat_compat_row_scoped", "COMPAT_TOKEN_ROW_SCOPED"],
 ]);
 
+const pair = process.env.UAT_COMPAT_P154_READONLY === "1";
+const fresh = new Map();
+if (pair) {
+  checkCalibrationStack(process.env);
+  IDENTITIES.push({ id: calibrated, role: "demo_readonly", uses: "P1-54 demo_readonly" });
+  TOKEN_ENV.set(queryOnly, "COMPAT_TOKEN_QUERY_ONLY");
+  TOKEN_ENV.set(calibrated, "COMPAT_TOKEN_READONLY");
+  for (const id of [queryOnly, calibrated]) fresh.set(id, randomBytes(32).toString("hex"));
+}
+
 function tokenPlain(agentId) {
+  if (fresh.has(agentId)) return fresh.get(agentId);
   return `uat-scale-token|${agentId}|compat1|${SEED}`;
 }
 
@@ -195,10 +182,8 @@ export function mergeCompatFixtureRoles(original, profileYaml) {
   const normalized = stringify(fixtures, { lineWidth: 0 }).trimEnd().replace(/^/gm, "  ");
   const block = `${EXTRA_ROLE_YAML}\n${normalized}\n`;
   let rest = original;
-  for (const auxiliary of [LEGACY_READONLY_ROLE, EXTRA_ROLE_YAML]) {
-    for (const body of [legacy.trimEnd(), normalized]) {
-      rest = rest.replaceAll(`${auxiliary}\n${body}\n`, "");
-    }
+  for (const body of [legacy.trimEnd(), normalized]) {
+    rest = rest.replaceAll(`${EXTRA_ROLE_YAML}\n${body}\n`, "");
   }
   const roles = /^roles:[ \t]*(?:#.*)?\r?$/m;
   if (!roles.test(rest)) throw new Error("缺少 access.yaml roles 段");
@@ -209,6 +194,10 @@ function main() {
   console.log(`[seed-compat] 目标：compat 专用身份 ${IDENTITIES.length}（角色合同=compat-config-profile.yaml）`);
   const tmp = mkdtempSync(path.join(tmpdir(), "uat-seed-compat-"));
 
+  if (pair) {
+    const project = docker("inspect", "--format", '{{index .Config.Labels "com.docker.compose.project"}}', LUCY);
+    if (project.toString().trim() !== process.env.MIP_STACK_PROJECT) throw new Error("P1-54 project mismatch");
+  }
   stopLucy();
 
   const localYaml = path.join(tmp, "access.yaml");
@@ -228,6 +217,14 @@ function main() {
   const userBlock = IDENTITIES.map(genUserYaml).join("\n");
   out = out.replace(/^defaults:/m, `${userBlock}\ndefaults:`);
   const finalYaml = out + "\n";
+  if (pair) {
+    const template = readFileSync(path.join(REPO_ROOT, "examples/docker-demo/project-template/webui/config/access.yaml"), "utf8");
+    const bank = readFileSync(path.join(REPO_ROOT, "scripts/e2e/contracts/mcp-upgrade-journeys.yaml"), "utf8");
+    let documents;
+    try { documents = [finalYaml, template, profileYaml, bank].map(text => parse(text)); }
+    catch { throw new Error("P1-54 invalid fixture YAML"); }
+    console.log("[seed-compat] P1-54 pair " + verifyReadOnlyPair(...documents));
+  }
   writeFileSync(localYaml, finalYaml);
   docker("cp", localYaml, `${LUCY}:${ACCESS_YAML}`);
   console.log(`[seed-compat] 已写入 ${ACCESS_YAML}（${finalYaml.split("\n").length} 行）`);

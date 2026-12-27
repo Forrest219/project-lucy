@@ -5,13 +5,13 @@
 | 稳定 ID | `REQ-0175` |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S0（同步配对Spec头部；既有草稿阶段不因本次文档优化进阶） |
-| 目标版本 | v0.44.0（2026-12-17 委托人批准自 v0.43.0 推迟至 v0.44.0） |
-| 授权边界 | 仅 Spec 套件评审；未终稿确权；未获开发授权。本条**未入活跃池主表**（见 backlog「草稿／评审中」）。Batch 3（2026-12-03）登记。 |
+| 阶段 | S5｜v0.5。Wiki 初始读者、正文与访问分授、恢复和独立问数复验。保留 12 月 25 日 CAW-09 失败及本次复测限制。[集成裁决](../../reviews/2026-12-27-ops-s5-integration.md) |
+| 目标版本 | v0.45.0 |
+| 授权边界 | 既有正文与访问授权同波交付。[S5 收口记录](../../reviews/2026-12-25-req0175-s5-closure-record.md)保留，2026-12-27 已授权补齐实现并复验。 |
 
 ## 来源与目标
 
-控制面缺 Wiki 正文写工具；运维上传须回 WebUI。新建 MCP 正文写（`gov_wiki_content_apply`，可选同波 `gov_wiki_access_apply`）。
+正文维护与对象访问授权分别使用 `gov_wiki_content_apply` 和 `gov_wiki_access_apply`。首次读者范围及原业务问题已在隔离镜像复验，限制见集成裁决。
 
 ## 期望结果
 
@@ -20,7 +20,7 @@
 ## 关联
 
 - 伞形 [REQ-0182](REQ-0182-ops-full-config-assistant-mcp.md)
-- [v0.44.0 发版范围单](../../releases/v0.44.0-scope.md) · 同列车配套 [REQ-0264](REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)
+- [v0.45.0 发版范围单](../../releases/v0.45.0-scope.md) · 关联 [REQ-0264](REQ-0264-ops-schema-manifest-append-and-semantic-read-mcp.md)
 - [Spec](../../specs/lucy-20261203-ops-config-assistant-wiki-content-spec.md) · [Plan](../../plans/lucy-20261203-ops-config-assistant-wiki-content-plan.md)
 - [UAT](../../qa/uat/suites/ops-config-assistant-wiki-content/suite.md)
 

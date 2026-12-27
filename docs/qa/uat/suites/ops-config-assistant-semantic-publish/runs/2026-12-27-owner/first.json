@@ -1,0 +1,226 @@
+{
+  "image": "sha256:1d2c1048631f65e4d5cc3f2fab8db37aed0c4f95f1a5dcc966462e1d9c9eac12",
+  "phase": "publish",
+  "start": "2026-12-27T05:17:23.393Z",
+  "end": "2026-12-27T05:17:33.435Z",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "outcome": "failed",
+  "stage": "MCP commit",
+  "failure": "EXECUTION_RUNTIME_RELOADING",
+  "checks": [
+    {
+      "label": "before",
+      "ms": 440,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "east before",
+      "ms": 466,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    }
+  ],
+  "foreground": [
+    {
+      "label": "/admin/roles/new",
+      "elapsed": 178,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          35
+        ],
+        [
+          "/api/branding",
+          7
+        ],
+        [
+          "/api/connections",
+          5
+        ]
+      ]
+    },
+    {
+      "label": "review scope",
+      "elapsed": 110,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles",
+          33
+        ]
+      ]
+    },
+    {
+      "label": "save publication role",
+      "elapsed": 159,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/ui-usage/page-view",
+          10
+        ],
+        [
+          "/api/admin/roles",
+          106
+        ]
+      ]
+    },
+    {
+      "label": "/publish/workbench?validationId=val_4249529d-99dd-4767-8c68-82a57bef36f9",
+      "elapsed": 172,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          3
+        ],
+        [
+          "/api/branding",
+          21
+        ],
+        [
+          "/api/semantic-assets/publish-authority",
+          32
+        ],
+        [
+          "/api/semantic-assets/plans/val_4249529d-99dd-4767-8c68-82a57bef36f9",
+          39
+        ],
+        [
+          "/api/semantic-assets/releases",
+          17
+        ],
+        [
+          "/api/sources",
+          62
+        ]
+      ]
+    },
+    {
+      "label": "review handoff",
+      "elapsed": 39,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": []
+    },
+    {
+      "label": "/admin/accounts",
+      "elapsed": 156,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          4
+        ],
+        [
+          "/api/branding",
+          9
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          22
+        ],
+        [
+          "/api/admin/admins",
+          16
+        ]
+      ]
+    },
+    {
+      "label": "review delegation",
+      "elapsed": 110,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/create/preview",
+          47
+        ]
+      ]
+    },
+    {
+      "label": "activate delegation",
+      "elapsed": 115,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/ui-usage/page-view",
+          4
+        ],
+        [
+          "/api/admin/admins/mcp-delegations/create/commit",
+          27
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          10
+        ]
+      ]
+    }
+  ]
+}

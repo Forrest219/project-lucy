@@ -1,0 +1,155 @@
+{
+  "maxTurnWallClockMs": 50285.61962500005,
+  "over120s": 0,
+  "runId": "du-9d58d487-a2bd-4189-ac2c-27a27a9086e0",
+  "derived": {
+    "source": "sha256:781aa8aef57d79e99a78c61436631d15605b6676fafddad170a8224a9406cb8c",
+    "schema": true,
+    "recomputed": "BLOCKED",
+    "problemsRecomputation": [],
+    "firstTokenSamples": 33
+  },
+  "paired": "mip-my5i32f7-4ei8f5",
+  "rawStatus": "BLOCKED",
+  "schema": true,
+  "schemaProblems": [],
+  "additionalMcpValidatorIssues": [
+    "missing field serverDurationMs",
+    "missing field journeyMs"
+  ],
+  "scans": {
+    "joins.json": 0,
+    "supplement.json": 0,
+    "turnchecks.json": 0,
+    "trace-all.json": 0,
+    "trace-stat.json": 0,
+    "plan.json": 0,
+    "oracle.ndjson": 0,
+    "host.ndjson": 0,
+    "attempts.ndjson": 0,
+    "summary.json": 0,
+    "closed.json": 0,
+    "sentinel-summary.json": 0,
+    "sentinel.ndjson": 0
+  },
+  "hashes": {
+    "joins.json": "sha256:face32e4449a45e18c9ced689aee147f30ced17a7259849de0494d5225f69832",
+    "supplement.json": "sha256:5a8ab67a7cecee2a6d9355c921d966a91e40d43c9978cb47e8e0d6853d0f5755",
+    "turnchecks.json": "sha256:718bd9272f68e3377ea51cfb70972cbf7f4e802ed1a5f550cd0bb08f09a25442",
+    "trace-all.json": "sha256:49e2817b030cfa6acf6bc1a72a2cd9066c7fb85c8f2c966a0f0e4aef1b254b9e",
+    "trace-stat.json": "sha256:e3a2ead5d2023c342552f9a06863d3443135f5249bc9baa37687760424ce91bb",
+    "plan.json": "sha256:df1790ce7c486bb6296b2833637b15bc159cda2c8ced5f22c16596ff0616ac6f",
+    "oracle.ndjson": "sha256:987ad9508acffaf66bd5bccc09ba1dda34d23900f46dfae8932be2293e5bd8cc",
+    "host.ndjson": "sha256:49d846847420f437e3a425cf0ba932c224989deb29b7e0aff322ad49d2129192",
+    "attempts.ndjson": "sha256:781aa8aef57d79e99a78c61436631d15605b6676fafddad170a8224a9406cb8c",
+    "summary.json": "sha256:2d0413bd34119a1de8a620e31079218d3e6c398ca19c176f8634e23417b730d7",
+    "closed.json": "sha256:b6bdcc51212a07346ea0ea0b905c2000d12b9af09b672131f20a75a7ec588e8e",
+    "sentinel-summary.json": "sha256:86daa8f2b6fc8e4b8f384f76d20a75a91ecad839b249a8e9be2f36f19728796b",
+    "sentinel.ndjson": "sha256:da7b8f3789eacf6d27d2b1fe30e4896d74a0d9f53dc666a0654a19fb3b6dcf51"
+  },
+  "actualModels": [
+    "DeepSeek-Flash"
+  ],
+  "hostFailures": 0,
+  "connected": 33,
+  "answers": 33,
+  "oracleOK": 27,
+  "agentAttempts": 15,
+  "groups": [
+    {
+      "id": "SIMPLE_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 12,
+      "singleSession": true,
+      "medianMs": 16574.523792,
+      "maxMs": 21047.592625,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 3,
+      "oracleOK": 9,
+      "answers": 9,
+      "toolResults": 10,
+      "singleSession": true,
+      "medianMs": 3931.498584000001,
+      "maxMs": 4129.914083000011,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_REGION_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 1,
+      "oracleOK": 5,
+      "answers": 9,
+      "toolResults": 19,
+      "singleSession": true,
+      "medianMs": 7348.140874999983,
+      "maxMs": 7348.140874999983,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_REGION_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_REGION_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "FOLLOW_JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 1,
+      "oracleOK": 7,
+      "answers": 9,
+      "toolResults": 48,
+      "singleSession": true,
+      "medianMs": 16861.721332999994,
+      "maxMs": 16861.721332999994,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_JOIN_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+        "attempt du-9d58d487-a2bd-4189-ac2c-27a27a9086e0#FOLLOW_JOIN_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 22,
+      "singleSession": true,
+      "medianMs": 28702.188208999927,
+      "maxMs": 50271.995250000036,
+      "verdict": "PASS",
+      "reasons": []
+    }
+  ],
+  "closed": {
+    "sentinel": false,
+    "exitCode": 1
+  }
+}

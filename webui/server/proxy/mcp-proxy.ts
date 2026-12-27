@@ -1,4 +1,6 @@
 import { isPruningTool } from "../governance/pruning-tools.js";
+import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
+import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -36,7 +38,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -157,8 +159,10 @@ import {
   contextBlocksVersionFromCapabilities,
   getSessionContextBlocks,
   loadTasks,
+  readSemanticMeasureDescription,
   resolveContextTask,
   setSessionContextBlocks,
+  type ContextTask,
   type ContextTaskObjectBody
 } from "./context-delivery.js";
 import { parseDocument } from "yaml";
@@ -167,6 +171,22 @@ import { loadAllSkillsFresh, getSkillByUri, getSkillByName } from "../skills/loa
 import { readSkillDiscovery, skillDiscoveryMetrics, verifySkillDiscovery, type SkillDiscoveryAsset, type SkillDiscoveryMetrics, type SkillDiscoverySnapshot } from "../skills/discovery.js";
 import type { SkillAsset } from "../skills/types.js";
 import { canAccessSkill, filterAccessibleSkills, type SkillAclDecision, type SkillAclAction } from "./skill-acl.js";
+import {
+  buildStarterQuestionsWithDeadline,
+  buildStarterQuestionsWithDeadlineOutcome,
+  hasStarterPromptAccess,
+  isReservedStarterPromptName,
+  renderStarterInstructionsSection,
+  renderStarterPromptText,
+  starterQuestionsRequestAllowed,
+  starterQuestionsTestHooks,
+  STARTER_CATALOG_BUDGET_MS,
+  STARTER_INSTRUCTIONS_BUDGET_MS,
+  STARTER_PROMPT_BUDGET_MS,
+  STARTER_PROMPT_DESCRIPTION,
+  STARTER_PROMPT_NAME,
+  type StarterQuestionsResult
+} from "./starter-questions.js";
 import { readConnections, readPartitionGuardMode, readProject, resolveProjectRoot } from "../project.js";
 import { readSourcePendingFlagCached } from "../publish-authority-source.js";
 import {
@@ -2012,8 +2032,16 @@ function semanticQueryInputProperties(maxLimit: number) {
 
   return {
     connectionId: { type: "string" },
-    measures: { type: "array", items: measureRef },
-    dimensions: { type: "array", items: semanticFieldRef },
+    measures: {
+      type: "array",
+      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      items: measureRef
+    },
+    dimensions: {
+      type: "array",
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      items: semanticFieldRef
+    },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
@@ -2459,56 +2487,11 @@ export function inferSingleSourceQueryArgs(
   const unique = new Map(
     sources.map((source) => [`${source.connectionId}::${source.schema}::${source.sourceName}`, source])
   );
-  const permittedSources = new Set([...unique.values()].map((source) => source.sourceName));
-  const sourceFromRef = (value: unknown): string | undefined => {
-    if (typeof value !== "string") return;
-    const parts = value.trim().split(".");
-    if (parts.length >= 2 && permittedSources.has(parts[0])) return parts[0];
-    if (parts.length >= 3 && permittedSources.has(parts[1])) return parts[1];
-  };
-  const collectSources = (values: unknown[]): Set<string> => {
-    const found = new Set<string>();
-    for (const value of values) {
-      const source = sourceFromRef(value);
-      if (source) found.add(source);
-    }
-    return found;
-  };
-  const measureRefs: unknown[] = [];
-  if (Array.isArray(args.measures)) {
-    for (const measure of args.measures) {
-      if (typeof measure === "string") measureRefs.push(measure);
-      else if (measure && typeof measure === "object" && !Array.isArray(measure)) {
-        const record = measure as Record<string, unknown>;
-        measureRefs.push(record.name, record.expr);
-      }
-    }
-  }
-  const fieldRefs: unknown[] = [...measureRefs];
-  if (Array.isArray(args.segments)) fieldRefs.push(...args.segments);
-  for (const key of ["dimensions", "filters", "order_by", "orderBy"] as const) {
-    const list = args[key];
-    if (!Array.isArray(list)) continue;
-    for (const item of list) {
-      if (typeof item === "string") fieldRefs.push(item);
-      else if (item && typeof item === "object" && typeof (item as { field?: unknown }).field === "string") {
-        fieldRefs.push((item as { field: string }).field);
-      }
-    }
-  }
-  const referencedSources = collectSources(fieldRefs);
-  const measureSources = collectSources(measureRefs);
-  const uniquePermissionSource = unique.size === 1 ? [...unique.values()][0].sourceName : undefined;
-  const uniqueReferencedSource = referencedSources.size === 1 ? [...referencedSources][0] : undefined;
-  const uniqueMeasureSource = measureSources.size === 1 ? [...measureSources][0] : undefined;
-  const sourceName = existingSourceName ?? uniquePermissionSource ?? uniqueReferencedSource ?? uniqueMeasureSource;
+  const sourceName = existingSourceName ?? (unique.size === 1 ? [...unique.values()][0].sourceName : undefined);
   if (!sourceName) return { args, normalizedCount: 0 };
-  const qualifyAll = Boolean(existingSourceName || uniquePermissionSource || uniqueReferencedSource);
   const qualify = (value: string) => (value.includes(".") ? value : `${sourceName}.${value}`);
   let normalizedCount = 0;
-  const next: Record<string, unknown> = existingSourceName || !uniquePermissionSource
-    ? { ...args }
-    : { ...args, sourceName };
+  const next: Record<string, unknown> = existingSourceName ? { ...args } : { ...args, sourceName };
   const SEMANTIC_KEY = /^[A-Za-z_]\w*\.[A-Za-z_]\w*$/;
   const QUALIFIED_DOTTED_KEY = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$/;
   const knownConnectionIds = new Set<string>(
@@ -2672,6 +2655,9 @@ export function inferSingleSourceQueryArgs(
     return measure;
   };
   next.measures = Array.isArray(args.measures) ? args.measures.map(normalizeMeasure) : args.measures;
+  next.dimensions = qualifyFieldList(args.dimensions, false);
+  next.order_by = qualifyFieldList(args.order_by, true);
+  next.orderBy = qualifyFieldList(args.orderBy, true);
   next.segments = Array.isArray(args.segments)
     ? args.segments.map((segment) => {
         if (typeof segment !== "string") return segment;
@@ -2680,29 +2666,20 @@ export function inferSingleSourceQueryArgs(
         return value;
       })
     : args.segments;
-  if (qualifyAll) {
-    next.dimensions = qualifyFieldList(args.dimensions, false);
-    next.order_by = qualifyFieldList(args.order_by, true);
-    next.orderBy = qualifyFieldList(args.orderBy, true);
-    // Structured filters only; free-form strings keep the existing repair path.
-    next.filters = Array.isArray(args.filters)
-      ? args.filters.map((filter) => {
-          if (filter && typeof filter === "object" && typeof (filter as { field?: unknown }).field === "string") {
-            const field = (filter as { field: string }).field;
-            if (!field.includes(".")) {
-              normalizedCount += 1;
-              return { ...(filter as Record<string, unknown>), field: qualify(field) };
-            }
+  // Structured filters only; free-form strings keep the existing repair path.
+  next.filters = Array.isArray(args.filters)
+    ? args.filters.map((filter) => {
+        if (filter && typeof filter === "object" && typeof (filter as { field?: unknown }).field === "string") {
+          const field = (filter as { field: string }).field;
+          if (!field.includes(".")) {
+            normalizedCount += 1;
+            return { ...(filter as Record<string, unknown>), field: qualify(field) };
           }
-          return filter;
-        })
-      : args.filters;
-  }
-  return {
-    args: next,
-    inferredSourceName: existingSourceName || !uniquePermissionSource ? undefined : sourceName,
-    normalizedCount
-  };
+        }
+        return filter;
+      })
+    : args.filters;
+  return { args: next, inferredSourceName: existingSourceName ? undefined : sourceName, normalizedCount };
 }
 
 /** Normalize wiki_search args for KTX: prefer query, else lift q/text/keyword, drop aliases. */
@@ -3713,13 +3690,21 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   if (!args || typeof args !== "object" || Array.isArray(args)) {
     return `invalid_arguments:${toolName}:arguments_object_required`;
   }
+  const record = args as Record<string, unknown>;
+  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
+  // 必须在 lucy_read_source 的严格校验早返回之前执行，否则该工具会绕过校验。
+  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
+    const value = record.contextTask;
+    if (typeof value !== "string" || value.trim().length === 0) {
+      return `invalid_arguments:${toolName}:context_task_invalid`;
+    }
+  }
   // REQ-0282 §3.4.1 — `lucy_read_source` runs the full strict validator
   // (required aliases, blank/null/non-string, conflicting keys, `nameKind`).
   if (toolName === "lucy_read_source") {
     const validation = validateAndNormalizeReadSourceInput(args);
     return validation.ok ? undefined : validation.reason;
   }
-  const record = args as Record<string, unknown>;
   if (!hasNonEmptyStringField(record, ["connectionId", "connection_id", "connection"])) {
     return `invalid_arguments:${toolName}:connection_required`;
   }
@@ -3727,14 +3712,6 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   if (toolName === "lucy_read_source" || toolName === "lucy_freshness") {
     if (!hasNonEmptyStringField(record, ["sourceName", "source_name", "source", "table"])) {
       return `invalid_arguments:${toolName}:source_required`;
-    }
-  }
-
-  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
-  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
-    const value = record.contextTask;
-    if (typeof value !== "string" || value.trim().length === 0) {
-      return `invalid_arguments:${toolName}:context_task_invalid`;
     }
   }
 
@@ -4324,7 +4301,8 @@ type InstructionsWork = {
   openSpans: SpanHandle[];
   participationProof: ParticipationProofMetrics;
   skillVerification: SkillDiscoveryMetrics;
-  timings: Partial<Record<"begin_visibility" | "tool_visibility" | "skill_verify", number>>;
+  deadlineMonoMs?: number;
+  timings: Partial<Record<"begin_visibility" | "tool_visibility" | "skill_verify" | "starter_ms", number>>;
   skillDiscovery?: { root: string; snapshot: SkillDiscoverySnapshot };
   skillDiscoveryFailed?: boolean;
 };
@@ -4449,6 +4427,7 @@ export function staticCoreRuleLines(options: {
     "- When a failed response carries `feedback`, it is the server's own failure explanation: `category` classifies the failure (authentication / authorization / input / governance / budget / capacity / availability / unsupported / unknown) and `userMessage` / `impact` / `userAction` state what happened, what it affects and what to do next. Read `feedback` before deciding to retry, never invent a failure cause and never rewrite `category`; when `feedback` disagrees with the existing `recovery` or a structured `next_step`, those stay authoritative. In the final answer, explain the cause, impact and next step in the user's language; do not only echo English or codes. Preserve verified authorized partial results, disclose unconfirmed execution, and add no tool, Skill or WebUI prerequisites.",
     "- `upstream_dialect_error:starrocks_*` is a usage/semantic failure: quote non-ASCII identifiers with backticks and simplify parenthesized functions. The first two hints are retryable; the third stops with a governance hint. `upstream_dialect_error:sqlserver_missing_schema` is a governance handoff, not a retry.",
     "- Fingerprint failures by tool, source, normalized reason, and relevant argument shape. Retry the same fingerprint at most once and only with an information-gaining correction; cycling among eq, =, and in is not a correction.",
+    "- On unknown fields or measures, stop guessing names. Reuse the visible source definition or read it with lucy_read_source only if listed in this session's tools/list. Retry only with returned identifiers. Otherwise report the gap.",
     // REQ-0122／原 SC-T4：数字取自代理实际执行的预算解析值，避免与 md／运行时分叉。
     `- Per question, use at most ${QUESTION_BUDGET_MAX_CALLS} query-tier tool calls (\`lucy_query\` / \`lucy_certified_route\` / \`lucy_report_template\`) or ${questionBudgetMaxBusyMs() / 1000} seconds of settled query-tier processing time (thinking time excluded), whichever comes first. Metadata/Wiki tools use a separate higher limit and do not consume the query-tier call/busy budget. Repeat the same input at most once, do not re-read a successful source, and retry only transient errors once. Protocol methods (question declaration and continuation) do not count toward this budget.`,
     budgetExhaustedLine,
@@ -4458,6 +4437,7 @@ export function staticCoreRuleLines(options: {
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
+    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
@@ -4581,15 +4561,15 @@ async function decideInitializeInstructions(
   const buildSpan = currentTrace()?.start("instructions_build");
   const openSpans: SpanHandle[] = [];
   const controller = new AbortController();
+  const deadlineMonoMs = ctx.ingressMonoMs + (instructionsDecisionTestHooks.deadlineMs ?? INSTRUCTIONS_DYNAMIC_DEADLINE_MS);
   const work: InstructionsWork = {
-    signal: controller.signal, openSpans, timings: {},
+    signal: controller.signal, openSpans, timings: {}, deadlineMonoMs,
     participationProof: { checks: 0, joins: 0, batches: 0 },
     skillVerification: skillDiscoveryMetrics()
   };
   const closeOpenChildren = (reasonCode: "timeout" | "cancelled") => {
     for (const span of openSpans) span.end({ status: "error", reasonCode });
   };
-  const deadlineMonoMs = ctx.ingressMonoMs + (instructionsDecisionTestHooks.deadlineMs ?? INSTRUCTIONS_DYNAMIC_DEADLINE_MS);
   const barrier = currentBarrierHandle();
 
   const conclude = (decision: InstructionsDecision): InstructionsDecision => {
@@ -4741,8 +4721,15 @@ async function buildRoleAwareInstructionsUntimed(
     }
     throwIfInstructionsWorkAborted(work);
 
-    if (catalog.connections.length === 0 && catalog.sources.length === 0 && accessibleSkills.length === 0) return fallback();
-    const { hideBegin, visibleTools } = await resolveInstructionsVisibility(identity, sessionId, work);
+    let preResolvedVisibility: Awaited<ReturnType<typeof resolveInstructionsVisibility>> | undefined;
+    if (catalog.connections.length === 0 && catalog.sources.length === 0 && accessibleSkills.length === 0) {
+      preResolvedVisibility = await resolveInstructionsVisibility(identity, sessionId, work);
+      throwIfInstructionsWorkAborted(work);
+      // Empty catalogue: preserve legacy md fallback unless this identity actually has a starter/discovery surface,
+      // in which case the dynamic instructions carry the explicit no-visible-data guidance.
+      if (!hasStarterPromptAccess(preResolvedVisibility.visibleTools) && accessibleSkills.length === 0) return fallback();
+    }
+    const { hideBegin, visibleTools } = preResolvedVisibility ?? await resolveInstructionsVisibility(identity, sessionId, work);
     throwIfInstructionsWorkAborted(work);
     const catalogTool = visibleTools.has("lucy_catalog")
       ? "`lucy_catalog`"
@@ -4751,6 +4738,41 @@ async function buildRoleAwareInstructionsUntimed(
         : "the visible catalog tool";
     const sourceLines = catalog.sources.map(formatVisibleScopeSourceLine);
     const exampleLines = catalog.examples.map((example) => `- ${example}`);
+    // REQ-0290 Wave A: role-aware starter section with its own soft budget derived from the
+    // remaining handshake deadline (never steal the final reserve or push past the 1s line).
+    let starterSection: string[] = [];
+    if (hasStarterPromptAccess(visibleTools) || accessibleSkills.length > 0) {
+      const reserveMs = 50;
+      const remainingForStarter = work?.deadlineMonoMs !== undefined
+        ? work.deadlineMonoMs - questionBudget.monoNow() - reserveMs
+        : undefined;
+      const configuredBudget = starterQuestionsTestHooks.instructionsBudgetMs ?? STARTER_INSTRUCTIONS_BUDGET_MS;
+      const starterBudget = remainingForStarter === undefined
+        ? configuredBudget
+        : Math.min(configuredBudget, remainingForStarter);
+      if (starterBudget > 0) {
+        const starterStart = performance.now();
+        try {
+          const starter = await buildStarterQuestionsWithDeadline(
+            identity,
+            {
+              catalog,
+              accessibleSkills,
+              visibleTools,
+              signal: work?.signal
+            },
+            starterBudget
+          );
+          // null on timeout/failure: keep full role-aware instructions without the starter section.
+          if (starter) starterSection = renderStarterInstructionsSection(starter);
+        } catch (err) {
+          if (work?.signal.aborted) throw err;
+          starterSection = [];
+        } finally {
+          if (work) work.timings.starter_ms = Math.round((performance.now() - starterStart) * 10) / 10;
+        }
+      }
+    }
     const skillLines = accessibleSkills.map((skill) => (
       `- [${skill.name}] (${skill.uri}): ${skill.title} - ${skill.description}`
     ));
@@ -4783,7 +4805,8 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       "## Query Examples",
       "",
-      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."])
+      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."]),
+      ...(starterSection.length > 0 ? ["", ...starterSection] : [])
     ].join("\n");
   } catch (err) {
     // 已取消的工作不得悄悄回落成 md 文本再被当作成功结果。
@@ -4826,6 +4849,14 @@ export async function sessionListedToolNames(
   return projected;
 }
 
+export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
+  if (profile !== "canonical" || !visible.has("data_query_run")) return "";
+  // Freshness alone can expose data_schema_get, so schema visibility is
+  // insufficient to recommend a definition read.
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+}
+
 async function instructionsForSession(
   identity: Identity,
   sessionId: string | null | undefined,
@@ -4834,7 +4865,7 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text, visible, profile);
+  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -6622,6 +6653,36 @@ function rowCapBatchContextFromDetail(
   };
 }
 
+/** Project only the tool slots produced by acl.buildCatalogExamples. The cached
+ * examples and their source names, JSON arguments and descriptions stay intact. */
+async function projectCatalogExamples(identity: Identity, data: unknown, profile: ToolProfile): Promise<unknown> {
+  if (!isPlainRecord(data) || !Array.isArray(data.examples) || !data.examples.length) return data;
+  // Check the handler before projecting: freshness alone also maps to data_schema_get.
+  const visible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const query = visible.has("lucy_query") ? formatToolNameForSession("lucy_query", profile) : undefined;
+  const examples = data.examples.flatMap((line: string) => {
+    if (line.startsWith("Call lucy_read_source with {") && line.endsWith(" before choosing fields.")) {
+      if (visible.has("lucy_read_source")) {
+        return [line.replace(/^Call lucy_read_source /, `Call ${formatToolNameForSession("lucy_read_source", profile)} `)];
+      }
+      return query ? [
+        `Use ${query} only with already verified source and field identifiers from authorized definitions. ` +
+        "If a field is unknown, ask for its governed identifier. Do not guess or repeat this catalog request."
+      ] : [];
+    }
+    if (line.startsWith("For questions about ")) {
+      // Anchor at the generated JSON boundary, even if the source itself resembles a tool name.
+      const marker = line.lastIndexOf(', call lucy_query with exactly this shape: {"connectionId":');
+      if (marker >= 0) {
+        const start = marker + ", call ".length;
+        return query ? [line.slice(0, start) + query + line.slice(start + "lucy_query".length)] : [];
+      }
+    }
+    return [line];
+  });
+  return { ...data, examples };
+}
+
 /**
  * REQ-0222 D10：请求级裁剪目录投影中的分区字段。
  * `off`（缺省）→ 去掉 partitionKeys／partitionStatus；`warn` → 保留。
@@ -7492,25 +7553,33 @@ function contextBodyFingerprint(body: string): string {
   return createHash("sha256").update(body).digest("hex").slice(0, 12);
 }
 
-/** 语义度量描述：读 `<contentRoot>/semantic-layer/<conn>/<source>.yaml` 中该度量的 description。 */
-async function readSemanticMeasureDescription(
-  contentRoot: string,
-  connectionId: string,
-  sourceName: string,
-  ref: string
-): Promise<string | null> {
-  try {
-    const measureName = ref.startsWith(`${sourceName}.`) ? ref.slice(sourceName.length + 1) : ref;
-    const raw = await readFile(path.join(contentRoot, "semantic-layer", connectionId, `${sourceName}.yaml`), "utf8");
-    const doc = parseDocument(raw);
-    const measures = doc.toJS()?.measures as Array<Record<string, unknown>> | undefined;
-    if (!Array.isArray(measures)) return null;
-    const measure = measures.find((m) => m && m.name === measureName);
-    const description = measure && typeof measure.description === "string" ? measure.description : null;
-    return description && description.trim() ? description : null;
-  } catch {
-    return null;
+/** 目录仅暴露当前身份有权发现且引用存在的任务（逐对象独立发现权限，不泄露隐藏任务）。 */
+async function filterDiscoverableContextTasks(input: {
+  identity: Identity;
+  tasks: ContextTask[];
+  contentRoot: string;
+  connectionId: string;
+  sourceName: string;
+}): Promise<ContextTask[]> {
+  const visible: ContextTask[] = [];
+  for (const task of input.tasks) {
+    if (!Array.isArray(task.objects) || task.objects.length === 0) continue;
+    let ok = true;
+    for (const object of task.objects) {
+      if (object.kind === "wiki") {
+        const { decision } = await canAccessWikiKey(input.identity, object.ref, "discover");
+        if (!decision.allowed) { ok = false; break; }
+      } else if (object.kind === "skill") {
+        const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+        if (!skill || !(await canAccessSkill(input.identity, skill, "discover")).allowed) { ok = false; break; }
+      } else {
+        const body = await readSemanticMeasureDescription(input.contentRoot, input.connectionId, input.sourceName, object.ref);
+        if (body === null) { ok = false; break; }
+      }
+    }
+    if (ok) visible.push(task);
   }
+  return visible;
 }
 
 /**
@@ -7552,8 +7621,9 @@ async function maybeAppendContextDelivery(input: {
     if (resolved.kind === "ok") {
       const items: ContextDeliveryItem[] = [];
       let unavailable = false;
+      let timedOut = false;
       for (const object of resolved.task.objects) {
-        if (Date.now() > deadline) return input.currentBody;
+        if (Date.now() > deadline) { timedOut = true; break; }
         if (object.kind === "wiki") {
           const { page, decision } = await canAccessWikiKey(input.identity, object.ref);
           if (!decision.allowed || !page) { unavailable = true; break; }
@@ -7570,15 +7640,28 @@ async function maybeAppendContextDelivery(input: {
           items.push({ ref: object.ref, kind: "semantic", version: contextBodyFingerprint(body), body });
         }
       }
-      if (unavailable) return input.currentBody;
-      const built = buildBusinessContextBlock(items);
-      if (!built.block) return input.currentBody;
-      return appendBlockToResult(input.currentBody, built.block);
+      if (timedOut || Date.now() > deadline) {
+        // 已获授权任务正文超时：按正文状态处理，省略新增内容，不得回退返回目录。
+        return input.currentBody;
+      }
+      if (!unavailable) {
+        const built = buildBusinessContextBlock(items);
+        if (built.block) return appendBlockToResult(input.currentBody, built.block);
+      }
+      // 任务不可用（无正文权/引用缺失等）：按省略任务处理（query→原响应；read_source→按发现权限的目录）。
     }
 
     if (input.toolName !== "lucy_read_source") return input.currentBody;
-    const directory = buildDirectoryBlock(tasks);
-    if (!directory.block || Date.now() > deadline) return input.currentBody;
+    const visibleTasks = await filterDiscoverableContextTasks({
+      identity: input.identity,
+      tasks,
+      contentRoot,
+      connectionId: first.connectionId,
+      sourceName: first.sourceName
+    });
+    if (Date.now() > deadline) return input.currentBody;
+    const directory = buildDirectoryBlock(visibleTasks);
+    if (!directory.block || directory.bytes > CONTEXT_DELIVERY_BUDGETS.B_BYTES) return input.currentBody;
     return appendBlockToResult(input.currentBody, directory.block);
   } catch {
     return input.currentBody;
@@ -8094,12 +8177,19 @@ async function writeLucySemanticResponse(
 
   // A local failure already carries the reader's decision, including the
   // deliberate absence of recovery on revocation. Never infer a KTX retry.
-  const recovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
+  const observedRecovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
     payload: observedUpstreamPayload,
     upstreamStatus: upstreamHttpStatus,
     notExecuted: Boolean(compilerReason),
     traceId
   }) : undefined;
+  // Keep local, authorization, dialect, transport and unknown-execution decisions authoritative.
+  const aggregateReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
+    && !semanticFailureContext && !dialectClassification && !options.directRead
+    ? aggregateFailureReason(observedUpstreamPayload, toolArgs) : undefined;
+  const recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
+    ? { ...observedRecovery, owner: "asker", action: "fix_input", hint: aggregateHints[aggregateReason].action }
+    : observedRecovery;
   if (recovery) {
     const rewritten = withRecovery(body, recovery);
     if (rewritten !== body) {
@@ -8110,6 +8200,7 @@ async function writeLucySemanticResponse(
 
   const finalized = finalizeDecodedFailure(body, semanticFailureContext ?? {
     origin: "upstream",
+    ...(aggregateReason ? { category: "input" as const, reason: aggregateReason } : {}),
     ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
     traceId
   }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
@@ -9113,6 +9204,7 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let canonicalDatabaseQuery = false;
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
@@ -9172,6 +9264,7 @@ async function handlePostTraced(
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments, rawRequestedTool === "data_query_run");
       if (split.followUpConflict) queryNormalizationReason = "invalid_arguments:data_query_run:follow_up_conflict";
+      canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
       if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
@@ -9670,7 +9763,9 @@ async function handlePostTraced(
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
-    const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
+    const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
+    const hint = [visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
@@ -9704,7 +9799,7 @@ async function handlePostTraced(
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && toolName === "lucy_query" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -10696,8 +10791,9 @@ async function buildDenialRepairPayload(
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
         repair: countStop.repair,
-        failureDimension: countStop.failureDimension
-      }), { isError: true });
+        failureDimension: countStop.failureDimension,
+        traceId
+      }), { isError: true, feedback: { origin: "local", reason: countStop.reason, traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
@@ -11427,7 +11523,7 @@ async function buildDenialRepairPayload(
     //
     // fail-closed 的两道闸：
     // ① 上面的 ACL 判定已按 `role.allow.ops` 放行或拒绝；未在登记表里的
-    //    `lucy_ops_*`（例如 W-B 的 `lucy_ops_semantic_publish`）在 ACL 阶段
+    //    `lucy_ops_*` 在 ACL 阶段
     //    就被判为 `tool_unclassified:` 并拒绝，不会走到这里。
     // ② 控制面自己的授权判定在 `invokeOpsTool` 内再做一次（工具级 + 逐对象）。
     if (rpcMethod === "tools/call" && toolName && isControlPlaneTool(toolName)) {
@@ -11926,18 +12022,20 @@ async function buildDenialRepairPayload(
         data = await (toolName === "connection_list"
           ? connectionList(identity)
           : bounded
-            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
+            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs ?? {} })
             : kxCatalog(identity));
       } catch (error) {
+        if (bounded) catalogWorkActive -= 1;
         if (bounded && (readWait.signal.aborted || res.destroyed)) {
           await settleCatalogWithoutResult("client_disconnected", "cancelled");
           return;
         }
         handler.end({ status: "error", reasonCode: "internal_error", attrs: { handler: "catalog" } });
         throw error;
-      } finally {
-        if (bounded) catalogWorkActive -= 1;
       }
+      // Keep the bounded catalog concurrency slot until the additive starter phase finishes
+      // (P0-2 capacity accounting includes the full local catalog handler).
+      try {
       // 构建完成时客户端若已离开，不得记成功（P0-2）。
       if (bounded && (readWait.signal.aborted || res.destroyed)) {
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
@@ -11945,14 +12043,78 @@ async function buildDenialRepairPayload(
       }
       // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
       const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
-        ? await trimCatalogPartitionProjection(identity, data)
+        ? await projectCatalogExamples(identity, await trimCatalogPartitionProjection(identity, data), requestToolProfile)
         : data;
+      // REQ-0290 Wave A: additive role-scoped starterQuestions (first top-level page only).
+      let responseData: unknown = projectedData;
+      if ((toolName === "lucy_catalog" || toolName === "kx_catalog") && starterQuestionsRequestAllowed(toolArgs)) {
+        try {
+          const visibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+          const catalogRecord = data && typeof data === "object" && !Array.isArray(data)
+            ? data as { sources?: unknown; examples?: unknown }
+            : {};
+          const outcome = await buildStarterQuestionsWithDeadlineOutcome(
+            identity,
+            {
+              catalog: {
+                sources: Array.isArray(catalogRecord.sources)
+                  ? catalogRecord.sources.filter((source): source is { connectionId?: string; schema?: string; sourceName: string; table?: string } =>
+                      Boolean(source) && typeof source === "object"
+                      && typeof (source as { sourceName?: unknown }).sourceName === "string")
+                  : [],
+                examples: Array.isArray(catalogRecord.examples)
+                  ? catalogRecord.examples.filter((item): item is string => typeof item === "string")
+                  : []
+              },
+              visibleTools,
+              signal: readWait.signal
+            },
+            starterQuestionsTestHooks.catalogBudgetMs ?? STARTER_CATALOG_BUDGET_MS
+          );
+          if (readWait.signal.aborted || res.destroyed) {
+            await settleCatalogWithoutResult("client_disconnected", "cancelled");
+            return;
+          }
+          if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            const starter = outcome.result;
+            responseData = starter
+              ? {
+                  ...(projectedData as Record<string, unknown>),
+                  starterQuestions: starter.starterQuestions,
+                  ...(starter.reason !== "ok" ? { starterQuestionsReason: starter.reason } : {})
+                }
+              : {
+                  ...(projectedData as Record<string, unknown>),
+                  starterQuestions: [],
+                  starterQuestionsReason: outcome.reason === "timeout" ? "timeout" : "unavailable"
+                };
+          }
+        } catch (error) {
+          if (readWait.signal.aborted || res.destroyed) {
+            await settleCatalogWithoutResult("client_disconnected", "cancelled");
+            return;
+          }
+          if (projectedData && typeof projectedData === "object" && !Array.isArray(projectedData)) {
+            responseData = {
+              ...(projectedData as Record<string, unknown>),
+              starterQuestions: [],
+              starterQuestionsReason: "unavailable"
+            };
+          }
+          // Additive field is fail-open for non-abort errors: catalog read still succeeds.
+        }
+      }
+      // P0-2 invariant: re-check disconnect after the additive starter await before recording success.
+      if (readWait.signal.aborted || res.destroyed) {
+        await settleCatalogWithoutResult("client_disconnected", "cancelled");
+        return;
+      }
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({
         jsonrpc: "2.0",
         id: requestId,
         result: {
-          content: [{ type: "text", text: JSON.stringify(projectedData, null, 2) }]
+          content: [{ type: "text", text: JSON.stringify(responseData, null, 2) }]
         }
       });
       handler.end({
@@ -11997,6 +12159,9 @@ async function buildDenialRepairPayload(
         matchedRule: decision.reason
       });
       return;
+      } finally {
+        if (bounded) catalogWorkActive -= 1;
+      }
     }
     if (toolName === "lucy_certified_route" || toolName === "lucy_report_template") {
       await writeCertifiedRouteResponse(identity, toolName, toolArgs, {
@@ -13094,22 +13259,39 @@ async function buildDenialRepairPayload(
 
   if (rpcMethod === "prompts/list") {
     let prompts: Array<{ name: string; description: string; arguments?: Array<{ name: string; description: string; required: boolean }> }> = [];
+    // REQ-0290 Wave A: reserved fixed starter prompt first; Skill prompts follow.
+    // REQ-0252 registry naming is canonical-only in this candidate (SC-03/SC-10 remain
+    // NOT RUN until REQ-0252 lands; no heuristic legacy name source here).
+    const promptVisibleTools = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+    let starterListingVisible = hasStarterPromptAccess(promptVisibleTools);
     try {
       const allSkills = await loadAllSkillsFresh();
       const accessible = await filterAccessibleSkills(identity, allSkills, "discover");
-      prompts = accessible.map((s) => ({
-        name: s.name,
-        description: s.description,
-        arguments: [
-          {
-            name: "context",
-            description: "Optional business context or focus dimension",
-            required: false
-          }
-        ]
-      }));
+      const skillPrompts = accessible
+        .filter((s) => !isReservedStarterPromptName(s.name))
+        .map((s) => ({
+          name: s.name,
+          description: s.description,
+          arguments: [
+            {
+              name: "context",
+              description: "Optional business context or focus dimension",
+              required: false
+            }
+          ]
+        }));
+      if (skillPrompts.length > 0) starterListingVisible = true;
+      prompts = [
+        ...(starterListingVisible
+          ? [{ name: STARTER_PROMPT_NAME, description: STARTER_PROMPT_DESCRIPTION, arguments: [] }]
+          : []),
+        ...skillPrompts
+      ];
     } catch (err) {
       console.error("[lucy-proxy] failed to load prompts/list", err);
+      if (starterListingVisible) {
+        prompts = [{ name: STARTER_PROMPT_NAME, description: STARTER_PROMPT_DESCRIPTION, arguments: [] }];
+      }
     }
 
     const responsePayload = {
@@ -13145,6 +13327,131 @@ async function buildDenialRepairPayload(
   if (rpcMethod === "prompts/get") {
     const params = parsedRpc?.params as Record<string, unknown> | undefined;
     const promptName = typeof params?.name === "string" ? params.name.trim() : "";
+    if (isReservedStarterPromptName(promptName)) {
+      const promptBudget = starterQuestionsTestHooks.promptBudgetMs ?? STARTER_PROMPT_BUDGET_MS;
+      let starterUnavailableReason: "timeout" | "unavailable" | null = null;
+      let starter: StarterQuestionsResult = { starterQuestions: [], reason: "no_composable_material" };
+      const promptVisibleTools = new Set<string>();
+
+      // Whole reserved-prompt flow (tool visibility + access preflight + catalog + starter) shares one hard budget/abort.
+      const promptStartedAt = Date.now();
+      const promptController = new AbortController();
+      const promptTimer = setTimeout(() => promptController.abort(), promptBudget);
+      const aborted = new Promise<never>((_, reject) => {
+        if (promptController.signal.aborted) reject(new Error("prompt_budget_aborted"));
+        else promptController.signal.addEventListener("abort", () => reject(new Error("prompt_budget_aborted")), { once: true });
+      });
+      aborted.catch(() => undefined);
+      let promptAccess = false;
+      try {
+        const allowedTools = await Promise.race([
+          allowedToolNames(identity).catch(() => [] as string[]),
+          aborted
+        ]);
+        for (const tool of allowedTools) promptVisibleTools.add(tool);
+        promptAccess = hasStarterPromptAccess(promptVisibleTools);
+        if (!promptAccess) {
+          promptAccess = await Promise.race([
+            (async () => {
+              const allSkills = await loadAllSkillsFresh();
+              const accessibleSkills = await filterAccessibleSkills(identity, allSkills, "discover");
+              return accessibleSkills.some((skill) => !isReservedStarterPromptName(skill.name));
+            })(),
+            aborted
+          ]);
+        }
+        if (promptAccess) {
+          const catalog = await Promise.race([
+            cachedLucyCatalog(identity, { signal: promptController.signal, filter: {} }),
+            aborted
+          ]);
+          const remaining = Math.max(1, promptBudget - (Date.now() - promptStartedAt));
+          const outcome = await Promise.race([
+            buildStarterQuestionsWithDeadlineOutcome(
+              identity,
+              {
+                catalog: { sources: catalog.sources, examples: catalog.examples },
+                visibleTools: promptVisibleTools,
+                signal: promptController.signal
+              },
+              remaining
+            ),
+            aborted
+          ]);
+          if (outcome.result) starter = outcome.result;
+          else if (outcome.reason === "timeout" || outcome.reason === "aborted") starterUnavailableReason = "timeout";
+          else starterUnavailableReason = "unavailable";
+        }
+      } catch {
+        starterUnavailableReason = promptController.signal.aborted ? "timeout" : "unavailable";
+      } finally {
+        clearTimeout(promptTimer);
+      }
+
+      if (!promptAccess) {
+        // Same denial as an unknown skill prompt (minimal disclosure).
+        const errPayload = contextUnavailableRpc(requestId, "skill_not_found");
+        const responseBody = JSON.stringify(errPayload);
+        res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+        res.end(responseBody);
+        recordRequestAudit({
+          ts: new Date().toISOString(),
+          userId: identity.userId,
+          client: identity.client,
+          tool: rpcMethod,
+          outcome: "error",
+          errorDetail: `prompt_not_found:${promptName}`,
+          durationMs: Date.now() - start,
+          responseBytes: Buffer.byteLength(responseBody),
+          requestId,
+          ...requestMeta,
+          ...(await auditMeta(identity, "prompt_not_found")),
+        });
+        return;
+      }
+
+      const responsePayload = {
+        jsonrpc: "2.0",
+        id: requestId,
+        result: {
+          description: STARTER_PROMPT_DESCRIPTION,
+          messages: [
+            {
+              role: "user",
+              content: {
+                type: "text",
+                text: starterUnavailableReason
+                  ? "当前暂无法生成可问示例，请稍后再试。"
+                  : renderStarterPromptText(starter)
+              }
+            }
+          ]
+        }
+      };
+      const responseBody = JSON.stringify(responsePayload);
+      res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
+      res.end(responseBody);
+      recordRequestAudit({
+        ts: new Date().toISOString(),
+        userId: identity.userId,
+        client: identity.client,
+        tool: rpcMethod,
+        outcome: "ok",
+        ...(starterUnavailableReason
+          ? { errorDetail: starterUnavailableReason === "timeout" ? "starter_questions_timeout" : "starter_questions_unavailable" }
+          : {}),
+        executionEvidence: executionEvidenceFromObservation({
+          executed: true,
+          authorizationAllowed: true
+        }),
+        durationMs: Date.now() - start,
+        responseBytes: Buffer.byteLength(responseBody),
+        requestId,
+        ...requestMeta,
+        ...(await auditMeta(identity, "allowed")),
+      });
+      return;
+    }
     const skill = promptName ? await getSkillByName(promptName, undefined, undefined, { fresh: true }) : null;
     if (!skill) {
       const errPayload = contextUnavailableRpc(requestId, "skill_not_found");
@@ -13772,6 +14079,18 @@ async function buildDenialRepairPayload(
         summarizeArgsForAudit(toolName, guard.args)
       );
     }
+  }
+
+  // KTX requires dotted query-time segments. Check only what remains after
+  // single-source qualification, ACL and ambiguity checks. Do not guess an
+  // owner from the catalog or disclose a segment name from the request.
+  if (canonicalDatabaseQuery && toolName === "lucy_query" && queryGuardrailsEnabled()
+    && isPlainRecord(toolArgs) && Array.isArray(toolArgs.segments)
+    && toolArgs.segments.some(segment => typeof segment === "string" && !segment.includes("."))) {
+    await respondInvalidArguments(UNQUALIFIED_SEGMENT, undefined, {
+      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义"
+    });
+    return;
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy
@@ -15746,7 +16065,23 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
 
+  const ingressReady = recoveryIngress("proxy");
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const guard = await ingressReady;
+    const route = req.url?.split("?", 1)[0] ?? "";
+    const probe = ["/livez", "/readyz", "/health"].includes(route);
+    if (!probe && guard?.state && !permitsMcp(await guard.state(), hashRequestBearer(req.headers.authorization))) {
+      res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify(recoveryDenied));
+      return;
+    }
+    const leave = !probe && guard?.freeze ? guard.freeze.enter() : undefined;
+    if (leave === null) {
+      res.writeHead(503, { "content-type": "application/json", "retry-after": "1" });
+      res.end(JSON.stringify(freezeDenied));
+      return;
+    }
+    try {
     // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
     const diagStartMs = Date.now();
     const diagPath = req.url?.split("?", 1)[0] ?? "";
@@ -16255,8 +16590,12 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       res.off("close", authorizationStamp.release);
       readWait.close();
     }
+    } finally {
+      leave?.();
+    }
   });
 
+  server.once("close", () => { void ingressReady.then(gate => gate?.freeze?.close()); });
   server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };
 }

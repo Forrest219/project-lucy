@@ -1,0 +1,194 @@
+{
+  "method": "Only matching demo-mysql order_date query replies received at or before current answer in same host conversation. Verify month and independent sales, region sales and profit or margin values. Cross-check direction and context against answer and same-session checks. False means this specific receipt form was not confirmed; no substitution for raw grades.",
+  "records": [
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-001",
+      "turn": 0,
+      "digest": "sha256:47cfb6d9da038638720090d04e1ba67445f47601912891eafc32cc03be24a556",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-001",
+      "turn": 1,
+      "digest": "sha256:7a98fc274a4a5a6a01ebfdc4222297b40d0a50422a15cb2b70cdc55a530a5c6c",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-001",
+      "turn": 2,
+      "digest": "sha256:7b85574108fb78bf75350f4e796cfd7000b15fd3b1ec72aac45358868b7563f5",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-002",
+      "turn": 0,
+      "digest": "sha256:c2337c7cf8a834140f7bdf82711243e38675e75970124527c7e7f339e9f3c490",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-002",
+      "turn": 1,
+      "digest": "sha256:9b5f8eb5667f8d983d0fbb2b70ee7b596bd8660df487c7223f6ec89fbe50376f",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-002",
+      "turn": 2,
+      "digest": "sha256:8d90286bfeaebd8496f78c7a3ee10b919f4e5d34410fd6730184bd44e4bdb4db",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-003",
+      "turn": 0,
+      "digest": "sha256:fef092a8e656e08373b75436c69eb55af9f6e5c8912b1683a1dee814bae48c74",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-003",
+      "turn": 1,
+      "digest": "sha256:00c3c21eda2d43bfb186fbc99a177e71bff6fe3beb1857fc6d2937f1e84252be",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": "FOLLOW_WARM#plan-003",
+      "turn": 2,
+      "digest": "sha256:57f495fc9bea99c955032b75c0403558e02e9a75fddf9b28fe80c6a83f0a4a81",
+      "sameSession": "[REDACTED]",
+      "2025-11": false,
+      "2025-12": false,
+      "answerAndReceiptMatch": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-001",
+      "turn": 0,
+      "digest": "sha256:93156f4aaab82dd83978835d97ce65f1910f082375a3d1653e9b569b76f24db1",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": true,
+      "fourSalesRows": false,
+      "profitOrRateBindings": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-001",
+      "turn": 1,
+      "digest": "sha256:65eb8fd1efd05daa6bfc0d2f7b8952927ae15045f910dcc5187c4804d1756aa2",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": true,
+      "fourSalesRows": true,
+      "profitOrRateBindings": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-001",
+      "turn": 2,
+      "digest": "sha256:44cb54b8a9ae58d135d9772878db1ab8f18f2a87202d6183f54bcd2fc70b1fdc",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": true,
+      "fourSalesRows": true,
+      "profitOrRateBindings": true
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-002",
+      "turn": 0,
+      "digest": "sha256:9bcacedbfd29f1bc82e875b07dfbb39768feadb54154f963a5231d9a3eea614a",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": true,
+      "fourSalesRows": false,
+      "profitOrRateBindings": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-002",
+      "turn": 1,
+      "digest": "sha256:325d982765bda0a4b9efbb262f07daa096b35c1d848244d97b194bfc3322fd51",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": true,
+      "fourSalesRows": true,
+      "profitOrRateBindings": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-002",
+      "turn": 2,
+      "digest": "sha256:6249abad185ce1a837b1cffdbcbd835bf72d8296d2ed81217dbe0da006874231",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": true,
+      "fourSalesRows": true,
+      "profitOrRateBindings": true
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-003",
+      "turn": 0,
+      "digest": "sha256:5a1afbc27929ff81b13abdacba3d233b8f00c367ad5fd709754fa8558eb44435",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": false,
+      "fourSalesRows": false,
+      "profitOrRateBindings": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-003",
+      "turn": 1,
+      "digest": "sha256:06559ad0b068bd6e0f9a7b0b3599b0010e8b0b7bda652be698f5c055dfc8fa52",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": false,
+      "fourSalesRows": true,
+      "profitOrRateBindings": false
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": "FOLLOW_REGION_WARM#plan-003",
+      "turn": 2,
+      "digest": "sha256:bdb6aa63760e2bdef6d786b9352f0bdd46fe9325e69149982c1837cd2b78a728",
+      "sameSession": "[REDACTED]",
+      "2025-11": true,
+      "2025-12": false,
+      "fourSalesRows": true,
+      "profitOrRateBindings": true
+    }
+  ]
+}

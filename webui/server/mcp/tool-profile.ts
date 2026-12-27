@@ -18,7 +18,7 @@ export const MCP_TOOL_PROFILE_HEADER = "x-mcp-tool-profile";
 export const LEGACY_SKILL_ALIAS_BRIDGE =
   "Legacy alias bridge: lucy_catalog->data_catalog_list, lucy_read_source/lucy_freshness->data_schema_get, " +
   "lucy_query->data_query_run, lucy_fetch_detail->data_detail_fetch, lucy_explain_query->data_query_explain, " +
-  "lucy_skill_search->skill_search, lucy_skill_read->skill_get, wiki_read->wiki_get, lucy_ops_*->gov_*/obs_*.";
+  "lucy_skill_search->skill_search, lucy_skill_read->skill_get, wiki_read->wiki_get. For ops use only listed gov_*/obs_* names.";
 
 export type ToolProfileHeaderResult =
   | { ok: true; profile: ToolProfile; explicit: boolean }
@@ -189,17 +189,28 @@ export function projectToolsListForProfile(
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
       const properties = tool.inputSchema?.properties;
-      const comparisonSchema = entry.canonicalName === "data_query_run" && properties
-        && typeof properties === "object" && !Array.isArray(properties)
-        ? { inputSchema: { ...tool.inputSchema, properties: queryProperties(properties) } }
-        : {};
+      const hasQueryProperties = entry.canonicalName === "data_query_run" && properties
+        && typeof properties === "object" && !Array.isArray(properties);
+      const querySchema = hasQueryProperties
+        ? { ...tool.inputSchema, properties: queryProperties(properties) }
+        : undefined;
+      const fields = querySchema?.properties as Record<string, unknown> | undefined;
+      const segments = fields?.segments;
+      let inputSchema = querySchema;
+      if (entry.canonicalName === "data_query_run" && segments && typeof segments === "object") {
+        const description = "每个分段必须用 source.segment 完整名。将定义中的来源名、点号和分段名拼接后传入，单表也要加前缀。分析指标时分段只作用于同一来源的基础指标。";
+        inputSchema = { ...inputSchema, properties: { ...fields, segments: { ...segments, description } } };
+      }
+      const baseDescription = entry.description || tool.description;
+      const description = entry.canonicalName === "data_query_run"
+        ? [QUERY_GUIDE + (canReadSource ? " 未知语义键先用 data_schema_get 逐个读取来源的定义。" : ""), baseDescription]
+            .filter(Boolean).join(" ")
+        : baseDescription;
       byCanonical.set(entry.canonicalName, {
         ...tool,
-        ...comparisonSchema,
+        ...(inputSchema ? { inputSchema } : {}),
         name: entry.canonicalName,
-        description: entry.canonicalName === "data_query_run"
-          ? QUERY_GUIDE + (canReadSource ? " 未知语义键先用 data_schema_get 逐个读取来源的定义。" : "")
-          : entry.description || tool.description
+        description
       });
     }
   }
@@ -235,6 +246,9 @@ function toInternalExecutionArgs(
   // REQ-0175 / REQ-0264 — these canonical control-plane tools take snake_case
   // input across their whole schema; never rewrite their keys to legacy camelCase.
   if (
+    canonicalName === "gov_semantic_publish" ||
+    canonicalName === "gov_role_apply" ||
+    canonicalName === "gov_row_policy_apply" ||
     canonicalName === "gov_wiki_content_apply" ||
     canonicalName === "gov_wiki_access_apply" ||
     canonicalName === "gov_schema_manifest_apply" ||
@@ -335,7 +349,8 @@ export function translateIncomingToolCall(
     return {
       ok: true,
       canonicalName,
-      executionToolName: incomingName,
+      executionToolName: ["gov_role_apply", "gov_row_policy_apply", "gov_role_read", "gov_row_policy_read", "gov_agent_read", "gov_token_read", "gov_token_apply", "gov_agent_apply"].includes(canonicalName)
+        ? canonicalName : incomingName,
       executionArgs,
       isCanonicalInput: false
     };
@@ -397,6 +412,9 @@ export function translateIncomingToolCall(
       break;
     case "gov_connection_tables_apply":
       executionToolName = "lucy_ops_connection_tables";
+      break;
+    case "gov_semantic_publish":
+      executionToolName = "ops_semantic_publish";
       break;
     case "gov_source_semantic_apply":
       executionToolName = "lucy_ops_source_import";

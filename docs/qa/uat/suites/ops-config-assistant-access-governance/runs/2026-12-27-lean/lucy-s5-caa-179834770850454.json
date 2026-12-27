@@ -1,0 +1,2070 @@
+{
+  "start": "2026-12-27T05:01:57.710Z",
+  "finished": "2026-12-27T05:03:02.071Z",
+  "result": "PASS",
+  "revision": "6fff876f76532fbc4777714479a2d7c3c7c0c974",
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "project": "lucy-s5-caa-179834770850454",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "foreground": [
+    {
+      "label": "/admin/roles/new",
+      "elapsed": 282,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          49
+        ],
+        [
+          "/api/branding",
+          4
+        ],
+        [
+          "/api/connections",
+          8
+        ]
+      ]
+    },
+    {
+      "label": "/admin/roles/caa_wide?tab=overview",
+      "elapsed": 169,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          28
+        ],
+        [
+          "/api/branding",
+          6
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          18
+        ],
+        [
+          "/api/connections",
+          5
+        ],
+        [
+          "/api/admin/authorization-summary/role/caa_wide",
+          11
+        ]
+      ]
+    },
+    {
+      "label": "10 injected preparation timeout",
+      "elapsed": 56,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide/context-access",
+          16
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          4
+        ]
+      ]
+    },
+    {
+      "label": "10 review",
+      "elapsed": 111,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          44
+        ]
+      ]
+    },
+    {
+      "label": "17 confirmed wide role",
+      "elapsed": 135,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          95
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          5
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          18
+        ],
+        [
+          "/api/admin/roles/caa_wide/context-access",
+          16
+        ]
+      ]
+    },
+    {
+      "label": "10 re-read",
+      "elapsed": 156,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          57
+        ],
+        [
+          "/api/branding",
+          7
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          12
+        ],
+        [
+          "/api/connections",
+          4
+        ],
+        [
+          "/api/admin/authorization-summary/role/caa_wide",
+          9
+        ]
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "label": "09 owner audit",
+      "audit": [
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        }
+      ]
+    },
+    {
+      "label": "19 explicit Explorer",
+      "ms": 2765,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 no inherited write",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 47
+    },
+    {
+      "label": "17 operator cannot authorize",
+      "status": 403
+    },
+    {
+      "label": "19 old key before first write",
+      "ms": 632,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend"
+      ],
+      "status": 409
+    },
+    {
+      "label": "19 durable revocation",
+      "status": 401,
+      "denied": true
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 new key after first write",
+      "ms": 662,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend",
+        "caa_maintain"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 existing writer expanded without key churn",
+      "ms": 544,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_maintain"
+      ],
+      "status": 409
+    },
+    {
+      "label": "19 durable revocation",
+      "status": 401,
+      "denied": true
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_maintain"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 re-granted fresh key",
+      "ms": 597,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "R0 original metadata",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 109
+    },
+    {
+      "label": "R0 no orders yet",
+      "ms": 37,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "label": "19 original dual credential",
+      "ms": 524,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "16 no delegation",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 22
+    },
+    {
+      "label": "01 no tool grant",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 17
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_OPS_NOT_GRANTED"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_CEILING_INVALID"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_CEILING_INVALID"
+    },
+    {
+      "label": "owner create",
+      "generation": 1,
+      "replayed": true,
+      "operation": "e965a1083a87",
+      "stamp": "c6759853a0ec"
+    },
+    {
+      "label": "owner create",
+      "generation": 2,
+      "replayed": true,
+      "operation": "0ba76e33201a",
+      "stamp": "d53f4a6bbc37"
+    },
+    {
+      "label": "16 two incomplete grants cannot combine",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 30
+    },
+    {
+      "label": "owner revoke",
+      "generation": 3,
+      "replayed": true,
+      "operation": "cde2ee56df6c",
+      "stamp": "1b5a4c4c60b3"
+    },
+    {
+      "label": "owner revoke",
+      "generation": 4,
+      "replayed": true,
+      "operation": "6f4ade752ec0",
+      "stamp": "a6ed04f17503"
+    },
+    {
+      "label": "owner create",
+      "generation": 5,
+      "replayed": true,
+      "operation": "3f2e47924684",
+      "stamp": "b2af2a8561a8"
+    },
+    {
+      "label": "16 preview within duration",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 104,
+      "plan": "8709066eb71a",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "16 expired approval forbidden",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 22
+    },
+    {
+      "label": "owner revoke",
+      "generation": 6,
+      "replayed": true,
+      "operation": "0c893966d5d0",
+      "stamp": "85f75645863e"
+    },
+    {
+      "label": "18 pending grant unavailable",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 15
+    },
+    {
+      "label": "18 pending after restart",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 411
+    },
+    {
+      "label": "18 unrelated business access during interrupted delegation",
+      "ms": 900,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "18 resumed delegation",
+      "generation": 7,
+      "stamp": "acc4c92fd9c9",
+      "operation": "e02046ee8216"
+    },
+    {
+      "label": "owner create",
+      "generation": 8,
+      "replayed": true,
+      "operation": "87e2304036d1",
+      "stamp": "07c9330e51c0"
+    },
+    {
+      "label": "15 separate reader",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 92
+    },
+    {
+      "label": "15 reader cannot write",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 18
+    },
+    {
+      "label": "15 writer cannot list",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 25
+    },
+    {
+      "label": "03 manual wide",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 19
+    },
+    {
+      "label": "04 control grant",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 13
+    },
+    {
+      "label": "05 unknown",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 26
+    },
+    {
+      "label": "06 unauthorized cross",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 41
+    },
+    {
+      "label": "16 self",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 23
+    },
+    {
+      "label": "17 admin claim",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 17
+    },
+    {
+      "label": "17 reserved lucy_admin",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 16
+    },
+    {
+      "label": "17 reserved system_catalog_explorer",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 15
+    },
+    {
+      "label": "17 reserved lucy_ops_reader",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 16
+    },
+    {
+      "label": "17 reserved system_usage_analyst",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 13
+    },
+    {
+      "label": "17 reserved lucy_config",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 16
+    },
+    {
+      "label": "17 reserved template_config_operator",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 19
+    },
+    {
+      "label": "17 reserved lucy_ops_probe_reader",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 17
+    },
+    {
+      "label": "17 reserved template_ops_observer",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 14
+    },
+    {
+      "label": "17 telemetry lucy-ops",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 27
+    },
+    {
+      "label": "17 telemetry platform-telemetry",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 36
+    },
+    {
+      "label": "09 unchanged denied target",
+      "digest": "37aa844ac9d4"
+    },
+    {
+      "label": "18 preview before role revision",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 99,
+      "plan": "d30d3a831627",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "18 changed role rejected",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 20
+    },
+    {
+      "label": "18 preview before reference change",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 69,
+      "plan": "8424217b9b21",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "18 changed reference rejected",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 30
+    },
+    {
+      "label": "18 preview before withdrawal",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 94,
+      "plan": "2f5589583d6f",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "owner revoke",
+      "generation": 9,
+      "replayed": true,
+      "operation": "c18770735022",
+      "stamp": "df6268f04f72"
+    },
+    {
+      "label": "18 withdrawn old plan",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 32
+    },
+    {
+      "label": "18 other data stays live",
+      "ms": 930,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "owner create",
+      "generation": 10,
+      "replayed": true,
+      "operation": "3d748a6974d9",
+      "stamp": "fc61d619f3e4"
+    },
+    {
+      "label": "18 replaced delegation",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 38
+    },
+    {
+      "label": "02 authorized preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 134,
+      "plan": "72d7ca3dbf80",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "02 confirmed after restart",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 483
+    },
+    {
+      "label": "18 lost response replay",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 55
+    },
+    {
+      "label": "02 independent detail",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 131
+    },
+    {
+      "label": "11 original token in scope",
+      "ms": 781,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "08 second original token",
+      "ms": 742,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "06 second tuple",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 79
+    },
+    {
+      "label": "06 cross still refused",
+      "ms": 53,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "capability_forbidden"
+    },
+    {
+      "label": "07 unlisted",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 29
+    },
+    {
+      "label": "07 definition",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 30
+    },
+    {
+      "label": "07 inline",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 53
+    },
+    {
+      "label": "07 params",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 15
+    },
+    {
+      "label": "07 bind preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 108,
+      "plan": "30224d923dd4",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": "east"
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "label": "07 bound",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 203
+    },
+    {
+      "label": "07 scoped",
+      "ms": 693,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "08 shared scope",
+      "ms": 553,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "07 template lookup",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 42
+    },
+    {
+      "label": "07 bypass unbind",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 23
+    },
+    {
+      "label": "07 unbind preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 77,
+      "plan": "78cb17da8118",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "label": "07 unbound",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 166
+    },
+    {
+      "label": "07 restored",
+      "ms": 803,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "11 cross after restore",
+      "ms": 95,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "capability_forbidden"
+    },
+    {
+      "label": "owner revoke",
+      "generation": 11,
+      "replayed": true,
+      "operation": "f32878487adc",
+      "stamp": "bd39dbf5111c"
+    },
+    {
+      "label": "owner revoke",
+      "generation": 12,
+      "replayed": true,
+      "operation": "df50ff6ba954",
+      "stamp": "cea9ea77a9b4"
+    },
+    {
+      "label": "15 read delegation removed",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 23
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_SUBJECT_NOT_GRANTED"
+    },
+    {
+      "label": "16 bound duty revision",
+      "generation": 13,
+      "count": 1
+    },
+    {
+      "label": "owner create",
+      "generation": 14,
+      "replayed": true,
+      "operation": "607e542206e2",
+      "stamp": "980063396341"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_REVOKE_FIRST"
+    },
+    {
+      "label": "16 valid linked basis",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 136,
+      "plan": "1826d25b299f",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": "east"
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "label": "16 bound duty revision",
+      "generation": 15,
+      "count": 0
+    },
+    {
+      "label": "16 withdrawn underlying duty",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 19
+    },
+    {
+      "label": "owner revoke",
+      "generation": 16,
+      "replayed": true,
+      "operation": "0cf51349960c",
+      "stamp": "7fa083ccac08"
+    },
+    {
+      "label": "18 no revival after restart",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 171
+    },
+    {
+      "label": "18 original consumer after restart",
+      "ms": 1030,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "18 original dual after restart",
+      "ms": 924,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "09 native audit",
+      "audit": [
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        },
+        {
+          "source": "mcp:gov_role_apply",
+          "actor_type": "mcp_control_plane",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "mcp:gov_row_policy_apply",
+          "actor_type": "mcp_control_plane",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "mcp:gov_row_policy_apply",
+          "actor_type": "mcp_control_plane",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        }
+      ]
+    }
+  ],
+  "cleaned": [
+    "caa_rekey",
+    "caa_explorer",
+    "caa_view",
+    "caa_writer",
+    "caa_partner",
+    "caa_reader",
+    "caa_extend",
+    "caa_wide",
+    "caa_inspect",
+    "caa_maintain",
+    "caa_people",
+    "caa_sales",
+    "east",
+    "caa_operator"
+  ],
+  "requests": [
+    [
+      "GET",
+      "/api/connections",
+      200,
+      7.51
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      13.67
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      2370.85
+    ],
+    [
+      "POST",
+      "/api/connections/sqlite-demo/schema-structure",
+      200,
+      8.65
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/validate",
+      200,
+      3.98
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/upload",
+      200,
+      18.84
+    ],
+    [
+      "PUT",
+      "/api/connections/sqlite-demo/enabled-tables",
+      200,
+      1838.1
+    ],
+    [
+      "POST",
+      "/api/semantic-assets/reindex",
+      200,
+      1201.91
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      24.13
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      53.28
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      21.66
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      72.67
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      21.4
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      72.59
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      26.32
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      86.03
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      46.57
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      76.95
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      95.01
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      95.91
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      142.03
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      85.39
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      14.6
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      40.81
+    ],
+    [
+      "GET",
+      "/api/admin/roles/caa_wide",
+      200,
+      12.08
+    ],
+    [
+      "GET",
+      "/api/admin/roles",
+      200,
+      18.13
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      92.2
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_explorer/tokens",
+      200,
+      33.6
+    ],
+    [
+      "POST",
+      "/api/admin/admins",
+      200,
+      54.97
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      403,
+      15.97
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      33.09
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      79.72
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      181.57
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_rekey/tokens",
+      200,
+      26.82
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      409,
+      61.69
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey/tokens/{label}",
+      200,
+      49.66
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      114.91
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_rekey/tokens",
+      200,
+      44.49
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      115.68
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      155.73
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      409,
+      37.54
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey/tokens/{label}",
+      200,
+      37.13
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      104.77
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_rekey/tokens",
+      200,
+      65.82
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_reader/tokens",
+      200,
+      93.07
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_partner/tokens",
+      200,
+      42.16
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_writer/tokens",
+      200,
+      43.32
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_view/tokens",
+      200,
+      48.25
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      26.7
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      10.99
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      16.24
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      9.74
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      12.32
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      8.59
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      11.94
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      8.86
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      11.59
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      44.33
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      6.97
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      12.28
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      23.06
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      59.41
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      9.92
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      41.39
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      5.18
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      20.84
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      8.39
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      20.39
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      20.06
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      39.57
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      5.29
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      12.16
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      54.94
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      64.72
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      16.18
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      17.46
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      7.76
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      22.44
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      6.69
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      14.03
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      17.61
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      503,
+      30.23
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      20.23
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      30.09
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      95.31
+    ],
+    [
+      "POST",
+      "/api/admin/admins/duty-policy/resume",
+      200,
+      56.92
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      18.85
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      22.58
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      25.86
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      52.8
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      11.28
+    ],
+    [
+      "GET",
+      "/api/admin/roles/caa_sales",
+      200,
+      20.51
+    ],
+    [
+      "GET",
+      "/api/admin/roles/caa_sales",
+      200,
+      34.29
+    ],
+    [
+      "PATCH",
+      "/api/admin/roles/caa_sales",
+      200,
+      143.93
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_partner",
+      200,
+      137.83
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_partner",
+      200,
+      126.32
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      37.14
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      16.39
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      56.1
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      19.07
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      31.7
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      43.74
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      77.12
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      22.14
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      30.42
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      12.13
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      63.23
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      16.27
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      34.18
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      21.39
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      46.81
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      14.88
+    ],
+    [
+      "GET",
+      "/api/admin/roles/caa_sales",
+      200,
+      28.2
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      21.25
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      25.88
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      51.13
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      29.23
+    ],
+    [
+      "POST",
+      "/api/admin/admins/duty-policy/preview",
+      200,
+      18.96
+    ],
+    [
+      "POST",
+      "/api/admin/admins/duty-policy/commit",
+      200,
+      80.92
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      24.18
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      200,
+      26.84
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      84.88
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/commit",
+      200,
+      18.5
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      44.63
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/create/preview",
+      409,
+      39.52
+    ],
+    [
+      "GET",
+      "/api/admin/admins/duty-policy",
+      200,
+      30.39
+    ],
+    [
+      "POST",
+      "/api/admin/admins/duty-policy/preview",
+      200,
+      16.75
+    ],
+    [
+      "POST",
+      "/api/admin/admins/duty-policy/commit",
+      200,
+      45.66
+    ],
+    [
+      "GET",
+      "/api/admin/admins/mcp-delegations",
+      200,
+      25.78
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/preview",
+      200,
+      12.86
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      43.38
+    ],
+    [
+      "POST",
+      "/api/admin/admins/mcp-delegations/revoke/commit",
+      200,
+      13.08
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_explorer/tokens/{label}",
+      200,
+      57.65
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey/tokens/{label}",
+      200,
+      51.51
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_reader/tokens/{label}",
+      200,
+      58.81
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_partner/tokens/{label}",
+      200,
+      36.62
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_writer/tokens/{label}",
+      200,
+      39.38
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_view/tokens/{label}",
+      200,
+      46.31
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey",
+      200,
+      80.6
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_explorer",
+      200,
+      66.38
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_view",
+      200,
+      89.58
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_writer",
+      200,
+      131
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_partner",
+      200,
+      93.05
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_reader",
+      200,
+      69.83
+    ],
+    [
+      "DELETE",
+      "/api/admin/roles/caa_extend",
+      200,
+      66.89
+    ],
+    [
+      "DELETE",
+      "/api/admin/roles/caa_wide",
+      200,
+      62.03
+    ],
+    [
+      "DELETE",
+      "/api/admin/roles/caa_inspect",
+      200,
+      58.94
+    ],
+    [
+      "DELETE",
+      "/api/admin/roles/caa_maintain",
+      200,
+      75.54
+    ],
+    [
+      "DELETE",
+      "/api/admin/roles/caa_people",
+      200,
+      69.6
+    ],
+    [
+      "DELETE",
+      "/api/admin/roles/caa_sales",
+      200,
+      115.36
+    ],
+    [
+      "DELETE",
+      "/api/admin/row-policy/templates/east",
+      200,
+      17.25
+    ],
+    [
+      "DELETE",
+      "/api/admin/row-policy/templates/east",
+      200,
+      59.81
+    ],
+    [
+      "DELETE",
+      "/api/admin/admins/caa_operator",
+      200,
+      27.3
+    ]
+  ]
+}

@@ -1,0 +1,214 @@
+[
+  {
+    "start": "2026-12-27T00:01:55.233Z",
+    "audit": {
+      "operation": "rollback",
+      "recovery_status": "committed",
+      "original_status": "rolled_back",
+      "role": "owner",
+      "original_preserved": 1
+    },
+    "page": {
+      "path": "/metrics",
+      "ms": 125,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          12
+        ],
+        [
+          "/api/branding",
+          3
+        ],
+        [
+          "/api/metrics/health",
+          8
+        ],
+        [
+          "/api/metrics",
+          8
+        ]
+      ]
+    },
+    "inspectMs": 77,
+    "confirmationToResultMs": 46,
+    "foreground": {
+      "focused": true,
+      "visible": true,
+      "requests": [
+        [
+          "inspect",
+          43
+        ],
+        [
+          "rollback",
+          19
+        ]
+      ]
+    },
+    "api": [
+      {
+        "path": "metrics",
+        "method": "GET",
+        "ms": 7,
+        "status": 404
+      },
+      {
+        "path": "metrics",
+        "method": "GET",
+        "ms": 6,
+        "status": 404
+      },
+      {
+        "path": "metrics",
+        "method": "POST",
+        "ms": 5,
+        "status": 404
+      },
+      {
+        "path": "metrics",
+        "method": "GET",
+        "ms": 9,
+        "status": 404
+      },
+      {
+        "path": "metrics",
+        "method": "POST",
+        "ms": 7,
+        "status": 404
+      },
+      {
+        "path": "metrics/sales.revenue",
+        "method": "GET",
+        "ms": 11,
+        "status": 200
+      }
+    ]
+  },
+  {
+    "start": "2026-12-27T00:01:57.042Z",
+    "audit": {
+      "operation": "complete",
+      "recovery_status": "committed",
+      "original_status": "committed",
+      "role": "governance",
+      "original_preserved": 1
+    },
+    "page": {
+      "path": "/metrics",
+      "ms": 121,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          13
+        ],
+        [
+          "/api/branding",
+          4
+        ],
+        [
+          "/api/metrics/health",
+          15
+        ],
+        [
+          "/api/metrics",
+          11
+        ]
+      ]
+    },
+    "inspectMs": 58,
+    "confirmationToResultMs": 70,
+    "foreground": {
+      "focused": true,
+      "visible": true,
+      "requests": [
+        [
+          "inspect",
+          26
+        ],
+        [
+          "complete",
+          41
+        ]
+      ]
+    },
+    "api": [
+      {
+        "path": "admin/admins/duty-policy",
+        "method": "GET",
+        "ms": 5,
+        "status": 200
+      },
+      {
+        "path": "metrics",
+        "method": "GET",
+        "ms": 7,
+        "status": 404
+      },
+      {
+        "path": "admin/admins/duty-policy",
+        "method": "GET",
+        "ms": 5,
+        "status": 200
+      },
+      {
+        "path": "admin/admins/duty-policy/preview",
+        "method": "POST",
+        "ms": 5,
+        "status": 200
+      },
+      {
+        "path": "admin/admins/duty-policy/commit",
+        "method": "POST",
+        "ms": 24,
+        "status": 200
+      },
+      {
+        "path": "metrics",
+        "method": "GET",
+        "ms": 6,
+        "status": 404
+      },
+      {
+        "path": "metrics",
+        "method": "GET",
+        "ms": 13,
+        "status": 404
+      },
+      {
+        "path": "metrics",
+        "method": "POST",
+        "ms": 13,
+        "status": 404
+      },
+      {
+        "path": "metrics/sales.revenue",
+        "method": "GET",
+        "ms": 8,
+        "status": 200
+      },
+      {
+        "path": "admin/admins/duty-policy",
+        "method": "GET",
+        "ms": 5,
+        "status": 200
+      },
+      {
+        "path": "admin/admins/duty-policy/preview",
+        "method": "POST",
+        "ms": 4,
+        "status": 200
+      },
+      {
+        "path": "admin/admins/duty-policy/commit",
+        "method": "POST",
+        "ms": 20,
+        "status": 200
+      }
+    ]
+  }
+]

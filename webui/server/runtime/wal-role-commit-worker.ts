@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 /**
  * W1 — WAL role-commit worker.
  *
@@ -111,7 +112,7 @@ port.on("message", (message: Incoming) => {
     return;
   }
   if (message.type === "init") {
-    init(message).catch((error) => {
+    guardRecoveryJob("wal-role-commit", () => init(message), undefined, message.projectRoot).catch((error) => {
       log(`init failed ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
       reply("error", 0, undefined, String(error));
     });
@@ -127,7 +128,8 @@ port.on("message", (message: Incoming) => {
   }
   if (message.type === "submit") {
     log(`submit start op=${message.operation.operationId}`);
-    service.submit(message.authorization, message.operation)
+    const writer = service;
+    guardRecoveryJob("wal-role-commit", () => writer.submit(message.authorization, message.operation))
       .then((outcome: WalWriteOutcome) => {
         log(`submit done op=${message.operation.operationId}`);
         reply("result", message.id, outcome);
@@ -139,12 +141,10 @@ port.on("message", (message: Incoming) => {
     return;
   }
   if (message.type === "replay") {
-    try {
-      const outcome: WalWriteReplayOutcome = service.replay(message.input);
-      reply("result", message.id, outcome);
-    } catch (error) {
-      reply("error", message.id, undefined, String(error));
-    }
+    const writer = service;
+    guardRecoveryJob("wal-role-commit", async () => writer.replay(message.input))
+      .then((outcome: WalWriteReplayOutcome) => reply("result", message.id, outcome))
+      .catch(error => reply("error", message.id, undefined, String(error)));
     return;
   }
   if (message.type === "lookup") {

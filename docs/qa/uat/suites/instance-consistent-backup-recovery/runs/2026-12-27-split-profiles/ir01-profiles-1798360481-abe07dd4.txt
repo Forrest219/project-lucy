@@ -1,0 +1,43 @@
+project=ir01-profiles-1798360481-abe07dd4 image=sha256:0306fa2a7734f7ec955c0c8e3d106cee862456e277e1bbd30c2250cf7ceca27e revision=9f9e95c4b6e59561c1194c37f9e6589cfd8512eb
+phase=setup
+IR-SPLIT {"mode":"setup","name":"start","elapsedMs":0,"at":"2026-12-27T08:34:45.636Z"}
+IR-SPLIT {"mode":"setup","name":"seed query","elapsedMs":29023,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"setup","name":"PASS","elapsedMs":29023}
+phase=split
+IR-SPLIT {"mode":"split","name":"start","elapsedMs":0,"at":"2026-12-27T08:35:19.434Z"}
+IR-SPLIT {"mode":"split","name":"roster","elapsedMs":13687,"ingresses":["control","ktx","proxy"],"distinctProcesses":3}
+IR-SPLIT {"mode":"split","name":"before query","elapsedMs":15902,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"split","name":"profile boundary","elapsedMs":15948,"descriptionPreview":503,"aclPatch":503}
+IR-SPLIT {"mode":"split","name":"hold","elapsedMs":16167,"ack":["control","ktx","proxy"],"ms":219,"ktxThreadsStopped":23,"listenerInGroup":true,"activeJobs":0}
+IR-SPLIT {"mode":"split","name":"during hold","elapsedMs":16207,"identity":200,"roleReadUnchanged":true,"ready":200,"login":503,"roleCommit":503,"mcpInitialize":503,"retryAfter":1,"code":"RECOVERY_FREEZE"}
+IR-SPLIT {"mode":"split","name":"release","elapsedMs":16647,"roleMatches":true,"login":200,"sameRoleCommit":503}
+IR-SPLIT {"mode":"split","name":"capture","elapsedMs":17405,"complete":true,"ms":758,"stableRoster":true,"released":true}
+IR-SPLIT {"mode":"split","name":"after query","elapsedMs":18579,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"split","name":"PASS","elapsedMs":18579}
+phase=split-wal-read
+IR-SPLIT {"mode":"split-wal-read","name":"start","elapsedMs":0,"at":"2026-12-27T08:35:42.070Z"}
+IR-SPLIT {"mode":"split-wal-read","name":"roster","elapsedMs":13425,"ingresses":["control","ktx","proxy"],"distinctProcesses":3}
+IR-SPLIT {"mode":"split-wal-read","name":"before query","elapsedMs":15478,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"split-wal-read","name":"profile boundary","elapsedMs":15535,"descriptionPreview":503,"aclPatch":503}
+IR-SPLIT {"mode":"split-wal-read","name":"hold","elapsedMs":15644,"ack":["control","ktx","proxy"],"ms":109,"ktxThreadsStopped":23,"listenerInGroup":true,"activeJobs":0}
+IR-SPLIT {"mode":"split-wal-read","name":"during hold","elapsedMs":15665,"identity":200,"roleReadUnchanged":true,"ready":200,"login":503,"roleCommit":503,"mcpInitialize":503,"retryAfter":1,"code":"RECOVERY_FREEZE"}
+IR-SPLIT {"mode":"split-wal-read","name":"release","elapsedMs":16029,"roleMatches":true,"login":200,"sameRoleCommit":503}
+IR-SPLIT {"mode":"split-wal-read","name":"capture","elapsedMs":16265,"complete":true,"ms":236,"stableRoster":true,"released":true}
+IR-SPLIT {"mode":"split-wal-read","name":"after query","elapsedMs":17789,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"split-wal-read","name":"PASS","elapsedMs":17789}
+phase=split-wal-role
+IR-SPLIT {"mode":"split-wal-role","name":"start","elapsedMs":0,"at":"2026-12-27T08:36:04.193Z"}
+IR-SPLIT {"mode":"split-wal-role","name":"roster","elapsedMs":14831,"ingresses":["control","ktx","proxy"],"distinctProcesses":3}
+IR-SPLIT {"mode":"split-wal-role","name":"before query","elapsedMs":20153,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"split-wal-role","name":"profile boundary","elapsedMs":20205,"descriptionPreview":200,"aclPatch":400}
+IR-SPLIT {"mode":"split-wal-role","name":"hold","elapsedMs":20350,"ack":["control","ktx","proxy"],"ms":145,"ktxThreadsStopped":23,"listenerInGroup":true,"activeJobs":0}
+IR-SPLIT {"mode":"split-wal-role","name":"during hold","elapsedMs":20373,"identity":200,"roleReadUnchanged":true,"ready":200,"login":503,"roleCommit":503,"mcpInitialize":503,"retryAfter":1,"code":"RECOVERY_FREEZE"}
+IR-SPLIT {"mode":"split-wal-role","name":"release","elapsedMs":20882,"roleMatches":true,"login":200,"sameRoleCommit":200,"policyRevIncrement":1}
+IR-SPLIT {"mode":"split-wal-role","name":"capture","elapsedMs":21232,"complete":true,"ms":350,"stableRoster":true,"released":true}
+IR-SPLIT {"mode":"split-wal-role","name":"after query","elapsedMs":22161,"scopedSumMatches":true,"allRowsDiffer":true}
+IR-SPLIT {"mode":"split-wal-role","name":"PASS","elapsedMs":22161}
+phase=revoke
+IR-SPLIT {"mode":"revoke","name":"start","elapsedMs":0,"at":"2026-12-27T08:36:30.616Z"}
+IR-SPLIT {"mode":"revoke","name":"revoke","elapsedMs":15602,"mcp":401,"sessionRemoved":true}
+IR-SPLIT {"mode":"revoke","name":"PASS","elapsedMs":15602}
+down=true exit=0

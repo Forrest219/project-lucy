@@ -1,0 +1,140 @@
+{
+  "readOnlyRecheckedOnOriginalNamedVolume": 105,
+  "liveCorroborated": 96,
+  "turns": 33,
+  "matchedByAnswerDigest": 33,
+  "auditRows": 105,
+  "authorization": {
+    "allowed": 105
+  },
+  "errorCategory": {
+    "client_schema_failure": 17,
+    "validation_failed": 41,
+    "upstream_failed": 47
+  },
+  "unmatchedTraceCount": 0,
+  "toolErrorsWithoutTrace": 14,
+  "failedUserResponses": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "turnIndex": 1,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "未能",
+        "不可用",
+        "没有",
+        "追踪编号",
+        "未返回",
+        "没有成功"
+      ],
+      "answerDigest": "sha256:de477ffa17394bdd60ac9392dfdf1f2f78578d9f01cbf3825adf78dffbcc4fca"
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "turnIndex": 2,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "不可用",
+        "没有",
+        "追踪编号",
+        "未返回"
+      ],
+      "answerDigest": "sha256:9664a30c85f0cc2bbae3b74e336e16b7d776b3b0fe817a2c38be76c98de85c7f"
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "turnIndex": 0,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "未能",
+        "不可用",
+        "没有",
+        "追踪编号",
+        "未返回",
+        "重试"
+      ],
+      "answerDigest": "sha256:3236f97138ad67239117f0b4ed37d77f09aaa1ce23723472bef7ebfbf328cef7"
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "turnIndex": 1,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "未能",
+        "没有",
+        "追踪编号",
+        "未返回",
+        "重试"
+      ],
+      "answerDigest": "sha256:98eea7bf1ef9f017c5ff4eb93ef9a743812362b7f077445237b5a69a8bcf23a9"
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "turnIndex": 2,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "未能",
+        "没有",
+        "追踪编号",
+        "未返回",
+        "重试"
+      ],
+      "answerDigest": "sha256:512ac4310f1895ac562c9f5053f37b947aadba8dac608b29cd359c09d8c9effc"
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "turnIndex": 0,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "未能",
+        "不可用",
+        "没有",
+        "追踪编号",
+        "未返回",
+        "重试"
+      ],
+      "answerDigest": "sha256:c61e9ae940a16e6a778b3162c257352b53812eda0f8c6fb9854f262d8c472f12"
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "turnIndex": 1,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "未能",
+        "不可用",
+        "追踪编号",
+        "未返回",
+        "重试"
+      ],
+      "answerDigest": "sha256:799777e229e6cf49dd3b83df0d2a635d455e73e633549ac156439009f8b007cf"
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "turnIndex": 2,
+      "noticeCategories": [
+        "无法",
+        "失败",
+        "不可用",
+        "追踪编号",
+        "未返回",
+        "重试"
+      ],
+      "answerDigest": "sha256:59e30963694f02496069de567bc2d03b9dee4c82dd70e0d6b8c9ff3c2582b2b8"
+    }
+  ]
+}
