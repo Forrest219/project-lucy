@@ -1927,6 +1927,32 @@ function kxCatalogTool() {
   };
 }
 
+// Catalog cache entries are shared across profiles. Project only the call site
+// in each exposure-filtered example, never identifiers or the JSON arguments.
+function canonicalCatalogExamples(identity: Identity, examples: string[]): string[] {
+  const listed = recallObservedToolNames(identity.userId, identity.tokenHashPrefix ?? "", getPolicyRuntimeStatus().policyVersion);
+  const read = formatToolNameForSession("lucy_read_source", "canonical");
+  const query = formatToolNameForSession("lucy_query", "canonical");
+  const fallback = "Check tools/list for available operations.";
+  const queryCall = ", call lucy_query with exactly this shape: ";
+  return examples.map((example) => {
+    if (example.startsWith("Call lucy_read_source with ")) {
+      if (listed?.includes(read)) return example.replace(/^Call lucy_read_source /, `Call ${read} `);
+      // A missing observation (including a previous legacy listing) says
+      // nothing about this caller's ability to read a definition.
+      return listed?.includes("data_catalog_list")
+        ? "目录不包含完整的字段和关联定义。请联系数据治理方确认已授权的指标口径和关联路径，避免猜测字段或自行拼接查询结果。"
+        : fallback;
+    }
+    if (example.startsWith("For questions about ")) {
+      const index = example.indexOf(queryCall);
+      if (!listed?.includes(query) || index < 0 || index !== example.lastIndexOf(queryCall)) return fallback;
+      return example.replace(queryCall, `, call ${query} with exactly this shape: `);
+    }
+    return example;
+  });
+}
+
 function lucyCatalogTool() {
   return {
     name: "lucy_catalog",
@@ -11925,6 +11951,9 @@ async function buildDenialRepairPayload(
       if (bounded && (readWait.signal.aborted || res.destroyed)) {
         await settleCatalogWithoutResult("client_disconnected", "cancelled");
         return;
+      }
+      if (requestToolProfile === "canonical" && "examples" in data && data.examples.length) {
+        data = { ...data, examples: canonicalCatalogExamples(identity, data.examples) };
       }
       // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
       const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
