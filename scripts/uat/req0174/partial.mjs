@@ -1,22 +1,24 @@
-// REQ-0174 IR-05, isolated synthetic Compose volumes only. No host copies of
+// REQ-0174 IR-02/03/04/05/08, isolated synthetic Compose volumes only. No host copies of
 // security stores or archives. Only non-secret observations go to the report.
 import { mkdtempSync, chmodSync, writeFileSync, unlinkSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { setTimeout as pause } from "node:timers/promises";
+import { reconciliation, negativeControls, rejectStaleExecution } from "./reconcile.mjs";
 import assert from "node:assert/strict";
 
 const { IR_IMAGE, IR_REVISION, IR_IMAGE_ID } = process.env;
 assert(IR_IMAGE && /^[0-9a-f]{40}$/.test(IR_REVISION) && /^sha256:[0-9a-f]{64}$/.test(IR_IMAGE_ID));
 const wal=process.env.IR_WAL==="1";
-const takeover=process.env.IR_TAKEOVER==="1";
+const full=!wal&&process.env.IR_FULL==="1";
+const takeover=full||process.env.IR_TAKEOVER==="1";
 assert(!wal || takeover, "WAL drill requires takeover and independent reissue");
 let migrated=false;
 const resultMarker="ir_probe_"+randomBytes(12).toString("hex");
 const task = "ir05-" + Date.now().toString(36) + "-" + randomBytes(3).toString("hex");
 const source = task+"-source", recovery = task+"-recovery";
-const report = { task,storage:wal?"wal":"legacy", image:IR_IMAGE_ID, revision:IR_REVISION, started:new Date().toISOString(), checks:[] };
+const report = { task,operator:"isolated fixture operator",full,takeover,storage:wal?"wal":"legacy", image:IR_IMAGE_ID, revision:IR_REVISION, started:new Date().toISOString(), checks:[] };
 let stage="prepare", branch=takeover?"matched":"stale";
 const observe=(label, facts={})=>{
   report.checks.push({label,branch,at:new Date().toISOString(),...facts});
@@ -38,7 +40,8 @@ function docker(args,input,soft=false){
     env:{...process.env,...settings,IR_PARTIAL_VOLUME:task+"-"+branch}});
   if (proc.status===0) return proc.stdout.trim();
   if (soft) return null;
-  const code=(proc.stderr+proc.stdout).match(/"code":"(RECOVERY_[A-Z_]+)"/)?.[1];
+  const code=(proc.stderr+proc.stdout).match(/"code":"(RECOVERY_[A-Z_]+)"/)?.[1]
+    ??proc.stderr.match(/Error: (ir_[A-Za-z0-9_]+)\b/)?.[1];
   throw Error(code ?? "compose_"+args[0]+"_failed_"+proc.status);
 }
 const compose=(area,...args)=>["compose","-p",area,...(area===source ?
@@ -131,6 +134,23 @@ function seed(){
     'require("node:fs").writeFileSync("/data/lucy/config/semantic-layer/sqlite-demo/ir_sales.yaml",require("node:fs").readFileSync(0),{flag:"wx"})'),
     "name: ir_sales\ngrain: [order_id]\nmeasures:\n  - name: net_amount\n    expr: sum(case when paid=1 and refunded=0 then amount else 0 end)\n  - name: raw_count\n    expr: count(distinct order_id)\n");
   assert(checked("POST","semantic-assets/reindex",{force:true}).reindex.ok);
+  if(takeover){
+    // Non-production sentinels. Use the actual budget writer so both state
+    // and the idempotency row exist even for clients without a question id.
+    stage="seed private and budget controls";
+    docker(runtime(source,"node","--import","tsx","--input-type=module","-e",`
+      import fs from "node:fs";
+      import {randomBytes} from "node:crypto";
+      import {saveBudgetState,closeAuditDb} from "./server/proxy/audit.ts";
+      const privateDir="/data/lucy/.ktx/secrets";
+      fs.mkdirSync(privateDir,{recursive:true,mode:0o700});
+      fs.writeFileSync(privateDir+"/ir-material-password",randomBytes(32).toString("hex"),{mode:0o600,flag:"wx"});
+      try{
+        await saveBudgetState("ir-budget",{startedAt:Date.now(),originStartedAt:Date.now(),calls:4,
+          continuations:1,attempts:5,peakConcurrency:1,currentConcurrency:0,generation:7,busyMs:37},"ir-once");
+      }finally{closeAuditDb();}
+    `));
+  }
   stage="operator provisioning";
   for(const region of ["East","South"]){
     const roleId="ir_"+region.toLowerCase()+"_role";
@@ -264,6 +284,20 @@ function inspectLogs(area) {
   inspectRedaction(area===source?"source logs":"target logs",
     docker(compose(area,"logs","--no-color",area===source?"lucy":"runtime")));
 }
+function reconcileTarget(){
+  stage="target independent history";
+  const start=performance.now();
+  const facts=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","restore","-e",
+    "console.log(JSON.stringify(("+reconciliation.toString()+")(require).restored()))"));
+  observe(stage,{...facts,ms:nr(performance.now()-start)});
+}
+function verifyNegativeControls(stale){
+  stage=stale?"stale baseline and merged denials":"damaged copies and foreign authority";
+  const start=performance.now();
+  const facts=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","restore","--import","tsx",
+    "--input-type=commonjs","-e","("+negativeControls.toString()+")(require,"+stale+").then(x=>console.log(JSON.stringify(x)))"));
+  observe(stage,{...facts,ms:nr(performance.now()-start)});
+}
 function measuredCapture(){
   // Poll the private coordinator read-only from a separate process while the
   // unmodified product CLI captures. Count actual concurrent acknowledgements
@@ -272,6 +306,10 @@ function measuredCapture(){
     const fs=require("node:fs"), DB=require("better-sqlite3");
     const file="/data/lucy/.ktx-ui/recovery-coordinator.sqlite";
     let db, first, last, n=0, confirmed=0;
+    const oracle=(${reconciliation.toString()})(require);
+    const beforeAt=new Date().toISOString();
+    const before=oracle.before(${wal});
+    const beforeEnd=new Date().toISOString();
     const child=require("node:child_process").spawn(process.execPath,["--import","tsx","server/recovery/cli.ts",...process.argv.slice(1)]);
     let raw="";
     child.stdout.on("data",chunk=>raw+=chunk);
@@ -293,12 +331,18 @@ function measuredCapture(){
       clearInterval(timer);
       db?.close();
       if(exit||!n)process.exit(1);
-      console.log(JSON.stringify({...JSON.parse(raw.trim().split("\\n").at(-1)),first,last,n,confirmed}));
+      const receipt=JSON.parse(raw.trim().split("\\n").at(-1));
+      const checkedAt=Date.now();
+      const independent=oracle.verifyCapture(before,${wal},receipt);
+      console.log(JSON.stringify({...receipt,first,last,n,confirmed,beforeAt,beforeEnd,independent,verifyMs:Date.now()-checkedAt}));
     });`;
   const capture=safeResult(rec("run","--rm","--no-deps","--entrypoint","node","capture","-e",code,"capture","--source","/data/lucy","--bundle",backup,"--task",task,...(wal?[]:["--offline"])));
+  assert(capture.independent?.beforeMatches&&Date.parse(capture.beforeEnd)<=capture.first);
+  observe("before freeze inventory",{start:capture.beforeAt,end:capture.beforeEnd});
   if(wal)assert(capture.confirmed>0);
   observe(wal?"split WAL online freeze":"offline freeze observed",{confirmedSamples:capture.confirmed,first:new Date(capture.first).toISOString(),last:new Date(capture.last).toISOString(),
     lowerBoundMs:capture.last-capture.first,samples:capture.n});
+  observe("captured files and database reconciliation",{...capture.independent,ms:capture.verifyMs});
   inspectRedaction("manifest",rec("run","--rm","--no-deps","--entrypoint","cat","restore",backup+"/manifest.json"));
   return capture;
 }
@@ -325,9 +369,10 @@ function reportRestore(receipt){
   assert(throughClaim>=0&&rotation>=claim&&final>=rotation);
   observe(stage,{ms:receipt.duration_ms,security:receipt.security,reason:receipt.reason,
     throughIntegrityAndClaimMs:throughClaim,installAndVerifyMs:nr(rotation-claim),securityMs:nr(final-rotation),
-    ownerInstructions:receipt.security==="isolated"});
+    ownerInstructions:receipt.security==="isolated",handoff:receipt.security==="isolated"?"security owner":"execution operator"});
+  reconcileTarget();
 }
-async function globalTest(ownerUid,oldCookie) {
+async function globalTest(ownerUid,oldCookie,keepSource=false) {
   const checkOld=()=>{
     const old=api(recovery,"GET","auth/me",undefined,{cookie:oldCookie});
     observe("captured session denied",{status:old.code});
@@ -417,6 +462,7 @@ async function globalTest(ownerUid,oldCookie) {
     inspectLogs(recovery);
     rec("stop","runtime");
   }
+  if(keepSource){cookie=oldCookie;return;}
   readerOff();
   stage="retire synthetic credentials";
   await start(source);login();
@@ -456,13 +502,20 @@ async function scenario(){
   if(wal)src("stop","lucy");
   await readerOn();checkpoint("old");
   if(takeover){
+    verifyNegativeControls(false);
     restore("old","restored");
     await start(recovery);
     oldSession();probe(recovery,"ir_east",true);
+    stage="reject prior execution generation";
+    observe(stage,safeResult(docker(runtime(recovery,"node","-e",
+      "console.log(JSON.stringify(("+rejectStaleExecution.toString()+")(require)))"))));
     stage="verify unchanged readers";
     const verifiedStart=performance.now(),result=verify();
     assert.equal(result.execution,"verified");assert.equal(result.point,report.point);
     observe(stage,{ms:nr(performance.now()-verifiedStart)});
+    stage="runtime mirror and adopted publication";
+    observe(stage,safeResult(docker(runtime(recovery,"node","-e",
+      "console.log(JSON.stringify(("+reconciliation.toString()+")(require).execution()))"))));
     for(const id of ["ir_east","ir_south"])probe(recovery,id);
     inspectLogs(recovery);
     rec("stop","runtime");
@@ -473,10 +526,25 @@ async function scenario(){
   login();
   checked("PATCH","admin/agents/ir_departed",{dryRun:false,patch:{enabled:false}});
   checked("DELETE","admin/agents/ir_revoke/tokens/"+label);
+  if(takeover){
+    stage="invalidate captured session";
+    const logout=api(source,"POST","auth/logout",undefined,{cookie:capturedCookie});
+    assert(logout.body?.ok);
+    const retired=api(source,"GET","auth/me",undefined,{cookie:capturedCookie});
+    assert.equal(retired.code,401);
+    observe(stage,{status:retired.code});
+  }
   probe(source,"ir_east");probe(source,"ir_south");
   src("stop","lucy");await readerOn();
   checkpoint("fresh");
-  if(takeover)return globalTest(ownerUid,capturedCookie);
+  if(takeover)verifyNegativeControls(true);
+  if(takeover&&!full)return globalTest(ownerUid,capturedCookie);
+  if(full){
+    // The subsequent shared-role change MUST invalidate the old policy.
+    // Run reissue first and preserve the source for the partial drill.
+    await globalTest(ownerUid,capturedCookie,true);
+    branch="stale";job("prepare-target");
+  }
   restore("old","isolated");
   await start(recovery);
   oldSession();
@@ -520,6 +588,7 @@ async function scenario(){
   await start(source);login();
   for(const id of ["ir_south","ir_departed","ir_ops"])checked("DELETE","admin/agents/"+id+"/tokens/"+label);
   observe(stage);
+  if(full){inspectLogs(source);inspectRedaction("report",JSON.stringify(report));}
 }
 try {
   await scenario();
