@@ -1,0 +1,543 @@
+{
+  "uat-1798341605353": [
+    {
+      "at": "2026-12-27T03:20:05.367Z",
+      "id": "R0",
+      "sha": "f909b44b22e11916d9c81ffb1f0b3c1a3e016870",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:20:05.459Z",
+      "id": "stopped",
+      "reason": "admin/agents/demo_agent/tokens 400 EXPIRES_IN_INVALID"
+    }
+  ],
+  "uat-1798341617628": [
+    {
+      "at": "2026-12-27T03:20:17.660Z",
+      "id": "R0",
+      "sha": "f909b44b22e11916d9c81ffb1f0b3c1a3e016870",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:20:17.950Z",
+      "id": "stopped",
+      "reason": "begin"
+    }
+  ],
+  "uat-1798341628677": [
+    {
+      "at": "2026-12-27T03:20:28.702Z",
+      "id": "R0",
+      "sha": "f909b44b22e11916d9c81ffb1f0b3c1a3e016870",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:20:31.223Z",
+      "id": "01",
+      "ms": 1881,
+      "totalMs": 1941,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 1,
+      "count": 1000,
+      "audit": {
+        "id": 7,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "01-tools/call-1798341628960",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:20:31.249Z",
+      "id": "validate",
+      "clear": false,
+      "valid": true,
+      "path": "exposure/demo-mysql/superstore_orders.yaml",
+      "kind": "fieldExposure",
+      "changed": 0,
+      "errors": []
+    },
+    {
+      "at": "2026-12-27T03:20:32.785Z",
+      "id": "publish",
+      "clear": false,
+      "idRelease": "rel_20261227_032031_253_fe8592c4",
+      "status": "published",
+      "activation": "confirmed",
+      "reindexExit": 0
+    },
+    {
+      "at": "2026-12-27T03:20:32.867Z",
+      "id": "serving",
+      "generation": "gen-rel_20261227_032031_253_fe8592c4",
+      "count": 1,
+      "trimmed": true,
+      "newFile": true,
+      "matches": true,
+      "oldFile": false,
+      "mirror": false
+    },
+    {
+      "at": "2026-12-27T03:20:33.378Z",
+      "id": "02-R",
+      "ms": 19,
+      "totalMs": 62,
+      "isError": true,
+      "reason": "field_not_exposed",
+      "fieldDenied": true,
+      "overlayError": false,
+      "audit": {
+        "id": 11,
+        "tool": "lucy_query",
+        "outcome": "denied",
+        "request_id": "02-R-tools/call-1798341632976",
+        "sql_sent": null,
+        "sql_exec": null,
+        "sql_missing_reason": null,
+        "decision_reason": "field_not_exposed",
+        "execution_status": "not_executed",
+        "sql_present": 0
+      }
+    },
+    {
+      "at": "2026-12-27T03:20:34.373Z",
+      "id": "03",
+      "ms": 477,
+      "totalMs": 531,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 1,
+      "count": 1000,
+      "audit": {
+        "id": 15,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "03-tools/call-1798341633503",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:20:34.408Z",
+      "id": "validate",
+      "clear": true,
+      "valid": true,
+      "path": "exposure/demo-mysql/superstore_orders.yaml",
+      "kind": "fieldExposure",
+      "changed": 0,
+      "errors": []
+    },
+    {
+      "at": "2026-12-27T03:20:35.935Z",
+      "id": "publish",
+      "clear": true,
+      "idRelease": "rel_20261227_032034_411_e32bb814",
+      "status": "published",
+      "activation": "confirmed",
+      "reindexExit": 0
+    },
+    {
+      "at": "2026-12-27T03:20:35.991Z",
+      "id": "serving",
+      "generation": "gen-rel_20261227_032034_411_e32bb814",
+      "count": 1,
+      "trimmed": false,
+      "newFile": true,
+      "matches": true,
+      "oldFile": false,
+      "mirror": false
+    },
+    {
+      "at": "2026-12-27T03:20:37.062Z",
+      "id": "04",
+      "ms": 540,
+      "totalMs": 596,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 3,
+      "audit": {
+        "id": 19,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "04-tools/call-1798341636109",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:20:37.063Z",
+      "id": "complete",
+      "elapsed": 8386
+    }
+  ],
+  "uat-1798341785605": [
+    {
+      "at": "2026-12-27T03:23:05.626Z",
+      "id": "R0",
+      "sha": "fecea23cdb27d8a2546cc94d4379f806e86a0f31",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:23:07.799Z",
+      "id": "01",
+      "ms": 1554,
+      "totalMs": 1618,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 1,
+      "count": 1000,
+      "audit": {
+        "id": 23,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "01-tools/call-1798341785856",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "upstream_result": "sent",
+        "attempt_records": 1,
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:07.824Z",
+      "id": "validate",
+      "clear": false,
+      "valid": true,
+      "path": "exposure/demo-mysql/superstore_orders.yaml",
+      "kind": "fieldExposure",
+      "changed": 0,
+      "errors": []
+    },
+    {
+      "at": "2026-12-27T03:23:09.363Z",
+      "id": "publish",
+      "clear": false,
+      "idRelease": "rel_20261227_032307_827_2985005a",
+      "status": "published",
+      "activation": "confirmed",
+      "reindexExit": 0
+    },
+    {
+      "at": "2026-12-27T03:23:09.475Z",
+      "id": "serving",
+      "generation": "gen-rel_20261227_032307_827_2985005a",
+      "count": 1,
+      "trimmed": true,
+      "newFile": true,
+      "matches": true,
+      "oldFile": false,
+      "mirror": false
+    },
+    {
+      "at": "2026-12-27T03:23:09.993Z",
+      "id": "02-R",
+      "ms": 21,
+      "totalMs": 70,
+      "isError": true,
+      "reason": "field_not_exposed",
+      "fieldDenied": true,
+      "overlayError": false,
+      "audit": {
+        "id": 27,
+        "tool": "lucy_query",
+        "outcome": "denied",
+        "request_id": "02-R-tools/call-1798341789604",
+        "sql_sent": null,
+        "sql_exec": null,
+        "sql_missing_reason": null,
+        "decision_reason": "field_not_exposed",
+        "execution_status": "not_executed",
+        "upstream_result": "upstream_not_called",
+        "attempt_records": 1,
+        "sql_present": 0
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:10.904Z",
+      "id": "03",
+      "ms": 349,
+      "totalMs": 398,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 1,
+      "count": 1000,
+      "audit": {
+        "id": 31,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "03-tools/call-1798341790099",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "upstream_result": "sent",
+        "attempt_records": 1,
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:10.920Z",
+      "id": "validate",
+      "clear": true,
+      "valid": true,
+      "path": "exposure/demo-mysql/superstore_orders.yaml",
+      "kind": "fieldExposure",
+      "changed": 0,
+      "errors": []
+    },
+    {
+      "at": "2026-12-27T03:23:12.450Z",
+      "id": "publish",
+      "clear": true,
+      "idRelease": "rel_20261227_032310_922_bda2c201",
+      "status": "published",
+      "activation": "confirmed",
+      "reindexExit": 0
+    },
+    {
+      "at": "2026-12-27T03:23:12.581Z",
+      "id": "serving",
+      "generation": "gen-rel_20261227_032310_922_bda2c201",
+      "count": 1,
+      "trimmed": false,
+      "newFile": true,
+      "matches": true,
+      "oldFile": false,
+      "mirror": false
+    },
+    {
+      "at": "2026-12-27T03:23:13.491Z",
+      "id": "04",
+      "ms": 368,
+      "totalMs": 421,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 3,
+      "audit": {
+        "id": 35,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "04-tools/call-1798341792707",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "upstream_result": "sent",
+        "attempt_records": 1,
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:13.491Z",
+      "id": "complete",
+      "elapsed": 7886
+    }
+  ],
+  "uat-1798341818257": [
+    {
+      "at": "2026-12-27T03:23:38.273Z",
+      "id": "R0",
+      "sha": "fecea23cdb27d8a2546cc94d4379f806e86a0f31",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:23:39.269Z",
+      "id": "01",
+      "ms": 376,
+      "totalMs": 415,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 1,
+      "count": 1000,
+      "audit": {
+        "id": 39,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "01-tools/call-1798341818472",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "upstream_result": "sent",
+        "attempt_records": 1,
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:39.293Z",
+      "id": "validate",
+      "clear": false,
+      "valid": true,
+      "path": "exposure/demo-mysql/superstore_orders.yaml",
+      "kind": "fieldExposure",
+      "changed": 0,
+      "errors": []
+    },
+    {
+      "at": "2026-12-27T03:23:40.824Z",
+      "id": "publish",
+      "clear": false,
+      "idRelease": "rel_20261227_032339_296_eb113724",
+      "status": "published",
+      "activation": "confirmed",
+      "reindexExit": 0
+    },
+    {
+      "at": "2026-12-27T03:23:40.915Z",
+      "id": "serving",
+      "generation": "gen-rel_20261227_032339_296_eb113724",
+      "count": 1,
+      "trimmed": true,
+      "newFile": true,
+      "matches": true,
+      "oldFile": false,
+      "mirror": false
+    },
+    {
+      "at": "2026-12-27T03:23:41.418Z",
+      "id": "02-R",
+      "ms": 18,
+      "totalMs": 59,
+      "isError": true,
+      "reason": "field_not_exposed",
+      "fieldDenied": true,
+      "overlayError": false,
+      "audit": {
+        "id": 43,
+        "tool": "lucy_query",
+        "outcome": "denied",
+        "request_id": "02-R-tools/call-1798341821026",
+        "sql_sent": null,
+        "sql_exec": null,
+        "sql_missing_reason": null,
+        "decision_reason": "field_not_exposed",
+        "execution_status": "not_executed",
+        "upstream_result": "upstream_not_called",
+        "attempt_records": 1,
+        "sql_present": 0
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:42.374Z",
+      "id": "03",
+      "ms": 475,
+      "totalMs": 510,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 1,
+      "count": 1000,
+      "audit": {
+        "id": 47,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "03-tools/call-1798341821517",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "upstream_result": "sent",
+        "attempt_records": 1,
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:42.393Z",
+      "id": "validate",
+      "clear": true,
+      "valid": true,
+      "path": "exposure/demo-mysql/superstore_orders.yaml",
+      "kind": "fieldExposure",
+      "changed": 0,
+      "errors": []
+    },
+    {
+      "at": "2026-12-27T03:23:43.921Z",
+      "id": "publish",
+      "clear": true,
+      "idRelease": "rel_20261227_032342_396_7119fabe",
+      "status": "published",
+      "activation": "confirmed",
+      "reindexExit": 0
+    },
+    {
+      "at": "2026-12-27T03:23:44.032Z",
+      "id": "serving",
+      "generation": "gen-rel_20261227_032342_396_7119fabe",
+      "count": 1,
+      "trimmed": false,
+      "newFile": true,
+      "matches": true,
+      "oldFile": false,
+      "mirror": false
+    },
+    {
+      "at": "2026-12-27T03:23:44.923Z",
+      "id": "04",
+      "ms": 359,
+      "totalMs": 391,
+      "isError": false,
+      "fieldDenied": false,
+      "overlayError": false,
+      "rows": 3,
+      "audit": {
+        "id": 51,
+        "tool": "lucy_query",
+        "outcome": "ok",
+        "request_id": "04-tools/call-1798341824126",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "sql_missing_reason": null,
+        "decision_reason": "allowed",
+        "execution_status": "succeeded",
+        "upstream_result": "sent",
+        "attempt_records": 1,
+        "sql_present": 1
+      }
+    },
+    {
+      "at": "2026-12-27T03:23:44.923Z",
+      "id": "complete",
+      "elapsed": 6666
+    }
+  ]
+}

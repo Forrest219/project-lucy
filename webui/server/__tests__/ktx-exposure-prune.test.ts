@@ -1,8 +1,10 @@
 /**
- * REQ-0183 D-G8 — a stale field-exposure ledger in the ktx sibling view must
- * be pruned before ktx walks semantic-layer. The content-root ledger stays.
+ * REQ-0183 D-G8 + P1-26 D4 — a stale field-exposure ledger in the ktx sibling
+ * view must be pruned before ktx walks semantic-layer, and any legacy ledger
+ * under <contentRoot>/semantic-layer/<conn>/_exposure/ is migrated to
+ * <contentRoot>/exposure/<conn>/ with the legacy directory removed.
  */
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +32,7 @@ afterEach(async () => {
 });
 
 describe("prepareSemanticLayerForKtx via reindexProject", () => {
-  it("prunes stale sibling _exposure directories and keeps the content-root ledger", async () => {
+  it("prunes stale sibling _exposure directories and migrates legacy content-root ledger to exposure/", async () => {
     projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-ktx-prune-root-"));
     configDir = await mkdtemp(path.join(os.tmpdir(), "lucy-ktx-prune-config-"));
     process.env.LUCY_CONTENT_ROOT = configDir;
@@ -39,12 +41,13 @@ describe("prepareSemanticLayerForKtx via reindexProject", () => {
     const connDir = path.join(configDir, "semantic-layer", "demo");
     await mkdir(path.join(connDir, "_exposure"), { recursive: true });
     await writeFile(path.join(connDir, "orders.yaml"), "name: orders\n", "utf8");
-    const ledgerPath = path.join(connDir, "_exposure", "orders.yaml");
-    await writeFile(ledgerPath, "version: 1\nexcluded_columns: [secret]\n", "utf8");
+    const legacyLedgerPath = path.join(connDir, "_exposure", "orders.yaml");
+    const ledgerYaml = "version: 1\nsource: { connectionId: demo, schema: sales, sourceName: orders }\nexcluded_columns: [secret]\n";
+    await writeFile(legacyLedgerPath, ledgerYaml, "utf8");
 
     const staleSiblingLedger = path.join(projectRoot, "semantic-layer", "demo", "_exposure", "orders.yaml");
     await mkdir(path.dirname(staleSiblingLedger), { recursive: true });
-    await writeFile(staleSiblingLedger, "version: 1\nexcluded_columns: [secret]\n", "utf8");
+    await writeFile(staleSiblingLedger, ledgerYaml, "utf8");
 
     const result = await reindexProject(projectRoot, {
       execFileImpl: vi.fn((
@@ -59,6 +62,8 @@ describe("prepareSemanticLayerForKtx via reindexProject", () => {
     expect(result.exitCode).toBe(0);
 
     await expect(stat(staleSiblingLedger)).rejects.toMatchObject({ code: "ENOENT" });
-    await expect(stat(ledgerPath)).resolves.toBeTruthy();
+    await expect(stat(legacyLedgerPath)).rejects.toMatchObject({ code: "ENOENT" });
+    const migratedLedgerPath = path.join(configDir, "exposure", "demo", "orders.yaml");
+    await expect(readFile(migratedLedgerPath, "utf8")).resolves.toBe(ledgerYaml);
   });
 });
