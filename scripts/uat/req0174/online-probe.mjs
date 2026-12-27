@@ -76,11 +76,14 @@ async function run(){
     assert.deepEqual(roster(),["control","ktx","proxy"]);
     const topology=coordinator.prepare("SELECT ingress,profile,pid,generation FROM participants JOIN freeze_members USING(id)").all();
     assert(topology.every(t=>t.profile==="monolith"));
-    const daemon=topology.find(t=>t.ingress==="ktx");
+    const ktxIdentity=()=>coordinator.prepare("SELECT generation FROM participants JOIN freeze_members USING(id) WHERE ingress='ktx'").pluck().get();
+    const original=ktxIdentity();
+    let generation;
     assert.equal(new Set(topology.map(t=>t.pid)).size,2);
     const state=async pid=>(await readFile("/proc/"+pid+"/stat","utf8")).split(") ").at(-1)[0];
     const stopped=async()=>{
-      const tasks=await (await import("node:fs/promises")).readdir("/proc/"+daemon.generation+"/task");
+      assert.equal(ktxIdentity(),generation);
+      const tasks=await (await import("node:fs/promises")).readdir("/proc/"+generation+"/task");
       return tasks.length>0 && (await Promise.all(tasks.map(state))).every(x=>x==="T");
     };
     note("live roster",{ingress:roster()});
@@ -134,6 +137,11 @@ async function run(){
       writer.exec("ROLLBACK");
       assert.equal(active(coordinator),0);
     } finally { writer.close(); }
+    // Configuring the connection legitimately restarts KTX. Pin the live
+    // generation *after* reindex and reject any change through this capture.
+    generation=ktxIdentity();
+    assert(generation && /^\d+$/.test(generation));
+    note("post-configuration roster",{reloaded:generation!==original});
     step="drain pending background work";
     let resolve;
     const started=new Promise(ready=>{resolve=ready});
@@ -143,7 +151,8 @@ async function run(){
       assert.equal(coordinator.prepare("SELECT COUNT(*) FROM recovery_writes WHERE role='discovery'").pluck().get(),1);
       assert(!await stopped());
     });
-    await started;
+    await Promise.race([started,job]);
+    void job.catch(()=>{});
     const drained=await acquireRecoveryFreeze(root,Date.now()+10000,true);
     try {
       await job;

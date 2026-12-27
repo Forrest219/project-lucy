@@ -2,6 +2,7 @@
 services:
   lucy:
     volumes:
+      - ../../webui/shared:/app/webui/shared:ro
       - ../../webui/server:/app/webui/server:ro
       - ../../scripts/runtime/docker-entrypoint.sh:/app/scripts/runtime/docker-entrypoint.sh:ro
       - ../../scripts/runtime/run-split-test-plane.sh:/app/scripts/runtime/run-split-test-plane.sh:ro
