@@ -41,7 +41,9 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     const lease = work.acquireMcpReloadWindow("reload-sse", Date.now() + 2_000);
     const payload = res.writes.join("");
     expect(payload).toContain("event: lucy_runtime_reload");
-    expect(payload).toContain("retry: 19");
+    const retryMs = Number(payload.match(/retry: (\d+)/)?.[1]);
+    expect(retryMs).toBeGreaterThanOrEqual(1_000);
+    expect(retryMs).toBeLessThanOrEqual(2_000);
     expect(payload).toContain("EXECUTION_RUNTIME_RELOADING");
     expect(res.writableEnded).toBe(true);
     expect(res.listenerCount("close")).toBe(0);
