@@ -8,11 +8,11 @@
 | 台账号 | 无 |
 | 阶段 | **S5** |
 | 状态 | S5｜功能合同已收口（2026-12-25 隔离 Docker `lean` 真实前台 Chrome `159.0.8154.113` 10/10 页面×视口 PASS；6/6 可触发浮层焦点合同通过，2 处 `/skills` 可选预检浮层 skipped；见[收口记录](../reviews/2026-12-25-req0214-ux-foundation-s5-closure-record.md)与[跑次](../qa/uat/suites/ux-foundation-and-tokens/runs/2026-12-25-req0214-lean-browser/report.md)）；≠ 可上线 |
-| 授权边界 | 仅允许文档定稿、评审与索引登记；不得修改运行代码、设计系统正文、导航 IA 或页面实现。未来施工须另获委托人开发授权 |
+| 授权边界 | 2026-12-25 已按[配对 Plan](../plans/lucy-20261207-ux-foundation-and-tokens-plan.md)获得子项 1/4 开发授权并完成实现与收口。此授权不延伸至 3/4、4/4、后续改版或导航 IA。3/4、4/4 余量已于 2026-12-27 推迟至 `v0.45.x`。 |
 | 需求来源 | [REQ-0214](../backlog/entries/REQ-0214-lucy-0-45-ux-ui-unification.md) · [0.45 UX/UI Roadmap](../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
 | 配对 Plan | [lucy-20261207-ux-foundation-and-tokens-plan.md](../plans/lucy-20261207-ux-foundation-and-tokens-plan.md) |
 | 独立审阅 | [2026-12-25-req0214-ux-foundation-s2-independent-review.md](../reviews/2026-12-25-req0214-ux-foundation-s2-independent-review.md) |
-| 测试台 | `UAT-SUITE-UX-FOUNDATION`（待建；本 Spec 不主张 UAT PASS） |
+| 测试台 | [`UAT-SUITE-UX-FOUNDATION`](../qa/uat/suites/ux-foundation-and-tokens/suite.md) **PASS**（[2026-12-25 跑次](../qa/uat/suites/ux-foundation-and-tokens/runs/2026-12-25-req0214-lean-browser/report.md)；范围及跳过项见状态行） |
 
 ## 闭口层级
 
@@ -44,10 +44,10 @@ New terms:
 
 ### What This Change Follows
 
-- [ ] 颜色、间距、字号、圆角与状态色只从现有 token 取值；不新增第二套视觉 token。
-- [ ] 保持 Lucy 品牌色与现有灰阶方向，不采用 Readdy 原型的蓝灰视觉语言。
-- [ ] 新增或修订视觉规则先落设计系统章节，再落页面；临时决策必须有升级期限。
-- [ ] 每个落地页面在 PR／交付说明中写 `Design System Compliance`，说明引用章节与遵循点。
+- [x] 颜色、间距、字号、圆角与状态色只从现有 token 取值；不新增第二套视觉 token。
+- [x] 保持 Lucy 品牌色与现有灰阶方向，不采用 Readdy 原型的蓝灰视觉语言。
+- [x] 新增或修订视觉规则先落设计系统章节，再落页面；临时决策必须有升级期限。
+- [x] 每个落地页面在 PR／交付说明中写 `Design System Compliance`，说明引用章节与遵循点。
 
 ### Exceptions (If Any)
 
@@ -55,12 +55,12 @@ New terms:
 
 ### Follow-up Needed
 
-- 获得 S3 开发授权后，按配对 Plan 同步更新设计系统 01／03／10 章节与版本日期，并在 5 个基准页完成真实前台浏览器复核与计时留证。
+- 1/4 已完成设计系统章节补强、共享 token／点击区／焦点修复，以及 5 个基准页真实前台浏览器复核与计时留证。其余入口的逐页迁移由 3/4、4/4 承接。
 
 ## 交互合同豁免
 
-- 原因：本 Spec 仅定义设计基座与 token 规则，不改变用户可见 WebUI 表面；逐页落地由子 Plan 承载交互合同。
-- 不改变：现有路由、导航项、页面元素与交互结构。
+- 原因：本 Spec 仅定义设计基座与 token 规则，不改变用户可见 WebUI 表面；1/4 已授权范围内的共享层与 5 个基准页落地不改变路由与导航 IA。其余页面改动由 3/4、4/4 子 Plan 承载交互合同。
+- 不改变：现有路由、导航项、页面业务操作与交互结构。
 
 ## 受影响画像
 
@@ -92,7 +92,7 @@ New terms:
 
 ## 1. 背景
 
-Lucy WebUI 已有一套设计系统和共享原语，但存量页面仍存在对比度、字号、点击区、状态色、焦点与页面骨架不一致。Readdy 原型只能作为局部视觉参考，不能替代现有 token 与设计系统。本 Spec 只处理“基座规则”，不直接改页面。
+Lucy WebUI 已有一套设计系统和共享原语，但存量页面仍存在对比度、字号、点击区、状态色、焦点与页面骨架不一致。Readdy 原型只能作为局部视觉参考，不能替代现有 token 与设计系统。本 Spec 处理基座规则，并在已授权范围内完成共享层与 5 个基准页落地；其余入口不在本条出口。
 
 ## 2. 合同范围
 
@@ -148,5 +148,6 @@ Lucy WebUI 已有一套设计系统和共享原语，但存量页面仍存在对
 
 | 版本 | 变更 |
 |---|---|
+| v0.2 登记校准 | 2026-12-27：按 2026-12-25 配对 Plan、跑次与收口记录，对齐授权边界、测试台指针与已完成 Follow-up。阶段、范围与验收判定保持 S5。同日注明 3/4、4/4 余量推迟至 `v0.45.x`，本条目标版本仍为 `v0.45.0`。 |
 | v0.2 | 2026-12-25：闭合 OQ-01–OQ-03（委托人整包采纳）、补齐最低充分夹具档（`lean`）与 SC-08 五个基准页现行路由（含 `/catalog` 规范化）；独立终审 `READY` 并推进 **S2（终稿已确权）**，未获开发授权 |
 | v0.1-draft | 2026-12-07：首版草案；只落盘，不授权代码 |
