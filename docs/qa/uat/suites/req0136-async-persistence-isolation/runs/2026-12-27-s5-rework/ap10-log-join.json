@@ -1,0 +1,25 @@
+{
+  "start": 1798381290748,
+  "end": 1798382252199,
+  "projectedTools": 10657,
+  "delivered": 10353,
+  "failed": 304,
+  "accessLogOpsInWindow": 10081,
+  "missingDeliveredLogs": 668,
+  "missingByTool": {
+    "wiki_search": 351,
+    "lucy_catalog": 100,
+    "lucy_query": 26,
+    "lucy_begin_question": 191
+  },
+  "missingByStatus": {
+    "200": 295,
+    "503": 373
+  },
+  "deliveredByTool": {
+    "lucy_query": 712,
+    "lucy_begin_question": 1118,
+    "lucy_catalog": 2838,
+    "wiki_search": 5685
+  }
+}

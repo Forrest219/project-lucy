@@ -1,0 +1,41 @@
+{
+  "mcpQueryStatus": 200,
+  "truth": {
+    "orders.row_count": 6,
+    "orders.total_amount": 600
+  },
+  "unauthStatus": 401,
+  "auditListOk": true,
+  "auditTotal": 10085,
+  "auditEntriesLen": 12,
+  "auditSampleFields": [
+    {
+      "tool": "POST",
+      "outcome": "denied"
+    },
+    {},
+    {
+      "tool": "lucy_query",
+      "outcome": "ok"
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok"
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok"
+    }
+  ],
+  "writer": {
+    "audit": {
+      "journal": "wal",
+      "sync": 2
+    },
+    "security": {
+      "journal_mode": "wal",
+      "synchronous": 2
+    }
+  },
+  "verdict": "PASS"
+}

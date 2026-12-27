@@ -3,7 +3,7 @@
 ## 环境和身份
 
 - 按[规模基线 §0](../../scale-baseline.md)，Day-0 使用 lean 小批量自建。指定 Compose 项目名与仓库 compose 文件，单实例 2 CPU / 4 GiB，本地独立端口和命名卷。改前、候选与每个破坏性用例从同一静止快照复制，禁止共享写卷。重启反例须复用本臂同一卷。一次性工具用 Compose run --rm，结束 down 并保留命名卷。
-- AP-09 按 [MIP fixtures](../mcp-inquiry-performance/fixtures.md) 独立测程。AP-10 按 [0316](../req0316-runtime-stall-watchdog/fixtures.md) 和 [0310](../req0310-runtime-stability/fixtures.md) 使用各自 lean、scale、S-M/P，优先 check 并复用合格卷。仅资源 FAIL 不得重灌。不得把不同档位或身份的结果混算。
+- AP-09 按 [MIP fixtures](../mcp-inquiry-performance/fixtures.md) 独立测程，T07-4 启用与产品入口相同的审计写线程。AP-10 的 0316 臂按 [0316 夹具](../req0316-runtime-stall-watchdog/fixtures.md) 使用 2C/4GiB，并为 50 个工作端建立独立问题边界。本条 0310 适用项按 lean 的 RS-00/05/06/08/09/11 及 4GiB 下可完成的问数、取消和撤权执行，不要求 0310 S-M 8GiB。优先 check 并复用合格卷。仅资源 FAIL 不得重灌。不得把不同档位或身份的结果混算，也不得把本条 2C/4GiB 结果写成 0310 全套 PASS。
 - 合成业务库含可独立验证的 6 笔订单、隐藏行列、同名异源、禁止表和确定的逐身份真值。准备独立 Admin（owner）与 Ops（operator）账号、匿名与已撤权管理会话、合法宽窄两种互斥 MCP 身份、可撤权身份和无效身份。各自实测权限与禁止范围，密钥只通过原安全通道读取，禁止互换。建立正常 POST、无会话 GET、真实已绑定 SSE 和管理敏感读。快照保留已知预算窗口、待投影事件、含重复来源的流水和可核验真值清单。
 
 ### AP-00 站点读写边界（2026-12-27 委托人批准）

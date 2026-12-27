@@ -91,6 +91,12 @@ export async function execute(kind: string, payload: unknown, root: string, rema
     }
     case "highWatermark":
       return store.maxEventSeq();
+    case "sqliteStatus": {
+      const journalMode = String(store.database.pragma("journal_mode", { simple: true }) || "").toLowerCase() || null;
+      const synchronousRaw = store.database.pragma("synchronous", { simple: true });
+      const synchronous = typeof synchronousRaw === "number" && Number.isFinite(synchronousRaw) ? synchronousRaw : null;
+      return { ok: true, value: { journalMode, synchronous } };
+    }
     case "recover": {
       const result = recoverPage(store, payload as RecoveryPage);
       if (!result.ok) return result;

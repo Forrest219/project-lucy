@@ -1224,4 +1224,39 @@ describe("trace/evidence — REQ-0316 G-02", () => {
       db.close();
     }
   });
+
+  it("warns about a non-incremental audit database once per process across threads", async () => {
+    const { Worker } = await import("node:worker_threads");
+    const dir = mkdtempSync(path.join(tmpdir(), "lucy-autovacuum-warn-"));
+    const dbPath = path.join(dir, "audit.sqlite");
+    const seed = new Database(dbPath);
+    seed.pragma("auto_vacuum = NONE");
+    seed.exec("CREATE TABLE t (id INTEGER)");
+    seed.close();
+    const warnings: string[] = [];
+    const original = console.warn;
+    console.warn = (...args: unknown[]) => {
+      warnings.push(args.map(String).join(" "));
+    };
+    try {
+      const main = new Database(dbPath);
+      await purgeTraceEvidence(main, { incrementalVacuumPages: 8, maxRows: 0 });
+      main.close();
+      const worker = new Worker(new URL("./helpers/autovacuum-warn-worker.mjs", import.meta.url), {
+        workerData: { dbPath }
+      });
+      const reply = await new Promise<{ ok: boolean; warnings?: string[]; error?: string }>((resolve, reject) => {
+        worker.once("message", resolve);
+        worker.once("error", reject);
+      });
+      await worker.terminate();
+      expect(reply, reply.error).toMatchObject({ ok: true });
+      const hits = [...warnings, ...(reply.warnings ?? [])]
+        .filter((line) => line.includes("auto_vacuum=INCREMENTAL"));
+      expect(hits).toHaveLength(1);
+    } finally {
+      console.warn = original;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

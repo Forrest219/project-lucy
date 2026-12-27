@@ -276,7 +276,7 @@ function configureIncrementalVacuum(database: Database.Database): void {
     return;
   }
 
-  if (!warnedNonIncrementalVacuum) {
+  if (claimAutoVacuumWarn(Date.now(), database)) {
     warnedNonIncrementalVacuum = true;
     // eslint-disable-next-line no-console
     console.warn(
@@ -862,6 +862,8 @@ export interface PurgeTraceEvidenceOptions {
   pageLimit?: number;
   /** Per-round wall budget. Default 150ms. */
   roundBudgetMs?: number;
+  /** Writer-path slice: stop after this many chunks so foreground work can run. */
+  maxChunks?: number;
 }
 
 /** REQ-0133 D12 — shared eviction maintenance log identity (REQ-0219 D12 owns the log contract). */
@@ -1219,11 +1221,48 @@ function collectProtectedTraceIds(
   return protectedSet;
 }
 
-function warnAutoVacuumUnavailable(nowMs = Date.now()): void {
+function claimAutoVacuumWarn(nowMs: number, database?: Database.Database): boolean {
+  if (database && database.name && database.name !== ":memory:") {
+    try {
+      const claimed = database.transaction(() => {
+        database.exec(`
+          CREATE TABLE IF NOT EXISTS lucy_autovacuum_warn_stamp (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            warned_at_ms INTEGER NOT NULL
+          )
+        `);
+        const previous = database
+          .prepare(`SELECT warned_at_ms AS warnedAtMs FROM lucy_autovacuum_warn_stamp WHERE id = 1`)
+          .get() as { warnedAtMs: number } | undefined;
+        if (previous && Number.isFinite(previous.warnedAtMs) && nowMs - previous.warnedAtMs < AUTO_VACUUM_WARN_INTERVAL_MS) {
+          return false;
+        }
+        database
+          .prepare(
+            `INSERT INTO lucy_autovacuum_warn_stamp (id, warned_at_ms) VALUES (1, ?)
+             ON CONFLICT(id) DO UPDATE SET warned_at_ms = excluded.warned_at_ms`
+          )
+          .run(nowMs);
+        return true;
+      })();
+      if (!claimed) return false;
+      lastAutoVacuumWarnAtMs = nowMs;
+      return true;
+    } catch {
+      // A stamp write failure must not hide the diagnostic; fall through to the thread clock.
+    }
+  }
   if (lastAutoVacuumWarnAtMs !== 0 && nowMs - lastAutoVacuumWarnAtMs < AUTO_VACUUM_WARN_INTERVAL_MS) {
-    return;
+    return false;
   }
   lastAutoVacuumWarnAtMs = nowMs;
+  return true;
+}
+
+function warnAutoVacuumUnavailable(nowMs = Date.now(), database?: Database.Database): void {
+  if (!claimAutoVacuumWarn(nowMs, database)) {
+    return;
+  }
   warnedPurgeVacuumUnavailable = true;
   // eslint-disable-next-line no-console
   console.warn(
@@ -1255,14 +1294,14 @@ export function migrateAuditAutoVacuumIfSafe(database: Database.Database): {
     const bytes = Number.isFinite(pageCount) && Number.isFinite(pageSize) ? pageCount * pageSize : Number.POSITIVE_INFINITY;
     const maintenance = process.env.LUCY_TRACE_VACUUM_MAINTENANCE === "1";
     if (!maintenance && bytes >= AUTO_VACUUM_MIGRATE_MAX_BYTES) {
-      warnAutoVacuumUnavailable();
+      warnAutoVacuumUnavailable(Date.now(), database);
       return { migrated: false, reason: "too_large" };
     }
     database.pragma("auto_vacuum = INCREMENTAL");
     database.exec("VACUUM");
     return { migrated: isIncrementalVacuumMode(database), reason: "migrated" };
   } catch (error) {
-    warnAutoVacuumUnavailable();
+    warnAutoVacuumUnavailable(Date.now(), database);
     return { migrated: false, reason: `migrate_failed:${errorMessage(error)}` };
   }
 }
@@ -1490,7 +1529,8 @@ function runIncrementalVacuumStep(database: Database.Database, stepPages: number
 async function deletePurgeChunks(
   database: Database.Database,
   chunks: PurgeCandidate[][],
-  vacuum: { stepPages: number; enabled: boolean }
+  vacuum: { stepPages: number; enabled: boolean },
+  maxChunks = Number.POSITIVE_INFINITY
 ): Promise<PurgeChunkDeletion> {
   const deleteEvidence = database.prepare(`DELETE FROM evidence_events WHERE trace_id = ?`);
   const deleteTraces = database.prepare(`DELETE FROM trace_events WHERE trace_id = ?`);
@@ -1565,6 +1605,10 @@ async function deletePurgeChunks(
         runIncrementalVacuumStep(database, vacuum.stepPages)
       );
     }
+    if (processedChunks >= maxChunks) {
+      interruptedByBusy = interruptedByBusy || processedChunks < chunks.length;
+      break;
+    }
     if (index < chunks.length - 1) {
       await yieldToEventLoop();
     }
@@ -1599,10 +1643,20 @@ export async function purgeTraceEvidence(
 ): Promise<PurgeTraceEvidenceResult> {
   if (!database) {
     const started = performance.now();
-    const result = await submitTrace<PurgeTraceEvidenceResult>("trace.purge", {
-      ...options,
-      protectedTraceIds: options.protectedTraceIds && [...options.protectedTraceIds]
-    });
+    const { writerStatus } = await import("../persistence/writer.js");
+    let result: PurgeTraceEvidenceResult | undefined;
+    for (;;) {
+      while (writerStatus().audit.depth > 0) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      result = await submitTrace<PurgeTraceEvidenceResult>("trace.purge", {
+        ...options,
+        maxChunks: options.maxChunks ?? 1,
+        protectedTraceIds: options.protectedTraceIds && [...options.protectedTraceIds]
+      });
+      if (!result.hasMore) break;
+      if (result.deletedTraceEvents === 0 && result.deletedEvidenceEvents === 0) break;
+    }
     lastPurgeDurationMs = performance.now() - started;
     return result;
   }
@@ -1649,7 +1703,7 @@ async function purgeTraceEvidenceUnlocked(
     if (isIncrementalVacuumMode(database)) {
       incrementalVacuumReady = true;
     } else {
-      warnAutoVacuumUnavailable();
+      warnAutoVacuumUnavailable(Date.now(), database);
     }
   }
 
@@ -1700,10 +1754,11 @@ async function purgeTraceEvidenceUnlocked(
   }
 
   const chunks = buildPurgeChunks(selection.candidates, chunkSize, maxRowsPerChunk);
+  const maxChunks = Math.max(1, Math.floor(options.maxChunks ?? (chunks.length || 1)));
   const deleted = await deletePurgeChunks(database, chunks, {
     stepPages: vacuumStepPages,
     enabled: incrementalVacuumReady
-  });
+  }, maxChunks);
 
   const overBytesKnown = selection.overBytes === true;
   const reason: PurgeTraceEvidenceResult["reason"] =

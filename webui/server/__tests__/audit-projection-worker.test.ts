@@ -72,15 +72,20 @@ it("deduplicates raced ingress rows and spans and rolls back a rejected span", a
 
 it.each([false, true])("refuses an online file replacement, including replay (reopen worker %s)", async (reopen) => {
   const file = path.join(root, "audit.sqlite");
-  if (reopen) await closeRebuildWriteWorker();
+  if (reopen) {
+    await closeRebuildWriteWorker();
+    // Rebuild teardown closes the shared audit writer. Reattach to the live
+    // file first so replacement is still observed on an open handle.
+    expect(await writeLog(entry("reattach"))).toBe(2);
+  }
   await rename(file, file + ".saved");
   try {
     await writeFile(file, "");
-    await expect(writeLog(entry("seed"))).rejects.toThrow("replaced before replay");
-    await expect(writeLog(entry("other"))).rejects.toThrow("replaced before write");
-    expect(observer.prepare("SELECT COUNT(*) AS n FROM access_log").get()).toEqual({ n: 1 });
+    await expect(writeLog(entry("seed"))).rejects.toMatchObject({ code: "audit_replaced_before_replay" });
+    await expect(writeLog(entry("other"))).rejects.toMatchObject({ code: "audit_replaced_before_write" });
+    expect(observer.prepare("SELECT COUNT(*) AS n FROM access_log").get()).toEqual({ n: reopen ? 2 : 1 });
   } finally {
     await rename(file + ".saved", file);
   }
-  expect(await writeLog(entry("other"))).toBe(2);
+  expect(await writeLog(entry("other"))).toBe(reopen ? 3 : 2);
 });

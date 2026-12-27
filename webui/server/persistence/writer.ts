@@ -311,10 +311,6 @@ export class WriteLane {
           kind === "audit.log" &&
           !!options.key &&
           Array.isArray(payload) &&
-          ((payload[0]?.ingressKind === "stream" && payload[0]?.tool === "GET") ||
-            (payload[0]?.ingressKind === "protocol" &&
-              (payload[0]?.tool === "initialize" || payload[0]?.tool === "DELETE")) ||
-            (payload[0]?.ingressKind === "notification" && payload[0]?.tool === "notifications/initialized")) &&
           payload[0]?.operationId === options.key,
         key: options.key,
         payload: data,

@@ -187,16 +187,34 @@ describe("isolated durable writes", () => {
   });
 
   it.each([
-    ["protocol", "tools/call"],
+    ["tools/call", "lucy_query"],
+    ["resources/read", "wiki://demo"],
+  ])("batches independent keyed %s/%s business logs", async (ingressKind, tool) => {
+    const { lane, worker } = stub("audit");
+    const sends = [0, 1].map(i => {
+      const operationId = "biz-" + i;
+      return lane.submit("audit.log", [{ ingressKind, tool, operationId }], { key: operationId });
+    });
+    const first = await nextBatch(worker, 0);
+    expect(first.data).toHaveLength(2);
+    ack(worker, first);
+    await expect(Promise.all(sends)).resolves.toHaveLength(2);
+    await lane.close();
+  });
+
+  it.each([
     ["stream", "POST"],
     ["protocol", "notifications/initialized"],
-  ])("keeps non-whitelisted %s/%s as single writes", async (ingressKind, tool) => {
+  ])("batches independent keyed %s/%s logs", async (ingressKind, tool) => {
     const { lane, worker } = stub("audit");
     const sends = [0, 1].map(i => {
       const operationId = "op-" + i;
       return lane.submit("audit.log", [{ ingressKind, tool, operationId }], { key: operationId });
     });
-    await expectSingleWrites(worker, sends);
+    const first = await nextBatch(worker, 0);
+    expect(first.data).toHaveLength(2);
+    ack(worker, first);
+    await expect(Promise.all(sends)).resolves.toHaveLength(2);
     await lane.close();
   });
 

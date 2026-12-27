@@ -1,0 +1,42 @@
+{
+  "query": {
+    "status": 200,
+    "ms": 479.6,
+    "truth": [
+      6,
+      600
+    ],
+    "isError": null
+  },
+  "cancel": {
+    "result": "aborted",
+    "error": "TimeoutError"
+  },
+  "issue": {
+    "status": 200,
+    "ok": true,
+    "code": null,
+    "issued": true
+  },
+  "queryBefore": {
+    "status": 200,
+    "ms": 492.9,
+    "truth": [
+      6,
+      600
+    ],
+    "isError": null
+  },
+  "revokeStatus": 200,
+  "queryAfter": 401,
+  "restoreQuery": {
+    "status": 200,
+    "ms": 505.3,
+    "truth": [
+      6,
+      600
+    ],
+    "isError": null
+  },
+  "verdict": "PASS"
+}

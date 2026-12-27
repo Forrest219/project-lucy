@@ -1,0 +1,9305 @@
+{
+  "suite": "REQ-0316-SOAK-2C4G",
+  "startedAt": "2026-12-27T14:21:30.748Z",
+  "web": "http://127.0.0.1:55336",
+  "container": "lucy-uat-req0136-s5-lucy-1",
+  "soakMs": 900000,
+  "mcpWorkers": 50,
+  "questionBoundary": "per-worker-token-session-begin",
+  "budgetNegative": {
+    "tokenIssued": true,
+    "beganQuestion": false,
+    "exhaustedAt": null,
+    "lastStatus": 200,
+    "lastReason": null,
+    "pass": false
+  },
+  "seedIntervalMs": 30000,
+  "compileIntervalMs": 90000,
+  "hostLoadInitial": {
+    "load1": 7.86,
+    "load5": 9.55,
+    "load15": 11.19,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-27T14:22:10.433Z"
+  },
+  "errors": [],
+  "finishedAt": "2026-12-27T14:37:32.199Z",
+  "elapsedMs": 961451,
+  "hostLoadFinal": {
+    "load1": 7.55,
+    "load5": 7.09,
+    "load15": 8.34,
+    "cpuCount": 10,
+    "sampledAt": "2026-12-27T14:37:32.607Z"
+  },
+  "prePolicyVersion": "5da69659b267421cbc38d4d17b52cd51bb9b4335cd85d9d8eeaac7607c45f60f",
+  "initialCompile": {
+    "status": 200,
+    "ms": 1871.3,
+    "ok": true
+  },
+  "backup": {
+    "sha256": "9ff1550fc9fee18d735357e2bd20c2c09316eb6c403b46493fdf8e13f25ea188",
+    "bytes": 19672
+  },
+  "batch": {
+    "rolesAdded": 500,
+    "bytes": 285800,
+    "sha256": "4a209642c61936fe99ee3725359a30929c7a37d63d241946e1309cc90f6bb647"
+  },
+  "liveness": {
+    "samples": 4256,
+    "ok200": 4256,
+    "non200": 0,
+    "statuses": {
+      "200": 4256
+    },
+    "p50Ms": 9,
+    "p95Ms": 25,
+    "p99Ms": 66,
+    "maxMs": 183,
+    "probeExit": 0,
+    "probeStderr": "",
+    "slowSamples": [
+      {
+        "at": 1798381335583,
+        "ms": 79,
+        "status": 200
+      },
+      {
+        "at": 1798381335865,
+        "ms": 81,
+        "status": 200
+      },
+      {
+        "at": 1798381336574,
+        "ms": 172,
+        "status": 200
+      },
+      {
+        "at": 1798381337377,
+        "ms": 79,
+        "status": 200
+      },
+      {
+        "at": 1798381337868,
+        "ms": 77,
+        "status": 200
+      },
+      {
+        "at": 1798381342375,
+        "ms": 73,
+        "status": 200
+      },
+      {
+        "at": 1798381367583,
+        "ms": 69,
+        "status": 200
+      },
+      {
+        "at": 1798381370888,
+        "ms": 74,
+        "status": 200
+      },
+      {
+        "at": 1798381371375,
+        "ms": 70,
+        "status": 200
+      },
+      {
+        "at": 1798381373917,
+        "ms": 73,
+        "status": 200
+      },
+      {
+        "at": 1798381392298,
+        "ms": 67,
+        "status": 200
+      },
+      {
+        "at": 1798381403375,
+        "ms": 76,
+        "status": 200
+      },
+      {
+        "at": 1798381434583,
+        "ms": 69,
+        "status": 200
+      },
+      {
+        "at": 1798381435478,
+        "ms": 71,
+        "status": 200
+      },
+      {
+        "at": 1798381444457,
+        "ms": 90,
+        "status": 200
+      },
+      {
+        "at": 1798381523494,
+        "ms": 69,
+        "status": 200
+      },
+      {
+        "at": 1798381530177,
+        "ms": 68,
+        "status": 200
+      },
+      {
+        "at": 1798381531477,
+        "ms": 77,
+        "status": 200
+      },
+      {
+        "at": 1798381536575,
+        "ms": 78,
+        "status": 200
+      },
+      {
+        "at": 1798381537282,
+        "ms": 76,
+        "status": 200
+      },
+      {
+        "at": 1798381537770,
+        "ms": 84,
+        "status": 200
+      },
+      {
+        "at": 1798381538266,
+        "ms": 77,
+        "status": 200
+      },
+      {
+        "at": 1798381573463,
+        "ms": 84,
+        "status": 200
+      },
+      {
+        "at": 1798381594485,
+        "ms": 76,
+        "status": 200
+      },
+      {
+        "at": 1798381811387,
+        "ms": 79,
+        "status": 200
+      },
+      {
+        "at": 1798381822085,
+        "ms": 87,
+        "status": 200
+      },
+      {
+        "at": 1798381828520,
+        "ms": 134,
+        "status": 200
+      },
+      {
+        "at": 1798381830394,
+        "ms": 69,
+        "status": 200
+      },
+      {
+        "at": 1798381830888,
+        "ms": 66,
+        "status": 200
+      },
+      {
+        "at": 1798381863588,
+        "ms": 66,
+        "status": 200
+      },
+      {
+        "at": 1798381866704,
+        "ms": 80,
+        "status": 200
+      },
+      {
+        "at": 1798381961781,
+        "ms": 183,
+        "status": 200
+      },
+      {
+        "at": 1798381966771,
+        "ms": 73,
+        "status": 200
+      },
+      {
+        "at": 1798382031472,
+        "ms": 72,
+        "status": 200
+      },
+      {
+        "at": 1798382036070,
+        "ms": 90,
+        "status": 200
+      },
+      {
+        "at": 1798382036770,
+        "ms": 75,
+        "status": 200
+      },
+      {
+        "at": 1798382037468,
+        "ms": 74,
+        "status": 200
+      },
+      {
+        "at": 1798382042267,
+        "ms": 83,
+        "status": 200
+      },
+      {
+        "at": 1798382042972,
+        "ms": 94,
+        "status": 200
+      },
+      {
+        "at": 1798382043471,
+        "ms": 75,
+        "status": 200
+      },
+      {
+        "at": 1798382076788,
+        "ms": 80,
+        "status": 200
+      },
+      {
+        "at": 1798382077282,
+        "ms": 69,
+        "status": 200
+      },
+      {
+        "at": 1798382093282,
+        "ms": 63,
+        "status": 200
+      },
+      {
+        "at": 1798382094382,
+        "ms": 69,
+        "status": 200
+      },
+      {
+        "at": 1798382127499,
+        "ms": 66,
+        "status": 200
+      },
+      {
+        "at": 1798382169654,
+        "ms": 66,
+        "status": 200
+      }
+    ]
+  },
+  "mcp": {
+    "total": 10406,
+    "ok": 3393,
+    "non200": 6034,
+    "jsonRpcOrToolErrors": 979,
+    "reloadRefusals": 0,
+    "unexpectedErrors": 7013,
+    "okRatePct": 32.61,
+    "statuses": {
+      "200": 4372,
+      "403": 253,
+      "503": 5781
+    },
+    "errorCodes": [
+      "begin_question_failed",
+      -32000,
+      -32003
+    ],
+    "byKind": {
+      "lucy_catalog": {
+        "n": 2904,
+        "ok": 2838,
+        "non200": 66,
+        "error": 0,
+        "maxMs": 7804.9
+      },
+      "lucy_begin_question": {
+        "n": 979,
+        "ok": 0,
+        "non200": 0,
+        "error": 979,
+        "maxMs": 0
+      },
+      "lucy_query": {
+        "n": 686,
+        "ok": 60,
+        "non200": 626,
+        "error": 0,
+        "maxMs": 14245.7
+      },
+      "wiki_search": {
+        "n": 5837,
+        "ok": 495,
+        "non200": 5342,
+        "error": 0,
+        "maxMs": 8400.5
+      }
+    },
+    "firstSampleFailures": [
+      {
+        "atMs": 1798381336879,
+        "worker": 9,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337063,
+        "worker": 8,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337170,
+        "worker": 13,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337170,
+        "worker": 11,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337356,
+        "worker": 12,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337550,
+        "worker": 14,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337763,
+        "worker": 15,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337962,
+        "worker": 16,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381337970,
+        "worker": 17,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      },
+      {
+        "atMs": 1798381338065,
+        "worker": 18,
+        "kind": "lucy_begin_question",
+        "status": 200,
+        "ms": 0,
+        "ok": false,
+        "errorCode": "begin_question_failed"
+      }
+    ]
+  },
+  "beginRecords": [
+    {
+      "worker": 0,
+      "round": 1,
+      "atMs": 1798381333827,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 1,
+      "round": 1,
+      "atMs": 1798381333845,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 2,
+      "round": 1,
+      "atMs": 1798381333892,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 7,
+      "round": 1,
+      "atMs": 1798381333898,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 5,
+      "round": 1,
+      "atMs": 1798381334006,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 6,
+      "round": 1,
+      "atMs": 1798381334097,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 4,
+      "round": 1,
+      "atMs": 1798381334111,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 3,
+      "round": 1,
+      "atMs": 1798381334194,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 10,
+      "round": 1,
+      "atMs": 1798381335756,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 9,
+      "round": 1,
+      "atMs": 1798381336879,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 1,
+      "atMs": 1798381337063,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 1,
+      "atMs": 1798381337170,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 1,
+      "atMs": 1798381337170,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 1,
+      "atMs": 1798381337356,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 1,
+      "atMs": 1798381337550,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 1,
+      "atMs": 1798381337763,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 1,
+      "atMs": 1798381337962,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 1,
+      "atMs": 1798381337970,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 1,
+      "atMs": 1798381338065,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 1,
+      "atMs": 1798381338248,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 28,
+      "round": 1,
+      "atMs": 1798381338367,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 20,
+      "round": 1,
+      "atMs": 1798381338378,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 1,
+      "atMs": 1798381338547,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 1,
+      "atMs": 1798381338547,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 1,
+      "atMs": 1798381338576,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 23,
+      "round": 1,
+      "atMs": 1798381338845,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 27,
+      "round": 1,
+      "atMs": 1798381338864,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 24,
+      "round": 1,
+      "atMs": 1798381338993,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 25,
+      "round": 1,
+      "atMs": 1798381339043,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 30,
+      "round": 1,
+      "atMs": 1798381339175,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 31,
+      "round": 1,
+      "atMs": 1798381339184,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 35,
+      "round": 1,
+      "atMs": 1798381339244,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 29,
+      "round": 1,
+      "atMs": 1798381339362,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 32,
+      "round": 1,
+      "atMs": 1798381339396,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 1,
+      "atMs": 1798381339443,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 34,
+      "round": 1,
+      "atMs": 1798381339493,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 41,
+      "round": 1,
+      "atMs": 1798381339563,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 43,
+      "round": 1,
+      "atMs": 1798381339684,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 37,
+      "round": 1,
+      "atMs": 1798381339744,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 42,
+      "round": 1,
+      "atMs": 1798381339776,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 36,
+      "round": 1,
+      "atMs": 1798381339876,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 44,
+      "round": 1,
+      "atMs": 1798381339885,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 38,
+      "round": 1,
+      "atMs": 1798381339948,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 1,
+      "atMs": 1798381339979,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 39,
+      "round": 1,
+      "atMs": 1798381339988,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 45,
+      "round": 1,
+      "atMs": 1798381340007,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 1,
+      "atMs": 1798381340047,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 48,
+      "round": 1,
+      "atMs": 1798381340067,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 46,
+      "round": 1,
+      "atMs": 1798381340088,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 49,
+      "round": 1,
+      "atMs": 1798381340099,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 9,
+      "round": 2,
+      "atMs": 1798381340273,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 8,
+      "round": 2,
+      "atMs": 1798381340300,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 2,
+      "atMs": 1798381340309,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 11,
+      "round": 2,
+      "atMs": 1798381340323,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 12,
+      "round": 2,
+      "atMs": 1798381340377,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 14,
+      "round": 2,
+      "atMs": 1798381340547,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 15,
+      "round": 2,
+      "atMs": 1798381340631,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 16,
+      "round": 2,
+      "atMs": 1798381340763,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 17,
+      "round": 2,
+      "atMs": 1798381340906,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 18,
+      "round": 2,
+      "atMs": 1798381341023,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 20,
+      "round": 2,
+      "atMs": 1798381341210,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 21,
+      "round": 2,
+      "atMs": 1798381341429,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 22,
+      "round": 2,
+      "atMs": 1798381341558,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 26,
+      "round": 2,
+      "atMs": 1798381341639,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 1,
+      "round": 2,
+      "atMs": 1798381577430,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 0,
+      "round": 2,
+      "atMs": 1798381577806,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 2,
+      "round": 2,
+      "atMs": 1798381578029,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 4,
+      "round": 2,
+      "atMs": 1798381578201,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 2,
+      "atMs": 1798381580423,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 0,
+      "round": 3,
+      "atMs": 1798381580617,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 2,
+      "atMs": 1798381580617,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 2,
+      "atMs": 1798381580617,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 3,
+      "atMs": 1798381580709,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 2,
+      "atMs": 1798381580834,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 2,
+      "atMs": 1798381581784,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 19,
+      "round": 2,
+      "atMs": 1798381582010,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 2,
+      "atMs": 1798381582077,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 23,
+      "round": 2,
+      "atMs": 1798381582161,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 2,
+      "atMs": 1798381582204,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 2,
+      "atMs": 1798381582305,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 2,
+      "atMs": 1798381582338,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 30,
+      "round": 2,
+      "atMs": 1798381582372,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 31,
+      "round": 2,
+      "atMs": 1798381582497,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 35,
+      "round": 2,
+      "atMs": 1798381582572,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 2,
+      "atMs": 1798381582638,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 32,
+      "round": 2,
+      "atMs": 1798381582639,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 2,
+      "atMs": 1798381582945,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 2,
+      "atMs": 1798381582977,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 2,
+      "atMs": 1798381583081,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 0,
+      "round": 4,
+      "atMs": 1798381583315,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 42,
+      "round": 2,
+      "atMs": 1798381583315,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 2,
+      "atMs": 1798381583421,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 2,
+      "atMs": 1798381583457,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 4,
+      "atMs": 1798381583492,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 2,
+      "atMs": 1798381583527,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 2,
+      "atMs": 1798381583624,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 2,
+      "atMs": 1798381583767,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 2,
+      "atMs": 1798381583829,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 2,
+      "atMs": 1798381583898,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 2,
+      "atMs": 1798381583928,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 2,
+      "atMs": 1798381584105,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 2,
+      "atMs": 1798381584187,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 2,
+      "atMs": 1798381584293,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 2,
+      "atMs": 1798381584493,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 3,
+      "atMs": 1798381584726,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 3,
+      "atMs": 1798381584726,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 3,
+      "atMs": 1798381584806,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 9,
+      "round": 3,
+      "atMs": 1798381585010,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 3,
+      "atMs": 1798381585010,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 3,
+      "atMs": 1798381585247,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 3,
+      "atMs": 1798381585321,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 3,
+      "atMs": 1798381585340,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 14,
+      "round": 3,
+      "atMs": 1798381585748,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 3,
+      "atMs": 1798381585886,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 3,
+      "atMs": 1798381586048,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 3,
+      "atMs": 1798381586048,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 3,
+      "atMs": 1798381586140,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 5,
+      "atMs": 1798381586213,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 3,
+      "atMs": 1798381586232,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 3,
+      "atMs": 1798381586295,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 3,
+      "atMs": 1798381586404,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 3,
+      "atMs": 1798381586487,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 5,
+      "atMs": 1798381586521,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 3,
+      "atMs": 1798381586521,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 3,
+      "atMs": 1798381586539,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 23,
+      "round": 3,
+      "atMs": 1798381586639,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 27,
+      "round": 3,
+      "atMs": 1798381586705,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 3,
+      "atMs": 1798381586891,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 3,
+      "atMs": 1798381586891,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 3,
+      "atMs": 1798381586923,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 29,
+      "round": 3,
+      "atMs": 1798381587068,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 32,
+      "round": 3,
+      "atMs": 1798381587138,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 3,
+      "atMs": 1798381587169,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 3,
+      "atMs": 1798381587169,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 42,
+      "round": 3,
+      "atMs": 1798381587388,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 36,
+      "round": 3,
+      "atMs": 1798381587620,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 3,
+      "atMs": 1798381587654,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 3,
+      "atMs": 1798381587688,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 44,
+      "round": 3,
+      "atMs": 1798381587762,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 3,
+      "atMs": 1798381587858,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 3,
+      "atMs": 1798381587859,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 3,
+      "atMs": 1798381587924,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 3,
+      "atMs": 1798381587958,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 3,
+      "atMs": 1798381587958,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 3,
+      "atMs": 1798381588032,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 3,
+      "atMs": 1798381588142,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 3,
+      "atMs": 1798381588313,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 4,
+      "atMs": 1798381588838,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 4,
+      "atMs": 1798381588839,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 6,
+      "atMs": 1798381588915,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 4,
+      "atMs": 1798381589074,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 4,
+      "atMs": 1798381589141,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 4,
+      "atMs": 1798381589175,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 4,
+      "atMs": 1798381589176,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 6,
+      "atMs": 1798381589176,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 4,
+      "atMs": 1798381589501,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 4,
+      "atMs": 1798381589624,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 4,
+      "atMs": 1798381589684,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 4,
+      "atMs": 1798381589751,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 4,
+      "atMs": 1798381589850,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 4,
+      "atMs": 1798381589934,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 4,
+      "atMs": 1798381589988,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 4,
+      "atMs": 1798381590030,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 4,
+      "atMs": 1798381590106,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 4,
+      "atMs": 1798381590106,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 4,
+      "atMs": 1798381590181,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 4,
+      "atMs": 1798381590249,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 4,
+      "atMs": 1798381590281,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 4,
+      "atMs": 1798381590411,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 4,
+      "atMs": 1798381590799,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 32,
+      "round": 4,
+      "atMs": 1798381590865,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 4,
+      "atMs": 1798381590999,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 4,
+      "atMs": 1798381591205,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 4,
+      "atMs": 1798381591610,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 4,
+      "atMs": 1798381591675,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 4,
+      "atMs": 1798381591883,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 4,
+      "atMs": 1798381592005,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 4,
+      "atMs": 1798381592073,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 7,
+      "atMs": 1798381592104,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 4,
+      "atMs": 1798381592200,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 4,
+      "atMs": 1798381592237,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 4,
+      "atMs": 1798381592273,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 4,
+      "atMs": 1798381592375,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 7,
+      "atMs": 1798381592427,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 4,
+      "atMs": 1798381592490,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 49,
+      "round": 4,
+      "atMs": 1798381592555,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 5,
+      "atMs": 1798381593287,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 5,
+      "atMs": 1798381593364,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 5,
+      "atMs": 1798381593866,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 5,
+      "atMs": 1798381593866,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 5,
+      "atMs": 1798381593867,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 5,
+      "atMs": 1798381594074,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 5,
+      "atMs": 1798381594389,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 5,
+      "atMs": 1798381594560,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 5,
+      "atMs": 1798381594561,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 5,
+      "atMs": 1798381594561,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 5,
+      "atMs": 1798381594561,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 5,
+      "atMs": 1798381594600,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 5,
+      "atMs": 1798381594600,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 5,
+      "atMs": 1798381594600,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 5,
+      "atMs": 1798381594653,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 5,
+      "atMs": 1798381594692,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 5,
+      "atMs": 1798381594736,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 5,
+      "atMs": 1798381594849,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 5,
+      "atMs": 1798381594849,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 25,
+      "round": 5,
+      "atMs": 1798381594896,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 5,
+      "atMs": 1798381595900,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 8,
+      "atMs": 1798381596121,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 5,
+      "atMs": 1798381596413,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 5,
+      "atMs": 1798381596692,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 8,
+      "atMs": 1798381596763,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 5,
+      "atMs": 1798381597171,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 5,
+      "atMs": 1798381597211,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 5,
+      "atMs": 1798381597429,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 5,
+      "atMs": 1798381597515,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 5,
+      "atMs": 1798381597515,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 5,
+      "atMs": 1798381597552,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 5,
+      "atMs": 1798381597865,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 6,
+      "atMs": 1798381598252,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 5,
+      "atMs": 1798381598306,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 5,
+      "atMs": 1798381598345,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 25,
+      "round": 6,
+      "atMs": 1798381598496,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 49,
+      "round": 5,
+      "atMs": 1798381598537,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 6,
+      "atMs": 1798381598570,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 6,
+      "atMs": 1798381598602,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 6,
+      "atMs": 1798381598666,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 11,
+      "round": 6,
+      "atMs": 1798381598736,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 6,
+      "atMs": 1798381598769,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 0,
+      "round": 9,
+      "atMs": 1798381598808,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 14,
+      "round": 6,
+      "atMs": 1798381598977,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 6,
+      "atMs": 1798381599011,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 15,
+      "round": 6,
+      "atMs": 1798381599111,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 6,
+      "atMs": 1798381599275,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 17,
+      "round": 6,
+      "atMs": 1798381599377,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 9,
+      "atMs": 1798381599412,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 6,
+      "atMs": 1798381599553,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 6,
+      "atMs": 1798381599651,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 6,
+      "atMs": 1798381599749,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 6,
+      "atMs": 1798381599885,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 6,
+      "atMs": 1798381599915,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 6,
+      "atMs": 1798381599975,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 6,
+      "atMs": 1798381599975,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 6,
+      "atMs": 1798381600107,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 6,
+      "atMs": 1798381601241,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 6,
+      "atMs": 1798381601421,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 6,
+      "atMs": 1798381601493,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 6,
+      "atMs": 1798381601524,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 6,
+      "atMs": 1798381601557,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 39,
+      "round": 6,
+      "atMs": 1798381601590,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 6,
+      "atMs": 1798381601656,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 6,
+      "atMs": 1798381601821,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 7,
+      "atMs": 1798381602149,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 6,
+      "atMs": 1798381602392,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 6,
+      "atMs": 1798381602616,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 7,
+      "atMs": 1798381602680,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 7,
+      "atMs": 1798381602748,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 7,
+      "atMs": 1798381602748,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 7,
+      "atMs": 1798381602784,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 7,
+      "atMs": 1798381602848,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 11,
+      "round": 7,
+      "atMs": 1798381603014,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 10,
+      "atMs": 1798381603160,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 7,
+      "atMs": 1798381603353,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 7,
+      "atMs": 1798381603613,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 10,
+      "atMs": 1798381603771,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 7,
+      "atMs": 1798381603900,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 7,
+      "atMs": 1798381604069,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 7,
+      "atMs": 1798381604173,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 7,
+      "atMs": 1798381604207,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 7,
+      "atMs": 1798381604308,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 7,
+      "atMs": 1798381604474,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 7,
+      "atMs": 1798381604541,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 7,
+      "atMs": 1798381604576,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 7,
+      "atMs": 1798381605428,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 36,
+      "round": 7,
+      "atMs": 1798381605689,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 7,
+      "atMs": 1798381605725,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 7,
+      "atMs": 1798381605872,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 7,
+      "atMs": 1798381605939,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 7,
+      "atMs": 1798381605975,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 7,
+      "atMs": 1798381606154,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 11,
+      "atMs": 1798381606396,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 8,
+      "atMs": 1798381606545,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 8,
+      "atMs": 1798381606720,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 19,
+      "round": 8,
+      "atMs": 1798381606720,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 47,
+      "round": 7,
+      "atMs": 1798381606720,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 8,
+      "atMs": 1798381606818,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 8,
+      "atMs": 1798381606852,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 8,
+      "atMs": 1798381606852,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 49,
+      "round": 7,
+      "atMs": 1798381606886,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 9,
+      "round": 8,
+      "atMs": 1798381607105,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 8,
+      "atMs": 1798381607174,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 26,
+      "round": 8,
+      "atMs": 1798381607174,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 11,
+      "round": 8,
+      "atMs": 1798381607480,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 11,
+      "atMs": 1798381607550,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 15,
+      "round": 8,
+      "atMs": 1798381607771,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 8,
+      "atMs": 1798381608028,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 8,
+      "atMs": 1798381608063,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 8,
+      "atMs": 1798381608765,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 8,
+      "atMs": 1798381608800,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 21,
+      "round": 8,
+      "atMs": 1798381608875,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 8,
+      "atMs": 1798381608949,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 8,
+      "atMs": 1798381609340,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 8,
+      "atMs": 1798381609935,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 8,
+      "atMs": 1798381610041,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 8,
+      "atMs": 1798381610213,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 8,
+      "atMs": 1798381610248,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 45,
+      "round": 8,
+      "atMs": 1798381610322,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 9,
+      "atMs": 1798381610681,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 17,
+      "round": 9,
+      "atMs": 1798381610717,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 9,
+      "atMs": 1798381610717,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 12,
+      "atMs": 1798381610915,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 9,
+      "atMs": 1798381611408,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 18,
+      "round": 9,
+      "atMs": 1798381611616,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 9,
+      "atMs": 1798381611687,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 9,
+      "atMs": 1798381611723,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 9,
+      "atMs": 1798381611723,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 9,
+      "atMs": 1798381611872,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 9,
+      "atMs": 1798381612234,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 9,
+      "atMs": 1798381612320,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 9,
+      "atMs": 1798381612757,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 9,
+      "atMs": 1798381613365,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 9,
+      "atMs": 1798381613405,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 9,
+      "atMs": 1798381613405,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 9,
+      "atMs": 1798381613697,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 10,
+      "atMs": 1798381614274,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 10,
+      "atMs": 1798381614274,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 19,
+      "round": 10,
+      "atMs": 1798381614346,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 9,
+      "atMs": 1798381614380,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 10,
+      "atMs": 1798381614380,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 11,
+      "round": 10,
+      "atMs": 1798381614380,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 9,
+      "atMs": 1798381614513,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 9,
+      "atMs": 1798381614691,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 10,
+      "atMs": 1798381614692,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 9,
+      "atMs": 1798381614861,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 10,
+      "atMs": 1798381615427,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 13,
+      "atMs": 1798381615499,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 10,
+      "atMs": 1798381615774,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 10,
+      "atMs": 1798381616060,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 10,
+      "atMs": 1798381616377,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 10,
+      "atMs": 1798381616701,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 10,
+      "atMs": 1798381616789,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 10,
+      "atMs": 1798381617894,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 10,
+      "atMs": 1798381617945,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 11,
+      "atMs": 1798381618012,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 11,
+      "atMs": 1798381618258,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 47,
+      "round": 10,
+      "atMs": 1798381618258,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 11,
+      "atMs": 1798381618392,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 10,
+      "atMs": 1798381618632,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 10,
+      "atMs": 1798381618733,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 11,
+      "atMs": 1798381618808,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 10,
+      "atMs": 1798381619132,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 10,
+      "atMs": 1798381619340,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 11,
+      "atMs": 1798381619445,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 11,
+      "atMs": 1798381619823,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 11,
+      "atMs": 1798381619956,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 14,
+      "atMs": 1798381620061,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 11,
+      "atMs": 1798381620551,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 11,
+      "atMs": 1798381620585,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 11,
+      "atMs": 1798381620586,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 11,
+      "atMs": 1798381620723,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 11,
+      "atMs": 1798381620827,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 11,
+      "atMs": 1798381621234,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 11,
+      "atMs": 1798381621525,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 12,
+      "atMs": 1798381622135,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 19,
+      "round": 12,
+      "atMs": 1798381622612,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 47,
+      "round": 11,
+      "atMs": 1798381622710,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 15,
+      "atMs": 1798381622711,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 11,
+      "atMs": 1798381623112,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 11,
+      "atMs": 1798381623239,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 12,
+      "atMs": 1798381623311,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 12,
+      "atMs": 1798381623679,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 11,
+      "atMs": 1798381623680,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 11,
+      "atMs": 1798381623794,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 12,
+      "atMs": 1798381623961,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 12,
+      "atMs": 1798381624306,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 12,
+      "atMs": 1798381624380,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 12,
+      "atMs": 1798381625043,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 12,
+      "atMs": 1798381625117,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 12,
+      "atMs": 1798381625256,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 12,
+      "atMs": 1798381625361,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 12,
+      "atMs": 1798381625760,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 12,
+      "atMs": 1798381626266,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 20,
+      "round": 13,
+      "atMs": 1798381626795,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 17,
+      "round": 13,
+      "atMs": 1798381627067,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 44,
+      "round": 12,
+      "atMs": 1798381627083,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 47,
+      "round": 12,
+      "atMs": 1798381627161,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 4,
+      "round": 16,
+      "atMs": 1798381627202,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 15,
+      "round": 13,
+      "atMs": 1798381627482,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 36,
+      "round": 12,
+      "atMs": 1798381627646,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 43,
+      "round": 12,
+      "atMs": 1798381627720,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 19,
+      "round": 13,
+      "atMs": 1798381627789,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 11,
+      "round": 13,
+      "atMs": 1798381627867,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 45,
+      "round": 12,
+      "atMs": 1798381628444,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 27,
+      "round": 13,
+      "atMs": 1798381628976,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 18,
+      "round": 13,
+      "atMs": 1798381629053,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 21,
+      "round": 13,
+      "atMs": 1798381629667,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 22,
+      "round": 13,
+      "atMs": 1798381629689,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 33,
+      "round": 13,
+      "atMs": 1798381629870,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 26,
+      "round": 13,
+      "atMs": 1798381629908,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 25,
+      "round": 13,
+      "atMs": 1798381630087,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 40,
+      "round": 13,
+      "atMs": 1798381630511,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 13,
+      "atMs": 1798381633914,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 13,
+      "atMs": 1798381633972,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 17,
+      "round": 14,
+      "atMs": 1798381634031,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 4,
+      "round": 17,
+      "atMs": 1798381634058,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 20,
+      "round": 14,
+      "atMs": 1798381634214,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 15,
+      "round": 14,
+      "atMs": 1798381634268,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 36,
+      "round": 13,
+      "atMs": 1798381634306,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 43,
+      "round": 13,
+      "atMs": 1798381634318,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 19,
+      "round": 14,
+      "atMs": 1798381634472,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 11,
+      "round": 14,
+      "atMs": 1798381634487,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 45,
+      "round": 13,
+      "atMs": 1798381634743,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 27,
+      "round": 14,
+      "atMs": 1798381634801,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 18,
+      "round": 14,
+      "atMs": 1798381634842,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 21,
+      "round": 14,
+      "atMs": 1798381635018,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 22,
+      "round": 14,
+      "atMs": 1798381635072,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 14,
+      "atMs": 1798381635218,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 26,
+      "round": 14,
+      "atMs": 1798381635231,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 25,
+      "round": 14,
+      "atMs": 1798381635373,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 14,
+      "atMs": 1798381635433,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 2,
+      "round": 3,
+      "atMs": 1798381821800,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 1,
+      "round": 3,
+      "atMs": 1798381822007,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 2,
+      "round": 4,
+      "atMs": 1798381826880,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 1,
+      "round": 4,
+      "atMs": 1798381826918,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 7,
+      "round": 3,
+      "atMs": 1798381826990,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 30,
+      "round": 3,
+      "atMs": 1798381827077,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 31,
+      "round": 3,
+      "atMs": 1798381827213,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 41,
+      "round": 3,
+      "atMs": 1798381829381,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 1,
+      "round": 5,
+      "atMs": 1798381835385,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 7,
+      "round": 4,
+      "atMs": 1798381835712,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 3,
+      "round": 3,
+      "atMs": 1798381835838,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 35,
+      "round": 4,
+      "atMs": 1798381836022,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 32,
+      "round": 5,
+      "atMs": 1798381836022,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 42,
+      "round": 4,
+      "atMs": 1798381836023,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 2,
+      "round": 5,
+      "atMs": 1798381836286,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 30,
+      "round": 4,
+      "atMs": 1798381836784,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 31,
+      "round": 4,
+      "atMs": 1798381837116,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 23,
+      "round": 4,
+      "atMs": 1798381837383,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 4,
+      "atMs": 1798381837672,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 4,
+      "atMs": 1798381838018,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 5,
+      "atMs": 1798381838107,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 24,
+      "round": 6,
+      "atMs": 1798381838107,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 6,
+      "round": 6,
+      "atMs": 1798381838146,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 4,
+      "atMs": 1798381838616,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 4,
+      "atMs": 1798381839214,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 4,
+      "atMs": 1798381840149,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 42,
+      "round": 5,
+      "atMs": 1798381840190,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 32,
+      "round": 6,
+      "atMs": 1798381840233,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 5,
+      "atMs": 1798381840233,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 5,
+      "atMs": 1798381840346,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 46,
+      "round": 6,
+      "atMs": 1798381841457,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 10,
+      "round": 5,
+      "atMs": 1798381841457,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 7,
+      "atMs": 1798381841536,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 23,
+      "round": 5,
+      "atMs": 1798381841651,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 5,
+      "atMs": 1798381842342,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 6,
+      "atMs": 1798381842400,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 7,
+      "atMs": 1798381842476,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 7,
+      "atMs": 1798381842556,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 5,
+      "atMs": 1798381843787,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 6,
+      "atMs": 1798381844185,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 46,
+      "round": 7,
+      "atMs": 1798381844227,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 8,
+      "atMs": 1798381844266,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 5,
+      "atMs": 1798381844650,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 42,
+      "round": 6,
+      "atMs": 1798381844701,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 32,
+      "round": 7,
+      "atMs": 1798381844795,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 35,
+      "round": 6,
+      "atMs": 1798381844847,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 6,
+      "atMs": 1798381845084,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 23,
+      "round": 6,
+      "atMs": 1798381846269,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 7,
+      "atMs": 1798381846307,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 7,
+      "atMs": 1798381846308,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 6,
+      "atMs": 1798381846553,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 37,
+      "round": 6,
+      "atMs": 1798381846595,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 7,
+      "atMs": 1798381846667,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 8,
+      "atMs": 1798381846798,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 8,
+      "atMs": 1798381847044,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 5,
+      "round": 8,
+      "atMs": 1798381847087,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 7,
+      "atMs": 1798381847639,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 35,
+      "round": 7,
+      "atMs": 1798381847754,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 46,
+      "round": 8,
+      "atMs": 1798381848094,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 10,
+      "round": 7,
+      "atMs": 1798381848637,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 9,
+      "atMs": 1798381848845,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 6,
+      "atMs": 1798381849085,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 42,
+      "round": 7,
+      "atMs": 1798381849275,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 41,
+      "round": 7,
+      "atMs": 1798381849852,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 9,
+      "atMs": 1798381850379,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 35,
+      "round": 8,
+      "atMs": 1798381850526,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 23,
+      "round": 7,
+      "atMs": 1798381850675,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 14,
+      "round": 8,
+      "atMs": 1798381850817,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 8,
+      "atMs": 1798381850859,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 7,
+      "atMs": 1798381850973,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 7,
+      "atMs": 1798381851015,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 8,
+      "atMs": 1798381851015,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 48,
+      "round": 8,
+      "atMs": 1798381851176,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 9,
+      "atMs": 1798381851217,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 9,
+      "atMs": 1798381851634,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 7,
+      "atMs": 1798381851835,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 8,
+      "atMs": 1798381852618,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 10,
+      "round": 8,
+      "atMs": 1798381853043,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 8,
+      "atMs": 1798381853386,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 10,
+      "atMs": 1798381853428,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 9,
+      "atMs": 1798381853777,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 49,
+      "round": 8,
+      "atMs": 1798381853906,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 10,
+      "atMs": 1798381854414,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 0,
+      "round": 12,
+      "atMs": 1798381854612,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 10,
+      "atMs": 1798381854983,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 9,
+      "atMs": 1798381855060,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 9,
+      "atMs": 1798381855143,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 9,
+      "atMs": 1798381855185,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 8,
+      "atMs": 1798381855280,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 8,
+      "atMs": 1798381855358,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 9,
+      "atMs": 1798381855670,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 10,
+      "atMs": 1798381855671,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 9,
+      "atMs": 1798381856090,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 10,
+      "atMs": 1798381856454,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 8,
+      "atMs": 1798381856515,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 9,
+      "atMs": 1798381856929,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 9,
+      "atMs": 1798381857187,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 9,
+      "atMs": 1798381857498,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 9,
+      "atMs": 1798381857659,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 10,
+      "atMs": 1798381857866,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 14,
+      "round": 10,
+      "atMs": 1798381857866,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 11,
+      "atMs": 1798381857909,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 10,
+      "atMs": 1798381857990,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 24,
+      "round": 11,
+      "atMs": 1798381858432,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 48,
+      "round": 10,
+      "atMs": 1798381858432,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 49,
+      "round": 9,
+      "atMs": 1798381858547,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 28,
+      "round": 10,
+      "atMs": 1798381858785,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 11,
+      "atMs": 1798381859176,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 13,
+      "atMs": 1798381859263,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 9,
+      "atMs": 1798381859304,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 11,
+      "atMs": 1798381859636,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 10,
+      "atMs": 1798381859960,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 9,
+      "atMs": 1798381860001,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 9,
+      "atMs": 1798381860002,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 10,
+      "atMs": 1798381860432,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 35,
+      "round": 11,
+      "atMs": 1798381860602,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 14,
+      "round": 11,
+      "atMs": 1798381860602,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 12,
+      "atMs": 1798381860680,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 11,
+      "atMs": 1798381860722,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 11,
+      "atMs": 1798381861197,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 10,
+      "atMs": 1798381861464,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 48,
+      "round": 11,
+      "atMs": 1798381861520,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 10,
+      "atMs": 1798381861973,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 14,
+      "atMs": 1798381862204,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 12,
+      "atMs": 1798381862454,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 10,
+      "atMs": 1798381862790,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 11,
+      "atMs": 1798381862791,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 37,
+      "round": 10,
+      "atMs": 1798381862791,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 10,
+      "round": 11,
+      "atMs": 1798381863229,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 24,
+      "round": 12,
+      "atMs": 1798381863363,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 12,
+      "atMs": 1798381863956,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 12,
+      "atMs": 1798381863956,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 10,
+      "atMs": 1798381864153,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 11,
+      "atMs": 1798381864230,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 12,
+      "atMs": 1798381864378,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 48,
+      "round": 12,
+      "atMs": 1798381864582,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 35,
+      "round": 12,
+      "atMs": 1798381865215,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 13,
+      "atMs": 1798381865300,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 14,
+      "round": 12,
+      "atMs": 1798381865301,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 13,
+      "atMs": 1798381865416,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 12,
+      "atMs": 1798381866574,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 11,
+      "atMs": 1798381866783,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 13,
+      "atMs": 1798381866885,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 0,
+      "round": 15,
+      "atMs": 1798381866886,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 5,
+      "round": 13,
+      "atMs": 1798381866962,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 13,
+      "atMs": 1798381866963,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 12,
+      "atMs": 1798381867279,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 11,
+      "atMs": 1798381867384,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 12,
+      "atMs": 1798381867473,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 11,
+      "atMs": 1798381867474,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 11,
+      "atMs": 1798381867540,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 12,
+      "atMs": 1798381867540,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 35,
+      "round": 13,
+      "atMs": 1798381868182,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 14,
+      "atMs": 1798381868223,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 13,
+      "atMs": 1798381869458,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 13,
+      "atMs": 1798381870090,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 12,
+      "atMs": 1798381870166,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 14,
+      "atMs": 1798381870205,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 13,
+      "atMs": 1798381870245,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 12,
+      "atMs": 1798381870246,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 37,
+      "round": 12,
+      "atMs": 1798381870326,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 13,
+      "atMs": 1798381870326,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 13,
+      "atMs": 1798381870771,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 10,
+      "round": 13,
+      "atMs": 1798381870849,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 35,
+      "round": 14,
+      "atMs": 1798381870889,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 15,
+      "atMs": 1798381870929,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 12,
+      "atMs": 1798381871156,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 14,
+      "atMs": 1798381871195,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 5,
+      "round": 14,
+      "atMs": 1798381871450,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 14,
+      "atMs": 1798381871535,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 14,
+      "atMs": 1798381872807,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 13,
+      "atMs": 1798381872847,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 14,
+      "atMs": 1798381872934,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 13,
+      "atMs": 1798381872934,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 14,
+      "atMs": 1798381874083,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 15,
+      "atMs": 1798381874809,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 15,
+      "atMs": 1798381874884,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 37,
+      "round": 13,
+      "atMs": 1798381874884,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 29,
+      "round": 14,
+      "atMs": 1798381874922,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 16,
+      "atMs": 1798381875136,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 13,
+      "atMs": 1798381875223,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 14,
+      "atMs": 1798381875642,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 15,
+      "atMs": 1798381875756,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 14,
+      "atMs": 1798381875756,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 15,
+      "atMs": 1798381875797,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 15,
+      "atMs": 1798381876312,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 15,
+      "atMs": 1798381876845,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 14,
+      "atMs": 1798381877521,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 15,
+      "atMs": 1798381877856,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 22,
+      "round": 15,
+      "atMs": 1798381878197,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 15,
+      "atMs": 1798381878283,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 15,
+      "atMs": 1798381878364,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 15,
+      "atMs": 1798381878364,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 15,
+      "atMs": 1798381878482,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 15,
+      "atMs": 1798381878521,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 15,
+      "atMs": 1798381878815,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 15,
+      "round": 15,
+      "atMs": 1798381878856,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 15,
+      "atMs": 1798381878935,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 16,
+      "atMs": 1798381879010,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 19,
+      "round": 15,
+      "atMs": 1798381879046,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 15,
+      "atMs": 1798381879118,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 16,
+      "atMs": 1798381879198,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 14,
+      "atMs": 1798381879507,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 16,
+      "atMs": 1798381879554,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 14,
+      "atMs": 1798381879682,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 16,
+      "atMs": 1798381879682,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 17,
+      "atMs": 1798381879761,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 14,
+      "atMs": 1798381879927,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 15,
+      "atMs": 1798381879928,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 14,
+      "atMs": 1798381880005,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 21,
+      "round": 15,
+      "atMs": 1798381880048,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 15,
+      "atMs": 1798381880285,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 16,
+      "atMs": 1798381880452,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 16,
+      "atMs": 1798381880608,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 12,
+      "round": 16,
+      "atMs": 1798381881269,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 14,
+      "atMs": 1798381881308,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 14,
+      "atMs": 1798381881654,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 15,
+      "atMs": 1798381881692,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 17,
+      "atMs": 1798381882309,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 16,
+      "atMs": 1798381882351,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 18,
+      "atMs": 1798381882393,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 17,
+      "atMs": 1798381882435,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 15,
+      "atMs": 1798381882733,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 11,
+      "round": 15,
+      "atMs": 1798381882733,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 21,
+      "round": 16,
+      "atMs": 1798381882820,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 16,
+      "atMs": 1798381882917,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 16,
+      "atMs": 1798381883004,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 15,
+      "atMs": 1798381883366,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 15,
+      "atMs": 1798381883453,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 17,
+      "atMs": 1798381883624,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 16,
+      "atMs": 1798381883624,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 16,
+      "atMs": 1798381883705,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 16,
+      "atMs": 1798381884005,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 15,
+      "atMs": 1798381884043,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 16,
+      "atMs": 1798381884123,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 16,
+      "atMs": 1798381884160,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 16,
+      "atMs": 1798381884393,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 16,
+      "atMs": 1798381884393,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 15,
+      "atMs": 1798381884394,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 18,
+      "atMs": 1798381884433,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 16,
+      "atMs": 1798381885021,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 17,
+      "atMs": 1798381885101,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 18,
+      "atMs": 1798381885102,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 17,
+      "atMs": 1798381885142,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 15,
+      "atMs": 1798381885487,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 16,
+      "atMs": 1798381885487,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 47,
+      "round": 15,
+      "atMs": 1798381885761,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 12,
+      "round": 17,
+      "atMs": 1798381885919,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 17,
+      "atMs": 1798381886325,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 17,
+      "atMs": 1798381886326,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 18,
+      "atMs": 1798381886326,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 17,
+      "round": 17,
+      "atMs": 1798381886442,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 17,
+      "atMs": 1798381886822,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 17,
+      "atMs": 1798381886863,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 17,
+      "atMs": 1798381886905,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 19,
+      "atMs": 1798381886946,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 18,
+      "atMs": 1798381886987,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 16,
+      "atMs": 1798381887421,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 16,
+      "atMs": 1798381887461,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 16,
+      "atMs": 1798381887711,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 40,
+      "round": 17,
+      "atMs": 1798381887711,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 17,
+      "atMs": 1798381887749,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 19,
+      "atMs": 1798381887830,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 18,
+      "atMs": 1798381887871,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 16,
+      "atMs": 1798381887908,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 17,
+      "atMs": 1798381888117,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 17,
+      "atMs": 1798381888278,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 17,
+      "atMs": 1798381888643,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 17,
+      "atMs": 1798381888688,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 18,
+      "atMs": 1798381888689,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 17,
+      "atMs": 1798381889063,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 19,
+      "atMs": 1798381889103,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 18,
+      "atMs": 1798381889712,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 20,
+      "atMs": 1798381889786,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 19,
+      "atMs": 1798381889786,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 44,
+      "round": 16,
+      "atMs": 1798381890165,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 18,
+      "atMs": 1798381890204,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 18,
+      "atMs": 1798381890243,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 18,
+      "atMs": 1798381890326,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 18,
+      "atMs": 1798381890504,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 20,
+      "atMs": 1798381890584,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 17,
+      "atMs": 1798381890624,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 16,
+      "round": 19,
+      "atMs": 1798381890866,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 21,
+      "round": 18,
+      "atMs": 1798381890903,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 18,
+      "atMs": 1798381890981,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 19,
+      "round": 18,
+      "atMs": 1798381890981,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 18,
+      "atMs": 1798381891096,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 17,
+      "atMs": 1798381891385,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 18,
+      "atMs": 1798381891385,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 17,
+      "atMs": 1798381891385,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 19,
+      "atMs": 1798381891385,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 40,
+      "round": 18,
+      "atMs": 1798381891700,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 18,
+      "atMs": 1798381891775,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 20,
+      "atMs": 1798381891812,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 20,
+      "atMs": 1798381892570,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 21,
+      "atMs": 1798381892570,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 44,
+      "round": 17,
+      "atMs": 1798381892918,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 19,
+      "atMs": 1798381893072,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 18,
+      "atMs": 1798381893263,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 21,
+      "atMs": 1798381893264,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 18,
+      "atMs": 1798381893497,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 17,
+      "atMs": 1798381893607,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 19,
+      "atMs": 1798381893723,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 19,
+      "atMs": 1798381894274,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 19,
+      "atMs": 1798381894378,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 19,
+      "atMs": 1798381894459,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 19,
+      "atMs": 1798381894811,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 19,
+      "atMs": 1798381895127,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 18,
+      "atMs": 1798381895243,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 22,
+      "atMs": 1798381895282,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 18,
+      "atMs": 1798381895399,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 44,
+      "round": 18,
+      "atMs": 1798381895602,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 17,
+      "round": 19,
+      "atMs": 1798381895684,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 19,
+      "atMs": 1798381895724,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 22,
+      "atMs": 1798381895949,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 20,
+      "atMs": 1798381896025,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 19,
+      "atMs": 1798381896229,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 19,
+      "atMs": 1798381896229,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 19,
+      "atMs": 1798381896294,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 19,
+      "atMs": 1798381896503,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 21,
+      "atMs": 1798381896539,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 19,
+      "atMs": 1798381896802,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 21,
+      "atMs": 1798381897149,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 18,
+      "atMs": 1798381897229,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 20,
+      "atMs": 1798381897692,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 20,
+      "atMs": 1798381897855,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 19,
+      "atMs": 1798381897937,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 23,
+      "atMs": 1798381898057,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 18,
+      "atMs": 1798381898176,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 20,
+      "atMs": 1798381898276,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 20,
+      "atMs": 1798381898353,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 19,
+      "round": 20,
+      "atMs": 1798381898640,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 20,
+      "atMs": 1798381898822,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 20,
+      "atMs": 1798381898972,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 20,
+      "atMs": 1798381898973,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 19,
+      "atMs": 1798381899409,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 20,
+      "atMs": 1798381899533,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 44,
+      "round": 19,
+      "atMs": 1798381899533,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 20,
+      "atMs": 1798381899610,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 40,
+      "round": 20,
+      "atMs": 1798381899691,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 19,
+      "atMs": 1798381899898,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 22,
+      "atMs": 1798381899899,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 19,
+      "atMs": 1798381899978,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 21,
+      "atMs": 1798381900444,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 13,
+      "round": 23,
+      "atMs": 1798381900519,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 28,
+      "round": 20,
+      "atMs": 1798381900636,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 21,
+      "atMs": 1798381900675,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 24,
+      "atMs": 1798381900790,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 21,
+      "round": 20,
+      "atMs": 1798381900830,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 25,
+      "round": 20,
+      "atMs": 1798381901083,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 22,
+      "atMs": 1798381901199,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 21,
+      "atMs": 1798381902212,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 21,
+      "atMs": 1798381902339,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 21,
+      "atMs": 1798381902495,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 23,
+      "atMs": 1798381902640,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 20,
+      "atMs": 1798381902641,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 21,
+      "atMs": 1798381902826,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 19,
+      "atMs": 1798381902864,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 21,
+      "atMs": 1798381902886,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 21,
+      "atMs": 1798381902950,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 21,
+      "atMs": 1798381903171,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 22,
+      "atMs": 1798381903209,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 21,
+      "atMs": 1798381903393,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 22,
+      "atMs": 1798381903452,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 20,
+      "atMs": 1798381903453,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 25,
+      "atMs": 1798381903581,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 44,
+      "round": 20,
+      "atMs": 1798381903581,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 21,
+      "atMs": 1798381903662,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 21,
+      "atMs": 1798381904120,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 20,
+      "atMs": 1798381905401,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 21,
+      "atMs": 1798381905620,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 24,
+      "atMs": 1798381905680,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 21,
+      "atMs": 1798381905680,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 21,
+      "atMs": 1798381905721,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 20,
+      "atMs": 1798381905880,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 23,
+      "atMs": 1798381905918,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 22,
+      "atMs": 1798381906036,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 22,
+      "atMs": 1798381906188,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 22,
+      "atMs": 1798381906342,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 22,
+      "atMs": 1798381906787,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 22,
+      "atMs": 1798381906825,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 22,
+      "atMs": 1798381906937,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 22,
+      "atMs": 1798381907316,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 21,
+      "atMs": 1798381907437,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 22,
+      "atMs": 1798381907666,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 22,
+      "atMs": 1798381908070,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 23,
+      "atMs": 1798381908109,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 21,
+      "atMs": 1798381908190,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 26,
+      "atMs": 1798381908232,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 25,
+      "atMs": 1798381908384,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 22,
+      "atMs": 1798381908385,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 22,
+      "atMs": 1798381908422,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 24,
+      "atMs": 1798381908642,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 23,
+      "atMs": 1798381908752,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 41,
+      "round": 23,
+      "atMs": 1798381909060,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 21,
+      "atMs": 1798381909406,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 23,
+      "atMs": 1798381910045,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 40,
+      "round": 22,
+      "atMs": 1798381910246,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 23,
+      "atMs": 1798381910284,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 23,
+      "atMs": 1798381910320,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 23,
+      "atMs": 1798381910397,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 21,
+      "atMs": 1798381910518,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 23,
+      "atMs": 1798381910808,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 12,
+      "round": 24,
+      "atMs": 1798381910848,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 23,
+      "atMs": 1798381910930,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 23,
+      "atMs": 1798381911071,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 26,
+      "atMs": 1798381911071,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 25,
+      "atMs": 1798381911368,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 22,
+      "atMs": 1798381911433,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 22,
+      "atMs": 1798381911433,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 24,
+      "atMs": 1798381911433,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 23,
+      "atMs": 1798381911635,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 44,
+      "round": 22,
+      "atMs": 1798381912109,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 23,
+      "atMs": 1798381912722,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 27,
+      "atMs": 1798381912842,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 23,
+      "atMs": 1798381913002,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 23,
+      "atMs": 1798381913040,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 24,
+      "atMs": 1798381913578,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 8,
+      "round": 26,
+      "atMs": 1798381914121,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 24,
+      "atMs": 1798381914161,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 5,
+      "round": 25,
+      "atMs": 1798381914161,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 24,
+      "atMs": 1798381914200,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 24,
+      "atMs": 1798381914741,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 24,
+      "atMs": 1798381914859,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 24,
+      "atMs": 1798381914976,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 22,
+      "atMs": 1798381915132,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 25,
+      "atMs": 1798381915321,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 36,
+      "round": 23,
+      "atMs": 1798381915363,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 24,
+      "atMs": 1798381915472,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 24,
+      "atMs": 1798381915587,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 23,
+      "atMs": 1798381915587,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 28,
+      "atMs": 1798381915588,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 27,
+      "atMs": 1798381915633,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 24,
+      "atMs": 1798381915676,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 24,
+      "atMs": 1798381915882,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 24,
+      "atMs": 1798381916235,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 23,
+      "atMs": 1798381917292,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 24,
+      "atMs": 1798381917662,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 25,
+      "atMs": 1798381918330,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 25,
+      "atMs": 1798381918330,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 25,
+      "atMs": 1798381918415,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 25,
+      "atMs": 1798381918457,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 29,
+      "atMs": 1798381918457,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 9,
+      "round": 28,
+      "atMs": 1798381918499,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 8,
+      "round": 27,
+      "atMs": 1798381918678,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 26,
+      "atMs": 1798381918725,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 25,
+      "atMs": 1798381918767,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 25,
+      "atMs": 1798381918926,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 33,
+      "round": 25,
+      "atMs": 1798381919010,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 3,
+      "round": 25,
+      "atMs": 1798381919255,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 24,
+      "atMs": 1798381919558,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 39,
+      "round": 25,
+      "atMs": 1798381919672,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 23,
+      "atMs": 1798381919712,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 24,
+      "atMs": 1798381920044,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 40,
+      "round": 25,
+      "atMs": 1798381920383,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 27,
+      "round": 25,
+      "atMs": 1798381920929,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 24,
+      "atMs": 1798381921353,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 26,
+      "atMs": 1798381922028,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 28,
+      "round": 26,
+      "atMs": 1798381922191,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 26,
+      "round": 26,
+      "atMs": 1798381922236,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 22,
+      "round": 26,
+      "atMs": 1798381922236,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 24,
+      "atMs": 1798381922443,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 25,
+      "round": 26,
+      "atMs": 1798381922489,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 18,
+      "round": 26,
+      "atMs": 1798381922955,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 26,
+      "atMs": 1798381922955,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 4,
+      "round": 30,
+      "atMs": 1798381922999,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 29,
+      "atMs": 1798381922999,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 8,
+      "round": 28,
+      "atMs": 1798381923165,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 27,
+      "atMs": 1798381923208,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 26,
+      "atMs": 1798381923732,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 36,
+      "round": 25,
+      "atMs": 1798381924278,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 29,
+      "round": 26,
+      "atMs": 1798381924770,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 27,
+      "atMs": 1798381924848,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 43,
+      "round": 25,
+      "atMs": 1798381925349,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 25,
+      "atMs": 1798381925465,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 26,
+      "atMs": 1798381925544,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 26,
+      "atMs": 1798381925648,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 27,
+      "atMs": 1798381926245,
+      "ok": false,
+      "errorCode": "begin_not_available"
+    },
+    {
+      "worker": 45,
+      "round": 25,
+      "atMs": 1798381927082,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 18,
+      "round": 27,
+      "atMs": 1798381927208,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 4,
+      "round": 31,
+      "atMs": 1798381927301,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 8,
+      "round": 29,
+      "atMs": 1798381927410,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 5,
+      "round": 28,
+      "atMs": 1798381927493,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 29,
+      "round": 27,
+      "atMs": 1798381927646,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 3,
+      "round": 28,
+      "atMs": 1798381927762,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 28,
+      "round": 27,
+      "atMs": 1798381927883,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 22,
+      "round": 27,
+      "atMs": 1798381927985,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 43,
+      "round": 26,
+      "atMs": 1798381928285,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 40,
+      "round": 27,
+      "atMs": 1798381928547,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 25,
+      "round": 27,
+      "atMs": 1798381928813,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 33,
+      "round": 27,
+      "atMs": 1798381928893,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 36,
+      "round": 26,
+      "atMs": 1798381929230,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 39,
+      "round": 27,
+      "atMs": 1798381929703,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 44,
+      "round": 26,
+      "atMs": 1798381930214,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 45,
+      "round": 26,
+      "atMs": 1798381931530,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 28,
+      "atMs": 1798381935852,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 4,
+      "round": 32,
+      "atMs": 1798381935875,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 28,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 29,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 30,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 28,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 28,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 28,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 29,
+      "atMs": 1798381935876,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 27,
+      "atMs": 1798381935898,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 28,
+      "atMs": 1798381935898,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 28,
+      "atMs": 1798381935898,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 28,
+      "atMs": 1798381935898,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 27,
+      "atMs": 1798381935919,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 28,
+      "atMs": 1798381935920,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 27,
+      "atMs": 1798381935920,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 27,
+      "atMs": 1798381935965,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 33,
+      "atMs": 1798381938279,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 26,
+      "round": 29,
+      "atMs": 1798381938440,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 5,
+      "round": 30,
+      "atMs": 1798381938470,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 8,
+      "round": 31,
+      "atMs": 1798381938505,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 28,
+      "round": 29,
+      "atMs": 1798381938544,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 29,
+      "round": 29,
+      "atMs": 1798381938682,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 22,
+      "round": 29,
+      "atMs": 1798381938769,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 3,
+      "round": 30,
+      "atMs": 1798381938814,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 29,
+      "atMs": 1798381938923,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 28,
+      "atMs": 1798381938947,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 29,
+      "atMs": 1798381938947,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 29,
+      "atMs": 1798381938970,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 28,
+      "atMs": 1798381938970,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 29,
+      "atMs": 1798381938995,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 44,
+      "round": 28,
+      "atMs": 1798381939021,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 28,
+      "atMs": 1798381939046,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 30,
+      "atMs": 1798381941321,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 29,
+      "atMs": 1798381941348,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 30,
+      "atMs": 1798381941373,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 30,
+      "atMs": 1798381941426,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 29,
+      "atMs": 1798381941451,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 29,
+      "atMs": 1798381941477,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 31,
+      "atMs": 1798381944374,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 30,
+      "atMs": 1798381944472,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 31,
+      "atMs": 1798381944524,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 31,
+      "atMs": 1798381944605,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 30,
+      "atMs": 1798381944684,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 30,
+      "atMs": 1798381944734,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 25,
+      "round": 32,
+      "atMs": 1798381947267,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 32,
+      "atMs": 1798381947482,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 31,
+      "atMs": 1798381947594,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 31,
+      "atMs": 1798381947621,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 31,
+      "atMs": 1798381947888,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 40,
+      "round": 32,
+      "atMs": 1798381948002,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 33,
+      "atMs": 1798381950739,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 32,
+      "atMs": 1798381951192,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 32,
+      "atMs": 1798381951220,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 44,
+      "round": 32,
+      "atMs": 1798381951353,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 40,
+      "round": 33,
+      "atMs": 1798381951718,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 33,
+      "round": 34,
+      "atMs": 1798381955248,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 36,
+      "round": 33,
+      "atMs": 1798381955781,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 43,
+      "round": 33,
+      "atMs": 1798381955840,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 33,
+      "round": 35,
+      "atMs": 1798381959061,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 43,
+      "round": 34,
+      "atMs": 1798381959514,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 35,
+      "atMs": 1798381964426,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 36,
+      "atMs": 1798381967968,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 37,
+      "atMs": 1798381972281,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 38,
+      "atMs": 1798381975565,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 39,
+      "atMs": 1798381979624,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 43,
+      "round": 40,
+      "atMs": 1798381983187,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 7,
+      "round": 5,
+      "atMs": 1798382081682,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 2,
+      "round": 6,
+      "atMs": 1798382082127,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 1,
+      "round": 6,
+      "atMs": 1798382082569,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 30,
+      "round": 5,
+      "atMs": 1798382083607,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 31,
+      "round": 5,
+      "atMs": 1798382083607,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 7,
+      "round": 6,
+      "atMs": 1798382085216,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 2,
+      "round": 7,
+      "atMs": 1798382085428,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 1,
+      "round": 7,
+      "atMs": 1798382085648,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 30,
+      "round": 6,
+      "atMs": 1798382086321,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 2,
+      "round": 8,
+      "atMs": 1798382088627,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 1,
+      "round": 8,
+      "atMs": 1798382089021,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 7,
+      "atMs": 1798382089119,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 32,
+      "round": 8,
+      "atMs": 1798382091423,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 1,
+      "round": 9,
+      "atMs": 1798382092415,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 8,
+      "atMs": 1798382092837,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 9,
+      "atMs": 1798382092870,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 23,
+      "round": 8,
+      "atMs": 1798382094347,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 32,
+      "round": 9,
+      "atMs": 1798382095176,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 1,
+      "round": 10,
+      "atMs": 1798382095330,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 42,
+      "round": 8,
+      "atMs": 1798382096025,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 6,
+      "round": 10,
+      "atMs": 1798382097475,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 9,
+      "atMs": 1798382097849,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 1,
+      "round": 11,
+      "atMs": 1798382098507,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 32,
+      "round": 10,
+      "atMs": 1798382099180,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 38,
+      "round": 9,
+      "atMs": 1798382100186,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 10,
+      "atMs": 1798382100440,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 10,
+      "atMs": 1798382100714,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 11,
+      "atMs": 1798382100758,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 10,
+      "atMs": 1798382103743,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 46,
+      "round": 11,
+      "atMs": 1798382104093,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 49,
+      "round": 10,
+      "atMs": 1798382104302,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 11,
+      "atMs": 1798382104537,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 12,
+      "atMs": 1798382104677,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 11,
+      "atMs": 1798382107167,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 11,
+      "atMs": 1798382107786,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 11,
+      "atMs": 1798382108318,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 12,
+      "atMs": 1798382108425,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 13,
+      "atMs": 1798382108712,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 13,
+      "atMs": 1798382109677,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 12,
+      "atMs": 1798382111703,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 12,
+      "atMs": 1798382112214,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 12,
+      "atMs": 1798382112814,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 13,
+      "atMs": 1798382113074,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 14,
+      "atMs": 1798382113230,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 14,
+      "atMs": 1798382113922,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 15,
+      "atMs": 1798382115209,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 13,
+      "atMs": 1798382115855,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 16,
+      "atMs": 1798382115888,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 13,
+      "atMs": 1798382116579,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 13,
+      "atMs": 1798382117304,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 14,
+      "atMs": 1798382117601,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 15,
+      "atMs": 1798382117743,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 14,
+      "atMs": 1798382117944,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 15,
+      "atMs": 1798382118403,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 24,
+      "round": 16,
+      "atMs": 1798382118734,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 0,
+      "round": 17,
+      "atMs": 1798382119371,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 14,
+      "atMs": 1798382119955,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 14,
+      "atMs": 1798382120412,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 14,
+      "atMs": 1798382120554,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 14,
+      "atMs": 1798382121188,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 15,
+      "atMs": 1798382121298,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 16,
+      "atMs": 1798382121486,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 15,
+      "atMs": 1798382121553,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 16,
+      "atMs": 1798382122067,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 16,
+      "atMs": 1798382122067,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 0,
+      "round": 18,
+      "atMs": 1798382122176,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 34,
+      "round": 15,
+      "atMs": 1798382124196,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 37,
+      "round": 15,
+      "atMs": 1798382124716,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 38,
+      "round": 15,
+      "atMs": 1798382125048,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 16,
+      "atMs": 1798382125616,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 15,
+      "atMs": 1798382125687,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 16,
+      "atMs": 1798382125913,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 17,
+      "atMs": 1798382125967,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 16,
+      "atMs": 1798382126235,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 17,
+      "atMs": 1798382126782,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 15,
+      "round": 17,
+      "atMs": 1798382126868,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 35,
+      "round": 17,
+      "atMs": 1798382127376,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 20,
+      "round": 16,
+      "atMs": 1798382127402,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 38,
+      "round": 16,
+      "atMs": 1798382128244,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 34,
+      "round": 16,
+      "atMs": 1798382129065,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 48,
+      "round": 17,
+      "atMs": 1798382130259,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 49,
+      "round": 16,
+      "atMs": 1798382130260,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 7,
+      "round": 17,
+      "atMs": 1798382130721,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 6,
+      "round": 18,
+      "atMs": 1798382130917,
+      "ok": false,
+      "errorCode": -32003
+    },
+    {
+      "worker": 10,
+      "round": 17,
+      "atMs": 1798382131017,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 11,
+      "round": 16,
+      "atMs": 1798382131089,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 15,
+      "round": 18,
+      "atMs": 1798382135100,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 17,
+      "atMs": 1798382135100,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 18,
+      "atMs": 1798382135100,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 35,
+      "round": 18,
+      "atMs": 1798382135120,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 38,
+      "round": 17,
+      "atMs": 1798382135121,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 34,
+      "round": 17,
+      "atMs": 1798382135139,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 17,
+      "atMs": 1798382135140,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 18,
+      "atMs": 1798382135140,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 18,
+      "atMs": 1798382135196,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 19,
+      "atMs": 1798382135197,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 16,
+      "atMs": 1798382135214,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 18,
+      "atMs": 1798382135215,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 15,
+      "round": 19,
+      "atMs": 1798382137488,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 20,
+      "round": 18,
+      "atMs": 1798382137630,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 14,
+      "round": 19,
+      "atMs": 1798382137648,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 35,
+      "round": 19,
+      "atMs": 1798382137668,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 38,
+      "round": 18,
+      "atMs": 1798382137688,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 34,
+      "round": 18,
+      "atMs": 1798382137705,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 49,
+      "round": 18,
+      "atMs": 1798382137810,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 19,
+      "atMs": 1798382137829,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 19,
+      "atMs": 1798382137953,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 6,
+      "round": 20,
+      "atMs": 1798382137954,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 17,
+      "atMs": 1798382138039,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 19,
+      "atMs": 1798382138059,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 20,
+      "atMs": 1798382138060,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 19,
+      "atMs": 1798382139999,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 19,
+      "atMs": 1798382140177,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 20,
+      "atMs": 1798382140203,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 20,
+      "atMs": 1798382140308,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 20,
+      "atMs": 1798382140332,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 18,
+      "atMs": 1798382140398,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 16,
+      "round": 21,
+      "atMs": 1798382140398,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 10,
+      "round": 20,
+      "atMs": 1798382140616,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 20,
+      "atMs": 1798382142652,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 17,
+      "round": 21,
+      "atMs": 1798382142995,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 19,
+      "atMs": 1798382143710,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 21,
+      "atMs": 1798382143756,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 20,
+      "atMs": 1798382143803,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 21,
+      "atMs": 1798382144141,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 10,
+      "round": 21,
+      "atMs": 1798382144622,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 24,
+      "atMs": 1798382145152,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 22,
+      "atMs": 1798382145859,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 21,
+      "atMs": 1798382145859,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 21,
+      "atMs": 1798382145885,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 47,
+      "round": 20,
+      "atMs": 1798382147645,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 22,
+      "atMs": 1798382147907,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 21,
+      "atMs": 1798382147956,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 22,
+      "atMs": 1798382148282,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 13,
+      "round": 25,
+      "atMs": 1798382149349,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 20,
+      "round": 22,
+      "atMs": 1798382150007,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 23,
+      "atMs": 1798382150031,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 21,
+      "round": 22,
+      "atMs": 1798382150082,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 21,
+      "atMs": 1798382152301,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 48,
+      "round": 23,
+      "atMs": 1798382152384,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 49,
+      "round": 22,
+      "atMs": 1798382152468,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 7,
+      "round": 23,
+      "atMs": 1798382152678,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 26,
+      "atMs": 1798382153162,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 19,
+      "round": 24,
+      "atMs": 1798382153763,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 20,
+      "round": 23,
+      "atMs": 1798382153790,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 22,
+      "atMs": 1798382155878,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 49,
+      "round": 23,
+      "atMs": 1798382156004,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 27,
+      "atMs": 1798382157100,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 41,
+      "round": 25,
+      "atMs": 1798382159374,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 47,
+      "round": 23,
+      "atMs": 1798382160028,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 13,
+      "round": 28,
+      "atMs": 1798382160856,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 12,
+      "round": 26,
+      "atMs": 1798382161225,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 27,
+      "atMs": 1798382165341,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 30,
+      "atMs": 1798382168951,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 12,
+      "round": 28,
+      "atMs": 1798382169201,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 27,
+      "round": 27,
+      "atMs": 1798382170884,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 31,
+      "atMs": 1798382174725,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 28,
+      "atMs": 1798382175802,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 32,
+      "atMs": 1798382178499,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 27,
+      "round": 29,
+      "atMs": 1798382179009,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 9,
+      "round": 33,
+      "atMs": 1798382181725,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 29,
+      "atMs": 1798382182107,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 4,
+      "round": 34,
+      "atMs": 1798382182141,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 28,
+      "round": 30,
+      "atMs": 1798382182303,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 22,
+      "round": 30,
+      "atMs": 1798382182516,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 3,
+      "round": 31,
+      "atMs": 1798382182552,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 30,
+      "atMs": 1798382182616,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 30,
+      "atMs": 1798382183531,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 39,
+      "round": 30,
+      "atMs": 1798382184856,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 45,
+      "round": 29,
+      "atMs": 1798382185162,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 31,
+      "atMs": 1798382186168,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 9,
+      "round": 34,
+      "atMs": 1798382186544,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 8,
+      "round": 32,
+      "atMs": 1798382186672,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 32,
+      "atMs": 1798382186902,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 18,
+      "round": 30,
+      "atMs": 1798382187451,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 28,
+      "round": 31,
+      "atMs": 1798382187717,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 31,
+      "atMs": 1798382187900,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 29,
+      "round": 31,
+      "atMs": 1798382188624,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 30,
+      "atMs": 1798382189814,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 32,
+      "atMs": 1798382190637,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 8,
+      "round": 33,
+      "atMs": 1798382190980,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 3,
+      "round": 33,
+      "atMs": 1798382191081,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 28,
+      "round": 32,
+      "atMs": 1798382191693,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 25,
+      "round": 33,
+      "atMs": 1798382191850,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 26,
+      "round": 32,
+      "atMs": 1798382192014,
+      "ok": true,
+      "errorCode": null
+    },
+    {
+      "worker": 29,
+      "round": 32,
+      "atMs": 1798382192846,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 45,
+      "round": 31,
+      "atMs": 1798382194062,
+      "ok": false,
+      "errorCode": "persist_failed"
+    },
+    {
+      "worker": 5,
+      "round": 33,
+      "atMs": 1798382194182,
+      "ok": true,
+      "errorCode": null
+    }
+  ],
+  "health": {
+    "samples": 422,
+    "non200": 0,
+    "maxEventLoopP99Ms": 104.464,
+    "maxEventLoopMaxMs": 202.375
+  },
+  "logs": {
+    "maxListenersWarnings": 0,
+    "confirmedStall": 0,
+    "budgetDeniedHold": 0,
+    "recoveredDuringCooldown": 0,
+    "watchdogTerm": 0,
+    "watchdogKill": 0,
+    "startFailed": 0,
+    "circuitOpenExit": 0
+  },
+  "seedRecords": [
+    {
+      "round": 1,
+      "seededAt": 1798381332863,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 2,
+      "seededAt": 1798381362863,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 3,
+      "seededAt": 1798381392864,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 4,
+      "seededAt": 1798381422864,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 5,
+      "seededAt": 1798381452864,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 6,
+      "seededAt": 1798381482865,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 7,
+      "seededAt": 1798381512867,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 8,
+      "seededAt": 1798381542867,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 9,
+      "seededAt": 1798381572868,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 10,
+      "seededAt": 1798381602869,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 11,
+      "seededAt": 1798381632870,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 12,
+      "seededAt": 1798381662871,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 13,
+      "seededAt": 1798381692872,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 14,
+      "seededAt": 1798381722873,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 15,
+      "seededAt": 1798381752875,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 16,
+      "seededAt": 1798381782876,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 17,
+      "seededAt": 1798381812878,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 18,
+      "seededAt": 1798381842878,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 19,
+      "seededAt": 1798381872879,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 20,
+      "seededAt": 1798381902880,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 21,
+      "seededAt": 1798381932880,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 22,
+      "seededAt": 1798381962881,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 23,
+      "seededAt": 1798381992881,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 24,
+      "seededAt": 1798382022881,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 25,
+      "seededAt": 1798382052881,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 26,
+      "seededAt": 1798382082882,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 27,
+      "seededAt": 1798382112883,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 28,
+      "seededAt": 1798382142883,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    },
+    {
+      "round": 29,
+      "seededAt": 1798382172884,
+      "ok": true,
+      "inserted": 3000,
+      "auto": 2
+    }
+  ],
+  "traceStream": null,
+  "compileRecords": [
+    {
+      "cycle": 1,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798381422913,
+      "finishedAt": 1798381431603,
+      "status": 200,
+      "ms": 8689.3,
+      "ok": true
+    },
+    {
+      "cycle": 2,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798381521645,
+      "finishedAt": 1798381532999,
+      "status": 200,
+      "ms": 11353,
+      "ok": true
+    },
+    {
+      "cycle": 3,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798381623052,
+      "finishedAt": 1798381633232,
+      "status": 200,
+      "ms": 10179.8,
+      "ok": true
+    },
+    {
+      "cycle": 4,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798381723286,
+      "finishedAt": 1798381732383,
+      "status": 200,
+      "ms": 9097.3,
+      "ok": true
+    },
+    {
+      "cycle": 5,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798381822428,
+      "finishedAt": 1798381833828,
+      "status": 200,
+      "ms": 11399.6,
+      "ok": true
+    },
+    {
+      "cycle": 6,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798381923882,
+      "finishedAt": 1798381933748,
+      "status": 200,
+      "ms": 9866.5,
+      "ok": true
+    },
+    {
+      "cycle": 7,
+      "tables": [
+        "orders"
+      ],
+      "startedAt": 1798382023793,
+      "finishedAt": 1798382032971,
+      "status": 200,
+      "ms": 9177.9,
+      "ok": true
+    },
+    {
+      "cycle": 8,
+      "tables": [
+        "orders",
+        "people"
+      ],
+      "startedAt": 1798382123010,
+      "finishedAt": 1798382133022,
+      "status": 200,
+      "ms": 10012.5,
+      "ok": true
+    }
+  ],
+  "continuity": {
+    "pass": true,
+    "verdict": "PASS",
+    "violations": [],
+    "detail": {
+      "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+      "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+      "uncleanExitCount": 0,
+      "lastUncleanExit": null,
+      "effectiveSinceMs": 1798381330956
+    }
+  },
+  "sentinel": {
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "verdict": "PASS",
+    "continuityVerified": true,
+    "metrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "uncleanExitSignals": 0,
+      "continuityUnverifiedTicks": 0,
+      "observedProcessRunIds": [
+        "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd"
+      ],
+      "selfHealTriggers": 0,
+      "degradedTicks": 21,
+      "maxObservedP99Ms": 97.321,
+      "maxObservedEventLoopMs": 202.375,
+      "maxConsecutiveP99Breach": 0
+    },
+    "violations": []
+  },
+  "cleanup": {
+    "restored": {
+      "sha256": "9ff1550fc9fee18d735357e2bd20c2c09316eb6c403b46493fdf8e13f25ea188",
+      "bytes": 19672,
+      "hasUat0316": false
+    },
+    "shaMatchesBackup": true,
+    "commitStatus": 200,
+    "residualRoles": 0,
+    "residualUsers": [],
+    "postPolicyVersion": "0a12d52b254685f1419f30451c85a834966d9292f76140643e8006f9f440015d",
+    "policyVersionRestored": false,
+    "leftoverTraceRows": 0
+  },
+  "checks": [
+    {
+      "name": "soak wall-clock >= configured",
+      "pass": true,
+      "detail": {
+        "elapsedMs": 961451,
+        "soakMs": 900000
+      }
+    },
+    {
+      "name": "liveness-progress 100% 200",
+      "pass": true,
+      "detail": {
+        "statuses": {
+          "200": 4256
+        },
+        "samples": 4256
+      }
+    },
+    {
+      "name": "liveness-progress P99 < 150ms",
+      "pass": true,
+      "detail": {
+        "p99Ms": 66
+      }
+    },
+    {
+      "name": "MCP calls: no unexpected errors (reload refusals tracked separately)",
+      "pass": false,
+      "detail": {
+        "total": 10406,
+        "ok": 3393,
+        "okRatePct": 32.61,
+        "reloadRefusals": 0,
+        "unexpectedErrors": 7013,
+        "errorCodes": [
+          "begin_question_failed",
+          -32000,
+          -32003
+        ]
+      }
+    },
+    {
+      "name": "independent question boundaries",
+      "pass": true,
+      "detail": {
+        "workersWithBegin": 50,
+        "workers": 50,
+        "beginRecords": 1169
+      }
+    },
+    {
+      "name": "budget exhaustion negative control",
+      "pass": false,
+      "detail": {
+        "tokenIssued": true,
+        "beganQuestion": false,
+        "exhaustedAt": null,
+        "lastStatus": 200,
+        "lastReason": null,
+        "pass": false
+      }
+    },
+    {
+      "name": "403 calls bound to policyVersion and snapshotHash",
+      "pass": true,
+      "detail": {
+        "forbidden": 253,
+        "unbound": 0,
+        "samples": [
+          {
+            "atMs": 1798381427297,
+            "worker": 28,
+            "kind": "wiki_search",
+            "status": 403,
+            "ms": 2223,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381427608,
+            "worker": 21,
+            "kind": "wiki_search",
+            "status": 403,
+            "ms": 2202.6,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381427902,
+            "worker": 17,
+            "kind": "lucy_catalog",
+            "status": 403,
+            "ms": 2602,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381428216,
+            "worker": 22,
+            "kind": "wiki_search",
+            "status": 403,
+            "ms": 2187.4,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381428245,
+            "worker": 13,
+            "kind": "lucy_catalog",
+            "status": 403,
+            "ms": 3299.2,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381428247,
+            "worker": 8,
+            "kind": "lucy_catalog",
+            "status": 403,
+            "ms": 3209.6,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381429054,
+            "worker": 16,
+            "kind": "lucy_catalog",
+            "status": 403,
+            "ms": 2574.2,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          },
+          {
+            "atMs": 1798381429572,
+            "worker": 25,
+            "kind": "wiki_search",
+            "status": 403,
+            "ms": 2133.8,
+            "ok": false,
+            "errorCode": -32003,
+            "authBinding": {
+              "policyVersion": "73c59ccba3d482903fe05226c618f87d9cf82149bb4a70f17d9a05ce165a3202",
+              "compileGeneration": null,
+              "snapshotHash": "82038c9ec61fdd9b1f75ad5a693016c93de629c831e997c2023135bfe6d3ca17",
+              "accessConfigDigest": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "trace purge load seeded",
+      "pass": true,
+      "detail": {
+        "rounds": 29,
+        "records": [
+          {
+            "round": 1,
+            "seededAt": 1798381332863,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 2,
+            "seededAt": 1798381362863,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          },
+          {
+            "round": 3,
+            "seededAt": 1798381392864,
+            "ok": true,
+            "inserted": 3000,
+            "auto": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "policy compile loops OK",
+      "pass": true,
+      "detail": {
+        "cycles": 8,
+        "failures": []
+      }
+    },
+    {
+      "name": "MaxListenersExceededWarning === 0",
+      "pass": true,
+      "detail": {
+        "count": 0
+      }
+    },
+    {
+      "name": "watchdog budget-denied kills === 0",
+      "pass": true,
+      "detail": {
+        "maxListenersWarnings": 0,
+        "confirmedStall": 0,
+        "budgetDeniedHold": 0,
+        "recoveredDuringCooldown": 0,
+        "watchdogTerm": 0,
+        "watchdogKill": 0,
+        "startFailed": 0,
+        "circuitOpenExit": 0
+      }
+    },
+    {
+      "name": "process continuity",
+      "pass": true,
+      "detail": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798381330956
+        }
+      }
+    },
+    {
+      "name": "stability-sentinel --mode=gate PASS",
+      "pass": true,
+      "detail": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "verdict": "PASS",
+        "continuityVerified": true,
+        "violations": [],
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "observedProcessRunIds": [
+            "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 21,
+          "maxObservedP99Ms": 97.321,
+          "maxObservedEventLoopMs": 202.375,
+          "maxConsecutiveP99Breach": 0
+        }
+      }
+    },
+    {
+      "name": "fixture cleanup",
+      "pass": true,
+      "detail": {
+        "restored": {
+          "sha256": "9ff1550fc9fee18d735357e2bd20c2c09316eb6c403b46493fdf8e13f25ea188",
+          "bytes": 19672,
+          "hasUat0316": false
+        },
+        "shaMatchesBackup": true,
+        "commitStatus": 200,
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "0a12d52b254685f1419f30451c85a834966d9292f76140643e8006f9f440015d",
+        "policyVersionRestored": false,
+        "leftoverTraceRows": 0
+      }
+    }
+  ],
+  "verdict": "FAIL"
+}

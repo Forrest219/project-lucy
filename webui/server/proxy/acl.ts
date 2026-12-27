@@ -2381,6 +2381,10 @@ function createCompileSliceTracker(): CompileSliceTracker {
 
 let lastCompileSliceMaxMs = 0;
 
+export function readPolicyCompileGeneration(): number {
+  return policyCompileGeneration;
+}
+
 export function readLastCompileSliceMaxMs(): number {
   return lastCompileSliceMaxMs;
 }

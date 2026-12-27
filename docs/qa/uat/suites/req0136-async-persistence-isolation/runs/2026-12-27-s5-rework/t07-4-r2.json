@@ -1,0 +1,169 @@
+{
+  "runId": "req0136-s5-t07-4-r2",
+  "generatedAt": "2026-12-27T14:20:59.001Z",
+  "task": "T07-4",
+  "spec": "enterprise-security-and-real-e2e §5.1 performance budget",
+  "budget": {
+    "p95ExtraMs": 20,
+    "p99ExtraMs": 50,
+    "busy503": 0
+  },
+  "environment": {
+    "node": "v22.20.0",
+    "platform": "darwin arm64",
+    "cpu": "Apple M4",
+    "cores": 10
+  },
+  "candidate": {
+    "sha": "4234ff0790780d7f3d402b39eec567ec5d14a27d",
+    "dirty": true
+  },
+  "baseline": {
+    "ref": "8ae7f19d3650bf0f3fb8a3012b7dbb3727f304f6",
+    "sha": "8ae7f19d3650bf0f3fb8a3012b7dbb3727f304f6"
+  },
+  "note": "Extra latency = candidate − baseline, upstream stubbed with a fixed reply. synchronous=FULL is verified, never relaxed.",
+  "cells": [
+    {
+      "scenario": "tools/call",
+      "concurrency": 1,
+      "baseline": {
+        "requests": 13683,
+        "okRequests": 13683,
+        "statusCounts": {
+          "200": 13683
+        },
+        "p50Ms": 0.555,
+        "p95Ms": 2.018,
+        "p99Ms": 12.522
+      },
+      "candidate": {
+        "requests": 1806,
+        "okRequests": 1806,
+        "statusCounts": {
+          "200": 1806
+        },
+        "p50Ms": 8.591,
+        "p95Ms": 23.685,
+        "p99Ms": 36.473
+      },
+      "extraMs": {
+        "p50": 8.036,
+        "p95": 21.667,
+        "p99": 23.951
+      },
+      "pass": false
+    },
+    {
+      "scenario": "resources/read",
+      "concurrency": 1,
+      "baseline": {
+        "requests": 17928,
+        "okRequests": 17928,
+        "statusCounts": {
+          "200": 17928
+        },
+        "p50Ms": 0.524,
+        "p95Ms": 2.448,
+        "p99Ms": 5.101
+      },
+      "candidate": {
+        "requests": 2509,
+        "okRequests": 2509,
+        "statusCounts": {
+          "200": 2509
+        },
+        "p50Ms": 4.794,
+        "p95Ms": 14.357,
+        "p99Ms": 52.064
+      },
+      "extraMs": {
+        "p50": 4.27,
+        "p95": 11.909,
+        "p99": 46.963
+      },
+      "pass": true
+    },
+    {
+      "scenario": "tools/call",
+      "concurrency": 16,
+      "baseline": {
+        "requests": 14728,
+        "okRequests": 14728,
+        "statusCounts": {
+          "200": 14728
+        },
+        "p50Ms": 15.763,
+        "p95Ms": 42.768,
+        "p99Ms": 79.66
+      },
+      "candidate": {
+        "requests": 1185,
+        "okRequests": 1185,
+        "statusCounts": {
+          "200": 1185
+        },
+        "p50Ms": 231.19,
+        "p95Ms": 442.482,
+        "p99Ms": 743.33
+      },
+      "extraMs": {
+        "p50": 215.427,
+        "p95": 399.714,
+        "p99": 663.67
+      },
+      "pass": false
+    },
+    {
+      "scenario": "resources/read",
+      "concurrency": 16,
+      "baseline": {
+        "requests": 31652,
+        "okRequests": 31652,
+        "statusCounts": {
+          "200": 31652
+        },
+        "p50Ms": 8.004,
+        "p95Ms": 17.941,
+        "p99Ms": 28.083
+      },
+      "candidate": {
+        "requests": 1670,
+        "okRequests": 1670,
+        "statusCounts": {
+          "200": 1670
+        },
+        "p50Ms": 155.543,
+        "p95Ms": 329.567,
+        "p99Ms": 629.811
+      },
+      "extraMs": {
+        "p50": 147.539,
+        "p95": 311.626,
+        "p99": 601.728
+      },
+      "pass": false
+    }
+  ],
+  "soak": {
+    "concurrency": 16,
+    "seconds": 300,
+    "requests": 11589,
+    "okRequests": 11589,
+    "statusCounts": {
+      "200": 11589
+    },
+    "p50Ms": 403.295,
+    "p95Ms": 800.34,
+    "p99Ms": 1021.958,
+    "clientErrors": 0,
+    "status503": 0,
+    "busyEvents": 0,
+    "busy503": 0,
+    "ledgerAppendFailures": 0,
+    "auditWriteFailures": 0,
+    "securityPragmaSynchronous": 2,
+    "pass": true
+  },
+  "verdict": "fail"
+}

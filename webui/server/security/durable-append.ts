@@ -42,3 +42,11 @@ export async function readLedgerWatermark(): Promise<SecurityResult<number>> {
     return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "ledger watermark unavailable" };
   }
 }
+
+export async function readSecuritySqliteStatus(): Promise<SecurityResult<{ journalMode: string | null; synchronous: number | null }>> {
+  try {
+    return await runWrite("security", "sqliteStatus", null);
+  } catch {
+    return { ok: false, code: "SECURITY_STORE_UNAVAILABLE", reason: "io_error", message: "security sqlite status unavailable" };
+  }
+}

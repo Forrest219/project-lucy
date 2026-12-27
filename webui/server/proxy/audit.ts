@@ -37,7 +37,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
-import { auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
+import { AuditTestFaultError, auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { encodeCostCaptureJson, draftFromAuditObservation, type CostObservedCapture } from "./question-cost-capture.js";
 import { ensureModelUsageFactsSchema } from "./model-usage-facts.js";
 import type { CostCaptureDraft } from "./question-cost-contract.js";
@@ -564,6 +564,8 @@ export interface AccessLogSourceRecord {
 }
 
 let db: Database.Database | null = null;
+let spanInsertStmt: Database.Statement | null = null;
+let inquiryAccessClassStmt: Database.Statement | null = null;
 // Capture the owner's file identity once per open, not once per request.
 // A worker may open its own handle much later (or after a restart).
 const auditFiles = new WeakMap<Database.Database, Promise<string | null>>();
@@ -858,23 +860,45 @@ const TRACE_SPAN_DDL = `
   CREATE INDEX IF NOT EXISTS idx_ats_stage_ts ON access_trace_span(stage, started_at_ms);
 `;
 
+const SPAN_INSERT_SQL = `
+  INSERT INTO access_trace_span
+    (span_id, trace_id, access_log_id, parent_span_id, seq, stage, started_at_ms, duration_ms,
+     status, reason_code, reason_param, error_category, attrs_json, derivation_version)
+  VALUES
+    (@spanId, @traceId, @accessLogId, @parentSpanId, @seq, @stage, @startedAtMs, @durationMs,
+     @status, @reasonCode, @reasonParam, @errorCategory, @attrsJson, @derivationVersion)
+`;
+
 export type AuditSqliteStatus = {
   /** 服务单例连接上 `PRAGMA foreign_keys` 的实际值。 */
   foreignKeys: boolean;
+  /** 服务单例连接上 `PRAGMA journal_mode` 的实际值。 */
+  journalMode: string | null;
+  /** 服务单例连接上 `PRAGMA synchronous` 的实际值（FULL＝2）。 */
+  synchronous: number | null;
   /** 指向 `access_log` 的子表盘点（开启外键前的盘点结果）。 */
   foreignKeyChildren: Array<{ table: string; onDelete: string }>;
   /** 开启时 `PRAGMA foreign_key_check` 的存量违规数（null＝尚未检查）。 */
   foreignKeyViolations: number | null;
 };
 
-let auditSqliteStatus: AuditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
+let auditSqliteStatus: AuditSqliteStatus = {
+  foreignKeys: false,
+  journalMode: null,
+  synchronous: null,
+  foreignKeyChildren: [],
+  foreignKeyViolations: null
+};
 
-/** 只读：admin 审计状态接口据此报告服务连接的 `foreign_keys`（不另开连接自查）。 */
+/** 只读：admin 审计状态接口据此报告服务写连接的 PRAGMA（不另开连接自查）。 */
 export async function getAuditSqliteStatus(): Promise<AuditSqliteStatus> {
   if (!inAuditWriter) return runWrite("audit", "audit.sqliteStatus", []);
   const database = await getDb();
   const live = database.pragma("foreign_keys", { simple: true });
-  return { ...auditSqliteStatus, foreignKeys: Number(live) === 1 };
+  const journalMode = String(database.pragma("journal_mode", { simple: true }) || "").toLowerCase() || null;
+  const synchronousRaw = database.pragma("synchronous", { simple: true });
+  const synchronous = typeof synchronousRaw === "number" && Number.isFinite(synchronousRaw) ? synchronousRaw : null;
+  return { ...auditSqliteStatus, foreignKeys: Number(live) === 1, journalMode, synchronous };
 }
 
 /**
@@ -913,6 +937,11 @@ function enableForeignKeysWithInventory(database: Database.Database): void {
   database.pragma("foreign_keys = ON");
   auditSqliteStatus = {
     foreignKeys: Number(database.pragma("foreign_keys", { simple: true })) === 1,
+    journalMode: String(database.pragma("journal_mode", { simple: true }) || "").toLowerCase() || null,
+    synchronous: (() => {
+      const value = database.pragma("synchronous", { simple: true });
+      return typeof value === "number" && Number.isFinite(value) ? value : null;
+    })(),
     foreignKeyChildren: children,
     foreignKeyViolations: violations
   };
@@ -942,8 +971,11 @@ export async function closeAuditDb(): Promise<void> {
       db.close();
     } catch {}
     db = null;
+    insertStmt = null;
     operationIdStmt = null;
-    auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
+    spanInsertStmt = null;
+    inquiryAccessClassStmt = null;
+    auditSqliteStatus = { foreignKeys: false, journalMode: null, synchronous: null, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
     conversationTurnInsertStmt = null;
@@ -1664,6 +1696,7 @@ export function assertOpsEvidenceViewsSafe(database: Database.Database): void {
   }
 }
 
+let insertStmt: Database.Statement | null = null;
 let operationIdStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
 
@@ -1740,18 +1773,7 @@ export async function writeLog(
   // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
   const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
   try {
-    return await guardRecoveryJob("audit-log", async () => {
-      const database = await getDb();
-      const expected = await auditWriteTarget(database);
-      const current = await auditFileIdentity(database.name);
-      if (current !== expected || db !== database || !database.open) {
-        const existing = entry.operationId
-          ? database.prepare("SELECT id FROM access_log WHERE operation_id = ?").get(entry.operationId)
-          : undefined;
-        throw new Error(existing ? "audit database replaced before replay" : "audit database replaced before write");
-      }
-      return enqueueLog(entry, sources);
-    });
+    return await guardRecoveryJob("audit-log", () => enqueueLog(entry, sources));
   } finally {
     settleTestFault();
   }
@@ -1776,15 +1798,34 @@ async function enqueueLog(entry: AccessLogEntry, sources: AccessLogSourceRecord[
   } catch (error) {
     // Reconcile after the old writer has replied or exited. A successful proof
     // never resumes the rejected caller or replays downstream business work.
-    if (entry.operationId && (error as { writeUnconfirmed?: boolean })?.writeUnconfirmed) {
-      void runWrite<number>("audit", "audit.confirmLog", [entry, sources], {
-        key: entry.operationId, recovery: true
-      }).then(id => {
-        if (!id) console.warn("[lucy-audit] unconfirmed access log absent");
-      }).catch(() => console.warn("[lucy-audit] access log confirmation unavailable"));
+    const code = (error as { code?: string }).code;
+    const unconfirmed = (error as { writeUnconfirmed?: boolean })?.writeUnconfirmed === true;
+    if (entry.operationId && (unconfirmed || code === "writer_timeout")) {
+      void recoverDeliveredLog(entry, sources);
     }
     throw error;
   }
+}
+
+async function recoverDeliveredLog(
+  entry: AccessLogEntry, sources: AccessLogSourceRecord[]
+): Promise<void> {
+  if (!entry.operationId) return;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const confirmed = await runWrite<number>("audit", "audit.confirmLog", [entry, sources], {
+        key: entry.operationId, recovery: true
+      });
+      if (confirmed) return;
+      await runWrite<number>("audit", "audit.log", [entry, sources, false], {
+        key: entry.operationId, recovery: true
+      });
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+  console.warn("[lucy-audit] access log recovery unavailable");
 }
 
 function sourceIdentity(source: AccessLogSourceRecord): string {
@@ -1805,11 +1846,27 @@ function assertSameSources(database: Database.Database, id: number, expected: Ac
   }
 }
 
+async function assertAuditWriteTarget(database: Database.Database, operationId?: string): Promise<void> {
+  const expected = await auditWriteTarget(database);
+  const current = await auditFileIdentity(database.name);
+  if (current !== expected || db !== database || !database.open) {
+    const existing = operationId
+      ? database.prepare("SELECT id FROM access_log WHERE operation_id = ?").get(operationId)
+      : undefined;
+    const message = existing ? "audit database replaced before replay" : "audit database replaced before write";
+    throw Object.assign(new Error(message), {
+      code: existing ? "audit_replaced_before_replay" : "audit_replaced_before_write"
+    });
+  }
+}
+
 export async function persistLog(
   entry: AccessLogEntry, sources: AccessLogSourceRecord[], abort: boolean, confirmOnly = false
 ): Promise<number> {
   if (!inAuditWriter) throw new Error("audit_writer_required");
-  return persistLogRow(await getDb(), entry, sources, abort, confirmOnly);
+  const database = await getDb();
+  await assertAuditWriteTarget(database, entry.operationId);
+  return persistLogRow(database, entry, sources, abort, confirmOnly);
 }
 
 /** One commit for a burst of disconnected subscribers. Each existing row
@@ -1817,6 +1874,7 @@ export async function persistLog(
 export async function persistStreamLogs(rows: [AccessLogEntry, AccessLogSourceRecord[], boolean][]) {
   if (!inAuditWriter || rows.length < 2 || rows.length > 16) throw new Error("audit_batch_invalid");
   const database = await getDb();
+  await assertAuditWriteTarget(database);
   if (database.inTransaction || !writerRemainingMs()) throw new Error("audit_batch_unavailable");
   let committing = false;
   try {
@@ -2090,7 +2148,7 @@ function persistLogRow(
         ]);
         const equality = Object.keys(rowParams).filter(key => !mutable.has(key))
           .map(key => key === "costCaptureJson"
-            ? "json_remove(cost_capture_json, '$.observedAt') IS json_remove(@costCaptureJson, '$.observedAt')"
+            ? "json_remove(cost_capture_json, '$.observedAt', '$.bootId') IS json_remove(@costCaptureJson, '$.observedAt', '$.bootId')"
             : `${key.replace(/[A-Z]/g, c => "_" + c.toLowerCase())} IS @${key}`)
           .join(" AND ");
         operationIdStmt = database.prepare(

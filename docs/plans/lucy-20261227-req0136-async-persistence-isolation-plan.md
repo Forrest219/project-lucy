@@ -7,13 +7,13 @@
 | 台账号 | 无 |
 | 版本 | v1.1（跨批容量补订已确权） |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜实测返工，[V10 独立 CR](../reviews/2026-12-27-req0136-v10-cr.md) · [管理权限 CR](../reviews/2026-12-27-req0136-ap00-cr.md)，V9 冻结，[V10 复验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v10.md)，[AP-00 补验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-ap00.md) 后完整 Day-0 通过，[第二梯队首败](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-linked.md)，AP-09、AP-10 和 0316 复核未通过，流水缺 4 笔 |
+| 状态 | S4.2｜实测返工。[S5 返工复验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-s5-rework.md) 合入主干后 AP-09、AP-10 仍 FAIL，已交付缺流水 668 笔，MIP 基线仍为 SEED_ONLY。完整 Day-0 未齐。历史 [第二梯队首败](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-linked.md) 与缺流水 4 笔保留 |
 | 优先级 | P0，目标版本待排期 |
-| 授权边界 | 2026-12-27 委托人批准 V10 限范围解冻。仅允许三类独立有键协议流水使用现有合批及相应测试。V9 冻结。完整 Day-0 通过后方可执行专项 MIP 和关联联验。未授权发布或部署。 |
+| 授权边界 | 2026-12-27 委托人批准接管返工并推进验收。V10 仅三类协议流水合批的冻结范围随之解除；允许独立有键业务流水按 D1 合批及相应恢复、让路与告警修复。仍禁止放宽 P95/P99、2 s 写期限、FULL 持久性、问题预算上限或失败关闭。本条联验按 2C/4GiB 执行。完整 Day-0 通过后方可执行专项 MIP 和关联联验。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
-| 夹具档 | lean 小批量自建，联验按[规模基线 §0](../qa/uat/scale-baseline.md)复用已有卷 |
+| 夹具档 | lean 小批量自建；联验资源底线 2C/4GiB。按[规模基线 §0](../qa/uat/scale-baseline.md)复用已有卷。0310 S-M 8GiB 不是本条开跑前置 |
 | 开发与复验 | [取消链与配对复核](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-exit59.md) · [前轮验证与中断](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md) · [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md) · 保留历史三次 FAIL、过载换代、断连流水缺口和重复登记及复验记录。 |
 | 容量复审 | [V9 首拒与补订建议](../reviews/2026-12-27-req0136-capacity.md) · 补订不授权新候选。 |
 | 独立终审 | [v1.1 容量补订通过](../reviews/2026-12-27-req0136-v11-final.md) · [v1.0 三项独立终审通过](../reviews/2026-12-27-req0136-s2.md) |
@@ -31,13 +31,13 @@
 
 ## V10 复验与剩余工作
 
-1. 候选 `244717f6d` 完成三种协议流水合批和回归。V9 保持冻结。当前仅保留复验证据，不扩大运行代码变更。
-2. 委托人批准按 Admin 和 Ops 的实际权限修订 AP-00。独立会话分别核对允许读、所有者专属写、非法角色、匿名与撤权，不增加角色。完整 Day-0 已复算通过。
-3. 第二梯队进入 S4.2。保持 v1.1 的业务、授权、时间和完整性门槛。下列事项为返工顺序，超出 V10 限定范围的运行代码改动须另获授权。
+1. 候选先合入最新主干，再锁定新集成镜像。历史 `244717f6d`／`6d37330bb` 跑次不得改签到新主干。
+2. 委托人批准按 Admin 和 Ops 的实际权限修订 AP-00。独立会话分别核对允许读、所有者专属写、非法角色、匿名与撤权，不增加角色。完整 Day-0 已复算通过，不能抵扣第二梯队首败。
+3. 第二梯队进入 S4.2。保持 v1.1 的业务、授权、时间和完整性门槛。返工范围已获接管授权，仍禁止放宽期限、持久性、预算或失败关闭。
    - P0 先补已交付但缺流水的反例。把安全事件、目标游标和调用流水分开核对，以操作键验证同一入口只记一行、来源齐全、缺口可见、恢复幂等且上游不重放。保留本轮 4 个缺口作为反例，禁止只按游标或总笔数判定。
-   - P0 在同一审计队列区分清理、投影、预算和流水的排队与执行时间。对照冷启动有无播种、清理预算、前台进展和迟回，复查 AP-09 真实 Worker 路径和线程内失败计数。用新数据决定是否改调度，不能靠延长期限、降低持久性或取消清理过关。
-   - 并行修正验收方法。AP-10 以明确问题边界覆盖 50 个工作端，保留耗尽负控、切换期间零非预期拒绝和真实撤权必拒。补核健康版本收敛，再核 0316 跨线程旧库告警、编译代和守卫计数、审计测试关闭顺序。原始失败不得替换。
-4. 重新绑定同一集成镜像，先复核 Day-0，再复测完整边界、长锁、混部、AP-09 及关联套件。专项 MIP 需确认实际宿主和基线指纹，现有两个 SEED_ONLY 不可代签。0310 需满足 S-M 同栈资源与水位。各套件独立判定，全部达标后再审 S5。
+   - P0 独立有键业务流水纳入既有合批；预算与强制项保持优先；清理分片在前台排队升高时让路。禁止靠延长期限、降低持久性、关闭清理或另开第二写连接过关。
+   - 并行修正验收方法。AP-09 微基准启用与产品入口相同的 Worker。AP-10 以明确问题边界覆盖 50 个工作端，保留耗尽负控、切换期间零非预期拒绝和真实撤权必拒。补核健康版本收敛，再核 0316 跨线程旧库告警、编译代和守卫计数、审计测试关闭顺序。原始失败不得替换。
+4. 重新绑定同一集成镜像，先复核 Day-0，再复测完整边界、长锁、混部、AP-09 及关联套件。专项 MIP 需确认实际宿主和基线指纹，现有两个 SEED_ONLY 不可代签。本条 0310 联验按 2C/4GiB 适用项执行，S-M 8GiB 不作为本条开跑前置，也不得把 2C/4GiB 结果写成 0310 全套 PASS。各套件独立判定。主套件必做项真实 PASS 且有 `runs/`、并且 MIP 不再阻断时，才审 S5；否则停在 S4.1 或 S4.2。
 
 ## V9 冻结后的验证顺序（v1.1）
 

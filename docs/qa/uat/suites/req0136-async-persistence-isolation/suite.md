@@ -4,7 +4,7 @@
 |---|---|
 | 稳定 ID | [REQ-0136](../../../../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) |
 | 版本 | [v1.1 跨批补订已确权](../../../../reviews/2026-12-27-req0136-v11-final.md) · [Spec](../../../../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../../../../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
-| 状态 | **FAIL**，S4.2，V9 冻结，[V10 复验](runs/2026-12-27-codex-v10.md)，[AP-00 补验](runs/2026-12-27-codex-ap00.md) 后完整 Day-0 通过，[第二梯队首败](runs/2026-12-27-codex-linked.md)，AP-09、AP-10 和 0316 复核未通过，流水缺 4 笔，[连接退出与低负载配对](runs/2026-12-27-codex-exit59.md)，[v1.1 针对性验证](runs/2026-12-27-codex-v11.md)，[容量复审](../../../../reviews/2026-12-27-req0136-capacity.md)，[第九版复验](runs/2026-12-27-codex-disconnect.md)，[第八版](runs/2026-12-27-codex-streams.md)，[第七版](runs/2026-12-27-codex-trace.md)，[第五版](runs/2026-12-27-codex-day0.md)，[第四版](runs/2026-12-27-codex-expiry.md)，[前三版及首败](runs/2026-12-27-codex-writers.md)。 |
+| 状态 | **FAIL**，S4.2。[S5 返工复验](runs/2026-12-27-s5-rework.md) 合入主干后 AP-09、AP-10 仍 FAIL，已交付缺流水 668 笔，MIP 仍 BLOCKED。完整 Day-0 未齐。历史 [第二梯队首败](runs/2026-12-27-codex-linked.md)、缺流水 4 笔、[V10 复验](runs/2026-12-27-codex-v10.md)、[AP-00 补验](runs/2026-12-27-codex-ap00.md)、[连接退出与低负载配对](runs/2026-12-27-codex-exit59.md)、[v1.1 针对性验证](runs/2026-12-27-codex-v11.md)、[第九版复验](runs/2026-12-27-codex-disconnect.md) 及更早 FAIL 全部保留。 |
 | 验证面 | strict · 真实前台 WebUI、API、纯 MCP、[UAT-MIP 专项](../mcp-inquiry-performance/suite.md)（linked） |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [判定真源](../../INDEX.md) |
 
@@ -14,7 +14,7 @@
 
 1. Day-0 先做 AP-00 及 AP-01 至 08 的最小正反对（每项取首个故障和合法对照，AP-01 每库空载与 1.55 s 持锁。每次解除注入后连续三次合法问数）。含一次真实加表或增加 MCP 工具、核验生效及还原，先确认无其他发布写占用。约 5–10 分钟为快验目标，时间不足保留未执行项。
 2. Day-0 通过才进入第二梯队，改序须记录缺口并获委托人同意。第二梯队补全故障矩阵和边界、AP-09 性能及 AP-10 混部。故障栈与正常混部隔离，禁止通过注入环境解释正常组失败。
-3. 受影响联验按[0316](../req0316-runtime-stall-watchdog/suite.md)、[0310](../req0310-runtime-stability/suite.md)、[0219](../lucy-io-full-record/suite.md)、[0220](../audit-inquiry-trace-upgrade/suite.md)各自判据取证。相同镜像和指纹才可引用覆盖充分的原始跑次，本套件只判 AP，不能代签上述需求。
+3. 受影响联验按[0316](../req0316-runtime-stall-watchdog/suite.md)、[0310](../req0310-runtime-stability/suite.md)、[0219](../lucy-io-full-record/suite.md)、[0220](../audit-inquiry-trace-upgrade/suite.md)各自判据取证。相同镜像和指纹才可引用覆盖充分的原始跑次，本套件只判 AP，不能代签上述需求。本条联验资源底线为 2C/4GiB。0310 适用项取 lean 的 RS-00/05/06/08/09/11，以及在 4GiB 限额下可完成的问数、取消和撤权。0310 S-M 8GiB 不是本条开跑前置；本条结果不得写成 0310 全套 PASS，也不改 0310 本套件合同。
 
 ## 判定与存档
 

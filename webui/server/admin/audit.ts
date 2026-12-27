@@ -1,4 +1,4 @@
-import { readLedgerWatermark } from "../security/durable-append.js";
+import { readLedgerWatermark, readSecuritySqliteStatus } from "../security/durable-append.js";
 import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
 import { createReadStream, mkdirSync, readFileSync } from "node:fs";
@@ -5280,17 +5280,23 @@ export function registerAuditRoutes(app: FastifyInstance) {
     return reply.send(`\uFEFF${csvLines.join("\n")}`);
   });
 
-  // P1-36 §5.1：只读诊断。`sqlite.foreign_keys` 是**服务单例连接**的实际 PRAGMA 值
-  // （PRAGMA 逐连接生效，另开连接自查不能代表服务）；`writeHealth.pendingWrites` 供 UAT
-  // 在两次导出之间确认审计写入已排空。
+  // P1-36 §5.1：只读诊断。`sqlite.foreign_keys`／`journal_mode`／`synchronous` 是**服务写连接**
+  // 的实际 PRAGMA 值（PRAGMA 逐连接生效，另开连接自查不能代表服务）；`writeHealth.pendingWrites`
+  // 供 UAT 在两次导出之间确认审计写入已排空。安全库同样只报告写线程连接上的值。
   app.get("/api/admin/audit/status", async () => {
     const sqlite = await getAuditSqliteStatus();
+    const security = await readSecuritySqliteStatus();
     return {
       sqlite: {
         foreign_keys: sqlite.foreignKeys,
+        journal_mode: sqlite.journalMode,
+        synchronous: sqlite.synchronous,
         foreign_key_children: sqlite.foreignKeyChildren,
         foreign_key_violations: sqlite.foreignKeyViolations
       },
+      security: security.ok
+        ? { journal_mode: security.value.journalMode, synchronous: security.value.synchronous }
+        : { journal_mode: null, synchronous: null },
       writeHealth: readAuditWriteHealth()
     };
   });

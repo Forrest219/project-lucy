@@ -206,6 +206,8 @@ import {
   ackKtxWritePolicyRuntime,
   getPolicyRuntimeStatus,
   isPolicyRuntimeHealthy,
+  readLastCompileSliceMaxMs,
+  readPolicyCompileGeneration,
   runtimeConsistencyForInputs,
   warmPreviewSourceMap,
   type DisplayPolicyInputs
@@ -5004,10 +5006,19 @@ export function buildServer(options: {
     },
     setBackgroundEnabled: (enabled) => diagnosticSnapshot.setBackgroundEnabledForUat(enabled),
     waitForIdle: () => diagnosticSnapshot.waitUntilIdle(),
-    readDiagnosticState: () => ({
-      ...readDiagnosticCollectorGate(),
-      backgroundEnabled: diagnosticSnapshot.isBackgroundEnabled()
-    })
+    readDiagnosticState: () => {
+      const policy = getPolicyRuntimeStatus();
+      return {
+        ...readDiagnosticCollectorGate(),
+        backgroundEnabled: diagnosticSnapshot.isBackgroundEnabled(),
+        policyVersion: policy.policyVersion || null,
+        compileGeneration: readPolicyCompileGeneration(),
+        maxSliceMs: readLastCompileSliceMaxMs(),
+        accessConfigDigest: policy.accessConfigDigest || null,
+        sourceMapVersion: policy.sourceMapVersion || null,
+        enabledTablesDigest: policy.enabledTablesDigest || null
+      };
+    }
   });
   registerGovernanceObservabilityRoutes(app);
   registerUiUsageRoutes(app);

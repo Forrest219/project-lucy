@@ -4,7 +4,9 @@
  *
  * 并发负载：trace 旧行清理（50,000 行循环重灌 + MCP 触发 purge）
  *          + 500 行级策略编译（enabled-tables 轮换触发 commit）
- *          + 50 路 MCP 并发（lucy_catalog / lucy_query）。
+ *          + 50 路 MCP 并发（lucy_catalog / lucy_query / wiki_search）。
+ * 每个工作端独立凭据、独立 MCP 会话，并调用 lucy_begin_question 建立问题边界。
+ * 预算耗尽负控单独用一张凭据、不 begin，打满 query 上限。
  * 全程挂接 stability-sentinel --mode=gate 与 process-continuity-gate，
  * 收集 /api/internal/liveness-progress（容器内 loopback 200ms 采样）P99、
  * watchdog budget denied 杀进程次数、MaxListenersExceededWarning 与进程连续性。
@@ -170,7 +172,15 @@ async function issueMcpToken(cookie, label) {
 }
 
 let mcpSeq = 1;
-async function mcpCall(bearer, bodyObj, timeoutMs = 30_000) {
+function parseMcpBody(text) {
+  try { return JSON.parse(text); } catch { /* SSE or mixed */ }
+  const dataLines = String(text || "").split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).filter(Boolean);
+  for (let i = dataLines.length - 1; i >= 0; i -= 1) {
+    try { return JSON.parse(dataLines[i]); } catch { /* continue */ }
+  }
+  return null;
+}
+async function mcpCall(bearer, bodyObj, timeoutMs = 30_000, sessionId = null) {
   const started = performance.now();
   try {
     const res = await fetch(MCP, {
@@ -179,17 +189,105 @@ async function mcpCall(bearer, bodyObj, timeoutMs = 30_000) {
         "content-type": "application/json",
         accept: "application/json, text/event-stream",
         authorization: `Bearer ${bearer}`,
+        ...(sessionId ? { "mcp-session-id": sessionId } : {}),
       },
       body: JSON.stringify(bodyObj),
       signal: AbortSignal.timeout(timeoutMs),
     });
     const text = await res.text();
-    let json = null;
-    try { json = JSON.parse(text); } catch { json = null; }
-    return { status: res.status, json, ms: performance.now() - started };
+    return {
+      status: res.status,
+      json: parseMcpBody(text),
+      ms: performance.now() - started,
+      sessionId: res.headers.get("mcp-session-id") || sessionId || null,
+    };
   } catch (err) {
-    return { status: 0, json: null, ms: performance.now() - started, error: err instanceof Error ? err.message : String(err) };
+    return { status: 0, json: null, ms: performance.now() - started, sessionId, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+function toolErrorCode(call) {
+  const result = call.json?.result;
+  const isError = result?.isError === true;
+  return call.json?.error?.code
+    ?? call.json?.error?.data?.reason
+    ?? (isError ? (result?.data?.reason ?? "tool_is_error") : null)
+    ?? (call.status === 0 ? "fetch_failed" : null);
+}
+
+async function openMcpSession(bearer) {
+  const init = await mcpCall(bearer, {
+    jsonrpc: "2.0",
+    id: mcpSeq++,
+    method: "initialize",
+    params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "uat-0316-soak", version: "0" } },
+  }, 30_000);
+  if (init.status !== 200 || !init.sessionId) {
+    throw new Error(`mcp initialize failed status=${init.status}`);
+  }
+  await mcpCall(bearer, { jsonrpc: "2.0", method: "notifications/initialized" }, 15_000, init.sessionId);
+  return init.sessionId;
+}
+
+async function beginQuestion(bearer, sessionId, worker, round) {
+  const call = await mcpCall(bearer, {
+    jsonrpc: "2.0",
+    id: mcpSeq++,
+    method: "tools/call",
+    params: {
+      name: "lucy_begin_question",
+      arguments: {
+        question: `soak worker ${worker} round ${round}`,
+        intentSummary: `REQ-0316 soak independent question worker ${worker}`,
+      },
+    },
+  }, 30_000, sessionId);
+  const ok = call.status === 200 && !call.json?.error && call.json?.result && call.json.result.isError !== true;
+  return { ok, call, errorCode: toolErrorCode(call) };
+}
+
+async function readAuthBinding(cookie) {
+  const [health, diagnostic, permissions] = await Promise.all([
+    api("/api/health", { timeoutMs: 5_000 }),
+    api("/api/admin/ops-step-uat/diagnostic-state", { cookie, timeoutMs: 5_000 }),
+    api("/api/admin/agents/demo_agent/effective-permissions", { cookie, timeoutMs: 8_000 }),
+  ]);
+  return {
+    policyVersion: health.json?.data?.policy?.policyVersion ?? diagnostic.json?.data?.policyVersion ?? null,
+    compileGeneration: Number.isFinite(Number(diagnostic.json?.data?.compileGeneration))
+      ? Number(diagnostic.json.data.compileGeneration)
+      : null,
+    snapshotHash: permissions.json?.data?.snapshotHash ?? permissions.json?.snapshotHash ?? null,
+    accessConfigDigest: diagnostic.json?.data?.accessConfigDigest ?? null,
+  };
+}
+
+async function runBudgetExhaustionNegativeControl(cookie) {
+  const bearer = await issueMcpToken(cookie, `uat-0316-soak-budget-neg-${Date.now()}`);
+  const sessionId = await openMcpSession(bearer);
+  let exhaustedAt = null;
+  let last = null;
+  for (let i = 0; i < 61; i += 1) {
+    last = await mcpCall(bearer, {
+      jsonrpc: "2.0",
+      id: mcpSeq++,
+      method: "tools/call",
+      params: { name: "lucy_query", arguments: { connectionId: "sqlite-demo", measures: ["orders.row_count"] } },
+    }, 60_000, sessionId);
+    const code = toolErrorCode(last);
+    if (code === "question_budget_exhausted" || last.json?.result?.data?.reason === "question_budget_exhausted") {
+      exhaustedAt = i + 1;
+      break;
+    }
+  }
+  return {
+    tokenIssued: true,
+    beganQuestion: false,
+    exhaustedAt,
+    lastStatus: last?.status ?? null,
+    lastReason: last ? (last.json?.result?.data?.reason ?? toolErrorCode(last)) : null,
+    pass: exhaustedAt !== null && exhaustedAt <= 61,
+  };
 }
 
 const BACKUP_YAML_CODE = `
@@ -364,7 +462,11 @@ async function main() {
   await mkdir(OUT, { recursive: true });
   const startedAtMs = Date.now();
   const { cookie, adminId, password } = await login();
-  const bearer = await issueMcpToken(cookie, `uat-0316-soak-${startedAtMs}`);
+  const budgetNegative = await runBudgetExhaustionNegativeControl(cookie);
+  const workerTokens = [];
+  for (let w = 0; w < WORKERS; w += 1) {
+    workerTokens.push(await issueMcpToken(cookie, `uat-0316-soak-${startedAtMs}-w${w}`));
+  }
   const report = {
     suite: "REQ-0316-SOAK-2C4G",
     startedAt: new Date(startedAtMs).toISOString(),
@@ -372,6 +474,8 @@ async function main() {
     container: CONTAINER,
     soakMs: SOAK_MS,
     mcpWorkers: WORKERS,
+    questionBoundary: "per-worker-token-session-begin",
+    budgetNegative,
     seedIntervalMs: SEED_INTERVAL_MS,
     compileIntervalMs: COMPILE_INTERVAL_MS,
     hostLoadInitial: sampleHostLoad(),
@@ -523,8 +627,39 @@ async function main() {
   const WORKER_INTERVAL_MS = Number(process.env.LUCY_UAT_WORKER_INTERVAL_MS || 2_000);
   const mcpCalls = [];
   const staggerMs = WORKERS > 0 ? WORKER_INTERVAL_MS / WORKERS : 0;
+  const beginRecords = [];
   const workers = Promise.all(Array.from({ length: WORKERS }, async (_, w) => {
     const kind = w < 5 ? "lucy_query" : (w < 20 ? "lucy_catalog" : "wiki_search");
+    const bearer = workerTokens[w];
+    let sessionId = null;
+    let began = false;
+    let callsSinceBegin = 0;
+    let lastBeginAt = 0;
+    let beginRound = 0;
+    const beginCap = kind === "lucy_query" ? 50 : 180;
+    try {
+      sessionId = await openMcpSession(bearer);
+    } catch (err) {
+      mcpCalls.push({
+        atMs: Date.now(), worker: w, kind: "initialize", status: 0,
+        ms: 0, ok: false, errorCode: err instanceof Error ? err.message : String(err),
+      });
+      return;
+    }
+    const ensureQuestion = async () => {
+      const wallDue = lastBeginAt > 0 && (Date.now() - lastBeginAt) >= 240_000;
+      if (began && callsSinceBegin < beginCap && !wallDue) return true;
+      beginRound += 1;
+      const begun = await beginQuestion(bearer, sessionId, w, beginRound);
+      beginRecords.push({
+        worker: w, round: beginRound, atMs: Date.now(), ok: begun.ok, errorCode: begun.errorCode,
+      });
+      if (!begun.ok) return false;
+      began = true;
+      callsSinceBegin = 0;
+      lastBeginAt = Date.now();
+      return true;
+    };
     let nextAt = Date.now() + Math.round(w * staggerMs);
     while (Date.now() < deadline) {
       while (Date.now() < deadline && Date.now() < nextAt) {
@@ -532,20 +667,34 @@ async function main() {
       }
       if (Date.now() >= deadline) break;
       nextAt += WORKER_INTERVAL_MS;
+      if (!await ensureQuestion()) {
+        mcpCalls.push({
+          atMs: Date.now(), worker: w, kind: "lucy_begin_question", status: 200,
+          ms: 0, ok: false, errorCode: "begin_question_failed",
+        });
+        continue;
+      }
       const call = kind === "lucy_query"
-        ? await mcpCall(bearer, { jsonrpc: "2.0", id: mcpSeq++, method: "tools/call", params: { name: "lucy_query", arguments: { connectionId: "sqlite-demo", measures: ["orders.row_count"] } } }, 60_000)
+        ? await mcpCall(bearer, { jsonrpc: "2.0", id: mcpSeq++, method: "tools/call", params: { name: "lucy_query", arguments: { connectionId: "sqlite-demo", measures: ["orders.row_count"] } } }, 60_000, sessionId)
         : kind === "lucy_catalog"
-          ? await mcpCall(bearer, { jsonrpc: "2.0", id: mcpSeq++, method: "tools/call", params: { name: "lucy_catalog", arguments: {} } }, 30_000)
-          : await mcpCall(bearer, { jsonrpc: "2.0", id: mcpSeq++, method: "tools/call", params: { name: "wiki_search", arguments: { query: "demo" } } }, 30_000);
+          ? await mcpCall(bearer, { jsonrpc: "2.0", id: mcpSeq++, method: "tools/call", params: { name: "lucy_catalog", arguments: {} } }, 30_000, sessionId)
+          : await mcpCall(bearer, { jsonrpc: "2.0", id: mcpSeq++, method: "tools/call", params: { name: "wiki_search", arguments: { query: "demo" } } }, 30_000, sessionId);
+      callsSinceBegin += 1;
       const result = call.json?.result;
       const isError = result?.isError === true;
-      const errorCode = call.json?.error?.code
-        ?? (isError ? (result?.data?.reason ?? "tool_is_error") : null)
-        ?? (call.status === 0 ? "fetch_failed" : null);
+      const errorCode = toolErrorCode(call);
+      if (errorCode === "question_budget_exhausted" || result?.data?.reason === "question_budget_exhausted") {
+        began = false;
+      }
       const ok = call.status === 200 && !call.json?.error && Boolean(result) && !isError;
+      let authBinding = null;
+      if (call.status === 403 || errorCode === -32003 || result?.data?.reason === "authorization_revoked_after_prepare") {
+        authBinding = await readAuthBinding(cookie);
+      }
       mcpCalls.push({
         atMs: Date.now(), worker: w, kind, status: call.status,
         ms: Math.round(call.ms * 10) / 10, ok, errorCode,
+        ...(authBinding ? { authBinding } : {}),
       });
     }
   }));
@@ -665,6 +814,9 @@ async function main() {
   const RELOAD_REFUSAL = "EXECUTION_RUNTIME_RELOADING";
   const reloadRefusals = mcpCalls.filter((c) => !c.ok && c.errorCode === RELOAD_REFUSAL).length;
   const unexpectedMcpErrors = mcpCalls.filter((c) => !c.ok && c.errorCode !== RELOAD_REFUSAL).length;
+  const forbidden403 = mcpCalls.filter((c) => c.status === 403);
+  const unbound403 = forbidden403.filter((c) => !c.authBinding?.policyVersion || !c.authBinding?.snapshotHash);
+  const beginOkWorkers = new Set(beginRecords.filter((row) => row.ok).map((row) => row.worker));
   const mcpSummary = {
     total: mcpCalls.length,
     ok: mcpCalls.filter((c) => c.ok).length,
@@ -704,6 +856,9 @@ async function main() {
     { name: "liveness-progress 100% 200", pass: liveness.samples > 0 && liveness.non200 === 0, detail: { statuses: liveness.statuses, samples: liveness.samples } },
     { name: "liveness-progress P99 < 150ms", pass: liveness.p99Ms !== null && liveness.p99Ms < 150, detail: { p99Ms: liveness.p99Ms } },
     { name: "MCP calls: no unexpected errors (reload refusals tracked separately)", pass: mcpSummary.total > 0 && mcpSummary.unexpectedErrors === 0, detail: { total: mcpSummary.total, ok: mcpSummary.ok, okRatePct: mcpSummary.okRatePct, reloadRefusals: mcpSummary.reloadRefusals, unexpectedErrors: mcpSummary.unexpectedErrors, errorCodes: mcpSummary.errorCodes } },
+    { name: "independent question boundaries", pass: beginOkWorkers.size === WORKERS, detail: { workersWithBegin: beginOkWorkers.size, workers: WORKERS, beginRecords: beginRecords.length } },
+    { name: "budget exhaustion negative control", pass: budgetNegative.pass === true, detail: budgetNegative },
+    { name: "403 calls bound to policyVersion and snapshotHash", pass: unbound403.length === 0, detail: { forbidden: forbidden403.length, unbound: unbound403.length, samples: forbidden403.slice(0, 8) } },
     { name: "trace purge load seeded", pass: seedOk, detail: { rounds: seedRecords.length, records: seedRecords.slice(0, 3) } },
     { name: "policy compile loops OK", pass: compileOk, detail: { cycles: compileRecords.length, failures: compileRecords.filter((c) => !c.ok).slice(0, 5) } },
     { name: "MaxListenersExceededWarning === 0", pass: logCounts.maxListenersWarnings === 0, detail: { count: logCounts.maxListenersWarnings } },
@@ -723,6 +878,7 @@ async function main() {
     batch: { rolesAdded: batch.rolesAdded, bytes: batch.bytes, sha256: batch.sha256 },
     liveness,
     mcp: mcpSummary,
+    beginRecords,
     health: healthSummary,
     logs: logCounts,
     seedRecords,

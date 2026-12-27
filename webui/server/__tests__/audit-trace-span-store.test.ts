@@ -22,10 +22,27 @@ beforeEach(async () => {
 
 afterEach(async () => {
   const audit = await import("../proxy/audit.js");
-  audit.closeAuditDb();
+  const closing = audit.closeAuditDb();
+  expect(closing).toBeInstanceOf(Promise);
+  await closing;
   if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
   else process.env.LUCY_AUDIT_DB = previousAuditDb;
   await rm(dir, { recursive: true, force: true });
+});
+
+it("does not reopen or remove the audit directory until closeAuditDb settles", async () => {
+  const audit = await import("../proxy/audit.js");
+  await audit.writeLog({
+    ts: new Date().toISOString(), userId: "u1", tool: "tools/list", outcome: "ok",
+    durationMs: 1, requestId: "close-order", operationId: "close-order"
+  });
+  let settled = false;
+  const closing = audit.closeAuditDb().then(() => {
+    settled = true;
+  });
+  expect(settled).toBe(false);
+  await closing;
+  expect(settled).toBe(true);
 });
 
 function buildEntry(traceId: string, withSpans: boolean): AccessLogEntry {
@@ -87,7 +104,9 @@ describe("access_trace_span 存储", () => {
     const admin = new Database(dbPath);
     admin.exec(`CREATE TRIGGER fail_span BEFORE INSERT ON access_trace_span BEGIN SELECT RAISE(ABORT, 'injected'); END;`);
     admin.close();
-    await expect(audit.writeLog(buildEntry("trace_fail", true))).rejects.toThrow(/injected/);
+    await expect(audit.writeLog(buildEntry("trace_fail", true))).rejects.toMatchObject({
+      code: expect.stringContaining("SQLITE_CONSTRAINT")
+    });
     expect(peek("SELECT 1 FROM access_log WHERE trace_id = 'trace_fail'")).toHaveLength(0);
     expect(peek("SELECT 1 FROM access_trace_span WHERE trace_id = 'trace_fail'")).toHaveLength(0);
 
@@ -141,6 +160,8 @@ describe("access_trace_span 存储", () => {
     const audit = await import("../proxy/audit.js");
     const status = await audit.getAuditSqliteStatus();
     expect(status.foreignKeys).toBe(true);
+    expect(status.journalMode).toBe("wal");
+    expect(status.synchronous).toBe(2);
     expect(status.foreignKeyChildren.map((c) => c.table).sort()).toEqual(["access_log_sources", "access_trace_span"]);
     expect(status.foreignKeyChildren.find((c) => c.table === "access_trace_span")?.onDelete).toBe("CASCADE");
 

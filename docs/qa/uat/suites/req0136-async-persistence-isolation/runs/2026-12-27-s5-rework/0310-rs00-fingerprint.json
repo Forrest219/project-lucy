@@ -1,0 +1,17 @@
+{
+  "image": "sha256:c8ec21173e9b137f80c3dc6c76f22229e1c05da11bed83da343b3ec564aa02c3",
+  "nanoCpus": 2000000000,
+  "memoryBytes": 4294967296,
+  "health": "healthy",
+  "version": {
+    "productVersion": "0.44.2",
+    "lucyVersion": "0.44.2",
+    "gitSha": "4234ff0790780d7f3d402b39eec567ec5d14a27d",
+    "gitDirty": true,
+    "bundledKtxVersion": "0.16.0",
+    "releaseChannel": "preview",
+    "candidateVersion": null,
+    "displayVersion": "0.44.2 Preview"
+  },
+  "wrongImageWouldBlock": true
+}

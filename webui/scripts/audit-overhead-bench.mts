@@ -174,6 +174,7 @@ async function runWorker(buildDir: string): Promise<void> {
     const auditModule = await load("server/admin/audit.ts");
     const health = await load("server/proxy/audit-write-health.ts");
     const scheduler = projector.createProjectionScheduler({
+      worker: true,
       getStore: instance.getSecurityStore,
       getTarget: auditModule.getAuditDb,
       onStatus: health.recordProjectionStatus

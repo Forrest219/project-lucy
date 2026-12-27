@@ -1,0 +1,599 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "startedAt": "2026-12-27T14:39:59.438Z",
+  "web": "http://127.0.0.1:55336",
+  "mcp": "http://127.0.0.1:57936/mcp",
+  "container": "lucy-uat-req0136-s5-lucy-1",
+  "hostLoadInitial": {
+    "load1": 10.34,
+    "load5": 8.73,
+    "load15": 8.84,
+    "cpuCount": 10,
+    "overBudget": true,
+    "sampledAt": "2026-12-27T14:39:59.439Z"
+  },
+  "cases": {
+    "UAT-0316-R0": {
+      "verdict": "PASS",
+      "summary": "livez=200 readyz=200 mcpN=5 medianMs=14.9 p95Ms=17.1 runId=5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd load1=10.34/10",
+      "hostLoad": {
+        "load1": 10.34,
+        "load5": 8.73,
+        "load15": 8.84,
+        "cpuCount": 10,
+        "overBudget": true,
+        "sampledAt": "2026-12-27T14:39:59.532Z"
+      },
+      "livez": 200,
+      "readyz": 200,
+      "version": 200,
+      "versionData": {
+        "productVersion": "0.44.2",
+        "lucyVersion": "0.44.2",
+        "gitSha": "4234ff0790780d7f3d402b39eec567ec5d14a27d",
+        "gitDirty": true,
+        "bundledKtxVersion": "0.16.0",
+        "releaseChannel": "preview",
+        "candidateVersion": null,
+        "displayVersion": "0.44.2 Preview"
+      },
+      "healthStatus": "ok",
+      "eventLoopAtR0": {
+        "p99Ms": 33.079,
+        "maxMs": 83.231,
+        "windowSeconds": 60
+      },
+      "mcpInitMs": 12.072625000000016,
+      "mcpBaseline": {
+        "n": 5,
+        "okCount": 5,
+        "allOk": true,
+        "minMs": 7.430207999999993,
+        "medianMs": 14.866208000000029,
+        "p95Ms": 17.127124999999978,
+        "maxMs": 17.127124999999978,
+        "samplesMs": [
+          17.127124999999978,
+          9.13266699999997,
+          15.07099999999997,
+          14.866208000000029,
+          7.430207999999993
+        ],
+        "attempts": [
+          {
+            "ok": true,
+            "ms": 17.127124999999978,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 9.13266699999997,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 15.07099999999997,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 14.866208000000029,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          },
+          {
+            "ok": true,
+            "ms": 7.430207999999993,
+            "status": 200,
+            "isError": false,
+            "errorCode": null
+          }
+        ]
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798382399537
+        }
+      }
+    },
+    "UAT-0316-03": {
+      "verdict": "FAIL",
+      "summary": "autoVacuum=2 purgeTriggered=true remaining=0 clientP99=25 clientMax=25 serverEventLoopMax=56.623 vacuumWarns=0 load1Max=10.34/10",
+      "hostLoadPolluted": true,
+      "hostLoad": {
+        "load1": 10.34,
+        "load5": 8.73,
+        "load15": 8.84,
+        "cpuCount": 10,
+        "overBudget": true,
+        "sampledAt": "2026-12-27T14:40:00.066Z"
+      },
+      "hostLoadEnd": {
+        "load1": 6.39,
+        "load5": 7.79,
+        "load15": 8.45,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:41:39.089Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 10.34,
+          "load5": 8.73,
+          "load15": 8.84,
+          "cpuCount": 10,
+          "overBudget": true,
+          "sampledAt": "2026-12-27T14:40:00.066Z"
+        },
+        "end": {
+          "load1": 6.39,
+          "load5": 7.79,
+          "load15": 8.45,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-27T14:41:39.089Z"
+        },
+        "maxLoad1": 10.34,
+        "cpuCount": 10,
+        "overBudget": true
+      },
+      "cleanEventLoopWindow": {
+        "clean": true,
+        "waitedMs": 80185,
+        "baseline": {
+          "status": 200,
+          "eventLoop": {
+            "p99Ms": 22.462,
+            "maxMs": 46.465,
+            "windowSeconds": 60
+          }
+        }
+      },
+      "seed": {
+        "ok": true,
+        "auto": 2,
+        "inserted": 50000
+      },
+      "autoVacuum": 2,
+      "purge": {
+        "calls": 1,
+        "triggered": true,
+        "remaining": 0
+      },
+      "p99Ms": 25,
+      "clientMaxMs": 25,
+      "probeSampleCount": 89,
+      "probe200Count": 89,
+      "serverEventLoopMaxMs": 56.623,
+      "serverEventLoopP99Ms": 25.313,
+      "healthSampleCount": 89,
+      "vacuumWarns": 0,
+      "dbstat": false,
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798382400068
+        }
+      }
+    },
+    "UAT-0316-01": {
+      "verdict": "PASS",
+      "summary": "hold=true recovered=true termKill=false pid=271->271 freezeMs=8303 budgetMs=1796939 postMcp=true",
+      "hostLoad": {
+        "load1": 6.39,
+        "load5": 7.79,
+        "load15": 8.45,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:41:39.311Z"
+      },
+      "hold": true,
+      "recovered": true,
+      "termKill": false,
+      "pid": 271,
+      "afterPid": 271,
+      "runId": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+      "afterRun": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+      "sigstopAtMs": 1798382499467,
+      "sigcontAtMs": 1798382507727,
+      "livezRecoveredAtMs": 1798382507770,
+      "livezUnavailableMs": 8303,
+      "cooldownBudgetMs": 1796939,
+      "freezeWithinBudget": true,
+      "livezOk": true,
+      "liveSamples": [
+        {
+          "atMs": 1798382499467,
+          "status": 0,
+          "ms": 1505.307209000006
+        },
+        {
+          "atMs": 1798382501652,
+          "status": 0,
+          "ms": 1501.185209000003
+        },
+        {
+          "atMs": 1798382503834,
+          "status": 0,
+          "ms": 1502.1039170000004
+        },
+        {
+          "atMs": 1798382506043,
+          "status": 0,
+          "ms": 1502.4314169999998
+        },
+        {
+          "atMs": 1798382507770,
+          "status": 200,
+          "ms": 2.1223339999996824
+        }
+      ],
+      "postRecoveryMcp": {
+        "ok": true,
+        "ms": 13.693958000003477,
+        "status": 200,
+        "isError": false,
+        "errorCode": null
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798382499314
+        }
+      }
+    },
+    "UAT-0316-06": {
+      "verdict": "PASS",
+      "summary": "fallback=builtin_fallback/291 get404=0->20 business=10 businessDelta=10 lint=0 mipN=5 mipMedian=10.0 baselineMedian=14.9 load1Max=5.87/10",
+      "hostLoadPolluted": false,
+      "hostLoad": {
+        "load1": 5.87,
+        "load5": 7.63,
+        "load15": 8.39,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:41:48.886Z"
+      },
+      "hostLoadEnd": {
+        "load1": 5.5,
+        "load5": 7.23,
+        "load15": 8.19,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:42:38.868Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 5.87,
+          "load5": 7.63,
+          "load15": 8.39,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-27T14:41:48.886Z"
+        },
+        "end": {
+          "load1": 5.5,
+          "load5": 7.23,
+          "load15": 8.19,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-27T14:42:38.868Z"
+        },
+        "maxLoad1": 5.87,
+        "cpuCount": 10,
+        "overBudget": false
+      },
+      "qa": {
+        "source": "builtin_fallback",
+        "length": 291,
+        "lastError": "ENOENT: no such file or directory, open '/app/webui/config/data-qa-instructions.md'",
+        "loadedAt": "2026-12-27T14:41:58.021Z",
+        "fallbackTotal": 1
+      },
+      "before404": 0,
+      "after404": 20,
+      "getStatuses": [
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404,
+        404
+      ],
+      "businessOk": 10,
+      "businessDelta": 10,
+      "lintStatus": 0,
+      "mipLocal": {
+        "baseline": {
+          "n": 5,
+          "okCount": 5,
+          "allOk": true,
+          "minMs": 7.430207999999993,
+          "medianMs": 14.866208000000029,
+          "p95Ms": 17.127124999999978,
+          "maxMs": 17.127124999999978,
+          "samplesMs": [
+            17.127124999999978,
+            9.13266699999997,
+            15.07099999999997,
+            14.866208000000029,
+            7.430207999999993
+          ],
+          "attempts": [
+            {
+              "ok": true,
+              "ms": 17.127124999999978,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 9.13266699999997,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 15.07099999999997,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 14.866208000000029,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 7.430207999999993,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            }
+          ]
+        },
+        "candidate": {
+          "n": 5,
+          "okCount": 5,
+          "allOk": true,
+          "minMs": 8.310333000001265,
+          "medianMs": 10.049165999997058,
+          "p95Ms": 26.370416000005207,
+          "maxMs": 26.370416000005207,
+          "samplesMs": [
+            8.355750000002445,
+            8.310333000001265,
+            10.049165999997058,
+            26.370416000005207,
+            22.839749999999185
+          ],
+          "attempts": [
+            {
+              "ok": true,
+              "ms": 8.355750000002445,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 8.310333000001265,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 10.049165999997058,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 26.370416000005207,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            },
+            {
+              "ok": true,
+              "ms": 22.839749999999185,
+              "status": 200,
+              "isError": false,
+              "errorCode": null
+            }
+          ]
+        },
+        "comparison": {
+          "baselineMedianMs": 14.866208000000029,
+          "candidateMedianMs": 10.049165999997058,
+          "deltaMs": -4.817042000002971,
+          "budgetMs": 150,
+          "noRegression": true
+        }
+      },
+      "auditSummary": {
+        "protocolCalls": 21,
+        "businessCalls": 15,
+        "deniedCalls": 0,
+        "dataBearingCalls": 0,
+        "primaryStatus": {
+          "succeeded": 16,
+          "failed": 0,
+          "denied": 0,
+          "budget_stopped": 0,
+          "cancelled": 0,
+          "timeout": 0,
+          "indeterminate": 0,
+          "unknown": 20
+        },
+        "primaryStatusClosed": true,
+        "legacyOutcome": {
+          "ok": 16,
+          "error": 20
+        }
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798382508888
+        }
+      }
+    },
+    "UAT-0316-07": {
+      "verdict": "PASS",
+      "summary": "setup=200 addTable=200 addTool=200 verified=true preMcp=true postMcp=true ktxMcp=true->true runId=true termKill=0 cleanup=true",
+      "hostLoad": {
+        "load1": 5.5,
+        "load5": 7.23,
+        "load15": 8.19,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:42:38.868Z"
+      },
+      "error": null,
+      "cleanWriteWindow": true,
+      "cleanWriteWindowNote": "clean write window: sequential admin writes, no parallel long-running job holding the publish lock",
+      "roleId": "uat0316_w_my5yg4b2",
+      "setup": {
+        "status": 200,
+        "code": null,
+        "message": null
+      },
+      "writeAddTable": {
+        "status": 200,
+        "ok": true
+      },
+      "writeAddTool": {
+        "status": 200,
+        "ok": true
+      },
+      "verified": {
+        "tables": [
+          "orders",
+          "people"
+        ],
+        "tools": [
+          "data_catalog_list",
+          "data_query_run",
+          "data_schema_get"
+        ],
+        "ok": true
+      },
+      "preWriteMcp": {
+        "ok": true,
+        "ms": 8.182417000003625,
+        "status": 200,
+        "isError": false,
+        "errorCode": null
+      },
+      "postWriteMcp": {
+        "ok": true,
+        "ms": 11.889834000001429,
+        "status": 200,
+        "isError": false,
+        "errorCode": null
+      },
+      "ktxMcpAliveBefore": true,
+      "ktxMcpAliveAfter": true,
+      "logsCheck": {
+        "termKill": 0,
+        "confirmedStall": 0
+      },
+      "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+      "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+      "uncleanExitCount": 0,
+      "cleanup": {
+        "attempted": true,
+        "deletedStatus": 200,
+        "residualInAccessYaml": 0,
+        "ok": true
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "processRunIdAfter": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": null,
+          "effectiveSinceMs": 1798382558870
+        }
+      }
+    }
+  },
+  "diagnosticCollector": {
+    "closedTotal": 66,
+    "succeeded": 66,
+    "aborted": 0,
+    "sigterm": 0,
+    "sigkillEscalations": 0,
+    "startStormDetected": false
+  },
+  "hostLoadFinal": {
+    "load1": 5.5,
+    "load5": 7.23,
+    "load15": 8.19,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-27T14:42:39.850Z"
+  },
+  "finishedAt": "2026-12-27T14:42:39.850Z",
+  "globalChecks": {
+    "noDiagnosticCollectorStartStorm": true
+  },
+  "verdict": "FAIL"
+}

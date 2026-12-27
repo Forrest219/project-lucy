@@ -1,0 +1,516 @@
+{
+  "suite": "UAT-SUITE-REQ0316-RUNTIME-STALL-WATCHDOG",
+  "startedAt": "2026-12-27T14:49:25.128Z",
+  "web": "http://127.0.0.1:55336",
+  "mcp": "http://127.0.0.1:57936/mcp",
+  "container": "lucy-uat-req0136-s5-lucy-1",
+  "hostLoadInitial": {
+    "load1": 4.54,
+    "load5": 5.4,
+    "load15": 6.92,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-27T14:49:25.128Z"
+  },
+  "cases": {
+    "UAT-0316-04": {
+      "verdict": "PASS",
+      "summary": "batchRoles=500 commit=200 livezP99=6.470082999999931 maxSliceMs=0.4647509999999784 liveMaxSlice=0 harnessMaxSlice=0.4647509999999784 genConsistent=true cacheHitRate=0.995 compileEvidence=true cacheCounts=true cleanup=true load1Max=4.67/10",
+      "hostLoadPolluted": false,
+      "hostLoad": {
+        "load1": 4.54,
+        "load5": 5.4,
+        "load15": 6.92,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:49:25.273Z"
+      },
+      "hostLoadEnd": {
+        "load1": 4.67,
+        "load5": 5.4,
+        "load15": 6.9,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:49:32.218Z"
+      },
+      "hostLoadCombined": {
+        "start": {
+          "load1": 4.54,
+          "load5": 5.4,
+          "load15": 6.92,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-27T14:49:25.273Z"
+        },
+        "end": {
+          "load1": 4.67,
+          "load5": 5.4,
+          "load15": 6.9,
+          "cpuCount": 10,
+          "overBudget": false,
+          "sampledAt": "2026-12-27T14:49:32.218Z"
+        },
+        "maxLoad1": 4.67,
+        "cpuCount": 10,
+        "overBudget": false
+      },
+      "error": null,
+      "backup": {
+        "sha256": "1905327eafc60d278f27df6ac46d44b1d08f91f415fcc6ea31a7f69133540fe4",
+        "bytes": 20977,
+        "hasUat0316": false
+      },
+      "batch": {
+        "rolesAdded": 500,
+        "userAdded": 1,
+        "bytes": 286617,
+        "sha256": "8a8456e2c7133461872233e027d3ae642e49fbb2ac2b8d0ff61f7dcab843a73d"
+      },
+      "compile": {
+        "put": {
+          "status": 200,
+          "ms": 1561.7740000000001,
+          "ok": true
+        },
+        "compileStartedAt": 1798382965681,
+        "compileFinishedAt": 1798382967243,
+        "sampleCount": 49,
+        "okCount": 49,
+        "p99Ms": 6.470082999999931,
+        "maxMs": 6.470082999999931,
+        "samples": [
+          {
+            "atMs": 1798382965681,
+            "status": 200,
+            "ms": 1.4813340000000608
+          },
+          {
+            "atMs": 1798382965723,
+            "status": 200,
+            "ms": 1.3111249999999472
+          },
+          {
+            "atMs": 1798382965766,
+            "status": 200,
+            "ms": 1.560624999999959
+          },
+          {
+            "atMs": 1798382965809,
+            "status": 200,
+            "ms": 1.7199580000000196
+          },
+          {
+            "atMs": 1798382965852,
+            "status": 200,
+            "ms": 1.4882920000000013
+          },
+          {
+            "atMs": 1798382965894,
+            "status": 200,
+            "ms": 6.470082999999931
+          },
+          {
+            "atMs": 1798382965942,
+            "status": 200,
+            "ms": 1.4857500000000528
+          },
+          {
+            "atMs": 1798382965984,
+            "status": 200,
+            "ms": 1.0336670000000368
+          },
+          {
+            "atMs": 1798382966025,
+            "status": 200,
+            "ms": 1.3294160000000375
+          },
+          {
+            "atMs": 1798382966067,
+            "status": 200,
+            "ms": 1.2600830000000087
+          },
+          {
+            "atMs": 1798382966110,
+            "status": 200,
+            "ms": 1.080665999999951
+          },
+          {
+            "atMs": 1798382966152,
+            "status": 200,
+            "ms": 1.175958000000037
+          },
+          {
+            "atMs": 1798382966193,
+            "status": 200,
+            "ms": 1.6237079999998514
+          },
+          {
+            "atMs": 1798382966236,
+            "status": 200,
+            "ms": 1.5899999999999181
+          },
+          {
+            "atMs": 1798382966278,
+            "status": 200,
+            "ms": 1.8780420000000504
+          },
+          {
+            "atMs": 1798382966321,
+            "status": 200,
+            "ms": 1.508542000000034
+          },
+          {
+            "atMs": 1798382966363,
+            "status": 200,
+            "ms": 0.9807079999998223
+          },
+          {
+            "atMs": 1798382966405,
+            "status": 200,
+            "ms": 0.8692920000000868
+          },
+          {
+            "atMs": 1798382966447,
+            "status": 200,
+            "ms": 0.7686670000000504
+          },
+          {
+            "atMs": 1798382966489,
+            "status": 200,
+            "ms": 1.264084000000139
+          },
+          {
+            "atMs": 1798382966532,
+            "status": 200,
+            "ms": 2.2485830000000533
+          },
+          {
+            "atMs": 1798382966574,
+            "status": 200,
+            "ms": 2.1233340000001135
+          },
+          {
+            "atMs": 1798382966617,
+            "status": 200,
+            "ms": 0.970290999999861
+          },
+          {
+            "atMs": 1798382966659,
+            "status": 200,
+            "ms": 1.1712909999998828
+          },
+          {
+            "atMs": 1798382966700,
+            "status": 200,
+            "ms": 1.382082999999966
+          },
+          {
+            "atMs": 1798382966742,
+            "status": 200,
+            "ms": 1.6754169999999249
+          },
+          {
+            "atMs": 1798382966785,
+            "status": 200,
+            "ms": 2.324583000000075
+          },
+          {
+            "atMs": 1798382966829,
+            "status": 200,
+            "ms": 2.8463329999999587
+          },
+          {
+            "atMs": 1798382966872,
+            "status": 200,
+            "ms": 2.768500000000131
+          },
+          {
+            "atMs": 1798382966917,
+            "status": 200,
+            "ms": 1.1778330000001915
+          },
+          {
+            "atMs": 1798382966959,
+            "status": 200,
+            "ms": 0.8532500000001164
+          },
+          {
+            "atMs": 1798382967001,
+            "status": 200,
+            "ms": 0.8499170000000049
+          },
+          {
+            "atMs": 1798382967043,
+            "status": 200,
+            "ms": 0.8978339999998752
+          },
+          {
+            "atMs": 1798382967084,
+            "status": 200,
+            "ms": 1.0673340000000735
+          },
+          {
+            "atMs": 1798382967126,
+            "status": 200,
+            "ms": 1.7254159999999956
+          },
+          {
+            "atMs": 1798382967169,
+            "status": 200,
+            "ms": 1.3371670000001359
+          },
+          {
+            "atMs": 1798382967211,
+            "status": 200,
+            "ms": 1.4881249999998545
+          },
+          {
+            "atMs": 1798382967254,
+            "status": 200,
+            "ms": 1.2972500000000764
+          },
+          {
+            "atMs": 1798382967296,
+            "status": 200,
+            "ms": 0.966707999999926
+          },
+          {
+            "atMs": 1798382967338,
+            "status": 200,
+            "ms": 0.8890000000001237
+          },
+          {
+            "atMs": 1798382967380,
+            "status": 200,
+            "ms": 0.7827499999998508
+          },
+          {
+            "atMs": 1798382967422,
+            "status": 200,
+            "ms": 0.8300420000000486
+          },
+          {
+            "atMs": 1798382967464,
+            "status": 200,
+            "ms": 1.6940829999998641
+          },
+          {
+            "atMs": 1798382967507,
+            "status": 200,
+            "ms": 1.6136659999997391
+          },
+          {
+            "atMs": 1798382967550,
+            "status": 200,
+            "ms": 1.2437920000002123
+          },
+          {
+            "atMs": 1798382967592,
+            "status": 200,
+            "ms": 6.343958999999813
+          },
+          {
+            "atMs": 1798382967640,
+            "status": 200,
+            "ms": 0.9278749999998581
+          },
+          {
+            "atMs": 1798382967681,
+            "status": 200,
+            "ms": 1.0409999999997126
+          },
+          {
+            "atMs": 1798382967723,
+            "status": 200,
+            "ms": 0.8503749999999854
+          }
+        ],
+        "diagnosticState": {
+          "inFlight": false,
+          "skippedInFlight": 0,
+          "lastFinishedAt": 1798382961086,
+          "cooldownRemainingMs": 22520,
+          "backgroundEnabled": true,
+          "policyVersion": "d9bf0432e169df38628f87af61203a61cf708957cec3e8899de259765ac47a96",
+          "compileGeneration": 3,
+          "maxSliceMs": 8.044271999999182,
+          "accessConfigDigest": "c42c75895fa7f4e9866551e0283b2cc301b243144424261fd06afd6c7ddbb3fa",
+          "sourceMapVersion": "a3b80b1cc533b610",
+          "enabledTablesDigest": "82a619a7bdfe949bdbe57035d81e229e2119378c7b63973d86a6d8f729207ea0"
+        },
+        "healthPolicyVersion": "16fc2345ce5eb615fc610eee0d0b977e6ac2b44cc4b4f986ff94a9b9a5957b74"
+      },
+      "compileEvidence": {
+        "present": true,
+        "policyVersion": "d9bf0432e169df38628f87af61203a61cf708957cec3e8899de259765ac47a96",
+        "compileGeneration": 3,
+        "maxSliceMs": 8.044271999999182,
+        "healthPolicyVersion": "16fc2345ce5eb615fc610eee0d0b977e6ac2b44cc4b4f986ff94a9b9a5957b74"
+      },
+      "compileDiagnostic": {
+        "entries": 0,
+        "maxSliceMs": null,
+        "origins": []
+      },
+      "previewHarness": {
+        "ok": true,
+        "maxSliceMs": 0.4647509999999784,
+        "exitStatus": 0
+      },
+      "maxSliceMs": 0.4647509999999784,
+      "liveMaxSliceMs": 0,
+      "harnessMaxSliceMs": 0.4647509999999784,
+      "cacheHitRate": 0.995,
+      "cacheMeasurement": {
+        "sameGeneration": {
+          "lookups": 200,
+          "liveCalls": 1,
+          "hits": 199,
+          "hitRate": 0.995
+        },
+        "generationChanged": {
+          "lookups": 20,
+          "liveCalls": 1,
+          "hits": 19,
+          "hitRate": 0.95
+        },
+        "exitStatus": 0
+      },
+      "generation": {
+        "servingBefore": {
+          "generationId": "gen-idx_20261227_135257_406_cd5d4dff",
+          "upstreamExecutionGenerationId": "gen-idx_20261227_135257_406_cd5d4dff",
+          "activatedAt": "2026-12-27T13:52:57.409Z",
+          "admissionMode": "OPEN",
+          "expectedSetRequired": false,
+          "semanticDefinitionDigest": "sha256:3709e9bb34b93f48a6b30a314ff24376a49c33a13b98e63bc92563535de39b74",
+          "indexConsumptionDigest": "sha256:3305967fa0a856b3c9b7804a8642e8ad0aec6a0bc223a5626cac3f1fa35d5905",
+          "ledgers": {}
+        },
+        "servingAfter": {
+          "generationId": "gen-idx_20261227_135257_406_cd5d4dff",
+          "upstreamExecutionGenerationId": "gen-idx_20261227_135257_406_cd5d4dff",
+          "activatedAt": "2026-12-27T13:52:57.409Z",
+          "admissionMode": "OPEN",
+          "expectedSetRequired": false,
+          "semanticDefinitionDigest": "sha256:3709e9bb34b93f48a6b30a314ff24376a49c33a13b98e63bc92563535de39b74",
+          "indexConsumptionDigest": "sha256:3305967fa0a856b3c9b7804a8642e8ad0aec6a0bc223a5626cac3f1fa35d5905",
+          "ledgers": {}
+        },
+        "processGenerationBefore": 1,
+        "processGenerationAfter": 1,
+        "policyVersionBefore": "16fc2345ce5eb615fc610eee0d0b977e6ac2b44cc4b4f986ff94a9b9a5957b74",
+        "policyVersionAfter": "16fc2345ce5eb615fc610eee0d0b977e6ac2b44cc4b4f986ff94a9b9a5957b74",
+        "consistent": true
+      },
+      "cleanup": {
+        "restored": {
+          "sha256": "1905327eafc60d278f27df6ac46d44b1d08f91f415fcc6ea31a7f69133540fe4",
+          "bytes": 20977,
+          "uat0316RoleLines": 0,
+          "hasUat0316": false
+        },
+        "restoreShaMatchesBackup": true,
+        "commitStatus": 200,
+        "commitAttempts": [
+          {
+            "status": 200,
+            "ms": 1355.233666,
+            "error": null
+          }
+        ],
+        "residualRoles": 0,
+        "residualUsers": [],
+        "postPolicyVersion": "16fc2345ce5eb615fc610eee0d0b977e6ac2b44cc4b4f986ff94a9b9a5957b74",
+        "policyVersionRestored": true
+      },
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "89c7adba-03dd-4385-9a36-844568807242",
+          "processRunIdAfter": "89c7adba-03dd-4385-9a36-844568807242",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": {
+            "detectedAt": "2026-12-27T14:49:11.861Z",
+            "prevRunId": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+            "lastHeartbeatAt": "2026-12-27T14:49:02.857Z",
+            "lastRssMb": 728.7,
+            "cgroupMemoryLimitMb": 4096,
+            "memoryUtilizationRatio": 0.18,
+            "lastEventLoopMaxMs": 56.1,
+            "inFlightCount": 0,
+            "topInFlightRoute": null,
+            "topInFlightElapsedMs": null
+          },
+          "effectiveSinceMs": 1798382965277
+        }
+      }
+    },
+    "UAT-0316-05": {
+      "verdict": "PASS",
+      "summary": "maxListeners=0 accepted=1 busy=4 skippedInFlight=0->4 timeoutStatus=202 timeoutSigterm=1 sigterm=1",
+      "hostLoad": {
+        "load1": 4.67,
+        "load5": 5.4,
+        "load15": 6.9,
+        "cpuCount": 10,
+        "overBudget": false,
+        "sampledAt": "2026-12-27T14:49:32.222Z"
+      },
+      "warnings": 0,
+      "accepted": 1,
+      "busy": 4,
+      "skippedBefore": 0,
+      "skippedAfter": 4,
+      "timeoutStatus": 202,
+      "timeoutSigterm": 1,
+      "sigterm": 1,
+      "continuity": {
+        "pass": true,
+        "verdict": "PASS",
+        "violations": [],
+        "detail": {
+          "processRunIdBefore": "89c7adba-03dd-4385-9a36-844568807242",
+          "processRunIdAfter": "89c7adba-03dd-4385-9a36-844568807242",
+          "uncleanExitCount": 0,
+          "lastUncleanExit": {
+            "detectedAt": "2026-12-27T14:49:11.861Z",
+            "prevRunId": "5598d4a3-6da5-48aa-ba8f-9ec0f36d4bbd",
+            "lastHeartbeatAt": "2026-12-27T14:49:02.857Z",
+            "lastRssMb": 728.7,
+            "cgroupMemoryLimitMb": 4096,
+            "memoryUtilizationRatio": 0.18,
+            "lastEventLoopMaxMs": 56.1,
+            "inFlightCount": 0,
+            "topInFlightRoute": null,
+            "topInFlightElapsedMs": null
+          },
+          "effectiveSinceMs": 1798382972226
+        }
+      }
+    }
+  },
+  "diagnosticCollector": {
+    "closedTotal": 3,
+    "succeeded": 2,
+    "aborted": 1,
+    "sigterm": 1,
+    "sigkillEscalations": 0,
+    "startStormDetected": false
+  },
+  "hostLoadFinal": {
+    "load1": 3.89,
+    "load5": 5.04,
+    "load15": 6.66,
+    "cpuCount": 10,
+    "overBudget": false,
+    "sampledAt": "2026-12-27T14:50:35.228Z"
+  },
+  "finishedAt": "2026-12-27T14:50:35.228Z",
+  "globalChecks": {
+    "noDiagnosticCollectorStartStorm": true
+  },
+  "verdict": "PASS"
+}

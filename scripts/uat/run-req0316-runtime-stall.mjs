@@ -1037,6 +1037,11 @@ async function case04(cookie) {
     }
     compileSample = await triggerPolicyCommitAndSampleLivez(cookie);
     await sleep(500);
+    compileSample = {
+      ...compileSample,
+      diagnosticState: await readDiagnosticState(cookie),
+      healthPolicyVersion: (await api("/api/health", { timeoutMs: 8_000 })).json?.data?.policy?.policyVersion ?? null,
+    };
     const causal = await api(`/api/admin/diagnostics/causal?kind=policy_compile&sinceMs=${encodeURIComponent(String(compileSample.compileStartedAt - 500))}&limit=100`, { cookie, timeoutMs: 20_000 });
     const entries = Array.isArray(causal.json?.data?.entries) ? causal.json.data.entries : [];
     const values = [];
@@ -1136,17 +1141,33 @@ async function case04(cookie) {
     cleanup?.restored && cleanup?.restoreShaMatchesBackup === true
     && cleanup?.commitStatus === 200 && cleanup?.residualRoles === 0
   );
-  const ok = !error
+  const compileState = compileSample?.diagnosticState ?? null;
+  const compileEvidencePresent = Boolean(
+    compileState
+    && typeof compileState.policyVersion === "string" && compileState.policyVersion
+    && Number.isFinite(Number(compileState.compileGeneration))
+    && Number.isFinite(Number(compileState.maxSliceMs))
+  );
+  const cacheCountsPresent = Boolean(
+    cacheSame && cacheChanged
+    && Number.isFinite(Number(cacheSame.hitRate))
+    && Number.isFinite(Number(cacheSame.liveCalls))
+    && Number.isFinite(Number(cacheChanged.liveCalls))
+  );
+  const measuredOk = !error
     && batch?.rolesAdded === 500
     && compileSample?.put?.status === 200
     && liveP99 !== null && liveP99 < 150
-    && hasMaxSlice && effectiveMaxSliceMs > 0 && effectiveMaxSliceMs < 50
     && generationConsistent
-    && cacheOk
     && cleanupOk
     && continuity.evaluated.pass;
-  record("UAT-0316-04", ok ? "PASS" : "FAIL", {
-    summary: `batchRoles=${batch?.rolesAdded ?? 0} commit=${compileSample?.put?.status} livezP99=${liveP99} maxSliceMs=${hasMaxSlice ? effectiveMaxSliceMs : "null"} liveMaxSlice=${liveMaxSliceMs} harnessMaxSlice=${harnessMaxSliceMs} genConsistent=${generationConsistent} cacheHitRate=${cacheSame?.hitRate ?? "null"} cleanup=${cleanupOk} load1Max=${hostLoadCombined.maxLoad1}/${HOST_CPU_COUNT}`,
+  const sliceOk = hasMaxSlice && effectiveMaxSliceMs > 0 && effectiveMaxSliceMs < 50;
+  const ok = measuredOk && sliceOk && cacheOk && compileEvidencePresent && cacheCountsPresent;
+  const verdict = !measuredOk || (hasMaxSlice && !sliceOk) || (cacheCountsPresent && !cacheOk)
+    ? "FAIL"
+    : (!compileEvidencePresent || !cacheCountsPresent || !hasMaxSlice ? "BLOCKED" : (ok ? "PASS" : "FAIL"));
+  record("UAT-0316-04", verdict, {
+    summary: `batchRoles=${batch?.rolesAdded ?? 0} commit=${compileSample?.put?.status} livezP99=${liveP99} maxSliceMs=${hasMaxSlice ? effectiveMaxSliceMs : "null"} liveMaxSlice=${liveMaxSliceMs} harnessMaxSlice=${harnessMaxSliceMs} genConsistent=${generationConsistent} cacheHitRate=${cacheSame?.hitRate ?? "null"} compileEvidence=${compileEvidencePresent} cacheCounts=${cacheCountsPresent} cleanup=${cleanupOk} load1Max=${hostLoadCombined.maxLoad1}/${HOST_CPU_COUNT}`,
     hostLoadPolluted: !ok && hostLoadCombined.overBudget,
     hostLoad,
     hostLoadEnd,
@@ -1155,6 +1176,13 @@ async function case04(cookie) {
     backup: backup ? { sha256: backup.sha256, bytes: backup.bytes, hasUat0316: backup.hasUat0316 } : null,
     batch,
     compile: compileSample,
+    compileEvidence: {
+      present: compileEvidencePresent,
+      policyVersion: compileState?.policyVersion ?? null,
+      compileGeneration: compileState?.compileGeneration ?? null,
+      maxSliceMs: compileState?.maxSliceMs ?? null,
+      healthPolicyVersion: compileSample?.healthPolicyVersion ?? null,
+    },
     compileDiagnostic,
     previewHarness,
     maxSliceMs: hasMaxSlice ? effectiveMaxSliceMs : null,
@@ -1598,7 +1626,9 @@ async function main() {
   const verdicts = Object.values(report.cases).map((c) => c.verdict);
   const stormOk = !diagnosticCollector || diagnosticCollector.startStormDetected === false;
   report.globalChecks = { noDiagnosticCollectorStartStorm: stormOk };
-  report.verdict = verdicts.every((v) => v === "PASS") && stormOk ? "PASS" : "FAIL";
+  report.verdict = !stormOk || verdicts.some((v) => v === "FAIL")
+    ? "FAIL"
+    : (verdicts.some((v) => v === "BLOCKED") ? "BLOCKED" : (verdicts.every((v) => v === "PASS") ? "PASS" : "FAIL"));
   await writeFile(path.join(OUT, "report.json"), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({
     verdict: report.verdict,

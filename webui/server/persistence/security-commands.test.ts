@@ -87,6 +87,9 @@ describe("REQ-0136 security durability", () => {
     vi.stubEnv("KTX_PROJECT_ROOT", root);
     try {
       expect(await runWrite("security", "highWatermark", null)).toEqual({ ok: true, value: 0 });
+      expect(await runWrite("security", "sqliteStatus", null)).toEqual({
+        ok: true, value: { journalMode: "wal", synchronous: 2 }
+      });
       db.database.exec("BEGIN IMMEDIATE");
       let timerFired = false;
       const release = setTimeout(() => {

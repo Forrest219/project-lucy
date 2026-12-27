@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0136` |
 | 类型 | `需求`（审计存储吞吐与事件循环保护） |
 | 优先级 | `P0`（2026-12-27 委托人批准提升，仅限持久化隔离） |
-| 阶段 | `S4.2`（[v1.1 独立终审通过](../../reviews/2026-12-27-req0136-v11-final.md)，V9 冻结，[V10 复验](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v10.md)，[AP-00 补验](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-ap00.md) 后完整 Day-0 通过，[第二梯队首败](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-linked.md)，AP-09、AP-10 和 0316 复核未通过，流水缺 4 笔，[取消链与配对复核](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-exit59.md)，[冻结期验证](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md)，[FAIL](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md)） |
+| 阶段 | `S4.2`（[S5 返工复验](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-s5-rework.md) 合入主干后 AP-09、AP-10 仍 FAIL，已交付缺流水 668 笔，MIP 仍 BLOCKED。历史 [第二梯队首败](../../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-linked.md) 与缺流水 4 笔保留） |
 | 合同 | [Spec](../../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) · [UAT](../../qa/uat/suites/req0136-async-persistence-isolation/suite.md) |
 | 目标版本 | `—`（可调；未挂发版列车） |
 | 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。2026-12-27 委托人明示授权本期开发、代码审查及隔离 UAT |

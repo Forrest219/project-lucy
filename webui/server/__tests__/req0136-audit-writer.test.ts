@@ -228,6 +228,100 @@ describe("REQ-0136 audit writer", () => {
     db.prepare("DELETE FROM access_log_sources WHERE physical_table = ?").run("products");
     await expect(writeLog(entry, [source, b, source])).rejects.toMatchObject({ code: "audit_source_mismatch" });
   });
+  it("batches independent keyed tools/call logs with per-entry rollback and real IDs", async () => {
+    const main = await getAuditDatabase();
+    await writeLog(entry);
+    const before = writerStatus().audit.lastConfirmed;
+    const burst = Array.from({ length: 17 }, (_, i) => ({
+      ...entry, ingressKind: "tools/call", tool: "lucy_query", operationId: "biz-" + i
+    }));
+    const results = await Promise.allSettled(burst.map((row, i) =>
+      runWrite<number>("audit", "audit.log", [row, [source, source], i === 7], { key: row.operationId })));
+    expect(results[7]).toMatchObject({ status: "rejected", reason: { code: "audit_tx_abort_failure" } });
+    for (const [i, row] of burst.entries()) {
+      const stored = main.prepare("SELECT id FROM access_log WHERE operation_id = ?").pluck().get(row.operationId);
+      if (i === 7) {
+        expect(stored).toBeUndefined();
+        continue;
+      }
+      expect(stored).toBeTypeOf("number");
+      expect(results[i]).toEqual({ status: "fulfilled", value: stored });
+    }
+    expect(writerStatus().audit.lastConfirmed - before).toBe(2);
+  });
+
+  it("keeps same-key tools/call logs FIFO across batches", async () => {
+    const first = writeLog({ ...entry, ingressKind: "tools/call", tool: "lucy_query", operationId: "same-biz" });
+    const other = writeLog({ ...entry, ingressKind: "tools/call", tool: "lucy_catalog", operationId: "other-biz" });
+    const replay = writeLog({ ...entry, ingressKind: "tools/call", tool: "lucy_query", operationId: "same-biz" });
+    const ids = await Promise.all([first, other, replay]);
+    expect(ids[0]).toBe(ids[2]);
+    const db = await getAuditDatabase();
+    expect(db.prepare("SELECT count(*) AS n FROM access_log WHERE operation_id IN ('same-biz','other-biz')").get())
+      .toEqual({ n: 2 });
+  });
+
+  it("recovers a delivered access log after a queued writer timeout without duplicating the row", { timeout: 15_000 }, async () => {
+    const Database = (await import("better-sqlite3")).default;
+    const main = await getAuditDatabase();
+    await writeLog(entry);
+    const blocker = new Database(main.name);
+    blocker.exec("BEGIN IMMEDIATE");
+    const delivered = { ...entry, ingressKind: "tools/call", tool: "lucy_catalog", operationId: "delivered-gap" };
+    const pending = writeLog(delivered);
+    const queued = writeLog({ ...delivered, operationId: "queued-gap", requestId: "queued-gap" });
+    await expect(pending).rejects.toMatchObject({ code: "writer_timeout" });
+    await expect(queued).rejects.toMatchObject({ code: "writer_timeout" });
+    expect(main.prepare("SELECT id FROM access_log WHERE operation_id = 'queued-gap'").get()).toBeUndefined();
+    blocker.exec("ROLLBACK");
+    blocker.close();
+    const deadline = Date.now() + 3_000;
+    let recovered = 0;
+    while (Date.now() < deadline) {
+      recovered = Number(main.prepare("SELECT count(*) FROM access_log WHERE operation_id IN ('delivered-gap','queued-gap')").pluck().get());
+      if (recovered === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    expect(main.prepare("SELECT count(*) FROM access_log WHERE operation_id = 'queued-gap'").pluck().get()).toBe(1);
+    expect(main.prepare("SELECT count(*) FROM access_log WHERE operation_id = 'delivered-gap'").pluck().get()).toBe(1);
+  });
+
+  it("keeps a legal budget write available while trace purge shares the audit queue", { timeout: 30_000 }, async () => {
+    const { purgeTraceEvidence, writeTraceEvent, ensureTraceEvidenceSchema } = await import("../trace/evidence.js");
+    const Database = (await import("better-sqlite3")).default;
+    const file = path.join(root, "audit.sqlite");
+    await writeLog(entry);
+    const seed = new Database(file);
+    ensureTraceEvidenceSchema(seed);
+    const old = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000).toISOString();
+    for (let i = 0; i < 2_000; i++) {
+      writeTraceEvent(seed, {
+        traceId: "purge-budget-" + i,
+        spanId: "span-" + i,
+        spanType: "mcp_tools_call",
+        actorKind: "agent",
+        actorId: "a1",
+        status: "ok",
+        startedAt: old
+      });
+      seed.prepare("UPDATE trace_events SET created_at = ? WHERE trace_id = ?").run(old, "purge-budget-" + i);
+    }
+    seed.close();
+    const row = { scopeKey: "purge-budget", startedAt: 1, originStartedAt: 1, calls: 1, attempts: 1,
+      continuations: 0, currentConcurrency: 0, peakConcurrency: 1, busyMs: 0, round: 0 };
+    let purgeDone = false;
+    const purge = purgeTraceEvidence(null, { retentionDays: 30, maxRows: 0, chunkSize: 1, maxRowsPerChunk: 1 })
+      .finally(() => {
+        purgeDone = true;
+      });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const started = Date.now();
+    await expect(saveBudgetState("purge-budget", row, "admit-1")).resolves.toMatchObject({ row: { calls: 1 } });
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(purgeDone).toBe(false);
+    await purge;
+  });
+
   it("rejects a stale budget snapshot rather than overwriting an applied debit", async () => {
     const row = { scopeKey: "s", startedAt: 1, originStartedAt: 1, calls: 1, attempts: 1,
       continuations: 0, currentConcurrency: 0, peakConcurrency: 1, busyMs: 0, round: 0 };
