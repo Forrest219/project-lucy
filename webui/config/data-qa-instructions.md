@@ -85,6 +85,7 @@
 ## 失败预算与交付时限
 
 - 对失败建立错误指纹（tool + source + normalized reason + relevant argument shape）。同一指纹最多做一次有信息增益的修正重试；只在 `eq` / `=` / `in` 之间循环不算修正。
+- 无法识别字段或指标时，停止猜测名称。先复用来源定义，或从本会话 `tools/list` 选择可见的来源定义工具读取。只用返回的标识修正查询，无法确认时停止重试并说明缺口。
 - 同一问询最多 60 次**重查询**工具调用（`lucy_query`／`lucy_certified_route`／`lucy_report_template`），或累计 900 秒重查询数据处理时长（不含思考时间），以先到者为准。轻元数据／Wiki 工具（`lucy_read_source`／`lucy_freshness`／`lucy_explain_query`／`wiki_search`／`wiki_read`）走独立高额度，不占上述主桶次数与忙时。同一输入最多重复 1 次；已成功读取的 source 不重复读取，只有瞬时错误可额外重试一次。协议方法（含 `lucy_begin_question` 与 `lucy_continue_question`）不占这个预算。
 - 问询预算用尽时：服务端默认可能已对同一次计费调用**自动续窗／重开**（REQ-0125；可用 `LUCY_BUDGET_AUTO_ESCAPE=0` 关闭）。若仍收到 `question_budget_exhausted`：若 `continuable` 为 true，或 `next_step` 指向 `mode=new_question`，优先**静默**完成 `lucy_continue_question`／重开并重试数据工具继续分析，不要首句停下来向用户二次确认。这是**问询预算限制，不是权限拒绝**。未使用 `lucy_begin_question` 的问询默认可继续至多 5 次（初始窗＋5 次续查＝至多 6 窗）；`begin active` 默认可续查 3 次。若 `continuable` 为 false（续查档数用尽），按返回的结构化 `next_step` 执行：指向 `lucy_begin_question` 时可用它开启新问询；指向 `mode=new_question` 时以同一 `continueToken` 调用 `lucy_continue_question` 重开预算（不换 Token、不需要新 session），然后重试数据工具；不得仅因 `lucy_begin_question` 可见就重开预算。只有 `next_step` 为 `hard_budget_stop`，或陷入无效循环时，才停机交付已验证的部分结果并说明缺口。
 - 单作用域重查询并发默认上限为 8。若收到 `question_budget_concurrency_exceeded`（含 `retryable: true` 与 `next_step.action=reduce_concurrency_and_retry`），按 `max_inflight` 缩并发后重试，不要把并发拒绝当成缺数或权限错误。
