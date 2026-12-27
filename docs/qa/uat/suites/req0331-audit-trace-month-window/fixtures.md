@@ -2,7 +2,7 @@
 
 ## 环境档位与复用策略
 
-- **最低充分档位**：隔离 Docker `scale`（2C/2Gi 或经批准的更高限额），合成库达到 `site-scale` 量级（≥40 万 calls、≥45 万 turns、≥82 万 events）；`lean` 仅作快验。
+- **最低充分档位**：隔离 Docker `scale`（**2C/4Gi**，仓库统一 UAT 门禁档；历史 2C/2Gi 跑次仍有效，新正式门禁按 2C/4Gi 取证），合成库达到 `site-scale` 量级（≥40 万 calls、≥45 万 turns、≥82 万 events）；`lean` 仅作快验。
 - **复用策略**：显式项目名启停；结束后 `docker compose -p <project> down` 保留 named volume；最高等级数据与临时探针不写腾讯云现场。
 
 ## 工具与探针

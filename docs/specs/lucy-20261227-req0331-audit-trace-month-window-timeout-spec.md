@@ -81,7 +81,7 @@ request GET /api/admin/audit/turns?traceSchema=1&hours=720
 
 ## 夹具与验证边界
 
-- 隔离 Docker `scale`（2C/2Gi 或经批准的更高限额），合成库使用 `evaluation` 兼容 `req0314-turns-probe --site-scale` 规模（≥40 万 calls / 45 万 turns / 82 万 events）；`lean` 可用于快验，`scale` 为主证据。
+- 隔离 Docker `scale`（**2C/4Gi**，仓库统一 UAT 门禁档；历史 2C/2Gi 跑次仍有效，新正式门禁按 2C/4Gi 取证），合成库使用 `evaluation` 兼容 `req0314-turns-probe --site-scale` 规模（≥40 万 calls / 45 万 turns / 82 万 events）；`lean` 可用于快验，`scale` 为主证据。
 - `req0314-turns-probe.mjs --daily-month` 必须跑 trace/legacy × interactive/all 四组冷/暖；`--inject-event-lag` 单独运行作为负控；所有命令与 SHA-256 写入 `runs/`。
 - 环境不足记 `BLOCKED`，不得以本机高负载结果宣称性能通过；保留首败与重试记录。
 

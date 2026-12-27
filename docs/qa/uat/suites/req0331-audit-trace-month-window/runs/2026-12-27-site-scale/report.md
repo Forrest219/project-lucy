@@ -74,7 +74,7 @@ node --import tsx server/__tests__/fixtures/req0314-turns-probe.mjs --inject-eve
 
 ## 结论与边界
 
-- 当前 `main` 审计读取在低争用宿主上未见月窗 8 秒超时；write-paths 失败需在隔离 Docker `scale`（2C/2Gi）或经批准的资源争用档位复现确认
+- 当前 `main` 审计读取在低争用宿主上未见月窗 8 秒超时；write-paths 失败需在隔离 Docker `scale`（**2C/4Gi**，仓库统一 UAT 门禁档）或经批准的资源争用档位复现确认
 - `--inject-event-lag` 负控在 `main` 上已不再超时，若 `SC-03` 继续要求“负控必须返回 `AUDIT_TRACE_READ_TIMEOUT`”，需调整夹具使当前 `main` 的负控实际超过 8 秒（不能放宽预算或伪造失败）
 - REQ-0331 保持 `S3 / UAT NOT RUN`，未修改审计代码
 

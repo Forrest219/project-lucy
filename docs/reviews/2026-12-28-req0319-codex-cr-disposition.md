@@ -75,7 +75,7 @@
 - **UAT-05 证据**：r7 观测 `transparent_reinit`（幂等 `tools/list`）；非幂等写工具零重放由 `req0319-mcp-session-resilience` 单测与白名单合同覆盖，未在 Docker 中新增写工具臂。
 - **二轮遗留 MAJOR/MINOR**：M4（SSE 握手竞态）、M5（POST 实际排队证据）、M6（8s 长重载注入）、M7（读写差异化 Docker 臂）、m1/m2（返回值与显式 `replaySafe`）保留为后续跟进，不阻塞本地 Day-0 证据留存，但影响完整 S5 收口。
 - **未验证范围**：第二梯队高频混部压测、`UAT-MIP`（`mip linked`）、腾讯云现场复测均 `NOT RUN`；REQ-0319 保持 S3，不宣称可上线。
-- **本机 UAT 入口**：r6 为本地 Docker `lean`（非 2C/2Gi 限额），复用项目名 `lucy-uat-req0319-r6`，执行后已 `down` 保卷。
+- **本机 UAT 入口**：r6/r7 为本地 Docker `lean`（未挂 2C/4Gi 资源门禁 overlay），复用独立项目名执行后已 `down` 保卷；正式 UAT 门禁需按仓库统一 **2C/4Gi** 档位补跑取证。
 
 ## 本地 Docker UAT 跑次链
 
