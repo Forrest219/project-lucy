@@ -16,7 +16,11 @@ function only(value: unknown, allowed: string[]): value is RecordValue {
 }
 
 function source(field: unknown): string | undefined {
-  return typeof field === "string" ? /^([A-Za-z_][\w]*)\.[A-Za-z_][\w]*$/.exec(field)?.[1] : undefined;
+  if (typeof field !== "string") return;
+  const parts = field.trim().split(".");
+  if ((parts.length === 2 || parts.length === 3) && parts.every(part => /^[A-Za-z_][\w]*$/.test(part))) {
+    return parts[parts.length - 2];
+  }
 }
 
 // Deliberately narrower than lucy_query. Everything else keeps the native plan.
@@ -27,7 +31,7 @@ export function matchesMeasureJoin(args: RecordValue, refs: SourceRef[]): boolea
   const { connectionId, measures, dimensions, filters = [], segments = [], order_by: orderBy = [],
     include = [], include_empty: includeEmpty = true } = args;
   if (typeof connectionId !== "string" || !connectionId || includeEmpty !== true
-    || !Array.isArray(segments) || segments.length || !Array.isArray(measures) || !measures.length
+    || !Array.isArray(segments) || !Array.isArray(measures) || !measures.length
     || !Array.isArray(dimensions) || !dimensions.length || !Array.isArray(filters)
     || !Array.isArray(orderBy) || !Array.isArray(include) || !include.every(k => k === "sql" || k === "plan")) return false;
   const fact = source(measures[0]);
@@ -43,6 +47,8 @@ export function matchesMeasureJoin(args: RecordValue, refs: SourceRef[]): boolea
     fields.add(dim.field as string);
   }
   if (sources.size < 2 || fields.size !== measures.length + dimensions.length) return false;
+  // Wiki-required fact segments such as active_rows must not disable the anchor.
+  if (!segments.every(segment => sources.has(source(segment) ?? ""))) return false;
 
   // No raw expressions or implicit filter-only joins. Preserve ordinary typed
   // predicates verbatim, including WHERE conditions on a nullable target.

@@ -59,6 +59,15 @@ describe("REQ-0116 opt-in measure anchor", () => {
     expect(matchesMeasureJoin({
       ...query, dimensions: [...query.dimensions, { field: "agents.manager" }]
     }, [...refs, ref("agents")])).toBe(true);
+    expect(matchesMeasureJoin({
+      ...query,
+      measures: ["main.orders.sales"],
+      dimensions: [{ field: "main.returns.returned" }],
+      segments: ["orders.active_rows"]
+    }, refs)).toBe(true);
+    expect(matchesMeasureJoin({
+      ...query, segments: ["main.orders.active_rows"]
+    }, refs)).toBe(true);
   });
 
   it("leaves unbound, uncertain, ambiguous and cross-connection refs alone", () => {
@@ -76,7 +85,8 @@ describe("REQ-0116 opt-in measure anchor", () => {
       { include_empty: false }, { sourceName: "returns" }, { measures: ["orders.sales", "returns.cnt"] },
       { measures: [{ expr: "SUM(orders.cost)", name: "sales" }] }, { measures: ["sales"] },
       { dimensions: [{ field: "orders.region" }] }, { dimensions: [{ field: "UPPER(returns.returned)" }] },
-      { dimensions: [{ field: "shop.returns.returned" }] }, { segments: ["orders.vip"] },
+      { dimensions: [{ field: "shop.other.returns.returned" }] }, { segments: ["agents.vip"] },
+      { segments: ["orders"] }, { segments: [{ name: "orders.active_rows" }] },
       { filters: ["orders.region = 'East'"] }, { filters: [{ field: "agents.id", op: "gt", value: 2 }] },
       { forced_filters: {} }, { _meta: { [key]: true } }, { lucy_preserve_measure_source: true },
       { joins: [] }, { query: { from: "another" } }, { sql: "SELECT 1" }

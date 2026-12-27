@@ -20,6 +20,7 @@ def compile_query(fields, enabled=True, relationship="many_to_one", **kwargs):
             "orders", ["id", "region", "revenue", "ordered_at"],
             measures=[dict(name="sales", expr="SUM(revenue)"),
                       dict(name="n_orders", expr="COUNT(DISTINCT id)")],
+            segments=[dict(name="active_rows", expr="id > 0")],
             joins=[dict(to="returns", on="orders.id = returns.order_id", relationship=relationship),
                    dict(to="agents", on="orders.region = agents.region", relationship="many_to_one")],
         ),
@@ -64,6 +65,11 @@ assert db.execute(compile_query([returned], filters=["returns.returned = 'Y'"])[
 assert db.execute(compile_query([returned], filters=["orders.ordered_at >= '2020-03-01'"])[1]).fetchall() == [(None, 13)]
 assert db.execute(compile_query([returned], order_by=[dict(field="orders.sales", direction="desc")], limit=1)[1]).fetchall() == [(None, 18)]
 assert compile_query([returned], relationship="one_to_one")[0].anchor_source == "orders"
+# Wiki-required fact segments must keep the measure source as the join root.
+segment_plan, segment_sql = compile_query([returned], measures=["orders.sales", "orders.n_orders"],
+                                          segments=["orders.active_rows"])
+assert segment_plan.anchor_source == "orders" and not segment_plan.has_fan_out
+assert {(row[0], *row[-2:]) for row in db.execute(segment_sql)} == {(None, 18, 2), ("Y", 8, 1)}
 
 
 def outcome(enabled, options):
