@@ -3,6 +3,7 @@
  * Canonical-to-Internal Dispatch Translation, and Legacy Skill Alias Bridge.
  */
 
+import { PERIOD_COMPARISON_HINT } from "../proxy/period-comparison.js";
 import {
   TOOL_REGISTRY,
   isToolVisibleInRegistry,
@@ -164,8 +165,17 @@ export function projectToolsListForProfile(
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
+      const properties = tool.inputSchema?.properties;
+      const comparisonSchema = entry.canonicalName === "data_query_run" && properties
+        && typeof properties === "object" && !Array.isArray(properties)
+        ? { inputSchema: { ...tool.inputSchema, properties: {
+          ...properties,
+          periodComparison: { type: "string", enum: ["previous_month"], description: PERIOD_COMPARISON_HINT }
+        } } }
+        : {};
       byCanonical.set(entry.canonicalName, {
         ...tool,
+        ...comparisonSchema,
         name: entry.canonicalName,
         description: entry.canonicalName === "data_query_run"
           ? QUERY_GUIDE + (canReadSource ? " 未知语义键先用 data_schema_get 逐个读取来源的定义。" : "")

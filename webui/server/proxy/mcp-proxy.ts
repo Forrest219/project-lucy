@@ -41,6 +41,9 @@ import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
 } from "../runtime/workload-class.js";
+import {
+  planMonthComparison, projectMonthComparison, PERIOD_COMPARISON_HINT, type MonthComparison
+} from "./period-comparison.js";
 import { probeArgsFeature } from "./usage-classification.js";
 import { noteMcpGet404 } from "./mcp-get-404-counter.js";
 import {
@@ -7554,6 +7557,7 @@ async function writeLucySemanticResponse(
     sourceSelection?: SourceSelectionDisclosure;
     forcedFilters?: unknown;
     detailAdaptation?: LucyDetailQueryAdaptation;
+    periodComparison?: MonthComparison;
     /** True when this response came from the local plain-MySQL raw-detail reader. */
     directRawDetailAdapter?: "lucy_mysql_raw_detail";
     directRead?: Parameters<typeof buildRawDetailUnavailableRpc>[0]["detailExecution"]["dispatch"]["directRead"];
@@ -8056,6 +8060,12 @@ async function writeLucySemanticResponse(
       safe.result._meta = { lucy: { next_step_skipped_reason: "result_is_error" } };
       body = JSON.stringify(safe);
     }
+  }
+
+  // Only derive from the final authorized projection. No second read, cache or side effect.
+  if (toolName === "lucy_query" && options.periodComparison && upstreamHttpStatus === 200
+    && forceJson && !metaFailed && !options.failureFeedback && !recovery && !options.detailAdaptation) {
+    body = projectMonthComparison(body, options.periodComparison);
   }
 
   // res.end stages a buffer. Revalidate only after the durable prepare, at
@@ -8828,6 +8838,7 @@ async function handlePostTraced(
   let initializeClientInfo: { name: string; version?: string } | undefined;
   let initializeContextBlocksVersion: number | undefined;
   let queryNormalizationReason: string | undefined;
+  let periodComparison: MonthComparison | undefined;
   /**
    * REQ-0137 §3.2.2 — pre-normalization request keys for lucy_query /
    * lucy_explain_query. `where` is normalized into `filters` before ACL, but
@@ -9103,6 +9114,13 @@ async function handlePostTraced(
           queryNormalizationReason = translated.auditReasonParam;
         } else {
           toolName = translated.executionToolName;
+          // Consume the optional presentation request locally. Keep every query constraint
+          // intact for normalization, ACL, row policy, authorization rechecks and KTX.
+          if (rawRequestedTool === "data_query_run" && Object.hasOwn(translated.executionArgs, "periodComparison")) {
+            periodComparison = planMonthComparison(translated.executionArgs);
+            if (!periodComparison) queryNormalizationReason = "invalid_arguments:lucy_query:period_comparison";
+            delete translated.executionArgs.periodComparison;
+          }
           split.execArgs = translated.executionArgs;
           if (params) {
             params.name = translated.executionToolName;
@@ -9666,7 +9684,7 @@ async function handlePostTraced(
     // SC-05：整个查询形状缺失同样是 KTX 必然拒绝的形状，文案同样带示例（只加提示，不新增拒绝条件）。
     const shapeHint = invalidArgumentsReason === "invalid_arguments:lucy_query:query_shape_required"
       ? LUCY_QUERY_MEASURES_HINT
-      : undefined;
+      : invalidArgumentsReason === "invalid_arguments:lucy_query:period_comparison" ? PERIOD_COMPARISON_HINT : undefined;
     await respondInvalidArguments(invalidArgumentsReason, shapeHint);
     return;
   }
@@ -14999,6 +15017,7 @@ async function buildDenialRepairPayload(
         connectionId: guardConnectionIdForCircuit,
         failureFeedback: publishedDetailFeedback,
         readSourceBundle,
+        periodComparison,
         contextTask: requestContextTask
       }
     );
