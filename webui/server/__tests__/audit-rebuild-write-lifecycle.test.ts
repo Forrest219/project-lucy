@@ -13,6 +13,8 @@ class ControlledWorker extends EventEmitter {
     super();
     ControlledWorker.instances.push(this);
   }
+  ref() {}
+  unref() {}
   postMessage(msg: Message) {
     this.messages.push(msg);
   }
