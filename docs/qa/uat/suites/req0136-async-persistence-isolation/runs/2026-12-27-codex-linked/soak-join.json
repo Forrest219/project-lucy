@@ -1,0 +1,104 @@
+{
+  "start": "2026-12-27T11:09:36.968Z",
+  "end": "2026-12-27T11:24:36.968Z",
+  "join": [
+    {
+      "endpoint": "lucy_catalog",
+      "status": 200,
+      "n": 3375,
+      "missing": 3,
+      "same": 3372,
+      "budget": 0,
+      "unavailable": 0,
+      "success": 3372,
+      "denied": 0,
+      "errors": 0
+    },
+    {
+      "endpoint": "lucy_query",
+      "status": 200,
+      "n": 1125,
+      "missing": 0,
+      "same": 1125,
+      "budget": 1065,
+      "unavailable": 0,
+      "success": 60,
+      "denied": 0,
+      "errors": 0
+    },
+    {
+      "endpoint": "other",
+      "status": null,
+      "n": 15,
+      "missing": 15,
+      "same": null,
+      "budget": null,
+      "unavailable": null,
+      "success": null,
+      "denied": null,
+      "errors": null
+    },
+    {
+      "endpoint": "wiki_search",
+      "status": 200,
+      "n": 6730,
+      "missing": 1,
+      "same": 6729,
+      "budget": 6530,
+      "unavailable": 0,
+      "success": 199,
+      "denied": 0,
+      "errors": 0
+    },
+    {
+      "endpoint": "wiki_search",
+      "status": 503,
+      "n": 20,
+      "missing": 0,
+      "same": 20,
+      "budget": 0,
+      "unavailable": 20,
+      "success": 0,
+      "denied": 0,
+      "errors": 20
+    }
+  ],
+  "byAccess": [
+    {
+      "tool": "lucy_catalog",
+      "status": 200,
+      "n": 3372,
+      "missing": 0,
+      "budget": 0,
+      "unavailable": 0,
+      "success": 3372
+    },
+    {
+      "tool": "lucy_query",
+      "status": 200,
+      "n": 1125,
+      "missing": 0,
+      "budget": 1065,
+      "unavailable": 0,
+      "success": 60
+    },
+    {
+      "tool": "wiki_search",
+      "status": 200,
+      "n": 6729,
+      "missing": 0,
+      "budget": 6530,
+      "unavailable": 0,
+      "success": 199
+    },
+    {
+      "tool": "wiki_search",
+      "status": 503,
+      "n": 20,
+      "missing": 0,
+      "budget": 0,
+      "unavailable": 20,
+      "success": 0
+    }
+  ]
+}

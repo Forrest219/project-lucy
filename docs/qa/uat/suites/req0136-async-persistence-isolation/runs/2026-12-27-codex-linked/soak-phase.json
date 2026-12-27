@@ -1,0 +1,1298 @@
+{
+  "start": "2026-12-27T11:09:36.968Z",
+  "end": "2026-12-27T11:24:36.968Z",
+  "groups": [
+    {
+      "tool": "lucy_catalog",
+      "state": "delivered",
+      "status": 200,
+      "n": 3374
+    },
+    {
+      "tool": "lucy_catalog",
+      "state": "failed",
+      "status": 200,
+      "n": 1
+    },
+    {
+      "tool": "lucy_query",
+      "state": "delivered",
+      "status": 200,
+      "n": 1121
+    },
+    {
+      "tool": "lucy_query",
+      "state": "failed",
+      "status": 200,
+      "n": 4
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "status": 200,
+      "n": 6727
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "status": 503,
+      "n": 20
+    },
+    {
+      "tool": "wiki_search",
+      "state": "failed",
+      "status": 200,
+      "n": 3
+    }
+  ],
+  "exceptions": [
+    {
+      "tool": "lucy_catalog",
+      "state": "delivered",
+      "at": 1045,
+      "status": 200,
+      "detail": "",
+      "missing": 1,
+      "reason": "other",
+      "events": [
+        [
+          "received",
+          1045,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          1049,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          1939,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_delivered",
+          1950,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_catalog",
+      "state": "delivered",
+      "at": 1448,
+      "status": 200,
+      "detail": "",
+      "missing": 1,
+      "reason": "other",
+      "events": [
+        [
+          "received",
+          1448,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          1456,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          3353,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_delivered",
+          3356,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_catalog",
+      "state": "delivered",
+      "at": 1536,
+      "status": 200,
+      "detail": "",
+      "missing": 1,
+      "reason": "other",
+      "events": [
+        [
+          "received",
+          1536,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          1551,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          3353,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_delivered",
+          3356,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 1734,
+      "status": 200,
+      "detail": "",
+      "missing": 1,
+      "reason": "other",
+      "events": [
+        [
+          "received",
+          1734,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          1742,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          3649,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_delivered",
+          3729,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 1846,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          1846,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          1851,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          3942,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4042,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 1932,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          1932,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          1939,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4042,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4130,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2029,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2029,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2041,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4139,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4150,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2139,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2139,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2147,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4232,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4240,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2253,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2253,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2341,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4431,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4439,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2341,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2341,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2355,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4439,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4530,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2432,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2432,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2442,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4530,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4546,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2541,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2541,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2548,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4571,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4629,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2646,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2646,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2658,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4744,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4755,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 2733,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          2733,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          2737,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          4755,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          4830,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3030,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3030,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3034,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5039,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5044,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3049,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3049,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3128,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5152,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5230,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3135,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3135,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3139,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5152,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5230,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3331,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3331,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3335,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5352,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5432,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3428,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3428,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3432,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5438,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5450,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3452,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3452,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3528,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5545,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5557,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3533,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3533,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3536,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5557,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5569,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3629,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3629,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3633,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5638,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5645,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3729,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3729,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3738,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5750,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5754,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "delivered",
+      "at": 3831,
+      "status": 503,
+      "detail": "",
+      "missing": 0,
+      "reason": "question_budget_unavailable",
+      "events": [
+        [
+          "received",
+          3831,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          3835,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          5844,
+          "other",
+          503,
+          "other"
+        ],
+        [
+          "response_delivered",
+          5849,
+          "delivered",
+          null,
+          "other"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "failed",
+      "at": 90332,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          90332,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          90337,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          90357,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          90358,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_query",
+      "state": "failed",
+      "at": 180328,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          180328,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          180330,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          180414,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          180416,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "failed",
+      "at": 270244,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          270244,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          270246,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          270263,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          270265,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_query",
+      "state": "failed",
+      "at": 360244,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          360244,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          360247,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          360335,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          360336,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_query",
+      "state": "failed",
+      "at": 540328,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          540328,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          540330,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          540372,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          540374,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "wiki_search",
+      "state": "failed",
+      "at": 630242,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          630242,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          630244,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          630332,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          630334,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_query",
+      "state": "failed",
+      "at": 720336,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "question_budget_exhausted",
+      "events": [
+        [
+          "received",
+          720336,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          720340,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          720562,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          720563,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    },
+    {
+      "tool": "lucy_catalog",
+      "state": "failed",
+      "at": 720408,
+      "status": 200,
+      "detail": "authorization_revoked_after_prepare",
+      "missing": 0,
+      "reason": "allowed",
+      "events": [
+        [
+          "received",
+          720408,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "request_admitted",
+          720413,
+          "other",
+          null,
+          "other"
+        ],
+        [
+          "response_prepared",
+          720565,
+          "ok",
+          200,
+          "other"
+        ],
+        [
+          "response_failed",
+          720566,
+          "authorization_revoked_after_prepare",
+          null,
+          "authorization_revoked_after_prepare"
+        ]
+      ]
+    }
+  ]
+}

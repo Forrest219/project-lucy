@@ -6,8 +6,8 @@
 | 稳定 ID | REQ-0136 |
 | 台账号 | 无 |
 | 版本 | v1.1（跨批容量补订已确权） |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜第二梯队待验，[V10 独立 CR](../reviews/2026-12-27-req0136-v10-cr.md) · [管理权限 CR](../reviews/2026-12-27-req0136-ap00-cr.md)，V9 冻结，[V10 复验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v10.md)，[AP-00 补验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-ap00.md) 后完整 Day-0 通过，专项及联验待结 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜实测返工，[V10 独立 CR](../reviews/2026-12-27-req0136-v10-cr.md) · [管理权限 CR](../reviews/2026-12-27-req0136-ap00-cr.md)，V9 冻结，[V10 复验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v10.md)，[AP-00 补验](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-ap00.md) 后完整 Day-0 通过，[第二梯队首败](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-linked.md)，AP-09、AP-10 和 0316 复核未通过，流水缺 4 笔 |
 | 优先级 | P0，目标版本待排期 |
 | 授权边界 | 2026-12-27 委托人批准 V10 限范围解冻。仅允许三类独立有键协议流水使用现有合批及相应测试。V9 冻结。完整 Day-0 通过后方可执行专项 MIP 和关联联验。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |

@@ -1,0 +1,716 @@
+{
+  "project": "lucy-mip-req0136-ap00",
+  "before": {
+    "image": "sha256:9a4afe57df1e3c4c92681f60625711cbbb17388b1b5d5826d4f0d03ef605682f",
+    "checks": {
+      "default": [
+        [
+          "MySQL 夹具表数",
+          ">=1200",
+          "1201",
+          "PASS"
+        ],
+        [
+          "MySQL 宽表 w_1000 列数",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_orders",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_returns",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_people",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Hive 夹具表数",
+          ">=600",
+          "-",
+          "SKIPPED"
+        ],
+        [
+          "Hive 宽表档",
+          null,
+          null,
+          "SKIPPED"
+        ],
+        [
+          "正式角色数",
+          ">=200",
+          "215",
+          "PASS"
+        ],
+        [
+          "配置 Agent 人口",
+          ">=500",
+          "564",
+          "PASS"
+        ],
+        [
+          "足凭据 Agent（≥3）",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "凭据总量",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Wiki 页数",
+          ">=300",
+          "301",
+          "PASS"
+        ],
+        [
+          "Skill 数",
+          ">=100",
+          "101",
+          "PASS"
+        ],
+        [
+          "审计调用行（全历史）",
+          ">=1000000",
+          "750500",
+          "WARN"
+        ],
+        [
+          "审计调用行（30 天）",
+          ">=200000",
+          "200486",
+          "PASS"
+        ],
+        [
+          "30 天活跃 Agent",
+          ">=100",
+          "499",
+          "PASS"
+        ]
+      ],
+      "mcp-perf": [
+        [
+          "MySQL 夹具表数",
+          ">=1200",
+          "1201",
+          "PASS"
+        ],
+        [
+          "MySQL 宽表 w_1000 列数",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_orders",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_returns",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_people",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Hive 夹具表数",
+          ">=600",
+          "-",
+          "SKIPPED"
+        ],
+        [
+          "Hive 宽表档",
+          null,
+          null,
+          "SKIPPED"
+        ],
+        [
+          "正式角色数",
+          ">=200",
+          "215",
+          "PASS"
+        ],
+        [
+          "配置 Agent 人口",
+          ">=500",
+          "564",
+          "PASS"
+        ],
+        [
+          "足凭据 Agent（≥3）",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "凭据总量",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Wiki 页数",
+          ">=300",
+          "301",
+          "PASS"
+        ],
+        [
+          "Skill 数",
+          ">=100",
+          "101",
+          "PASS"
+        ],
+        [
+          "审计调用行（全历史）",
+          ">=1000000",
+          "750500",
+          "WARN"
+        ],
+        [
+          "审计调用行（30 天）",
+          ">=200000",
+          "200486",
+          "PASS"
+        ],
+        [
+          "30 天活跃 Agent",
+          ">=100",
+          "499",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 压测 Agent 身份数",
+          ">=50",
+          "50",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 身份互异（自有 Token）",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF lucy_admin 绑定身份",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 受限角色分组",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 正式角色构成",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 审计调用行（全历史）",
+          ">=1000507",
+          "750500",
+          "FAIL"
+        ],
+        [
+          "MCP-PERF 审计调用行（30 天）",
+          ">=200498",
+          "200486",
+          "FAIL"
+        ],
+        [
+          "MCP-PERF 30 天活跃 Agent",
+          ">=499",
+          "499",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 最热单 Agent（窗内）",
+          ">=40100",
+          "40100",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 80/20 集中",
+          "top 20% Agent ≥80% 窗内行",
+          "83.3%",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 窗边界前后各一条",
+          "t−1/t/t+1 三连＋归属",
+          "0",
+          "FAIL"
+        ],
+        [
+          "MCP-PERF 同毫秒不同 id",
+          "同 ts ≥2 行不同 request_id",
+          "0",
+          "FAIL"
+        ],
+        [
+          "MCP-PERF 无历史 Agent",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 仅 90 天前活跃 Agent",
+          null,
+          null,
+          "FAIL"
+        ],
+        [
+          "MCP-PERF KTX Wiki 索引覆盖",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF wiki_search 合成标记命中",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF lucy_skill_read 实读",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 运行时身份核对",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 运行时角色绑定",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 全局 Source 集合",
+          "lucy_admin 可见 ⊇ 全局连接集",
+          "1 连接",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 跨连接正确查询",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 表合计（跨夹具）",
+          ">=2000（§1.1）",
+          "1201+Hive SKIPPED",
+          "WARN"
+        ]
+      ]
+    },
+    "r0": [
+      [
+        "PASS",
+        "已知正常请求通过（total_sales 对基线）"
+      ],
+      [
+        "PASS",
+        "已知错误被检出（未知连接拒绝）"
+      ]
+    ]
+  },
+  "after": {
+    "image": "sha256:bf1c30f86260042ca888d261decb4528f2d5b6476800098bb3251096df4109dc",
+    "checks": {
+      "default": [
+        [
+          "MySQL 夹具表数",
+          ">=1200",
+          "1201",
+          "PASS"
+        ],
+        [
+          "MySQL 宽表 w_1000 列数",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_orders",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_returns",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_people",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Hive 夹具表数",
+          ">=600",
+          "-",
+          "SKIPPED"
+        ],
+        [
+          "Hive 宽表档",
+          null,
+          null,
+          "SKIPPED"
+        ],
+        [
+          "正式角色数",
+          ">=200",
+          "215",
+          "PASS"
+        ],
+        [
+          "配置 Agent 人口",
+          ">=500",
+          "564",
+          "PASS"
+        ],
+        [
+          "足凭据 Agent（≥3）",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "凭据总量",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Wiki 页数",
+          ">=300",
+          "301",
+          "PASS"
+        ],
+        [
+          "Skill 数",
+          ">=100",
+          "101",
+          "PASS"
+        ],
+        [
+          "审计调用行（全历史）",
+          ">=1000000",
+          "1001794",
+          "PASS"
+        ],
+        [
+          "审计调用行（30 天）",
+          ">=200000",
+          "201054",
+          "PASS"
+        ],
+        [
+          "30 天活跃 Agent",
+          ">=100",
+          "549",
+          "PASS"
+        ]
+      ],
+      "mcp-perf": [
+        [
+          "MySQL 夹具表数",
+          ">=1200",
+          "1201",
+          "PASS"
+        ],
+        [
+          "MySQL 宽表 w_1000 列数",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_orders",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_returns",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "业务种子 superstore_people",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Hive 夹具表数",
+          ">=600",
+          "-",
+          "SKIPPED"
+        ],
+        [
+          "Hive 宽表档",
+          null,
+          null,
+          "SKIPPED"
+        ],
+        [
+          "正式角色数",
+          ">=200",
+          "215",
+          "PASS"
+        ],
+        [
+          "配置 Agent 人口",
+          ">=500",
+          "564",
+          "PASS"
+        ],
+        [
+          "足凭据 Agent（≥3）",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "凭据总量",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "Wiki 页数",
+          ">=300",
+          "301",
+          "PASS"
+        ],
+        [
+          "Skill 数",
+          ">=100",
+          "101",
+          "PASS"
+        ],
+        [
+          "审计调用行（全历史）",
+          ">=1000000",
+          "1001794",
+          "PASS"
+        ],
+        [
+          "审计调用行（30 天）",
+          ">=200000",
+          "201054",
+          "PASS"
+        ],
+        [
+          "30 天活跃 Agent",
+          ">=100",
+          "549",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 压测 Agent 身份数",
+          ">=50",
+          "50",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 身份互异（自有 Token）",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF lucy_admin 绑定身份",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 受限角色分组",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 正式角色构成",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 审计调用行（全历史）",
+          ">=1000507",
+          "1001794",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 审计调用行（30 天）",
+          ">=200498",
+          "201054",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 30 天活跃 Agent",
+          ">=499",
+          "549",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 最热单 Agent（窗内）",
+          ">=40100",
+          "40161",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 80/20 集中",
+          "top 20% Agent ≥80% 窗内行",
+          "84.3%",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 窗边界前后各一条",
+          "t−1/t/t+1 三连＋归属",
+          "3",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 同毫秒不同 id",
+          "同 ts ≥2 行不同 request_id",
+          "2",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 无历史 Agent",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 仅 90 天前活跃 Agent",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF KTX Wiki 索引覆盖",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF wiki_search 合成标记命中",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF lucy_skill_read 实读",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 运行时身份核对",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 运行时角色绑定",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 全局 Source 集合",
+          "lucy_admin 可见 ⊇ 全局连接集",
+          "1 连接",
+          "PASS"
+        ],
+        [
+          "MCP-PERF 跨连接正确查询",
+          null,
+          null,
+          "PASS"
+        ],
+        [
+          "MCP-PERF 表合计（跨夹具）",
+          ">=2000（§1.1）",
+          "1201+Hive SKIPPED",
+          "WARN"
+        ]
+      ]
+    },
+    "r0": [
+      [
+        "PASS",
+        "已知正常请求通过（total_sales 对基线）"
+      ],
+      [
+        "PASS",
+        "已知错误被检出（未知连接拒绝）"
+      ]
+    ]
+  },
+  "baselines": [
+    {
+      "gitSha": "46a6413543f6677a6256a38d842e0d334d24d09b",
+      "status": "SEED_ONLY",
+      "acceptedBy": null,
+      "acceptedAt": null,
+      "releaseReady": false
+    },
+    {
+      "gitSha": "b4bc7c6ef1c17c3b310a68da0fb89fcfef521e78",
+      "status": "SEED_ONLY",
+      "acceptedBy": null,
+      "acceptedAt": null,
+      "releaseReady": false
+    }
+  ],
+  "tests": {
+    "tests": "102",
+    "pass": "102",
+    "fail": "0",
+    "skipped": "0"
+  },
+  "resume": [
+    "backup_ok 750500",
+    "{\"total\":1001738,\"window30\":201008,\"hottest30\":40163,\"obligation\":365}",
+    "integrity ok"
+  ]
+}

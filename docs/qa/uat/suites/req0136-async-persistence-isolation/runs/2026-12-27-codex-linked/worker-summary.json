@@ -1,0 +1,83 @@
+{
+  "original": {
+    "sha256": [
+      "b096a15b49f39c99805367fca545d7ee9368979e90b7963dc900346c8270417c",
+      "9a16f9286f2e68991d0899723c846eb1bdcf6c429de1782a99939fff636a76f8"
+    ],
+    "loads": [
+      "8.55",
+      "7.44"
+    ],
+    "exit": 1
+  },
+  "diagnostic": {
+    "sha256": [
+      "b096a15b49f39c99805367fca545d7ee9368979e90b7963dc900346c8270417c",
+      "9a16f9286f2e68991d0899723c846eb1bdcf6c429de1782a99939fff636a76f8",
+      "27096b529a8d7205bee61a73bba567310f8cf9790a31a0117e52ad4d7a8aa7e2"
+    ],
+    "loads": [
+      "7.60",
+      "9.68"
+    ],
+    "exit": 1
+  },
+  "logSHA256": "c841daedb4d522c662c8c2c3cdc99adde0928a724010bc1e1faf6a087771954f",
+  "recordCount": 136,
+  "counts": [
+    [
+      "other",
+      null,
+      [],
+      32
+    ],
+    [
+      "writer_timeout",
+      "false",
+      [
+        [
+          "expire",
+          "367"
+        ]
+      ],
+      63
+    ],
+    [
+      "writer_timeout",
+      "true",
+      [
+        [
+          "expire",
+          "367"
+        ]
+      ],
+      4
+    ],
+    [
+      "writer_timeout",
+      "false",
+      [
+        [
+          "expire",
+          "367"
+        ],
+        [
+          "pump",
+          "397"
+        ]
+      ],
+      34
+    ],
+    [
+      "writer_unavailable",
+      "false",
+      [
+        [
+          "submit",
+          "271"
+        ]
+      ],
+      3
+    ]
+  ]
+}

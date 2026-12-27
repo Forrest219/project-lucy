@@ -1,0 +1,81 @@
+{
+  "commit": "244717f6d751a143a834fd837efb24fca584f7a9",
+  "previous": "sha256:9a4afe57df1e3c4c92681f60625711cbbb17388b1b5d5826d4f0d03ef605682f",
+  "image": "sha256:bf1c30f86260042ca888d261decb4528f2d5b6476800098bb3251096df4109dc",
+  "identicalFiles": {
+    "/app/webui/server/persistence/writer.ts": "5c53d69b4aeebcdcc4702b0b323db0c950d59aab08fa90e8765289e94577b0f7",
+    "/app/webui/server/persistence/security-commands.ts": "207328adaea4ca47db566ff31977aa94ee1e5a87dd7c167dfb835bf41642b5f1",
+    "/app/webui/server/persistence/write-worker.mjs": "27bbbb79013e6b51ff830a542d78fcc98e62d366cd3a8e457c935132fb24afec",
+    "/app/webui/server/proxy/mcp-proxy.ts": "76d20243420e8e45046ce8a2d2b6feb0e02680aba61218cf9973ddd8e12a07e9",
+    "/app/webui/server/proxy/audit.ts": "3234867051cb7ac5cf096e023e9cb766850722169003f0dae9a1de9fc2c14d70"
+  },
+  "summary": {
+    "mode": "gate",
+    "continuityMode": "http",
+    "startedAt": "2026-12-27T11:01:52.851Z",
+    "endedAt": "2026-12-27T11:05:38.280Z",
+    "verdict": "PASS",
+    "sampleCount": 16,
+    "thresholds": {
+      "p99ThresholdMs": 250,
+      "p99Consecutive": 3,
+      "maxEventLoopMs": 1000
+    },
+    "continuityVerified": true,
+    "metrics": {
+      "httpErrors": 0,
+      "loginFailures": 0,
+      "restartSignals": 0,
+      "uncleanExitSignals": 0,
+      "continuityUnverifiedTicks": 0,
+      "observedProcessRunIds": [
+        "00a9b4d5-35c9-47f5-bbeb-a1feb7f26b90"
+      ],
+      "selfHealTriggers": 0,
+      "degradedTicks": 0,
+      "maxObservedP99Ms": 96.469,
+      "maxObservedEventLoopMs": 117.703,
+      "maxConsecutiveP99Breach": 0
+    },
+    "violations": []
+  },
+  "continuity": {
+    "pass": true,
+    "verdict": "PASS",
+    "violations": [],
+    "detail": {
+      "processRunIdBefore": "00a9b4d5-35c9-47f5-bbeb-a1feb7f26b90",
+      "processRunIdAfter": "00a9b4d5-35c9-47f5-bbeb-a1feb7f26b90",
+      "uncleanExitCount": 0,
+      "lastUncleanExit": null,
+      "effectiveSinceMs": 1798369312744
+    }
+  },
+  "cleanup": [
+    {
+      "issued": 1,
+      "calls": [
+        {
+          "action": "listTestCredentials",
+          "status": 200,
+          "ms": 58.79691699999967
+        },
+        {
+          "action": "revokeSynthetic",
+          "status": 200,
+          "ms": 160.92191700000058
+        }
+      ]
+    },
+    {
+      "issued": 0,
+      "calls": [
+        {
+          "action": "listTestCredentials",
+          "status": 200,
+          "ms": 14.184667000000104
+        }
+      ]
+    }
+  ]
+}

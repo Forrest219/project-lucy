@@ -1,0 +1,6 @@
+{"cases":[{"id":"UAT-0316-R0","verdict":"PASS","summary":"livez=200 readyz=200 mcpN=5 medianMs=25.9 p95Ms=52.8 runId=4c5eabfa-2e7b-4fc9-a1f9-970c570794ec load1=7.71/10"},
+{"id":"UAT-0316-03","verdict":"FAIL","summary":"autoVacuum=0 purgeTriggered=true remaining=49800 clientP99=19 clientMax=19 serverEventLoopMax=26.018 vacuumWarns=2 load1Max=7.71/10"},
+{"id":"UAT-0316-01","verdict":"PASS","summary":"hold=true recovered=true termKill=false pid=271->271 freezeMs=7686 budgetMs=1796944 postMcp=true"},
+{"id":"UAT-0316-04","verdict":"FAIL","summary":"compile=BLOCKED maxSliceMs=null gaps=live_compile,restore_ack,compile_window,load_policy,ordinary_no_verifier,ordinary_strictFallbacks,ordinary_buildsStarted,ordinary_buildsCompleted,ordinary_completedHits,ordinary_joinsWaited,load_no_verifier,load_strictFallbacks,load_buildsStarted,load_buildsCompleted,load_completedHits,load_joinsWaited,file_guard,catalog-unreadable failures=compile_binding"}],"closedLedger":[{"tool":"GET","n":108,"keys_n":108},
+{"tool":"initialize","n":101,"keys_n":101},
+{"tool":"notifications/initialized","n":100,"keys_n":100}],"sockets":[92,92],"warningTimes":["2026-12-27T10:21:28.832354372Z","2026-12-27T10:21:31.251126541Z"],"client":"22.20.0","undici":"6.21.2","reason":"stopped_by_controller","tokenCleanup":{"issued":1,"calls":[["listTestCredentials",200,null],["revokeSynthetic",200,null]]}}

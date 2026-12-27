@@ -1,0 +1,2 @@
+{"count":2,"observations":[{"now":1798367619186,"pid":272,"threadId":0,"stack":["ap136-observe.cjs:5:17","evidence.ts:1229:11","evidence.ts:1258:7","audit-warmup.ts:18:5","index.ts:5178:3","index.ts:5300:16","index.ts:5514:3"]},
+{"now":1798367620848,"pid":272,"threadId":2,"stack":["ap136-observe.cjs:5:17","evidence.ts:1229:11","evidence.ts:1652:7","evidence.ts:1620:12"]}]}
