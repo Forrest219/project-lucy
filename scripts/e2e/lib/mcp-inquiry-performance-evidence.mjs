@@ -748,7 +748,11 @@ const REDACTED_PROMPT = "[REDACTED_PROMPT]";
 const REDACTED_OBJECT = "[REDACTED_OBJECT]";
 const REDACTED_SQL = "[REDACTED_SQL]";
 
-function isSecretishKey(key) {
+function isSecretishKey(key, value) {
+  // Spec §4.2: preserve only the first-answer timing or the host's missing-value marker.
+  if (key === "firstTokenMs" && (value === "not_available" || (Number.isFinite(value) && value >= 0))) {
+    return false;
+  }
   const k = String(key).toLowerCase();
   if (SECRET_KEY_ALLOWLIST.has(k)) return false;
   return SECRET_KEY_PATTERN.test(k);
@@ -792,7 +796,7 @@ export function redactEvidence(value, { secrets = [], customerObjectNames = [], 
     if (Array.isArray(node)) return node.map((v) => walk(v, keyHint));
     const out = {};
     for (const [k, v] of Object.entries(node)) {
-      if (isSecretishKey(k)) {
+      if (isSecretishKey(k, v)) {
         out[k] = sessionScope && typeof v === "string" && ["sessionId", "hostSessionId"].includes(k)
           ? sha256Hex(`${sessionScope}\0${v}`)
           : v == null ? v : REDACTED;

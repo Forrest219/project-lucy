@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 /**
  * Lucy v0.25 — L25-05 可选 SMTP 通知: the outbox worker.
  *
@@ -228,6 +229,12 @@ export async function runNotificationWorkerPass(
   now: Date = new Date(),
   sender: SmtpSender = sendSmtpMessage
 ): Promise<WorkerPassResult> {
+  // Claim, delivery and retention share one ticket, including the final outbox update.
+  return guardRecoveryJob("notification", () => deliverPass(now, sender),
+    () => ({ claimed: 0, sent: 0, retried: 0, dead: 0, skipped: true }));
+}
+
+async function deliverPass(now: Date, sender: SmtpSender): Promise<WorkerPassResult> {
   const view = await getSmtpRuntimeView();
   if (!view.enabled || view.state !== "ok" || !view.profile) {
     // Disabled or unavailable: no delivery, and the queued rows stay queued

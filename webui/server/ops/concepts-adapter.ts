@@ -9,6 +9,8 @@ import { access, readFile, constants } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse } from "yaml";
+import { readAccessRecoveryState } from "../access-recovery.js";
+import { OpsAuthorityRecheckDeniedError } from "./ops-batch.js";
 import { withOpsWriteLocks } from "./ops-locks.js";
 import {
   clearConceptsRecovering,
@@ -308,7 +310,6 @@ async function executeConceptGroup(ctx: OpsGroupContext, _changeType: string): P
   const { contentRoot } = await resolveOpsConceptContentRoot(ctx.projectRoot);
   const store = await importConceptModule<typeof import("../../../scripts/concepts/store.mjs")>("scripts/concepts/store.mjs");
   const apply = await importConceptModule<typeof import("../../../scripts/concepts/apply.mjs")>("scripts/concepts/apply.mjs");
-  const dir = store.resolveFencedConceptsDir(contentRoot, { create: true });
 
   await withOpsWriteLocks(
     {
@@ -319,6 +320,13 @@ async function executeConceptGroup(ctx: OpsGroupContext, _changeType: string): P
     async () => {
       await reassertBeforeFingerprints(ctx.projectRoot, ctx.members);
       await markConceptsRecovering(ctx.projectRoot, ctx.executionId, conceptIds);
+      // The request may have queued behind another writer since admission.
+      // No await between this last check and the synchronous business effect.
+      if ((await readAccessRecoveryState(ctx.projectRoot)).required) {
+        await clearConceptsRecovering(ctx.projectRoot, ctx.executionId);
+        throw new OpsAuthorityRecheckDeniedError({ ok: false, code: "ACCESS_RECOVERY_REQUIRED", retryable: true });
+      }
+      const dir = store.resolveFencedConceptsDir(contentRoot, { create: true });
       CONCEPT_GROUP_STATES.set(ctx.executionId, { conceptsDir: dir, targets: applyTargets });
       try {
         apply.applyConceptPlan(dir, applyTargets);

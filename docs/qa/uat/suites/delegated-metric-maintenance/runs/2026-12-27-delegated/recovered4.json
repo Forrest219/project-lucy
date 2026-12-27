@@ -1,0 +1,9 @@
+{
+  "operation": "fb0ac627-b1d1-4e3b-b229-e5498dcac568",
+  "before": "recovery_required",
+  "after": "completed",
+  "groups": [
+    "finance",
+    "sales"
+  ]
+}

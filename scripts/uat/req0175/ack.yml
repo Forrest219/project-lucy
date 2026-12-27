@@ -1,0 +1,7 @@
+services:
+  lucy:
+    environment:
+      LUCY_UAT_WIKI_ACK: "1"
+      NODE_OPTIONS: --require=/tmp/wiki-uat.cjs
+    volumes:
+      - ../../scripts/uat/req0175/ack.cjs:/tmp/wiki-uat.cjs:ro

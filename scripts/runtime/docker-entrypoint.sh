@@ -846,7 +846,14 @@ ktx_start_daemon() {
   if ktx_instance_draining || [[ "${KTX_SUPERVISOR_STOP}" -ne 0 ]]; then return 1; fi
   local redact_regex
   redact_regex="$(lucy_uat_log_redact_regex)"
-  if [[ -n "${redact_regex}" ]]; then
+  if [[ "${LUCY_RECOVERY_ONLINE:-0}" == "1" ]]; then
+    export KTX_MCP_HOST KTX_MCP_PORT
+    if [[ -n "${redact_regex}" ]]; then
+      node "${WEBUI_ROOT}/server/recovery/ktx-guard.mjs" > >(sed -u -E "s#${redact_regex}#[REDACTED_UAT_SENTINEL]#g") 2>&1 &
+    else
+      node "${WEBUI_ROOT}/server/recovery/ktx-guard.mjs" &
+    fi
+  elif [[ -n "${redact_regex}" ]]; then
     ktx mcp start \
       --project-dir "${PROJECT_ROOT}" \
       --host "${KTX_MCP_HOST}" \

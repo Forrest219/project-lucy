@@ -1,0 +1,2081 @@
+{
+  "mode": "diagnostic only, not formal MIP",
+  "scope": "QB-BIZ-01, demo_readonly, isolated demo-mysql",
+  "baseline": "5e129ce0a93486d14e55972d1c9602eacf276430",
+  "patch": "7228dd17278dffca2c3afb82491c65d6a9de9f56",
+  "imageId": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "cpuInstrumented": {
+    "count": 60,
+    "correct": 60,
+    "medianMs": 924.685,
+    "maxMs": 14575.84
+  },
+  "sqliteInstrumented": {
+    "count": 88,
+    "correct": 88,
+    "medianMs": 561.235,
+    "maxMs": 5002.32,
+    "attempts": [
+      {
+        "t": "2026-12-27T06:34:00.223Z",
+        "i": 1,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 93.68,
+          "notifications_initialized": 34.91,
+          "tools_list": 44.38,
+          "catalog": 63.08,
+          "begin": 53.18,
+          "query": 4713.08,
+          "continue": 0
+        },
+        "ms": 5002.32
+      },
+      {
+        "t": "2026-12-27T06:34:01.166Z",
+        "i": 2,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 159.07,
+          "notifications_initialized": 28.79,
+          "tools_list": 41.28,
+          "catalog": 28.58,
+          "begin": 51.17,
+          "query": 632.67,
+          "continue": 0
+        },
+        "ms": 941.56
+      },
+      {
+        "t": "2026-12-27T06:34:01.959Z",
+        "i": 3,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 37.96,
+          "notifications_initialized": 27.08,
+          "tools_list": 78.52,
+          "catalog": 50.52,
+          "begin": 36.59,
+          "query": 561.33,
+          "continue": 0
+        },
+        "ms": 792
+      },
+      {
+        "t": "2026-12-27T06:34:02.834Z",
+        "i": 4,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 47.72,
+          "notifications_initialized": 16.03,
+          "tools_list": 55.91,
+          "catalog": 46.25,
+          "begin": 84.99,
+          "query": 623.59,
+          "continue": 0
+        },
+        "ms": 874.48
+      },
+      {
+        "t": "2026-12-27T06:34:03.658Z",
+        "i": 5,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 90.13,
+          "notifications_initialized": 22.18,
+          "tools_list": 45.23,
+          "catalog": 16.59,
+          "begin": 61.67,
+          "query": 588.08,
+          "continue": 0
+        },
+        "ms": 823.88
+      },
+      {
+        "t": "2026-12-27T06:34:04.426Z",
+        "i": 6,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 40.18,
+          "notifications_initialized": 22.59,
+          "tools_list": 24.39,
+          "catalog": 20.26,
+          "begin": 37.46,
+          "query": 621.94,
+          "continue": 0
+        },
+        "ms": 766.82
+      },
+      {
+        "t": "2026-12-27T06:34:05.236Z",
+        "i": 7,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 90.29,
+          "notifications_initialized": 15.43,
+          "tools_list": 23.86,
+          "catalog": 16.35,
+          "begin": 27.9,
+          "query": 635.43,
+          "continue": 0
+        },
+        "ms": 809.28
+      },
+      {
+        "t": "2026-12-27T06:34:05.892Z",
+        "i": 8,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 37.11,
+          "notifications_initialized": 20.86,
+          "tools_list": 32.37,
+          "catalog": 41.36,
+          "begin": 31.41,
+          "query": 493.15,
+          "continue": 0
+        },
+        "ms": 656.26
+      },
+      {
+        "t": "2026-12-27T06:34:06.830Z",
+        "i": 9,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 32.36,
+          "notifications_initialized": 87.56,
+          "tools_list": 33.82,
+          "catalog": 31.88,
+          "begin": 40.81,
+          "query": 710.43,
+          "continue": 0
+        },
+        "ms": 936.87
+      },
+      {
+        "t": "2026-12-27T06:34:07.797Z",
+        "i": 10,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 41.33,
+          "notifications_initialized": 19.64,
+          "tools_list": 84.02,
+          "catalog": 43.86,
+          "begin": 83.14,
+          "query": 695.13,
+          "continue": 0
+        },
+        "ms": 967.11
+      },
+      {
+        "t": "2026-12-27T06:34:08.439Z",
+        "i": 11,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 23.24,
+          "notifications_initialized": 10.33,
+          "tools_list": 21.3,
+          "catalog": 18.27,
+          "begin": 72.51,
+          "query": 495.34,
+          "continue": 0
+        },
+        "ms": 641.01
+      },
+      {
+        "t": "2026-12-27T06:34:09.110Z",
+        "i": 12,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 62.07,
+          "notifications_initialized": 19.89,
+          "tools_list": 29.62,
+          "catalog": 23.26,
+          "begin": 20.95,
+          "query": 515.39,
+          "continue": 0
+        },
+        "ms": 671.17
+      },
+      {
+        "t": "2026-12-27T06:34:09.871Z",
+        "i": 13,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 33.34,
+          "notifications_initialized": 10.41,
+          "tools_list": 21.39,
+          "catalog": 13.64,
+          "begin": 69.83,
+          "query": 611.83,
+          "continue": 0
+        },
+        "ms": 760.44
+      },
+      {
+        "t": "2026-12-27T06:34:10.472Z",
+        "i": 14,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 33.86,
+          "notifications_initialized": 12.93,
+          "tools_list": 27.15,
+          "catalog": 22.09,
+          "begin": 22.06,
+          "query": 482.97,
+          "continue": 0
+        },
+        "ms": 601.05
+      },
+      {
+        "t": "2026-12-27T06:34:11.145Z",
+        "i": 15,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 31.4,
+          "notifications_initialized": 13.84,
+          "tools_list": 28.43,
+          "catalog": 20.29,
+          "begin": 29.89,
+          "query": 549.18,
+          "continue": 0
+        },
+        "ms": 673.04
+      },
+      {
+        "t": "2026-12-27T06:34:11.711Z",
+        "i": 16,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.88,
+          "notifications_initialized": 10.23,
+          "tools_list": 17.89,
+          "catalog": 13.61,
+          "begin": 20.95,
+          "query": 478.22,
+          "continue": 0
+        },
+        "ms": 565.78
+      },
+      {
+        "t": "2026-12-27T06:34:12.350Z",
+        "i": 17,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 23.11,
+          "notifications_initialized": 23.97,
+          "tools_list": 16.81,
+          "catalog": 23.19,
+          "begin": 60.73,
+          "query": 491.33,
+          "continue": 0
+        },
+        "ms": 639.14
+      },
+      {
+        "t": "2026-12-27T06:34:13.089Z",
+        "i": 18,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 30.91,
+          "notifications_initialized": 12.42,
+          "tools_list": 24.97,
+          "catalog": 16.49,
+          "begin": 26.71,
+          "query": 626.58,
+          "continue": 0
+        },
+        "ms": 738.09
+      },
+      {
+        "t": "2026-12-27T06:34:13.723Z",
+        "i": 19,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 27.08,
+          "notifications_initialized": 10.29,
+          "tools_list": 23.2,
+          "catalog": 18.36,
+          "begin": 20.71,
+          "query": 534.44,
+          "continue": 0
+        },
+        "ms": 634.09
+      },
+      {
+        "t": "2026-12-27T06:34:14.342Z",
+        "i": 20,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 48.6,
+          "notifications_initialized": 19.59,
+          "tools_list": 24.93,
+          "catalog": 23.06,
+          "begin": 19.74,
+          "query": 483.13,
+          "continue": 0
+        },
+        "ms": 619.06
+      },
+      {
+        "t": "2026-12-27T06:34:14.881Z",
+        "i": 21,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.52,
+          "notifications_initialized": 10.78,
+          "tools_list": 18.14,
+          "catalog": 14.42,
+          "begin": 25.09,
+          "query": 445.19,
+          "continue": 0
+        },
+        "ms": 538.15
+      },
+      {
+        "t": "2026-12-27T06:34:15.567Z",
+        "i": 22,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 27.84,
+          "notifications_initialized": 18.12,
+          "tools_list": 23.4,
+          "catalog": 17.17,
+          "begin": 65.9,
+          "query": 533.51,
+          "continue": 0
+        },
+        "ms": 685.94
+      },
+      {
+        "t": "2026-12-27T06:34:16.151Z",
+        "i": 23,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 111.6,
+          "notifications_initialized": 21.05,
+          "tools_list": 31.06,
+          "catalog": 15.44,
+          "begin": 13.74,
+          "query": 390.89,
+          "continue": 0
+        },
+        "ms": 583.77
+      },
+      {
+        "t": "2026-12-27T06:34:17.016Z",
+        "i": 24,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 197.53,
+          "notifications_initialized": 13.65,
+          "tools_list": 25.44,
+          "catalog": 34.08,
+          "begin": 85.17,
+          "query": 509.43,
+          "continue": 0
+        },
+        "ms": 865.3
+      },
+      {
+        "t": "2026-12-27T06:34:17.620Z",
+        "i": 25,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 21.29,
+          "notifications_initialized": 11.6,
+          "tools_list": 16.84,
+          "catalog": 14.31,
+          "begin": 15.52,
+          "query": 523.53,
+          "continue": 0
+        },
+        "ms": 603.1
+      },
+      {
+        "t": "2026-12-27T06:34:18.287Z",
+        "i": 26,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 32.97,
+          "notifications_initialized": 18.64,
+          "tools_list": 23.89,
+          "catalog": 13.89,
+          "begin": 35.24,
+          "query": 542.59,
+          "continue": 0
+        },
+        "ms": 667.22
+      },
+      {
+        "t": "2026-12-27T06:34:19.092Z",
+        "i": 27,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 109.37,
+          "notifications_initialized": 18.55,
+          "tools_list": 35.19,
+          "catalog": 26.65,
+          "begin": 36.06,
+          "query": 578.99,
+          "continue": 0
+        },
+        "ms": 804.82
+      },
+      {
+        "t": "2026-12-27T06:34:19.855Z",
+        "i": 28,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 48.71,
+          "notifications_initialized": 31.84,
+          "tools_list": 28.38,
+          "catalog": 26.85,
+          "begin": 51.68,
+          "query": 575.55,
+          "continue": 0
+        },
+        "ms": 763.01
+      },
+      {
+        "t": "2026-12-27T06:34:20.503Z",
+        "i": 29,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 48.26,
+          "notifications_initialized": 16.19,
+          "tools_list": 19.24,
+          "catalog": 18.3,
+          "begin": 27.68,
+          "query": 518.4,
+          "continue": 0
+        },
+        "ms": 648.06
+      },
+      {
+        "t": "2026-12-27T06:34:21.330Z",
+        "i": 30,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 55.4,
+          "notifications_initialized": 37.57,
+          "tools_list": 49.04,
+          "catalog": 26.69,
+          "begin": 48.21,
+          "query": 609.21,
+          "continue": 0
+        },
+        "ms": 826.12
+      },
+      {
+        "t": "2026-12-27T06:34:22.153Z",
+        "i": 31,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 162.01,
+          "notifications_initialized": 61.27,
+          "tools_list": 26.6,
+          "catalog": 30.5,
+          "begin": 28.31,
+          "query": 514.3,
+          "continue": 0
+        },
+        "ms": 823
+      },
+      {
+        "t": "2026-12-27T06:34:22.708Z",
+        "i": 32,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 30.09,
+          "notifications_initialized": 17.95,
+          "tools_list": 19.85,
+          "catalog": 20.39,
+          "begin": 26.12,
+          "query": 440.03,
+          "continue": 0
+        },
+        "ms": 554.44
+      },
+      {
+        "t": "2026-12-27T06:34:23.334Z",
+        "i": 33,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 19.05,
+          "notifications_initialized": 10.34,
+          "tools_list": 17,
+          "catalog": 10.14,
+          "begin": 13.42,
+          "query": 555.82,
+          "continue": 0
+        },
+        "ms": 625.77
+      },
+      {
+        "t": "2026-12-27T06:34:23.830Z",
+        "i": 34,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 16.58,
+          "notifications_initialized": 7.76,
+          "tools_list": 21.32,
+          "catalog": 11.05,
+          "begin": 18.15,
+          "query": 421.32,
+          "continue": 0
+        },
+        "ms": 496.19
+      },
+      {
+        "t": "2026-12-27T06:34:24.302Z",
+        "i": 35,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 21.73,
+          "notifications_initialized": 8.98,
+          "tools_list": 15.63,
+          "catalog": 11.81,
+          "begin": 18.14,
+          "query": 395.58,
+          "continue": 0
+        },
+        "ms": 471.87
+      },
+      {
+        "t": "2026-12-27T06:34:25.011Z",
+        "i": 36,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 26.45,
+          "notifications_initialized": 14.83,
+          "tools_list": 21.81,
+          "catalog": 16.6,
+          "begin": 15.68,
+          "query": 613.34,
+          "continue": 0
+        },
+        "ms": 708.72
+      },
+      {
+        "t": "2026-12-27T06:34:25.566Z",
+        "i": 37,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 26.69,
+          "notifications_initialized": 11.84,
+          "tools_list": 10.55,
+          "catalog": 18.13,
+          "begin": 20.38,
+          "query": 467.2,
+          "continue": 0
+        },
+        "ms": 554.8
+      },
+      {
+        "t": "2026-12-27T06:34:26.034Z",
+        "i": 38,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 20.88,
+          "notifications_initialized": 13.16,
+          "tools_list": 26.26,
+          "catalog": 23.13,
+          "begin": 24.34,
+          "query": 360.33,
+          "continue": 0
+        },
+        "ms": 468.1
+      },
+      {
+        "t": "2026-12-27T06:34:26.498Z",
+        "i": 39,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 26.01,
+          "notifications_initialized": 9.89,
+          "tools_list": 14.87,
+          "catalog": 12.02,
+          "begin": 16.05,
+          "query": 384.82,
+          "continue": 0
+        },
+        "ms": 463.66
+      },
+      {
+        "t": "2026-12-27T06:34:26.993Z",
+        "i": 40,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 23.03,
+          "notifications_initialized": 21.39,
+          "tools_list": 17.36,
+          "catalog": 20.58,
+          "begin": 26.82,
+          "query": 385.73,
+          "continue": 0
+        },
+        "ms": 494.9
+      },
+      {
+        "t": "2026-12-27T06:34:27.538Z",
+        "i": 41,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.47,
+          "notifications_initialized": 15.13,
+          "tools_list": 23.67,
+          "catalog": 21.04,
+          "begin": 21.75,
+          "query": 438.31,
+          "continue": 0
+        },
+        "ms": 544.37
+      },
+      {
+        "t": "2026-12-27T06:34:28.020Z",
+        "i": 42,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 26.67,
+          "notifications_initialized": 11.01,
+          "tools_list": 21.81,
+          "catalog": 15.92,
+          "begin": 22.17,
+          "query": 384.48,
+          "continue": 0
+        },
+        "ms": 482.07
+      },
+      {
+        "t": "2026-12-27T06:34:28.546Z",
+        "i": 43,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 28.23,
+          "notifications_initialized": 13.42,
+          "tools_list": 39.36,
+          "catalog": 20.98,
+          "begin": 28.57,
+          "query": 395.78,
+          "continue": 0
+        },
+        "ms": 526.34
+      },
+      {
+        "t": "2026-12-27T06:34:29.176Z",
+        "i": 44,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.01,
+          "notifications_initialized": 13.67,
+          "tools_list": 20.38,
+          "catalog": 18.49,
+          "begin": 23.35,
+          "query": 529.78,
+          "continue": 0
+        },
+        "ms": 629.69
+      },
+      {
+        "t": "2026-12-27T06:34:29.757Z",
+        "i": 45,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 28.71,
+          "notifications_initialized": 33.36,
+          "tools_list": 53.98,
+          "catalog": 17.54,
+          "begin": 26.4,
+          "query": 420.2,
+          "continue": 0
+        },
+        "ms": 580.19
+      },
+      {
+        "t": "2026-12-27T06:34:30.162Z",
+        "i": 46,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 19.82,
+          "notifications_initialized": 8.44,
+          "tools_list": 12.07,
+          "catalog": 13.4,
+          "begin": 14.9,
+          "query": 336.3,
+          "continue": 0
+        },
+        "ms": 404.94
+      },
+      {
+        "t": "2026-12-27T06:34:30.791Z",
+        "i": 47,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 32.01,
+          "notifications_initialized": 11.69,
+          "tools_list": 15.67,
+          "catalog": 13.17,
+          "begin": 29.27,
+          "query": 527.13,
+          "continue": 0
+        },
+        "ms": 628.95
+      },
+      {
+        "t": "2026-12-27T06:34:31.531Z",
+        "i": 48,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 29.88,
+          "notifications_initialized": 11.92,
+          "tools_list": 18.92,
+          "catalog": 14.25,
+          "begin": 23.8,
+          "query": 640.84,
+          "continue": 0
+        },
+        "ms": 739.61
+      },
+      {
+        "t": "2026-12-27T06:34:32.224Z",
+        "i": 49,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 39.05,
+          "notifications_initialized": 13.15,
+          "tools_list": 20.18,
+          "catalog": 15.77,
+          "begin": 23.22,
+          "query": 581.83,
+          "continue": 0
+        },
+        "ms": 693.2
+      },
+      {
+        "t": "2026-12-27T06:34:32.747Z",
+        "i": 50,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.08,
+          "notifications_initialized": 12.73,
+          "tools_list": 20.61,
+          "catalog": 14.04,
+          "begin": 22.36,
+          "query": 428.95,
+          "continue": 0
+        },
+        "ms": 522.77
+      },
+      {
+        "t": "2026-12-27T06:34:33.317Z",
+        "i": 51,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 25.38,
+          "notifications_initialized": 11.09,
+          "tools_list": 17.66,
+          "catalog": 15.12,
+          "begin": 31.31,
+          "query": 469.05,
+          "continue": 0
+        },
+        "ms": 569.6
+      },
+      {
+        "t": "2026-12-27T06:34:33.831Z",
+        "i": 52,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 23.02,
+          "notifications_initialized": 11.48,
+          "tools_list": 21.95,
+          "catalog": 14.87,
+          "begin": 20.43,
+          "query": 421.71,
+          "continue": 0
+        },
+        "ms": 513.45
+      },
+      {
+        "t": "2026-12-27T06:34:36.198Z",
+        "i": 53,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 26.37,
+          "notifications_initialized": 14.09,
+          "tools_list": 32.87,
+          "catalog": 339.46,
+          "begin": 1497.12,
+          "query": 457.65,
+          "continue": 0
+        },
+        "ms": 2367.56
+      },
+      {
+        "t": "2026-12-27T06:34:36.710Z",
+        "i": 54,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 43.1,
+          "notifications_initialized": 12.24,
+          "tools_list": 17.51,
+          "catalog": 15.34,
+          "begin": 26.69,
+          "query": 396.12,
+          "continue": 0
+        },
+        "ms": 511
+      },
+      {
+        "t": "2026-12-27T06:34:37.262Z",
+        "i": 55,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.27,
+          "notifications_initialized": 12.14,
+          "tools_list": 17.37,
+          "catalog": 15.16,
+          "begin": 18.42,
+          "query": 464.85,
+          "continue": 0
+        },
+        "ms": 552.21
+      },
+      {
+        "t": "2026-12-27T06:34:37.869Z",
+        "i": 56,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.41,
+          "notifications_initialized": 9.68,
+          "tools_list": 15.45,
+          "catalog": 13.09,
+          "begin": 19.18,
+          "query": 525.14,
+          "continue": 0
+        },
+        "ms": 606.96
+      },
+      {
+        "t": "2026-12-27T06:34:38.423Z",
+        "i": 57,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 31.88,
+          "notifications_initialized": 15.59,
+          "tools_list": 20.8,
+          "catalog": 21.16,
+          "begin": 27.54,
+          "query": 436.13,
+          "continue": 0
+        },
+        "ms": 553.1
+      },
+      {
+        "t": "2026-12-27T06:34:38.927Z",
+        "i": 58,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.13,
+          "notifications_initialized": 11.24,
+          "tools_list": 18.89,
+          "catalog": 16.48,
+          "begin": 16.69,
+          "query": 416.6,
+          "continue": 0
+        },
+        "ms": 504.03
+      },
+      {
+        "t": "2026-12-27T06:34:39.411Z",
+        "i": 59,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 26.05,
+          "notifications_initialized": 12.22,
+          "tools_list": 16.08,
+          "catalog": 13.79,
+          "begin": 18.13,
+          "query": 397.99,
+          "continue": 0
+        },
+        "ms": 484.26
+      },
+      {
+        "t": "2026-12-27T06:34:39.867Z",
+        "i": 60,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 20.98,
+          "notifications_initialized": 9.03,
+          "tools_list": 13.69,
+          "catalog": 13.29,
+          "begin": 18.57,
+          "query": 380.23,
+          "continue": 0
+        },
+        "ms": 455.78
+      },
+      {
+        "t": "2026-12-27T06:34:40.295Z",
+        "i": 61,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 16.88,
+          "notifications_initialized": 8.38,
+          "tools_list": 18.85,
+          "catalog": 14.41,
+          "begin": 14.54,
+          "query": 354.56,
+          "continue": 0
+        },
+        "ms": 427.62
+      },
+      {
+        "t": "2026-12-27T06:34:40.852Z",
+        "i": 62,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 25.13,
+          "notifications_initialized": 17.1,
+          "tools_list": 44.44,
+          "catalog": 16.69,
+          "begin": 20.24,
+          "query": 433.08,
+          "continue": 0
+        },
+        "ms": 556.69
+      },
+      {
+        "t": "2026-12-27T06:34:41.391Z",
+        "i": 63,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 27.4,
+          "notifications_initialized": 11.78,
+          "tools_list": 15.79,
+          "catalog": 24.33,
+          "begin": 25.6,
+          "query": 434.01,
+          "continue": 0
+        },
+        "ms": 538.92
+      },
+      {
+        "t": "2026-12-27T06:34:42.024Z",
+        "i": 64,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 28.27,
+          "notifications_initialized": 10.46,
+          "tools_list": 15.45,
+          "catalog": 15.02,
+          "begin": 20.14,
+          "query": 543.55,
+          "continue": 0
+        },
+        "ms": 632.89
+      },
+      {
+        "t": "2026-12-27T06:34:42.535Z",
+        "i": 65,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 28.29,
+          "notifications_initialized": 8.62,
+          "tools_list": 26.95,
+          "catalog": 19.62,
+          "begin": 12,
+          "query": 414.8,
+          "continue": 0
+        },
+        "ms": 510.29
+      },
+      {
+        "t": "2026-12-27T06:34:43.022Z",
+        "i": 66,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 20.85,
+          "notifications_initialized": 10.52,
+          "tools_list": 17.36,
+          "catalog": 15.4,
+          "begin": 20.41,
+          "query": 402.57,
+          "continue": 0
+        },
+        "ms": 487.12
+      },
+      {
+        "t": "2026-12-27T06:34:43.478Z",
+        "i": 67,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 18.05,
+          "notifications_initialized": 7.19,
+          "tools_list": 12.34,
+          "catalog": 11.36,
+          "begin": 16.5,
+          "query": 389.9,
+          "continue": 0
+        },
+        "ms": 455.33
+      },
+      {
+        "t": "2026-12-27T06:34:43.918Z",
+        "i": 68,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 25.67,
+          "notifications_initialized": 8.36,
+          "tools_list": 17.52,
+          "catalog": 11.5,
+          "begin": 19.6,
+          "query": 357.25,
+          "continue": 0
+        },
+        "ms": 439.9
+      },
+      {
+        "t": "2026-12-27T06:34:44.343Z",
+        "i": 69,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 14.66,
+          "notifications_initialized": 9.32,
+          "tools_list": 15.45,
+          "catalog": 14.52,
+          "begin": 14.73,
+          "query": 356.43,
+          "continue": 0
+        },
+        "ms": 425.12
+      },
+      {
+        "t": "2026-12-27T06:34:44.844Z",
+        "i": 70,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 16.02,
+          "notifications_initialized": 7.63,
+          "tools_list": 12.48,
+          "catalog": 9.78,
+          "begin": 12.83,
+          "query": 441.32,
+          "continue": 0
+        },
+        "ms": 500.06
+      },
+      {
+        "t": "2026-12-27T06:34:45.339Z",
+        "i": 71,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 19.82,
+          "notifications_initialized": 11.07,
+          "tools_list": 18.66,
+          "catalog": 16.73,
+          "begin": 17.37,
+          "query": 411.61,
+          "continue": 0
+        },
+        "ms": 495.26
+      },
+      {
+        "t": "2026-12-27T06:34:45.821Z",
+        "i": 72,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 21.48,
+          "notifications_initialized": 12.95,
+          "tools_list": 23.74,
+          "catalog": 16.43,
+          "begin": 21.91,
+          "query": 384.83,
+          "continue": 0
+        },
+        "ms": 481.34
+      },
+      {
+        "t": "2026-12-27T06:34:46.344Z",
+        "i": 73,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 18.62,
+          "notifications_initialized": 8,
+          "tools_list": 12.92,
+          "catalog": 14.45,
+          "begin": 23.73,
+          "query": 445.44,
+          "continue": 0
+        },
+        "ms": 523.16
+      },
+      {
+        "t": "2026-12-27T06:34:46.899Z",
+        "i": 74,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 22.42,
+          "notifications_initialized": 9.5,
+          "tools_list": 12.65,
+          "catalog": 14.05,
+          "begin": 20.07,
+          "query": 476.32,
+          "continue": 0
+        },
+        "ms": 555.02
+      },
+      {
+        "t": "2026-12-27T06:34:47.363Z",
+        "i": 75,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 24.53,
+          "notifications_initialized": 18.87,
+          "tools_list": 21.42,
+          "catalog": 14.06,
+          "begin": 18.33,
+          "query": 366.05,
+          "continue": 0
+        },
+        "ms": 463.27
+      },
+      {
+        "t": "2026-12-27T06:34:47.796Z",
+        "i": 76,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 16.88,
+          "notifications_initialized": 8.25,
+          "tools_list": 11.53,
+          "catalog": 9.17,
+          "begin": 19.61,
+          "query": 367.37,
+          "continue": 0
+        },
+        "ms": 432.81
+      },
+      {
+        "t": "2026-12-27T06:34:48.234Z",
+        "i": 77,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 15.43,
+          "notifications_initialized": 7.6,
+          "tools_list": 12.62,
+          "catalog": 10.85,
+          "begin": 14.78,
+          "query": 376.87,
+          "continue": 0
+        },
+        "ms": 438.16
+      },
+      {
+        "t": "2026-12-27T06:34:48.679Z",
+        "i": 78,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 14.85,
+          "notifications_initialized": 11.77,
+          "tools_list": 13,
+          "catalog": 8.49,
+          "begin": 12.76,
+          "query": 384.02,
+          "continue": 0
+        },
+        "ms": 444.89
+      },
+      {
+        "t": "2026-12-27T06:34:49.148Z",
+        "i": 79,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 18.48,
+          "notifications_initialized": 9.45,
+          "tools_list": 19.02,
+          "catalog": 12.48,
+          "begin": 16.83,
+          "query": 392.45,
+          "continue": 0
+        },
+        "ms": 468.71
+      },
+      {
+        "t": "2026-12-27T06:34:49.591Z",
+        "i": 80,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 20.78,
+          "notifications_initialized": 11.24,
+          "tools_list": 18.79,
+          "catalog": 13.39,
+          "begin": 17.58,
+          "query": 360.9,
+          "continue": 0
+        },
+        "ms": 442.66
+      },
+      {
+        "t": "2026-12-27T06:34:50.027Z",
+        "i": 81,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 17.58,
+          "notifications_initialized": 7.88,
+          "tools_list": 11.13,
+          "catalog": 8.94,
+          "begin": 13.25,
+          "query": 376.94,
+          "continue": 0
+        },
+        "ms": 435.72
+      },
+      {
+        "t": "2026-12-27T06:34:50.529Z",
+        "i": 82,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 14.63,
+          "notifications_initialized": 7.92,
+          "tools_list": 11.25,
+          "catalog": 8.87,
+          "begin": 13.8,
+          "query": 445.34,
+          "continue": 0
+        },
+        "ms": 501.81
+      },
+      {
+        "t": "2026-12-27T06:34:51.076Z",
+        "i": 83,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 21.87,
+          "notifications_initialized": 13.12,
+          "tools_list": 39.56,
+          "catalog": 25.77,
+          "begin": 27.11,
+          "query": 419.4,
+          "continue": 0
+        },
+        "ms": 546.83
+      },
+      {
+        "t": "2026-12-27T06:34:51.631Z",
+        "i": 84,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 29.8,
+          "notifications_initialized": 9.86,
+          "tools_list": 17.07,
+          "catalog": 16.49,
+          "begin": 22.76,
+          "query": 458.35,
+          "continue": 0
+        },
+        "ms": 554.33
+      },
+      {
+        "t": "2026-12-27T06:34:52.454Z",
+        "i": 85,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 72.81,
+          "notifications_initialized": 28.38,
+          "tools_list": 30.28,
+          "catalog": 28.8,
+          "begin": 49.56,
+          "query": 613.61,
+          "continue": 0
+        },
+        "ms": 823.44
+      },
+      {
+        "t": "2026-12-27T06:34:53.105Z",
+        "i": 86,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 31.52,
+          "notifications_initialized": 16.6,
+          "tools_list": 20.77,
+          "catalog": 21.83,
+          "begin": 24.26,
+          "query": 535.58,
+          "continue": 0
+        },
+        "ms": 650.55
+      },
+      {
+        "t": "2026-12-27T06:34:53.807Z",
+        "i": 87,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 31.93,
+          "notifications_initialized": 24.53,
+          "tools_list": 18.73,
+          "catalog": 33.59,
+          "begin": 26.41,
+          "query": 566.91,
+          "continue": 0
+        },
+        "ms": 702.1
+      },
+      {
+        "t": "2026-12-27T06:34:54.349Z",
+        "i": 88,
+        "outcome": "correct",
+        "correctness": "correct",
+        "parts": {
+          "initialize": 32.84,
+          "notifications_initialized": 13.34,
+          "tools_list": 21.08,
+          "catalog": 11.75,
+          "begin": 15.97,
+          "query": 447,
+          "continue": 0
+        },
+        "ms": 541.98
+      }
+    ],
+    "windows": [
+      {
+        "end": "2026-12-27T06:33:53.962Z",
+        "peakTimerLatenessMs": 168.123,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 330,
+            "peakMs": 4.139,
+            "totalMs": 18.717
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:33:58.962Z",
+        "peakTimerLatenessMs": 341.358,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 23,
+            "peakMs": 6.245,
+            "totalMs": 50.384
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 10,
+            "peakMs": 7.62,
+            "totalMs": 31.867
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 17,
+            "peakMs": 0.03,
+            "totalMs": 0.213
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:03.965Z",
+        "peakTimerLatenessMs": 166.002,
+        "callsOver50ms": 5,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 12,
+            "peakMs": 164.818,
+            "totalMs": 626.029
+          },
+          "security.sqlite:run:COMMIT": {
+            "calls": 128,
+            "peakMs": 43.751,
+            "totalMs": 308.073
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 86,
+            "peakMs": 65.973,
+            "totalMs": 253.875
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 642,
+            "peakMs": 0.035,
+            "totalMs": 5.326
+          }
+        },
+        "first12SlowCalls": [
+          {
+            "method": "audit.sqlite:run:COMMIT",
+            "elapsedMs": 65.973,
+            "at": "2026-12-27T06:34:00.356+00:00",
+            "hotPath": [
+              "proxy/audit.ts:1990:19",
+              "proxy/audit.ts:1693:12"
+            ]
+          },
+          {
+            "method": "audit.sqlite:all:SELECT id",
+            "elapsedMs": 105.045,
+            "at": "2026-12-27T06:34:01.921+00:00",
+            "hotPath": [
+              "proxy/audit.ts:3917:27",
+              "admin/inferred-turn-maintainer.ts:184:17",
+              "runtime/heavy-work-capacity.ts:487:25"
+            ]
+          },
+          {
+            "method": "audit.sqlite:all:SELECT id",
+            "elapsedMs": 74.723,
+            "at": "2026-12-27T06:34:02.294+00:00",
+            "hotPath": [
+              "proxy/audit.ts:3917:27",
+              "admin/inferred-turn-maintainer.ts:184:17",
+              "runtime/heavy-work-capacity.ts:487:25"
+            ]
+          },
+          {
+            "method": "audit.sqlite:all:SELECT id",
+            "elapsedMs": 164.818,
+            "at": "2026-12-27T06:34:02.532+00:00",
+            "hotPath": [
+              "proxy/audit.ts:3917:27",
+              "admin/inferred-turn-maintainer.ts:184:17",
+              "runtime/heavy-work-capacity.ts:487:25"
+            ]
+          },
+          {
+            "method": "audit.sqlite:all:SELECT id",
+            "elapsedMs": 64.53,
+            "at": "2026-12-27T06:34:02.894+00:00",
+            "hotPath": [
+              "proxy/audit.ts:3917:27",
+              "admin/inferred-turn-maintainer.ts:184:17",
+              "runtime/heavy-work-capacity.ts:487:25"
+            ]
+          }
+        ]
+      },
+      {
+        "end": "2026-12-27T06:34:08.966Z",
+        "peakTimerLatenessMs": 46.752,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 152,
+            "peakMs": 31.926,
+            "totalMs": 408.066
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 86,
+            "peakMs": 26.392,
+            "totalMs": 314.144
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 36,
+            "peakMs": 0.143,
+            "totalMs": 0.484
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:13.968Z",
+        "peakTimerLatenessMs": 32.384,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 200,
+            "peakMs": 14.391,
+            "totalMs": 321.916
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 126,
+            "peakMs": 39.919,
+            "totalMs": 303.585
+          },
+          "audit.sqlite:all:SELECT id": {
+            "calls": 11,
+            "peakMs": 2.064,
+            "totalMs": 8.96
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 726,
+            "peakMs": 0.061,
+            "totalMs": 4.898
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:18.968Z",
+        "peakTimerLatenessMs": 68.146,
+        "callsOver50ms": 1,
+        "commits": {
+          "audit.sqlite:run:COMMIT": {
+            "calls": 100,
+            "peakMs": 61.71,
+            "totalMs": 392.278
+          },
+          "security.sqlite:run:COMMIT": {
+            "calls": 177,
+            "peakMs": 25.479,
+            "totalMs": 295.535
+          },
+          "audit.sqlite:all:SELECT id": {
+            "calls": 26,
+            "peakMs": 21.958,
+            "totalMs": 142.852
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 42,
+            "peakMs": 0.036,
+            "totalMs": 0.413
+          }
+        },
+        "first12SlowCalls": [
+          {
+            "method": "audit.sqlite:run:COMMIT",
+            "elapsedMs": 61.71,
+            "at": "2026-12-27T06:34:15.653+00:00",
+            "hotPath": [
+              "proxy/audit.ts:1990:19",
+              "proxy/audit.ts:1693:12"
+            ]
+          }
+        ]
+      },
+      {
+        "end": "2026-12-27T06:34:23.971Z",
+        "peakTimerLatenessMs": 83.111,
+        "callsOver50ms": 1,
+        "commits": {
+          "audit.sqlite:run:COMMIT": {
+            "calls": 128,
+            "peakMs": 95.44,
+            "totalMs": 433.913
+          },
+          "security.sqlite:run:COMMIT": {
+            "calls": 201,
+            "peakMs": 23.022,
+            "totalMs": 388.25
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 764,
+            "peakMs": 0.212,
+            "totalMs": 7.392
+          },
+          "audit.sqlite:all:SELECT id": {
+            "calls": 11,
+            "peakMs": 0.851,
+            "totalMs": 4.44
+          }
+        },
+        "first12SlowCalls": [
+          {
+            "method": "audit.sqlite:run:COMMIT",
+            "elapsedMs": 95.44,
+            "at": "2026-12-27T06:34:21.444+00:00",
+            "hotPath": [
+              "proxy/audit.ts:1990:19",
+              "proxy/audit.ts:1693:12"
+            ]
+          }
+        ]
+      },
+      {
+        "end": "2026-12-27T06:34:28.971Z",
+        "peakTimerLatenessMs": 46.984,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 226,
+            "peakMs": 46.279,
+            "totalMs": 441.049
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 127,
+            "peakMs": 32.623,
+            "totalMs": 371.985
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 54,
+            "peakMs": 0.033,
+            "totalMs": 0.423
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:34.242Z",
+        "peakTimerLatenessMs": 275.596,
+        "callsOver50ms": 3,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 217,
+            "peakMs": 142.961,
+            "totalMs": 520.935
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 135,
+            "peakMs": 53.789,
+            "totalMs": 386.216
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 812,
+            "peakMs": 4.03,
+            "totalMs": 12.297
+          },
+          "audit.sqlite:all:SELECT id": {
+            "calls": 11,
+            "peakMs": 0.777,
+            "totalMs": 5.876
+          }
+        },
+        "first12SlowCalls": [
+          {
+            "method": "audit.sqlite:run:COMMIT",
+            "elapsedMs": 53.789,
+            "at": "2026-12-27T06:34:32.485+00:00",
+            "hotPath": [
+              "security/projector.ts:333:8",
+              "security/projector.ts:390:15",
+              "security/projector.ts:409:9"
+            ]
+          },
+          {
+            "method": "audit.sqlite:run:INSERT trace_events",
+            "elapsedMs": 146.86,
+            "at": "2026-12-27T06:34:34.089+00:00",
+            "hotPath": [
+              "trace/evidence.ts:318:8",
+              "trace/evidence.ts:687:23",
+              "proxy/mcp-proxy.ts:1531:9"
+            ]
+          },
+          {
+            "method": "security.sqlite:run:COMMIT",
+            "elapsedMs": 142.961,
+            "at": "2026-12-27T06:34:34.240+00:00",
+            "hotPath": [
+              "security/store.ts:301:60",
+              "security/store.ts:606:17",
+              "security/ledger.ts:118:33"
+            ]
+          }
+        ]
+      },
+      {
+        "end": "2026-12-27T06:34:39.243Z",
+        "peakTimerLatenessMs": 1416.492,
+        "callsOver50ms": 1,
+        "commits": {
+          "audit.sqlite:run:COMMIT": {
+            "calls": 91,
+            "peakMs": 1425.444,
+            "totalMs": 1647.116
+          },
+          "security.sqlite:run:COMMIT": {
+            "calls": 159,
+            "peakMs": 18.521,
+            "totalMs": 248.15
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 42,
+            "peakMs": 0.01,
+            "totalMs": 0.233
+          }
+        },
+        "first12SlowCalls": [
+          {
+            "method": "audit.sqlite:run:COMMIT",
+            "elapsedMs": 1425.444,
+            "at": "2026-12-27T06:34:35.670+00:00",
+            "hotPath": [
+              "proxy/audit.ts:1990:19",
+              "proxy/audit.ts:1693:12"
+            ]
+          }
+        ]
+      },
+      {
+        "end": "2026-12-27T06:34:44.243Z",
+        "peakTimerLatenessMs": 34.269,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 250,
+            "peakMs": 33.494,
+            "totalMs": 379.874
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 156,
+            "peakMs": 43.258,
+            "totalMs": 359.778
+          },
+          "audit.sqlite:all:SELECT id": {
+            "calls": 11,
+            "peakMs": 1.389,
+            "totalMs": 8.208
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 842,
+            "peakMs": 0.056,
+            "totalMs": 7.43
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:49.243Z",
+        "peakTimerLatenessMs": 25.966,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 274,
+            "peakMs": 27.028,
+            "totalMs": 382.029
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 152,
+            "peakMs": 7.8,
+            "totalMs": 296.894
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 66,
+            "peakMs": 0.031,
+            "totalMs": 0.487
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:54.243Z",
+        "peakTimerLatenessMs": 16.937,
+        "callsOver50ms": 0,
+        "commits": {
+          "security.sqlite:run:COMMIT": {
+            "calls": 202,
+            "peakMs": 15.917,
+            "totalMs": 351.495
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 132,
+            "peakMs": 25.318,
+            "totalMs": 283.653
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 890,
+            "peakMs": 1.994,
+            "totalMs": 8.638
+          },
+          "audit.sqlite:all:SELECT id": {
+            "calls": 12,
+            "peakMs": 1.531,
+            "totalMs": 8.411
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:34:59.244Z",
+        "peakTimerLatenessMs": 2.926,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:run:COMMIT": {
+            "calls": 5,
+            "peakMs": 3.392,
+            "totalMs": 5.209
+          },
+          "security.sqlite:run:COMMIT": {
+            "calls": 3,
+            "peakMs": 1.917,
+            "totalMs": 4.067
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:04.245Z",
+        "peakTimerLatenessMs": 3.267,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 12,
+            "peakMs": 5.957,
+            "totalMs": 32.316
+          },
+          "audit.sqlite:all:PRAGMA table_info": {
+            "calls": 786,
+            "peakMs": 0.071,
+            "totalMs": 5.418
+          },
+          "audit.sqlite:run:COMMIT": {
+            "calls": 17,
+            "peakMs": 1.328,
+            "totalMs": 1.386
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:09.245Z",
+        "peakTimerLatenessMs": 3.585,
+        "callsOver50ms": 0,
+        "commits": {},
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:14.248Z",
+        "peakTimerLatenessMs": 6.138,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 1,
+            "peakMs": 0.128,
+            "totalMs": 0.128
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:19.249Z",
+        "peakTimerLatenessMs": 6.188,
+        "callsOver50ms": 0,
+        "commits": {},
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:24.249Z",
+        "peakTimerLatenessMs": 3.392,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 1,
+            "peakMs": 0.083,
+            "totalMs": 0.083
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:29.248Z",
+        "peakTimerLatenessMs": 5.101,
+        "callsOver50ms": 0,
+        "commits": {},
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:34.249Z",
+        "peakTimerLatenessMs": 7.545,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 1,
+            "peakMs": 0.047,
+            "totalMs": 0.047
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:39.250Z",
+        "peakTimerLatenessMs": 3.022,
+        "callsOver50ms": 0,
+        "commits": {},
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:44.249Z",
+        "peakTimerLatenessMs": 4.005,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 1,
+            "peakMs": 0.068,
+            "totalMs": 0.068
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:49.249Z",
+        "peakTimerLatenessMs": 3.431,
+        "callsOver50ms": 0,
+        "commits": {},
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:54.250Z",
+        "peakTimerLatenessMs": 3.149,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 1,
+            "peakMs": 0.083,
+            "totalMs": 0.083
+          }
+        },
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:35:59.249Z",
+        "peakTimerLatenessMs": 2.957,
+        "callsOver50ms": 0,
+        "commits": {},
+        "first12SlowCalls": []
+      },
+      {
+        "end": "2026-12-27T06:36:04.250Z",
+        "peakTimerLatenessMs": 2.835,
+        "callsOver50ms": 0,
+        "commits": {
+          "audit.sqlite:all:SELECT id": {
+            "calls": 1,
+            "peakMs": 0.047,
+            "totalMs": 0.047
+          }
+        },
+        "first12SlowCalls": []
+      }
+    ]
+  },
+  "lockExperiment": {
+    "before": [
+      {
+        "probe": 1,
+        "holdMs": 1100,
+        "elapsedMs": 1121,
+        "peakDelayMs": 1111,
+        "ticks": 2,
+        "committedId": 2
+      },
+      {
+        "probe": 2,
+        "holdMs": 1100,
+        "elapsedMs": 1134,
+        "peakDelayMs": 1124,
+        "ticks": 2,
+        "committedId": 3
+      },
+      {
+        "probe": 3,
+        "holdMs": 1100,
+        "elapsedMs": 1139,
+        "peakDelayMs": 1129,
+        "ticks": 2,
+        "committedId": 4
+      }
+    ],
+    "after": [
+      {
+        "probe": 1,
+        "holdMs": 1100,
+        "elapsedMs": 1119,
+        "peakDelayMs": 3,
+        "ticks": 101,
+        "committedId": 2
+      },
+      {
+        "probe": 2,
+        "holdMs": 1100,
+        "elapsedMs": 1131,
+        "peakDelayMs": 3,
+        "ticks": 102,
+        "committedId": 3
+      },
+      {
+        "probe": 3,
+        "holdMs": 1100,
+        "elapsedMs": 1127,
+        "peakDelayMs": 3,
+        "ticks": 101,
+        "committedId": 4
+      }
+    ]
+  }
+}

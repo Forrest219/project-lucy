@@ -56,7 +56,7 @@ export interface SemanticBatchAuditResultCounts {
 
 export interface SemanticBatchAuditPayload {
   actor: string;
-  actorType: "ui_admin" | "batch_job" | "system";
+  actorType: "ui_admin" | "batch_job" | "system" | "mcp_control_plane";
   operationId: string;
   scopeId?: string;
   planDigest?: string;
@@ -89,7 +89,7 @@ export class SemanticAuditPayloadError extends Error {
 
 export interface BuildSemanticBatchAuditPayloadInput {
   actor: string;
-  actorType?: "ui_admin" | "batch_job" | "system";
+  actorType?: "ui_admin" | "batch_job" | "system" | "mcp_control_plane";
   operationId: string;
   outcome: SemanticBatchAuditOutcome;
   scopeId?: string;
@@ -189,7 +189,7 @@ export function buildSemanticBatchAuditRecord(payload: SemanticBatchAuditPayload
   changeType: string;
   filePath: string;
   actor: string;
-  actorType: "ui_admin" | "batch_job" | "system";
+  actorType: "ui_admin" | "batch_job" | "system" | "mcp_control_plane";
   assetKind: "semantic";
   operation: string;
   writeStatus: "pending" | "committed" | "failed" | "rolled_back";

@@ -1,0 +1,513 @@
+{
+  "run": "my5dw39h",
+  "started": "2026-12-27T05:04:32.645Z",
+  "apiTimings": [
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 287.65
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 256
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 82.42
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 177.82
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 66.93
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 187.98
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 67.93
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 212.95
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 268.61
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 50.2
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 176.75
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 219.19
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5dw39h/tokens",
+      "status": 200,
+      "ms": 66.29
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 177.45
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5dw39h/tokens",
+      "status": 200,
+      "ms": 81.27
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 46.22
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 38.74
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 129.96
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 54.27
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 53.63
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 111.5
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5dw39h/tokens/delegate_my5dw39h",
+      "status": 200,
+      "ms": 112.28
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5dw39h/tokens/other_my5dw39h",
+      "status": 200,
+      "ms": 77.8
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5dw39h",
+      "status": 200,
+      "ms": 150.92
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5dw39h",
+      "status": 200,
+      "ms": 157.94
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5dw39h",
+      "status": 200,
+      "ms": 136.45
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5dw39h",
+      "status": 200,
+      "ms": 47.34
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5dw39h",
+      "status": 200,
+      "ms": 40.96
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5dw39h",
+      "status": 200,
+      "ms": 46.67
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/writer2_my5dw39h",
+      "status": 200,
+      "ms": 43.27
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/control_my5dw39h",
+      "status": 200,
+      "ms": 47.73
+    }
+  ],
+  "checks": [
+    {
+      "check": "UI-issued consumer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "existing credential after renewal",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "issue before high preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 95.46
+    },
+    {
+      "check": "recheck after high transition",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 119.54
+    },
+    {
+      "check": "first grant high issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 82.72
+    },
+    {
+      "check": "first grant high bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 58.01
+    },
+    {
+      "check": "first grant high toggle",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 29.83
+    },
+    {
+      "check": "first grant high delete",
+      "code": "invalid_arguments",
+      "ok": false,
+      "ms": 17.03
+    },
+    {
+      "check": "first grant independent peer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "first key tools confirmed"
+    },
+    {
+      "check": "original writer still live"
+    },
+    {
+      "check": "extension high issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 103.95
+    },
+    {
+      "check": "extension high bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 73.57
+    },
+    {
+      "check": "extension high toggle",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 65.65
+    },
+    {
+      "check": "extension high delete",
+      "code": "invalid_arguments",
+      "ok": false,
+      "ms": 203.15
+    },
+    {
+      "check": "extension independent peer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "replacement writer live"
+    },
+    {
+      "check": "regain high issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 43.79
+    },
+    {
+      "check": "regain high bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 42.53
+    },
+    {
+      "check": "regain high toggle",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 37.1
+    },
+    {
+      "check": "regain high delete",
+      "code": "invalid_arguments",
+      "ok": false,
+      "ms": 20.81
+    },
+    {
+      "check": "regain independent peer",
+      "rows": 6,
+      "amount": 600
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "reader_my5dw39h",
+      "also_my5dw39h",
+      "role_my5dw39h",
+      "writer2_my5dw39h",
+      "control_my5dw39h"
+    ],
+    "agents": [
+      "sales_my5dw39h",
+      "delegate_my5dw39h",
+      "other_my5dw39h"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5dw39h",
+        "label": "delegate_my5dw39h"
+      },
+      {
+        "agentId": "other_my5dw39h",
+        "label": "other_my5dw39h"
+      }
+    ]
+  },
+  "cleanup": [],
+  "front": [
+    {
+      "title": "role tool filtering",
+      "ms": 1091,
+      "focus": true,
+      "api_ms": 51,
+      "hasQuery": true,
+      "excluded": true
+    },
+    {
+      "title": "agent detail",
+      "ms": 340,
+      "focus": true,
+      "api_ms": 98,
+      "status": 200,
+      "code": "ok",
+      "ack": null
+    },
+    {
+      "title": "disable",
+      "ms": 736,
+      "focus": true,
+      "api_ms": 253,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "enable",
+      "ms": 618,
+      "focus": true,
+      "api_ms": 191,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "ordinary role",
+      "ms": 774,
+      "focus": true,
+      "api_ms": 241,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 119
+    },
+    {
+      "title": "issue old",
+      "ms": 730,
+      "focus": true,
+      "api_ms": 71,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "renew",
+      "ms": 480,
+      "focus": true,
+      "api_ms": 93,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "first grant with live key",
+      "ms": 649,
+      "focus": true,
+      "api_ms": 137,
+      "status": 409,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "ack": null,
+      "preview_ms": 157
+    },
+    {
+      "title": "revoke old",
+      "ms": 835,
+      "focus": true,
+      "api_ms": 168,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "first grant after revocation",
+      "ms": 898,
+      "focus": true,
+      "api_ms": 278,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 183
+    },
+    {
+      "title": "issue first",
+      "ms": 543,
+      "focus": true,
+      "api_ms": 107,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "extend write grant without revoking",
+      "ms": 878,
+      "focus": true,
+      "api_ms": 324,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 180
+    },
+    {
+      "title": "remove all write",
+      "ms": 891,
+      "focus": true,
+      "api_ms": 276,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 192
+    },
+    {
+      "title": "regain with live key",
+      "ms": 770,
+      "focus": true,
+      "api_ms": 135,
+      "status": 409,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "ack": null,
+      "preview_ms": 182
+    },
+    {
+      "title": "revoke first",
+      "ms": 510,
+      "focus": true,
+      "api_ms": 98,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "regain after revocation",
+      "ms": 688,
+      "focus": true,
+      "api_ms": 244,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 133
+    },
+    {
+      "title": "issue second",
+      "ms": 695,
+      "focus": true,
+      "api_ms": 103,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "revoke second",
+      "ms": 558,
+      "focus": true,
+      "api_ms": 139,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    }
+  ],
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:04:57.818Z"
+}

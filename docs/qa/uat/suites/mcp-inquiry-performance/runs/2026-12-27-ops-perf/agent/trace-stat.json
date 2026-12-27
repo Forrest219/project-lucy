@@ -1,0 +1,16 @@
+{
+  "entries": 33,
+  "traces": 33,
+  "matched": 33,
+  "categories": {
+    "other__column_missing": 3,
+    "column_missing_\u9500\u552e\u989d": 1,
+    "qualified__no_error": 42,
+    "other__no_error": 29,
+    "storage_error": 1,
+    "column_missing_other": 2,
+    "qualified__error": 4,
+    "other__error": 2
+  },
+  "diskErrorLines": 1
+}

@@ -586,6 +586,7 @@ export function PublishHistory() {
         >
           <option value="">全部触发方式</option>
           <option value="webui_publish">WebUI 发布</option>
+          <option value="mcp_publish">助手发布</option>
           <option value="webui_manual_reindex">WebUI 强制重建索引</option>
           <option value="webui_restore">整批恢复</option>
         </select>

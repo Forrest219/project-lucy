@@ -1,4 +1,5 @@
-import type { MetricImportRequest, MetricImportResponse, MetricImportRowResult } from "../../shared/metric-import";
+import type { MetricAction } from "../../shared/metric-actions";
+import type { MetricImportProgress, MetricImportRequest, MetricImportResponse, MetricImportRowResult } from "../../shared/metric-import";
 export type { MetricImportRow, MetricImportSource, MetricImportIssue, MetricImportRequest, MetricImportResponse } from "../../shared/metric-import";
 import type {
   MetricBindingStatus,
@@ -20,8 +21,21 @@ export type MetricFileLoadError = {
   message: string;
 };
 
+export type MetricRow = MetricItem & { base_revision?:string; binding_restricted?: boolean; duty_actions?:MetricAction[] };
+export type MetricPreview = {
+  operation_id:string; confirm_digest:string; base_revision:string | null; required_actions:MetricAction[];
+  targets:string[]; impact:{ high:boolean };
+};
+export type MetricReceipt = { operation_id:string; status:string; targets:string[]; next:string;
+  required_actions?: MetricAction[];
+  recovery_actions?: ("complete" | "rollback")[];
+  partial_io_receipt?:MetricImportProgress; import_receipt?:MetricImportProgress };
 export type MetricListResponse = {
-  items: MetricItem[];
+  duty_actor_uid?: string;
+  duty_scopes?: string[];
+  duty_actions?:MetricAction[];
+  duty_read_only?: boolean;
+  items: MetricRow[];
   domains: MetricDomainSummary[];
   counts: {
     total: number;
@@ -62,7 +76,7 @@ export type MetricBindingOptions = {
 export type MetricCsvImportPolicy = "skip" | "overwrite_draft_only";
 
 export type MetricCsvImportRowResult = MetricImportRowResult;
-export type MetricCsvImportResponse = MetricImportResponse;
+export type MetricCsvImportResponse = MetricImportResponse & { preview?:MetricPreview };
 
 export type MetricUpsertPayload = MetricItemInput & {
   domain_display_name?: string;
@@ -95,6 +109,7 @@ export function deleteMetricApi(id: string): Promise<{ deleted: true; id: string
 }
 
 export type MetricHealthCode =
+  | "METRIC_BINDING_UNVERIFIED"
   | "METRIC_SOURCE_MISSING"
   | "METRIC_MEASURE_REF_BROKEN"
   | "METRIC_SEGMENT_BROKEN"
@@ -122,16 +137,45 @@ export type MetricHealthReport = {
   issues: MetricHealthIssue[];
 };
 
-export function fetchMetricBindingOptions(): Promise<MetricBindingOptions> {
-  return apiGet<MetricBindingOptions>("/api/metrics/binding-options");
+export function fetchMetricBindingOptions(context?:{ metricId:string } | { targetDomain:string; targetName:string }): Promise<MetricBindingOptions> {
+  return apiGet<MetricBindingOptions>("/api/metrics/binding-options" + (context ? "?" + new URLSearchParams(context) : ""));
 }
 
 export function fetchMetricHealth(): Promise<MetricHealthReport> {
   return apiGet<MetricHealthReport>("/api/metrics/health");
 }
 
-export function importMetricsCsvApi(payload: MetricImportRequest): Promise<MetricCsvImportResponse> {
-  return apiPost<MetricCsvImportResponse>("/api/metrics/import-csv", payload);
+function confirmationHeaders(plan:MetricPreview) {
+  return { "Idempotency-Key":plan.operation_id, "X-Gateway-Operation-Id":plan.operation_id, "X-Gateway-Confirm-Digest":plan.confirm_digest };
+}
+
+export async function importMetricsCsvApi(payload:MetricImportRequest, plan?:MetricPreview):Promise<MetricCsvImportResponse> {
+  if (!plan) return apiPost<MetricCsvImportResponse>("/api/metrics/import-csv",payload);
+  const response = await apiPost<Omit<MetricImportResponse,"receipt"> & {receipt?:MetricReceipt}>(
+    "/api/metrics/import-csv",payload,{ headers:confirmationHeaders(plan) });
+  const { receipt, ...report } = response;
+  if ((receipt && receipt.status !== "completed" && !report.partial_io_receipt) || !report.results) throw new Error("请查回导入结果，操作号 " + plan.operation_id);
+  return report;
+}
+
+export type MetricMutation = { original?:string; body?:MetricUpsertPayload; revision?:string };
+export function metricMutation(input:MetricMutation, plan?:MetricPreview, draftKey?:string) {
+  const path = "/api/metrics" + (input.original ? "/" + encodeURIComponent(input.original) : "") + (plan || draftKey ? "" : "?dryRun=true");
+  const headers: Record<string,string> = plan ? confirmationHeaders(plan) : draftKey ? {"Idempotency-Key":draftKey} : {};
+  const revision = plan?.base_revision ?? input.revision;
+  if (revision) headers["If-Match"] = revision;
+  if (!input.original && plan) headers["If-None-Match"] = "*";
+  type Result = { preview?:MetricPreview; receipt?:MetricReceipt };
+  if (!input.original) return apiPost<Result>(path,input.body,{headers});
+  if (!input.body) return apiDelete<Result>(path,undefined,{headers});
+  return apiPut<Result>(path,input.body,{headers});
+}
+
+export function metricReceipt(id:string, recover?: "inspect"|"complete"|"rollback") {
+  const path = "/api/metrics?operation_id="+encodeURIComponent(id);
+  if (recover === "inspect") return apiGet<{receipt:MetricReceipt}>(path+"&recovery=inspect");
+  return recover ? apiPost<{receipt:MetricReceipt}>(path+"&recovery="+recover,{})
+    : apiGet<{receipt:MetricReceipt}>(path);
 }
 
 export function buildMetricCsvTemplate(): string {

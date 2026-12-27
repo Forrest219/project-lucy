@@ -1,0 +1,76 @@
+{
+  "project": "lucy-ops-accept-mip1227d",
+  "git": "9f9e95c4b6e59561c1194c37f9e6589cfd8512eb",
+  "image": "sha256:0306fa2a7734f7ec955c0c8e3d106cee862456e277e1bbd30c2250cf7ceca27e",
+  "seedStartLocal": "2026-12-27T16:33:17",
+  "pairMode": true,
+  "seedPhase": "compat identity, before writing calibrated access",
+  "reason": "P1-54 source profile or demo role drift",
+  "status": "BLOCKED",
+  "R0": "NOT RUN",
+  "mcpSamples": 0,
+  "agentSamples": 0,
+  "host": [
+    "2026-12-27T08:32:56Z\t14.24 8.51 5.77",
+    "2026-12-27T08:33:11Z\t16.53 9.28 6.10"
+  ],
+  "disk": [
+    "utc\thostAvailableKiB\tdataAvailableKiB",
+    "2026-12-27T08:32:56Z\t9760468\tunavailable",
+    "2026-12-27T08:33:11Z\t9594484\t9293920"
+  ],
+  "downRetainedVolumes": true,
+  "contractFingerprint": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+  "contractMatches": true,
+  "templateTools": [
+    "data_catalog_list",
+    "data_query_run",
+    "data_schema_get",
+    "data_query_explain",
+    "data_session_begin",
+    "data_session_continue",
+    "wiki_search",
+    "wiki_get",
+    "skill_get",
+    "skill_search"
+  ],
+  "effectiveTools": [
+    "lucy_skill_search",
+    "lucy_skill_read",
+    "data_catalog_list",
+    "data_query_run",
+    "data_schema_get",
+    "data_query_explain",
+    "data_session_begin",
+    "data_session_continue",
+    "wiki_search",
+    "wiki_get",
+    "skill_get",
+    "skill_search"
+  ],
+  "roleKeys": [
+    "description",
+    "allow"
+  ],
+  "allowKeys": [
+    "connections",
+    "tableSelectors",
+    "tools"
+  ],
+  "descriptionSame": true,
+  "connections": [
+    "demo-mysql"
+  ],
+  "tableSelectors": [
+    {
+      "connection": "demo-mysql",
+      "schema": "dataforai",
+      "names": [
+        "superstore_orders",
+        "superstore_returns",
+        "superstore_people"
+      ]
+    }
+  ],
+  "modificationExactlyTwoSkillAliases": true
+}

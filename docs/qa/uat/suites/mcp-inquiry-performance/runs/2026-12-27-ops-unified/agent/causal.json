@@ -1,0 +1,123 @@
+{
+  "exitCode": 0,
+  "events": [
+    {
+      "observedAt": "2026-12-27T06:03:57.148+00:00",
+      "lane": "mcp",
+      "stallMs": 1485,
+      "rssMb": 494.2,
+      "inFlightCount": 0,
+      "suppressedCount": 0
+    },
+    {
+      "observedAt": "2026-12-27T06:04:08.036+00:00",
+      "lane": "mcp",
+      "stallMs": 3954,
+      "rssMb": 494.2,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 4204,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:04:19.677+00:00",
+      "lane": "mcp",
+      "stallMs": 1794,
+      "rssMb": 477.6,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 2124,
+      "suppressedCount": 2,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:05:13.676+00:00",
+      "lane": "mcp",
+      "stallMs": 1812,
+      "rssMb": 478.1,
+      "inFlightCount": 0,
+      "suppressedCount": 2
+    },
+    {
+      "observedAt": "2026-12-27T06:08:17.037+00:00",
+      "lane": "agent",
+      "stallMs": 1421,
+      "rssMb": 386.5,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 8884,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:11:33.731+00:00",
+      "lane": "agent",
+      "stallMs": 1975,
+      "rssMb": 376.9,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 32096,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:12:21.465+00:00",
+      "lane": "agent",
+      "stallMs": 1091,
+      "rssMb": 358.6,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 4260,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:13:20.470+00:00",
+      "lane": "agent",
+      "stallMs": 1396,
+      "rssMb": 381.6,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 23149,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:17:39.325+00:00",
+      "lane": "agent",
+      "stallMs": 1639,
+      "rssMb": 435.2,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 32965,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:17:59.901+00:00",
+      "lane": "agent",
+      "stallMs": 1227,
+      "rssMb": 436.6,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 1284,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:18:22.757+00:00",
+      "lane": "agent",
+      "stallMs": 2600,
+      "rssMb": 436.9,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 24174,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:18:38.705+00:00",
+      "lane": "agent",
+      "stallMs": 1602,
+      "rssMb": 436.8,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 40094,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    }
+  ],
+  "source": "dedicated volume causal-diagnostics.jsonl, processRunId matched to each sentinel",
+  "limitation": "250ms polling. Stall detection has a 10s cooldown. In-flight count is capped at 10 and does not prove the cause of a delay."
+}

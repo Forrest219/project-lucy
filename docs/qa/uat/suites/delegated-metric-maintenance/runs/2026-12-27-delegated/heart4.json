@@ -1,0 +1,30 @@
+{
+  "runtime-heartbeat.prev.json": {
+    "processRunId": "e1f79912-c6b7-4d82-9758-220b5fe1b435",
+    "startedAt": "2026-12-27T02:33:29.704Z",
+    "updatedAt": "2026-12-27T02:33:58.963Z",
+    "cleanExit": true
+  },
+  "runtime-heartbeat.json": {
+    "processRunId": "e291a34e-8f6a-40a3-b923-88f22f3a0869",
+    "startedAt": "2026-12-27T02:34:03.104Z",
+    "updatedAt": "2026-12-27T02:34:04.733Z",
+    "cleanExit": true
+  },
+  "events": [
+    {
+      "tsMs": 1798338838963,
+      "kind": "process_exit",
+      "processRunId": "e1f79912-c6b7-4d82-9758-220b5fe1b435"
+    },
+    {
+      "tsMs": 1798338844733,
+      "kind": "process_exit",
+      "processRunId": "e291a34e-8f6a-40a3-b923-88f22f3a0869"
+    }
+  ],
+  "processes": [
+    "e1f79912-c6b7-4d82-9758-220b5fe1b435",
+    "e291a34e-8f6a-40a3-b923-88f22f3a0869"
+  ]
+}
