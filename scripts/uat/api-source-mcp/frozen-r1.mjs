@@ -1,5 +1,6 @@
 // Run only in an exclusive lucy0207 window. Real Owner reindex publishes a
 // synthetic binding in a temporary overlay. No production registry writes.
+import {category,denial} from "./r1-diagnostics.mjs";
 import {createHash} from "node:crypto";
 import {spawn,execFileSync} from "node:child_process";
 import {writeFileSync,readFileSync,mkdirSync,mkdtempSync,renameSync,chmodSync} from "node:fs";
@@ -34,13 +35,19 @@ const file=binding+".yaml";
 const settings={environment:{LUCY_QUESTION_BUDGET:"off"},volumes:[
   {type:"bind",source:dir,target:"/data/lucy/config/caliber-bindings"}]};
 writeFileSync(overlay,JSON.stringify({services:{lucy:settings}}));
+const observer=fileURLToPath(new URL("r1-diagnostics.mjs",import.meta.url));
+const smoke="scripts/smoke/lucy-r1-mcp-contract-smoke.mjs";
 const report={at:new Date().toISOString(),candidate,image,alias,profile:gold.profile,
+  originalDigest:sha(readFileSync(join(root,smoke))),observerDigest:sha(readFileSync(observer)),
   scriptDigest:sha(readFileSync(fileURLToPath(import.meta.url))),events:[]};
 const evidence=join(base,"frozen-r1-"+Date.now()+".json");
 const save=()=>writeFileSync(evidence,JSON.stringify(report,null,2)+"\n",{mode:0o600});
-const check=(ok,name)=>{if(!ok)throw Error("probe."+name)};
+class ProbeFailure extends Error {
+  constructor(code){super("fixture check failed");this.code=code;}
+}
+const check=(ok,name)=>{if(!ok)throw new ProbeFailure(name)};
 const note=name=>{report.events.push({name,at:new Date().toISOString()});save();console.log(name)};
-const error=e=>/^(probe\.[a-z_]+|[a-z/]+ (?:http|rpc) -?\d+|(?:GET|POST|PATCH) \/api\/[a-z0-9_/-]+ \d+ [a-zA-Z_0-9]+)$/.test(e?.message)?e.message:"unavailable";
+const error=e=>e instanceof ProbeFailure ? e.code : category(e);
 const compose=(extra,...args)=>execFileSync("docker",["compose","-p","lucy0207",
   ...["sqlite-demo","api-source-mcp","api-source-budget"].flatMap(n=>["-f","deploy/compose/docker-compose."+n+".yml"]),
   ...(extra?["-f",overlay]:[]),...args],{cwd:root,encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:120000});
@@ -58,7 +65,7 @@ async function waitHealthy(){
     }catch{}
     await sleep(1000);
   }
-  throw Error("probe.health");
+  throw new ProbeFailure("health");
 }
 async function reindex(label,total){
   const pending=await admin("/api/diff");
@@ -74,47 +81,82 @@ async function reindex(label,total){
   note(label);
   await waitHealthy();
 }
-async function runSmoke(token){
+const count=value=>Number.isInteger(value)&&value>=0&&value<=16?value:null;
+const expectedChecks=["initialize","toolSurface","upstreamSemanticToolsHidden","toolSchemas",
+  "negativeSamples","deniedToolsHidden","forbiddenToolRejected","catalog","forbiddenTableRejected",
+  "explainQuery","concurrencyGuardrail","freshness","beginQuestion","rawSqlRejected",
+  "runtimeArgumentValidation","queryArgumentNormalization","limitCapped","readSourceMetadata","lucyMetadata"];
+async function runSmoke(token,mode){
+  const lane=report[mode]={at:new Date().toISOString(),observations:[]};
+  note(mode+"_started");
   // Capture the original script's full evidence through a FIFO. The persisted
-  // record contains check statuses only, never the script's response excerpts.
-  const pipe=join(run,"out.pipe");
+  // record contains only statuses, timing and fixed enums, never excerpts.
+  const pipe=join(run,mode+".pipe");
   execFileSync("mkfifo",[pipe]);
   const reader=spawn("cat",[pipe],{stdio:["ignore","pipe","ignore"],timeout:245000});
   let json="";
   reader.stdout.setEncoding("utf8").on("data",chunk=>{json+=chunk});
   const read=new Promise(resolve=>reader.on("close",resolve));
-  const child=spawn(process.execPath,["scripts/smoke/lucy-r1-mcp-contract-smoke.mjs",
+  const child=spawn(process.execPath,["--import",observer,smoke,
     "--profile",gold.profile,"--proxy-url","http://127.0.0.1:57207/mcp",
     "--connection",connectionId,"--source",source,"--measure",measure,"--dimension","orders.region",
     "--forbid-tool","sql_execution","--forbid-source","people","--forbid-measure","people.people_count","--out",pipe],
-    {cwd:root,env:{PATH:process.env.PATH,LUCY_R1_PROXY_TOKEN:token},stdio:"ignore",timeout:240000});
+    {cwd:root,env:{PATH:process.env.PATH,LUCY_R1_PROXY_TOKEN:token,LUCY_0207_R1_OBSERVE:mode},
+      stdio:["ignore","ignore","ignore","pipe"],timeout:240000});
+  let pending="";
+  child.stdio[3].setEncoding("utf8").on("data",chunk=>{
+    const lines=(pending+chunk).split("\n");
+    pending=lines.pop();
+    // Descriptor 3 is private to the observer. Only fixed error enums,
+    // status codes and timing data are emitted by this observer.
+    for(const line of lines) lane.observations.push(JSON.parse(line));
+    save();
+  });
   const exit=new Promise(resolve=>child.on("close",resolve));
 
   const status=await exit;
-  if(status!==0&&status!==1){reader.kill();throw Error("probe.smoke_child");}
+  lane.ended=new Date().toISOString();
+  if(status!==0&&status!==1){reader.kill();throw new ProbeFailure("smoke_child");}
   const timer=setTimeout(()=>reader.kill(),1500);
   const readerStatus=await read;
   clearTimeout(timer);
   check(readerStatus===0&&json.length>0,"smoke_summary");
+  check(lane.observations.length>0&&!pending,"observer");
   const data=JSON.parse(json);
-  const checks=data.checks;
-  report.smoke={checks,exit:status,server:data.serverInfoName,tools:data.actualTools,
-    fatal:!!data.fatalError,receivedChecks:Object.keys(data.checkDetails),manifest:data.manifestSha256,
-    elapsedSamples:data.checkDetails?.concurrencyGuardrail?.probeCount,denials:data.checkDetails?.concurrencyGuardrail?.denialCount};
-  check(status===0&&Object.values(checks).every(s=>s==="pass")&&gold.requiredChecks.every(k=>checks[k]==="pass"),"r1_smoke");
+  json="";
+  const details=data.checkDetails??{};
+  const checks=Object.fromEntries(expectedChecks.map(k=>[k,data.checks?.[k]==="pass"?"pass":"fail"]));
+  const raw=details.rawSqlRejected;
+  Object.assign(lane,{checks,exit:status,serverMatch:data.serverInfoName===gold.expectedServerInfoName,
+    exactTools:same(data.actualTools,gold.expectedTools.map(t=>t.name).sort()),
+    fatalCategory:data.fatalError?category(data.fatalError):null,receivedChecks:expectedChecks.filter(k=>Object.hasOwn(details,k)),
+    rawSqlReason:denial(raw?.reason),rawSqlStatus:Number.isInteger(raw?.httpStatus)?raw.httpStatus:null,
+    probeCount:count(details.concurrencyGuardrail?.probeCount),denials:count(details.concurrencyGuardrail?.denialCount)});
+  lane.pass=status===0&&same(Object.keys(data.checks).sort(),[...expectedChecks].sort())&&
+    Object.values(checks).every(s=>s==="pass")&&gold.requiredChecks.every(k=>checks[k]==="pass");
+  note(mode+"_completed");
 }
 async function verify(){
   const opts=await sessionFor(alias,"legacy");
   const tools=(await rpc(alias,"tools/list",{},opts)).result.tools.map(t=>t.name).sort();
-  report.tools=tools;
-  check(same(tools,gold.expectedTools.map(t=>t.name).sort()),"exact_tools");
+  report.exactTools=same(tools,gold.expectedTools.map(t=>t.name).sort());
+  check(report.exactTools,"exact_tools");
+  const sourceName=source;
+  for (const [name,args,required] of [
+    ["lucy_catalog",{},"orders"],["lucy_read_source",{connectionId,sourceName},"row_count"],
+    ["lucy_explain_query",{connectionId,measures:[measure]},"plan_only"],
+    ["lucy_freshness",{connectionId,sourceName},"metadata_only"]]){
+    const r=await call(alias,name,args,opts);
+    check(!r.isError&&JSON.stringify(r).includes(required)&&!JSON.stringify(r).includes("sales_live"),name);
+    report[name]=true;
+  }
   const begin=await call(alias,"lucy_begin_question",{intentSummary:"固定订单计数",question:"固定订单计数",caliberBindingId:binding},opts);
   const meta=JSON.parse(begin.content[0].text);
   report.active=!!meta.turnId&&meta.activeBindingId===binding;
   check(report.active,"active_binding");
   const db=await call(alias,"lucy_query",{connectionId,measures:[measure]},opts);
   report.sqliteTruth=!db.isError&&db.structuredContent?.answer_verifiability?.schema_version==="1"&&
-    db.structuredContent.rows?.length===1&&Object.values(db.structuredContent.rows[0]).some(n=>Number(n)===6);
+    same(db.structuredContent.rows,[[6]]);
   check(report.sqliteTruth,"truth");
   const denied=[];
   for(const [tool,args] of [["data_api_run",{connection_id:"sales_live",source:"daily_net",parameters:{}}],
@@ -129,8 +171,8 @@ async function verify(){
 }
 let switched=false,staged=false;
 try {
-  report.original=current(false);
-  check(!report.original.bindings&&report.original.auto==="0"&&report.original.budget==="default","baseline");
+  report.baseline=current(false);
+  check(!report.baseline.bindings&&report.baseline.auto==="0"&&report.baseline.budget==="default","baseline");
   await login();
   check((await admin("/api/diff")).files.length===0,"pending_baseline");
   const expected={connections:[connectionId],tableSelectors:[{connection:connectionId,schema:"main",names:[source],row_access:"all"}],
@@ -151,13 +193,17 @@ try {
   const before=await qa();
   try{
     await verify();
-    await runSmoke(token);
+    // Distinct MCP sessions. Never count the unique-ID control as a pass for
+    // the original smoke. Run the control before the original hard deadline.
+    await runSmoke(token,"unique_parallel");
+    await runSmoke(token,"original");
   }finally{
     const after=await qa();
     report.egress=after.requests-before.requests;
     save();
   }
   check(report.egress===0,"egress");
+  check(report.original.pass,"r1_smoke");
   note("r1_smoke");
 }catch(e){
   report.failure=error(e);
@@ -167,7 +213,16 @@ try {
   if(staged){
     try{
       renameSync(join(dir,file),join(run,file));
-      if(report.published)await reindex("unpublished",0);
+      if(report.published){
+        try {await reindex("unpublished",0);}
+        catch(e){
+          report.initialCleanupError=error(e);
+          // A failed smoke may outlive an HTTP connection. The same exact
+          // single-file pending check and fresh pending digest still apply.
+          await waitHealthy();
+          await reindex("unpublished",0);
+        }
+      }
     }catch(e){report.unpublishFailure=error(e);process.exitCode=1;}
   }
   if(switched){
@@ -177,7 +232,7 @@ try {
       report.after=current(false);
       const restored=await sessionFor(alias,"legacy");
       const listed=(await rpc(alias,"tools/list",{},restored)).result.tools.map(t=>t.name);
-      report.restored=same(report.after,report.original)&&listed.includes("lucy_continue_question")&&
+      report.restored=same(report.after,report.baseline)&&listed.includes("lucy_continue_question")&&
         (await admin("/api/diff")).files.length===0;
       check(report.restored,"restore");
       note("restored");
