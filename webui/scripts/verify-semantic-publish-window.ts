@@ -12,7 +12,7 @@ import { stringify } from "yaml";
 
 assert.equal(process.env.LUCY_G31_LEAN, "1", "Use docker-compose.g31-lean.yml");
 const mode = process.argv[2] ?? "http";
-assert.ok(["http", "window", "failure", "thin", "impact"].includes(mode));
+assert.ok(["http", "window", "failure", "thin", "impact", "volume"].includes(mode));
 const root = await mkdtemp(path.join(tmpdir(), "lucy-g31-"));
 const audit = path.join(root, ".ktx-ui/audit.sqlite");
 Object.assign(process.env, {
@@ -26,10 +26,12 @@ Object.assign(process.env, {
 });
 const conn = "sqlite-demo";
 const tables = ["orders", "people"];
-const directory = path.join(root, "semantic-layer", conn);
+const content = mode === "volume" ? path.join(root, "config") : root;
+process.env.LUCY_CONTENT_ROOT = content;
+const directory = path.join(content, "semantic-layer", conn);
 const dbFile = path.join(root, "demo.sqlite");
 const overlay = (name: string, edit: boolean) => stringify({
-  name, ...(mode === "thin" ? {} : { table: name, columns: [{ name: "id", type: "number", pk: true }] }),
+  name, ...(["thin", "volume"].includes(mode) ? {} : { table: name, columns: [{ name: "id", type: "number", pk: true }] }),
   grain: ["id"], measures: [{ name: edit ? "new_count" : "old_count", expr: "count(distinct id)" }]
 });
 await mkdir(path.join(directory, "_schema"), { recursive: true });
@@ -56,6 +58,7 @@ const { describeSemanticBatchPlan, publishSemanticAssets, readSemanticAssetRelea
 const { resolveSemanticInstanceId } = await import("../server/semantic-scopes.js");
 const { readRecoveryJournal, isRecoveryRequired } = await import("../server/semantic-recovery-journal.js");
 const { readPublishCoordinatorLock } = await import("../server/publish-coordinator.js");
+const { readSemanticIdempotencyKey } = await import("../server/semantic-idempotency.js");
 const app = buildServer();
 const emit = (stage: string, facts: object) => console.log("G31 " + JSON.stringify({ stage, ...facts }));
 let session = "";
@@ -83,6 +86,13 @@ async function exercise() {
   await call("admin/admins", { adminId: "reviewer", displayName: "Reviewer", password });
   const other = await call("auth/login", { adminId: "reviewer", password }, 200, "");
   const base = "semantic-assets/";
+  if (mode === "impact" || mode === "volume") {
+    // Establish an actual workbench baseline. Without one, ALL files correctly
+    // count as pending, including the dependency Manifest.
+    const baseline = await call(base + "reindex", {});
+    assert.ok(baseline.reindex.ok);
+    emit("baseline", { mode, releaseId: baseline.id });
+  }
   const { scopeId } = await call(base + "scopes", {
     refs: tables.map(table => ({ connectionId: conn, schema: "main", table }))
   });
@@ -125,7 +135,7 @@ async function exercise() {
   const plans = base + "plans/" + encodeURIComponent(validationId);
   if (mode === "impact") {
     // A real unrelated Git-tracked change, outside the two staged files.
-    // Observe both previews only. Never submit the changed plan.
+
     execFileSync("git", ["init", "-q"], { cwd: root });
     execFileSync("git", ["add", "semantic-layer"], { cwd: root });
   }
@@ -156,19 +166,50 @@ async function exercise() {
     FROM config_change_log WHERE change_type='semantic_publish_terminal' AND request_id=?`);
   const request = { validationId, planDigest, overwriteTargets: plan.overwriteSet,
     confirmOverwrite: true, idempotencyKey: randomUUID() };
-  if (mode === "impact") {
+  const unauthorized = await app.inject({ method: "POST", url: "/api/semantic-assets/publish",
+    headers: { cookie: other }, payload: { ...request, actor: "builder", instanceId } });
+  assert.equal(unauthorized.statusCode, 403);
+  await assert.rejects(publishSemanticAssets(root, request, {
+    actor: "builder", instanceId: randomUUID()
+  }), { statusCode: 403 });
+  emit("submit_guards", { wrongSessionWithForgedActor: 403, wrongInstance: 403 });
+
+  if (mode === "impact" || mode === "volume") {
     const manifest = path.join(directory, "_schema/main.yaml");
-    await writeFile(manifest, await readFile(manifest, "utf8") + "\n# pending metadata revision\n");
-    const later = await call(plans);
+    const original = await readFile(manifest, "utf8");
     const extra = "semantic-layer/" + conn + "/_schema/main.yaml";
+    const rejectDrift = async (digest: string) => {
+      const stale = await app.inject({ method: "POST", url: "/api/semantic-assets/publish",
+        headers: { cookie: session }, payload: { ...request, planDigest: digest } });
+      assert.equal(stale.statusCode, 409);
+      assert.equal(stale.json().error.code, "SEMANTIC_PLAN_DIGEST_MISMATCH");
+      assert.equal(await readPublishCoordinatorLock(root), null);
+      assert.equal(await readSemanticIdempotencyKey(root, {
+        instanceId, actor: "builder", clientKey: request.idempotencyKey
+      }), null);
+      for (const table of tables) {
+        assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
+      }
+      assert.equal(terminal.all(validationId).length, 0);
+    };
+    await writeFile(manifest, original + "\n# revision A\n");
+    const later = await call(plans);
     assert.ok(!plan.effectiveTargets.includes(extra));
     assert.ok(later.effectiveTargets.includes(extra));
+    assert.notEqual(later.planDigest, plan.planDigest);
     assert.equal(later.candidates.length, plan.candidates.length);
-    assert.equal(terminal.all(validationId).length, 0);
-    emit("impact_observation", { before: plan.effectiveTargets.length, after: later.effectiveTargets.length,
-      samePlanDigest: later.planDigest === plan.planDigest, extra, published: false });
-    reader.close();
-    return;
+    await rejectDrift(planDigest);
+    await writeFile(manifest, original + "\n# revision B\n");
+    const modified = await call(plans);
+    assert.deepEqual(modified.effectiveTargets, later.effectiveTargets);
+    assert.notEqual(modified.planDigest, later.planDigest);
+    await rejectDrift(later.planDigest);
+    emit("impact_observation", { mode, before: plan.effectiveTargets.length,
+      after: later.effectiveTargets.length, digests: [planDigest, later.planDigest, modified.planDigest],
+      extra, stale: [409, 409], intents: 0, terminalRows: 0, writes: 0 });
+    // Restore exactly the authorized preimage. Original actor and key still work.
+    await writeFile(manifest, original);
+    assert.equal((await call(plans)).planDigest, planDigest);
   }
   if (mode === "thin") {
     // First prove the edited pair is valid with its manifest on an independent copy.
@@ -181,21 +222,6 @@ async function exercise() {
     for (const table of tables) await writeFile(path.join(controlDir, table + ".yaml"), overlay(table, true));
     for (const table of tables) assert.ok((await validateSource(control, conn, "main", table)).ok);
     emit("with_manifest", { validSources: tables.length });
-    const response = await app.inject({ method: "POST", url: "/api/semantic-assets/publish",
-      headers: { cookie: session }, payload: request });
-    const { data, error } = response.json();
-    // Characterization only. Re-evaluate the known blocker if the API changes.
-    assert.equal(response.statusCode, 422);
-    assert.equal(error.code, "VALIDATION_GATE_FAILED");
-    assert.equal(data.release.validation.results.length, 2);
-    for (const result of data.release.validation.results) assert.match(result.issues[0].message, /was not found/);
-    for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
-    assert.equal(terminal.all(validationId).length, 0);
-    assert.equal(await readPublishCoordinatorLock(root), null);
-    emit("thin_overlay_observation", { code: error.code, status: response.statusCode, missingSources: 2,
-      writes: 0, terminalRows: 0 });
-    reader.close();
-    return;
   }
   if (mode === "failure") {
     const local = new Database(audit, { fileMustExist: true });
@@ -231,7 +257,8 @@ async function exercise() {
   let preAudit: Observation | undefined;
   let preRelease: Observation | undefined;
   let observationError: unknown;
-  const accepted = mode === "http" ? await call(base + "publish", request)
+  const viaApi = !["window", "failure"].includes(mode);
+  const accepted = viaApi ? await call(base + "publish", request)
     : await publishSemanticAssets(root, request, {
       actor: stagedAudit.actor, instanceId,
       beforeTerminalAudit: async () => {
@@ -254,7 +281,7 @@ async function exercise() {
   }
   const final = await inspect("after_unlock", false);
   if (observationError) throw observationError;
-  if (mode !== "http") {
+  if (!viaApi) {
     assert.ok(preAudit && preRelease);
     for (const seen of [preAudit, preRelease]) {
       assert.equal(seen.lock?.validationId, validationId);
@@ -290,7 +317,7 @@ async function exercise() {
       assert.equal(JSON.parse(rows[0].new_summary).attemptId, release.attemptId);
     }
   }
-  if (mode === "http") {
+  if (viaApi) {
     const replay = await call(base + "publish", request);
     assert.equal(replay.release.id, releaseId);
     assert.equal(terminal.all(validationId).length, 1);

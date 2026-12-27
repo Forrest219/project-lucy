@@ -787,3 +787,71 @@ describe("L25-11 functional contract — scope, disabled tables, template, malic
     await expect(readFile(path.join(projectRoot, "evil.yaml"), "utf8")).rejects.toThrow();
   });
 });
+
+describe("maintenance-package publish authority", () => {
+  async function makePlan() {
+    mockKtx();
+    const app = await freshApp();
+    const exported = await exportPackage(app, await createScope(app));
+    const edited = await editOverlayInPackage(exported.base64, "overlays/shop-db/orders.yaml", EDITED_ORDERS);
+    const staged = await importPackage(app, "maintenance.zip", edited);
+    expect(staged.status).toBe(200);
+    const { validationId, planDigest } = staged.body.data;
+    const instanceId = await (await import("../semantic-scopes.js")).resolveSemanticInstanceId(projectRoot);
+    return { app, instanceId, submit: { validationId, planDigest, idempotencyKey: "impact" } };
+  }
+
+  it("binds non-Git changes, equal-length rewrites and removed pending files before any claim", async () => {
+    const { app, submit, instanceId } = await makePlan();
+    const plan = async () => (await request(app.server)
+      .get("/api/semantic-assets/plans/" + submit.validationId).expect(200)).body.data;
+    const original = await plan();
+    const extra = "semantic-layer/unselected/_schema/main.yaml";
+    await writeFileAt(extra, "tables: {} # A");
+    const next = await plan();
+    expect(next.effectiveTargets).toEqual([...original.effectiveTargets, extra].sort());
+    expect(next.planDigest).not.toBe(submit.planDigest);
+    await writeFileAt(extra, "tables: {} # B");
+    const changed = await plan();
+    expect(changed.effectiveTargets).toEqual(next.effectiveTargets);
+    expect(changed.planDigest).not.toBe(next.planDigest);
+    const reject = async (planDigest: string) => {
+      const response = await request(app.server).post("/api/semantic-assets/publish")
+        .send({ ...submit, planDigest }).expect(409);
+      expect(response.body.error.code).toBe("SEMANTIC_PLAN_DIGEST_MISMATCH");
+      const { readSemanticIdempotencyKey } = await import("../semantic-idempotency.js");
+      expect(await readSemanticIdempotencyKey(projectRoot,
+        { instanceId, actor: "local-admin", clientKey: submit.idempotencyKey })).toBeNull();
+      expect(await readFile(path.join(projectRoot, "semantic-layer/shop-db/orders.yaml"), "utf8")).toBe(ORDERS_OVERLAY);
+    };
+    await reject(submit.planDigest);
+    await reject(next.planDigest);
+    await rm(path.join(projectRoot, extra));
+    await reject(changed.planDigest);
+    expect((await plan()).planDigest).toBe(submit.planDigest);
+    await request(app.server).post("/api/semantic-assets/publish").send(submit).expect(200);
+  });
+
+  it("checks the builder and actual instance on direct submit, then rejects stale idempotency replays", async () => {
+    const { app, submit, instanceId } = await makePlan();
+    const { publishSemanticAssets } = await import("../semantic-assets.js");
+    await expect(publishSemanticAssets(projectRoot, submit, { actor: "other", instanceId }))
+      .rejects.toMatchObject({ statusCode: 403 });
+    await expect(publishSemanticAssets(projectRoot, submit, { actor: "local-admin", instanceId: "wrong" }))
+      .rejects.toMatchObject({ statusCode: 403 });
+    await request(app.server).post("/api/semantic-assets/publish").send(submit).expect(200);
+    for (const override of [{ planDigest: undefined }, { validationId: "val_unrelated" }]) {
+      await request(app.server).post("/api/semantic-assets/publish").send({ ...submit, ...override }).expect(409);
+    }
+  });
+
+  it("fails closed on an unreadable workbench baseline and unlocks without consuming the package", async () => {
+    const { app, submit } = await makePlan();
+    const baseline = ".ktx-ui/publish-workbench/baseline.json";
+    await writeFileAt(baseline, "invalid");
+    await request(app.server).get("/api/semantic-assets/plans/" + submit.validationId).expect(409);
+    await request(app.server).post("/api/semantic-assets/publish").send(submit).expect(409);
+    await rm(path.join(projectRoot, baseline));
+    await request(app.server).post("/api/semantic-assets/publish").send(submit).expect(200);
+  });
+});

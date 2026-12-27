@@ -17,6 +17,7 @@
 //      export baseline or an unresolved recovery journal produces ZERO staging,
 //      ZERO formal writes, ZERO mirror writes and ZERO index effects.
 
+import { batchImpactDigest, readBatchImpact } from "./semantic-batch-impact.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -597,6 +598,13 @@ export async function stageSemanticMaintenanceImport(
 
   const candidateDigest = computeCandidateDigest(candidates);
   const overwriteSet = targetDigests.filter((t) => t.digest !== null).map((t) => t.path).sort();
+  const batchId = `batch_${randomUUID()}`;
+  const validationId = `val_${randomUUID()}`;
+  const impactDigest = candidates.length === 0 ? "" :
+    batchImpactDigest(await readBatchImpact(projectRoot, true).catch(() => {
+      throw new SemanticBatchError("PLAN_DIGEST_MISMATCH",
+        "无法核对完整待发布清单，请先在发布工作台核对基线和未解析的文件。", { statusCode: 409 });
+    }), candidates);
   const planDigest = computeSemanticPlanDigest(
     computeBatchPlanDigestInput({
       candidates: candidates.map((candidate) => ({
@@ -605,15 +613,13 @@ export async function stageSemanticMaintenanceImport(
       })),
       candidateDigest,
       scopeId: scope.scopeId,
+      binding: { batchId, validationId, instanceId, actor: input.actor, impactDigest },
       refs: scope.refs,
       dependencies: scope.dependencies,
       targetDigests,
       overwriteSet
     })
   );
-
-  const batchId = `batch_${randomUUID()}`;
-  const validationId = `val_${randomUUID()}`;
 
   const readonlyEntries = unpacked.entries
     .filter((entry) => entry.meta.role === "readonly_context")
@@ -854,6 +860,7 @@ export function computeBatchPlanDigestInput(input: {
   candidates: ReadonlyArray<{ targetPath: string; content: string }>;
   candidateDigest: string;
   scopeId: string;
+  binding: { batchId: string; validationId: string; instanceId: string; actor: string; impactDigest: string };
   refs: readonly SemanticTableIdentity[];
   dependencies: readonly SemanticTableIdentity[];
   targetDigests: ReadonlyArray<{ path: string; digest: string | null }>;
@@ -880,6 +887,7 @@ export function computeBatchPlanDigestInput(input: {
       .sort((a, b) => a.path.localeCompare(b.path))
       .map((target) => ({ path: target.path, digest: target.digest })),
     extra: {
+      binding: input.binding,
       refs: input.refs.map(semanticIdentityKey).sort(),
       dependencies: input.dependencies.map(semanticIdentityKey).sort(),
       overwriteSet: [...input.overwriteSet].sort()
