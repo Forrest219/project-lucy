@@ -1,8 +1,8 @@
-import { Component, Suspense, useState, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
-import { AsyncRegion, Button } from "../components/ui";
+import { Button } from "../components/ui";
 import { ApiDownloadLink } from "../components/ApiDownloadLink";
 import { BrandMark } from "../components/BrandMark";
 import { useBrandingDocumentHead } from "../lib/useBranding";
@@ -79,11 +79,7 @@ export function HelpLayout({ children }: { children: ReactNode }) {
     <div className="pl-docs-site">
       <HelpHeader />
       <main className="pl-docs-body">
-        <ReaderBoundary>
-          <Suspense fallback={<AsyncRegion status="pending" label="系统手册" minHeight={320} />}>
-            {children}
-          </Suspense>
-        </ReaderBoundary>
+        <ReaderBoundary>{children}</ReaderBoundary>
       </main>
       <Toaster richColors position="bottom-right" />
     </div>

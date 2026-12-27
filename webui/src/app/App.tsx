@@ -1,6 +1,6 @@
 import { HelpLayout } from "./HelpLayout";
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ErrorInfo, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import {
   ChartNoAxesCombined,
@@ -18,7 +18,7 @@ import {
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LoginPage } from "../pages/Login";
 import { AuthProvider, useAuth, useAuthOptional } from "../lib/auth";
-import { ConfirmDialogHost } from "../components/ui";
+import { AsyncRegion, ConfirmDialogHost } from "../components/ui";
 import { useUiPageViewBeacon } from "./ui-usage-beacon";
 import { BrandMark } from "../components/BrandMark";
 import { useBranding, useBrandingDocumentHead } from "../lib/useBranding";
@@ -698,7 +698,19 @@ function DisplayWriteSync() {
   return null;
 }
 
-const Reader = lazy(async () => ({ default: (await import("../pages/HelpCenter")).HelpCenter }));
+// Mount the reader as soon as its chunk arrives. An initial Suspense reveal
+// otherwise delays the first handbook request even when the chunk is cached.
+function Reader() {
+  const module = useQuery({
+    queryKey: ["help", "reader-module"],
+    queryFn: () => import("../pages/HelpCenter"),
+    staleTime: Infinity,
+    throwOnError: true
+  });
+  if (!module.data) return <AsyncRegion status="pending" label="系统手册" minHeight={320} />;
+  const { HelpCenter } = module.data;
+  return <HelpCenter />;
+}
 
 export function AppSurface() {
   const { pathname } = useLocation();

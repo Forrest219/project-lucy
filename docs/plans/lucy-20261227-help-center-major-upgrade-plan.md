@@ -54,7 +54,7 @@ W1a 与 REQ-0215 分支可分别开发，不互相代签。W1a 保留现有下�
 
 ## 开发交接
 
-W1a 为 `738900e94`，REQ-0215 独立交付为 `44cca72f6`，两者合并后门户切换前回滚点为 `55ee3f08f`。W2a、W2b 已实施。W2c 参考[开发验证](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)，当前 BLOCKED，保留完整环境和首次用户任务待验。
+W1a 为 `738900e94`，REQ-0215 独立交付为 `44cca72f6`，两者合并后门户切换前回滚点为 `55ee3f08f`。W2a、W2b 已实施。W2c 参考[开发验证](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)，首次正式跑次冷开回退已返工，待复验。2026-12-27 委托人授权 HC-10 由三个隔离 Claude Code 会话独立扮演。
 
 ## 完成定义
 
