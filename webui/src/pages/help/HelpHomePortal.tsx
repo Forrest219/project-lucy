@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, BookOpen, Braces, ChartNoAxesCombined, ChevronRight, ShieldCheck } from "lucide-react";
 import { helpHref, helpTarget } from "../../lib/helpNavigation";
@@ -97,14 +97,55 @@ const issues = [
   ["客户端接入", "MCP 返回 401", "核对令牌与请求头", "mcp-401"]
 ];
 
+const issueCategories = ["全部", ...new Set(issues.map(row => row[0]))];
+
 export function Troubleshooting({ nav }: NavProps) {
   const [filter, setFilter] = useState("全部");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectCategory = (index: number) => {
+    const next = issueCategories[index];
+    if (!next) return;
+    setFilter(next);
+    tabRefs.current[index]?.focus();
+  };
   return <section className="pl-docs-issues">
-    <label>按现象排查
-      <select value={filter} onChange={e => setFilter(e.target.value)}>
-        {["全部", ...new Set(issues.map(row => row[0]))].map(name => <option key={name}>{name}</option>)}
-      </select>
-    </label>
+    <div className="pl-docs-tabs-bar">
+      <span id="troubleshooting-filter-label" className="pl-docs-tabs-label">按现象排查</span>
+      <div role="tablist" aria-labelledby="troubleshooting-filter-label" className="pl-docs-tabs">
+        {issueCategories.map((name, index) => {
+          const isSelected = filter === name;
+          return (
+            <button
+              key={name}
+              ref={el => { tabRefs.current[index] = el; }}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              className="pl-docs-tab"
+              onClick={() => setFilter(name)}
+              onKeyDown={event => {
+                if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  selectCategory((index + 1) % issueCategories.length);
+                } else if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  selectCategory((index - 1 + issueCategories.length) % issueCategories.length);
+                } else if (event.key === "Home") {
+                  event.preventDefault();
+                  selectCategory(0);
+                } else if (event.key === "End") {
+                  event.preventDefault();
+                  selectCategory(issueCategories.length - 1);
+                }
+              }}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
     {issues.map(([type, label, hint, id]) => {
       const to = helpHref(nav, id);
       return to && (filter === "全部" || type === filter) &&

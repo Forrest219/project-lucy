@@ -1,6 +1,6 @@
 import { HelpArticleView } from "./help/HelpArticleView";
 import { HelpLegacyFallback } from "./help/HelpLegacyFallback";
-import { displayTitle, formatUpdatedAt } from "./help/helpLabels";
+import { displayTitle } from "./help/helpLabels";
 import { HelpHomePortal } from "./help/HelpHomePortal";
 import { HelpToolsMatrix } from "./help/HelpToolsMatrix";
 import { useHelpSearch } from "./help/HelpSearchPanel";
@@ -340,7 +340,6 @@ export function HelpCenter() {
       <div className="pl-docs-hero">
         <PageHeader title="系统手册" description="从业务问数到客户端接入，查找操作步骤和问题解答。" />
         {field}
-        <p>无需登录即可查看　·　更新于 {formatUpdatedAt(nav.updatedAt)}</p>
       </div>
       {!activeQuery && rawSection && <p className="pl-notice" role="status">未找到指定章节，请尝试搜索。</p>}
       {activeQuery ? results : <HelpHomePortal nav={nav} />}
@@ -353,12 +352,6 @@ export function HelpCenter() {
         title="系统手册"
         breadcrumbs={page ? ["系统手册", page.groupTitle] : ["系统手册"]}
         actions={field}
-        badges={
-          <>
-            <span>无需登录即可查看</span>
-            <span>更新时间 {formatUpdatedAt(nav.updatedAt)}</span>
-          </>
-        }
       />
 
       <div className="pl-help-docs-shell">

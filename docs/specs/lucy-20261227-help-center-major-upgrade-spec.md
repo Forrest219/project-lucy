@@ -108,7 +108,7 @@ article(id, anchor):
 
 ### 阅读去噪与搜索
 
-1. 所有视图统一「系统手册」，同名单项面包屑允许抑制。内容页头只保留免登录提示与更新时间，secondary 返回系统概览移至子站顶栏，整页仅一个。登录要求沿用目标页。来源路径只在 AI Resources 文章信息区展示，`ApiDownloadLink` 位于该文操作区，保留 `/api/help/llms.txt`。不删原文内技术引用。
+1. 所有视图统一「系统手册」，同名单项面包屑允许抑制。首页、内容页与降级页头均不再展示「无需登录即可查看」与秒级「更新时间」角标（UX-HELP-012），secondary 返回系统概览移至子站顶栏，整页仅一个。登录要求沿用目标页。来源路径只在 AI Resources 文章信息区展示，`ApiDownloadLink` 位于该文操作区，保留 `/api/help/llms.txt`。不删原文内技术引用。
 2. 按 QW-2 在两端 HelpPage 保留 description，新增兼容可选 `descriptionDuplicatesLead?: boolean`。按 extractPageDescription 同源清洗首段首个有效内容行，折叠空白，按相同 140 截断规则比较，命中仅隐藏文章头摘要。缺位用同算法，标题回填不显示。按标题层级和归一标题仅去掉与文章题名相同的首个展示标题行（含模块 H3），不删首段、异名标题、围栏、标题锚点或原始 Markdown。首次改变页面 JSON 表示的提交（含 REQ-0215）同步更新该路由 HTTP ETag，保留原手册、品牌和页面区分，追加 ASCII 的 JSON 版本和实际序列化响应摘要。不得把后续门户提交当作修补窗口。Markdown 保持独立，输出未变不重标；其他有条件请求的资源若内容变化也须同批更新各自校验器。升级和回滚都须旧值换新 200、当前值复用 304。保持原内存缓存失效机制和正文真源。
 3. `searchHelpSlicesV2` 仅剥离手册深链模板（含反引号、独立裸链接及尾标点），保留正常入口和可见链接文案。标题和正文分别清洗一次，然后同源匹配、排名、摘要。沿用大小写不敏感、空白分词 AND、标题优先和原平局排序，trim 后上限 80，默认 20、最多 50。超长提示缩短，保留 `ERR_HELP_QUERY_TOO_LONG`。不改 search 响应结构。
 4. 分组仅筛本次返回项，显示「本次结果 x/y」，不声称全库总数。按原序筛选，清空筛选恢复全部。建议与命中分列，不混入 API 排名。单词精确匹配（忽略大小写）`401`、`token`、`权限`、`fanout`、`join`、`超时` 分别建议 `mcp-401`、`token-boundaries`、`json-rpc-access-denied-decision-reason`、`lucy-query-fanout-locality`、`lucy-query-no-join-path`、`mcp-session-troubleshooting`。最后一项标为会话排查参考。无目标不显示。零命中仍给清除、FAQ、快速上手三动作，建议独立，不展示 AI Resources。
@@ -175,9 +175,9 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 - 一件事：从当前问题找到可读说明、接入模板或排障步骤。
 - 状态：首访：门户或目标单页；空：不适用：手册随包提供，缺失走错误；加载：内容区占位；错误：失败原因与重试；0 条：搜索三动作；成功：门户、正文、模板或搜索结果；部分：整本降级提示
 - 主动作：本页不做 primary，搜索和普通链接为入口，返回系统概览为 secondary
-- 决定信息：位置、更新时间、当前筛选、返回条数、模板占位提示和失败原因
+- 决定信息：位置、当前筛选、返回条数、模板占位提示和失败原因
 - 术语：已登记系统手册、搜索、快速开始
-- 台账：UX-HELP-005 至 UX-HELP-009
+- 台账：UX-HELP-005 至 UX-HELP-014
 - 状态维度：同一状态维度不得互相否定，动作失败不得显示成功
 
 ## 元素清单
@@ -188,7 +188,7 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 - E4｜/help｜0 条｜搜索区｜清除、FAQ、快速上手
 - E5｜/help｜成功｜目录与结果｜可展开完整目录，任务、搜索和分组可用
 - E6｜/help｜主动作｜页头与检索｜返回系统概览与键盘搜索
-- E7｜/help｜决定信息｜元信息｜免登录提示、更新时间与命中计数
+- E7｜/help｜决定信息｜元信息｜位置面包屑、当前筛选与命中计数（移除免登录与秒级更新时间角标）
 - E8｜/help/:pageId｜首访｜阅读区｜旧链接定位或六类接入示例
 - E9｜/help/:pageId｜加载｜主栏｜占位，无旧页误显
 - E10｜/help/:pageId｜错误｜主栏｜未知页、单页失败可重试与返回
@@ -231,6 +231,8 @@ HelpLayout 复用 PageHeader、AsyncRegion、Button、文章三栏与设计令�
 | SC-13 | 同镜像及同源交付。无会话 HTTP 检索、原文和引用链接一致。纯 MCP 合法问数单独成立，不承诺 MCP 手册能力。 |
 
 ## 6. 变更记录
+
+2026-12-28，v1.2。落地 UX-HELP-010 至 UX-HELP-014：排障筛选与客户端接入选择器由原生 `<select>` 升级为水平分段 Tabs（支持键盘方向键导航）；移除首页/文章页/降级页的「无需登录即可查看」与秒级「更新时间」角标并同步更新 E7；在 `MarkdownPreview` 中引入白名单声明式 SVG 架构图组件（`diagram:lucy-architecture`、`diagram:mcp-query-flow`、`diagram:access-setup-order`）并保留原始纯文本 `.md`/`llms.txt` 可读性；在 `.pl-docs-site` 作用域内统一中文排版字号、行高与阶梯目录缩进；按 `main`（`0.45.0`）重建 `4.3 工具全集`（75 个可授予工具）并加固 `handbook-tool-surface` 门禁。
 
 2026-12-27，v1.1。按委托人批准的独立子站方案调整外壳、入口、快捷键和使用统计，新增 SC-11–13。保留 v1.0 的快赢前置、缓存迁移、深链、降级与证据要求。
 

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "../../components/PageHeader";
 import { MarkdownPreview } from "../../components/MarkdownPreview";
 import type { HelpHandbook, HelpTocItem } from "../../lib/types";
-import { displayTitle, formatUpdatedAt } from "./helpLabels";
+import { displayTitle } from "./helpLabels";
 
 // ─── Legacy handbook fallback helpers (for older backends or legacy tests) ───
 
@@ -109,12 +109,6 @@ export function HelpLegacyFallback({ handbook, resolvedLegacySection, activeQuer
         title="系统手册"
         breadcrumbs={["系统手册"]}
         description={handbook.headerTitle ?? handbook.title}
-        badges={
-          <>
-            <span>无需登录即可查看</span>
-            <span>更新时间 {formatUpdatedAt(handbook.updatedAt)}</span>
-          </>
-        }
       />
       <div className="pl-notice">导航暂不可用，正在显示整本手册。 <button type="button" className="pl-inline-link" onClick={retry}>重试导航</button></div>
       <div className="pl-help-layout">
