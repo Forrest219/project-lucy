@@ -88,6 +88,16 @@ test("CLI verification binds exact questions, time, session, model and per-turn 
     row("assistant",[{type:"text",text:"answer"}]),row("user","q2"),row("assistant",[{type:"text",text:"answer"}])];
   const read=events=>unpack(events.map(r=>JSON.stringify(r)).join("\n"),{turns:[{text:"q1"},{text:"q2"}]},"model:fixed",0,1000,1);
   assert.equal(read(records).turns.length,2);
+  for(const [content,key] of [["PRIVATE-CANARY","other"],
+    [[{type:"text",text:"PRIVATE-CANARY 本次问询已执行，但受影响部分未返回数据结果"}],"execution_failed"]]){
+    const failed=structuredClone(records);
+    Object.assign(failed[2].message.content[0],{is_error:true,content});
+    const result=read(failed).turns[0];
+    assert.equal(result.errors,1);
+    assert.equal(result.toolErrors,1);
+    assert.deepEqual(result.queryFeedback,{[key]:1});
+    assert.ok(!JSON.stringify(result).includes("PRIVATE-CANARY"));
+  }
   for(const mutate of [
     a=>a[4].sessionId="other",a=>a[5].message.model="other",a=>a[0].message.content="other",
     a=>a[1].message.content[0].name="other",a=>a[3].timestamp=new Date(1100).toISOString(),

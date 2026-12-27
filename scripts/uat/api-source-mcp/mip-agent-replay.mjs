@@ -17,6 +17,27 @@ const scenarios=parse(contract).scenarios;
 const cases=parse(bank).cases;
 const truth=independentTruth("examples/docker-demo/mysql/01-init.sql");
 
+// Match only public template markers from webui/server/proxy/inquiry-feedback.ts.
+// These describe the reply as seen by the host, not the cause or fault domain.
+const markers={
+  invalid_dimension_field:"dimensions 中引用了目标来源不存在的维度列",
+  invalid_measure_field:"measures 中引用了目标来源未声明的指标名",
+  execution_failed:"本次问询已执行，但受影响部分未返回数据结果",
+  fix_input:"请按恢复建议修正本次问询的请求条件",
+  governance:"本次问询涉及的口径或数据目录配置需要确认",
+  input:"本次问询的请求条件不完整，或无法唯一确定目标",
+  capacity:"当前并发数或系统资源已达上限",
+  availability:"本次问询依赖的服务暂时不可用",
+  unsupported:"本次问询请求的内容规模或形式暂不被支持",
+  budget:"本次问询触发了问询预算限制",
+  authorization:"当前身份不具备完成本次问询所需的访问权限",
+  authentication:"身份校验未通过，本次问询未被受理",
+  unconfirmed:"本次问询未能完成，失败原因尚未确认"
+};
+function feedbackMarker(content) {
+  const body=typeof content==="string"?content:JSON.stringify(content??null);
+  return Object.keys(markers).find(key=>body.includes(markers[key]))??"other";
+}
 function response(block) {
   try {
     const raw=typeof block.content==="string" ? block.content : block.content.find(b=>b.type==="text")?.text;
@@ -36,7 +57,7 @@ export function unpack(source, testCase, model, start, end, calls) {
     const m=e.message;
     if(e.type==="user"&&typeof m.content==="string"){
       check(testCase.turns[turns.length]?.text===m.content,"question_mismatch");
-      t={answer:"",payloads:[],attempted:0,errors:0,toolErrors:0,rejectedPlaceholders:0};
+      t={answer:"",payloads:[],attempted:0,errors:0,queryFeedback:{},toolErrors:0,rejectedPlaceholders:0};
       turns.push(t);
       continue;
     }
@@ -63,8 +84,11 @@ export function unpack(source, testCase, model, start, end, calls) {
         if(!req.placeholder&&b.is_error)t.toolErrors++;
         if(req.query){
           t.attempted++;
-          if(b.is_error)t.errors++;
-          else{
+          if(b.is_error){
+            t.errors++;
+            const key=feedbackMarker(b.content);
+            t.queryFeedback[key]=(t.queryFeedback[key]??0)+1;
+          }else{
             const payload=response(b);
             check(payload&&payload.connectionId==="demo-mysql","unverifiable_result");
             t.payloads.push(payload);
@@ -133,6 +157,7 @@ function evaluate(){
       check(!sessions.has(session),"reused_session");
       sessions.add(session);
       return {...record,sourceSha256:digest(source),toolErrors:turns.reduce((n,t)=>n+t.toolErrors,0),
+        queryFeedback:turns.map(t=>t.queryFeedback),
         rejectedPlaceholders:turns.reduce((n,t)=>n+t.rejectedPlaceholders,0),turnCounts:turns.map(t=>[t.attempted,t.errors,t.payloads.length]),
         ...grade(testCase.id,turns,truth.data)};
     }catch(e){
