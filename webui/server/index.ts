@@ -1,3 +1,4 @@
+import { registerDailyWriter } from "./runtime/daily-writer.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -1187,6 +1188,7 @@ export function buildServer(options: {
       }
     }
   });
+  registerDailyWriter(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {

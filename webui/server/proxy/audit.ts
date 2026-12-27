@@ -1,3 +1,4 @@
+import { dailySqlite, dailyWriterEnabled } from "../runtime/daily-writer.js";
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -1715,26 +1716,8 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     const existing = operationIdStmt.get(entry.operationId) as { id: number } | undefined;
     if (existing) return Number(existing.id);
   }
-  if (entry.permissionSnapshot) {
-    if (!snapshotStmt) {
-      snapshotStmt = database.prepare(`
-        INSERT OR IGNORE INTO permission_snapshots
-          (hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version)
-        VALUES
-          (@hash, @createdAt, @rolesJson, @resolvedJson, @capabilityDigest, @toolClassificationVersion)
-      `);
-    }
-    snapshotStmt.run({
-      hash: entry.permissionSnapshot.hash,
-      createdAt: entry.ts,
-      rolesJson: JSON.stringify(entry.permissionSnapshot.rolesJson),
-      resolvedJson: JSON.stringify(entry.permissionSnapshot.resolvedJson),
-      capabilityDigest: entry.permissionSnapshot.capabilityDigest
-        ?? entry.capabilityDigest
-        ?? null,
-      toolClassificationVersion: entry.permissionSnapshot.toolClassificationVersion ?? null
-    });
-  }
+  const guarded = dailyWriterEnabled();
+  if (!guarded) writePermissionSnapshot(database, entry);
   if (!insertStmt) {
     // B8: 补写此前「声明了但没写」的列 —— attempt_id / parent_attempt_id /
     // event_type / instance_id / credential_principal_id / classification_version /
@@ -1762,6 +1745,41 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     evidence: entry.executionEvidence
   });
   const resolvedLedgerSeq = entry.ledgerSeq ?? (await resolveLedgerSeq());
+  if (!guarded) return persistAccessLog(database, entry, resolvedLedgerSeq, classified, insertStmt);
+  const insert = insertStmt;
+  return dailySqlite(database, "access-log", () => {
+    writePermissionSnapshot(database, entry);
+    return persistAccessLog(database, entry, resolvedLedgerSeq, classified, insert);
+  });
+}
+
+function writePermissionSnapshot(database: Database.Database, entry: AccessLogEntry): void {
+  if (entry.permissionSnapshot) {
+    if (!snapshotStmt) {
+      snapshotStmt = database.prepare(`
+        INSERT OR IGNORE INTO permission_snapshots
+          (hash, created_at, roles_json, resolved_json, capability_digest, tool_classification_version)
+        VALUES
+          (@hash, @createdAt, @rolesJson, @resolvedJson, @capabilityDigest, @toolClassificationVersion)
+      `);
+    }
+    snapshotStmt.run({
+      hash: entry.permissionSnapshot.hash,
+      createdAt: entry.ts,
+      rolesJson: JSON.stringify(entry.permissionSnapshot.rolesJson),
+      resolvedJson: JSON.stringify(entry.permissionSnapshot.resolvedJson),
+      capabilityDigest: entry.permissionSnapshot.capabilityDigest
+        ?? entry.capabilityDigest
+        ?? null,
+      toolClassificationVersion: entry.permissionSnapshot.toolClassificationVersion ?? null
+    });
+  }
+}
+
+function persistAccessLog(
+  database: Database.Database, entry: AccessLogEntry, resolvedLedgerSeq: number | null,
+  classified: ReturnType<typeof classifyAuditEvent>, insertStmt: Database.Statement
+): number {
   // REQ-0218 D15 — the single call-level access-class write point.
   const callAccessClass = classifyAccessClass({
     evalMark: entry.evalMark === true,
@@ -2274,24 +2292,26 @@ export async function listBudgetScopes(): Promise<string[]> {
 
 export async function writeAuthFailureLog(entry: AuthFailureLogEntry): Promise<number> {
   const database = await getDb();
-  const result = database
-    .prepare(
-      `INSERT INTO auth_failure_log
-        (ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id)
-       VALUES
-        (@ts, @reason, @clientIp, @userAgent, @tokenHashPrefix, @userId, @tokenLabel, @requestId)`
-    )
-    .run({
-      ts: entry.ts,
-      reason: entry.reason,
-      clientIp: entry.clientIp ?? null,
-      userAgent: entry.userAgent ?? null,
-      tokenHashPrefix: entry.tokenHashPrefix ?? null,
-      userId: entry.userId ?? null,
-      tokenLabel: entry.tokenLabel ?? null,
-      requestId: entry.requestId === undefined ? null : String(entry.requestId)
-    });
-  return Number(result.lastInsertRowid);
+  return dailySqlite(database, "auth-failure", () => {
+    const result = database
+      .prepare(
+        `INSERT INTO auth_failure_log
+          (ts, reason, client_ip, user_agent, token_hash_prefix, user_id, token_label, request_id)
+         VALUES
+          (@ts, @reason, @clientIp, @userAgent, @tokenHashPrefix, @userId, @tokenLabel, @requestId)`
+      )
+      .run({
+        ts: entry.ts,
+        reason: entry.reason,
+        clientIp: entry.clientIp ?? null,
+        userAgent: entry.userAgent ?? null,
+        tokenHashPrefix: entry.tokenHashPrefix ?? null,
+        userId: entry.userId ?? null,
+        tokenLabel: entry.tokenLabel ?? null,
+        requestId: entry.requestId === undefined ? null : String(entry.requestId)
+      });
+    return Number(result.lastInsertRowid);
+  });
 }
 
 let sourceInsertStmt: Database.Statement | null = null;
@@ -2317,22 +2337,27 @@ export async function writeAccessLogSources(
   // 读到，成为混入的 >S 事实，关联维度就不可证明。
   const ledgerSeq = await resolveLedgerSeq();
   const createdAt = new Date().toISOString();
-  for (const source of sources) {
-    sourceInsertStmt.run({
-      accessLogId,
-      ts,
-      userId,
-      tool,
-      connectionId: source.connectionId ?? null,
-      schemaName: source.schemaName ?? null,
-      sourceName: source.sourceName ?? null,
-      physicalTable: source.physicalTable,
-      extractionMethod: source.extractionMethod,
-      confidence: source.confidence,
-      createdAt,
-      ledgerSeq
-    });
-  }
+  const stmt = sourceInsertStmt;
+  const writeSources = () => {
+    for (const source of sources) {
+      stmt.run({
+        accessLogId,
+        ts,
+        userId,
+        tool,
+        connectionId: source.connectionId ?? null,
+        schemaName: source.schemaName ?? null,
+        sourceName: source.sourceName ?? null,
+        physicalTable: source.physicalTable,
+        extractionMethod: source.extractionMethod,
+        confidence: source.confidence,
+        createdAt,
+        ledgerSeq
+      });
+    }
+  };
+  if (dailyWriterEnabled()) await dailySqlite(database, "access-sources", writeSources);
+  else writeSources();
 }
 
 export async function backfillAccessLogSourcesFromTables(
@@ -3604,7 +3629,7 @@ export async function purgeExpiredConversationTurns(
     const purgeAll = database.transaction((turnIds: string[]) => {
       for (const turnId of turnIds) purgeStmt.run(turnId);
     });
-    purgeAll(rows.map((row) => row.turn_id));
+    await dailySqlite(database, "purge", () => purgeAll(rows.map((row) => row.turn_id)));
   }
 
   return { scanned: rows.length, purged: dryRun ? 0 : rows.length };

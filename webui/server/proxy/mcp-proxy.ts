@@ -1,3 +1,4 @@
+import { dailySqlite, dailyWriterEnabled, guardDailyMcp } from "../runtime/daily-writer.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -15640,7 +15641,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
   // B7：启动时**从账本**派生未闭合操作并幂等追加恢复标记；不重放业务。
   void runStartupRecoveryScan();
 
-  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+  const server = createServer(guardDailyMcp(async (req: IncomingMessage, res: ServerResponse) => {
     // Never logs Authorization, bodies, query values, or arbitrary paths; logging failures must not affect the request.
     const diagStartMs = Date.now();
     const diagPath = req.url?.split("?", 1)[0] ?? "";
@@ -15818,7 +15819,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         onReceived: async ({ identity, sessionId }) => {
           const store = await getSecurityStore();
           if (!store.ok) return { ok: false, reason: "security_store_unavailable" };
-          const appended = appendIngressReceived({
+          const append = () => appendIngressReceived({
             operationId: ingressIdentity.operationId,
             attemptId: ingressIdentity.attemptId,
             endpointId: ingressIdentity.endpointId,
@@ -15845,6 +15846,13 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               return { ok: true, seq: committed.value.seq };
             }
           });
+          const appended = dailyWriterEnabled()
+            ? await dailySqlite(store.value.database, "mcp-ingress", () => {
+              const result = append();
+              if (!result.ok) throw new Error("ingress_write_failed");
+              return result;
+            })
+            : append();
           if (!appended.ok) return { ok: false, reason: appended.reason };
           // REQ-0219 D4 — a committed `received` enters the process in-flight set.
           markIngressLive(ingressIdentity.operationId);
@@ -16149,7 +16157,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       res.off("close", authorizationStamp.release);
       readWait.close();
     }
-  });
+  }));
 
   server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };

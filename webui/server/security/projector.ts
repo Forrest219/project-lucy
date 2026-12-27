@@ -1,3 +1,4 @@
+import { dailySqlite, dailyWriterEnabled } from "../runtime/daily-writer.js";
 import type Database from "better-sqlite3";
 import { projectionSchedulerPaused } from "../proxy/audit-test-faults.js";
 import type { SecurityStore } from "./store.js";
@@ -387,11 +388,33 @@ export function createProjectionScheduler(deps: ProjectionSchedulerDeps): Projec
       let run: ProjectionRun;
       let total = 0;
       do {
-        run = runProjection(store.value, target, { batchSize: SLICE_EVENTS, maxBatches: 1, mirror: false });
+        const slice = () => runProjection(store.value, target, { batchSize: SLICE_EVENTS, maxBatches: 1, mirror: false });
+        if (dailyWriterEnabled()) {
+          run = await dailySqlite(target, "projection", () => {
+            const result = slice();
+            if (result.status.reason === "projection_failed") throw new Error("projection_failed");
+            return result;
+          });
+        } else {
+          run = slice();
+        }
         total += run.projected;
         if (run.projected === SLICE_EVENTS) await new Promise<void>((resolve) => setImmediate(resolve));
       } while (run.projected === SLICE_EVENTS);
-      if (total > 0) store.value.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, readTargetCursor(target));
+      if (dailyWriterEnabled()) {
+        // The target cursor is authoritative. If a fence interrupted the
+        // mirror update, repair it on the first admitted pass after reopen.
+        const mirror = store.value.getProjectionCursor(AUDIT_PROJECTOR_NAME);
+        const cursor = run.status.cursor;
+        if (mirror.ok && mirror.value < cursor) {
+          await dailySqlite(store.value.database, "projection-cursor", () => {
+            const update = store.value.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, cursor);
+            if (!update.ok) throw new Error("projection_cursor_failed");
+          });
+        }
+      } else if (total > 0) {
+        store.value.advanceProjectionCursor(AUDIT_PROJECTOR_NAME, readTargetCursor(target));
+      }
       deps.onStatus?.(run.status);
     } catch (error) {
       console.error("[lucy-audit] projection pass failed", error instanceof Error ? error.message : "unknown");
