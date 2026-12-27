@@ -92,7 +92,7 @@ import {
 } from "./proxy/caliber-binding-registry";
 import { withCaliberBindingRegistryExclusion } from "./proxy/caliber-binding-lock";
 import { collectContentLayout, mirrorOnlySemanticRelPaths, type ContentLayoutStatus } from "./content-layout";
-import { buildSemanticModelIndex } from "./semantic-identity";
+import { buildSemanticModelIndex, createSemanticPhaseReadContext, SemanticIdentityError } from "./semantic-identity";
 import { applySharedSemanticLegality } from "./semantic-checks";
 import {
   // Ingest sidecar is M13 legacy. M14 keeps the helpers for the deprecated
@@ -411,6 +411,7 @@ import {
   readPublishEvidence,
   type PublishImpact
 } from "./publish-impact.js";
+import { checkDiffSize, PublishDiffError, runPublishDiff } from "./publish-impact-client.js";
 import { readPublishAuthority } from "./publish-authority.js";
 import { evaluateSourcePublishAuthority, invalidateSourcePendingCache } from "./publish-authority-source.js";
 import { buildZeroChangeReconfirmationMeta } from "./detail-readiness-self-check.js";
@@ -870,19 +871,29 @@ function logProbeTiming(request: FastifyRequest, kind: string, purpose: string, 
 async function buildPendingChangedFiles(
   projectRoot: string,
   snapshot: PublishPendingSnapshot,
-  scan: PublishContentScan
+  scan: PublishContentScan,
+  contentPaths: Awaited<ReturnType<typeof resolveContentPaths>>,
+  signal: AbortSignal
 ): Promise<Array<{ filePath: string; status: string; diff: string }>> {
+  let payloadBytes = 0;
   return mapLimit(snapshot.changes, 4, async (change) => {
+    signal.throwIfAborted();
     const evidence = await readPublishEvidence(
       projectRoot,
       evidenceRefFor(change.logicalPath, "diff"),
-      scan
+      scan,
+      contentPaths
     );
-    return {
+    const row = {
       filePath: change.logicalPath,
       status: change.changeType,
       diff: evidence?.kind === "diff" ? evidence.content : ""
     };
+    // Never accumulate an unbounded list or return a truncated diff.
+    checkDiffSize(payloadBytes + Buffer.byteLength(row.diff));
+    payloadBytes += Buffer.byteLength(JSON.stringify(row));
+    checkDiffSize(payloadBytes);
+    return row;
   });
 }
 
@@ -928,24 +939,24 @@ async function buildPublishImpactSafely(
 async function resolvePendingValidationTargets(
   projectRoot: string,
   snapshot: PublishPendingSnapshot
-): Promise<Array<{ conn: string; schema: string; table: string }>> {
+) {
+  // PublishWorkbench automatically validates even a Wiki-only batch.
+  // Only live overlays can ever yield a table validation target.
+  const overlays = snapshot.changes.filter(change =>
+    change.changeType !== "deleted" && isOverlayLogicalPath(change.logicalPath)
+  );
+  if (overlays.length === 0) return null;
   const targets: Array<{ conn: string; schema: string; table: string }> = [];
   const seen = new Set<string>();
-  let modelIndex;
-  try {
-    modelIndex = await buildSemanticModelIndex(projectRoot);
-  } catch {
-    // An unreadable model blocks the impact, but it must not crash the
-    // validation route: the caller still gets an empty, honest result.
-    return targets;
-  }
-  for (const change of snapshot.changes) {
-    if (change.changeType === "deleted") continue;
-    if (!isOverlayLogicalPath(change.logicalPath)) continue;
+  const phase = await createSemanticPhaseReadContext(projectRoot, { offloadLargeYaml: true });
+  const modelIndex = await buildSemanticModelIndex(projectRoot, phase);
+  for (const change of overlays) {
     const owners = modelIndex.overlayOwners.get(change.logicalPath) ?? [];
-    if (owners.length !== 1) continue;
+    if (owners.length !== 1) {
+      throw new SemanticIdentityError("SEMANTIC_MODEL_UNREADABLE", "无法唯一确定待校验表。");
+    }
     const entry = modelIndex.byKey.get(owners[0]!);
-    if (!entry) continue;
+    if (!entry) throw new SemanticIdentityError("SEMANTIC_MODEL_UNREADABLE", "待校验表不存在。");
     const key = `${entry.identity.connectionId}/${entry.identity.schema}/${entry.identity.table}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -955,7 +966,7 @@ async function resolvePendingValidationTargets(
       table: entry.identity.table
     });
   }
-  return targets;
+  return { targets, index: modelIndex, readContext: phase };
 }
 
 let contentLayoutCache: { at: number; value: ContentLayoutStatus | null } | null = null;
@@ -1086,14 +1097,22 @@ function probeDataFromMemory(
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;
+  let failed = false;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
+    while (!failed && next < items.length) {
       const index = next;
       next += 1;
-      results[index] = await fn(items[index]);
+      try {
+        results[index] = await fn(items[index]);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
     }
   });
-  await Promise.all(workers);
+  // Account for outstanding evidence reads before handing the slot back.
+  const settled = await Promise.allSettled(workers);
+  for (const result of settled) if (result.status === "rejected") throw result.reason;
   return results;
 }
 
@@ -2156,39 +2175,62 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/diff", async () => {
-    const projectRoot = await resolveProjectRoot();
-    let mirrorOnlySemanticFiles: string[] = [];
-    let mirrorDriftTruncated = false;
-    let contentPaths: Awaited<ReturnType<typeof resolveContentPaths>> | undefined;
-    try {
-      contentPaths = await resolveContentPaths(projectRoot);
-      const layout = await collectContentLayout(projectRoot, contentPaths);
-      mirrorOnlySemanticFiles = mirrorOnlySemanticRelPaths(layout);
-      mirrorDriftTruncated = layout.driftTruncated;
-    } catch {
-      // Spec 180: drift is advisory and must not fail the pending-change read.
-    }
-    // One content scan for the pending list and every per-file evidence read.
-    const scan = await scanPublishContent(projectRoot, contentPaths);
-    const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
-    const impact = await buildPublishImpactSafely(projectRoot, snapshot);
-    // REQ-030-025 D5 / O3 — real Eval domain ids from the server-side mapping.
-    // Never expose raw physical table names as domains and never fall back to "all".
-    const evalDomains = mapImpactToEvalDomains(impact);
-    return {
-      ok: true,
-      data: {
-        files: await buildPendingChangedFiles(projectRoot, snapshot, scan),
-        pendingDigest: snapshot.pendingDigest,
-        baselineState: snapshot.baselineState,
-        baselineGeneration: snapshot.baselineGeneration,
-        impact,
-        evalDomains,
-        mirrorOnlySemanticFiles,
-        mirrorDriftTruncated
-      }
+  app.get("/api/diff", async (request, reply) => {
+    const controller = new AbortController();
+    const ticket = (request as FastifyRequest & { lucyDrainTicket?: AdmitTicket }).lucyDrainTicket;
+    const close = () => {
+      if (reply.raw.writableFinished) return;
+      controller.abort();
+      void ticket?.retireWhenSettled();
     };
+    reply.raw.once("close", close);
+    const result = runPublishDiff(async (analyze, signal) => {
+      const projectRoot = await resolveProjectRoot();
+      const contentPaths = await resolveContentPaths(projectRoot);
+      let mirrorOnlySemanticFiles: string[] = [];
+      let mirrorDriftTruncated = false;
+      try {
+        const layout = await collectContentLayout(projectRoot, contentPaths);
+        mirrorOnlySemanticFiles = mirrorOnlySemanticRelPaths(layout);
+        mirrorDriftTruncated = layout.driftTruncated;
+      } catch {
+        // Spec 180: drift is advisory and must not fail the pending-change read.
+      }
+      signal.throwIfAborted();
+      // One shared scan for both snapshot and evidence. Only the worker's
+      // final drift check re-reads content independently of the scan cache.
+      const scan = await scanPublishContent(projectRoot, contentPaths);
+      if (scan.truncated || scan.problems.some(issue => issue.reason === "file_too_large")) {
+        throw new PublishDiffError("LIMIT");
+      }
+      if (scan.problems.length > 0) throw new PublishDiffError("UNAVAILABLE");
+      signal.throwIfAborted();
+      const snapshot = await readPublishPendingSnapshot(projectRoot, contentPaths, { scan });
+      const files = await buildPendingChangedFiles(projectRoot, snapshot, scan, contentPaths, signal);
+      const impact = await analyze({ projectRoot, configDir: contentPaths.configDir, snapshot });
+      if (await resolveProjectRoot() !== projectRoot ||
+          (await resolveContentPaths(projectRoot)).configDir !== contentPaths.configDir) {
+        throw new PublishDiffError("CHANGED");
+      }
+      const body = JSON.stringify({
+        ok: true,
+        data: {
+          files,
+          pendingDigest: snapshot.pendingDigest,
+          baselineState: snapshot.baselineState,
+          baselineGeneration: snapshot.baselineGeneration,
+          impact,
+          evalDomains: mapImpactToEvalDomains(impact),
+          mirrorOnlySemanticFiles,
+          mirrorDriftTruncated
+        }
+      });
+      checkDiffSize(Buffer.byteLength(body));
+      return body;
+    }, controller.signal, ticket);
+    if (reply.raw.destroyed) close();
+    const body = await result;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   /**
@@ -2222,26 +2264,48 @@ export function buildServer(options: {
     return { ok: true, data: evidence };
   });
 
-  app.post("/api/validate-changed", async () => {    const projectRoot = await resolveProjectRoot();
+  app.post("/api/validate-changed", async () => {
+    const projectRoot = await resolveProjectRoot();
     // Spec §6 — the validation scope is derived from the SAME content snapshot
     // the list and the confirmation use, not from an in-process set of written
     // files. A file edited outside this process is validated too.
     const snapshot = await readPublishPendingSnapshot(projectRoot);
     const results: Array<{ conn: string; schema: string; table: string; validation: ValidationResult }> = [];
-    for (const { conn, schema, table } of await resolvePendingValidationTargets(projectRoot, snapshot)) {
-      const validation = await validateSource(projectRoot, conn, schema, table);
-      const contracts = await readChangedSourceColumnContracts(projectRoot, conn, schema, table);
-      const withContract = applyColumnTypeContractToValidation(validation, contracts);
-      results.push({
-        conn,
-        schema,
-        table,
-        validation: await applySharedSemanticLegality(
-          projectRoot,
-          { connectionId: conn, schema, table },
-          withContract
-        )
-      });
+    if (!snapshot.complete || snapshot.baselineState === "needs_verification") {
+      throw new SemanticAssetValidationError("VALIDATION_GATE_FAILED", "待发布范围不完整，请核对基线后重试。", [], 422);
+    }
+    try {
+      const batch = await resolvePendingValidationTargets(projectRoot, snapshot);
+      if (batch) {
+        for (const { conn, schema, table } of batch.targets) {
+          const validation = await validateSource(projectRoot, conn, schema, table);
+          const contracts = await readChangedSourceColumnContracts(projectRoot, conn, schema, table);
+          const withContract = applyColumnTypeContractToValidation(validation, contracts);
+          results.push({
+            conn,
+            schema,
+            table,
+            validation: await applySharedSemanticLegality(
+              projectRoot,
+              { connectionId: conn, schema, table },
+              withContract,
+              batch
+            )
+          });
+        }
+        // One index per read-only batch. Never reuse it for a publish or a subsequent request.
+        const current = await readPublishPendingSnapshot(projectRoot, undefined, { bypassCache: true });
+        if (!current.complete || current.pendingDigest !== snapshot.pendingDigest ||
+            current.baselineState !== snapshot.baselineState) throw new PublishDiffError("CHANGED");
+      }
+    } catch (error) {
+      if (error instanceof PublishDiffError) throw error;
+      if (error instanceof SemanticIdentityError || (error instanceof Error && /YamlParseError|YAMLParseError/.test(error.name))) {
+        throw new SemanticAssetValidationError(
+          "VALIDATION_GATE_FAILED", "无法解析或唯一确定待校验表，请核对语义清单后重试。", [], 422
+        );
+      }
+      throw new PublishDiffError("UNAVAILABLE");
     }
     return {
       ok: true,

@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0330 | — | 缺陷 | P0（待排期，不入核心分母） | 发布工作台阻塞隔离与 503 回归 | S5｜ | — | [正文](entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md)（PASS） |
 | REQ-0328 | — | 缺陷 | P0（待排期，不入核心分母） | 调用监控长窗口隔离与可用性回归 | S5｜ | — | [正文](entries/REQ-0328-call-monitor.md) · [Spec](../specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](../plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](../qa/uat/suites/req0328-call-monitor/suite.md)（PASS） |
 | REQ-0327 | — | 工程治理 | P1（待排期，不入既有核心分母） | 腾讯云 Lucy 单实例每日平滑升级与持续回归 | S3｜ | — | [正文](entries/REQ-0327-tencent-daily-deploy-continuous-qa.md) · [Spec](../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [UAT](../qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN） |
 | REQ-0320 | — | 需求 | P1（待排期；不入既有核心分母） | 公开 MCP 接入首页（`/start`） | S1 | — | [正文](entries/REQ-0320-public-mcp-start-intro.md) · [Spec](../specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) v0.1 · [Plan](../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) v0.1 · [UAT](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md)（NOT RUN）；2026-12-25 委托人确认设计并授权落盘 S1 套件；待独立终审与 S2 确权；未获开发授权；未改运行代码 |
