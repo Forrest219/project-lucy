@@ -118,3 +118,17 @@ test("malformed source cannot leak input through child-process failures",t=>{
   assert.equal(JSON.parse(run.stderr).status,"BLOCKED");
   assert(!run.stderr.includes("sensitive-synthetic-input")&&!run.stderr.includes(dir));
 });
+
+test("partial mode separates server-only evidence and never widens the clock window",()=>{
+  const slow=row(),fast=row(500);
+  const auditRows=[audit(251),audit(650)];
+  assert.throws(()=>matchAudit([slow,fast],auditRows));
+  const {server,matched,coverage}=matchAudit([slow,fast],auditRows,{partial:true});
+  assert.equal(server.length,2);
+  assert.equal(coverage.linked,1);
+  assert.equal(coverage.unlinked[0].endSkewMs,101);
+  assert.equal(decompose(slow,matched).timing.queryServerMs,null);
+  assert.equal(decompose(fast,matched).timing.queryServerMs,100);
+  assert.throws(()=>matchAudit([slow,fast],[audit(251),{...audit(650),key:key(7)}],{partial:true}));
+  assert.throws(()=>matchAudit([row(),row(60)],[audit(180),audit(210)],{partial:true}));
+});

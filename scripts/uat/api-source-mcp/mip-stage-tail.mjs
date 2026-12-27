@@ -42,7 +42,7 @@ export function queries(rows){
   return result.sort((a,b)=>a.call.endedAtMs-b.call.endedAtMs);
 }
 
-export function matchAudit(rows,audit){
+export function matchAudit(rows,audit,{partial=false}={}){
   const client=queries(rows);
   const all=audit.filter(a=>a.tool==="lucy_query");
   // The runner materializes a row after its journey (after both journeys for a
@@ -62,7 +62,7 @@ export function matchAudit(rows,audit){
     if(i<prefix)assert(a.ts<first-bound&&/^[0-9a-f]{64}$/.test(a.key)&&!keys.has(a.key));
   }
   const server=all.slice(prefix);
-  const matched=new Map(),endSkew=[],signedGap=[];
+  const matched=new Map(),endSkew=[],signedGap=[],unlinked=[];
   const distance=(c,a)=>Math.abs(c.endedAtMs+origin-a.ts);
   for(const [i,{call:c,key}] of client.entries()){
     const a=server[i];
@@ -71,16 +71,24 @@ export function matchAudit(rows,audit){
     const roots=a.spans.filter(s=>s.stage==="admission");
     assert(roots.length===1&&roots[0].ms===a.ms&&roots[0].offsetMs===0);
     const d=distance(c,a);
-    assert(d<=bound&&a.ts-a.ms>=origin+c.startedAtMs-bound);
     // Independently verify both directions. Never exchange two records to make
     // an apparently cleaner fit. Repeated IDs are expected across sessions.
     assert(server.every((b,j)=>i===j||d<distance(c,b)));
     assert(client.every(({call:b},j)=>i===j||d<distance(b,a)));
+    if(d>bound||a.ts-a.ms<origin+c.startedAtMs-bound){
+      assert(partial);
+      const row=rows.find(r=>r.mcpCalls.includes(c));
+      unlinked.push({queryEndOrder:i+1,scenarioId:row.scenarioId,
+        sample:rows.filter(r=>r.scenarioId===row.scenarioId).indexOf(row)+1,
+        forwarded:a.upstreamMs!=null,endSkewMs:round(d)});
+      continue;
+    }
     endSkew.push(d);
     signedGap.push(c.mcpClientRttMs-a.ms);
     matched.set(c,a);
   }
-  return {matched,coverage:{queries:client.length,skippedPreRun:prefix,
+  assert(matched.size);
+  return {matched,server,coverage:{queries:client.length,skippedPreRun:prefix,linked:matched.size,unlinked,
     singleAttemptWithTrace:server.length,clockBoundMs:bound,
     maxEndSkewMs:round(Math.max(...endSkew)),negativeGapCount:signedGap.filter(v=>v<0).length,
     minimumSignedGapMs:round(Math.min(...signedGap)),method:"wire counter + end order + unique mutual nearest end"}};
@@ -147,6 +155,7 @@ export function decompose(row,matched=null,ktx=null){
   const times=Object.fromEntries([...fields.values()].map(f=>[f,0]));
   let server=0;
   const parts=[];
+  let complete=true;
   const spanMs={};
   for(const c of calls){
     assert(c.startedAtMs>=end&&c.endedAtMs>=c.startedAtMs);
@@ -160,7 +169,7 @@ export function decompose(row,matched=null,ktx=null){
     times[fields.get(k)]+=dt;
     if(k==="lucy_query"&&matched){
       const a=matched.get(c);
-      assert(a);
+      if(!a){complete=false;continue;}
       server+=a.ms;
       const part=serverParts(a);
       if(part&&ktx){
@@ -177,26 +186,26 @@ export function decompose(row,matched=null,ktx=null){
     assert.deepEqual(calls.map(c=>c.tool??c.method),[...fields.keys()]);
   }
   const gapMs=mcpJourneyMs-Object.values(times).reduce((n,t)=>n+t,0);
-  const measured=matched&&calls.some(c=>c.tool==="lucy_query");
+  const measured=complete&&matched&&calls.some(c=>c.tool==="lucy_query");
   const timing={mcpJourneyMs,...times,clientGapMs:gapMs,nonQueryMs:mcpJourneyMs-times.queryRttMs,
     queryServerMs:measured?server:null,querySignedGapMs:measured?times.queryRttMs-server:null};
-  if(parts.length&&parts.every(Boolean)){
+  if(complete&&parts.length&&parts.every(Boolean)){
     for(const k of Object.keys(parts[0])){
       timing[k]=parts.every(p=>Number.isFinite(p[k]))?parts.reduce((sum,p)=>sum+p[k],0):null;
     }
   }
-  return {timing,spanMs:Object.keys(spanMs).length?spanMs:null};
+  return {timing,spanMs:complete&&Object.keys(spanMs).length?spanMs:null};
 }
 
 const rounded=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,round(v)]));
-function analyze(dir,arm,auditPath,ktxPath){
+function analyze(dir,arm,auditPath,ktxPath,partial){
   const raw=readFileSync(join(dir,"attempts.ndjson"),"utf8");
   assert("sha256:"+sha(raw)===arm.attemptsDigest&&/^mip-[a-z0-9]+-[a-z0-9]+$/.test(arm.runId));
   const rows=raw.trimEnd().split("\n").map(l=>JSON.parse(l)).sort((a,b)=>a.questionStartedAt-b.questionStartedAt);
   const audit=auditPath?readFileSync(auditPath,"utf8"):null;
-  const match=audit!==null?matchAudit(rows,JSON.parse(audit)):null;
+  const match=audit!==null?matchAudit(rows,JSON.parse(audit),{partial}):null;
   const events=ktxPath?readFileSync(ktxPath,"utf8"):null;
-  const ktx=events===null?null:matchKtx([...match.matched.values()],events.trimEnd().split("\n").filter(Boolean).map(l=>JSON.parse(l)));
+  const ktx=events===null?null:matchKtx(match.server,events.trimEnd().split("\n").filter(Boolean).map(l=>JSON.parse(l)));
   const groups=new Map();
   for(const [i,r] of rows.entries()){
     const id=r.scenarioId;
@@ -233,24 +242,33 @@ function analyze(dir,arm,auditPath,ktxPath){
       querySpans:spans.length?spanStats:null,tail};
   }
   assert(targets.every(id=>detail[id]));
-  const timed=match?[...match.matched.values()].map(serverParts).filter(Boolean):[];
-  if(match)assert(match.matched.size===460&&timed.length===360);
+  // The server-to-KTX match is independent of client linkage. Never remove a
+  // competing window on the basis of failed client timing.
+  const timed=match?match.server.map(serverParts).filter(Boolean):[];
+  if(match)assert(match.server.length===460&&timed.length===360);
+  const linked=ktx?[...match.matched.values()].filter(r=>ktx.matched.has(r)):[];
   const perForwardedQuery=timed.length?{n:timed.length,...Object.fromEntries(
     Object.keys(timed[0]).map(k=>[k,stats(timed.map(t=>t[k]))]))}:null;
-  return {runId:arm.runId,attemptsDigest:arm.attemptsDigest,perForwardedQuery,
-    ktx:ktx?{digest:"sha256:"+sha(events),...ktx.coverage}:null,
+  const {verdict,continuityVerified,peakMs}=arm.sentinel;
+  assert(["PASS","FAIL","BLOCKED"].includes(verdict)&&typeof continuityVerified==="boolean");
+  return {runId:arm.runId,attemptsDigest:arm.attemptsDigest,
+    sentinel:{verdict,continuityVerified,peakMs:round(peakMs)},perForwardedQuery,
+    ktx:ktx?{digest:"sha256:"+sha(events),...ktx.coverage,
+      linkedToClient:linked.length,linkedHandlerMs:stats(linked.map(r=>ktx.matched.get(r).durationMs))}:null,
     audit:match?{digest:"sha256:"+sha(audit),...match.coverage}:null,sequence,detail};
 }
 
 function main(args){
-  assert([2,4,6].includes(args.length));
+  const partial=args[0]==="--partial";
+  if(partial)args.shift();
+  assert((partial?[4,6]:[2,4,6]).includes(args.length));
   const dirs=args.slice(0,2);
   const cli=fileURLToPath(new URL("./mip-control.mjs",import.meta.url));
   const control=JSON.parse(execFileSync(process.execPath,[cli,...dirs],{encoding:"utf8",
     maxBuffer:16*1024*1024,stdio:["ignore","pipe","pipe"]}));
   assert(!control.pair.drift.length&&Object.values(control.pair.delta).every(d=>d.sameKey));
   assert(control.arms[0].runId!==control.arms[1].runId);
-  const arms=control.arms.map((a,i)=>analyze(dirs[i],a,args[i+2],args[i+4]));
+  const arms=control.arms.map((a,i)=>analyze(dirs[i],a,args[i+2],args[i+4],partial));
   const delta={};
   for(const id of targets){
     const [x,y]=arms.map(a=>a.detail[id].tail[1]);
@@ -259,7 +277,7 @@ function main(args){
     delta[id]={diagnosticD8:control.pair.delta[id].diagnosticD8,rank19:diff(x.timing,y.timing),
       commonQuerySpans:x.spanMs&&y.spanMs?diff(x.spanMs,y.spanMs):null};
   }
-  return {purpose:"Offline PR diagnostics only. Stage percentiles are not additive.",delta,arms};
+  return {purpose:"Offline PR diagnostics only. Stage percentiles are not additive.",partial,delta,arms};
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   try{console.log(JSON.stringify(main(process.argv.slice(2)),null,2));}

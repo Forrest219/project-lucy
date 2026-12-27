@@ -12,7 +12,9 @@ node scripts/uat/api-source-mcp/mip-stage-tail.mjs "$A" "$B"
 node scripts/uat/api-source-mcp/mip-stage-tail.mjs "$A" "$B" "$AUDIT_A" "$AUDIT_B" "$KTX_A" "$KTX_B"
 ```
 
-最后一条命令可省略末两个参数。服务审计由独占的隔离栈生成，按 access_log.id 升序传入 `mip-server-timing.cjs` 的脱敏 JSON 数组。只在发生其他流量前截取。KTX 输入为同容器成功 `sl_query` 的 `tool.end` 事件，每行仅含数字 `time` 与 `durationMs`。原件只在本机读取。输出只含组名、跑次标识、摘要、计数、计时与诊断，不含原始请求、RPC 编号、查询正文或业务数据。
+最后一条命令可省略末两个参数。严格模式因 100 毫秒时差检查失败时，可在脚本名后、A 之前显式加入 `--partial` 查看局部诊断。该模式保留原时间界限，仍要求总数、序号、结束顺序、双向唯一性、尝试次数与根时长全部通过。超界样本列在 `audit.unlinked` 中，涉及旅程的服务与 KTX 耗时整项留空。服务端内部的 `perForwardedQuery` 和 `ktx.matched` 仍用全量服务时间窗独立复核，避免错误移除竞争窗口。`ktx.linkedToClient` 单列三段均可核验的调用数。局部诊断不能覆盖严格失败或哨兵判决。
+
+服务审计由独占的隔离栈生成，按 access_log.id 升序传入 `mip-server-timing.cjs` 的脱敏 JSON 数组。只在发生其他流量前截取。KTX 输入为同容器成功 `sl_query` 的 `tool.end` 事件，每行仅含数字 `time` 与 `durationMs`。原件只在本机读取。输出只含组名、跑次标识、摘要、计数、计时与诊断，不含原始请求、RPC 编号、查询正文或业务数据。
 
 ## 如何阅读
 
