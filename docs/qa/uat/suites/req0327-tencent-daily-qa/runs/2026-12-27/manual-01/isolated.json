@@ -1,0 +1,38 @@
+[
+  {
+    "range": "24h",
+    "rows": 458,
+    "ms": 3,
+    "timer10ms": 10
+  },
+  {
+    "range": "7d",
+    "rows": 66706,
+    "ms": 222,
+    "timer10ms": 222
+  },
+  {
+    "range": "24h",
+    "rows": 458,
+    "ms": 1,
+    "timer10ms": 11
+  },
+  {
+    "range": "7d",
+    "rows": 66706,
+    "ms": 188,
+    "timer10ms": 188
+  },
+  {
+    "range": "24h",
+    "rows": 458,
+    "ms": 2,
+    "timer10ms": 10
+  },
+  {
+    "range": "7d",
+    "rows": 66706,
+    "ms": 182,
+    "timer10ms": 183
+  }
+]
