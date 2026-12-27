@@ -57,6 +57,8 @@
 
 登录后，侧栏左下角只保留一个账户入口；点击可查看完整账户信息、打开「系统手册」或「退出登录」。开放模式或未登录时仍可直接打开系统手册。产品版本、构建提交和随包 KTX 版本常驻在「系统设置 / 版本信息」（`/admin/version`）。产品版本显示为纯数字 `X.Y.Z`，不带 `v` 前缀。构建提交的可见文本是前 12 位；复制内容或 `/api/health` 的 `gitSha` 才是完整 40 位。这不是产品版本，也不能在 Helm 或 `LUCY_VERSION` 里手改；构建时没有写入则显示 `unknown`。工作区脏状态不在客户可见页面展示。对照客户正在跑的 `main` 提交时看这一页的构建提交，而不是只看产品版本号。
 
+日常 Docker 构建在数字旁显示 `Preview`。看到「阶段未记录」时，请结合构建提交和运维留存的镜像摘要核对来源。看到「版本信息不一致」时，请先刷新，再请运维比对实际容器和安装记录。两种提示均不能证明已经正式发布。安装后不会随开发计划自动换号，需要用目标提交重建并替换实例。
+
 本次版本更正**不**涉及的事项：
 
 - `webui/package.json` 的 `version`（npm 包版本）保持 `1.0.0`，与包无关。
@@ -2543,7 +2545,7 @@ POST /api/eval/runs
 | 预检 | `claude auth status` 必须通过 |
 | 并发 | 同一时间只允许一个 queued/running eval |
 | 执行 | 后端 spawn eval runner，并通过 SSE 提供 run stream |
-| 入库 | `.ktx-ui/eval/runs.sqlite` 或 `LUCY_EVAL_DB`（与审计库隔离；runner 捕获的 `SQL` 可写入 run case。生产访问日志的生成 SQL 见 Spec 125 / [审计热库与冷库（SQL 留存边界）](#审计热库与冷库sql-留存边界)） |
+| 入库 | `.ktx-ui/eval/runs.sqlite` 或 `LUCY_EVAL_DB`（与审计库隔离；runner 捕获的 `SQL` 可写入 run case。生产访问日志的生成 SQL 见 Spec 125 / [审计热库与冷库（SQL 留存边界）](#admin-audit-hot-cold-store)） |
 | 产物 | run artifact 和 markdown summary |
 | 分类 | `pass`、`logic_regression`、`tool_error`、`schema_drift`、`data_drift` |
 
@@ -3320,7 +3322,7 @@ Agent **不得**：
 
 **双轨关系**：向导负责「按顺序做对」，工作台负责「深入修改」。跳过第 4、5 步不会阻断后续步骤，业务仍可通过 `/catalog`、`/wiki` 等工作台补齐。
 
-第 6 步是终点验证：提供 Cursor / Claude Code / Codex 的 `MCP` 配置一键复制，以及首问验证提示词。配置格式详见 [4. Agent / 客户端接入指南](#4-agent--客户端接入指南)。
+第 6 步是终点验证：提供 Cursor / Claude Code / Codex 的 `MCP` 配置一键复制，以及首问验证提示词。配置格式详见 [4. Agent / 客户端接入指南](#mcp-integration)。
 
 向导支持**断点续配**：中途离开后从连接概览的卡片继续，状态按连接保留，不必从头再来。
 

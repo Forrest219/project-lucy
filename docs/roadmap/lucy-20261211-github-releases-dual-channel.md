@@ -3,11 +3,15 @@
 | 字段 | 内容 |
 |---|---|
 | 文档类型 | 路线图／治理编排文档（不是功能 Spec，不授权实现） |
-| 版本 / 日期 | v0.1 / 2026-12-11 |
+| 版本 / 日期 | v0.2 / 2026-12-27 |
 | 状态 | 生效中（2026-12-11 委托人指示：往下落；**只有委托人有资格打** Latest／Pre-release）。≠ 开发授权；≠ 功能合同收口；≠ UAT PASS；≠ 可上线 |
-| 授权边界 | 仅约定源码仓 GitHub Releases 的双通道展示、命名、正文模板与打版资格。**不**授权改 CI、出包脚本、`VERSION` 门禁、客户交付仓流程；**不**宣称 `productionReady`；**不**代替 [版本轴 Spec](../specs/lucy-20261118-version-axis-naming-spec.md)（P1-51／REQ-030-072，仍为 draft） |
+| 授权边界 | 仅约定源码仓 GitHub Releases 的双通道展示、命名、正文模板与打版资格。**不**授权改 CI、出包脚本、`VERSION` 门禁、客户交付仓流程；**不**宣称 `productionReady`；**不**代替 [版本轴 Spec](../specs/lucy-20261118-version-axis-naming-spec.md)（P1-51／REQ-030-072，仅一期定稿，二期另审） |
 | 委托人裁定 | 2026-12-11：借鉴 openai/codex Releases 的「Latest + Pre-release」并列；**只有 xingchen 可打** tag／GitHub Release |
 | 借鉴对象 | [openai/codex Releases](https://github.com/openai/codex/releases)（例：Latest `0.177.0` ＋ Pre-release `0.178.0-alpha.2`） |
+
+## 与日常 Preview 的关系
+
+[版本轴一期](../specs/lucy-20261118-version-axis-naming-spec.md)让普通 Docker 构建显示数字与 Preview。它不生成 GitHub 预发布、候选号或可发布证明。采用新工作流的 `vX.Y.Z-rc.N` 仅可只读检查，不能进入客户镜像写路径。旧 ref 仍须在打标签前独立核查，原发布授权边界不变。
 
 ## 目标
 
@@ -23,7 +27,7 @@
 - 当前 Latest 事实：`v0.40.0`（正式 Release 已存在）。
 - 现行产品线：`lucy-v0.42`／`VERSION=0.42.0`；范围单见 [`v0.42.0-scope.md`](../releases/v0.42.0-scope.md)。Latest 仍为 `v0.41.0`（hotfix 自该 tag）。
 - 仓内已有受众双层文案（`user-facing`／`release-notes`／`CHANGELOG`）；本文件只加 **GitHub 通道** 约定，不合并三层职责。
-- 与版本轴 draft 的关系：预览通道用语采用 **`rc.N`**（不用 Codex 的 `alpha`），避免与已决「候选用 rc」口径打架；自动起号／`CANDIDATE_VERSION`／`candidate-amd64-…` 镜像轴仍等 P1-51 授权后再接，本文件不提前实现。
+- 与版本轴分期的关系：预览通道用语采用 **`rc.N`**（不用 Codex 的 `alpha`），避免与已决「候选用 rc」口径打架；自动起号／`CANDIDATE_VERSION`／`candidate-amd64-…` 镜像轴仍等 P1-51 授权后再接，本文件不提前实现。
 
 ## 通道与命名（最小合同）
 
@@ -92,6 +96,8 @@ Preview 0.41.0-rc.1
 - [ ] 打开 Releases 页确认：旧正式版仍为 **Latest**；本条为 **Pre-release**。
 - [ ] （可选）在范围单或对话记一笔「已露预览 rc.N」，不改 `VERSION`、不改 `productionReady`。
 
+P1-51 一期机制投用后，按[接入边界](../specs/lucy-20261118-version-axis-naming-spec.md)复核目标提交实际使用的工作流与检查器。历史 ref 不因主干更新而自动获得预览隔离。
+
 ### B. 打 Latest（正式）
 
 - [ ] 发版范围／台账／user-facing／CHANGELOG 已按既有发版列车准备（本文件不替代列车门禁）。
@@ -125,7 +131,7 @@ Agent／自动化 **不得**自行：
 - [x] 本文件落盘并登记 `docs/roadmap/README.md`。
 - [ ] 委托人首次打出一条 `v0.41.0-rc.N` Pre-release（验证双徽章）。
 - [ ] 下一正式版（或下一次正式 GitHub 正文修订）采用三节模板。
-- [ ] （非本文件阻塞）P1-51 若终稿：把「GitHub 预览 rc」与「镜像候选自动 rc」的关系写成显式对照，避免两轴被读成同一个 N。
+- [x] [P1-51 一期 §4](../specs/lucy-20261118-version-axis-naming-spec.md) 已对照普通安装、GitHub 预览、二期自动镜像候选和正式源码标签。两个 N 独立。
 
 ## 风险
 
@@ -162,4 +168,5 @@ gh release create "v0.41.0" --title "0.41.0" --notes-file path/to/release-notes-
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| v0.2 | 2026-12-27 | 回链 REQ-030-072 一期编号对照。保留原打版权限，二期另审 |
 | v0.1 | 2026-12-11 | 初稿。委托人确认往下落；资格唯一＝xingchen；命名＝`vX.Y.Z`＋`vX.Y.Z-rc.N`；正式正文三节；与 P1-51／双层文案边界写清 |

@@ -50,8 +50,12 @@ import { decideJoinSuggestion, readJoinSuggestions } from "./join-suggestions.js
 import { joinCandidatesPath, readJoinCandidates, writeJoinCandidates, type JoinCandidate } from "./joins-sidecar";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import { peekKtxRuntimeStatus, readKtxRuntimeStatusCached } from "./ktx-runtime";
-import { resolveLucyVersion } from "./lucy-version.js";
-import { loadRuntimeRevision } from "./lucy-revision.js";
+import {
+  resolveLucyIdentity,
+  toPublicLucyIdentity,
+  type LucyIdentityOptions,
+  type LucyProcessIdentity
+} from "./lucy-version.js";
 import { reindexProject, validateSource, testConnection, type ValidationResult } from "./ktx";
 import { applyColumnTypeContractToValidation } from "./publish-gate";
 import {
@@ -986,7 +990,8 @@ const CONTENT_LAYOUT_TTL_MS = 30_000;
  */
 async function collectDependencyDiagnostics(
   signal: AbortSignal,
-  uatTrigger?: { opId: string; steps: DiagnosticStepHold["steps"]; holdMs: number }
+  uatTrigger: { opId: string; steps: DiagnosticStepHold["steps"]; holdMs: number } | undefined,
+  identity: LucyProcessIdentity
 ): Promise<DiagnosticData> {
   const policy = getPolicyRuntimeStatus();
   const reusedLayout = contentLayoutCache?.value && Date.now() - contentLayoutCache.at < CONTENT_LAYOUT_TTL_MS
@@ -1006,14 +1011,14 @@ async function collectDependencyDiagnostics(
   const policyHealthy = isPolicyRuntimeHealthy(policy);
   const executionHardFailure = ["stale", "unavailable", "error"].includes(io.execution.status);
   const healthy = policyHealthy && ktxRuntime.ready && !executionHardFailure;
-  const productVersion = resolveLucyVersion();
   return {
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
-    productVersion,
-    lucyVersion: productVersion,
-    ...loadRuntimeRevision(),
-    bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown",
+    productVersion: identity.productVersion,
+    lucyVersion: identity.lucyVersion,
+    gitSha: identity.gitSha,
+    gitDirty: identity.gitDirty,
+    bundledKtxVersion: identity.bundledKtxVersion,
     ktxRuntime: {
       ready: ktxRuntime.ready,
       status: ktxRuntime.status,
@@ -1183,6 +1188,8 @@ export function buildServer(options: {
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
   splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
   hivePublicationRuntime?: import("./runtime/wal-ops-dependency-runtime.js").WalOpsDependencyRuntime;
+  /** Test seam for the frozen process identity sources (REQ-030-072 T4). */
+  buildIdentity?: LucyIdentityOptions;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   // REQ-0289 R4 / SC-05a — request URL sanitizer at logger creation (first access record on):
@@ -1251,14 +1258,13 @@ export function buildServer(options: {
     });
   }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
-  // REQ-0262 SC-04: productVersion and lucyVersion share the single VERSION source.
-  const productVersion = resolveLucyVersion();
-  const processIdentity = {
-    productVersion,
-    lucyVersion: productVersion,
-    ...loadRuntimeRevision(),
-    bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown"
-  };
+  // REQ-0262 SC-04 + REQ-030-072 §3.1/§3.2: one frozen snapshot feeds both probes.
+  const identityOptions: LucyIdentityOptions = options.buildIdentity ?? {};
+  const processIdentity = resolveLucyIdentity({
+    ...identityOptions,
+    warn: identityOptions.warn ?? ((message: string) => console.warn(message))
+  });
+  const publicProcessIdentity = Object.freeze(toPublicLucyIdentity(processIdentity));
 
   // Global access log hooks — registered before auth hooks (note: splitReadOnlyTest hooks
   // above are registered earlier) so they capture 401/403 rejections.
@@ -1330,7 +1336,7 @@ export function buildServer(options: {
         throw new WorkloadCapacityBusyError();
       }
       try {
-        return await collectDependencyDiagnostics(signal, uatTrigger);
+        return await collectDependencyDiagnostics(signal, uatTrigger, processIdentity);
       } finally {
         admission.release();
         release?.();
@@ -1624,19 +1630,18 @@ export function buildServer(options: {
       ok: true,
       data: {
         ...data,
-        // SC-04: both keys always present and equal, sourced from the single VERSION fact.
-        productVersion: typeof data.productVersion === "string" ? data.productVersion : processIdentity.productVersion,
-        lucyVersion: typeof data.lucyVersion === "string" ? data.lucyVersion : processIdentity.lucyVersion,
         ...observability,
         policySync: readPolicySyncHealthSnapshot(),
-        ...(detailReadiness ? { detailReadiness } : {})
+        ...(detailReadiness ? { detailReadiness } : {}),
+        // REQ-030-072 §3.2: frozen process identity overrides diagnostic data.
+        ...publicProcessIdentity
       },
       diagnostics
     };
   });
 
   app.get("/api/version", async () => {
-    return { ok: true, data: { ...processIdentity } };
+    return { ok: true, data: { ...publicProcessIdentity } };
   });
 
   // Test seam: same instance the probe routes close over (avoids ESM dual-bind flakes).
@@ -2747,8 +2752,12 @@ export function buildServer(options: {
       }
     }
     const data = await readHelpPage(rawId);
-    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}`)) return reply;
-    return { ok: true, data };
+    // JSON and raw Markdown used to share a validator. Keep the original
+    // Markdown tag and bind JSON to the envelope actually sent over the wire.
+    const body = JSON.stringify({ ok: true, data });
+    const digest = createHash("sha256").update(body).digest("hex");
+    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}:json-v2:${digest}`)) return reply;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   app.get("/api/help/llms.txt", async (request, reply) => {
@@ -5082,7 +5091,7 @@ export function buildServer(options: {
         opId,
         steps: input.steps,
         holdMs: input.holdMs
-      }).catch(() => undefined).finally(() => clearTimeout(cleanup));
+      }, processIdentity).catch(() => undefined).finally(() => clearTimeout(cleanup));
       return { opId };
     },
     setBackgroundEnabled: (enabled) => diagnosticSnapshot.setBackgroundEnabledForUat(enabled),

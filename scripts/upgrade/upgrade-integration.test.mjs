@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
+import { collectBuildSource } from '../release/lucy-build-revision.mjs';
 
 const exec = promisify(execFile);
 const root = path.resolve(new URL('../..', import.meta.url).pathname);
@@ -16,9 +17,25 @@ const script = path.join(root, 'scripts/upgrade/upgrade-lucy.sh');
 const fakeDocker = `
 const fs=require('node:fs');
 const a=process.argv.slice(2), e=process.env;
-const record=extra=>fs.appendFileSync(e.TEST_CALLS,JSON.stringify({args:a,host:e.DOCKER_HOST,context:e.DOCKER_CONTEXT,...extra})+'\\n');
+const record=extra=>fs.appendFileSync(e.TEST_CALLS,JSON.stringify({args:a,host:e.DOCKER_HOST,context:e.DOCKER_CONTEXT,env:{LUCY_VERSION:e.LUCY_VERSION,LUCY_RELEASE_CHANNEL:e.LUCY_RELEASE_CHANNEL,LUCY_GIT_SHA:e.LUCY_GIT_SHA,LUCY_GIT_DIRTY:e.LUCY_GIT_DIRTY},...extra})+'\\n');
 record({});
 const out=x=>console.log(typeof x==='string'?x:JSON.stringify(x));
+const IMAGE_ID='sha256:'+'a'.repeat(64);
+const platform=(e.TARGETPLATFORM||'linux/amd64').split('/');
+const probe=()=>{
+ const v=e.LUCY_VERSION, sha=e.LUCY_GIT_SHA, dirty=e.LUCY_GIT_DIRTY==='1', channel=e.LUCY_RELEASE_CHANNEL||'preview';
+ const rev=sha+(dirty?'-dirty':'');
+ const info=JSON.stringify({schemaVersion:1,productVersion:v,releaseChannel:channel,gitSha:sha,gitDirty:dirty},null,2)+'\\n';
+ const file=c=>({exists:true,type:'file',uid:0,gid:0,mode:420,symlink:false,content:c});
+ const dir=m=>({exists:true,type:'dir',uid:0,gid:0,mode:m,symlink:false});
+ const buildDir=dir(365);
+ return JSON.stringify({
+  ancestors:{'/usr':dir(493),'/usr/share':dir(493),'/usr/share/lucy':dir(365),'/usr/share/lucy/build':buildDir},
+  identityDir:buildDir,
+  files:{'VERSION':file(v+'\\n'),'BUILD_REVISION':file(rev+'\\n'),'BUILD_INFO.json':file(info)},
+  compat:{'VERSION':{...file(v+'\\n'),uid:10001,gid:10001,mode:420},'BUILD_REVISION':{...file(rev+'\\n'),uid:10001,gid:10001,mode:420}}
+ });
+};
 if(a[0]==='context'){out(a[1]==='show'?'desktop-linux':'unix:///verified-local/docker.sock');}
 else if(a[0]==='info'){if(e.TEST_FAIL_DAEMON)process.exit(9);out('daemon-id');}
 else if(a[0]==='buildx'){out('Name: default\\nDriver: docker\\nStatus: running');}
@@ -33,11 +50,17 @@ else if(a[0]==='run'){
   out(e.TEST_EMPTY_SNAPSHOT&&!n?'':'ktx.yaml|file|'+(lost?1:10));
  } else out('3');
 }
-else if(a[0]==='image'){out('new-image');}
+else if(a[0]==='image'){
+ if(a.includes('--format'))out(IMAGE_ID);
+ else out([{Id:IMAGE_ID,Os:platform[0],Architecture:platform[1],Config:{Labels:{'io.lucy.build.schema':'1'},User:'10001:10001',Env:['LUCY_VERSION='+(e.LUCY_VERSION||'')]}}]);
+}
 else if(a[0]==='inspect'){
- const image=e.TEST_WRONG_IMAGE?'old-image':'new-image';
+ const image=e.TEST_WRONG_IMAGE?('sha256:'+'b'.repeat(64)):IMAGE_ID;
  if(a.includes('--format'))out(image+' healthy');
- else out([{Image:image,Mounts:[{Type:'volume',Name:'compose_test-data',Destination:'/data/lucy'}]}]);
+ else out([{Id:'container-id',Image:image,State:{Running:true,Health:{Status:'healthy'}},Mounts:[{Type:'volume',Name:'compose_test-data',Destination:'/data/lucy'}],Config:{User:'10001:10001',Env:[]}}]);
+}
+else if(a[0]==='exec'){
+ out(probe());
 }
 else if(a[0]==='compose'){
  if(a.includes('config'))out(e.TEST_BAD_CONFIG?'invalid do-not-log-config-secret':{name:'compose',services:{lucy:{image:'project-lucy:test',environment:{PRIVATE:'do-not-log-config-secret'},volumes:[{type:'volume',source:'test-data',target:'/data/lucy'}]}},volumes:{'test-data':{name:'compose_test-data'}}});
@@ -67,19 +90,37 @@ async function scenario(overrides = {}, args = [], degraded = false) {
   mkdirSync(bin); mkdirSync(logs);
   writeFileSync(path.join(bin, 'docker'), `#!${process.execPath}\n${fakeDocker}`, { mode: 0o755 });
   writeFileSync(path.join(bin, 'bash'), `#!${process.execPath}\n${fakeBash}`, { mode: 0o755 });
+  if (overrides.TEST_GIT_FAIL) {
+    writeFileSync(path.join(bin, 'git'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  }
   const compose = path.join(dir, 'stack.yml');
   writeFileSync(compose, 'services:\n  lucy:\n    image: project-lucy:test\n');
   const calls = path.join(dir, 'calls.jsonl');
   writeFileSync(calls, '');
+  const repoSource = collectBuildSource({ repoRoot: root });
+  const displayVersion = `${repoSource.productVersion} Preview`;
+  const identityData = {
+    status: degraded ? 'degraded' : 'ok',
+    ktxRuntime: { ready: !degraded },
+    productVersion: repoSource.productVersion,
+    lucyVersion: repoSource.productVersion,
+    gitSha: repoSource.gitSha,
+    gitDirty: repoSource.gitDirty,
+    bundledKtxVersion: '0.16.0',
+    releaseChannel: 'preview',
+    candidateVersion: null,
+    displayVersion
+  };
   const server = createServer((_req, res) => {
     res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ ok: true, data: { status: degraded ? 'degraded' : 'ok', ktxRuntime: { ready: !degraded } } }));
+    res.end(JSON.stringify({ ok: true, data: identityData }));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, TEST_CALLS: calls,
     LUCY_UPGRADE_LOG_DIR: logs, LUCY_WEBUI_HOST_PORT: String(server.address().port),
     LUCY_MCP_COMPAT: '0', ...overrides };
   delete env.DOCKER_HOST; delete env.DOCKER_CONTEXT; delete env.BUILDX_BUILDER;
+  delete env.LUCY_VERSION; delete env.LUCY_GIT_SHA; delete env.LUCY_GIT_DIRTY; delete env.LUCY_RELEASE_CHANNEL;
   Object.assign(env, overrides);
   try {
     let result;
@@ -88,7 +129,7 @@ async function scenario(overrides = {}, args = [], degraded = false) {
     const events = readFileSync(calls, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
     const retained = readdirSync(logs).map(file => readFileSync(path.join(logs, file), 'utf8')).join('\n');
     assert.doesNotMatch(retained, /do-not-log-config-secret/, 'full compose credentials leaked into logs');
-    return { ...result, events, retained };
+    return { ...result, events, retained, logFiles: readdirSync(logs) };
   } finally {
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));
@@ -198,4 +239,46 @@ test('failure to read the post-upgrade snapshot cannot be reported as preserved'
   assert.notEqual(r.code, 0);
   assert.match(r.stderr, /preservation is NOT verified/);
   assert.equal(r.events.some(e => e.phase === 'compatibility-marker'), false);
+});
+
+test('successful upgrade passes schema1 preview inputs and emits receipt plus install verification', async () => {
+  const r = await scenario();
+  assert.equal(r.code, 0, r.stderr);
+  const build = r.events.find(e => e.phase === 'build-marker');
+  assert.ok(build, 'build must have run');
+  assert.equal(build.env.LUCY_RELEASE_CHANNEL, 'preview');
+  assert.equal(build.env.LUCY_VERSION, readFileSync(path.join(root, 'VERSION'), 'utf8').trim());
+  assert.match(build.env.LUCY_GIT_SHA, /^[0-9a-f]{40}$/);
+  assert.ok(build.env.LUCY_GIT_DIRTY === '0' || build.env.LUCY_GIT_DIRTY === '1');
+  assert.match(r.retained, /"format": "schema1"/);
+  assert.match(r.retained, /install verification SKIPPED|"ok": true/);
+  const logsIndex = r.stdout.match(/logs=([^\s]+)/);
+  assert.ok(logsIndex);
+  assert.ok(r.logFiles.includes('build-receipt.json'));
+  assert.ok(r.logFiles.includes('install-verify.json'));
+});
+
+test('upgrade rejects invalid raw LUCY_GIT_DIRTY and LUCY_GIT_SHA before building', async () => {
+  const repoVersion = readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
+  const [major, minor, patch] = repoVersion.split('.').map(Number);
+  const wrongVersion = `${major}.${minor}.${patch + 1}`;
+  for (const overrides of [
+    { LUCY_GIT_DIRTY: 'true' },
+    { LUCY_GIT_DIRTY: '' },
+    { LUCY_GIT_SHA: 'deadbeef' },
+    { LUCY_GIT_SHA: '' },
+    { LUCY_VERSION: wrongVersion },
+    { LUCY_RELEASE_CHANNEL: 'unknown' }
+  ]) {
+    const r = await scenario(overrides);
+    assert.notEqual(r.code, 0, JSON.stringify(overrides));
+    assert.equal(r.events.some(e => e.phase === 'build-marker'), false, JSON.stringify(overrides));
+  }
+});
+
+test('upgrade refuses a git source collection failure before any build', async () => {
+  const r = await scenario({ TEST_GIT_FAIL: '1' });
+  assert.notEqual(r.code, 0);
+  assert.match(r.stderr, /cannot collect VERSION\/git state/);
+  assert.equal(r.events.some(e => e.phase === 'build-marker'), false);
 });

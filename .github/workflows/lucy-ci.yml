@@ -88,6 +88,27 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      - name: Version target state governance
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          checker=scripts/release/version-target-check.mjs
+          if [[ -n "$BASE_SHA" ]]; then
+            [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            git cat-file -e "$BASE_SHA^{commit}"
+            if git cat-file -e "$BASE_SHA:$checker" 2>/dev/null; then
+              trusted="$(mktemp -d)"
+              for module in version-target-check version-target-governance version-projection; do
+                git show "$BASE_SHA:scripts/release/$module.mjs" > "$trusted/$module.mjs"
+              done
+              checker="$trusted/version-target-check.mjs"
+            else
+              echo "First rollout on a legacy base. No registered targets may be introduced in this change."
+              if git diff -U0 "$BASE_SHA" HEAD -- 'docs/releases/*-scope.md' | grep -E '^[+-]\| *(开发目标线|开发目标版本|目标状态) *\|'; then exit 1; fi
+            fi
+          fi
+          node "$checker"
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - name: Evidence redaction gate
@@ -100,6 +121,8 @@ jobs:
         run: npm run lint:evidence-redaction:test
       - run: npm run smoke:p0:upgrade-lucy:test
       - run: npm run lint:version
+      - run: npm run lint:version:test
+      - run: npm run lint:version-target:test
       - run: npm run lint:ktx-rls-lock
       - run: npm run lint:ktx-rls-lock:test
       - run: npm run lint:release-ledger

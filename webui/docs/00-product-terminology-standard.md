@@ -146,6 +146,9 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 
 | Canonical Term | UI 主术语 | 允许补充说法 | 禁止文案 | 说明 |
 |---|---|---|---|---|
+| Preview build | Preview | 预览构建 | 正式版 | 在版本页单列，数字和标记分别做翻译防御 |
+| Unrecorded channel | 阶段未记录 | — | 正式版 | 来源未提供可确认的构建阶段 |
+| Version mismatch | 版本信息不一致 | — | 已发布 | 版本字段冲突时提示，隐藏预览标记 |
 | Connection | 连接 | 数据库连接 | 链接、联接 | 数据库连接配置对象 |
 | Create Connection | 新建连接 | — | 新建链接、添加联接、创建数据源（作主按钮） | 在 WebUI 创建 `ktx.yaml` 连接配置（Spec 124）；持久密码仅为 `file:` 引用 |
 | Edit Connection | 编辑连接 | — | 修改数据源、换库、改链接、编辑联接 | 就地修改已有连接的服务器地址与可选凭据；不新建连接 ID（`lucy-20261101-connection-endpoint-edit`） |

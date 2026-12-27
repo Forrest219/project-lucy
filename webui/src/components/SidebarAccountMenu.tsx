@@ -167,10 +167,9 @@ export function SidebarAccountMenu({ me, onLogout }: { me: AuthMe; onLogout: () 
             <Link
               role="menuitem"
               tabIndex={-1}
-              to="/help"
+              to="/help" target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开"
               className="pl-account-item"
               aria-label="打开系统手册"
-              aria-current={location.pathname === "/help" ? "page" : undefined}
               onClick={() => close(true)}
             >
               <CircleHelp aria-hidden="true" className="size-4 shrink-0" />

@@ -282,7 +282,7 @@ export function LoginPage() {
           无法登录？{" "}
           <Link
             className="underline underline-offset-2"
-            to="/help?section=admin-break-glass"
+            to="/help?section=admin-break-glass" target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开"
           >
             查看系统手册
           </Link>

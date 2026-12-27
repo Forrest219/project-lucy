@@ -1154,11 +1154,31 @@
       "reason": null
     },
     {
+      "path": "scripts/release/release-admission.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; synthetic approval records and Git stubs only",
+      "command": "node --test scripts/release/release-admission.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/release/release-artifacts.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
       "sideEffects": "writes only under a temporary directory",
       "command": "node --test scripts/release/release-artifacts.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/release/release-build-proof.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; stub Docker CLI only",
+      "command": "node --test scripts/release/release-build-proof.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null

@@ -253,6 +253,8 @@ WebUI `/help?section=product-architecture-diagrams` 同步入口。
 
 ## 5. 明确不做
 
+> **可选扩展的适用范围（2026-12-27）**　[REQ-0304](../design/design-2026-12-22-agent-workspace-and-dashboard-hosting.md#decisions) 的 [ADJ-006–014](arch-decisions.md) 只适用于加工空间与看板托管设计。允许同一角色明确获准复制的不同来源副本，在隔离空间内用受限查询关联。源端提取与定时刷新仍经 Lucy 统一策略，保留单次语义查询单来源、禁止实时联邦及展示层跨源计算的边界。Agent 创作，平台托管声明式成果。该裁定不代表实现、版本承诺或开发授权。
+
 以下能力明确不纳入 Lucy 当前及近期产品承诺范围，以防偏离 `Data for AI` 主线：
 
 - **独立重型 Data Agent / 自建封闭 Chat UI**：不内置大模型推理，不与通用大模型厂商及 Agent 宿主生态竞争端到端对话界面与通用任务编排。
