@@ -1,0 +1,2 @@
+{"stack":{"project":"lucy-uat-req0316-iso136-stream09","image":"sha256:de44890666f53ccc05381b1cae2e0f2b8dd02fa99dfd94c9b7b1556e247e6486","volume":"lucy-uat-req0316-iso136-stream09_lucy-sqlite-demo-data","cpu":"2000000000","memory":"4294967296"},"before":{"pid":292,"processRunId":"2eea8676-48cc-4408-89b6-94e2b63c9deb"},"calls":[{"action":"listTestCredentials","status":200,"ms":16.922957999999994},
+{"action":"revokeSynthetic","status":200,"ms":69.773334}],"issued":1,"after":{"pid":292,"processRunId":"2eea8676-48cc-4408-89b6-94e2b63c9deb"}}

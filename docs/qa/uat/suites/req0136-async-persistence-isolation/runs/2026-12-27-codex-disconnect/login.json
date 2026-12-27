@@ -1,0 +1,156 @@
+{
+ "logins": [
+  {
+   "tick": 0,
+   "ts": "2026-12-27T06:25:08.691Z",
+   "status": 200,
+   "ms": 67
+  },
+  {
+   "tick": 4,
+   "ts": "2026-12-27T06:26:08.852Z",
+   "status": 200,
+   "ms": 54
+  },
+  {
+   "tick": 8,
+   "ts": "2026-12-27T06:27:08.966Z",
+   "status": 200,
+   "ms": 88
+  },
+  {
+   "tick": 12,
+   "ts": "2026-12-27T06:28:09.212Z",
+   "status": 200,
+   "ms": 51
+  }
+ ],
+ "arms": [
+  {
+   "arm": "idle",
+   "start": 1798352709791,
+   "duration": 1579,
+   "mainFirst": 1798352768859.838,
+   "mainLast": 1798352768908.1199,
+   "maxUs": 1765,
+   "statements": [
+    [
+     "auth_rate_buckets",
+     1798352768858.434
+    ],
+    [
+     "auth_rate_buckets",
+     1798352768859.7341
+    ],
+    [
+     "auth_rate_buckets",
+     1798352768866.4114
+    ],
+    [
+     "auth_rate_buckets",
+     1798352768866.5718
+    ],
+    [
+     "auth_rate_buckets",
+     1798352768895.1768
+    ],
+    [
+     "admin_account_state",
+     1798352768901.1423
+    ],
+    [
+     "admin_sessions",
+     1798352768902.7783
+    ],
+    [
+     "security_events",
+     1798352768906.3193
+    ]
+   ]
+  },
+  {
+   "arm": "security",
+   "start": 1798352771533,
+   "duration": 1553,
+   "mainFirst": 1798352828970.703,
+   "mainLast": 1798352829041.02,
+   "maxUs": 14360,
+   "statements": [
+    [
+     "auth_rate_buckets",
+     1798352828970.3772
+    ],
+    [
+     "auth_rate_buckets",
+     1798352828970.6138
+    ],
+    [
+     "auth_rate_buckets",
+     1798352828975.3882
+    ],
+    [
+     "auth_rate_buckets",
+     1798352828975.7988
+    ],
+    [
+     "auth_rate_buckets",
+     1798352829012.588
+    ],
+    [
+     "admin_account_state",
+     1798352829019.1538
+    ],
+    [
+     "admin_sessions",
+     1798352829021.774
+    ],
+    [
+     "security_events",
+     1798352829035.3806
+    ]
+   ]
+  },
+  {
+   "arm": "audit",
+   "start": 1798352833877,
+   "duration": 1555,
+   "mainFirst": 1798352889218.917,
+   "mainLast": 1798352889264.417,
+   "maxUs": 1252,
+   "statements": [
+    [
+     "auth_rate_buckets",
+     1798352889217.8286
+    ],
+    [
+     "auth_rate_buckets",
+     1798352889218.793
+    ],
+    [
+     "auth_rate_buckets",
+     1798352889221.2805
+    ],
+    [
+     "auth_rate_buckets",
+     1798352889221.5222
+    ],
+    [
+     "auth_rate_buckets",
+     1798352889256.8796
+    ],
+    [
+     "admin_account_state",
+     1798352889260.389
+    ],
+    [
+     "admin_sessions",
+     1798352889262.3938
+    ],
+    [
+     "security_events",
+     1798352889264.0295
+    ]
+   ]
+  }
+ ]
+}
