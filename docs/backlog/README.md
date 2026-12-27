@@ -40,6 +40,7 @@
 
 | 稳定 ID | 历史别名 | 类型 | 优先级 | 标题 | 漏斗阶段 | 目标版本 | 关联文档 |
 |---|---|---|---|---|---|---|---|
+| REQ-0330 | — | 缺陷 | P0（待排期，不入核心分母） | 发布工作台阻塞隔离与 503 回归 | S5｜ | — | [正文](entries/REQ-0330-workbench-stall.md) · [Spec](../specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](../plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](../qa/uat/suites/req0330-workbench-stall/suite.md)（PASS） |
 | REQ-0328 | — | 缺陷 | P0（待排期，不入核心分母） | 调用监控长窗口隔离与可用性回归 | S5｜ | — | [正文](entries/REQ-0328-call-monitor.md) · [Spec](../specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](../plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](../qa/uat/suites/req0328-call-monitor/suite.md)（PASS） |
 | REQ-0327 | — | 工程治理 | P1（待排期，不入既有核心分母） | 腾讯云 Lucy 单实例每日平滑升级与持续回归 | S3｜ | — | [正文](entries/REQ-0327-tencent-daily-deploy-continuous-qa.md) · [Spec](../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [UAT](../qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN） |
 | REQ-0320 | — | 需求 | P1（待排期；不入既有核心分母） | 公开 MCP 接入首页（`/start`） | S1 | — | [正文](entries/REQ-0320-public-mcp-start-intro.md) · [Spec](../specs/lucy-20261225-req0320-public-mcp-start-intro-spec.md) v0.1 · [Plan](../plans/lucy-20261225-req0320-public-mcp-start-intro-plan.md) v0.1 · [UAT](../qa/uat/suites/req0320-public-mcp-start-intro/suite.md)（NOT RUN）；2026-12-25 委托人确认设计并授权落盘 S1 套件；待独立终审与 S2 确权；未获开发授权；未改运行代码 |
@@ -276,6 +277,7 @@
 | REQ-030-021 | P1-6 | 需求 | P1 | 失败 → 工具面／Skill 反哺队列 | S1｜ | — | [Spec](../specs/lucy-20261107-eval-failure-to-tool-surface-feedback-spec.md) · [Plan](../plans/lucy-20261107-eval-failure-to-tool-surface-feedback-plan.md) |
 | REQ-030-029 | P1-8 | 需求 | P1 | 语义发布 → Eval 门禁（发布后必跑／失败阻断或告警） | S0｜ | — | [2026-08-26 闭](../plans/2026-08-26-eval-accuracy-closed-loop-and-change-triggered-regression.md) |
 | REQ-030-030 | P1-9 | 需求 | P1 | 质量域 safe-log → Eval 候选回流 | S1｜ | — | [Spec](../specs/lucy-20261014-safe-log-to-quality-eval-spec.md) |
+| REQ-030-047 | P1-26 | 修复 | P1 | 字段暴露台账落点与 KTX 装载隔离 | S5｜ | v0.45.0 | [Spec](../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md) · [复测 PASS](../qa/uat/suites/semantic-source-field-exposure/runs/2026-12-27-p126.md) · [收口](../reviews/2026-12-27-p126-s5.md) · REQ-0199 独立先合条件另核 |
 | REQ-030-048 | P1-27 | 需求 | P1 | Ops 概念核心代码根与运行时装配修复 | S5.func｜ | — | [Spec](../specs/lucy-20261115-ops-concept-code-root-runtime-fix-spec.md) · [Plan](../plans/lucy-20261115-ops-concept-code-root-runtime-fix-plan.md) |
 | REQ-030-033 | P1-12 | 需求 | P1 | 问询预算默认阈值放宽（60 次／300s） | S5.func｜ | — | [Spec](../specs/lucy-20261111-question-budget-threshold-relax-spec.md) |
 | REQ-030-034 | P1-13 | 需求 | P1 | 发版性能基线与相对不回退（WebUI＋MCP；含 Roles 列表债） | S5.rel｜ | — | [Spec](../specs/lucy-20261113-release-perf-baseline-gate-spec.md) · [Plan](../plans/lucy-20261113-release-perf-baseline-gate-plan.md) |

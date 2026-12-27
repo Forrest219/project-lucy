@@ -373,12 +373,12 @@ describe("SC-13 draft boundary + publish pending + Proxy对照", () => {
     expect(after.admissionMode).toBe(before.admissionMode);
   });
 
-  it("SC-13: publish workbench pending classifies _exposure ledger as field_exposure", async () => {
+  it("SC-13: publish workbench pending classifies exposure/<conn>/<source>.yaml as field_exposure", async () => {
     const prevContentRoot = process.env.LUCY_CONTENT_ROOT;
     process.env.LUCY_CONTENT_ROOT = ".";
     invalidateContentPathsCache();
     try {
-      const ledgerPath = `semantic-layer/${SRC.connectionId}/_exposure/${SRC.sourceName}.yaml`;
+      const ledgerPath = `exposure/${SRC.connectionId}/${SRC.sourceName}.yaml`;
       await writeProject(tmp, {
         [ledgerPath]: buildTestLedgerText(SRC, ["secret"])
       });

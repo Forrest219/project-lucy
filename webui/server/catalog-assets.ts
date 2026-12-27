@@ -20,7 +20,7 @@ import { realpath } from "node:fs/promises";
 import { parse as parseYaml } from "yaml";
 import { reloadCatalog, type CatalogReloadRun } from "./catalog-reload";
 import { mirrorContentFileToProjectRoot } from "./content-mirror";
-import { resolveContentPaths } from "./paths";
+import { EXPOSURE_DIR_NAME, exposurePath, resolveContentPaths } from "./paths";
 import { readProject } from "./project";
 import { registerDisplayTouchedPath, scopeContextFor, scopesForPath, withDisplayWriteBarrier } from "./display-generation";
 import { withPublishCoordinator, currentProcessPublishHolder, registerPublishWriteStage } from "./publish-coordinator.js";
@@ -354,67 +354,70 @@ export async function assertSafeTarget(
   projectRoot: string,
   targetRel: string,
   errors: CatalogAssetError[],
-  options: { createParent?: boolean } = {}
+  options: { createParent?: boolean; allowExposure?: boolean } = {}
 ): Promise<{ safeParentAbs: string; targetAbs: string; exists: boolean } | null> {
   const contentPaths = await resolveContentPaths(projectRoot);
   const targetAbs = path.resolve(contentPaths.configDir, targetRel);
   const targetParentAbs = path.dirname(targetAbs);
-  const semanticLayerAbs = contentPaths.semanticLayer;
+  const useExposureAnchor =
+    options.allowExposure === true && targetRel.startsWith(`${EXPOSURE_DIR_NAME}/`);
+  const anchorAbs = useExposureAnchor ? exposurePath(contentPaths) : contentPaths.semanticLayer;
+  const anchorLabel = useExposureAnchor ? EXPOSURE_DIR_NAME : "semantic-layer";
 
-  let semanticLstat = await lstat(semanticLayerAbs).catch((error: NodeJS.ErrnoException) => {
+  let anchorLstat = await lstat(anchorAbs).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return null;
     throw error;
   });
-  if (!semanticLstat) {
+  if (!anchorLstat) {
     if (options.createParent) {
-      // Upload may bootstrap the content-root semantic-layer dir (the server
-      // owns the content root; loadContentPaths normally ensures it exists).
-      await mkdir(semanticLayerAbs, { recursive: true });
-      semanticLstat = await lstat(semanticLayerAbs);
+      // Upload / promote may bootstrap the content-root anchor dir (the server
+      // owns the content root; loadContentPaths normally ensures semantic-layer exists).
+      await mkdir(anchorAbs, { recursive: true });
+      anchorLstat = await lstat(anchorAbs);
     } else {
       errors.push({
         code: "PATH_NOT_ALLOWED",
-        message: "内容根缺少 semantic-layer 目录，无法写入 schema manifest"
+        message: `内容根缺少 ${anchorLabel} 目录，无法写入目标文件`
       });
       return null;
     }
   }
-  if (semanticLstat.isSymbolicLink()) {
+  if (anchorLstat.isSymbolicLink()) {
     errors.push({
       code: "PATH_NOT_ALLOWED",
-      message: "semantic-layer 目录是符号链接，拒绝写入"
+      message: `${anchorLabel} 目录是符号链接，拒绝写入`
     });
     return null;
   }
 
-  let realSemantic: string;
+  let realAnchor: string;
   try {
-    realSemantic = await realpath(semanticLayerAbs);
+    realAnchor = await realpath(anchorAbs);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       errors.push({
         code: "PATH_NOT_ALLOWED",
-        message: "内容根缺少 semantic-layer 目录，无法写入 schema manifest"
+        message: `内容根缺少 ${anchorLabel} 目录，无法写入目标文件`
       });
       return null;
     }
     throw error;
   }
 
-  const parentRelToSemantic = path.relative(semanticLayerAbs, targetParentAbs);
-  if (parentRelToSemantic.startsWith("..") || path.isAbsolute(parentRelToSemantic)) {
+  const parentRelToAnchor = path.relative(anchorAbs, targetParentAbs);
+  if (parentRelToAnchor.startsWith("..") || path.isAbsolute(parentRelToAnchor)) {
     errors.push({
       code: "PATH_NOT_ALLOWED",
-      message: "目标路径不在 semantic-layer 之内"
+      message: `目标路径不在 ${anchorLabel} 之内`
     });
     return null;
   }
 
-  const parentSegments = parentRelToSemantic
+  const parentSegments = parentRelToAnchor
     .split(path.sep)
     .filter((segment) => segment.length > 0);
-  let currentAbs = semanticLayerAbs;
-  let deepestExistingAbs = semanticLayerAbs;
+  let currentAbs = anchorAbs;
+  let deepestExistingAbs = anchorAbs;
   for (const segment of parentSegments) {
     currentAbs = path.join(currentAbs, segment);
     const info = await lstat(currentAbs).catch((error: NodeJS.ErrnoException) => {
@@ -439,11 +442,11 @@ export async function assertSafeTarget(
     deepestExistingAbs = currentAbs;
   }
 
-  const relative = path.relative(realSemantic, await realpath(deepestExistingAbs));
+  const relative = path.relative(realAnchor, await realpath(deepestExistingAbs));
   if (relative.startsWith("..") || path.isAbsolute(relative)) {
     errors.push({
       code: "PATH_NOT_ALLOWED",
-      message: "解析后的目标路径不在 semantic-layer 之内"
+      message: `解析后的目标路径不在 ${anchorLabel} 之内`
     });
     return null;
   }

@@ -12,7 +12,7 @@
 | 未暴露列探针 | `superstore_orders.customer_name` |
 | Serving 旁路 | 容器 `/data/lucy/.ktx-ui/field-exposure/`（由 publish 写入；勿手改冒充） |
 | Wave B 已知阻断（2026-11-14） | KTX 0.16.0 把 `_exposure/<source>.yaml` 当 overlay 装载 → publish `reindex_failed`；见 [p0-wave-b 跑次](runs/2026-11-14-claude-macmini-p0-wave-b.md)／`GAP-UAT-P0-A-EXPOSURE` |
-| P1-26 正式落点（待实现） | `<contentRoot>/exposure/<conn>/<source>.yaml`；见 [落点隔离 Spec](../../../../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md)。**未开发授权前不得改运行代码**；复测用 `UAT-EXPOSURE-02-R`／`03`／`04` |
+| P1-26 正式落点 | `<contentRoot>/exposure/<conn>/<source>.yaml`；见 [落点隔离 Spec](../../../../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md)。使用含迁移和隔离实现的独立镜像；复测用 `UAT-EXPOSURE-02-R`／`03`／`04` |
 
 ## 禁止
 

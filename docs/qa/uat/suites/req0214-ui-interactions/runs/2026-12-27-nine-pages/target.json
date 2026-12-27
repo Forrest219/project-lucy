@@ -1,0 +1,349 @@
+{
+  "date": "2026-12-26T23:39:31.582Z",
+  "chrome": "159.0.8154.113",
+  "build": [
+    "0.44.2",
+    "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+    false
+  ],
+  "asset": "/assets/index-KCVG7UP8.js",
+  "headless": false,
+  "checks": [
+    {
+      "name": "wiki-list-error",
+      "route": "/wiki?dir=lucy-ops",
+      "ms": 7558.8,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        67.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        6,
+        500
+      ]
+    },
+    {
+      "name": "wiki-list-retry",
+      "route": "/wiki?dir=lucy-ops",
+      "ms": 143.9,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        67.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        35,
+        200
+      ]
+    },
+    {
+      "name": "wiki-filter",
+      "route": "/wiki?dir=lucy-ops",
+      "ms": 185.3,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        67.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        35,
+        200
+      ]
+    },
+    {
+      "name": "wiki-deeplink",
+      "route": "/wiki?key=global%2Fbeta-sample.md",
+      "ms": 7470.3,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        26.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki/global%2Fbeta-sample.md",
+        28.8,
+        500
+      ]
+    },
+    {
+      "name": "wiki-wait",
+      "route": "/wiki?dir=global",
+      "ms": 824.2,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        39.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        5.5,
+        200
+      ]
+    },
+    {
+      "name": "wiki-late",
+      "route": "/wiki?dir=global",
+      "ms": 2170.8,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        39.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki/global%2Fbeta-sample.md",
+        1056.5,
+        200
+      ]
+    },
+    {
+      "name": "wiki-directory",
+      "route": "/wiki?dir=global",
+      "ms": 149.7,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        39.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki/global%2Fbeta-sample.md",
+        1056.5,
+        200
+      ]
+    },
+    {
+      "name": "wiki-new",
+      "route": "/wiki?dir=global",
+      "ms": 34.3,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        39.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki/global%2Fbeta-sample.md",
+        1056.5,
+        200
+      ]
+    },
+    {
+      "name": "wiki-cancel",
+      "route": "/wiki?dir=global",
+      "ms": 217.4,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        39.3,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki/global%2Fbeta-sample.md",
+        1056.5,
+        200
+      ]
+    },
+    {
+      "name": "publish-incomplete",
+      "route": "/publish/workbench",
+      "ms": 171,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        21.2,
+        200
+      ],
+      "slowestFixture": [
+        "/api/diff",
+        2.3,
+        200
+      ]
+    },
+    {
+      "name": "publish-detail",
+      "route": "/publish/workbench",
+      "ms": 172.4,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        18.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/diff",
+        2.4,
+        200
+      ]
+    },
+    {
+      "name": "monitor-chart",
+      "route": "/eval/monitor",
+      "ms": 853.2,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        13.8,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/monitor/top-failures",
+        2.7,
+        200
+      ]
+    },
+    {
+      "name": "wiki-zero",
+      "route": "/wiki?dir=global",
+      "ms": 166.5,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        21.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        2.3,
+        200
+      ]
+    },
+    {
+      "name": "token-long",
+      "route": "/admin/tokens",
+      "ms": 166.8,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        37.8,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/tokens",
+        19.7,
+        200
+      ]
+    },
+    {
+      "name": "token-unauthenticated",
+      "route": "/admin/tokens",
+      "ms": 108.5,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        39.4,
+        200
+      ],
+      "slowestFixture": null
+    }
+  ],
+  "pageErrors": [],
+  "blocked": [],
+  "previews": [
+    {
+      "key": "/api/wiki/global%2Falpha-sample.md",
+      "alpha": true,
+      "beta": false
+    }
+  ],
+  "complete": true
+}

@@ -6,11 +6,12 @@
 | 稳定 ID | `REQ-0214` |
 | 类型 | `需求`（伞形） |
 | 优先级 | `P1`（`v0.45.0` 核心轨道） |
-| 阶段 | **S2**（4/4 子项全部定版 v0.2 S2：1/4 Batch 1、2/4 Batch 2、3/4 & 4/4 Batch 3，2026-12-25 独立对抗评审均通过） |
+| 阶段 | **S2**（伞形。设计基座 1/4、壳层与共享原语 2/4 已 S5，旅程 3/4、逐页精修 4/4 为 S2，见[勾连表](../../governance/e2e-ledger.md)） |
 | 目标版本 | `v0.45.0` |
-| 授权边界 | **S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**。当前仅完成 4/4 子项与伞形终稿确权；不得修改运行代码、导航 IA、设计系统正文或页面实现；未来施工须逐项取得 S3 开发授权 |
+| 授权边界 | **S2 终稿确权 ≠ S3 开发授权 ≠ UAT PASS ≠ 可上线**。伞形下各子项按各自合同授权。2026-12-27 委托人批准[九页交互异常的定点修复和复测](../../reviews/2026-12-27-v045-ui-interaction-audit.md)，仅限该清单，不扩大到整体改版、导航 IA 或其他子项 |
+| 定点修复复测 | 2026-12-27 [九页复测](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)覆盖 12 条原反馈及复测发现的 Wiki 新建遮罩阻断。局部通过，伞形进度不变。 |
 | 关联 Roadmap | [Lucy 0.45 UX/UI 统一与体验升档方向](../../roadmap/lucy-20261207-lucy-0-45-ux-ui-unification.md) |
-| 配对 Spec／Plan | [设计基座 1/4 v0.2 S2](../../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) · [壳层与原语 2/4 v0.2 S2](../../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [旅程体验 3/4 v0.2 S2](../../specs/lucy-20261207-journey-ux-unification-spec.md) · [视觉精修 4/4 v0.2 S2](../../specs/lucy-20261207-webui-visual-refinement-spec.md) |
+| 配对 Spec／Plan | [设计基座 1/4 v0.2 S5](../../specs/lucy-20261207-ux-foundation-and-tokens-spec.md) · [壳层与原语 2/4 v0.3 S5](../../specs/lucy-20261207-global-shell-and-primitives-spec.md) · [旅程体验 3/4 v0.2 S2](../../specs/lucy-20261207-journey-ux-unification-spec.md) · [视觉精修 4/4 v0.2 S2](../../specs/lucy-20261207-webui-visual-refinement-spec.md) |
 
 ## 来源与背景
 

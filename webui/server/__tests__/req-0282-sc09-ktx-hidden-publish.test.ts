@@ -5,7 +5,7 @@
  * overlay & schema manifest:
  * 1. B1 negative control: hiding join-referenced `region` is rejected.
  * 2. Official `validateSemanticAssets` + `publishSemanticAssets` for
- *    unreferenced `customer_name` promotes `_exposure/superstore_orders.yaml`,
+ *    unreferenced `customer_name` promotes `exposure/demo-mysql/superstore_orders.yaml`,
  *    confirms a new `ServingGeneration` (`OPEN`), and strips `customer_name` +
  *    samples/enums under `rowPolicyScopedReadSource: true` across KTX payloads.
  * 3. Official restore (`excluded_columns: []`) restores `customer_name`.
@@ -196,7 +196,7 @@ describe("REQ-0282 SC-09 KTX hidden-column official validate+publish path", () =
     expect(terminal?.activationStatus).toBe("confirmed");
 
     const ledgerOnDisk = await readFile(
-      path.join(projectRoot, "semantic-layer", CONNECTION, "_exposure", `${SOURCE}.yaml`),
+      path.join(projectRoot, "exposure", CONNECTION, `${SOURCE}.yaml`),
       "utf8"
     );
     expect(ledgerOnDisk).toContain("customer_name");
