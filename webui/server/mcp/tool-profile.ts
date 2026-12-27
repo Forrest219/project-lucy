@@ -17,7 +17,7 @@ export const MCP_TOOL_PROFILE_HEADER = "x-mcp-tool-profile";
 export const LEGACY_SKILL_ALIAS_BRIDGE =
   "Legacy alias bridge: lucy_catalog->data_catalog_list, lucy_read_source/lucy_freshness->data_schema_get, " +
   "lucy_query->data_query_run, lucy_fetch_detail->data_detail_fetch, lucy_explain_query->data_query_explain, " +
-  "lucy_skill_search->skill_search, lucy_skill_read->skill_get, wiki_read->wiki_get, lucy_ops_*->gov_*/obs_*.";
+  "lucy_skill_search->skill_search, lucy_skill_read->skill_get, wiki_read->wiki_get. For ops use only listed gov_*/obs_* names.";
 
 export type ToolProfileHeaderResult =
   | { ok: true; profile: ToolProfile; explicit: boolean }

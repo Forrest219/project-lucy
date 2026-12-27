@@ -108,6 +108,8 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
 
     const bridged = appendLegacySkillAliasBridge("Use data_catalog_list first.", "canonical");
     expect(bridged).toContain("Legacy alias bridge:");
+    expect(bridged).toContain("only listed gov_*/obs_* names");
+    expect(bridged).not.toMatch(/\blucy_ops_\*/);
     expect(appendLegacySkillAliasBridge("Use lucy_catalog first.", "legacy")).toBe("Use lucy_catalog first.");
 
     const visible = new Set(["data_catalog_list", "data_query_run"]);
