@@ -13,6 +13,10 @@ export const aggregateHints = {
   aggregate_missing_column: {
     message: "聚合引用的列与来源定义不匹配。",
     action: "请核对当前可见来源的字段标识和已定义度量。用 source.column 引用实际字段，勿把显示标签当作列名。"
+  },
+  aggregate_measure_in_expr: {
+    message: "measures 中把已声明度量或标识符直接写进了临时表达式，触发了循环引用。",
+    action: "已声明度量请直接以字符串 source.measure 传入，不要放进 {expr,name}；临时聚合表达式只接受 SQL 聚合函数（如 sum(source.column)），并另取唯一名称。"
   }
 } as const;
 type AggregateReason = keyof typeof aggregateHints;
@@ -34,17 +38,24 @@ export function aggregateFailureReason(payload: unknown, args: unknown): Aggrega
       ? m.trim()
       : record(m) && typeof m.expr === "string" ? m.expr.trim() : "";
     if (!expr || expr.length > 512) continue;
+    const name = record(m) && typeof m.name === "string" ? m.name : undefined;
     const missingSource = text === `Measure '${expr}' does not reference any source`
       || text === `Measure expr '${expr}' does not reference any source`;
     if (/^count\s*\(\s*(?:\*|1)\s*\)$/i.test(expr)
       && missingSource) return "aggregate_missing_source";
     const match = /^(?:sum|avg|min|max|count)\s*\(\s*(?:([\p{L}_][\p{L}\p{N}_]*)\.)?([\p{L}_][\p{L}\p{N}_]*)\s*\)$/iu.exec(expr);
-    if (!match) continue;
+    if (!match) {
+      const ref = /^(?:([\p{L}_][\p{L}\p{N}_]*)\.)?([\p{L}_][\p{L}\p{N}_]*)$/u.exec(expr);
+      if (ref && ref[1] && name !== undefined && ref[2] === name
+        && text === `Circular dependency detected: ${name}`) {
+        return "aggregate_measure_in_expr";
+      }
+      continue;
+    }
     const [, source, column] = match;
     if (!source && missingSource) {
       return "aggregate_missing_source";
     }
-    const name = record(m) && typeof m.name === "string" ? m.name : undefined;
     if (!source && name !== undefined && column === name && text === `Circular dependency detected: ${column}`) {
       return "aggregate_self_reference";
     }

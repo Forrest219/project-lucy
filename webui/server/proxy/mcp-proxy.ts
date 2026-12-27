@@ -2051,12 +2051,12 @@ function semanticQueryInputProperties(maxLimit: number) {
     connectionId: { type: "string" },
     measures: {
       type: "array",
-      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      description: 'Use "source.measure" from the visible schema as a string for declared measures. Use {"expr":"sum(source.amount)","name":"amount_sum"} only for ad hoc SQL aggregate expressions; never put a declared measure key (source.measure) or bare column name in expr. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
       items: measureRef
     },
     dimensions: {
       type: "array",
-      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Entries must be objects; bare string entries are rejected. Do not sort by a time-grain alias.',
       items: semanticFieldRef
     },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
@@ -4446,10 +4446,11 @@ export function staticCoreRuleLines(options: {
     budgetExhaustedLine,
     "- Partial evidence still requires a final response. Give each subquestion an ok, no_data, unavailable, or partial status, plus period, batch/version, scenario, failure impact, and provenance.",
     "- When rows are missing, fields are NULL, a tool failed, or a value is inferred, qualify the answer with phrases such as 基于当前可查询数据 or 按累计差额推算; do not claim the data is complete or fully reconciled.",
+    "- In the final answer, display non-integer amounts and percentages with at least two decimal places so they remain independently verifiable.",
     "- For `lucy_query`, use source-qualified semantic keys such as `source.measure`, `source.dimension`, and `source.segment`. Do not shorten them after an error; unqualified keys may be rejected by ACL before reaching the semantic layer.",
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
-    "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
+    "- In `lucy_query.measures`, pass declared measures as strings such as `source.measure`. Use `{expr,name}` objects only for ad hoc SQL aggregate expressions such as `sum(source.column)`; never put a declared measure key or bare column name in `expr`, and use a distinct output name.",
     '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available. Supported structured ops: eq, ne, gt, gte, lt, lte, in, not_in, contains, like, starts_with, ends_with, is_null, is_not_null; for a range use gte + lt (between is not supported).",
@@ -4826,7 +4827,7 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   // insufficient to recommend a definition read.
   return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
     + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。"
-    + "优先使用定义中的已声明度量，不要直接把 SUM(...) 等字符串当度量；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。";
+    + "优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。最终答复中的非整数金额和百分数至少保留两位小数。";
 }
 
 async function instructionsForSession(

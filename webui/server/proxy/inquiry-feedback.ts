@@ -1103,7 +1103,8 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
     const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
     const normReason = normalizeReason(context.reason);
     if ((rawReason === "aggregate_self_reference" || rawReason === "aggregate_missing_source"
-      || rawReason === "aggregate_missing_column") && !conflict && category === "input"
+      || rawReason === "aggregate_missing_column" || rawReason === "aggregate_measure_in_expr")
+      && !conflict && category === "input"
       && recovery?.action === "fix_input" && executionStatus === "failed") {
       const hint = aggregateHints[rawReason];
       feedback.userMessage = hint.message;
@@ -1157,6 +1158,11 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "filters 条件使用了不支持的过滤运算符。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
       feedback.userAction = withTrace("请在 filters 的 op 中使用受支持的运算符（eq、ne、gt、gte、lt、lte、in、not_in、contains、like、starts_with、ends_with、is_null、is_not_null）；区间条件请改用 gte 与 lt 组合，不要使用 between，然后重新发起查询。", traceId);
+    } else if (rawReason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects") {
+      feedback.category = "input";
+      feedback.userMessage = "dimensions 数组中的每一项必须是对象。";
+      feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
+      feedback.userAction = withTrace("请将 dimensions 改为对象数组，例如 {\"field\":\"source.field\"}（可选 name/granularity）；不要使用裸字符串，然后重新发起查询。", traceId);
     } else if (normReason === "row_policy_query_shape_forbidden") {
       feedback.category = "input";
       feedback.userMessage = "当前数据源受行权限保护，单次 lucy_query 不支持子查询、未声明跨连接/JOIN、自定义 FROM 或跨多源等查询形态。";
@@ -1987,6 +1993,7 @@ function buildFeedbackForEnvelope(
         rawReason === "invalid_arguments:lucy_query:filters_literal_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_tree_unsafe_on_scoped" ||
         rawReason === "invalid_arguments:lucy_query:filters_op_unsupported" ||
+        rawReason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects" ||
         rawReason === "invalid_arguments:lucy_query:query_shape_unsupported" ||
         rawReason === "invalid_arguments:lucy_explain_query:query_shape_unsupported"
           ? rawReason

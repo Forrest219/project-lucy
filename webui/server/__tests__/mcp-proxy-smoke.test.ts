@@ -1579,6 +1579,8 @@ describe("MCP proxy smoke", () => {
         const expectedUserMessage =
           call.reason === "invalid_arguments:lucy_query:filters_op_unsupported"
             ? "filters 条件使用了不支持的过滤运算符。"
+            : call.reason === "invalid_arguments:lucy_query:dimensions_items_must_be_objects"
+              ? "dimensions 数组中的每一项必须是对象。"
             : "本次问询的请求条件不完整，或无法唯一确定目标。";
         expect(body.result.data?.feedback).toMatchObject({
           version: 1,

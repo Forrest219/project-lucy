@@ -795,6 +795,7 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     ["invalid_order_by_field", /排序字段/],
     ["invalid_arguments:lucy_query:measures_expr_unsafe_on_scoped", /表达式|子查询/],
     ["invalid_arguments:lucy_query:filters_op_unsupported", /运算符/],
+    ["invalid_arguments:lucy_query:dimensions_items_must_be_objects", /对象/],
     ["invalid_arguments:lucy_query:query_shape_unsupported", /子查询/],
     ["row_policy_query_shape_forbidden", /子查询/],
     ["source_ambiguity_gate", /跨连接|来源/]
@@ -816,6 +817,14 @@ describe("LUCY-037 inquiry feedback — 错误归类不再误报权限或未知"
     expect(feedback.userAction).toContain("between");
     expect(feedback.userAction).toMatch(/gte.*lt/);
     expect(feedback.userAction).toContain("is_not_null");
+  });
+
+  it("explains the object shape required by dimensions entries", () => {
+    const feedback = buildInquiryFeedback({ origin: "local", reason: "invalid_arguments:lucy_query:dimensions_items_must_be_objects" });
+    expect(feedback.userMessage).toContain("对象");
+    expect(feedback.userAction).toContain("{");
+    expect(feedback.userAction).toContain("field");
+    expect(feedback.userAction).toContain("source.field");
   });
 
   it("keeps real ACL permission denials as authorization", () => {

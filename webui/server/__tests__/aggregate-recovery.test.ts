@@ -52,6 +52,19 @@ describe("REQ-0329 aggregate error feedback", () => {
     expect(aggregateFailureReason(error(cycle), { measures: ["sum(amount)"] })).toBeUndefined();
   });
 
+  it("classifies a declared measure key placed inside an ad hoc expr", () => {
+    const payload = error("Circular dependency detected: total_sales");
+    const args = query("superstore_orders.total_sales", "total_sales");
+    expect(aggregateFailureReason(payload, args)).toBe("aggregate_measure_in_expr");
+    const clean = stringifyInquiryResponse(payload, { origin: "upstream", traceId: "trace-0329b" });
+    const local = stringifyInquiryResponse(JSON.parse(clean), {
+      origin: "local", category: "input", reason: "aggregate_measure_in_expr", traceId: "trace-0329b",
+      recovery: { action: "fix_input", executionStatus: "failed" }
+    });
+    expect(local).toContain(aggregateHints.aggregate_measure_in_expr.action);
+    expect(local).not.toContain("Circular dependency");
+  });
+
   it.each([
     [error(cycle, false), query("sum(amount)")],
     [error(column, false), query("sum(orders.金额)")],
