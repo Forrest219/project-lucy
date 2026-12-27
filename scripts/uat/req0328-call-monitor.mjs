@@ -160,7 +160,10 @@ async function visit(page, base, range, expected) {
 // Re-evaluate the recorded observations, never a producer's previous verdict.
 // Missing records block acceptance; retain a measured failure even if the
 // following attempt or some unrelated check has incomplete evidence.
-export function verify(report = {}) {
+export function verify(report = {}, { legacyComparison = false } = {}) {
+  // Only for replaying old comparisons: Chrome network and Node DOM timestamps
+  // can differ by a fraction of a millisecond. Live runs always use strict order.
+  const clockSlop = legacyComparison && !report?.timingSource ? 1 : 0;
   const missing = new Set(), failures = new Set();
   const rows = Array.isArray(report?.rows) ? report.rows : [];
   const start = report?.startedMs, end = report?.endedMs;
@@ -196,7 +199,9 @@ export function verify(report = {}) {
     if (!interval(row) || row.status == null || row.valid !== true || !count(row.calls)) missing.add("evidence:" + id);
     if (mode === "page") {
       if (row.foreground !== true) missing.add("focus:" + id);
-      if (!instant(row.actionMs) || !instant(row.readyMs) || !(row.readyMs > row.actionMs) ||
+      if (!instant(row.actionMs) || !instant(row.readyMs) ||
+          !(row.actionMs <= row.startMs && row.startMs < row.endMs &&
+            row.startMs < row.readyMs && row.endMs <= row.readyMs + clockSlop) ||
           !count(row.domCalls) || !count(row.requests)) missing.add("browser:" + id);
       if (row.requests > 1 || count(row.domCalls) && row.domCalls !== row.calls ||
           row.readyMs - row.actionMs > budget) failures.add("browser:" + id);
@@ -227,22 +232,46 @@ export function verify(report = {}) {
     failures: [...failures], missing: [...missing] };
 }
 
-async function snapshot(base, cookie, sinceMs) {
-  return captureProcessContinuityHttp({
-    baseUrl: base, cookie, sinceMs,
-    fetchFn: (url, options) => fetch(url, { ...options, redirect: "error" })
-  });
+// Preserve a measured 5xx even if initial identity checks prevent the run
+// from continuing or teardown leaves the rest of the evidence incomplete.
+export function supportingHttp(base, report) {
+  function record(name, status) {
+    if (status >= 500 && status < 600) report.errors.push(name + ":http_" + status);
+  }
+  return {
+    async get(path, options) {
+      const result = await json(base + path, options);
+      record(path.split("?")[0], result.status);
+      return result;
+    },
+    async post(ctx, action, data) {
+      const path = "/api/auth/" + action;
+      const response = await ctx.request.post(base + path, { data, maxRedirects: 0, timeout: budget });
+      record(path, response.status());
+      return response;
+    },
+    async snapshot(cookie, sinceMs, phase) {
+      const result = await captureProcessContinuityHttp({
+        baseUrl: base, cookie, sinceMs,
+        fetchFn: (url, options) => fetch(url, { ...options, redirect: "error" })
+      });
+      record(phase + ":runtime-summary", result.summaryStatus);
+      record(phase + ":causal", result.causalStatus);
+      return result;
+    }
+  };
 }
 
 async function measure({ base, sha, expected }, report) {
+  const http = supportingHttp(base, report);
   report.stage = "version";
   const version = async () => {
-    const r = await json(base + "/api/version");
+    const r = await http.get("/api/version");
     return r.status === 200 && r.body?.ok === true && r.body.data?.gitSha === sha && r.body.data.gitDirty === false;
   };
   if (!await version()) return;
   report.stage = "authentication";
-  const anonymous = await json(base + monitor + "24h");
+  const anonymous = await http.get(monitor + "24h");
   report.denied = anonymous.status === 401 && anonymous.body?.error?.code === "AUTH_REQUIRED" &&
     anonymous.body.ok === false && !anonymous.body.data;
   if (!report.denied) return;
@@ -256,16 +285,13 @@ async function measure({ base, sha, expected }, report) {
     const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: "block" });
     const page = await ctx.newPage();
     await page.bringToFront();
-    const post = async (action,data) => ctx.request.post(base + "/api/auth/" + action, {
-      data, maxRedirects: 0, timeout: budget
-    });
     report.stage = "login";
-    const login = await post("login", { adminId, password });
+    const login = await http.post(ctx, "login", { adminId, password });
     if (login.status() !== 200 || !(await login.json()).ok) return;
     const cookie = (await ctx.cookies(base)).map(c => c.name + "=" + c.value).join("; ");
     try {
       const owner = async () => {
-        const r = await json(base + "/api/auth/me", { headers: { cookie } });
+        const r = await http.get("/api/auth/me", { headers: { cookie } });
         const me = r.body?.data?.me;
         return r.status === 200 && r.body?.ok === true && r.body.data?.mode === "required" &&
           me?.id === adminId && me.role === "owner" && me.enabled === true;
@@ -273,8 +299,8 @@ async function measure({ base, sha, expected }, report) {
       report.stage = "identity";
       if (!cookie || !await owner()) return;
       const sinceMs = Date.now();
-      const before = await snapshot(base, cookie, sinceMs);
       report.stage = "baseline";
+      const before = await http.snapshot(cookie, sinceMs, "baseline");
       if (!before.processRunId || !before.serverNowMs || !before.startedAt || before.uncleanExitCount == null) return;
       report.identity = true;
       try {
@@ -298,7 +324,7 @@ async function measure({ base, sha, expected }, report) {
         if (!await version() || !await owner()) { report.errors.push("identity_changed"); return; }
         report.stage = "complete";
       } finally {
-        const after = await snapshot(base,cookie,resolveEffectiveSinceMs(before,sinceMs));
+        const after = await http.snapshot(cookie, resolveEffectiveSinceMs(before,sinceMs), "recovery");
         const result = evaluateProcessContinuity(before,after,{ sinceMs });
         report.continuity = {
           before: before.processRunId, after: after.processRunId,
@@ -307,7 +333,7 @@ async function measure({ base, sha, expected }, report) {
         };
       }
     } finally {
-      const logout = await post("logout");
+      const logout = await http.post(ctx, "logout");
       report.logout = logout.status() === 200 && (await logout.json()).data?.loggedOut === true;
     }
   } finally { await browser.close(); }
@@ -315,7 +341,7 @@ async function measure({ base, sha, expected }, report) {
 
 export async function run(args) {
   const options = parameters(args);
-  const report = { sha: options.sha, expected: options.expected, rows: [], errors: [], startedMs: Date.now() };
+  const report = { timingSource: "strict-v1", sha: options.sha, expected: options.expected, rows: [], errors: [], startedMs: Date.now() };
   try { await measure(options,report); }
   catch { report.interrupted = true; }
   report.endedMs = Date.now();

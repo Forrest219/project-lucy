@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { healthy, parameters, summarize, verify } from "../req0328-call-monitor.mjs";
+import { healthy, parameters, summarize, supportingHttp, verify } from "../req0328-call-monitor.mjs";
 
 const sha = "b".repeat(40);
 const expected = { "1h": 0, "24h": 458, "7d": 66706, "30d": 99000 };
@@ -99,5 +99,42 @@ test("CM-06 first failure survives a later success even if other evidence is una
     mutation(r);
     r.identity = false;
     assert.equal(verify(r).verdict,"FAIL",String(mutation));
+  }
+});
+
+test("CM-05 page action and DOM readiness must bracket the measured request", () => {
+  const r = proof(), row = r.rows[5];
+  assert.equal(row.id,"page:7d");
+  for (const [actionMs,readyMs] of [[280,290],[310,420],[280,399.5],[280,300]]) {
+    Object.assign(row,{actionMs,readyMs});
+    assert.equal(verify(r).verdict,"BLOCKED");
+  }
+  Object.assign(row,{actionMs:300,readyMs:400});
+  assert.equal(verify(r).verdict,"PASS");
+  const replay = { legacyComparison:true };
+  row.readyMs = 398.99;
+  assert.equal(verify(r,replay).verdict,"BLOCKED");
+  row.readyMs = 399;
+  assert.equal(verify(r,replay).verdict,"PASS");
+  r.timingSource = "strict-v1";
+  assert.equal(verify(r,replay).verdict,"BLOCKED");
+});
+
+test("CM-06 supporting HTTP 5xx override incomplete login, diagnostics or cleanup", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response("",{status:503}));
+  const ctx = {request:{post:async () => ({status:() => 503})}};
+  for (const path of ["/api/version","/api/auth/me","/api/auth/login","/api/auth/logout","baseline","recovery"]) {
+    const r = proof();
+    r.identity = r.logout = false;
+    const http = supportingHttp(base,r);
+    if (path === "baseline" || path === "recovery") {
+      await http.snapshot("",0,path);
+      assert.deepEqual(r.errors,[path+":runtime-summary:http_503",path+":causal:http_503"]);
+    } else {
+      if (path.endsWith("login") || path.endsWith("logout")) await http.post(ctx,path.split("/").at(-1));
+      else await http.get(path);
+      assert.deepEqual(r.errors,[path+":http_503"]);
+    }
+    assert.equal(verify(r).verdict,"FAIL",path);
   }
 });
