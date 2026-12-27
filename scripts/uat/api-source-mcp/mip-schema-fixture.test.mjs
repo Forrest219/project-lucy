@@ -7,9 +7,10 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {parse,stringify} from "yaml";
 import {deploySchemaFixture,deploymentOptions,extendFixture,schemaFixture,schemaFixtureFingerprint} from "./mip-schema-fixture.mjs";
+import {EXTRA_ROLE_YAML} from "../lib/p154-readonly.mjs";
 
 const seed=readFileSync(new URL("../seed-scale-compat-identities.mjs",import.meta.url),"utf8");
-const baseRole=seed.match(/const EXTRA_ROLE_YAML = \x60([^\x60]+)\x60;/)[1];
+const baseRole=EXTRA_ROLE_YAML;
 const dummy="d".repeat(64);
 const hash=v=>"sha256:"+createHash("sha256").update(v).digest("hex");
 const access=[
