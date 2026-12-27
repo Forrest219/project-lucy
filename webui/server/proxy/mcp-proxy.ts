@@ -2081,7 +2081,7 @@ function semanticQueryInputProperties(maxLimit: number) {
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
       type: "array",
-      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). Synonyms order_by/orderBy must match if both provided.",
+      description: "Sort items ({field, direction?: 'asc'|'desc'}). field accepts source.column, measures[].name, or non-granularity dimensions[].name (trimmed, case-sensitive exact match). A measure alias is sortable only when that same request declares it in measures; a dimension alias carrying granularity is never sortable. Synonyms order_by/orderBy must match if both provided.",
       items: orderByRef
     },
     orderBy: {
@@ -4887,9 +4887,7 @@ export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolPr
   if (profile !== "canonical" || !visible.has("data_query_run")) return "";
   // Freshness alone can expose data_schema_get, so schema visibility is
   // insufficient to recommend a definition read.
-  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
-    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。"
-    + "优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。最终答复中的非整数金额和百分数至少保留两位小数。";
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。优先使用定义中的已声明度量，必须以字符串 source.measure 传入，不要放进 expr；确需临时聚合时用 {\"expr\":\"sum(source.column)\",\"name\":\"唯一别名\"}，别名不要与列同名。order_by 只能引用本次请求已声明的度量别名、非粒度维度别名或 source.column；按时间粒度分组时不要按该粒度别名排序。提交前逐项自检字段与别名，不确定时先核对来源定义，不要用并行试探查询代替核对。最终答复中的非整数金额和百分数至少保留两位小数。";
 }
 
 async function instructionsForSession(

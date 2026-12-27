@@ -28,6 +28,8 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(core.join("\n")).toContain("at least two decimal places");
     expect(databaseQueryGuide(visible, "canonical")).toContain("不要放进 expr");
     expect(databaseQueryGuide(visible, "canonical")).toContain("至少保留两位小数");
+    expect(databaseQueryGuide(visible, "canonical")).toContain("order_by 只能引用本次请求已声明的度量别名");
+    expect(databaseQueryGuide(visible, "canonical")).toContain("不要用并行试探查询代替核对");
     expect(databaseQueryGuide(visible, "legacy")).toBe("");
     expect(databaseQueryGuide(new Set(["data_query_run"]), "canonical")).not.toContain("data_schema_get");
     expect(databaseQueryGuide(new Set(["data_catalog_list"]), "canonical")).toBe("");
