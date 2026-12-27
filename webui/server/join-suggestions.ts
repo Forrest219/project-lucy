@@ -6,6 +6,7 @@ import { isSqlServerDriver } from "../src/lib/enabled-table-identity.js";
 import { auditedWriteFile } from "./admin/config-audit-write.js";
 import { assertReadable } from "./fs-safe.js";
 import { digest, fold, inferJoinSuggestions, toJoinTable, type AuditEdge, type JoinProfileReader, type JoinScope, type JoinTable } from "./join-inference.js";
+import { joinProfileReader, profileVersion } from "./governance/profiling-cache.js";
 import { readJoinCandidates } from "./joins-sidecar.js";
 import { loadContentPaths } from "./paths.js";
 import { readConnections } from "./project.js";
@@ -69,7 +70,7 @@ async function readAudit(root: string, connection: string): Promise<AuditEdge[] 
   });
 }
 
-async function snapshot(root: string, scope: JoinScope, readProfile?: JoinProfileReader) {
+async function snapshot(root: string, scope: JoinScope, readProfile: JoinProfileReader = joinProfileReader(root)) {
   const { conn, schema, table } = scope;
   assertSafeSegment(table, "table");
   const rel = await resolveSchemaManifestPath(root, conn, schema);
@@ -106,7 +107,7 @@ async function snapshot(root: string, scope: JoinScope, readProfile?: JoinProfil
       if (!enabled.has(enableKey(logical)) && !(typeof qualified === "string" && enabled.has(enableKey(qualified)))) continue;
       const exposure = loadExposureSet(conn, schemaName, source, serving);
       if (exposure.state === "unavailable") throw problem(503, "JOIN_EXPOSURE_UNAVAILABLE", "字段暴露状态待核实，请在发布完成后重试。");
-      const version = digest([serving.generationId, exposure.digest, versions.at(-1), source]);
+      const version = profileVersion(connection, serving.generationId, exposure.digest, versions.at(-1), source);
       const model = toJoinTable({ conn, schema: schemaName, table: source }, raw, exposure.excluded, version, readProfile);
       if (model) tables.push(model);
     }
