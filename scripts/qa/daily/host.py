@@ -366,6 +366,40 @@ class Controller:
         self.open(actual)
         self.record("RED", recovered=True)
 
+    def maintenance(self, old, measured):
+        # Off-host recovery can take longer than a single observer RPC.
+        # Wait only before admission is closed. An explicit pending result
+        # is never an approval. Every poll is freshly signed and bound.
+        window = self.p["timing"].get("restoreWaitMs", 0)
+        check(type(window) is int and 0 <= window <= 55 * 60 * 1000, "restore-wait")
+        boot, start = guard.host_clock()
+        checks = ("notice window capacity timeRemaining backupVerified http mcp "
+                  "background gateway bypass observer recovery escrow").split()
+        polls = 0
+        while True:
+            f = self.fact("maintenance", actual=old, measured=measured)
+            now_boot, now = guard.host_clock()
+            check(boot == now_boot and now >= start, "restore-clock")
+            if polls:
+                check(now - start < window, "restore-timeout")
+            if "pendingRestore" not in f:
+                check(all(f.get(k) is True for k in checks), "maintenance")
+                if polls:
+                    self.ci(True)
+                return
+            check(set(f) == {"pendingRestore", "archiveSha256", "policySha256"}
+                  and f["pendingRestore"] is True and all(
+                      valid_hash(f[k]) and f[k] == measured[k]
+                      for k in ("archiveSha256", "policySha256")), "restore-binding")
+            check(now - start + 5000 < window and polls < window // 5000,
+                  "restore-timeout")
+            polls += 1
+            if polls == 1:
+                self.record("preparation", awaitingArchive=f["archiveSha256"])
+            time.sleep(5)
+            check(self.engine.current() == old, "restore-instance")
+            self.verify_archives(False)
+
     def change(self, old):
         from write_fence import Fence
         self.engine.plan(self.p["oldImage"], self.grace)
@@ -373,9 +407,7 @@ class Controller:
         self.record("preparation")
         p, measured = self.snapshot("prestop")
         self.ci(True)
-        self.require("maintenance", "notice window capacity timeRemaining backupVerified "
-                     "http mcp background gateway bypass observer recovery escrow",
-                     actual=old, measured=measured)
+        self.maintenance(old, measured)
         check(self.engine.current() == old, "precondition")
         self.fence = Fence(self.root / "fence", p["instance"],
                            probe=lambda route, probe_id: self.fact(

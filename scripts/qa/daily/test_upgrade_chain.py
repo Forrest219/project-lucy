@@ -108,6 +108,16 @@ class Chain(unittest.TestCase):
                 with self.controller.base.open('ab') as archive:
                     archive.write(b'unexpected')
             facts = self.inputs.ask(op, **ctx)
+        if op == 'maintenance' and self.fault in ('waiting','mix','timeout','substitute'):
+            m = ctx['measured']
+            facts = dict(pendingRestore=True, archiveSha256=m['archiveSha256'],
+                         policySha256=m['policySha256'])
+            if self.fault == 'substitute':
+                facts['archiveSha256'] = 'a'*64
+            if self.fault == 'mix':
+                facts['backupVerified'] = True
+            if self.fault == 'waiting':
+                self.fault = None
         return dict(request=g.digest(g.encoded(req)), at=host.wall_ms(), facts=facts)
 
     def test_both_signed_barriers(self):
@@ -134,6 +144,39 @@ class Chain(unittest.TestCase):
     def test_archive_drift_after_signing_keeps_old(self):
         self.fault = 'drift'
         with self.assertRaisesRegex(g.Blocked, 'archive-drift'):
+            self.controller.run(self.p)
+        self.assertEqual(self.engine.actions, [])
+
+    def test_wait_before_fence_then_recheck_main(self):
+        self.fault = 'waiting'
+        self.p['timing']['restoreWaitMs'] = 10000
+        self.fx.policy['timing']['restoreWaitMs'] = 10000
+        self.witness.binding = g.digest(g.encoded(self.p))
+        def waiting(_):
+            self.assertEqual(self.engine.actions, [])
+            self.assertNotIn('probe', self.inputs.ops)
+            self.assertNotIn('anchor', g.load(self.controller.state))
+        with patch.object(host.time, 'sleep', side_effect=waiting) as pause:
+            self.assertEqual(self.controller.run(self.p)['result'], 'CHANGE')
+            pause.assert_called_once_with(5)
+        self.assertEqual(self.inputs.ops.count('ci'), 5)
+
+    def test_pending_is_not_permission(self):
+        self.fault = 'timeout'
+        with self.assertRaisesRegex(g.Blocked, 'restore-timeout'):
+            self.controller.run(self.p)
+        self.assertEqual(self.engine.actions, [])
+        self.assertNotIn('anchor', g.load(self.controller.state))
+
+    def test_pending_cannot_include_approval(self):
+        self.fault = 'mix'
+        with self.assertRaisesRegex(g.Blocked, 'restore-binding'):
+            self.controller.run(self.p)
+        self.assertEqual(self.engine.actions, [])
+
+    def test_pending_wrong_archive(self):
+        self.fault = 'substitute'
+        with self.assertRaisesRegex(g.Blocked, 'restore-binding'):
             self.controller.run(self.p)
         self.assertEqual(self.engine.actions, [])
 

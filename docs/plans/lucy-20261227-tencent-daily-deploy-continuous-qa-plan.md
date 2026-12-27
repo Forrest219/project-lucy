@@ -8,7 +8,7 @@
 | 阶段 | S3 |
 | 状态 | S3｜开发授权已获得（仅升级保障） |
 | 目标版本 | 待排期 |
-| 授权边界 | 委托人于 2026-12-27 批准完善单实例方案及使用指定 SSH 主机。随后批准一次手动升级及回归。[本次旧版检查 RED](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)，未切换，未启用定时。2026-12-27 委托人批准三个并行专项，开发授权已获得，仅覆盖写保护、备份与隔离恢复演练。未解除实机变更冻结。 2026-12-27 追加授权三项升级保障开发、CR 和验收，包括宿主控制与回退。验收通过且现场保护条件成立后，获准一次腾讯云平滑升级及回归。未授权自动定时、正式发布或跳过现场保护要求。 |
+| 授权边界 | 委托人于 2026-12-27 批准完善单实例方案及使用指定 SSH 主机。随后批准一次手动升级及回归。[本次旧版检查 RED](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)，未切换，未启用定时。2026-12-27 委托人批准三个并行专项，开发授权已获得，仅覆盖写保护、备份与隔离恢复演练。未解除实机变更冻结。 2026-12-27 追加授权三项升级保障开发、CR 和验收，包括宿主控制与回退。验收通过且现场保护条件成立后，获准一次腾讯云平滑升级及回归。未授权自动定时、正式发布或跳过现场保护要求。 2026-12-27 追加批准三项 P0 并行推进。A 先按 REQ-0314 复核问询追踪 503，B 接入宿主写入适配与独立证据采集，C 核对恢复介质并验证恢复。现场通过后再执行已批准的单次原地升级。 |
 | 关联 | [需求](../backlog/entries/REQ-0327-tencent-daily-deploy-continuous-qa.md) · [Spec](../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) |
 | 验收 | [UAT-SUITE-REQ0327-TENCENT-DAILY-QA](../qa/uat/suites/req0327-tencent-daily-qa/suite.md) · TQ-01–16 · NOT RUN |
 | 架构对齐 | AUTH-02 · AUTH-03 · AUTH-06 · AUTH-08 · AUTH-11 |
