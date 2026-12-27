@@ -9,6 +9,8 @@ export type ConfirmDialogProps = {
   open: boolean;
   tone?: ConfirmDialogTone;
   title: string;
+  /** Use on confirmations that repeat exact object IDs in multiple fields. */
+  translate?: "no";
   description: ReactNode;
   impactItems?: string[];
   confirmLabel: string;
@@ -31,6 +33,7 @@ export function ConfirmDialog({
   open,
   tone = "danger",
   title,
+  translate,
   description,
   impactItems,
   confirmLabel,
@@ -60,7 +63,8 @@ export function ConfirmDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="pl-dialog-overlay" />
         <Dialog.Content
-          className="pl-dialog-content"
+          className={translate === "no" ? "pl-dialog-content notranslate" : "pl-dialog-content"}
+          translate={translate}
           data-testid={testId}
           aria-modal="true"
           aria-describedby={descId}

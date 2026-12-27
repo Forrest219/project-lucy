@@ -296,7 +296,7 @@ export function Tokens() {
             }
             action={
               <Link to="/admin/tokens/new" className="pl-btn pl-btn--primary text-sm">
-                签发 Token
+                签发 <span className="notranslate" translate="no">Token</span>
               </Link>
             }
             data-testid="tokens-empty"
@@ -525,6 +525,7 @@ export function Tokens() {
       {/* Revoke Confirmation Modal — Radix dialog with focus trap / Esc / focus restore */}
       <ConfirmDialog
         open={Boolean(revokingToken)}
+        translate="no"
         tone="danger"
         title={`确认吊销 ${revokingToken?.label ?? ""}？`}
         description={
