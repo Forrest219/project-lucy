@@ -471,7 +471,8 @@ function roleOpsToolNames(
       // REQ-0228 A1.0 / REQ-0175：只读探针与 Wiki 控制面写工具的 `tools/list` 可见性与
       // 调用授权同一判定——工具名∈该条 grant.tools **且**域被同一条 grant 覆盖才算授予
       // （与 `matchOpsGrantForTarget` 同口径）。
-      if ((spec.probe || spec.wikiScoped) && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
+      if (spec.delegatedAction && !matchOpsGrantForTarget([grant], spec, "").matched) continue;
+      if ((spec.probe || spec.wikiScoped || spec.delegatedRead) && !spec.managedAssetKinds.every((kind) => grant.asset_kinds.includes(kind))) continue;
       // REQ-0175 — Wiki 工具可见性与调用授权同源：缺精确 Wiki 目标范围（或 ACL 工具缺
       // allowed_target_roles）的畸形 grant 不授予工具可见性（fail-closed）。
       if (spec.wikiScoped) {
@@ -5975,8 +5976,11 @@ export interface CapturedPreparation {
   readonly degradedAgents: readonly string[];
 }
 
+// The WAL proxy retains this opaque CAS handle locally. It is never serialized.
+// A normal compile, another installation, or any replacement invalidates it.
+let walInstall: { id: symbol; rev: number; generation: number; current: WeakRef<EffectivePolicySnapshot> } | undefined;
 export type AclPreparationInstallResult =
-  | { ok: true; policyVersion: string }
+  | { ok: true; policyVersion: string; walInstallId?: symbol }
   | { ok: false; reason: string };
 
 /**
@@ -6026,7 +6030,8 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
  */
 export function installConfirmedAclPreparation(
   config: AccessConfig,
-  prepared: CapturedPreparation
+  prepared: CapturedPreparation,
+  wal?: { rev: number; previous?: symbol }
 ): AclPreparationInstallResult {
   if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
     !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
@@ -6113,7 +6118,16 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
-  if (policyCompileGeneration !== 0) {
+  if (wal) {
+    // Only revisionSync can attest a later revision. Require the exact local
+    // installation it advances, not just the version string (ABA-safe).
+    if (!Number.isSafeInteger(wal.rev) || wal.rev < 1 ||
+        (wal.previous === undefined ? effectivePolicyRef !== null :
+          !walInstall || walInstall.id !== wal.previous || wal.rev <= walInstall.rev ||
+          walInstall.generation !== policyCompileGeneration || walInstall.current.deref() !== effectivePolicyRef)) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  } else if (policyCompileGeneration !== 0) {
     // A newer compile started after this prepared snapshot was captured.
     const current = effectivePolicyRef;
     if (current && current.policyVersion !== prepared.policyVersion && current.accessConfigDigest !== prepared.accessConfigDigest) {
@@ -6127,7 +6141,8 @@ export function installConfirmedAclPreparation(
     compiledAgentIds: [],
     pendingAgentIds: [...agentIndex.keys()]
   });
-  return { ok: true, policyVersion: prepared.policyVersion };
+  walInstall = wal ? { id: Symbol(), rev: wal.rev, generation: policyCompileGeneration, current: new WeakRef(nextPolicy) } : undefined;
+  return { ok: true, policyVersion: prepared.policyVersion, ...(walInstall ? { walInstallId: walInstall.id } : {}) };
 }
 
 /**

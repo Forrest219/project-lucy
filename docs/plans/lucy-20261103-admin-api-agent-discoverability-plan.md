@@ -65,7 +65,7 @@
 |---|---|
 | SC-01–SC-20 | webui vitest：discoverability＋tokens＋agents |
 | 文档门禁 | `npm run lint:spec-docs` |
-| 不做 | 浏览器 E2E、Docker 重建、实现 `lucy_ops_token_issue` |
+| 不做 | 浏览器 E2E、Docker 重建、实现 `ops_token_issue` |
 
 ## 6. 完成定义
 

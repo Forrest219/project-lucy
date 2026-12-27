@@ -1,0 +1,9 @@
+# Test-only overlay on the respective IR-05 service.
+services:
+  lucy:
+    environment:
+      LUCY_SPLIT_READONLY_TEST: "1"
+      LUCY_SPLIT_RUNTIME: "1"
+      LUCY_SPLIT_WAL_READONLY_TEST: "1"
+      LUCY_SPLIT_WAL_WRITE_TEST: "1"
+      LUCY_RECOVERY_ONLINE: "1"

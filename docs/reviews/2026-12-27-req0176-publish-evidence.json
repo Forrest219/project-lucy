@@ -1,0 +1,606 @@
+{
+  "baseline": "bf299b1806599266ed6b9ac8b3737ee68a1aab0c",
+  "test_only": true,
+  "formal_uat": "NOT RUN",
+  "local": {
+    "node": "22.20.0",
+    "vitest": "4.1.9",
+    "cwd": "webui",
+    "cmd": "vitest run --maxWorkers=1 server/__tests__/semantic-batch-identity.test.ts server/__tests__/semantic-batch-package.test.ts server/__tests__/semantic-batch-scope.test.ts server/__tests__/semantic-batch-checks.test.ts server/__tests__/semantic-batch-tasks.test.ts server/__tests__/semantic-batch-idempotency-audit.test.ts server/__tests__/semantic-batch-mirror-failure.test.ts server/__tests__/semantic-batch-recovery.test.ts server/__tests__/semantic-batch-journal-lifecycle.test.ts server/__tests__/semantic-batch-functional-contract.test.ts server/__tests__/semantic-release-restore-contract.test.ts server/__tests__/publish-coordinator.test.ts server/__tests__/paths.test.ts server/__tests__/api.semantic-batch.test.ts src/__tests__/catalog.test.tsx",
+    "summary": [
+      "Test Files  15 passed (15)",
+      "Tests  241 passed (241)",
+      "Start at  09:56:02",
+      "Duration  25.72s (transform 2.31s, setup 650ms, import 1.38s, tests 22.35s, environment 513ms)"
+    ]
+  },
+  "compose": {
+    "image": "project-lucy:recheck-0316-006157b903",
+    "arch": "arm64",
+    "imageId": "sha256:2f586ec43f6eba2f57850800f249680f649d239d835738ad66058e097bd9c6bc",
+    "project": "lucy-g31-pub2-20261227",
+    "mounted_inputs_sha256": {
+      "webui/scripts/verify-semantic-publish-window.ts": "ee57e28d9354f01066e27fb5bf7fc05d1f1196d0d77999c6cce677f857512d79",
+      "deploy/compose/docker-compose.g31-lean.yml": "dddc301c392e57dcf1862b53be49a660fd4de25d8fc1d918ef4b3cf5d6f894ff"
+    },
+    "down_exit": 0
+  },
+  "attempts_before_final": [
+    {
+      "case": "http1",
+      "assertion": "AssertionError [ERR_ASSERTION]: semantic-assets/publish VALIDATION_GATE_FAILED",
+      "last_response": {
+        "statusCode": 422
+      }
+    },
+    {
+      "case": "http2",
+      "assertion": "AssertionError [ERR_ASSERTION]: semantic-assets/publish VALIDATION_GATE_FAILED",
+      "last_response": {
+        "statusCode": 422
+      }
+    },
+    {
+      "case": "b2-http",
+      "assertion": "AssertionError [ERR_ASSERTION]: semantic-assets/operations/op_4b58cfb2-a5be-45fd-bca7-3ef96765903d BATCH_TASK_NOT_FOUND",
+      "last_response": {
+        "statusCode": 404
+      }
+    }
+  ],
+  "observations": {
+    "http": {
+      "events": [
+        {
+          "stage": "check_report",
+          "status": "completed",
+          "operationId": "op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "missing": 9,
+          "preview": 404
+        },
+        {
+          "stage": "staged",
+          "scopeId": "scope_20261227_020215_468_e91ec7e6",
+          "exportId": "exp_20261227_020216_505_2840dc62",
+          "validationId": "val_0c6ba93a-c77f-4daa-b3d5-adda29226aa2",
+          "batchId": "batch_ae2d7a24-1fe9-4b4f-978a-59c80b5f02c5",
+          "planDigest": "b78046c000b8537fcec9ae90a56f819fde9abcbf718a60ad5a526b9392b1a9e3",
+          "candidates": 2
+        },
+        {
+          "stage": "preview_guards",
+          "differentSession": 403,
+          "differentInstance": 403
+        },
+        {
+          "stage": "accepted",
+          "mode": "http",
+          "releaseId": "rel_20261227_020218_854_58418978",
+          "status": "reindexing",
+          "validated": 2
+        },
+        {
+          "stage": "after_unlock",
+          "mode": "http",
+          "releaseId": "rel_20261227_020218_854_58418978",
+          "releaseStatus": "published",
+          "activation": "confirmed",
+          "indexCode": 0,
+          "execution": "failed",
+          "journal": "completed",
+          "journalStatus": "completed",
+          "recoveryRequired": false,
+          "terminalRows": 1,
+          "lockPhase": null
+        },
+        {
+          "stage": "replay",
+          "releaseId": "rel_20261227_020218_854_58418978",
+          "terminalRows": 1,
+          "saved": 2
+        },
+        {
+          "stage": "complete",
+          "mode": "http"
+        }
+      ],
+      "fastify": [
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/scopes",
+          "status": 200,
+          "ms": 17.71
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/check",
+          "status": 202,
+          "ms": 8.87
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 3.61
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 6.14
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 4.82
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 12.57
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 13.69
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 7.09
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 7.8
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 3.73
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 2.52
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/operations/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 200,
+          "ms": 2.51
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/op_5e186ed9-ae03-4fcb-8bd2-25f5bef40634",
+          "status": 404,
+          "ms": 3.12
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/export",
+          "status": 200,
+          "ms": 5.12
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/validate",
+          "status": 200,
+          "ms": 2329.61
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_0c6ba93a-c77f-4daa-b3d5-adda29226aa2",
+          "status": 200,
+          "ms": 7.56
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_0c6ba93a-c77f-4daa-b3d5-adda29226aa2",
+          "status": 403,
+          "ms": 1.26
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/publish",
+          "status": 200,
+          "ms": 1257.2
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/publish",
+          "status": 200,
+          "ms": 21.22
+        }
+      ]
+    },
+    "thin": {
+      "events": [
+        {
+          "stage": "staged",
+          "scopeId": "scope_20261227_020231_938_674c3a82",
+          "exportId": "exp_20261227_020231_945_d563fa2c",
+          "validationId": "val_cb933b2f-da57-47aa-b041-02a8e522d56c",
+          "batchId": "batch_3d101bbb-87da-4828-9d5b-bac65f26b6a9",
+          "planDigest": "e7d5fd68de64bbaee498f8fd5e4a69e64ba73b3a2dbe65de2fc20c9ecd967a14",
+          "candidates": 2
+        },
+        {
+          "stage": "preview_guards",
+          "differentSession": 403,
+          "differentInstance": 403
+        },
+        {
+          "stage": "with_manifest",
+          "validSources": 2
+        },
+        {
+          "stage": "thin_overlay_observation",
+          "code": "VALIDATION_GATE_FAILED",
+          "status": 422,
+          "missingSources": 2,
+          "writes": 0,
+          "terminalRows": 0
+        }
+      ],
+      "fastify": [
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/scopes",
+          "status": 200,
+          "ms": 7.22
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/export",
+          "status": 200,
+          "ms": 5.06
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/validate",
+          "status": 200,
+          "ms": 1838.92
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_cb933b2f-da57-47aa-b041-02a8e522d56c",
+          "status": 200,
+          "ms": 9.69
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_cb933b2f-da57-47aa-b041-02a8e522d56c",
+          "status": 403,
+          "ms": 1.4
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/publish",
+          "status": 422,
+          "ms": 906.76
+        }
+      ]
+    },
+    "impact": {
+      "events": [
+        {
+          "stage": "staged",
+          "scopeId": "scope_20261227_020247_518_74c7bed9",
+          "exportId": "exp_20261227_020247_524_3abe3edd",
+          "validationId": "val_b0ee3006-dac5-4757-8384-205ea9149153",
+          "batchId": "batch_646bda1e-d0b3-4753-b1f6-6cb7443f584d",
+          "planDigest": "06ead9b74791f1b34dd9fb9be345e429930e9cfea04cfa32fa9487e5a6ad7d1e",
+          "candidates": 2
+        },
+        {
+          "stage": "preview_guards",
+          "differentSession": 403,
+          "differentInstance": 403
+        },
+        {
+          "stage": "impact_observation",
+          "before": 2,
+          "after": 3,
+          "samePlanDigest": true,
+          "extra": "semantic-layer/sqlite-demo/_schema/main.yaml",
+          "published": false
+        }
+      ],
+      "fastify": [
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/scopes",
+          "status": 200,
+          "ms": 7.07
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/export",
+          "status": 200,
+          "ms": 4.48
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/validate",
+          "status": 200,
+          "ms": 1833.1
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_b0ee3006-dac5-4757-8384-205ea9149153",
+          "status": 200,
+          "ms": 8.09
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_b0ee3006-dac5-4757-8384-205ea9149153",
+          "status": 403,
+          "ms": 1.3
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_b0ee3006-dac5-4757-8384-205ea9149153",
+          "status": 200,
+          "ms": 7.85
+        }
+      ]
+    },
+    "window": {
+      "events": [
+        {
+          "stage": "staged",
+          "scopeId": "scope_20261227_020300_310_f6272fb6",
+          "exportId": "exp_20261227_020300_317_9e3bdf97",
+          "validationId": "val_5c3005c1-e227-49e9-87de-dc3ae3c02023",
+          "batchId": "batch_c5114409-d03a-4025-8f46-8e6360125087",
+          "planDigest": "42175392be2a41b75eade78a7c4e3fe9936ad44d2841d78ff867d46583176856",
+          "candidates": 2
+        },
+        {
+          "stage": "preview_guards",
+          "differentSession": 403,
+          "differentInstance": 403
+        },
+        {
+          "stage": "accepted",
+          "mode": "window",
+          "releaseId": "rel_20261227_020302_140_ffcdf1ea",
+          "status": "reindexing",
+          "validated": 2
+        },
+        {
+          "stage": "before_audit",
+          "mode": "window",
+          "releaseId": "rel_20261227_020302_140_ffcdf1ea",
+          "releaseStatus": "reindexing",
+          "activation": "unconfirmed",
+          "journal": "files_saved",
+          "journalStatus": "open",
+          "recoveryRequired": false,
+          "terminalRows": 0,
+          "lockPhase": "terminal",
+          "contenderBlocked": true
+        },
+        {
+          "stage": "before_unlock",
+          "mode": "window",
+          "releaseId": "rel_20261227_020302_140_ffcdf1ea",
+          "releaseStatus": "published",
+          "activation": "confirmed",
+          "indexCode": 0,
+          "execution": "failed",
+          "journal": "completed",
+          "journalStatus": "completed",
+          "recoveryRequired": false,
+          "terminalRows": 1,
+          "lockPhase": "terminal",
+          "contenderBlocked": true
+        },
+        {
+          "stage": "after_unlock",
+          "mode": "window",
+          "releaseId": "rel_20261227_020302_140_ffcdf1ea",
+          "releaseStatus": "published",
+          "activation": "confirmed",
+          "indexCode": 0,
+          "execution": "failed",
+          "journal": "completed",
+          "journalStatus": "completed",
+          "recoveryRequired": false,
+          "terminalRows": 1,
+          "lockPhase": null
+        },
+        {
+          "stage": "manual_after_unlock",
+          "releaseId": "idx_20261227_020305_185_2e7677be",
+          "ok": true
+        },
+        {
+          "stage": "complete",
+          "mode": "window"
+        }
+      ],
+      "fastify": [
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/scopes",
+          "status": 200,
+          "ms": 7.04
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/export",
+          "status": 200,
+          "ms": 5.05
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/validate",
+          "status": 200,
+          "ms": 1804.27
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_5c3005c1-e227-49e9-87de-dc3ae3c02023",
+          "status": 200,
+          "ms": 7.36
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_5c3005c1-e227-49e9-87de-dc3ae3c02023",
+          "status": 403,
+          "ms": 1.75
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/reindex",
+          "status": 409,
+          "ms": 2.44
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/reindex",
+          "status": 409,
+          "ms": 3.59
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/reindex",
+          "status": 200,
+          "ms": 962.06
+        }
+      ]
+    },
+    "failure": {
+      "events": [
+        {
+          "stage": "staged",
+          "scopeId": "scope_20261227_020315_214_25ee40cd",
+          "exportId": "exp_20261227_020315_222_e6b04adb",
+          "validationId": "val_72b013c0-435b-4f18-bed0-c0567b56eab7",
+          "batchId": "batch_0f0aa5a3-675d-4c59-9729-6f368ce731e1",
+          "planDigest": "6de2e2f2e3fdfebe9c91d6a1ddcbe3c7ca3cce91cbc695f2d04e8578d8d89ddb",
+          "candidates": 2
+        },
+        {
+          "stage": "preview_guards",
+          "differentSession": 403,
+          "differentInstance": 403
+        },
+        {
+          "stage": "accepted",
+          "mode": "failure",
+          "releaseId": "rel_20261227_020317_278_82f5891e",
+          "status": "reindexing",
+          "validated": 2
+        },
+        {
+          "stage": "before_audit",
+          "mode": "failure",
+          "releaseId": "rel_20261227_020317_278_82f5891e",
+          "releaseStatus": "reindexing",
+          "activation": "unconfirmed",
+          "journal": "files_saved",
+          "journalStatus": "open",
+          "recoveryRequired": false,
+          "terminalRows": 0,
+          "lockPhase": "terminal",
+          "contenderBlocked": true
+        },
+        {
+          "stage": "before_unlock",
+          "mode": "failure",
+          "releaseId": "rel_20261227_020317_278_82f5891e",
+          "releaseStatus": "promote_failed",
+          "activation": "unconfirmed",
+          "indexCode": 0,
+          "journal": "files_saved",
+          "journalStatus": "recovery_required",
+          "recoveryRequired": true,
+          "terminalRows": 0,
+          "lockPhase": "terminal",
+          "contenderBlocked": true
+        },
+        {
+          "stage": "after_unlock",
+          "mode": "failure",
+          "releaseId": "rel_20261227_020317_278_82f5891e",
+          "releaseStatus": "promote_failed",
+          "activation": "unconfirmed",
+          "indexCode": 0,
+          "journal": "files_saved",
+          "journalStatus": "recovery_required",
+          "recoveryRequired": true,
+          "terminalRows": 0,
+          "lockPhase": null
+        },
+        {
+          "stage": "retry_blocked",
+          "code": "semantic_recovery_required"
+        },
+        {
+          "stage": "complete",
+          "mode": "failure"
+        }
+      ],
+      "fastify": [
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/scopes",
+          "status": 200,
+          "ms": 6.07
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/export",
+          "status": 200,
+          "ms": 7.06
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/validate",
+          "status": 200,
+          "ms": 2034.34
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_72b013c0-435b-4f18-bed0-c0567b56eab7",
+          "status": 200,
+          "ms": 9.42
+        },
+        {
+          "method": "GET",
+          "url": "/api/semantic-assets/plans/val_72b013c0-435b-4f18-bed0-c0567b56eab7",
+          "status": 403,
+          "ms": 1.34
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/reindex",
+          "status": 409,
+          "ms": 2.73
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/reindex",
+          "status": 409,
+          "ms": 1.65
+        },
+        {
+          "method": "POST",
+          "url": "/api/semantic-assets/publish",
+          "status": 409,
+          "ms": 2.7
+        }
+      ]
+    }
+  }
+}

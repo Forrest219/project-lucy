@@ -12,6 +12,15 @@ import test from "node:test";
 const repoRoot = path.resolve(new URL("../..", import.meta.url).pathname);
 const packScript = path.join(repoRoot, "scripts/gates/build-k8s-delivery-package.sh");
 
+test("packaging verifies schema-1 controlled identity and records the unknown channel", async () => {
+  const src = await readFile(packScript, "utf8");
+  assert.match(src, /scripts\/release\/offline\/proof\.py" check-image/);
+  assert.match(src, /--product-version "\$\{LUCY_VERSION\}" --git-sha "\$\{GIT_FULL\}"/);
+  assert.match(src, /"releaseChannel": "unknown"/);
+  assert.doesNotMatch(src, /docker run /);
+  assert.ok(src.indexOf("verify controlled image identity") < src.indexOf("STAGING="));
+});
+
 test("pack script uses quoted heredocs for README and RELEASE_NOTES", async () => {
   const src = await readFile(packScript, "utf8");
   assert.match(src, /cat <<'EOF'/);

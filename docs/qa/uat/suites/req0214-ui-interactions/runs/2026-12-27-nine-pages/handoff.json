@@ -1,0 +1,661 @@
+{
+  "date": "2026-12-26T23:40:00.963Z",
+  "chrome": "159.0.8154.113",
+  "build": [
+    "0.44.2",
+    "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+    false
+  ],
+  "asset": "/assets/index-KCVG7UP8.js",
+  "headless": false,
+  "checks": [
+    {
+      "name": "wiki-A",
+      "route": "/wiki?dir=global",
+      "ms": 270.4,
+      "width": 1440,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        32.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        8.3,
+        200
+      ]
+    },
+    {
+      "name": "wiki-missing-B",
+      "route": "/wiki?dir=global",
+      "ms": 7374.7,
+      "width": 1440,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        32.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        8.3,
+        200
+      ]
+    },
+    {
+      "name": "wiki-retry-B",
+      "route": "/wiki?dir=global",
+      "ms": 63.3,
+      "width": 1440,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        32.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        8.3,
+        200
+      ]
+    },
+    {
+      "name": "wiki-edit-B",
+      "route": "/wiki?dir=global",
+      "ms": 653,
+      "width": 1440,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/auth/status",
+        32.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/wiki",
+        8.3,
+        200
+      ]
+    },
+    {
+      "name": "publish-error",
+      "route": "/publish/workbench",
+      "ms": 7401.4,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/branding",
+        37.9,
+        200
+      ],
+      "slowestFixture": [
+        "/api/diff",
+        12.8,
+        500
+      ]
+    },
+    {
+      "name": "publish-recovered",
+      "route": "/publish/workbench",
+      "ms": 37,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/branding",
+        37.9,
+        200
+      ],
+      "slowestFixture": [
+        "/api/diff",
+        12.8,
+        500
+      ]
+    },
+    {
+      "name": "tokens-list",
+      "route": "/admin/tokens",
+      "ms": 312.9,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        86.4,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/tokens",
+        59.1,
+        200
+      ]
+    },
+    {
+      "name": "token-1",
+      "route": "/admin/tokens",
+      "ms": 12.6,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        86.4,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/tokens",
+        59.1,
+        200
+      ]
+    },
+    {
+      "name": "token-2",
+      "route": "/admin/tokens",
+      "ms": 18.8,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        86.4,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/tokens",
+        59.1,
+        200
+      ]
+    },
+    {
+      "name": "overview-first-error",
+      "route": "/overview",
+      "ms": 7390.9,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        24.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/sources",
+        5.5,
+        200
+      ]
+    },
+    {
+      "name": "overview-zero",
+      "route": "/overview",
+      "ms": 37.2,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        24.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/sources",
+        5.5,
+        200
+      ]
+    },
+    {
+      "name": "overview-stale",
+      "route": "/overview",
+      "ms": 7387.7,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/admin/agents",
+        29.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/sources",
+        5.5,
+        200
+      ]
+    },
+    {
+      "name": "overview-retry",
+      "route": "/overview",
+      "ms": 60,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/admin/agents",
+        29.6,
+        200
+      ],
+      "slowestFixture": [
+        "/api/sources",
+        5.5,
+        200
+      ]
+    },
+    {
+      "name": "eval-cases-error",
+      "route": "/eval/cases",
+      "ms": 7373.7,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/branding",
+        14.9,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        1.2,
+        500
+      ]
+    },
+    {
+      "name": "eval-cases-empty",
+      "route": "/eval/cases",
+      "ms": 65,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/branding",
+        14.9,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        4.5,
+        200
+      ]
+    },
+    {
+      "name": "eval-cases-valid",
+      "route": "/eval/cases",
+      "ms": 108,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        7.4,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/cases/sample",
+        1.2,
+        200
+      ]
+    },
+    {
+      "name": "eval-runs-error",
+      "route": "/eval/runs",
+      "ms": 7390,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/branding",
+        13.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        2.1,
+        500
+      ]
+    },
+    {
+      "name": "eval-runs-empty",
+      "route": "/eval/runs",
+      "ms": 60.8,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/branding",
+        13.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        5,
+        200
+      ]
+    },
+    {
+      "name": "eval-runs-valid",
+      "route": "/eval/runs",
+      "ms": 108.7,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        12.1,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        1.6,
+        200
+      ]
+    },
+    {
+      "name": "eval-monitor-error",
+      "route": "/eval/monitor",
+      "ms": 7379.1,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/admin/ui-usage/page-view",
+        11.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        2.7,
+        500
+      ]
+    },
+    {
+      "name": "eval-monitor-empty",
+      "route": "/eval/monitor",
+      "ms": 45.9,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/admin/ui-usage/page-view",
+        11.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/domains",
+        3.9,
+        200
+      ]
+    },
+    {
+      "name": "eval-monitor-valid",
+      "route": "/eval/monitor",
+      "ms": 94.4,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/branding",
+        13.1,
+        200
+      ],
+      "slowestFixture": [
+        "/api/eval/monitor/top-failures",
+        3.2,
+        200
+      ]
+    },
+    {
+      "name": "accounts-error",
+      "route": "/admin/accounts",
+      "ms": 7907.9,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/admin/ui-usage/page-view",
+        11.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/admins",
+        3,
+        500
+      ]
+    },
+    {
+      "name": "accounts-retry",
+      "route": "/admin/accounts",
+      "ms": 29.5,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/admin/ui-usage/page-view",
+        11.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/admins",
+        7.1,
+        200
+      ]
+    },
+    {
+      "name": "accounts-create",
+      "route": "/admin/accounts",
+      "ms": 126,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/admin/ui-usage/page-view",
+        11.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/admins",
+        7.1,
+        200
+      ]
+    },
+    {
+      "name": "accounts-manage",
+      "route": "/admin/accounts",
+      "ms": 111.4,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 4,
+      "slowestAPI": [
+        "/api/admin/ui-usage/page-view",
+        11.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/admins",
+        7.1,
+        200
+      ]
+    },
+    {
+      "name": "agents-failed",
+      "route": "/admin/mcp-playground",
+      "ms": 855.2,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 1,
+      "slowestAPI": [
+        "/api/admin/mcp-runtime/status",
+        20.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/agents",
+        4.9,
+        500
+      ]
+    },
+    {
+      "name": "agents-recovered",
+      "route": "/admin/mcp-playground",
+      "ms": 62.6,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 1,
+      "slowestAPI": [
+        "/api/admin/mcp-runtime/status",
+        20.5,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/agents",
+        6.4,
+        200
+      ]
+    },
+    {
+      "name": "agents-empty",
+      "route": "/admin/mcp-playground",
+      "ms": 150.2,
+      "width": 1280,
+      "overflow": 0,
+      "fg": [
+        "visible",
+        true
+      ],
+      "failedReads": 0,
+      "slowestAPI": [
+        "/api/auth/status",
+        21.4,
+        200
+      ],
+      "slowestFixture": [
+        "/api/admin/agents",
+        1.8,
+        200
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "blocked": [],
+  "previews": [
+    {
+      "key": "/api/wiki/global%2Fbeta-sample.md",
+      "alpha": false,
+      "beta": true
+    }
+  ],
+  "complete": true
+}

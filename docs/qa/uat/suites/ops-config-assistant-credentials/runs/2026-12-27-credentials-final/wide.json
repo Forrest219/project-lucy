@@ -1,0 +1,389 @@
+{
+  "run": "my5fii09",
+  "started": "2026-12-27T05:49:57.801Z",
+  "apiTimings": [
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 180.42
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 444.55
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 142.77
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 186.16
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 95.26
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 384.19
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 123.79
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 239.88
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 344.97
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 94.1
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 365.85
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 532.1
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5fii09/tokens",
+      "status": 200,
+      "ms": 228.62
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 565.26
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5fii09/tokens",
+      "status": 200,
+      "ms": 99.66
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 48
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 65.64
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 196.02
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 73.53
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 17.86
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 77.07
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5fii09/tokens/delegate_my5fii09",
+      "status": 200,
+      "ms": 277.24
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5fii09/tokens/other_my5fii09",
+      "status": 200,
+      "ms": 259.73
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5fii09",
+      "status": 200,
+      "ms": 150.54
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5fii09",
+      "status": 200,
+      "ms": 201.44
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5fii09",
+      "status": 200,
+      "ms": 163.02
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5fii09",
+      "status": 200,
+      "ms": 155.75
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5fii09",
+      "status": 200,
+      "ms": 255.36
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5fii09",
+      "status": 200,
+      "ms": 76.71
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5fii09",
+      "status": 200,
+      "ms": 297.87
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5fii09",
+      "status": 200,
+      "ms": 117.68
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5fii09",
+      "status": 200,
+      "ms": 144.39
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/writer2_my5fii09",
+      "status": 200,
+      "ms": 45.67
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/writer2_my5fii09",
+      "status": 200,
+      "ms": 113.16
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/control_my5fii09",
+      "status": 200,
+      "ms": 25.48
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/control_my5fii09",
+      "status": 200,
+      "ms": 105.89
+    }
+  ],
+  "checks": [
+    {
+      "check": "pre wide preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 576.87
+    },
+    {
+      "check": "delegated wide binding",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 351.34
+    },
+    {
+      "check": "old preview after owner bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 671.97
+    },
+    {
+      "check": "wide high issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 99.45
+    },
+    {
+      "check": "wide high bind",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 75.34
+    },
+    {
+      "check": "wide high toggle",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 192.94
+    },
+    {
+      "check": "wide high delete",
+      "code": "invalid_arguments",
+      "ok": false,
+      "ms": 137.83
+    },
+    {
+      "check": "wide independent peer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "owner activated wide key",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "wide key revoked"
+    },
+    {
+      "check": "ordinary recovered",
+      "code": "ok",
+      "ok": true,
+      "ms": 313.7
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "reader_my5fii09",
+      "also_my5fii09",
+      "role_my5fii09",
+      "writer2_my5fii09",
+      "control_my5fii09"
+    ],
+    "agents": [
+      "sales_my5fii09",
+      "delegate_my5fii09",
+      "other_my5fii09"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5fii09",
+        "label": "delegate_my5fii09"
+      },
+      {
+        "agentId": "other_my5fii09",
+        "label": "other_my5fii09"
+      }
+    ]
+  },
+  "cleanup": [],
+  "front": [
+    {
+      "title": "role tool filtering",
+      "ms": 715,
+      "focus": true,
+      "api_ms": 72,
+      "hasQuery": true,
+      "excluded": true
+    },
+    {
+      "title": "agent detail",
+      "ms": 262,
+      "focus": true,
+      "api_ms": 86,
+      "status": 200,
+      "code": "ok",
+      "ack": null
+    },
+    {
+      "title": "disable",
+      "ms": 913,
+      "focus": true,
+      "api_ms": 393,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "enable",
+      "ms": 1650,
+      "focus": true,
+      "api_ms": 978,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "owner wide binding",
+      "ms": 1212,
+      "focus": true,
+      "api_ms": 561,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 137
+    },
+    {
+      "title": "issue wide",
+      "ms": 1034,
+      "focus": true,
+      "api_ms": 57,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "revoke wide",
+      "ms": 499,
+      "focus": true,
+      "api_ms": 55,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "owner removes wide",
+      "ms": 509,
+      "focus": true,
+      "api_ms": 222,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 69
+    }
+  ],
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:50:20.565Z"
+}

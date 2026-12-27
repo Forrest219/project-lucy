@@ -45,6 +45,9 @@ export type OperationStatus = "claimed" | "committed" | "not_committed" | "recov
 export type GuardRowState = "pending" | "released" | "not_committed";
 
 export interface ClaimOperationInput {
+  /** C3 reserves the actor-independent key even across a crash or rollback.
+   * This is only a hash, not a persisted-stage receipt or delivery proof. */
+  readonly delegated?: { readonly keyHash: string };
   readonly operationId: string;
   readonly actor: string;
   readonly requestDigest: string;
@@ -234,8 +237,8 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
       WHERE operation_id = ?`
   );
   const insertClaim = db.prepare(
-    `INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, created_at, updated_at)
-     VALUES (?, ?, ?, 'claimed', ?, ?)`
+    `INSERT INTO idempotency_keys (operation_id, actor, request_digest, status, receipt, created_at, updated_at)
+     VALUES (?, ?, ?, 'claimed', ?, ?, ?)`
   );
   const selectGuard = db.prepare(
     `SELECT operation_id, writer_generation, state, policy_rev
@@ -258,7 +261,11 @@ export function createOperationClaimWriter(conn: WalConnection): OperationClaimW
     if (row === undefined) {
       const now = nowIso();
       markWalPublishDurableBoundary(conn.dbPath);
-      insertClaim.run(input.operationId, input.actor, input.requestDigest, now, now);
+      if (input.delegated && (!input.actor.startsWith("mcp:") || !/^[a-f0-9]{64}$/.test(input.delegated.keyHash))) {
+        throw new OperationClaimError("invalid_input", "invalid delegated claim");
+      }
+      const reservation = input.delegated ? JSON.stringify({ delegated: { keyHash: input.delegated.keyHash } }) : null;
+      insertClaim.run(input.operationId, input.actor, input.requestDigest, reservation, now, now);
       return { status: "claimed" };
     }
     if (row.actor !== input.actor || row.request_digest !== input.requestDigest) {

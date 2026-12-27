@@ -1,0 +1,137 @@
+{
+  "at": "2026-12-27T04:59:06.600Z",
+  "chrome": "159.0.8154.113",
+  "checks": [
+    {
+      "name": "overview",
+      "ms": 219,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "files": 1
+    },
+    {
+      "name": "workbench-direct",
+      "ms": 718,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "files": 1
+    },
+    {
+      "name": "workbench-validated",
+      "ms": 5929,
+      "focus": true,
+      "visible": "visible",
+      "overflow": 0,
+      "tables": 1,
+      "passed": 1,
+      "ready": true,
+      "sameDigest": true
+    }
+  ],
+  "api": [
+    {
+      "path": "/api/diff-summary",
+      "ms": 23
+    },
+    {
+      "path": "/api/diff",
+      "ms": 530
+    },
+    {
+      "path": "/api/validate-changed",
+      "ms": 5212
+    }
+  ],
+  "errors": 0,
+  "build": [
+    "0.44.2",
+    "c5bf28464aaac90ba3a484769ed001961829b264",
+    false
+  ],
+  "probes": {
+    "count": 66,
+    "maxMs": 378,
+    "failures": 0
+  },
+  "completed": true,
+  "probeMs": {
+    "livez": [
+      19,
+      3,
+      4,
+      3,
+      1,
+      2,
+      4,
+      5,
+      2,
+      1,
+      2,
+      3,
+      2,
+      2,
+      2,
+      378,
+      7,
+      3,
+      9,
+      6,
+      9,
+      6
+    ],
+    "readyz": [
+      16,
+      8,
+      3,
+      3,
+      1,
+      2,
+      5,
+      6,
+      2,
+      2,
+      2,
+      3,
+      2,
+      2,
+      2,
+      378,
+      6,
+      3,
+      8,
+      6,
+      10,
+      7
+    ],
+    "health": [
+      15,
+      7,
+      4,
+      5,
+      2,
+      2,
+      5,
+      6,
+      2,
+      1,
+      2,
+      4,
+      2,
+      2,
+      2,
+      377,
+      7,
+      8,
+      11,
+      7,
+      9,
+      7
+    ]
+  },
+  "dependencyStates": [
+    "ok"
+  ],
+  "ktxReady": true
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "authorization": "allowed",
+    "execution": "failed",
+    "category": "upstream_failed",
+    "count": 7
+  },
+  {
+    "authorization": "allowed",
+    "execution": "not_executed",
+    "category": "upstream_failed",
+    "count": 2
+  },
+  {
+    "authorization": "allowed",
+    "execution": "not_executed",
+    "category": "client_schema_failure",
+    "count": 9
+  },
+  {
+    "authorization": "allowed",
+    "execution": "not_executed",
+    "category": "validation_failed",
+    "count": 40
+  },
+  {
+    "authorization": "unknown",
+    "execution": "unknown",
+    "category": "validation_failed",
+    "count": 2
+  }
+]

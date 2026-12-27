@@ -1,0 +1,258 @@
+{
+  "start": "2026-12-26T23:21:13.347Z",
+  "browser": [
+    {
+      "path": "/admin/accounts",
+      "ms": 966,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          3
+        ],
+        [
+          "/api/branding",
+          21
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          10
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          5
+        ],
+        [
+          "/api/admin/admins",
+          6
+        ]
+      ]
+    },
+    {
+      "path": "/metrics",
+      "ms": 245,
+      "visible": true,
+      "focused": true,
+      "api": [
+        [
+          "/api/auth/status",
+          24
+        ],
+        [
+          "/api/branding",
+          5
+        ],
+        [
+          "/api/metrics/health",
+          22
+        ],
+        [
+          "/api/metrics",
+          18
+        ]
+      ]
+    }
+  ],
+  "api": [
+    {
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 6
+    },
+    {
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 41
+    },
+    {
+      "path": "admin/admins",
+      "method": "POST",
+      "status": 200,
+      "ms": 37
+    },
+    {
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 201,
+      "ms": 16
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 201,
+      "ms": 12
+    },
+    {
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 6
+    },
+    {
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 10
+    },
+    {
+      "path": "admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "path": "admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 403,
+      "ms": 6
+    },
+    {
+      "path": "metrics",
+      "method": "GET",
+      "status": 403,
+      "ms": 7
+    },
+    {
+      "path": "metrics",
+      "method": "GET",
+      "status": 403,
+      "ms": 14
+    },
+    {
+      "path": "metrics/sales_old.revenue",
+      "method": "GET",
+      "status": 404,
+      "ms": 9
+    },
+    {
+      "path": "metrics/sales.revenue",
+      "method": "GET",
+      "status": 200,
+      "ms": 14
+    },
+    {
+      "path": "metrics",
+      "method": "GET",
+      "status": 200,
+      "ms": 13
+    },
+    {
+      "path": "metrics/health",
+      "method": "GET",
+      "status": 200,
+      "ms": 9
+    },
+    {
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 403,
+      "ms": 3
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 428,
+      "ms": 11
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "ms": 5
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 403,
+      "ms": 8
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 38
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 200,
+      "ms": 8
+    },
+    {
+      "path": "metrics",
+      "method": "POST",
+      "status": 409,
+      "ms": 6
+    },
+    {
+      "path": "metrics/sales.returns76805",
+      "method": "GET",
+      "status": 200,
+      "ms": 6
+    },
+    {
+      "path": "admin/admins/duty-policy",
+      "method": "GET",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "path": "admin/admins/duty-policy/preview",
+      "method": "POST",
+      "status": 200,
+      "ms": 4
+    },
+    {
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 21
+    },
+    {
+      "path": "admin/admins/duty-policy/commit",
+      "method": "POST",
+      "status": 200,
+      "ms": 3
+    },
+    {
+      "path": "metrics",
+      "method": "GET",
+      "status": 403,
+      "ms": 3
+    },
+    {
+      "path": "admin/mcp-runtime/status",
+      "method": "GET",
+      "status": 200,
+      "ms": 3
+    }
+  ],
+  "activateMs": 122,
+  "save": {
+    "ms": 109,
+    "writes": [
+      [
+        "/api/metrics",
+        200,
+        51
+      ]
+    ],
+    "focused": true
+  },
+  "outcome": "checks passed"
+}

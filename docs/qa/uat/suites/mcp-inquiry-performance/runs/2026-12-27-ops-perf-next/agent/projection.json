@@ -1,0 +1,1422 @@
+{
+  "method": "Host API shape and MCP instructions. Count unique replies by call ID in each session and classify the observed catalog and error hints. No raw answer, request, result or session identifier. Host tools differ from a raw wire capture. Mention flags are diagnostic only.",
+  "totals": {
+    "catalog": 38,
+    "catalog_queryCanonical": 38,
+    "catalog_verifiedOnly": 38,
+    "other": 86,
+    "other_isError": 7,
+    "field_definition": 24,
+    "field_definition_isError": 24,
+    "required_measures": 10,
+    "required_measures_isError": 10,
+    "required_measures_queryCanonical": 10
+  },
+  "sessions": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 1,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:28:34.744Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:28:50.940Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:28:59.596Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:29:05.996Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:29:23.907Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:29:25.490Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:29:30.219Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:be53f35fc7dd5f17532b7d02ce0826da0249e2114a12f1843e9fc8fc07b41b9a",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:8f3108bd89b6f64bf599bfd7b5ab444f512dfb786e79a8dec462b9ee88175f12",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:bd352edd10e64ee386f4b510a6a1ab1cb28bd53b6d2d02fe097e33dccc228436",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 2,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:29:56.443Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:29:59.381Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:30:01.259Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:30:03.594Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:30:42.059Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:f628ecd5e2255fa6dbc5ccb75a73cc00297e067b8f57cc17bb1f9a9a0e7afbd4",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:706aea8bef7cf9b83a9b0ef08e55f1e2ca7d28361a5af6b231b436ce8a826d2e",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:5d8cc48b0f36d1b0b68b5ff10c554c5d8e556c1ef730432e57c65526bd81c4d3",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:31:00.992Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:31:06.855Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:31:09.031Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:31:44.414Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:31:51.460Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:32:05.188Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:4870c99d1d2c169ee6fa84fb23968d87a7e46eee8e66453a0f10441d3f09f409",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:17a28aa38f5869f0283ac8efbe1a5d4cf9b81f0d6c8f032b46a6c690de8b08bf",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        },
+        {
+          "answerDigest": "sha256:63f89634e706322fdb5c121876e8d02f152128965f5c70210f1ccce9eb913bd8",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:26:17.999Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:26:20.774Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:26:22.460Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:26:25.177Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:26:27.774Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:26:33.128Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:c1eff11a711b8522028c5c864de42b8f259a2c0b8d9284f0501a397852834948",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:c1e6152309d6f6fa0f5a59a9d807ac48f0361deb0d57ff106527252593911a37",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:980cb5976acdb23758f6c8d8ffd7c1f949fefa7d6fdb602c9da9e7f4d5ddd398",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:27:06.094Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:08.905Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:11.045Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:17.005Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:19.125Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:24.032Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:0ebbf0ecc6a691d4e2d606b30a5f008a483c88cbf11c9ef1a2da470885453af4",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:19499f14b1ed2596e690fe18de5b1b9fba935194a07f71a22e3ed73bdf605b9d",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:cdcb07f5d946998d8c5e98fe682ef9ee20345a0959be0c0964913b0456a4893d",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:27:54.580Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:57.440Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:27:59.692Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:28:02.377Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:28:13.340Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:28:15.884Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:30d82f5aaab21c569eca7bcaf0259379910aa2f02d1c77470d4697be443109d6",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:8006b49b81f3dbd9aca858c1472b155f0e4713c0b82dbdbb84b5de7bec86261d",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        },
+        {
+          "answerDigest": "sha256:555023ab80444722a8d5303f10201172c3357231b94bd5941a346401335ce388",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:24:41.011Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:45.038Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:48.098Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:50.203Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:55.815Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:25:16.015Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:ee4b8b9aab243e85dcf5e1ff8a8f6e03906594590d130b566089ecf77d0faaee",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        },
+        {
+          "answerDigest": "sha256:ef706c7c9015cdc5c61e8a81bae3da297d7770c4683ea025d214867ba06b0efd",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        },
+        {
+          "answerDigest": "sha256:6525a68e2f667eb8f450d55462e258a358653e28645d35000ff9804d9f765c99",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:25:34.605Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:25:38.231Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:c3dd591dc409809c8441368c98cbcb56002cc0100a387a08b6a0b6e9f116425d",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        },
+        {
+          "answerDigest": "sha256:a72084fbf4303dc54c7bb8cc4a8c4569db757d8a97f6d736e13d9105b3eb4852",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        },
+        {
+          "answerDigest": "sha256:77b41aa8cf56228822ad70dd0809538912882912cdf5567c866fb8379d3cbf2d",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:25:55.309Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:25:58.823Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:f80a89b15ee7fe63149731145c99a597d30f36e17905776fdbe91eae1c6acacc",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:6a1cca03e5f77b308dced0bd6f3ea38f9178561f74c650c6b391fc1541450f49",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        },
+        {
+          "answerDigest": "sha256:2341c7116adcfc5e2422e9bdc88826e1c59db3b6c4afddcf647de8539d392921",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:32:25.894Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:32:31.356Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:32:37.498Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:67922945259272395a07d4e41fc77c7e684ddc393bff84d615c5cb159bece766",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:33:01.681Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:04.965Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:07.036Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:09.335Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:13.146Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:24.981Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:36.326Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:33:44.322Z",
+          "category": "other",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:00.790Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:05.310Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:13.553Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:26.222Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:33.384Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:d73a3151058350847c99c051393179c590716ddab0a86745643763a3977952e8",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:34:51.887Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:55.162Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:34:58.365Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:35:03.330Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:35:10.634Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:35:17.217Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:35:25.656Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:bf44ec5347dde8b2cfe85f88ea2d60f0054718ffd5417995566e63cb27d075cf",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 1,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:23:40.874Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:16ec561f16c5b5cbf4f76e8e7478fe433921f73126189631e9589d73b3cb3676",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 2,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:23:52.783Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:23:55.954Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:23:57.895Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:03.610Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:206487f7ef6ae86000056469a095c0a3a42ca21b0177ed55bf21a58750a164a8",
+          "legacyReader": false,
+          "mentionsUnknown": false
+        }
+      ]
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 3,
+      "hostTools": [
+        {
+          "lucy": [
+            "data_catalog_list",
+            "data_query_run",
+            "data_session_begin",
+            "data_session_continue"
+          ],
+          "deferredPlaceholder": 1,
+          "toolSearch": false,
+          "schemaReference": false
+        }
+      ],
+      "instructions": [
+        {
+          "lucy_read_source": 0,
+          "data_schema_get": 0,
+          "data_catalog_list": 4,
+          "data_query_run": 12,
+          "lucy_query": 0
+        }
+      ],
+      "selectedReceipts": [
+        {
+          "timeUtc": "2026-12-27T07:24:18.376Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:21.066Z",
+          "category": "field_definition",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": false,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:23.330Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:26.964Z",
+          "category": "required_measures",
+          "isError": true,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": false
+        },
+        {
+          "timeUtc": "2026-12-27T07:24:29.318Z",
+          "category": "catalog",
+          "isError": false,
+          "sourceLegacy": false,
+          "sourceCanonical": false,
+          "queryLegacy": false,
+          "queryCanonical": true,
+          "verifiedOnly": true
+        }
+      ],
+      "answers": [
+        {
+          "answerDigest": "sha256:f0db087891d007cd6082b4ed1a6cdec634e43b85006398b5e7df4dcd808a9755",
+          "legacyReader": false,
+          "mentionsUnknown": true
+        }
+      ]
+    }
+  ]
+}

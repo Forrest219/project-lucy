@@ -5,9 +5,9 @@
 | 稳定 ID | `REQ-0177` |
 | 类型 | 需求 |
 | 优先级 | P1（建议，不入既有核心分母） |
-| 阶段 | S3（v0.4，2026-12-25 委托人批准 S3 开发；Wave-1 现网安全盲区已封堵） |
+| 阶段 | S5｜v0.4。单体授权角色与静态行策略通过[同镜像验收](../../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md) |
 | 目标版本 | v0.45.0（计划标签） |
-| 授权边界 | 2026-12-25 推进至 S2 终稿确权（设计冻结）；未获开发授权；UAT NOT RUN。Batch 3（2026-12-03）登记。 |
+| 授权边界 | 2026-12-25 已获开发授权，2026-12-27 获批继续开发和隔离验收。单体授权角色与静态行策略通过[同镜像验收](../../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md) |
 
 ## 来源与目标
 
@@ -15,7 +15,7 @@
 
 ## 期望结果
 
-`lucy_ops_role_apply`／`row_policy_apply`；门禁对齐 REQ-0170。
+目标为 `gov_role_apply`／`gov_row_policy_apply`。助手需自身授权与有效委托，高危动作由所有者在 WebUI 办理。
 
 ## 关联
 

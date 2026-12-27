@@ -89,3 +89,6 @@ webui/config/access.yaml
 webui/config/admins.yaml
 .githooks
 
+# Host-side build receipts / identity evidence are never image inputs.
+**/build-receipt*.json
+

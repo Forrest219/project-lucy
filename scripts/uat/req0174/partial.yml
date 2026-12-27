@@ -1,0 +1,52 @@
+# Overlay for docker-compose.req0174-integrated.yml. Synthetic, offline authority.
+# The external bootstrap reference is the same read-only file as on the source.
+# It is never part of a recovery volume or the public archive.
+x-private-reference: &reference
+  environment:
+    LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /run/secrets/webui_bootstrap_token
+  secrets: [webui_bootstrap_token]
+secrets:
+  webui_bootstrap_token:
+    file: ${LUCY_SQLITE_DEMO_SECRET_DIR:?}/webui-bootstrap-token
+services:
+  capture:
+    <<: *reference
+  restore:
+    <<: *reference
+  checkpoint:
+    <<: *reference
+  # Retain references across serial service changes. No access to host ports,
+  # no write mounts and no activity in the process beyond waiting for stop.
+  keep-volumes:
+    image: ${LUCY_RECOVERY_CANDIDATE:?}
+    network_mode: none
+    pull_policy: never
+    read_only: true
+    entrypoint: ["node", "-e"]
+    command: ["process.once('SIGTERM',()=>process.exit());setInterval(()=>{},60000)"]
+    volumes: ["archive:/backup:ro", "baseline:/checkpoint:ro", "dataset:/dataset:ro", "source:/source:ro"]
+  copy-dataset:
+    image: ${LUCY_RECOVERY_CANDIDATE:?}
+    network_mode: none
+    pull_policy: never
+    user: "0:0"
+    volumes: ["source:/current:ro", "dataset:/dataset"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["test -z \"$$(ls -A /dataset)\" && cp /current/data/sqlite-demo-fixture.sqlite /dataset/ && chmod 0444 /dataset/sqlite-demo-fixture.sqlite"]
+  prepare-target:
+    image: ${LUCY_RECOVERY_CANDIDATE:?}
+    network_mode: none
+    pull_policy: never
+    user: "0:0"
+    volumes: ["target:/target"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["test -z \"$$(ls -A /target)\" && chown 10001:10001 /target && chmod 0700 /target"]
+  runtime:
+    <<: *reference
+    cpus: 2
+    mem_limit: 4g
+    volumes: ["dataset:/data/lucy/data:ro"]
+volumes:
+  dataset:
+  target:
+    name: ${IR_PARTIAL_VOLUME:?}

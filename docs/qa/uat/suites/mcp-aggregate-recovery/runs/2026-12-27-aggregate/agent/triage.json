@@ -1,0 +1,14 @@
+{
+  "source": "Original KTX event category counts between 2026-12-27T03:05:00Z and stack shutdown; public outcomes counted separately without assuming per-error mapping.",
+  "publicUnconfirmedMessages": 7,
+  "ktxErrors": {
+    "asymmetric_dimension_grain": 2,
+    "column_wildcard_missing": 2,
+    "measure_not_predefined_or_aggregated": 2,
+    "measure_without_source": 1
+  },
+  "traceUnknownAuthorization": {
+    "count_without_source": 2
+  },
+  "notes": "Log categories are informational. No raw query, row, identifier or secret is included."
+}

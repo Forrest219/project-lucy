@@ -1,0 +1,400 @@
+{
+  "image": "sha256:b3fc636592cee68aaee2fd499c1c98db1da537416ecc660d4345c79853bd82e8",
+  "phase": "publish",
+  "start": "2026-12-27T05:20:55.744Z",
+  "end": "2026-12-27T05:21:11.017Z",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "outcome": "passed",
+  "checks": [
+    {
+      "label": "before",
+      "ms": 552,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "east before",
+      "ms": 475,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "accepted",
+      "release": "rel_20261227_052103_355_ecd234eb",
+      "kind": "pending_activation"
+    },
+    {
+      "label": "same-key retry",
+      "code": "EXECUTION_RUNTIME_RELOADING"
+    },
+    {
+      "label": "same-key retry",
+      "code": "EXECUTION_RUNTIME_RELOADING"
+    },
+    {
+      "label": "same-key retry",
+      "code": "EXECUTION_RUNTIME_RELOADING"
+    },
+    {
+      "label": "publication",
+      "release": "rel_20261227_052103_355_ecd234eb",
+      "accepted": "pending_activation",
+      "outcome": "succeeded",
+      "replayed": true,
+      "ready": true
+    },
+    {
+      "label": "after",
+      "ms": 439,
+      "expected": [
+        6,
+        1200
+      ],
+      "actual": [
+        6,
+        1200
+      ],
+      "denied": false
+    },
+    {
+      "label": "east after",
+      "ms": 474,
+      "expected": [
+        3,
+        600
+      ],
+      "actual": [
+        3,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "withdrawn replay",
+      "code": "ops_batch_not_owned"
+    },
+    {
+      "label": "after withdrawal",
+      "ms": 408,
+      "expected": [
+        6,
+        1200
+      ],
+      "actual": [
+        6,
+        1200
+      ],
+      "denied": false
+    }
+  ],
+  "foreground": [
+    {
+      "label": "/admin/roles/new",
+      "elapsed": 245,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          41
+        ],
+        [
+          "/api/branding",
+          18
+        ],
+        [
+          "/api/connections",
+          8
+        ]
+      ]
+    },
+    {
+      "label": "review scope",
+      "elapsed": 112,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles",
+          27
+        ]
+      ]
+    },
+    {
+      "label": "save publication role",
+      "elapsed": 220,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/ui-usage/page-view",
+          9
+        ],
+        [
+          "/api/admin/roles",
+          157
+        ]
+      ]
+    },
+    {
+      "label": "/publish/workbench?validationId=val_19b654ef-3412-4429-9118-f049ec5e4588",
+      "elapsed": 172,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          3
+        ],
+        [
+          "/api/branding",
+          18
+        ],
+        [
+          "/api/semantic-assets/publish-authority",
+          30
+        ],
+        [
+          "/api/semantic-assets/plans/val_19b654ef-3412-4429-9118-f049ec5e4588",
+          36
+        ],
+        [
+          "/api/semantic-assets/releases",
+          13
+        ],
+        [
+          "/api/sources",
+          54
+        ]
+      ]
+    },
+    {
+      "label": "review handoff",
+      "elapsed": 31,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": []
+    },
+    {
+      "label": "/admin/accounts",
+      "elapsed": 875,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          3
+        ],
+        [
+          "/api/branding",
+          8
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          5
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          18
+        ],
+        [
+          "/api/admin/admins",
+          10
+        ]
+      ]
+    },
+    {
+      "label": "review delegation",
+      "elapsed": 120,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/create/preview",
+          28
+        ]
+      ]
+    },
+    {
+      "label": "activate delegation",
+      "elapsed": 109,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/create/commit",
+          42
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          10
+        ]
+      ]
+    },
+    {
+      "label": "/publish/history",
+      "elapsed": 99,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          6
+        ]
+      ]
+    },
+    {
+      "label": "assistant history",
+      "elapsed": 337,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/branding",
+          31
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          15
+        ],
+        [
+          "/api/semantic-assets/publish-authority",
+          29
+        ],
+        [
+          "/api/semantic-assets/releases",
+          23
+        ],
+        [
+          "/api/semantic-assets/releases",
+          21
+        ],
+        [
+          "/api/semantic-assets/releases",
+          18
+        ]
+      ]
+    },
+    {
+      "label": "/admin/accounts",
+      "elapsed": 166,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          3
+        ],
+        [
+          "/api/branding",
+          11
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          16
+        ],
+        [
+          "/api/admin/admins",
+          9
+        ]
+      ]
+    },
+    {
+      "label": "withdraw",
+      "elapsed": 109,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/revoke/preview",
+          5
+        ],
+        [
+          "/api/admin/admins/mcp-delegations/revoke/commit",
+          16
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          7
+        ]
+      ]
+    }
+  ]
+}

@@ -3262,7 +3262,7 @@ export function Audit() {
           >
             字段说明
           </a>
-          <Link className="pl-inline-link" to="/help?section=admin-audit-turns-vs-calls">
+          <Link className="pl-inline-link" to="/help?section=admin-audit-turns-vs-calls" target="_blank" rel="noopener noreferrer" aria-description="在新标签页打开">
             查看审计口径
           </Link>
         </div>

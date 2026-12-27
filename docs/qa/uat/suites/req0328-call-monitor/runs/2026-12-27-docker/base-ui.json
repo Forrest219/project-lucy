@@ -1,0 +1,369 @@
+{
+  "sha": "efbd44c94ae5382d01bdabcc1c5870048045f26d",
+  "expected": {
+    "1h": 458,
+    "24h": 458,
+    "7d": 66706,
+    "30d": 80000
+  },
+  "rows": [
+    {
+      "id": "api:1h",
+      "probes": [
+        {
+          "livez": {
+            "startMs": 1798334517378.1733,
+            "endMs": 1798334517380.1172,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334517378.5308,
+            "endMs": 1798334517380.6921,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334517378.3896,
+            "endMs": 1798334517381.3064,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "startMs": 1798334517377.759,
+      "endMs": 1798334517385.451,
+      "status": 200,
+      "valid": true,
+      "calls": 458
+    },
+    {
+      "id": "api:24h",
+      "probes": [
+        {
+          "readyz": {
+            "startMs": 1798334517385.9253,
+            "endMs": 1798334517387.4373,
+            "status": 200,
+            "ok": true
+          },
+          "livez": {
+            "startMs": 1798334517385.8464,
+            "endMs": 1798334517387.727,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334517386.022,
+            "endMs": 1798334517387.9473,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "startMs": 1798334517385.5962,
+      "endMs": 1798334517391.2817,
+      "status": 200,
+      "valid": true,
+      "calls": 458
+    },
+    {
+      "id": "api:7d",
+      "probes": [
+        {
+          "livez": {
+            "startMs": 1798334517391.4707,
+            "endMs": 1798334517392.3296,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334517391.5356,
+            "endMs": 1798334517392.5835,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334517391.5854,
+            "endMs": 1798334517393.4053,
+            "status": 200,
+            "ok": true
+          }
+        },
+        {
+          "livez": {
+            "startMs": 1798334517595.4746,
+            "endMs": 1798334517695.1848,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334517595.9272,
+            "endMs": 1798334517695.4055,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334517596.0974,
+            "endMs": 1798334517695.8367,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "startMs": 1798334517391.3171,
+      "endMs": 1798334517694.6282,
+      "status": 200,
+      "valid": true,
+      "calls": 66706
+    },
+    {
+      "id": "api:30d",
+      "probes": [
+        {
+          "livez": {
+            "startMs": 1798334517696.0142,
+            "endMs": 1798334517696.8242,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334517696.0715,
+            "endMs": 1798334517697.1409,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334517696.2114,
+            "endMs": 1798334517697.426,
+            "status": 200,
+            "ok": true
+          }
+        },
+        {
+          "readyz": {
+            "startMs": 1798334517899.2092,
+            "endMs": 1798334517998.0186,
+            "status": 200,
+            "ok": true
+          },
+          "livez": {
+            "startMs": 1798334517899.014,
+            "endMs": 1798334517998.219,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334517899.281,
+            "endMs": 1798334517998.7688,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "startMs": 1798334517695.868,
+      "endMs": 1798334517997.1643,
+      "status": 200,
+      "valid": true,
+      "calls": 80000
+    },
+    {
+      "id": "page:1h",
+      "probes": [
+        {
+          "readyz": {
+            "startMs": 1798334518107.799,
+            "endMs": 1798334518109.294,
+            "status": 200,
+            "ok": true
+          },
+          "livez": {
+            "startMs": 1798334518107.6345,
+            "endMs": 1798334518109.5142,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334518107.8584,
+            "endMs": 1798334518109.8606,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "requests": 1,
+      "foreground": true,
+      "actionMs": 1798334518000.169,
+      "startMs": 1798334518109.2588,
+      "status": 200,
+      "endMs": 1798334518128.2039,
+      "valid": true,
+      "calls": 458,
+      "readyMs": 1798334518138.559,
+      "domCalls": 458
+    },
+    {
+      "id": "page:24h",
+      "probes": [
+        {
+          "livez": {
+            "startMs": 1798334518196.2195,
+            "endMs": 1798334518198.8472,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334518196.441,
+            "endMs": 1798334518198.9814,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334518196.5183,
+            "endMs": 1798334518199.096,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "requests": 1,
+      "foreground": true,
+      "actionMs": 1798334518138.888,
+      "startMs": 1798334518198.934,
+      "status": 200,
+      "endMs": 1798334518205.123,
+      "valid": true,
+      "calls": 458,
+      "readyMs": 1798334518204.6633,
+      "domCalls": 458
+    },
+    {
+      "id": "page:7d",
+      "probes": [
+        {
+          "readyz": {
+            "startMs": 1798334518259.3481,
+            "endMs": 1798334518260.5867,
+            "status": 200,
+            "ok": true
+          },
+          "livez": {
+            "startMs": 1798334518259.2056,
+            "endMs": 1798334518260.9714,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334518259.399,
+            "endMs": 1798334518261.9138,
+            "status": 200,
+            "ok": true
+          }
+        },
+        {
+          "readyz": {
+            "startMs": 1798334518464.5984,
+            "endMs": 1798334518480.634,
+            "status": 200,
+            "ok": true
+          },
+          "livez": {
+            "startMs": 1798334518464.4048,
+            "endMs": 1798334518481.6611,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334518464.6533,
+            "endMs": 1798334518482.3313,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "requests": 1,
+      "foreground": true,
+      "actionMs": 1798334518204.7532,
+      "startMs": 1798334518259.751,
+      "status": 200,
+      "endMs": 1798334518479.863,
+      "valid": true,
+      "calls": 66706,
+      "readyMs": 1798334518483.446,
+      "domCalls": 66706
+    },
+    {
+      "id": "page:30d",
+      "probes": [
+        {
+          "livez": {
+            "startMs": 1798334518525.849,
+            "endMs": 1798334518526.8352,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334518525.9956,
+            "endMs": 1798334518527.1145,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334518526.0488,
+            "endMs": 1798334518527.658,
+            "status": 200,
+            "ok": true
+          }
+        },
+        {
+          "livez": {
+            "startMs": 1798334518729.5007,
+            "endMs": 1798334518805.653,
+            "status": 200,
+            "ok": true
+          },
+          "readyz": {
+            "startMs": 1798334518729.6875,
+            "endMs": 1798334518806.2698,
+            "status": 200,
+            "ok": true
+          },
+          "health": {
+            "startMs": 1798334518729.7458,
+            "endMs": 1798334518806.4111,
+            "status": 200,
+            "ok": true
+          }
+        }
+      ],
+      "requests": 1,
+      "foreground": true,
+      "actionMs": 1798334518483.54,
+      "startMs": 1798334518526.414,
+      "status": 200,
+      "endMs": 1798334518806.068,
+      "valid": true,
+      "calls": 80000,
+      "readyMs": 1798334518808.3538,
+      "domCalls": 80000
+    }
+  ],
+  "errors": [],
+  "startedMs": 1798334516737,
+  "stage": "complete",
+  "denied": true,
+  "identity": true,
+  "continuity": {
+    "before": "86cedb6e-7fd5-44f0-b377-875bdc51466b",
+    "after": "86cedb6e-7fd5-44f0-b377-875bdc51466b",
+    "startedAt": "2026-12-27T01:21:39.452Z",
+    "endedStart": "2026-12-27T01:21:39.452Z",
+    "unclean": 0,
+    "rules": []
+  },
+  "logout": true,
+  "endedMs": 1798334518990,
+  "verdict": "PASS",
+  "failures": [],
+  "missing": []
+}

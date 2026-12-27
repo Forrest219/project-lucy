@@ -1,0 +1,299 @@
+{
+  "run": "my5dfs28",
+  "started": "2026-12-27T04:51:51.632Z",
+  "apiTimings": [
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 61.86
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 185.3
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 55
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 146.34
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 46.74
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 138.36
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 50.35
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 131.14
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 159.73
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5dfs28",
+      "status": 200,
+      "ms": 168.91
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5dfs28",
+      "status": 200,
+      "ms": 65.02
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5dfs28",
+      "status": 200,
+      "ms": 62.76
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5dfs28",
+      "status": 200,
+      "ms": 80.25
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/writer2_my5dfs28",
+      "status": 200,
+      "ms": 83.95
+    }
+  ],
+  "checks": [
+    {
+      "check": "UI-issued consumer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "existing credential after renewal",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "first key tools confirmed"
+    },
+    {
+      "check": "original writer still live"
+    },
+    {
+      "check": "replacement writer live"
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "reader_my5dfs28",
+      "also_my5dfs28",
+      "role_my5dfs28",
+      "writer2_my5dfs28"
+    ],
+    "agents": [
+      "sales_my5dfs28"
+    ],
+    "tokens": []
+  },
+  "cleanup": [],
+  "front": [
+    {
+      "title": "role tool filtering",
+      "ms": 448,
+      "focus": true,
+      "api_ms": 41,
+      "hasQuery": true,
+      "excluded": true
+    },
+    {
+      "title": "agent detail",
+      "ms": 250,
+      "focus": true,
+      "api_ms": 86,
+      "status": 200,
+      "code": "ok",
+      "ack": null
+    },
+    {
+      "title": "disable",
+      "ms": 625,
+      "focus": true,
+      "api_ms": 230,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "enable",
+      "ms": 545,
+      "focus": true,
+      "api_ms": 188,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "ordinary role",
+      "ms": 622,
+      "focus": true,
+      "api_ms": 161,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 77
+    },
+    {
+      "title": "issue old",
+      "ms": 526,
+      "focus": true,
+      "api_ms": 51,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "renew",
+      "ms": 422,
+      "focus": true,
+      "api_ms": 75,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "first grant with live key",
+      "ms": 492,
+      "focus": true,
+      "api_ms": 91,
+      "status": 409,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "ack": null,
+      "preview_ms": 75
+    },
+    {
+      "title": "revoke old",
+      "ms": 534,
+      "focus": true,
+      "api_ms": 69,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "first grant after revocation",
+      "ms": 569,
+      "focus": true,
+      "api_ms": 191,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 75
+    },
+    {
+      "title": "issue first",
+      "ms": 567,
+      "focus": true,
+      "api_ms": 85,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "extend write grant without revoking",
+      "ms": 837,
+      "focus": true,
+      "api_ms": 321,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 163
+    },
+    {
+      "title": "remove all write",
+      "ms": 1155,
+      "focus": true,
+      "api_ms": 492,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 176
+    },
+    {
+      "title": "regain with live key",
+      "ms": 985,
+      "focus": true,
+      "api_ms": 239,
+      "status": 409,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "ack": null,
+      "preview_ms": 263
+    },
+    {
+      "title": "revoke first",
+      "ms": 811,
+      "focus": true,
+      "api_ms": 112,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    },
+    {
+      "title": "regain after revocation",
+      "ms": 844,
+      "focus": true,
+      "api_ms": 248,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "preview_ms": 160
+    },
+    {
+      "title": "issue second",
+      "ms": 580,
+      "focus": true,
+      "api_ms": 103,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "revoke second",
+      "ms": 531,
+      "focus": true,
+      "api_ms": 101,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    }
+  ],
+  "verdict": "PASS",
+  "finished": "2026-12-27T04:52:07.633Z"
+}

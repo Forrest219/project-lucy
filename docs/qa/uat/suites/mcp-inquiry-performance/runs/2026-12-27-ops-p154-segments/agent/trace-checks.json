@@ -1,0 +1,48 @@
+{
+  "method": "Per-error hashed trace, in-run service audit checks. No raw IDs, credentials or rows.",
+  "receipts": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "turn": 0,
+      "traceDigest": null,
+      "source": "other"
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "turn": 0,
+      "traceDigest": "1ca7781e7a98aaf3247bf314d30c5941dcc65c0986dbc11b9330f866a2f57ecd",
+      "source": "other",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "delivery_status": "unknown",
+      "error_category": "upstream_failed",
+      "duration_ms": 21
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "turn": 0,
+      "traceDigest": "8750fadd73c4b0033a17d02c35951d79d6d953b6307ff3d3ae60ecca8fbcb3fd",
+      "source": "other",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "delivery_status": "unknown",
+      "error_category": "upstream_failed",
+      "duration_ms": 10
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "turn": 0,
+      "traceDigest": "4842e51b1992d202b13cba3d39c1a8eda4e0059cd8b450c141f4c0cbcb6ead28",
+      "source": "other",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "delivery_status": "unknown",
+      "error_category": "upstream_failed",
+      "duration_ms": 15
+    }
+  ]
+}

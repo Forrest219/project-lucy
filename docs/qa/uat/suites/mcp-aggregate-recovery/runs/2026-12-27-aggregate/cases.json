@@ -1,0 +1,804 @@
+[
+  {
+    "id": "sum-bare-same",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(sales)",
+          "name": "sales"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "sum-bare-distinct",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(sales)",
+          "name": "sales_sum"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "sum-qualified-same",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.sales)",
+          "name": "sales"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "sum-qualified-distinct",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.sales)",
+          "name": "sales_sum"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "count-wildcard-with-month",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "COUNT(*)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 27
+  },
+  {
+    "id": "count-wildcard-no-dimension",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [],
+      "measures": [
+        {
+          "expr": "COUNT(*)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 27
+  },
+  {
+    "id": "count-explicit-source-with-month",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "COUNT(*)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100,
+      "source": "superstore_orders"
+    },
+    "expected": 27
+  },
+  {
+    "id": "count-explicit-source-no-dimension",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [],
+      "measures": [
+        {
+          "expr": "COUNT(*)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100,
+      "source": "superstore_orders"
+    },
+    "expected": 27
+  },
+  {
+    "id": "count-explicit-source-no-filter",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [],
+      "measures": [
+        {
+          "expr": "COUNT(*)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [],
+      "limit": 100,
+      "source": "superstore_orders"
+    },
+    "expected": 1000
+  },
+  {
+    "id": "count-sourced-with-month",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "COUNT(superstore_orders.order_id)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 27
+  },
+  {
+    "id": "count-sourced-no-dimension",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [],
+      "measures": [
+        {
+          "expr": "COUNT(superstore_orders.order_id)",
+          "name": "row_count"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 27
+  },
+  {
+    "id": "label-as-column",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.销售额)",
+          "name": "sales_sum"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "label-as-output-alias",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.sales)",
+          "name": "销售额"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "sort-granularity-alias",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.sales)",
+          "name": "sales_sum"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100,
+      "order_by": [
+        {
+          "field": "month",
+          "direction": "asc"
+        }
+      ]
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "sort-measure-alias",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.sales)",
+          "name": "sales_sum"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100,
+      "order_by": [
+        {
+          "field": "sales_sum",
+          "direction": "asc"
+        }
+      ]
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "sort-removed",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "sum(superstore_orders.sales)",
+          "name": "sales_sum"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "declared-metric",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        "superstore_orders.total_sales"
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 35850.1895
+  },
+  {
+    "id": "avg-bare-same",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "AVG(sales)",
+          "name": "sales"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 1327.7847962962962
+  },
+  {
+    "id": "avg-qualified-distinct",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "AVG(superstore_orders.sales)",
+          "name": "metric_ok"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 1327.7847962962962
+  },
+  {
+    "id": "min-bare-same",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "MIN(sales)",
+          "name": "sales"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 134.0018
+  },
+  {
+    "id": "min-qualified-distinct",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "MIN(superstore_orders.sales)",
+          "name": "metric_ok"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 134.0018
+  },
+  {
+    "id": "max-bare-same",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "MAX(sales)",
+          "name": "sales"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 4784.5032
+  },
+  {
+    "id": "max-qualified-distinct",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "MAX(superstore_orders.sales)",
+          "name": "metric_ok"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 4784.5032
+  },
+  {
+    "id": "count-bare-same",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "COUNT(sales)",
+          "name": "sales"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 27
+  },
+  {
+    "id": "count-qualified-distinct",
+    "query": {
+      "connectionId": "demo-mysql",
+      "dimensions": [
+        {
+          "field": "superstore_orders.order_date",
+          "granularity": "month",
+          "name": "month"
+        }
+      ],
+      "measures": [
+        {
+          "expr": "COUNT(superstore_orders.sales)",
+          "name": "metric_ok"
+        }
+      ],
+      "filters": [
+        {
+          "field": "superstore_orders.order_date",
+          "op": ">=",
+          "value": "2025-11-01"
+        },
+        {
+          "field": "superstore_orders.order_date",
+          "op": "<",
+          "value": "2025-12-01"
+        }
+      ],
+      "limit": 100
+    },
+    "expected": 27
+  }
+]

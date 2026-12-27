@@ -383,6 +383,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const commitSelection = (index: number) => {
     const entry = filtered[index];
     if (!entry) return;
+    if (entry.to === "/help") {
+      listRef.current?.querySelector<HTMLAnchorElement>(`a[data-index="${index}"]`)?.click();
+      return;
+    }
     onClose();
     navigate(entry.to);
   };
@@ -490,22 +494,26 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   crumb,
                   segments: textSegments(crumb, normalizedQuery)
                 }));
+                const handbook = entry.to === "/help";
+                const Option = handbook ? "a" : "button";
                 const ariaLabel = [
                   entry.label,
                   breadcrumbSegments.join(" > "),
-                  entry.description
+                  entry.description,
+                  handbook ? "在新标签页打开" : ""
                 ]
                   .filter((part) => part && part.length > 0)
                   .join("，");
                 return (
-                  <button
+                  <Option
                     key={entry.id}
                     className="pl-command-palette-item"
                     data-active={isActive ? "true" : "false"}
                     data-index={flatIndex}
                     data-testid={`command-palette-option-${entry.id}`}
-                    onClick={() => commitSelection(flatIndex)}
-                    type="button"
+                    {...(handbook
+                      ? { href: entry.to, target: "_blank", rel: "noopener noreferrer", onClick: onClose }
+                      : { type: "button" as const, onClick: () => commitSelection(flatIndex) })}
                     role="option"
                     aria-selected={isActive}
                     aria-label={ariaLabel}
@@ -548,7 +556,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     <div className="pl-command-palette-item-description">
                       {renderTextSegments(descriptionSegments, `${entry.id}-desc`)}
                     </div>
-                  </button>
+                  </Option>
                 );
               })
             )}

@@ -57,7 +57,12 @@ export function Tokens() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   useSlashFocusSearch(searchInputRef);
 
-  const [revokingToken, setRevokingToken] = useState<{ userId: string; label: string } | null>(null);
+  const [revokingToken, setRevokingToken] = useState<{
+    userId: string;
+    name: string;
+    label: string;
+    device: string;
+  } | null>(null);
   const [renewingToken, setRenewingToken] = useState<{ userId: string; label: string } | null>(null);
 
   const tokensQuery = useQuery({
@@ -296,7 +301,7 @@ export function Tokens() {
             }
             action={
               <Link to="/admin/tokens/new" className="pl-btn pl-btn--primary text-sm">
-                签发 Token
+                签发 <span className="notranslate" translate="no">Token</span>
               </Link>
             }
             data-testid="tokens-empty"
@@ -498,8 +503,13 @@ export function Tokens() {
                             type="button"
                             className="pl-icon-btn pl-btn pl-btn--ghost text-xs text-danger-strong p-1 notranslate"
                             translate="no"
-                            onClick={() => setRevokingToken({ userId: token.agent.id, label: token.label })}
-                            aria-label={`吊销 ${token.label}`}
+                            onClick={() => setRevokingToken({
+                              userId: token.agent.id,
+                              name: token.agent.name || token.agent.id,
+                              label: token.label,
+                              device: token.device_name || token.last_device_name_seen || "未记录"
+                            })}
+                            aria-label={`吊销 ${token.label}（${token.agent.id}）`}
                             title="定向吊销"
                           >
                             <Trash2 className="size-3.5" />
@@ -525,10 +535,15 @@ export function Tokens() {
       {/* Revoke Confirmation Modal — Radix dialog with focus trap / Esc / focus restore */}
       <ConfirmDialog
         open={Boolean(revokingToken)}
+        translate="no"
         tone="danger"
-        title={`确认吊销 ${revokingToken?.label ?? ""}？`}
+        title={<>确认吊销 <span className="notranslate break-all" translate="no">{revokingToken?.label}</span>？</>}
         description={
           <>
+            <span className="notranslate mb-2 block break-all" translate="no">
+              Agent：{revokingToken?.name}（{revokingToken?.userId}）<br />
+              设备：{revokingToken?.device}
+            </span>
             吊销后，使用此 <span className="notranslate" translate="no">Token</span> 的客户端请求将立即被 <span className="notranslate" translate="no">MCP Proxy</span> 拒绝（返回 401）。此操作不可撤销。
           </>
         }

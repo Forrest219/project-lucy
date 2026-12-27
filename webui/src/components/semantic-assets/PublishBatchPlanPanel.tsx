@@ -132,6 +132,17 @@ export function PublishBatchPlanPanel(props: PublishBatchPlanPanelProps) {
             索引为整批同步，不能按导入范围局部生效。
           </p>
 
+          {plan.effectiveTargets?.length > 0 && plan.effectiveTargets.every(key =>
+            /^semantic-layer\/[^/]+\/(?:_schema\/)?[^/]+\.yaml$/.test(key)) && (
+            <details className="my-2 text-sm">
+              <summary className="cursor-pointer">交给已授权的助手发布</summary>
+              <p>先核对本批候选及一并生效的磁盘变更。请所有者在账户管理中为指定助手委托本批。仅凭标识无法发布。</p>
+              <label>批次交接标识<input readOnly translate="no" className="pl-input" onFocus={e => e.target.select()}
+                value={plan.validationId + ":" + plan.planDigest} /></label>
+              <label>完整影响连接<input readOnly translate="no" className="pl-input" onFocus={e => e.target.select()}
+                value={[...new Set(plan.effectiveTargets.map(key => key.split("/")[1]))].sort().join(",")} /></label>
+            </details>
+          )}
           {candidateRows.length > 0 ? (
             <div className="mt-2">
               <p className="text-xs font-medium text-fg-default">本次导入候选</p>

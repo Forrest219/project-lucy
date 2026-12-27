@@ -1,0 +1,18 @@
+{
+  "entries": 32,
+  "traces": 96,
+  "matched": 96,
+  "categories": {
+    "qualified__no_error": 32,
+    "unqualified_same_alias__circular_sales": 6,
+    "other__measure_no_source": 12,
+    "other__column_missing": 10,
+    "column_missing_\u9500\u552e\u989d": 6,
+    "column_missing_\u5229\u6da6": 1,
+    "column_missing_\u8ba2\u5355\u6570": 1,
+    "column_missing_other_label": 2,
+    "other__error": 10,
+    "other__no_error": 25
+  },
+  "diskErrorLines": 0
+}

@@ -1,3 +1,4 @@
+import { applyRoleActions, assistantTasks, editableActions, publicationScope, withPublicationScope } from "../../lib/delegatedRoleActions";
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -878,7 +879,24 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    * Lucy v0.25 (L25-14 §3.2) — the candidate Role the final-row preview is
    * computed from. It is the in-memory draft, never the committed configuration.
    */
-  const rowPolicyPreviewRole = useMemo(() => serializeDraft(draft), [draft]);
+  const storedActions = detailOpsGrants.flatMap(g => editableActions(g) ?? []);
+  const storedPublish = [...new Set(detailOpsGrants.flatMap(g => publicationScope(g) ?? []))].sort();
+  const publishScope = draft.publishConnections ?? storedPublish;
+  const selectedActions = draft.assistantActions ?? storedActions;
+  const editableAssistant = canManageConfigCopy && (mode === "create" ||
+    (mode === "edit" && detail?.source === "yaml" && !isLucyConfigRoleId(detail.id)));
+  const changes = assistantTasks.filter(t => selectedActions.includes(t.id) !== storedActions.includes(t.id))
+    .map(t => (selectedActions.includes(t.id) ? "新增 " : "撤回 ") + t.label);
+  if (draft.publishConnections) {
+    changes.push(...storedPublish.filter(id => !publishScope.includes(id)).map(id => "撤回语义发布 · " + id),
+      ...publishScope.filter(id => !storedPublish.includes(id)).map(id => "新增语义发布 · " + id));
+  }
+  const rowPolicyPreviewRole = useMemo(() => {
+    const role = serializeDraft(draft);
+    if (draft.assistantActions) role.allow.ops = applyRoleActions(detail?.role.allow.ops ?? [], draft.assistantActions);
+    if (draft.publishConnections) role.allow.ops = withPublicationScope(role.allow.ops ?? detail?.role.allow.ops ?? [], draft.publishConnections);
+    return role;
+  }, [draft, detail]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const rowPolicyPreviewTables = useMemo(
     () => tables.filter((table) =>
@@ -1187,6 +1205,10 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
     deleteMutation.mutate({ dryRun: true, version: detail.version });
   }, [deleteIntent, detail, searchParams, setSearchParams]);
 
+  function editWikiPreset(index: number, mode: string, ids: string) {
+    updateDraft({ ...draft, wikiPresetEdits: { ...draft.wikiPresetEdits, [index]: { mode, ids } } });
+  }
+
   function requestSave() {
     // REQ-0161 §5.3 — 配置运维复制：沿用现有 copy API 与确认流程，载荷为
     // 固定两项工具＋资产种类＋所有者选择的精确授权连接。
@@ -1233,7 +1255,16 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       && (detail?.role.allow.tableSelectors?.length ?? 0) === 0
       && (detail?.role.allow.connections?.length ?? 0) === 0
       && detail?.role.allow.source_scope !== "catalog_bound";
-    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit });
+    if ((draft.assistantActions || draft.publishConnections) && !editableAssistant) {
+      toast.error("助手授权只允许所有者维护，请重新核对身份。");
+      return;
+    }
+    if (draft.publishConnections?.some(id => !connectionIds.includes(id))) {
+      toast.error("请核对当前可用的发布连接。");
+      return;
+    }
+    const assistantOnly = !!(draft.assistantActions?.length || draft.publishConnections?.length) && draft.scope.mode === "names" && !draft.scope.tables.length;
+    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit || assistantOnly });
     if (validation) {
       setActiveSection(validation.section);
       toast.error(validation.message);
@@ -1248,6 +1279,39 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       return;
     }
     const payload = serializeDraft(draft);
+    if (draft.wikiPresetEdits) {
+      if (!canManageConfigCopy || mode !== "edit" || detail?.source !== "yaml") {
+        toast.error("请由所有者在正式角色上维护新建文档的初始读者。");
+        return;
+      }
+      const ops = [...detailOpsGrants];
+      for (const [index, edit] of Object.entries(draft.wikiPresetEdits)) {
+        const grant = ops[Number(index)];
+        if (!grant?.tools.includes("gov_wiki_content_apply")) {
+          toast.error("正文授权已变化，请刷新后重新核对。");
+          return;
+        }
+        const { wiki_initial_readers: old, ...unchanged } = grant;
+        const roles = edit.mode === "all" ? ["*"] : edit.mode === "roles"
+          ? [...new Set(edit.ids.trim().split(/[、，,\s]+/).filter(Boolean))] : [];
+        if (edit.mode === "roles" && (!roles.length || roles.includes("*"))) {
+          setActiveSection("overview");
+          toast.error("请输入明确的角色标识。公开或无人可见须独立选择。");
+          return;
+        }
+        ops[Number(index)] = edit.mode === "off" ? unchanged : {
+          ...unchanged,
+          wiki_initial_readers: { roles, ...(old?.expires_at ? { expires_at: old.expires_at } : {}) }
+        };
+      }
+      payload.allow.ops = ops;
+    }
+    if (draft.assistantActions) {
+      payload.allow.ops = applyRoleActions(payload.allow.ops ?? detailOpsGrants, draft.assistantActions);
+    }
+    if (draft.publishConnections) {
+      payload.allow.ops = withPublicationScope(payload.allow.ops ?? detailOpsGrants, draft.publishConnections);
+    }
     const draftHash = rolePermissionDraftHash(draft);
     if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
     else if (mode === "copy") copyMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
@@ -1629,22 +1693,98 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   ) : null}
                 </>
               ) : null}
+              {editableAssistant && (
+                <details className="rounded-md border border-border-default p-3 text-sm">
+                  <summary className="cursor-pointer font-medium">配置助手任务（已选 {selectedActions.length + (publishScope.length ? 1 : 0)} 项）</summary>
+                  <p className="my-2">仅所有者可授予。角色决定可用动作，还需在账户管理中单独委托目标和期限。首次获得写权限或失去全部写权限后重授，请先吊销旧凭证，完成授权后重新签发。</p>
+                  {detailOpsGrants.some(g => !editableActions(g) && !publicationScope(g)) &&
+                    <p className="text-fg-muted">下方授权摘要中的其他授权会保留。包含多种工具或额外限制的授权不在此处编辑。</p>}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {assistantTasks.map(t => <label className="flex items-center gap-2" key={t.id}>
+                      <input type="checkbox" checked={selectedActions.includes(t.id)} onChange={e => {
+                        const next = e.target.checked ? [...selectedActions, t.id] : selectedActions.filter(id => id !== t.id);
+                        const unchanged = next.length === storedActions.length && next.every(id => storedActions.includes(id));
+                        updateDraft({ ...draft, assistantActions: unchanged ? undefined : next });
+                      }} />
+                      {t.label}
+                    </label>)}
+                  </div>
+                  <fieldset className="mt-3 grid gap-1">
+                    <legend className="font-medium">语义发布 · 按连接授权</legend>
+                    <p>仅允许发布另行委托的完整批次。请核对所有一并生效的连接。取消勾选可撤回对应连接的单项授权。</p>
+                    {connectionsQuery.isError ? <p role="alert">发布连接加载失败，请重新加载后再授权。</p>
+                      : connectionsQuery.isLoading ? <p>正在读取连接…</p>
+                      : !connectionIds.length && <p>当前没有可选连接。</p>}
+                    {[...new Set([...connectionIds, ...storedPublish])].filter(id => !id.includes("*")).map(id =>
+                      <label key={id} className="flex items-center gap-2">
+                        <input type="checkbox" checked={publishScope.includes(id)} onChange={e => {
+                          const next = e.target.checked ? [...publishScope, id].sort() : publishScope.filter(item => item !== id);
+                          updateDraft({ ...draft, publishConnections: JSON.stringify(next) === JSON.stringify(storedPublish) ? undefined : next });
+                        }} />
+                        发布语义批次 · <span translate="no">{id}</span>
+                        {!connectionIds.includes(id) && <span>当前列表不可见</span>}
+                      </label>)}
+                  </fieldset>
+                  {mode === "create" && (selectedActions.length > 0 || publishScope.length > 0) && draft.tools.length > 0 &&
+                    <p className="mt-2">当前还选有 {draft.tools.length} 项业务工具。
+                      <button type="button" className="pl-btn pl-btn--ghost" onClick={() => updateDraft({ ...draft, tools: [] })}>清空业务工具</button>
+                    </p>}
+                </details>
+              )}
               {detailOpsGrants.length > 0 ? (
                 <section className="grid gap-2 rounded-md border border-border-default p-3" aria-label="控制面授权摘要" data-testid="role-ops-summary">
-                  <h3 className="text-sm font-semibold">控制面授权（只读）</h3>
+                  <h3 className="text-sm font-semibold">控制面授权</h3>
                   <ul className="grid gap-2 text-xs">
-                    {detailOpsGrants.map((grant, index) => (
+                    {detailOpsGrants.map((grant, index) => {
+                      const preset = grant.wiki_initial_readers;
+                      const edit = draft.wikiPresetEdits?.[index];
+                      const selection = edit?.mode ?? (!preset ? "off" : !preset.roles.length ? "empty" : preset.roles.includes("*") ? "all" : "roles");
+                      const ids = edit?.ids ?? (preset && !preset.roles.includes("*") ? preset.roles.join(", ") : "");
+                      const paths = [...(grant.wiki_keys ?? []), ...(grant.wiki_path_prefixes ?? []).map(path => path + "/")];
+                      return (
                       <li key={`${grant.tools.join(",")}-${index}`}>
                         <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
                         <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
-                        <p className="mt-1 text-fg-muted">
-                          授权连接：
-                          {grant.connections?.length
-                            ? <code className="notranslate" translate="no">{grant.connections.join("、")}</code>
-                            : "未配置"}
-                        </p>
+                        {grant.actions?.length ? <p>授权动作 <code className="notranslate" translate="no">{grant.actions.join("、")}</code></p> : null}
+                        {paths.length ? (
+                          <p className="mt-1 text-fg-muted">授权文档和目录 <code className="notranslate" translate="no">{paths.join("、")}</code></p>
+                        ) : (
+                          <p className="mt-1 text-fg-muted">授权连接：
+                            {grant.connections?.length
+                              ? <code className="notranslate" translate="no">{grant.connections.join("、")}</code>
+                              : "未配置"}
+                          </p>
+                        )}
+                        {grant.allowed_target_roles && <p>可授角色上限 <code className="notranslate" translate="no">{grant.allowed_target_roles.join("、")}</code></p>}
+                        {grant.tools.includes("gov_wiki_content_apply") && (
+                          <div className="mt-2 grid gap-2">
+                            <p>新建文档的当前预设 <code className="notranslate" translate="no">{!preset ? "未设置" :
+                              !preset.roles.length ? "无人可见" : preset.roles.includes("*") ? "全部角色可见" : preset.roles.join("、")}</code></p>
+                            {preset && <p className="text-fg-muted">批准人 <code className="notranslate" translate="no">{preset.approved_by}</code> · 版本 <code className="notranslate" translate="no">{preset.version}</code>
+                              {preset.expires_at && <> · 到期时间 <time className="notranslate" translate="no">{preset.expires_at}</time></>}</p>}
+                            {canManageConfigCopy && detail?.source === "yaml" && (
+                              <>
+                                <label className="grid gap-1">初始读者
+                                  <select className="pl-input" value={selection} onChange={e => editWikiPreset(index, e.target.value, ids)}>
+                                    <option value="off">不设置或撤回预设</option>
+                                    <option value="roles">指定角色</option>
+                                    <option value="empty">无人可见</option>
+                                    <option value="all">全部角色可见</option>
+                                  </select>
+                                </label>
+                                {selection === "roles" && <label className="grid gap-1">读者角色标识
+                                  <input className="pl-input notranslate" translate="no" value={ids} placeholder="多个标识用逗号分隔"
+                                    onChange={e => editWikiPreset(index, "roles", e.target.value)} />
+                                </label>}
+                                <p>保存变更后，旧预演失效，已有文档读者保持不变。</p>
+                              </>
+                            )}
+                            {selection === "off" && <p>请由有权管理员在 Wiki 页面预建受限文档，作者随后可更新正文。</p>}
+                            {selection === "all" && <p className="text-warning-strong">此范围内的新文档将对全部角色公开。作者新建时还需确认。</p>}
+                          </div>
+                        )}
                       </li>
-                    ))}
+                    );})}
                   </ul>
                 </section>
               ) : null}
@@ -1746,6 +1886,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       <RolePermissionReviewDrawer
         open={Boolean(review)}
         impact={review?.impact ?? impact}
+        assistantChanges={review?.kind === "delete" ? undefined : changes}
         diff={review?.diff ?? ""}
         proposedYaml={review?.proposedYaml}
         controlPlaneCopy={review?.kind === "copy" && (review.payload?.allow.ops?.length ?? 0) > 0

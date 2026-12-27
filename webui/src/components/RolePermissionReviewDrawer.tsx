@@ -17,6 +17,7 @@ export type RolePermissionReviewDrawerProps = {
   impact: PermissionImpactSummary;
   diff: string;
   proposedYaml?: string;
+  assistantChanges?: string[];
   controlPlaneCopy?: ControlPlaneCopySummary;
   onClose: () => void;
   onConfirm: () => void;
@@ -50,6 +51,7 @@ export function RolePermissionReviewDrawer({
   impact,
   diff,
   proposedYaml,
+  assistantChanges,
   controlPlaneCopy,
   onClose,
   onConfirm,
@@ -81,6 +83,11 @@ export function RolePermissionReviewDrawer({
           </header>
 
           <div className="pl-drawer-body min-h-0 flex-1 content-start overflow-auto">
+            {!!assistantChanges?.length && <section className="mb-3 grid gap-2" aria-label="配置助手任务变更">
+              <h3 className="text-sm font-semibold">配置助手任务变更</h3>
+              <ul>{assistantChanges.map(item => <li key={item}>{item}</li>)}</ul>
+              <p className="text-sm">影响所有引用此角色的助手。仍需单独核对对象委托、业务权限和凭证。</p>
+            </section>}
             {controlPlaneCopy ? (
               <section className="mb-3 grid gap-2" aria-label="控制面授权" data-testid="role-review-ops-summary">
                 <h3 className="text-sm font-semibold">控制面授权</h3>

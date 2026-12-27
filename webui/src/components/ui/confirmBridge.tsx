@@ -3,6 +3,7 @@ import { ConfirmDialog, type ConfirmDialogTone } from "./ConfirmDialog";
 
 export type RequestConfirmOptions = {
   title: string;
+  translate?: "no";
   description: ReactNode;
   impactItems?: string[];
   confirmLabel: string;
@@ -82,6 +83,7 @@ export function ConfirmDialogHost() {
       open={Boolean(pending)}
       tone={pending?.tone ?? "danger"}
       title={pending?.title ?? ""}
+      translate={pending?.translate}
       description={pending?.description ?? ""}
       impactItems={pending?.impactItems}
       confirmLabel={pending?.confirmLabel ?? "确认"}

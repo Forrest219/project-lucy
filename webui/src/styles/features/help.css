@@ -1,0 +1,74 @@
+@layer components {
+  .pl-docs-site { @apply min-h-screen bg-bg-base text-fg-default; }
+  .pl-docs-header { @apply border-b border-border-default bg-bg-surface; }
+  .pl-docs-bar, .pl-docs-body { @apply mx-auto w-full max-w-[1564px] px-8; }
+  .pl-docs-body { @apply py-6; }
+  .pl-docs-bar { @apply flex min-h-16 items-center gap-6; }
+  .pl-docs-brand { @apply flex min-w-0 items-center gap-2 font-semibold no-underline; }
+  .pl-docs-brand .notranslate { @apply max-w-48 truncate; }
+  .pl-docs-brand span:last-child { @apply ml-1 shrink-0 border-l border-border-default pl-3; }
+  .pl-docs-bar nav { @apply mr-auto flex items-center gap-5 text-sm text-fg-body; }
+  .pl-docs-bar nav a { @apply py-2 no-underline hover:text-fg-default; }
+  .pl-docs-bar nav [aria-current] { @apply font-semibold text-fg-default underline underline-offset-8; }
+  .pl-docs-site a:focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
+}
+
+@layer components {
+  .pl-docs-portal { @apply mx-auto max-w-[1160px]; }
+  .pl-docs-hero {
+    @apply relative isolate mb-6 overflow-hidden rounded-xl border border-border-default bg-bg-subtle px-10 py-8;
+    background-image: radial-gradient(ellipse at 95% 0%, var(--token-color-brand-soft), transparent 63%);
+  }
+  .pl-docs-hero::after {
+    content: "";
+    @apply pointer-events-none absolute inset-y-0 right-0 -z-10 w-1/2;
+    background: radial-gradient(var(--token-color-border-strong) 1px, transparent 1px) 0 0 / 16px 16px;
+    mask-image: linear-gradient(to left, black, transparent);
+  }
+  .pl-docs-hero .pl-page-header { @apply m-0 border-0 p-0; }
+  .pl-docs-hero .pl-page-header-title { @apply text-3xl font-semibold leading-tight tracking-tight; }
+  .pl-docs-hero .pl-page-header-description { @apply text-sm; }
+  .pl-docs-hero > p { @apply mt-3 text-xs text-fg-muted; }
+  .pl-docs-find { @apply flex w-[360px] items-center gap-3 rounded-lg border border-border-strong bg-bg-surface px-3 text-fg-muted; }
+  .pl-docs-find:focus-within { @apply border-accent ring-2 ring-accent/15; }
+  .pl-docs-find input { @apply h-10 min-w-0 flex-1 bg-transparent text-sm text-fg-default outline-none placeholder:text-fg-muted; }
+  .pl-docs-find kbd { @apply rounded border border-border-default px-2 py-0.5 text-xs; }
+  .pl-docs-hero .pl-docs-find { @apply mt-5 w-full max-w-[660px] px-4 shadow-card; }
+  .pl-docs-hero .pl-docs-find input { @apply h-12 text-base; }
+  .pl-docs-columns { @apply grid grid-cols-3 gap-5; }
+  .pl-docs-home h2, .pl-docs-next h3 { @apply text-base font-semibold; }
+  .pl-docs-home a, .pl-docs-next a, .pl-docs-links a {
+    @apply inline-flex items-center gap-1 text-sm text-fg-body no-underline hover:text-accent hover:underline underline-offset-4;
+  }
+  .pl-docs-task { @apply grid content-start gap-3 rounded-xl border border-border-default bg-bg-surface p-6 transition-colors hover:border-border-strong; }
+  .pl-docs-task > svg { @apply text-brand-strong; }
+  .pl-docs-task:nth-child(2) > svg { @apply text-success-strong; }
+  .pl-docs-task:nth-child(3) > svg { @apply text-accent; }
+  .pl-docs-start a { @apply gap-2 font-medium text-accent; }
+  .pl-docs-links { @apply flex flex-wrap items-center gap-x-4 gap-y-2; }
+  .pl-docs-task .pl-docs-links { @apply mt-1 border-t border-border-default pt-4; }
+  .pl-docs-task .pl-docs-links a { @apply text-[13px]; }
+  .pl-docs-frequent { @apply my-6 flex items-center gap-8 rounded-lg bg-bg-subtle px-6 py-4; }
+  .pl-docs-frequent .pl-docs-links { @apply gap-x-7; }
+  .pl-docs-faq { @apply px-1 py-2; }
+  .pl-docs-faq .pl-docs-columns { @apply mt-4; }
+  .pl-docs-faq .pl-docs-columns > div, .pl-docs-directory section { @apply flex flex-col items-start gap-2.5; }
+  .pl-docs-home h3 { @apply text-sm font-medium text-fg-muted; }
+  .pl-docs-directory { @apply mt-5 border-t border-border-default py-4; }
+  .pl-docs-directory summary { @apply flex cursor-pointer list-none items-center gap-2 text-sm font-semibold; }
+  .pl-docs-directory[open] summary { @apply mb-5; }
+  .pl-docs-directory[open] summary svg:last-child { transform: rotate(90deg); }
+  .pl-docs-next { @apply flex flex-wrap items-center gap-5 border-t border-border-default pt-5; }
+  .pl-docs-site select { @apply ml-3 rounded-md border border-border-strong bg-bg-surface px-3 py-2 text-sm; }
+  .pl-docs-site .pl-help-search-result-link[aria-current] { @apply border-accent bg-bg-selected underline underline-offset-4; }
+  .pl-docs-site .pl-help-search-results-meta { overflow-wrap: anywhere; }
+  .pl-docs-site .pl-help-article-body, .pl-docs-site .pl-help-section { @apply min-w-0; }
+  .pl-docs-tools, .pl-docs-issues { @apply grid min-w-0 gap-4 text-sm leading-6; grid-template-columns: minmax(0, 1fr); }
+  .pl-docs-tools h2 { @apply text-xl font-semibold; }
+  .pl-docs-tools h3 { @apply mt-2 text-base font-semibold; }
+  .pl-docs-example, .pl-docs-issues { @apply rounded-lg border border-border-default bg-bg-subtle p-4; }
+  .pl-docs-example pre { @apply mt-3 max-h-80 overflow-auto text-[13px]; }
+  .pl-docs-issues a { @apply flex gap-3 text-fg-muted no-underline hover:text-accent; }
+  .pl-docs-issues a b { @apply min-w-32 font-medium text-fg-default; }
+  .pl-docs-issues a svg { @apply ml-auto self-center; }
+}

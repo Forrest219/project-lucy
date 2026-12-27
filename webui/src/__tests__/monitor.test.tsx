@@ -215,3 +215,13 @@ describe("Monitor", () => {
     expect(streakInput).toHaveValue(5);
   });
 });
+
+it("ends loading without fetching trends or showing zero metrics when there is no domain", async () => {
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL) => Response.json({ ok: true, data: { domains: [] } }));
+  vi.stubGlobal("fetch", fetchMock);
+  renderMonitor();
+  expect(await screen.findByTestId("monitor-no-domain")).toHaveTextContent("暂无评测域");
+  expect(screen.queryByTestId("async-region-pending")).not.toBeInTheDocument();
+  expect(screen.queryByText("最近运行")).not.toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/monitor/trend"))).toBe(false);
+});

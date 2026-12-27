@@ -14,6 +14,7 @@ import {
 } from "../shared/metric-schema.js";
 import type { MetricImportField, MetricImportIssue, MetricImportResponse, MetricImportRowResult, MetricImportSource } from "../shared/metric-import.js";
 import { resolveContentPaths } from "./paths.js";
+import { computePolicyDigest, sha256Hex } from "./config-digest.js";
 import { stringifySafe } from "./yaml-safe.js";
 
 export const METRICS_DIR_NAME = "metrics";
@@ -85,6 +86,8 @@ export type MetricCatalogGenerationSnapshot = {
   generation: number;
   committedAt: string | null;
   lastOperationId: string | null;
+  in_flight_operation_id?: string;
+  in_flight_journal_digest?: string;
 };
 
 type MetricLockFile = {
@@ -117,13 +120,13 @@ function isProcessAlive(pid: number): boolean {
 
 function sleep(ms: number): Promise<void> {
   return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, Math.max(0, ms));
-    timer.unref?.();
+    // The lease waiter may be the last handle in a one-shot recovery worker.
+    setTimeout(resolve, Math.max(0, ms));
   });
 }
 
 /** `fsync` a directory entry so a rename is durable across power loss/crash. */
-async function fsyncDirectory(dirPath: string): Promise<void> {
+export async function fsyncDirectory(dirPath: string): Promise<void> {
   let handle: Awaited<ReturnType<typeof open>> | undefined;
   try {
     handle = await open(dirPath, "r");
@@ -140,7 +143,7 @@ async function fsyncDirectory(dirPath: string): Promise<void> {
 }
 
 /** Durable tmp + `fsync` + rename + parent-dir `fsync` write. */
-async function writeFileDurableAtomic(
+export async function writeFileDurableAtomic(
   targetPath: string,
   content: string | Buffer,
   options: { mode?: number } = {}
@@ -397,6 +400,8 @@ function parseGenerationRecord(raw: unknown): MetricCatalogGenerationSnapshot | 
   return {
     generation: Math.floor(record.generation),
     committedAt: typeof record.committedAt === "string" ? record.committedAt : null,
+    ...(typeof record.in_flight_journal_digest === "string" ? { in_flight_journal_digest: record.in_flight_journal_digest } : {}),
+    ...(typeof record.in_flight_operation_id === "string" ? { in_flight_operation_id: record.in_flight_operation_id } : {}),
     lastOperationId: typeof record.lastOperationId === "string" ? record.lastOperationId : null
   };
 }
@@ -433,7 +438,7 @@ export async function readMetricCatalogGeneration(
  */
 export async function bumpMetricCatalogGeneration(
   projectRoot: string,
-  options: { operationId?: string } & MetricDomainLockOptions = {}
+  options: { operationId?: string; begin?: string; journalDigest?: string } & MetricDomainLockOptions = {}
 ): Promise<MetricCatalogGenerationSnapshot> {
   const lock = await acquireMetricLockFile(
     metricCatalogGenerationLockPath(projectRoot),
@@ -443,7 +448,11 @@ export async function bumpMetricCatalogGeneration(
   );
   try {
     const previous = await readMetricCatalogGeneration(projectRoot);
-    const next: MetricCatalogGenerationSnapshot = {
+    if (previous.in_flight_operation_id && previous.in_flight_operation_id !== (options.begin ?? options.operationId))
+      throw new MetricStoreError("METRIC_READ_UNSTABLE", "指标目录已有未完成的操作，请核实回执。", 503);
+    const next: MetricCatalogGenerationSnapshot = options.begin ? {
+      ...previous, in_flight_operation_id: options.begin, in_flight_journal_digest:options.journalDigest
+    } : {
       generation: previous.generation + 1,
       committedAt: new Date((options.now ?? Date.now)()).toISOString(),
       lastOperationId: options.operationId ?? previous.lastOperationId
@@ -493,7 +502,7 @@ async function assertNotSymlinkIfExists(targetPath: string, label: string): Prom
   }
 }
 
-async function resolveSafeDomainFilePath(
+export async function resolveSafeDomainFilePath(
   metricsDir: string,
   domain: string,
   options: { requireDirExists?: boolean } = {}
@@ -825,6 +834,47 @@ function isPendingMoveJournal(value: unknown): value is PendingMoveJournal {
   });
 }
 
+export async function withMetricOperationsLock<T>(root: string, task: () => Promise<T>) {
+  const lock = await acquireMetricLockFile(path.join(root, METRIC_LOCKS_DIR_REL, "metric-operations.lock"),
+    "metric-catalog-generation", "metric-operations");
+  try { return await task(); } finally { await lock.release(); }
+}
+
+/** During a multi-file write, splice the verified preimages into the last published catalog.
+ * A read racing journal cleanup retries against the next generation, never against mixed files. */
+async function committedView(root: string, dir: string, onlyDomain?: string) {
+  const marker = await readMetricCatalogGeneration(root);
+  const prior = new Map<string,string|null>();
+  const id = marker.in_flight_operation_id;
+  const view = { signature:computePolicyDigest(marker), prior };
+  if (!id) return view;
+  try {
+    if (!/^[a-f0-9-]{36}$/.test(id) || !marker.in_flight_journal_digest) throw new Error("unverified marker");
+    const journal = path.join(dir, ".metric-move-shared-" + id + ".json");
+    await assertNotSymlinkIfExists(journal,"metric journal");
+    const intent = JSON.parse(await readFile(journal,"utf8"));
+    if (computePolicyDigest(intent) !== marker.in_flight_journal_digest || intent.version !== 2 ||
+      intent.operation_id !== id || !Array.isArray(intent.groups) || !intent.groups.length) throw new Error("journal mismatch");
+    for (const [i,group] of intent.groups.entries()) {
+      assertValidDomainName(group.domain);
+      if (onlyDomain && group.domain !== onlyDomain) continue;
+      if (prior.has(group.domain)) throw new Error("duplicate domain");
+      if (group.before_digest === null) prior.set(group.domain,null);
+      else {
+        const file = path.join(root,".ktx-ui/metric-intents",id,i+".before");
+        await assertNotSymlinkIfExists(file,"metric snapshot");
+        const bytes = await readFile(file,"utf8");
+        if (sha256Hex(bytes) !== group.before_digest) throw new Error("preimage mismatch");
+        prior.set(group.domain,bytes);
+      }
+    }
+    return view;
+  } catch {
+    if (computePolicyDigest(await readMetricCatalogGeneration(root)) !== view.signature) return null;
+    throw new MetricStoreError("METRIC_READ_UNSTABLE", "指标目录正在变更，无法核验稳定快照。请稍后重试。", 503);
+  }
+}
+
 async function recoverPendingMoveJournals(metricsDir: string): Promise<void> {
   let entries;
   try {
@@ -838,6 +888,8 @@ async function recoverPendingMoveJournals(metricsDir: string): Promise<void> {
     if (!entry.isFile() || !entry.name.startsWith(".metric-move-") || !entry.name.endsWith(".json")) {
       continue;
     }
+    // The shared-operation coordinator owns v2 journals, including incomplete or damaged records.
+    if (entry.name.startsWith(".metric-move-shared-")) continue;
     const journalPath = path.join(metricsDir, entry.name);
     let journal: PendingMoveJournal;
     try {
@@ -925,7 +977,7 @@ async function waitForActiveMove(): Promise<void> {
   }
 }
 
-async function readDomainFileIfExists(
+export async function readDomainFileIfExists(
   metricsDir: string,
   domain: string
 ): Promise<MetricDomainFile | null> {
@@ -958,10 +1010,12 @@ export async function loadMetricCatalog(projectRoot: string): Promise<MetricCata
   // that overlaps a move retries from a fresh snapshot.
   for (let attempt = 0; attempt < 5; attempt += 1) {
     await waitForActiveMove();
+    const view = await committedView(projectRoot,metricsDir);
+    if (!view) continue;
     const generation = moveGeneration;
     await ensurePendingMovesRecovered(metricsDir);
-    const result = await loadMetricCatalogAt(metricsDir);
-    if (generation === moveGeneration && !activeMove) return result;
+    const result = await loadMetricCatalogAt(metricsDir,view.prior);
+    if (generation === moveGeneration && !activeMove && view.signature === computePolicyDigest(await readMetricCatalogGeneration(projectRoot))) return result;
   }
   throw new MetricStoreError(
     "METRIC_READ_UNSTABLE",
@@ -970,7 +1024,7 @@ export async function loadMetricCatalog(projectRoot: string): Promise<MetricCata
   );
 }
 
-async function loadMetricCatalogAt(metricsDir: string): Promise<MetricCatalogLoadResult> {
+async function loadMetricCatalogAt(metricsDir: string, prior: Map<string,string|null>): Promise<MetricCatalogLoadResult> {
   let entries;
   try {
     entries = await readdir(metricsDir, { withFileTypes: true });
@@ -981,6 +1035,10 @@ async function loadMetricCatalogAt(metricsDir: string): Promise<MetricCatalogLoa
     throw error;
   }
 
+  for (const [domain,bytes] of prior) {
+    if (bytes !== null && !entries.some(e => e.name === domain + ".yaml" && e.isFile()))
+      throw new MetricStoreError("METRIC_READ_UNSTABLE", "待恢复的指标目录缺少原文件，请核实回执。", 503);
+  }
   const yamlFiles = entries
     .filter((entry) => !entry.name.startsWith(".") && entry.name.endsWith(".yaml"))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -992,6 +1050,7 @@ async function loadMetricCatalogAt(metricsDir: string): Promise<MetricCatalogLoa
 
   for (const entry of yamlFiles) {
     const domain = entry.name.slice(0, -".yaml".length);
+    if (prior.get(domain) === null) continue;
     const fullPath = path.join(metricsDir, entry.name);
     try {
       if (entry.isSymbolicLink()) {
@@ -1004,7 +1063,7 @@ async function loadMetricCatalogAt(metricsDir: string): Promise<MetricCatalogLoa
       if (!entry.isFile()) continue;
 
       await resolveSafeDomainFilePath(metricsDir, domain);
-      const raw = await readFile(fullPath, "utf8");
+      const raw = prior.get(domain) ?? await readFile(fullPath, "utf8");
       const parsedObj = parseMetricYamlStrict(raw, entry.name);
       const validated = validateDomainFileData(domain, parsedObj, entry.name);
 
@@ -1048,10 +1107,14 @@ export async function getMetricById(projectRoot: string, id: string): Promise<Me
   const metricsDir = await resolveMetricsDir(projectRoot);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     await waitForActiveMove();
+    const view = await committedView(projectRoot,metricsDir,parsedId.domain);
+    if (!view) continue;
     const generation = moveGeneration;
     await ensurePendingMovesRecovered(metricsDir);
-    const file = await readDomainFileIfExists(metricsDir, parsedId.domain);
-    if (generation === moveGeneration && !activeMove) {
+    const previous = view.prior.get(parsedId.domain);
+    const file = previous === undefined ? await readDomainFileIfExists(metricsDir, parsedId.domain) : previous === null ? null :
+      validateDomainFileData(parsedId.domain, parseMetricYamlStrict(previous, parsedId.domain+".yaml"), parsedId.domain+".yaml");
+    if (generation === moveGeneration && !activeMove && view.signature === computePolicyDigest(await readMetricCatalogGeneration(projectRoot))) {
       if (!file) return null;
       return file.metrics.find((m) => m.id === id) ?? null;
     }
@@ -1080,7 +1143,7 @@ export function validateMetricInput(input: MetricItemInput): MetricItem {
   return result.data;
 }
 
-function withServerTimestamps(
+export function withServerTimestamps(
   input: MetricItemInput,
   now: string,
   actor?: string
@@ -1363,7 +1426,7 @@ function metricImportField(pathParts: PropertyKey[]): MetricImportField | undefi
 }
 
 /** Validate both passes without retaining caller supplied governance/binding state. */
-function validateImportRows(rows: MetricBulkUpsertInputRow[], actor?: string) {
+export function validateImportRows(rows: MetricBulkUpsertInputRow[], actor?: string) {
   const now = new Date().toISOString();
   const checked = rows.map((item) => {
     if (item.parseIssues?.length || item.parseError || !item.input) {
@@ -1405,6 +1468,96 @@ function validateImportRows(rows: MetricBulkUpsertInputRow[], actor?: string) {
   return checked;
 }
 
+/** Both the legacy writer and shared-operation writer run this inside their ordered domain locks. */
+export async function planMetricImport(
+  metricsDir: string, rows: MetricBulkUpsertInputRow[], domains: string[],
+  options: { conflictPolicy: MetricBulkUpsertPolicy; actor?: string; allowPartial?: boolean; contextFingerprint?: string }
+) {
+  // The authoritative pass and conflict read run inside all affected domain locks.
+  const validatedRows = validateImportRows(rows, options.actor);
+  const loadedFiles = new Map<string, MetricDomainFile>();
+  for (const domain of domains) {
+    loadedFiles.set(domain, await readDomainFileIfExists(metricsDir, domain) ?? {
+      schema_version: METRIC_SCHEMA_VERSION, domain, display_name: domain, metrics: []
+    });
+  }
+  const dirtyDomains = new Set<string>();
+  const existingTargets: Array<MetricItem | null> = [];
+  const results: MetricBulkUpsertItemResult[] = [];
+  const summary = { total: rows.length, created: 0, overwritten: 0, skipped: 0, protected: 0, invalid: 0 };
+
+  for (const { item, metric, issues } of validatedRows) {
+    const meta = {
+      row: item.row,
+      ...(item.source ? { source: item.source } : {}),
+      ...(item.nameGenerated ? { nameGenerated: true } : {})
+    };
+    if (!metric || issues.length) {
+      summary.invalid += 1;
+      existingTargets.push(null);
+      results.push({ ...meta, id: "", display_name: item.input?.display_name ?? item.rawDisplayName ?? "",
+        domain: item.input?.domain ?? item.rawDomain ?? "", action: "invalid", issues,
+        reason: issues.map((issue) => issue.reason).join("；") });
+      continue;
+    }
+    const file = loadedFiles.get(metric.domain)!;
+    const existingIndex = file.metrics.findIndex((candidate) => candidate.id === metric.id);
+    const existing = existingIndex < 0 ? undefined : file.metrics[existingIndex];
+    existingTargets.push(existing ?? null);
+    if (!existing) {
+      summary.created += 1;
+      results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "create" });
+      file.metrics.push(metric);
+      dirtyDomains.add(metric.domain);
+    } else if (existing.governance.status !== "draft") {
+      summary.protected += 1;
+      results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "protected",
+        reason: "已有指标已认证或已废弃，受保护，已跳过。" });
+    } else if (options.conflictPolicy === "overwrite_draft_only") {
+      summary.overwritten += 1;
+      results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "overwrite", reason: "覆盖已有草稿指标" });
+      file.metrics[existingIndex] = metric;
+      dirtyDomains.add(metric.domain);
+    } else {
+      summary.skipped += 1;
+      results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "skip", reason: "指标已存在，按策略跳过" });
+    }
+  }
+  const rowErrors = results.flatMap((row) => row.issues ?? []);
+  // Timestamps assigned during parsing are not semantic request content; the
+  // current targets, including their timestamps, are part of the conflict snapshot.
+  const normalizedRows = validatedRows.map(({ item, metric, issues }) => {
+    if (!metric) return { row: item.row, source: item.source, input: item.input, issues };
+    const {
+      updated_at: _updatedAt,
+      updated_by: _updatedBy,
+      governance,
+      ...content
+    } = metric;
+    const {
+      updated_at: _governanceUpdatedAt,
+      updated_by: _governanceUpdatedBy,
+      ...governanceContent
+    } = governance;
+    return {
+      row: item.row,
+      source: item.source,
+      metric: { ...content, governance: governanceContent },
+      nameGenerated: item.nameGenerated
+    };
+  });
+  const previewToken = `mi1:${createHash("sha256").update(JSON.stringify({
+    rows: normalizedRows, contextFingerprint: options.contextFingerprint ?? "",
+    conflictPolicy: options.conflictPolicy, allowPartial: options.allowPartial === true,
+    actions: results.map((row) => ({ id: row.id, action: row.action })), existingTargets
+  })).digest("hex")}`;
+  const preview: MetricBulkUpsertResult = {
+    dryRun: true, summary, results, rowErrors, previewToken,
+    blocked: summary.invalid > 0 && options.allowPartial !== true
+  };
+  return { loadedFiles, dirtyDomains, preview, existingTargets };
+}
+
 export async function bulkUpsertDraftMetrics(
   projectRoot: string,
   rows: MetricBulkUpsertInputRow[],
@@ -1428,88 +1581,8 @@ export async function bulkUpsertDraftMetrics(
   const domains = [...new Set(initialRows.flatMap((row) => row.metric ? [row.metric.domain] : []))].sort();
 
   return withMetricDomainLock(domains, async () => {
-    // The authoritative pass and conflict read run inside all affected domain locks.
-    const validatedRows = validateImportRows(rows, options.actor);
-    const loadedFiles = new Map<string, MetricDomainFile>();
-    for (const domain of domains) {
-      loadedFiles.set(domain, await readDomainFileIfExists(metricsDir, domain) ?? {
-        schema_version: METRIC_SCHEMA_VERSION, domain, display_name: domain, metrics: []
-      });
-    }
-    const dirtyDomains = new Set<string>();
-    const existingTargets: Array<MetricItem | null> = [];
-    const results: MetricBulkUpsertItemResult[] = [];
-    const summary = { total: rows.length, created: 0, overwritten: 0, skipped: 0, protected: 0, invalid: 0 };
-
-    for (const { item, metric, issues } of validatedRows) {
-      const meta = {
-        row: item.row,
-        ...(item.source ? { source: item.source } : {}),
-        ...(item.nameGenerated ? { nameGenerated: true } : {})
-      };
-      if (!metric || issues.length) {
-        summary.invalid += 1;
-        existingTargets.push(null);
-        results.push({ ...meta, id: "", display_name: item.input?.display_name ?? item.rawDisplayName ?? "",
-          domain: item.input?.domain ?? item.rawDomain ?? "", action: "invalid", issues,
-          reason: issues.map((issue) => issue.reason).join("；") });
-        continue;
-      }
-      const file = loadedFiles.get(metric.domain)!;
-      const existingIndex = file.metrics.findIndex((candidate) => candidate.id === metric.id);
-      const existing = existingIndex < 0 ? undefined : file.metrics[existingIndex];
-      existingTargets.push(existing ?? null);
-      if (!existing) {
-        summary.created += 1;
-        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "create" });
-        file.metrics.push(metric);
-        dirtyDomains.add(metric.domain);
-      } else if (existing.governance.status !== "draft") {
-        summary.protected += 1;
-        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "protected",
-          reason: "已有指标已认证或已废弃，受保护，已跳过。" });
-      } else if (options.conflictPolicy === "overwrite_draft_only") {
-        summary.overwritten += 1;
-        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "overwrite", reason: "覆盖已有草稿指标" });
-        file.metrics[existingIndex] = metric;
-        dirtyDomains.add(metric.domain);
-      } else {
-        summary.skipped += 1;
-        results.push({ ...meta, id: metric.id, display_name: metric.display_name, domain: metric.domain, action: "skip", reason: "指标已存在，按策略跳过" });
-      }
-    }
-    const rowErrors = results.flatMap((row) => row.issues ?? []);
-    // Timestamps assigned during parsing are not semantic request content; the
-    // current targets, including their timestamps, are part of the conflict snapshot.
-    const normalizedRows = validatedRows.map(({ item, metric, issues }) => {
-      if (!metric) return { row: item.row, source: item.source, input: item.input, issues };
-      const {
-        updated_at: _updatedAt,
-        updated_by: _updatedBy,
-        governance,
-        ...content
-      } = metric;
-      const {
-        updated_at: _governanceUpdatedAt,
-        updated_by: _governanceUpdatedBy,
-        ...governanceContent
-      } = governance;
-      return {
-        row: item.row,
-        source: item.source,
-        metric: { ...content, governance: governanceContent },
-        nameGenerated: item.nameGenerated
-      };
-    });
-    const previewToken = `mi1:${createHash("sha256").update(JSON.stringify({
-      rows: normalizedRows, contextFingerprint: options.contextFingerprint ?? "",
-      conflictPolicy: options.conflictPolicy, allowPartial: options.allowPartial === true,
-      actions: results.map((row) => ({ id: row.id, action: row.action })), existingTargets
-    })).digest("hex")}`;
-    const preview: MetricBulkUpsertResult = {
-      dryRun: true, summary, results, rowErrors, previewToken,
-      blocked: summary.invalid > 0 && options.allowPartial !== true
-    };
+    const { loadedFiles, dirtyDomains, preview } = await planMetricImport(metricsDir, rows, domains, options);
+    const { previewToken, results, summary } = preview;
     if (options.dryRun) return preview;
     if ((options.requirePreviewToken && !options.previewToken) || (options.previewToken && options.previewToken !== previewToken)) {
       throw new MetricStoreError("METRIC_IMPORT_PREVIEW_STALE", "导入内容、策略或已有指标已变化，请重新预检后确认。", 409, { report: preview });

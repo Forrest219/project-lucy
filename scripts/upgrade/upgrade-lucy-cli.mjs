@@ -10,12 +10,14 @@ import {
   parsePreserveSnapshot,
   readLucyVolumeFromResolvedCompose
 } from "./upgrade-lucy-lib.mjs";
+import { collectBuildSource } from "../release/lucy-build-revision.mjs";
 
 function usage() {
   console.error(`Usage:
   upgrade-lucy-cli.mjs volume-info --compose-file <file> [--compose-file <override>]
   upgrade-lucy-cli.mjs snapshot --volume <fullVolumeName> [--compose-file <file>]
-  upgrade-lucy-cli.mjs verify-snapshot --before <text> --after <text>`);
+  upgrade-lucy-cli.mjs verify-snapshot --before <text> --after <text>
+  upgrade-lucy-cli.mjs build-source --repo-root <dir>`);
   process.exit(2);
 }
 
@@ -122,6 +124,18 @@ async function main() {
   if (command === "snapshot") {
     if (!flags.volume) usage();
     runSnapshot(flags.volume);
+    return;
+  }
+
+  if (command === "build-source") {
+    if (!flags["repo-root"]) usage();
+    const source = collectBuildSource({ repoRoot: flags["repo-root"] });
+    console.log([
+      source.productVersion,
+      source.gitSha,
+      source.gitDirty ? "1" : "0",
+      "preview"
+    ].join("\n"));
     return;
   }
 

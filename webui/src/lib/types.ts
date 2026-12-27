@@ -1088,6 +1088,7 @@ export type WikiVersionListResponse = {
 };
 
 export type WikiVersionRestorePreview = {
+  currentFileVersion: string;
   key: string;
   versionId: string;
   targetTitle: string;
@@ -1142,6 +1143,7 @@ export type HelpPage = {
   groupId: string;
   groupTitle: string;
   description: string;
+  descriptionDuplicatesLead?: boolean;
   markdown: string;
   headings: HelpPageHeading[];
   prev: HelpPageLink | null;
@@ -1321,6 +1323,11 @@ export type RoleAllowConfig = {
 
 /** L25-16 / REQ-0161 — `allow.ops[]` 单条 grant 的线上形状。 */
 export type RoleOpsGrant = {
+  actions?: string[];
+  wiki_keys?: string[];
+  wiki_path_prefixes?: string[];
+  allowed_target_roles?: string[];
+  wiki_initial_readers?: { roles: string[]; version?: string; approved_by?: string; expires_at?: string };
   tools: string[];
   asset_kinds: string[];
   connections?: string[];
@@ -1485,6 +1492,9 @@ export type RuntimeAcks = Omit<AccessWriteAck, "policyRuntimeAck"> & {
 };
 
 export type McpRuntimeStatus = {
+  summaryOnly?: boolean;
+  correlationId?: string;
+  scopedActions?: { canary:string[]; reload:string[] };
   endpoint: {
     publicUrl?: string;
     upstreamHost: string;
@@ -1963,7 +1973,7 @@ export type ConfigAuditEntry = {
   id: number;
   ts: string;
   actor: string;
-  actorType: "ui_admin" | "batch_job" | "system";
+  actorType: "ui_admin" | "batch_job" | "system" | "mcp_control_plane";
   source?: string;
   sessionId?: string;
   filePath: string;
@@ -2923,7 +2933,7 @@ export type SemanticAssetReindexRecord = {
   stderr?: string;
 };
 
-export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore";
+export type SemanticAssetReleaseTrigger = "webui_publish" | "webui_manual_reindex" | "webui_restore" | "mcp_publish";
 
 export type SemanticAssetReleaseRecord = {
   id: string;
