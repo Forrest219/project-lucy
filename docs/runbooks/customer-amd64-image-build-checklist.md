@@ -204,7 +204,7 @@ docker run --rm --network=none --platform linux/amd64 \
 ## 关联文档
 
 - [v2.0 K8s / K3s 客户交付及首次管理员流程](customer-v2-k8s-first-admin-delivery-flow.md)（两步客户流程、供应方出包准备、旧开放模式升级）
-- `docs/runbooks/customer-k8s-test-package-principles.md`（Mac 构建待测包、amd64 服务器验收、与客户包的分界）
+- `docs/runbooks/customer-k8s-test-package-principles.md`（arm64 构建机构建待测包、amd64 服务器验收、与客户包的分界）
 - `docs/lessons/README.md`（交付事故错题本；原 `customer-delivery-preflight-checklist.md` 已作废，仅留重定向 stub）
 - `docs/specs/lucy-customer-amd64-offline-delivery-spec.md`
 - `docs/specs/lucy-202608-08-image-arch-and-ktx-baseline-fix.md`
@@ -217,4 +217,4 @@ docker run --rm --network=none --platform linux/amd64 \
 
 ## 发布流水线口径（T14）
 
-CI 中候选镜像由 `customer-amd64-native` 原生 amd64 **一次**构建并推送为 `candidate-amd64-…`；客户发布 tag 只能在 `customer-release-readiness` 通过后由 `release-package` **promote 同一 digest** 产生，门禁后不得重建。客户镜像始终是 linux/amd64 单架构；G1–G4（含 ELF 架构）、G4b、G8 不因接入 E2E 门禁而减少。本机 Mac 构建仍遵守"禁止 `docker buildx create --use`"。
+CI 中候选镜像由 `customer-amd64-native` 原生 amd64 **一次**构建并推送为 `candidate-amd64-…`；客户发布 tag 只能在 `customer-release-readiness` 通过后由 `release-package` **promote 同一 digest** 产生，门禁后不得重建。客户镜像始终是 linux/amd64 单架构；G1–G4（含 ELF 架构）、G4b、G8 不因接入 E2E 门禁而减少。arm64 构建机构建仍遵守"禁止 `docker buildx create --use`"。

@@ -23,8 +23,11 @@ import {
   saveTasks,
   validateTaskInput,
   upsertTask,
-  withdrawTask
+  withdrawTask,
+  readSemanticMeasureDescription
 } from "../proxy/context-delivery.js";
+import { resolveWikiPage } from "../proxy/wiki-acl.js";
+import { getSkillByUri } from "../skills/loader.js";
 
 export function registerSemanticTaskRoutes(app: FastifyInstance): void {
   app.get<{ Params: { conn: string; source: string } }>(
@@ -49,15 +52,39 @@ export function registerSemanticTaskRoutes(app: FastifyInstance): void {
           error: { code: "INVALID_TASK", message: validated.errors.join("；"), errors: validated.errors }
         });
       }
-      const duplicate = existing.find((task) => task.id === validated.task.id);
-      if (duplicate && duplicate.version === validated.task.version) {
-        // 同版本重复发布拒绝（冲突不任选）；换版本视为修订。
-        if (request.body && typeof request.body === "object" && (request.body as Record<string, unknown>).force !== true) {
-          return reply.status(409).send({
-            ok: false,
-            error: { code: "TASK_ID_CONFLICT", message: `任务标识 ${validated.task.id} 已存在（版本 ${duplicate.version}）；修订请携带更高 version 或 force:true` }
-          });
+      // 发布时校验引用对象存在性（整批失败、保留旧版本），避免悬空引用入库。
+      const refErrors: string[] = [];
+      for (const object of validated.task.objects) {
+        if (object.kind === "wiki") {
+          if (!(await resolveWikiPage(object.ref))) refErrors.push(`wiki 不存在：${object.ref}`);
+        } else if (object.kind === "skill") {
+          const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+          if (!skill) refErrors.push(`skill 不存在：${object.ref}`);
+        } else {
+          const body = await readSemanticMeasureDescription(root, request.params.conn, request.params.source, object.ref);
+          if (body === null) refErrors.push(`semantic 度量不存在或无描述：${object.ref}`);
         }
+      }
+      if (refErrors.length > 0) {
+        return reply.status(400).send({
+          ok: false,
+          error: { code: "INVALID_TASK", message: refErrors.join("；"), errors: refErrors }
+        });
+      }
+      const duplicate = existing.find((task) => task.id === validated.task.id);
+      const bodyRecord = request.body && typeof request.body === "object"
+        ? request.body as Record<string, unknown>
+        : {};
+      const force = bodyRecord.force === true;
+      const requestedVersion = typeof bodyRecord.version === "number" && Number.isFinite(bodyRecord.version)
+        ? bodyRecord.version
+        : null;
+      if (duplicate && !force && (requestedVersion === null || requestedVersion <= duplicate.version)) {
+        // 重复标识且未提供更高版本/force：拒绝且保留原版本。
+        return reply.status(409).send({
+          ok: false,
+          error: { code: "TASK_ID_CONFLICT", message: `任务标识 ${validated.task.id} 已存在（版本 ${duplicate.version}）；修订请携带更高 version 或 force:true` }
+        });
       }
       const tasks = upsertTask(await existing, validated.task);
       await saveTasks(root, request.params.conn, request.params.source, tasks);
