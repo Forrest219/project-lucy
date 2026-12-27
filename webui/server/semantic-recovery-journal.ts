@@ -125,6 +125,8 @@ export interface RecoveryJournalEntry {
   order: number;
   /** Project-root-relative target path. */
   targetPath: string;
+  /** P1-26: an already-saved ledger was relocated without changing its bytes. */
+  migratedFrom?: string;
   /**
    * Which surface this entry describes.
    *

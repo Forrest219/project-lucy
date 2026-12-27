@@ -1,8 +1,9 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
-import { EXPOSURE_DIR_NAME, exposurePath, resolveContentPaths } from "./paths.js";
+import { assertSemanticWritesOpen, journalBlocksSemanticAccess, listOpenRecoveryJournals, writeRecoveryJournal } from "./semantic-recovery-journal.js";
+import { EXPOSURE_DIR_NAME, exposurePath, isExposurePath, resolveContentPaths } from "./paths.js";
 
 async function directoryExists(dir: string): Promise<boolean> {
   const info = await lstat(dir).catch((error: NodeJS.ErrnoException) => {
@@ -26,6 +27,32 @@ function matchesLedger(bytes: Buffer, connectionId: string, sourceName: string):
   }
 }
 
+// Relocate only saved, verified journal entries. Write the journal atomically
+// after the new file is durable and before moving the old directory, so that
+// either side of an interrupted migration remains a usable recovery target.
+async function relocateSavedTargets(projectRoot: string, conn: string, root: string) {
+  const prefix = `semantic-layer/${conn}/_exposure/`;
+  for (const journal of await listOpenRecoveryJournals(projectRoot)) {
+    const entries = journal.entries.filter((entry) => entry.targetPath.startsWith(prefix));
+    if (!entries.length) continue;
+    if (journalBlocksSemanticAccess(journal)) throw new Error("字段暴露台账存在未决写入，暂缓迁移。");
+    for (const entry of entries) {
+      const canonical = `${EXPOSURE_DIR_NAME}/${conn}/${entry.targetPath.slice(prefix.length)}`;
+      if (entry.surface === "ktx_sibling" || !isExposurePath(canonical)) {
+        throw new Error("字段暴露台账恢复日志需要人工核验。");
+      }
+      const bytes = await readFile(path.join(root, canonical));
+      if (createHash("sha256").update(bytes).digest("hex") !== entry.expectedNewDigest) {
+        throw new Error("字段暴露台账与待激活日志不一致，暂缓迁移。");
+      }
+      entry.migratedFrom = entry.targetPath;
+      entry.targetPath = canonical;
+    }
+    journal.updatedAt = new Date().toISOString();
+    await writeRecoveryJournal(projectRoot, journal);
+  }
+}
+
 /**
  * P1-26 D4. Install an intact file without replacing an existing ledger.
  * Once all installs succeed, move the legacy directory (including conflicts
@@ -42,6 +69,7 @@ export async function migrateLegacyExposureLedgers(projectRoot: string) {
     if (!conn.isDirectory() || conn.name.startsWith(".")) continue;
     const legacy = path.join(paths.semanticLayer, conn.name, "_exposure");
     if (!(await directoryExists(legacy))) continue;
+    await assertSemanticWritesOpen(projectRoot);
     const destDir = path.join(root, conn.name);
     for (const dir of [root, destDir]) {
       await mkdir(dir, { recursive: true });
@@ -65,6 +93,7 @@ export async function migrateLegacyExposureLedgers(projectRoot: string) {
         await rm(temp, { force: true });
       }
     }
+    await relocateSavedTargets(projectRoot, conn.name, paths.configDir);
     await rename(legacy, path.join(root, `.legacy-${conn.name}-${randomUUID()}`));
     removedDirs.push(legacy);
   }

@@ -404,4 +404,109 @@ describe("P1-26 (REQ-030-047) — field exposure ledger landing under <contentRo
       .rejects.toMatchObject({ code: "VALIDATION_SNAPSHOT_NOT_FOUND", statusCode: 409 });
     expect(await exists(path.join(projectRoot, "config", snapshot.files[0].targetPath))).toBe(false);
   });
+
+  it("recovers a saved legacy ledger across two boots without declaring activation or requiring a mirror", async () => {
+    const { createRecoveryJournal, markRecoveryJournalFilesSaved, recoverPendingRecoveryJournals, readRecoveryJournal } =
+      await import("../semantic-recovery-journal");
+    const legacy = `semantic-layer/${CONNECTION}/_exposure/orders.yaml`;
+    const abs = path.join(projectRoot, "config", legacy);
+    const yaml = ledgerYaml(["secret_col"]);
+    const journal = await createRecoveryJournal(projectRoot, {
+      actor: "local-admin", releaseId: "rel_legacy", operationId: "op_legacy", instanceId: "test",
+      targets: [{ targetPath: legacy, newContent: yaml, originalContent: ledgerYaml([]) }]
+    });
+    await mkdir(path.dirname(abs), { recursive: true });
+    await writeFile(abs, yaml);
+    await expect(migrateLegacyExposureLedgers(projectRoot)).rejects.toMatchObject({ code: "semantic_recovery_required" });
+    expect(await exists(abs)).toBe(true);
+    await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
+    const first = await recoverPendingRecoveryJournals(projectRoot);
+    expect(first.activationPending).toEqual([journal.journalId]);
+    await migrateLegacyExposureLedgers(projectRoot);
+    expect(await exists(abs)).toBe(false);
+    const saved = await readRecoveryJournal(projectRoot, journal.journalId);
+    expect(saved?.entries[0]).toMatchObject({ migratedFrom: legacy, targetPath: ledgerRelPath(CONNECTION, SOURCE) });
+    const second = await recoverPendingRecoveryJournals(projectRoot);
+    expect(second.needsRepair).toEqual([]);
+    expect(second.activationPending).toEqual([journal.journalId]);
+    expect(await exists(path.join(projectRoot, ledgerRelPath(CONNECTION, SOURCE)))).toBe(false);
+  });
+
+  it("leaves a pending legacy journal and both files intact when the new ledger conflicts", async () => {
+    const { createRecoveryJournal, markRecoveryJournalFilesSaved, readRecoveryJournal } =
+      await import("../semantic-recovery-journal");
+    const legacy = `semantic-layer/${CONNECTION}/_exposure/orders.yaml`;
+    const oldPath = path.join(projectRoot, "config", legacy);
+    const newPath = path.join(projectRoot, "config", ledgerRelPath(CONNECTION, SOURCE));
+    const journal = await createRecoveryJournal(projectRoot, {
+      actor: "local-admin", releaseId: "rel_conflict", operationId: "op_conflict", instanceId: "test",
+      targets: [{ targetPath: legacy, newContent: ledgerYaml(["secret_col"]) }]
+    });
+    await mkdir(path.dirname(oldPath), { recursive: true });
+    await writeFile(oldPath, ledgerYaml(["secret_col"]));
+    await mkdir(path.dirname(newPath), { recursive: true });
+    await writeFile(newPath, ledgerYaml([]));
+    await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
+    await expect(migrateLegacyExposureLedgers(projectRoot)).rejects.toThrow("暂缓迁移");
+    expect((await readRecoveryJournal(projectRoot, journal.journalId))?.entries[0]?.targetPath).toBe(legacy);
+    expect(await readFile(oldPath, "utf8")).toBe(ledgerYaml(["secret_col"]));
+    expect(await readFile(newPath, "utf8")).toBe(ledgerYaml([]));
+  });
+
+  it("restores mixed releases including deletion after proving separate D6 compensation on disk and in serving", async () => {
+    const { createHash } = await import("node:crypto");
+    const { withPublishCoordinator } = await import("../publish-coordinator");
+    const { openPromotingContentRelease, updateReleaseRecord, validateSemanticAssets, publishSemanticAssets,
+      readSemanticAssetRelease } = await import("../semantic-assets");
+    const { previewSemanticRestore, submitSemanticRestore } = await import("../semantic-release-restore");
+    const exposure = ledgerRelPath(CONNECTION, SOURCE);
+    const added = `semantic-layer/${CONNECTION}/new_table.yaml`;
+    const newText = "name: new_table\ntable: dataforai.new_table\n";
+    const actor = "local-admin";
+    const identity = { connectionId: CONNECTION, schema: SCHEMA, table: SOURCE };
+    const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+    const mixed = await withPublishCoordinator("batch_import", async () => {
+      const batch = await openPromotingContentRelease({
+        projectRoot, actor, targets: [
+          { targetPath: added, expectedNewDigest: digest(newText), identity: { ...identity, table: "new_table" } },
+          { targetPath: exposure, expectedNewDigest: digest(ledgerYaml(["secret_col"])), identity }
+        ]
+      });
+      await writeFile(path.join(projectRoot, "config", added), newText);
+      await updateReleaseRecord(projectRoot, batch.releaseId, { status: "published", activationStatus: "confirmed" });
+      return batch.releaseId;
+    }, { projectRoot });
+    async function setLedger(columns: string[]) {
+      const validated = await validateSemanticAssets(projectRoot, {
+        defaultConnectionId: CONNECTION, files: [{ filename: "orders.yaml", content: ledgerYaml(columns) }]
+      });
+      const result = await publishSemanticAssets(projectRoot, { validationId: validated.validationId, confirmOverwrite: true });
+      const state = await waitForReleaseTerminal(readSemanticAssetRelease, projectRoot, result.release.id);
+      expect(state?.status).toBe("published");
+    }
+    await setLedger(["secret_col"]);
+    await syncContentToProjectRoot(projectRoot, await resolveContentPaths(projectRoot));
+    await expect(previewSemanticRestore(projectRoot, mixed, actor)).rejects.toThrow("excluded_columns");
+    await setLedger([]);
+    const preview = await previewSemanticRestore(projectRoot, mixed, actor);
+    expect(preview.verdict).toBe("ready");
+    const input = {
+      actor, sourceReleaseId: mixed, previewId: preview.previewId, planDigest: preview.planDigest,
+      idempotencyKey: "restore-after-compensation", reindex: async () => ({ ok: true, exitCode: 0 }),
+      writeTerminalAudit: async () => undefined
+    };
+    const authPath = path.join(projectRoot, "config", exposure);
+    await writeFile(authPath, ledgerYaml(["secret_col"]));
+    await expect(submitSemanticRestore(projectRoot, input)).rejects.toThrow("excluded_columns");
+    expect(await exists(path.join(projectRoot, "config", added))).toBe(true);
+    await writeFile(authPath, ledgerYaml([]));
+    const submitted = await submitSemanticRestore(projectRoot, input);
+    expect(submitted.release.status).toBe("published");
+    expect(await exists(path.join(projectRoot, "config", added))).toBe(false);
+    expect(await exists(path.join(projectRoot, added))).toBe(false);
+    expect(await readFile(authPath, "utf8")).toBe(ledgerYaml([]));
+    expect(await exists(path.join(projectRoot, exposure))).toBe(false);
+    const serving = await loadServingGeneration({ projectRoot, forceReload: true });
+    expect(serving.exposureLedgersBySource.get(sourceKey(CONNECTION, SCHEMA, SOURCE))).toBe(ledgerYaml([]));
+  }, 30_000);
 });
