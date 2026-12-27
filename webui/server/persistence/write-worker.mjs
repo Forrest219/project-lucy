@@ -17,12 +17,14 @@ async function handler(kind) {
   return mod;
 }
 
-async function handle({ kind, data, until }) {
+async function handle({ kind, data, until }, times) {
   try {
     const mod = await handler(kind);
+    times.loaded = performance.now();
     const args = data.map((bytes) => deserialize(bytes));
     const remainingMs = Math.floor(until - performance.now());
     if (remainingMs <= 0) return data.map(() => ({ ok: false, code: "writer_deadline" }));
+    times.started = performance.now();
     const values =
       args.length > 1
         ? await mod.executeBatch(args, root, remainingMs)
@@ -40,14 +42,16 @@ parentPort.on("message", async (message) => {
     parentPort.close();
     return;
   }
-  const results = await handle(message);
+  const times = { receive: performance.now() };
+  const results = await handle(message, times);
+  times.finished = performance.now();
   const encoded = results.map((reply, i) => {
     const bytes = serialize(reply);
     if (bytes.byteLength <= message.replyLimits[i]) return bytes;
     return serialize({ ok: false, code: "writer_reply_capacity", writeUnconfirmed: true });
   });
   parentPort.postMessage(
-    { id: message.id, runId: message.runId, generation: message.generation, encoded },
+    { times, id: message.id, runId: message.runId, generation: message.generation, encoded },
     encoded.map((item) => item.buffer),
   );
 });

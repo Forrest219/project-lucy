@@ -25,9 +25,15 @@ describe("isolated durable writes", () => {
     const second = lane.submit("two", {});
     expect(worker.sent).toHaveLength(1);
     expect(lane.status().unconfirmed).toBe(1);
+    expect(lane.status().lastTimeout?.phase).toBe("awaiting_ack");
     worker.emit("message", { id: -1, results: [{ ok: true, value: 1 }] });
     expect(worker.sent).toHaveLength(1);
-    worker.emit("message", { id: worker.sent[0].id, results: [{ ok: true, value: 1 }] });
+    const end = worker.sent[0].until;
+    worker.emit("message", {
+      id: worker.sent[0].id, results: [{ ok: false, code: "writer_deadline" }],
+      times: { receive: end - 8, loaded: end, finished: end },
+    });
+    expect(lane.status().lastTimeout).toMatchObject({ phase: "before_execute", loadMs: 8 });
     await new Promise((r) => setTimeout(r, 8));
     worker.emit("message", { id: worker.sent[1].id, results: [{ ok: true, value: 2 }] });
     await expect(second).resolves.toBe(2);
@@ -72,6 +78,7 @@ describe("isolated durable writes", () => {
     await expect(lane.submit("two", {}, { key: "2", deadlineMs: 40 })).rejects.toMatchObject({
       writeUnconfirmed: false,
     });
+    expect(lane.status().lastTimeout?.phase).toBe("queued");
     expect(lane.status().frozenKeys).toBe(0);
     worker.emit("exit", 1);
     await expect(first).rejects.toMatchObject({ writeUnconfirmed: true });

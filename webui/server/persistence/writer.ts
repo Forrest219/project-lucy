@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import { performance } from "node:perf_hooks";
 import { deserialize, serialize } from "node:v8";
-import { resolveProjectRoot } from "../project-read.js";
+import { resolveProjectRoot } from "../project-root.js";
 
 type Domain = "security" | "audit";
 type Options = { key?: string; recovery?: boolean; deadlineMs?: number };
@@ -109,13 +109,23 @@ type Job = {
   at: number;
   timer?: NodeJS.Timeout;
   expired: boolean;
+  timeoutSample?: TimeoutSample;
   recovery: boolean;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
   free: () => void;
 };
 type Reply = { ok: true; value: unknown } | { ok: false; code: string; writeUnconfirmed?: boolean };
-type Message = { encoded?: Uint8Array[]; id: number; runId?: string; generation?: number; results: Reply[] };
+type WorkerTimes = { receive: number; loaded?: number; started?: number; finished: number };
+type TimeoutSample = {
+  phase: "queued" | "awaiting_ack" | "before_execute" | "execution" | "reply";
+  queueMs: number;
+  dispatchMs?: number;
+  loadMs?: number;
+  executeMs?: number;
+  replyMs?: number;
+};
+type Message = { times?: WorkerTimes; encoded?: Uint8Array[]; id: number; runId?: string; generation?: number; results: Reply[] };
 type Batch = { id: number; jobs: Job[] };
 type Spawn = (domain: Domain, root: string) => Promise<Worker>;
 
@@ -151,6 +161,7 @@ export class WriteLane {
   private lastExit = -Infinity;
   private paused = false;
   private expired = 0;
+  private lastTimeout?: TimeoutSample;
   private late = 0;
   private rejected = 0;
   private forced = 0;
@@ -214,6 +225,7 @@ export class WriteLane {
       running: pending.length,
       unconfirmed: pending.filter((j) => j.expired).length,
       timeouts: this.expired,
+      lastTimeout: this.lastTimeout && { ...this.lastTimeout },
       late: this.late,
       rejected: this.rejected,
       failures: this.failures,
@@ -308,10 +320,30 @@ export class WriteLane {
       this.schedule();
     });
   }
+  // Keep a single anonymous sample. A late ACK may refine that sample, never
+  // replace a newer timeout or resolve an expired command. Worker performance
+  // timestamps have the same process time origin as the dispatch clock.
+  private sampleTimeout(job: Job, sent: boolean, times?: WorkerTimes) {
+    const sample = job.timeoutSample ??= this.lastTimeout = {
+      phase: sent ? "awaiting_ack" : "queued",
+      queueMs: (sent ? this.sentAt : now()) - job.at,
+    };
+    if (!times || sample !== this.lastTimeout) return;
+    sample.dispatchMs = times.receive - this.sentAt;
+    sample.loadMs = (times.loaded ?? times.finished) - times.receive;
+    sample.replyMs = now() - times.finished;
+    if (times.started === undefined) {
+      sample.phase = "before_execute";
+    } else {
+      sample.phase = times.finished >= job.until ? "execution" : "reply";
+      sample.executeMs = times.finished - times.started;
+    }
+  }
   private expire(job: Job) {
     if (job.expired) return;
     const index = this.queue.indexOf(job);
     const sent = index < 0;
+    this.sampleTimeout(job, sent);
     job.expired = true;
     if (sent) this.fence(job);
     this.expired++;
@@ -497,6 +529,7 @@ export class WriteLane {
           clearTimeout(job.timer);
           job.free();
           if (job.expired || job.until <= now()) {
+            this.sampleTimeout(job, true, msg.times);
             this.fence(job);
             this.late++;
             if (!job.expired) {

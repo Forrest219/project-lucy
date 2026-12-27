@@ -6,10 +6,9 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { AdmitTicket } from "../runtime/process-drain.js";
 import { runCallMonitor } from "../ops/call-monitor-client.js";
-import { resolveProjectRoot } from "../project.js";
+import { resolveProjectRoot } from "../project-root.js";
 import { redactStorageDetail } from "../security/redaction.js";
 import { AUDIT_WAL_AUTOCHECKPOINT_PAGES, prepareTraceDatabase } from "../trace/evidence.js";
-import { resolveSourceRefsForTables } from "./acl.js";
 import {
   buildStoredInquiryQuestion,
   containsExternalTextPlaceholder,
@@ -1093,7 +1092,10 @@ export async function getAuditDatabase(): Promise<Database.Database> {
 }
 
 /** REQ-0219 D13: manual retention entry (tests / reconciliation; no HTTP route). */
-export { runAuditRetention } from "./audit-retention.js";
+export const runAuditRetention: typeof import("./audit-retention.js").runAuditRetention = async options => {
+  const retention = await import("./audit-retention.js");
+  return retention.runAuditRetention(options);
+};
 
 /**
  * REQ-0171 T03 — the PURE audit-db file resolution shared by every carrier.
@@ -2469,6 +2471,8 @@ function insertSourceRows(
 export async function backfillAccessLogSourcesFromTables(
   options: { sinceDays?: number; dryRun?: boolean } = {}
 ): Promise<{ scanned: number; inserted: number }> {
+  // Backfill is an offline operation. Keep the ACL compiler out of writer bootstrap.
+  const { resolveSourceRefsForTables } = await import("./acl.js");
   const sinceDays = options.sinceDays ?? 7;
   const dryRun = options.dryRun ?? false;
   const database = await getDb();
