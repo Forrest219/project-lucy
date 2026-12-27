@@ -28,3 +28,4 @@
 - **KTX 上游边界**：只引用不改 KTX 源码，问题优先在 Lucy 代理／适配层解决；构建期补丁例外与参考资料见 [`ktx-and-semantic-layer.md`](docs/governance/ktx-and-semantic-layer.md)。
 - **客户镜像出包（仅交付任务适用）**：统一入口 `npm run delivery -- plan <版本> <提交> <修订号>`，先读 [`lucy-customer-image-delivery-sop.md`](docs/runbooks/lucy-customer-image-delivery-sop.md) 与 [执行清单](docs/runbooks/lucy-customer-image-delivery-checklist.md)；正式生成镜像前须停下等委托人确认，上传、部署、Latest 均不自动执行。
 - **可选协作流水线与临时文件**：双核交付流水线见 [`docs/agent-pipeline.md`](docs/agent-pipeline.md)（按需调用）；一次性临时文件与过程报告落 [`inbox/`](inbox/)（tmp 目录，可随时清理）。
+- **新建 worktree 位置（本机约定，2026-12-27 起）**：新建 `project-lucy` worktree 统一放在外接盘 `/Volumes/HK外接硬盘/worktrees/project-lucy-inbox/<name>`，不在 `inbox/wt-*` 下新建；存量 `inbox` worktree 保持原位。可用 `lucy-wt <name> [-b <new-branch>] [<start-point>]` 创建（外接盘需挂载）。
