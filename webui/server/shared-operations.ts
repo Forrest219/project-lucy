@@ -21,7 +21,7 @@ export interface SharedOperation {
   failed_group?: string | null;
 }
 
-async function instanceBinding(root: string, db: Database.Database) {
+export async function instanceBinding(root: string, db: Database.Database) {
   const exists = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='recovery_epochs'").get();
   const epoch = exists ? (db.prepare("SELECT MAX(restore_epoch) AS epoch FROM recovery_epochs").get() as {epoch:number|null}).epoch ?? 0 : 0;
   const admission = path.join(root, ".ktx-ui/recovery-admission");

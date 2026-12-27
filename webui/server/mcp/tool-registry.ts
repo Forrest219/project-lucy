@@ -569,8 +569,8 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
   {
     capabilityId: "cap.gov.agent.apply",
     canonicalName: "gov_agent_apply",
-    title: "受托助手启停",
-    description: "仅按所有者的显式委托，预演或确认启停一名普通助手。凭据及角色保持不变。仅支持本地文件权限模式。",
+    title: "受托助手管理",
+    description: "预演或确认普通助手启停（enabled）、完整角色绑定（role_ids）或追加个人行限制（constraint）。仅限获准的普通角色和约束值，本地文件模式。",
     domain: "governance",
     toolClass: "ControlPlane",
     minLegacyGrant: ["gov_agent_apply"],
@@ -582,6 +582,24 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     managedAssetKinds: ["governance"],
     atomicity: "batch_all_or_nothing",
     operationNamespaceId: "op.gov.agent_apply",
+    accessGrade: "control"
+  },
+  {
+    capabilityId: "cap.gov.token.apply",
+    canonicalName: "gov_token_apply",
+    title: "受托凭据管理",
+    description: "仅在本地文件模式预演或确认普通助手凭据的签发、续期或吊销。签发只交已核验的本人私有端，需 label、recipient_uid、channel_id、expires_at；续期需 token_id、expires_at；吊销需 token_id。",
+    domain: "governance",
+    toolClass: "ControlPlane",
+    minLegacyGrant: ["gov_token_apply"],
+    legacyAliases: [{ alias: "lucy_ops_token_issue" }],
+    budgetTier: "none",
+    connectionScoped: false,
+    ownerOnly: false,
+    write: true,
+    managedAssetKinds: ["governance"],
+    atomicity: "batch_all_or_nothing",
+    operationNamespaceId: "op.gov.token_apply",
     accessGrade: "control"
   },
   {

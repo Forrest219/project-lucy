@@ -289,7 +289,7 @@ export function translateIncomingToolCall(
     return {
       ok: true,
       canonicalName,
-      executionToolName: ["gov_role_read", "gov_row_policy_read", "gov_agent_read", "gov_token_read", "gov_agent_apply"].includes(canonicalName)
+      executionToolName: ["gov_role_read", "gov_row_policy_read", "gov_agent_read", "gov_token_read", "gov_agent_apply", "gov_token_apply"].includes(canonicalName)
         ? canonicalName : incomingName,
       executionArgs,
       isCanonicalInput: false

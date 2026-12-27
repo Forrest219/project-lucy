@@ -20,7 +20,8 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
-import { agentApplyName, agentRecoveryAdapter, invokeAgentToggle } from "./delegated-agent.js";
+import { tokenApplyName, tokenRecoveryAdapter, invokeTokenChange } from "./delegated-token.js";
+import { agentApplyName, agentRecoveryAdapter, invokeAgentChange } from "./delegated-agent.js";
 import { CONTROL_PLANE_TOOLS, getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   runOpsCommit,
@@ -116,6 +117,7 @@ export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
 
 const ADAPTERS = new Map<string, OpsToolAdapter>([
   [agentApplyName, agentRecoveryAdapter],
+  [tokenApplyName, tokenRecoveryAdapter],
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
   [OPS_TOOL_SOURCE_IMPORT, new OpsSourceImportAdapter()],
   [OPS_TOOL_SCHEMA_MANIFEST_APPLY, new OpsSchemaManifestApplyAdapter()],
@@ -418,10 +420,26 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
       name: agentApplyName, description: getOpsToolSpec(agentApplyName)!.description,
       inputSchema: {
         type: "object", additionalProperties: false,
-        required: ["action", "target_id", "enabled"],
+        required: ["action", "target_id"],
         properties: {
-          action: { type: "string", enum: ["toggle"] }, target_id: { type: "string", minLength: 1 },
+          action: { type: "string", enum: ["toggle", "bind", "constraints"] }, target_id: { type: "string", minLength: 1 },
+          role_ids: { type: "array", items: { type: "string" }, minItems: 1 },
+          constraint: { type: "object", required: ["connection_id", "source", "column", "values"], additionalProperties: false,
+            properties: { connection_id: { type: "string" }, source: { type: "string" }, column: { type: "string" },
+              values: { type: "array", items: { type: "string" }, minItems: 1 } } },
           enabled: { type: "boolean" }, dry_run: { type: "boolean", default: true },
+          plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
+        }
+      }
+    },
+    {
+      name: tokenApplyName, description: getOpsToolSpec(tokenApplyName)!.description,
+      inputSchema: {
+        type: "object", additionalProperties: false, required: ["action", "target_id"],
+        properties: {
+          action: { type: "string", enum: ["issue", "renew", "revoke"] }, target_id: { type: "string" },
+          token_id: { type: "string" }, expires_at: { type: "string" }, label: { type: "string" },
+          recipient_uid: { type: "string" }, channel_id: { type: "string" }, dry_run: { type: "boolean", default: true },
           plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
         }
       }
@@ -918,8 +936,11 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return rootBlocked;
   }
 
+  if (invocation.toolName === tokenApplyName) {
+    return invokeTokenChange(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
   if (invocation.toolName === agentApplyName) {
-    return invokeAgentToggle(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+    return invokeAgentChange(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
   }
   if (spec.delegatedRead) {
     const { readDelegatedGovernance } = await import("./delegated-governance.js");

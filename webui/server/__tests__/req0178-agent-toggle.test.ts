@@ -1,3 +1,4 @@
+import { renameSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import path from "node:path";
@@ -100,14 +101,14 @@ async function active() {
   return result.ok && config.users.some(user => user.id === result.identity.userId && user.enabled !== false);
 }
 
-it("accepts only the explicit toggle action in one grant, including alias normalization", () => {
+it("accepts only explicit lifecycle actions in one grant, including alias normalization", () => {
   expect(normalizeOpsGrant({ ...grant, tools: ["ops_agent_apply"] })).toMatchObject({ ok: true, value: grant });
   expect(validateRoleShape({ allow: { ops: [grant] } }).ok).toBe(true);
   expect(isFirstControlPlaneWriteGrantTransition({
     previousConfig: { roles: { sales: {} } }, previousRoleIds: ["sales"],
     candidateConfig: { roles: { helper: access.roles.helper } }, candidateRoleIds: ["helper"]
   })).toBe(true);
-  for (const actions of [undefined, [], ["read"], ["bind"], ["toggle", "issue"]]) {
+  for (const actions of [undefined, [], ["read"], ["delete"], ["toggle", "issue"]]) {
     expect(normalizeOpsGrant({ ...grant, actions }).ok).toBe(false);
     expect(validateRoleShape({ allow: { ops: [{ ...grant, actions }] } }).ok).toBe(false);
   }
@@ -290,4 +291,145 @@ it("repairs an interrupted operation and audit receipt only from a matching nati
   expect(db.prepare("SELECT write_status FROM config_change_log WHERE request_id=?").all(op))
     .toEqual([{write_status:"committed"}, {write_status:"committed"}]);
   expect(await call(enable)).toMatchObject({ ok: true, data: { enabled: true } });
+});
+
+const tokenTool = "gov_token_apply";
+const expires = (days: number) => new Date(Date.now() + days*86400000).toISOString();
+const issue = () => ({ target_id: "reader", action: "issue", label: "mobile", expires_at: expires(1),
+  recipient_uid: "recipient", channel_id: "private" });
+function credential(args: Record<string, unknown>) {
+  return invokeOpsTool({ userId: "delegate", toolName: tokenTool, projectRoot: fixture.root, tokenHash, args });
+}
+async function credentialPlan(args: Record<string, unknown>) {
+  const p = await credential(args);
+  if (!p.ok) throw new Error(p.error.code);
+  return { ...args, dry_run: false, plan_id: p.data.plan_id, confirm_digest: p.data.confirm_digest, idempotency_key: randomUUID() };
+}
+async function delegated(targetTool: string, actions: string[], grantActions = actions) {
+  const next = structuredClone(access);
+  next.roles.helper.allow.ops = [{ ...grant, tools: [targetTool], actions: grantActions }];
+  await writeFile(accessPath, stringify(next));
+  await install([{ ...ticket, capabilities: actions.map(action => ({ capability_id: targetTool, action, view: "change" })) }]);
+  invalidateAccessConfigCache();
+}
+async function host(run: (state: { received: string[]; verify: number; disconnect: boolean; deny: number; swap: number }) => Promise<void>) {
+  const { mkdtemp, chmod, rm, realpath } = await import("node:fs/promises");
+  const dir = await realpath(await mkdtemp("/tmp/lucy-c3-"));
+  const file = path.join(dir, "receiver.sock");
+  const state = { received: [] as string[], verify: 0, disconnect: false, deny: 0, swap: 0 };
+  const recipient = { target_id: "reader", target_generation: "reader-1", recipient_uid: "recipient", channel_id: "private" };
+  const server = (await import("node:net")).createServer(socket => {
+    let buffer = "";
+    socket.on("data", chunk => {
+      buffer += chunk;
+      if (!buffer.includes("\n")) return;
+      const msg = JSON.parse(buffer);
+      buffer = "";
+      if (msg.type === "verify") {
+        state.verify++;
+        if (state.verify === state.swap) renameSync(file, file + ".old");
+        socket.write(JSON.stringify({ ...recipient, challenge: msg.challenge, verified: state.verify !== state.deny }) + "\n");
+      } else if (msg.type === "deliver") {
+        state.received.push(msg.token);
+        if (state.disconnect) return socket.destroy();
+        socket.write(JSON.stringify({ ...recipient, operation_id: msg.operation_id, received: true }) + "\n");
+      }
+    });
+  });
+  await new Promise<void>((resolve,reject) => server.once("error",reject).listen(file, resolve));
+  await chmod(file, 0o600);
+  vi.stubEnv("LUCY_PRIVATE_CREDENTIAL_DIR",dir);
+  try { await run(state); }
+  finally {
+    vi.stubEnv("LUCY_PRIVATE_CREDENTIAL_DIR","");
+    server.close();
+    await rm(dir,{recursive:true,force:true});
+  }
+}
+
+it("prevents private delivery without a verified receiver, isolated action or live delegation", async () => {
+  await delegated(tokenTool,["issue"]);
+  vi.stubEnv("LUCY_PRIVATE_CREDENTIAL_DIR","");
+  expect(await credential(issue())).toMatchObject({ok:false,error:{code:"private_delivery_unavailable"}});
+  await host(async state => {
+    expect((await credential({...issue(),channel_id:"changed"})).ok).toBe(false);
+    const plan = await credentialPlan(issue());
+    await install([],2);
+    expect((await credential(plan)).ok).toBe(false);
+    expect(state.received).toHaveLength(0);
+    await delegated(tokenTool,["issue","renew","revoke"],["renew"]);
+    expect((await credential(issue())).ok).toBe(false);
+    expect(parse(await readFile(accessPath,"utf8")).users[1].tokens).toHaveLength(1);
+  });
+});
+it("privately delivers exactly once, extends without rotation and irreversibly revokes", async () => {
+  await delegated(tokenTool,["issue","renew","revoke"]);
+  await host(async state => {
+    const plan = await credentialPlan(issue());
+    const first = await credential(plan);
+    expect(first).toMatchObject({ok:true,data:{delivery:"received",runtimeAck:true,replayed:false}});
+    if (!first.ok) throw Error();
+    expect(state.received).toHaveLength(1);
+    const raw = state.received[0];
+    const token_id = first.data.token_id;
+    const replay = await credential(plan);
+    expect(replay).toMatchObject({ok:true,data:{token_id,plaintext_already_delivered:true,replayed:true}});
+    expect(await credential({...plan,recipient_uid:"other"})).toMatchObject({ok:false,error:{code:"IDEMPOTENCY_CONFLICT"}});
+    const resolve = async () => createConfirmedTokenHashResolver(await getAccessConfig({fresh:true}),[])(key(raw)).ok;
+    expect(await resolve()).toBe(true);
+    const renew = { target_id:"reader", action:"renew", token_id, expires_at:expires(3) };
+    const extended = await credential(await credentialPlan(renew));
+    expect(extended).toMatchObject({ok:true,data:{token_id,expires_at:renew.expires_at}});
+    expect((await credential(renew)).ok).toBe(false);
+    expect(await resolve()).toBe(true);
+    const revoke = await credentialPlan({target_id:"reader",action:"revoke",token_id});
+    expect(await resolve()).toBe(true);
+    expect(await credential(revoke)).toMatchObject({ok:true,data:{token_id,runtimeAck:true}});
+    expect(await resolve()).toBe(false);
+    expect(await active()).toBe(true);
+    expect(state.received).toHaveLength(1);
+    const db = await getAuditDb();
+    const publicData = JSON.stringify([first,replay,extended,db.prepare("SELECT * FROM ops_operations").all(),
+      db.prepare("SELECT * FROM ops_plans").all(),db.prepare("SELECT * FROM config_change_log").all()]);
+    expect(publicData.includes(raw)).toBe(false);
+    expect((await readFile(accessPath,"utf8")).includes(raw)).toBe(false);
+  });
+});
+it.each(["withdraw_before_send","swap_before_send","lost_receipt"])("never delivers again after %s", async scenario => {
+  await delegated(tokenTool,["issue"]);
+  await host(async state => {
+    const plan = await credentialPlan(issue());
+    state.disconnect = scenario === "lost_receipt";
+    state.deny = scenario === "withdraw_before_send" ? state.verify + 3 : 0;
+    state.swap = scenario === "swap_before_send" ? state.verify + 3 : 0;
+    const result = await credential(plan);
+    expect(result).toMatchObject({ok:true,data:{delivery:state.disconnect?"unconfirmed":"not_sent"}});
+    expect(await credential(plan)).toMatchObject({ok:true,data:{replayed:true,delivery:state.disconnect?"unconfirmed":"not_sent",plaintext_already_delivered:true}});
+    expect(state.received).toHaveLength(state.disconnect?1:0);
+  });
+});
+it("rejects broad mixed assignments and constraints outside the explicit allowlist",async()=>{
+  await delegated(toolName, ["bind","constraints"]);
+  for(const role_ids of [["sales","wide"],["helper"],["unknown"],[]])
+    expect((await call({target_id:"reader",action:"bind",role_ids})).ok).toBe(false);
+  expect((await call({target_id:"reader",action:"constraints",constraint:{
+    connection_id:"warehouse",source:"orders",column:"region",values:["north"]
+  }})).ok).toBe(false);
+});
+
+it.each(["durable","ack"])("withholds and never regenerates an issue on %s failure", async edge => {
+  await delegated(tokenTool,["issue"]);
+  await host(async state => {
+    const confirmed = await credentialPlan(issue());
+    const fault = edge === "durable"
+      ? vi.spyOn(accessAudit,"auditedWriteFile").mockRejectedValueOnce(new Error("injected persistence failure"))
+      : vi.spyOn(await import("../proxy/acl.js"),"evaluateRuntimeAck").mockReturnValueOnce(false);
+    try {
+      expect((await credential(confirmed)).ok).toBe(false);
+      expect(fault).toHaveBeenCalled();
+    } finally { fault.mockRestore(); }
+    expect((await credential(confirmed)).ok).toBe(false);
+    expect(state.received).toHaveLength(0);
+    expect(parse(await readFile(accessPath,"utf8")).users[1].tokens).toHaveLength(1);
+  });
 });
