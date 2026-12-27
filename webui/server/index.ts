@@ -83,6 +83,7 @@ import {
   updateConnectionEndpoint,
   updateSqliteConnectionPath
 } from "./project";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import { loadContentPaths, resolveContentPaths } from "./paths";
 // P0-1 问题类型口径绑定（Spec v0.9 O1）。
 import {
@@ -422,7 +423,7 @@ import {
   runDetailReadinessSelfCheck
 } from "./detail-readiness-runtime.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
-import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
+import { recoverSemanticJournalsAtStartup, isRecoveryRequired, latchSemanticRecoveryAdmission } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
 import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from "./admin/access-config.js";
 import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
@@ -2720,8 +2721,12 @@ export function buildServer(options: {
       }
     }
     const data = await readHelpPage(rawId);
-    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}`)) return reply;
-    return { ok: true, data };
+    // JSON and raw Markdown used to share a validator. Keep the original
+    // Markdown tag and bind JSON to the envelope actually sent over the wire.
+    const body = JSON.stringify({ ok: true, data });
+    const digest = createHash("sha256").update(body).digest("hex");
+    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}:json-v2:${digest}`)) return reply;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   app.get("/api/help/llms.txt", async (request, reply) => {
@@ -5146,6 +5151,14 @@ async function startColdControlPlane(options: {
   // window in which the API accepted writes on an unverified target.
   const auditStartupSince = performance.now();
   await recoverSemanticJournals();
+  // Move legacy ledgers only after journals referring to the old paths settle.
+  try {
+    const projectRoot = await resolveProjectRoot();
+    if (!(await isRecoveryRequired(projectRoot))) await migrateLegacyExposureLedgers(projectRoot);
+  } catch {
+    latchSemanticRecoveryAdmission();
+    console.error("[lucy-semantic] exposure migration needs verification; writes closed until repaired and restarted");
+  }
 
   // ★ Lucy v0.25 / L25-16 §6.2 (F6-01 / G33): the control plane's non-terminal
   // convergence entry. The operations that the previous process left in a

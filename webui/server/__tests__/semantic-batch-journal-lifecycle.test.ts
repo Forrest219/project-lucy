@@ -238,6 +238,10 @@ describe("D19/D20 — the activation state of a release", () => {
     expect(openDuringReindex).toHaveLength(1);
     expect(openDuringReindex[0]?.phase).toBe("files_saved");
 
+    const { readPublishCoordinatorLock } = await import("../publish-coordinator");
+    expect(await readPublishCoordinatorLock(projectRoot)).not.toBeNull();
+    const journalId = openDuringReindex[0]!.journalId;
+
     // Let the index finish.
     resolveReindex();
     const deadline = Date.now() + 5_000;
@@ -253,7 +257,20 @@ describe("D19/D20 — the activation state of a release", () => {
 
     expect(record?.status).toBe("published");
     expect(record?.activationStatus).toBe("confirmed");
-    // Only now is the journal closed.
+    expect(record?.terminalAuditPending).toBe(false);
+
+    // L25-15 §8.1 steps 3–4 persist the release and close its journal in
+    // separate writes. Both must be complete when the publisher unlocks.
+    // Share the original polling deadline and verify the very same journal.
+    while ((await readPublishCoordinatorLock(projectRoot)) && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(await readPublishCoordinatorLock(projectRoot)).toBeNull();
+    expect(await readRecoveryJournal(projectRoot, journalId)).toMatchObject({
+      releaseId,
+      status: "completed",
+      phase: "completed"
+    });
     expect(await listOpenRecoveryJournals(projectRoot)).toHaveLength(0);
     await app.close();
   });

@@ -118,7 +118,15 @@ import { ForbiddenPathError } from "./fs-safe";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
-import { CALIBER_BINDINGS_DIR_NAME, caliberBindingsPath, resolveContentPaths } from "./paths";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
+import {
+  CALIBER_BINDINGS_DIR_NAME,
+  EXPOSURE_DIR_NAME,
+  caliberBindingsPath,
+  exposurePath,
+  isExposurePath,
+  resolveContentPaths
+} from "./paths";
 import { recordConfigChange } from "./admin/audit.js";
 import { mapImpactToEvalDomains } from "./eval/domain-mapping.js";
 import { enqueuePublishSmoke } from "./eval/publish-smoke.js";
@@ -144,6 +152,7 @@ import {
   activateExecutionGenerationStratB,
   alignServingGenerationAfterSharedIndexSuccess,
   armSharedIndexMutationBarrier,
+  ledgerRelPath,
   loadServingGeneration,
   markUpstreamIndexAdvanced,
   parseLedgerYaml,
@@ -959,8 +968,10 @@ function buildOverlayTargetPath(connectionId: string, sourceName: string): strin
   return path.posix.join("semantic-layer", connectionId, `${sourceName}.yaml`);
 }
 
-function readExistingTextOrEmpty(projectRoot: string, relPath: string): Promise<string> {
-  return readFile(path.resolve(projectRoot, relPath), "utf8").catch((err: NodeJS.ErrnoException) => {
+async function readExistingTextOrEmpty(projectRoot: string, relPath: string): Promise<string> {
+  // A sibling ledger is never authoritative, even before the first publish.
+  const root = isExposurePath(relPath) ? (await resolveContentPaths(projectRoot)).configDir : projectRoot;
+  return readFile(path.resolve(root, relPath), "utf8").catch((err: NodeJS.ErrnoException) => {
     if (err.code === "ENOENT") return "";
     throw err;
   });
@@ -1989,10 +2000,11 @@ export type ManualReindexInput = {
   connectionIds?: string[];
 };
 
-const PENDING_REVIEW_PREFIXES = ["semantic-layer/", "wiki/", "evals/", "skills/", "caliber-bindings/"] as const;
+const PENDING_REVIEW_PREFIXES = ["semantic-layer/", "wiki/", "evals/", "skills/", "caliber-bindings/", `${EXPOSURE_DIR_NAME}/`] as const;
 
 function isPendingReviewPath(filePath: string): boolean {
   if (!filePath || filePath.includes("\0")) return false;
+  if (isExposureLedgerRelPath(filePath)) return isExposurePath(filePath);
   const parts = filePath.split("/");
   if (parts.includes("..") || parts.includes("")) return false;
   return PENDING_REVIEW_PREFIXES.some((prefix) => filePath.startsWith(prefix));
@@ -2003,9 +2015,9 @@ function kindForPendingPath(filePath: string): SemanticAssetKind {
   if (filePath.startsWith("evals/")) return "eval";
   // P0-1 —— 口径绑定是独立的一等发布种类，发布记录里必须有自己的 kind。
   if (filePath.startsWith(`${CALIBER_BINDINGS_DIR_NAME}/`)) return "caliberBinding";
+  // P1-26（REQ-030-047 D1／D3）—— 字段暴露台账权威目录为 exposure/<conn>/<source>.yaml。
+  if (isExposurePath(filePath)) return "fieldExposure";
   if (filePath.includes("/_schema/")) return "schemaManifest";
-  // REQ-030-012 — semantic-layer/<conn>/_exposure/<source>.yaml
-  if (filePath.includes("/_exposure/")) return "fieldExposure";
   return "semanticSource";
 }
 
@@ -2018,7 +2030,8 @@ function absoluteContentFile(
     ["wiki/", paths.wiki],
     ["evals/", paths.evals],
     ["skills/", paths.skills],
-    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)]
+    [`${CALIBER_BINDINGS_DIR_NAME}/`, caliberBindingsPath(paths)],
+    [`${EXPOSURE_DIR_NAME}/`, exposurePath(paths)]
   ];
   for (const [prefix, root] of roots) {
     if (!rel.startsWith(prefix)) continue;
@@ -2093,7 +2106,7 @@ export async function describePendingReleaseAssets(
     new Set([
       ...changedSources.map((source) => source.connectionId),
       ...files.flatMap((file) => {
-        const match = /^semantic-layer\/([^/]+)\//.exec(file.targetPath);
+        const match = /^(?:semantic-layer|exposure)\/([^/]+)\//.exec(file.targetPath);
         return match ? [match[1]] : [];
       })
     ])
@@ -2547,8 +2560,10 @@ async function buildStagingProject(
     }
   }
 
-  // Write the proposed files into semantic-layer/.
+  // Write the proposed semantic files into staging (P1-26 D2: fieldExposure
+  // ledgers never enter KTX staging or `ktx sl validate`).
   for (const file of snapshot.files) {
+    if (file.kind === "fieldExposure") continue;
     const targetAbs = path.resolve(dir, file.targetPath);
     if (!targetAbs.startsWith(path.resolve(dir) + path.sep) && targetAbs !== path.resolve(dir)) {
       throw new Error(`Refusing to write outside staging root: ${file.targetPath}`);
@@ -2765,11 +2780,10 @@ async function collectExposureReferenceViolations(
         file.sourceName,
         file.content
       );
-      // Existing ledger on disk for this source (if any).
+      // Existing ledger on disk for this source (P1-26 D1: <contentRoot>/exposure/<conn>/<source>.yaml).
       const ledgerAbs = path.join(
-        contentPaths.semanticLayer,
+        exposurePath(contentPaths),
         file.connectionId,
-        "_exposure",
         `${file.sourceName}.yaml`
       );
       const pendingLedger = snapshot.files.find(
@@ -3059,7 +3073,8 @@ async function promoteFile(
 ): Promise<{ overwritten: boolean }> {
   const errors: Array<{ code: string; message: string }> = [];
   const safety = await assertSafeTarget(projectRoot, targetRel, errors as never, {
-    createParent: true
+    createParent: true,
+    allowExposure: true
   });
   if (!safety) {
     throw new SemanticAssetValidationError(
@@ -3087,10 +3102,14 @@ async function promoteFile(
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
   }
   await rename(tempAbs, safety.targetAbs);
-  // A2: keep the ktx-facing sibling view in sync so MCP query execution sees
-  // the promoted overlay immediately (the async reindex below also syncs via
-  // prepareSemanticLayerForKtx, but the daemon reads per request).
-  await syncRuntimeMirror(projectRoot);
+  // P1-26 D2: exposure ledgers live only in <contentRoot>/exposure/ and never
+  // mirror to the ktx-facing sibling view.
+  if (!isExposureLedgerRelPath(targetRel)) {
+    // A2: keep the ktx-facing sibling view in sync so MCP query execution sees
+    // the promoted overlay immediately (the async reindex below also syncs via
+    // prepareSemanticLayerForKtx, but the daemon reads per request).
+    await syncRuntimeMirror(projectRoot);
+  }
   return { overwritten: safety.exists };
 }
 
@@ -3474,7 +3493,8 @@ export async function validateSemanticAssets(
         });
       }
     } else if (classification.kind === "fieldExposure") {
-      // REQ-030-012 — 台账写入 semantic-layer/<conn>/_exposure/<source>.yaml；不进 changedSources（不参与 KTX validate／上传）。
+      // P1-26（REQ-030-047 D1／D2）— 台账写入 <contentRoot>/exposure/<conn>/<source>.yaml；
+      // 不进 changedSources（不参与 KTX 镜像／validate／上传）。
       let schema = "";
       try {
         const root = parseDocument(content).toJSON() as Record<string, unknown> | null;
@@ -3494,7 +3514,7 @@ export async function validateSemanticAssets(
         });
         continue;
       }
-      const targetPath = `semantic-layer/${conn.id}/_exposure/${classification.sourceName}.yaml`;
+      const targetPath = ledgerRelPath(conn.id, classification.sourceName);
       const oldText = await readExistingTextOrEmpty(projectRoot, targetPath);
       const fileWarnings: SemanticAssetWarning[] = [...classification.warnings];
       if (oldText.length > 0) {
@@ -3842,6 +3862,17 @@ export async function publishSemanticAssets(
     );
   }
 
+  // Pre-upgrade validation snapshots can still refer to the KTX-visible layout.
+  // A stale target must be revalidated, never rewritten under a different plan.
+  if (snapshot.files.some((file) => file.kind === "fieldExposure"
+    ? !file.sourceName || !isExposurePath(file.targetPath) ||
+      file.targetPath !== ledgerRelPath(file.connectionId, file.sourceName)
+    : isExposureLedgerRelPath(file.targetPath))) {
+    throw new SemanticAssetValidationError(
+      "VALIDATION_SNAPSHOT_NOT_FOUND", "字段暴露台账路径已变更，请重新校验后再发布。", [], 409
+    );
+  }
+
   if (!request.idempotencyKey && snapshot.batch) {
     // A batch import MUST carry an idempotency key: without it a retry after a
     // disconnect cannot be told apart from a second publish.
@@ -3881,6 +3912,7 @@ export async function publishSemanticAssets(
       );
     }
     await assertNoUnsettledContentRelease(projectRoot);
+    await migrateLegacyExposureLedgers(projectRoot);
     // REQ-0246 D1/D4 — 发布互斥临界区内、`openPromotingContentRelease`／
     // `createRecoveryJournal` 之前复跑同一门禁。任何 `acknowledgeQueryBindRisk`
     // 都不能越过 D1 拒绝；被拒绝的发布不会留下 promoting 记录或 journal。

@@ -213,13 +213,13 @@ export function Monitor() {
   const [domain, setDomain] = useState("");
   const [days, setDays] = useState(30);
 
-  const { data: domainsData } = useQuery({
+  const domainsQuery = useQuery({
     queryKey: ["eval", "domains"],
     queryFn: () => apiGet<DomainsResponse>("/api/eval/domains")
   });
-  const domains = domainsData?.domains ?? [];
+  const domains = domainsQuery.data?.domains ?? [];
 
-  const activeDomain = domain || domains[0]?.domain || "";
+  const activeDomain = domains.find((item) => item.domain === domain)?.domain ?? domains[0]?.domain ?? "";
 
   const trendQuery = useQuery({
     queryKey: ["eval", "monitor", "trend", activeDomain, days],
@@ -288,15 +288,18 @@ export function Monitor() {
   const statusText = showAlert ? "红线" : showWarning ? "黄线" : lastPoint ? "正常" : "无数据";
   const failTone: MetricCardTone | undefined = topFails.length > 0 ? "warning" : undefined;
 
-  return (
-    <div className="pl-page-stack">
+  const controls = (
+    <>
       <PageHeader
         title="趋势监控"
         description="监控评测通过率、失败集中度与质量漂移趋势。"
         actions={
           <button
             className="pl-btn pl-btn--secondary"
-            onClick={() => void qc.invalidateQueries({ queryKey: ["eval", "monitor"] })}
+            onClick={() => {
+              void domainsQuery.refetch();
+              void qc.invalidateQueries({ queryKey: ["eval", "monitor"] });
+            }}
             type="button"
           >
             刷新
@@ -330,7 +333,26 @@ export function Monitor() {
           ))}
         </div>
       </div>
+    </>
+  );
 
+  if (!domainsQuery.isSuccess || !activeDomain) {
+    return (
+      <div className="pl-page-stack">
+        {controls}
+        <AsyncRegion status={domainsQuery.status} label="评测域" error={domainsQuery.error}
+          onRetry={() => void domainsQuery.refetch()} minHeight={160}>
+          <div className="pl-empty-state" data-testid="monitor-no-domain">
+            暂无评测域。请先配置评测域并运行评测，再查看趋势。
+          </div>
+        </AsyncRegion>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pl-page-stack">
+      {controls}
       <div className="pl-metric-grid">
         <MetricCard
           label="最新通过率"
@@ -346,16 +368,16 @@ export function Monitor() {
         />
         <MetricCard
           label="最近运行"
-          value={lastPoint?.totalRuns ?? 0}
+          value={lastPoint?.totalRuns ?? "—"}
           help="最后一个统计点所覆盖的运行次数。"
           subValue={`近 ${days} 天最后统计点`}
           helpId="latest-runs"
         />
         <MetricCard
           label="Top 失败用例数"
-          value={topFails.length}
+          value={topFailData ? topFails.length : "—"}
           help="时间窗内 status='succeeded' 运行中失败次数靠前的用例数量（最多返回服务端配置上限条）；详见下方 Top 失败用例数列表。"
-          subValue={topFails.length > 0 ? "见下方 Top 失败用例数" : "暂无失败集中项"}
+          subValue={!topFailData ? "尚未取得失败统计" : topFails.length > 0 ? "见下方 Top 失败用例数" : "暂无失败集中项"}
           tone={failTone}
           helpId="top-failures"
         />
@@ -536,9 +558,6 @@ export function Monitor() {
 
       <section className="pl-panel">
         <p className="pl-panel-title">告警阈值配置</p>
-        {domains.length === 0 ? (
-          <div className="pl-empty-state">无评测域</div>
-        ) : (
           <div className="grid gap-3">
             <section className="pl-data-grid-frame" data-testid="monitor-thresholds-grid-frame">
               <div className="pl-data-grid-scroll" data-testid="monitor-thresholds-grid-scroll">
@@ -665,7 +684,6 @@ export function Monitor() {
               </button>
             </div>
           </div>
-        )}
       </section>
     </div>
   );

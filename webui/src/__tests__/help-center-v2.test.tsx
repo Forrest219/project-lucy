@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HelpCenter } from "../pages/HelpCenter";
+import { breadcrumbItems } from "../lib/breadcrumbs";
 import type { HelpNavResponse, HelpPage } from "../lib/types";
 
 const MOCK_NAV: HelpNavResponse = {
@@ -56,7 +57,8 @@ const MOCK_PAGES: Record<string, HelpPage> = {
     title: "快速上手",
     groupId: "getting-started",
     groupTitle: "快速开始",
-    description: "本地启动与最小配置流程。",
+    description: "按以下步骤完成本地启动。",
+    descriptionDuplicatesLead: true,
     markdown: [
       "## 2. 快速上手",
       "",
@@ -85,6 +87,7 @@ const MOCK_PAGES: Record<string, HelpPage> = {
     groupId: "ai-resources",
     groupTitle: "AI Resources",
     description: "机器可读 Markdown 端点与任务路由表。",
+    descriptionDuplicatesLead: false,
     markdown: "## AI Resources · Agent 文档接入\n\n使用 `/api/help/llms.txt` 作为入口。",
     headings: [{ id: "ai-resources", level: 2, title: "AI Resources · Agent 文档接入" }],
     prev: { id: "quick-start", title: "快速上手" },
@@ -178,12 +181,29 @@ describe("HelpCenter V2 (3-column AI-Native docs)", () => {
       configurable: true
     });
 
-    renderHelpV2("/help");
+    renderHelpV2("/help/quick-start");
 
     // Page title & Copy as Markdown button
     expect(await screen.findByTestId("help-copy-markdown")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /\.md/i })).toHaveAttribute("href", "/api/help/pages/quick-start.md");
-    expect(screen.getByRole("link", { name: /llms\.txt/i })).toHaveAttribute("href", "/api/help/llms.txt");
+
+    // QW-1 & QW-4: Header uses 系统手册 breadcrumb, omits sourcePath & llms.txt, leaves return navigation to HelpLayout
+    const header = screen.getByTestId("page-header");
+    expect(within(header).getByRole("navigation", { name: "面包屑" })).toHaveTextContent("系统手册");
+    expect(within(header).getByRole("navigation", { name: "面包屑" })).toHaveTextContent("快速开始");
+    expect(within(header).queryByText("系统帮助")).not.toBeInTheDocument();
+    expect(within(header).queryByText("docs/SYSTEM_HANDBOOK.md")).not.toBeInTheDocument();
+    expect(within(header).queryByRole("link", { name: /llms\.txt/i })).not.toBeInTheDocument();
+    expect(within(header).queryByRole("link", { name: "返回系统概览" })).not.toBeInTheDocument();
+    expect(breadcrumbItems("/help")).toEqual(["系统手册"]);
+
+    // QW-2: Duplicate leading heading & duplicate lead paragraph are hidden while preserving page anchor
+    const article = screen.getByTestId("help-content");
+    expect(document.getElementById("quick-start")).toHaveTextContent("快速上手");
+    expect(within(article).getAllByRole("heading", { name: /快速上手/ })).toHaveLength(1);
+    expect(article.querySelector(".pl-help-article-lead")).toBeNull();
+    expect(within(article).getByText("按以下步骤完成本地启动。")).toBeInTheDocument();
+    expect(within(article).getByRole("heading", { name: /本地启动/ })).toBeInTheDocument();
 
     // Copy as Markdown works
     fireEvent.click(screen.getByTestId("help-copy-markdown"));
@@ -208,10 +228,44 @@ describe("HelpCenter V2 (3-column AI-Native docs)", () => {
     await waitFor(() => {
       expect(document.querySelector(".pl-help-article-title")?.textContent).toBe("AI Resources · Agent 文档接入");
     });
+
+    // QW-4: AI Resources page surfaces sourcePath in article info area & llms.txt in article actions
+    const aiSource = await screen.findByTestId("help-ai-source-info");
+    expect(within(aiSource).getByText("docs/SYSTEM_HANDBOOK.md")).toHaveAttribute("translate", "no");
+    expect(within(article).getByRole("link", { name: /llms\.txt/i })).toHaveAttribute(
+      "href",
+      "/api/help/llms.txt"
+    );
+    expect(within(header).queryByRole("link", { name: /llms\.txt/i })).not.toBeInTheDocument();
+    expect(article.querySelector(".pl-help-article-lead")).toHaveTextContent(
+      "机器可读 Markdown 端点与任务路由表。"
+    );
+  });
+
+  it("QW-5: shows actionable empty search state without AI Resources and supports clearing search", async () => {
+    renderHelpV2("/help/quick-start?q=不存在的词xyz");
+
+    const empty = await screen.findByTestId("help-search-empty");
+    expect(empty).toHaveTextContent("未找到与「不存在的词xyz」相关的手册内容。");
+    expect(empty).not.toHaveTextContent(/AI Resources/i);
+    expect(within(empty).getByRole("link", { name: "查看常见问题速查" })).toHaveAttribute(
+      "href",
+      "/help/faq-quick-reference"
+    );
+    expect(within(empty).getByRole("link", { name: "进入快速上手" })).toHaveAttribute(
+      "href",
+      "/help/quick-start"
+    );
+
+    fireEvent.click(within(empty).getByRole("button", { name: "清除关键词" }));
+    await waitFor(() => {
+      expect(screen.queryByTestId("help-search-results")).not.toBeInTheDocument();
+    });
+    expect(await screen.findByTestId("help-copy-markdown")).toBeInTheDocument();
   });
 
   it("clears search when clicking a sidebar page link", async () => {
-    renderHelpV2("/help?q=llms");
+    renderHelpV2("/help/quick-start?q=llms");
 
     expect(await screen.findByTestId("help-search-results")).toBeInTheDocument();
     const sidebar = screen.getByLabelText("系统手册目录");
@@ -222,4 +276,74 @@ describe("HelpCenter V2 (3-column AI-Native docs)", () => {
     });
     expect(await screen.findByTestId("help-copy-markdown")).toBeInTheDocument();
   });
+});
+
+it("starts with a portal without loading a default article", async () => {
+  const { fetchMock } = renderHelpV2();
+  expect(await screen.findByRole("link", { name: /更好地提问/ })).toHaveAttribute("href", "/api/help/guide/asking-better.html");
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/help/pages/"))).toBe(false);
+});
+
+it("does not resolve the virtual tools route as an article", async () => {
+  const { fetchMock } = renderHelpV2("/help/tools");
+  expect(await screen.findByLabelText("选择客户端")).toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/help/pages/"))).toBe(false);
+});
+
+it("prioritizes a valid section over tools and accepts the first section only", async () => {
+  renderHelpV2("/help/tools?section=quick-start&section=ai-resources");
+  expect(await screen.findByTestId("help-copy-markdown")).toBeInTheDocument();
+  expect(document.querySelector(".pl-help-article-title")).toHaveTextContent("快速上手");
+});
+
+it("opens a search result with the keyboard without fetching the underlying article", async () => {
+  const { fetchMock } = renderHelpV2("/help/quick-start?q=llms");
+  const input = await screen.findByLabelText("搜索系统手册");
+  await waitFor(() => expect(document.querySelector(".pl-help-search-result-link")).toBeTruthy());
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/help/pages/"))).toBe(false);
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(await screen.findByTestId("help-ai-source-info")).toBeInTheDocument();
+});
+
+it("waits for composition end and cancels a pending draft after following the sidebar", async () => {
+  const { fetchMock } = renderHelpV2("/help/quick-start");
+  const input = await screen.findByLabelText("搜索系统手册");
+  const searches = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/api/help/search"));
+  fireEvent.compositionStart(input);
+  fireEvent.change(input, { target: { value: "llms" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  await new Promise(resolve => setTimeout(resolve, 210));
+  expect(searches()).toHaveLength(0);
+  fireEvent.compositionEnd(input);
+  expect(await screen.findByTestId("help-search-results")).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: "late" } });
+  fireEvent.click(within(screen.getByLabelText("系统手册目录")).getByRole("link", { name: "快速上手" }));
+  await new Promise(resolve => setTimeout(resolve, 210));
+  expect(searches()).toHaveLength(1);
+  expect(screen.getByLabelText("搜索系统手册")).toHaveValue("");
+  expect(screen.getByTestId("help-copy-markdown")).toBeInTheDocument();
+});
+
+it("does not submit oversized queries or interpret them as zero matches", async () => {
+  const { fetchMock } = renderHelpV2("/help?q=" + "x".repeat(81));
+  expect(await screen.findByRole("alert")).toHaveTextContent("80");
+  expect(screen.queryByTestId("help-search-empty")).not.toBeInTheDocument();
+  expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/api/help/search"))).toBe(false);
+});
+
+it("keeps the last client selection free of stale copy feedback", async () => {
+  let resolve!: () => void;
+  const pending = new Promise<void>(done => { resolve = done; });
+  const writeText = vi.fn(() => pending);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  renderHelpV2("/help/tools");
+  const client = await screen.findByLabelText("选择客户端");
+  fireEvent.click(screen.getByRole("button", { name: "复制配置模板" }));
+  expect(writeText).toHaveBeenCalledWith(expect.stringContaining("<LUCY_AGENT_TOKEN>"));
+  fireEvent.change(client, { target: { value: "2" } });
+  resolve();
+  await pending;
+  expect(client).toHaveDisplayValue("Cursor");
+  expect(screen.getByRole("button", { name: "复制配置模板" })).toBeInTheDocument();
 });

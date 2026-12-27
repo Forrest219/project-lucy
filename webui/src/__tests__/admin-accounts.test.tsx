@@ -790,3 +790,18 @@ describe("登录账户页（lucy-20261030-login-accounts）", () => {
     );
   });
 });
+
+it("retries a failed roster read and restores focus after Escape", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 500 })));
+  renderAdminAccounts();
+  expect(await screen.findByTestId("async-region-error")).toHaveTextContent("登录账户列表加载失败");
+  stubAdminsFetch(ADMINS);
+  fireEvent.click(screen.getByTestId("async-region-retry"));
+  const trigger = await screen.findByTestId("admin-account-manage-admin_zhang");
+  trigger.focus();
+  fireEvent.click(trigger);
+  const drawer = await screen.findByTestId("admin-account-drawer-admin_zhang");
+  expect(drawer.contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(trigger).toHaveFocus());
+});

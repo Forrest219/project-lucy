@@ -605,6 +605,11 @@
         "reason": "本套件只证明行级策略查看范围收窄后，一次已授权纯 MCP 问数仍成交。范围不含问数暖态性能。若主张该性能，须另挂 mcp-inquiry-performance 与可比基线。"
       }
     },
+    "UAT-SUITE-HELP-CENTER-QUICK-WINS": {
+      "dir": "help-center-quick-wins",
+      "faces": ["webui", "api"],
+      "tier": "strict"
+    },
     "UAT-SUITE-HELP-AI-NATIVE-DOCS": {
       "dir": "help-center-ai-native-docs",
       "faces": [
@@ -1400,7 +1405,11 @@
       "faces": [
         "mcp"
       ],
-      "tier": "legacy"
+      "tier": "legacy",
+      "mip": {
+        "status": "local",
+        "reason": "P1-26 修正台账路径、发布和启动恢复，不改每次查询的权限算法、执行引擎、并发或缓存。用同一 demo_agent 对照全暴露、隐藏期合法请求、拒绝和恢复，记录 MCP 计时及上游次数。"
+      }
     },
     "UAT-SUITE-ANSWER-VERIFIABILITY": {
       "dir": "answer-verifiability",
@@ -1859,6 +1868,15 @@
         "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
       }
     },
+    "UAT-SUITE-REQ0214-UI-INTERACTIONS": {
+      "dir": "req0214-ui-interactions",
+      "faces": ["webui"],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 九页定点修复只涉及前端读取状态、操作目标、提示和焦点。MCP 调试台只复核授权名册选择与重试，未变更问询、授权裁决、服务端读写或发布协调。"
+      }
+    },
     "UAT-SUITE-GLOBAL-SHELL": {
       "dir": "global-shell-and-primitives",
       "faces": [
@@ -1929,6 +1947,32 @@
       "mip": {
         "status": "linked",
         "reason": "REQ-0199 新增控制面只读探查与字段暴露草稿工具（gov_*）并衔接发布切代后的 MCP 查数暴露过滤，虽有独立只读通道与并发舱壁隔离，仍关联 UAT-MIP 复核未裁剪表零回归及探查并发期间数据面查数时延零退化。"
+      }
+    },
+    "UAT-SUITE-AGENT-WORKSPACE-DASHBOARDS": {
+      "dir": "agent-workspace-dashboards",
+      "faces": [
+        "mcp",
+        "api",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0304 涉及代理授权、凭据失效与批量提取并发，关联 UAT-MIP 的认证、拒绝、撤权、恢复与问数混合负载场景。"
+      }
+    },
+    "UAT-SUITE-REQ0326-HELP-CENTER-MAJOR-UPGRADE": {
+      "dir": "req0326-help-center-major-upgrade",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0326 仅改同域独立手册子站、入口与检索展示，不改变问询执行行为。纯 MCP 做合法成交与拒绝回归，保留浏览器和 API 分列计时，不主张问询性能。"
       }
     },
     "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {

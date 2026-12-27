@@ -165,6 +165,10 @@ describe("Tokens (/admin/tokens)", () => {
     // Check modal appears
     expect(await screen.findByRole("heading", { name: /确认吊销 cursor-desk-xingchen/ })).toBeInTheDocument();
 
+    const dialog = screen.getByTestId("revoke-token-dialog");
+    expect(dialog).toHaveTextContent("张分析师（analyst_zhang）");
+    expect(dialog).toHaveTextContent("xingchen-mbp");
+    expect(dialog).not.toHaveTextContent("a1b2c3");
     const confirmBtn = screen.getByRole("button", { name: "确认吊销" });
     fireEvent.click(confirmBtn);
 
