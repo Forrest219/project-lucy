@@ -3,6 +3,7 @@ import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 import Database from "better-sqlite3";
+import { walBoundary, walScope, verifyWalReissue, type WalBoundary } from "./wal-reissue.js";
 import { canonicalConfiguredTokenHashes } from "../proxy/identity.js";
 
 export const LEGACY_ACCESS = "webui/config/access.yaml";
@@ -44,7 +45,11 @@ export async function externalReferences() {
 
 export async function sameReplacementScope(root: string, current: string, agentId: string) {
   const scope = async (base: string) => {
-    if (await optionalFile(path.join(base, WAL_ACCESS))) throw new Error("recovery_wal_evidence_required");
+    const wal = path.join(base, WAL_ACCESS);
+    if (await optionalFile(wal)) {
+      const admins = await readFile(path.join(base, ADMINS), "utf8");
+      return JSON.stringify(["wal", readDb(wal, db => walScope(db, agentId)), admins]);
+    }
     const doc = parse(await readFile(path.join(base, LEGACY_ACCESS), "utf8"));
     const agents = doc.users.filter((user: {id: string}) => user.id === agentId);
     if (agents.length !== 1 || agents[0].enabled === false) throw new Error("recovery_agent_unverified");
@@ -168,6 +173,11 @@ export async function mergeDenials(target: string, source: string) {
   }
 }
 
+export async function walRestoreBoundary(root: string) {
+  const file = path.join(root, WAL_ACCESS);
+  return await optionalFile(file) ? readDb(file, walBoundary) : undefined;
+}
+
 export function auditBoundary(root: string): number {
   return readDb(path.join(root, AUDIT), db => has(db, "config_change_log")
     ? Number(db.prepare("SELECT COALESCE(MAX(id),0) FROM config_change_log").pluck().get()) : 0);
@@ -175,15 +185,14 @@ export function auditBoundary(root: string): number {
 
 export async function importedRevoked(root: string, imported: string[]): Promise<boolean> {
   const outstanding = new Set(imported);
-  for (const rel of [AUDIT, WAL_ACCESS]) {
-    const file = path.join(root, rel);
-    if (!await optionalFile(file)) continue;
-    readDb(file, db => {
-      for (const row of db.prepare("SELECT token_hash FROM revoked_tokens").iterate() as Iterable<{ token_hash: string }>) {
-        outstanding.delete(row.token_hash);
-      }
-    });
-  }
+  const authority = await optionalFile(path.join(root, WAL_ACCESS)) ? WAL_ACCESS : AUDIT;
+  const file = path.join(root, authority);
+  if (!await optionalFile(file)) return false;
+  readDb(file, db => {
+    for (const row of db.prepare("SELECT token_hash FROM revoked_tokens").iterate() as Iterable<{ token_hash: string }>) {
+      outstanding.delete(row.token_hash);
+    }
+  });
   return outstanding.size === 0;
 }
 
@@ -191,11 +200,19 @@ export async function importedRevoked(root: string, imported: string[]): Promise
  * explicitly issued by the freshly authenticated owner after restore, with
  * runtime confirmation recorded in the existing governance audit. */
 export async function verifyReplacement(
-  root: string, imported: string[], boundary: number, owner: string, agentId: string
+  root: string, imported: string[], boundary: number, owner: string, agentId: string, wal?: { ownerUid: string; boundary: WalBoundary }
 ): Promise<string> {
   if (!await importedRevoked(root, imported)) throw new Error("recovery_historical_credentials_not_revoked");
   const access = await accessAuthority(root);
-  if (access.summary.mode !== "legacy") throw new Error("recovery_wal_reissue_evidence_required");
+  if (access.summary.mode === "wal") {
+    if (!wal) throw new Error("recovery_wal_reissue_evidence_required");
+    const hash = readDb(path.join(root, WAL_ACCESS), db => verifyWalReissue(db, imported, wal.boundary, wal.ownerUid, agentId));
+    if (readDb(path.join(root, AUDIT), db => db.prepare("SELECT 1 FROM revoked_tokens WHERE token_hash=?").get(hash))) {
+      throw new Error("recovery_issue_unconfirmed");
+    }
+    return hash;
+  }
+  if (wal) throw new Error("recovery_authority_changed");
   const config = parse(await readFile(path.join(root, LEGACY_ACCESS), "utf8"));
   const agents = config.users.filter((agent: { id: string; enabled?: boolean }) => agent.id === agentId && agent.enabled !== false);
   if (agents.length !== 1) throw new Error("recovery_agent_unconfirmed");

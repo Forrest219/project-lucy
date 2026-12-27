@@ -23,7 +23,7 @@ import { resolveMetricsDir } from "../metric-store.js";
 import { resolveContentPaths } from "../paths.js";
 import { readOrCreateSemanticInstanceId } from "../semantic-release-snapshots.js";
 
-import { sameReplacementScope, archiveOperationEpoch, requireSettledWriters, auditBoundary, verifyReplacement, accessAuthority, externalReferences, LEGACY_ACCESS, mergeDenials, optionalFile, verifyCurrentOwner, WAL_ACCESS } from "./authority.js";
+import { walRestoreBoundary, sameReplacementScope, archiveOperationEpoch, requireSettledWriters, auditBoundary, verifyReplacement, accessAuthority, externalReferences, LEGACY_ACCESS, mergeDenials, optionalFile, verifyCurrentOwner, WAL_ACCESS } from "./authority.js";
 import { ADMISSION_DIR, ADMISSION_FILE, recoveryRuntimeBoot, readRecoveryAdmission, type RecoveryAdmission } from "./admission.js";
 import { acquireRecoveryFreeze, FREEZE_DATABASE } from "./write-freeze.js";
 import { readPublishAuthority } from "../publish-authority.js";
@@ -1504,6 +1504,7 @@ export async function restoreToIndependentVolume(input: {
     requireSettledWriters(targetAbs);
     admission.restoreEpoch = archiveOperationEpoch(targetAbs, admission.instance, admission.point);
     admission.auditBoundary = auditBoundary(targetAbs);
+    admission.walBoundary = await walRestoreBoundary(targetAbs);
     admission.contentRoot = manifest.content_root;
     admission.imported = (await accessAuthority(targetAbs)).tokens;
     if (admission.phase === "pending_execution") admission.sourceDigest = sha256(stableJson(current));
@@ -1570,7 +1571,8 @@ export async function verifyRecoveryExecution(target: string, currentAuthority: 
   if ((state.phase === "isolated" || (state.phase === "verified" && state.replacement)) && agentId && state.owner && state.imported && state.auditBoundary !== undefined) {
     await verifyCurrentOwner(target, source, state.owner.uid);
     if (!await sameReplacementScope(target, source, agentId)) throw new Error("recovery_scope_changed");
-    state.replacement = await verifyReplacement(target, state.imported, state.auditBoundary, state.owner.id, agentId);
+    state.replacement = await verifyReplacement(target, state.imported, state.auditBoundary, state.owner.id, agentId,
+      state.walBoundary && { ownerUid: state.owner.uid, boundary: state.walBoundary });
     state.targetDigest = before;
     state.replacementAgent = agentId;
     state.sourceDigest = currentDigest;
@@ -1594,6 +1596,9 @@ export async function verifyRecoveryExecution(target: string, currentAuthority: 
   if (state.replacement && state.owner && agentId) {
     await verifyCurrentOwner(target, source, state.owner.uid);
     if (!await sameReplacementScope(target, source, agentId)) throw new Error("recovery_scope_changed");
+    if (!state.imported || state.auditBoundary === undefined || state.replacement !== await verifyReplacement(
+      target, state.imported, state.auditBoundary, state.owner.id, agentId,
+      state.walBoundary && { ownerUid: state.owner.uid, boundary: state.walBoundary })) throw new Error("recovery_issue_unconfirmed");
   } else if (sha256(stableJson(await computeSecurityStateSummary(source))) !== state.sourceDigest) {
     throw new Error("recovery_authority_changed");
   }

@@ -23,6 +23,7 @@ export type RecoveryAdmission = {
   runtimeBoot?: string;
   executionDigest?: string;
   auditBoundary?: number;
+  walBoundary?: import("./wal-reissue.js").WalBoundary;
   restoreEpoch?: number;
   contentRoot?: string;
   targetDigest?: string;

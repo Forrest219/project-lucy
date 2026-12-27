@@ -31,7 +31,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
 import * as publishAuthority from "../publish-authority.js";
-import { sha256Hex } from "../config-digest.js";
+import { walScope, walBoundary, verifyWalReissue } from "../recovery/wal-reissue.js";
+import { sha256Hex, stableJson } from "../config-digest.js";
 import { stringifySafe } from "../yaml-safe.js";
 import { readEntryPerfCounters, resetEntryPerfCounters } from "../entry-performance-timing.js";
 import type { WalDataPlaneActivation } from "../access-store/guarded-wal-commit.js";
@@ -483,6 +484,56 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     } finally {
       await fixture.close();
     }
+  });
+
+  it("REQ-0174 requires post-restore WAL owner reissue, historical cutoff and activation for one unchanged scope", async () => {
+    const fixture = await createFixture();
+    try {
+      const { db } = fixture.writer;
+      const port = fixture.runtime.ports.tokens;
+      const boundary = walBoundary(db);
+      const agentId = "agent-1";
+      const scope = walScope(db, agentId);
+      const verify = () => verifyWalReissue(db, [hash(1)], boundary, "acc-1", agentId);
+      expect(verify).toThrow("recovery_historical_credentials_not_revoked");
+      const principal = { actor: "account:acc-1", actorIsOwner: true };
+      const revoked = await port.mutateToken({
+        ...principal, operationId:"revoke-original", requestDigest: sha256Hex("revoke-original"), expectedVersion:1,
+        change:{ op:"revoke", tokenHash:hash(1), expect:{ agentId, issuedAt:T0, expiresAt:null }, reason:"manual_revoke" }
+      });
+      expect(revoked.status).toBe("committed");
+      expect(verify).toThrow("recovery_replacement_ambiguous");
+      const expires_at = "2099-01-01T00:00:00.000Z";
+      const requestDigest = sha256Hex(stableJson({ scope:"lucy-admin-tokens", kind:"issue", agentId,
+        label:"after", device_name:null, expires_at, agentObjectVersion:2, committedTokenHashes:[] }));
+      const issued = await port.mutateToken({
+        ...principal, operationId:"issue-replacement", requestDigest, expectedVersion:2,
+        change:{ op:"issue", tokenHash:hash(2), agentId, issuedAt:T0, expiresAt:expires_at, metadata:{ label:"after" } }
+      });
+      expect(issued).toMatchObject({status:"committed",ack:{policyRuntimeAck:true}});
+      expect(walScope(db, agentId)).toEqual(scope);
+      expect(verify()).toEqual(hash(2));
+      expect(() => verifyWalReissue(db, [hash(1)], boundary, "other-owner", agentId)).toThrow();
+      expect(() => verifyWalReissue(db, [hash(1)], walBoundary(db), "acc-1", agentId)).toThrow();
+      for (const mutation of [
+        "UPDATE idempotency_keys SET runtime_ack=0",
+        "UPDATE idempotency_keys SET request_digest='renewal'",
+        "UPDATE idempotency_keys SET receipt='{}'",
+        "DELETE FROM config_change_log WHERE status='runtime_activated'",
+        "UPDATE agents SET enabled=0",
+        "UPDATE tokens SET expires_at='2020-01-01T00:00:00.000Z'",
+        "DELETE FROM revoked_tokens"
+      ]) {
+        db.exec("SAVEPOINT fault");
+        try {
+          db.exec(mutation);
+          expect(verify).toThrow();
+        } finally { db.exec("ROLLBACK TO fault; RELEASE fault"); }
+      }
+      expect(verify()).toEqual(hash(2));
+      db.exec("UPDATE roles SET enabled=0");
+      expect(walScope(db, agentId)).not.toEqual(scope);
+    } finally { await fixture.close(); }
   });
 
   it("Token issue/renew/revoke keep expected Agent identity CAS, ordinal and renewal atomicity", async () => {
