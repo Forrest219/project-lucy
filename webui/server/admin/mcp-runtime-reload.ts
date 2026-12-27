@@ -39,7 +39,7 @@ import {
 import { readProject, resolveProjectRoot } from "../project-read.js";
 import { getProcessLifecyclePhase } from "../runtime/process-drain.js";
 import {
-  acquireMcpReloadWindow, awaitReloadDeadline, remainingReloadMs,
+  acquireMcpReloadWindow, awaitReloadDeadline, reloadInflightGraceMs, remainingReloadMs,
 } from "../runtime/mcp-process-work.js";
 
 /** Protocol version the supervisor publishes in its capability file (Spec §9.1). */
@@ -88,6 +88,7 @@ export type McpRuntimeReloadResult = {
   requestId: string;
   reloadStatus: "succeeded" | "failed" | "already_running" | "unsupported";
   configVerification: "verified" | "failed" | "unverified";
+  activation?: ExecutionRuntimeActivation;
   mcpReachable?: "reachable" | "unavailable" | "error";
   requestedDigest: string;
   actualDigest?: string;
@@ -773,7 +774,12 @@ export async function reloadExecutionRuntime(
   // Observe actual settlement separately from the caller deadline; never a bare finally release.
   const settledWork = actualWork.then(
     async (result) => {
-      owner.outcome = result.reloadStatus === "succeeded" ? "ok" : "failed";
+      owner.outcome =
+        result.reloadStatus === "succeeded" &&
+        result.configVerification === "verified" &&
+        (result.activation ?? "current") === "current"
+          ? "ok"
+          : "failed";
       await retireReloadOwner(owner);
       return result;
     },
@@ -862,7 +868,7 @@ async function runReload(
     owner.leaseOverrideLease = input.leaseOverride;
   } else {
     owner.lease = acquireMcpReloadWindow(requestId, owner.deadlineAt, input.enabledTables);
-    const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
+    const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || reloadInflightGraceMs());
     if (!await owner.lease.waitForIdle(Math.min(drainMs, remainingReloadMs(owner.deadlineAt)))) {
       return finish({ requestId, reloadStatus: "failed", configVerification: "unverified", requestedDigest,
         detail: "执行层重载等待在途查询结束超时；未停止执行层，请待原查询结束后重试" });
@@ -1039,6 +1045,7 @@ async function runReload(
       requestId,
       reloadStatus: "succeeded",
       configVerification: verification.state,
+      activation,
       ...(verification.reachable ? { mcpReachable: verification.reachable } : {}),
       requestedDigest,
       actualDigest,

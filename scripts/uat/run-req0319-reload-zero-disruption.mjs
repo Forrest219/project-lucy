@@ -4,11 +4,12 @@
  * Expects deploy/compose/docker-compose.sqlite-demo.yml stack to be running
  * from the repository root. Prints and writes sanitized evidence only.
  */
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { performance } from "node:perf_hooks";
+import { promisify } from "node:util";
 import {
   captureProcessContinuityHttp,
   evaluateProcessContinuity
@@ -22,12 +23,16 @@ const PROJECT = process.env.UAT_COMPOSE_PROJECT || "lucy-uat-req0319";
 const OUT = process.env.UAT_OUT || path.join(repoRoot, "inbox/req0319-uat");
 const OWNER_ID = process.env.UAT_OWNER_ID || "owner";
 const OWNER_PASSWORD = process.env.UAT_OWNER_PASSWORD || "req0319-owner-password-1";
+const SECOND_ADMIN_ID = process.env.UAT_SECOND_ADMIN_ID || "lucy_admin";
+const SECOND_ADMIN_PASSWORD = process.env.UAT_SECOND_ADMIN_PASSWORD || "req0319-second-password-1";
 const BOOTSTRAP_TOKEN_FILE = process.env.UAT_BOOTSTRAP_TOKEN_FILE || "";
 const FULL_TOKEN = process.env.UAT_FULL_TOKEN || "lucy-sqlite-demo-full-token";
 const CONNECTION_ID = "sqlite-demo";
 const COMPOSE = ["compose", "-f", "deploy/compose/docker-compose.sqlite-demo.yml", "-p", PROJECT];
 const results = [];
-let cookie = "";
+const session = { cookie: "" };
+const secondSession = { cookie: "" };
+const execFileAsync = promisify(execFile);
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -38,23 +43,51 @@ function docker(args, options = {}) {
     cwd: repoRoot,
     encoding: "utf8",
     timeout: options.timeout ?? 180_000,
-    maxBuffer: 64 * 1024 * 1024
+    maxBuffer: 64 * 1024 * 1024,
+    env: composeEnv()
   });
+}
+
+function dockerAsync(args, options = {}) {
+  return execFileAsync("docker", args, {
+    cwd: repoRoot,
+    encoding: "utf8",
+    timeout: options.timeout ?? 180_000,
+    maxBuffer: 64 * 1024 * 1024,
+    env: composeEnv()
+  });
+}
+
+function composeEnv() {
+  const env = { ...process.env };
+  if (process.env.UAT_IMAGE) env.LUCY_SQLITE_DEMO_IMAGE = process.env.UAT_IMAGE;
+  if (!env.LUCY_SQLITE_DEMO_SECRET_DIR && BOOTSTRAP_TOKEN_FILE) {
+    env.LUCY_SQLITE_DEMO_SECRET_DIR = path.dirname(BOOTSTRAP_TOKEN_FILE);
+  }
+  const webPort = new URL(WEB).port;
+  const mcpPort = new URL(MCP).port;
+  if (!env.LUCY_SQLITE_DEMO_WEBUI_HOST_PORT && webPort) env.LUCY_SQLITE_DEMO_WEBUI_HOST_PORT = webPort;
+  if (!env.LUCY_SQLITE_DEMO_PROXY_HOST_PORT && mcpPort) env.LUCY_SQLITE_DEMO_PROXY_HOST_PORT = mcpPort;
+  return env;
 }
 
 function compose(args, options = {}) {
   return docker([...COMPOSE, ...args], options);
 }
 
+function composeAsync(args, options = {}) {
+  return dockerAsync([...COMPOSE, ...args], options);
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function api(pathName, init = {}) {
+async function apiWith(sessionRef, pathName, init = {}) {
   const started = performance.now();
   const headers = {
     "content-type": "application/json",
-    ...(cookie ? { cookie } : {}),
+    ...(sessionRef.cookie ? { cookie: sessionRef.cookie } : {}),
     ...(init.headers ?? {})
   };
   try {
@@ -67,7 +100,7 @@ async function api(pathName, init = {}) {
     let body = null;
     try { body = JSON.parse(text); } catch { body = null; }
     const setCookie = response.headers.getSetCookie?.().map((value) => value.split(";")[0]).filter(Boolean).join("; ");
-    if (setCookie) cookie = setCookie;
+    if (setCookie) sessionRef.cookie = setCookie;
     return { status: response.status, body, text, headers: response.headers, ms: performance.now() - started };
   } catch (error) {
     return {
@@ -80,14 +113,47 @@ async function api(pathName, init = {}) {
   }
 }
 
+async function api(pathName, init = {}) {
+  return apiWith(session, pathName, init);
+}
+
 async function waitForHealth(deadlineMs = 120_000) {
   const started = Date.now();
   while (Date.now() - started < deadlineMs) {
-    const response = await api("/api/health", { timeoutMs: 5_000 });
-    if (response.status === 200 && response.body?.ok === true) return response.body;
+    const [response, ready] = await Promise.all([
+      api("/api/health", { timeoutMs: 5_000 }),
+      (async () => {
+        try {
+          const res = await fetch(`${WEB}/api/readyz`, { signal: AbortSignal.timeout(5_000) });
+          await res.text();
+          return res.status;
+        } catch {
+          return 0;
+        }
+      })()
+    ]);
+    if (response.status === 200 && response.body?.ok === true && ready === 200) return response.body;
     await sleep(500);
   }
   throw new Error("health timeout");
+}
+
+async function waitForMcpHealth(deadlineMs = 60_000) {
+  const started = Date.now();
+  while (Date.now() - started < deadlineMs) {
+    try {
+      const response = await fetch(MCP, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: "ready", method: "ping" }),
+        signal: AbortSignal.timeout(2_000)
+      });
+      await response.text();
+      if (response.status > 0) return;
+    } catch { /* not listening yet */ }
+    await sleep(250);
+  }
+  throw new Error("mcp health timeout");
 }
 
 async function login() {
@@ -100,11 +166,35 @@ async function login() {
     });
     if (bootstrap.status === 200 || bootstrap.status === 201) return;
   }
-  const response = await api("/api/auth/login", {
+  await loginWith(session, OWNER_ID, OWNER_PASSWORD);
+}
+
+async function loginWith(sessionRef, adminId, password) {
+  const response = await apiWith(sessionRef, "/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ adminId: OWNER_ID, password: OWNER_PASSWORD })
+    body: JSON.stringify({ adminId, password })
   });
-  assert(response.status === 200, `owner login failed: HTTP ${response.status} ${response.text.slice(0, 200)}`);
+  assert(response.status === 200, `${adminId} login failed: HTTP ${response.status} ${response.text.slice(0, 200)}`);
+}
+
+async function ensureSecondAdmin() {
+  const created = await api("/api/admin/admins", {
+    method: "POST",
+    body: JSON.stringify({
+      adminId: SECOND_ADMIN_ID,
+      displayName: "REQ0319 Second Admin",
+      password: SECOND_ADMIN_PASSWORD,
+      role: "owner"
+    })
+  });
+  assert(
+    created.status === 200 || created.status === 201 || created.status === 400 || created.status === 409,
+    `second admin create failed: HTTP ${created.status} ${created.text.slice(0, 200)}`
+  );
+  await loginWith(secondSession, SECOND_ADMIN_ID, SECOND_ADMIN_PASSWORD);
+  const me = await apiWith(secondSession, "/api/auth/me");
+  assert(me.body?.data?.me?.id === SECOND_ADMIN_ID, `second admin identity mismatch: ${me.text.slice(0, 200)}`);
+  return me.body.data.me.id;
 }
 
 function parseRpc(text) {
@@ -130,6 +220,47 @@ async function mcp(token, sessionId, method, params, timeoutMs = 10_000) {
   let body = null;
   try { body = parseRpc(text); } catch { body = null; }
   return { status: response.status, body, text, sessionId: response.headers.get("mcp-session-id") };
+}
+
+async function drainSample(method) {
+  const headers = {
+    accept: "application/json, text/event-stream",
+    authorization: `Bearer ${FULL_TOKEN}`
+  };
+  const init = { method, headers, signal: AbortSignal.timeout(1_000) };
+  if (method === "POST") {
+    headers["content-type"] = "application/json";
+    init.body = JSON.stringify({ jsonrpc: "2.0", id: `drain-${Math.random()}`, method: "ping", params: {} });
+  }
+  try {
+    const response = await fetch(MCP, init);
+    const text = await response.text();
+    let body = null;
+    try { body = parseRpc(text); } catch { body = null; }
+    return {
+      method,
+      status: response.status,
+      code: body?.error?.data?.code ?? body?.error?.code ?? body?.code,
+      retryAfter: response.headers.get("retry-after"),
+      cacheControl: response.headers.get("cache-control"),
+      retryable: body?.error?.data?.retryable ?? body?.error?.retryable ?? body?.retryable,
+      retryAfterMs: body?.error?.data?.retryAfterMs ?? body?.error?.retryAfterMs ?? body?.retryAfterMs
+    };
+  } catch (error) {
+    return { method, status: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function coalescedRecords(logs) {
+  return logs
+    .split("\n")
+    .filter((line) => line.includes("reload_coalesced"))
+    .map((line) => {
+      const start = line.indexOf('{"event":"reload_coalesced"');
+      if (start < 0) return null;
+      try { return JSON.parse(line.slice(start)); } catch { return null; }
+    })
+    .filter(Boolean);
 }
 
 async function openSession(token) {
@@ -229,27 +360,41 @@ async function openSse(sessionId, sink) {
 async function main() {
   await mkdir(OUT, { recursive: true });
   const health = await waitForHealth();
+  await waitForMcpHealth();
   await login();
+  const secondAdminId = await ensureSecondAdmin();
   const enabledBefore = await ensureSqliteDemo();
-  const sessionId = await openSession(FULL_TOKEN);
-  const continuityBefore = await captureProcessContinuityHttp({ baseUrl: WEB, cookie, sinceMs: Date.now() });
+  let handshakeSessions = [];
+  const continuityBefore = await captureProcessContinuityHttp({ baseUrl: WEB, cookie: session.cookie, sinceMs: Date.now() });
 
   await record("UAT-0319-R0", async () => {
     const livez = await fetch(`${WEB}/api/livez`);
     const readyz = await fetch(`${WEB}/api/readyz`);
     assert(livez.status === 200 && readyz.status === 200, `probes failed: livez=${livez.status} readyz=${readyz.status}`);
     assert(health?.ok === true, "health not ok");
-    const tools = await mcp(FULL_TOKEN, sessionId, "tools/list", {});
+    handshakeSessions = await Promise.all(Array.from({ length: 50 }, () => openSession(FULL_TOKEN)));
+    const tools = await mcp(FULL_TOKEN, handshakeSessions[0], "tools/list", {});
     assert(tools.status === 200 && tools.body?.result, `tools/list failed: HTTP ${tools.status}`);
     assert(continuityBefore.processRunId, "processRunId missing");
-    return { livez: livez.status, readyz: readyz.status, processRunId: continuityBefore.processRunId, uncleanExitCount: continuityBefore.uncleanExitCount };
+    assert(continuityBefore.uncleanExitCount === 0, `uncleanExitCount=${continuityBefore.uncleanExitCount}`);
+    return {
+      livez: livez.status,
+      readyz: readyz.status,
+      admins: [OWNER_ID, secondAdminId],
+      handshakes: handshakeSessions.length,
+      processRunId: continuityBefore.processRunId,
+      uncleanExitCount: continuityBefore.uncleanExitCount
+    };
   });
 
   await record("UAT-0319-01", async () => {
-    const sseSinks = Array.from({ length: 20 }, () => ({ status: 0, text: "" }));
-    const streams = await Promise.all(sseSinks.map((sink) => openSse(sessionId, sink)));
+    const sseSinks = await Promise.all(handshakeSessions.slice(0, 20).map(async (sessionId) => {
+      const sink = { status: 0, text: "" };
+      sink.stream = await openSse(sessionId, sink);
+      return sink;
+    }));
     await sleep(300);
-    const posts = Array.from({ length: 30 }, () => mcp(FULL_TOKEN, sessionId, "tools/list", {}));
+    const posts = Array.from({ length: 30 }, (_, index) => mcp(FULL_TOKEN, handshakeSessions[index % 20], "tools/list", {}));
     const writes = (async () => {
       await sleep(20);
       return api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
@@ -260,9 +405,9 @@ async function main() {
     const write = await writes;
     const responses = await Promise.all(posts);
     await sleep(500);
-    for (const stream of streams) stream.controller.abort();
-    await Promise.allSettled(streams.map((stream) => stream.task));
-    const continuityAfter = await captureProcessContinuityHttp({ baseUrl: WEB, cookie, sinceMs: continuityBefore.serverNowMs ?? Date.now() });
+    for (const sink of sseSinks) sink.stream.controller.abort();
+    await Promise.allSettled(sseSinks.map((sink) => sink.stream.task));
+    const continuityAfter = await captureProcessContinuityHttp({ baseUrl: WEB, cookie: session.cookie, sinceMs: continuityBefore.serverNowMs ?? Date.now() });
     const continuity = evaluateProcessContinuity(continuityBefore, continuityAfter);
     const violations = continuity.violations;
     const failures503 = responses.filter((response) => response.status === 503).length;
@@ -271,39 +416,109 @@ async function main() {
     assert(write.status === 200, `reload write failed: HTTP ${write.status} ${write.text.slice(0, 200)}`);
     assert(failures503 === 0, `${failures503}/30 POST got 503 during short reload`);
     assert(failuresOther === 0, `${failuresOther}/30 POST got non-200`);
+    assert(sseSinks.every((sink) => sink.status === 200), `SSE statuses: ${JSON.stringify(sseSinks.map((sink) => sink.status))}`);
+    assert(reloadEvents === 20, `reloadEvents=${reloadEvents}/20`);
     assert(violations.length === 0, `process continuity violations: ${JSON.stringify(violations)}`);
     await api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
       method: "PUT",
       body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
     });
-    return { posts: 30, posts503: failures503, sse: 20, reloadEvents, processRunId: continuityAfter.processRunId, violations: violations.length };
+    return { posts: 30, posts503: failures503, sse: 20, sse200: sseSinks.filter((sink) => sink.status === 200).length, reloadEvents, processRunId: continuityAfter.processRunId, violations: violations.length };
   });
 
   await record("UAT-0319-03", async () => {
+    const continuityStart = await captureProcessContinuityHttp({
+      baseUrl: WEB,
+      cookie: session.cookie,
+      sinceMs: Date.now()
+    });
     const beforeLogs = compose(["logs", "--no-color", "lucy"]);
-    const payloads = Array.from({ length: 12 }, (_, index) => index % 2 === 0 ? ["orders"] : ["orders", "people"]);
-    const responses = await Promise.all(payloads.map((enabledTables) => api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
+    const beforeCoalesced = coalescedRecords(beforeLogs);
+    const stamp = Date.now().toString(36);
+    const schemas = Array.from({ length: 11 }, (_, index) => `uat_${stamp}_${index}`);
+    const pending = [];
+    for (let index = 0; index < schemas.length; index += 1) {
+      const adminSession = index % 2 === 0 ? session : secondSession;
+      pending.push(apiWith(adminSession, `/api/connections/${CONNECTION_ID}/schemas`, {
+        method: "POST",
+        body: JSON.stringify({ schema: schemas[index], dryRun: false })
+      }));
+      await sleep(100);
+    }
+    pending.push(api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
       method: "PUT",
-      body: JSON.stringify({ enabledTables, dryRun: false })
-    })));
-    const okResponses = responses.filter((response) => response.status === 200);
+      body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
+    }));
+    const responses = await Promise.all(pending);
+    const okResponses = responses.filter((response) => response.status === 200 && response.body?.ok === true);
     const withReceipt = okResponses.filter((response) => response.body?.data?.reloadScheduled === true &&
       Number.isFinite(response.body?.data?.targetGeneration));
     const afterLogs = compose(["logs", "--no-color", "lucy"]);
-    const coalesced = afterLogs.split("\n").filter((line) => line.includes("reload_coalesced")).length -
-      beforeLogs.split("\n").filter((line) => line.includes("reload_coalesced")).length;
+    const afterCoalesced = coalescedRecords(afterLogs);
+    const newCoalesced = afterCoalesced.slice(beforeCoalesced.length);
+    const mergedChangeCount = newCoalesced.reduce((sum, record) => sum + (record.mergedChangeCount ?? 0), 0);
+    const actors = [...new Set(newCoalesced.flatMap((record) => record.actors ?? []))].sort();
+    const changeTypes = [...new Set(newCoalesced.flatMap((record) => record.changeTypes ?? []))].sort();
+    const snapshot = await api("/api/connections");
+    const connection = snapshot.body?.data?.connections?.find((item) => item.id === CONNECTION_ID);
+    const snapshotSchemas = connection?.schemas ?? [];
+    const snapshotEnabled = connection?.enabledTables ?? [];
+    const continuityEnd = await captureProcessContinuityHttp({
+      baseUrl: WEB,
+      cookie: session.cookie,
+      sinceMs: continuityStart.serverNowMs ?? Date.now()
+    });
+    const continuity = evaluateProcessContinuity(continuityStart, continuityEnd);
+
+    // Cleanup after capturing evidence; keeps the lean fixture reusable.
+    await Promise.allSettled(schemas.map((schema) => api(`/api/connections/${CONNECTION_ID}/schemas/remove`, {
+      method: "POST",
+      body: JSON.stringify({ schema, dryRun: false, deleteManifest: false, deleteOverlays: false })
+    })));
     await api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
       method: "PUT",
       body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
     });
-    assert(okResponses.length === 12, `only ${okResponses.length}/12 concurrent writes returned 200`);
+
+    const failureSummary = responses
+      .filter((response) => response.status !== 200)
+      .map((response) => ({ status: response.status, code: response.body?.error?.code }));
+    assert(okResponses.length === 12, `only ${okResponses.length}/12 mixed writes returned 200: ${JSON.stringify(failureSummary)}`);
     assert(withReceipt.length === 12, `only ${withReceipt.length}/12 responses returned reloadScheduled+targetGeneration`);
-    assert(coalesced >= 1 && coalesced <= 2, `reload_coalesced=${coalesced} (expected 1..2)`);
-    return { writes: 12, ok: okResponses.length, withReceipt: withReceipt.length, reloadCoalesced: coalesced };
+    assert(newCoalesced.length >= 1 && newCoalesced.length <= 2, `reload_coalesced=${newCoalesced.length} (expected 1..2)`);
+    assert(mergedChangeCount === 12, `mergedChangeCount=${mergedChangeCount} (expected 12)`);
+    assert(actors.includes(OWNER_ID) && actors.includes(SECOND_ADMIN_ID), `actors missing: ${JSON.stringify(actors)}`);
+    assert(
+      changeTypes.includes("enabled_tables_update") && changeTypes.includes("schema_add"),
+      `changeTypes missing: ${JSON.stringify(changeTypes)}`
+    );
+    assert(
+      schemas.every((schema) => snapshotSchemas.includes(schema)),
+      `final snapshot missing schemas: ${JSON.stringify({ expected: schemas, actual: snapshotSchemas })}`
+    );
+    assert(snapshotEnabled.length === 1 && snapshotEnabled[0] === "orders", `final enabledTables=${JSON.stringify(snapshotEnabled)}`);
+    assert(continuity.violations.length === 0, `process continuity violations: ${JSON.stringify(continuity.violations)}`);
+    return {
+      writes: 12,
+      ok: okResponses.length,
+      withReceipt: withReceipt.length,
+      reloadCoalesced: newCoalesced.length,
+      mergedChangeCount,
+      actors,
+      changeTypes,
+      schemaCount: schemas.length,
+      processRunId: continuityEnd.processRunId,
+      violations: continuity.violations.length
+    };
   });
 
   await record("UAT-0319-04", async () => {
     const tasks = ["task-queued-old", "task-running-old", "task-legacy-old"];
+    const terminalTasks = [
+      { taskId: "task-completed-old", status: "completed", finishedAt: "2026-12-26T00:00:00.000Z" },
+      { taskId: "task-cancelled-old", status: "cancelled", finishedAt: "2026-12-26T00:00:01.000Z" },
+      { taskId: "task-failed-old", status: "failed", finishedAt: "2026-12-26T00:00:02.000Z" }
+    ];
     const dir = "/data/lucy/.ktx-ui/semantic-batch-tasks";
     compose(["exec", "-T", "lucy", "sh", "-c", `mkdir -p ${dir}`]);
     for (const [index, taskId] of tasks.entries()) {
@@ -311,24 +526,54 @@ async function main() {
       const recordJson = JSON.stringify({ taskId, status, runtimeRunId: index < 2 ? "run_old" : undefined });
       compose(["exec", "-T", "lucy", "sh", "-c", `cat > ${dir}/${taskId}.json <<'EOF'\n${recordJson}\nEOF`, "sh"]);
     }
+    for (const terminal of terminalTasks) {
+      const recordJson = JSON.stringify({ ...terminal, runtimeRunId: "run_old" });
+      compose(["exec", "-T", "lucy", "sh", "-c", `cat > ${dir}/${terminal.taskId}.json <<'EOF'\n${recordJson}\nEOF`, "sh"]);
+    }
     compose(["restart", "lucy"]);
     await waitForHealth();
+    await waitForMcpHealth();
     const afterFirst = tasks.map((taskId) => JSON.parse(compose(["exec", "-T", "lucy", "cat", `${dir}/${taskId}.json`])));
     assert(afterFirst.every((item) => item.status === "interrupted_by_restart"), `not all recovered: ${JSON.stringify(afterFirst)}`);
     assert(afterFirst.every((item) => item.recoveryReason === "instance_restarted" && item.finishedAt), "missing recovery metadata");
+    const terminalAfterFirst = terminalTasks.map((terminal) => JSON.parse(compose(["exec", "-T", "lucy", "cat", `${dir}/${terminal.taskId}.json`])));
+    assert(
+      terminalAfterFirst.every((item, index) =>
+        item.status === terminalTasks[index].status &&
+        item.finishedAt === terminalTasks[index].finishedAt &&
+        item.recoveryReason === undefined
+      ),
+      `terminal records were rewritten: ${JSON.stringify(terminalAfterFirst)}`
+    );
     compose(["restart", "lucy"]);
     await waitForHealth();
+    await waitForMcpHealth();
     const afterSecond = tasks.map((taskId) => JSON.parse(compose(["exec", "-T", "lucy", "cat", `${dir}/${taskId}.json`])));
     assert(afterSecond.every((item, index) => item.finishedAt === afterFirst[index].finishedAt && item.status === "interrupted_by_restart"), "second boot rewrote terminal tasks");
-    compose(["exec", "-T", "lucy", "rm", "-f", `${dir}/${tasks[0]}.json`, `${dir}/${tasks[1]}.json`, `${dir}/${tasks[2]}.json`]);
-    return { recovered: tasks, idempotent: true };
+    const terminalAfterSecond = terminalTasks.map((terminal) => JSON.parse(compose(["exec", "-T", "lucy", "cat", `${dir}/${terminal.taskId}.json`])));
+    assert(
+      terminalAfterSecond.every((item, index) => item.finishedAt === terminalTasks[index].finishedAt && item.status === terminalTasks[index].status),
+      "second boot rewrote pre-existing terminal records"
+    );
+    compose([
+      "exec", "-T", "lucy", "rm", "-f",
+      ...[...tasks, ...terminalTasks.map((terminal) => terminal.taskId)].map((taskId) => `${dir}/${taskId}.json`)
+    ]);
+    return { recovered: tasks, terminalPreserved: terminalTasks.map((terminal) => terminal.taskId), idempotent: true };
   });
 
   await record("UAT-0319-05", async () => {
     const freshSession = await openSession(FULL_TOKEN);
     compose(["restart", "lucy"]);
     await waitForHealth();
-    const stale = await mcp(FULL_TOKEN, freshSession, "tools/list", {});
+    await waitForMcpHealth();
+    let stale = { status: 0, body: null, text: "" };
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      stale = await mcp(FULL_TOKEN, freshSession, "tools/list", {});
+      const warming = stale.status === 0 || (stale.status === 503 && stale.body?.error?.code === "EXECUTION_RUNTIME_RELOADING");
+      if (!warming) break;
+      await sleep(300);
+    }
     const recovered = stale.status === 200 && stale.body?.result && !stale.body?.error;
     const structured = stale.body?.error?.data?.code === "MCP_SESSION_EXPIRED" &&
       stale.body?.error?.data?.retryable === true &&
@@ -338,28 +583,60 @@ async function main() {
   });
 
   await record("UAT-0319-02", async () => {
+    // Hold a real admitted config write in flight so the drain window stays open.
+    const inFlightWrite = api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
+      method: "PUT",
+      body: JSON.stringify({ enabledTables: ["orders"], dryRun: false }),
+      timeoutMs: 30_000
+    }).catch(() => null);
+    await sleep(150);
+
     let stopError = null;
-    const stop = (async () => {
-      try { compose(["stop", "-t", "10", "lucy"], { timeout: 30_000 }); } catch (error) { stopError = error; }
-    })();
+    let stopped = false;
+    const stop = composeAsync(["stop", "-t", "10", "lucy"], { timeout: 30_000 })
+      .catch((error) => { stopError = error; })
+      .finally(() => { stopped = true; });
+
     const samples = [];
-    for (let index = 0; index < 60; index += 1) {
-      const response = await api("/mcp", {
-        method: "POST",
-        headers: { authorization: `Bearer ${FULL_TOKEN}` },
-        body: JSON.stringify({ jsonrpc: "2.0", id: `drain-${index}`, method: "ping", params: {} }),
-        timeoutMs: 3_000
-      });
-      samples.push({ status: response.status, retryAfter: response.headers?.get?.("retry-after") });
-      await sleep(50);
+    const startedAt = Date.now();
+    while (!stopped && Date.now() - startedAt < 12_000) {
+      const batch = await Promise.all([drainSample("POST"), drainSample("GET")]);
+      samples.push(...batch);
+      await sleep(10);
     }
     await stop;
+    await inFlightWrite;
+    const drain503 = samples.filter((sample) => sample.status === 503 && sample.code === "SERVICE_DRAINING");
+    const invalid = drain503.filter((sample) => {
+      const retryAfter = Number(sample.retryAfter);
+      return !Number.isInteger(retryAfter) || retryAfter < 1 || retryAfter > 30 ||
+        !String(sample.cacheControl ?? "").includes("no-store") ||
+        sample.retryable !== true ||
+        !(Number(sample.retryAfterMs) > 0);
+    });
+    let drainFailure = null;
+    try {
+      assert(!stopError, `compose stop failed: ${String(stopError)}`);
+      assert(drain503.length > 0, `no SERVICE_DRAINING 503 observed: ${JSON.stringify([...new Set(samples.map((sample) => `${sample.method}:${sample.status}:${sample.code ?? sample.error ?? ""}`))])}`);
+      assert(invalid.length === 0, `invalid SERVICE_DRAINING 503 envelope: ${JSON.stringify(invalid.slice(0, 3))}`);
+    } catch (error) {
+      drainFailure = error;
+    }
     compose(["up", "-d", "--no-build", "lucy"]);
     await waitForHealth();
-    const drained = samples.some((sample) => sample.status === 503);
-    assert(!stopError, `compose stop failed: ${String(stopError)}`);
-    assert(drained, "no 503 observed during SIGTERM drain window");
-    return { drained503: samples.filter((sample) => sample.status === 503).length, samples: samples.length };
+    await waitForMcpHealth();
+    await api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
+      method: "PUT",
+      body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
+    });
+    if (drainFailure) throw drainFailure;
+    const methods = [...new Set(drain503.map((sample) => sample.method))].sort();
+    return {
+      drained503: drain503.length,
+      methods,
+      samples: samples.length,
+      retryAfterRange: [Math.min(...drain503.map((sample) => Number(sample.retryAfter))), Math.max(...drain503.map((sample) => Number(sample.retryAfter)))]
+    };
   });
 
   const summary = {

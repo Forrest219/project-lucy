@@ -17,8 +17,10 @@ import { mkdir, readFile, rename, rm, writeFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { recordConfigChange } from "./admin/audit.js";
+import { scheduleConfigReload } from "./runtime/config-reload-coalescer.js";
 import {
   acquireMcpReloadWindow,
+  reloadInflightGraceMs,
   type McpReloadLease
 } from "./runtime/mcp-process-work.js";
 import {
@@ -402,7 +404,7 @@ async function readbackSourceDefinitions(
  * 一次装载结算：重载执行层 → 内部读回逐源比对 → 落盘问数面状态与拦截。
  * 重载窗从进入本函数一直握到读回结束；结束（无论成败）才放开。
  */
-export async function settleSemanticExecution(
+async function settleSemanticExecutionNow(
   input: SemanticExecutionSettleInput
 ): Promise<SettlementOutcome> {
   const { projectRoot, releaseId } = input;
@@ -478,7 +480,7 @@ export async function settleSemanticExecution(
       }
     });
     if (!skipReload && lease) {
-      const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || 20_000);
+      const drainMs = Math.min(20_000, Number(process.env.LUCY_KTX_RELOAD_DRAIN_TIMEOUT_MS) || reloadInflightGraceMs());
       const drained = await lease.waitForIdle(Math.min(drainMs, Math.max(0, deadlineAt - Date.now())));
       if (!drained) {
         detail = "执行层重载等待在途查询结束超时；未停止执行层";
@@ -682,6 +684,39 @@ export async function settleSemanticExecution(
     settlementInFlight = false;
   }
   return { status, detail, reloadRequestId, windowStartedAt, windowFinishedAt };
+}
+
+export async function settleSemanticExecution(
+  input: SemanticExecutionSettleInput
+): Promise<SettlementOutcome> {
+  if (input.changed.length === 0 && input.described.length === 0) {
+    return settleSemanticExecutionNow(input);
+  }
+  const changeType =
+    input.trigger === "manual_reindex"
+      ? "manual_reindex"
+      : input.trigger === "retry"
+        ? "semantic_publish_retry"
+        : input.trigger === "restore"
+          ? "semantic_restore"
+          : "semantic_publish";
+  let captured: SettlementOutcome | undefined;
+  await scheduleConfigReload(
+    input.projectRoot,
+    { changeType, actor: input.actor, targetScope: input.releaseId },
+    async () => {
+      captured = await settleSemanticExecutionNow(input);
+      return {
+        status: captured.status === "confirmed" ? "reloaded" : "failed",
+        detail: captured.detail ?? ""
+      };
+    },
+    { exclusive: true }
+  );
+  if (!captured) {
+    throw new Error("semantic execution settlement returned without an outcome");
+  }
+  return captured;
 }
 
 class SettleAborted extends Error {}

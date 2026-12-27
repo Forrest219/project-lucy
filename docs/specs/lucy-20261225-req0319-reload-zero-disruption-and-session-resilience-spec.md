@@ -5,9 +5,9 @@
 | 文档类型 | 功能合同 Spec（运行时重载与会话韧性） |
 | 稳定 ID | `REQ-0319`（原 S1 草案暂编 `REQ-0317`，因 `ed58e5f6` 已先冻结 `REQ-0317` 为 UAT 防洗绿门禁，S2 评审重编为 `REQ-0319`） |
 | 台账号 | 无 |
-| 版本 | `v1.1` |
+| 版本 | `v1.2` |
 | 阶段 | S3 |
-| 状态 | S3｜v1.1 开发授权已获得（2026-12-27 委托人明示授予 S3；按本版设计与配对 Plan 实施，以本地 Docker 收口为目标，≠ 可上线） |
+| 状态 | S3｜v1.2 开发授权已获得（2026-12-27 委托人明示授予 S3；按本版设计与配对 Plan 实施，以本地 Docker 收口为目标，≠ 可上线） |
 | 优先级 | P0（目标版本 `v0.45.0`） |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
 | 关联 Backlog | [REQ-0319](../backlog/entries/REQ-0319-reload-zero-disruption-and-session-resilience.md) |
@@ -46,7 +46,7 @@
 | 画像 | 变更前体验 | 变更后体验 | 判定 | 依据（验收编号／证据） | 负向时的补偿路径 |
 | --- | --- | --- | --- | --- | --- |
 | P1 问数方 | 管理员改表/索引时，MCP 问数与 SSE 流瞬间遭遇 `503` 与断流，继而陷入 `404` 会话失效风暴 | 短重载（`< 4s`）由准入缓冲吸收、端到端 `503 = 0`；长重载或排空时获标准 `Retry-After` 与 `MCP_SESSION_EXPIRED` 自动重建，纯 MCP 问数主路径连续性大幅提升 | `↑` | `SC-01`、`SC-02`、`SC-05`；`UAT-0319-01/02/05`；`mcp-proxy.ts:15803, 15853-15883` | — |
-| P2 治理方 | **P2·权限授权面 / P2·语义口径面**：多管理员并发保存配置时每次独立触发重载，引发相互争用与线上断流；改完立刻触发独立重载 | **P2·配置变更稳定性 ↑**（多管理员 16 次写入合批为 `<= 2` 次单飞重载，不再互相打架）；**P2·单次配置即时生效延迟 ↓**（去抖窗引入最多 `1.5s`–`5s` 生效延迟） | `P2·稳定性 ↑／P2·即时生效延迟 ↓` | `SC-03`、`UAT-0319-03`；`index.ts:278` · `semantic-execution-settle.ts:490` | 管理台写接口响应明确返回 `reloadScheduled: true`、`targetGeneration` 与预计合并窗口（默认 `1500ms`，硬上限 `maxCoalesceWaitMs=5000ms`），且单次低频写入可按短去抖尽快收敛、不阻塞保存回执；对应 `SC-03`、`UAT-0319-03` |
+| P2 治理方 | **P2·权限授权面 / P2·语义口径面**：多管理员并发保存配置时每次独立触发重载，引发相互争用与线上断流；改完立刻触发独立重载 | **P2·配置变更稳定性 ↑**（多管理员 16 次写入合批为 `<= 2` 次单飞重载，不再互相打架）；**P2·单次配置即时生效延迟 ↓**（去抖窗引入最多 `1.5s`–`5s` 生效延迟） | `P2·稳定性 ↑／P2·即时生效延迟 ↓` | `SC-03`、`UAT-0319-03`；`index.ts:278` · `semantic-execution-settle.ts:490` | 管理台写接口响应明确返回逐请求 `reloadScheduled: true`、`targetGeneration` 与预计合并窗口（默认 `1500ms`，硬上限 `maxCoalesceWaitMs=5000ms`）；保留既有 REQ-0162／REQ-0302／endpoint-edit 同步结算合同，等待本次合批重载结算后返回真实 `executionRuntimePending`（成功 `false`，失败／跳过 `true`），合批只减少重复重载；对应 `SC-03`、`UAT-0319-03` |
 | P3 运维方 | **P3·运行观察面**：无法通过 `Retry-After` 区分可重试重载与故障；重启后残留旧运行代次 `queued`/`running` 批量任务干扰排障；**P3·交付运维面**：优雅停机时客户端盲重试放大排空压力 | **P3·运行观察面 ↑**：合批审计日志记录 `actors[]`、`mergedChangeCount`、`bufferedRequestsReleased`、`rejected503Count`，启动期自动收敛孤儿任务为 `interrupted_by_restart`；**P3·交付运维面 ↑**：`SERVICE_DRAINING` 立即下发 `Retry-After` 引导流量退避 | `↑` | `SC-01`、`SC-03`、`SC-04`、`SC-06`；`UAT-0319-02/03/04` | — |
 | P4 管理层 | **P4·口径质量面**：无损重载降低问询中断率，但管理层概览页面与指标定义未变更；**P4·业务结果面**：未触碰 | 概览与报表页面零改动；问询可用性提升间接改善运行 SLA | `＝` | 未触碰 `webui/src/` 概览/报表与业务指标定义；仅治理服务端代理与重载调度 | — |
 
@@ -81,7 +81,8 @@
 ### 3. 多管理员并发配置写入去抖合批（R-03）
 
 1. **写入合并与单飞代次队列（`ReloadCoordinator`）**：
-   - 所有**实际触发执行面重载**的配置写入口提交持久化后，向 `ReloadCoordinator` 提交带 `changeType`、`actor`、`targetScope` 的重载意图，写接口响应返回 `reloadScheduled: true` 与 `targetGeneration`。真实入口以 `settleExecutionRuntime()`（`webui/server/index.ts:278`，覆连接创建/endpoint/schemas/enabled-tables/remove 等写路径）、`settleSemanticExecution()`（`webui/server/semantic-execution-settle.ts:405`，覆 publish / manual_reindex / restore / retry）、`reloadKtxMcpAfterConfigWrite()`（`webui/server/ktx-mcp-reload.ts:265`）以及 `reloadExecutionRuntime()` 的手动/自愈/恢复调用方为准；`row_policy_update` 与 `agent_patch` 当前不触发执行面重载，不纳入接入面。
+   - 所有**实际触发执行面重载**的配置写入口提交持久化后，向 `ReloadCoordinator` 提交带 `changeType`、`actor`、`targetScope` 的重载意图，写接口响应返回逐请求 `reloadScheduled: true` 与 `targetGeneration`。真实入口以 `settleExecutionRuntime()`（`webui/server/index.ts:278`，覆连接创建/endpoint/schemas/enabled-tables/remove 等写路径）、`settleSemanticExecution()`（`webui/server/semantic-execution-settle.ts:405`，覆 publish / manual_reindex / restore / retry，以独占批次接入统一调度）、`reloadKtxMcpAfterConfigWrite()`（`webui/server/ktx-mcp-reload.ts:265`）以及 `reloadExecutionRuntime()` 的手动/自愈/恢复调用方为准；`row_policy_update` 与 `agent_patch` 当前不触发执行面重载，不纳入接入面。
+   - 写接口保留既有同步结算合同：响应等待本次合批重载的实际结算结果后返回 `executionRuntimePending`（成功 `false`，失败／跳过 `true`），不破坏 REQ-0162／REQ-0302 的 `503 EXECUTION_RUNTIME_NOT_LOADED` 与 endpoint-edit SC-21 口径；合批的目标是并发写合并为 `<= 2` 次单飞重载，而非改写既有写回执语义。
    - `ReloadCoordinator` 在短去抖窗口（默认 `debounceMs = 1500ms`，最大合并延迟 `maxCoalesceWaitMs = 5000ms`）内合并多个并发变更，仅触发 **1 次** 目标代次重载。
    - 若重载正在执行期间又有新配置写入，标记 `pendingGeneration` 待当前重载完成后自动执行下一轮合并重载（严格单飞，禁止并发双重载）。
 2. **审计可追溯**：每次合批重载日志记录 `generation`、`mergedChangeCount`、`actors[]`、`changeTypes[]`、`reloadDurationMs`、`bufferedRequestsReleased` 与 `rejected503Count`。
@@ -174,6 +175,7 @@ async function handle_mcp_request(req, res):
 | `OQ-01` | 既有 `waitForTableReload`（10s、128 队列、仅 `enabledTables` `POST`）如何处置？ | 裁定：**统一演进替换**为 `ReloadAdmissionQueue`（默认 `4000ms`、上限 `256`，覆全部 `EXECUTION_RUNTIME_RELOADING` 的 `POST`/`GET /mcp`），保留可配区间 `1000–10000ms` 以兼顾 8k 表场景与常见网关超时上限。 |
 | `OQ-02` | 会话自动重建能否自动重试所有失败的 MCP 工具调用？ | 裁定：**否**。仅对幂等读/查询类请求或尚未进入下游执行器的请求执行最多 1 次自动重建+重试；对可能产生副作用的写工具仅重建会话并上抛明确错误，防止重复写入。 |
 | `OQ-03` | 重启孤儿执行态以哪类持久化记录为准？ | 裁定：**A（2026-12-27 委托人）**：收敛 `semantic-batch-tasks` 的 `queued`/`running` 旧运行代次记录为 `interrupted_by_restart`，不新建 `execution_records` 表。 |
+| `OQ-04` | 写接口是否必须不等待实际重载先返回 receipt？ | 裁定：**否（2026-12-27 CR 后复核）**：保留 REQ-0162／REQ-0302／endpoint-edit 的同步结算与 `executionRuntimePending`／`503 EXECUTION_RUNTIME_NOT_LOADED` 合同；合批负责并发写合并与逐请求 `reloadScheduled`／`targetGeneration` 回执。 |
 
 ## 实施基线（2026-12-27）
 

@@ -28,7 +28,8 @@
  * produced (Spec §6). Only the not-yet-scheduled tables become `not_run`.
  */
 
-import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits";
 import { currentRuntimeRunId } from "./runtime/runtime-run-id.js";
@@ -204,9 +205,21 @@ async function pruneDirectory(dir: string, keep: number): Promise<void> {
   const files = (await readdir(dir).catch(() => [] as string[])).filter((file) =>
     file.endsWith(".json")
   );
-  const removable = files.slice(0, Math.max(0, files.length - keep));
-  for (const file of removable) {
-    await rm(path.join(dir, file), { force: true });
+  const excess = files.length - keep;
+  if (excess <= 0) return;
+  const terminal = (await Promise.all(files.map(async (file) => {
+    const full = path.join(dir, file);
+    try {
+      const parsed = JSON.parse(await readFile(full, "utf8")) as { status?: unknown };
+      if (parsed?.status === "queued" || parsed?.status === "running") return null;
+      return { full, mtime: (await stat(full)).mtimeMs };
+    } catch {
+      return null;
+    }
+  }))).filter((entry): entry is { full: string; mtime: number } => entry !== null)
+    .sort((left, right) => left.mtime - right.mtime);
+  for (const entry of terminal.slice(0, excess)) {
+    await rm(entry.full, { force: true });
   }
 }
 
@@ -217,7 +230,10 @@ export async function persistSemanticBatchTask(
 ): Promise<void> {
   const dir = tasksDir(projectRoot);
   await mkdir(dir, { recursive: true });
-  await writeFile(taskPath(projectRoot, task.taskId), `${JSON.stringify(task, null, 2)}\n`, "utf8");
+  const target = taskPath(projectRoot, task.taskId);
+  const temp = `${target}.${process.pid}.${randomUUID()}.tmp`;
+  await writeFile(temp, `${JSON.stringify(task, null, 2)}\n`, "utf8");
+  await rename(temp, target);
   await pruneDirectory(dir, MAX_TASK_RECORDS);
 }
 

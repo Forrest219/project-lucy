@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import type { ServerResponse } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as work from "../runtime/mcp-process-work.js";
-import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
+import { beginInstanceShutdown, markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
 
 type FakeResponse = ServerResponse & { writes: string[] };
 
@@ -13,8 +13,9 @@ function fakeResponse(): FakeResponse {
   mutable.headersSent = true;
   mutable.writableEnded = false;
   mutable.destroyed = false;
-  (res as unknown as { write: (chunk: unknown) => boolean }).write = (chunk) => {
+  (res as unknown as { write: (chunk: unknown, callback?: (error?: Error | null) => void) => boolean }).write = (chunk, callback) => {
     res.writes.push(String(chunk));
+    callback?.(null);
     return true;
   };
   (res as unknown as { end: () => FakeResponse }).end = () => {
@@ -84,5 +85,15 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     lease.release("failed");
     expect(await pending).toBe("reload_failed");
     expect(work.getReloadAdmissionTelemetry().bufferedRequestsReleased).toBe(0);
+  });
+
+  it("wakes admission waiters with draining when the process enters DRAINING", async () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const lease = work.acquireMcpReloadWindow("reload-draining", Date.now() + 60_000);
+    const pending = work.waitForReloadAdmission(res);
+    void beginInstanceShutdown({ drainBudgetMs: 50 });
+    expect(await pending).toBe("draining");
+    lease.release("failed");
   });
 });

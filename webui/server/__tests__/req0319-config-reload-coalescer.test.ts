@@ -32,4 +32,27 @@ describe("REQ-0319 config-write reload coalescer", () => {
       targetGeneration: 3
     });
   });
+
+  it("runs exclusive jobs without absorbing them into a config-write batch", async () => {
+    vi.stubEnv("LUCY_RELOAD_DEBOUNCE_MS", "0");
+    const executed: string[] = [];
+    const results = await Promise.all([
+      scheduleConfigReload("/tmp/project", { changeType: "schema_add" }, async () => {
+        executed.push("config");
+        return { status: "reloaded" as const, detail: "config" };
+      }),
+      scheduleConfigReload(
+        "/tmp/project",
+        { changeType: "semantic_publish", actor: "owner" },
+        async () => {
+          executed.push("exclusive");
+          return { status: "reloaded" as const, detail: "exclusive" };
+        },
+        { exclusive: true }
+      )
+    ]);
+    expect(executed).toEqual(["config", "exclusive"]);
+    expect(results.map((result) => result.detail)).toEqual(["config", "exclusive"]);
+    expect(results.map((result) => result.targetGeneration)).toEqual([1, 2]);
+  });
 });

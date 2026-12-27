@@ -291,11 +291,10 @@ async function settleExecutionRuntime(
   projectRoot: string,
   digestBefore: string,
   connectionId?: string,
-  enabledTables = false
+  enabledTables = false,
+  reloadContext: { actor?: string; changeType?: string; targetScope?: string } = {}
 ): Promise<ExecutionRuntimeSettlement> {
-  const reload = enabledTables
-    ? await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, true)
-    : await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId);
+  const reload = await reloadKtxMcpAfterConfigWrite(projectRoot, connectionId, enabledTables, reloadContext);
   await pendingAfterConfigReload(projectRoot, digestBefore, reload);
   const settlement: ExecutionRuntimeSettlement = {
     executionRuntimePending: false,
@@ -2964,7 +2963,10 @@ export function buildServer(options: {
       let reloadError: unknown = null;
       let unexpectedError: unknown = null;
       try {
-        executionReload = await settleExecutionRuntime(projectRoot, digestBefore, body.id);
+        executionReload = await settleExecutionRuntime(projectRoot, digestBefore, body.id, false, {
+          actor: actorIdFromRequest(request),
+          changeType: "connection_create"
+        });
         executionRuntimePending = executionReload.executionRuntimePending;
       } catch (error) {
         if (isExecutionRuntimeNotLoaded(error)) {
@@ -3337,17 +3339,14 @@ export function buildServer(options: {
     }
 
     try {
-      // M45: local patch preserves order, comments and unknown
-      // fields in unrelated parts of ktx.yaml so the dry-run diff only shows
-      // the enabled_tables sequence change.
-      const { proposedYaml } = patchConnectionEnabledTablesYaml(yamlText, connId, newEnabledTables);
-      const diff = makeDiff(yamlText, proposedYaml);
-
       if (dryRun) {
+        // M45: local patch preserves order, comments and unknown
+        // fields in unrelated parts of ktx.yaml so the dry-run diff only shows
+        // the enabled_tables sequence change.
+        const { proposedYaml } = patchConnectionEnabledTablesYaml(yamlText, connId, newEnabledTables);
+        const diff = makeDiff(yamlText, proposedYaml);
         return { ok: true, data: { diff, proposedYaml, oldEnabledTables, newEnabledTables, warnings } };
       }
-
-      const digestBefore = await ktxDigestSnapshot(projectRoot);
 
       // Spec 174 §3.2 — barrier spans ktx.yaml write → catalog reload → policy commit.
       // L25-16 N05 / G17 — the legacy write entry joins the SAME ktx.yaml write lock as the
@@ -3355,16 +3354,31 @@ export function buildServer(options: {
       // does not hold (the legacy entry could interleave while the batch holds the lock).
       return await withKtxYamlWriteLock(() =>
       withDisplayWriteBarrier(["C", "D", "P", "L"], async () => {
-      const { auditId } = await auditedWriteFile(projectRoot, "ktx.yaml", proposedYaml, {
+      // Re-read and re-patch inside the write lock so concurrent schema/config
+      // writes committed while this request waited are never clobbered.
+      const lockedYamlText = await readFile(yamlPath, "utf8");
+      const lockedConfig = parse(lockedYamlText) as Record<string, unknown>;
+      const lockedConnections = lockedConfig.connections as Record<string, Record<string, unknown>> | undefined;
+      if (!lockedConnections || !lockedConnections[connId]) {
+        throw enabledTableError("CONNECTION_NOT_FOUND", `Connection '${connId}' not found in ktx.yaml`);
+      }
+      const lockedOldEnabledTables = Array.isArray(lockedConnections[connId].enabled_tables)
+        ? lockedConnections[connId].enabled_tables.filter((item): item is string => typeof item === "string")
+        : [];
+      const lockedPatch = patchConnectionEnabledTablesYaml(lockedYamlText, connId, newEnabledTables);
+      const lockedProposedYaml = lockedPatch.proposedYaml;
+      const lockedDiff = makeDiff(lockedYamlText, lockedProposedYaml);
+      const digestBefore = await ktxDigestSnapshot(projectRoot);
+      const { auditId } = await auditedWriteFile(projectRoot, "ktx.yaml", lockedProposedYaml, {
         enabled: true,
         changeType: "enabled_tables_update",
         assetKind: "governance",
         ...auditActorFields(trustedActorFromRequest(request)),
         source: "connections_enabled_tables_api",
         targetId: connId,
-        oldSummary: { count: oldEnabledTables.length, enabledTables: oldEnabledTables },
+        oldSummary: { count: lockedOldEnabledTables.length, enabledTables: lockedOldEnabledTables },
         newSummary: { count: newEnabledTables.length, enabledTables: newEnabledTables },
-        diff
+        diff: lockedDiff
       });
       journal?.writeStep({ op: "enabled_tables_save", opId: opId!, step: "write_config", phase: "leave" });
       writeConfigOpen = false;
@@ -3432,7 +3446,10 @@ export function buildServer(options: {
         step: "execution_reload",
         body: async () => {
           try {
-            return await settleExecutionRuntime(projectRoot, digestBefore, connId, true);
+            return await settleExecutionRuntime(projectRoot, digestBefore, connId, true, {
+              actor: actorIdFromRequest(request),
+              changeType: "enabled_tables_update"
+            });
           } catch (error) {
             const code =
               error && typeof error === "object" && "code" in error
@@ -3577,7 +3594,10 @@ export function buildServer(options: {
       }
       const sqliteSettlement = dryRun
         ? NO_RELOAD_SETTLEMENT
-        : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId);
+        : await settleExecutionRuntime(projectRoot, digestBeforeSqlite, connId, false, {
+          actor: actorIdFromRequest(request),
+          changeType: "connection_path_update"
+        });
       const sqlitePending = sqliteSettlement.executionRuntimePending;
       if (dryRun) {
         return {
@@ -3641,7 +3661,10 @@ export function buildServer(options: {
     }
     const settlement = dryRun
       ? NO_RELOAD_SETTLEMENT
-      : await settleExecutionRuntime(projectRoot, digestBefore, connId);
+      : await settleExecutionRuntime(projectRoot, digestBefore, connId, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "endpoint_update"
+      });
     const executionRuntimePending = settlement.executionRuntimePending;
     if (dryRun) {
       return { ok: true, data: { ...result, executionRuntimePending, reloadScheduled: settlement.reloadScheduled, targetGeneration: settlement.targetGeneration } };
@@ -3713,7 +3736,10 @@ export function buildServer(options: {
     }
     const settlement = dryRun
       ? NO_RELOAD_SETTLEMENT
-      : await settleExecutionRuntime(projectRoot, digestBefore);
+      : await settleExecutionRuntime(projectRoot, digestBefore, undefined, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "connection_remove"
+      });
     return {
       ok: true,
       data: {
@@ -3745,7 +3771,10 @@ export function buildServer(options: {
     }
     const settlement = dryRun
       ? NO_RELOAD_SETTLEMENT
-      : await settleExecutionRuntime(projectRoot, digestBefore, connId);
+      : await settleExecutionRuntime(projectRoot, digestBefore, connId, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "schema_add"
+      });
     return {
       ok: true,
       data: {
@@ -3784,7 +3813,10 @@ export function buildServer(options: {
     }
     const settlement = dryRun
       ? NO_RELOAD_SETTLEMENT
-      : await settleExecutionRuntime(projectRoot, digestBefore, connId);
+      : await settleExecutionRuntime(projectRoot, digestBefore, connId, false, {
+        actor: actorIdFromRequest(request),
+        changeType: "schema_remove"
+      });
     return {
       ok: true,
       data: {

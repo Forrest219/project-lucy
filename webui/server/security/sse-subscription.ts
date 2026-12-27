@@ -116,7 +116,9 @@ export async function forwardDurableSubscription(
     if (!delivered) kill();
     else clearTimeout(partialTimer);
     try {
-      if (delivered || input.isGracefulReload?.()) await input.ledger.delivered(input.context);
+      if (delivered || (input.isGracefulReload?.() && res.writableFinished)) {
+        await input.ledger.delivered(input.context);
+      }
       else await input.ledger.failed(input.context, "subscription_closed_before_finish");
     } finally {
       input.onSettled?.();

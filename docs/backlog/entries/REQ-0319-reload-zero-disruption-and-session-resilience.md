@@ -8,7 +8,7 @@
 | 优先级 | P0（目标版本 `v0.45.0`） |
 | 领域 | 运行时重载治理 / MCP 代理与会话韧性 / 多管理员变更合批 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0319 Spec](../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.1，S3） |
+| Spec | [REQ-0319 Spec](../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.2，S3） |
 | Plan | [REQ-0319 Plan](../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.1，S3） |
 | UAT 套件 | [`UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION`](../../qa/uat/suites/req0319-reload-zero-disruption/suite.md) |
 | 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) · [2026-12-27 502/503 稳定性收口总纲](../../roadmap/lucy-20261227-502-503-stability-closure-program.md) |

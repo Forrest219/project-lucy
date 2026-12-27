@@ -18,6 +18,7 @@ type ReloadJob = {
   actor: string;
   targetScope: string;
   receipt: ReloadScheduleReceipt;
+  exclusive: boolean;
   execute: () => Promise<ConfigReloadResult>;
   resolve: (result: ConfigReloadResult) => void;
   reject: (error: unknown) => void;
@@ -41,7 +42,7 @@ function resolveMaxCoalesceWaitMs(): number {
   const raw = process.env.LUCY_RELOAD_MAX_COALESCE_WAIT_MS;
   if (raw !== undefined && raw.trim() !== "") {
     const parsed = Number(raw);
-    if (Number.isFinite(parsed)) return Math.min(30_000, Math.max(0, Math.floor(parsed)));
+    if (Number.isFinite(parsed)) return Math.min(5_000, Math.max(0, Math.floor(parsed)));
   }
   return 5_000;
 }
@@ -54,8 +55,10 @@ function getCoordinator(): ReloadCoordinator {
     executeReload: async () => {
       const jobs = pendingJobs.splice(0, pendingJobs.length);
       if (jobs.length === 0) return { outcome: "ok" };
+      const exclusiveJobs = jobs.filter((job) => job.exclusive);
+      const mergeableJobs = jobs.filter((job) => !job.exclusive);
       const groups = new Map<string, ReloadJob[]>();
-      for (const job of jobs) {
+      for (const job of mergeableJobs) {
         const group = groups.get(job.projectRoot);
         if (group) group.push(job);
         else groups.set(job.projectRoot, [job]);
@@ -87,6 +90,20 @@ function getCoordinator(): ReloadCoordinator {
           });
         }
       }
+      for (const job of exclusiveJobs) {
+        try {
+          const result = await job.execute();
+          if (result.status === "failed") outcome = "error";
+          job.resolve({
+            ...result,
+            reloadScheduled: job.receipt.reloadScheduled,
+            targetGeneration: job.receipt.targetGeneration
+          });
+        } catch (error) {
+          outcome = "error";
+          job.reject(error);
+        }
+      }
       const after = getReloadAdmissionTelemetry();
       return {
         outcome,
@@ -101,7 +118,8 @@ function getCoordinator(): ReloadCoordinator {
 export function scheduleConfigReload(
   projectRoot: string,
   change: { changeType: string; actor?: string; targetScope?: string },
-  execute: () => Promise<ConfigReloadResult>
+  execute: () => Promise<ConfigReloadResult>,
+  options: { exclusive?: boolean } = {}
 ): Promise<ConfigReloadResult> {
   const receipt = getCoordinator().schedule({
     changeType: change.changeType,
@@ -116,6 +134,7 @@ export function scheduleConfigReload(
       actor: change.actor || "system",
       targetScope: change.targetScope ?? projectRoot,
       receipt,
+      exclusive: options.exclusive === true,
       execute,
       resolve,
       reject
