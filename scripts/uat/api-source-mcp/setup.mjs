@@ -2,14 +2,26 @@
 // Local-only ephemeral credentials and contracts for the API-source-MCP suite.
 // Do not mix this synthetic fixture with customer configuration or another demo.
 import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, X509Certificate } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const out = resolve(root,"inbox/uat-api-source-mcp");
-if (existsSync(join(out,"ready"))) {
+const renew=process.argv[2]==="--renew-tls";
+const ready=existsSync(join(out,"ready"));
+function verify() {
+  const issuer=new X509Certificate(readFileSync(join(out,"ca.pem")));
+  const leaf=new X509Certificate(readFileSync(join(out,"service.pem")));
+  if (issuer.subject===leaf.subject || !issuer.ca || !leaf.checkIssued(issuer) ||
+      !leaf.verify(issuer.publicKey) || !leaf.checkHost("api-source-origin") || Date.parse(leaf.validTo)<=Date.now()) {
+    throw new Error("Isolated fixture certificate invalid. Reissue with --renew-tls before testing.");
+  }
+}
+if (renew && !ready) throw new Error("Run setup before renewing fixture TLS.");
+if (ready && !renew) {
+  verify();
   console.log("Reusing the existing isolated fixture in inbox/uat-api-source-mcp.");
   process.exit(0);
 }
@@ -21,18 +33,28 @@ const write=(name,value,mode=0o644)=>writeFileSync(join(out,name),value,{mode});
 const json=(name,value)=>write(name,JSON.stringify(value,null,2)+"\n");
 const openssl=(...args)=>execFileSync("openssl",args,{cwd:out,stdio:"ignore"});
 const random=()=>randomBytes(32).toString("hex");
-write("qa-key", random());
-write("webui-bootstrap-token", random());
-write("service-key", random());
+if (!renew) {
+  write("qa-key", random());
+  write("webui-bootstrap-token", random());
+  write("service-key", random());
+}
+// LibreSSL can ignore -subj with prompt=no. Use a distinct config per certificate.
+write("ca.cnf",`
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = Lucy API UAT isolated CA
+[ca]
+basicConstraints = critical,CA:TRUE
+keyUsage = critical,keyCertSign,cRLSign
+`);
 write("fixture.cnf",`
 [req]
 distinguished_name = dn
 prompt = no
 [dn]
 CN = api-source-origin
-[ca]
-basicConstraints = critical,CA:TRUE
-keyUsage = critical,keyCertSign,cRLSign
 [server]
 subjectAltName = DNS:api-source-origin
 basicConstraints = critical,CA:FALSE
@@ -40,12 +62,17 @@ keyUsage = critical,digitalSignature,keyEncipherment
 extendedKeyUsage = serverAuth
 `);
 openssl("req","-x509","-nodes","-newkey","rsa:2048","-days","7","-keyout","ca.key","-out","ca.pem",
-  "-config","fixture.cnf","-extensions","ca","-subj","/CN=Lucy API UAT isolated CA");
+  "-config","ca.cnf","-extensions","ca");
 openssl("req","-nodes","-newkey","rsa:2048","-keyout","service.key","-out","service.csr","-config","fixture.cnf");
 openssl("x509","-req","-in","service.csr","-CA","ca.pem","-CAkey","ca.key","-CAcreateserial","-out","service.pem",
   "-days","7","-sha256","-extfile","fixture.cnf","-extensions","server");
 chmodSync(join(out,"ca.key"),0o600);
 chmodSync(join(out,"service.key"),0o644);
+verify();
+if (renew) {
+  console.log("Reissued local TLS only. Restart the isolated fixture and revalidate affected assets.");
+  process.exit(0);
+}
 const daily=JSON.parse(readFileSync(join(root,"webui/server/__tests__/fixtures/api-source-daily.json"),"utf8"));
 const cursor={name:"cursor",type:"string",in:"query",source:"page"};
 const pagination={kind:"cursor",next:"/meta/next",snapshot:"/meta/snapshot"};
