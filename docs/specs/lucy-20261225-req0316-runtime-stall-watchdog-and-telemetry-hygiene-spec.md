@@ -194,3 +194,7 @@ function onResponseCleanup(res, fn):
 
 This feature follows [`webui/docs/00-product-terminology-standard.md`](../../webui/docs/00-product-terminology-standard.md) and [`docs/governance/arch-decisions.md`](../governance/arch-decisions.md).
 New terms: none (reuses existing terms `Watchdog`, `MCP`, `WebUI`, `KTX`, `trace-evidence`, `liveness-progress`).
+
+## 与 REQ-0136 的验证边界（2026-12-27）
+
+[异步持久化隔离](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md)承接安全库与审计库同步写入、锁等待和投影积压的隔离。独立候选曾复现主线程文件写入等待和探活失败，尚不能据此给历史换代唯一归因。沿用本条已冻结的监管、清理和混部门槛。[AP-10](../qa/uat/suites/req0136-async-persistence-isolation/cases.md)的补充断言归 0136。原 v1.0 跑次仅对应其原候选，现值与历史证据保留。

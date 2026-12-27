@@ -146,3 +146,7 @@ expected固定 `schema_version=1,slot=ATU-v043,runId,seedPlanSha256,candidateIma
 - 2026-12-18 [第二轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-atu-v043-second-round/report.md)：候选 `v0.43.0` @ `f55b9b68` 真实镜像 digest、scale 档隔离栈（`check-uat-scale-baseline` 退出 0、7 天 `inferred_turns`=19,586）与前台 Chrome 实测；执行器已同步 v1.3.2 15 项；官方 prepare 校验 READY，oracle／seed／runner 仍因 `expected.json` 未交付退出 2；0.43 必做 15 项全部 BLOCKED，不构成验收证据。
 - 2026-12-18 [首轮隔离栈执行 BLOCKED](runs/2026-12-18-lucy-atu-v043-first-round/report.md)：候选 `v0.43.0` @ `f55b9b68` 真实镜像 digest、scale 档隔离栈（`check-uat-scale-baseline` 退出 0、7 天 `inferred_turns`=19,773）与前台 Chrome 实测；官方 prepare 校验 READY，oracle／seed／runner 因 `expected.json` 未交付退出 2；0.43 必做 15 项全部 BLOCKED，不构成验收证据。
 - 2026-12-17 [功能子集真实跑通记录（非验收参考）](runs/2026-12-17-v043-atu-subset-real/README.md) 与 [Wave 3 Checkpoint（非验收参考）](runs/2026-12-17-v043-wave3-day0-and-atu-checkpoint/README.md)：历史记录，不构成验收证据。
+
+## REQ-0136 联验
+
+[持久化隔离用例](../req0136-async-persistence-isolation/cases.md)由新候选独立取证。AP-04/07 联查登记幂等、归因快照、追踪父子关系、跨线程写入健康和缺口。不得通过换代清零失败计数。本引用不改变本套件的原合同、历史判定或阶段。
