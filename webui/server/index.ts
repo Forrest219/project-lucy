@@ -43,6 +43,7 @@ import {
   type EnabledTableWarning
 } from "./enabled-tables";
 import { isSqlServerDriver, normalizeEnabledTableNames } from "../src/lib/enabled-table-identity.js";
+import { prepareExposurePublication } from "./governance/exposure-publish.js";
 import { preparePendingJoins } from "./pending-join-publish.js";
 import { pendingJoinExposureViolations } from "./manifest-join-exposure.js";
 import { decideJoinSuggestion, readJoinSuggestions } from "./join-suggestions.js";
@@ -381,6 +382,7 @@ import {
   settleSharedIndexMutationBarrier
 } from "./proxy/field-exposure.js";
 import {
+  activateFieldExposureServingFromSnapshot,
   beginPublishConsumptionEvidence,
   commitPublishConsumptionEvidence,
   describePendingReleaseAssets,
@@ -2312,7 +2314,8 @@ export function buildServer(options: {
       }
       throw new PublishDiffError("UNAVAILABLE");
     }
-    for (const conflict of await pendingJoinExposureViolations(projectRoot, snapshot)) {
+    const exposure = await prepareExposurePublication(projectRoot, snapshot);
+    for (const conflict of [...await pendingJoinExposureViolations(projectRoot, snapshot), ...exposure.conflicts]) {
       results.push({
         conn: conflict.connectionId, schema: conflict.schema, table: conflict.sourceName,
         validation: { ok: false, exitCode: 1, stdout: "", stderr: conflict.message, issues: [{ message: conflict.message }] }
@@ -2321,7 +2324,8 @@ export function buildServer(options: {
     // Manifest-only changes have no overlay validator. Report each verified
     // pending source without masking an existing failure for the same table.
     const prepared = await preparePendingJoins(projectRoot, snapshot);
-    for (const target of prepared?.targets ?? []) {
+    const ledgerTargets = exposure.files.map(f => ({ conn: f.connectionId, schema: f.schema, table: f.sourceName }));
+    for (const target of [...prepared?.targets ?? [], ...ledgerTargets]) {
       if (!results.some(r => r.conn === target.conn && r.schema === target.schema && r.table === target.table)) {
         results.push({
           ...target,
@@ -4525,7 +4529,8 @@ export function buildServer(options: {
               409
             );
           }
-          const conflicts = await pendingJoinExposureViolations(projectRoot, pendingJoins);
+          const exposure = await prepareExposurePublication(projectRoot, pendingJoins);
+          const conflicts = [...await pendingJoinExposureViolations(projectRoot, pendingJoins), ...exposure.conflicts];
           if (conflicts.length) {
             throw new SemanticAssetValidationError("VALIDATION_GATE_FAILED", conflicts[0].message,
               conflicts.map(({ message, filePath }) => ({ code: "CONTRACT_VIOLATION", message, filePath })), 409);
@@ -4534,6 +4539,10 @@ export function buildServer(options: {
           const joinPromotion = await preparePendingJoins(projectRoot, pendingJoins, {
             actor: actorIdFromRequest(request), operationId: attemptId, releaseId: publicationId
           });
+          if (exposure.files.length && (!confirmedPendingDigest || !pendingJoins.complete)) {
+            throw new SemanticAssetValidationError("PUBLISH_CONTENT_VERSION_CHANGED",
+              "字段暴露待发布，请先核对并确认本次待发布内容。", [], 409);
+          }
           if (joinPromotion && !confirmedPendingDigest) {
             throw new SemanticAssetValidationError(
               "PUBLISH_CONTENT_VERSION_CHANGED",
@@ -4544,7 +4553,10 @@ export function buildServer(options: {
           // Ordinary reindex keeps its existing path. When a pending edge is
           // promoted, evidence must describe the bytes KTX will actually read.
           let consumption = joinPromotion ? null :
-            await beginPublishConsumptionEvidence(projectRoot, attemptId, "pending");
+            await beginPublishConsumptionEvidence(projectRoot, attemptId, exposure.files.length ? publicationId : "pending");
+          if (exposure.files.length && !joinPromotion && consumption?.pendingDigest !== pendingJoins.pendingDigest) {
+            throw new SemanticAssetValidationError("PUBLISH_CONTENT_VERSION_CHANGED", "待发布内容已变化，请重新确认。", [], 409);
+          }
           // REQ-0148 — 基线推进前按单源度量定义计算确认集：before=基线 blob，
           // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
           const executionSets = await computeManualReindexExecutionSets(projectRoot);
@@ -4620,6 +4632,7 @@ export function buildServer(options: {
           const pending = await describePendingReleaseAssets(projectRoot, {
             filePaths: [...new Set([
               ...consumedFiles.map((file) => file.filePath), ...bindingFilePaths,
+              ...exposure.files.map(f => f.targetPath),
               ...(joinPromotion?.targets ?? []).map(t => `semantic-layer/${t.conn}/_schema/${t.schema}.yaml`)
             ])],
             sources: [...consumedSourceEntries.map(([, source]) => source), ...(joinPromotion?.targets ?? [])]
@@ -4652,6 +4665,7 @@ export function buildServer(options: {
           // 索引 mutate 已成功：耐久拉开 upstream≠serving，激活／align 前禁 index_failed→OPEN。
           await markUpstreamIndexAdvanced({ projectRoot });
           try {
+            await exposure.verify();
             // ①②③ —— 原子持久化提交凭据 → 切换内存 generation → 完成终态登记。
             // 与 begin 提交互斥（`registryActivationCommitExclusion`）。
             const bindingCommit = await withCaliberBindingRegistryExclusion(() =>
@@ -4675,11 +4689,15 @@ export function buildServer(options: {
             }
 
             // 索引已成功：对齐 ExecutionGeneration（upstream==serving）后再 OPEN。
-            await settleSharedIndexMutationBarrier({
-              projectRoot,
-              outcome: "index_succeeded_align",
-              generationId: `gen-${historyRecord.id}`
-            });
+            if (exposure.files.length) {
+              await activateFieldExposureServingFromSnapshot(projectRoot, exposure, historyRecord.id);
+            } else {
+              await settleSharedIndexMutationBarrier({
+                projectRoot,
+                outcome: "index_succeeded_align",
+                generationId: `gen-${historyRecord.id}`
+              });
+            }
             admissionSettled = true;
             // REQ-0225 P6 — index success + aligned/OPEN admission is exactly the
             // evidence `activationStatus` names; without it every successful
