@@ -2,6 +2,14 @@
 // node --import tsx server/__tests__/fixtures/req0314-turns-probe.mjs
 // --site-scale reproduces row counts (not customer payloads or hardware).
 // Add --pair for two in-flight requests and --month for the long-window arm.
+// --day adds the 24-hour all-class window to --site-scale.
+// --profile-sql observes Worker startup, completed reads and a running read
+// at termination. It adds timing overhead.
+// --inject-event-lag is an explicit lean-only negative control. It waits
+// 180ms per ledger batch on the first /turns job only. The CLI still exits
+// nonzero on *any* failed HTTP request, including a reproduced timeout.
+// --wide requires --site-scale and >=16 GiB scratch. It pads args_summary
+// to approximate the audit file size. No DB path can be supplied by callers.
 // Database startup normally precedes serving. Only pass --lazy-schema to
 // reproduce the earlier harness where the first request did this work.
 // "Cold" means a fresh Worker, not eviction of the OS disk cache.
@@ -16,14 +24,19 @@ import Database from "better-sqlite3";
 import Fastify from "fastify";
 
 const flags = process.argv.slice(2);
-assert.ok(flags.every(f => ["--site-scale", "--pair", "--month", "--lazy-schema"].includes(f)));
+assert.ok(flags.every(f => ["--site-scale", "--pair", "--month", "--lazy-schema", "--profile-sql", "--wide", "--day", "--inject-event-lag"].includes(f)));
 const scale = flags.includes("--site-scale");
+assert.ok(!flags.includes("--day") || scale, "24h requires --site-scale");
+const wide = flags.includes("--wide");
+assert.ok(!wide || scale, "wide rows require --site-scale");
+const injectLag = flags.includes("--inject-event-lag");
+assert.ok(!injectLag || (flags.length === 1), "negative control runs alone on lean synthetic data");
 const shape = scale
   ? { calls: 470641, inferred: 454959, events: 820698 }
   : { calls: 21000, inferred: 20884, events: 42000 };
 if (scale) {
   const disk = statfsSync(tmpdir());
-  assert.ok(disk.bavail * disk.bsize > 4 * 1024 ** 3, "Insufficient free space for isolated scale data");
+  assert.ok(disk.bavail * disk.bsize > (wide ? 16 : 4) * 1024 ** 3, "Insufficient free space for isolated scale data");
 }
 
 function hostTicks() {
@@ -36,6 +49,8 @@ function hostTicks() {
 
 const root = mkdtempSync(join(tmpdir(), "req0314-turns-"));
 try {
+  const readJobs = (injectLag || flags.includes("--profile-sql"))
+    ? (await import("./req0314-turns-timing.mjs")).profileTurns(root, injectLag) : null;
   writeFileSync(join(root, "ktx.yaml"), "connections: {}\n");
   process.env.KTX_PROJECT_ROOT = root;
   process.env.LUCY_CONTENT_ROOT = ".";
@@ -63,8 +78,9 @@ try {
     // The last 150 calls include 34 inferred turns. No reported turns or
     // historical calls should be hydrated for this page. The 20k historical
     // operation prefix exercises the former unconditional ledger prefetch.
-    db.transaction(() => {
-      if (scale) {
+    const padding = wide ? " ".repeat(8576) + "{}" : null;
+    const seed = db.transaction((start, end) => {
+      if (scale && start === 0) {
         const reported = db.prepare(`INSERT INTO conversation_turns
           (turn_id,user_id,client,question_summary,question_source,created_at,
            capture_path,question_text,question_text_suppressed,question_truncated,
@@ -76,14 +92,14 @@ try {
         }
       }
       const call = db.prepare(`INSERT INTO access_log
-        (ts, user_id, tool, outcome, duration_ms, request_id, operation_id, call_access_class, lucy_turn_id)
-        VALUES (?, 'fixture', 'lucy_query', 'ok', 12, ?, ?, 'interactive', ?)`);
+        (ts, user_id, tool, outcome, duration_ms, request_id, operation_id, call_access_class, lucy_turn_id, args_summary)
+        VALUES (?, 'fixture', 'lucy_query', 'ok', 12, ?, ?, 'interactive', ?, ?)`);
       const turn = db.prepare(`INSERT INTO inferred_turns
         (inferred_turn_id, user_id, started_at, ended_at, call_count, business_call_count,
          tool_summary, source_summary, question_summary, confidence, evidence_json, created_at, updated_at)
         VALUES (?, 'fixture', ?, ?, 1, 1, '["lucy_query"]','[]', 'synthetic', 'high', '{}', ?, ?)`);
       const link = db.prepare("INSERT INTO inferred_turn_access_logs (inferred_turn_id, access_log_id) VALUES (?, ?)");
-      for (let i = 0; i < calls; i++) {
+      for (let i = start; i < end; i++) {
         const age = calls - i;
         // For the scale arm match 150/34 in the short window, 391/99
         // in the last day and 413438 calls in the month.
@@ -95,13 +111,19 @@ try {
         const ts = new Date(time).toISOString();
         const linked = !scale ? age <= 34 || age > 150
           : age <= 150 ? age <= 34 : age <= 391 ? age <= 215 : age <= inferred + 292;
-        const { lastInsertRowid } = call.run(ts, "r-" + i, ops(i), scale && !linked ? "lucy_bulk_" + (i % 100) : null);
+        const { lastInsertRowid } = call.run(ts, "r-" + i, ops(i), scale && !linked ? "lucy_bulk_" + (i % 100) : null, padding);
         if (!linked) continue;
         const id = "inf_turn_" + i;
         turn.run(id, ts, ts, ts, ts);
         link.run(id, lastInsertRowid);
       }
-    })();
+    });
+    // Limit WAL growth for wide fixtures. The query still sees every row.
+    const batch = wide ? 20000 : calls;
+    for (let start = 0; start < calls; start += batch) {
+      seed(start, Math.min(calls, start + batch));
+      if (wide) console.error("fixture rows", Math.min(calls, start + batch));
+    }
     const ledger = new Database(path, { fileMustExist: true });
     try {
       ledger.transaction(() => {
@@ -111,6 +133,14 @@ try {
         const payload = " ".repeat(scale ? 228 : 0) + "{}";
         for (let i = 0; i < events; i++) event.run("e-" + i, ops((i * 3571) % calls), payload, now - i);
       })();
+      const operationIndex = ledger.prepare(
+        "SELECT count(*) FROM sqlite_master WHERE type='index' AND name='idx_security_events_operation'"
+      ).pluck().get();
+      assert.equal(operationIndex, 1);
+      const plan = ledger.prepare(`EXPLAIN QUERY PLAN SELECT * FROM security_events
+        WHERE operation_id IN (${Array(400).fill("?").join(",")}) AND seq <= ? ORDER BY seq ASC`)
+        .all(...Array.from({length: 400}, (_, i) => ops(i)), events)
+        .map(({ detail }) => detail);
       const counts = {
         calls: db.prepare("SELECT count(*) FROM access_log").pluck().get(),
         inferred: db.prepare("SELECT count(*) FROM inferred_turns").pluck().get(),
@@ -118,7 +148,7 @@ try {
       };
       assert.deepEqual(counts, shape);
       const dbBytes = db => db.pragma("page_count", { simple: true }) * db.pragma("page_size", { simple: true });
-      console.log(JSON.stringify({ counts, seedMs: Math.round(performance.now() - seedStart),
+      console.log(JSON.stringify({ counts, wide, operationIndex, plan, seedMs: Math.round(performance.now() - seedStart),
         auditBytes: dbBytes(db), securityBytes: dbBytes(ledger),
         logicalCores: cpus().length, hostMiB: Math.round(totalmem() / 2**20), node: process.version }));
     } finally {
@@ -138,26 +168,31 @@ try {
     if (!lazySchema) {
       const { warmAuditDatabases } = await import("../../admin/audit-warmup.ts");
       const startup = await warmAuditDatabases();
-      console.log(JSON.stringify({ startup, initialIndexes, indexes: indexes() }));
+      const afterWarmupBytes = db.pragma("page_count", { simple: true }) * db.pragma("page_size", { simple: true });
+      console.log(JSON.stringify({ startup, initialIndexes, indexes: indexes(), afterWarmupBytes }));
     }
     const failures = [];
     const timeout = worker.auditTraceReadWorkerTimeoutMs();
     assert.equal(timeout, 8000, "Requires default production Worker deadline");
+    const { heavyWorkTicketCounts } = await import("../../runtime/heavy-work-capacity.ts");
+    const permits = () => heavyWorkTicketCounts().byClass.audit_trace_read;
     let round = 0;
     for (const [window, accessClass] of [
-      ["short", "interactive"], ["short", "all"],
+      ...(injectLag ? [] : [["short", "interactive"]]), ["short", "all"],
+      ...(flags.includes("--day") ? [["day", "all"]] : []),
       ...(flags.includes("--month") ? [["month", "all"]] : [])
     ]) {
-      const span = window === "short" ? since : now - 30 * 86400000;
+      const span = window === "short" ? since : now - (window === "day" ? 1 : 30) * 86400000;
       // Month contains 413438 calls; 292 lack an inferred turn, plus
       // the fixture's 100 reported turns. No estimate or partial page.
-      const expected = window === "month" ? (scale ? 413246 : inferred) : (accessClass === "all" ? 34 : 0);
+      const expected = window === "month" ? (scale ? 413246 : inferred) : window === "day" ? 99 : (accessClass === "all" ? 34 : 0);
       const query = new URLSearchParams({
         traceSchema: "1", source: "all", since: new Date(span).toISOString(),
         hours: "24", limit: "50", offset: "0", accessClass
       });
       for (const parallel of flags.includes("--pair") ? [1, 2] : [1]) {
         await worker.resetAuditTraceReadWorkerForTests();
+        let terminated = false;
         for (const phase of ["cold", "warm"]) {
           await wait(250);
           let lag = 0;
@@ -184,7 +219,8 @@ try {
               const rows = data?.entries?.length;
               const valid = res.statusCode === 200 && !error && !data?.partialScan &&
                 data?.totalExact !== false && data?.total === expected && rows === Math.min(expected, 50);
-              answer.push({ n, status: res.statusCode, ms, code: error?.code, total: data?.total, rows, valid });
+              answer.push({ n, status: res.statusCode, ms, code: error?.code,
+                retryAfter: res.headers["retry-after"], total: data?.total, rows, valid });
               if (!valid || ms >= timeout) failures.push({ round, n });
             }));
           } finally {
@@ -201,8 +237,25 @@ try {
           // Host CPU tick counters are too coarse for very short intervals.
           const otherCpuPct = wallMs >= 100 && total > 0
             ? Math.round(100 * Math.max(0, busy - cpuMs) / total) : null;
-          if (created !== (phase === "cold" ? 1 : 0)) failures.push({ round, created });
-          console.log(JSON.stringify({ round, window, accessClass, parallel, phase, created, answer,
+          if (created !== (phase === "cold" || terminated ? 1 : 0)) failures.push({ round, created });
+          const jobs = readJobs?.();
+          if (jobs && jobs.length !== answer.filter(a => a.code !== "AUDIT_QUERY_BUSY").length) {
+            failures.push({ round, reason: "missing-profile" });
+          }
+          if (injectLag && (jobs.length !== 1 ||
+            (round === 0 ? jobs[0].injectedWaits < 1 : jobs[0].injectedWaits !== 0))) {
+            failures.push({ round, reason: "unexpected-fault-scope" });
+          }
+          const beforeSettle = permits();
+          const settleStart = performance.now();
+          while (permits().running + permits().waiting && performance.now() - settleStart < 2000) await wait(10);
+          const afterSettle = permits();
+          if (afterSettle.running || afterSettle.waiting) failures.push({ round, reason: "permit-leak" });
+          const settleMs = Math.round(performance.now() - settleStart);
+          const observed = terminated ? "recovery" : phase;
+          terminated = jobs?.some(j => j.terminal === "terminate") ?? false;
+          console.log(JSON.stringify({ jobs, round, window, accessClass, parallel, phase: observed, created, answer,
+            injectLag, beforeSettle, afterSettle, settleMs,
             lazySchema, indexes: indexes(),
             wallMs, maxLagMs: Math.round(lag),
             procCpuMs: cpuMs, otherCpuPct,
