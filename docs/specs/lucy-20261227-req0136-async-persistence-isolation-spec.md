@@ -14,7 +14,7 @@
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
 | 夹具档 | lean 小批量自建，联验按[规模基线 §0](../qa/uat/scale-baseline.md)复用已有卷 |
-| 开发与复验 | [冻结期验证与未决项](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md) · [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md) · 保留历史三次 FAIL、过载换代、断连流水缺口和重复登记及复验记录。 |
+| 开发与复验 | [取消链与配对复核](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-exit59.md) · [前轮验证与中断](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md) · [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md) · 保留历史三次 FAIL、过载换代、断连流水缺口和重复登记及复验记录。 |
 | 容量复审 | [V9 首拒与补订建议](../reviews/2026-12-27-req0136-capacity.md) · 补订不授权新候选。 |
 | 独立终审 | [v1.1 容量补订通过](../reviews/2026-12-27-req0136-v11-final.md) · [v1.0 三项独立终审通过](../reviews/2026-12-27-req0136-s2.md) |
 

@@ -14,7 +14,7 @@
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
 | 夹具档 | lean 小批量自建，联验按[规模基线 §0](../qa/uat/scale-baseline.md)复用已有卷 |
-| 开发与复验 | [冻结期验证与未决项](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md) · [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md) · 保留历史三次 FAIL、过载换代、断连流水缺口和重复登记及复验记录。 |
+| 开发与复验 | [取消链与配对复核](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-exit59.md) · [前轮验证与中断](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-v11.md) · [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-disconnect.md) · 保留历史三次 FAIL、过载换代、断连流水缺口和重复登记及复验记录。 |
 | 容量复审 | [V9 首拒与补订建议](../reviews/2026-12-27-req0136-capacity.md) · 补订不授权新候选。 |
 | 独立终审 | [v1.1 容量补订通过](../reviews/2026-12-27-req0136-v11-final.md) · [v1.0 三项独立终审通过](../reviews/2026-12-27-req0136-s2.md) |
 
@@ -34,6 +34,10 @@
 1. 主控冻结 V9 与原始失败，分别核对无采样、轻量观察、原命令采样与延迟回执的时序。独立验证人按 [AP-05](../qa/uat/suites/req0136-async-persistence-isolation/cases.md) 复算第一处拒绝、项数与字节守恒。对照实验只用于归因。
 2. 主控确认补订范围和独立终审结论，Claude Code 只在隔离副本进行原型比选，先交付跨批反例、分阶段收费表与正常吞吐基线。保持总额度、授权检查和截止时间不变，先对比相邻独立协议流水合批与现状，核对最早期限、同键顺序、单项隔离、整批回滚、迟到确认及普通项公平性。只有可解释地消除积压且正常流量无损，才提交解冻建议供委托人决策。若不成立，回审容量与调度，不顺延出候选。
 3. 主控独立 CR，复核原节奏会话、满盘结果分类、投影与释放、权限正反例及 Day-0 全部最小对。相同候选通过后再执行第二梯队及关联联验。解冻前可核对 MIP 指纹和已接受基线的可用性，不能以种子替代。
+
+### 配对后的决策点
+
+[冻结期复核](../reviews/2026-12-27-req0136-v11-final.md)已给出限范围解冻建议，当前不实施。若委托人明确解冻，Claude Code 先固化 V9 跨批首拒及取消负控，再仅对 writer.ts 中独立有键的 protocol/initialize、protocol/DELETE 和 notification/notifications/initialized 放开既有合批资格并补回归。不得改变持久化顺序、权限、额度、截止或失败语义。主控复核源码和事务反例后锁定同一候选，执行完整 Day-0。任一合法请求新增拒绝或终态、账务、回收无法核对即停，不进入下一梯队。沿用正式 MIP 与关联验收门槛。
 
 ## 实施顺序与验收
 
