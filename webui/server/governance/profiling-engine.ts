@@ -1,10 +1,10 @@
 import { fork } from "node:child_process";
 import path from "node:path";
-import { readCatalogYaml } from "../catalog-yaml-cache.js";
+import { readCatalogYamlEntry } from "../catalog-yaml-cache.js";
 import { isTelemetryConnectionId } from "../../src/lib/builtinIds.js";
 import { safeReadSecretPasswordBytesIfExists } from "../fs-safe.js";
 import { readHiveConnections } from "../hive/config.js";
-import { connectionEngine, displayString, stringArray, valueAsRecord } from "../project-read.js";
+import { booleanValue, connectionEngine, displayString, stringArray, valueAsRecord } from "../project-read.js";
 import { assertSchemaIdent, sqlStringLiteral } from "../schema-structure.js";
 import { resolveSafeDuckdbPath, resolveSafeSqlitePath } from "../sqlite-path-guard.js";
 import { GovernanceError, type TableScope } from "./pruning-contract.js";
@@ -46,13 +46,14 @@ function safeName(value: string) {
 
 // Business data only. Never fall through to a telemetry DB, a system schema,
 // federation or a warehouse on an unverified wire-compatible engine.
-export async function resolveProfileTarget(root: string, scope: TableScope): Promise<ProfileTarget> {
+export async function resolveProfileTarget(root: string, scope: TableScope): Promise<ProfileTarget & { configRevision: string }> {
   const { connectionId, schema, sourceName } = scope;
   if (typeof connectionId !== "string" || !/^[\w-]+$/.test(connectionId)) invalid();
   safeName(schema);
   safeName(sourceName);
   if (isTelemetryConnectionId(connectionId) || /^(?:sys|information_schema|mysql|performance_schema|pg_catalog|system)$/i.test(schema)) denied();
-  const config = valueAsRecord(await readCatalogYaml(path.join(root, "ktx.yaml")));
+  const { value, digest: configRevision } = await readCatalogYamlEntry(path.join(root, "ktx.yaml"));
+  const config = valueAsRecord(value);
   const entries = valueAsRecord(config.connections);
   if (!Object.hasOwn(entries, connectionId)) {
     const hive = await readHiveConnections(root);
@@ -65,14 +66,15 @@ export async function resolveProfileTarget(root: string, scope: TableScope): Pro
   if (engine !== "sqlite" && engine !== "duckdb" && engine !== "mysql" &&
       engine !== "postgres" && engine !== "clickhouse" && engine !== "sqlserver") unsupported();
   if (![driver, engine].includes(connectionEngine(raw) ?? "")) unsupported();
-  if (raw.readonly === false || (raw.query_policy !== undefined && raw.query_policy !== "read-only-sql")) denied();
+  if ([raw.readonly, raw.read_only, raw.readOnly].some(v => v !== undefined && booleanValue(v) !== true) ||
+      (raw.query_policy !== undefined && raw.query_policy !== "read-only-sql")) denied();
   const schemas = stringArray(raw.schemas);
   if (schemas.length && !schemas.some(s => engine === "sqlserver" ? s.toLowerCase() === schema.toLowerCase() : s === schema)) denied();
   if (engine === "sqlite" || engine === "duckdb") {
     if (engine === "sqlite" && (schema !== "main" || /^sqlite_/i.test(sourceName))) denied();
     const guard = engine === "sqlite" ? resolveSafeSqlitePath : resolveSafeDuckdbPath;
     const file = await guard(root, raw.path ?? raw.database, process.env).catch(denied);
-    return { engine, database: file.probeAbsolutePath };
+    return { engine, database: file.probeAbsolutePath, configRevision };
   }
   // Do not silently downgrade a configured secure connection to plain TCP.
   if (["url", "dsn", "tls", "sslmode", "ssl_mode", "socket", "socket_path"].some(k => raw[k] != null) ||
@@ -93,7 +95,7 @@ export async function resolveProfileTarget(root: string, scope: TableScope): Pro
     password = process.env[password.slice(4)] ?? denied();
   }
   return {
-    engine, database, host, port, user, password, ssl: raw.ssl === true, encrypt: raw.encrypt !== false,
+    configRevision, engine, database, host, port, user, password, ssl: raw.ssl === true, encrypt: raw.encrypt !== false,
     trustServerCertificate: (raw.trustServerCertificate ?? raw.trust_server_certificate) === true
   };
 }

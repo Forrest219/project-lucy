@@ -4,9 +4,8 @@ import { readFile } from "node:fs/promises";
 import { assertReadable } from "../fs-safe.js";
 import { digest, fold } from "../join-inference.js";
 import { resolveContentPaths } from "../paths.js";
-import { readProject } from "../project-read.js";
 import { readExposureContext } from "./field-exposure-service.js";
-import { findProfile, profileVersion, rememberProfile } from "./profiling-cache.js";
+import { findProfile, profileVersion, readProfileConfigRevision, rememberProfile } from "./profiling-cache.js";
 import { executeProfileTask, invalid, profilePlan, resolveProfileTarget, timeout, unavailable } from "./profiling-engine.js";
 import { MAX_PREVIEW_ROWS, MAX_PROFILE_SAMPLE_ROWS, type ColumnSummary, type Profile } from "./profiling-statistics.js";
 import { GovernanceError, type TableScope } from "./pruning-contract.js";
@@ -31,6 +30,24 @@ async function leased<T>(scope: TableScope, work: () => Promise<T>): Promise<T> 
   } finally { active.delete(key); }
 }
 
+// Only local, side-effect-free metadata reads run here. Driver timeouts
+// terminate the child and await close before releasing the connection lease.
+async function metadata<T>(deadline: number, read: () => Promise<T>): Promise<T> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) throw timeout();
+  let timer: NodeJS.Timeout | undefined;
+  const expire = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(timeout()), remaining); });
+  try {
+    const result = await Promise.race([read(), expire]);
+    if (Date.now() >= deadline) throw timeout();
+    return result;
+  } finally { clearTimeout(timer); }
+}
+
+function changed() {
+  return new GovernanceError(409, "PROFILING_SOURCE_CHANGED", "探查期间表结构或生效配置已变化，请刷新后重试。");
+}
+
 function clamp(n: number, min: number, max: number) {
   if (!Number.isSafeInteger(n)) invalid();
   return Math.min(max, Math.max(min, n));
@@ -40,9 +57,10 @@ export async function previewTableRows(root: string, scope: TableScope, options:
   return leased(scope, async () => {
     const deadline = Date.now() + PREVIEW_TIMEOUT_MS;
     const limit = clamp(options.limit ?? 20, 1, MAX_PREVIEW_ROWS);
-    const target = await resolveProfileTarget(root, scope);
+    const { configRevision, ...target } = await metadata(deadline, () => resolveProfileTarget(root, scope));
     const result = await executeProfileTask({ target, deadline, ...profilePlan(target.engine, scope, "preview", limit) });
     if (!("rows" in result)) throw unavailable();
+    if (await metadata(deadline, () => readProfileConfigRevision(root)) !== configRevision) throw changed();
     return result;
   });
 }
@@ -50,11 +68,9 @@ export async function previewTableRows(root: string, scope: TableScope, options:
 // Bind the cache to exactly the same source, manifest, endpoint and serving
 // generation as Join. References and drafts are independently recomputed on
 // reads, so neither saving a draft nor a cached result can activate a change.
-async function context(root: string, scope: TableScope) {
+async function context(root: string, scope: TableScope, configRevision: string) {
   const state = await readExposureContext(root, scope);
   const { connectionId, schema, sourceName } = state.logical;
-  const info = (await readProject(root)).connections.find(c => c.id === connectionId);
-  if (!info) throw unavailable();
   const filename = schema + ".yaml";
   const paths = await resolveContentPaths(root);
   const rel = "semantic-layer/" + connectionId + "/_schema/" + filename;
@@ -63,7 +79,8 @@ async function context(root: string, scope: TableScope) {
     return undefined; // a physical candidate might not have a manifest yet
   });
   const manifest = text === undefined ? undefined : digest([filename, text]);
-  const version = profileVersion(info, state.generationId, state.exposureDigest, manifest, sourceName);
+  if (await readProfileConfigRevision(root) !== configRevision) throw changed();
+  const version = profileVersion(configRevision, state.generationId, state.exposureDigest, manifest, sourceName);
   const hidden = new Set([...state.activeExcluded, ...state.hiddenColumns].map(fold));
   const referenced = new Set(state.references.map(r => fold(r.column)));
   return { source: sourceName, version, referenced, hidden };
@@ -101,17 +118,14 @@ export async function profileTableColumns(
     const deadline = Date.now() + PROFILE_TIMEOUT_MS;
     if (options.refresh !== undefined && typeof options.refresh !== "boolean") invalid();
     const limit = clamp(options.sampleRows ?? 1000, 100, MAX_PROFILE_SAMPLE_ROWS);
-    const target = await resolveProfileTarget(root, scope);
-    const before = await context(root, scope);
-    if (Date.now() >= deadline) throw timeout();
+    const { configRevision, ...target } = await metadata(deadline, () => resolveProfileTarget(root, scope));
+    const before = await metadata(deadline, () => context(root, scope, configRevision));
     const cached = !options.refresh && findProfile(root, scope, before.version, limit);
     if (cached) return project(cached, before, true);
     const result = await executeProfileTask({ target, deadline, ...profilePlan(target.engine, scope, "profile", limit) });
     if (!("sampledRows" in result)) throw unavailable();
-    const state = await context(root, scope);
-    if (state.version !== before.version) {
-      throw new GovernanceError(409, "PROFILING_SOURCE_CHANGED", "探查期间表结构或生效配置已变化，请刷新后重试。");
-    }
+    const state = await metadata(deadline, () => context(root, scope, configRevision));
+    if (state.version !== before.version) throw changed();
     const output = project(result, state, false);
     rememberProfile({
       root, scope, limit, profile: result, source: state.source, version: state.version,
@@ -124,7 +138,8 @@ export async function profileTableColumns(
 /** D6: optional enrichment only. No driver calls or fallback samples. */
 export async function cachedExposedColumns(root: string, scope: TableScope) {
   try {
-    const state = await context(root, scope);
+    const { configRevision } = await resolveProfileTarget(root, scope);
+    const state = await context(root, scope, configRevision);
     const profile = findProfile(root, scope, state.version);
     return profile && project(profile, state, true).exposedColumns;
   } catch { return undefined; }

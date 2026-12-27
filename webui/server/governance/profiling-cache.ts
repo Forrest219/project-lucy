@@ -1,5 +1,6 @@
 import { digest, type JoinProfileReader } from "../join-inference.js";
-import type { ConnectionInfo } from "../model.js";
+import path from "node:path";
+import { readCatalogYamlEntry } from "../catalog-yaml-cache.js";
 import type { TableScope } from "./pruning-contract.js";
 import type { Profile } from "./profiling-statistics.js";
 
@@ -22,10 +23,16 @@ function prune() {
   for (const [key, entry] of entries) if (entry.expires <= now) remove(key, entry);
 }
 
+// Use the same catalog revision captured when validating the actual target.
+// Keep it process-local. ConnectionInfo omits identities, policy and local paths.
+export async function readProfileConfigRevision(root: string) {
+  return (await readCatalogYamlEntry(path.join(root, "ktx.yaml"))).digest;
+}
+
 export function profileVersion(
-  info: ConnectionInfo, generationId: string, exposureDigest: string | null, manifest: string | undefined, source: string
+  configRevision: string, generationId: string, exposureDigest: string | null, manifest: string | undefined, source: string
 ) {
-  return digest([generationId, exposureDigest, manifest, source, info.driver, info.host, info.port, info.database]);
+  return digest([generationId, exposureDigest, manifest, source, configRevision]);
 }
 
 export function rememberProfile(data: Omit<Entry, "bytes" | "expires">) {

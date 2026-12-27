@@ -14,11 +14,12 @@ import { resetAuditDbForTests } from "../admin/audit.js";
 import type { TableScope } from "../governance/pruning-contract.js";
 
 const state = vi.hoisted(() => ({
+  onRead: undefined as (() => void) | undefined,
   generationId: "gen-bootstrap", exposureDigest: null as string | null, activeExcluded: [] as string[],
   references: [] as { column: string }[], hiddenColumns: [] as string[], revision: "r"
 }));
 vi.mock("../governance/field-exposure-service.js", () => ({
-  readExposureContext: async (_root: string, scope: TableScope) => ({ ...state, logical: scope })
+  readExposureContext: async (_root: string, scope: TableScope) => { state.onRead?.(); return { ...state, logical: scope }; }
 }));
 
 const scope = { connectionId: "retail", schema: "main", sourceName: "orders" };
@@ -71,7 +72,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
-  Object.assign(state, { generationId: "gen-bootstrap", exposureDigest: null, activeExcluded: [], references: [], hiddenColumns: [] });
+  Object.assign(state, { onRead: undefined, generationId: "gen-bootstrap", exposureDigest: null, activeExcluded: [], references: [], hiddenColumns: [] });
   closeAuditDb();
   resetAuditDbForTests();
   invalidateContentPathsCache();
@@ -208,6 +209,59 @@ describe("D3 / D6 controlled profiles and join inference", () => {
     state.generationId = "gen-bootstrap";
     const clock = Date.now() + 300_001;
     vi.spyOn(Date, "now").mockReturnValue(clock);
+    expect(await cachedExposedColumns(root, scope)).toBeUndefined();
+  });
+
+  it("isolates profile, cached exposure and Join evidence after a database account or policy change", { timeout: 15_000 }, async () => {
+    const file = path.join(root, "ktx.yaml");
+    const initial = await readFile(file, "utf8");
+    const config = (user: string, policy: string) => writeFile(file, initial.replace("readonly: true", "username: " + user + ", " + policy));
+    await config("alice", "read_only: true");
+    const query = vi.spyOn(engine, "executeProfileTask");
+    const join = { conn: "retail", schema: "main", table: "orders" };
+    await profileTableColumns(root, scope);
+    const warm = await readJoinSuggestions(root, join);
+    expect(warm.suggestions[0].sampleBased).toBe(true);
+    await config("bob", "read_only: true");
+    expect(await cachedExposedColumns(root, scope)).toBeUndefined();
+    expect((await readJoinSuggestions(root, join)).suggestions[0].sampleBased).toBe(false);
+    const body = { id: warm.suggestions[0].id, revision: warm.revision };
+    await expect(decideJoinSuggestion(root, join, body, "keep", systemActor("fixture")))
+      .rejects.toMatchObject({ code: "JOIN_REVISION_CONFLICT" });
+    expect((await profileTableColumns(root, scope)).cacheHit).toBe(false);
+    for (const policy of ["read_only: false", "readOnly: 'no'", "readonly: '0'", "readonly: true, readOnly: false"]) {
+      await config("bob", policy);
+      await expect(previewTableRows(root, scope)).rejects.toMatchObject({ statusCode: 403 });
+      await expect(profileTableColumns(root, scope)).rejects.toMatchObject({ statusCode: 403 });
+      expect(await cachedExposedColumns(root, scope)).toBeUndefined();
+    }
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0][0].target).not.toHaveProperty("configRevision");
+  });
+
+  it("discards a successful sample if its authorized target changed in flight", async () => {
+    const file = path.join(root, "ktx.yaml");
+    const initial = await readFile(file, "utf8");
+    vi.spyOn(engine, "executeProfileTask").mockImplementationOnce(async () => {
+      await writeFile(file, initial.replace("readonly: true", "readonly: true, username: other"));
+      const sample = sampler("profile", 100, null);
+      sample.headers(["id"]);
+      sample.row([1]);
+      return sample.finish();
+    });
+    await expect(profileTableColumns(root, scope)).rejects.toMatchObject({ code: "PROFILING_SOURCE_CHANGED" });
+    expect(await cachedExposedColumns(root, scope)).toBeUndefined();
+    await writeFile(file, initial);
+    expect(await cachedExposedColumns(root, scope)).toBeUndefined();
+  });
+
+  it("counts the post-sample exposure check against the same deadline and never caches a late result", async () => {
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    let reads = 0;
+    state.onRead = () => { if (++reads === 2) clock.mockReturnValue(now + 8001); };
+    await expect(profileTableColumns(root, scope)).rejects.toMatchObject({ statusCode: 504, code: "PROFILING_TIMEOUT" });
+    expect(reads).toBe(2);
     expect(await cachedExposedColumns(root, scope)).toBeUndefined();
   });
 
