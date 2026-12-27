@@ -1,0 +1,8 @@
+3ebc43307c90c8ca106acac9de5f857ca300b4e26deb2d329ec82db634e432de  scripts/uat/api-source-mcp/load.mjs
+721e65f5d3956456f4bb918c840ed105c919f64d48178e5b49f48580a437a7b0  scripts/uat/api-source-mcp/client.mjs
+f9bffd2f743306a41527e99c45b99ddcb7ccd1e4751f4f83bbdfc89b773cf5bc  scripts/uat/api-source-mcp/wide.mjs
+69ba0770eee49dbcab0156b72212902cf3387716dab363b63550750426880789  scripts/uat/api-source-mcp/fixture.mjs
+ee76e15e041b4e8a87ef2fb9d55b46263c70d80197762c1d7d94514f12703c00  scripts/uat/api-source-mcp/setup.mjs
+0a7abe6678f39fde8b08401ea1106992d324d3beaf0f242494eb94f95de91827  scripts/uat/api-source-mcp/seed.mjs
+aff7ed673c31b112e21d682cfa7f53a0b7bdca8225702bd5c4daf4f8d7148b24  inbox/uat-api-source-mcp/audit-load.mjs
+5178656c52e129ff2ac052ab8207b6950741c13330282a14d5988778807b7dac  deploy/compose/docker-compose.api-source-governance.yml
