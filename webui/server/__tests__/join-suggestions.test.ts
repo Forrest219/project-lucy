@@ -2,8 +2,11 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetAuditDbForTests } from "../admin/audit.js";
+import { getAuditDb, resetAuditDbForTests } from "../admin/audit.js";
 import { closeAuditDb, getAuditDatabase, writeLog } from "../proxy/audit.js";
+import { parse as parseYaml } from "yaml";
+import { loadDeclaredJoinEdges } from "../proxy/source-join-graph.js";
+import { previewSourceYamlImport, readSource, writeSourcePatch } from "../semantic-layer.js";
 import { summarizeArgsForAudit } from "../proxy/audit-privacy.js";
 import { bootstrapEmptyServingGeneration, fieldExposureUiDir, ledgerRelPath, loadServingGeneration, persistServingGeneration,
   resetFieldExposureRuntimeForTests, SERVING_GENERATION_FILENAME, sourceKey } from "../proxy/field-exposure.js";
@@ -178,6 +181,42 @@ describe("join recommendations on real local files", () => {
     await expect(readJoinSuggestions(root, scope)).rejects.toMatchObject({ code: "JOIN_HISTORY_UNAVAILABLE" });
   });
 
+  it("keeps drafts private after unrelated manual edits, excludes them from the MCP graph and rejects duplicate writes", async () => {
+    await decideJoinSuggestion(root, scope, await decision(), "accept", actor);
+    const detail = await readSource(root, scope.conn, scope.schema, scope.table);
+    expect(detail.pendingJoins).toMatchObject([{ to: "customers", on: "orders.customer_id = customers.id" }]);
+    expect(detail.model.joins).toEqual([]);
+    expect(detail.rawYaml).not.toContain("x_lucy_pending_joins");
+    expect(detail.rawYaml).not.toContain("orders.customer_id = customers.id");
+    expect((await readJoinSuggestions(root, scope)).suggestions).toEqual([]);
+    const checkGraph = () => loadDeclaredJoinEdges([{ connectionId: scope.conn, schema: scope.schema, sourceName: scope.table, physicalTable: "sales.orders" }]);
+    expect(await checkGraph()).toEqual([]);
+    const duplicate = { to: "customers", on: "customers.id = orders.customer_id", relationship: "many_to_one", source: "manual" } as const;
+    await expect(writeSourcePatch(root, scope.conn, scope.schema, scope.table, { joins: [duplicate] }, actor))
+      .rejects.toMatchObject({ code: "JOIN_ALREADY_PENDING" });
+    await expect(previewSourceYamlImport(root, scope.conn, scope.schema, scope.table,
+      JSON.stringify({ table: "sales.orders", joins: [duplicate] }))).rejects.toMatchObject({ code: "JOIN_ALREADY_PENDING" });
+    await writeSourcePatch(root, scope.conn, scope.schema, scope.table, { tableDescription: "updated" }, actor);
+    const record = parseYaml(await readFile(file, "utf8")).tables.orders;
+    expect(record.joins).toBeUndefined();
+    expect(record.x_lucy_pending_joins).toHaveLength(1);
+    expect(await checkGraph()).toEqual([]);
+    const db = await getAuditDatabase();
+    expect(db.prepare("SELECT actor, write_status FROM config_change_log WHERE source = 'join_suggestion_accept'").get())
+      .toMatchObject({ actor: "test-governor", write_status: "committed" });
+  });
+
+  it("rolls back the draft when its terminal audit cannot be stored", async () => {
+    const db = await getAuditDb();
+    db.exec(`CREATE TRIGGER fail_draft BEFORE UPDATE ON config_change_log
+      WHEN OLD.source = 'join_suggestion_accept' AND NEW.write_status = 'committed'
+      BEGIN SELECT RAISE(ABORT, 'terminal unavailable'); END;`);
+    await expect(decideJoinSuggestion(root, scope, await decision(), "accept", actor)).rejects.toThrow();
+    expect(await readFile(file, "utf8")).toBe(manifest);
+    expect(db.prepare("SELECT write_status FROM config_change_log WHERE source = 'join_suggestion_accept'").get())
+      .toMatchObject({ write_status: "rolled_back" });
+  });
+
   it("re-evaluates under lock, never overwrites concurrent edits and accepts exactly once", async () => {
     const d = await decision();
     await expect(decideJoinSuggestion(root, scope, { ...d, on: "arbitrary" }, "accept", actor)).rejects.toMatchObject({ statusCode: 400 });
@@ -222,6 +261,18 @@ describe("Manifest join exposure contract", () => {
     expect((await validate(trim("orders", "id"))).valid).toBe(true);
     expect((await validate(trim(), upload(qualified.replace("source: formal", "source: candidate")))).valid).toBe(true);
     expect((await validate(trim(), upload(qualified.replace(" = customers.id", " IS NULL")))).valid).toBe(true);
+  });
+
+  it("rejects creation, removal, modification and early promotion of private drafts via full Manifest uploads", async () => {
+    const draft = qualified.replace("    joins:", "    x_lucy_pending_joins:");
+    expect((await validate(upload(draft))).valid).toBe(false);
+    await writeFile(file, draft);
+    expect((await validate(upload(manifest))).valid).toBe(false);
+    expect((await validate(upload(draft.replace("many_to_one", "one_to_one")))).valid).toBe(false);
+    expect((await validate(upload(draft.replace("    foreignKeys:", `    joins:
+      - { to: customers, "on": "customers.id = orders.customer_id" }
+    foreignKeys:`)))).valid).toBe(false);
+    expect((await validate(upload(draft + "# edit\n"))).valid).toBe(true);
   });
 
   it("catches a pending reverse equality against an existing target ledger", async () => {

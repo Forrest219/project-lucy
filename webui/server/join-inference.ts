@@ -3,6 +3,7 @@ import { parseHiveExpression, parseHiveSql, unwrapHiveExpr, type HiveExpr } from
 import type { JoinCandidate } from "./joins-sidecar.js";
 import type { JoinEvidence, JoinSuggestion } from "../shared/join-suggestions.js";
 
+export const PENDING_JOINS_KEY = "x_lucy_pending_joins";
 export type JoinScope = { conn: string; schema: string; table: string };
 type Column = { name: string; type: string; primary: boolean; sampledUnique: boolean };
 export type JoinTable = JoinScope & {
@@ -59,7 +60,7 @@ export function toJoinTable(
       sampledUnique: !!sample && sample.isUniqueCandidate === true && sample.nullRate === 0 && sample.approxDistinct > 0
     });
   }
-  const joins = array(row.joins).flatMap(j => typeof j.to === "string" && typeof j.on === "string" ? [{ to: j.to, on: j.on }] : []);
+  const joins = [...array(row.joins), ...array(row[PENDING_JOINS_KEY])].flatMap(j => typeof j.to === "string" && typeof j.on === "string" ? [{ to: j.to, on: j.on }] : []);
   return { ...scope, physical: parts[1], columns, joins, foreignKeys: array(row.foreignKeys ?? row.foreign_keys) };
 }
 
@@ -101,6 +102,18 @@ export function joinColumnPair(raw: string, from: string, to: string): [string, 
   const a = pair.find(part => part[0] === fold(from));
   const b = pair.find(part => part[0] === fold(to));
   return a && b ? [a[1], b[1]] : undefined;
+}
+
+// A manual update of unrelated fields must preserve drafts without making any
+// of them executable, including via an equivalent reversed equality.
+export function overlapsPendingJoin(table: string, pending: unknown, formal: unknown): boolean {
+  const edge = (item: Record<string, unknown>) => {
+    if (typeof item.to !== "string" || typeof item.on !== "string" || item.source === "candidate") return;
+    const pair = joinColumnPair(item.on, table, item.to);
+    if (pair) return JSON.stringify([fold(item.to), ...pair]);
+  };
+  const drafts = new Set(array(pending).map(edge).filter(Boolean));
+  return drafts.size > 0 && array(formal).some(item => drafts.has(edge(item)));
 }
 
 const priority: JoinEvidence[] = ["foreign_key", "audit_sql", "naming", "stored"];

@@ -951,7 +951,7 @@ function SemanticTabs({
     { section: "columns", count: source.model.columns.length, unit: "字段" },
     { section: "measures", count: source.model.measures?.length ?? 0, unit: "指标" },
     { section: "segments", count: source.model.segments?.length ?? 0, unit: "分群" },
-    { section: "joins", count: source.model.joins?.length ?? 0, unit: "关联" }
+    { section: "joins", count: (source.model.joins?.length ?? 0) + (source.pendingJoins?.length ?? 0), unit: "关联" }
   ];
 
   return (
@@ -2056,6 +2056,22 @@ export function TableEditor() {
                               ) : null}
                             </div>
                           </section>
+
+                          {source.pendingJoins?.length ? (
+                            <section aria-label="待发布关联">
+                              <p className="pl-panel-title">待发布关联</p>
+                              <div className="pl-relation-list">
+                                {source.pendingJoins.map(join => (
+                                  <div className="pl-relation-row" key={join.to + "-" + join.on}>
+                                    <strong className="notranslate" translate="no">{join.to}</strong>
+                                    <span>{RELATIONSHIP_LABELS[join.relationship]} · 待发布</span>
+                                    <code className="notranslate" translate="no">{join.on}</code>
+                                  </div>
+                                ))}
+                              </div>
+                              <p className="pl-notice">发布成功前，问数仍沿用原有关联。</p>
+                            </section>
+                          ) : null}
 
                           <JoinSuggestions
                             key={sourceUrl}

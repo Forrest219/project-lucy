@@ -2,7 +2,8 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
 import { assertReadable } from "./fs-safe.js";
-import { joinColumnPair } from "./join-inference.js";
+import { isDeepStrictEqual } from "node:util";
+import { joinColumnPair, overlapsPendingJoin, PENDING_JOINS_KEY } from "./join-inference.js";
 import { resolveContentPaths } from "./paths.js";
 import { ledgerRelPath, normalizeColumnName, parseLedgerYaml, readServingGenerationSnapshot } from "./proxy/field-exposure.js";
 import { checkExposureReferenceContract, type CandidateLedger } from "./proxy/field-exposure-publish.js";
@@ -46,15 +47,45 @@ export async function pendingJoinExposureViolations(
     if (kind === "field_exposure" && logicalPath !== ledgerRelPath(connectionId, sourceName)) continue;
     const content = await readFile(await assertReadable(paths, paths.configDir, logicalPath), "utf8");
     files.push({
-      kind: kind === "schema_manifest" ? "schemaManifest" : "fieldExposure",
+      kind: kind === "schema_manifest" ? "manualManifest" : "fieldExposure",
       targetPath: logicalPath, connectionId, content, sourceName, schema: sourceName
     });
   }
   return manifestJoinExposureViolations(root, files);
 }
 
+// The upload API may replace an entire schema. It must never introduce an
+// author-only draft, lose one, or promote it by copying it to ordinary joins.
+async function validateUploadedDrafts(
+  root: string, file: ChangedFile, incoming: Record<string, unknown>
+): Promise<Violation[]> {
+  const { targetPath, connectionId, schema } = file;
+  const paths = await resolveContentPaths(root);
+  let existing: Record<string, unknown> = {};
+  try {
+    const text = await readFile(await assertReadable(paths, root, targetPath), "utf8");
+    existing = record(parse(text).tables);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+  const violations: Violation[] = [];
+  for (const sourceName of new Set([...Object.keys(existing), ...Object.keys(incoming)])) {
+    const previous = record(existing[sourceName])[PENDING_JOINS_KEY];
+    const row = record(incoming[sourceName]);
+    const next = row[PENDING_JOINS_KEY];
+    if (previous === undefined && next === undefined) continue;
+    if (!isDeepStrictEqual(previous, next) || overlapsPendingJoin(sourceName, previous, row.joins)) {
+      violations.push({
+        checkId: "exposure.join.pending", filePath: targetPath, connectionId, schema: schema ?? "", sourceName,
+        message: "上传内容会新增、覆盖或提前启用待发布关联，请在发布工作台处理后重试。"
+      });
+    }
+  }
+  return violations;
+}
+
 export async function manifestJoinExposureViolations(root: string, files: readonly ChangedFile[]): Promise<Violation[]> {
-  const changes = files.filter(f => f.kind === "fieldExposure" || f.kind === "schemaManifest");
+  const changes = files.filter(f => f.kind === "fieldExposure" || f.kind === "schemaManifest" || f.kind === "manualManifest");
   if (!changes.length) return [];
   const paths = await resolveContentPaths(root);
   const violations: Violation[] = [];
@@ -65,7 +96,7 @@ export async function manifestJoinExposureViolations(root: string, files: readon
     const trimmed = new Set<string>();
     const manifests = new Map<string, ChangedFile>();
     for (const file of batch) {
-      if (file.kind === "schemaManifest") manifests.set(file.targetPath, file);
+      if (file.kind !== "fieldExposure") manifests.set(file.targetPath, file);
       else if (file.sourceName) {
         const candidate = ledger(connectionId, file.sourceName, file.content);
         ledgers.set(key(file.sourceName), candidate);
@@ -113,9 +144,11 @@ export async function manifestJoinExposureViolations(root: string, files: readon
     }
     for (const file of manifests.values()) {
       const tables = record(parse(file.content).tables);
+      if (file.kind === "schemaManifest") violations.push(...await validateUploadedDrafts(root, file, tables));
       for (const [sourceName, table] of Object.entries(tables)) {
-        const joins = record(table).joins;
-        if (!Array.isArray(joins)) continue;
+        const formal = record(table).joins;
+        const pending = record(table)[PENDING_JOINS_KEY];
+        const joins = [...(Array.isArray(formal) ? formal : []), ...(Array.isArray(pending) ? pending : [])];
         for (const [index, raw] of joins.entries()) {
           const { to, on, source } = record(raw);
           if (typeof to !== "string" || typeof on !== "string" || source === "candidate" || key(to) === key(sourceName)) continue;

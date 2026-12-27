@@ -160,7 +160,7 @@ function stubEditorFetch({
     }
     if (url === "/api/sources/mysql-aliyun/dataforai/superstore_orders" && (!init?.method || init.method === "GET")) {
       const data = buildSourceDetail();
-      if (accepted) Object.assign(data.model, { joins: [{ to: "rows", on: "superstore_orders.row_id = rows.id", relationship: "many_to_one" }] });
+      if (accepted) Object.assign(data, { pendingJoins: [{ to: "rows", on: "superstore_orders.row_id = rows.id", relationship: "many_to_one" }] });
       return new Response(JSON.stringify({ ok: true, data }));
     }
     if (url.endsWith("/join-suggestions")) {
@@ -936,7 +936,9 @@ describe("TableEditor", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^关联/ }));
     fireEvent.click(await screen.findByRole("button", { name: "采纳" }));
     expect(await screen.findByRole("link", { name: "前往发布工作台" })).toHaveAttribute("href", "/review");
-    expect(await screen.findByText("superstore_orders.row_id = rows.id")).toBeInTheDocument();
+    const pending = await screen.findByRole("region", { name: "待发布关联" });
+    expect(within(pending).getByText("superstore_orders.row_id = rows.id").closest(".pl-relation-row")).toHaveTextContent("待发布");
+    expect(screen.getByText("当前表还没有正式关联关系。")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "采纳" })).not.toBeInTheDocument();
   });
 
