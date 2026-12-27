@@ -23,9 +23,11 @@ import {
 import { formatLastSeen } from "./AgentList";
 import { Trash2 } from "lucide-react";
 import { queryKeys } from "../../lib/queryKeys";
+import { cancelAndInvalidateQueries } from "../../lib/queryInvalidation";
 import { AdminListPagination } from "../../components/AdminListPagination";
 import { parseAdminListPageParam } from "../../lib/adminListPagination";
 import { adminTokensListQueryOptions } from "../../lib/adminGovernanceListQueries";
+import { useDebouncedSearchValue, useStablePage } from "../../lib/useDebouncedSearchValue";
 
 export function Tokens() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,6 +37,9 @@ export function Tokens() {
   const filterAgent = searchParams.get("agent") ?? "all";
   const filterStatus = searchParams.get("status") ?? "all";
   const page = parseAdminListPageParam(searchParams.get("page"));
+  const debouncedSearch = useDebouncedSearchValue(search);
+  const searchPending = search !== debouncedSearch;
+  const queryPage = useStablePage(page, searchPending);
 
   // ── 局部状态镜像（Spec §5.2／§5.3）──────────────────────────────────────
   // 搜索框的 `value` 由本地 state 驱动，URL 作为下游事实源跟随。
@@ -66,7 +71,12 @@ export function Tokens() {
   const [renewingToken, setRenewingToken] = useState<{ userId: string; label: string } | null>(null);
 
   const tokensQuery = useQuery({
-    ...adminTokensListQueryOptions({ page, search, agent: filterAgent, status: filterStatus }),
+    ...adminTokensListQueryOptions({
+      page: queryPage,
+      search: debouncedSearch,
+      agent: filterAgent,
+      status: filterStatus
+    }),
     placeholderData: (previous) => previous
   });
   const { data, error } = tokensQuery;
@@ -79,8 +89,8 @@ export function Tokens() {
     onSuccess: () => {
       toast.success("Token 凭据已成功吊销");
       setRevokingToken(null);
-      void queryClient.invalidateQueries({ queryKey: ["admin", "tokens"] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+      void cancelAndInvalidateQueries(queryClient, ["admin", "tokens"]);
+      void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
     },
     onError: (err: Error) => {
       toast.error(`吊销失败：${err.message}`);
@@ -276,6 +286,11 @@ export function Tokens() {
         </div>
 
         {/* High Density Token Inventory Table */}
+        {data && tokensQuery.isFetching ? (
+          <p className="pl-notice" role="status" data-testid="tokens-list-refreshing">
+            正在更新 <span className="notranslate" translate="no">Token</span> 凭据，已显示的内容保持不变。
+          </p>
+        ) : null}
         <CapacityBusyNotice query={tokensQuery} />
         <AsyncRegion
           status={asyncStatus(tokensQuery)}
@@ -527,7 +542,7 @@ export function Tokens() {
           page={listPage}
           onPageChange={setPage}
           testId="tokens-list-pagination"
-          busy={tokensQuery.isFetching}
+          busy={tokensQuery.isFetching || searchPending}
         />
         </AsyncRegion>
       </div>
@@ -564,8 +579,8 @@ export function Tokens() {
           label={renewingToken.label}
           onClose={() => setRenewingToken(null)}
           onSuccess={() => {
-            void queryClient.invalidateQueries({ queryKey: ["admin", "tokens"] });
-            void queryClient.invalidateQueries({ queryKey: queryKeys.adminAgents });
+            void cancelAndInvalidateQueries(queryClient, ["admin", "tokens"]);
+            void cancelAndInvalidateQueries(queryClient, queryKeys.adminAgents);
           }}
         />
       )}

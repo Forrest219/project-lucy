@@ -324,6 +324,16 @@ describe("P1-66 explicit roster summary projection", () => {
     expect(agentRosterProjectionDiagnostics.read()).toEqual({builds:0,fullParses:0,sidecarParses:2});
     await app.close();
   });
+  it("Agent list page reads permission summaries from the sidecar, not the full preview payload", async () => {
+    const app = buildServer();
+    await app.ready();
+    agentRosterProjectionDiagnostics.reset();
+    await request(app.server).get("/api/admin/agents?range=7d&page=1").expect(200);
+    const counters = agentRosterProjectionDiagnostics.read();
+    expect(counters.fullParses).toBe(0);
+    expect(counters.sidecarParses).toBeGreaterThan(0);
+    await app.close();
+  });
   it("preserves complete defaults and roster while summary excludes expanded permission and token objects", async () => {
     const app = buildServer(); await app.ready();
     const full = await request(app.server).get("/api/admin/agents").expect(200);
