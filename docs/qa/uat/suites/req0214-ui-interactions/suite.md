@@ -21,3 +21,5 @@
 | UI09 | MCP 调试台 007 | 清单失败可重试，无可用对象有说明，正常可选授权范围内的启用对象。 |
 
 [本次结果](runs/2026-12-27-nine-pages/report.md) · [测试台](../../INDEX.md)
+
+[同步主干后的 UI02 与 UI04 真实接口补测](runs/2026-12-27-main-integration/report.md)
