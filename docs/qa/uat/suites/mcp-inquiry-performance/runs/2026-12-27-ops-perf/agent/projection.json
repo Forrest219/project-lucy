@@ -1,0 +1,96 @@
+{
+  "caseId": "QB-FOLLOW-02",
+  "plan": 3,
+  "fixtureRole": "uat_compat_readonly_mysql",
+  "roleObservedBeforeShutdown": {
+    "connectionCount": 1,
+    "tableCount": 3,
+    "toolNames": [
+      "lucy_catalog",
+      "connection_list",
+      "lucy_query",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ]
+  },
+  "hostTools": [
+    {
+      "lucy": [
+        "data_catalog_list",
+        "data_query_run",
+        "data_session_begin",
+        "data_session_continue"
+      ],
+      "deferredPlaceholder": 1,
+      "toolSearch": false,
+      "schemaReference": false
+    }
+  ],
+  "instructionOccurrences": [
+    {
+      "lucy_read_source": 0,
+      "data_schema_get": 0,
+      "data_catalog_list": 4,
+      "data_query_run": 12
+    }
+  ],
+  "receipts": [
+    {
+      "timeUtc": "2026-12-27T07:08:04.117Z",
+      "category": "other",
+      "isError": false,
+      "sourceLegacy": false,
+      "sourceCanonical": false,
+      "queryLegacy": false
+    },
+    {
+      "timeUtc": "2026-12-27T07:08:04.192Z",
+      "category": "catalog_examples",
+      "isError": false,
+      "sourceLegacy": true,
+      "sourceCanonical": false,
+      "queryLegacy": false
+    },
+    {
+      "timeUtc": "2026-12-27T07:08:07.044Z",
+      "category": "required_measures",
+      "isError": true,
+      "sourceLegacy": false,
+      "sourceCanonical": false,
+      "queryLegacy": true
+    },
+    {
+      "timeUtc": "2026-12-27T07:08:09.351Z",
+      "category": "unknown_measure",
+      "isError": true,
+      "sourceLegacy": false,
+      "sourceCanonical": false,
+      "queryLegacy": false
+    },
+    {
+      "timeUtc": "2026-12-27T07:08:12.842Z",
+      "category": "catalog_examples",
+      "isError": false,
+      "sourceLegacy": true,
+      "sourceCanonical": false,
+      "queryLegacy": false
+    },
+    {
+      "timeUtc": "2026-12-27T07:08:33.338Z",
+      "category": "upstream_bad_column",
+      "isError": true,
+      "sourceLegacy": false,
+      "sourceCanonical": false,
+      "queryLegacy": false
+    },
+    {
+      "timeUtc": "2026-12-27T07:08:49.201Z",
+      "category": "catalog_examples",
+      "isError": false,
+      "sourceLegacy": true,
+      "sourceCanonical": false,
+      "queryLegacy": false
+    }
+  ],
+  "method": "Read only the active role allow list, host API request shape, MCP instruction attachment and unique tool results. Host projection is not a captured network tools/list response."
+}
