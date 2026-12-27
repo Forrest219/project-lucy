@@ -11,7 +11,8 @@ import { createHash } from "node:crypto";
 
 const root=fileURLToPath(new URL("../../../",import.meta.url));
 const clientRoot=resolve(process.env.LUCY_0207_UAT_ROOT || root);
-const {login,grant,publish,provision,admin,qa,call}=await import(pathToFileURL(join(clientRoot,"scripts/uat/api-source-mcp/client.mjs")));
+const clientPath=join(clientRoot,"scripts/uat/api-source-mcp/client.mjs");
+const {login,grant,publish,provision,admin,qa,call}=await import(pathToFileURL(clientPath));
 const phase=process.argv[2] ?? "all";
 if (!["all","prepare","limits","deadlines","capacity","mixed","rate","cancel"].includes(phase)) throw new Error("unsupported phase");
 const out=join(root,"inbox/uat-api-source-mcp");
@@ -20,6 +21,7 @@ const file=join(out,"load-"+phase+"-"+Date.now()+".json");
 const report={
   suite:"UAT-SUITE-API-SOURCE-MCP", phase, at:new Date().toISOString(),
   clientHead:execFileSync("git",["-C",clientRoot,"rev-parse","HEAD"],{encoding:"utf8"}).trim(),
+  clientDigest:createHash("sha256").update(readFileSync(clientPath)).digest("hex"),
   scriptHead:execFileSync("git",["-C",root,"rev-parse","HEAD"],{encoding:"utf8"}).trim(),
   scriptDigest:createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url))).digest("hex"),
   candidate:process.env.LUCY_0207_CANDIDATE || "unbound",
@@ -108,7 +110,8 @@ async function prepare(record) {
   const grants=[];
   for (const name of names) grants.push(grant(await publish(name)));
   await provision("apilimits",grants);
-  record.identities=1;
+  await provision("apirateload",[grants[names.indexOf("paged_net")]]);
+  record.identities=2;
   for (let n=1;n<=5;n++) {
     const active=await publish("load_"+n);
     for (let i=1;i<=3;i++) {
@@ -200,7 +203,9 @@ async function concurrent(name,clients,excess,mixed=false) {
   await run(name,async record=>{
     await sleep(1050);
     await control({delay_ms:2000});
-    const held=clients.map(([n,i])=>observe(identity(n,i),request(n)));
+    const interrupt=new AbortController();
+    const held=clients.map(([n,i],index)=>observe(identity(n,i),request(n),
+      mixed && index===clients.length-1 ? interrupt.signal : undefined));
     try {
       await waitStats(s=>s.active===held.length,1800);
       const start=runtime();
@@ -209,17 +214,36 @@ async function concurrent(name,clients,excess,mixed=false) {
       if (mixed) {
         record.parallel=await combined();
         record.mixedElapsed=runtime()-start;
+        const beforeCancel=await qa();
+        assert(beforeCancel.active===held.length,"mixed_overlap");
+        const t=runtime();
+        interrupt.abort();
+        record.cancel=await held.at(-1);
+        const released=await waitStats(s=>s.active===held.length-1,1500);
+        record.cancelToDrained=runtime()-t;
+        assert(record.cancel.kind==="cancelled" &&
+          released.events.filter(e=>e.status==="disconnected").length===1,"cancel_while_saturated");
+        // Existing requests keep their captured delay. Let only the replacement
+        // finish immediately, preserving counts and the current stats epoch.
+        await qa({delay_ms:0});
+        const [connection,subject]=clients.at(-1);
+        record.replacement=await observe(identity(connection,subject),request(connection));
+        positive(record.replacement,2);
+        const live=await qa();
+        record.stillActive=live.active;
+        assert(live.active===held.length-1 && live.requests===held.length+1,"recover_while_saturated");
       }
     } finally {
       record.held=await Promise.all(held);
       record.upstream=statsForReport(await drained());
     }
-    wire(record.upstream,held.length);
+    wire(record.upstream,held.length+(mixed?1:0));
     assert(record.upstream.peak===held.length,"in_flight_peak");
-    for (const r of record.held) positive(r,2);
+    for (const r of record.held.slice(0,mixed?held.length-1:held.length)) positive(r,2);
     rejected(record.excess,"source_busy");
-    const minEnd=Math.min(...record.upstream.events.map(e=>e.end));
-    const maxStart=Math.max(...record.upstream.events.map(e=>e.start));
+    const firstWave=record.upstream.events.slice(0,held.length);
+    const minEnd=Math.min(...firstWave.filter(e=>e.status===200).map(e=>e.end));
+    const maxStart=Math.max(...firstWave.map(e=>e.start));
     assert(record.excess.ms<minEnd-maxStart,"reject_without_queue");
     await control();
     record.after=await observe(identity(excess[0],excess[1]),request(excess[0]));
@@ -247,7 +271,8 @@ async function combined() {
       const data=packet.structuredContent ?? JSON.parse(packet.content[0].text);
       const rows=data.rows ?? data.data?.rows ?? data.data;
       // The isolated sqlite-demo fixture contains six rows in orders.
-      return Array.isArray(rows) && rows.length===1 && Object.values(rows[0]).some(v=>v===6 || v==="6");
+      return data.answer_verifiability?.schema_version==="1" && Array.isArray(rows) && rows.length===1 &&
+        Object.values(rows[0]).some(v=>v===6 || v==="6");
     }),
     timed(async()=>{
       const denied=await observe("apilimits",request(1));
@@ -299,7 +324,7 @@ async function rate(){
     // Two concurrent 3-page queries spend six tokens on the same connection.
     // Counting HTTPS dispatches isolates the burst window from MCP admission.
     const query={...daily,connection_id:"sales_live",source:"paged_net"};
-    const attempts=await Promise.all(["apilimits","apicatalog"].map(alias=>observe(alias,query)));
+    const attempts=await Promise.all(["apilimits","apirateload"].map(alias=>observe(alias,query)));
     record.attempts=attempts;
     record.elapsed=runtime()-start;
     record.upstream=statsForReport(await drained());

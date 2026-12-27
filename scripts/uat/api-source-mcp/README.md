@@ -22,7 +22,7 @@ docker compose -p lucy0207 -f deploy/compose/docker-compose.sqlite-demo.yml -f d
 
 ## 资源限制与混合负载
 
-仅在上游没有其他业务请求且已有独立 Owner、`apieast` 数据库基线时运行。先用集成脚本建立数据库授权。运行前记录具体候选摘要到环境变量 `LUCY_0207_CANDIDATE`、部署方式到 `LUCY_0207_DEPLOYMENT`。拆分模式沿用 `client.mjs` 的 `LUCY_API_UAT_GOVERNANCE=1`。各阶段分别生成按时间命名的脱敏 JSON 证据，保留首次失败。
+仅在上游没有其他业务请求且已有独立 Owner 时运行。`mixed` 另需用集成脚本建立 `apieast` 数据库授权。运行前记录具体候选摘要到环境变量 `LUCY_0207_CANDIDATE`、部署方式到 `LUCY_0207_DEPLOYMENT`。拆分模式沿用 `client.mjs` 的 `LUCY_API_UAT_GOVERNANCE=1`。各阶段分别生成按时间命名的脱敏 JSON 证据，保留首次失败。
 
 ```sh
 node scripts/uat/api-source-mcp/load.mjs prepare
@@ -33,7 +33,8 @@ node scripts/uat/api-source-mcp/load.mjs rate
 node scripts/uat/api-source-mcp/load.mjs cancel
 ```
 
-- `prepare` 通过真实管理入口建立 `apilimits` 与 `apiload11` 至 `apiload53` 共 16 个业务主体，各连接三份独立授权。可重跑，禁止借用现有高权访问。
+- `prepare` 通过真实管理入口建立 `apilimits`、`apirateload` 与 `apiload11` 至 `apiload53` 共 17 个业务主体，5 条压力连接各三份独立授权。可重跑，禁止借用现有高权访问。
 - `limits` 分别测试 500 与 501 行、3 与 4 页、重试及同一页的重复和漂移、累计解压后 1 MiB 与多 1 字节、最终结果 256 KiB 与多 1 字节、单次 3 秒和累计 8 秒的阈内与超时。解压字节读取服务端独立计数。结果长度先以空文本测量固定开销，再通过 ASCII 与转义换行调节奇偶性。
-- `capacity` 和 `mixed` 按实际服务在途样本判定，并核对额外请求被快速拒绝时的发送次数及资源回落。混跑包含 SQLite 合法、直连拒绝和管理读取三项。若未达压力则记录未能覆盖的场景。`rate` 逐连接测试令牌桶。`cancel` 由客户端主动中止并验证上游断连及同主体立即恢复。
+- `deadlines` 可单独复测 3 秒与 8 秒的阈内、超时以及恢复。单次尝试从上游收包到断开独立计时，累计时间需实达第三页，另记包含 MCP 准入的端到端耗时。
+- `capacity` 和 `mixed` 按实际服务在途样本判定，并核对额外请求被快速拒绝时的发送次数及资源回落。混跑在 8 个慢请求期间核对 SQLite 合法、直连拒绝和管理读取，再取消一个请求，并验证其余 7 个仍在途时同一主体恢复。若未达压力则记录未能覆盖的场景。`rate` 用同一连接上两个主体同时翻三页，核对 5 次突发后下一页被限流，220ms 后单页恢复。`cancel` 单独验证客户端主动中止、上游断连及同主体立即恢复。
 - 上述结果仅属于 SC-09、15 的功能实验。专项 MIP 依原测程、真实 Agent 与基线分别判定。
