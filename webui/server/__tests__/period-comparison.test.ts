@@ -77,12 +77,17 @@ describe("explicit previous-month query", () => {
     expect(translated.ok && planMonthComparison(translated.executionArgs)).toEqual(plan);
     expect(plan).toEqual({ measure: "usage.volume", dimension: "usage.day", previousPeriod: "2023-12", currentPeriod: "2024-01" });
     expect(planMonthComparison({ ...args, segments: [] })).toEqual(plan);
+    expect(planMonthComparison({ ...args, segments: ["usage.active"] })).toEqual(plan);
+    expect(planMonthComparison({ ...args, dimensions: [{ ...dimension, name: "alias" }] })).toEqual(plan);
+    expect(planMonthComparison({
+      ...args, segments: ["usage.active"], dimensions: [{ ...dimension, name: "month" }]
+    })).toEqual(plan);
     expect(planMonthComparison({ ...args, filters: [{ ...end, op: "<" }, { ...start, op: ">=" }] })).toEqual(plan);
   });
 
   it.each([
-    { periodComparison: undefined }, { periodComparison: "custom" }, { limit: 2 }, { segments: ["usage.active"] },
-    { dimensions: [{ ...dimension, name: "alias" }] }, { dimensions: [dimension, dimension] },
+    { periodComparison: undefined }, { periodComparison: "custom" }, { limit: 2 }, { segments: "usage.active" },
+    { segments: [1] }, { dimensions: [{ ...dimension, name: "alias", extra: true }] }, { dimensions: [dimension, dimension] },
     { dimensions: [{ ...dimension, granularity: "day" }] }, { measures: ["other.volume"] },
     { measures: ["usage.volume", "usage.other"] }, { measures: [{ expr: "usage.volume" }] },
     { filters: [start, end, start] }, { filters: [start, start] }, { where: [start, end] },

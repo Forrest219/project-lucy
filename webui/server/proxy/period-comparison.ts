@@ -4,8 +4,8 @@ const object = (value: unknown): value is RecordValue =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
 export const PERIOD_COMPARISON_HINT =
-  'periodComparison="previous_month" 要求同一来源的单个声明指标、唯一月维度（granularity="month"，无别名），' +
-  'filters 仅含该日期字段的 gte 基期月初和 lt 本期次月月初（YYYY-MM-01），不设 limit 或大于 2。' +
+  'periodComparison="previous_month" 要求同一来源的单个声明指标、唯一月维度（granularity="month"），' +
+  'filters 仅含该日期字段的 gte 基期月初和 lt 本期次月月初（YYYY-MM-01），可保留已声明 segments，不设 limit 或大于 2。' +
   '结果 periodComparison 的 delta 为原指标单位，percentChange 是百分数字符串。Hive 不支持此计算。无核验结果时请说明局限，不推算缺值。';
 
 export type MonthComparison = {
@@ -28,14 +28,17 @@ export function planMonthComparison(args: RecordValue): MonthComparison | undefi
   if (args.periodComparison !== "previous_month"
     || Object.keys(args).some(k => !["periodComparison", "connectionId", "sourceName", "dimensions",
       "measures", "filters", "segments", "limit", "order_by", "contextTask"].includes(k))
-    || (args.segments !== undefined && (!Array.isArray(args.segments) || args.segments.length !== 0))
+    || (args.segments !== undefined && (!Array.isArray(args.segments)
+      || !args.segments.every(item => typeof item === "string" && item.trim().length > 0)))
     || !Array.isArray(args.measures) || args.measures.length !== 1
     || !Array.isArray(args.dimensions) || args.dimensions.length !== 1
     || !Array.isArray(args.filters) || args.filters.length !== 2
     || (args.limit !== undefined && (!Number.isSafeInteger(args.limit) || Number(args.limit) <= 2))) return;
   const measure = args.measures[0];
   const dimension = args.dimensions[0];
-  if (!object(dimension) || Object.keys(dimension).length !== 2 || dimension.granularity !== "month"
+  if (!object(dimension) || dimension.granularity !== "month"
+    || Object.keys(dimension).some(key => key !== "field" && key !== "granularity" && key !== "name")
+    || (dimension.name !== undefined && (typeof dimension.name !== "string" || !dimension.name.trim()))
     || typeof dimension.field !== "string" || !qualified.test(dimension.field)
     || typeof measure !== "string" || !qualified.test(measure)) return;
   const source = measure.split(".")[0];
