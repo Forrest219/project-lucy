@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "identityFormat": "schema1",
+  "entry": "upgrade",
+  "source": {
+    "productVersion": "0.45.0",
+    "releaseChannel": "preview",
+    "gitSha": "c08e3c7522f6c0cf489d0a5c5fcbd9000da41e19",
+    "gitDirty": false
+  },
+  "platform": "linux/arm64",
+  "imageId": "sha256:25b340191bfcd8e3a40561c063480a8634892ed6c2bbb8e315051d3fa09a2a53",
+  "imageRef": "project-lucy:lucy049-verify",
+  "digests": [
+    {
+      "type": "image-id",
+      "value": "sha256:25b340191bfcd8e3a40561c063480a8634892ed6c2bbb8e315051d3fa09a2a53"
+    }
+  ],
+  "recordedAt": "2026-12-27T14:46:52.858Z"
+}

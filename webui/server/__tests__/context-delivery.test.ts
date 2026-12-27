@@ -45,7 +45,8 @@ describe("REQ-030-114 context-delivery foundation", () => {
     expect(exact.status).toBe("complete");
     const over = buildBusinessContextBlock([mk(1)], { originalResponseBytes: base });
     expect(over.status).toBe("partial");
-    expect(over.block).toBeNull();
+    expect(over.block).not.toBeNull();
+    expect(JSON.parse(over.block!)).toEqual({ businessContext: { items: [], status: "partial" } });
     expect(over.omittedRefs).toEqual(["w"]);
   });
 
