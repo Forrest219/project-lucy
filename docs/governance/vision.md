@@ -10,7 +10,7 @@
 | 委托人 | zhangxingchen |
 | 基于材料 | 用户产品愿景输入、Anthropic 自助数据分析架构参考、《AtScale for AI: Technical Overview》（Version 274）、project-lucy 现状（v0.41.1 / v0.42.0 在途）、`docs/roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md`、`docs/design/design-agent-live-report.md` v1.5、The a16z Show 第 1159 期《How Enterprise AI Really Gets Deployed》、2026-12-13「Agent 一等公民 × 企业 Data for AI 主线」产品规划审阅与委托人拍板裁决，以及仓库发版范围单（`v0.42.0` / `v0.43.0` / `v0.45.0`） |
 | 适用范围 | Lucy 产品定位总纲、后续开发、需求拆解、容量裁决与 Spec 评审的基线文档 |
-| 输出位置 | /Users/zhangxingchen/Projects/project-lucy/docs/governance/vision.md |
+| 输出位置 | docs/governance/vision.md |
 
 ---
 
