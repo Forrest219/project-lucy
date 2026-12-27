@@ -1,0 +1,176 @@
+{
+  "upgrade-accepted/build-receipt": {
+    "schemaVersion": 1,
+    "identityFormat": "schema1",
+    "entry": "upgrade",
+    "source": {
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "972dbb9941cafda31c725aca74a99fd403a7d273",
+      "gitDirty": false
+    },
+    "platform": "linux/arm64",
+    "imageId": "sha256:6656f0846e72ed5cdf66b52570ce241e747857c940c1a7dbdad5e13b5a8ef476",
+    "imageRef": "project-lucy:req030072-accepted",
+    "digests": [
+      {
+        "type": "image-id",
+        "value": "sha256:6656f0846e72ed5cdf66b52570ce241e747857c940c1a7dbdad5e13b5a8ef476"
+      }
+    ],
+    "recordedAt": "2026-12-27T07:17:04.120Z"
+  },
+  "upgrade-accepted/install-verify": {
+    "ok": true,
+    "format": "schema1",
+    "errors": [],
+    "warnings": [],
+    "summary": {
+      "format": "schema1",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "972dbb9941cafda31c725aca74a99fd403a7d273",
+      "gitDirty": false,
+      "imageId": "sha256:6656f0846e72ed5cdf66b52570ce241e747857c940c1a7dbdad5e13b5a8ef476",
+      "containerId": "1bcf78325f9fef196fcc2ac42aa16e499c4f9815acca11b7d3781a4ccb8344e8"
+    }
+  },
+  "split-receipt": {
+    "schemaVersion": 1,
+    "identityFormat": "schema1",
+    "entry": "split",
+    "source": {
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "2dd9338f8c980a467652e83ad68cbae2ceaa5ced",
+      "gitDirty": false
+    },
+    "platform": "linux/arm64",
+    "imageId": "sha256:67efd609f513ffb9e8d10133f2a75262c2f8e14a330410f5b80429cc2df56929",
+    "imageRef": "project-lucy:req030072-split",
+    "digests": [
+      {
+        "type": "image-id",
+        "value": "sha256:67efd609f513ffb9e8d10133f2a75262c2f8e14a330410f5b80429cc2df56929"
+      }
+    ],
+    "recordedAt": "2026-12-27T07:13:40.068Z"
+  },
+  "split-verify": {
+    "ok": true,
+    "format": "schema1",
+    "errors": [],
+    "warnings": [],
+    "summary": {
+      "format": "schema1",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "2dd9338f8c980a467652e83ad68cbae2ceaa5ced",
+      "gitDirty": false,
+      "imageId": "sha256:67efd609f513ffb9e8d10133f2a75262c2f8e14a330410f5b80429cc2df56929",
+      "containerId": "c3839ba3f760b8d5e486f7b615122660e42e4b291c01d7c505a1ad3eca948624"
+    }
+  },
+  "upgrade-local/install-verify": {
+    "ok": true,
+    "format": "schema1",
+    "errors": [],
+    "warnings": [],
+    "summary": {
+      "format": "schema1",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "2dd9338f8c980a467652e83ad68cbae2ceaa5ced",
+      "gitDirty": true,
+      "imageId": "sha256:f6cc0aea13c0173a8a9da931d1c1df3a7892765d9fda0d2557a16ca5d824042b",
+      "containerId": "25c7867283c89cb9828a11b2f1ec7c1948dd6619e50539d2bf7f9f19eb5c6c01"
+    }
+  },
+  "spoof-verify": {
+    "ok": true,
+    "format": "schema1",
+    "errors": [],
+    "warnings": [
+      "env_conflict_ignored"
+    ],
+    "summary": {
+      "format": "schema1",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "972dbb9941cafda31c725aca74a99fd403a7d273",
+      "gitDirty": false,
+      "imageId": "sha256:6656f0846e72ed5cdf66b52570ce241e747857c940c1a7dbdad5e13b5a8ef476",
+      "containerId": "114b3f3ea1a7296cfcb8f8b17c147675c83754af9f4e05ad303ae82254f9bf9b"
+    }
+  },
+  "wrong": {
+    "ok": false,
+    "format": "schema1",
+    "errors": [
+      "container_image_mismatch",
+      "identity_revision_mismatch",
+      "identity_revision_mismatch",
+      "compat_revision_mismatch",
+      "version_api_revision_mismatch",
+      "health_api_revision_mismatch"
+    ],
+    "warnings": [
+      "env_conflict_ignored"
+    ],
+    "summary": {
+      "format": "schema1",
+      "productVersion": "0.45.0",
+      "releaseChannel": "preview",
+      "gitSha": "2dd9338f8c980a467652e83ad68cbae2ceaa5ced",
+      "gitDirty": false,
+      "imageId": "sha256:67efd609f513ffb9e8d10133f2a75262c2f8e14a330410f5b80429cc2df56929",
+      "containerId": "114b3f3ea1a7296cfcb8f8b17c147675c83754af9f4e05ad303ae82254f9bf9b"
+    }
+  },
+  "restart": {
+    "ok": true,
+    "data": {
+      "productVersion": "0.45.0",
+      "lucyVersion": "0.45.0",
+      "gitSha": "972dbb9941cafda31c725aca74a99fd403a7d273",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "releaseChannel": "preview",
+      "candidateVersion": null,
+      "displayVersion": "0.45.0 Preview"
+    }
+  },
+  "spoof": {
+    "ok": true,
+    "data": {
+      "productVersion": "0.45.0",
+      "lucyVersion": "0.45.0",
+      "gitSha": "972dbb9941cafda31c725aca74a99fd403a7d273",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0",
+      "releaseChannel": "preview",
+      "candidateVersion": null,
+      "displayVersion": "0.45.0 Preview"
+    }
+  },
+  "rollback-version": {
+    "ok": true,
+    "data": {
+      "productVersion": "0.44.2",
+      "lucyVersion": "0.44.2",
+      "gitSha": "eb00bfe3b262aa063791fc5d0e478f2e08c71203",
+      "gitDirty": false,
+      "bundledKtxVersion": "0.16.0"
+    }
+  },
+  "compose": {
+    "services": [
+      "/lucy030072-lucy-1 sha256:6656f0846e72ed5cdf66b52570ce241e747857c940c1a7dbdad5e13b5a8ef476",
+      "/lucy030072-lucy-data-init-1 sha256:6656f0846e72ed5cdf66b52570ce241e747857c940c1a7dbdad5e13b5a8ef476"
+    ],
+    "retained": [
+      "lucy030072_lucy-demo-data",
+      "lucy030072b_lucy-demo-data"
+    ]
+  }
+}
