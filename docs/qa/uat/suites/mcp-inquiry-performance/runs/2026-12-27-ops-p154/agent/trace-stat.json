@@ -1,0 +1,12 @@
+{
+  "entries": 33,
+  "traces": 58,
+  "matched": 58,
+  "categories": {
+    "other__no_error": 61,
+    "other__error": 49,
+    "qualified__no_error": 2,
+    "qualified__error": 1
+  },
+  "diskErrorLines": 0
+}

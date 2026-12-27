@@ -1,0 +1,327 @@
+{
+  "method": "Per conversation ordered unique tool results matched to call IDs. Tool results may be parallel. Field error text contains the stop-guessing instruction or one of three guarded reason codes for filters, dimensions or measures. Generic user and source errors are excluded. People field count uses qualified references in failed calls only and excludes the two declared fields. No answer or argument content is stored.",
+  "conversations": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 1,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_ok",
+        "schema_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "schema_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 14,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 2,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_ok",
+        "schema_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "schema_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 15,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "query_error",
+        "other_ok",
+        "query_ok",
+        "query_error",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "schema_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "schema_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 22,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "other_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "other_ok",
+        "query_error",
+        "query_ok",
+        "other_ok",
+        "other_ok",
+        "query_error",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 18,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "other_ok",
+        "query_ok",
+        "query_ok",
+        "query_error",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 16,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "query_error",
+        "query_ok",
+        "query_error",
+        "query_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 12,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 1,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "query_error",
+        "query_error"
+      ],
+      "totalCalls": 9,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 2,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error"
+      ],
+      "totalCalls": 10,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-FOLLOW-01",
+      "plan": 3,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error"
+      ],
+      "totalCalls": 8,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "receipts": [
+        "catalog_ok",
+        "other_ok",
+        "schema_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_ok",
+        "query_error",
+        "other_ok",
+        "query_ok",
+        "query_ok",
+        "query_ok"
+      ],
+      "totalCalls": 13,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "other_ok",
+        "query_error",
+        "other_ok",
+        "query_ok",
+        "other_ok",
+        "other_ok",
+        "query_ok",
+        "query_error",
+        "query_error",
+        "query_ok",
+        "query_error",
+        "query_error",
+        "other_ok"
+      ],
+      "totalCalls": 21,
+      "distinctFailedNonDeclaredPeopleFields": 1,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error",
+        "query_error",
+        "other_ok",
+        "query_ok",
+        "query_error",
+        "query_ok",
+        "query_ok",
+        "query_error",
+        "other_ok",
+        "query_ok"
+      ],
+      "totalCalls": 16,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 1,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_ok"
+      ],
+      "totalCalls": 4,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 2,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_error",
+        "other_ok"
+      ],
+      "totalCalls": 5,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    },
+    {
+      "caseId": "QB-BIZ-01",
+      "plan": 3,
+      "receipts": [
+        "catalog_ok",
+        "schema_ok",
+        "query_error",
+        "query_ok"
+      ],
+      "totalCalls": 4,
+      "distinctFailedNonDeclaredPeopleFields": 0,
+      "fieldErrors": []
+    }
+  ]
+}

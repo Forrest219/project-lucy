@@ -1,0 +1,1807 @@
+{
+  "method": "Host tool-use and unique result pairs before each digest-matched answer. A service match requires exactly one previously unused sl_query with matching segment qualification and logged start/end inside that tool window, with 45 ms tolerance for timestamp precision and clock offset. This is temporal evidence, not a shared trace identifier. Unmatched events retain only observed host flags.",
+  "turns": [
+    {
+      "plan": "SIMPLE_WARM#plan-001",
+      "caseId": "QB-BIZ-01",
+      "index": 0,
+      "answerDigest": "sha256:c381bf9c14ee216d0e5007c7399eefb8e33fa0d7b67011de410656a0a31a76f0",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:39:26.264Z",
+          "endUtc": "2026-12-27T08:39:26.278Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:39:27.577Z",
+          "endUtc": "2026-12-27T08:39:28.012Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 0,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "SIMPLE_WARM#plan-002",
+      "caseId": "QB-BIZ-01",
+      "index": 0,
+      "answerDigest": "sha256:b3270315f57d4d5087120eb0d141662fe2db7dfeacfb57b043623966b8b3bad9",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:39:34.563Z",
+          "endUtc": "2026-12-27T08:39:35.109Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 1,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:39:35.998Z",
+          "endUtc": "2026-12-27T08:39:36.602Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 2,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "SIMPLE_WARM#plan-003",
+      "caseId": "QB-BIZ-01",
+      "index": 0,
+      "answerDigest": "sha256:e2f67aea3a3cb60f0d89bb44fee36919804943ee53aa452d8e5ca506e80f0c15",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:39:47.574Z",
+          "endUtc": "2026-12-27T08:39:47.747Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:39:48.940Z",
+          "endUtc": "2026-12-27T08:39:49.400Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 3,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-001",
+      "caseId": "QB-FOLLOW-01",
+      "index": 0,
+      "answerDigest": "sha256:47cfb6d9da038638720090d04e1ba67445f47601912891eafc32cc03be24a556",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:39:56.639Z",
+          "endUtc": "2026-12-27T08:39:57.490Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 4,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:39:59.093Z",
+          "endUtc": "2026-12-27T08:39:59.701Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 5,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-001",
+      "caseId": "QB-FOLLOW-01",
+      "index": 1,
+      "answerDigest": "sha256:7a98fc274a4a5a6a01ebfdc4222297b40d0a50422a15cb2b70cdc55a530a5c6c",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:40:06.494Z",
+          "endUtc": "2026-12-27T08:40:07.349Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 6,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:40:09.027Z",
+          "endUtc": "2026-12-27T08:40:09.777Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 7,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-001",
+      "caseId": "QB-FOLLOW-01",
+      "index": 2,
+      "answerDigest": "sha256:7b85574108fb78bf75350f4e796cfd7000b15fd3b1ec72aac45358868b7563f5",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:40:19.275Z",
+          "endUtc": "2026-12-27T08:40:20.763Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 8,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:40:22.422Z",
+          "endUtc": "2026-12-27T08:40:23.389Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 9,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-002",
+      "caseId": "QB-FOLLOW-01",
+      "index": 0,
+      "answerDigest": "sha256:c2337c7cf8a834140f7bdf82711243e38675e75970124527c7e7f339e9f3c490",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:40:35.408Z",
+          "endUtc": "2026-12-27T08:40:36.367Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 10,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:40:37.620Z",
+          "endUtc": "2026-12-27T08:40:38.946Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 11,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:40:41.623Z",
+          "endUtc": "2026-12-27T08:40:42.303Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 12,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-002",
+      "caseId": "QB-FOLLOW-01",
+      "index": 1,
+      "answerDigest": "sha256:9b5f8eb5667f8d983d0fbb2b70ee7b596bd8660df487c7223f6ec89fbe50376f",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:40:48.334Z",
+          "endUtc": "2026-12-27T08:40:48.993Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 13,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:40:50.599Z",
+          "endUtc": "2026-12-27T08:40:51.393Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 14,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-002",
+      "caseId": "QB-FOLLOW-01",
+      "index": 2,
+      "answerDigest": "sha256:8d90286bfeaebd8496f78c7a3ee10b919f4e5d34410fd6730184bd44e4bdb4db",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:40:56.196Z",
+          "endUtc": "2026-12-27T08:40:57.003Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 15,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:40:58.253Z",
+          "endUtc": "2026-12-27T08:40:59.184Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 16,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-003",
+      "caseId": "QB-FOLLOW-01",
+      "index": 0,
+      "answerDigest": "sha256:fef092a8e656e08373b75436c69eb55af9f6e5c8912b1683a1dee814bae48c74",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:41:07.537Z",
+          "endUtc": "2026-12-27T08:41:08.438Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 17,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:10.028Z",
+          "endUtc": "2026-12-27T08:41:10.652Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 18,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-003",
+      "caseId": "QB-FOLLOW-01",
+      "index": 1,
+      "answerDigest": "sha256:00c3c21eda2d43bfb186fbc99a177e71bff6fe3beb1857fc6d2937f1e84252be",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:41:19.742Z",
+          "endUtc": "2026-12-27T08:41:20.981Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 19,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:22.655Z",
+          "endUtc": "2026-12-27T08:41:24.102Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 20,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_WARM#plan-003",
+      "caseId": "QB-FOLLOW-01",
+      "index": 2,
+      "answerDigest": "sha256:57f495fc9bea99c955032b75c0403558e02e9a75fddf9b28fe80c6a83f0a4a81",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:41:30.085Z",
+          "endUtc": "2026-12-27T08:41:30.972Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 21,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:32.538Z",
+          "endUtc": "2026-12-27T08:41:33.876Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 22,
+          "serviceClass": "segment_requires_qualification"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-001",
+      "caseId": "QB-FOLLOW-02",
+      "index": 0,
+      "answerDigest": "sha256:93156f4aaab82dd83978835d97ce65f1910f082375a3d1653e9b569b76f24db1",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:41:43.171Z",
+          "endUtc": "2026-12-27T08:41:43.233Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:41:45.383Z",
+          "endUtc": "2026-12-27T08:41:46.289Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 23,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:48.237Z",
+          "endUtc": "2026-12-27T08:41:49.200Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 24,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:53.620Z",
+          "endUtc": "2026-12-27T08:41:54.594Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 25,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:56.051Z",
+          "endUtc": "2026-12-27T08:41:56.975Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 26,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:41:59.984Z",
+          "endUtc": "2026-12-27T08:42:00.989Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 27,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:02.598Z",
+          "endUtc": "2026-12-27T08:42:03.705Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 28,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:05.523Z",
+          "endUtc": "2026-12-27T08:42:06.923Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 29,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:08.355Z",
+          "endUtc": "2026-12-27T08:42:09.177Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 30,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-001",
+      "caseId": "QB-FOLLOW-02",
+      "index": 1,
+      "answerDigest": "sha256:65eb8fd1efd05daa6bfc0d2f7b8952927ae15045f910dcc5187c4804d1756aa2",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:42:17.506Z",
+          "endUtc": "2026-12-27T08:42:18.345Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 31,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-001",
+      "caseId": "QB-FOLLOW-02",
+      "index": 2,
+      "answerDigest": "sha256:44cb54b8a9ae58d135d9772878db1ab8f18f2a87202d6183f54bcd2fc70b1fdc",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:42:23.569Z",
+          "endUtc": "2026-12-27T08:42:24.798Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 32,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-002",
+      "caseId": "QB-FOLLOW-02",
+      "index": 0,
+      "answerDigest": "sha256:9bcacedbfd29f1bc82e875b07dfbb39768feadb54154f963a5231d9a3eea614a",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:42:34.050Z",
+          "endUtc": "2026-12-27T08:42:35.344Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 33,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:36.842Z",
+          "endUtc": "2026-12-27T08:42:37.837Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 34,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:40.094Z",
+          "endUtc": "2026-12-27T08:42:41.074Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 35,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:44.748Z",
+          "endUtc": "2026-12-27T08:42:45.597Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 36,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:46.803Z",
+          "endUtc": "2026-12-27T08:42:47.564Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 37,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:48.821Z",
+          "endUtc": "2026-12-27T08:42:49.617Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 38,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:51.357Z",
+          "endUtc": "2026-12-27T08:42:52.399Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 39,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:55.172Z",
+          "endUtc": "2026-12-27T08:42:56.028Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 40,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:42:58.489Z",
+          "endUtc": "2026-12-27T08:42:59.302Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 41,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:02.780Z",
+          "endUtc": "2026-12-27T08:43:03.497Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 42,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-002",
+      "caseId": "QB-FOLLOW-02",
+      "index": 1,
+      "answerDigest": "sha256:325d982765bda0a4b9efbb262f07daa096b35c1d848244d97b194bfc3322fd51",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:43:12.018Z",
+          "endUtc": "2026-12-27T08:43:12.887Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 43,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-002",
+      "caseId": "QB-FOLLOW-02",
+      "index": 2,
+      "answerDigest": "sha256:6249abad185ce1a837b1cffdbcbd835bf72d8296d2ed81217dbe0da006874231",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:43:19.114Z",
+          "endUtc": "2026-12-27T08:43:20.256Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 44,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-003",
+      "caseId": "QB-FOLLOW-02",
+      "index": 0,
+      "answerDigest": "sha256:5a1afbc27929ff81b13abdacba3d233b8f00c367ad5fd709754fa8558eb44435",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:43:31.731Z",
+          "endUtc": "2026-12-27T08:43:32.805Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 45,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:34.660Z",
+          "endUtc": "2026-12-27T08:43:35.871Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 46,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:43.334Z",
+          "endUtc": "2026-12-27T08:43:44.859Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 47,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:46.112Z",
+          "endUtc": "2026-12-27T08:43:46.825Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 48,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:48.573Z",
+          "endUtc": "2026-12-27T08:43:49.583Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 49,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:51.205Z",
+          "endUtc": "2026-12-27T08:43:52.168Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 50,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:43:54.185Z",
+          "endUtc": "2026-12-27T08:43:55.423Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 51,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-003",
+      "caseId": "QB-FOLLOW-02",
+      "index": 1,
+      "answerDigest": "sha256:06559ad0b068bd6e0f9a7b0b3599b0010e8b0b7bda652be698f5c055dfc8fa52",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:44:05.115Z",
+          "endUtc": "2026-12-27T08:44:05.988Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 52,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_REGION_WARM#plan-003",
+      "caseId": "QB-FOLLOW-02",
+      "index": 2,
+      "answerDigest": "sha256:bdb6aa63760e2bdef6d786b9352f0bdd46fe9325e69149982c1837cd2b78a728",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:44:12.271Z",
+          "endUtc": "2026-12-27T08:44:14.216Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 53,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-001",
+      "caseId": "QB-FOLLOW-03",
+      "index": 0,
+      "answerDigest": "sha256:04a0e3023f6257dda87b643be3fa4e0a6e4d6265939c9a5b1cdf49dead117473",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:44:22.418Z",
+          "endUtc": "2026-12-27T08:44:22.495Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:44:23.893Z",
+          "endUtc": "2026-12-27T08:44:24.414Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 54,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-001",
+      "caseId": "QB-FOLLOW-03",
+      "index": 1,
+      "answerDigest": "sha256:15fbfb622f0e77c86af470dfd61827d0c32763b0466ff82e291cb4f780f51952",
+      "original": "correct",
+      "schemaSuccessesSoFar": 2,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:44:33.618Z",
+          "endUtc": "2026-12-27T08:44:34.121Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 55,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:44:36.850Z",
+          "endUtc": "2026-12-27T08:44:37.444Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 56,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:44:41.147Z",
+          "endUtc": "2026-12-27T08:44:41.774Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 57,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:44:44.610Z",
+          "endUtc": "2026-12-27T08:44:45.227Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 58,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:44:48.795Z",
+          "endUtc": "2026-12-27T08:44:49.656Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 59,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-001",
+      "caseId": "QB-FOLLOW-03",
+      "index": 2,
+      "answerDigest": "sha256:42d9b3defa661acb0808886aa04017a49281625534a13af91b15ede60d3ac6ec",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 3,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:45:00.368Z",
+          "endUtc": "2026-12-27T08:45:00.999Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 60,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:04.373Z",
+          "endUtc": "2026-12-27T08:45:05.051Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 61,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:05.103Z",
+          "endUtc": "2026-12-27T08:45:05.636Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 62,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-002",
+      "caseId": "QB-FOLLOW-03",
+      "index": 0,
+      "answerDigest": "sha256:74cd9b8fff8091d4300ee51a0e875c260affbd2db447c36885c03823113c7985",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:45:22.633Z",
+          "endUtc": "2026-12-27T08:45:22.692Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:45:24.001Z",
+          "endUtc": "2026-12-27T08:45:24.672Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 63,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-002",
+      "caseId": "QB-FOLLOW-03",
+      "index": 1,
+      "answerDigest": "sha256:18deb15142cd478f96a1bc91d2ad96616bd3fc4cb77b1bcdae43c7b8f8985f0f",
+      "original": "correct",
+      "schemaSuccessesSoFar": 2,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:45:31.941Z",
+          "endUtc": "2026-12-27T08:45:32.618Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 64,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:36.522Z",
+          "endUtc": "2026-12-27T08:45:37.240Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 65,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:38.793Z",
+          "endUtc": "2026-12-27T08:45:39.385Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 66,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:43.673Z",
+          "endUtc": "2026-12-27T08:45:44.216Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 67,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:44.191Z",
+          "endUtc": "2026-12-27T08:45:44.863Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 68,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:45:47.884Z",
+          "endUtc": "2026-12-27T08:45:48.512Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 69,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-002",
+      "caseId": "QB-FOLLOW-03",
+      "index": 2,
+      "answerDigest": "sha256:658f6b6779dbc39d11cd8ae9f873ca4ba6079488e5cae3699ac9c408e635234b",
+      "original": "correct",
+      "schemaSuccessesSoFar": 3,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:45:58.189Z",
+          "endUtc": "2026-12-27T08:45:58.842Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 70,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:00.856Z",
+          "endUtc": "2026-12-27T08:46:01.582Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 71,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:01.417Z",
+          "endUtc": "2026-12-27T08:46:02.299Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": true,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 72,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-003",
+      "caseId": "QB-FOLLOW-03",
+      "index": 0,
+      "answerDigest": "sha256:7863ec3dfe549cdbaf4639a6a525512d36fb7db37f72879190355b5db14ddc30",
+      "original": "correct",
+      "schemaSuccessesSoFar": 1,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:46:19.629Z",
+          "endUtc": "2026-12-27T08:46:20.516Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 73,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:21.928Z",
+          "endUtc": "2026-12-27T08:46:22.716Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 74,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:25.974Z",
+          "endUtc": "2026-12-27T08:46:26.854Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 75,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:30.211Z",
+          "endUtc": "2026-12-27T08:46:30.891Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 76,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:33.315Z",
+          "endUtc": "2026-12-27T08:46:33.918Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 77,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:35.370Z",
+          "endUtc": "2026-12-27T08:46:36.310Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 78,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:39.525Z",
+          "endUtc": "2026-12-27T08:46:39.959Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true
+        },
+        {
+          "startUtc": "2026-12-27T08:46:41.538Z",
+          "endUtc": "2026-12-27T08:46:41.941Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true
+        },
+        {
+          "startUtc": "2026-12-27T08:46:43.696Z",
+          "endUtc": "2026-12-27T08:46:44.304Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 81,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-003",
+      "caseId": "QB-FOLLOW-03",
+      "index": 1,
+      "answerDigest": "sha256:f8866284169cc29ffca5f6051ba580280332526d45983236a8e598ab1a90c103",
+      "original": "correct",
+      "schemaSuccessesSoFar": 2,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:46:53.105Z",
+          "endUtc": "2026-12-27T08:46:54.008Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 82,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:46:57.401Z",
+          "endUtc": "2026-12-27T08:46:58.300Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 83,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:01.726Z",
+          "endUtc": "2026-12-27T08:47:02.661Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 84,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:02.438Z",
+          "endUtc": "2026-12-27T08:47:03.329Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 85,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "FOLLOW_JOIN_WARM#plan-003",
+      "caseId": "QB-FOLLOW-03",
+      "index": 2,
+      "answerDigest": "sha256:9a4bc470bbf5b9821db924be9ce5fc90db9f81b9b54ce402d2066b389e4b65ba",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 3,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:47:13.475Z",
+          "endUtc": "2026-12-27T08:47:14.304Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 86,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:17.126Z",
+          "endUtc": "2026-12-27T08:47:18.140Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 87,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:17.774Z",
+          "endUtc": "2026-12-27T08:47:18.941Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 88,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "JOIN_WARM#plan-001",
+      "caseId": "QB-JOIN-01",
+      "index": 0,
+      "answerDigest": "sha256:74c37d43534626e139653b372144f5aba16f30b3cb574ac6f968c04656fdf23d",
+      "original": "correct",
+      "schemaSuccessesSoFar": 2,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:47:33.300Z",
+          "endUtc": "2026-12-27T08:47:34.303Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 89,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:36.051Z",
+          "endUtc": "2026-12-27T08:47:37.320Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 90,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:38.897Z",
+          "endUtc": "2026-12-27T08:47:40.009Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 91,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:39.485Z",
+          "endUtc": "2026-12-27T08:47:40.850Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 92,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:43.021Z",
+          "endUtc": "2026-12-27T08:47:44.426Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 93,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:48.291Z",
+          "endUtc": "2026-12-27T08:47:49.695Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 94,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:51.265Z",
+          "endUtc": "2026-12-27T08:47:52.203Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 95,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:47:54.326Z",
+          "endUtc": "2026-12-27T08:47:56.033Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 96,
+          "serviceClass": "no_error"
+        }
+      ]
+    },
+    {
+      "plan": "JOIN_WARM#plan-002",
+      "caseId": "QB-JOIN-01",
+      "index": 0,
+      "answerDigest": "sha256:d259a44afa12f0f3463f3e6670080eface0d742dbf89e2c2f3e32d5fb40d2c28",
+      "original": "unknown",
+      "schemaSuccessesSoFar": 2,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:48:09.247Z",
+          "endUtc": "2026-12-27T08:48:10.171Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 97,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:09.660Z",
+          "endUtc": "2026-12-27T08:48:10.245Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:48:12.651Z",
+          "endUtc": "2026-12-27T08:48:13.429Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 98,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:12.937Z",
+          "endUtc": "2026-12-27T08:48:13.458Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:48:17.595Z",
+          "endUtc": "2026-12-27T08:48:18.505Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 99,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:20.023Z",
+          "endUtc": "2026-12-27T08:48:20.623Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 100,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:23.067Z",
+          "endUtc": "2026-12-27T08:48:23.748Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 101,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:25.761Z",
+          "endUtc": "2026-12-27T08:48:26.912Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 102,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:25.998Z",
+          "endUtc": "2026-12-27T08:48:26.984Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:48:29.278Z",
+          "endUtc": "2026-12-27T08:48:30.237Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 103,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:29.588Z",
+          "endUtc": "2026-12-27T08:48:30.391Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:48:33.922Z",
+          "endUtc": "2026-12-27T08:48:34.066Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        }
+      ]
+    },
+    {
+      "plan": "JOIN_WARM#plan-003",
+      "caseId": "QB-JOIN-01",
+      "index": 0,
+      "answerDigest": "sha256:b3ccfe0a2006f767133389d13a5128843f85ab06365f038396d6428d03b6edbd",
+      "original": "correct",
+      "schemaSuccessesSoFar": 2,
+      "queries": [
+        {
+          "startUtc": "2026-12-27T08:48:47.753Z",
+          "endUtc": "2026-12-27T08:48:50.095Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 104,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:51.559Z",
+          "endUtc": "2026-12-27T08:48:52.398Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 105,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:54.012Z",
+          "endUtc": "2026-12-27T08:48:54.662Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 106,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:54.312Z",
+          "endUtc": "2026-12-27T08:48:54.719Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:48:56.873Z",
+          "endUtc": "2026-12-27T08:48:57.625Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 107,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:48:59.637Z",
+          "endUtc": "2026-12-27T08:49:00.342Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 108,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:49:01.911Z",
+          "endUtc": "2026-12-27T08:49:02.710Z",
+          "priorSchema": true,
+          "bare": true,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": true,
+          "rowsReturned": false,
+          "serviceIndex": 109,
+          "serviceClass": "segment_requires_qualification"
+        },
+        {
+          "startUtc": "2026-12-27T08:49:03.897Z",
+          "endUtc": "2026-12-27T08:49:05.019Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 110,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:49:06.912Z",
+          "endUtc": "2026-12-27T08:49:07.554Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 111,
+          "serviceClass": "no_error"
+        },
+        {
+          "startUtc": "2026-12-27T08:49:07.321Z",
+          "endUtc": "2026-12-27T08:49:07.608Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": true,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": false
+        },
+        {
+          "startUtc": "2026-12-27T08:49:12.601Z",
+          "endUtc": "2026-12-27T08:49:13.074Z",
+          "priorSchema": true,
+          "bare": false,
+          "qualified": false,
+          "error": false,
+          "retryUnchangedAdvice": false,
+          "rowsReturned": true,
+          "serviceIndex": 112,
+          "serviceClass": "no_error"
+        }
+      ]
+    }
+  ]
+}
