@@ -9,6 +9,11 @@ import { copyTextWithToast } from "../../lib/clipboard";
 import { formatConfigAuditTs } from "../../lib/configAuditLabels";
 import { mergeObjectDetailSearch } from "../../lib/objectDetail";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import {
+  useDebouncedSearchValue,
+  useDebouncedStringTuple,
+  useStablePage
+} from "../../lib/useDebouncedSearchValue";
 import type {
   Agent,
   AuditLogEntry,
@@ -2094,6 +2099,7 @@ export function Audit() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [readTokenAnchor, setReadTokenAnchor] = useState<ReadTokenAnchor | null>(null);
   const [hasHydratedFromStorage, setHasHydratedFromStorage] = useState(false);
+  const hydrationTargetRef = useRef<string | null>(null);
   const [selectedTurnId, setSelectedTurnId] = useState<string | null>(searchParams.get("turnId"));
   const [turnDrawerOpen, setTurnDrawerOpen] = useState(Boolean(searchParams.get("turnId")));
   const [now, setNow] = useState(() => new Date());
@@ -2121,6 +2127,31 @@ export function Audit() {
   const inquiryKind = searchParams.get("inquiryKind") ?? "";
   const accessGrade = searchParams.get("accessGrade") ?? "";
   const eventId = searchParams.get("eventId") ?? "";
+  // 文本筛选发请求前防抖：URL 仍按每键写入原文（Spec D4），只有查询等停顿。
+  const debouncedUser = useDebouncedSearchValue(user);
+  const debouncedTool = useDebouncedSearchValue(tool);
+  const debouncedSessionId = useDebouncedSearchValue(sessionId);
+  const debouncedClientIp = useDebouncedSearchValue(clientIp);
+  const debouncedDeviceName = useDebouncedSearchValue(deviceNameFilter);
+  const debouncedEventId = useDebouncedSearchValue(eventId);
+  // key / turnSearch / tableSearch are mutually exclusive Unified-search
+  // targets; debounce them as one tuple so a classification switch never
+  // clears the old filter ahead of the new one, while explicit URL params
+  // keep their own names and simultaneous presence.
+  const [queryKeySearch, queryTurnSearch, queryTableSearch] = useDebouncedStringTuple([
+    keySearch,
+    turnSearch,
+    tableSearch
+  ] as const);
+  const auditTextPending = user !== debouncedUser
+    || tool !== debouncedTool
+    || keySearch !== queryKeySearch
+    || turnSearch !== queryTurnSearch
+    || tableSearch !== queryTableSearch
+    || sessionId !== debouncedSessionId
+    || clientIp !== debouncedClientIp
+    || deviceNameFilter !== debouncedDeviceName
+    || eventId !== debouncedEventId;
   const includeProtocol = searchParams.get("includeProtocol") === "true" || callSource === "playground";
   const slowOnly = searchParams.get("slowOnly") === "1";
   // REQ-0220 D2/D4/D13 — URL-driven enhancement parameters.
@@ -2133,7 +2164,9 @@ export function Audit() {
   const deliveryStateParam = searchParams.get("deliveryState") ?? "";
   const [drawerOpenedFromList, setDrawerOpenedFromList] = useState(false);
   const directTurnId = (searchParams.get("turnId") ?? "").trim();
-  const directEventId = eventId.trim();
+  // Committed event ID governs both the direct lookup and the tab/list
+  // comparison; the input and URL still keep the live text.
+  const directEventId = debouncedEventId.trim();
   const isDirectLink = Boolean(directEventId || (directTurnId && !drawerOpenedFromList));
   // D13: an event-id deep link always lands on the calls tab; other views keep
   // their existing legacy `view`/`tab` semantics.
@@ -2283,10 +2316,26 @@ export function Audit() {
     if (legacy.tab && !next.get("view")) next.set("view", legacy.tab);
     if (legacy.hours === "24") next.set("range", "24h");
     else if (legacy.hours === "168") next.set("range", "7d");
+    const target = next.toString();
+    if (target === searchParams.toString()) {
+      setHasHydratedFromStorage(true);
+      return;
+    }
+    hydrationTargetRef.current = target;
     setSearchParams(next, { replace: true });
-    setHasHydratedFromStorage(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasHydratedFromStorage]);
+
+  // The snapshot restore is applied atomically with its URL commit: keep the
+  // list queries paused until the URL actually carries the restored filters,
+  // so no unfiltered heavy read fires during the restore transition.
+  useEffect(() => {
+    if (hasHydratedFromStorage) return;
+    const target = hydrationTargetRef.current;
+    if (target !== null && searchParams.toString() === target) {
+      setHasHydratedFromStorage(true);
+    }
+  }, [hasHydratedFromStorage, searchParams]);
 
   const sinceDefault = sinceForRange(range);
   const [since, setSince] = useState(sinceDefault);
@@ -2337,7 +2386,6 @@ export function Audit() {
     snapshotKey?: string
   ) {
     mirror.onChange(raw);
-    setPage(0);
     if (snapshotKey) persistFilterSnapshot(snapshotKey, raw);
   }
 
@@ -2361,7 +2409,6 @@ export function Audit() {
   /** Spec 135: single search box — ID-like → key; else turnSearch (turns) / tableSearch (calls). */
   function applyUnifiedSearch(raw: string) {
     unifiedSearchMirror.onChange(raw);
-    setPage(0);
     persistUnifiedSearchSnapshot(raw);
   }
 
@@ -2536,7 +2583,12 @@ export function Audit() {
     return map;
   }, [agentsQuery.data]);
 
-  const resolvedUserFilter = resolveAgentFilterParam(user, agentsQuery.data?.agents ?? []);
+  const agentRoster = agentsQuery.data?.agents ?? [];
+  // List requests follow the debounced text; exports and the on-screen match
+  // use the live URL value so an immediate export never pairs a stale Agent
+  // with other current filters.
+  const resolvedUserFilter = resolveAgentFilterParam(debouncedUser, agentRoster);
+  const resolvedUserFilterCurrent = resolveAgentFilterParam(user, agentRoster);
 
   const turnsBaseParams = {
     user: resolvedUserFilter || undefined,
@@ -2545,12 +2597,12 @@ export function Audit() {
     since: localDateTimeValueToIso(since),
     until: localDateTimeValueToIso(until),
     // 消费点规范化：URL 与输入框保留原文，发请求前再 trim（SC-23）。
-    tableSearch: tableSearch.trim() || undefined,
-    turnId: keySearch.trim() || undefined,
+    tableSearch: queryTableSearch.trim() || undefined,
+    turnId: queryKeySearch.trim() || undefined,
     outcome: outcome || undefined,
-    q: turnSearch.trim() || undefined,
+    q: queryTurnSearch.trim() || undefined,
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined,
-    tool: tool || undefined,
+    tool: debouncedTool || undefined,
     // REQ-0220 D2/D4 — enhanced filters.
     accessClass,
     shape: shapeParam || undefined,
@@ -2561,18 +2613,18 @@ export function Audit() {
     deliveryState: deliveryStateParam || undefined
   };
   const callsFilterParams = {
-    user: resolvedUserFilter || user || undefined,
+    user: resolvedUserFilter || debouncedUser || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
-    tool: tool || undefined,
+    tool: debouncedTool || undefined,
     outcome: outcome || undefined,
     since: localDateTimeValueToIso(since),
     until: localDateTimeValueToIso(until),
-    tableSearch: tableSearch.trim() || undefined,
-    sessionId: sessionId || undefined,
-    clientIp: clientIp || undefined,
-    deviceName: deviceNameFilter || undefined,
-    key: keySearch.trim() || undefined,
-    eventId: eventId.trim() || undefined,
+    tableSearch: queryTableSearch.trim() || undefined,
+    sessionId: debouncedSessionId || undefined,
+    clientIp: debouncedClientIp || undefined,
+    deviceName: debouncedDeviceName || undefined,
+    key: queryKeySearch.trim() || undefined,
+    eventId: debouncedEventId.trim() || undefined,
     platform: platform || undefined,
     callSource: callSource || undefined,
     // SC-29：深链 inquiryKind／accessGrade／user 须进调用流水列表请求。
@@ -2591,6 +2643,11 @@ export function Audit() {
   const callsFilterSignature = buildQuery({ ...callsFilterParams, traceSchema: "1" });
   const activeFilterSignature = `${tab}|${tab === "turns" ? turnsFilterSignature : callsFilterSignature}`;
   const lastFilterSignatureRef = useRef(activeFilterSignature);
+  // Keep the applied page while text filters are pending, and jump to page 1
+  // together with the committed signature (never before the URL transition).
+  const filterJustCommitted = lastFilterSignatureRef.current !== activeFilterSignature;
+  const stablePage = useStablePage(page, auditTextPending);
+  const queryPage = auditTextPending ? stablePage : filterJustCommitted ? 0 : page;
   // Any filter/window/tab change resets pagination and drops the cached readToken.
   useEffect(() => {
     if (lastFilterSignatureRef.current === activeFilterSignature) return;
@@ -2609,8 +2666,8 @@ export function Audit() {
     && readTokenAnchor.filterSignature === `calls|${callsFilterSignature}`
     ? readTokenAnchor
     : null;
-  const turnsRequestPage = turnsAnchor && page > 0 ? page : 0;
-  const callsRequestPage = callsAnchor && page > 0 ? page : 0;
+  const turnsRequestPage = turnsAnchor && queryPage > 0 ? queryPage : 0;
+  const callsRequestPage = callsAnchor && queryPage > 0 ? queryPage : 0;
 
   const turnsLegacyQueryStr = buildQuery({
     ...turnsBaseParams,
@@ -2640,7 +2697,7 @@ export function Audit() {
         `/api/admin/audit/turns${turnsLegacyQueryStr}`,
         signal
       ),
-    enabled: tab === "turns",
+    enabled: hasHydratedFromStorage && !auditTextPending && tab === "turns",
     retry: false,
     refetchInterval: (query) => {
       if (refreshPaused) return false;
@@ -2677,7 +2734,7 @@ export function Audit() {
         `/api/admin/audit${callsLegacyQueryStr}`,
         signal
       ),
-    enabled: tab === "calls",
+    enabled: hasHydratedFromStorage && !auditTextPending && tab === "calls",
     retry: false,
     refetchInterval: (query) => {
       if (refreshPaused) return false;
@@ -2713,7 +2770,7 @@ export function Audit() {
 
   // Summary query uses the same window as the list; direct event deep-links skip it.
   // directEventId 为纯数字字符串时是直链模式，不触发汇总查询
-  const isDirectEventMode = /^\d+$/.test(eventId.trim());
+  const isDirectEventMode = /^\d+$/.test(directEventId);
   const callsSummaryQueryStr = buildQuery({
     ...callsFilterParams,
     limit: PAGE_SIZE,
@@ -2777,7 +2834,7 @@ export function Audit() {
       apiGet<TraceCallsData>(
         `/api/admin/audit?eventId=${directEventNumeric}&includeAuthFailures=0&limit=1&traceSchema=1&traceDetail=step&accessClass=all`
       ),
-    enabled: tab === "calls" && directEventNumeric !== null,
+    enabled: hasHydratedFromStorage && !auditTextPending && tab === "calls" && directEventNumeric !== null,
     retry: false
   });
 
@@ -2796,7 +2853,7 @@ export function Audit() {
   const filteredTurnEntries = useMemo(() => {
     let rows = turnEntries;
     const agentNeedle = user.trim().toLowerCase();
-    if (agentNeedle && resolvedUserFilter === user.trim()) {
+    if (agentNeedle && resolvedUserFilterCurrent === user.trim()) {
       rows = rows.filter((entry) => {
         const name = agentNameById.get(entry.userId) ?? "";
         return (
@@ -2806,7 +2863,7 @@ export function Audit() {
       });
     }
     return rows;
-  }, [turnEntries, user, resolvedUserFilter, agentNameById]);
+  }, [turnEntries, user, resolvedUserFilterCurrent, agentNameById]);
 
   const callEntries = (callsQuery.data?.entries ?? []).filter((entry) => {
     if (!slowOnly || p95Ms <= 0) return true;
@@ -2845,7 +2902,7 @@ export function Audit() {
   const effectiveWindow = callsQuery.data?.effectiveWindow;
 
   const turnExportFilterQuery = buildQuery({
-    user: resolvedUserFilter || undefined,
+    user: resolvedUserFilterCurrent || undefined,
     source: turnSource === "inferred" || turnSource === "reported" ? turnSource : "all",
     hours,
     since: localDateTimeValueToIso(since),
@@ -2857,7 +2914,7 @@ export function Audit() {
     inquiryKind: inquiryKind && inquiryKind !== "management" ? inquiryKind : undefined
   });
   const callExportFilterQuery = buildQuery({
-    user: resolvedUserFilter || user || undefined,
+    user: resolvedUserFilterCurrent || user || undefined,
     tokenHashPrefix: tokenHashPrefix || undefined,
     tool: tool || undefined,
     outcome: outcome || undefined,
@@ -2878,7 +2935,7 @@ export function Audit() {
   const callExportUrl = `/api/admin/audit/export${callExportFilterQuery}`;
   const packV2From = localDateTimeValueToIso(since) || undefined;
   const packV2Until = localDateTimeValueToIso(until) || undefined;
-  const packV2UserId = resolvedUserFilter || user || undefined;
+  const packV2UserId = resolvedUserFilterCurrent || user || undefined;
   const exportPackUrl = `/api/admin/audit/export-pack-v2${buildPackV2ExportQuery({
     mode: "diagnostic",
     from: packV2From,
@@ -2948,7 +3005,7 @@ export function Audit() {
     const snapshotUntil = localDateTimeValueToIso(until)
       || new Date(clickNow).toISOString();
     return buildQuery({
-      user: resolvedUserFilter || user || undefined,
+      user: resolvedUserFilterCurrent || user || undefined,
       tokenHashPrefix: tokenHashPrefix || undefined,
       tool: tool || undefined,
       outcome: outcome || undefined,
@@ -3651,6 +3708,13 @@ export function Audit() {
         onSelect={handleFacetSelect}
       />
 
+      {(tab === "turns" && turnsQuery.data && turnsQuery.isFetching)
+        || (tab === "calls" && callsQuery.data && callsQuery.isFetching) ? (
+        <p className="pl-notice" role="status" data-testid="audit-list-refreshing">
+          正在更新访问日志，已显示的内容保持不变。
+        </p>
+      ) : null}
+
       {tab === "turns" && (
         <AsyncRegion
           status={asyncStatus(turnsQuery)}
@@ -3894,7 +3958,7 @@ export function Audit() {
       )}
 
       <div className="flex justify-between items-center">
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>
+        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={page === 0 || auditTextPending} onClick={() => setPage(page - 1)}>
           ‹ 上一页
         </button>
         <span className="text-sm text-fg-muted" data-testid="audit-pagination-summary">
@@ -3904,7 +3968,7 @@ export function Audit() {
               ? `${page + 1} / ${totalPages}`
               : `${page + 1} / 有界结果${activeListScannedRows != null ? `（已扫描 ${activeListScannedRows} 行）` : ""}`}
         </span>
-        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext} onClick={() => setPage(page + 1)}>
+        <button type="button" className="pl-btn pl-btn--ghost text-sm" disabled={!canGoNext || auditTextPending} onClick={() => setPage(page + 1)}>
           下一页 ›
         </button>
       </div>

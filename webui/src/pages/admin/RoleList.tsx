@@ -7,6 +7,7 @@ import { DISPLAY_REGION_PATHS, formatListLoadError } from "../../lib/displayQuer
 import { AdminListPagination } from "../../components/AdminListPagination";
 import { parseAdminListPageParam } from "../../lib/adminListPagination";
 import { adminRolesListQueryOptions, type RolesListPageResponse } from "../../lib/adminGovernanceListQueries";
+import { useDebouncedStringTuple, useStablePage } from "../../lib/useDebouncedSearchValue";
 import { DisplayDegradedNotice, displayRefreshing } from "../../components/DisplayDegradedNotice";
 import type { Role } from "../../lib/types";
 import { PageHeader } from "../../components/PageHeader";
@@ -204,8 +205,19 @@ export function RoleList() {
   // REQ-0145 v1.1 — table filtering is resolved server-side: list rows no
   // longer carry sourceNames, so the client cannot match on them.
   const tableQuery = tableFilter.trim();
+  const [debouncedSearch, debouncedTableQuery] = useDebouncedStringTuple([
+    search,
+    tableQuery
+  ] as const);
+  const listPending = search !== debouncedSearch || tableQuery !== debouncedTableQuery;
+  const queryPage = useStablePage(page, listPending);
   const rolesQuery = useQuery({
-    ...adminRolesListQueryOptions({ page, includeTemplates, search, table: tableQuery }),
+    ...adminRolesListQueryOptions({
+      page: queryPage,
+      includeTemplates,
+      search: debouncedSearch,
+      table: debouncedTableQuery
+    }),
     placeholderData: (previous) => previous
   });
   const { data, isFetching, failureCount, error, refetch } = rolesQuery;
@@ -359,6 +371,12 @@ export function RoleList() {
       />
 
       {degradedNotice}
+
+      {data && isFetching ? (
+        <p className="pl-notice" role="status" data-testid="role-list-refreshing">
+          正在更新角色列表，已显示的内容保持不变。
+        </p>
+      ) : null}
 
       <div className="pl-metric-grid" data-testid="role-metric-grid">
         {METRIC_ITEMS.map((metric) => (
@@ -689,7 +707,7 @@ export function RoleList() {
             page={listPage}
             onPageChange={setPage}
             testId="role-list-pagination"
-            busy={isFetching}
+            busy={isFetching || listPending}
           />
           {!hasActiveFilters ? (
             <p className="text-xs text-fg-muted" data-testid="role-list-total">
