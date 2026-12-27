@@ -20,7 +20,7 @@ import { warmAuditDatabases } from "../admin/audit-warmup.js";
 import { resolveProjectRoot } from "../project.js";
 import {
   captureCommittedAclPreparation, commitSplitReadOnlyPolicy, getPolicyRuntimeStatus, installConfirmedAclPreparation,
-  type CapturedPreparation
+  captureAclPredecessor, type AclPredecessor, type CapturedPreparation
 } from "../proxy/acl.js";
 import { createConfirmedBearerResolver, createConfirmedTokenHashResolver, parseAccessConfigText, type IdentifyBearer } from "../proxy/identity.js";
 import { resolveAuditDbFilePath } from "../proxy/audit.js";
@@ -374,18 +374,21 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
   /** Monotonic switch generation for legacy YAML authority (no policyRevision). */
   let legacySwitchSeq = 0;
   const epoch = randomUUID();
-  type ActivatablePolicy = { snapshot: AccessColdSnapshot; prepared: CapturedPreparation };
+  type ActivatablePolicy = { snapshot: AccessColdSnapshot; prepared: CapturedPreparation; predecessor?: AclPredecessor };
   let revisionSync: ReturnType<typeof createPolicyRevisionSync<ActivatablePolicy>> | undefined;
   let activePolicyVersion = "";
   let listening = false;
   let identify: IdentifyBearer | undefined;
   const supportsPolicy = (rev: number) => activeRevision !== undefined && activeRevision >= rev;
-  function activate({ snapshot, prepared }: ActivatablePolicy): boolean {
+  function activate({ snapshot, prepared, predecessor }: ActivatablePolicy): boolean {
+    if (snapshot.policyRevision && snapshot.policyRev !== snapshot.policyRevision.rev) return false;
+    if (snapshot.policyRevision && activeRevision !== undefined &&
+        (!predecessor || predecessor.policyVersion !== activePolicyVersion || snapshot.policyRevision.rev <= activeRevision)) return false;
     if (snapshot.policyRevision && (snapshot.policyRevision.deps.sourceMapVersion !== prepared.sourceMapVersion ||
         snapshot.policyRevision.deps.enabledTablesDigest !== prepared.enabledTablesDigest)) return false;
     const config = parseAccessConfigText(snapshot.raw);
     const nextIdentityResolver = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
-    const installed = installConfirmedAclPreparation(config, prepared);
+    const installed = installConfirmedAclPreparation(config, prepared, predecessor);
     if (!installed.ok) return false;
     for (const guard of snapshot.guards) putNarrowingGuard(guard);
     identify = nextIdentityResolver;
@@ -394,11 +397,13 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     return true;
   }
   async function readRevision(rev: number): Promise<ConfirmedPolicyRevision<ActivatablePolicy> | null> {
+    const predecessor = captureAclPredecessor();
+    if (!predecessor || predecessor.policyVersion !== activePolicyVersion) return null;
     const proof = await dataPlane.loadColdProof();
     if (proof.status !== "ok" || proof.snapshot.recovery.required || proof.snapshot.policyRevision?.rev !== rev) return null;
     const bytes = await readAclPreparationFile(projectRoot, proof.snapshot.version);
     if (!bytes) return null;
-    return { ...proof.snapshot.policyRevision, state: { snapshot: proof.snapshot, prepared: deserialize(bytes) as CapturedPreparation } };
+    return { ...proof.snapshot.policyRevision, state: { snapshot: proof.snapshot, prepared: deserialize(bytes) as CapturedPreparation, predecessor } };
   }
   const peer = await createUdsIpcServer({
     socketPath: path.join(ipcDirectory, "proxy.sock"),

@@ -5993,6 +5993,15 @@ export interface CapturedPreparation {
   readonly degradedAgents: readonly string[];
 }
 
+export type AclPredecessor = Readonly<{policyVersion: string; generation: number}>;
+
+/** Capture before reading a confirmed WAL revision, never after an await. */
+export function captureAclPredecessor(): AclPredecessor | undefined {
+  const current = effectivePolicyRef;
+  if (!current?.policyVersion || current.degradedGlobal || !policyCompileGeneration) return undefined;
+  return { policyVersion: current.policyVersion, generation: policyCompileGeneration };
+}
+
 export type AclPreparationInstallResult =
   | { ok: true; policyVersion: string }
   | { ok: false; reason: string };
@@ -6044,7 +6053,8 @@ export function captureCommittedAclPreparation(): CapturedPreparation | null {
  */
 export function installConfirmedAclPreparation(
   config: AccessConfig,
-  prepared: CapturedPreparation
+  prepared: CapturedPreparation,
+  expectedPredecessor?: AclPredecessor
 ): AclPreparationInstallResult {
   if (!prepared || prepared.formatVersion !== TOOL_CLASSIFICATION_VERSION ||
     !(prepared.enabledTables instanceof Map) || !(prepared.roleIndex instanceof Map) ||
@@ -6131,8 +6141,17 @@ export function installConfirmedAclPreparation(
     agentIndex,
     expandableScopeSourceKeys: expandableScopeSourceKeys(config, confirmedSourceMap, prepared.enabledTables)
   };
-  if (policyCompileGeneration !== 0) {
-    // A newer compile started after this prepared snapshot was captured.
+  if (expectedPredecessor !== undefined) {
+    // The WAL sequencer separately verifies the exact operation and newer
+    // revision. Compare the local generation as well, including A → B → A.
+    const current = captureAclPredecessor();
+    if (!current || !expectedPredecessor.policyVersion ||
+        current.policyVersion !== expectedPredecessor.policyVersion ||
+        current.generation !== expectedPredecessor.generation) {
+      return { ok: false, reason: "acl_preparation_stale_generation" };
+    }
+  } else if (policyCompileGeneration !== 0) {
+    // No hot-switch proof. Leave the existing cold-install guard intact.
     const current = effectivePolicyRef;
     if (current && current.policyVersion !== prepared.policyVersion && current.accessConfigDigest !== prepared.accessConfigDigest) {
       return { ok: false, reason: "acl_preparation_stale_generation" };
