@@ -1,0 +1,4 @@
+{"lane":"ref","mode":"init","expected":"3e16bdedc2e281e0f8b0bf57818b3e7428796a85","date":"2026-12-27T03:46:13.161Z","items":[{"name":"ready","start":13.4,"status":200,"end":31.7,"ms":18.3},
+{"name":"reject","start":338.4,"status":401,"end":345.6,"ms":7.2},
+{"name":"bootstrap","start":346,"status":200,"end":444.3,"ms":98.3},
+{"name":"logout","start":444.4,"status":200,"end":462.4,"ms":18}],"probes":[],"errors":[],"sha":"3e16bdedc2e281e0f8b0bf57818b3e7428796a85","before":{"pid":389,"run":"568260b94352329e","start":"2026-12-27T03:44:31.814Z","generation":1},"ok":true}
