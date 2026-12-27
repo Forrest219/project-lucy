@@ -131,7 +131,30 @@ const QUERY_GUIDE =
   '不要擅自改变分组粒度，无法保留主表范围时说明局限。' +
   '扩展关联时保留原指标和关联路径。要按属性对比各组，用 dimensions。filters 只用于限定范围，' +
   '对关联表加等值筛选会丢失未匹配行，除非用户要求缩小范围，否则不要自行添加。时间区间用两个 {field,op,value} 条件，起点 gte，终点 lt。' +
-  '追问保留未变的范围和口径。已有结果足以回答时直接作答，环比用未舍入的本期值与基期值，先算差额，再除以基期值，最后舍入并反算核对。基期为零或缺失时不报变化率。';
+  '追问保留未变的范围和口径。相邻整月的单指标环比优先在一次按月分组的查询中加 periodComparison="previous_month"，' +
+  '读取 status=ok 的 delta 和带符号的 percentChange（已是百分数），最后按需舍入。不要为计算而删改其他条件。' +
+  '基期为零或缺失时不报变化率。其他计算使用未舍入的原始值核对，已有结果足以回答时直接作答。';
+
+const QUERY_FIELD_HINTS: Record<string, string> = {
+  measures: '声明指标填写完整键，如 ["source.metric"]，不能仅填 metric 或展示名。',
+  dimensions: '分组使用对象数组，如 [{"field":"source.field"}]。按月分组加 granularity="month"。',
+  filters: '筛选字段也须带来源前缀，如 [{"field":"source.date","op":"gte","value":"YYYY-MM-DD"}]。',
+  segments: '仅填已声明的 source.segment。无需预定义分群时省略。'
+};
+
+function queryProperties(properties: object): Record<string, unknown> {
+  const projected: Record<string, unknown> = { ...properties };
+  for (const [key, description] of Object.entries(QUERY_FIELD_HINTS)) {
+    const prop = projected[key];
+    if (prop && typeof prop === "object" && !Array.isArray(prop)) {
+      projected[key] = { description, ...prop };
+    }
+  }
+  return {
+    ...projected,
+    periodComparison: { type: "string", enum: ["previous_month"], description: PERIOD_COMPARISON_HINT }
+  };
+}
 
 /**
  * Projects a session's authorized tool definitions to the requested wire profile.
@@ -168,10 +191,7 @@ export function projectToolsListForProfile(
       const properties = tool.inputSchema?.properties;
       const comparisonSchema = entry.canonicalName === "data_query_run" && properties
         && typeof properties === "object" && !Array.isArray(properties)
-        ? { inputSchema: { ...tool.inputSchema, properties: {
-          ...properties,
-          periodComparison: { type: "string", enum: ["previous_month"], description: PERIOD_COMPARISON_HINT }
-        } } }
+        ? { inputSchema: { ...tool.inputSchema, properties: queryProperties(properties) } }
         : {};
       byCanonical.set(entry.canonicalName, {
         ...tool,

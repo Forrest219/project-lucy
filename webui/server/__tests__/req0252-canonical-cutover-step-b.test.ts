@@ -93,6 +93,25 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     }
   });
 
+  it("keeps source and comparison guidance next to canonical input fields", () => {
+    const properties = { measures: { type: "array" }, filters: { anyOf: [] }, segments: { type: "array" },
+      dimensions: { type: "array" }, order_by: { description: "alias rules" } };
+    const query = { name: "lucy_query", inputSchema: { properties } };
+    const [wire] = projectToolsListForProfile([query], "canonical");
+    expect(wire.description).toContain('periodComparison="previous_month"');
+    expect(wire.description).toContain("不要为计算而删改其他条件");
+    expect(wire.inputSchema?.properties).toMatchObject({
+      measures: { description: expect.stringContaining("source.metric") },
+      filters: { anyOf: [], description: expect.stringContaining("source.date") },
+      dimensions: { description: expect.stringContaining("source.field") },
+      segments: { description: expect.stringContaining("source.segment") },
+      order_by: properties.order_by,
+      periodComparison: { enum: ["previous_month"] }
+    });
+    expect(properties.measures).toEqual({ type: "array" });
+    expect(properties).not.toHaveProperty("periodComparison");
+  });
+
   it("translates canonical calls to internal handlers, enforces data_schema_get sources[] 1..4, and rejects conflicts", () => {
     const q = translateIncomingToolCall("data_query_run", { source_name: "orders" });
     expect(q.ok).toBe(true);
