@@ -6,6 +6,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { parse as parseYaml, stringify as yaml } from "yaml";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { buildServer } from "../index.js";
+import { registerRoleRoutes } from "../admin/roles.js";
 import { registerApiSourceRoutes } from "../modules/api-sources/admin.js";
 import { executeApi } from "../modules/api-sources/executor.js";
 import {
@@ -195,6 +196,7 @@ it("keeps a missing runtime pending until a fresh sender and authenticated retry
   const args = {preview_id,idempotency_key:"waiting"};
   const pending = await call("POST",id+"/commit",args);
   expect(pending.status).toBe("pending");
+  expect(await call("GET","/operations/"+pending.operation_id)).toEqual({...pending,preview_id,action:"publish"});
   expect((await call("GET",id)).pending_operation_id).toBe(pending.operation_id);
   expect(listActiveAssets()).toEqual([]);
   stop = await startApiSourceRuntime();
@@ -227,6 +229,19 @@ it("persists explicit role grants, rejects implicit replacement, and rechecks af
   const stale = await preview(id,2,"disable");
   await call("PATCH",path,{patch,dryRun:false,version:role.version});
   expect(parseYaml(await readFile(access,"utf8")).roles.analyst.allow.api_sources).toEqual([grant]);
+  expect((await call("GET",path)).role.allow.api_sources).toEqual([grant]);
+  const ops=Fastify();
+  ops.addHook("onRequest",async req=>{
+    Object.assign(req,{lucyAdmin:{admin:{id:"ops",role:"operator"}}});
+  });
+  registerRoleRoutes(ops);
+  try {
+    const low=await ops.inject({method:"GET",url:path});
+    expect(low.statusCode).toBe(200);
+    expect(low.json().data.role.allow).not.toHaveProperty("api_sources");
+    expect(low.body).not.toContain(grant.asset_id);
+    expect(low.body).not.toContain(grant.contract_digest);
+  } finally {await ops.close();}
   await call("POST",id+"/commit",{preview_id:stale.preview_id,idempotency_key:"wrong-impact"},409);
   expect(await preview(id,2,"disable")).toMatchObject({affected_roles:["analyst"],affected_subjects:["alice"]});
   expect((await call("PATCH",path,{patch:{allow},dryRun:true},409)).code).toBe("API_GRANTS_REQUIRED");

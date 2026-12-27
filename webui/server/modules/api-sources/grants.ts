@@ -37,6 +37,10 @@ export function isValidApiGrant(input: unknown, asset: ActiveAsset): input is Ap
   for (const param of params) {
     if (!Object.hasOwn(grant.parameter_domains, param.name)) return false;
     const d = grant.parameter_domains[param.name];
+    // B only maps the native date interval. An unmappable mandatory
+    // input or a domain requiring a supplied value would be unusable.
+    if (grant.mode==="B" && param.name!==c.semantic?.from && param.name!==c.semantic?.to &&
+        (param.required || Object.keys(d).length>0)) return false;
     if (d.max_days !== undefined && (param.type !== "date" || d.max_days > (c.semantic?.max_days ?? 31))) return false;
     if (d.min !== undefined || d.max !== undefined) {
       if (param.type !== "integer" || (d.min ?? -Infinity) > (d.max ?? Infinity)

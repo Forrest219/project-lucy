@@ -70,10 +70,13 @@ export function apiAuditInput(route: Route, args:unknown) {
 }
 
 type Journal = ReturnType<typeof newJournal>;
-function newJournal(db:Awaited<ReturnType<typeof getAuditDatabase>>, traceId:string,subject:string,revision:string) {
+const readyJournals = new WeakSet<object>();
+function newJournal(db:Awaited<ReturnType<typeof getAuditDatabase>>, traceId:string,subject:string,revision:string,assetId:string) {
   // Minimal durable delivery intent. No payload, argument, response snippet,
   // cursor, service identity or credential material is accepted by this API.
-  db.exec(`CREATE TABLE IF NOT EXISTS api_source_delivery (
+  if(!readyJournals.has(db)) {
+    db.transaction(()=>{
+      db.exec(`CREATE TABLE IF NOT EXISTS api_source_delivery (
     id TEXT PRIMARY KEY, trace_id TEXT NOT NULL, subject_ref TEXT NOT NULL, revision TEXT NOT NULL,
     created_ms INTEGER NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
     bytes INTEGER NOT NULL DEFAULT 0, elapsed_ms INTEGER NOT NULL DEFAULT 0, row_count INTEGER
@@ -83,12 +86,25 @@ function newJournal(db:Awaited<ReturnType<typeof getAuditDatabase>>, traceId:str
     bytes INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL,
     PRIMARY KEY(delivery_id,attempt)
   )`);
+      // Earlier databases retain their records with unknown (null) fields.
+      for(const [table,column,type] of [
+        ["api_source_delivery","asset_id","TEXT"],
+        ["api_source_delivery","cutoff_status","TEXT"],
+        ["api_source_attempt","row_count","INTEGER"]
+      ]) {
+        const columns=db.prepare("PRAGMA table_info("+table+")").all() as {name:string}[];
+        if(!columns.some(c=>c.name===column)) db.exec("ALTER TABLE "+table+" ADD COLUMN "+column+" "+type);
+      }
+    }).immediate();
+    readyJournals.add(db);
+  }
   const id=randomUUID();
-  db.prepare("INSERT INTO api_source_delivery(id,trace_id,subject_ref,revision,created_ms,state) VALUES(?,?,?,?,?,'intent')")
-    .run(id,traceId,sha256Hex(subject),revision,Date.now());
+  db.prepare("INSERT INTO api_source_delivery(id,trace_id,subject_ref,revision,created_ms,state,asset_id) VALUES(?,?,?,?,?,'intent',?)")
+    .run(id,traceId,sha256Hex(subject),revision,Date.now(),assetId);
   const state=db.prepare("UPDATE api_source_delivery SET state=?,row_count=? WHERE id=?");
+  const prepared=db.prepare("UPDATE api_source_delivery SET state='prepared',row_count=?,cutoff_status='not_checked' WHERE id=?");
   const sent=db.prepare("UPDATE api_source_delivery SET attempts=? WHERE id=?");
-  const record=db.prepare("INSERT INTO api_source_attempt(delivery_id,attempt,category,bytes,elapsed_ms) VALUES(?,?,?,?,?)");
+  const record=db.prepare("INSERT INTO api_source_attempt(delivery_id,attempt,category,bytes,elapsed_ms,row_count) VALUES(?,?,?,?,?,?)");
   const cost=db.prepare("UPDATE api_source_delivery SET bytes=bytes+?,elapsed_ms=elapsed_ms+? WHERE id=?");
   function mark(stmt: typeof state,...args:unknown[]){
     try { if(stmt.run(...args,id).changes===1) return; } catch { /* never expose database errors */ }
@@ -96,11 +112,11 @@ function newJournal(db:Awaited<ReturnType<typeof getAuditDatabase>>, traceId:str
   }
   return {
     sending:(attempt:number)=>mark(sent,attempt),
-    observe:db.transaction((event:{attempt:number;status:string;bytes:number;elapsedMs:number})=>{
-      record.run(id,event.attempt,event.status,event.bytes,event.elapsedMs);
+    observe:db.transaction((event:{attempt:number;status:string;bytes:number;elapsedMs:number;rows:number|null})=>{
+      record.run(id,event.attempt,event.status,event.bytes,event.elapsedMs,event.rows);
       mark(cost,event.bytes,event.elapsedMs);
     }),
-    prepared:(rows:number)=>mark(state,"prepared",rows),
+    prepared:(rows:number)=>mark(prepared,rows),
     finish:(outcome:"closed"|"written"|"failed",rows:number|null)=>{
       // On journal failure leave the durable state unresolved, never retry the operation.
       function settle(attempt:number) {
@@ -136,7 +152,7 @@ function success(id:string|number,payload:Record<string,unknown>,meta?:Record<st
 }
 
 const recovery:Record<string,string> = {
-  scope_required:"请从当前授权范围中选择一个 scope_id 后重试。",
+  scope_required:"请从当前授权范围中选择一个 scope_id 后重试。若有更多选项，请用 data_schema_get 逐页读取定义。",
   scope_expired:"请重新读取数据源定义，再选择当前可用的范围。",
   invalid_arguments:"请按数据源定义检查业务参数和范围，勿传入保留参数。",
   unsupported_query_shape:"仅支持声明的原生粒度和有界查询。请读取定义，按日期区间和获授指标重试。",
@@ -210,7 +226,7 @@ export async function runApiCall(route:Route,args:unknown,ctx:CallContext) {
       release=watchActiveAsset(asset,()=>controller.abort());
       const expectedTargetDigest=targetDigest(asset.contract);
       try {
-        journal=newJournal(await getAuditDatabase(),ctx.traceId,identity.userId,asset.revision);
+        journal=newJournal(await getAuditDatabase(),ctx.traceId,identity.userId,asset.revision,asset.asset_id);
       } catch { throw new QueryError("audit_unavailable"); }
       const audit=journal;
       check();
@@ -234,7 +250,12 @@ export async function runApiCall(route:Route,args:unknown,ctx:CallContext) {
     const reason=!current()?"authorization_revoked":Object.hasOwn(recovery,raw)?raw:"source_error";
     const detail={reason,next_step:recovery[reason],trace_id:ctx.traceId,
       ...(["invalid_arguments","scope_expired","unsupported_query_shape"].includes(reason)?recoveryHints:{}),...(reason===raw && error instanceof QueryError?error.hints:{})};
-    const body=JSON.stringify({jsonrpc:"2.0",id:requestId,result:{isError:true,data:detail,content:[{type:"text",text:JSON.stringify(detail)}]}});
+    const failure=(data:object)=>({isError:true,data,content:[{type:"text",text:JSON.stringify(data)}]});
+    let result=failure(detail);
+    if(Buffer.byteLength(JSON.stringify(result))>256*1024) {
+      result=failure({reason,next_step:recovery[reason],trace_id:ctx.traceId});
+    }
+    const body=JSON.stringify({jsonrpc:"2.0",id:requestId,result});
     ctx.send(body,()=>{});
     return {bytes:Buffer.byteLength(body),attempts,reason};
   }finally{

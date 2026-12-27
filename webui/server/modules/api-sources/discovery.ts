@@ -16,8 +16,8 @@ const definitions: Record<string,WireToolDef> = {
       required:["connection_id","source","parameters"],additionalProperties:false}},
   [CATALOG]: {name:CATALOG, description:"列出有权读取的数据源，使用 next_cursor 继续翻页。",
     inputSchema:{type:"object",properties:{connection_id:string,query:string,limit:{type:"integer",minimum:1,maximum:200},cursor:string}}},
-  [SCHEMA]: {name:SCHEMA, description:"API 操作只传 connection_id 和 source，均取自目录，不要再传 connectionId、sourceName 或 nameKind。多个可用范围时选一个 scope_id。",
-    inputSchema:{type:"object",properties:{connection_id:string,source:string,sources:{...array,maxItems:4}},required:["connection_id"]}},
+  [SCHEMA]: {name:SCHEMA, description:"API 操作只传 connection_id 和 source，均取自目录，不要再传 connectionId、sourceName 或 nameKind。多个可用范围时选一个 scope_id。按 next_scope_cursor 传 scope_cursor 读取该操作下一页。",
+    inputSchema:{type:"object",properties:{connection_id:string,source:string,scope_cursor:string,sources:{...array,maxItems:4}},required:["connection_id"]}},
   [QUERY]: {name:QUERY, description:"API 操作只接受 connection_id、source 和定义中声明的原生粒度、指标、双边日期筛选。",
     inputSchema:{type:"object",properties:{...common,dimensions:{type:"array"},measures:array,
       filters:{type:"array"},order_by:{type:"array"}},required:["connection_id","source","dimensions","measures","filters"]}}
@@ -93,17 +93,49 @@ function schema(v:ApiView,binding:string) {
     notice:"上游业务结果不落库。用户问询和业务输入按隐私设置记录。示例中占位符须替换为业务输入。按调用模式查看 scope_options，只有一个选项时省略 scope_id，多个选项时使用对应原值，禁止直接传入策略参数。"};
 }
 
+// Authorize the complete request before paging a definition. Bind the
+// cursor to this user/session, revision and the exact ordered grant set.
+function definitionPage(v:ApiView,binding:string,raw?:unknown) {
+  const branches=v.branches;
+  const key=sha256Hex(stableJson(["scopes",v.asset.asset_id,v.asset.revision,branches.map(b=>b.digest)]));
+  const cursor=(n:number)=>n+"."+selector(binding,key,n);
+  const offset=raw===undefined ? 0 : Number(String(raw).split(".")[0]);
+  if(raw!==undefined && (!Number.isSafeInteger(offset)||offset<1||offset>=branches.length||raw!==cursor(offset))) {
+    throw new QueryError("cursor_expired");
+  }
+  let end=Math.min(offset+16,branches.length);
+  while(end>offset) {
+    const entry={...schema({...v,branches:branches.slice(offset,end)},binding),
+      scope_count:branches.length,next_scope_cursor:end<branches.length?cursor(end):null};
+    const payload={sources:[entry]};
+    if(Buffer.byteLength(JSON.stringify({content:[{type:"text",text:JSON.stringify(payload)}],structuredContent:payload}))<=256*1024) return entry;
+    end=offset+Math.floor((end-offset)/2);
+  }
+  throw new QueryError("incomplete_result");
+}
+
+// Check one complete branch at grant time, including the largest scope
+// label. Oversized definitions must be narrowed before they can be offered.
+export function singleScopeFits(asset:ActiveAsset,branch:Branch):boolean {
+  try {
+    const item=definitionPage({asset,branches:[branch]},"validation");
+    const payload={sources:[{...item,scope_count:999999,next_scope_cursor:"x".repeat(80)}]};
+    return Buffer.byteLength(JSON.stringify({content:[{type:"text",text:JSON.stringify(payload)}],structuredContent:payload}))<=256*1024;
+  } catch { return false; }
+}
+
 export function apiSchemas(views:ApiView[],args:Record<string,unknown>,binding:string) {
   const names = args.sources ?? [args.source];
-  if (Object.keys(args).some(k=>!["connection_id","source","sources"].includes(k)) ||
+  if (Object.keys(args).some(k=>!["connection_id","source","sources","scope_cursor"].includes(k)) ||
       ("sources" in args && "source" in args) || !Array.isArray(names) || names.length<1 || names.length>4 ||
       names.some(n=>typeof n!=="string") || new Set(names).size!==names.length) throw new QueryError("invalid_arguments");
+  if(args.scope_cursor!==undefined && (typeof args.scope_cursor!=="string" || names.length!==1)) throw new QueryError("invalid_arguments");
   const targets=names.map(name=>{
     const v=views.find(item=>item.asset.contract.connection_id===args.connection_id && item.asset.contract.source===name);
     if(!v) throw new QueryError("source_unavailable");
     return v;
   });
-  return {sources:targets.map(v=>schema(v,binding))};
+  return {sources:targets.map(v=>definitionPage(v,binding,args.scope_cursor))};
 }
 
 type DatabaseSource = {connectionId?:string;sourceName:string;schema?:string};

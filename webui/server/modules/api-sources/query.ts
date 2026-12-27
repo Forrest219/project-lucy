@@ -44,7 +44,20 @@ export function compileApiQuery(asset: ActiveAsset, all: Branch[], mode:"A"|"B",
     requireShape(found && now<expiry && expiry<=now+300000,"scope_expired");
     branch=found;
   } else {
-    if (options.length!==1) throw new QueryError("scope_required",{scope_options:scopeOptions(options,binding,now)});
+    if (options.length!==1) {
+      const visible=[];
+      // Bound before expanding all grants. The complete options, with
+      // separately signed cursors, remain reachable from the definition.
+      let remaining=48000;
+      for(const option of options) {
+        const [item]=scopeOptions([option],binding,now);
+        remaining-=Buffer.byteLength(JSON.stringify(item));
+        if(remaining<0) break;
+        visible.push(item);
+      }
+      throw new QueryError("scope_required",{scope_options:visible,has_more:visible.length<options.length,
+        definition:{connection_id:c.connection_id,source:c.source}});
+    }
     branch=options[0];
   }
 

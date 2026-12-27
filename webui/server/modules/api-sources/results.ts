@@ -71,6 +71,8 @@ export class PageCollector {
     private readonly trial: boolean
   ) {}
 
+  get verifiedRows() { return this.seen.size; }
+
   add(body: string, page: number): number | string | null {
     if (this.terminal || page > 3) incomplete();
     const c = this.declaration;

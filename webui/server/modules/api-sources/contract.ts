@@ -56,7 +56,7 @@ export interface ExecuteOptions {
   signal?: AbortSignal;
   deadlineMs?: number; // absolute Date.now() based
   beforeSend: (attempt: number) => void | Promise<void>;
-  onAttempt?: (event: {attempt: number; status: string; bytes: number; elapsedMs: number}) => void | Promise<void>;
+  onAttempt?: (event: {attempt: number; status: string; bytes: number; elapsedMs: number; rows: number|null}) => void | Promise<void>;
 }
 export type ApiResult = { rows: Record<string, unknown>[]; upstream: ApiUpstream };
 export class ApiSourceError extends Error {

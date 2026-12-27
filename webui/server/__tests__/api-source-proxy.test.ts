@@ -59,7 +59,7 @@ describe("REQ-0207 authenticated MCP transport",()=>{
         await o.beforeSend(1);
         expect(o.scope).toBe("East");
         count++;
-        await o.onAttempt?.({attempt:1,status:"success",bytes:32,elapsedMs:1});
+        await o.onAttempt?.({attempt:1,status:"success",bytes:32,elapsedMs:1,rows:1});
         return {rows:[{day:"2026-12-01",net_amount:"1234567890.01"}],
           upstream:{timezone:"Asia/Shanghai",fetched_at:new Date().toISOString(),data_as_of:"2026-12-01",
             estimated:false,estimated_dates:[],complete:true,missing_dates:[]}};
@@ -82,6 +82,14 @@ describe("REQ-0207 authenticated MCP transport",()=>{
     const access=(mode:string)=>({asset_id:asset.asset_id,contract_digest:asset.contract_digest,
       grant_epoch:asset.grant_epoch,mode,scopes:["East"],fields:["day","net_amount"],filter_fields:["day"],
       sort_fields:[],parameter_domains:{from_date:{},to_date:{}}});
+    const more={...asset,contract:{...c,parameters:[...c.parameters,
+      {name:"product",type:"string" as const,in:"query" as const,source:"user" as const,required:true}]}};
+    const extra=(mode:string,product:object)=>({...access(mode),parameter_domains:{from_date:{},to_date:{},product}});
+    expect(store.isValidApiGrant(extra("A",{}),more)).toBe(true);
+    expect(store.isValidApiGrant(extra("B",{}),more)).toBe(false);
+    more.contract.parameters.at(-1)!.required=false;
+    expect(store.isValidApiGrant(extra("B",{}),more)).toBe(true);
+    expect(store.isValidApiGrant(extra("B",{values:["X"]}),more)).toBe(false);
     const tokens=[randomUUID(),randomUUID(),randomUUID()];
     const roles={east:{allow:{api_sources:[access("A"),access("B")]}},semantic:{allow:{api_sources:[access("B")]}},
       none:{allow:{api_sources:[]}}};
@@ -123,6 +131,9 @@ describe("REQ-0207 authenticated MCP transport",()=>{
     const db=await getAuditDatabase();
     expect(db.prepare("SELECT COUNT(*) AS n FROM api_source_delivery WHERE state='written'").get()).toMatchObject({n:2});
     expect(db.prepare("SELECT COUNT(*) AS n FROM api_source_attempt WHERE category='success'").get()).toMatchObject({n:2});
+    expect(db.prepare("SELECT asset_id,cutoff_status FROM api_source_delivery LIMIT 1").get())
+      .toEqual({asset_id:asset.asset_id,cutoff_status:"not_checked"});
+    expect(db.prepare("SELECT SUM(row_count) AS n FROM api_source_attempt").get()).toEqual({n:2});
     expect(JSON.stringify(db.prepare("SELECT * FROM access_log").all())).not.toContain("1234567890.01");
   },30000);
 });

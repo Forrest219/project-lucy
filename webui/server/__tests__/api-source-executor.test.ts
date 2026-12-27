@@ -228,7 +228,7 @@ describe("API deployment and transport",()=>{
         clock.mockReturnValue(time+200);
         await executeApi(contract,audited);
         expect(intent).toHaveBeenCalledExactlyOnceWith(1);
-        expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({attempt:1,status:"success"}));
+        expect(observe).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({attempt:1,status:"success",rows:expect.any(Number)}));
         expect(calls).toBe(4);
       } finally { clock.mockRestore(); }
       writeFileSync(secret,"rotated");

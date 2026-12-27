@@ -56,6 +56,8 @@ import {
   normalizeOpsWikiKey
 } from "../ops/ops-grants.js";
 import { requireOwnerForOps } from "../auth/guard.js";
+import { singleScopeFits } from "../modules/api-sources/discovery.js";
+import { compileBranches as compileApiBranches } from "../modules/api-sources/branches.js";
 import { apiGrant, isValidApiGrant } from "../modules/api-sources/grants.js";
 import { listActiveAssets, refreshApiSourceAuthority } from "../modules/api-sources/store.js";
 import { yieldToEventLoop } from "./yield-slices.js";
@@ -203,7 +205,12 @@ async function checkApiEdit(before: YamlRole, after: YamlRole, reply: FastifyRep
   if (additions.length) {
     await refreshApiSourceAuthority();
     const active = listActiveAssets();
-    if (additions.some(g => !active.some(a => isValidApiGrant(g, a)))) {
+    if (additions.some(g => !active.some(a => {
+      if (!isValidApiGrant(g, a)) return false;
+      const longest=g.scopes.reduce((x,y)=>Buffer.byteLength(JSON.stringify(x))>=Buffer.byteLength(JSON.stringify(y))?x:y);
+      const [branch]=compileApiBranches([{...g,scopes:[longest]}]);
+      return !!branch && singleScopeFits(a,branch);
+    }))) {
       await reply.status(409).send({ok:false,error:{code:"API_GRANT_INVALID",message:"API 数据源授权已失效或范围不支持，请刷新后重新选择。"}});
       return false;
     }
@@ -4231,6 +4238,8 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
       }
     );
     const sourceNames = sourceNamesFromPreview(preview);
+    const allow = {...resolved.role.allow};
+    if (allow.api_sources && trustedActorFromRequest(request).role !== "owner") delete allow.api_sources;
     // REQ-0151 SC-04 — 全量 Skill／Wiki／上下文清单扫描移出关键 GET；
     // 上下文可见范围字段改由第二路径 GET .../context-access 承载。
     return {
@@ -4245,7 +4254,7 @@ export function registerRoleRoutes(app: FastifyInstance, options?: RegisterRoleR
         configUpdatedAt: resolved.source === "yaml" ? new Date(mtimeMs).toISOString() : null,
         role: {
           description: resolved.role.description,
-          allow: resolved.role.allow ?? {}
+          allow
         },
         effectivePermissions: preview.ok ? effectivePermissionsToPreview(preview.permissions) : undefined,
         ...(resolved.source === "yaml" && resolved.role.allow

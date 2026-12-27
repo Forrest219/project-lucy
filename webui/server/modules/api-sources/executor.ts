@@ -157,6 +157,7 @@ async function execute(c:ApiContract, options:ExecuteOptions, deadline:number, s
       const priorBytes=counter.used;
       let status="source_error";
       let sent=false;
+      let rows:number|null=null;
       let response:IncomingMessage | undefined;
       try {
         response=await exchange(c,target,wire,options,callSignal,cutoff,attempt,budget.charge,()=>{sent=true;});
@@ -169,7 +170,9 @@ async function execute(c:ApiContract, options:ExecuteOptions, deadline:number, s
           retries++;
         } else {
           const raw=await readBody(response,callSignal,counter);
+          const before=collected.verifiedRows;
           const next=collected.add(raw,page);
+          rows=collected.verifiedRows-before;
           assertTime(cutoff,callSignal);
           if (next===null) {
             const result=collected.finish();
@@ -193,7 +196,7 @@ async function execute(c:ApiContract, options:ExecuteOptions, deadline:number, s
         if (callSignal.aborted || Date.now()>=cutoff) status="source_timeout";
         if (sent && options.onAttempt) {
           try {
-            const event=options.onAttempt({attempt,status,bytes:counter.used-priorBytes,elapsedMs:Date.now()-start});
+            const event=options.onAttempt({attempt,status,rows,bytes:counter.used-priorBytes,elapsedMs:Date.now()-start});
             if (event) await bounded(event,signal);
           } catch { fail("audit_unavailable"); }
         }

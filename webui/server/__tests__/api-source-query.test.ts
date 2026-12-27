@@ -2,10 +2,11 @@ import { expect, describe, it } from "vitest";
 import { includeApiTools, apiSchemas } from "../modules/api-sources/discovery.js";
 import { compileBranches } from "../modules/api-sources/branches.js";
 import { compileApiQuery, apiProof, scopeOptions } from "../modules/api-sources/query.js";
+import { validateContract } from "../modules/api-sources/contract.js";
 import type { ActiveAsset } from "../modules/api-sources/store.js";
 import raw from "./fixtures/api-source-daily.json";
 
-const asset = {asset_id:"daily",grant_epoch:1,revision:"r1",contract_digest:"rev",contract:raw} as unknown as ActiveAsset;
+const asset = {asset_id:"daily",grant_epoch:1,revision:"r1",contract_digest:"rev",contract:validateContract(raw)} as unknown as ActiveAsset;
 const grants = compileBranches((["A","B"] as const).map(mode => ({
   asset_id:"daily",contract_digest:"rev",grant_epoch:1,mode,scopes:["East","West"],fields:["day","net_amount"],
   filter_fields:["day"],sort_fields:[],parameter_domains:{from_date:{max_days:3},to_date:{}}
@@ -22,7 +23,7 @@ describe("API compiler and evidence",()=>{
     const views=[{asset,branches:single}];
     const mixed=includeApiTools(["data_schema_get","data_query_run"].map(name=>({name,
       inputSchema:{properties:{connectionId:{},sourceName:{},limit:{}},required:["connectionId","sourceName"]}})),views);
-    for (const schema of mixed.filter(t=>t.name!=="data_api_run").map(t=>t.inputSchema!)){
+    for (const schema of mixed.filter(t=>t.name==="data_schema_get" || t.name==="data_query_run").map(t=>t.inputSchema!)){
       expect(schema.required).toEqual(["connection_id"]);
       expect(schema.properties).not.toHaveProperty("connectionId");
       expect(schema.properties).toHaveProperty("connection_id");
@@ -31,6 +32,17 @@ describe("API compiler and evidence",()=>{
     expect(def.examples.data_api_run).toMatchObject({...target,parameters:{from_date:"YYYY-MM-DD"}});
     expect(def.examples.data_query_run).toMatchObject({...target,dimensions:b.dimensions});
     expect(def.semantic?.order).toBeUndefined();
+  });
+  it("pages definitions without crossing identities, modes or revisions",()=>{
+    const branches=Array.from({length:35},(_,n)=>({...grants[0],scope:"S"+n,digest:String(n)}));
+    const views=[{asset,branches}];
+    const page=(scope_cursor?:string,who="auth")=>apiSchemas(views,{...target,scope_cursor},who).sources[0];
+    const first=page(), second=page(first.next_scope_cursor!), last=page(second.next_scope_cursor!);
+    expect(last.next_scope_cursor).toBeNull();
+    expect([first,second,last].flatMap(p=>p.scope_options.map(o=>o.scope))).toEqual(branches.map(b=>b.scope));
+    expect(()=>page(first.next_scope_cursor!,"other")).toThrow("cursor_expired");
+    branches.pop();
+    expect(()=>page(first.next_scope_cursor!)).toThrow("cursor_expired");
   });
   it("maps A and B to identical authorized parameter and filter sets",()=>{
     const a = run({...target,parameters});

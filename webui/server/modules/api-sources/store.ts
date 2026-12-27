@@ -277,8 +277,11 @@ function persistIntent(op: Intent) {
   if (op.stage === "done") database().prepare("DELETE FROM acknowledgements WHERE op=?").run(op.receipt.operation_id);
 }
 
-export function receipt(id: string, actor: string): Receipt {
-  return lookupIntent(id, actor).receipt;
+export function receipt(id: string, actor: string): Receipt & {preview_id?: string; action?: Action} {
+  const op = lookupIntent(id, actor);
+  // A read never promotes a pending intent. Only the initiating owner
+  // may resume the original commit after a browser refresh.
+  return op.stage === "protect" ? {...op.receipt, preview_id:op.preview.preview_id, action:op.preview.action} : op.receipt;
 }
 
 export function beginCommit(assetId: string, actor: string, previewId: string, key: string, impactDigest: string, auditId: number) {
