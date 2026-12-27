@@ -4,7 +4,7 @@ services:
       context: .
       args:
         KTX_VERSION: "${KTX_VERSION:-0.16.0}"
-        LUCY_VERSION: "${LUCY_VERSION:-0.44.2}"
+        LUCY_VERSION: "${LUCY_VERSION:-0.45.0}"
         # Ordinary Compose builds are preview-only. Controlled/customer builds
         # pass LUCY_RELEASE_CHANNEL=unknown through their own build command.
         LUCY_RELEASE_CHANNEL: "preview"
