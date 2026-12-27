@@ -1,0 +1,19 @@
+{
+  "expire-red": [
+    "FAIL  server/__tests__/audit-release-barrier.test.ts > T07-1 — non-streaming JSON: admitted → prepared → send > withholds a response when the bearer expires during upstream execution without a policy edit",
+    "AssertionError: expected 200 to be 403 // Object.is equality",
+    "Test Files  1 failed (1)",
+    "Tests  1 failed | 18 skipped (19)",
+    "Duration  2.08s (transform 1.36s, setup 49ms, import 30ms, tests 1.94s, environment 0ms)"
+  ],
+  "reg6": [
+    "Test Files  45 passed (45)",
+    "Tests  458 passed (458)",
+    "Duration  26.92s (transform 5.52s, setup 2.64s, import 2.98s, tests 71.51s, environment 2ms)"
+  ],
+  "reg7": [
+    "Test Files  6 passed (6)",
+    "Tests  79 passed (79)",
+    "Duration  14.73s (transform 5.05s, setup 447ms, import 685ms, tests 18.96s, environment 0ms)"
+  ]
+}

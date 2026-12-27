@@ -1,0 +1,416 @@
+{
+  "stack": {
+    "project": "lucy-uat-req0316-iso136-fault03",
+    "image": "sha256:b2b29017a93b3f57967de6fb0324c3e4b52933ea0a980d246af9f0784bd3769e",
+    "volume": "lucy-uat-req0316-iso136-fault03_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "before": {
+    "pid": 339,
+    "processRunId": "68620437-3ad8-4d34-a751-d7c6583d783e"
+  },
+  "calls": [
+    {
+      "action": "createRole",
+      "status": 200,
+      "ms": 80.47695800000002
+    },
+    {
+      "action": "createAgent",
+      "status": 200,
+      "ms": 65.64716599999997
+    },
+    {
+      "action": "issue",
+      "status": 200,
+      "ms": 34.517832999999996
+    },
+    {
+      "action": "addTool",
+      "status": 200,
+      "ms": 59.13495899999998
+    },
+    {
+      "action": "faultsPUT",
+      "status": 200,
+      "ms": 3.178250000000162
+    },
+    {
+      "action": "faultsGET",
+      "status": 200,
+      "ms": 5.363832999999886
+    },
+    {
+      "action": "faultsDELETE",
+      "status": 200,
+      "ms": 4.108708000000206
+    },
+    {
+      "action": "faultsPUT",
+      "status": 200,
+      "ms": 1.7035839999998643
+    },
+    {
+      "action": "faultsGET",
+      "status": 200,
+      "ms": 3.9094999999997526
+    },
+    {
+      "action": "faultsDELETE",
+      "status": 200,
+      "ms": 3.2696670000004815
+    },
+    {
+      "action": "faultsPUT",
+      "status": 200,
+      "ms": 1.6601250000003347
+    },
+    {
+      "action": "faultsGET",
+      "status": 200,
+      "ms": 5.0607499999996435
+    },
+    {
+      "action": "faultsDELETE",
+      "status": 200,
+      "ms": 3.632999999999811
+    },
+    {
+      "action": "faultsPUT",
+      "status": 200,
+      "ms": 1.6076249999996435
+    },
+    {
+      "action": "removeTool",
+      "status": 200,
+      "ms": 66.32387500000004
+    },
+    {
+      "action": "release",
+      "status": 200,
+      "ms": 2.4965000000001965
+    },
+    {
+      "action": "faultsDELETE",
+      "status": 200,
+      "ms": 2.376625000000786
+    },
+    {
+      "action": "restoreTool",
+      "status": 200,
+      "ms": 54.49512500000037
+    },
+    {
+      "action": "issueShort",
+      "status": 200,
+      "ms": 27.067291000001205
+    },
+    {
+      "action": "faultsPUT",
+      "status": 200,
+      "ms": 2.1245840000010503
+    },
+    {
+      "action": "releaseAfterExpiry",
+      "status": 200,
+      "ms": 9.86200000000099
+    },
+    {
+      "action": "faultsDELETE",
+      "status": 200,
+      "ms": 5.846499999999651
+    },
+    {
+      "action": "dropShort",
+      "status": 200,
+      "ms": 22.924457999997685
+    },
+    {
+      "action": "resetTool",
+      "status": 200,
+      "ms": 52.3224999999984
+    },
+    {
+      "action": "unarm",
+      "status": 200,
+      "ms": 2.3902500000003783
+    },
+    {
+      "action": "dropTestCredential",
+      "status": 200,
+      "ms": 17.510000000002037
+    },
+    {
+      "action": "deleteAgent",
+      "status": 200,
+      "ms": 39.408542000001034
+    },
+    {
+      "action": "deleteRole",
+      "status": 200,
+      "ms": 33.073999999996886
+    }
+  ],
+  "faults": [
+    {
+      "kind": "admit",
+      "events": [
+        "ledger_admit_failure_post"
+      ],
+      "reply": {
+        "ok": false,
+        "ms": 9.981792000000041,
+        "status": 503,
+        "isError": false,
+        "rowCount": 0,
+        "errorCode": -32004
+      },
+      "recovery": [
+        {
+          "ok": true,
+          "ms": 403.52420800000027,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        },
+        {
+          "ok": true,
+          "ms": 399.288583,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        },
+        {
+          "ok": true,
+          "ms": 377.5643749999999,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        }
+      ]
+    },
+    {
+      "kind": "prepare",
+      "events": [
+        "response_prepare_failure"
+      ],
+      "reply": {
+        "ok": false,
+        "ms": 395.3423329999996,
+        "status": 503,
+        "isError": false,
+        "rowCount": 0,
+        "errorCode": -32004
+      },
+      "recovery": [
+        {
+          "ok": true,
+          "ms": 406.14549999999963,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        },
+        {
+          "ok": true,
+          "ms": 389.96741699999984,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        },
+        {
+          "ok": true,
+          "ms": 414.4195830000008,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        }
+      ]
+    },
+    {
+      "kind": "parent",
+      "events": [
+        "audit_tx_abort_failure"
+      ],
+      "reply": {
+        "ok": true,
+        "ms": 416.18408400000044,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      "recovery": [
+        {
+          "ok": true,
+          "ms": 391.1537079999998,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        },
+        {
+          "ok": true,
+          "ms": 386.660167,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        },
+        {
+          "ok": true,
+          "ms": 404.0955409999997,
+          "status": 200,
+          "isError": false,
+          "rowCount": 1,
+          "errorCode": null
+        }
+      ]
+    }
+  ],
+  "invalid": {
+    "ok": false,
+    "ms": 4.508582999999987,
+    "status": 401,
+    "isError": false,
+    "rowCount": 0,
+    "errorCode": -32001
+  },
+  "pre": {
+    "ok": false,
+    "ms": 47.02666599999998,
+    "status": 200,
+    "isError": true,
+    "rowCount": 0,
+    "errorCode": "tool_forbidden"
+  },
+  "post": {
+    "ok": true,
+    "ms": 1618.644375,
+    "status": 200,
+    "isError": false,
+    "rowCount": 1,
+    "errorCode": null
+  },
+  "hit": true,
+  "released": 1,
+  "held": {
+    "ok": false,
+    "ms": 458.37195800000063,
+    "status": 403,
+    "isError": false,
+    "rowCount": 0,
+    "errorCode": -32003
+  },
+  "revoked": {
+    "ok": false,
+    "ms": 21.106000000000677,
+    "status": 200,
+    "isError": true,
+    "rowCount": 0,
+    "errorCode": "tool_forbidden"
+  },
+  "recovery": [
+    {
+      "ok": true,
+      "ms": 349.98420799999985,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 385.1526250000006,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 404.43375000000015,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    }
+  ],
+  "expiry": {
+    "deadline": 1798346257762,
+    "begin": 1798346249290,
+    "valid": {
+      "ok": true,
+      "ms": 355.7452080000003,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    "hitAt": 1798346250127,
+    "releaseAt": 1798346258615,
+    "released": 1,
+    "held": {
+      "ok": false,
+      "ms": 8976.138875,
+      "status": 403,
+      "isError": false,
+      "rowCount": 0,
+      "errorCode": -32003
+    },
+    "fresh": {
+      "ok": false,
+      "ms": 2.751541999998153,
+      "status": 401,
+      "isError": false,
+      "rowCount": 0,
+      "errorCode": -32001
+    },
+    "recovery": [
+      {
+        "ok": true,
+        "ms": 433.2193330000009,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      {
+        "ok": true,
+        "ms": 385.69783400000233,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      },
+      {
+        "ok": true,
+        "ms": 394.9054580000011,
+        "status": 200,
+        "isError": false,
+        "rowCount": 1,
+        "errorCode": null
+      }
+    ],
+    "ok": true
+  },
+  "final": {
+    "ok": false,
+    "ms": 14.163958000001003,
+    "status": 200,
+    "isError": true,
+    "rowCount": 0,
+    "errorCode": "tool_forbidden"
+  },
+  "ok": true,
+  "after": {
+    "pid": 339,
+    "processRunId": "68620437-3ad8-4d34-a751-d7c6583d783e"
+  }
+}
