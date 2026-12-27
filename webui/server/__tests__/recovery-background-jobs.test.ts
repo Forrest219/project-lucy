@@ -55,7 +55,7 @@ describe("online recovery job admission", () => {
     expect(getStore).not.toHaveBeenCalled();
     expect((await runNotificationWorkerPass()).skipped).toBe(true);
     await expect(runAuditRetention({ database: db })).rejects.toThrow("recovery_write_deferred");
-    await expect(runDeleteWindowOffThread(path.join(root, "absent.sqlite"), ["one"]))
+    await expect(runDeleteWindowOffThread(path.join(root, "absent.sqlite"), ["one"], { userId: "unit-test", watermark: "0" }))
       .rejects.toThrow("recovery_write_deferred");
     expect(tickets()).toEqual([]);
     db.exec("DELETE FROM freeze");

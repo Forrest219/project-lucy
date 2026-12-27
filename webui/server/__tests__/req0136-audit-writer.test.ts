@@ -233,7 +233,7 @@ describe("REQ-0136 audit writer", () => {
     await writeLog(entry);
     const before = writerStatus().audit.lastConfirmed;
     const burst = Array.from({ length: 17 }, (_, i) => ({
-      ...entry, ingressKind: "tools/call", tool: "lucy_query", operationId: "biz-" + i
+      ...entry, ingressKind: "tools_call", tool: "lucy_query", operationId: "biz-" + i
     }));
     const results = await Promise.allSettled(burst.map((row, i) =>
       runWrite<number>("audit", "audit.log", [row, [source, source], i === 7], { key: row.operationId })));
@@ -251,9 +251,9 @@ describe("REQ-0136 audit writer", () => {
   });
 
   it("keeps same-key tools/call logs FIFO across batches", async () => {
-    const first = writeLog({ ...entry, ingressKind: "tools/call", tool: "lucy_query", operationId: "same-biz" });
-    const other = writeLog({ ...entry, ingressKind: "tools/call", tool: "lucy_catalog", operationId: "other-biz" });
-    const replay = writeLog({ ...entry, ingressKind: "tools/call", tool: "lucy_query", operationId: "same-biz" });
+    const first = writeLog({ ...entry, ingressKind: "tools_call", tool: "lucy_query", operationId: "same-biz" });
+    const other = writeLog({ ...entry, ingressKind: "tools_call", tool: "lucy_catalog", operationId: "other-biz" });
+    const replay = writeLog({ ...entry, ingressKind: "tools_call", tool: "lucy_query", operationId: "same-biz" });
     const ids = await Promise.all([first, other, replay]);
     expect(ids[0]).toBe(ids[2]);
     const db = await getAuditDatabase();
@@ -267,7 +267,7 @@ describe("REQ-0136 audit writer", () => {
     await writeLog(entry);
     const blocker = new Database(main.name);
     blocker.exec("BEGIN IMMEDIATE");
-    const delivered = { ...entry, ingressKind: "tools/call", tool: "lucy_catalog", operationId: "delivered-gap" };
+    const delivered: AccessLogEntry = { ...entry, ingressKind: "tools_call", tool: "lucy_catalog", operationId: "delivered-gap" };
     const pending = writeLog(delivered);
     const queued = writeLog({ ...delivered, operationId: "queued-gap", requestId: "queued-gap" });
     await expect(pending).rejects.toMatchObject({ code: "writer_timeout" });
