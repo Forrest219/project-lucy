@@ -1049,8 +1049,9 @@ export async function executeScenarioGroup({
       const context = prepareOpsControl(plan, env.UAT_LUCY_CONTAINER, deps.readOpsSnapshot);
       const legalContext = prepareOpsControl(plan.legalControl, env.UAT_LUCY_CONTAINER, deps.readOpsSnapshot);
       // The legal control runs in the same window as the denial (Spec D16).
+      const primaryClock = {}, controlClock = {};
       const [journey, legalJourney] = await Promise.all([
-        runMcpPerformanceJourney({
+        timeJourney(primaryClock, () => runMcpPerformanceJourney({
           client,
           scenario: {
             scenarioId: plan.scenarioId,
@@ -1064,9 +1065,9 @@ export async function executeScenarioGroup({
           expectedOutcome: plan.expectedOutcome,
           deadlineMs: deps.deadlineMs ?? null,
           signal: deps.signal ?? null
-        }),
+        })),
         legalClient
-          ? runMcpPerformanceJourney({
+          ? timeJourney(controlClock, () => runMcpPerformanceJourney({
               client: legalClient,
               scenario: {
                 scenarioId: plan.legalControl.scenarioId,
@@ -1084,7 +1085,7 @@ export async function executeScenarioGroup({
               expectedOutcome: "allow",
               deadlineMs: deps.deadlineMs ?? null,
               signal: deps.signal ?? null
-            })
+            }))
           : Promise.resolve(null)
       ]);
 
@@ -1125,8 +1126,7 @@ export async function executeScenarioGroup({
           outcome: r.outcome,
           laneId: r.laneId
         })),
-        startedAtUtc: new Date().toISOString(),
-        endedAtUtc: new Date().toISOString()
+        ...primaryClock
       });
       record.legalControlAttemptId = null;
       records.push(record);
@@ -1167,8 +1167,7 @@ export async function executeScenarioGroup({
               outcome: r.outcome,
               laneId: r.laneId
             })),
-          startedAtUtc: new Date().toISOString(),
-          endedAtUtc: new Date().toISOString()
+          ...controlClock
         });
         controlRecord.pairedDenialAttemptId = attemptId;
         controlRecords.push(controlRecord);
@@ -1765,4 +1764,20 @@ const isDirect = process.argv[1] && path.resolve(process.argv[1]) === fileURLToP
 
 if (isDirect) {
   main().catch((error) => fail(error?.stack ?? String(error), EXIT_CODES.failed));
+}
+
+export async function timeJourney(clock, run) {
+  if (clock === null || typeof clock !== "object") {
+    throw new TypeError("clock must be a mutable object");
+  }
+  if (typeof run !== "function") {
+    throw new TypeError("run must be a function");
+  }
+
+  clock.startedAtUtc = new Date().toISOString();
+  try {
+    return await run();
+  } finally {
+    clock.endedAtUtc = new Date().toISOString();
+  }
 }

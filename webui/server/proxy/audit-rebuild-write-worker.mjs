@@ -20,6 +20,9 @@ let insertLink = null;
 let deleteLinks = null;
 /** @type {import("better-sqlite3").Statement | null} */
 let deleteTurn = null;
+/** @type {import("better-sqlite3").Statement | null} */
+let insertSourceDelivery = null;
+let sourceSchemaReady = false;
 
 // A matching pathname is insufficient if a restore replaced the file.
 // All per-job filesystem checks are on this worker thread.
@@ -57,6 +60,16 @@ function openDb(dbPath, expected) {
   openIdentity = current;
 }
 
+// Older databases opened by the worker have no source-delivery table yet.
+// Prepare the schema and statement on demand (only when a job carries
+// sourceState) so source-less worker jobs never require the table.
+function ensureSourceDeliveryPrepared(database) {
+  if (sourceSchemaReady) return;
+  database.exec(workerData.sourceDeliverySchema);
+  insertSourceDelivery = database.prepare(workerData.sourceDeliveryInsert);
+  sourceSchemaReady = true;
+}
+
 // Row, trace spans and inquiry classification are one transaction (P1-36 D4,
 // REQ-0218 D15). No acknowledgement is sent until COMMIT succeeds.
 function prepareProjection(database) {
@@ -64,7 +77,7 @@ function prepareProjection(database) {
   const existing = database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
   const span = database.prepare(workerData.span);
   const inquiry = database.prepare(workerData.inquiry);
-  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit }) => {
+  return database.transaction(({ row, spans, inquiryTurnId, abortBeforeCommit, sourceState }) => {
     const result = insert.run(row);
     if (result.changes === 0) {
       // A replay may have raced the owner-side lookup. Do not duplicate spans.
@@ -73,6 +86,21 @@ function prepareProjection(database) {
       return Number(previous.id);
     }
     const accessLogId = Number(result.lastInsertRowid);
+    if (sourceState) {
+      if (!insertSourceDelivery) throw new Error("audit source delivery schema not prepared");
+      const written = insertSourceDelivery.run({
+        accessLogId,
+        state: sourceState.state,
+        expectedCount: sourceState.expectedCount ?? 0,
+        writtenCount: sourceState.writtenCount ?? 0,
+        expectedJson: sourceState.expectedJson ?? null,
+        errorCode: sourceState.errorCode ?? null,
+        attemptCount: sourceState.attemptCount ?? 0,
+        nextAttemptAt: sourceState.nextAttemptAt ?? 0,
+        updatedAt: sourceState.updatedAt ?? null
+      });
+      if (written.changes !== 1) throw new Error("audit source state insert failed");
+    }
     for (const item of spans) span.run({ ...item, accessLogId });
     if (inquiryTurnId) inquiry.run({ accessClass: row.callAccessClass, turnId: inquiryTurnId });
     if (abortBeforeCommit) {
@@ -110,6 +138,8 @@ function closeDb() {
   insertLink = null;
   deleteLinks = null;
   deleteTurn = null;
+  insertSourceDelivery = null;
+  sourceSchemaReady = false;
 }
 
 parentPort.on("message", (msg) => {
@@ -117,6 +147,7 @@ parentPort.on("message", (msg) => {
   try {
     if (msg?.type === "access_log") {
       openDb(msg.dbPath, msg.identity);
+      if (msg.projection?.sourceState) ensureSourceDeliveryPrepared(db);
       projectAccess ??= prepareProjection(db);
       const accessLogId = projectAccess.immediate(msg.projection);
       // Check again after a possibly contended transaction. Never acknowledge

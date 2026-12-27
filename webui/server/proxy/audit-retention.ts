@@ -65,6 +65,7 @@ export const AUDIT_RETENTION_TABLE_MATRIX: readonly AuditRetentionTableRule[] = 
   { table: "access_log", class: "call", deletable: true, expiry: "owning-inquiry-or-own-ts" },
   { table: "model_usage_facts", class: "call", deletable: true, expiry: "confirmed-inquiry-or-capture-anchor-365d" },
   { table: "access_log_sources", class: "call", deletable: true, expiry: "owning-call" },
+  { table: "access_log_source_delivery", class: "call", deletable: true, expiry: "owning-call" },
   { table: "access_trace_span", class: "call", deletable: true, expiry: "owning-call" },
   { table: "access_log_attribution_mutations", class: "call", deletable: true, expiry: "owning-call" },
   { table: "query_artifact_access_log", class: "call", deletable: true, expiry: "owning-call" },
@@ -265,6 +266,11 @@ function deleteCallRows(
     const runSources = database.prepare(
       `DELETE FROM access_log_sources WHERE access_log_id IN (${chunkList})`
     );
+    const runSourceDelivery = tableExists(database, "access_log_source_delivery")
+      ? database.prepare(
+          `DELETE FROM access_log_source_delivery WHERE access_log_id IN (${chunkList})`
+        )
+      : null;
     const runSpans = tableExists(database, "access_trace_span")
       ? database.prepare(`DELETE FROM access_trace_span WHERE access_log_id IN (${chunkList})`)
       : null;
@@ -278,6 +284,9 @@ function deleteCallRows(
 
     const sources = runSources.run(...chunk).changes;
     bump(context, "access_log_sources", sources);
+    if (runSourceDelivery) {
+      bump(context, "access_log_source_delivery", runSourceDelivery.run(...chunk).changes);
+    }
     if (runSpans) bump(context, "access_trace_span", runSpans.run(...chunk).changes);
     if (runMutations) bump(context, "access_log_attribution_mutations", runMutations.run(...chunk).changes);
     if (runArtifactAccess) bump(context, "query_artifact_access_log", runArtifactAccess.run(...chunk).changes);

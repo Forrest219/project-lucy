@@ -141,8 +141,13 @@ describe("access_trace_span 存储", () => {
     const audit = await import("../proxy/audit.js");
     const status = await audit.getAuditSqliteStatus();
     expect(status.foreignKeys).toBe(true);
-    expect(status.foreignKeyChildren.map((c) => c.table).sort()).toEqual(["access_log_sources", "access_trace_span"]);
+    expect(status.foreignKeyChildren.map((c) => c.table).sort()).toEqual([
+      "access_log_source_delivery",
+      "access_log_sources",
+      "access_trace_span"
+    ]);
     expect(status.foreignKeyChildren.find((c) => c.table === "access_trace_span")?.onDelete).toBe("CASCADE");
+    expect(status.foreignKeyChildren.find((c) => c.table === "access_log_source_delivery")?.onDelete).toBe("CASCADE");
 
     const id = await audit.writeLog(buildEntry("trace_fk", true));
     await audit.writeAccessLogSources(id, new Date().toISOString(), "u1", "lucy_query", [
@@ -150,7 +155,13 @@ describe("access_trace_span 存储", () => {
     ]);
     expect(peek("SELECT 1 FROM access_log_sources WHERE access_log_id = ?", id)).toHaveLength(1);
 
-    // 孤儿 span：连接开启 foreign_keys 后写入被拒（用服务自身的写路径之外的连接验证 DDL 语义）。
+    const deliveryId = await audit.writeLog({
+      ...buildEntry("trace_fk_delivery", false),
+      sourceIntent: { kind: "resolved", sources: [] }
+    });
+    expect(peek("SELECT 1 FROM access_log_source_delivery WHERE access_log_id = ?", deliveryId)).toHaveLength(1);
+
+    // 孤儿 span / 交付状态行：连接开启 foreign_keys 后写入被拒（用服务自身的写路径之外的连接验证 DDL 语义）。
     const handle = new Database(dbPath);
     handle.pragma("foreign_keys = ON");
     try {
@@ -160,9 +171,17 @@ describe("access_trace_span 存储", () => {
            VALUES ('orphan', 'trace_fk', 999999, 80, 'acl', 1, 0, 'ok', 'v2p5-2')`
         ).run()
       ).toThrow(/FOREIGN KEY/);
+      expect(() =>
+        handle.prepare(
+          `INSERT INTO access_log_source_delivery (access_log_id, source_state)
+           VALUES (999999, 'pending')`
+        ).run()
+      ).toThrow(/FOREIGN KEY/);
       handle.prepare("DELETE FROM access_log_sources WHERE access_log_id = ?").run(id);
       handle.prepare("DELETE FROM access_log WHERE id = ?").run(id);
       expect(handle.prepare("SELECT 1 FROM access_trace_span WHERE access_log_id = ?").all(id)).toHaveLength(0);
+      handle.prepare("DELETE FROM access_log WHERE id = ?").run(deliveryId);
+      expect(handle.prepare("SELECT 1 FROM access_log_source_delivery WHERE access_log_id = ?").all(deliveryId)).toHaveLength(0);
     } finally {
       handle.close();
     }

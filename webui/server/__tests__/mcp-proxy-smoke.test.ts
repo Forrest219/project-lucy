@@ -266,21 +266,145 @@ async function waitForAuditRow(requestId: string, timeoutMs = 1000): Promise<Rec
   throw new Error(`audit row not found for request_id=${requestId}`);
 }
 
-// Non-throwing on timeout: callers also use this to confirm the *absence* of rows
-// (e.g. kx_catalog must never produce access_log_sources rows).
-async function waitForAuditSources(accessLogId: number, timeoutMs = 300): Promise<Array<Record<string, unknown>>> {
+const AUDIT_MAIN_ROW_BUDGET_MS = 1000;
+const AUDIT_SOURCE_TERMINAL_BUDGET_MS = 300;
+// Keep the original total budget (1000 + 300 = 1300 ms); wait on the durable
+// terminal state instead of a fixed 300 ms source polling window.
+const AUDIT_OPERATION_BUDGET_MS = AUDIT_MAIN_ROW_BUDGET_MS + AUDIT_SOURCE_TERMINAL_BUDGET_MS;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`${message} (timeout ${timeoutMs}ms)`));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
+async function waitForAuditPendingWritesDrained(timeoutMs = 2000): Promise<void> {
+  const { readAuditWriteHealth } = await import("../proxy/audit-write-health");
   const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const db = new Database(auditDbPath, { readonly: true });
-    try {
-      const rows = db.prepare("SELECT * FROM access_log_sources WHERE access_log_id = ?").all(accessLogId) as Array<Record<string, unknown>>;
-      if (rows.length > 0) return rows;
-    } finally {
-      db.close();
+  for (;;) {
+    const health = readAuditWriteHealth();
+    if (health.pendingWrites === 0) return;
+    if (Date.now() >= deadline) {
+      throw new Error(`audit pendingWrites did not drain: ${health.pendingWrites}`);
     }
+    await sleep(10);
+  }
+}
+
+type AuditOperationSnapshot = {
+  audit: Record<string, unknown> | null;
+  delivery: Record<string, unknown> | null;
+  state: {
+    status: string;
+    expectedCount: number;
+    writtenCount: number;
+    errorCode: string | null;
+    hasExpectedPayload: boolean;
+  } | null;
+  sources: Array<Record<string, unknown>>;
+};
+
+async function readAuditOperationSnapshot(requestId: string): Promise<AuditOperationSnapshot> {
+  const db = new Database(auditDbPath, { readonly: true });
+  try {
+    const audit = db
+      .prepare("SELECT * FROM access_log WHERE request_id = ? ORDER BY id DESC LIMIT 1")
+      .get(requestId) as Record<string, unknown> | undefined;
+    if (!audit) return { audit: null, delivery: null, state: null, sources: [] };
+    const deliveryRow = db
+      .prepare("SELECT * FROM access_log_source_delivery WHERE access_log_id = ?")
+      .get(Number(audit.id)) as Record<string, unknown> | undefined;
+    const delivery = deliveryRow ?? null;
+    const state = !delivery || delivery.source_state === null || delivery.source_state === undefined
+      ? null
+      : {
+          status: String(delivery.source_state),
+          expectedCount: Number(delivery.source_expected_count ?? 0),
+          writtenCount: Number(delivery.source_written_count ?? 0),
+          errorCode: typeof delivery.source_error_code === "string" ? delivery.source_error_code : null,
+          hasExpectedPayload: delivery.source_expected_json !== null && delivery.source_expected_json !== undefined
+        };
+    const sources = db
+      .prepare("SELECT * FROM access_log_sources WHERE access_log_id = ? ORDER BY id ASC")
+      .all(Number(audit.id)) as Array<Record<string, unknown>>;
+    return { audit, delivery, state, sources };
+  } finally {
+    db.close();
+  }
+}
+
+async function waitForPendingOperation(
+  requestId: string,
+  timeoutMs = AUDIT_MAIN_ROW_BUDGET_MS
+): Promise<AuditOperationSnapshot> {
+  const deadline = Date.now() + timeoutMs;
+  let last: AuditOperationSnapshot = { audit: null, delivery: null, state: null, sources: [] };
+  for (;;) {
+    last = await readAuditOperationSnapshot(requestId);
+    if (last.state?.status === "pending") return last;
+    if (Date.now() >= deadline) {
+      throw new Error(
+        `audit operation did not reach pending: ${JSON.stringify({
+          requestId,
+          timeoutMs,
+          mainRowExists: last.audit !== null,
+          status: last.state?.status ?? null
+        })}`
+      );
+    }
+    await sleep(20);
+  }
+}
+
+async function waitForAuditTerminal(
+  requestId: string,
+  timeoutMs = AUDIT_OPERATION_BUDGET_MS
+): Promise<AuditOperationSnapshot & { elapsedMs: number }> {
+  const startedAt = Date.now();
+  const deadline = startedAt + timeoutMs;
+  let last: AuditOperationSnapshot = { audit: null, delivery: null, state: null, sources: [] };
+  for (;;) {
+    last = await readAuditOperationSnapshot(requestId);
+    const status = last.state?.status ?? null;
+    if (last.audit && (status === "completed" || status === "failed")) {
+      return { ...last, elapsedMs: Date.now() - startedAt };
+    }
+    if (Date.now() >= deadline) break;
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  return [];
+  const elapsedMs = Date.now() - startedAt;
+  const mainRowExists = last.audit !== null;
+  const diagnostics = {
+    requestId,
+    elapsedMs,
+    timeoutMs,
+    mainRowExists,
+    status: last.state?.status ?? (mainRowExists ? "unknown" : "main_row_missing"),
+    expectedCount: last.state?.expectedCount ?? null,
+    writtenCount: last.state?.writtenCount ?? null,
+    actualSourceCount: last.sources.length,
+    errorCode: last.state?.errorCode ?? null,
+    hasExpectedPayload: last.state?.hasExpectedPayload ?? false
+  };
+  const error = new Error(`audit operation terminal timeout: ${JSON.stringify(diagnostics)}`) as Error & {
+    diagnostics?: typeof diagnostics;
+  };
+  error.diagnostics = diagnostics;
+  throw error;
 }
 
 function parseStoredZipEntries(zip: Buffer): Map<string, Buffer> {
@@ -329,29 +453,40 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
-  else process.env.KTX_PROJECT_ROOT = previousRoot;
+  vi.doUnmock("../proxy/acl.js");
+  try {
+    // Drain bounded main audit writes before stopping source delivery and closing the DB.
+    await waitForAuditPendingWritesDrained();
+    const delivery = await import("../proxy/audit-source-delivery");
+    delivery.setAuditSourceLedgerSeqResolverForTests(null);
+    const audit = await import("../proxy/audit");
+    await audit.suspendAuditSourceDeliveryForTests();
+    audit.closeAuditDb();
+  } finally {
+    if (previousRoot === undefined) delete process.env.KTX_PROJECT_ROOT;
+    else process.env.KTX_PROJECT_ROOT = previousRoot;
     if (previousContentRoot === undefined) delete process.env.LUCY_CONTENT_ROOT;
     else process.env.LUCY_CONTENT_ROOT = previousContentRoot;
-  if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
-  else process.env.LUCY_AUDIT_DB = previousAuditDb;
-  if (previousInternalToken === undefined) delete process.env.KTX_INTERNAL_TOKEN;
-  else process.env.KTX_INTERNAL_TOKEN = previousInternalToken;
-  if (previousUpstreamHost === undefined) delete process.env.LUCY_PROXY_UPSTREAM_HOST;
-  else process.env.LUCY_PROXY_UPSTREAM_HOST = previousUpstreamHost;
-  if (previousUpstreamPort === undefined) delete process.env.LUCY_PROXY_UPSTREAM_PORT;
-  else process.env.LUCY_PROXY_UPSTREAM_PORT = previousUpstreamPort;
-  if (previousUpstreamTimeout === undefined) delete process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS;
-  else process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS = previousUpstreamTimeout;
-  if (previousQueryMaxInflight === undefined) delete process.env.LUCY_QUERY_MAX_INFLIGHT;
-  else process.env.LUCY_QUERY_MAX_INFLIGHT = previousQueryMaxInflight;
-  delete process.env.LUCY_FILTER_PUSHDOWN_GUARD;
-  delete process.env.LUCY_QUESTION_BUDGET;
-  delete process.env.LUCY_MCP_AGENT_MAX_INFLIGHT;
-  delete process.env.LUCY_PROXY_UPSTREAM_HARD_DEADLINE_MS;
-  delete process.env.LUCY_MCP_CANCEL_HOLD_MS;
-  delete process.env.LUCY_BUDGET_AUTO_ESCAPE;
-  await rm(projectRoot, { recursive: true, force: true });
+    if (previousAuditDb === undefined) delete process.env.LUCY_AUDIT_DB;
+    else process.env.LUCY_AUDIT_DB = previousAuditDb;
+    if (previousInternalToken === undefined) delete process.env.KTX_INTERNAL_TOKEN;
+    else process.env.KTX_INTERNAL_TOKEN = previousInternalToken;
+    if (previousUpstreamHost === undefined) delete process.env.LUCY_PROXY_UPSTREAM_HOST;
+    else process.env.LUCY_PROXY_UPSTREAM_HOST = previousUpstreamHost;
+    if (previousUpstreamPort === undefined) delete process.env.LUCY_PROXY_UPSTREAM_PORT;
+    else process.env.LUCY_PROXY_UPSTREAM_PORT = previousUpstreamPort;
+    if (previousUpstreamTimeout === undefined) delete process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS;
+    else process.env.LUCY_PROXY_UPSTREAM_TIMEOUT_MS = previousUpstreamTimeout;
+    if (previousQueryMaxInflight === undefined) delete process.env.LUCY_QUERY_MAX_INFLIGHT;
+    else process.env.LUCY_QUERY_MAX_INFLIGHT = previousQueryMaxInflight;
+    delete process.env.LUCY_FILTER_PUSHDOWN_GUARD;
+    delete process.env.LUCY_QUESTION_BUDGET;
+    delete process.env.LUCY_MCP_AGENT_MAX_INFLIGHT;
+    delete process.env.LUCY_PROXY_UPSTREAM_HARD_DEADLINE_MS;
+    delete process.env.LUCY_MCP_CANCEL_HOLD_MS;
+    delete process.env.LUCY_BUDGET_AUTO_ESCAPE;
+    await rm(projectRoot, { recursive: true, force: true });
+  }
 });
 
 describe("MCP proxy smoke", () => {
@@ -482,11 +617,13 @@ describe("MCP proxy smoke", () => {
       });
 
       expect(res.status).toBe(200);
-      await expect(res.json()).resolves.toMatchObject({
+      const body = await res.json() as { result?: { isError?: unknown } };
+      expect(body).toMatchObject({
         jsonrpc: "2.0",
         id: "proxy-smoke-allowed",
         result: { content: [{ text: "ok" }] }
       });
+      expect(body.result?.isError).not.toBe(true);
       expect(upstreamSeen).toHaveLength(1);
       expect(upstreamSeen[0]?.authorization).toBe(`Bearer ${INTERNAL_TOKEN}`);
       expect(upstreamSeen[0]?.accept).toBe("application/json, text/event-stream");
@@ -520,8 +657,10 @@ describe("MCP proxy smoke", () => {
   });
 
   it("writes structured access_log_sources for a successful lucy_read_source call", async () => {
+    let upstreamHits = 0;
     const upstream = createServer(async (req, res) => {
       await readRequestBody(req);
+      upstreamHits += 1;
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({
         jsonrpc: "2.0",
@@ -558,11 +697,38 @@ describe("MCP proxy smoke", () => {
         })
       });
       expect(res.status).toBe(200);
+      const rpcBody = await res.json() as Record<string, unknown> & { result?: { isError?: unknown } };
+      expect(rpcBody).toMatchObject({
+        jsonrpc: "2.0",
+        id: "proxy-smoke-sources",
+        result: { content: [{ type: "text", text: "ok" }] }
+      });
+      expect(rpcBody.result?.isError).not.toBe(true);
+      expect(rpcBody).not.toHaveProperty("error");
+      expect(upstreamHits).toBe(1);
 
-      const audit = await waitForAuditRow("proxy-smoke-sources");
-      const sources = await waitForAuditSources(Number(audit.id));
-      expect(sources).toHaveLength(1);
-      expect(sources[0]).toMatchObject({
+      const op = await waitForAuditTerminal("proxy-smoke-sources");
+      const audit = op.audit!;
+      expect(audit.outcome).toBe("ok");
+      expect(op.state).toEqual({
+        status: "completed",
+        expectedCount: 1,
+        writtenCount: 1,
+        errorCode: null,
+        hasExpectedPayload: false
+      });
+      expect(op.sources).toHaveLength(1);
+      expect(op.sources.map((row) => ({
+        access_log_id: row.access_log_id,
+        user_id: row.user_id,
+        tool: row.tool,
+        connection_id: row.connection_id,
+        schema_name: row.schema_name,
+        source_name: row.source_name,
+        physical_table: row.physical_table,
+        extraction_method: row.extraction_method,
+        confidence: row.confidence
+      }))).toEqual([{
         access_log_id: audit.id,
         user_id: "smoke_agent",
         tool: "lucy_read_source",
@@ -572,8 +738,229 @@ describe("MCP proxy smoke", () => {
         physical_table: "dataforai.superstore_orders",
         extraction_method: "args_source_name",
         confidence: "high"
+      }]);
+    } finally {
+      await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+      await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
+    }
+  });
+
+  it("waits on the durable terminal state when source delivery is delayed beyond the old 300 ms window", async () => {
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        jsonrpc: "2.0",
+        id: "proxy-smoke-delayed-source",
+        result: { content: [{ type: "text", text: "ok" }] }
+      }));
+    });
+    await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const delivery = await import("../proxy/audit-source-delivery");
+    let enterResolver!: () => void;
+    const resolverEntered = new Promise<void>((resolve) => { enterResolver = resolve; });
+    let releaseResolver!: () => void;
+    const resolverGate = new Promise<void>((resolve) => { releaseResolver = resolve; });
+    delivery.setAuditSourceLedgerSeqResolverForTests(async () => {
+      enterResolver();
+      await resolverGate;
+      return 42;
+    });
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>((resolve) => server.listen(0, host, resolve));
+    const proxyPort = (server.address() as AddressInfo).port;
+    const requestId = "proxy-smoke-delayed-source";
+    try {
+      const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: {
+            name: "lucy_read_source",
+            arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_orders" }
+          }
+        })
+      });
+      expect(res.status).toBe(200);
+      await withTimeout(resolverEntered, AUDIT_MAIN_ROW_BUDGET_MS, "source ledger resolver was not entered");
+      const pending = await waitForPendingOperation(requestId);
+      expect(pending.state).toEqual({
+        status: "pending",
+        expectedCount: 1,
+        writtenCount: 0,
+        errorCode: null,
+        hasExpectedPayload: true
+      });
+      expect(pending.sources).toHaveLength(0);
+      // Total wait stays within the original 1300 ms budget.
+      const terminalWait = waitForAuditTerminal(requestId);
+      await sleep(AUDIT_SOURCE_TERMINAL_BUDGET_MS + 20);
+      const stillPending = await readAuditOperationSnapshot(requestId);
+      expect(stillPending.state?.status).toBe("pending");
+      expect(stillPending.sources).toHaveLength(0);
+      releaseResolver();
+      const op = await terminalWait;
+      expect(op.audit?.outcome).toBe("ok");
+      expect(op.state).toEqual({
+        status: "completed",
+        expectedCount: 1,
+        writtenCount: 1,
+        errorCode: null,
+        hasExpectedPayload: false
+      });
+      expect(op.sources).toHaveLength(1);
+      expect(op.sources[0]).toMatchObject({
+        source_name: "superstore_orders",
+        physical_table: "dataforai.superstore_orders",
+        ledger_seq: 42
       });
     } finally {
+      releaseResolver();
+      await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+      await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
+    }
+  });
+
+  it("reports timeout diagnostics separately from a failed terminal state", async () => {
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        jsonrpc: "2.0",
+        id: "proxy-smoke-source-timeout",
+        result: { content: [{ type: "text", text: "ok" }] }
+      }));
+    });
+    await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    let enterResolver!: () => void;
+    const resolverEntered = new Promise<void>((resolve) => { enterResolver = resolve; });
+    let releaseSource!: () => void;
+    const sourceGate = new Promise<void>((resolve) => { releaseSource = resolve; });
+    const delivery = await import("../proxy/audit-source-delivery");
+    delivery.setAuditSourceLedgerSeqResolverForTests(async () => {
+      enterResolver();
+      await sourceGate;
+      return 55;
+    });
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>((resolve) => server.listen(0, host, resolve));
+    const proxyPort = (server.address() as AddressInfo).port;
+    const requestId = "proxy-smoke-source-timeout";
+    try {
+      const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: {
+            name: "lucy_read_source",
+            arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_orders" }
+          }
+        })
+      });
+      expect(res.status).toBe(200);
+      await waitForAuditRow(requestId);
+      await withTimeout(resolverEntered, AUDIT_MAIN_ROW_BUDGET_MS, "source ledger resolver was not entered");
+      const pending = await waitForPendingOperation(requestId);
+      expect(pending.sources).toHaveLength(0);
+      expect(pending.state).toMatchObject({ status: "pending", expectedCount: 1, writtenCount: 0 });
+      await expect(waitForAuditTerminal(requestId, 80)).rejects.toMatchObject({
+        diagnostics: {
+          mainRowExists: true,
+          status: "pending",
+          expectedCount: 1,
+          actualSourceCount: 0,
+          errorCode: null,
+          hasExpectedPayload: true
+        }
+      });
+      releaseSource();
+      const op = await waitForAuditTerminal(requestId);
+      expect(op.state?.status).toBe("completed");
+      expect(op.sources).toHaveLength(1);
+    } finally {
+      releaseSource();
+      await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+      await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
+    }
+  });
+
+  it("records a source resolution failure as a failed terminal state, not zero sources", async () => {
+    vi.doMock("../proxy/acl.js", async () => {
+      const actual = await vi.importActual<typeof import("../proxy/acl.js")>("../proxy/acl.js");
+      return {
+        ...actual,
+        extractSourceRefs: async () => {
+          throw new Error("injected_source_parse_failure");
+        }
+      };
+    });
+    let upstreamHits = 0;
+    const upstream = createServer(async (req, res) => {
+      await readRequestBody(req);
+      upstreamHits += 1;
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({
+        jsonrpc: "2.0",
+        id: "proxy-smoke-source-parse-failure",
+        result: { content: [{ type: "text", text: "ok" }] }
+      }));
+    });
+    await new Promise<void>((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+    process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+    process.env.LUCY_PROXY_UPSTREAM_PORT = String((upstream.address() as AddressInfo).port);
+    const { buildProxy } = await import("../proxy/mcp-proxy");
+    const { server, host } = buildProxy();
+    await new Promise<void>((resolve) => server.listen(0, host, resolve));
+    const proxyPort = (server.address() as AddressInfo).port;
+    try {
+      const res = await fetch(`http://127.0.0.1:${proxyPort}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "proxy-smoke-source-parse-failure",
+          method: "tools/call",
+          params: {
+            name: "lucy_read_source",
+            arguments: { connectionId: "mysql-aliyun", sourceName: "superstore_orders" }
+          }
+        })
+      });
+      expect(res.status).toBe(200);
+      const body = await res.json() as Record<string, unknown>;
+      expect(body).toMatchObject({
+        jsonrpc: "2.0",
+        id: "proxy-smoke-source-parse-failure",
+        result: { content: [{ type: "text", text: "ok" }] }
+      });
+      expect(upstreamHits).toBe(1);
+      const op = await waitForAuditTerminal("proxy-smoke-source-parse-failure");
+      expect(op.audit?.outcome).toBe("ok");
+      expect(op.state).toEqual({
+        status: "failed",
+        expectedCount: 0,
+        writtenCount: 0,
+        errorCode: "source_parse_failed",
+        hasExpectedPayload: false
+      });
+      expect(op.sources).toHaveLength(0);
+      expect(op.delivery?.source_expected_json).toBeNull();
+      expect(JSON.stringify(op.audit)).not.toContain("injected_source_parse_failure");
+      expect(JSON.stringify(op.delivery)).not.toContain("injected_source_parse_failure");
+    } finally {
+      vi.doUnmock("../proxy/acl.js");
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
     }
@@ -652,23 +1039,29 @@ describe("MCP proxy smoke", () => {
         limit: 5
       });
 
-      const two = await waitForAuditRow("proxy-smoke-error-two-sources");
-      expect(two.outcome).toBe("error");
-      const twoSources = await waitForAuditSources(Number(two.id));
-      expect(twoSources).toHaveLength(2);
-      expect(twoSources.map((row) => row.source_name).sort()).toEqual(["superstore_orders", "superstore_people"]);
+      const twoOp = await waitForAuditTerminal("proxy-smoke-error-two-sources");
+      expect(twoOp.audit?.outcome).toBe("error");
+      expect(twoOp.state).toMatchObject({ status: "completed", expectedCount: 2, writtenCount: 2 });
+      expect(twoOp.sources).toHaveLength(2);
+      expect(twoOp.sources.map((row) => row.source_name).sort()).toEqual(["superstore_orders", "superstore_people"]);
 
-      const one = await waitForAuditRow("proxy-smoke-error-one-source");
-      expect(one.outcome).toBe("error");
-      const oneSources = await waitForAuditSources(Number(one.id));
-      expect(oneSources).toHaveLength(1);
-      expect(oneSources[0]?.source_name).toBe("superstore_orders");
+      const oneOp = await waitForAuditTerminal("proxy-smoke-error-one-source");
+      expect(oneOp.audit?.outcome).toBe("error");
+      expect(oneOp.state).toMatchObject({ status: "completed", expectedCount: 1, writtenCount: 1 });
+      expect(oneOp.sources).toHaveLength(1);
+      expect(oneOp.sources[0]?.source_name).toBe("superstore_orders");
 
-      const none = await waitForAuditRow("proxy-smoke-error-no-source");
-      expect(none.outcome).toBe("error");
-      expect(none.tables ?? null).toBeNull();
-      const noneSources = await waitForAuditSources(Number(none.id));
-      expect(noneSources).toHaveLength(0);
+      const noneOp = await waitForAuditTerminal("proxy-smoke-error-no-source");
+      expect(noneOp.audit?.outcome).toBe("error");
+      expect(noneOp.audit?.tables ?? null).toBeNull();
+      expect(noneOp.state).toEqual({
+        status: "completed",
+        expectedCount: 0,
+        writtenCount: 0,
+        errorCode: null,
+        hasExpectedPayload: false
+      });
+      expect(noneOp.sources).toHaveLength(0);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
@@ -791,9 +1184,16 @@ describe("MCP proxy smoke", () => {
       expect(catalogText).not.toContain("kx_fact_financial_amount");
       expect(upstreamSeen).toHaveLength(1);
 
-      const catalogAudit = await waitForAuditRow("catalog");
-      const catalogSources = await waitForAuditSources(Number(catalogAudit.id));
-      expect(catalogSources).toHaveLength(0);
+      const catalogOp = await waitForAuditTerminal("catalog");
+      expect(catalogOp.audit?.outcome).toBe("ok");
+      expect(catalogOp.state).toEqual({
+        status: "completed",
+        expectedCount: 0,
+        writtenCount: 0,
+        errorCode: null,
+        hasExpectedPayload: false
+      });
+      expect(catalogOp.sources).toHaveLength(0);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
       await new Promise<void>((resolve, reject) => upstream.close((err) => err ? reject(err) : resolve()));
@@ -986,7 +1386,8 @@ describe("MCP proxy smoke", () => {
       expect(readAudit.tool).toBe("lucy_read_source");
       expect(JSON.parse(String(readAudit.tables))).toEqual(["dataforai.superstore_orders"]);
       expect(readAudit.generated_sql).toBeNull();
-      const queryAudit = await waitForAuditRow("lucy-query");
+      const queryOp = await waitForAuditTerminal("lucy-query");
+      const queryAudit = queryOp.audit!;
       expect(queryAudit.tool).toBe("lucy_query");
       expect(JSON.parse(String(queryAudit.tables))).toEqual(["dataforai.superstore_orders"]);
       // Spec 125: hot-store plaintext is compiled SQL from the result, not args literals.
@@ -999,8 +1400,8 @@ describe("MCP proxy smoke", () => {
       expect(queryAudit.policy_version).toMatch(/^[0-9a-f]{64}$/);
       expect(queryAudit.capability_digest).toMatch(/^[0-9a-f]{16,64}$/);
       expect(queryAudit.response_row_count).toBe(1);
-      const sourceRows = await waitForAuditSources(Number(queryAudit.id));
-      expect(sourceRows).toEqual(expect.arrayContaining([
+      expect(queryOp.state).toMatchObject({ status: "completed", expectedCount: 1, writtenCount: 1 });
+      expect(queryOp.sources).toEqual(expect.arrayContaining([
         expect.objectContaining({ source_name: "superstore_orders", physical_table: "dataforai.superstore_orders" })
       ]));
 
@@ -2972,13 +3373,14 @@ describe("MCP proxy smoke", () => {
       const body = await res.json() as { error?: { data?: { reason?: string } } };
       expect(body.error?.data?.reason).toBe("source_timeout");
 
-      const audit = await waitForAuditRow("lucy-query-timeout");
+      const timeoutOp = await waitForAuditTerminal("lucy-query-timeout");
+      const audit = timeoutOp.audit!;
       expect(audit.tool).toBe("lucy_query");
       expect(audit.outcome).toBe("error");
       expect(audit.decision_reason).toBe("source_timeout");
       expect(String(audit.error_detail)).toContain("source_timeout");
-      const sources = await waitForAuditSources(Number(audit.id));
-      expect(sources[0]).toMatchObject({
+      expect(timeoutOp.state).toMatchObject({ status: "completed", expectedCount: 1, writtenCount: 1 });
+      expect(timeoutOp.sources[0]).toMatchObject({
         connection_id: "mysql-aliyun",
         schema_name: "dataforai",
         source_name: "superstore_orders",

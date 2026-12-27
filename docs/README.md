@@ -2,6 +2,7 @@
 
 客户镜像与离线交付：[统一出包 SOP](runbooks/lucy-customer-image-delivery-sop.md) · [逐批执行清单](runbooks/lucy-customer-image-delivery-checklist.md) · [自动化入口](../scripts/release/delivery.py)。
 
+- REQ-0331 · 代理审计来源持久化终态与 CI 冒烟等待加固 · S4.2｜[Spec](specs/lucy-20261227-req0331-audit-sources-spec.md) · [Plan](plans/lucy-20261227-req0331-audit-sources-plan.md) · [UAT](qa/uat/suites/req0331-audit-sources/suite.md)（FAIL）
 - REQ-0330 · 发布工作台阻塞隔离与 503 回归 · S5｜[Spec](specs/lucy-20261227-req0330-workbench-stall-spec.md) · [Plan](plans/lucy-20261227-req0330-workbench-stall-plan.md) · [UAT](qa/uat/suites/req0330-workbench-stall/suite.md)（PASS）
 - REQ-0328 · 调用监控长窗口隔离与可用性回归 · S5｜[Spec](specs/lucy-20261227-req0328-call-monitor-spec.md) · [Plan](plans/lucy-20261227-req0328-call-monitor-plan.md) · [UAT](qa/uat/suites/req0328-call-monitor/suite.md)（PASS）
 - [腾讯云 Lucy 单实例每日平滑升级与持续回归 Spec](specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · REQ-0327 · S3｜[Plan](plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [UAT](qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN）

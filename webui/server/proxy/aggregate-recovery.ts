@@ -50,3 +50,19 @@ export function aggregateFailureReason(payload: unknown, args: unknown): Aggrega
     }
   }
 }
+
+export function allowAggregateExample(
+  reason: string | undefined,
+  status: string | undefined,
+  args: unknown,
+  allowed: boolean,
+  canComplete: (obj: Record<string, unknown>) => boolean,
+): boolean {
+  // Reuse the proxy's decoded argument check, then require a provable change.
+  if (reason !== "aggregate_missing_source" || status !== "failed" || !allowed || !record(args)) return false;
+  try {
+    return canComplete(args) === true;
+  } catch {
+    return false;
+  }
+}

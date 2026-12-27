@@ -9,6 +9,14 @@ const JOIN = "sql:demo-mysql.superstore_orders_people_by_region";
 const MOM = "sql:demo-mysql.superstore_orders.sales_2025_11_12_mom";
 const REGION = "sql:demo-mysql.superstore_orders.sales_2025_11_by_region_margin";
 const PATH = "sql:demo-mysql.superstore_declared_joins_path";
+export const PATH_RETURN_ORDER_SALES = "sql:demo-mysql.superstore_declared_joins_path.return_order_sales";
+// Agent-oracle-only fixed aggregates (same fixture, independent of any tool
+// response). They are not part of checkDemoOracle's payload ref list.
+const AGENT_MONTH = "sql:demo-mysql.superstore_orders.agent_month_stats";
+const AGENT_TOTAL = "sql:demo-mysql.superstore_orders.agent_total_stats";
+const AGENT_REGION = "sql:demo-mysql.superstore_orders.agent_region_month_stats";
+const AGENT_RETURNS = "sql:demo-mysql.superstore_declared_joins_path.agent_returns_stats";
+const AGENT_MANAGER = "sql:demo-mysql.superstore_declared_joins_path.agent_manager_stats";
 const fixture = new URL("../../../examples/docker-demo/mysql/01-init.sql", import.meta.url);
 let expected;
 
@@ -68,11 +76,38 @@ function loadReference() {
       [PATH]: [rows(`SELECT ${sales} ${orders}`),
         rows(`SELECT o.region, r.returned, ${sales} ${orders} ${returns} GROUP BY o.region, r.returned`),
         rows(`SELECT r.returned, o.region, p.regional_manager, ${sales} ${orders} ${returns} ${people}
-              GROUP BY r.returned, o.region, p.regional_manager`)]
+              GROUP BY r.returned, o.region, p.regional_manager`)],
+      [PATH_RETURN_ORDER_SALES]: rows(`SELECT r.order_id, ROUND(SUM(o.sales), 4) AS total_sales
+        FROM superstore_returns r JOIN superstore_orders o ON o.order_id = r.order_id
+        WHERE r.returned = '是' GROUP BY r.order_id ORDER BY r.order_id`),
+      [AGENT_MONTH]: rows(`SELECT substr(o.order_date, 1, 7) AS month, ${sales},
+        COUNT(DISTINCT o.order_id) AS order_count, SUM(o.profit)/SUM(o.sales) AS profit_margin
+        ${orders} WHERE o.order_date >= '2025-11-01' AND o.order_date < '2026-01-01'
+        GROUP BY substr(o.order_date, 1, 7)`),
+      [AGENT_TOTAL]: rows(`SELECT ${sales}, COUNT(DISTINCT o.order_id) AS order_count,
+        SUM(o.profit)/SUM(o.sales) AS profit_margin ${orders}`),
+      [AGENT_REGION]: rows(`SELECT substr(o.order_date, 1, 7) AS month, o.region, ${sales},
+        COUNT(DISTINCT o.order_id) AS order_count, SUM(o.profit)/SUM(o.sales) AS profit_margin
+        ${orders} WHERE o.order_date >= '2025-11-01' AND o.order_date < '2026-01-01'
+        GROUP BY substr(o.order_date, 1, 7), o.region`),
+      [AGENT_RETURNS]: rows(`SELECT o.region, r.returned, ${sales},
+        COUNT(DISTINCT o.order_id) AS order_count ${orders} ${returns}
+        GROUP BY o.region, r.returned`),
+      [AGENT_MANAGER]: rows(`SELECT r.returned, o.region, p.regional_manager, ${sales},
+        COUNT(DISTINCT o.order_id) AS order_count ${orders} ${returns} ${people}
+        GROUP BY r.returned, o.region, p.regional_manager`)
     };
   } finally {
     db.close();
   }
+}
+
+// Shared read-only access to the fixed-SQL reference for independent judges
+// (the agent oracle). Reads the same fixture and fixed aggregates; a failure
+// is surfaced to the caller instead of a guessed value.
+export function loadDemoReference() {
+  expected ??= loadReference();
+  return expected;
 }
 
 function sameValue(key, actual, value) {
@@ -104,7 +139,7 @@ export function compareRows(payload, truth, connectionId) {
 export function checkDemoOracle(ref, payloads, sessionDigest) {
   if (![GROUP, YEAR, CATEGORY, JOIN, MOM, REGION, PATH].includes(ref)) return null;
   try {
-    expected ??= loadReference();
+    expected = loadDemoReference();
   } catch {
     return { status: "not_verifiable", reason: "demo_fixture_unavailable", ref, details: {} };
   }

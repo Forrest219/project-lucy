@@ -15,6 +15,7 @@ import { join } from "node:path";
 import {
   AS_OF_PROOF_DIMENSIONS,
   AS_OF_PROOF_VERSION,
+  createAsOfSStreamProver,
   projectAttributionAsOfS,
   proveExactAsOfS
 } from "../proxy/audit-as-of-proof";
@@ -28,6 +29,12 @@ function makeDb(options: {
   sourceLedgerSeq?: number | null;
   mutationLedgerSeq?: number | null;
   baseline?: number;
+  withSourceDeliveryState?: boolean;
+  sourceDeliveryMissingColumns?: boolean;
+  sourceState?: string | null;
+  sourceExpectedCount?: number;
+  sourceWrittenCount?: number;
+  withSourceRow?: boolean;
 } = {}): Database.Database {
   const db = new Database(":memory:");
   db.exec(`
@@ -72,6 +79,29 @@ function makeDb(options: {
   if (options.withSourceLedgerSeq !== false) {
     // 列已存在（生产由 ensureColumn 添加）
   }
+  if (options.withSourceDeliveryState) {
+    if (options.sourceDeliveryMissingColumns) {
+      db.exec(`
+        CREATE TABLE access_log_source_delivery (
+          access_log_id INTEGER PRIMARY KEY REFERENCES access_log(id)
+        );
+      `);
+    } else {
+      db.exec(`
+        CREATE TABLE access_log_source_delivery (
+          access_log_id INTEGER PRIMARY KEY REFERENCES access_log(id),
+          source_state TEXT DEFAULT NULL,
+          source_expected_count INTEGER DEFAULT 0,
+          source_written_count INTEGER DEFAULT 0,
+          source_expected_json TEXT,
+          source_error_code TEXT,
+          source_attempt_count INTEGER DEFAULT 0,
+          source_next_attempt_at INTEGER DEFAULT 0,
+          source_updated_at TEXT
+        );
+      `);
+    }
+  }
   if (options.withJournal !== false) {
     db.exec(`
       CREATE TABLE access_log_attribution_mutations (
@@ -101,9 +131,22 @@ function makeDb(options: {
     "confirmed", "turn-1", "turn-1", "audit-trust-2026-10-19-r1.v1",
     options.rowLedgerSeq === undefined ? 1 : options.rowLedgerSeq, "hash-1"
   );
-  db.prepare(
-    `INSERT INTO access_log_sources (access_log_id, ledger_seq) VALUES (1, ?)`
-  ).run(options.sourceLedgerSeq === undefined ? 1 : options.sourceLedgerSeq);
+  if (options.withSourceRow !== false) {
+    db.prepare(
+      `INSERT INTO access_log_sources (access_log_id, ledger_seq) VALUES (1, ?)`
+    ).run(options.sourceLedgerSeq === undefined ? 1 : options.sourceLedgerSeq);
+  }
+  if (options.withSourceDeliveryState && !options.sourceDeliveryMissingColumns) {
+    db.prepare(
+      `INSERT INTO access_log_source_delivery
+         (access_log_id, source_state, source_expected_count, source_written_count)
+       VALUES (1, ?, ?, ?)`
+    ).run(
+      options.sourceState === undefined ? null : options.sourceState,
+      options.sourceExpectedCount ?? 0,
+      options.sourceWrittenCount ?? 0
+    );
+  }
   db.prepare(`INSERT INTO permission_snapshots (hash) VALUES ('hash-1')`).run();
   if (options.mutationLedgerSeq !== undefined) {
     db.prepare(
@@ -368,5 +411,224 @@ describe("F-02 同水位归属改写按前像回放", () => {
       replayedMutationIds: projected.replayedMutationIds
     });
     expect(proof.ok).toBe(true);
+  });
+});
+
+describe("REQ-0331 SC-07 来源投递状态 —— 完整与流式 as-of 证明", () => {
+  const scopeRow = { id: 1, ledgerSeq: 1, turnId: "turn-1" };
+
+  function proveBothPaths(
+    db: Database.Database,
+    rows: readonly { id: number; ledgerSeq: number | null; turnId?: string | null }[],
+    seqUpperBound = 3
+  ) {
+    const complete = proveExactAsOfS({ db, seqUpperBound, rows });
+    const prover = createAsOfSStreamProver({ db, seqUpperBound });
+    prover.addBatch({ rows });
+    const streamed = prover.finalize();
+    expect(streamed.missingSets.relations).toEqual(complete.missingSets.relations);
+    expect(streamed.missingSets.aggregates).toEqual(complete.missingSets.aggregates);
+    expect(streamed.missingTotal).toBe(complete.missingTotal);
+    expect(streamed.ok).toBe(complete.ok);
+    return { complete, streamed };
+  }
+
+  it("待补全且无来源行：两条路径均报 source_incomplete 并使 relations/aggregates 不完整", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      withSourceRow: false,
+      sourceState: "pending",
+      sourceExpectedCount: 1,
+      sourceWrittenCount: 0
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    for (const proof of [complete, streamed]) {
+      expect(proof.ok).toBe(false);
+      expect(proof.missingSets.relations).toContain("source_incomplete:1");
+      expect(proof.missingSets.aggregates).toContain("derived_from_relations");
+      expect(proof.dimensions.find((d) => d.id === "relations")?.ok).toBe(false);
+      expect(proof.dimensions.find((d) => d.id === "aggregates")?.ok).toBe(false);
+    }
+  });
+
+  it("失败且无来源行：两条路径均报 source_incomplete", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      withSourceRow: false,
+      sourceState: "failed",
+      sourceExpectedCount: 1,
+      sourceWrittenCount: 0
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.missingSets.relations).toContain("source_incomplete:1");
+    expect(streamed.missingSets.relations).toContain("source_incomplete:1");
+    expect(complete.ok).toBe(false);
+    expect(streamed.ok).toBe(false);
+  });
+
+  it("completed 期望与实写不一致：两条路径均报 source_incomplete", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      sourceState: "completed",
+      sourceExpectedCount: 2,
+      sourceWrittenCount: 1
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.missingSets.relations).toContain("source_incomplete:1");
+    expect(streamed.missingSets.relations).toContain("source_incomplete:1");
+    expect(complete.ok).toBe(false);
+  });
+
+  it("completed 实写与实际物理条数不一致：计数按物理全量，被排除的晚到行也计入", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      sourceState: "completed",
+      sourceExpectedCount: 1,
+      sourceWrittenCount: 1
+    });
+    // 额外一条晚于 S 的物理来源行；即使被视图排除，也要计入物理全量比较。
+    db.prepare(`INSERT INTO access_log_sources (access_log_id, ledger_seq) VALUES (1, 9)`).run();
+    const late = db.prepare(`SELECT id FROM access_log_sources WHERE ledger_seq = 9`).get() as { id: number };
+    const complete = proveExactAsOfS({
+      db,
+      seqUpperBound: 3,
+      rows: [scopeRow],
+      excludedSourceIds: [late.id]
+    });
+    const prover = createAsOfSStreamProver({ db, seqUpperBound: 3 });
+    prover.addBatch({ rows: [scopeRow], excludedSourceIds: [late.id] });
+    const streamed = prover.finalize();
+    for (const proof of [complete, streamed]) {
+      expect(proof.ok).toBe(false);
+      expect(proof.missingSets.relations).toContain("source_incomplete:1");
+      expect(proof.missingSets.relations).not.toContain(`source_after_bound:${late.id}`);
+      expect(proof.missingSets.aggregates).toContain("derived_from_relations");
+    }
+  });
+
+  it("completed 且正常完成零条：两条路径均通过", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      withSourceRow: false,
+      sourceState: "completed",
+      sourceExpectedCount: 0,
+      sourceWrittenCount: 0
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.ok).toBe(true);
+    expect(streamed.ok).toBe(true);
+    expect(complete.missingTotal).toBe(0);
+  });
+
+  it("completed 且期望、实写、实际条数一致：两条路径均通过", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      sourceState: "completed",
+      sourceExpectedCount: 1,
+      sourceWrittenCount: 1
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.ok).toBe(true);
+    expect(streamed.ok).toBe(true);
+  });
+
+  it("历史 NULL 状态行不影响原口径：无来源行时两条路径仍通过", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      withSourceRow: false,
+      sourceState: null
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.ok).toBe(true);
+    expect(streamed.ok).toBe(true);
+  });
+
+  it("没有投递表的旧库不影响原口径：无来源行时两条路径仍通过", () => {
+    const db = makeDb({ withSourceRow: false });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.ok).toBe(true);
+    expect(streamed.ok).toBe(true);
+  });
+
+  it("投递表存在但历史行没有投递记录：保持兼容，两条路径仍通过", () => {
+    const db = makeDb({ withSourceDeliveryState: true, withSourceRow: false });
+    db.prepare(`DELETE FROM access_log_source_delivery`).run();
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.ok).toBe(true);
+    expect(streamed.ok).toBe(true);
+    expect(complete.missingTotal).toBe(0);
+  });
+
+  it("投递表存在但缺必要列：不可冒充完整，两条路径均报 source_incomplete", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      sourceDeliveryMissingColumns: true,
+      withSourceRow: false
+    });
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    for (const proof of [complete, streamed]) {
+      expect(proof.ok).toBe(false);
+      expect(proof.missingSets.relations).toContain("source_incomplete:1");
+      expect(proof.missingSets.aggregates).toContain("derived_from_relations");
+      expect(proof.dimensions.find((d) => d.id === "relations")?.ok).toBe(false);
+    }
+  });
+
+  it("只检查本次范围主键：范围外未完成行不影响证明", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      sourceState: "completed",
+      sourceExpectedCount: 1,
+      sourceWrittenCount: 1
+    });
+    db.prepare(
+      `INSERT INTO access_log (ledger_seq, ts, user_id, tool)
+       VALUES (1, '2026-10-19T12:00:00Z', 'u1', 'lucy_query')`
+    ).run();
+    const secondId = Number((db.prepare(`SELECT last_insert_rowid() AS id`).get() as { id: number }).id);
+    db.prepare(
+      `INSERT INTO access_log_source_delivery
+         (access_log_id, source_state, source_expected_count, source_written_count)
+       VALUES (?, 'pending', 1, 0)`
+    ).run(secondId);
+    const { complete, streamed } = proveBothPaths(db, [scopeRow]);
+    expect(complete.ok).toBe(true);
+    expect(streamed.ok).toBe(true);
+    expect(complete.missingSets.relations).not.toContain("source_incomplete:2");
+    expect(streamed.missingSets.relations).not.toContain("source_incomplete:2");
+  });
+
+  it("流式多批次：后一批次的未完成行同样报 source_incomplete", () => {
+    const db = makeDb({
+      withSourceDeliveryState: true,
+      sourceState: "completed",
+      sourceExpectedCount: 1,
+      sourceWrittenCount: 1
+    });
+    db.prepare(
+      `INSERT INTO access_log (ledger_seq, ts, user_id, tool)
+       VALUES (1, '2026-10-19T12:00:00Z', 'u1', 'lucy_query')`
+    ).run();
+    const secondId = Number((db.prepare(`SELECT last_insert_rowid() AS id`).get() as { id: number }).id);
+    db.prepare(
+      `INSERT INTO access_log_source_delivery
+         (access_log_id, source_state, source_expected_count, source_written_count)
+       VALUES (?, 'pending', 1, 0)`
+    ).run(secondId);
+    const rows = [
+      { id: 1, ledgerSeq: 1, turnId: "turn-1" },
+      { id: 2, ledgerSeq: 1, turnId: "turn-2" }
+    ];
+    const complete = proveExactAsOfS({ db, seqUpperBound: 3, rows });
+    const prover = createAsOfSStreamProver({ db, seqUpperBound: 3 });
+    prover.addBatch({ rows: [rows[0]!] });
+    prover.addBatch({ rows: [rows[1]!] });
+    const streamed = prover.finalize();
+    expect(complete.missingSets.relations).toContain("source_incomplete:2");
+    expect(streamed.missingSets.relations).toContain("source_incomplete:2");
+    expect(complete.missingSets.relations).not.toContain("source_incomplete:1");
+    expect(streamed.missingSets.relations).not.toContain("source_incomplete:1");
+    expect(complete.ok).toBe(false);
+    expect(streamed.ok).toBe(false);
   });
 });

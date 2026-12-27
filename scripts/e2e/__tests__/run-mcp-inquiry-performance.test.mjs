@@ -1612,7 +1612,10 @@ describe("P1-78 formal flow", () => {
   test("the formal matrix shares one run ID and judges the SOAK chains without a second host execution", async () => {
     const { buildFormalRoster, runFormalPerformance } = await import("../run-mcp-inquiry-performance-formal.mjs");
     const { runSoakLongFollowLane } = await import("../run-mcp-inquiry-performance.mjs");
-    const compat = { COMPAT_TOKEN_READONLY: "fixture-compat-distinct" };
+    const compat = {
+      COMPAT_TOKEN_READONLY: "fixture-compat-distinct",
+      COMPAT_TOKEN_BUSINESS: "fixture-compat-business"
+    };
     const perf = { tokens: {}, identities: [] };
     for (let index = 1; index <= 50; index++) {
       const identityId = `uat_perf_${String(index).padStart(3, "0")}`;
@@ -1647,7 +1650,7 @@ describe("P1-78 formal flow", () => {
         stages.push("agent");
         assert.equal(received.runId, runId);
         assert.equal(received.contract.scenarios.some(({ scenarioId }) => scenarioId === "SOAK"), false);
-        assert.equal(received.tokenForCase(questionBank.cases.find(({ id }) => id === "QB-BIZ-01")), compat.COMPAT_TOKEN_READONLY);
+        assert.equal(received.tokenForCase(questionBank.cases.find(({ id }) => id === "QB-BIZ-01")), compat.COMPAT_TOKEN_BUSINESS);
         assert.notEqual(received.tokenForIdentity("uat_perf_001"), received.tokenForIdentity("uat_perf_002"));
         return { attempts: [{ lane: "agent", scenarioId: "SIMPLE_WARM", attemptId: "a1" }], status: "PASS", reasons: [], judgeInput: { groups: [] } };
       },

@@ -38,6 +38,7 @@ import {
   MIP_ADMIN_ID,
   persistMipAdminCredentials,
 } from "./lib/mip-admin-bootstrap.mjs";
+import { preflightAgentFixtures } from "./lib/mip-agent-preflight.mjs";
 
 import {
   DEFAULT_EVIDENCE_DIR, loadQuestionBank, loadScenarioContract, resolveScenarioPlan, selectScenarios,
@@ -102,6 +103,22 @@ function runStep(name, cmd, args, env, { optional = false } = {}) {
     throw new Error(`${name} 失败（exit=${r.status}）`);
   }
   return true;
+}
+
+/** P1-B：compat 身份初始化后的只读预检（fail-closed，错误只输出固定错误码）。 */
+async function preflightCompatAgents(stack, compatTokenFile) {
+  console.log("\n[mip-uat] ▶ 身份夹具预检（compat business／readonly）");
+  const compat = readJsonTokens(compatTokenFile);
+  try {
+    const result = await preflightAgentFixtures({
+      mcpUrl: `http://127.0.0.1:${stack.proxyPort}/mcp`,
+      compat,
+    });
+    console.log(`[mip-uat] ✓ 身份夹具预检通过（${result.checks.length} 项）`);
+  } catch (err) {
+    const code = err?.code && /^[A-Z0-9_]+$/.test(err.code) ? err.code : "MIP_AGENT_PREFLIGHT_FAILED";
+    throw new Error(`身份夹具预检失败：${code}`);
+  }
 }
 
 /** R0 测程自检：已知正常请求通过＋已知错误被检出。 */
@@ -375,6 +392,7 @@ async function seed(options) {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
         UAT_COMPAT_P154_LITE: pair ? "1" : "0",
       }));
+    await preflightCompatAgents(stack, compatTokenFile);
   } else {
     runStep("大 Schema 夹具（P1-34，mysql 档）",
       "bash", ["scripts/uat/seed-large-schema-fixtures.sh", "mysql"], env);
@@ -386,6 +404,7 @@ async function seed(options) {
       "node", ["scripts/uat/seed-scale-compat-identities.mjs"], seedEnv(stack, {
         UAT_COMPAT_TOKEN_FILE: compatTokenFile,
       }));
+    await preflightCompatAgents(stack, compatTokenFile);
     runStep("Wiki 300 页＋Skill 100 个",
       "node", ["scripts/uat/seed-scale-wiki-skills.mjs"], env);
     runStep("审计行（窗内 20 万＋全历史 100 万）",

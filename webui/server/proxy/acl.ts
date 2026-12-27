@@ -6,7 +6,8 @@ import {
   CANONICAL_META_TOOLS,
   CANONICAL_TABLE_TOUCHING_TOOLS,
   expandCanonicalGrantToLegacy,
-  resolveToolOrAlias
+  resolveToolOrAlias,
+  type ToolProfile
 } from "../mcp/tool-registry.js";
 import {
   DATA_HANDOFF_PREPARE_TOOL,
@@ -112,6 +113,7 @@ import {
   admitToolsCallEntry,
   afterAuthFieldExposureHook,
   loadServingGeneration,
+  normalizeColumnName,
   SENSITIVE_META_PASSTHROUGH_TOOLS,
   TABLE_TOUCHING_PASSTHROUGH_TOOLS,
   validateQueryFieldsAgainstExposure,
@@ -126,6 +128,16 @@ import {
 } from "./policy-snapshot.js";
 import { coldStartSliceSpent, pauseAfterStretch, setCompileSliceYieldHook, sortColdStartSliced, yieldCompileSlice, yieldToEventLoop } from "../admin/yield-slices.js";
 import { recordCausalDiagnostic } from "../runtime/causal-diagnostics.js";
+import {
+  buildCatalogQueryExample,
+  catalogExampleToolNames,
+  formatCatalogSafeGuide,
+  formatReadSourceGuide
+} from "./catalog-example-policy.js";
+import {
+  loadSourceExposureExclusions,
+  sourceFactKey
+} from "./query-recovery.js";
 import { eventLoopDelaySnapshot } from "../runtime/event-loop-delay.js";
 import {
   compileDiagnosticDue,
@@ -3761,16 +3773,19 @@ export interface LucyCatalogOptions {
   signal?: AbortSignal;
   /** P1-75 增量 B — 只加观测：调用方传入则写入各阶段毫秒数（permission_ms／enrich_ms／examples_ms）。 */
   timings?: Record<string, number>;
+  /**
+   * REQ-0331 / P1-C — session tool profile used for example tool names.
+   * Defaults to `legacy` so direct legacy callers keep existing names.
+   */
+  profile?: ToolProfile;
+  /** Internal MCP template only. The response must pass projectCatalogExamples. */
+  deferExampleProjection?: boolean;
 }
 
 function catalogExampleSources(sources: CatalogSourceEntry[], prefixes: string[]): CatalogSourceEntry[] {
   return sources
     .filter((source) => !isSensitiveTable(source.table, prefixes))
     .sort((a, b) => a.connectionId.localeCompare(b.connectionId) || a.sourceName.localeCompare(b.sourceName));
-}
-
-function readSourceGuide(source: CatalogSourceEntry): string {
-  return `Call lucy_read_source with ${JSON.stringify({ connectionId: source.connectionId, sourceName: source.sourceName })} before choosing fields.`;
 }
 
 async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ measure?: string; dimension?: string }> {
@@ -3802,24 +3817,45 @@ async function readCatalogQueryFields(source: CatalogSourceEntry): Promise<{ mea
 async function buildCatalogExamples(
   sources: CatalogSourceEntry[],
   prefixes: string[],
-  enrichDescriptions: boolean
+  enrichDescriptions: boolean,
+  context: { visibleTools: readonly string[]; profile: ToolProfile; deferExampleProjection?: boolean }
 ): Promise<string[]> {
   const picked = catalogExampleSources(sources, prefixes)[0];
   if (!picked) return [];
-  // Handshake path must not open source files. A missing measure also stays on this guide.
-  if (!enrichDescriptions) return [readSourceGuide(picked)];
-  const fields = await readCatalogQueryFields(picked);
-  if (!fields.measure) return [readSourceGuide(picked)];
-  const example: Record<string, unknown> = {
-    connectionId: picked.connectionId,
-    measures: [`${picked.sourceName}.${fields.measure}`],
-    limit: 20
+  const tools = catalogExampleToolNames(context.visibleTools, context.profile);
+  const guideFallback = (): string[] => {
+    // L2 stores the internal template. Recheck the actual handler and apply
+    // the session spelling only at delivery. Initialize never uses this mode.
+    if (context.deferExampleProjection) return [formatReadSourceGuide(picked, "lucy_read_source")];
+    if (tools.readToolName) return [formatReadSourceGuide(picked, tools.readToolName)];
+    const safe = formatCatalogSafeGuide(tools);
+    return safe ? [safe] : [];
   };
-  if (fields.dimension) example.dimensions = [{ field: `${picked.sourceName}.${fields.dimension}` }];
-  return [
-    `For questions about ${picked.sourceName}, call lucy_query with exactly this shape: ${JSON.stringify(example)}.`,
-    "Do not rewrite semantic keys to short names; ACL requires explicit source-qualified keys."
-  ];
+  // Handshake path must not open source files. A missing measure also stays on this guide.
+  if (!enrichDescriptions) return guideFallback();
+  const fields = await readCatalogQueryFields(picked);
+  if (!tools.queryToolName || !fields.measure) return guideFallback();
+  const sourceRef = {
+    connectionId: picked.connectionId,
+    schema: picked.schema,
+    sourceName: picked.sourceName
+  };
+  const exclusionsBySource = await loadSourceExposureExclusions([sourceRef]).catch(() => null);
+  const exclusions = exclusionsBySource?.get(sourceFactKey(sourceRef));
+  // A failed load, missing key or "unavailable" cannot prove visibility; fall
+  // back to the safe guide instead of assuming nothing is excluded.
+  if (!exclusions || exclusions === "unavailable") return guideFallback();
+  if (exclusions.has(normalizeColumnName(fields.measure))) return guideFallback();
+  const dimension = fields.dimension && !exclusions.has(normalizeColumnName(fields.dimension))
+    ? fields.dimension
+    : undefined;
+  return buildCatalogQueryExample({
+    connectionId: picked.connectionId,
+    sourceName: picked.sourceName,
+    measure: fields.measure,
+    dimension,
+    queryToolName: tools.queryToolName
+  });
 }
 
 export async function lucyCatalog(identity: Identity, options: LucyCatalogOptions = {}): Promise<{
@@ -3897,10 +3933,14 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
 
   markStage("enrich_ms");
   const policy = aclPolicy(runtime.config);
+  const exampleProfile = options.deferExampleProjection ? "legacy" : options.profile ?? "legacy";
+  const visibleTools = await allowedToolNames(identity).catch(() => [] as string[]);
+  signal?.throwIfAborted();
   const rawExamples = await buildCatalogExamples(
     sources,
     policy.sensitiveTablePrefixes,
-    options.enrichDescriptions !== false
+    options.enrichDescriptions !== false,
+    { visibleTools, profile: exampleProfile, deferExampleProjection: options.deferExampleProjection }
   );
 
   // REQ-030-012 / SC-21 — examples／initialize 同源裁剪未暴露列名。
@@ -3916,13 +3956,16 @@ export async function lucyCatalog(identity: Identity, options: LucyCatalogOption
   };
 }
 
-export async function kxCatalog(identity: Identity): Promise<{
+export async function kxCatalog(
+  identity: Identity,
+  options: Pick<LucyCatalogOptions, "profile" | "deferExampleProjection"> = {}
+): Promise<{
   connections: string[];
   sources: Array<{ connectionId?: string; schema?: string; sourceName: string; table: string }>;
   examples: string[];
 }> {
   // REQ-030-012 / SC-21 — examples 与 lucyCatalog 同源，已经过 rewriteCatalogExamplesForExposure。
-  const catalog = await lucyCatalog(identity);
+  const catalog = await lucyCatalog(identity, options);
   return {
     connections: catalog.connections,
     sources: catalog.sources,

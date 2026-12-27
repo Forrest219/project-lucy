@@ -164,6 +164,31 @@ describe("REQ-0133 Phase B lucy_catalog L1/L2 cache", () => {
     });
   });
 
+  it("checks the definition handler before projecting canonical initialize instructions", async () => {
+    await withProxy(async (port) => {
+      async function instructions(id: string) {
+        const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN_A}`, "x-mcp-tool-profile": "canonical" },
+          body: JSON.stringify({ jsonrpc: "2.0", id, method: "initialize", params: {
+            protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "claude-code", version: "1" }
+          } })
+        });
+        expect(res.status).toBe(200);
+        const body = await res.json() as { result?: { instructions?: string } };
+        return body.result?.instructions ?? "";
+      }
+      expect(await instructions("allowed")).toContain("data_schema_get");
+      const yaml = accessYaml(["dataforai.cache_alpha_src", "dataforai.cache_beta_src"])
+        .replace("        - lucy_read_source", "        - lucy_freshness");
+      await writeFile(path.join(projectRoot, "webui/config/access.yaml"), yaml);
+      await commitEffectivePolicy();
+      const restricted = await instructions("revoked");
+      expect(restricted).toContain("data_query_run");
+      expect(restricted).not.toMatch(/lucy_read_source|data_schema_get/);
+    });
+  });
+
   it.each(["query-only", "query-and-freshness", "freshness-only"])(
     "does not advertise a source definition after read revocation (%s)", async (role) => {
       await withProxy(async (port) => {

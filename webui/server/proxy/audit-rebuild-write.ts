@@ -4,6 +4,7 @@ import { guardRecoveryJob } from "../recovery/guard-job.js";
  * Keeps better-sqlite3 sync I/O off the Fastify event loop so livez can answer.
  */
 import { auditProjectionSql } from "./audit-projection-sql.js";
+import type { PreparedAuditSourceState } from "./audit-source-delivery.js";
 import { AuditTestFaultError } from "./audit-test-faults.js";
 import { Worker } from "node:worker_threads";
 import { fileURLToPath } from "node:url";
@@ -184,12 +185,20 @@ export async function runAuditProjectionOffThread(
     spans: readonly object[];
     inquiryTurnId: string | null;
     abortBeforeCommit: boolean;
+    sourceState?: PreparedAuditSourceState | null;
   }
 ): Promise<number> {
   // writeLog holds its audit-log ticket through this acknowledgement. A fresh
   // audit-rebuild ticket here would reject the last write of a draining request.
   const operationId = typeof projection.row.operationId === "string" ? projection.row.operationId : null;
-  const { accessLogId } = await sendJob({ type: "access_log", dbPath, identity, projection, operationId })
+  const payload = {
+    row: projection.row,
+    spans: projection.spans,
+    inquiryTurnId: projection.inquiryTurnId,
+    abortBeforeCommit: projection.abortBeforeCommit,
+    sourceState: projection.sourceState ?? null
+  };
+  const { accessLogId } = await sendJob({ type: "access_log", dbPath, identity, projection: payload, operationId })
     .catch((error) => {
       if (!(error instanceof AuditProjectionOutcomeUnknown) && error?.code === "AUDIT_PROJECTION_OUTCOME_UNKNOWN") {
         throw new AuditProjectionOutcomeUnknown(operationId, error);

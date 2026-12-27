@@ -227,6 +227,8 @@ const LOCAL_REASON_CATEGORY: Record<string, InquiryFailureCategory> = {
   measures_expr_subquery_forbidden: "input",
   // 上游不可信正文无法给出可信根因时的保守兜底；不得用于本地已知输入/权限码。
   upstream_query_error: "unknown",
+  // REQ-0331 P1-C — deterministic upstream validation failure classified by the local proxy.
+  upstream_query_input_error: "input",
   // REQ-0282 §3.5 — frozen public vocabulary for `lucy_read_source`.
   source_not_found: "input",
   semantic_catalog_unavailable: "availability",
@@ -1177,6 +1179,11 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.userMessage = "请求引用的字段当前不可见或不在当前来源的可用列中，查询在执行前被拦截。";
       feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
       feedback.userAction = withTrace("请先调用 lucy_read_source 查看当前可见字段，修正字段引用后重新发起 lucy_query；若确需该字段，请向负责人员确认字段访问范围。", traceId);
+    } else if (rawReason === "upstream_query_input_error") {
+      feedback.category = "input";
+      feedback.userMessage = "本次查询的字段名、大小写、指标名称或聚合写法未被数据源接受，查询未返回数据结果。";
+      feedback.impact = "本次查询未产生数据结果，不影响已授权数据的合规查询。";
+      feedback.userAction = withTrace("请核对字段名与大小写、指标名称及聚合写法，先通过可见目录或来源确认后再重新发起查询；不要原样重复提交同一请求。", traceId);
     } else if (rawReason === "explicit_table_required:<empty>") {
       feedback.category = "input";
       feedback.userMessage = "本次查询未指明要查询的数据来源或字段。";

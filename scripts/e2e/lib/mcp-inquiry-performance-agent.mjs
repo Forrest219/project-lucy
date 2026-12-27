@@ -1306,7 +1306,11 @@ export async function runAgentPerformanceJourneys(options = {}) {
     const plan = planScenarioAttempts({ scenario, samples: samplesPerScenario, tier });
     const testCase = resolveScenarioCase(scenario, questionBank);
     const scenarioId = scenario?.scenarioId ?? "(unknown)";
-    const roleClass = identities?.[0]?.role ?? testCase?.identities?.[0]?.role ?? "unknown";
+    const roleClass =
+      options.roleForCase?.(testCase) ??
+      identities?.[0]?.role ??
+      testCase?.identities?.[0]?.role ??
+      "unknown";
 
     const blockedScenario = (blockedReason, reasonText) => {
       const stubs = plan.planItemIds.map((planItemId) =>
@@ -1364,8 +1368,11 @@ export async function runAgentPerformanceJourneys(options = {}) {
       continue;
     }
 
+    const isConcurrent = scenario?.roleFairness === true || /^c\d+$/.test(String(scenario?.concurrencyGroup ?? ""));
     const caseToken = options.tokenForCase ? options.tokenForCase(testCase) : token;
-    if (options.tokenForCase && !caseToken) {
+    // Concurrent scenarios always run on the seeded identity pool through
+    // tokenForIdentity; a single-identity mapping failure must never skip them.
+    if (!isConcurrent && options.tokenForCase && !caseToken) {
       const reason = `${testCase.id}: fixture identity credential missing`;
       scenarioSummaries.push(blockedScenario("identity_credential_missing", reason));
       reasons.push(`${scenarioId}: ${reason}`);
@@ -1381,7 +1388,6 @@ export async function runAgentPerformanceJourneys(options = {}) {
       continue;
     }
 
-    const isConcurrent = scenario?.roleFairness === true || /^c\d+$/.test(String(scenario?.concurrencyGroup ?? ""));
     if (isConcurrent) {
       const laneCount = Number(String(scenario.concurrencyGroup).match(/^c(\d+)$/i)?.[1]);
       const concurrentIdentities = options.tokenForIdentity && laneCount ? identities?.slice(0, laneCount) : identities;
@@ -1605,6 +1611,122 @@ async function runPlanItemWithRetries({
   return { attempts, planItemId };
 }
 
+// ---------------------------------------------------------------------------
+// in-memory per-attempt turn history for the formal agent oracle
+//
+// This history never leaves the process: it is handed to the injected
+// oracleChecker only. Inputs, result bodies, tokens and answers are never
+// logged nor added to any evidence field / attempt record.
+// ---------------------------------------------------------------------------
+
+const QUERY_TOOL_NAMES = new Set([
+  "mcp__lucy__data_query_run",
+  "mcp__lucy__lucy_query",
+  "lucy_query"
+]);
+
+function parseMaybeJson(value) {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed || (trimmed[0] !== "{" && trimmed[0] !== "[")) return value;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+}
+
+function hasNestedErrorFlag(value, depth = 0) {
+  if (depth > 8 || value == null || typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some((entry) => hasNestedErrorFlag(entry, depth + 1));
+  for (const [key, entry] of Object.entries(value)) {
+    if ((key === "isError" || key === "is_error") && entry === true) return true;
+    if (hasNestedErrorFlag(entry, depth + 1)) return true;
+  }
+  return false;
+}
+
+function decodeQueryToolPayload(raw) {
+  if (hasNestedErrorFlag(raw)) return null;
+  let value = raw;
+  if (Array.isArray(value)) {
+    const texts = value
+      .filter((block) => block && typeof block === "object" && block.type === "text" && typeof block.text === "string")
+      .map((block) => parseMaybeJson(block.text));
+    if (texts.some((entry) => hasNestedErrorFlag(entry))) return null;
+    if (texts.length === 1) value = texts[0];
+    else if (texts.length > 1) return null;
+    else if (value.length === 1 && isPlainObject(value[0])) value = value[0];
+    else return null;
+  } else {
+    value = parseMaybeJson(value);
+  }
+  if (isPlainObject(value) && Object.prototype.hasOwnProperty.call(value, "data")) {
+    value = parseMaybeJson(value.data);
+  }
+  if (hasNestedErrorFlag(value)) return null;
+  return value;
+}
+
+function isValidQueryPayload(payload) {
+  if (!isPlainObject(payload) || hasNestedErrorFlag(payload)) return false;
+  const { headers, rows } = payload;
+  if (!Array.isArray(headers) || headers.length === 0) return false;
+  if (!headers.every((header) => typeof header === "string" && header.trim() !== "")) return false;
+  if (!Array.isArray(rows) || rows.length === 0) return false;
+  return rows.every((row) => Array.isArray(row) && row.length === headers.length);
+}
+
+function toolEventId(event) {
+  const id = event?.hostToolId ?? event?.rpcRequestId ?? event?.tool_use_id ?? event?.toolUseId ?? null;
+  return id == null || id === "" ? null : String(id);
+}
+
+function buildAgentTurnHistoryItem({ finalAnswer, events }) {
+  const callsById = new Map();
+  const rejectedIds = new Set();
+  for (const event of Array.isArray(events) ? events : []) {
+    if (String(event?.type) !== "tool") continue;
+    if (!QUERY_TOOL_NAMES.has(String(event?.name ?? ""))) continue;
+    const id = toolEventId(event);
+    if (!id) continue;
+    if (callsById.has(id)) {
+      // A reused tool id cannot be paired unambiguously.
+      rejectedIds.add(id);
+      continue;
+    }
+    callsById.set(id, { input: parseMaybeJson(event.input ?? event.arguments ?? null) });
+  }
+  const queriesById = new Map();
+  const seenResultIds = new Set();
+  for (const event of Array.isArray(events) ? events : []) {
+    if (String(event?.type) !== "tool_result") continue;
+    if (event.isError === true || event.is_error === true) continue;
+    const id = toolEventId(event);
+    if (!id || !callsById.has(id)) continue;
+    if (seenResultIds.has(id)) {
+      // Duplicate results for one call id are ambiguous: reject the id.
+      rejectedIds.add(id);
+      queriesById.delete(id);
+      continue;
+    }
+    seenResultIds.add(id);
+    if (rejectedIds.has(id)) continue;
+    const payload = decodeQueryToolPayload(event.result ?? event.payload ?? event.data ?? null);
+    if (!isValidQueryPayload(payload)) {
+      rejectedIds.add(id);
+      continue;
+    }
+    queriesById.set(id, { input: callsById.get(id).input, payload });
+  }
+  const queries = [...queriesById.values()];
+  return {
+    finalAnswer: String(finalAnswer ?? ""),
+    queries,
+    toolResultCount: queries.length
+  };
+}
+
 /** One attempt: the turns of the case inside one host session. */
 async function runOneAttempt({
   scenario,
@@ -1652,6 +1774,7 @@ async function runOneAttempt({
   }
 
   const turnRecords = [];
+  const attemptHistory = [];
   const toolTrace = [];
   const mcpCalls = [];
   const stages = [];
@@ -1671,7 +1794,10 @@ async function runOneAttempt({
 
   for (let turnIndex = 0; turnIndex < turns.length; turnIndex += 1) {
     const question = String(turns[turnIndex]?.text ?? "");
-    const continueSession = sameSession && turnIndex > 0 && Boolean(sessionId);
+    const continueSession = sameSession && turnIndex > 0 && Boolean(sessionId) && !sessionBroken;
+    // Cross-turn history is only same-session evidence when this turn actually
+    // continued the attempt's host session; otherwise it restarts locally.
+    if (turnIndex === 0 || !continueSession) attemptHistory.length = 0;
     const startedAt = now();
     const startedAtUtc = utcNow();
     if (firstTurnStart == null) firstTurnStart = startedAt;
@@ -1700,7 +1826,7 @@ async function runOneAttempt({
       turnResult = {
         ok: false,
         finalAnswer: "",
-        sessionId,
+        sessionId: null,
         model: probeInfo?.model ?? "default",
         error: error?.message ?? String(error),
         events: [],
@@ -1722,12 +1848,29 @@ async function runOneAttempt({
       blockedReason = "model_fingerprint_switched";
     }
 
-    if (turnResult.sessionId) {
-      sessionId = turnResult.sessionId;
-      if (turnIndex === 0) hostSessionId = turnResult.sessionId;
-    }
-    if (sameSession && turnIndex > 0 && hostSessionId && sessionId !== hostSessionId) {
-      sessionBroken = true;
+    const receiptSessionId =
+      typeof turnResult.sessionId === "string" && turnResult.sessionId.trim() !== ""
+        ? turnResult.sessionId
+        : null;
+    if (sameSession && turns.length > 1) {
+      // Every turn of a required follow-up must carry the host's session
+      // receipt and keep it identical. A missing or switched id fails the
+      // attempt and clears the old id instead of reusing it.
+      if (!receiptSessionId) {
+        sessionBroken = true;
+        sessionId = null;
+      } else if (turnIndex === 0) {
+        hostSessionId = receiptSessionId;
+        sessionId = receiptSessionId;
+      } else if (!hostSessionId || receiptSessionId !== hostSessionId) {
+        sessionBroken = true;
+        sessionId = null;
+      } else {
+        sessionId = receiptSessionId;
+      }
+    } else if (receiptSessionId) {
+      sessionId = receiptSessionId;
+      if (turnIndex === 0) hostSessionId = receiptSessionId;
     }
 
     const events = observationMode === "detailed" && Array.isArray(turnResult.events) ? turnResult.events : [];
@@ -1762,18 +1905,24 @@ async function runOneAttempt({
     }
 
     const toolResults = events
-      .filter((e) => String(e.type) === "tool_result")
+      .filter((e) => String(e.type) === "tool_result" && e.isError !== true && e.is_error !== true)
       .map((e) => e.result ?? e.payload ?? e.data ?? null);
+    attemptHistory.push(
+      buildAgentTurnHistoryItem({ finalAnswer: turnResult.finalAnswer ?? "", events })
+    );
     const oracle = oracleChecker({
       testCase,
       turnIndex,
       finalAnswer: turnResult.finalAnswer ?? "",
-      toolResults
+      toolResults,
+      history: attemptHistory.slice()
     });
     const oracleVerdict = oracle?.verdict ?? "unknown";
 
     if (firstCorrectResultMs === NOT_AVAILABLE) {
-      for (const event of events.filter((e) => String(e.type) === "tool_result")) {
+      for (const event of events.filter(
+        (e) => String(e.type) === "tool_result" && e.isError !== true && e.is_error !== true
+      )) {
         const payload = event.result ?? event.payload ?? event.data ?? null;
         const matched = resultOracleChecker({ testCase, toolResult: payload });
         if (matched === true) {
@@ -1795,7 +1944,7 @@ async function runOneAttempt({
       firstObservableQuality: milestones.firstObservableQuality,
       firstTokenMs: milestones.firstTokenMs,
       finalAnswerMs: milestones.finalAnswerMs,
-      sessionId: turnResult.sessionId ?? sessionId,
+      sessionId: receiptSessionId,
       model: turnResult.model ?? null,
       ok: Boolean(turnResult.ok),
       timedOut: Boolean(turnResult.timedOut),
@@ -2185,7 +2334,10 @@ async function runConcurrentScenario({
       testCase,
       turnIndex: 0,
       finalAnswer: turnResult.finalAnswer ?? "",
-      toolResults: events.filter((e) => String(e.type) === "tool_result").map((e) => e.result ?? null)
+      toolResults: events
+        .filter((e) => String(e.type) === "tool_result" && e.isError !== true && e.is_error !== true)
+        .map((e) => e.result ?? null),
+      history: [buildAgentTurnHistoryItem({ finalAnswer: turnResult.finalAnswer ?? "", events })]
     });
     const verdict = oracle?.verdict ?? "unknown";
     const outcome = verdict === "correct" ? "correct" : verdict === "wrong" ? "wrong_answer" : "missing_evidence";

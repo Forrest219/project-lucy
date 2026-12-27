@@ -36,6 +36,19 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
+import { noteAuditWriteFailure } from "./audit-write-health.js";
+import {
+  ensureAuditSourceDeliverySchema,
+  prepareAuditSourceIntentState,
+  readAuditSourceDeliveryStateRow,
+  scheduleAuditSourceDelivery,
+  startAuditSourceDeliveryRecovery,
+  stopAuditSourceDeliveryRuntime,
+  suspendAuditSourceDeliveryRuntime,
+  type AuditSourceDeliveryState,
+  type AuditSourceIntent,
+  type AuditSourceRecord
+} from "./audit-source-delivery.js";
 import { auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { encodeCostCaptureJson, draftFromAuditObservation, type CostObservedCapture } from "./question-cost-capture.js";
 import { ensureModelUsageFactsSchema } from "./model-usage-facts.js";
@@ -315,6 +328,11 @@ export interface AccessLogEntry {
   responseColumnsJson?: string;
   /** 仅 Lucy 自己生成的 `next_step.kind`；上游自带的不记原文。 */
   nextStepKind?: string;
+  /**
+   * REQ-0331 — optional source-delivery intent persisted with the main row in
+   * the same transaction. Legacy callers omit it and keep their old behavior.
+   */
+  sourceIntent?: AuditSourceIntent;
 }
 
 /** REQ-0219 D6 — 一次传输边界尝试的持久形状。 */
@@ -556,14 +574,7 @@ export interface AuthFailureLogEntry {
   requestId?: string | number;
 }
 
-export interface AccessLogSourceRecord {
-  connectionId?: string;
-  schemaName?: string;
-  sourceName?: string;
-  physicalTable: string;
-  extractionMethod: string;
-  confidence: "high" | "medium" | "low";
-}
+export type AccessLogSourceRecord = AuditSourceRecord;
 
 let db: Database.Database | null = null;
 // Capture the owner's file identity once per open, not once per request.
@@ -766,6 +777,7 @@ export const ACCESS_LOG_COLUMNS = [
   // REQ-0257：nullable additive 采集 JSON；历史行不回填。
   ["cost_capture_json", "TEXT"]
 ] as const;
+// REQ-0331：来源投递状态存于独立表 access_log_source_delivery，不改写主表。
 export type AccessLogColumnName = (typeof ACCESS_LOG_COLUMNS)[number][0];
 
 /**
@@ -924,6 +936,7 @@ function enableForeignKeysWithInventory(database: Database.Database): void {
 
 export function closeAuditDb(): void {
   if (db) {
+    stopAuditSourceDeliveryRuntime(db);
     try {
       db.close();
     } catch {}
@@ -1336,6 +1349,8 @@ async function getDb(): Promise<Database.Database> {
     ensureColumn(db, "permission_snapshots", column, definition);
   }
   db.exec(TRACE_SPAN_DDL);
+  // REQ-0331：来源投递表及其投影触发器的建表顺序需在 span 表之后。
+  ensureAuditSourceDeliverySchema(db);
   // F-02：来源行也要有账本序号，否则「关联事实 as-of S」不可证明 ——
   // 晚于 S 写入的来源行会被当前视图读到，成为混入的 >S 事实。
   ensureColumn(db, "access_log_sources", "ledger_seq", "INTEGER");
@@ -1437,6 +1452,8 @@ async function getDb(): Promise<Database.Database> {
   enableForeignKeysWithInventory(db);
   // F-02：归属改写日志基线必须在表建好之后登记（表不存在时无法登记）。
   await ensureAsOfBaseline(db);
+  // REQ-0331：启动即按状态索引恢复待补全来源（无需首个新请求驱动）。
+  startAuditSourceDeliveryRecovery(db);
   return db;
 }
 
@@ -1949,15 +1966,27 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   const inquiryTurnId = typeof entry.lucyTurnId === "string" && entry.lucyTurnId.trim()
     ? entry.lucyTurnId.trim()
     : null;
+  // REQ-0331: 主行与来源投递意图（含预期来源/终态）同事务落盘；重复操作复用原 ID 不重置状态。
+  const sourceIntentState = entry.sourceIntent
+    ? prepareAuditSourceIntentState(entry.sourceIntent, new Date().toISOString())
+    : null;
+  if (sourceIntentState?.state === "failed") {
+    noteAuditWriteFailure("projection");
+  }
   // Resolve ledger sequence and sanitize on the owner. Only acknowledged SQLite
   // commits are visible to callers. A close during an await must not reopen it.
   const identity = await auditWriteTarget(database);
-  return runAuditProjectionOffThread(database.name, identity, {
+  const writtenId = await runAuditProjectionOffThread(database.name, identity, {
     row: rowParams,
     spans: entry.spans ?? [],
     inquiryTurnId,
-    abortBeforeCommit: auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId)
+    abortBeforeCommit: auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId),
+    sourceState: sourceIntentState
   });
+  if (sourceIntentState?.state === "pending" && db === database && database.open) {
+    scheduleAuditSourceDelivery(database);
+  }
+  return writtenId;
 }
 
 /** Ensures the idempotent access-log migration completed before returning Skill bodies. */
@@ -2287,22 +2316,46 @@ export async function writeAccessLogSources(
   // 读到，成为混入的 >S 事实，关联维度就不可证明。
   const ledgerSeq = await resolveLedgerSeq();
   const createdAt = new Date().toISOString();
-  for (const source of sources) {
-    sourceInsertStmt.run({
-      accessLogId,
-      ts,
-      userId,
-      tool,
-      connectionId: source.connectionId ?? null,
-      schemaName: source.schemaName ?? null,
-      sourceName: source.sourceName ?? null,
-      physicalTable: source.physicalTable,
-      extractionMethod: source.extractionMethod,
-      confidence: source.confidence,
-      createdAt,
-      ledgerSeq
-    });
-  }
+  const insert = sourceInsertStmt;
+  const writeManual = database.transaction(() => {
+    // REQ-0331: manually backfilled rows must not race with managed delivery state.
+    const managed = database
+      .prepare("SELECT 1 AS found FROM access_log_source_delivery WHERE access_log_id = ?")
+      .get(accessLogId);
+    if (managed) return;
+    for (const source of sources) {
+      insert.run({
+        accessLogId,
+        ts,
+        userId,
+        tool,
+        connectionId: source.connectionId ?? null,
+        schemaName: source.schemaName ?? null,
+        sourceName: source.sourceName ?? null,
+        physicalTable: source.physicalTable,
+        extractionMethod: source.extractionMethod,
+        confidence: source.confidence,
+        createdAt,
+        ledgerSeq
+      });
+    }
+  });
+  writeManual.immediate();
+}
+
+/** REQ-0331 — READ-ONLY source-delivery state for one access_log row (null = legacy/unknown). */
+export async function readAuditSourceDeliveryState(
+  accessLogId: number
+): Promise<AuditSourceDeliveryState | null> {
+  const database = await getDb();
+  return readAuditSourceDeliveryStateRow(database, accessLogId);
+}
+
+/** REQ-0331 test hook: stop scheduling and await in-flight delivery before fixture cleanup. */
+export async function suspendAuditSourceDeliveryForTests(): Promise<void> {
+  const database = db;
+  if (!database) return;
+  await suspendAuditSourceDeliveryRuntime(database);
 }
 
 export async function backfillAccessLogSourcesFromTables(
@@ -2317,6 +2370,7 @@ export async function backfillAccessLogSourcesFromTables(
     FROM access_log al
     WHERE al.ts >= ?
       AND al.tables IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM access_log_source_delivery d WHERE d.access_log_id = al.id)
       AND NOT EXISTS (SELECT 1 FROM access_log_sources als WHERE als.access_log_id = al.id)
   `).all(cutoff) as Array<{ id: number; ts: string; user_id: string; tool: string; tables: string }>;
 

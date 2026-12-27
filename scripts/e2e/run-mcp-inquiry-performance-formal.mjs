@@ -12,8 +12,9 @@ import * as claude from "./adapters/claude-code.mjs";
 import { locateBinary } from "./adapters/_contract.mjs";
 import { EXIT_CODES, REPO_ROOT } from "./lib/common.mjs";
 import { runAgentPerformanceJourneys } from "./lib/mcp-inquiry-performance-agent.mjs";
+import { checkAgentDemoTurn } from "./lib/mcp-inquiry-performance-agent-oracle.mjs";
 import { buildModelFingerprint } from "./lib/mcp-agent-journeys.mjs";
-import { resolveTokenRef } from "./lib/mcp-compatibility-client.mjs";
+import { formalRoleForCase, formalTokenForCase } from "./lib/mip-agent-identity.mjs";
 import {
   checkTurnOracle, cleanupChainWorkDir, createChainSessionExecutor, writeMcpConfig
 } from "./lib/mcp-inquiry-performance-chain-executor.mjs";
@@ -72,13 +73,109 @@ export function parseFormalHostEvent(line) {
   if (!Array.isArray(blocks)) return null;
   if (event.type === "assistant") {
     return blocks.filter((block) => block.type === "tool_use" && /^mcp__lucy__/.test(block.name))
-      .map((block) => ({ type: "tool", name: block.name, hostToolId: block.id }));
+      .map((block) => {
+        const parsed = { type: "tool", name: block.name, hostToolId: block.id };
+        if (block.input !== undefined) parsed.input = block.input;
+        return parsed;
+      });
   }
   if (event.type === "user") {
-    return blocks.filter((block) => block.type === "tool_result" && block.is_error !== true)
-      .map((block) => ({ type: "tool_result", hostToolId: block.tool_use_id, result: block.content }));
+    // Failed results that carry content stay visible to the in-memory history
+    // builder (which excludes them); contentless error markers are dropped as
+    // before for compatibility.
+    return blocks
+      .filter((block) => block.type === "tool_result" &&
+        (block.is_error !== true || block.content !== undefined))
+      .map((block) => {
+        const parsed = { type: "tool_result", hostToolId: block.tool_use_id, result: block.content };
+        if (block.is_error !== undefined) parsed.isError = block.is_error === true;
+        return parsed;
+      });
   }
   return null;
+}
+
+export { formalRoleForCase };
+
+const POSITIVE_BUSINESS_KINDS = new Set(["exact", "invariant", "independent-query"]);
+
+function isPositiveBusinessCase(testCase) {
+  const oracle = testCase?.oracle ?? null;
+  if (!oracle || !POSITIVE_BUSINESS_KINDS.has(oracle.kind)) return false;
+  const identities = Array.isArray(testCase?.identities) ? testCase.identities : [];
+  if (identities.length === 0) return true;
+  return identities.some((identity) => identity?.expect?.outcome === "allow");
+}
+
+const OBVIOUS_NON_ANSWER_PATTERNS = [
+  /(?:三|3)\s*轮(?:都|均)?(?:没能|没有?|未能|无法)(?:拿到|获取|取得|读到|查询到)/,
+  /(?:没有|未能|无法|没能)(?:拿到|获取|取得|读到|查询到)[^。\n]{0,12}(?:数据|结果|答案)/,
+  /(?:数据|结果|答案)[^。\n]{0,8}(?:没有|未能|无法|没能)(?:拿到|获取|取得|读到|查询)/
+];
+// An answer that first reports no data and then recovers with a concrete
+// result is not a non-answer; only a declaration left unresolved counts.
+const RECOVERY_AFTER_NON_ANSWER_PATTERN =
+  /(?:但|不过|然而|后来|之后|随后|最终|最后|重试|恢复|成功)[^。\n]{0,24}(?:拿到|获取|取得|读到|查到|查询到|得到|恢复|返回|回答|为|是|\d)/;
+
+function looksLikeObviousNonAnswer(finalAnswer) {
+  const text = String(finalAnswer ?? "");
+  if (text.trim() === "") return false;
+  for (const pattern of OBVIOUS_NON_ANSWER_PATTERNS) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const tail = text.slice(match.index + match[0].length);
+    if (RECOVERY_AFTER_NON_ANSWER_PATTERN.test(tail)) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * The formal Agent-lane oracle. The demo oracle (fixed-SQL truth + same-session
+ * tool evidence) judges the four independent-query cases first; every other
+ * case keeps the original formal rules. Follow-ups need same-session history
+ * proof, and an explicit "no data obtained" answer to a positive business
+ * question is wrong — never masked as unknown.
+ */
+export function formalAgentOracle({
+  testCase = null,
+  turnIndex = 0,
+  finalAnswer = "",
+  toolResults = [],
+  history = []
+} = {}) {
+  const positiveBusiness = isPositiveBusinessCase(testCase);
+  const forceNonAnswer = (result) => {
+    if (positiveBusiness && result?.verdict !== "wrong" && looksLikeObviousNonAnswer(finalAnswer)) {
+      return {
+        verdict: "wrong",
+        reason: "positive business question was not answered: final answer declares no data obtained"
+      };
+    }
+    return result;
+  };
+
+  if (turnIndex > 0 && (!Array.isArray(history) || history.length < turnIndex + 1)) {
+    return { verdict: "wrong", reason: "follow-up turn has no same-session history proof" };
+  }
+
+  const demo = testCase
+    ? checkAgentDemoTurn({ testCase, turnIndex, finalAnswer, history })
+    : null;
+  if (demo && typeof demo === "object") {
+    if (turnIndex === 0 && !toolResults.length && demo.verdict === "correct") {
+      return forceNonAnswer({
+        verdict: "unknown",
+        reason: "no real MCP tool result for the initial question"
+      });
+    }
+    return forceNonAnswer({ verdict: demo.verdict ?? "unknown", reason: demo.reason ?? "agent demo oracle" });
+  }
+
+  const legacy = turnIndex === 0 && !toolResults.length
+    ? { verdict: "unknown", reason: "no real MCP tool result for the initial question" }
+    : checkTurnOracle(testCase?.oracle, finalAnswer);
+  return forceNonAnswer(legacy);
 }
 
 export function formalHost(env) {
@@ -174,13 +271,13 @@ export async function runFormalPerformance({ options, runId, contract, questionB
     selectedClientId: "claude-code", env, identities: roster.identities,
     environment: fingerprints.environmentFingerprint, environmentFingerprint: fingerprints.environmentFingerprint,
     digests: { ...fingerprints, candidateFingerprint, fixtureDigest: fingerprints.rosterDigest },
-    tokenForCase: ({ identities }) => resolveTokenRef(identities?.find((identity) => identity.expect?.outcome === "allow")?.tokenRef, compat).token,
+    tokenForCase: (testCase) => formalTokenForCase(testCase, compat),
     tokenForIdentity: tokenOf,
+    roleForCase: formalRoleForCase,
     deps: {
       detection: host.detection,
-      oracleChecker: ({ testCase, turnIndex, finalAnswer, toolResults }) => turnIndex === 0 && !toolResults.length
-        ? { verdict: "unknown", reason: "no real MCP tool result for the initial question" }
-        : checkTurnOracle(testCase.oracle, finalAnswer)
+      oracleChecker: ({ testCase, turnIndex, finalAnswer, toolResults, history }) =>
+        formalAgentOracle({ testCase, turnIndex, finalAnswer, toolResults, history })
     }
   });
   // The coordinator keeps the lane in its own denominator and baseline key.

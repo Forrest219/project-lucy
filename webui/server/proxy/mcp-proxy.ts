@@ -1,4 +1,4 @@
-import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
+import { aggregateFailureReason, aggregateHints, allowAggregateExample } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
@@ -112,7 +112,8 @@ import {
   translateIncomingToolCall,
   type WireToolDef
 } from "../mcp/tool-profile.js";
-import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeAccessLogSources, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
+import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
+import type { AuditSourceIntent } from "./audit-source-delivery.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
 import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
@@ -130,6 +131,15 @@ import { parseFilterStringField } from "./caliber-binding.js";
 import { normalizeSchemaPrefixedFieldRefs } from "./schema-prefixed-field-reference.js";
 import { projectDetailResult } from "./detail-result-projection.js";
 import { cachedLucyCatalog, detachedCatalogBuilds } from "./catalog-cache.js";
+import {
+  classifyUpstreamQueryFailure,
+  createVerifiedDenialQueryExamples,
+  createVerifiedQueryRecoveryExamples,
+  hasProvableRecoveryCompletion,
+  isRecoveryExampleSafeForResponse,
+  isSameVerifiedQuerySubmission,
+  UPSTREAM_QUERY_INPUT_GUIDANCE
+} from "./query-recovery.js";
 import {
   redactQuestionText,
   summarizeArgsForAudit,
@@ -1091,6 +1101,38 @@ function toSourceRecords(refs: SourceRef[]): AccessLogSourceRecord[] {
   }));
 }
 
+type SourceResolutionFailure = "source_parse_failed";
+
+/**
+ * REQ-0331 — source resolution for the audit row. A failure is preserved as a
+ * distinct failed intent instead of being collapsed into "zero sources".
+ */
+async function extractAuditSources(
+  toolName: string | undefined,
+  toolArgs: unknown,
+  options?: { fresh?: boolean }
+): Promise<{ sourceRefs: SourceRef[]; failure?: SourceResolutionFailure }> {
+  if (!toolName) return { sourceRefs: [] };
+  try {
+    return { sourceRefs: await extractSourceRefs(toolName, toolArgs, options) };
+  } catch {
+    console.error("[lucy-proxy] failed to resolve audit source refs", {
+      tool: toolName,
+      code: "source_parse_failed"
+    });
+    return { sourceRefs: [], failure: "source_parse_failed" };
+  }
+}
+
+function sourceIntentFor(
+  sources: SourceRef[] | undefined,
+  failure?: SourceResolutionFailure
+): AuditSourceIntent {
+  return failure
+    ? { kind: "failed", errorCode: "source_parse_failed" }
+    : { kind: "resolved", sources: toSourceRecords(sources ?? []) };
+}
+
 /**
  * Spec 173 v0.3 / 2026-10-19 audit-trust: bindOpenSessionTurn is撤销.
  * The function previously re-resolved attribution at write time; v0.3 forbids write-time
@@ -1328,7 +1370,8 @@ function ingressKindOf(rpcMethod: string | undefined, httpMethod: string): Ingre
 function recordAudit(
   entry: Parameters<typeof writeLog>[0],
   sources?: SourceRef[],
-  canonicalExecutionArgs?: Record<string, unknown> | undefined
+  canonicalExecutionArgs?: Record<string, unknown> | undefined,
+  sourceFailure?: SourceResolutionFailure
 ): void {
   beginAuditWrite();
   const traceContext = currentTraceContext() as TraceContextWithIngress | undefined;
@@ -1361,6 +1404,7 @@ function recordAudit(
     costObserved: entry.costObserved ?? auditCaptureOf(traceContext)?.observed ?? null,
     accessSourceNames: entry.accessSourceNames ?? (sourceNames && sourceNames.length > 0 ? sourceNames : undefined),
     accessClassificationArgs: entry.accessClassificationArgs ?? probeArgsFeature(canonicalExecutionArgs),
+    sourceIntent: entry.sourceIntent ?? sourceIntentFor(sources, sourceFailure),
     client: resolved.client,
     clientVersion: resolved.clientVersion,
     reportedClient: resolved.reportedClient,
@@ -1420,11 +1464,7 @@ function recordAudit(
     : Promise.resolve(normalized)
   ).then((finalEntry) => withRejectionFingerprint(traceContext, attachCostDraft(finalEntry)));
   ready
-    .then((finalEntry) => writeLog(finalEntry).then((accessLogId) => {
-      if (sources && sources.length > 0) {
-        return writeAccessLogSources(accessLogId, finalEntry.ts, finalEntry.userId, finalEntry.tool, toSourceRecords(sources));
-      }
-    }))
+    .then((finalEntry) => writeLog(finalEntry))
     .then(() => {
       completeAuditWrite();
     })
@@ -4469,13 +4509,14 @@ async function runDynamicInstructionsWork(
   identity: Identity,
   sessionId: string | null | undefined,
   buildSpan: SpanHandle | undefined,
-  work: InstructionsWork
+  work: InstructionsWork,
+  profile: ToolProfile = "canonical"
 ): Promise<InstructionsWorkResult> {
   await instructionsDecisionTestHooks.beforeBuild?.(work.signal);
   throwIfInstructionsWorkAborted(work);
   const before = await instructionsProof(identity);
   throwIfInstructionsWorkAborted(work);
-  const text = await buildRoleAwareInstructionsUntimed(identity, buildSpan, sessionId, work);
+  const text = await buildRoleAwareInstructionsUntimed(identity, buildSpan, sessionId, work, profile);
   throwIfInstructionsWorkAborted(work);
   await instructionsDecisionTestHooks.afterBuild?.();
   const after = await instructionsProof(identity);
@@ -4528,8 +4569,9 @@ const FALLBACK_REASON_CODE: Record<InstructionsFallbackReason, "timeout" | "exec
 async function decideInitializeInstructions(
   identity: Identity,
   sessionId: string | null | undefined,
-  ctx: { ingressMonoMs: number; clientSignal: AbortSignal; protocolFallback?: boolean }
+  ctx: { ingressMonoMs: number; clientSignal: AbortSignal; protocolFallback?: boolean; profile?: ToolProfile }
 ): Promise<InstructionsDecision> {
+  const requestProfile = ctx.profile ?? "canonical";
   const buildSpan = currentTrace()?.start("instructions_build");
   const openSpans: SpanHandle[] = [];
   const controller = new AbortController();
@@ -4585,7 +4627,9 @@ async function decideInitializeInstructions(
   const remainingMs = deadlineMonoMs - questionBudget.monoNow();
   if (remainingMs <= 0) return basic("deadline");
 
-  const coalesceKey = identity.userId;
+  // REQ-0331 P1-C — examples differ by session tool profile; never share a
+  // canonical/legacy build across the same identity.
+  const coalesceKey = `${identity.userId}\u0000${requestProfile}`;
   const releaseInflightWaiter = (entry: InstructionsBuildInflight, cancelIfLast: boolean) => {
     entry.waiters -= 1;
     if (entry.waiters > 0) return;
@@ -4622,7 +4666,7 @@ async function decideInitializeInstructions(
     waiters: 1,
     abort: controller
   };
-  inflight.promise = runDynamicInstructionsWork(identity, sessionId, buildSpan, work)
+  inflight.promise = runDynamicInstructionsWork(identity, sessionId, buildSpan, work, requestProfile)
     .finally(() => {
       instructionsWorkActive -= 1;
       if (instructionsBuildInflightByIdentity.get(coalesceKey) === inflight) {
@@ -4652,7 +4696,8 @@ async function buildRoleAwareInstructionsUntimed(
   identity: Identity,
   buildSpan: SpanHandle | undefined,
   sessionId?: string | null,
-  work?: InstructionsWork
+  work?: InstructionsWork,
+  profile: ToolProfile = "canonical"
 ): Promise<string | undefined> {
   async function fallback(): Promise<string | undefined> {
     const hideBegin = await shouldHideBeginQuestion(identity, sessionId, work);
@@ -4668,7 +4713,7 @@ async function buildRoleAwareInstructionsUntimed(
     const catalogSpan = currentTrace()?.start("catalog_resolve", buildSpan);
     if (catalogSpan) work?.openSpans.push(catalogSpan);
     // §2.2：握手只消费四元组与示例；描述／grain 增强移出应答路径（独立 lucy_catalog 仍走完整合同）。
-    const catalog = await lucyCatalog(identity, { enrichDescriptions: false, signal: work?.signal });
+    const catalog = await lucyCatalog(identity, { enrichDescriptions: false, signal: work?.signal, profile });
     catalogSpan?.end({ status: "ok", reasonCode: "allowed" });
     let accessibleSkills: SkillDiscoveryAsset[] = [];
     const skillsSpan = currentTrace()?.start("skills_load", buildSpan);
@@ -4735,7 +4780,7 @@ async function buildRoleAwareInstructionsUntimed(
       "",
       "## Query Examples",
       "",
-      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog and `lucy_read_source` to inspect the source before querying."])
+      ...(exampleLines.length > 0 ? exampleLines : ["- Use the visible catalog tool to inspect visible sources before querying."])
     ].join("\n");
   } catch (err) {
     // 已取消的工作不得悄悄回落成 md 文本再被当作成功结果。
@@ -4793,7 +4838,11 @@ async function instructionsForSession(
   profile: ToolProfile = "canonical"
 ): Promise<string | undefined> {
   if (!text) return text;
-  const visible = await sessionListedToolNames(identity, sessionId, profile);
+  const handlers = await sessionListedToolNames(identity, sessionId, "legacy");
+  const visible = profile === "legacy" ? handlers : new Set([...handlers].map(name => formatToolNameForSession(name, profile)));
+  // A freshness or entity-details grant cannot authorize a definition read.
+  // Suppress ambiguous schema instructions, without changing tools/list.
+  if (!handlers.has("lucy_read_source")) visible.delete("data_schema_get");
   return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
 }
 
@@ -5296,7 +5345,8 @@ function reFinalizeUpstreamFailure(
   body: string,
   reason: string,
   recovery: unknown,
-  traceId?: string
+  traceId?: string,
+  category: InquiryFeedbackContext["category"] = "availability"
 ): string {
   let parsed: unknown;
   try {
@@ -5308,7 +5358,7 @@ function reFinalizeUpstreamFailure(
   const merged = applyFailureFeedback(parsed, {
     origin: "local",
     reason,
-    category: "availability",
+    category,
     recovery: recoveryRecord,
     traceId: recoveryRecord?.traceId ?? traceId
   });
@@ -5369,7 +5419,8 @@ function finalizeDecodedFailure(
   trustedRecovery?: DetailRecovery,
   trustedRetryable?: boolean,
   dialectMeta = false,
-  assumeFailure = false
+  assumeFailure = false,
+  trustedVisiblePrefix?: string
 ): string {
   let payload: unknown;
   try { payload = JSON.parse(body); } catch { return body; }
@@ -5394,7 +5445,10 @@ function finalizeDecodedFailure(
     ...effectiveContext,
     ...(trustedRecovery ? { recovery: trustedRecovery, traceId: trustedRecovery.traceId } : {}),
     ...(trustedRetryable !== undefined ? { retryable: trustedRetryable } : {})
-  }, { assumeFailure });
+  }, {
+    assumeFailure,
+    ...(trustedVisiblePrefix ? { visiblePrefix: trustedVisiblePrefix } : {})
+  });
   if (context.origin === "local") return projected;
   // Raw upstream recovery is not authority. Reattach only Lucy-owned guidance.
   let finalBody = trustedRecovery ? withRecovery(projected, trustedRecovery) : projected;
@@ -5418,6 +5472,8 @@ function finalizeDecodedFailure(
       ...effectiveContext, origin: "local",
       ...(trustedRecovery ? { recovery: trustedRecovery, traceId: trustedRecovery.traceId } : {}),
       ...(trustedRetryable !== undefined ? { retryable: trustedRetryable } : {})
+    }, {
+      ...(trustedVisiblePrefix ? { visiblePrefix: trustedVisiblePrefix } : {})
     });
   }
   return finalBody;
@@ -7180,13 +7236,18 @@ async function writeUpstreamFailureResponse(
     queryMeta: Partial<Parameters<typeof writeLog>[0]>;
     tables: string[];
     sourceRefs: SourceRef[];
+    sourceFailure?: SourceResolutionFailure;
     traceId: string;
     /** REQ-0218 D15 — canonical execution args for call-level classification. */
     executionArgs?: Record<string, unknown>;
   }
 ): Promise<void> {
   const contentType = String(context.upstream.headers["content-type"] ?? "");
+  // REQ-0331 P1-C — only transient transport failures keep same-request retry;
+  // unknown 4xx protocol rejections must not blindly invite unchanged replay.
+  const transientTransportFailure = failure.upstreamStatus >= 500 || failure.upstreamStatus === 429;
   const recovery = context.toolName === "lucy_query" && failure.reason !== "upstream_session_required"
+    && transientTransportFailure
     ? recoveryForUpstreamResponse({
       // A normalized error for an unreadable JSON/SSE reply is not upstream execution evidence.
       payload: contentType.includes("application/json") || contentType.includes("text/event-stream")
@@ -7199,7 +7260,13 @@ async function writeUpstreamFailureResponse(
   const recoveredBody = recovery ? withRecovery(failure.responseBody, recovery) : failure.responseBody;
   // REQ-0259 —— withRecovery 之后**重新定稿**：最终公开反馈必须反映最终的
   // recovery / executionStatus，而不是初次投影时的旧字段。
-  const responseBody = reFinalizeUpstreamFailure(recoveredBody, failure.reason, recovery, context.traceId);
+  const responseBody = reFinalizeUpstreamFailure(
+    recoveredBody,
+    failure.reason,
+    recovery,
+    context.traceId,
+    failure.reason === "upstream_session_required" || transientTransportFailure ? "availability" : "unknown"
+  );
   const responseBytes = Buffer.byteLength(responseBody);
   context.res.writeHead(200, {
     ...bufferedJsonHeaders(context.upstream),
@@ -7230,7 +7297,7 @@ async function writeUpstreamFailureResponse(
     traceId: context.traceId,
     ...context.requestMeta,
     ...(await auditMeta(context.identity, failure.reason)),
-  }, context.sourceRefs, context.executionArgs);
+  }, context.sourceRefs, context.executionArgs, context.sourceFailure);
   recordMcpTraceForTool({
     traceId: context.traceId,
     identity: context.identity,
@@ -7627,7 +7694,7 @@ async function writeLucySemanticResponse(
 ): Promise<void> {
   const originalBody = upstreamBody;
   const contentType = String(upstream.headers["content-type"] ?? "");
-  const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
+  const { sourceRefs, failure: sourceFailure } = await extractAuditSources(toolName, toolArgs);
   const dialectConnectionId =
     options.connectionId || toolConnectionId(toolArgs) || sourceRefs[0]?.connectionId;
   const dialectEngine = await resolveToolConnectionEngine(dialectConnectionId);
@@ -7652,6 +7719,7 @@ async function writeLucySemanticResponse(
       queryMeta,
       tables: [...new Set([...sourceRefs.map((ref) => ref.physicalTable), ...queryTables])],
       sourceRefs,
+      sourceFailure,
       traceId,
       executionArgs: canonicalExecutionArgsRecord(toolArgs)
     });
@@ -8088,9 +8156,148 @@ async function writeLucySemanticResponse(
   const aggregateReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
     && !semanticFailureContext && !dialectClassification && !options.directRead
     ? aggregateFailureReason(observedUpstreamPayload, toolArgs) : undefined;
-  const recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
+  let trustedGuidanceVisiblePrefix: string | undefined;
+  let recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
     ? { ...observedRecovery, owner: "asker", action: "fix_input", hint: aggregateHints[aggregateReason].action }
     : observedRecovery;
+  // REQ-0331 P1-C — deterministic upstream input errors must not invite an
+  // unchanged replay; unknown upstream causes stop guessing retry as well.
+  // Genuinely transient/unconfirmed failures keep the existing recovery.
+  // Main's paired aggregate guidance keeps priority over generic input copy.
+  const eligibleQuery = toolName === "lucy_query" && !options.directRawDetailAdapter
+    && !dialectClassification && !semanticFailureContext;
+  const aggregateExample = allowAggregateExample(
+    aggregateReason, recovery?.executionStatus, toolArgs, eligibleQuery, hasProvableRecoveryCompletion
+  );
+  if (recovery && eligibleQuery && (!aggregateReason || aggregateExample)) {
+    const failureKind = aggregateExample ? "unknown" : classifyUpstreamQueryFailure({
+      payload: observedUpstreamPayload,
+      upstreamStatus: upstreamHttpStatus
+    });
+    if (failureKind === "input" || failureKind === "unknown") {
+      // REQ-0331 R2-C — only deterministic request failures may receive a
+      // verified, explicitly submittable correction example. Never touch
+      // authorization, transient or governance failures, and never mutate or
+      // replay the submitted request. Facts/exposure are read on this error
+      // path only (the success hot path adds zero IO).
+      let verifiedExamples: Array<{
+        source: string;
+        sources: string[];
+        args: Record<string, unknown>;
+        corrections: Array<{ from: string; to: string }>;
+      }> = [];
+      const toolArgsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs)
+        ? toolArgs as Record<string, unknown>
+        : undefined;
+      // Unknown failures only attempt recovery for a provably completed bare
+      // segment or fixed aggregate over a bare field; never for source-name
+      // fill, formatting or guesses.
+      const shouldPlanExamples = failureKind === "input"
+        || (toolArgsRecord !== undefined && hasProvableRecoveryCompletion(toolArgsRecord));
+      if (shouldPlanExamples && toolArgsRecord) {
+        const originalRecoveryArgs = toolArgsRecord;
+        try {
+          const recoveryPermissions = await effectivePermissions(identity).catch(() => null);
+          if (recoveryPermissions?.ok) {
+            const candidateSources = (recoveryPermissions.permissions.sources ?? [])
+              .filter((source) => typeof source.connectionId === "string" && source.connectionId.trim()
+                && typeof source.sourceName === "string" && source.sourceName.trim())
+              .map((source) => ({
+                connectionId: source.connectionId as string,
+                schema: source.schema,
+                sourceName: source.sourceName as string
+              }));
+            const plan = await createVerifiedQueryRecoveryExamples({
+              originalArgs: originalRecoveryArgs,
+              candidates: candidateSources
+            }).catch(() => null);
+            verifiedExamples = (plan?.examples ?? []).filter((example) => {
+              if (!isRecoveryExampleSafeForResponse(example.args)) return false;
+              if (
+                failureKind === "input"
+                && isSameVerifiedQuerySubmission(originalRecoveryArgs, example.args)
+              ) {
+                return false;
+              }
+              if (
+                failureKind === "unknown"
+                && !hasProvableRecoveryCompletion(originalRecoveryArgs, example.args)
+              ) {
+                return false;
+              }
+              return true;
+            });
+          }
+        } catch {
+          verifiedExamples = [];
+        }
+      }
+      if (failureKind === "input" || verifiedExamples.length > 0) {
+        const guidanceLines: string[] = aggregateReason ? [] : [UPSTREAM_QUERY_INPUT_GUIDANCE];
+        for (const example of verifiedExamples) {
+          const sourceLabel = example.sources.length > 1
+            ? `来源 ${example.sources.join("、")}`
+            : `来源 ${example.sources[0] ?? example.source}`;
+          guidanceLines.push(`${sourceLabel} 可直接提交的修正工具参数 JSON：${JSON.stringify(example.args)}`);
+          for (const correction of example.corrections) {
+            guidanceLines.push(`字段「${correction.from}」应写作「${correction.to}」（区分大小写）。`);
+          }
+        }
+        const guidanceText = guidanceLines.join(" ");
+        trustedGuidanceVisiblePrefix = guidanceText;
+        const fixRecovery: DetailRecovery = aggregateReason ? recovery : {
+          owner: "asker",
+          action: "fix_input",
+          phase: "executing",
+          executionStatus: "failed",
+          traceId
+        };
+        recovery = fixRecovery;
+        body = renderFailureBody({
+          jsonrpc: "2.0",
+          id: requestId,
+          result: {
+            isError: true,
+            content: [{ type: "text", text: guidanceText }],
+            data: {
+              reason: aggregateReason ?? "upstream_query_input_error",
+              failureDimension: "用法与语义",
+              retryable: false,
+              ...(verifiedExamples.length > 0
+                ? {
+                    examples: verifiedExamples.map((example) => ({
+                      source: example.source,
+                      sources: example.sources,
+                      args: example.args
+                    }))
+                  }
+                : {})
+            }
+          }
+        }, {
+          origin: "local",
+          reason: aggregateReason ?? "upstream_query_input_error",
+          category: "input",
+          traceId,
+          recovery: fixRecovery,
+          retryable: false
+        }, { visiblePrefix: guidanceText });
+        semanticFailureContext = {
+          origin: "local",
+          reason: aggregateReason ?? "upstream_query_input_error",
+          category: "input",
+          traceId,
+          recovery: fixRecovery,
+          retryable: false
+        };
+        forceJson = true;
+      } else if (!aggregateReason) {
+        recovery = undefined;
+      }
+    } else if (failureKind !== "transient" && failureKind !== undefined) {
+      recovery = undefined;
+    }
+  }
   if (recovery) {
     const rewritten = withRecovery(body, recovery);
     if (rewritten !== body) {
@@ -8104,7 +8311,8 @@ async function writeLucySemanticResponse(
     ...(aggregateReason ? { category: "input" as const, reason: aggregateReason } : {}),
     ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
     traceId
-  }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
+  }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400,
+  trustedGuidanceVisiblePrefix);
   if (finalized !== body) { body = finalized; forceJson = true; }
   // Recreate only our own skip marker. Never copy arbitrary upstream metadata.
   if (emptyResultError && !semanticFailureContext && forceJson) {
@@ -8319,7 +8527,7 @@ async function writeLucySemanticResponse(
     // REQ-0219 D10 — 列名类型、Lucy 自生成 next_step 类型（取已发给 Agent 的响应）
     ...(outcome === "ok" ? extractOutputSummaryFields(parsedBody) : {})
   };
-  recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs));
+  recordAudit(baseEntry, sourceRefs, canonicalExecutionArgsRecord(toolArgs), sourceFailure);
   const traceArgsSummary = semanticFailureContext?.reason === "field_exposure_unavailable"
     ? attachDetailExecutionToArgsSummary(argsSummary, buildFieldExposureRejectionDetailExecution({
         stage: "shape",
@@ -9216,7 +9424,8 @@ async function handlePostTraced(
 
   const recordRequestAudit = (
     entry: Parameters<typeof writeLog>[0],
-    sources?: SourceRef[]
+    sources?: SourceRef[],
+    sourceFailure?: SourceResolutionFailure
   ) => {
     if (toolArgs !== undefined || argsSummary !== undefined) {
       setAuditExecArgs(toolArgs ?? parsedRpc?.params);
@@ -9233,7 +9442,7 @@ async function handlePostTraced(
     }
     const withTrace = rpcMethod === "tools/call" ? { ...entry, traceId } : entry;
     requestAuditWritten = true;
-    recordAudit(withTrace, sources, canonicalExecutionArgsRecord(toolArgs));
+    recordAudit(withTrace, sources, canonicalExecutionArgsRecord(toolArgs), sourceFailure);
   };
 
   const respondLocalWikiSearch = async (
@@ -9524,7 +9733,7 @@ async function handlePostTraced(
           : undefined;
         const meta = await auditMeta(identity, errorMsg, compilerReason ? { compilerReason } : undefined);
         const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+          ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined, requestToolProfile)
           : null;
         const tracked = await trackRejection(traceContext, errorMsg);
         const unknownTool = errorMsg.startsWith("tool_unclassified:")
@@ -9747,7 +9956,7 @@ async function handlePostTraced(
   // REQ-0230 — lucy-ops：连接别名、Pre-parse ACL、严格来源解析；物化延后到细粒度 ACL 之后。
   const respondExistingAclDeny = async (reason: string): Promise<void> => {
     const denial = toolName && DENIAL_REPAIR_TOOLS.has(toolName)
-      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined)
+      ? await buildDenialRepairPayload(identity, reason, toolName, toolArgs as Record<string, unknown> | undefined, requestToolProfile)
       : null;
     const tracked = await trackRejection(traceContext, reason);
     const repeatText = tracked.repeated ? ` ${REPEAT_REJECTION_HINT}` : "";
@@ -10318,7 +10527,8 @@ async function buildDenialRepairPayload(
   identity: Identity,
   reason: string,
   toolName?: string,
-  originalArgs?: Record<string, unknown>
+  originalArgs?: Record<string, unknown>,
+  profile: ToolProfile = "canonical"
 ): Promise<{ text: string; payload: Record<string, unknown> } | null> {
   const resolved = await effectivePermissions(identity).catch(() => null);
   if (!resolved?.ok) return null;
@@ -10489,9 +10699,11 @@ async function buildDenialRepairPayload(
   if (hint) parts.push(hint);
   const qualifiedTip = qualifiedReferenceTip(reason, allow.sources);
   if (qualifiedTip) parts.push(qualifiedTip);
-  // REQ-030-113 §合同3 — missing-source denials on the query tools carry a
-  // copy-pasteable tool-args JSON per visible candidate (only verifiable
-  // field combinations; no invented columns, no hidden sources).
+  // REQ-030-113 §合同3 / REQ-0331 P1-C — missing-source denials on the query
+  // tools carry a copy-pasteable tool-args JSON per visible candidate only
+  // when the source and every referenced field/measure are declared and
+  // visible under the current exposure policy. Unverifiable expressions or
+  // multi-source missing fields degrade to safe guidance instead of guesses.
   const examples: Array<{ source: string; args: Record<string, unknown> }> = [];
   if (isEmptyExplicitTableRequired
       && (toolName === "lucy_query" || toolName === "lucy_explain_query")
@@ -10509,19 +10721,52 @@ async function buildDenialRepairPayload(
         || normalizeSourceRef(source.connectionId ?? "") === normalizedRequestedConnection)
       .filter((source) => Boolean(source.connectionId?.trim() && source.sourceName?.trim()))
       .slice(0, 6);
-    for (const candidate of candidateSources) {
-      const example = inferSingleSourceQueryArgs({ sources: [candidate] } as EffectivePermissions, originalArgs);
-      const exampleArgs: Record<string, unknown> = { ...example.args };
-      exampleArgs.connectionId = firstStringValue(
-        exampleArgs,
-        ["connectionId", "connection_id", "connection"]
-      ) ?? requestedConnectionId ?? candidate.connectionId;
-      exampleArgs.sourceName = firstStringValue(
-        exampleArgs,
-        ["sourceName", "source_name", "source", "table"]
-      ) ?? candidate.sourceName;
-      examples.push({ source: candidate.sourceName, args: exampleArgs });
-      parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${candidate.sourceName}）可直接提交的工具参数 JSON：${JSON.stringify(exampleArgs)}`);
+    if (candidateSources.length > 0) {
+      const denialCandidates = candidateSources.map((source) => ({
+        connectionId: source.connectionId as string,
+        schema: source.schema,
+        sourceName: source.sourceName
+      }));
+      const plan = await createVerifiedDenialQueryExamples({
+        originalArgs: originalArgs as Record<string, unknown>,
+        candidates: denialCandidates
+      }).catch(() => null);
+      if (plan) {
+        for (const example of plan.examples) {
+          // Never echo filter literal values, free-text/dangerous aliases or
+          // invalid limits in the response.
+          if (!isRecoveryExampleSafeForResponse(example.args)) continue;
+          // Verified args already carry the candidate's connectionId/sourceName
+          // binding. Never re-bind by sourceName lookup (cross-connection names
+          // collide); discard examples with an incomplete binding.
+          const verifiedConnectionId = typeof example.args.connectionId === "string"
+            ? example.args.connectionId.trim()
+            : "";
+          const verifiedSourceName = typeof example.args.sourceName === "string"
+            ? example.args.sourceName.trim()
+            : "";
+          if (!verifiedConnectionId || !verifiedSourceName || verifiedSourceName !== example.source) continue;
+          const exampleArgs: Record<string, unknown> = { ...example.args };
+          examples.push({ source: example.source, args: exampleArgs });
+          parts.push(`候选 ${examples.length}/${candidateSources.length}（来源 ${example.source}）可直接提交的工具参数 JSON：${JSON.stringify(exampleArgs)}`);
+          for (const correction of example.corrections) {
+            parts.push(`字段「${correction.from}」在来源「${example.source}」中应写作「${correction.to}」（区分大小写）。`);
+          }
+        }
+        if (examples.length === 0) {
+          const guidanceTools = (await resolveDenialNextTools(["lucy_catalog", "lucy_read_source"])
+            .catch(() => [] as string[]))
+            .map((name) => formatToolNameForSession(name, profile));
+          const toolHint = guidanceTools.length > 0
+            ? `请先通过 ${guidanceTools.join(" → ")} 确认可见来源与字段后再提交。`
+            : "请先确认当前身份可见的来源与字段后再提交。";
+          parts.push(`未生成可直接提交的候选参数示例：请求中的字段、来源或表达式无法在可见候选上核实。${toolHint}`);
+        } else if (plan.failedCandidates > 0) {
+          parts.push("其余可见候选未声明所请求的字段或无法核实，未生成示例。");
+        }
+      } else {
+        parts.push("未生成可直接提交的候选参数示例：无法核实可见候选的字段；请先确认可见来源与字段后再提交。");
+      }
     }
   }
   return {
@@ -10796,7 +11041,7 @@ async function buildDenialRepairPayload(
       // dictionary_search, lucy_query and lucy_read_source share this one
       // allow-list function. Names outside the caller's ACL never appear.
       const denial = DENIAL_REPAIR_TOOLS.has(toolName)
-        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined)
+        ? await buildDenialRepairPayload(identity, errorMsg, toolName, toolArgs as Record<string, unknown> | undefined, requestToolProfile)
         : null;
       const tracked = await trackRejection(traceContext, errorMsg);
       const unknownTool = errorMsg.startsWith("tool_unclassified:")
@@ -11888,8 +12133,12 @@ async function buildDenialRepairPayload(
         data = await (toolName === "connection_list"
           ? connectionList(identity)
           : bounded
-            ? cachedLucyCatalog(identity, { signal: readWait.signal, timings: catalogTimings, filter: toolArgs })
-            : kxCatalog(identity));
+            ? cachedLucyCatalog(identity, {
+              signal: readWait.signal,
+              timings: catalogTimings,
+              filter: toolArgs
+            })
+            : kxCatalog(identity, { deferExampleProjection: true }));
       } catch (error) {
         if (bounded && (readWait.signal.aborted || res.destroyed)) {
           await settleCatalogWithoutResult("client_disconnected", "cancelled");
@@ -12045,7 +12294,7 @@ async function buildDenialRepairPayload(
         queryMeta = { ...queryMeta, shapeMode: (data as { shape_mode: string }).shape_mode };
       }
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify(data, null, 2));
-      const sourceRefs = await extractSourceRefs(toolName, toolArgs).catch(() => []);
+      const { sourceRefs, failure: sourceFailure } = await extractAuditSources(toolName, toolArgs);
       res.writeHead(200, { "content-type": "application/json" });
       res.end(responseBody);
       recordRequestAudit({
@@ -12070,7 +12319,7 @@ async function buildDenialRepairPayload(
         requestId,
         ...requestMeta,
         ...(await auditMeta(identity, "allowed")),
-      }, sourceRefs);
+      }, sourceRefs, sourceFailure);
       recordMcpTraceForTool({
         traceId,
         identity,
@@ -13742,8 +13991,61 @@ async function buildDenialRepairPayload(
   if (canonicalDatabaseQuery && toolName === "lucy_query" && queryGuardrailsEnabled()
     && isPlainRecord(toolArgs) && Array.isArray(toolArgs.segments)
     && toolArgs.segments.some(segment => typeof segment === "string" && !segment.includes("."))) {
-    await respondInvalidArguments(UNQUALIFIED_SEGMENT, undefined, {
-      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义"
+    // REQ-0331 R3 — the local rejection stays authoritative (never forwarded
+    // or bypassed). Only when every reference resolves for visible sources
+    // under the current exposure policy do we attach verified, copy-pasteable
+    // args; unverifiable or unsafe shapes degrade to the fixed repair hint.
+    let segmentExamples: Array<{
+      source: string;
+      sources: string[];
+      args: Record<string, unknown>;
+      corrections: Array<{ from: string; to: string }>;
+    }> = [];
+    try {
+      const recoveryPermissions = await effectivePermissions(identity).catch(() => null);
+      if (recoveryPermissions?.ok) {
+        const originalRecoveryArgs = toolArgs as Record<string, unknown>;
+        const candidateSources = (recoveryPermissions.permissions.sources ?? [])
+          .filter((source) => typeof source.connectionId === "string" && source.connectionId.trim()
+            && typeof source.sourceName === "string" && source.sourceName.trim())
+          .map((source) => ({
+            connectionId: source.connectionId as string,
+            schema: source.schema,
+            sourceName: source.sourceName as string
+          }));
+        const plan = await createVerifiedQueryRecoveryExamples({
+          originalArgs: originalRecoveryArgs,
+          candidates: candidateSources
+        }).catch(() => null);
+        segmentExamples = (plan?.examples ?? []).filter((example) =>
+          isRecoveryExampleSafeForResponse(example.args)
+          && hasProvableRecoveryCompletion(originalRecoveryArgs, example.args)
+        );
+      }
+    } catch {
+      segmentExamples = [];
+    }
+    const guidanceLines: string[] = [];
+    for (const example of segmentExamples) {
+      const sourceLabel = example.sources.length > 1
+        ? `来源 ${example.sources.join("、")}`
+        : `来源 ${example.sources[0] ?? example.source}`;
+      guidanceLines.push(`${sourceLabel} 可直接提交的修正工具参数 JSON：${JSON.stringify(example.args)}`);
+      for (const correction of example.corrections) {
+        guidanceLines.push(`字段「${correction.from}」应写作「${correction.to}」（区分大小写）。`);
+      }
+    }
+    await respondInvalidArguments(UNQUALIFIED_SEGMENT, guidanceLines.join(" ") || undefined, {
+      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义",
+      ...(segmentExamples.length > 0
+        ? {
+            examples: segmentExamples.map((example) => ({
+              source: example.source,
+              sources: example.sources,
+              args: example.args
+            }))
+          }
+        : {})
     });
     return;
   }
@@ -13803,9 +14105,11 @@ async function buildDenialRepairPayload(
     const argsRecord = toolArgs && typeof toolArgs === "object" && !Array.isArray(toolArgs) ? toolArgs as Record<string, unknown> : {};
     const useMetaPool = toolName === "lucy_read_source";
     const workloadClass = resolveWorkloadClass(identity.workloadClass);
-    const guardRefs = toolName === "lucy_query"
-      ? await extractSourceRefs(toolName, toolArgs).catch(() => [] as SourceRef[])
-      : [];
+    const guardSource: { sourceRefs: SourceRef[]; failure?: SourceResolutionFailure } = toolName === "lucy_query"
+      ? await extractAuditSources(toolName, toolArgs)
+      : { sourceRefs: [] };
+    const guardRefs = guardSource.sourceRefs;
+    const guardSourceFailure = guardSource.failure;
     const guardConnectionId =
       guardRefs[0]?.connectionId ??
       (typeof argsRecord.connectionId === "string" ? argsRecord.connectionId.trim() : "");
@@ -13883,7 +14187,7 @@ async function buildDenialRepairPayload(
             requestId,
             ...requestMeta,
             ...(await auditMeta(identity, reason))
-          }, guardRefs);
+          }, guardRefs, guardSourceFailure);
         }
         recordMcpTraceForTool({
           traceId,
@@ -13960,7 +14264,7 @@ async function buildDenialRepairPayload(
             requestId,
             ...requestMeta,
             ...(await auditMeta(identity, reason))
-          }, guardRefs);
+          }, guardRefs, guardSourceFailure);
         }
         recordMcpTraceForTool({
           traceId,
@@ -14053,7 +14357,7 @@ async function buildDenialRepairPayload(
           requestId,
           ...requestMeta,
           ...(await auditMeta(identity, reason)),
-        });
+        }, undefined, guardSourceFailure);
       }
       return;
     }
@@ -14132,12 +14436,7 @@ async function buildDenialRepairPayload(
       );
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
-      let sourceRefs: SourceRef[] = [];
-      try {
-        sourceRefs = await extractSourceRefs(toolName, toolArgs);
-      } catch {
-        // source attribution is best-effort for guardrail denials.
-      }
+      const { sourceRefs, failure: sourceFailure } = await extractAuditSources(toolName, toolArgs);
       const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
       const tables = [...new Set([...structuredTables, ...queryTables])];
       recordRequestAudit({
@@ -14155,7 +14454,7 @@ async function buildDenialRepairPayload(
         requestId,
         ...requestMeta,
         ...(await auditMeta(identity, reason)),
-      }, sourceRefs);
+      }, sourceRefs, sourceFailure);
       recordMcpTraceForTool({
         traceId,
         identity,
@@ -14339,7 +14638,8 @@ async function buildDenialRepairPayload(
   ) {
     pendingInitializeInstructions = decideInitializeInstructions(identity, requestMeta.lucySessionId, {
       ingressMonoMs: readWait.ingressMonoMs,
-      clientSignal: readWait.signal
+      clientSignal: readWait.signal,
+      profile: requestToolProfile
     });
   }
   if (detailExecutionView) {
@@ -14494,7 +14794,7 @@ async function buildDenialRepairPayload(
       // this Token is stale; drop it and let the next data call re-handshake.
       clearUpstreamSession(upstreamSessionOwner(identity));
       if (pendingInitializeInstructions) {
-        const coalesceKey = identity.userId;
+        const coalesceKey = `${identity.userId}\u0000${requestToolProfile}`;
         const sharedExisting = instructionsBuildInflightByIdentity.get(coalesceKey);
         if (sharedExisting) {
           sharedExisting.abort.abort();
@@ -14507,7 +14807,8 @@ async function buildDenialRepairPayload(
       let instructions: string | undefined;
       if (instructionsInjectionEnabled()) {
         const decision = await decideInitializeInstructions(identity, requestMeta.lucySessionId, {
-          ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal, protocolFallback: true
+          ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal, protocolFallback: true,
+          profile: requestToolProfile
         });
         if (decision.kind === "disconnected" || decision.kind === "revoked") {
           const settled = settleInitializeWithoutInstructions(decision, res);
@@ -14647,12 +14948,9 @@ async function buildDenialRepairPayload(
       res.writeHead(draining ? 503 : 200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
 
-      let sourceRefs: SourceRef[] = [];
-      try {
-        sourceRefs = toolName ? await extractSourceRefs(toolName, toolArgs) : [];
-      } catch {
-        // Source attribution is best-effort on upstream failure.
-      }
+      const { sourceRefs, failure: sourceFailure } = toolName
+        ? await extractAuditSources(toolName, toolArgs)
+        : { sourceRefs: [] as SourceRef[], failure: undefined as SourceResolutionFailure | undefined };
       const structuredTables = sourceRefs.map((ref) => ref.physicalTable);
       const tables = [...new Set([...structuredTables, ...queryTables])];
       recordRequestAudit({
@@ -14676,7 +14974,7 @@ async function buildDenialRepairPayload(
         traceId,
         ...requestMeta,
         ...(await auditMeta(identity, reason)),
-      }, sourceRefs);
+      }, sourceRefs, sourceFailure);
       recordMcpTraceForTool({
         traceId,
         identity,
@@ -14757,7 +15055,7 @@ async function buildDenialRepairPayload(
     } else {
       // P1-75 §2.2：动态指引自 ingress 起 1 秒内决策（可与上游握手并行）；到点／失败／容量满走基础指引。
       decision = await (pendingInitializeInstructions ?? decideInitializeInstructions(identity, requestMeta.lucySessionId, {
-        ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal
+        ingressMonoMs: readWait.ingressMonoMs, clientSignal: readWait.signal, profile: requestToolProfile
       }));
     }
     if (decision.kind === "disconnected" || decision.kind === "revoked") {
@@ -15079,6 +15377,7 @@ async function buildDenialRepairPayload(
     const responseBody = Buffer.from(upstreamBody);
     const contentType = String(upstream.headers["content-type"] ?? "");
     let sourceRefs: SourceRef[] = [];
+    let sourceFailure: SourceResolutionFailure | undefined;
     let tables: string[] | undefined;
     if (toolName) {
       try {
@@ -15089,14 +15388,18 @@ async function buildDenialRepairPayload(
         // don't fail the request
       }
       if (!tables && queryTables.length > 0) tables = queryTables;
-      try {
-        const structuredRefs = await extractSourceRefs(toolName, toolArgs);
-        const coveredTables = new Set(structuredRefs.map((ref) => ref.physicalTable));
-        const fallbackTables = queryTables.filter((table) => !coveredTables.has(table));
-        const fallbackRefs = fallbackTables.length > 0 ? await resolveSourceRefsForTables(fallbackTables) : [];
-        sourceRefs = [...structuredRefs, ...fallbackRefs];
-      } catch {
-        // source normalization is best-effort; never block the response
+      const extracted = await extractAuditSources(toolName, toolArgs);
+      sourceRefs = extracted.sourceRefs;
+      sourceFailure = extracted.failure;
+      if (!sourceFailure) {
+        try {
+          const coveredTables = new Set(sourceRefs.map((ref) => ref.physicalTable));
+          const fallbackTables = queryTables.filter((table) => !coveredTables.has(table));
+          const fallbackRefs = fallbackTables.length > 0 ? await resolveSourceRefsForTables(fallbackTables) : [];
+          sourceRefs = [...sourceRefs, ...fallbackRefs];
+        } catch {
+          sourceFailure = "source_parse_failed";
+        }
       }
     }
     const callUpstreamFailure = classifyUpstreamFailure(upstream.statusCode, contentType, upstreamBody, requestId, upstreamSession);
@@ -15113,6 +15416,7 @@ async function buildDenialRepairPayload(
         queryMeta,
         tables: tables ?? queryTables,
         sourceRefs,
+        sourceFailure,
         traceId,
         executionArgs: canonicalExecutionArgsRecord(toolArgs)
       });
@@ -15202,7 +15506,7 @@ async function buildDenialRepairPayload(
       requestId,
       ...requestMeta,
       ...(await auditMeta(identity, withUpstreamSessionNote(outcome === "ok" ? "allowed" : "upstream_error", upstreamSession))),
-    }, sourceRefs);
+    }, sourceRefs, sourceFailure);
     recordMcpTraceForTool({
       traceId,
       identity,

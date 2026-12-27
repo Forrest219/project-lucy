@@ -329,6 +329,7 @@ async function buildCatalogPayload(
 ): Promise<{ payload: CatalogPayload; validEpoch: number | null }> {
   const base = await lucyCatalog(identity, {
     enrichDescriptions: false,
+    deferExampleProjection: true,
     signal: options.signal,
     timings: options.timings
   });
@@ -489,6 +490,7 @@ export async function cachedLucyCatalog(
 ): Promise<CatalogPayload> {
   if (catalogCacheDisabled()) {
     return lucyCatalog(identity, {
+      deferExampleProjection: true,
       signal: options.signal,
       timings: options.timings
     });

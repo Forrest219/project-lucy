@@ -24,5 +24,36 @@ export const auditProjectionSql = {
           ELSE inquiry_access_class
         END
         WHERE turn_id = @turnId
-      `
+      `,
+  // REQ-0331: source-delivery state table shared by owner schema init and the
+  // worker's on-demand preparation for older databases.
+  sourceDeliverySchema: `
+    CREATE TABLE IF NOT EXISTS access_log_source_delivery (
+      access_log_id          INTEGER PRIMARY KEY REFERENCES access_log(id) ON DELETE CASCADE,
+      source_state           TEXT NOT NULL,
+      source_expected_count  INTEGER NOT NULL DEFAULT 0,
+      source_written_count   INTEGER NOT NULL DEFAULT 0,
+      source_expected_json   TEXT,
+      source_error_code      TEXT,
+      source_attempt_count   INTEGER NOT NULL DEFAULT 0,
+      source_next_attempt_at INTEGER NOT NULL DEFAULT 0,
+      source_updated_at      TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_alsd_source_due
+      ON access_log_source_delivery(source_next_attempt_at, access_log_id)
+      WHERE source_state = 'pending';
+    CREATE INDEX IF NOT EXISTS idx_alsd_source_failed
+      ON access_log_source_delivery(source_error_code, access_log_id)
+      WHERE source_state = 'failed';
+  `,
+  sourceDeliveryInsert: `
+    INSERT INTO access_log_source_delivery
+      (access_log_id, source_state, source_expected_count, source_written_count,
+       source_expected_json, source_error_code, source_attempt_count,
+       source_next_attempt_at, source_updated_at)
+    VALUES
+      (@accessLogId, @state, @expectedCount, @writtenCount,
+       @expectedJson, @errorCode, @attemptCount,
+       @nextAttemptAt, @updatedAt)
+  `
 } as const;

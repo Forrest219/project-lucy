@@ -158,6 +158,115 @@ export function readAttributionJournalBaseline(db: Database.Database): number | 
 }
 
 /**
+ * REQ-0331 SC-07 —— 来源投递状态缺口（完整证明与流式证明共享）。
+ *
+ * 投递状态存放在独立表 `access_log_source_delivery`（主键 `access_log_id`），
+ * 主行事实列保持不可变。三态（pending / failed / completed）与预期／实写计数
+ * 用于区分「真实零来源」和「待补全／失败／部分写入」。
+ *
+ * 兼容与失败关闭：
+ * - 旧库没有该表、或历史行没有投递记录（含 `source_state IS NULL`）时，不产生
+ *   任何缺口，完全保留原有 `ledger_seq` 口径；
+ * - 表存在但缺少必要列时，不可冒充完整：范围内每个主键都报缺口；
+ * - 有状态且未完成 → `source_incomplete:<access_log_id>`；
+ * - `completed` 但 `expected !== written` 或 `written !== 实际物理条数` →
+ *   `source_incomplete:<access_log_id>`；
+ * - 实际条数按 `access_log_sources` 物理全量统计（不扣除 `ledger_seq > S` 或
+ *   已被视图排除的行），只看本次证明范围内选中的主键。
+ */
+const SOURCE_DELIVERY_TABLE = "access_log_source_delivery";
+const SOURCE_DELIVERY_STATE_COLUMNS = [
+  "source_state",
+  "source_expected_count",
+  "source_written_count"
+] as const;
+
+type SourceDeliverySchemaState = "absent" | "incomplete" | "ready";
+
+function detectSourceDeliverySchema(db: Database.Database): SourceDeliverySchemaState {
+  if (!tableExists(db, SOURCE_DELIVERY_TABLE)) return "absent";
+  let columns: Set<string>;
+  try {
+    const rows = db.prepare(`PRAGMA table_info(${SOURCE_DELIVERY_TABLE})`).all() as Array<{ name: string }>;
+    columns = new Set(rows.map((row) => row.name));
+  } catch {
+    return "incomplete";
+  }
+  return SOURCE_DELIVERY_STATE_COLUMNS.every((column) => columns.has(column)) ? "ready" : "incomplete";
+}
+
+type SourceDeliveryStateRow = {
+  access_log_id: number;
+  source_state: string | null;
+  source_expected_count: number | null;
+  source_written_count: number | null;
+};
+
+function collectSourceDeliveryGaps(
+  db: Database.Database,
+  scopeIds: readonly number[],
+  schema: SourceDeliverySchemaState
+): string[] {
+  if (scopeIds.length === 0 || schema === "absent") return [];
+  const uniqueIds = [...new Set(scopeIds)].sort((a, b) => a - b);
+  if (schema === "incomplete") {
+    return uniqueIds.map((id) => `source_incomplete:${id}`);
+  }
+  const stateRows = queryInChunks(uniqueIds, (chunk, placeholders) =>
+    db
+      .prepare(
+        `SELECT access_log_id, source_state, source_expected_count, source_written_count
+           FROM ${SOURCE_DELIVERY_TABLE}
+          WHERE access_log_id IN (${placeholders}) AND source_state IS NOT NULL`
+      )
+      .all(...chunk) as SourceDeliveryStateRow[]
+  ).sort((a, b) => Number(a.access_log_id) - Number(b.access_log_id));
+  if (stateRows.length === 0) return [];
+
+  const gaps: string[] = [];
+  const completedIds: number[] = [];
+  for (const row of stateRows) {
+    const id = Number(row.access_log_id);
+    if (row.source_state === "completed") {
+      completedIds.push(id);
+    } else {
+      gaps.push(`source_incomplete:${id}`);
+    }
+  }
+
+  if (completedIds.length > 0) {
+    const actualCounts = new Map<number, number>();
+    if (tableExists(db, "access_log_sources")) {
+      const counts = queryInChunks(completedIds, (chunk, placeholders) =>
+        db
+          .prepare(
+            `SELECT access_log_id, COUNT(*) AS actual
+               FROM access_log_sources
+              WHERE access_log_id IN (${placeholders})
+              GROUP BY access_log_id`
+          )
+          .all(...chunk) as Array<{ access_log_id: number; actual: number }>
+      );
+      for (const count of counts) {
+        actualCounts.set(Number(count.access_log_id), Number(count.actual));
+      }
+    }
+    for (const row of stateRows) {
+      if (row.source_state !== "completed") continue;
+      const id = Number(row.access_log_id);
+      const expected = Number(row.source_expected_count ?? 0);
+      const written = Number(row.source_written_count ?? 0);
+      const actual = actualCounts.get(id) ?? 0;
+      if (expected !== written || written !== actual) {
+        gaps.push(`source_incomplete:${id}`);
+      }
+    }
+  }
+
+  return gaps.sort((a, b) => Number(a.split(":")[1]) - Number(b.split(":")[1]));
+}
+
+/**
  * `proveExactAsOfS(snapshot, S, filter, baseFacts, revisions, relations, aggregates)`。
  *
  * 旧实现以「`ledger_seq` 列存在」充当 as-of 判据（F-02 认定不满足规范）。
@@ -263,32 +372,33 @@ export function proveExactAsOfS(input: ProveExactAsOfSInput): AsOfSProof {
 
   // ─── relations ────────────────────────────────────────────────────────
   // 来源行必须有账本序号且不晚于 S；晚于 S 的来源行必须被视图与导出排除。
+  // 来源投递状态未完成或完成态计数不一致，同样不可证明关系完整（SC-07）。
+  const scopeIds = rows.map((row) => row.id);
+  const sourceDeliverySchema = detectSourceDeliverySchema(db);
   if (!tableExists(db, "access_log_sources")) {
     missingSets.relations.push("source_table_absent");
   } else if (!columnExists(db, "access_log_sources", "ledger_seq")) {
     missingSets.relations.push("source_ledger_seq_absent");
-  } else {
-    const scopeIds = rows.map((row) => row.id);
-    if (scopeIds.length > 0) {
-      const sources = queryInChunks(scopeIds, (chunk, placeholders) =>
-        db
-          .prepare(
-            `SELECT id, access_log_id, ledger_seq
-               FROM access_log_sources
-              WHERE access_log_id IN (${placeholders})`
-          )
-          .all(...chunk) as Array<{ id: number; access_log_id: number; ledger_seq: number | null }>
-      ).sort((a, b) => a.access_log_id - b.access_log_id || a.id - b.id);
-      const excludedSources = new Set(input.excludedSourceIds ?? []);
-      for (const source of sources) {
-        if (source.ledger_seq === null) {
-          missingSets.relations.push(`unpositioned_source:${source.id}`);
-        } else if (source.ledger_seq > seqUpperBound && !excludedSources.has(source.id)) {
-          missingSets.relations.push(`source_after_bound:${source.id}`);
-        }
+  } else if (scopeIds.length > 0) {
+    const sources = queryInChunks(scopeIds, (chunk, placeholders) =>
+      db
+        .prepare(
+          `SELECT id, access_log_id, ledger_seq
+             FROM access_log_sources
+            WHERE access_log_id IN (${placeholders})`
+        )
+        .all(...chunk) as Array<{ id: number; access_log_id: number; ledger_seq: number | null }>
+    ).sort((a, b) => a.access_log_id - b.access_log_id || a.id - b.id);
+    const excludedSources = new Set(input.excludedSourceIds ?? []);
+    for (const source of sources) {
+      if (source.ledger_seq === null) {
+        missingSets.relations.push(`unpositioned_source:${source.id}`);
+      } else if (source.ledger_seq > seqUpperBound && !excludedSources.has(source.id)) {
+        missingSets.relations.push(`source_after_bound:${source.id}`);
       }
     }
   }
+  missingSets.relations.push(...collectSourceDeliveryGaps(db, scopeIds, sourceDeliverySchema));
 
   const relationsOk = missingSets.relations.length === 0;
 
@@ -380,6 +490,7 @@ export function createAsOfSStreamProver(input: {
     associationRevisionsExists && !columnExists(db, "association_revisions", "ledger_seq");
   const sourcesTableExists = tableExists(db, "access_log_sources");
   const sourcesLedgerSeqAbsent = sourcesTableExists && !columnExists(db, "access_log_sources", "ledger_seq");
+  const sourceDeliverySchema = detectSourceDeliverySchema(db);
 
   let baseline: number | null = null;
   if (!mutationTableExists) {
@@ -478,6 +589,8 @@ export function createAsOfSStreamProver(input: {
           }
         }
       }
+
+      relationMissing.push(...collectSourceDeliveryGaps(db, scopeIds, sourceDeliverySchema));
     },
     finalize(): AsOfSProof {
       const baseFacts = [

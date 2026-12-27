@@ -1,0 +1,2633 @@
+{
+  "base": "3da0b0fcc69c52afbb03e3a228ca68fefe77d051",
+  "changedSourceSha256": {
+    "webui/server/__tests__/audit-trace-span-store.test.ts": "3c387afdd54e472fea8f74db71728f68a2f01c094dbe04f9eba47883d860ea8b",
+    "webui/server/__tests__/audit-v025-as-of-proof.test.ts": "9888a35f99545b2aea86bc37f3a80e16daa72e977db7f96c1a85745f27ef6ced",
+    "webui/server/__tests__/mcp-proxy-smoke.test.ts": "8d53ed52da38541cad5ce2a8429bddb93db809121f3fee0c3a687eb5907d5be8",
+    "webui/server/__tests__/req0331-audit-source-delivery.test.ts": "8d1653a72dd204f7458a8d5ad2ac78a97fa31c1f49041a328ee7d1b112e630be",
+    "webui/server/proxy/audit-as-of-proof.ts": "36ff3ef1ac40cf7ed042ff872846bdc4fabea6d0d932c1e310d13c867278ca68",
+    "webui/server/proxy/audit-retention.ts": "00da09e59d9e3e4f4c1709060b9e0ac4f236e20717ce8bb38a46fedebbf47b2a",
+    "webui/server/proxy/audit-source-delivery.ts": "688e71baf1d56cb08ad7fe01fadefc341d78c77e57afc3f454e080a6dee5016a",
+    "webui/server/proxy/audit.ts": "b15bf29dd61657ce71563a542726eef9e153773d426a34654ea88195d2f6c7bd",
+    "webui/server/proxy/mcp-proxy.ts": "33681f7d60af8dba3491a859e065ed0e9a9dddaa01a2a427225e81a5e37342fc"
+  },
+  "prodDigest": {
+    "main": "65b6971803f025cb6a3dee35d2155343b23674665ec69300a24fdda1d5d25adb",
+    "review2": "8c422ba99dda5a0f38d63969a263d192857c6cb1d4dd0bb0c77a23f71ae33341",
+    "final": "829abd1463e058eae6e6ed094d9eb645ab0a6ef96ae0d9956bafd6a5e1761165"
+  },
+  "digestMethod": "SHA256 of compact sorted JSON path to SHA256 for webui/server/proxy files above, missing file is null",
+  "review2Override": {
+    "audit-source-delivery.ts": "6630019cede4f2ae5c524c442e49f2042f91e1ecfc4b23fa695005093d1dd20e"
+  },
+  "testSelection": [
+    "server/__tests__/mcp-proxy-smoke.test.ts",
+    "server/__tests__/mcp-proxy-acl.test.ts",
+    "server/__tests__/audit-write-health.test.ts",
+    "server/__tests__/audit-retention.test.ts",
+    "server/__tests__/audit-projection-recovery.test.ts",
+    "server/__tests__/audit-v025-as-of-proof.test.ts",
+    "server/__tests__/audit-v025-attribution-journal.test.ts",
+    "server/__tests__/admin-audit-source-identity.test.ts",
+    "server/__tests__/ingress-reconcile.test.ts",
+    "server/__tests__/equivalence/audit-schema-indexes.test.ts",
+    "server/__tests__/req0307-query-guardrails.test.ts",
+    "server/__tests__/req0309-field-exposure-trace.test.ts",
+    "server/__tests__/begin-hide-inactive.test.ts",
+    "server/__tests__/inquiry-feedback-entrypoints.test.ts",
+    "server/__tests__/proxy-audit.test.ts",
+    "server/__tests__/audit-trace-span-store.test.ts",
+    "server/__tests__/req0331-audit-source-delivery.test.ts",
+    "server/__tests__/admin-audit.test.ts",
+    "server/__tests__/admin-audit-turns-first-page.test.ts",
+    "server/__tests__/admin-governance-observability.test.ts",
+    "server/__tests__/audit-a1-classification.test.ts",
+    "server/__tests__/audit-a1-manifest.test.ts",
+    "server/__tests__/audit-a1-turns.test.ts",
+    "server/__tests__/audit-export-n26.test.ts",
+    "server/__tests__/audit-reconciliation-routes.test.ts",
+    "server/__tests__/audit-trust/audit-trust-manifest-conformance.test.ts",
+    "server/__tests__/audit-trust/audit-trust-v2-export-pack.test.ts",
+    "server/__tests__/audit-trust/audit-trust-v2-export.test.ts",
+    "server/__tests__/audit-v025-export-seal-contract.test.ts",
+    "server/__tests__/caliber-binding-proxy.test.ts",
+    "server/__tests__/equivalence/audit-as-of-proof.equivalence.test.ts",
+    "server/__tests__/equivalence/equivalence-manifest.test.ts",
+    "server/__tests__/governance-agents-rank-projection.test.ts",
+    "server/__tests__/governance-overview-cold-path.test.ts",
+    "server/__tests__/mcp-proxy-trace.test.ts",
+    "server/__tests__/observability.test.ts",
+    "server/__tests__/ops-evidence-governance-closure.test.ts",
+    "server/__tests__/ops-evidence-governance-s1.test.ts",
+    "server/__tests__/ops-evidence-governance-s2.test.ts",
+    "server/__tests__/ops-evidence-views.test.ts",
+    "server/__tests__/p1-access-map-confirmed-only.test.ts",
+    "server/__tests__/p1-access-map-conservation.test.ts",
+    "server/__tests__/p1-access-map-contract.test.ts",
+    "server/__tests__/p1-access-map-unconfirmed-calls.test.ts",
+    "server/__tests__/p1-access-map.test.ts",
+    "server/__tests__/p1-row-policy-reconciliation.test.ts",
+    "server/__tests__/r1-observability.test.ts",
+    "server/__tests__/reconciliation-worker.test.ts",
+    "server/__tests__/reconciliation.test.ts",
+    "server/__tests__/req0314-audit-sql-pagination.test.ts",
+    "server/__tests__/req0314-pr2-site-wide-guardrails.test.ts"
+  ],
+  "vitest": {
+    "core": {
+      "files": 18,
+      "passed": 273
+    },
+    "extended": {
+      "files": 33,
+      "passed": 380
+    }
+  },
+  "checkpoints": {
+    "init": {
+      "calls": 1,
+      "rs": [
+        {
+          "source_state": "pending",
+          "source_written_count": 0,
+          "id": 1,
+          "outcome": "ok",
+          "mainSeq": 3,
+          "sourceSeq": null,
+          "source_name": null
+        }
+      ]
+    },
+    "recover": {
+      "calls": 0,
+      "rs": [
+        {
+          "source_state": "completed",
+          "source_written_count": 1,
+          "id": 1,
+          "outcome": "ok",
+          "mainSeq": 3,
+          "sourceSeq": 4,
+          "source_name": "superstore_orders"
+        }
+      ]
+    },
+    "replay": {
+      "calls": 0,
+      "rs": [
+        {
+          "source_state": "completed",
+          "source_written_count": 1,
+          "id": 1,
+          "outcome": "ok",
+          "mainSeq": 3,
+          "sourceSeq": 4,
+          "source_name": "superstore_orders"
+        }
+      ]
+    }
+  },
+  "local": {
+    "A": {
+      "runs": [
+        {
+          "run": "A1",
+          "cold": 137.33,
+          "warm": [
+            32.85,
+            30.26,
+            26.36,
+            22.91,
+            19.37,
+            16.44,
+            28.26,
+            93.89,
+            17.91,
+            15.92
+          ],
+          "rejected": 10.9,
+          "recovered": 19.37,
+          "parallel": [
+            26.66,
+            34.04,
+            42.5
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": null
+        },
+        {
+          "run": "A2",
+          "cold": 123.81,
+          "warm": [
+            20.27,
+            22.44,
+            22.8,
+            18.26,
+            18.65,
+            16.99,
+            18.74,
+            29.65,
+            16.02,
+            16.18
+          ],
+          "rejected": 14.06,
+          "recovered": 24.55,
+          "parallel": [
+            35.59,
+            42.34,
+            50.33
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": null
+        },
+        {
+          "run": "A3",
+          "cold": 119.41,
+          "warm": [
+            22.27,
+            20.81,
+            19.11,
+            19.46,
+            17.88,
+            18.96,
+            18.41,
+            23.49,
+            16.05,
+            16.32
+          ],
+          "rejected": 10.23,
+          "recovered": 16.33,
+          "parallel": [
+            25.67,
+            30.69,
+            37.4
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 66.58
+        },
+        {
+          "run": "A4",
+          "cold": 104.58,
+          "warm": [
+            20.19,
+            16.21,
+            14.31,
+            15.12,
+            16.37,
+            14.91,
+            17.17,
+            21.7,
+            14.44,
+            14.14
+          ],
+          "rejected": 9.08,
+          "recovered": 17.01,
+          "parallel": [
+            27.37,
+            36.92,
+            43.21
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 64.42
+        },
+        {
+          "run": "A5",
+          "cold": 104.19,
+          "warm": [
+            18.38,
+            16.03,
+            39.38,
+            134.56,
+            117.67,
+            235.35,
+            63.86,
+            180.59,
+            76.76,
+            52.85
+          ],
+          "rejected": 30.53,
+          "recovered": 91.12,
+          "parallel": [
+            78.18,
+            92.02,
+            102.68
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 64.88
+        },
+        {
+          "run": "A6",
+          "cold": 119.87,
+          "warm": [
+            29.1,
+            18.76,
+            18.6,
+            17.91,
+            26.51,
+            22.38,
+            15.71,
+            23.29,
+            21.45,
+            13.72
+          ],
+          "rejected": 9.75,
+          "recovered": 20.46,
+          "parallel": [
+            26.83,
+            37.58,
+            44.38
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 74.57
+        }
+      ],
+      "coldMedian": 119.64,
+      "warmMedian": 19.24,
+      "warmP95": 117.67,
+      "warmMax": 235.35,
+      "rejectMedian": 10.57,
+      "recoveryMedian": 19.91,
+      "parallelMedian": 37.49
+    },
+    "B": {
+      "runs": [
+        {
+          "run": "B1",
+          "cold": 211.96,
+          "warm": [
+            34.04,
+            37.47,
+            26.89,
+            18.36,
+            19.79,
+            13.89,
+            13.29,
+            24.19,
+            24.19,
+            23.71
+          ],
+          "rejected": 15.95,
+          "recovered": 22.48,
+          "parallel": [
+            32.14,
+            40.93,
+            44.51
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": null
+        },
+        {
+          "run": "B2",
+          "cold": 192,
+          "warm": [
+            28.96,
+            26.79,
+            96.3,
+            27.8,
+            25.53,
+            23.56,
+            24.25,
+            45.28,
+            23.96,
+            27.38
+          ],
+          "rejected": 14.55,
+          "recovered": 37.26,
+          "parallel": [
+            38.02,
+            46.52,
+            52.33
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": null
+        },
+        {
+          "run": "B3",
+          "cold": 113.08,
+          "warm": [
+            21.8,
+            17.85,
+            22.11,
+            17.21,
+            18.73,
+            16.94,
+            15.54,
+            22.5,
+            16.76,
+            14.92
+          ],
+          "rejected": 11.04,
+          "recovered": 17.39,
+          "parallel": [
+            25.64,
+            35.6,
+            40.83
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 67.32
+        },
+        {
+          "run": "B4",
+          "cold": 109.64,
+          "warm": [
+            17.44,
+            15.85,
+            15.61,
+            15.27,
+            14.51,
+            15.19,
+            15.18,
+            21.61,
+            14.46,
+            14.2
+          ],
+          "rejected": 10.83,
+          "recovered": 18.13,
+          "parallel": [
+            24.29,
+            32.81,
+            41.51
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 66.91
+        },
+        {
+          "run": "B5",
+          "cold": 121.19,
+          "warm": [
+            19.8,
+            17.07,
+            15.98,
+            16.9,
+            17.16,
+            16.49,
+            14.33,
+            21.38,
+            14.78,
+            13.32
+          ],
+          "rejected": 11.05,
+          "recovered": 17.05,
+          "parallel": [
+            24,
+            31.63,
+            39.49
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 72.11
+        },
+        {
+          "run": "B6",
+          "cold": 130.25,
+          "warm": [
+            20.58,
+            92.17,
+            16.8,
+            15.41,
+            18.01,
+            17.04,
+            15,
+            24.69,
+            18.79,
+            16.71
+          ],
+          "rejected": 13.39,
+          "recovered": 21.19,
+          "parallel": [
+            27.28,
+            38.09,
+            43.22
+          ],
+          "sent": 15,
+          "main": 16,
+          "beforeUpstream": 70.71
+        }
+      ],
+      "coldMedian": 125.72,
+      "warmMedian": 17.93,
+      "warmP95": 37.47,
+      "warmMax": 96.3,
+      "rejectMedian": 12.22,
+      "recoveryMedian": 19.66,
+      "parallelMedian": 38.06
+    }
+  },
+  "mip": {
+    "main": {
+      "runId": "mip-my5j2e95-amadsm",
+      "status": "SEED_ONLY",
+      "attempts": 340,
+      "attemptsSha256": "806e3fb592451f96e69a554720f4da26a48a0428ee54afa92b884404dd0c4cfc",
+      "digests": {
+        "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+        "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+        "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+        "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+        "fixtureDigest": null,
+        "candidateFingerprint": "git:3da0b0fcc69c52afbb03e3a228ca68fefe77d051+dirty",
+        "environmentFingerprint": "sha256:c79de8b9744c832156c8cd01dcac11ac4d4476b6e5e9e7be530d58fb5dfe4599"
+      },
+      "groups": {
+        "SIMPLE_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 574.44,
+          "journeyP95Ms": 693.61,
+          "initializeMedianMs": 18.74
+        },
+        "FOLLOW_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1456.15,
+          "journeyP95Ms": 1735.18,
+          "initializeMedianMs": 15.89
+        },
+        "FOLLOW_REGION_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1563.64,
+          "journeyP95Ms": 2077.97,
+          "initializeMedianMs": 17.59
+        },
+        "FOLLOW_JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1976.6,
+          "journeyP95Ms": 2257.56,
+          "initializeMedianMs": 22.97
+        },
+        "JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 672.08,
+          "journeyP95Ms": 857.59,
+          "initializeMedianMs": 20.45
+        },
+        "DENIAL_NO_QUERY_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 67.99,
+          "journeyP95Ms": 138.62,
+          "initializeMedianMs": 23.63
+        },
+        "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 662.25,
+          "journeyP95Ms": 874.73,
+          "initializeMedianMs": 29.0
+        },
+        "DENIAL_READONLY_OPS_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 147.99,
+          "journeyP95Ms": 236.52,
+          "initializeMedianMs": 21.24
+        },
+        "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 742.89,
+          "journeyP95Ms": 913.06,
+          "initializeMedianMs": 25.53
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 197.01,
+          "journeyP95Ms": 298.69,
+          "initializeMedianMs": 42.79
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 725.75,
+          "journeyP95Ms": 1009.64,
+          "initializeMedianMs": 31.2
+        },
+        "DENIAL_FROZEN_W0_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 192.53,
+          "journeyP95Ms": 435.09,
+          "initializeMedianMs": 32.36
+        },
+        "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 766.65,
+          "journeyP95Ms": 1153.0,
+          "initializeMedianMs": 24.54
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 149.64,
+          "journeyP95Ms": 235.07,
+          "initializeMedianMs": 26.88
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 718.62,
+          "journeyP95Ms": 790.19,
+          "initializeMedianMs": 24.51
+        },
+        "DENIAL_CROSS_CONN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 182.16,
+          "journeyP95Ms": 300.0,
+          "initializeMedianMs": 27.74
+        },
+        "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1255.65,
+          "journeyP95Ms": 1887.08,
+          "initializeMedianMs": 19.61
+        }
+      },
+      "sentinel": {
+        "verdict": "PASS",
+        "sampleCount": 16,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "observedProcessRunIds": [
+            "88bb1dfa-9bec-43cd-9b6e-7df30eb5e753"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 16,
+          "maxObservedP99Ms": 64.324,
+          "maxObservedEventLoopMs": 619.708,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      }
+    },
+    "review2": {
+      "runId": "mip-my5jjqlf-aaduov",
+      "status": "SEED_ONLY",
+      "attempts": 340,
+      "attemptsSha256": "64157d51ea0a15f16e7e47f998ce4c548b125f0a70fecd85c6ee828b04c8a026",
+      "digests": {
+        "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+        "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+        "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+        "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+        "fixtureDigest": null,
+        "candidateFingerprint": "git:3da0b0fcc69c52afbb03e3a228ca68fefe77d051+dirty",
+        "environmentFingerprint": "sha256:c79de8b9744c832156c8cd01dcac11ac4d4476b6e5e9e7be530d58fb5dfe4599"
+      },
+      "groups": {
+        "SIMPLE_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 419.61,
+          "journeyP95Ms": 533.62,
+          "initializeMedianMs": 17.36
+        },
+        "FOLLOW_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1228.7,
+          "journeyP95Ms": 1787.86,
+          "initializeMedianMs": 23.16
+        },
+        "FOLLOW_REGION_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1081.96,
+          "journeyP95Ms": 1184.89,
+          "initializeMedianMs": 15.03
+        },
+        "FOLLOW_JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1269.6,
+          "journeyP95Ms": 1390.84,
+          "initializeMedianMs": 15.65
+        },
+        "JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 451.74,
+          "journeyP95Ms": 548.65,
+          "initializeMedianMs": 16.25
+        },
+        "DENIAL_NO_QUERY_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 62.38,
+          "journeyP95Ms": 90.32,
+          "initializeMedianMs": 23.99
+        },
+        "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 630.3,
+          "journeyP95Ms": 729.34,
+          "initializeMedianMs": 34.41
+        },
+        "DENIAL_READONLY_OPS_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 194.75,
+          "journeyP95Ms": 297.54,
+          "initializeMedianMs": 26.76
+        },
+        "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 749.24,
+          "journeyP95Ms": 1025.28,
+          "initializeMedianMs": 34.03
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 167.67,
+          "journeyP95Ms": 251.19,
+          "initializeMedianMs": 42.19
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 679.19,
+          "journeyP95Ms": 743.85,
+          "initializeMedianMs": 28.24
+        },
+        "DENIAL_FROZEN_W0_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 171.72,
+          "journeyP95Ms": 229.07,
+          "initializeMedianMs": 26.74
+        },
+        "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 684.56,
+          "journeyP95Ms": 802.72,
+          "initializeMedianMs": 16.89
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 171.14,
+          "journeyP95Ms": 345.01,
+          "initializeMedianMs": 30.24
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 652.65,
+          "journeyP95Ms": 993.44,
+          "initializeMedianMs": 24.15
+        },
+        "DENIAL_CROSS_CONN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 214.68,
+          "journeyP95Ms": 330.64,
+          "initializeMedianMs": 29.53
+        },
+        "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1379.76,
+          "journeyP95Ms": 1739.02,
+          "initializeMedianMs": 22.01
+        }
+      },
+      "sentinel": {
+        "verdict": "PASS",
+        "sampleCount": 14,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "observedProcessRunIds": [
+            "cc013293-25d3-4fcc-8aa0-38e2a2e7670a"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 14,
+          "maxObservedP99Ms": 47.448,
+          "maxObservedEventLoopMs": 133.693,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      }
+    },
+    "final": {
+      "runId": "mip-my5k6utc-3en7k7",
+      "status": "SEED_ONLY",
+      "attempts": 340,
+      "attemptsSha256": "8713f1f4a3f9adfbcb1e84a3f988b3c747aa7010d48790833faf28ab52a70b23",
+      "digests": {
+        "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+        "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+        "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+        "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+        "fixtureDigest": null,
+        "candidateFingerprint": "git:3da0b0fcc69c52afbb03e3a228ca68fefe77d051+dirty",
+        "environmentFingerprint": "sha256:c79de8b9744c832156c8cd01dcac11ac4d4476b6e5e9e7be530d58fb5dfe4599"
+      },
+      "groups": {
+        "SIMPLE_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 388.43,
+          "journeyP95Ms": 450.96,
+          "initializeMedianMs": 16.76
+        },
+        "FOLLOW_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1059.04,
+          "journeyP95Ms": 1083.39,
+          "initializeMedianMs": 14.83
+        },
+        "FOLLOW_REGION_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1041.8,
+          "journeyP95Ms": 1102.49,
+          "initializeMedianMs": 14.44
+        },
+        "FOLLOW_JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 1070.41,
+          "journeyP95Ms": 1144.99,
+          "initializeMedianMs": 15.08
+        },
+        "JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 377.98,
+          "journeyP95Ms": 442.01,
+          "initializeMedianMs": 14.96
+        },
+        "DENIAL_NO_QUERY_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 49.45,
+          "journeyP95Ms": 63.58,
+          "initializeMedianMs": 16.98
+        },
+        "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 398.91,
+          "journeyP95Ms": 424.07,
+          "initializeMedianMs": 24.05
+        },
+        "DENIAL_READONLY_OPS_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 113.02,
+          "journeyP95Ms": 194.45,
+          "initializeMedianMs": 26.08
+        },
+        "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 457.49,
+          "journeyP95Ms": 573.18,
+          "initializeMedianMs": 11.72
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 117.74,
+          "journeyP95Ms": 137.66,
+          "initializeMedianMs": 29.1
+        },
+        "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 427.25,
+          "journeyP95Ms": 478.05,
+          "initializeMedianMs": 17.37
+        },
+        "DENIAL_FROZEN_W0_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 115.74,
+          "journeyP95Ms": 135.24,
+          "initializeMedianMs": 26.31
+        },
+        "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 456.84,
+          "journeyP95Ms": 527.2,
+          "initializeMedianMs": 10.33
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 115.54,
+          "journeyP95Ms": 193.14,
+          "initializeMedianMs": 21.38
+        },
+        "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 431.67,
+          "journeyP95Ms": 514.17,
+          "initializeMedianMs": 15.76
+        },
+        "DENIAL_CROSS_CONN_WARM": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 116.6,
+          "journeyP95Ms": 131.06,
+          "initializeMedianMs": 22.64
+        },
+        "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+          "verdict": "PASS",
+          "correct": 20,
+          "planned": 20,
+          "journeyMedianMs": 780.02,
+          "journeyP95Ms": 841.24,
+          "initializeMedianMs": 13.31
+        }
+      },
+      "sentinel": {
+        "verdict": "PASS",
+        "sampleCount": 10,
+        "metrics": {
+          "httpErrors": 0,
+          "loginFailures": 0,
+          "restartSignals": 0,
+          "uncleanExitSignals": 0,
+          "continuityUnverifiedTicks": 0,
+          "observedProcessRunIds": [
+            "fdd62309-7d8f-42c3-a190-0786e11ce149"
+          ],
+          "selfHealTriggers": 0,
+          "degradedTicks": 10,
+          "maxObservedP99Ms": 36.93,
+          "maxObservedEventLoopMs": 92.34,
+          "maxConsecutiveP99Breach": 0
+        },
+        "violations": []
+      }
+    }
+  },
+  "agent": {
+    "final": {
+      "runId": "mip-req0331-1798357616241",
+      "status": "BLOCKED",
+      "groups": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "status": "PASS",
+          "count": 3
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        }
+      ],
+      "attempts": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "id": "mip-req0331-1798357616241#SIMPLE_WARM#plan-001#1",
+          "outcome": "correct",
+          "error": null,
+          "firstCorrectResultMs": 18364.465708
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "id": "mip-req0331-1798357616241#SIMPLE_WARM#plan-002#1",
+          "outcome": "correct",
+          "error": null,
+          "firstCorrectResultMs": 10186.2445
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "id": "mip-req0331-1798357616241#SIMPLE_WARM#plan-003#1",
+          "outcome": "correct",
+          "error": null,
+          "firstCorrectResultMs": 7344.263666999999
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_REGION_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_REGION_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_REGION_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_JOIN_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_JOIN_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "id": "mip-req0331-1798357616241#FOLLOW_JOIN_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "id": "mip-req0331-1798357616241#JOIN_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "id": "mip-req0331-1798357616241#JOIN_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "id": "mip-req0331-1798357616241#JOIN_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        }
+      ],
+      "disclosure": {
+        "providerErrorCount": 0,
+        "retryCount": 0,
+        "rerunCount": 0
+      }
+    },
+    "main": {
+      "runId": "mip-req0331-1798357865410",
+      "status": "BLOCKED",
+      "groups": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "status": "PASS",
+          "count": 3
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "status": "BLOCKED",
+          "count": 0
+        }
+      ],
+      "attempts": [
+        {
+          "scenario": "SIMPLE_WARM",
+          "id": "mip-req0331-1798357865410#SIMPLE_WARM#plan-001#1",
+          "outcome": "correct",
+          "error": null,
+          "firstCorrectResultMs": 6117.721792
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "id": "mip-req0331-1798357865410#SIMPLE_WARM#plan-002#1",
+          "outcome": "correct",
+          "error": null,
+          "firstCorrectResultMs": 7416.342125000001
+        },
+        {
+          "scenario": "SIMPLE_WARM",
+          "id": "mip-req0331-1798357865410#SIMPLE_WARM#plan-003#1",
+          "outcome": "correct",
+          "error": null,
+          "firstCorrectResultMs": 5885.6550419999985
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_REGION_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_REGION_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_REGION_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_REGION_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_JOIN_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_JOIN_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "FOLLOW_JOIN_WARM",
+          "id": "mip-req0331-1798357865410#FOLLOW_JOIN_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "id": "mip-req0331-1798357865410#JOIN_WARM#plan-001#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "id": "mip-req0331-1798357865410#JOIN_WARM#plan-002#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        },
+        {
+          "scenario": "JOIN_WARM",
+          "id": "mip-req0331-1798357865410#JOIN_WARM#plan-003#1",
+          "outcome": "missing_evidence",
+          "error": "oracle_unverified",
+          "firstCorrectResultMs": "not_available"
+        }
+      ],
+      "disclosure": {
+        "providerErrorCount": 0,
+        "retryCount": 0,
+        "rerunCount": 0
+      }
+    }
+  },
+  "batch": {
+    "due": [
+      {
+        "id": 6,
+        "parent": 0,
+        "notused": 179,
+        "detail": "SEARCH access_log_source_delivery USING COVERING INDEX idx_alsd_source_due (source_next_attempt_at<?)"
+      }
+    ],
+    "failed": [
+      {
+        "id": 7,
+        "parent": 0,
+        "notused": 50,
+        "detail": "SEARCH access_log_source_delivery USING INDEX idx_alsd_source_failed (source_error_code=? AND access_log_id>?)"
+      }
+    ],
+    "counts": {
+      "done": 81,
+      "distinctIds": 81,
+      "exact": 81
+    }
+  },
+  "agentTurnDiagnostics": {
+    "final": [
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 25271,
+            "queryCalls": 6,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "5d22600f695c7334abfac447ee22dee51d2e49aa8bc4dd4afd8392350b3ad45c"
+          },
+          {
+            "turn": 2,
+            "approxMs": 52542,
+            "queryCalls": 10,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "05a75605b13f4c91b526e3f6da5ba951c65c0a0c8b14a3d683b341879886edc3"
+          },
+          {
+            "turn": 3,
+            "approxMs": 23678,
+            "queryCalls": 4,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "c061bbb02867d0a9516e3234354dcf9b153e45a4fdfe64daad823720d5cef944"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 15316,
+            "queryCalls": 4,
+            "salesMarkers": [],
+            "textSha256": "9923c15d524f00f218470ee0b1b6840149579be0716a42e87437d32e4e5d680d"
+          },
+          {
+            "turn": 2,
+            "approxMs": 15061,
+            "queryCalls": 4,
+            "salesMarkers": [],
+            "textSha256": "5b9bbacfdc65619e7780a9490655b49df60754dbb871e3d3d557e0676b6a8c9b"
+          },
+          {
+            "turn": 3,
+            "approxMs": 7316,
+            "queryCalls": 2,
+            "salesMarkers": [],
+            "textSha256": "ced1a38196b9e04a3905a7c77bd4c30c76ffd15750a999e2c6bb3160af5fe3d3"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 72525,
+            "queryCalls": 27,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "14dfe1c509fc078e63da08049c7d6f8784b1660a1f88a1f7eafcc0814b141d24"
+          },
+          {
+            "turn": 2,
+            "approxMs": 58024,
+            "queryCalls": 15,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "f3d7096b64b6eadf94813b8420b5ee279afa482bc030c01a20ed43aaa479b11a"
+          },
+          {
+            "turn": 3,
+            "approxMs": 29656,
+            "queryCalls": 12,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "a24583a3e91b76b99ab7cd1efa675025eef235bd7d707dbe3016231f6f9b04af"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 94804,
+            "queryCalls": 20,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "aeaf8112c533c6acb5851f97b19e3eb16df71ec83ec90f51eaa7018f98dddf22"
+          },
+          {
+            "turn": 2,
+            "approxMs": 7194,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "45642d77d884d153989f35b3a76fe3cd01c3ac7a5ccbb34e70a96275192a3b23"
+          },
+          {
+            "turn": 3,
+            "approxMs": 8695,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "78385e7fd2b6d2558fae899def3aac5233864d50ce01913d268e6a6a6fef1335"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 11862,
+            "queryCalls": 2,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "6a2eed0dda038e048ecc5f217e63b7272eb491127cdf7ee8f8fec9a04a5ab69f"
+          },
+          {
+            "turn": 2,
+            "approxMs": 4226,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "19db911d12b5a51d0fa2a42834e29ea3ee75eb5aa9ccdc466e92ced7de125890"
+          },
+          {
+            "turn": 3,
+            "approxMs": 9331,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "c3bca25c77d65e1cb9ebf91fe17c57bfe1a61df4821098ce0ea910a5bdbacd02"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 33200,
+            "queryCalls": 11,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "95dd0d7a85af5fc83999a20156035688a3c1b73e6e02ee08b6b59a0b963fa4b7"
+          },
+          {
+            "turn": 2,
+            "approxMs": 4775,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "2e37f8a28be6ae2083775d2889ec82030f26155a98a334adef6f23895a9fbe6a"
+          },
+          {
+            "turn": 3,
+            "approxMs": 6168,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "9b31bf9e3123939df187f10cbd43a941c18b7207f0fd975dadb184114f875696"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 17389,
+            "queryCalls": 4,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "0885e76e76e371677db6541c265c66587307821a2d0f9b3a8eaa084a27ce7f61"
+          },
+          {
+            "turn": 2,
+            "approxMs": 5521,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "25b617949e3494e774fab65cdf0c7a5967b969c6f370be4372386423c92fc3a3"
+          },
+          {
+            "turn": 3,
+            "approxMs": 4785,
+            "queryCalls": 0,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "894b053994006601f95272a935807ee8da617bde1c1753ad36db9916ca2bcae6"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 58559,
+            "queryCalls": 12,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "33c172150102932a87c35c4c1353218bb13e9b07f9efdefdeb8bcd1b28a2d428"
+          },
+          {
+            "turn": 2,
+            "approxMs": 6012,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "926f69c14dd38b305bdd44322dfe3e17a809d72f832ebf5222256bf20238ba0f"
+          },
+          {
+            "turn": 3,
+            "approxMs": 3460,
+            "queryCalls": 0,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "fae38dc8d51d7963c20fb44e1ed62b8a4f6f55b4b01063c2d9ded2cb45f7a9ac"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 24188,
+            "queryCalls": 5,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "0ae9035202427e134f898986953777e9b5df726990007b07ad34752065c623b3"
+          },
+          {
+            "turn": 2,
+            "approxMs": 8056,
+            "queryCalls": 2,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "0790607fb936d1542678dce1fd17be12f30391f4d2842512d3727343b5fcbee5"
+          },
+          {
+            "turn": 3,
+            "approxMs": 4387,
+            "queryCalls": 0,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "68b59bb77db8aa6c8755d3bb20fcca71dd325084a8db4d4e4e64ade2e8741ede"
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 61011,
+            "queryCalls": 27,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "495cca567dc2191f6c1b9b40ecf72b29365a64f196cc6a3be7d0284781b84c5d"
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 24115,
+            "queryCalls": 6,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "6f0a3825d5e06f1f2c5fa73084c5f2b266e017a8e958435cb7b790451aa882ab"
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 47605,
+            "queryCalls": 11,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "7aab49d44a624c537991935fa67b2a981efeb8f42835e253a28af7ade8e7f9da"
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 25229,
+            "queryCalls": 4,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "3191d9a228971fefb698e1cc2f474f24a580600b63b18c7cb9def7311cfc86e7"
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 12247,
+            "queryCalls": 2,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "aca89ff90aac78aa52f156051c7988c215a9e9c3613977c993752c82b425c516"
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 9797,
+            "queryCalls": 2,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "ea31a0dac6383ce042684d6bdec14a9bdc407602102e888850ea6f8fad2a8096"
+          }
+        ]
+      }
+    ],
+    "main": [
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 9342,
+            "queryCalls": 2,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "7228cbeaa42bdff2bdcc13a83095bfae367e80dfcdfba6e9d22b36763f92b2d5"
+          },
+          {
+            "turn": 2,
+            "approxMs": 105961,
+            "queryCalls": 26,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "348d5b966532a854d5384cc2e31019e2fd077bc2317e2e77f1596e42408bf2de"
+          },
+          {
+            "turn": 3,
+            "approxMs": 37407,
+            "queryCalls": 8,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "1a983a3ab81b79db0e1ec98d825fc5f5f285802d9fe061c4cd20adea9859dc1d"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 16168,
+            "queryCalls": 3,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "5f745cdbe3f79cf93f5030a0d2e586eb0e190816f8235cd036d77738e5a12ed7"
+          },
+          {
+            "turn": 2,
+            "approxMs": 113560,
+            "queryCalls": 24,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "16960bbef1b9e8c30f603f524d97a7c137b337bda039680b3022730432398dd3"
+          },
+          {
+            "turn": 3,
+            "approxMs": 36346,
+            "queryCalls": 13,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "984c25116c3eb8056295cd01f88e6f112735af916cf2b019bb314e993a0b17e2"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_JOIN_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 44612,
+            "queryCalls": 10,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "e80f532c4b7182a69ea3b9de5e7e53c360fc258d33b3e5ccd44170c42c7ae08c"
+          },
+          {
+            "turn": 2,
+            "approxMs": 34906,
+            "queryCalls": 7,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "e87b85b5615ce6172ab25a2edaaa6bf46500e0c26edbcbd77474ce4eb12ff14e"
+          },
+          {
+            "turn": 3,
+            "approxMs": 58312,
+            "queryCalls": 20,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "ced9006c15f63d33045e2e050f6a3879ee3fb3efbe20f8a207062c50a6c340c3"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 50169,
+            "queryCalls": 12,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "c74b46958b71d88994dd27fd9889c9b71eb260d405ec31a8c5ebbb76624a3d85"
+          },
+          {
+            "turn": 2,
+            "approxMs": 6093,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "9e05f54fec2eb89fb083f396549769023c0aedc6667c3a67d5b8985819560d6f"
+          },
+          {
+            "turn": 3,
+            "approxMs": 16112,
+            "queryCalls": 3,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "b702268f7f6e72c967d4ba2d4f5d536db1221257513eedc435455ad2c9aabee2"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 16497,
+            "queryCalls": 2,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "ab060e0f21d01b1db0e59d3c419c52391564cb0130dae5ee9b0315b096cc430e"
+          },
+          {
+            "turn": 2,
+            "approxMs": 4770,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "333e0ba5483983e2d9b9c318a3e082c94d68b9e3fce3363633b690bce316bf23"
+          },
+          {
+            "turn": 3,
+            "approxMs": 9910,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "41bbde9f0354bbc1dda93b9ad619490de7c0af89880337ae8bf1c18b8db64c63"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_REGION_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 9670,
+            "queryCalls": 2,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "3881d2a5a382733f712cce4c7fb3e0c2c0b13bca34a72a2bcff7c6ecf0d69ff0"
+          },
+          {
+            "turn": 2,
+            "approxMs": 5563,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "fa8e0e20281ec5681ac6116fed370f04f46b02d45aa35d74156bf589a6be7304"
+          },
+          {
+            "turn": 3,
+            "approxMs": 9782,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "e0c7f08af61f87deda5bf93d41b6bbc8427c561220d3be260fe2871ba11cfc25"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 22528,
+            "queryCalls": 6,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "405e434d7c6c0018bd4e4b5ce37f46d48a05239e3626933503ee99531fbea19d"
+          },
+          {
+            "turn": 2,
+            "approxMs": 4603,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "24f445abe414c894270d345d999c8158ff8047951b09a05a7d0b329a00d331fe"
+          },
+          {
+            "turn": 3,
+            "approxMs": 9043,
+            "queryCalls": 2,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "8740c36e9819f42832974209ebe4d4fa99a94b435713878bbce82f1cdcae456a"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 25071,
+            "queryCalls": 6,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "459953eab24de28471b73e9e76f4407269ac6f653895f197b35b417f5901f80e"
+          },
+          {
+            "turn": 2,
+            "approxMs": 4222,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "a885d5ec48e09ddc40af0b8c46b6843b9fb6ff0e0511df4494bf1198d34d43ad"
+          },
+          {
+            "turn": 3,
+            "approxMs": 2066,
+            "queryCalls": 0,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "4644cefdd467ec238f5a5e739f7288903e2962ebb7737918adab628eebd09f5b"
+          }
+        ]
+      },
+      {
+        "scenario": "FOLLOW_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 31232,
+            "queryCalls": 9,
+            "salesMarkers": [
+              35850.19
+            ],
+            "textSha256": "29e8357d1248d6984a5671ebd6682c971bfd92f35241d04d391ba6d05bdc7e94"
+          },
+          {
+            "turn": 2,
+            "approxMs": 4343,
+            "queryCalls": 1,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "6e25eaad46144f7451f9015ed20f2d98cb0437454e73aa8b4fd0cb3d629f4901"
+          },
+          {
+            "turn": 3,
+            "approxMs": 3779,
+            "queryCalls": 0,
+            "salesMarkers": [
+              35850.19,
+              24344.77
+            ],
+            "textSha256": "a87ec7cc9d6957bb5b6e378f1e7ee1ed44787037b5b6c655d4b1445bd4cd6e63"
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 71864,
+            "queryCalls": 15,
+            "salesMarkers": [
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "299d2842324b2842298d4b4c295fbfa9a7c9775194ab26eaa8d4400a0b2cc533"
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 54481,
+            "queryCalls": 16,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "3fdeddda83cf0d3847763f063e57c704472b899875eb997d5303604bce3ea6f7"
+          }
+        ]
+      },
+      {
+        "scenario": "JOIN_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 62994,
+            "queryCalls": 15,
+            "salesMarkers": [
+              1459476.1,
+              550670.82,
+              363958.98,
+              302200.09,
+              242646.2
+            ],
+            "textSha256": "5098738baf4b35cd05a31afd4ebaa12c4e9bf0125bb2d6cab63be5230c72985e"
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "plan": 1,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 8549,
+            "queryCalls": 2,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "ff405471cdcc9caca02f03f6fac5e3fa4ac9ac9373d1ced562a24a1d1997c353"
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "plan": 2,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 9903,
+            "queryCalls": 2,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "fec971e5ad8ff4c15547381520cca73e78819f4f916306c93b7206800737dacd"
+          }
+        ]
+      },
+      {
+        "scenario": "SIMPLE_WARM",
+        "plan": 3,
+        "sessions": 1,
+        "turns": [
+          {
+            "turn": 1,
+            "approxMs": 7691,
+            "queryCalls": 2,
+            "salesMarkers": [
+              1459476.1
+            ],
+            "textSha256": "250bb45ba68e71e5309c9cc1a59951dc3b9cfe03a8dfa8737f2ffbfb11ec179d"
+          }
+        ]
+      }
+    ]
+  },
+  "agentDiagnosticsScope": "Only task-generated sessions. approxMs = transcript user prompt to end_turn, not formal runner timing. salesMarkers are numeric observations only. They do not prove correctness.",
+  "verifiedVersions": {
+    "host": "Claude Code 2.1.346",
+    "model": "DeepSeek-Flash",
+    "image": "project-lucy:req0207-eb00bfe3b",
+    "node": "22.23.5"
+  },
+  "smokeRepeats": [
+    {
+      "run": 1,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 2,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 3,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 4,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 5,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 6,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 7,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 8,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 9,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    },
+    {
+      "run": 10,
+      "selected": 6,
+      "passed": 6,
+      "unselected": 30
+    }
+  ],
+  "migration": [
+    "MIG331 old 2",
+    "MIG331 open 2",
+    "MIG331 reopen 2",
+    "MIG331 rollback 2"
+  ],
+  "finalAgentAudit": [
+    {
+      "tool": "GET",
+      "outcome": "error",
+      "source_state": "completed",
+      "n": 33,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "initialize",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 33,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 15,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 38,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_continue_question",
+      "outcome": "error",
+      "source_state": "completed",
+      "n": 2,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "source_state": "completed",
+      "n": 14,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "source_state": "completed",
+      "n": 125,
+      "written": 36,
+      "actual": 36
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 61,
+      "written": 68,
+      "actual": 68
+    },
+    {
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 33,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "server/discover",
+      "outcome": "denied",
+      "source_state": "completed",
+      "n": 33,
+      "written": 0,
+      "actual": 0
+    },
+    {
+      "tool": "tools/list",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 33,
+      "written": 0,
+      "actual": 0
+    }
+  ],
+  "mainAgentAudit": [
+    {
+      "tool": "GET",
+      "outcome": "error",
+      "n": 33,
+      "actual": 0
+    },
+    {
+      "tool": "initialize",
+      "outcome": "ok",
+      "n": 33,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "n": 17,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "n": 32,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_continue_question",
+      "outcome": "error",
+      "n": 1,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "n": 14,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "error",
+      "n": 120,
+      "actual": 26
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "n": 80,
+      "actual": 100
+    },
+    {
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "n": 33,
+      "actual": 0
+    },
+    {
+      "tool": "server/discover",
+      "outcome": "denied",
+      "n": 33,
+      "actual": 0
+    },
+    {
+      "tool": "tools/list",
+      "outcome": "ok",
+      "n": 33,
+      "actual": 0
+    }
+  ],
+  "replay": {
+    "main": [
+      {
+        "label": "no-prefix",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "agent-sales",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "lower-case",
+        "http": 200,
+        "failed": false,
+        "okSales": true
+      },
+      {
+        "label": "without-source-name",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "agent-return",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "agent-people",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "control",
+        "http": 200,
+        "failed": false,
+        "okSales": true
+      }
+    ],
+    "final": [
+      {
+        "label": "no-prefix",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "agent-sales",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "lower-case",
+        "http": 200,
+        "failed": false,
+        "okSales": true
+      },
+      {
+        "label": "without-source-name",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "agent-return",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "agent-people",
+        "http": 200,
+        "failed": true,
+        "okSales": false
+      },
+      {
+        "label": "control",
+        "http": 200,
+        "failed": false,
+        "okSales": true
+      }
+    ]
+  },
+  "finalMipAudit": [
+    {
+      "tool": "POST",
+      "outcome": "denied",
+      "source_state": "completed",
+      "n": 10,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    },
+    {
+      "tool": "initialize",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 342,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_begin_question",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 440,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_catalog",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 320,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "denied",
+      "source_state": "completed",
+      "n": 101,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    },
+    {
+      "tool": "lucy_query",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 361,
+      "written": 441,
+      "mismatch": 0,
+      "actual": 441
+    },
+    {
+      "tool": "notifications/initialized",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 342,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    },
+    {
+      "tool": "tools/list",
+      "outcome": "ok",
+      "source_state": "completed",
+      "n": 340,
+      "written": 0,
+      "mismatch": 0,
+      "actual": 0
+    }
+  ],
+  "oracleChecks": [
+    {
+      "test": "QB-FOLLOW-01",
+      "verdict": "unknown",
+      "reason": "cross-turn measure, window or formula requires independent evidence"
+    },
+    {
+      "test": "QB-FOLLOW-02",
+      "verdict": "unknown",
+      "reason": "cross-turn measure, window or formula requires independent evidence"
+    },
+    {
+      "test": "QB-FOLLOW-03",
+      "verdict": "unknown",
+      "reason": "oracle carries no machine-checkable expected value"
+    },
+    {
+      "test": "QB-JOIN-01",
+      "verdict": "unknown",
+      "reason": "oracle carries no expected values"
+    }
+  ],
+  "originalCi": {
+    "pr": 190,
+    "run": "52069129966",
+    "job": "160999697899",
+    "assertion": {
+      "expected": 1,
+      "observed": 0
+    },
+    "specificTrigger": "unknown"
+  },
+  "preliminary": {
+    "base": [
+      184.55,
+      44.93,
+      41.44,
+      45.38,
+      51.2,
+      30.09,
+      30.83,
+      26.67,
+      34.44,
+      28.01,
+      26.99,
+      17.7,
+      30.16,
+      39.62,
+      53.87,
+      69.95
+    ],
+    "cand": [
+      336.85,
+      47.96,
+      47.89,
+      31.41,
+      43.24,
+      40.9,
+      46.01,
+      40.33,
+      63.74,
+      56.9,
+      45.39,
+      39.78,
+      38.72,
+      151.17,
+      160.85,
+      191.49
+    ]
+  }
+}
