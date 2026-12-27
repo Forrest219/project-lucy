@@ -1,0 +1,198 @@
+{
+  "day": "G2 全表协议面",
+  "suite": "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION",
+  "cases": [
+    "UAT-QAN-02",
+    "UAT-QAN-04（04a／04b＋04c 联接尝试）",
+    "UAT-QAN-06"
+  ],
+  "remaining": [
+    "UAT-QAN-07（原生宿主）",
+    "UAT-QAN-08（Lane B 后重跑＋MIP pr 档）",
+    "UAT-QAN-05.3（轮换／并行，Day-0 已覆盖 01–02）"
+  ],
+  "date": "2026-12-24",
+  "seedNonce": "ea68a08d",
+  "marker": "UAT-QAN-ea68a08d",
+  "steps": [
+    {
+      "step": "join_registered",
+      "status": 200,
+      "body": "{\"ok\":true,\"data\":{\"accepted\":true,\"release\":{\"id\":\"rel_20261224_183026_976_9d2ea8e1\",\"createdAt\":\"2026-12-24T18:30:26.977Z\",\"actor\":\"qanuat\",\"status\":\"reindexing\",\"trigger\":\"webui_publish\",\"connectio"
+    }
+  ],
+  "checks": [
+    {
+      "id": "qan02.bare_measure_7",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "expect": "7"
+      }
+    },
+    {
+      "id": "qan02.qualified_semantic_key_7_single",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "noDoubleQualify": true
+      }
+    },
+    {
+      "id": "qan02.name_expr_semantic_object_2",
+      "ok": true,
+      "detail": {
+        "value": 2,
+        "expect": "2"
+      }
+    },
+    {
+      "id": "qan02.alias_cnt_7",
+      "ok": true,
+      "detail": {
+        "value": 7,
+        "hasAliasInOutput": true,
+        "err": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysql.dataforai.uat_qan_"
+      }
+    },
+    {
+      "id": "qan02.conditional_chinese_agg_2",
+      "ok": true,
+      "detail": {
+        "value": 2,
+        "expect": "2",
+        "err": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysql.dataforai.uat_qan_"
+      }
+    },
+    {
+      "id": "qan02.segment_pending_3_order_alias",
+      "ok": true,
+      "detail": {
+        "value": 3,
+        "expect": "3",
+        "err": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysql.dataforai.uat_qan_"
+      }
+    },
+    {
+      "id": "qan04a.same_name_missing_connection_not_merged",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "reason": "请按 lucy_query 的参数合同补充 measures 或明细字段。\n本次问询的请求条件不完整，或无法唯一确定目标。本次问询在执行前被拦截，受影响部分未产生数据结果。下一步：请按恢复建议修正本次问询的请求条件后重新发起问询。（追踪编号：trace_6f80635b-d9c6-424e-ae16-c890660f9",
+        "note": "缺连接→参数级错误（不静默合并）；不合并由 7≠4 证明"
+      }
+    },
+    {
+      "id": "qan04a.specified_connections_7_and_4",
+      "ok": true,
+      "detail": {
+        "a": 7,
+        "c": 4,
+        "expectC": "4"
+      }
+    },
+    {
+      "id": "qan04b.correct_connection_4",
+      "ok": true,
+      "detail": {
+        "value": 4,
+        "expect": "4"
+      }
+    },
+    {
+      "id": "qan04b.wrong_connection_denied_zero_exec",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "text": "表级歧义：请先确认来源表\n本次查询的来源无法唯一确定，或引用了跨连接或无法解析的来源，查询在执行前被拦截。本次查询未下发至下游引擎，不影响已授权数据的正常查询。下一步：请按返回的 usableTargets 将查询改写为单来源（单连接）结构化查询，或补全 source.field 形式的限定引用后重试。（追踪编号：tr"
+      }
+    },
+    {
+      "id": "qan04b.restore_original_message_4",
+      "ok": true,
+      "detail": {
+        "value": 4
+      }
+    },
+    {
+      "id": "qan04c.explicit_inner_join_o1",
+      "ok": true,
+      "detail": {
+        "rows": [
+          [
+            1
+          ]
+        ],
+        "expect": [
+          [
+            1
+          ]
+        ],
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysq"
+      }
+    },
+    {
+      "id": "qan04c.b_only_field_via_join",
+      "ok": true,
+      "detail": {
+        "rows": [
+          [
+            "S1",
+            1
+          ]
+        ],
+        "expect": [
+          [
+            "S1",
+            1
+          ]
+        ],
+        "err": false,
+        "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai."
+      }
+    },
+    {
+      "id": "qan06.date_format_explicit_1",
+      "ok": true,
+      "detail": {
+        "value": 1,
+        "expect": "1"
+      }
+    },
+    {
+      "id": "qan06.date_format_bare_same_1",
+      "ok": true,
+      "detail": {
+        "value": 1,
+        "expect": "1"
+      }
+    },
+    {
+      "id": "qan06.dotted_string_literal_no_match",
+      "ok": true,
+      "detail": {
+        "value": 0,
+        "expect": "0"
+      }
+    },
+    {
+      "id": "qan06.invalid_expr_no_execution_original_error",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_4b9baf60-78a3-4770-928f-99b56231f72b）"
+      }
+    },
+    {
+      "id": "qan06.unknown_function_original_error_not_column",
+      "ok": true,
+      "detail": {
+        "isError": true,
+        "notRewritten": true,
+        "text": "本次问询未能完成，失败原因尚未确认。本次问询已执行，但受影响部分未返回数据结果。下一步：请重试同一请求（保持相同请求条件）；若再次失败，请将追踪编号交给负责人员。（追踪编号：trace_0eafbaf8-97a1-460d-8379-253595f4c8af）"
+      }
+    }
+  ],
+  "ok": true,
+  "failed": []
+}
