@@ -13,7 +13,7 @@
 | 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
-| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S5)](lucy-20261212-system-contracts-decodenaming-spec.md)；L25-16 后续期 `lucy_ops_role_apply`／`row_policy_apply` |
+| 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[REQ-0170](lucy-20261203-enterprise-admin-ops-consumer-roles-spec.md)；[REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0262 v0.4 (S5)](lucy-20261212-system-contracts-decodenaming-spec.md)；L25-16 后续期 `ops_role_apply`／`row_policy_apply` |
 | 适用范围 | 授权角色与行策略的 MCP 治理；对接「追加 token 读范围」类场景 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-access-governance-spec.md |
 | 台账号 | 无 |
@@ -37,22 +37,22 @@
 
 ## 1. 工具合同
 
-### 1.1 `gov_role_apply`（兼容别名 `lucy_ops_role_apply`）与独立只读工具 `gov_role_read`
+### 1.1 `gov_role_apply`（兼容别名 `ops_role_apply`）与独立只读工具 `gov_role_read`
 
 | 项 | 合同 |
 |---|---|
-| 等价与改造锚点 | `/api/admin/roles`、`/api/admin/roles/:roleId` 预览／保存语义（`main @ 2a8feae9` 代码锚点：`webui/server/admin/roles.ts`、`webui/server/admin/all-enabled-wide-package.ts`、`webui/server/admin/access-config.ts`、`webui/server/access-governance-gate.ts`、`webui/server/admin/role-templates.ts`）。S3 须在 `tool-registry.ts` 与 `control-plane.ts` 同步登记规范写工具 `gov_role_apply`（旧别名 `lucy_ops_role_apply`）与独立只读工具 `gov_role_read`（旧别名 `ops_role_read`，支持 `view: "list" | "detail" | "impact"`，永不生成写 `plan_id`/`confirm_digest`） |
+| 等价与改造锚点 | `/api/admin/roles`、`/api/admin/roles/:roleId` 预览／保存语义（`main @ 2a8feae9` 代码锚点：`webui/server/admin/roles.ts`、`webui/server/admin/all-enabled-wide-package.ts`、`webui/server/admin/access-config.ts`、`webui/server/access-governance-gate.ts`、`webui/server/admin/role-templates.ts`）。S3 须在 `tool-registry.ts` 与 `control-plane.ts` 同步登记规范写工具 `gov_role_apply`（旧别名 `ops_role_apply`）与独立只读工具 `gov_role_read`（旧别名 `ops_role_read`，支持 `view: "list" | "detail" | "impact"`，永不生成写 `plan_id`/`confirm_digest`） |
 | 能力 | 写工具仅承接预演／提交：新建／复制／原地修改数据面授权（connections、tableSelectors、tools、行授予等既有字段）；列表／详情／影响集由独立只读工具 `gov_role_read` 承接（§8.2），不得因获只读而能写 |
 | 窄包（含手工 `tableSelectors` 补齐） | 有效范围**未**覆盖「当前全部业务已启用表」，且候选能力与受影响 Agent 均在调用方明确委托上限内时，持完整 grant 的配置助手可提交；不是只凭站点 Ops 标签放行。**Wave-1 修复前**：原 `all-enabled-wide-package.ts:56-75` 仅查 `lucy_admin` 与 `source_scope === "catalog_bound"`、**漏检手工 `tableSelectors` 拼出的全启用表等价包**。现已补强，C2 激活前须保留回归证据 |
 | 宽包、内置模板全集与 `lucy-ops` 禁区 | 有效范围覆盖全部已启用表（含手工 `tableSelectors` 拼出的等价包）、写入／变更 `allow.ops`、**新建／覆盖／修改／删除任何 `ROLE_TEMPLATES` 保留 ID 全集（`role-templates.ts:72-270`，覆盖 `REQ-0262` §2.3 核心双 ID `system_catalog_explorer`/`lucy_admin`、`system_usage_analyst`/`lucy_ops_reader`、`template_config_operator`/`lucy_config`、`template_ops_observer`/`lucy_ops_probe_reader` 及其他预置模板 ID，禁止沿用 `roles.ts:4256` 的 `allowTemplateId: true` 同名覆盖，并补齐 `lucy_ops_reader` 删除保护）或授予平台遥测连接（`platform-telemetry`/`lucy-ops`，显式列为 C2/C3 委托绝对禁区，不因 `all-enabled-wide-package.ts:31-33` 剔除 `lucy-ops` 而漏防）**：MCP 提交一律拒绝且无写入，迁移窗内新旧双 ID 等价拦截防别名碰撞；授权范围内的预览可显示影响并给所有者既有 WebUI 治理下一步。Admin 站点身份或 Agent 自称 Admin 均不为此 MCP 工具增加高危提交通道 |
 | 校验 | capability 元组并集、非法配置失败关闭；过渡期不因 data+ops 同在而拒绝（REQ-0170）；S3 同步改造 `roles.ts:1188-1203`、`ops-grants.ts:23-29` 与 `acl.ts:439` 使 `allow.ops[].tools` 通过 `tool-registry.ts` 双轨接受规范名（`gov_*`）与旧名（`lucy_ops_*`）并支持白名单可选 `actions?: string[]` 字段 |
 | 影响集 | 预览列出引用该 Role 的 Agent；保存走既有访问配置写协调 |
 
-### 1.2 `gov_row_policy_apply`（兼容别名 `lucy_ops_row_policy_apply`）与独立只读工具 `gov_row_policy_read`
+### 1.2 `gov_row_policy_apply`（兼容别名 `ops_row_policy_apply`）与独立只读工具 `gov_row_policy_read`
 
 | 项 | 合同 |
 |---|---|
-| 等价与现网静态模板边界 | 对齐 `webui/server/admin/row-policy-templates.ts`、`webui/server/admin/routes/row-policy.ts` 与 `row-policy-authority-generation.ts`；S3 同步登记规范写工具 `gov_row_policy_apply`（兼容 `lucy_ops_row_policy_apply`）与只读工具 `gov_row_policy_read`（兼容 `ops_row_policy_read`）。**现网 Schema 冻结边界**：`row-policy-templates.ts:213` 仅支持静态 v1 `predicates` 模板（无参数化机制）。因此 v0.45.0 C2 冻结为「**仅允许在 Role 上绑定／解绑 Owner 预先批准并列入委托白名单 `allowed_row_policy_templates: string[]` 的静态模板名**」，禁止经 MCP 新建／编辑／删除模板定义、禁止传入任意内联 SQL 谓词或未列明模板；参数化模板归后续独立增强。Wave-1 已在 `routes/row-policy.ts` 为模板 CRUD 补齐 `requireOwnerForOps` 门禁，防止借篡改模板绕过窄包委托 |
+| 等价与现网静态模板边界 | 对齐 `webui/server/admin/row-policy-templates.ts`、`webui/server/admin/routes/row-policy.ts` 与 `row-policy-authority-generation.ts`；S3 同步登记规范写工具 `gov_row_policy_apply`（兼容 `ops_row_policy_apply`）与只读工具 `gov_row_policy_read`（兼容 `ops_row_policy_read`）。**现网 Schema 冻结边界**：`row-policy-templates.ts:213` 仅支持静态 v1 `predicates` 模板（无参数化机制）。因此 v0.45.0 C2 冻结为「**仅允许在 Role 上绑定／解绑 Owner 预先批准并列入委托白名单 `allowed_row_policy_templates: string[]` 的静态模板名**」，禁止经 MCP 新建／编辑／删除模板定义、禁止传入任意内联 SQL 谓词或未列明模板；参数化模板归后续独立增强。Wave-1 已在 `routes/row-policy.ts` 为模板 CRUD 补齐 `requireOwnerForOps` 门禁，防止借篡改模板绕过窄包委托 |
 | 边界 | 与 Role 窄／宽门禁一致；放大谓词等既有事故合同不得回退 |
 
 ### 1.3 可选：对象 ACL 批量

@@ -15,7 +15,7 @@ import { createConfirmedTokenHashResolver, resolveAccessConfigPath, type AccessC
 import { resolveSemanticInstanceId } from "./semantic-scopes.js";
 
 export const batchConsumption = { capability_id: "semantic.publish", action: "consume", view: "change" } as const;
-const names = ["gov_semantic_publish", "lucy_ops_semantic_publish"];
+const names = ["gov_semantic_publish", "ops_semantic_publish"];
 export type ConsumerIdentity = { userId: string; tokenHash: string };
 export type BatchAuthority = {
   validationId: string;

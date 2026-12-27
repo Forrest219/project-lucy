@@ -3857,7 +3857,7 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
 | `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
-| `lucy_ops_semantic_publish` | 控制面·语义发布 | 规范名 `gov_semantic_publish`。建批人在发布工作台核对一并生效的变更，所有者在角色权限页勾选发布连接，再在账户管理委托指定批次和期限。助手必须先预演，再整批确认。重试沿用原操作键，先查发布记录和问数装载，再由原用户复问 |
+| `ops_semantic_publish` | 控制面·语义发布 | 规范名 `gov_semantic_publish`。建批人在发布工作台核对一并生效的变更，所有者在角色权限页勾选发布连接，再在账户管理委托指定批次和期限。助手必须先预演，再整批确认。重试沿用原操作键，先查发布记录和问数装载，再由原用户复问 |
 | `gov_role_apply` | 控制面·受托授权角色维护 | 仅在受托范围内创建、复制或更新普通窄包授权角色。先预演影响助手与数据范围，再原样附确认信息提交。行策略另行维护。仅支持本地文件权限模式。 |
 | `gov_row_policy_apply` | 控制面·受托行策略绑定 | 仅在受托授权角色的指定表绑定或解绑已批准的静态模板。先预演再确认。模板定义与内联谓词不可修改。仅支持本地文件权限模式。 |
 | `gov_role_read` | 控制面·授权角色 | 查看获授角色的范围与影响。须有对应工具授权和所有者委托，不能用于修改 |

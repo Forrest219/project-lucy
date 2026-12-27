@@ -150,7 +150,7 @@ export async function ownerDelegation({ run, open, observed, account, ensureRole
   assert(!reviewed.isError, reviewed.data?.code ?? reviewed.data?.reason);
   const {plan_id, confirm_digest, per_target} = reviewed.data;
   assert.deepEqual(per_target[0].after.affected_agent_ids, [buyer]);
-  const applied = await edit.call("lucy_ops_role_apply", {...change, plan_id, confirm_digest,
+  const applied = await edit.call("ops_role_apply", {...change, plan_id, confirm_digest,
     dry_run:false, idempotency_key:randomUUID()});
   assert(!applied.isError && applied.data.runtimeAck && applied.data.operation_state==="succeeded",
     applied.data?.reason ?? applied.data?.code);

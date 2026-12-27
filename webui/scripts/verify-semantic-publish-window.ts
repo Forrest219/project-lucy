@@ -220,7 +220,7 @@ async function exercise() {
   if (mode === "handoff" || mode === "withdraw" || mode.startsWith("mcp")) {
     const { previewBatchConsumption, consumeSemanticBatch } = await import("../server/semantic-assets.js");
     const { isControlPlaneTool } = await import("../server/ops/control-plane.js");
-    assert.ok(isControlPlaneTool("lucy_ops_semantic_publish"));
+    assert.ok(isControlPlaneTool("ops_semantic_publish"));
     const ownerPassword = randomUUID();
     await call("admin/admins", { adminId: "issuer", displayName: "Issuer", role: "owner", password: ownerPassword });
     const issuer = await call("auth/login", { adminId: "issuer", password: ownerPassword }, 200, "");
@@ -347,7 +347,7 @@ async function exercise() {
       const { server } = buildProxy();
       const proxy = "http://127.0.0.1:" + await local(server) + "/mcp";
       const canonical = "gov_semantic_publish";
-      const legacy = "lucy_ops_semantic_publish";
+      const legacy = "ops_semantic_publish";
       const rpc = async (name: string, args?: object, denied = false, bearer = caller) => {
         const response = await fetch(proxy, {
           method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + bearer,
@@ -590,7 +590,7 @@ exec "${binary}" "$@"
             const projectRoot = process.env.KTX_PROJECT_ROOT;
             await reconcileSemanticOperations(projectRoot, await getOpsDatabase());
             const result = await invokeOpsTool({projectRoot, userId:user.id, tokenHash:user.tokens[0].hash,
-              toolName:"lucy_ops_semantic_publish", args});
+              toolName:"ops_semantic_publish", args});
             if (!result.ok) throw new Error(result.error.code);
             const {kind, release, operation_id} = result.data;
             writeSync(1, "REPLAY " + JSON.stringify({kind, release, operation_id}) + "\\n");

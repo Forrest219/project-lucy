@@ -242,7 +242,7 @@ export function grantCoversWikiKey(
 // Keep the internal names for older tools (some canonical entries fan out by view).
 export function normalizeGovernanceTool(tool: string): string {
   const entry = resolveToolOrAlias(tool)?.entry;
-  if (entry?.canonicalName === "gov_semantic_publish") return "lucy_ops_semantic_publish";
+  if (entry?.canonicalName === "gov_semantic_publish") return "ops_semantic_publish";
   const spec = entry && getOpsToolSpec(entry.canonicalName);
   return entry && (spec?.delegatedRead || spec?.delegatedAction) ? entry.canonicalName : tool;
 }

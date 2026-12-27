@@ -84,7 +84,7 @@ export const CONTROL_PLANE_TOOLS: readonly OpsToolSpec[] = [
     atomicity: "batch_all_or_nothing"
   },
   {
-    name: "lucy_ops_semantic_publish",
+    name: "ops_semantic_publish",
     title: "整批发布已交接的语义资产",
     description: "仅消费所有者已明确交接的暂存维护包。先用 validation_id 和 targets 预演，再确认完整影响集并整批提交。任何一项不满足均阻断，受理不等于问数面已生效。重试请保持原幂等键。",
     managedAssetKinds: ["semantic", "publish"],

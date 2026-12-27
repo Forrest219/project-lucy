@@ -13,7 +13,7 @@ const dir = "inbox/du2-secrets", WEBUI = "http://127.0.0.1:55541", MCP = "http:/
 const inspect = (pattern) => execFileSync("docker", ["inspect", "--format", pattern, CONTAINER], { encoding: "utf8" }).trim();
 assert.equal(inspect('{{index .Config.Labels "com.docker.compose.project"}}'), project);
 const expectedTag = process.env.LUCY_SQLITE_DEMO_IMAGE ?? "project-lucy:ops-s5-du2";
-assert(["project-lucy:ops-s5-du2","project-lucy:ops-s5-casp-final"].includes(expectedTag));
+assert(["project-lucy:ops-s5-du2","project-lucy:ops-s5-casp-final","project-lucy:ops-s5-unified"].includes(expectedTag));
 assert.equal(inspect('{{.Config.Image}}'), expectedTag);
 assert.equal(inspect('{{.Image}}'), execFileSync("docker",["image","inspect","--format","{{.Id}}",expectedTag],{encoding:"utf8"}).trim());
 for (const [inside, outside] of [["5174", "55541"], ["7879", "57941"]]) {

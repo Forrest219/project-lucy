@@ -32,7 +32,7 @@ Spec §3 四项同时满足；本条不将「关闭依赖」等同开发授权�
 
 | 步骤 | 范围 | 验证 |
 |---|---|---|
-| 1 | 包装 `gov_semantic_publish`（兼容 `lucy_ops_semantic_publish`）；授权 tools/list 可见性及无 grant 直调拒绝；整批阻断；不外层抢锁 | SC-01、SC-02、SC-05 |
+| 1 | 包装 `gov_semantic_publish`（兼容 `ops_semantic_publish`）；授权 tools/list 可见性及无 grant 直调拒绝；整批阻断；不外层抢锁 | SC-01、SC-02、SC-05 |
 | 2 | D8 批次交接与审计 | SC-03、04、06 |
 | 3 | 问数装载与拒绝路径；UAT | SC-07–10 |
 

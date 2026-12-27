@@ -71,6 +71,17 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(denyResult.errors.some((e) => e.includes("alias_overlaps_absolute_deny"))).toBe(true);
   });
 
+  it.each([
+    ["ops_semantic_publish", "gov_semantic_publish"],
+    ["ops_role_apply", "gov_role_apply"],
+    ["ops_row_policy_apply", "gov_row_policy_apply"],
+    ["ops_token_issue", "gov_token_apply"]
+  ])("only accepts the approved neutral alias %s for %s", (alias, canonical) => {
+    expect(resolveToolOrAlias(alias)?.entry.canonicalName).toBe(canonical);
+    expect(operationNamespaceForTool(alias)).toBe(operationNamespaceForTool(canonical));
+    expect(resolveToolOrAlias(`lucy_${alias}`)).toBeUndefined();
+  });
+
   it("resolves canonical & legacy aliases, shares cross-alias idempotency namespace, and formats per session profile", () => {
     const viaCanonical = resolveToolOrAlias("data_query_run");
     const viaLegacy = resolveToolOrAlias("lucy_query");
@@ -79,8 +90,8 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(canonicalizeToolName("lucy_query")).toBe("data_query_run");
     expect(canonicalizeToolName("kx_catalog")).toBe("data_catalog_list");
     expect(canonicalizeToolName("lucy_ops_connection_tables")).toBe("gov_connection_tables_apply");
-    expect(canonicalizeToolName("lucy_ops_semantic_publish")).toBe("gov_semantic_publish");
-    expect(operationNamespaceForTool("lucy_ops_semantic_publish")).toBe(operationNamespaceForTool("gov_semantic_publish"));
+    expect(canonicalizeToolName("ops_semantic_publish")).toBe("gov_semantic_publish");
+    expect(operationNamespaceForTool("ops_semantic_publish")).toBe(operationNamespaceForTool("gov_semantic_publish"));
     expect(canonicalizeToolName("lucy_ops_source_import")).toBe("gov_source_semantic_apply");
 
     // Cross-alias idempotency namespace must be identical for canonical and legacy alias

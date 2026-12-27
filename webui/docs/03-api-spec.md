@@ -1694,8 +1694,8 @@ type WikiUploadAccessSelection =
 
 | MCP 工具 | 委托动作（view 为 change） | 预演参数 |
 |---|---|---|
-| `gov_role_apply`（兼容 `lucy_ops_role_apply`） | create、update | `{"target_id":"sales","action":"update","role":{"permission_model_version":2,"allow":{"tools":["data_query_run"],"connections":["sqlite-demo"],"tableSelectors":[{"connection":"sqlite-demo","schema":"main","names":["orders"],"row_access":"all"}]}}}` |
-| `gov_row_policy_apply`（兼容 `lucy_ops_row_policy_apply`） | bind、unbind | `{"target_id":"sales","action":"bind","connection_id":"sqlite-demo","source":"main.orders","template":"east"}` |
+| `gov_role_apply`（兼容 `ops_role_apply`） | create、update | `{"target_id":"sales","action":"update","role":{"permission_model_version":2,"allow":{"tools":["data_query_run"],"connections":["sqlite-demo"],"tableSelectors":[{"connection":"sqlite-demo","schema":"main","names":["orders"],"row_access":"all"}]}}}` |
+| `gov_row_policy_apply`（兼容 `ops_row_policy_apply`） | bind、unbind | `{"target_id":"sales","action":"bind","connection_id":"sqlite-demo","source":"main.orders","template":"east"}` |
 
 `object_keys` 列目标角色，`role_ids` 列目标、复制来源和全部引用助手所用角色，`agent_ids` 列全部引用助手。复制时用 `create`，将 `role` 替换为 `copy_from` 指定来源角色。每条委托的 `connection_ids` 及 `allowed_sources` 需覆盖变更前后每种组合，例如 `{"connection_id":"sqlite-demo","source":"main.orders","capability":"data_query_run"}`。来源使用已启用、名称与物理表一致的显式选择器，工具支持 `data_query_run`、`data_query_explain`、`data_schema_get`、`data_catalog_list`。行策略另需 `allowed_row_policy_templates`，仅可绑定或解绑已批准的静态模板。宽包、控制面、内置角色及其他复杂授权请由所有者通过现有管理页面办理。
 
@@ -1711,7 +1711,7 @@ type WikiUploadAccessSelection =
 
 ### 受托凭据操作
 
-`gov_token_apply`（兼容 `lucy_ops_token_issue`）使用相同预演、确认、角色和目标核对。独立授予 `tools: ["gov_token_apply"]`、`asset_kinds: ["governance"]`、`actions` 及对应委托的 `change` 视图。仅支持具有生命周期标识的普通助手。在分离 Access WAL 模式下，委托操作复用控制进程的唯一权限写入器和 WAL 幂等记录。未确认运行生效前不会交付。未提交的预演在重启后失效，已提交的请求仍须以原键原参核对，重放不会再发送。只读分离模式及独立角色提交工作进程模式不支持该写入，不回退文件写入，请由有权人员使用支持此操作的管理入口。
+`gov_token_apply`（兼容 `ops_token_issue`）使用相同预演、确认、角色和目标核对。独立授予 `tools: ["gov_token_apply"]`、`asset_kinds: ["governance"]`、`actions` 及对应委托的 `change` 视图。仅支持具有生命周期标识的普通助手。在分离 Access WAL 模式下，委托操作复用控制进程的唯一权限写入器和 WAL 幂等记录。未确认运行生效前不会交付。未提交的预演在重启后失效，已提交的请求仍须以原键原参核对，重放不会再发送。只读分离模式及独立角色提交工作进程模式不支持该写入，不回退文件写入，请由有权人员使用支持此操作的管理入口。
 
 | 动作 | 除 action、target_id 外的参数 | 结果 |
 |---|---|---|
@@ -1739,7 +1739,7 @@ type WikiUploadAccessSelection =
 
 ## 受托语义批次（REQ-0176）
 
-`gov_semantic_publish` 和兼容名 `lucy_ops_semantic_publish` 共用同一操作。限本机文件权威。每个受影响连接必须有同时覆盖工具、连接、`semantic` 与 `publish` 两类资产的授权。另由所有者委托 `semantic.publish / consume / change`，范围只含一个 `object_keys` 项（暂存计划的 `validationId:planDigest`）与完整 `connection_ids`。校验报告不能代替暂存计划。
+`gov_semantic_publish` 和兼容名 `ops_semantic_publish` 共用同一操作。限本机文件权威。每个受影响连接必须有同时覆盖工具、连接、`semantic` 与 `publish` 两类资产的授权。另由所有者委托 `semantic.publish / consume / change`，范围只含一个 `object_keys` 项（暂存计划的 `validationId:planDigest`）与完整 `connection_ids`。校验报告不能代替暂存计划。
 
 预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
 

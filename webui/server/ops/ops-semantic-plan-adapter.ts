@@ -7,7 +7,7 @@ import type { SemanticAssetReleaseRecord } from "../semantic-assets.js";
 import { getOpsToolSpec } from "./control-plane.js";
 import { Outcome } from "./ops-outcome.js";
 
-export const publishTool = "lucy_ops_semantic_publish";
+export const publishTool = "ops_semantic_publish";
 export const publishSpec = getOpsToolSpec(publishTool)!;
 const id = z.string().min(1).max(256).regex(/^[^\x00-\x1f\x7f]+$/);
 const hex = z.string().regex(/^[a-f0-9]{64}$/);

@@ -77,9 +77,9 @@
 
 1. **`REQ-0182` 完整配置助手 MCP（2026-12-03 v0.1-draft，S0 草稿未开发）**：
    - `REQ-0175`（C1a）：`lucy_ops_wiki_content_apply` + 可选 `lucy_ops_wiki_access_apply`
-   - `REQ-0176`（C1b）：`lucy_ops_semantic_publish`（整批语义发布与索引）
-   - `REQ-0177`（C2）：`lucy_ops_role_apply`、`lucy_ops_row_policy_apply`（窄包授权角色与行策略）
-   - `REQ-0178`（C3）：`lucy_ops_agent_apply`、`lucy_ops_token_issue`（Agent 绑定与 Token 签发/吊销）
+   - `REQ-0176`（C1b）：`ops_semantic_publish`（整批语义发布与索引）
+   - `REQ-0177`（C2）：`ops_role_apply`、`ops_row_policy_apply`（窄包授权角色与行策略）
+   - `REQ-0178`（C3）：`lucy_ops_agent_apply`、`ops_token_issue`（Agent 绑定与 Token 签发/吊销）
 2. **`REQ-0228` 首批 A1／A2／B 已 S5；后续 A3／C 不在首批收口内**：
    - 切片 A3：`runtime_status.audit_coverage` 审计写入健康与缺口水位（依赖 `REQ-0220`）
    - 切片 C（运维动作）：C1 `canary`、C2a `catalog reload`、C2b `skill reload`（C3 运行时 reload 暂缓；独立手动 reindex 待归属 OQ-16）

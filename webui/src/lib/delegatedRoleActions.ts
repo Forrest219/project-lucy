@@ -29,7 +29,7 @@ export function applyRoleActions(original: RoleOpsGrant[], selected: string[]) {
 
 // The editor owns only single-tool, exact-connection publication grants.
 export function publicationScope(grant: RoleOpsGrant): string[] | null {
-  if (grant.tools.length !== 1 || !["gov_semantic_publish", "lucy_ops_semantic_publish"].includes(grant.tools[0]) ||
+  if (grant.tools.length !== 1 || !["gov_semantic_publish", "ops_semantic_publish"].includes(grant.tools[0]) ||
       grant.asset_kinds.length !== 2 || !grant.asset_kinds.includes("publish") || !grant.asset_kinds.includes("semantic") ||
       Object.keys(grant).some(k => !["tools", "asset_kinds", "connections"].includes(k)) ||
       !grant.connections?.length || grant.connections.some(id => !id.trim() || id.includes("*"))) return null;

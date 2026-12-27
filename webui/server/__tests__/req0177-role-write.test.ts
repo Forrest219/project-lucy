@@ -105,7 +105,7 @@ async function read() { return parse(await readFile(accessPath, "utf8")); }
 async function active() { return (await read()).roles.sales.allow.tableSelectors[0].names.length === 1; }
 
 it("requires a supported explicit action, including for aliases and first grant", () => {
-  expect(normalizeOpsGrant({ ...grant, tools: ["lucy_ops_role_apply"] })).toMatchObject({ ok: true, value: grant });
+  expect(normalizeOpsGrant({ ...grant, tools: ["ops_role_apply"] })).toMatchObject({ ok: true, value: grant });
   expect(validateRoleShape({ allow: { ops: [grant] } }).ok).toBe(true);
   expect(isFirstControlPlaneWriteGrantTransition({
     previousConfig: { roles: { sales: {} } }, previousRoleIds: ["sales"],
@@ -181,7 +181,7 @@ it("serves the authorized role change through public MCP including the legacy al
     expect((await rpc(consumer)).result.tools.some((t: { name: string }) => t.name === toolName)).toBe(false);
     const listing = await rpc(caller);
     expect(listing.result.tools.map((t: { name: string }) => t.name)).toContain(toolName);
-    const pre = await rpc(caller, "lucy_ops_role_apply", args);
+    const pre = await rpc(caller, "ops_role_apply", args);
     expect(pre.result.data.mode).toBe("preview");
     const { plan_id, confirm_digest } = pre.result.data;
     const body = { ...args, dry_run: false, plan_id, confirm_digest, idempotency_key: randomUUID() };
@@ -189,7 +189,7 @@ it("serves the authorized role change through public MCP including the legacy al
     expect(committed).toMatchObject({ result: { data: { role_id: "sales", runtimeAck: true } } });
     expect((await rpc(consumer)).result.tools).toBeDefined();
     expect(await rpc(caller, toolName, body)).toMatchObject({ result: { data: { replayed: true } } });
-    const bindPlan = await rpc(caller, "lucy_ops_row_policy_apply", bind);
+    const bindPlan = await rpc(caller, "ops_row_policy_apply", bind);
     expect(bindPlan).toMatchObject({ result: { data: { mode: "preview" } } });
     const approval = bindPlan.result.data;
     expect(await rpc(caller, rowTool, { ...bind, dry_run: false, plan_id: approval.plan_id,

@@ -27,7 +27,7 @@ it("invalidates an old preview when an action changes or is explicitly removed",
 
 it("changes only dedicated publish connections and invalidates the role review", async () => {
   const { withPublicationScope, publicationScope } = await import("./delegatedRoleActions");
-  const old = {tools:["lucy_ops_semantic_publish"],asset_kinds:["publish","semantic"],connections:["sales"]};
+  const old = {tools:["ops_semantic_publish"],asset_kinds:["publish","semantic"],connections:["sales"]};
   const combo = {...old, tools:[...old.tools,"gov_role_apply"]};
   expect(publicationScope(old)).toEqual(["sales"]);
   expect(publicationScope(combo)).toBeNull();

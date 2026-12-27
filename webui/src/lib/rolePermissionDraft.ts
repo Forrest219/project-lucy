@@ -69,7 +69,7 @@ export const BUSINESS_QA_PRESET = [
 export const CONTROL_PLANE_TOOL_NAMES = [
   "lucy_ops_connection_tables",
   "lucy_ops_source_import",
-  "lucy_ops_semantic_publish",
+  "ops_semantic_publish",
   "lucy_ops_concept_list",
   "lucy_ops_concept_show",
   "lucy_ops_concept_summary",

@@ -357,7 +357,7 @@ export function translateIncomingToolCall(
       executionToolName = "lucy_ops_connection_tables";
       break;
     case "gov_semantic_publish":
-      executionToolName = "lucy_ops_semantic_publish";
+      executionToolName = "ops_semantic_publish";
       break;
     case "gov_source_semantic_apply":
       executionToolName = "lucy_ops_source_import";

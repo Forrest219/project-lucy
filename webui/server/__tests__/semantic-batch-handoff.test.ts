@@ -8,7 +8,7 @@ describe("semantic batch consumption authority", () => {
     const ids = publishConnections(["semantic-layer/a/one.yaml", "semantic-layer/b/_schema/main.yaml"]);
     expect(ids).toEqual(["a", "b"]);
     expect(hasPublishGrants([grant], ids)).toBe(false);
-    expect(hasPublishGrants([grant, { ...grant, tools: ["lucy_ops_semantic_publish"], connections: ["b"] }], ids)).toBe(true);
+    expect(hasPublishGrants([grant, { ...grant, tools: ["ops_semantic_publish"], connections: ["b"] }], ids)).toBe(true);
     expect(hasPublishGrants([{ ...grant, asset_kinds: ["semantic"] }, { ...grant, asset_kinds: ["publish"] }], ["a"])).toBe(false);
     for (const change of [{ tools: ["lucy_ops_publish_status"] }, { connections: ["*"] },
       { instance_scope: "read_only" }, { connections: undefined }]) {

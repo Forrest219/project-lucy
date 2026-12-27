@@ -638,7 +638,7 @@ async function exercise(){
   await ask(writer,truth[1],"18 other data stays live");
   const live=await mutate("create",appointment);
   await actual(writer,roleTool,stale,"18 replaced delegation",false);
-  const ready=await plan(writer,"lucy_ops_role_apply",update,"02 authorized preview");
+  const ready=await plan(writer,"ops_role_apply",update,"02 authorized preview");
   await restart();
   ownerCookie=await login(adminId);
   clients.forEach(c=>{c.sessionId=null;});
@@ -652,7 +652,7 @@ async function exercise(){
   await ask(customer,null,"06 cross still refused",peopleQuery);
   for (const [label,extra] of [["unlisted",{template:"west"}],["definition",{action:"create"}],["inline",{predicates:[]}],["params",{parameters:{region:"West"}}]])
     await actual(writer,rowTool,{...bind,...extra},"07 "+label,false);
-  const scoped=await plan(writer,"lucy_ops_row_policy_apply",bind,"07 bind preview");
+  const scoped=await plan(writer,"ops_row_policy_apply",bind,"07 bind preview");
   assert((await actual(writer,rowTool,scoped,"07 bound")).runtimeAck);
   await ask(customer,truth[1],"07 scoped");
   await ask(partner,truth[1],"08 shared scope");

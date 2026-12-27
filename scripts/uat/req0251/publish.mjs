@@ -31,7 +31,7 @@ export async function publish({run,open,api,observed,createAgent,mcp,ask,truth,r
   step("publisher grant");
   await createAgent(writer,[role]);
   const publisher = await mcp(writer);
-  const tool = "gov_semantic_publish", legacy = "lucy_ops_semantic_publish";
+  const tool = "gov_semantic_publish", legacy = "ops_semantic_publish";
   const send = async (name,args) => {
     const result = await publisher.call(name,args);
     assert(!result.isError,result.data?.code ?? result.data?.reason ?? "tool failure");

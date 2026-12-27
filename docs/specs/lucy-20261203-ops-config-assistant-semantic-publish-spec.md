@@ -14,7 +14,7 @@
 | 撰写人 | Cursor Agent |
 | 委托人 | xingchen |
 | 基于材料 | [产品线 Spec](lucy-20261203-ops-full-config-assistant-program-spec.md)；[L25-16 §3.3 W-B](lucy-20261028-v0p25-lucy-ops-control-plane-spec.md)；L25-11 语义批量；[REQ-0251 v0.2 S2](lucy-20261212-ops-duty-separation-spec.md)；[REQ-0252 v1.0 S5](lucy-20261212-mcp-tool-registry-and-compatibility-spec.md)；[REQ-0262 v0.4 S5](lucy-20261212-system-contracts-decodenaming-spec.md) |
-| 适用范围 | `lucy_ops_semantic_publish`（canonical 规范名 `gov_semantic_publish`，双轨别名按 `REQ-0252`）；S3 阻塞显式保留 |
+| 适用范围 | `ops_semantic_publish`（canonical 规范名 `gov_semantic_publish`，双轨别名按 `REQ-0252`）；S3 阻塞显式保留 |
 | 输出位置 | docs/specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md |
 | 台账号 | 无 |
 
@@ -41,7 +41,7 @@
 
 | 工具 | 合同 |
 |---|---|
-| `gov_semantic_publish`（兼容 `lucy_ops_semantic_publish`） | 等价 Catalog＋发布工作台；`asset_kinds` 含 `publish`／语义发布域（与 L25-16 登记表对齐）；**整批阻断**；执行集＝完整已确认影响集；控制面不外层抢发布锁 |
+| `gov_semantic_publish`（兼容 `ops_semantic_publish`） | 等价 Catalog＋发布工作台；`asset_kinds` 含 `publish`／语义发布域（与 L25-16 登记表对齐）；**整批阻断**；执行集＝完整已确认影响集；控制面不外层抢发布锁 |
 | 批次 | D8＝(b) 显式批次交接：建批与消费分授权、分审计；禁止伪装 actor |
 | 预览提交 | `planDigest` CAS；缺失／不匹配拒绝 |
 
@@ -197,11 +197,11 @@ recover/replay under existing idempotency -> verify original authorized query pl
 
 ## 10. `main @ 2a8feae9` 代码基线校准与上游 S2 对齐
 
-1. **控制面现状与禁止提前占位**：`webui/server/ops/control-plane.ts` 该历史基线注册 15 个 `lucy_ops_*` 工具（`connection_tables`、`source_import`、5 个 `concept_*`、7 个只读探针与 `diagnose`），`lucy_ops_semantic_publish` 尚未注册；在 §3 全部 S3 前置关闭并获独立开发授权前，禁止在 `control-plane.ts` 做关闭态／feature-flag 占位注册。
-2. **锁顺序与跨异步防自死锁锚点**：`webui/server/publish-coordinator.ts` 持有单一发布锁（`PUBLISH_COORDINATOR_LOCK_REL = ".ktx-ui/semantic-publish.lock"`），提供可重入的 `withPublishCoordinator`（异步上下文 `AsyncLocalStorage`）及跨异步重建索引的 `acquirePublishCoordinatorLock` / `releasePublishCoordinatorLock`；`webui/server/ops/ops-locks.ts` 固化控制面写锁顺序（`withKtxYamlWriteLock → withDisplayWriteBarrier → withPublishCoordinator`）并将 `PublishCoordinatorBusyError` 映射为 `ops_publish_window_busy`。按 SC-05，`gov_semantic_publish` / `lucy_ops_semantic_publish` 必须直接复用既有发布协调器入口，不得在调用批量发布服务前额外预抢外层锁、不得在 `AsyncLocalStorage` 链外重复调用 `acquirePublishCoordinatorLock`，且 D8 交接／故障恢复路径严禁逆序申请 `KtxYamlWriteLock` 或 `DisplayWriteBarrier`。
+1. **控制面现状与禁止提前占位**：`webui/server/ops/control-plane.ts` 该历史基线注册 15 个 `lucy_ops_*` 工具（`connection_tables`、`source_import`、5 个 `concept_*`、7 个只读探针与 `diagnose`），`ops_semantic_publish` 尚未注册；在 §3 全部 S3 前置关闭并获独立开发授权前，禁止在 `control-plane.ts` 做关闭态／feature-flag 占位注册。
+2. **锁顺序与跨异步防自死锁锚点**：`webui/server/publish-coordinator.ts` 持有单一发布锁（`PUBLISH_COORDINATOR_LOCK_REL = ".ktx-ui/semantic-publish.lock"`），提供可重入的 `withPublishCoordinator`（异步上下文 `AsyncLocalStorage`）及跨异步重建索引的 `acquirePublishCoordinatorLock` / `releasePublishCoordinatorLock`；`webui/server/ops/ops-locks.ts` 固化控制面写锁顺序（`withKtxYamlWriteLock → withDisplayWriteBarrier → withPublishCoordinator`）并将 `PublishCoordinatorBusyError` 映射为 `ops_publish_window_busy`。按 SC-05，`gov_semantic_publish` / `ops_semantic_publish` 必须直接复用既有发布协调器入口，不得在调用批量发布服务前额外预抢外层锁、不得在 `AsyncLocalStorage` 链外重复调用 `acquirePublishCoordinatorLock`，且 D8 交接／故障恢复路径严禁逆序申请 `KtxYamlWriteLock` 或 `DisplayWriteBarrier`。
 3. **上游合同对齐**：
    - **`REQ-0251` v0.2 S2（职责分离）**：发布者身份、建批者归因与 `duty_policy.digest` 绑定，且 `duty_policy.digest` 须在**执行提交时刻**二次复核（防止 stage→publish 窗口撤权逃逸）；系统运维探针角色不得跨面获得语义发布写权。
-   - **`REQ-0252` v1.0 S5（双轨命名）**：`ToolRegistry` 下注册 canonical 名 `gov_semantic_publish`，并保留 `lucy_ops_semantic_publish` 为稳定 legacy 别名；两别名强制共享同一幂等键、D8 批次状态、锁包裹与鉴权内核，防止切换别名绕过整批阻断或引发双发。
+   - **`REQ-0252` v1.0 S5（双轨命名）**：`ToolRegistry` 下注册 canonical 名 `gov_semantic_publish`，并保留 `ops_semantic_publish` 为稳定 legacy 别名；两别名强制共享同一幂等键、D8 批次状态、锁包裹与鉴权内核，防止切换别名绕过整批阻断或引发双发。
    - **`REQ-0262` v0.4 S5（去代号，P2 后置）**：工具描述与对外反馈文案（含 `ops_publish_window_busy` 提示）统一使用领域中性表述（`"MCP 网关"` / `"服务端"`），不泄露内部项目代号或波次编号。
 4. **S2 定稿与 S3 前置严格隔离**：本 Spec 完成 S2 终稿确权仅锁定功能与验收合同，**绝不**豁免 §3 的四项 S3 开工前置（L25-11 已关闭且 G30 只产校验报告不打开 W-B；合法 staged 计划、W-B/G31/D8 消费证据及委托人独立 S3 开发授权均须齐备后方可施工）。
 
