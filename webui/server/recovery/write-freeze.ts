@@ -1,13 +1,15 @@
 /**
  * REQ-0174. The online barrier is opt-in. Each ingress owns a separate
- * acknowledgement. Worker threads/forks that open a database are fenced by
- * SQLite itself. The task database is never part of the captured state.
+ * acknowledgement. SQLite locks fence writes to enumerated databases only.
+ * They do not attest to unregistered background processes or file writers.
+ * The task database is never part of the captured state.
  */
 import Database from "better-sqlite3";
 import path from "node:path";
 import { mkdir, chmod } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { isLucySplitRuntimeEnabled } from "../runtime/split-runtime-gate.js";
 
 export const FREEZE_DATABASE = ".ktx-ui/recovery-coordinator.sqlite";
 export type Ingress = "control" | "proxy";
@@ -40,8 +42,14 @@ async function coordinator(root: string) {
 export async function participateInFreeze(root: string, ingress: Ingress) {
   const db = await coordinator(root);
   const id = randomUUID();
+  // Carry the unsupported profile from the running server, not the separate
+  // CLI environment. The split plane also schedules independent workers.
+  const registration = isLucySplitRuntimeEnabled() ? "split-" + ingress : ingress;
   const current = db.prepare("SELECT owner FROM freeze WHERE deadline > ?");
-  const heartbeat = db.prepare("INSERT OR REPLACE INTO participants VALUES (?, ?, ?, ?)");
+  // If a participant wakes up after timeout/release, it cannot ACK the old
+  // owner. Only one conditional statement publishes heartbeat + ownership.
+  const heartbeat = db.prepare(`INSERT OR REPLACE INTO participants(id, ingress, heartbeat, ack)
+    VALUES (?, ?, ?, (SELECT owner FROM freeze WHERE owner=? AND deadline>?))`);
   let active = 0;
   let frozen = true;
   let previousAck: string | null | undefined;
@@ -53,7 +61,7 @@ export async function participateInFreeze(root: string, ingress: Ingress) {
       frozen = Boolean(row);
       const ack = !active && row ? row.owner : null;
       if (ack !== previousAck || now - lastBeat >= 500) {
-        heartbeat.run(id, ingress, now, ack);
+        heartbeat.run(id, registration, now, ack, Date.now());
         previousAck = ack;
         lastBeat = now;
       }
@@ -66,6 +74,8 @@ export async function participateInFreeze(root: string, ingress: Ingress) {
   timer.unref();
   return {
     enter(): (() => void) | null {
+      if (!db.open) return null;
+      if (Date.now() - lastBeat >= 500) sync();
       if (frozen) return null;
       active++;
       let released = false;
@@ -76,6 +86,7 @@ export async function participateInFreeze(root: string, ingress: Ingress) {
       };
     },
     close() {
+      if (!db.open) return;
       clearInterval(timer);
       try { db.prepare("DELETE FROM participants WHERE id=?").run(id); }
       finally { db.close(); }
@@ -87,21 +98,49 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
   const db = await coordinator(root);
   const owner = randomUUID();
   const locks: Database.Database[] = [];
-  const participants = db.prepare("SELECT id, ingress, ack FROM participants WHERE heartbeat >= ?");
+  const participants = db.prepare("SELECT id, ingress, heartbeat, ack FROM participants");
+  const seen = new Map<string, string>();
   let held = false;
   const release = () => {
-    for (const lock of locks.reverse()) lock.close(); // implicit ROLLBACK also on process loss
-    try { if (held) db.prepare("DELETE FROM freeze WHERE owner=?").run(owner); }
-    finally { db.close(); }
+    if (!db.open) return;
+    // A failed acquisition may own only a prefix of the database locks.
+    // Attempt every rollback and only clear acknowledgements for this owner.
+    try {
+      let failure: unknown;
+      for (const lock of locks.reverse()) {
+        try { if (lock.open) lock.close(); } catch (error) { failure ??= error; }
+      }
+      if (held) {
+        db.prepare("DELETE FROM freeze WHERE owner=?").run(owner);
+        db.prepare("UPDATE participants SET ack=NULL WHERE ack=?").run(owner);
+      }
+      if (failure) throw failure;
+    } finally { db.close(); }
   };
   const checkDeadline = () => {
     if (Date.now() >= deadline) throw new Error("recovery_freeze_deadline");
   };
   function acknowledged() {
-    const rows = participants.all(Date.now() - 2500) as { id: string; ingress: Ingress; ack: string | null }[];
-    if (rows.length === 0 && !online) return "";
-    if (rows.length !== 2 || new Set(rows.map(row => row.ingress)).size !== 2 ||
-        rows.some(row => row.ack !== owner)) return null;
+    const cutoff = Date.now() - 2500;
+    const rows = participants.all() as { id: string; ingress: string; heartbeat: number; ack: string | null }[];
+    if (!online) {
+      // Offline callers must have stopped all writers. A live member is
+      // contrary evidence. Preserve the existing stopped-source path after a crash.
+      if (rows.some(row => row.heartbeat >= cutoff)) throw new Error("recovery_writer_online");
+      return "";
+    }
+    const names = new Set<string>();
+    for (const row of rows) {
+      if (!row.id || !Number.isSafeInteger(row.heartbeat) ||
+          (row.ingress !== "control" && row.ingress !== "proxy") || names.has(row.ingress)) {
+        throw new Error("recovery_writer_unregistered");
+      }
+      names.add(row.ingress);
+      if (seen.has(row.ingress) && seen.get(row.ingress) !== row.id) throw new Error("recovery_writer_changed");
+      seen.set(row.ingress, row.id);
+    }
+    if (seen.size !== names.size) throw new Error("recovery_writer_changed");
+    if (names.size !== 2 || rows.some(row => row.heartbeat < cutoff || row.ack !== owner)) return null;
     return rows.map(row => row.id).sort().join(",");
   }
   try {
@@ -112,18 +151,33 @@ export async function acquireRecoveryFreeze(root: string, deadline: number, onli
     if (!result.changes) throw new Error("recovery_another_writer");
     held = true;
     let confirmed = acknowledged();
+    // Only the explicit stopped-source path can retire a crashed roster.
+    // A live heartbeat above already aborts this operation.
+    if (!online) db.prepare("DELETE FROM participants WHERE heartbeat < ?").run(Date.now() - 2500);
     while (confirmed === null) {
       checkDeadline();
       await delay(15);
       confirmed = acknowledged();
     }
     checkDeadline();
+    const check = () => {
+      checkDeadline();
+      if (!db.prepare("SELECT 1 FROM freeze WHERE owner=?").get(owner) || acknowledged() !== confirmed) {
+        throw new Error("recovery_writer_changed");
+      }
+    };
     return {
-      release,
-      check() {
-        checkDeadline();
-        if (!db.prepare("SELECT 1 FROM freeze WHERE owner=?").get(owner) || acknowledged() !== confirmed) {
-          throw new Error("recovery_writer_changed");
+      release, check,
+      async publish(commit: () => Promise<void>) {
+        // Serialize only the final rename with enrollment and lease replacement.
+        // All writes and fsyncs of the private temp file precede this check.
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          check();
+          await commit();
+        } finally {
+          // This connection owns only a reservation. It never mutates rows here.
+          db.exec("ROLLBACK");
         }
       },
       async lockDatabases(files: string[]) {

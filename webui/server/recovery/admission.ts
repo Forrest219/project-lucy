@@ -211,7 +211,11 @@ export function registerRecoveryIngress(app: FastifyInstance, projectRoot?: stri
   app.addHook("onReady", async () => { gate = await recoveryIngress("control", projectRoot); });
   app.addHook("onClose", async () => { gate?.freeze?.close(); });
   app.addHook("onRequest", async (req, reply) => {
-    if (!gate?.freeze || ["GET", "HEAD", "OPTIONS"].includes(req.method)) return;
+    if (!gate?.freeze || req.method === "OPTIONS") return;
+    // OIDC redirects consume the login attempt and create a session on GET.
+    // Other reads continue under their normal admission and authorization.
+    if ((req.method === "GET" || req.method === "HEAD") &&
+        req.routeOptions.url !== "/api/auth/oidc/callback") return;
     const leave = gate.freeze.enter();
     if (!leave) return reply.code(503).header("retry-after", "1").send(freezeDenied);
     reply.raw.once("finish", leave);

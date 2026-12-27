@@ -19,7 +19,7 @@ import { registerAuthRoutes } from "../auth/routes.js";
 import { requireWebuiAuthHook } from "../auth/guard.js";
 import { closeSecurityStore } from "../security/instance.js";
 import { registerRecoveryIngress, readRecoveryAdmission, ADMISSION_FILE, ADMISSION_DIR, currentRecoveryAdmission, recoveryIngress, permitsMcp } from "../recovery/admission.js";
-import { acquireRecoveryFreeze, participateInFreeze } from "../recovery/write-freeze.js";
+import { acquireRecoveryFreeze, FREEZE_DATABASE, participateInFreeze } from "../recovery/write-freeze.js";
 import { openControlWriterConnection } from "../access-store/wal-schema.js";
 import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
@@ -1001,5 +1001,146 @@ describe("REQ-0174 admission on restart", () => {
     expect(stale.phase).toBe("isolated");
     expect(permitsMcp(stale, undefined)).toBe(false);
     await expect(verifyRecoveryExecution(f.targetDir, f.root)).rejects.toThrow("recovery_authority_changed");
+  });
+});
+
+describe("REQ-0174 bounded online writer roster", () => {
+  it("rejects an unregistered writer even when its heartbeat acknowledges the freeze", async () => {
+    const f = await buildSourceFixture();
+    const control = await participateInFreeze(f.root, "control");
+    // @ts-expect-error an untyped participant can present a foreign ingress
+    const foreign = await participateInFreeze(f.root, "unknown");
+    try {
+      await expect(captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "unregistered", online: true, freezeTimeoutMs: 2000
+      })).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
+      await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally { foreign.close(); control.close(); }
+  });
+
+  it("fences session-creating GET and writes, preserves ordinary reads, then allows retries", async () => {
+    const f = await buildSourceFixture();
+    vi.stubEnv("LUCY_RECOVERY_ONLINE", "1");
+    const app = Fastify();
+    registerRecoveryIngress(app, f.root);
+    let writes = 0;
+    app.get("/api/auth/oidc/callback", async () => ({ writes: ++writes }));
+    app.post("/api/change", async () => ({ writes: ++writes }));
+    app.get("/api/read", async () => ({ writes }));
+    await app.ready();
+    const proxy = await participateInFreeze(f.root, "proxy");
+    try {
+      const hold = await acquireRecoveryFreeze(f.root, Date.now() + 5000, true);
+      try {
+        for (const url of ["/api/auth/oidc/callback?state=sample", "/api/change"]) {
+          const denied = await app.inject({ method: url === "/api/change" ? "POST" : "GET", url });
+          expect(denied.statusCode).toBe(503);
+          expect(denied.headers["retry-after"]).toBe("1");
+          expect(denied.json().error).toMatchObject({ code: "RECOVERY_FREEZE", retryable: true });
+        }
+        expect((await app.inject({ method: "GET", url: "/api/read" })).json()).toEqual({ writes: 0 });
+      } finally { hold.release(); }
+      await vi.waitFor(async () => expect((await app.inject({ method: "POST", url: "/api/change" })).statusCode).toBe(200));
+      expect(writes).toBe(1);
+    } finally { await app.close(); proxy.close(); }
+  });
+
+  it("drains admitted writes and rejects substitution before publishing the point", async () => {
+    const f = await buildSourceFixture();
+    const control = await participateInFreeze(f.root, "control");
+    let proxy = await participateInFreeze(f.root, "proxy");
+    const db = new Database(path.join(f.root, FREEZE_DATABASE), { readonly: true });
+    try {
+      const leave = control.enter();
+      expect(leave).toBeTypeOf("function");
+      const pending = acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+      await vi.waitFor(() => expect(db.prepare("SELECT ingress FROM participants WHERE ack IS NOT NULL").all())
+        .toEqual([{ ingress: "proxy" }]), { timeout: 3000 });
+      expect(control.enter()).toBeNull();
+      expect(proxy.enter()).toBeNull();
+      leave?.();
+      const hold = await pending;
+      try {
+        hold.check();
+        proxy.close();
+        proxy = await participateInFreeze(f.root, "proxy");
+        const publish = vi.fn(async () => {});
+        await expect(hold.publish(publish)).rejects.toThrow("recovery_writer_changed");
+        expect(publish).not.toHaveBeenCalled();
+      } finally {
+        hold.release();
+        hold.release();
+      }
+      expect(db.prepare("SELECT owner FROM freeze").get()).toBeUndefined();
+      expect(db.prepare("SELECT id FROM participants WHERE ack IS NOT NULL").all()).toEqual([]);
+      await vi.waitFor(() => {
+        const resume = control.enter();
+        expect(resume).toBeTypeOf("function");
+        resume?.();
+      });
+    } finally { db.close(); proxy.close(); control.close(); }
+  });
+
+  it("rejects a split profile without worker acknowledgements and supports stopped-source recovery", async () => {
+    const f = await buildSourceFixture();
+    vi.stubEnv("LUCY_SPLIT_RUNTIME", "1");
+    vi.stubEnv("LUCY_SPLIT_READONLY_TEST", "1");
+    const control = await participateInFreeze(f.root, "control");
+    const proxy = await participateInFreeze(f.root, "proxy");
+    try {
+      await expect(acquireRecoveryFreeze(f.root, Date.now() + 2000, true)).rejects.toThrow("recovery_writer_unregistered");
+      await expect(acquireRecoveryFreeze(f.root, Date.now() + 2000, false)).rejects.toThrow("recovery_writer_online");
+    } finally { control.close(); proxy.close(); }
+    const result = await captureConsistentRecoveryPoint({
+      projectRoot: f.root, outputDir: f.outputDir, taskId: "stopped", online: false
+    });
+    expect(result.manifest.complete).toBe(true);
+  });
+
+  it("releases partial acknowledgements on timeout without cancelling a later lease", async () => {
+    const f = await buildSourceFixture();
+    const control = await participateInFreeze(f.root, "control");
+    const proxy = await participateInFreeze(f.root, "proxy");
+    const db = new Database(path.join(f.root, FREEZE_DATABASE), { readonly: true });
+    try {
+      const leave = proxy.enter();
+      expect(leave).toBeTypeOf("function");
+      await expect(acquireRecoveryFreeze(f.root, Date.now() + 300, true)).rejects.toThrow("recovery_freeze_deadline");
+      leave?.();
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(db.prepare("SELECT owner FROM freeze").get()).toBeUndefined();
+      expect(db.prepare("SELECT id FROM participants WHERE ack IS NOT NULL").all()).toEqual([]);
+      const later = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+      const audit = path.join(f.root, ".ktx-ui/audit.sqlite");
+      try {
+        await expect(acquireRecoveryFreeze(f.root, Date.now() + 1000, true)).rejects.toThrow("recovery_another_writer");
+        later.check();
+        await expect(later.lockDatabases([audit, path.join(f.root, "zz-missing.sqlite")])).rejects.toThrow();
+      } finally { later.release(); }
+      const writer = new Database(audit, { fileMustExist: true, timeout: 0 });
+      try { writer.exec("BEGIN IMMEDIATE; ROLLBACK"); } finally { writer.close(); }
+    } finally { db.close(); control.close(); proxy.close(); }
+  });
+
+  it("does not sign when a locked database is replaced with an identical copy", async () => {
+    const f = await buildSourceFixture();
+    const database = path.join(f.root, ".ktx-ui/eval/runs.sqlite");
+    const backup = Database.prototype.backup;
+    let swapped = false;
+    const spy = vi.spyOn(Database.prototype, "backup").mockImplementationOnce(async function(
+      this: Database.Database, ...args: Parameters<typeof backup>
+    ) {
+      await rename(database, database + ".prior");
+      await writeFile(database, await readFile(database + ".prior"));
+      swapped = true;
+      return backup.apply(this, args);
+    });
+    try {
+      await expect(captureConsistentRecoveryPoint({
+        projectRoot: f.root, outputDir: f.outputDir, taskId: "swap"
+      })).rejects.toThrow("recovery_database_changed");
+      expect(swapped).toBe(true);
+      await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally { spy.mockRestore(); }
   });
 });
