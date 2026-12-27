@@ -11,14 +11,14 @@ const string = {type:"string",minLength:1};
 const array = {type:"array",items:string,minItems:1,uniqueItems:true};
 const common = {connection_id:string, source:string, scope_id:string, question:string, follow_up:{type:"boolean"}};
 const definitions: Record<string,WireToolDef> = {
-  [API_RUN]: {name:API_RUN, description:"按数据源定义传入业务参数执行只读操作。禁止传入目标、凭据、区域或游标。",
+  [API_RUN]: {name:API_RUN, description:"先用 data_schema_get 读取业务参数名和类型，再按 parameters 对象执行只读操作。仅一个可用范围时省略 scope_id。禁止传入目标、凭据、区域或游标。",
     inputSchema:{type:"object",properties:{...common,parameters:{type:"object"},fields:array},
       required:["connection_id","source","parameters"],additionalProperties:false}},
   [CATALOG]: {name:CATALOG, description:"列出有权读取的数据源，使用 next_cursor 继续翻页。",
     inputSchema:{type:"object",properties:{connection_id:string,query:string,limit:{type:"integer",minimum:1,maximum:200},cursor:string}}},
-  [SCHEMA]: {name:SCHEMA, description:"按连接与操作读取允许的参数、字段及业务范围，选择一个 scope_id。",
+  [SCHEMA]: {name:SCHEMA, description:"API 操作只传 connection_id 和 source，均取自目录，不要再传 connectionId、sourceName 或 nameKind。多个可用范围时选一个 scope_id。",
     inputSchema:{type:"object",properties:{connection_id:string,source:string,sources:{...array,maxItems:4}},required:["connection_id"]}},
-  [QUERY]: {name:QUERY, description:"按数据源声明的原生粒度查询，先从定义中确认指标及筛选范围。",
+  [QUERY]: {name:QUERY, description:"API 操作只接受 connection_id、source 和定义中声明的原生粒度、指标、双边日期筛选。",
     inputSchema:{type:"object",properties:{...common,dimensions:{type:"array"},measures:array,
       filters:{type:"array"},order_by:{type:"array"}},required:["connection_id","source","dimensions","measures","filters"]}}
 };
@@ -32,9 +32,22 @@ export function includeApiTools(projected: WireToolDef[], views: ApiView[]):Wire
     if(idx<0) result.push(def);
     else {
       const tool=result[idx];
-      const schema=tool.inputSchema ?? {};
+      // These are shared tools. The upstream schema's legacy required keys
+      // would force a client to send mutually exclusive aliases. Both DB
+      // aliases still resolve on the wire. Advertise one spelling to new clients.
+      const schema = tool.inputSchema ?? {};
+      const properties = {...schema.properties as Record<string,unknown>};
+      for (const legacy of ["connectionId","sourceName","orderBy"]) delete properties[legacy];
+      if (properties.nameKind) {
+        properties.name_kind = properties.nameKind;
+        delete properties.nameKind;
+      }
+      const merged:Record<string,unknown> = {
+        type:"object", properties:{...properties,...def.inputSchema?.properties as object}
+      };
+      if (name===SCHEMA || name===QUERY) merged.required=["connection_id"];
       result[idx]={...tool,description:[tool.description,def.description].filter(Boolean).join(" "),
-        inputSchema:{...schema,properties:{...def.inputSchema?.properties as object,...schema.properties as object}}};
+        inputSchema:merged};
     }
   }
   return result;
@@ -43,6 +56,7 @@ export function includeApiTools(projected: WireToolDef[], views: ApiView[]):Wire
 function publicAsset({asset,branches}: ApiView) {
   const {connection_id,source}=asset.contract;
   return {kind:"api",connection_id,source,revision:asset.revision,schema_version:"api-1",
+    definition:{connection_id,source},
     modes:[...new Set(branches.map(b=>b.mode))],tools:[...new Set(branches.map(b=>b.tool))]};
 }
 
@@ -50,15 +64,33 @@ function schema(v:ApiView,binding:string) {
   const c=v.asset.contract;
   const fields = c.fields.filter(f=>!f.internal && v.branches.some(b=>b.fields.includes(f.name)));
   const semantic=c.semantic;
-  return {...publicAsset(v),grain:c.grain,timezone:c.timezone,
-    parameters:c.parameters.filter(p=>p.source==="user").map(({name,type,required,min,max,enum:values})=>({name,type,required,min,max,values})),
+  const target={connection_id:c.connection_id,source:c.source};
+  const inputs=c.parameters.filter(p=>p.source==="user");
+  const examples:Record<string,unknown>={};
+  const a=v.branches.find(b=>b.mode==="A");
+  const b=v.branches.find(b=>b.mode==="B");
+  if(a) examples[API_RUN]={...target,parameters:Object.fromEntries(inputs.filter(p=>p.required).map(p=>[
+    p.name,p.type==="date"?"YYYY-MM-DD":"<"+p.type+">"
+  ]))};
+  if(b&&semantic) {
+    const field=c.source+"."+semantic.dimensions[0];
+    examples[QUERY]={...target,dimensions:[{field}],
+      measures:semantic.measures.filter(m=>b.fields.includes(m)).slice(0,1).map(m=>c.source+"."+m),
+      filters:[">=","<="].map(op=>({field,op,value:"YYYY-MM-DD"}))};
+  }
+  return {...publicAsset(v),grain:c.grain,timezone:c.timezone,examples,
+    parameters:inputs.map(({name,type,required,min,max,enum:values})=>{
+      const domains=v.branches.map(branch=>branch.parameter_domains[name]);
+      const allowed=domains.every(d=>d.values) ? [...new Set(domains.flatMap(d=>d.values??[]))] : values;
+      return {name,type,required,min,max,values:allowed};
+    }),
     fields:fields.map(({name,label,type,nullable,unit})=>({name,label,type,nullable,unit})),
     scope_options:scopeOptions(v.branches,binding),
     ...(semantic && v.branches.some(b=>b.mode==="B") ? {semantic:{
       dimensions:semantic.dimensions,measures:semantic.measures.filter(m=>v.branches.some(b=>b.mode==="B"&&b.fields.includes(m))),
-      filters:[">=","<="], order:"asc", max_days:semantic.max_days
+      filters:[">=","<="], order:b?.sort_fields.includes(semantic.dimensions[0])?"asc":undefined, max_days:semantic.max_days
     }} : {}),
-    notice:"上游业务结果不落库。用户问询和业务输入按隐私设置记录。多范围时通过 scope_id 选择一项，禁止直接传入策略参数。"};
+    notice:"上游业务结果不落库。用户问询和业务输入按隐私设置记录。示例中占位符须替换为业务输入。按调用模式查看 scope_options，只有一个选项时省略 scope_id，多个选项时使用对应原值，禁止直接传入策略参数。"};
 }
 
 export function apiSchemas(views:ApiView[],args:Record<string,unknown>,binding:string) {

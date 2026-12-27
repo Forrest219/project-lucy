@@ -157,6 +157,7 @@ export async function runApiCall(route:Route,args:unknown,ctx:CallContext) {
   const barrier=currentBarrierHandle();
   const binding=JSON.stringify([identity.userId,identity.tokenHashPrefix,identity.tokenLabel,session??null,"canonical"]);
   const tool=route.tool;
+  let recoveryHints:Record<string,unknown>|undefined;
   const controller=new AbortController();
   const combined=AbortSignal.any([signal,controller.signal]);
   let journal:Journal|undefined;
@@ -196,6 +197,12 @@ export async function runApiCall(route:Route,args:unknown,ctx:CallContext) {
       if(!view) throw new QueryError("source_unavailable");
       checked=[view];
       const asset=view.asset;
+      const authorized=view.branches.filter(b=>b.tool===tool);
+      if(authorized.length) recoveryHints={
+        definition:{connection_id:asset.contract.connection_id,source:asset.contract.source},
+        required_parameters:asset.contract.parameters.filter(p=>p.source==="user"&&p.required).map(p=>p.name),
+        omit_scope_id:authorized.length===1
+      };
       const plan=compileApiQuery(asset,view.branches,tool===API_RUN?"A":"B",args,binding);
       bind([plan.branch]);
       if(!await ctx.checkBinding()) throw new QueryError("caliber_binding_violation");
@@ -225,7 +232,8 @@ export async function runApiCall(route:Route,args:unknown,ctx:CallContext) {
     journal?.finish("failed",null);
     const raw=error instanceof QueryError || error instanceof ApiSourceError ? error.reason : "source_error";
     const reason=!current()?"authorization_revoked":Object.hasOwn(recovery,raw)?raw:"source_error";
-    const detail={reason,next_step:recovery[reason],trace_id:ctx.traceId,...(reason===raw && error instanceof QueryError?error.hints:{})};
+    const detail={reason,next_step:recovery[reason],trace_id:ctx.traceId,
+      ...(["invalid_arguments","scope_expired","unsupported_query_shape"].includes(reason)?recoveryHints:{}),...(reason===raw && error instanceof QueryError?error.hints:{})};
     const body=JSON.stringify({jsonrpc:"2.0",id:requestId,result:{isError:true,data:detail,content:[{type:"text",text:JSON.stringify(detail)}]}});
     ctx.send(body,()=>{});
     return {bytes:Buffer.byteLength(body),attempts,reason};

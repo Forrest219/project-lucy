@@ -4781,7 +4781,7 @@ async function instructionsForSession(
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
   const api = profile==="canonical" && (await apiViews(identity,profile)).length
-    ? "\nAPI 数据源先查 data_catalog_list 和 data_schema_get，按获授模式调用。多范围须选 scope_id。回答保留来源、业务范围、上游声明的截止时间、暂估及缺口，不把请求时刻当水位。用户输入按隐私设置记录。"
+    ? "\nAPI 数据源先查 data_catalog_list，再把目录中 definition 对象原样传给 data_schema_get。API 只接受小写下划线控制键。按 examples 对应模式替换占位符后调用，单一范围省略 scope_id。回答保留来源、业务范围、上游声明的截止时间、暂估及缺口，不把请求时刻当水位。用户输入按隐私设置记录。"
     : "";
   return filterInstructionToolReferences(text+api, visible, profile);
 }

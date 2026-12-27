@@ -1,4 +1,5 @@
 import { expect, describe, it } from "vitest";
+import { includeApiTools, apiSchemas } from "../modules/api-sources/discovery.js";
 import { compileBranches } from "../modules/api-sources/branches.js";
 import { compileApiQuery, apiProof, scopeOptions } from "../modules/api-sources/query.js";
 import type { ActiveAsset } from "../modules/api-sources/store.js";
@@ -17,6 +18,20 @@ const b = {...target,dimensions:[{field:date}],measures:["daily_net.net_amount"]
 const single = grants.filter(g=>g.scope==="East");
 const run = (args:unknown, mode:"A"|"B"="A")=>compileApiQuery(asset,single,mode,args,"auth");
 describe("API compiler and evidence",()=>{
+  it("publishes usable canonical schemas for mixed roles without requiring both aliases",()=>{
+    const views=[{asset,branches:single}];
+    const mixed=includeApiTools(["data_schema_get","data_query_run"].map(name=>({name,
+      inputSchema:{properties:{connectionId:{},sourceName:{},limit:{}},required:["connectionId","sourceName"]}})),views);
+    for (const schema of mixed.filter(t=>t.name!=="data_api_run").map(t=>t.inputSchema!)){
+      expect(schema.required).toEqual(["connection_id"]);
+      expect(schema.properties).not.toHaveProperty("connectionId");
+      expect(schema.properties).toHaveProperty("connection_id");
+    }
+    const def=apiSchemas(views,target,"auth").sources[0];
+    expect(def.examples.data_api_run).toMatchObject({...target,parameters:{from_date:"YYYY-MM-DD"}});
+    expect(def.examples.data_query_run).toMatchObject({...target,dimensions:b.dimensions});
+    expect(def.semantic?.order).toBeUndefined();
+  });
   it("maps A and B to identical authorized parameter and filter sets",()=>{
     const a = run({...target,parameters});
     const q = run(b,"B");
