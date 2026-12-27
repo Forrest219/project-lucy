@@ -62,3 +62,9 @@
 候选 `a97c29ac7ef53a2810c3fe23099c646838be3870`，本地镜像 `sha256:75cbe8dc2b98da36674c01e9e36a7a5d4b6df0920343a4650bdb60422d0806ea`。重现时先核对镜像 ID，可移标签曾被重建。隔离 SQLite lean，2 CPU、4 GiB，Compose down 保留命名卷。
 
 [联合复跑](candidate.json) PASS。105 项检查，6 个 Chrome 采样均可见且聚焦。角色详情 278 ms，同窗角色详情接口 31 ms。覆盖委托与角色范围、行策略收窄及恢复、拒绝与合法重试，沿用本报告文件权威边界。专用身份清理记录在 cleaned。
+
+## 中性别名候选
+
+提交 `5e129ce0a93486d14e55972d1c9602eacf276430`，镜像 `sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a`。同一单体文件权威策略基线，隔离 SQLite lean，沿用上述身份范围和期望值。各项目独立准备凭据，核对各自原身份。
+
+[同候选回归](neutral.json) 105 项检查，6 个前台采样。角色详情 306 ms，角色接口 40 ms。ops_role_apply 和 ops_row_policy_apply 预演，规范名提交。授权收窄、恢复及无关用户对照通过。

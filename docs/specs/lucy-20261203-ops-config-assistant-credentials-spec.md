@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4.1 |
-| 状态 | S4.1｜开发授权已获得（v0.4）。已接入助手和凭据元数据受托只读工具及兼容别名。已验证单体文件模式普通助手受托启停、撤权和重启重放。受托绑定、私交、续期、吊销、分离写入与恢复已验证，CAC-11 前台复验待补。[分离及恢复](../qa/uat/suites/ops-config-assistant-credentials/runs/2026-12-27-credentials-wal/report.md)。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **BLOCKED** |
+| 阶段 | S5 |
+| 状态 | S5｜开发授权已获得（v0.4）。已接入助手和凭据元数据受托只读工具及兼容别名。已验证单体文件模式普通助手受托启停、撤权和重启重放。委托绑定、凭据私交、续期、吊销、分离写入、共同恢复及前台翻译防御通过。[同候选复验](../qa/uat/suites/ops-config-assistant-credentials/runs/2026-12-27-credentials-final/report.md)。[集成裁决](../reviews/2026-12-27-ops-phase2-decision.md)。正式 UAT **PASS** |
 | 关联需求 | [REQ-0178](../backlog/entries/REQ-0178-ops-config-assistant-credentials.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -176,7 +176,7 @@ Owner 经 REQ-0177 §8.2.1 定义的固定账户管理路由创建／撤销委�
 | SC-16 | 撤委托／目标扩为高危发生在预演后时提交拒绝；真实进程持久化／运行确认／重启和回包丢失故障不提前交明文；同键重放仅回 `plaintext_already_delivered: true` 脱敏回执、不重生／回显 Token，同键异参拒绝；显式 revoke 后新键重新 issue 按原协议成交 |
 | SC-17 | 同人兼岗／分人、Explorer 额外授权与单钥共存均沿实际 grant；系统运维包不默认签凭据。SC-06–08 的首次／扩权／失权重授、完整写权全集、共享 Role 与恢复围栏按 §7.2.2 的 Owner WebUI 正向＋高危 MCP 负控证明，不增加高危 MCP 例外 |
 
-最低充分档 **lean**，复用既有卷；专属普通窄包、宽包／控制面写、读者与委托管理者及两种并发顺序夹具。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)；不重灌数据。后续先 Day-0 新凭据合法问数、旧凭据撤权和一次故障恢复，再补全矩阵；SC-09 的 Agent／Token 既有页回归须真实前台浏览器＋即时计时，与 API 分列。证据全程无明文，实际签发／吊销和 UAT 本次均禁止执行，测试台仍 NOT RUN。
+最低充分档 **lean**，复用既有卷；专属普通窄包、宽包／控制面写、读者与委托管理者及两种并发顺序夹具。水位只引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)；不重灌数据。后续先 Day-0 新凭据合法问数、旧凭据撤权和一次故障恢复，再补全矩阵；SC-09 的 Agent／Token 既有页回归须真实前台浏览器＋即时计时，与 API 分列。证据全程无明文。12 月 27 日已授权在隔离项目执行签发、吊销与复验。
 
 ### 7.4 2026-12-27 评估补遗 · 私有领取与人员交接（F01、F02、F04、F07）
 

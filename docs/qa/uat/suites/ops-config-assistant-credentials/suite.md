@@ -6,8 +6,8 @@
 | 总账 | REQ-0178 |
 | 关联 | [Spec](../../../../specs/lucy-20261203-ops-config-assistant-credentials-spec.md) · [Plan](../../../../plans/lucy-20261203-ops-config-assistant-credentials-plan.md) |
 | 环境 | 隔离 Docker lean；Admin／Ops／配置助手会话；明文仅本机私有、不入库；**WebUI 臂**须真实前台浏览器＋即时计时，页面与 API 耗时分列 |
-| 结果 | **BLOCKED**（[单体](runs/2026-12-27-credentials-integrated/report.md)及[分离与恢复](runs/2026-12-27-credentials-wal/report.md)，CAC-11 待验） |
-| MIP | 豁免（suite-faces）：本套件验收凭证面控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。当前 BLOCKED |
+| 结果 | **PASS**（[同候选八轮复验](runs/2026-12-27-credentials-final/report.md)，限本机受控私交） |
+| MIP | 豁免（suite-faces）：本套件验收凭证面控制面写／门禁与既有 WebUI 回归；**范围不含**问数暖态热路径。MCP 功能收口不依赖 [UAT-MIP](../mcp-inquiry-performance/suite.md)；若未来主张问数暖态性能，须另挂该套对照与可比基线（见其 [baselines](../mcp-inquiry-performance/baselines/README.md)），缺证不得主张该性能收口。当前 PASS |
 
 ## 2026-12-27 执行设计
 
@@ -46,4 +46,4 @@
 
 [2026-12-27 工程核验](runs/2026-12-27-integration/report.md)。已接入助手和凭据元数据受托只读工具及兼容别名。
 
-[2026-12-27 启停专项](runs/2026-12-27-agent-toggle/report.md)。已验证单体文件模式普通助手受托启停、撤权和重启重放。受托绑定、私交、续期、吊销、分离写入与恢复已验证，CAC-11 前台复验待补。
+[2026-12-27 启停专项](runs/2026-12-27-agent-toggle/report.md)。已验证单体文件模式普通助手受托启停、撤权和重启重放。委托绑定、凭据私交、续期、吊销、分离写入、共同恢复及前台翻译防御通过。
