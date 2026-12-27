@@ -32,7 +32,7 @@
 
 ### D2 依据、归一与排序
 
-1. 外键。只消费显式提供的单列结构化外键，包括 Manifest 表记录上的 `foreignKeys[{fromColumn,toTable,toColumn,toDb?,toCatalog?,constraintName?}]`。支持同等形状的 `foreign_keys`。缺失或格式不明跳过，不修改 Manifest 导入白名单，不假定连接器已输出外键。
+1. 外键。只消费显式提供的单列结构化外键，包括 Manifest 表记录上的 `foreignKeys[{fromColumn,toTable,toColumn,toDb?,toCatalog?,constraintName?}]`。支持同等形状的 `foreign_keys`。缺失或格式不明跳过，不修改 Manifest 导入白名单，不假定连接器已输出外键。主干的 Manifest 追加白名单未包含此键，`KtxSchemaForeignKey` 扫描快照类型仅用于说明可识别的结构，不证明 Manifest 导入支持。AJ-01 必须封存实际支持的生成或导入路径和读取证据，缺少该路径记 BLOCKED。
 2. 成功审计。仅消费最近 7 日且最近 2,000 条记录范围内，可确认同一连接的成功 `lucy_query`。只提取简单、完整可判定的 `FROM ... JOIN ... ON a.k = b.k`，同边至少两次独立成功才标为高频。只读、有大小预算。拒绝多语句、截断、复合条件、注释、子查询、未绑定别名和无法判定作用域的 SQL。审计不可用时提示依据不全，仍可显示其他来源。响应、日志与二次存储均不输出 SQL、样例值、策略、调用人或凭据。
 3. 命名。仅在同类型列与目标单列主键匹配时，将 `customer_id` 与 `customer.id` 或 `customers.customer_id` 等作为低置信度线索。无单列主键不得凭命名断言唯一。
 4. 按连接、源及目标身份和两端列归一，识别换向等式、标识符引号和空白差异。先过滤已配置、已忽略边，再合并多源证据。外键优先于高频审计，后者优先于字段名；同分按稳定键排序，每表最多 20 条。已有合法 sidecar 候选保留，重复项只出现一次，历史拒绝仍有效。
@@ -45,7 +45,7 @@
 
 - `GET /api/sources/:conn/:schema/:table/join-suggestions` 返回受限候选、依据、基数、风险、稳定边 ID 及版本。无建议返回空数组。仅在打开页签时按需请求，列表读取不写文件。
 - 同路径下 `POST .../ignore` 或 `.../accept` 只接收候选 ID 与版本，不能由客户端指定 SQL、关联表达式或操作者。服务端在协调锁内重读依据、校验版本和边、拒绝隐藏或过期项。过期返回 409 与刷新指引，不重放旧列表，不覆盖并发修改。
-- 忽略按边持久化，隔离连接和表，保留 `.ktx-ui/join-candidates.json` 的既有候选、拒绝与其他表数据。采纳在现有源写管线内追加单条正式声明，保留已有关系及同文件其他表。写路径复用可信身份与配置变更审计，失败返回可恢复错误，不自动重试写入。
+- 忽略按连接、Schema、表和列对持久化到独立 `.ktx-ui/ignored-joins.json`。读时合并旧拒绝和新拒绝，写时在同一发布锁内合并增量并审计。既有 `PUT /api/joins/candidates` 全量更新不能清除独立拒绝记录。保留 `.ktx-ui/join-candidates.json` 的既有候选、拒绝与其他表数据。`semantic-layer.ts:992` 的 `writeSourcePatch` 已持有 `withPublishCoordinator`，采纳仅由这一个入口持锁，路由不得嵌套申请锁。新增受信任的锁内重建回调，在临界区内按 ID 和版本复核并重建补丁，再由源写管线追加单条正式声明，保留已有关系及同文件其他表。写路径复用可信身份与配置变更审计，失败返回可恢复错误，不自动重试写入。
 - 成功保存刷新表详情和推荐，提示前往既有发布工作台。发布前验证冲突和未暴露引用，激活确认后再验证连通性。验证或激活失败保留上次有效执行状态，不声称已生效。拒绝重复采纳，串行化同文件写入。手工编辑、原有候选和未采纳的纯 MCP 行为保持兼容。
 
 ## 核心流程（伪代码）
@@ -61,7 +61,7 @@ suggest(scope):
 
 decide(scope, id, revision, action):
     requireWebuiAdmin()
-    underPublishCoordinator:
+    underSinglePublishCoordinator(action):  # accept via writeSourcePatch, ignore via independent audited write
         current = suggest(scope)
         reject409Unless(current.revision == revision and current.contains(id))
         if action == ignore: persistAuditedRejection(id)
