@@ -36,9 +36,9 @@ bootstrap／改口令／SMTP／OIDC／品牌／MCP 执行层重载；Infra／K8s
 |---|---|---|
 | 已有 W-A | `lucy_ops_connection_tables`、`lucy_ops_source_import` | REQ-0161 |
 | **C1a** | **新建** `lucy_ops_wiki_content_apply`；可选同波 `lucy_ops_wiki_access_apply` | 包装 Wiki upload／PUT／restore；正文与 ACL 分授 |
-| **C1b** | `lucy_ops_semantic_publish` | 阻塞：L25-11 复审＋G30／G31；D8；**不挡** C1a／C2／C3 |
-| **C2** | `lucy_ops_role_apply`、`lucy_ops_row_policy_apply`；（可选）对象 ACL 批量 | 窄包可写；宽包／`allow.ops` 仅 Admin |
-| **C3** | `lucy_ops_agent_apply`、`lucy_ops_token_issue` | 控制面／宽包 Token 仅 Admin；首次写权转换沿用定稿协议 |
+| **C1b** | `ops_semantic_publish` | 阻塞：L25-11 复审＋G30／G31；D8；**不挡** C1a／C2／C3 |
+| **C2** | `ops_role_apply`、`ops_row_policy_apply`；（可选）对象 ACL 批量 | 窄包可写；宽包／`allow.ops` 仅 Admin |
+| **C3** | `lucy_ops_agent_apply`、`ops_token_issue` | 控制面／宽包 Token 仅 Admin；首次写权转换沿用定稿协议 |
 
 `lucy_ops_admin_apply` 整条不做。
 

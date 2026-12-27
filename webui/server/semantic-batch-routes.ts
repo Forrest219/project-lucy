@@ -45,10 +45,9 @@ import {
   buildSemanticBatchAuditRecord
 } from "./semantic-batch-audit.js";
 import { recordConfigChange } from "./admin/audit.js";
-import { readPublishPendingSnapshot } from "./publish-workbench-state.js";
 import { buildPublishImpact } from "./publish-impact.js";
 import {
-  describeSemanticBatchPlan,
+  describeSemanticBatchPlanWithPending,
   SemanticAssetValidationError
 } from "./semantic-assets.js";
 
@@ -360,7 +359,7 @@ export function registerSemanticBatchRoutes(app: FastifyInstance): void {
       const projectRoot = await resolveProjectRoot();
       const actor = actorIdFromRequest(request);
       const instanceId = await resolveSemanticInstanceId(projectRoot);
-      const plan = await describeSemanticBatchPlan(
+      const { plan, pending } = await describeSemanticBatchPlanWithPending(
         projectRoot,
         request.params.validationId,
         { actor, instanceId }
@@ -368,7 +367,6 @@ export function registerSemanticBatchRoutes(app: FastifyInstance): void {
       // Spec §6 — the plan carries the SAME impact model the workbench's
       // confirm side panel uses, so a staged batch and a plain disk sync
       // explain their scope with one set of rules.
-      const pending = await readPublishPendingSnapshot(projectRoot);
       const impact = await buildPublishImpact({
         projectRoot,
         snapshot: pending,

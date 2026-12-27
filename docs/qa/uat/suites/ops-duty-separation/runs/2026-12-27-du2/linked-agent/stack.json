@@ -1,0 +1,10 @@
+{
+  "verifiedAt":"2026-12-27T10:17:00+08:00",
+  "project":"lucy-s5-mip-du1227",
+  "runningBuildRevision":"a3ae397fbe258bf603d4635223f5ecfd5f5bb276",
+  "runningImage":"sha256:53d8d38a8a1e3a7da9ce9f39e77b51fc34ecefd13d7bb1c376a1fcac2b49c702",
+  "runningMysqlImage":"sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea",
+  "previousImage":"sha256:f9f031c5bbd16115dadded35961a18d6460888e49f8f44adb17fa0e1b72cfa54",
+  "previousMcpRun":"mip-my57jjjq-3kshgm",
+  "sequence":["up aborted at missing mysql:8.4; down","up aborted at containerd ENOSPC; down","image preflight failed because original image missing","rebuilt local image from exact git archive excluding .dockerignore docs/qa; composed no-build; kept lucy-demo-data; MySQL initialized using candidate fixture"]
+}

@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { closeRebuildWriteWorker, runDeleteWindowOffThread } from "../proxy/audit-rebuild-write.js";
+import { closeRebuildWriteWorker, runAuditProjectionOffThread, runDeleteWindowOffThread } from "../proxy/audit-rebuild-write.js";
 
 type Message = { id: number; type: string };
 
@@ -13,6 +13,8 @@ class ControlledWorker extends EventEmitter {
     super();
     ControlledWorker.instances.push(this);
   }
+  ref() {}
+  unref() {}
   postMessage(msg: Message) {
     this.messages.push(msg);
   }
@@ -85,4 +87,32 @@ describe("rebuild writer handoff", () => {
     ControlledWorker.instances[1].reply(0, 1);
     expect((await next).written).toBe(1);
   });
+});
+
+it("does not settle stalled projections until exit, never replays, and retains the operation ID", async () => {
+  vi.useFakeTimers();
+  try {
+    const submitted = runAuditProjectionOffThread("isolated.sqlite", "1:1", {
+      row: { operationId: "late" }, spans: [], inquiryTurnId: null, abortBeforeCommit: false
+    });
+    const worker = ControlledWorker.instances[0]!;
+    const stop = vi.spyOn(worker, "terminate").mockResolvedValue(1);
+    const settled = vi.fn();
+    const done = submitted.then(settled, settled);
+    await vi.advanceTimersByTimeAsync(30_001);
+    expect(stop).toHaveBeenCalledOnce();
+    worker.emit("message", { id: worker.messages[0]!.id, ok: true, accessLogId: 22 });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).not.toHaveBeenCalled();
+    await expect(submit()).rejects.toThrow("stalled");
+    expect(worker.messages).toHaveLength(1);
+    worker.emit("exit", 1);
+    await done;
+    expect(settled).toHaveBeenCalledWith(expect.objectContaining({
+      operationId: "late", code: "AUDIT_PROJECTION_OUTCOME_UNKNOWN"
+    }));
+    expect(ControlledWorker.instances).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

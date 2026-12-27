@@ -16,9 +16,31 @@
 1. 按 [DEVELOPMENT](../governance/DEVELOPMENT.md#trunk-and-release) 选取 PR 目标。日常工作回到 `main`。维护线只接经核对的稳定修复、独立版本提交和证据。
 2. 开维护线前记录核准提交、差异和权限，核实保护规则。合并后手动运行 Lucy CI，检查运行提交。切换期特例见[执行记录](../reviews/2026-12-15-req0275-cutover.md)。
 3. 保留产品范围、主路径、授权及发布门禁。版本投影、提交、镜像摘要和证据必须能相互追溯。任何未通过检查须单列。
-4. 推标签会启动具有镜像写权限的发布流程，须事先确认标签及写入范围。发布 GitHub Release、切 Latest、交付和部署分别授权。客户出包以[出包 SOP](lucy-customer-image-delivery-sop.md)为准。
+4. 推标签会触发对应 ref 的工作流，须事先确认标签、接入状态及写入范围。发布 GitHub Release、切 Latest、交付和部署分别授权。客户出包以[出包 SOP](lucy-customer-image-delivery-sop.md)为准。
 
 下文旧列车的分支和发版示例仅供复盘。§4、§5 的技术门禁和恢复要求继续适用，以当前工作流和对应合同为准。
+
+### 开线与发布操作前检查
+
+1. 先按[交付互斥](lucy-customer-image-delivery-sop.md#绑定主干的交付与合入互斥)检查 main 是否可前移。接入线的目标由独立计划 PR 登记。以受保护分支上的待开线记录为准，在干净专用短分支预演 `npm run version:open -- X.Y.Z --line main --base <完整提交> --dry-run`。审阅后去掉预演参数，按工具回执校验并应用补丁，单独提交。基线前移时重新生成。
+2. 运行 `npm run lint:version`、`npm run lint:release-ledger` 和 `npm run lint:release-consistency`。检查旧发行说明未变化。日常镜像应出现 Preview。切版前按[合同](../specs/lucy-20261118-version-axis-naming-spec.md)另审变更段、说明和批准记录。
+3. 仓库及制品管理员在受保护的分支外记录每条线首次接入提交、审核过的工作流和检查器摘要、允许入口及旧权限隔离结果。委托人在打标签、调度、重跑前检查实际 ref 上的版本与摘要。旧 ref 可能执行旧写任务，无法证明保护时停止，改选包含机制的已审提交重新批准。勿移动旧标签。
+4. 版本信息异常时，核对容器实际 ID、挂载、`/usr/share/lucy/build/` 三文件、兼容副本和两条公开 GET。检查运行环境覆盖、镜像复用及数据卷遮蔽。重建或回切已核验镜像，保留数据卷，禁止手改镜像内文件。
+
+#### 开线补丁与批准来源
+
+- 先显式获取受保护分支及完整标签。范围单头表用 `开发目标线`、`开发目标版本`、`目标状态` 三行登记，取值示例为 main、0.45.0、待开线。登记与开线分别提交。同时存在在途交付时按 SOP 暂停。
+- 工具输出 `path` 指向工作树外 JSON。把路径放入 `BUNDLE`，将 `BASE` 设为经核准的 40 位基线。先验证摘要，再在干净专用工作树应用，经人工审阅后提交。以下命令仅用于已批准开线的场景。
+
+```sh
+node -e 'const b=require(process.argv[1]); if(require("node:crypto").createHash("sha256").update(b.patch).digest("hex")!==b.patchSha256) process.exit(1); process.stdout.write(b.patch)' "$BUNDLE" > "$BUNDLE.patch"
+git apply --check --index "$BUNDLE.patch" && git apply --index "$BUNDLE.patch"
+npm run version:open -- --verify-applied --line main --base "$BASE"
+```
+
+- 审核人用 `node scripts/release/release-admission.mjs digests` 核对受信版本的工作流和检查器摘要，按[工作流头部格式](../../.github/workflows/lucy-release.yml)维护仓库外审批台账及受保护的 `LUCY_RELEASE_APPROVAL_RECORDS` 变量。逐线记录接入提交、来源、审批 ID、动作、目标、有效期与撤销状态。未配置时禁止受控写入。切版预检通过 `LUCY_RELEASE_APPROVAL_FILE` 读取工作树外只读审批副本。审批撤销、提交变化、来源不清或记录过期时停止，禁止改用旧工作流重跑。
+- 每个并行项目独立设置 `COMPOSE_PROJECT_NAME`、`LUCY_IMAGE` 和端口。保留日志中的 `build-receipt.json` 和 `install-verify.json`，核对容器 ID、卷及镜像身份。本地 image-id 不能推定为平台清单摘要。
+
 
 ## 历史标识：旧一句话模型（非现行）
 

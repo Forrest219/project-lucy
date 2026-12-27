@@ -3,6 +3,31 @@
   "purpose": "验收面登记表（CONVENTIONS.md「升级验收底线（强制）」机检 SOT）。faces＝该套件主张收口必须覆盖的验证面：webui（真实前台浏览器）、mcp（MCP 面，PASS 时按风险登记 local 局部计时、linked 专项关联或 exempt 免测）、api。tier＝strict（0.35 起新套件，违规即 FAIL）／legacy（0.30 及以前存量套件，违规只告警，待整改翻 strict）。维护规则：新套件登记 INDEX 时必须同步登记本表；faces 升级（如补浏览器臂）后同步改本表并把 tier 定为 strict。",
   "owner": "docs/qa/uat/CONVENTIONS.md「升级验收底线（强制）」",
   "suites": {
+    "UAT-SUITE-REQ0330-WORKBENCH-STALL": {
+      "dir": "req0330-workbench-stall",
+      "faces": ["webui", "api", "mcp"],
+      "mip": {"status": "local", "reason": "REQ-0330 仅管理只读查询，核对工作台大清单下同输入纯 MCP、管理读的真值、重叠与耗时。"},
+      "tier": "strict"
+    },
+    "UAT-SUITE-REQ0328-CALL-MONITOR": {
+      "dir": "req0328-call-monitor",
+      "faces": ["webui", "api", "mcp"],
+      "mip": {"status": "local", "reason": "REQ-0328 仅管理只读查询，核对长窗内同输入纯 MCP、管理读的真值、重叠与耗时。"},
+      "tier": "strict"
+    },
+    "UAT-SUITE-REQ0327-TENCENT-DAILY-QA": {
+      "dir": "req0327-tencent-daily-qa",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "local",
+        "reason": "REQ-0327 只编排宿主机升级与只读验收，记录同一夹具升级前后合法纯 MCP 的计时、调用数和真值。被测版本自有专项不豁免。"
+      }
+    },
     "UAT-SUITE-RECONCILIATION-CLOSURE-PACK": {
       "dir": "reconciliation-closure-pack",
       "faces": [
@@ -580,6 +605,11 @@
         "reason": "本套件只证明行级策略查看范围收窄后，一次已授权纯 MCP 问数仍成交。范围不含问数暖态性能。若主张该性能，须另挂 mcp-inquiry-performance 与可比基线。"
       }
     },
+    "UAT-SUITE-HELP-CENTER-QUICK-WINS": {
+      "dir": "help-center-quick-wins",
+      "faces": ["webui", "api"],
+      "tier": "strict"
+    },
     "UAT-SUITE-HELP-AI-NATIVE-DOCS": {
       "dir": "help-center-ai-native-docs",
       "faces": [
@@ -607,6 +637,53 @@
         "reason": "本套件验收 REQ-0183 明细 grain、字段暴露与过滤引用的形状、门禁及结果语义；范围不含问数暖态性能主张。MCP 功能收口不依赖 UAT-MIP；若未来主张问数暖态性能，须另挂 mcp-inquiry-performance 对照与可比基线，缺证不得主张该性能收口。"
       }
     },
+    "UAT-SUITE-MCP-AGGREGATE-RECOVERY": {
+      "dir": "mcp-aggregate-recovery",
+      "faces": ["mcp"],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "恢复职责分授关联的真实查询路径，按同一 PR 选择器复测。"
+      }
+    },
+    "UAT-SUITE-OPS-DUTY-SEPARATION": {
+      "dir": "ops-duty-separation",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "职责启用、撤权与发送前授权复核涉及共享权限热路径。实施时跟踪受影响的合法与拒绝场景。"
+      }
+    },
+    "UAT-SUITE-DELEGATED-METRIC-MAINTENANCE": {
+      "dir": "delegated-metric-maintenance",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "指标清单管理配置及职责投影，保留合法问数对照。若改变共享授权或问询热路径，按实际差异升级专项。"
+      }
+    },
+    "UAT-SUITE-INSTANCE-CONSISTENT-BACKUP-RECOVERY": {
+      "dir": "instance-consistent-backup-recovery",
+      "faces": [
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "统一写冻结和恢复准入影响并发请求及权限核验。实施时跟踪受影响场景。"
+      }
+    },
     "UAT-SUITE-OPS-CA-WIKI": {
       "dir": "ops-config-assistant-wiki-content",
       "faces": [
@@ -622,6 +699,7 @@
     "UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH": {
       "dir": "ops-config-assistant-semantic-publish",
       "faces": [
+        "webui",
         "mcp"
       ],
       "tier": "strict",
@@ -1375,7 +1453,11 @@
       "faces": [
         "mcp"
       ],
-      "tier": "legacy"
+      "tier": "legacy",
+      "mip": {
+        "status": "local",
+        "reason": "P1-26 修正台账路径、发布和启动恢复，不改每次查询的权限算法、执行引擎、并发或缓存。用同一 demo_agent 对照全暴露、隐藏期合法请求、拒绝和恢复，记录 MCP 计时及上游次数。"
+      }
     },
     "UAT-SUITE-ANSWER-VERIFIABILITY": {
       "dir": "answer-verifiability",
@@ -1834,6 +1916,15 @@
         "reason": "REQ-0262 Wave P0 仅涉及 Eval Schema 双读单写、内置角色/遥测连接 ID 迁移回滚及网关错误信封枚举核对，不改变问数暖态执行路径。"
       }
     },
+    "UAT-SUITE-REQ0214-UI-INTERACTIONS": {
+      "dir": "req0214-ui-interactions",
+      "faces": ["webui"],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0214 九页定点修复只涉及前端读取状态、操作目标、提示和焦点。MCP 调试台只复核授权名册选择与重试，未变更问询、授权裁决、服务端读写或发布协调。"
+      }
+    },
     "UAT-SUITE-GLOBAL-SHELL": {
       "dir": "global-shell-and-primitives",
       "faces": [
@@ -1893,6 +1984,19 @@
         "reason": "REQ-0317 仅验收 UAT 门禁脚本防 503 洗绿、processRunId 恒定与 unclean_exit_detected == 0 硬红线及静态防回潮门禁，未修改 webui/server/ 或 webui/src/ 产品运行时代码与 MCP 问询执行路径；性能归 UAT-MIP。"
       }
     },
+    "UAT-SUITE-REQ030-072-VERSION-PREVIEW": {
+      "dir": "req030-072-version-preview",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "一期仅调整版本治理、构建及只读身份展示。纯 MCP 只验证既有问数可用性，不改问询执行链路。若触及代理热路径或问询成本采集，重新分级。"
+      }
+    },
     "UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING": {
       "dir": "req0199-ai-data-pruning-profiling",
       "faces": [
@@ -1904,6 +2008,32 @@
       "mip": {
         "status": "linked",
         "reason": "REQ-0199 新增控制面只读探查与字段暴露草稿工具（gov_*）并衔接发布切代后的 MCP 查数暴露过滤，虽有独立只读通道与并发舱壁隔离，仍关联 UAT-MIP 复核未裁剪表零回归及探查并发期间数据面查数时延零退化。"
+      }
+    },
+    "UAT-SUITE-AGENT-WORKSPACE-DASHBOARDS": {
+      "dir": "agent-workspace-dashboards",
+      "faces": [
+        "mcp",
+        "api",
+        "webui"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "linked",
+        "reason": "REQ-0304 涉及代理授权、凭据失效与批量提取并发，关联 UAT-MIP 的认证、拒绝、撤权、恢复与问数混合负载场景。"
+      }
+    },
+    "UAT-SUITE-REQ0326-HELP-CENTER-MAJOR-UPGRADE": {
+      "dir": "req0326-help-center-major-upgrade",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "REQ-0326 仅改同域独立手册子站、入口与检索展示，不改变问询执行行为。纯 MCP 做合法成交与拒绝回归，保留浏览器和 API 分列计时，不主张问询性能。"
       }
     },
     "UAT-SUITE-REQ0320-PUBLIC-MCP-START-INTRO": {

@@ -426,13 +426,16 @@ describe("release workflow (lucy-release.yml)", () => {
     assert.deepEqual([...mode.options].sort(), ["customer-candidate", "diagnostics", "ktx-compat"]);
   });
 
-  it("keeps packages:write only on the candidate image job and the promote job", () => {
+  it("keeps packages:write only on the candidate push job and the promote job", () => {
     assert.equal(release.workflow.permissions.contents, "read");
     assert.equal(release.workflow.permissions.packages, undefined, "packages:write must not be workflow-wide");
     const writers = Object.entries(release.workflow.jobs)
       .filter(([, job]) => job.permissions?.packages === "write")
       .map(([name]) => name);
-    assert.deepEqual(writers.sort(), ["customer-amd64-native", "release-package"]);
+    assert.deepEqual(writers.sort(), ["customer-amd64-push", "release-package"]);
+    const builder = release.workflow.jobs["customer-amd64-native"];
+    assert.equal(builder.permissions.packages, undefined, "the build job must stay read-only");
+    assert.equal(builder.permissions.contents, "read");
   });
 
   it("pulls and tags the exact MIP candidate, rejecting a missing or mismatched digest before Docker", (t) => {
@@ -464,7 +467,7 @@ describe("release workflow (lucy-release.yml)", () => {
     const ok = run(digest);
     assert.equal(ok.status, 0, ok.stderr);
     assert.equal(job.permissions.packages, "read");
-    assert.equal(step.env.CANDIDATE_REF, "${{ needs.customer-amd64-native.outputs.image_ref }}");
+    assert.equal(step.env.CANDIDATE_REF, "${{ needs.customer-amd64-push.outputs.image_ref }}");
     assert.equal(readFileSync(output, "utf8"), `digest=${digest}\n`);
     assert.deepEqual(readFileSync(path.join(cwd, "calls"), "utf8").trim().split("\n"), [
       `pull ${ref} --quiet`, `image inspect ${ref} --format {{.Id}}`, "tag sha256:local-id project-lucy:demo"
@@ -485,11 +488,14 @@ describe("release workflow (lucy-release.yml)", () => {
         );
       }
     }
-    const env = release.workflow.jobs["release-package"].steps
-      .flatMap((step) => Object.entries(step.env ?? {}))
-      .filter(([key]) => key === "RELEASE_TAG_INPUT");
+    const env = Object.entries(release.workflow.jobs)
+      .flatMap(([jobName, job]) => (job.steps ?? [])
+        .flatMap((step) => Object.entries(step.env ?? {})
+          .filter(([key]) => key === "RELEASE_TAG_INPUT")
+          .map(([, value]) => [jobName, value])));
     assert.equal(env.length, 1, "the release tag must reach the shell through one environment variable");
     assert.match(env[0][1], /inputs\.release_tag/);
+    assert.equal(env[0][0], "release-admission", "the manual release_tag is classified by the read-only admission job");
   });
 
   it("never shares a check context with the daily workflow", () => {
@@ -504,17 +510,20 @@ describe("release workflow (lucy-release.yml)", () => {
     }
   });
 
-  it("still gates the release on customer-release-readiness", () => {
+  it("still gates the release on customer-release-readiness and release-admission", () => {
     const releasePackageNeeds = needsOf(release.workflow, "release-package");
     assert.ok(releasePackageNeeds.includes("customer-release-readiness"));
+    assert.ok(releasePackageNeeds.includes("release-admission"));
     assert.ok(release.workflow.jobs["customer-release-readiness"]);
     assert.ok(needsOf(release.workflow, "customer-release-readiness").includes("real-e2e"));
+    assert.ok(needsOf(release.workflow, "customer-release-readiness").includes("release-admission"));
   });
 
   it("keeps the customer candidate path behind the explicit mode", () => {
-    for (const id of ["customer-amd64-native", "real-e2e", "customer-release-readiness", "release-package"]) {
+    for (const id of ["customer-amd64-native", "customer-amd64-push", "real-e2e", "mcp-inquiry-performance-release", "customer-release-readiness", "release-package"]) {
       const condition = String(release.workflow.jobs[id].if ?? "");
       assert.match(condition, /inputs\.mode == 'customer-candidate'/, `${id} must require the explicit mode`);
+      assert.match(condition, /allowed_write == 'true'/, `${id} must require the admitted write route`);
     }
   });
 });

@@ -1,0 +1,13 @@
+project=ir01-1798360225-82a6e3e9
+image=sha256:90596907c94e36d8a1e5cc60acf82250693bcfcbbda2893bc0587bcaffa80bfd
+preview=1
+baseRevision=6643cbac4ee0c555ecfe48c9b7d14f2dd936358a
+sourceRevision=6643cbac4ee0c555ecfe48c9b7d14f2dd936358a
+0c47360aa392582c4f0525aa8906a5493d3e63cdddc1deb2c9cbd74c918bacab  server/recovery/admission.ts
+d8de3f3d97819908dbd460cde06daa0d7dd562567f84b57dab32fe7cdfcce444  server/recovery/consistent-recovery.ts
+3d76d9f11017f621bef6dea1079277cafacaaab6be711fb2abfdaff0b6dde269  server/recovery/write-freeze.ts
+166380ba6253f714a8344d1cc6103687348ba7f08ab1ee0e649aa8eca62c5392  server/recovery/guard-job.ts
+0cfdafbf0345dda8f2ed8292bfebf3b414984fd175e91d826ac7b58ab80c6358  server/recovery/ktx-guard.mjs
+1c147ad4cba52931139f4776ade06147122fc373a92bbdcb245020e7a08491c5  server/recovery/ktx-group.py
+IR01 {"started":"2026-12-27T08:30:28.732Z","checks":[{"name":"live roster","at":"2026-12-27T08:30:37.556Z","ingress":["control","ktx","proxy"]},{"name":"business MCP before","at":"2026-12-27T08:30:44.693Z","status":200,"retry":null,"count":6,"frozen":false,"visible":true,"queryName":"data_query_run"},{"name":"proxy","at":"2026-12-27T08:30:44.712Z","cause":"recovery_writer_unregistered","ms":17,"noManifest":true},{"name":"foreign","at":"2026-12-27T08:30:44.720Z","cause":"recovery_writer_unregistered","ms":7,"noManifest":true},{"name":"sql-busy","at":"2026-12-27T08:30:45.249Z","cause":"recovery_freeze_deadline","ms":529,"noManifest":true},{"name":"post-configuration roster","at":"2026-12-27T08:30:45.250Z","reloaded":true},{"name":"drain pending background work","at":"2026-12-27T08:30:45.664Z","upstreamRunningWhileBusy":true,"stoppedAfterDrain":true},{"name":"KTX threads stopped and new job tickets denied","at":"2026-12-27T08:30:46.149Z","roles":["trace-maintenance","audit-rebuild","wal-role-commit","security-projector","audit-log","discovery","notification","retention","audit-index","inferred-turn","wal-activation","audit-read","control-tool"]},{"name":"aged session under security write lock","at":"2026-12-27T08:30:48.180Z","status":503,"ms":2031,"unchanged":true},{"name":"revoked","at":"2026-12-27T08:30:48.465Z","status":401}],"failure":{"step":"barrier","reason":["ERR_ASSERTION"],"timeout":false,"line":"226"},"finished":"2026-12-27T08:30:48.465Z","result":"FAIL","fullWriterCoverage":false}
+down=true

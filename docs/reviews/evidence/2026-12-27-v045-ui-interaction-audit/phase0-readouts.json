@@ -1,0 +1,804 @@
+{
+  "measure": {
+    "time": "2026-12-26T22:09:40.162Z",
+    "build": [
+      "0.44.2",
+      "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+      false
+    ],
+    "browser": "159.0.8154.113",
+    "headless": false,
+    "mode": "clean sqlite-demo, no intercept, no product writes",
+    "rows": [
+      {
+        "name": "monitor-1440x900",
+        "route": "/eval/monitor",
+        "sel": "[data-testid=\"monitor-trend-empty\"],[data-testid=\"monitor-trend-chart\"],[data-testid=\"monitor-trend-panel\"] [data-testid=\"async-region-error\"]",
+        "started": "2026-12-26T22:09:47.570Z",
+        "headerMs": 807.6,
+        "atHeader": [
+          "visible",
+          true
+        ],
+        "primaryMs": null,
+        "first": null,
+        "cutoffMs": 9310.8,
+        "focused": true,
+        "visibility": "visible",
+        "viewport": [
+          1440,
+          900
+        ],
+        "path": "/eval/monitor",
+        "header": "趋势监控",
+        "overflow": 0,
+        "busy": [
+          "趋势"
+        ],
+        "maxApi": 6.8,
+        "api": [
+          [
+            "/api/auth/status",
+            2.8
+          ],
+          [
+            "/api/branding",
+            6.8
+          ],
+          [
+            "/api/eval/domains",
+            3.2
+          ],
+          [
+            "/api/eval/monitor/config",
+            2.2
+          ],
+          [
+            "/api/admin/ui-usage/page-view",
+            2
+          ]
+        ],
+        "domainOptions": 0,
+        "trendPending": true,
+        "noData": false,
+        "chart": false,
+        "loadingText": true,
+        "domains": 0,
+        "requests": 0,
+        "pageErrors": 0,
+        "httpErrors": [],
+        "endMs": 9444.1,
+        "screenshot": "monitor-1440x900.png"
+      },
+      {
+        "name": "monitor-1280x800",
+        "route": "/eval/monitor",
+        "sel": "[data-testid=\"monitor-trend-empty\"],[data-testid=\"monitor-trend-chart\"],[data-testid=\"monitor-trend-panel\"] [data-testid=\"async-region-error\"]",
+        "started": "2026-12-26T22:10:04.052Z",
+        "headerMs": 49.5,
+        "atHeader": [
+          "visible",
+          true
+        ],
+        "primaryMs": null,
+        "first": null,
+        "cutoffMs": 8560.9,
+        "focused": true,
+        "visibility": "visible",
+        "viewport": [
+          1280,
+          800
+        ],
+        "path": "/eval/monitor",
+        "header": "趋势监控",
+        "overflow": 0,
+        "busy": [
+          "趋势"
+        ],
+        "maxApi": 4,
+        "api": [
+          [
+            "/api/auth/status",
+            3.2
+          ],
+          [
+            "/api/branding",
+            4
+          ],
+          [
+            "/api/eval/domains",
+            3.7
+          ],
+          [
+            "/api/eval/monitor/config",
+            2.8
+          ],
+          [
+            "/api/admin/ui-usage/page-view",
+            2.2
+          ]
+        ],
+        "domainOptions": 0,
+        "trendPending": true,
+        "noData": false,
+        "chart": false,
+        "loadingText": true,
+        "domains": 0,
+        "requests": 0,
+        "pageErrors": 0,
+        "httpErrors": [],
+        "endMs": 8708.7,
+        "screenshot": "monitor-1280x800.png"
+      },
+      {
+        "name": "monitor-1920x1080",
+        "route": "/eval/monitor",
+        "sel": "[data-testid=\"monitor-trend-empty\"],[data-testid=\"monitor-trend-chart\"],[data-testid=\"monitor-trend-panel\"] [data-testid=\"async-region-error\"]",
+        "started": "2026-12-26T22:10:13.947Z",
+        "headerMs": 49.3,
+        "atHeader": [
+          "visible",
+          true
+        ],
+        "primaryMs": null,
+        "first": null,
+        "cutoffMs": 8553.1,
+        "focused": true,
+        "visibility": "visible",
+        "viewport": [
+          1920,
+          1080
+        ],
+        "path": "/eval/monitor",
+        "header": "趋势监控",
+        "overflow": 0,
+        "busy": [
+          "趋势"
+        ],
+        "maxApi": 6.3,
+        "api": [
+          [
+            "/api/auth/status",
+            3.5
+          ],
+          [
+            "/api/branding",
+            5.1
+          ],
+          [
+            "/api/eval/domains",
+            6.3
+          ],
+          [
+            "/api/eval/monitor/config",
+            5.4
+          ],
+          [
+            "/api/admin/ui-usage/page-view",
+            3
+          ]
+        ],
+        "domainOptions": 0,
+        "trendPending": true,
+        "noData": false,
+        "chart": false,
+        "loadingText": true,
+        "domains": 0,
+        "requests": 0,
+        "pageErrors": 0,
+        "httpErrors": [],
+        "endMs": 8687.3,
+        "screenshot": "monitor-1920x1080.png"
+      }
+    ]
+  },
+  "controlled": {
+    "time": "2026-12-26T22:11:53.347Z",
+    "build": [
+      "0.44.2",
+      "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+      false
+    ],
+    "browser": "159.0.8154.113",
+    "headless": false,
+    "mode": "Controlled read-only UI comparisons only. Synthetic GET data unless live focus. No revoke, write or release.",
+    "rows": [
+      {
+        "phase": "monitor-empty",
+        "width": 1440,
+        "mocks": [
+          [
+            "/api/eval/domains",
+            200
+          ],
+          [
+            "/api/eval/monitor/trend",
+            200
+          ],
+          [
+            "/api/eval/monitor/top-failures",
+            200
+          ],
+          [
+            "/api/eval/monitor/drift-distribution",
+            200
+          ],
+          [
+            "/api/eval/monitor/field",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 89,
+        "first": "monitor-trend-empty",
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 15.4
+      },
+      {
+        "phase": "monitor-chart",
+        "width": 1440,
+        "mocks": [
+          [
+            "/api/eval/domains",
+            200
+          ],
+          [
+            "/api/eval/monitor/trend",
+            200
+          ],
+          [
+            "/api/eval/monitor/top-failures",
+            200
+          ],
+          [
+            "/api/eval/monitor/drift-distribution",
+            200
+          ],
+          [
+            "/api/eval/monitor/field",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 114.9,
+        "first": "monitor-trend-chart",
+        "fonts": [
+          [
+            "0%",
+            10,
+            10.1,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "20%",
+            10,
+            10.1,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "40%",
+            10,
+            10.1,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "60%",
+            10,
+            10.1,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "80%",
+            10,
+            10.1,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "100%",
+            10,
+            10.1,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "黄线 90%",
+            9,
+            9.09,
+            "rgb(194, 65, 12)"
+          ],
+          [
+            "红线 80%",
+            9,
+            9.09,
+            "rgb(239, 68, 68)"
+          ],
+          [
+            "12-25",
+            9,
+            9.09,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "12-26",
+            9,
+            9.09,
+            "rgb(91, 100, 114)"
+          ]
+        ],
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 20
+      },
+      {
+        "phase": "overview",
+        "width": 1440,
+        "mocks": [
+          [
+            "/api/sources",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/eval/runs/summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/sources",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/eval/runs/summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "errorMs": 7434.9,
+        "mcpVisible": true,
+        "zeroMs": 50,
+        "refreshFailureMs": 7106.6,
+        "stillShowsZero": true,
+        "localRetryCount": 0,
+        "refreshNotice": "系统概览刷新失败",
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 23.9
+      },
+      {
+        "phase": "twins",
+        "width": 1440,
+        "mocks": [
+          [
+            "/api/admin/tokens",
+            200
+          ],
+          [
+            "/api/admin/tokens",
+            200
+          ],
+          [
+            "/api/admin/tokens",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 319,
+        "dialogs": [
+          {
+            "index": 0,
+            "openMs": 45.6,
+            "focusIn": true,
+            "containsAgentId": false,
+            "containsName": false,
+            "sameDialogTextHash": "523c41df885da229b432d915fd8ff928e34a4ae0090f2a4f7e889a968ae8e30f",
+            "focusOnHide": false,
+            "focusBy3s": true,
+            "elapsedCheckMs": 36.8
+          },
+          {
+            "index": 1,
+            "openMs": 36.2,
+            "focusIn": true,
+            "containsAgentId": false,
+            "containsName": false,
+            "sameDialogTextHash": "523c41df885da229b432d915fd8ff928e34a4ae0090f2a4f7e889a968ae8e30f",
+            "focusOnHide": true,
+            "focusBy3s": true,
+            "elapsedCheckMs": 20.2
+          }
+        ],
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 65.9
+      },
+      {
+        "phase": "monitor-fail",
+        "width": 1440,
+        "mocks": [
+          [
+            "/api/eval/domains",
+            500
+          ],
+          [
+            "/api/eval/domains",
+            500
+          ],
+          [
+            "/api/eval/domains",
+            500
+          ],
+          [
+            "/api/eval/domains",
+            500
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "busy": 1,
+        "trendError": 0,
+        "primaryMs": null,
+        "cutoffMs": 8677.9,
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 12.3
+      },
+      {
+        "phase": "monitor-empty",
+        "width": 1280,
+        "mocks": [
+          [
+            "/api/eval/domains",
+            200
+          ],
+          [
+            "/api/eval/monitor/trend",
+            200
+          ],
+          [
+            "/api/eval/monitor/top-failures",
+            200
+          ],
+          [
+            "/api/eval/monitor/drift-distribution",
+            200
+          ],
+          [
+            "/api/eval/monitor/field",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 83.7,
+        "first": "monitor-trend-empty",
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 22.6
+      },
+      {
+        "phase": "monitor-chart",
+        "width": 1280,
+        "mocks": [
+          [
+            "/api/eval/domains",
+            200
+          ],
+          [
+            "/api/eval/monitor/trend",
+            200
+          ],
+          [
+            "/api/eval/monitor/top-failures",
+            200
+          ],
+          [
+            "/api/eval/monitor/drift-distribution",
+            200
+          ],
+          [
+            "/api/eval/monitor/field",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 78.2,
+        "first": "monitor-trend-chart",
+        "fonts": [
+          [
+            "0%",
+            10,
+            8.54,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "20%",
+            10,
+            8.54,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "40%",
+            10,
+            8.54,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "60%",
+            10,
+            8.54,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "80%",
+            10,
+            8.54,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "100%",
+            10,
+            8.54,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "黄线 90%",
+            9,
+            7.69,
+            "rgb(194, 65, 12)"
+          ],
+          [
+            "红线 80%",
+            9,
+            7.69,
+            "rgb(239, 68, 68)"
+          ],
+          [
+            "12-25",
+            9,
+            7.69,
+            "rgb(91, 100, 114)"
+          ],
+          [
+            "12-26",
+            9,
+            7.69,
+            "rgb(91, 100, 114)"
+          ]
+        ],
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 10.8
+      },
+      {
+        "phase": "overview",
+        "width": 1280,
+        "mocks": [
+          [
+            "/api/sources",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/eval/runs/summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/sources",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/eval/runs/summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ],
+          [
+            "/api/diff-summary",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "errorMs": 7372.9,
+        "mcpVisible": true,
+        "zeroMs": 40.5,
+        "refreshFailureMs": 7081.5,
+        "stillShowsZero": true,
+        "localRetryCount": 0,
+        "refreshNotice": "系统概览刷新失败",
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 13.7
+      },
+      {
+        "phase": "twins",
+        "width": 1280,
+        "mocks": [
+          [
+            "/api/admin/tokens",
+            200
+          ],
+          [
+            "/api/admin/tokens",
+            200
+          ],
+          [
+            "/api/admin/tokens",
+            200
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 218.5,
+        "dialogs": [
+          {
+            "index": 0,
+            "openMs": 38.3,
+            "focusIn": true,
+            "containsAgentId": false,
+            "containsName": false,
+            "sameDialogTextHash": "523c41df885da229b432d915fd8ff928e34a4ae0090f2a4f7e889a968ae8e30f",
+            "focusOnHide": false,
+            "focusBy3s": true,
+            "elapsedCheckMs": 28.6
+          },
+          {
+            "index": 1,
+            "openMs": 39.5,
+            "focusIn": true,
+            "containsAgentId": false,
+            "containsName": false,
+            "sameDialogTextHash": "523c41df885da229b432d915fd8ff928e34a4ae0090f2a4f7e889a968ae8e30f",
+            "focusOnHide": false,
+            "focusBy3s": true,
+            "elapsedCheckMs": 27.3
+          }
+        ],
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 58
+      }
+    ]
+  },
+  "publish-control": {
+    "time": "2026-12-26T22:13:00.659Z",
+    "build": [
+      "0.44.2",
+      "282c0aefbc58cabb9bd0f01613e5eacd42cad383",
+      false
+    ],
+    "browser": "159.0.8154.113",
+    "headless": false,
+    "mode": "Controlled read-only UI comparisons only. Synthetic GET data unless live focus. No revoke, write or release.",
+    "rows": [
+      {
+        "phase": "workbench",
+        "width": 1440,
+        "mocks": [
+          [
+            "/api/diff",
+            500
+          ],
+          [
+            "/api/diff",
+            500
+          ],
+          [
+            "/api/diff",
+            500
+          ],
+          [
+            "/api/diff",
+            500
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 7475.9,
+        "countLabel": "无待同步文件",
+        "errorVisible": true,
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 27.3
+      },
+      {
+        "phase": "workbench",
+        "width": 1280,
+        "mocks": [
+          [
+            "/api/diff",
+            500
+          ],
+          [
+            "/api/diff",
+            500
+          ],
+          [
+            "/api/diff",
+            500
+          ],
+          [
+            "/api/diff",
+            500
+          ]
+        ],
+        "blocked": [],
+        "startFocused": true,
+        "primaryMs": 7486.7,
+        "countLabel": "无待同步文件",
+        "errorVisible": true,
+        "pageErrors": 0,
+        "endFocused": true,
+        "maxLiveApi": 16.9
+      }
+    ]
+  }
+}

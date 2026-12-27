@@ -112,6 +112,30 @@ describe("downloadApiFile", () => {
     expect(result).toMatchObject({ ok: true, filename: "fallback.csv" });
   });
 
+  it.each([
+    [200, "text/html", "client.py", "<html>login", "11"],
+    [200, "text/plain", "client.py", "  <!DOCTYPE html>", "17"],
+    [200, "text/plain", "client.py", "x", "12"],
+    [206, "text/plain", "client.py", "x", "1"],
+    [200, "text/plain", "other.py", "x", "1"],
+    [200, "text/plain", "client.py", "", "0"]
+  ] as const)("rejects invalid source files (%s %s %s %s)", async (status, type, name, body, size) => {
+    vi.stubGlobal("fetch", async () => new Response(body, { status, headers: {
+      "content-disposition": `attachment; filename="${name}"`,
+      "content-type": type, "content-length": size
+    } }));
+    expect(await downloadApiFile("/api/x", "client.py", true)).toMatchObject({ ok: false });
+    expect(clicks).toEqual([]);
+  });
+
+  it("reports an interrupted response without creating a file", async () => {
+    vi.stubGlobal("fetch", async () => new Response(new ReadableStream({
+      start(controller) { controller.error(new Error("interrupted")); }
+    })));
+    expect(await downloadApiFile("/api/x", "x.csv")).toMatchObject({ ok: false });
+    expect(clicks).toEqual([]);
+  });
+
   // Main-path escape: a very large export must not be held in browser memory.
   it("hands very large files to the browser's native download instead of buffering them", async () => {
     const body = vi.fn();

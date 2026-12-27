@@ -15,12 +15,20 @@
  *   and security-baseline freshness comparison.
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { chmod, copyFile, lstat, mkdir, open, readFile, readdir, rename, rm, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { realpath, chmod, copyFile, lstat, mkdir, open, readFile, readdir, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { resolveMetricsDir } from "../metric-store.js";
 import { resolveContentPaths } from "../paths.js";
 import { readOrCreateSemanticInstanceId } from "../semantic-release-snapshots.js";
+
+import { unchangedReaders } from "./partial-admission.js";
+import { walRestoreBoundary, sameReplacementScope, archiveOperationEpoch, requireSettledWriters, auditBoundary, verifyReplacement, accessAuthority, externalReferences, LEGACY_ACCESS, mergeDenials, optionalFile, verifyCurrentOwner, WAL_ACCESS } from "./authority.js";
+import { ADMISSION_DIR, ADMISSION_FILE, currentRecoveryAdmission, recoveryRuntimeBoot, readRecoveryAdmission, type RecoveryAdmission } from "./admission.js";
+import { FileGeneration } from "./file-generation.js";
+import { acquireRecoveryFreeze, FREEZE_DATABASE, retireExpiredFreeze } from "./write-freeze.js";
+import { readPublishAuthority } from "../publish-authority.js";
 
 export const RECOVERY_MANIFEST_SCHEMA_VERSION = 1 as const;
 export const RECOVERY_MANIFEST_FILE = "manifest.json";
@@ -33,7 +41,11 @@ export const RECOVERY_EXCLUDED_PATHS: readonly string[] = [
   ".ktx-ui/detail-fetch.sqlite",
   ".ktx/db.sqlite",
   "runtime/**",
-  RECOVERY_TASK_LEDGER_REL
+  RECOVERY_TASK_LEDGER_REL,
+  FREEZE_DATABASE,
+  ADMISSION_DIR + "/**",
+  ".ktx-ui/ktx-internal-token",
+  ".ktx-ui/rejection-fingerprint.key"
 ];
 
 export const RECOVERY_AUTHORITATIVE_DATABASES: readonly string[] = [
@@ -113,6 +125,12 @@ export type RecoveryManifest = {
   excluded: string[];
   complete: true;
   freeze_timeout_ms: number;
+  security_digest: string;
+  authority: SecurityStateSummary["authority"];
+  external_references: Record<string, string>;
+  product_version: string;
+  image_revision: string;
+  content_root: string;
   integrity_digest: string;
 };
 
@@ -120,6 +138,7 @@ export type SecurityBaseline = {
   schema_version: 1;
   logical_instance_id: string;
   exported_at: string;
+  authority: SecurityStateSummary["authority"];
   bootstrap_consumed: boolean;
   admin_account_state: {
     count: number;
@@ -133,6 +152,7 @@ export type SecurityBaseline = {
 };
 
 export type SecurityStateSummary = {
+  authority: Awaited<ReturnType<typeof accessAuthority>>["summary"];
   bootstrapConsumed: boolean;
   adminAccountState: {
     count: number;
@@ -154,7 +174,7 @@ export type SecurityBaselineVerdict =
   | { status: "mismatch"; path: string; detail: string };
 
 export type RestoreToIndependentVolumeResult = {
-  status: "restored" | "isolated";
+  status: "restored" | "isolated" | "partial";
   reason?: string;
   message?: string;
   nextSteps?: string[];
@@ -162,6 +182,9 @@ export type RestoreToIndependentVolumeResult = {
   task_id: string;
   logical_instance_id: string;
   target_project_root: string;
+  execution: "pending";
+  business: "pending";
+  duration_ms: number;
   restored_files: number;
   security: {
     session_secret_rotated: true;
@@ -218,7 +241,9 @@ async function ensurePrivateDir(dirPath: string): Promise<void> {
   await chmod(dirPath, 0o700);
 }
 
-async function writePrivateFileAtomic(filePath: string, content: string | Buffer): Promise<void> {
+async function writePrivateFileAtomic(
+  filePath: string, content: string | Buffer, publish?: (commit: () => Promise<void>) => Promise<void>
+): Promise<void> {
   const dir = path.dirname(filePath);
   await ensurePrivateDir(dir);
   const tmpPath = path.join(
@@ -232,7 +257,8 @@ async function writePrivateFileAtomic(filePath: string, content: string | Buffer
     await handle.sync();
     await handle.close();
     handle = undefined;
-    await rename(tmpPath, filePath);
+    if (publish) await publish(() => rename(tmpPath, filePath));
+    else await rename(tmpPath, filePath);
     await chmod(filePath, 0o600);
     await fsyncDirectory(dir);
   } catch (error) {
@@ -261,6 +287,8 @@ function toPosixRelative(rootAbs: string, absPath: string): string {
 
 export function isRecoveryExcludedPath(relPath: string): boolean {
   const normalized = relPath.split("\\").join("/").replace(/^\.\//, "");
+  if (normalized.startsWith(ADMISSION_DIR + "/") || normalized.startsWith(FREEZE_DATABASE) ||
+      RECOVERY_EXCLUDED_PATHS.includes(normalized)) return true;
   if (normalized === RECOVERY_TASK_LEDGER_REL || normalized.startsWith(`${RECOVERY_TASK_LEDGER_REL}.`)) {
     return true;
   }
@@ -320,14 +348,11 @@ async function appendTaskLedger(
 ): Promise<void> {
   const ledgerPath = path.join(path.resolve(projectRoot), RECOVERY_TASK_LEDGER_REL);
   await ensurePrivateDir(path.dirname(ledgerPath));
-  const handle = await open(ledgerPath, "a", 0o600);
-  try {
-    await handle.writeFile(`${JSON.stringify(record)}\n`, { encoding: "utf8" });
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  await chmod(ledgerPath, 0o600).catch(() => undefined);
+  // The serial capture claim protects the read/replace. A killed append
+  // leaves either the prior complete journal or the entire new record.
+  const prior = await optionalFile(ledgerPath) ? await readFile(ledgerPath, "utf8") : "";
+  await writePrivateFileAtomic(ledgerPath, prior + (prior && !prior.endsWith("\n") ? "\n" : "") +
+    JSON.stringify(record) + "\n");
 }
 
 function effectiveFreezeTimeout(raw: number | undefined): number {
@@ -343,6 +368,11 @@ function effectiveFreezeTimeout(raw: number | undefined): number {
 }
 
 async function listPendingMetricMoveJournals(projectRoot: string): Promise<string[]> {
+  const intents = await readdir(path.join(projectRoot, ".ktx-ui/metric-intents"), { withFileTypes: true }).catch(error => {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  });
+  if (intents.some(item => item.isDirectory() || item.isSymbolicLink())) return ["metric_intent_pending"];
   const metricsDir = await resolveMetricsDir(projectRoot);
   let entries;
   try {
@@ -378,8 +408,7 @@ async function waitForNoPendingMetricMoves(
       );
     }
     await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, PENDING_MOVE_POLL_MS);
-      timer.unref?.();
+      setTimeout(resolve, PENDING_MOVE_POLL_MS);
     });
   }
 }
@@ -414,11 +443,15 @@ async function collectDirectoryFiles(
   rootAbs: string,
   relDir: string,
   outputDirAbs: string,
-  out: Map<string, SourceFileRef>
+  out: Map<string, SourceFileRef>,
+  generation?: FileGeneration
 ): Promise<void> {
   const dirAbs = path.join(rootAbs, ...relDir.split("/"));
+  generation?.track(dirAbs);
   let entries;
   try {
+    if (!(await lstat(dirAbs)).isDirectory()) throw new Error("recovery_directory_unsafe");
+    generation?.track(dirAbs, true);
     entries = await readdir(dirAbs, { withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
@@ -431,11 +464,11 @@ async function collectDirectoryFiles(
     if (resolvedChild === outputDirAbs || resolvedChild.startsWith(`${outputDirAbs}${path.sep}`)) {
       continue;
     }
-    if (entry.isSymbolicLink()) continue;
+    if (entry.isSymbolicLink()) throw new Error("recovery_file_unsafe");
     const childRel = `${relDir}/${entry.name}`;
     if (isRecoveryExcludedPath(childRel)) continue;
     if (entry.isDirectory()) {
-      await collectDirectoryFiles(rootAbs, childRel, outputDirAbs, out);
+      await collectDirectoryFiles(rootAbs, childRel, outputDirAbs, out, generation);
     } else if (entry.isFile()) {
       out.set(childRel, { rel: childRel, abs: childAbs });
     }
@@ -449,11 +482,11 @@ async function collectSingleFile(
 ): Promise<void> {
   if (isRecoveryExcludedPath(relPath)) return;
   const abs = path.join(rootAbs, ...relPath.split("/"));
-  const info = await lstat(abs).catch(() => null);
-  if (info?.isFile()) out.set(relPath, { rel: relPath, abs });
+  const info = await optionalFile(abs);
+  if (info) out.set(relPath, { rel: relPath, abs });
 }
 
-async function backupSqliteDatabase(sourceAbs: string, destAbs: string): Promise<void> {
+async function backupSqliteDatabase(sourceAbs: string, destAbs: string, check: () => void): Promise<void> {
   let db: Database.Database | undefined;
   try {
     try {
@@ -461,7 +494,10 @@ async function backupSqliteDatabase(sourceAbs: string, destAbs: string): Promise
     } catch {
       db = new Database(sourceAbs, { fileMustExist: true, timeout: 5000 });
     }
-    await db.backup(destAbs);
+    await db.backup(destAbs, { progress: () => {
+      check();
+      return 128;
+    } });
   } finally {
     db?.close();
   }
@@ -489,19 +525,18 @@ async function backupSqliteDatabase(sourceAbs: string, destAbs: string): Promise
 }
 
 export function computeRecoveryManifestDigest(
-  manifest: Pick<
-    RecoveryManifest,
-    "schema_version" | "logical_instance_id" | "files" | "excluded"
-  >
+  manifest: Omit<RecoveryManifest, "integrity_digest"> & { integrity_digest?: string }
 ): string {
-  return sha256(
-    stableJson({
-      schema_version: manifest.schema_version,
-      logical_instance_id: manifest.logical_instance_id,
-      files: [...manifest.files].sort((a, b) => a.path.localeCompare(b.path)),
-      excluded: [...manifest.excluded]
-    })
-  );
+  const { integrity_digest: _ignored, ...fields } = manifest;
+  return sha256(stableJson(fields));
+}
+
+function requireAuthorityFiles(paths: Set<string>) {
+  const required = [RECOVERY_INSTANCE_ID_REL, "ktx.yaml", "webui/config/admins.yaml",
+    ".ktx-ui/security.sqlite", ".ktx-ui/audit.sqlite", ".ktx-ui/eval/runs.sqlite"];
+  if (required.some(name => !paths.has(name)) || (!paths.has(LEGACY_ACCESS) && !paths.has(WAL_ACCESS))) {
+    throw new ConsistentRecoveryError("RECOVERY_BUNDLE_INTEGRITY_FAILED", "缺少必要权威载体。", 409);
+  }
 }
 
 function parseManifest(raw: unknown): RecoveryManifest {
@@ -592,9 +627,22 @@ function parseManifest(raw: unknown): RecoveryManifest {
     complete: true,
     freeze_timeout_ms:
       typeof record.freeze_timeout_ms === "number" ? record.freeze_timeout_ms : DEFAULT_FREEZE_TIMEOUT_MS,
+    security_digest: String(record.security_digest ?? ""),
+    authority: record.authority as RecoveryManifest["authority"],
+    external_references: record.external_references as Record<string, string>,
+    product_version: String(record.product_version ?? ""),
+    image_revision: String(record.image_revision ?? ""),
+    content_root: String(record.content_root ?? ""),
     integrity_digest: typeof record.integrity_digest === "string" ? record.integrity_digest : ""
   };
-  if (manifest.integrity_digest) {
+  requireAuthorityFiles(seen);
+  if (!manifest.authority || !manifest.external_references || !manifest.security_digest ||
+      !manifest.integrity_digest || !manifest.content_root ||
+      ![2, 3].includes(manifest.authority.builtin_id_schema_version) ||
+      (manifest.authority.mode === "wal") !== seen.has(WAL_ACCESS)) {
+    throw new ConsistentRecoveryError("RECOVERY_MANIFEST_INVALID", "恢复点缺少安全或完整性证明。", 409);
+  }
+  {
     const recomputed = computeRecoveryManifestDigest(manifest);
     if (recomputed !== manifest.integrity_digest) {
       throw new ConsistentRecoveryError(
@@ -644,7 +692,7 @@ async function verifyBundleIntegrity(bundleAbs: string, manifest: RecoveryManife
   for (const entry of manifest.files) {
     const abs = path.join(bundleAbs, ...entry.path.split("/"));
     const info = await lstat(abs).catch(() => null);
-    if (!info || info.isSymbolicLink() || !info.isFile()) {
+    if (!info || info.isSymbolicLink() || !info.isFile() || info.nlink !== 1 || (info.mode & 0o077)) {
       throw new ConsistentRecoveryError(
         "RECOVERY_BUNDLE_INTEGRITY_FAILED",
         `恢复点缺少清单文件：${entry.path}`,
@@ -733,6 +781,7 @@ export async function computeSecurityStateSummary(projectRoot: string): Promise<
   const revokedRows = [...revokedByHash.values()].sort((a, b) => a[0].localeCompare(b[0]));
 
   return {
+    authority: (await accessAuthority(rootAbs)).summary,
     bootstrapConsumed,
     adminAccountState: {
       count: accounts.length,
@@ -771,6 +820,7 @@ function parseSecurityBaseline(raw: unknown): SecurityBaseline | null {
     schema_version: 1,
     logical_instance_id: record.logical_instance_id.trim(),
     exported_at: record.exported_at,
+    authority: record.authority as SecurityBaseline["authority"],
     bootstrap_consumed: record.bootstrap_consumed,
     admin_account_state: {
       count: Math.floor(account.count),
@@ -788,12 +838,20 @@ async function compareSecurityBaseline(input: {
   baselinePath: string | undefined;
   manifest: RecoveryManifest;
   restored: SecurityStateSummary;
+  current?: SecurityStateSummary;
 }): Promise<SecurityBaselineVerdict> {
   const { baselinePath, manifest, restored } = input;
   if (!baselinePath?.trim()) return { status: "missing", path: null };
   const absPath = path.resolve(baselinePath);
   let text: string;
   try {
+    const info = await optionalFile(absPath);
+    const parent = await lstat(path.dirname(absPath));
+    if (!info) return { status: "missing", path: absPath };
+    if ((info.mode & 0o777) !== 0o600 || (parent.mode & 0o777) !== 0o700 || !parent.isDirectory() ||
+        (process.getuid && (info.uid !== process.getuid() || parent.uid !== process.getuid()))) {
+      return { status: "invalid", path: absPath, error: "安全基线权限未确认" };
+    }
     text = await readFile(absPath, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
@@ -802,7 +860,7 @@ async function compareSecurityBaseline(input: {
     return {
       status: "invalid",
       path: absPath,
-      error: error instanceof Error ? error.message : String(error)
+      error: "安全基线不可读"
     };
   }
   let parsed: unknown;
@@ -812,7 +870,7 @@ async function compareSecurityBaseline(input: {
     return {
       status: "invalid",
       path: absPath,
-      error: error instanceof Error ? error.message : String(error)
+      error: "安全基线不可读"
     };
   }
   const baseline = parseSecurityBaseline(parsed);
@@ -828,21 +886,26 @@ async function compareSecurityBaseline(input: {
   }
 
   const matched =
+    baseline.bootstrap_consumed && stableJson(baseline.authority) === stableJson(restored.authority) &&
     baseline.bootstrap_consumed === restored.bootstrapConsumed &&
     baseline.admin_account_state.count === restored.adminAccountState.count &&
     baseline.admin_account_state.digest === restored.adminAccountState.digest &&
     baseline.admin_account_state.max_session_epoch === restored.adminAccountState.maxSessionEpoch &&
     baseline.revoked_tokens.count === restored.revokedTokens.count &&
     baseline.revoked_tokens.digest === restored.revokedTokens.digest;
-  if (matched) return { status: "matched", path: absPath };
+  if (matched) {
+    if (!input.current || stableJson(input.current) !== stableJson(restored)) {
+      return { status: "mismatch", path: absPath, detail: "无法以当前独立权威证明基线新鲜度" };
+    }
+    return { status: "matched", path: absPath };
+  }
 
   const baselineLooksNewer =
     baseline.revoked_tokens.count > restored.revokedTokens.count ||
     baseline.admin_account_state.max_session_epoch > restored.adminAccountState.maxSessionEpoch ||
     (baseline.bootstrap_consumed && !restored.bootstrapConsumed) ||
-    (Number.isFinite(Date.parse(baseline.exported_at)) &&
-      Number.isFinite(Date.parse(manifest.captured_at)) &&
-      Date.parse(baseline.exported_at) > Date.parse(manifest.captured_at));
+    baseline.authority?.policy_revision > restored.authority.policy_revision ||
+    baseline.authority?.duty_generation > restored.authority.duty_generation;
   const detail = `baseline(accounts=${baseline.admin_account_state.count},epoch=${baseline.admin_account_state.max_session_epoch},revoked=${baseline.revoked_tokens.count}) restored(accounts=${restored.adminAccountState.count},epoch=${restored.adminAccountState.maxSessionEpoch},revoked=${restored.revokedTokens.count})`;
   return baselineLooksNewer
     ? { status: "newer_not_covered", path: absPath, detail }
@@ -901,18 +964,14 @@ async function enforceRestoreSecurityState(
 }> {
   const dbPath = path.join(targetRootAbs, ".ktx-ui", "security.sqlite");
   const info = await lstat(dbPath).catch(() => null);
-  if (!info?.isFile()) {
-    return {
-      securityDatabasePresent: false,
-      adminSessionsRevoked: 0,
-      accountsEpochIncremented: 0,
-      bootstrapState: "consumed"
-    };
-  }
+  if (!info?.isFile()) throw new Error("recovery_security_missing");
   const db = new Database(dbPath, { fileMustExist: true, timeout: 5000 });
   let adminSessionsRevoked = 0;
   let accountsEpochIncremented = 0;
   try {
+    if (!["admin_account_state", "admin_sessions", "bootstrap_state"].every(name => tableExists(db, name))) {
+      throw new Error("recovery_security_schema_invalid");
+    }
     const tx = db.transaction(() => {
       if (tableExists(db, "admin_sessions")) {
         adminSessionsRevoked = db
@@ -951,6 +1010,61 @@ async function enforceRestoreSecurityState(
   };
 }
 
+type CaptureRecord = {
+  action: "capture_intent" | "capture_completed" | "capture_failed";
+  task_id: string;
+  recovery_point_id: string;
+  output_dir: string;
+  integrity_digest?: string;
+};
+type CompletedCapture = { manifestPath: string; outputDir: string; manifest: RecoveryManifest };
+
+async function captureHistory(root: string, taskId: string) {
+  const ledger = path.join(root, RECOVERY_TASK_LEDGER_REL);
+  const rows: CaptureRecord[] = await optionalFile(ledger)
+    ? (await readFile(ledger, "utf8")).trim().split("\n").filter(Boolean).map(line => JSON.parse(line)) : [];
+  const records = rows.filter(row => row.task_id === taskId);
+  const completed = records.find(row => row.action === "capture_completed");
+  const intents = records.filter(row => row.action === "capture_intent");
+  const last = completed ?? records.at(-1);
+  // A crash may leave a complete, durable manifest without a terminal ledger
+  // entry. Inspect the original intent destinations before allowing a new one.
+  let point: CompletedCapture | undefined;
+  const destinations = completed ? [completed.output_dir] : new Set(intents.map(row => row.output_dir));
+  for (const outputDir of destinations) {
+    const manifestPath = path.join(outputDir, RECOVERY_MANIFEST_FILE);
+    if (!await optionalFile(manifestPath)) {
+      if (completed) throw new ConsistentRecoveryError("RECOVERY_MANIFEST_MISSING", "原任务的已完成恢复点缺失。", 409);
+      continue;
+    }
+    const manifest = parseManifest(JSON.parse(await readFile(manifestPath, "utf8")));
+    if (!completed && manifest.task_id !== taskId) continue;
+    const claimed = intents.some(row => row.output_dir === outputDir && row.recovery_point_id === manifest.recovery_point_id);
+    if (!claimed || point || manifest.task_id !== taskId || (completed && (
+      completed.recovery_point_id !== manifest.recovery_point_id || completed.integrity_digest !== manifest.integrity_digest
+    ))) {
+      throw new ConsistentRecoveryError("RECOVERY_OUTPUT_NOT_EMPTY", "恢复点归属不匹配，请核对原任务。", 409);
+    }
+    await verifyBundleIntegrity(outputDir, manifest);
+    point = { manifest, manifestPath, outputDir };
+  }
+  return { point, last, completed };
+}
+
+/** Read-only task lookup. No caller-supplied path can redirect a receipt lookup. */
+export async function captureTaskStatus(root: string, taskId: string) {
+  const { point, last } = await captureHistory(path.resolve(root), taskId);
+  if (!last) throw new Error("unknown_task");
+  if (point) return {
+    task: taskId, point: point.manifest.recovery_point_id, phase: "capture_completed",
+    digest: point.manifest.integrity_digest, next: "按原恢复点核对安全检查点，再恢复至独立空卷。"
+  };
+  return {
+    task: taskId, point: last.recovery_point_id, phase: last.action,
+    next: "未核实完整恢复点。确认原任务已停止后，保留未完成产物，用原任务号和独立空目录重试。"
+  };
+}
+
 /**
  * Capture one consistent recovery point into a private (0700/0600) bundle.
  */
@@ -960,6 +1074,7 @@ export async function captureConsistentRecoveryPoint(input: {
   taskId: string;
   task_id?: string;
   freezeTimeoutMs?: number;
+  online?: boolean;
 }): Promise<{
   manifestPath: string;
   outputDir: string;
@@ -981,6 +1096,46 @@ export async function captureConsistentRecoveryPoint(input: {
   const startedAt = new Date().toISOString();
   const recoveryPointId = `rp_${randomUUID()}`;
 
+  if (outputDirAbs === projectRootAbs || outputDirAbs.startsWith(projectRootAbs + path.sep)) {
+    throw new ConsistentRecoveryError("RECOVERY_CAPTURE_PATH_UNSAFE", "恢复点必须保存到独立目录。", 400);
+  }
+  // Cross-process reservation for the capture journal. Separate from the
+  // freeze DB so heartbeats remain available and process exit frees the claim.
+  const lockPath = path.join(projectRootAbs, RECOVERY_TASK_LEDGER_REL + ".lock.sqlite");
+  await ensurePrivateDir(path.dirname(lockPath));
+  await optionalFile(lockPath);
+  const claim = new Database(lockPath, { timeout: 0 });
+  try {
+    await chmod(lockPath, 0o600);
+    try { claim.exec("BEGIN IMMEDIATE"); }
+    catch {
+      throw new ConsistentRecoveryError("RECOVERY_CAPTURE_FAILED", "已有捕获任务，先按原任务查回。", 409);
+    }
+    return await captureClaimed({
+      taskId, projectRootAbs, outputDirAbs, startedAt, recoveryPointId, freezeTimeoutMs, pendingJournalBudgetMs,
+      online: input.online ?? false
+    });
+  } finally { claim.close(); }
+}
+
+async function captureClaimed(input: {
+  taskId: string; projectRootAbs: string; outputDirAbs: string; startedAt: string;
+  recoveryPointId: string; freezeTimeoutMs: number; pendingJournalBudgetMs: number; online: boolean;
+}): Promise<CompletedCapture> {
+  const { taskId, projectRootAbs, outputDirAbs, startedAt, recoveryPointId, freezeTimeoutMs, pendingJournalBudgetMs } = input;
+  const { point, completed } = await captureHistory(projectRootAbs, taskId);
+  if (point) {
+    if (point.outputDir !== outputDirAbs) {
+      throw new ConsistentRecoveryError("RECOVERY_OUTPUT_NOT_EMPTY", "本任务已完成，请按原任务查询。", 409);
+    }
+    await retireExpiredFreeze(projectRootAbs);
+    if (!completed) await appendTaskLedger(projectRootAbs, {
+      action: "capture_completed", task_id: taskId, output_dir: outputDirAbs,
+      recovery_point_id: point.manifest.recovery_point_id, integrity_digest: point.manifest.integrity_digest,
+      captured_at: point.manifest.captured_at
+    });
+    return point;
+  }
   await assertOutputDirUsable(outputDirAbs);
   await appendTaskLedger(projectRootAbs, {
     action: "capture_intent",
@@ -991,35 +1146,76 @@ export async function captureConsistentRecoveryPoint(input: {
     started_at: startedAt
   });
 
-  let outputDirCreated = false;
+  let freeze: Awaited<ReturnType<typeof acquireRecoveryFreeze>> | undefined;
+  const generation = input.online ? new FileGeneration() : undefined;
+  const deadline = Date.now() + freezeTimeoutMs;
   try {
+    freeze = await acquireRecoveryFreeze(projectRootAbs, deadline, input.online);
+    const lease = freeze;
     const logicalInstanceId = await readOrCreateSemanticInstanceId(projectRootAbs);
-    const freezeDeadline = Date.now() + pendingJournalBudgetMs;
+    const freezeDeadline = Math.min(deadline, Date.now() + pendingJournalBudgetMs);
     await waitForNoPendingMetricMoves(projectRootAbs, freezeDeadline);
 
-    const regularFiles = new Map<string, SourceFileRef>();
-    await collectSingleFile(projectRootAbs, "ktx.yaml", regularFiles);
-    await collectSingleFile(projectRootAbs, "webui/config/admins.yaml", regularFiles);
-    await collectSingleFile(projectRootAbs, "webui/config/branding.yaml", regularFiles);
-    await collectSingleFile(projectRootAbs, RECOVERY_INSTANCE_ID_REL, regularFiles);
-    await collectDirectoryFiles(projectRootAbs, ".ktx/secrets", outputDirAbs, regularFiles);
-    await collectDirectoryFiles(projectRootAbs, ".lucy/hive-secrets", outputDirAbs, regularFiles);
-    await collectDirectoryFiles(projectRootAbs, "webui/config/branding", outputDirAbs, regularFiles);
-
-    const contentPaths = await resolveContentPaths(projectRootAbs);
-    for (const subdir of RECOVERY_CONTENT_SUBDIRS) {
-      const dirAbs = path.join(contentPaths.configDir, subdir);
-      const dirInfo = await lstat(dirAbs).catch(() => null);
-      if (!dirInfo?.isDirectory()) continue;
-      const relDir = toPosixRelative(projectRootAbs, dirAbs);
-      await collectDirectoryFiles(projectRootAbs, relDir, outputDirAbs, regularFiles);
+    if (await optionalFile(path.join(projectRootAbs, ".ktx-ui/semantic-publish.lock"))) {
+      throw new Error("recovery_publish_in_progress");
     }
-
-    const databaseRefs: SourceFileRef[] = [];
-    for (const rel of RECOVERY_AUTHORITATIVE_DATABASES) {
-      const abs = path.join(projectRootAbs, ...rel.split("/"));
-      const info = await lstat(abs).catch(() => null);
-      if (info?.isFile()) databaseRefs.push({ rel, abs });
+    const contentPaths = await resolveContentPaths(projectRootAbs);
+    const contentRoot = contentPaths.configDir === projectRootAbs ? "." : toPosixRelative(projectRootAbs, contentPaths.configDir);
+    const inventory = async () => {
+      lease.check();
+      const files = new Map<string, SourceFileRef>();
+      for (const name of ["ktx.yaml", LEGACY_ACCESS, "webui/config/admins.yaml", "webui/config/branding.yaml",
+        RECOVERY_INSTANCE_ID_REL, ".ktx-ui/access-recovery.json", ".ktx-ui/access-write-recovery.json",
+        ".ktx-ui/semantic-asset-releases.json", ".ktx-ui/semantic-release-snapshot-leases.json",
+        ".ktx-ui/semantic-execution-stale.json", ".ktx-ui/semantic-idempotency.json", ".ktx-ui/eval/monitor-config.json"]) {
+        // Darwin can deliver creation events from before watch() for the
+        // instance ID we just initialized. Its binding is checked explicitly
+        // against both copies and by inode, ctime and digest below.
+        if (process.platform !== "darwin" || name !== RECOVERY_INSTANCE_ID_REL) {
+          generation?.track(path.join(projectRootAbs, name));
+        }
+        await collectSingleFile(projectRootAbs, name, files);
+      }
+      for (const dir of [".ktx/secrets", ".lucy/hive-secrets", "webui/config/branding",
+        ".ktx-ui/publish-workbench", ".ktx-ui/semantic-release-snapshots", ".ktx-ui/field-exposure",
+        ".ktx-ui/semantic-recovery-journals", ".ktx-ui/audit-cold/query-artifacts", ".ktx-ui/eval/runs",
+        ...RECOVERY_CONTENT_SUBDIRS.map(dir => path.join(contentRoot, dir))]) {
+        lease.check();
+        await collectDirectoryFiles(projectRootAbs, dir, outputDirAbs, files, generation);
+      }
+      const databases: SourceFileRef[] = [];
+      for (const rel of RECOVERY_AUTHORITATIVE_DATABASES) {
+        const abs = path.join(projectRootAbs, rel);
+        if (await optionalFile(abs)) databases.push({ rel, abs });
+      }
+      requireAuthorityFiles(new Set([...files.keys(), ...databases.map(db => db.rel)]));
+      return { files, databases };
+    };
+    const { files: regularFiles, databases: databaseRefs } = await inventory();
+    const databaseIdentities = new Map<string, string>();
+    const identifyDb = async (file: SourceFileRef) => {
+      const info = await optionalFile(file.abs);
+      if (!info || await realpath(file.abs) !== path.join(await realpath(projectRootAbs), file.rel)) {
+        throw new Error("recovery_source_unsafe");
+      }
+      return [info.dev, info.ino].join("/");
+    };
+    for (const file of databaseRefs) databaseIdentities.set(file.rel, await identifyDb(file));
+    await freeze.lockDatabases(databaseRefs.map(db => db.abs));
+    requireSettledWriters(projectRootAbs);
+    const security = await computeSecurityStateSummary(projectRootAbs);
+    const references = await externalReferences();
+    const fingerprint = async (file: SourceFileRef) => {
+      const info = await optionalFile(file.abs);
+      if (!info || await realpath(file.abs) !== path.join(await realpath(projectRootAbs), file.rel)) {
+        throw new Error("recovery_source_unsafe");
+      }
+      return [info.dev, info.ino, info.ctimeMs, info.mtimeMs, info.size].join("/");
+    };
+    const pinned = new Map<string, string>();
+    for (const file of regularFiles.values()) {
+      lease.check();
+      pinned.set(file.rel, await fingerprint(file));
     }
 
     // Freeze boundary re-check: no new pending cross-domain move may appear
@@ -1027,7 +1223,8 @@ export async function captureConsistentRecoveryPoint(input: {
     await waitForNoPendingMetricMoves(projectRootAbs, freezeDeadline);
 
     await ensurePrivateDir(outputDirAbs);
-    outputDirCreated = true;
+    await assertOutputDirUsable(outputDirAbs);
+    freeze.check();
 
     const sourceStats = new Map<string, { mtimeMs: number; size: number }>();
     const manifestFiles: RecoveryManifestFile[] = [];
@@ -1036,7 +1233,8 @@ export async function captureConsistentRecoveryPoint(input: {
       sourceStats.set(file.rel, { mtimeMs: sourceInfo.mtimeMs, size: sourceInfo.size });
       const destAbs = path.join(outputDirAbs, ...file.rel.split("/"));
       await ensurePrivateDir(path.dirname(destAbs));
-      await copyFile(file.abs, destAbs);
+      freeze.check();
+      await copyFile(file.abs, destAbs, constants.COPYFILE_EXCL);
       await chmod(destAbs, 0o600);
       const content = await readFile(destAbs);
       manifestFiles.push({
@@ -1053,7 +1251,8 @@ export async function captureConsistentRecoveryPoint(input: {
       sourceStats.set(dbRef.rel, { mtimeMs: sourceInfo.mtimeMs, size: sourceInfo.size });
       const destAbs = path.join(outputDirAbs, ...dbRef.rel.split("/"));
       await ensurePrivateDir(path.dirname(destAbs));
-      await backupSqliteDatabase(dbRef.abs, destAbs);
+      freeze.check();
+      await backupSqliteDatabase(dbRef.abs, destAbs, freeze.check);
       await removeSqliteSidecars(destAbs);
       await chmod(destAbs, 0o600);
       const content = await readFile(destAbs);
@@ -1088,6 +1287,16 @@ export async function captureConsistentRecoveryPoint(input: {
       }
     }
 
+    if (stableJson(security) !== stableJson(await computeSecurityStateSummary(outputDirAbs))) {
+      throw new Error("recovery_authority_changed");
+    }
+    for (const entry of manifestFiles) {
+      const fd = await open(path.join(outputDirAbs, entry.path), "r");
+      try { await fd.sync(); } finally { await fd.close(); }
+    }
+    if ((await readFile(path.join(outputDirAbs, RECOVERY_INSTANCE_ID_REL), "utf8")).trim() !== logicalInstanceId) {
+      throw new Error("recovery_instance_changed");
+    }
     manifestFiles.sort((a, b) => a.path.localeCompare(b.path));
     const manifestBase = {
       schema_version: RECOVERY_MANIFEST_SCHEMA_VERSION,
@@ -1100,6 +1309,12 @@ export async function captureConsistentRecoveryPoint(input: {
       databases: manifestDatabases,
       excluded: [...RECOVERY_EXCLUDED_PATHS],
       complete: true as const,
+      security_digest: sha256(stableJson(security)),
+      authority: security.authority,
+      external_references: references,
+      product_version: process.env.LUCY_VERSION ?? "unknown",
+      image_revision: process.env.LUCY_GIT_SHA ?? "unknown",
+      content_root: contentRoot,
       freeze_timeout_ms: freezeTimeoutMs
     };
     const manifest: RecoveryManifest = {
@@ -1107,7 +1322,41 @@ export async function captureConsistentRecoveryPoint(input: {
       integrity_digest: computeRecoveryManifestDigest(manifestBase)
     };
     const manifestPath = path.join(outputDirAbs, RECOVERY_MANIFEST_FILE);
-    await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    freeze.check();
+    // Verify the completed copies themselves. A digest computed during copy
+    // cannot vouch for a file changed later while another database was backed up.
+    await verifyBundleIntegrity(outputDirAbs, manifest);
+    const filesByPath = new Map(manifestFiles.map(entry => [entry.path, entry]));
+    await writePrivateFileAtomic(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, async publish => {
+      // The manifest temp file is durable but not visible as a completed point.
+      // Recheck the controlled source set as late as possible before renaming.
+      lease.check();
+      for (const file of regularFiles.values()) {
+        lease.check();
+        if (pinned.get(file.rel) !== await fingerprint(file) ||
+            filesByPath.get(file.rel)?.sha256 !== sha256(await readFile(file.abs))) {
+          throw new Error("recovery_file_changed");
+        }
+      }
+      const after = await inventory();
+      if (await optionalFile(path.join(projectRootAbs, ".ktx-ui/semantic-publish.lock")) ||
+          after.files.size !== pinned.size || after.databases.length !== databaseRefs.length ||
+          stableJson(references) !== stableJson(await externalReferences())) {
+        throw new Error("recovery_authority_changed");
+      }
+      for (const file of after.databases) {
+        if (databaseIdentities.get(file.rel) !== await identifyDb(file)) throw new Error("recovery_database_changed");
+      }
+      for (const file of after.files.values()) {
+        lease.check();
+        if (pinned.get(file.rel) !== await fingerprint(file)) throw new Error("recovery_file_changed");
+      }
+      await waitForNoPendingMetricMoves(projectRootAbs, Date.now());
+      if (generation && !await generation.stable()) {
+        throw new ConsistentRecoveryError("RECOVERY_CAPTURE_UNSTABLE", "捕获期间权威文件发生变化。请核对独占写入后重试。", 409);
+      }
+      await lease.publish(publish);
+    });
 
     await appendTaskLedger(projectRootAbs, {
       action: "capture_completed",
@@ -1121,9 +1370,8 @@ export async function captureConsistentRecoveryPoint(input: {
 
     return { manifestPath, outputDir: outputDirAbs, manifest };
   } catch (error) {
-    if (outputDirCreated) {
-      await rm(outputDirAbs, { recursive: true, force: true }).catch(() => undefined);
-    }
+    // Never recursively delete a destination owned by the caller. Partial
+    // copies remain private and cannot be restored without a complete manifest.
     await appendTaskLedger(projectRootAbs, {
       action: "capture_failed",
       task_id: taskId,
@@ -1131,7 +1379,7 @@ export async function captureConsistentRecoveryPoint(input: {
       owner_pid: process.pid,
       output_dir: outputDirAbs,
       failed_at: new Date().toISOString(),
-      reason: error instanceof Error ? error.message : String(error)
+      reason: error instanceof ConsistentRecoveryError ? error.code : "RECOVERY_CAPTURE_FAILED"
     }).catch(() => undefined);
     if (error instanceof ConsistentRecoveryError) throw error;
     throw new ConsistentRecoveryError(
@@ -1140,6 +1388,9 @@ export async function captureConsistentRecoveryPoint(input: {
       500,
       { cause: error instanceof Error ? error.message : String(error) }
     );
+  } finally {
+    generation?.close();
+    freeze?.release();
   }
 }
 
@@ -1155,12 +1406,22 @@ export async function exportSecurityBaseline(input: {
   }
   const projectRootAbs = path.resolve(input.projectRoot);
   const outputPathAbs = path.resolve(input.outputPath);
-  const logicalInstanceId = await readOrCreateSemanticInstanceId(projectRootAbs);
+  const parent = path.dirname(outputPathAbs);
+  if (outputPathAbs.startsWith(projectRootAbs + path.sep)) {
+    throw new ConsistentRecoveryError("RECOVERY_CAPTURE_PATH_UNSAFE", "安全基线须独立存放。", 400);
+  }
+  await mkdir(parent, { recursive: true, mode: 0o700 });
+  const dir = await lstat(parent);
+  if (!dir.isDirectory() || (dir.mode & 0o777) !== 0o700 || (process.getuid && dir.uid !== process.getuid())) {
+    throw new ConsistentRecoveryError("RECOVERY_CAPTURE_PATH_UNSAFE", "安全基线目录必须为当前用户专用。", 400);
+  }
+  const logicalInstanceId = (await readFile(path.join(projectRootAbs, RECOVERY_INSTANCE_ID_REL), "utf8")).trim();
   const summary = await computeSecurityStateSummary(projectRootAbs);
   const baseline: SecurityBaseline = {
     schema_version: 1,
     logical_instance_id: logicalInstanceId,
     exported_at: new Date().toISOString(),
+    authority: summary.authority,
     bootstrap_consumed: summary.bootstrapConsumed,
     admin_account_state: {
       count: summary.adminAccountState.count,
@@ -1172,6 +1433,9 @@ export async function exportSecurityBaseline(input: {
       digest: summary.revokedTokens.digest
     }
   };
+  if (!logicalInstanceId || stableJson(summary) !== stableJson(await computeSecurityStateSummary(projectRootAbs))) {
+    throw new ConsistentRecoveryError("RECOVERY_CAPTURE_UNSTABLE", "导出期间安全权威发生变化。", 409);
+  }
   await writePrivateFileAtomic(outputPathAbs, `${JSON.stringify(baseline, null, 2)}\n`);
   return { ...baseline, path: outputPathAbs };
 }
@@ -1183,10 +1447,14 @@ export async function restoreToIndependentVolume(input: {
   bundleDir: string;
   targetProjectRoot: string;
   baselinePath?: string;
+  /** Independently controlled current authority, not an archived snapshot. */
+  currentAuthorityRoot?: string;
+  ownerUid?: string;
 }): Promise<RestoreToIndependentVolumeResult> {
   if (!input.bundleDir?.trim() || !input.targetProjectRoot?.trim()) {
     throw new ConsistentRecoveryError("RECOVERY_INVALID_ARGUMENT", "bundleDir 与 targetProjectRoot 不能为空。", 400);
   }
+  const started = Date.now();
   const bundleAbs = path.resolve(input.bundleDir);
   const targetAbs = path.resolve(input.targetProjectRoot);
 
@@ -1216,6 +1484,20 @@ export async function restoreToIndependentVolume(input: {
   }
   const manifest = parseManifest(parsedManifest);
   await verifyBundleIntegrity(bundleAbs, manifest);
+  if (targetAbs === bundleAbs || targetAbs.startsWith(bundleAbs + path.sep) ||
+      stableJson(await externalReferences()) !== stableJson(manifest.external_references)) {
+    throw new ConsistentRecoveryError("RECOVERY_RESTORE_FAILED", "独立目标或私有材料核对失败。", 409);
+  }
+  const authority = input.currentAuthorityRoot ? await realpath(input.currentAuthorityRoot) : undefined;
+  if (authority && (authority === await realpath(bundleAbs) ||
+      await lstat(path.join(authority, ADMISSION_DIR)).then(() => true, error => {
+        if (error.code !== "ENOENT") throw error;
+        return false;
+      }) ||
+      (await readFile(path.join(authority, RECOVERY_INSTANCE_ID_REL), "utf8")).trim() !== manifest.logical_instance_id ||
+      await lstat(path.join(authority, RECOVERY_MANIFEST_FILE)).then(() => true, () => false))) {
+    throw new ConsistentRecoveryError("RECOVERY_RESTORE_FAILED", "当前安全权威须为独立的同实例来源。", 409);
+  }
 
   // Independent target must be absent or an empty directory.
   const targetInfo = await lstat(targetAbs).catch(() => null);
@@ -1228,6 +1510,30 @@ export async function restoreToIndependentVolume(input: {
       );
     }
     const entries = await readdir(targetAbs);
+    if (entries.length > 0 && await optionalFile(path.join(targetAbs, ADMISSION_FILE))) {
+      const state = await readRecoveryAdmission(targetAbs);
+      if (state.task === manifest.task_id && state.point === manifest.recovery_point_id &&
+          state.receipt && state.manifestDigest === manifest.integrity_digest) {
+        // Do not surface a historical "matched" verdict as current after
+        // revocation. Replays never write the target or grant admission.
+        const live = await currentRecoveryAdmission(targetAbs).catch(() => undefined);
+        if (!live || (live.phase === "isolated" && state.receipt.status !== "isolated") ||
+            (state.owner && !live.owner)) {
+          const message = "原恢复点仍在，当前安全状态已变化或无法核验，目标保持隔离。";
+          return {
+            ...state.receipt, target_project_root: targetAbs, status: "isolated", reason: "authority_changed",
+            message, nextSteps: ["请安全负责人重新核对当前所有者与撤权记录，在独立空卷重新恢复。"],
+            security: {
+              ...state.receipt.security,
+              baseline: state.receipt.security.baseline.status === "matched"
+                ? { status: "mismatch", path: state.receipt.security.baseline.path, detail: "recovery_authority_changed" }
+                : state.receipt.security.baseline
+            }
+          };
+        }
+        return { ...state.receipt, target_project_root: targetAbs };
+      }
+    }
     if (entries.length > 0) {
       throw new ConsistentRecoveryError(
         "RECOVERY_TARGET_NOT_EMPTY",
@@ -1237,6 +1543,15 @@ export async function restoreToIndependentVolume(input: {
     }
   }
   await ensurePrivateDir(targetAbs);
+  await ensurePrivateDir(path.join(targetAbs, ".ktx-ui"));
+  // Atomic exclusive claim. No imported files are installed before this marker.
+  await mkdir(path.join(targetAbs, ADMISSION_DIR), { mode: 0o700 });
+  await fsyncDirectory(path.join(targetAbs, ".ktx-ui"));
+  const admission: RecoveryAdmission = {
+    phase: "restoring", point: manifest.recovery_point_id, manifestDigest: manifest.integrity_digest,
+    task: manifest.task_id, instance: manifest.logical_instance_id
+  };
+  await writePrivateFileAtomic(path.join(targetAbs, ADMISSION_FILE), JSON.stringify(admission));
 
   try {
     for (const entry of manifest.files) {
@@ -1250,10 +1565,10 @@ export async function restoreToIndependentVolume(input: {
         );
       }
       await ensurePrivateDir(path.dirname(destAbs));
-      await copyFile(srcAbs, destAbs);
+      await copyFile(srcAbs, destAbs, constants.COPYFILE_EXCL);
       await chmod(destAbs, 0o600);
       const copiedInfo = await lstat(destAbs);
-      if (!copiedInfo.isFile() || copiedInfo.nlink !== 1) {
+      if (!copiedInfo.isFile() || copiedInfo.nlink !== 1 || sha256(await readFile(destAbs)) !== entry.sha256) {
         throw new ConsistentRecoveryError(
           "RECOVERY_RESTORE_FAILED",
           `恢复落盘文件不是独立单链接文件：${entry.path}`,
@@ -1280,8 +1595,7 @@ export async function restoreToIndependentVolume(input: {
         );
       }
     } else {
-      await ensurePrivateDir(path.dirname(instanceIdAbs));
-      await writePrivateFileAtomic(instanceIdAbs, `${manifest.logical_instance_id}\n`);
+      throw new ConsistentRecoveryError("RECOVERY_BUNDLE_INTEGRITY_FAILED", "实例标识缺失。", 409);
     }
 
     // Zero-resurrection guard #1: never inherit webui-session-secret; rotate it.
@@ -1292,44 +1606,83 @@ export async function restoreToIndependentVolume(input: {
 
     // Compare baseline against the restored security state BEFORE the required
     // offline session revocation/epoch bump (which is a restore-local action).
+    const original = await computeSecurityStateSummary(targetAbs);
+    if (sha256(stableJson(original)) !== manifest.security_digest ||
+        stableJson(original.authority) !== stableJson(manifest.authority)) {
+      throw new ConsistentRecoveryError("RECOVERY_BUNDLE_INTEGRITY_FAILED", "安全载体与清单不一致。", 409);
+    }
+    admission.authorityRoot = authority;
+    const current = authority ? await computeSecurityStateSummary(authority) : undefined;
+    if (authority && current) {
+      await mergeDenials(targetAbs, authority);
+      if (input.ownerUid) {
+        admission.owner = await verifyCurrentOwner(targetAbs, authority, input.ownerUid).catch(() => undefined);
+      }
+    }
     const restoredSummary = await computeSecurityStateSummary(targetAbs);
     const baselineVerdict = await compareSecurityBaseline({
       baselinePath: input.baselinePath,
       manifest,
+      current,
       restored: restoredSummary
     });
+
+    // Only relax a local mismatch when the independent checkpoint exactly
+    // matches the current source, including all global denials and account epochs.
+    if (authority && current && baselineVerdict.status === "mismatch" &&
+        current.authority.mode === "legacy" && restoredSummary.authority.mode === "legacy" &&
+        stableJson({ ...current, authority: { ...current.authority, digest: "" } }) ===
+          stableJson({ ...restoredSummary, authority: { ...restoredSummary.authority, digest: "" } })) {
+      const fresh = await compareSecurityBaseline({ baselinePath: input.baselinePath, manifest, current, restored: current });
+      if (fresh.status === "matched") {
+        const hashes = await unchangedReaders(targetAbs, authority).catch(() => []);
+        if (hashes.length) admission.partialReaders = hashes;
+      }
+    }
 
     // Zero-resurrection guard #2: offline SQL revokes every imported session,
     // bumps every account session_epoch, and keeps bootstrap consumed.
     const restoreTs = Date.now();
     const enforced = await enforceRestoreSecurityState(targetAbs, restoreTs);
 
-    if (baselineVerdict.status === "matched") {
-      return {
-        status: "restored",
-        recovery_point_id: manifest.recovery_point_id,
-        task_id: manifest.task_id,
-        logical_instance_id: manifest.logical_instance_id,
-        target_project_root: targetAbs,
-        restored_files: manifest.files.length,
-        security: {
-          session_secret_rotated: true,
-          session_secret_path: sessionSecretAbs,
-          admin_sessions_revoked: enforced.adminSessionsRevoked,
-          accounts_epoch_incremented: enforced.accountsEpochIncremented,
-          bootstrap_state: enforced.bootstrapState,
-          security_database_present: enforced.securityDatabasePresent,
-          baseline: baselineVerdict
-        }
-      };
+    if (authority && current && stableJson(current) !== stableJson(await computeSecurityStateSummary(authority))) {
+      throw new ConsistentRecoveryError("RECOVERY_RESTORE_FAILED", "准入期间当前安全权威已变更。", 409);
     }
-
-    const isolated = baselineIsolationReason(baselineVerdict);
-    return {
-      status: "isolated",
-      reason: isolated.reason,
-      message: isolated.message,
-      nextSteps: [...ISOLATED_OWNER_RECOVERY_NEXT_STEPS],
+    admission.phase = baselineVerdict.status === "matched" || admission.partialReaders ? "pending_execution" : "isolated";
+    admission.targetDigest = sha256(stableJson(await computeSecurityStateSummary(targetAbs)));
+    requireSettledWriters(targetAbs);
+    admission.restoreEpoch = archiveOperationEpoch(targetAbs, admission.instance, admission.point);
+    admission.auditBoundary = auditBoundary(targetAbs);
+    admission.walBoundary = await walRestoreBoundary(targetAbs);
+    admission.contentRoot = manifest.content_root;
+    admission.imported = (await accessAuthority(targetAbs)).tokens;
+    // The immutable bundle uses DELETE to avoid sidecars. Re-enable WAL on
+    // the verified, independent target before exposing a completed restore.
+    // Otherwise split startup classifies a completed import as interrupted.
+    if (manifest.authority.mode === "wal") {
+      const access = new Database(path.join(targetAbs, WAL_ACCESS), { fileMustExist: true });
+      try {
+        if (access.pragma("journal_mode = WAL", { simple: true }) !== "wal") {
+          throw new ConsistentRecoveryError("RECOVERY_RESTORE_FAILED", "目标权限库无法启用 WAL，保持隔离。", 409);
+        }
+      } finally {
+        access.close();
+      }
+    }
+    if (admission.phase === "pending_execution") admission.sourceDigest = sha256(stableJson(current));
+    const isolation = baselineVerdict.status === "matched" ? undefined : baselineIsolationReason(baselineVerdict);
+    admission.receipt = {
+      status: admission.partialReaders ? "partial" : isolation ? "isolated" : "restored",
+      ...(admission.partialReaders ? {
+        reason: "partial_readers_only", message: "仅部分原有只读身份通过安全核对，执行层尚待验证。",
+        nextSteps: ["验证执行代次后仅用已核准的原身份复问。其他身份保持隔离，请补齐授权并在独立空卷重新恢复。"]
+      } : isolation ? {
+        reason: isolation.reason, message: isolation.message,
+        nextSteps: admission.owner ? [...ISOLATED_OWNER_RECOVERY_NEXT_STEPS] : [
+          "目标仍处于隔离状态，缺少已独立确认的当前本地密码 Owner。请安全负责人核验后再执行受控恢复。"
+        ]
+      } : {}),
+      execution: "pending", business: "pending", duration_ms: Date.now() - started,
       recovery_point_id: manifest.recovery_point_id,
       task_id: manifest.task_id,
       logical_instance_id: manifest.logical_instance_id,
@@ -1345,6 +1698,8 @@ export async function restoreToIndependentVolume(input: {
         baseline: baselineVerdict
       }
     };
+    await writePrivateFileAtomic(path.join(targetAbs, ADMISSION_FILE), JSON.stringify(admission));
+    return admission.receipt;
   } catch (error) {
     if (error instanceof ConsistentRecoveryError) throw error;
     throw new ConsistentRecoveryError(
@@ -1354,4 +1709,75 @@ export async function restoreToIndependentVolume(input: {
       { cause: error instanceof Error ? error.message : String(error) }
     );
   }
+}
+
+export async function recoverySecurityDigest(root: string) {
+  return sha256(stableJson(await computeSecurityStateSummary(root)));
+}
+
+/**
+ * Run after the target's entrypoint has built runtime/ and started its own KTX.
+ * No source routing or automatic promotion. Re-read source AND target after
+ * execution proof so a newer revocation invalidates an older pending decision.
+ */
+export async function verifyRecoveryExecution(target: string, currentAuthority: string, agentId?: string) {
+  const state = await readRecoveryAdmission(target);
+  const source = await realpath(currentAuthority);
+  const root = await realpath(target);
+  if (source === root || source !== state.authorityRoot || !state.contentRoot ||
+      (await readFile(path.join(source, RECOVERY_INSTANCE_ID_REL), "utf8")).trim() !== state.instance ||
+      await optionalFile(path.join(source, RECOVERY_MANIFEST_FILE)) ||
+      (await realpath((await resolveContentPaths(target)).configDir)) !== path.resolve(root, state.contentRoot)) {
+    throw new Error("recovery_isolated");
+  }
+  const before = await recoverySecurityDigest(target);
+  const currentDigest = await recoverySecurityDigest(source);
+  agentId ??= state.replacementAgent;
+  if ((state.phase === "isolated" || (state.phase === "verified" && state.replacement)) && agentId && state.owner && state.imported && state.auditBoundary !== undefined) {
+    await verifyCurrentOwner(target, source, state.owner.uid);
+    if (!await sameReplacementScope(target, source, agentId)) throw new Error("recovery_scope_changed");
+    state.replacement = await verifyReplacement(target, state.imported, state.auditBoundary, state.owner.id, agentId,
+      state.walBoundary && { ownerUid: state.owner.uid, boundary: state.walBoundary });
+    state.targetDigest = before;
+    state.replacementAgent = agentId;
+    state.sourceDigest = currentDigest;
+  } else if ((state.phase !== "pending_execution" && state.phase !== "verified") || state.replacement ||
+             state.targetDigest !== before || currentDigest !== state.sourceDigest) {
+    throw new Error("recovery_authority_changed");
+  }
+  if (state.partialReaders && (state.replacement || !state.partialReaders.length ||
+      stableJson(await unchangedReaders(target, source)) !== stableJson(state.partialReaders))) throw new Error("recovery_scope_changed");
+  const proof = await readPublishAuthority(target);
+  if (proof.state !== "proven" || !await optionalFile(path.join(target, ".ktx-ui/ktx-ready"))) {
+    throw new Error("recovery_execution_unconfirmed");
+  }
+  // Only run on the restored target, using its supervisor and internal secret.
+  const { resolveProjectRoot } = await import("../project-read.js");
+  if (await realpath(await resolveProjectRoot()) !== root) throw new Error("recovery_target_runtime_required");
+  const { reloadExecutionRuntime } = await import("../admin/mcp-runtime-reload.js");
+  const reload = await reloadExecutionRuntime({ projectRoot: target, reason: "restore_verification" });
+  const after = await readPublishAuthority(target);
+  if (reload.reloadStatus !== "succeeded" || reload.configVerification !== "verified" ||
+      after.state !== "proven" || after.servingGenerationId !== proof.servingGenerationId ||
+      after.manifestDigest !== proof.manifestDigest) throw new Error("recovery_execution_unconfirmed");
+  if (state.replacement && state.owner && agentId) {
+    await verifyCurrentOwner(target, source, state.owner.uid);
+    if (!await sameReplacementScope(target, source, agentId)) throw new Error("recovery_scope_changed");
+    if (!state.imported || state.auditBoundary === undefined || state.replacement !== await verifyReplacement(
+      target, state.imported, state.auditBoundary, state.owner.id, agentId,
+      state.walBoundary && { ownerUid: state.owner.uid, boundary: state.walBoundary })) throw new Error("recovery_issue_unconfirmed");
+  } else if (sha256(stableJson(await computeSecurityStateSummary(source))) !== state.sourceDigest) {
+    throw new Error("recovery_authority_changed");
+  }
+  if (sha256(stableJson(await computeSecurityStateSummary(target))) !== state.targetDigest) {
+    throw new Error("recovery_authority_changed");
+  }
+  if (await recoverySecurityDigest(source) !== currentDigest) throw new Error("recovery_authority_changed");
+  state.targetAuthority = (await accessAuthority(target)).summary.digest;
+  state.runtimeBoot = await recoveryRuntimeBoot(target);
+  state.executionDigest = after.manifestDigest;
+  state.phase = "verified";
+  state.generation = proof.servingGenerationId;
+  await writePrivateFileAtomic(path.join(target, ADMISSION_FILE), JSON.stringify(state));
+  return { point: state.point, execution: "verified", business: "pending", ...(state.partialReaders ? { security: "partial" } : {}) };
 }

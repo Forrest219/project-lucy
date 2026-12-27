@@ -198,6 +198,9 @@ describe("AgentDetail", () => {
     const link = await screen.findByTestId("agent-detail-mcp-playground");
     expect(link).toHaveAttribute("href", "/admin/mcp-playground?agentId=zhangsan&mode=dry-run");
     expect(link).toHaveTextContent("在 MCP 调试台试调");
+    expect(screen.getByText("张三")).toHaveAttribute("translate", "no");
+    expect(screen.getByText("zhangsan")).toHaveAttribute("translate", "no");
+    expect(screen.getByText("Token")).toHaveAttribute("translate", "no");
   });
 
   it("low-risk edits save in one step with dryRun then write", async () => {

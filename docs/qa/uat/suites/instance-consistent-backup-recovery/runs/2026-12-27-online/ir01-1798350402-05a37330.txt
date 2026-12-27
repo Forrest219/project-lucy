@@ -1,0 +1,9 @@
+project=ir01-1798350402-05a37330
+image=sha256:75cbe8dc2b98da36674c01e9e36a7a5d4b6df0920343a4650bdb60422d0806ea
+baseRevision=a97c29ac7ef53a2810c3fe23099c646838be3870
+sourceRevision=88a01b7948dab9a00ad1f0b3fc591d7e841f78e0
+f378c1d1d09f28f19a498a37e6e81da7e15f18c61ac659498cd84360ef2b905d  server/recovery/admission.ts
+fd7193880e2ff33ee9bff871683050d15d7bbc66db4cd06470f19ef9df6ec642  server/recovery/consistent-recovery.ts
+a7788852420de5512b88d090ea9004d01925a3b31b004e90de8123ab84a7388a  server/recovery/write-freeze.ts
+IR01 {"started":"2026-12-27T05:46:48.522Z","checks":[{"name":"live roster","at":"2026-12-27T05:47:08.441Z","ingress":["control","proxy"]},{"name":"business MCP before","at":"2026-12-27T05:47:19.864Z","status":200,"retry":null,"count":6,"frozen":false,"visible":false},{"name":"revoked","at":"2026-12-27T05:47:20.176Z","status":401}],"failure":{"step":"before","reason":["ERR_ASSERTION"],"line":"111"},"finished":"2026-12-27T05:47:20.176Z","result":"FAIL"}
+down=true

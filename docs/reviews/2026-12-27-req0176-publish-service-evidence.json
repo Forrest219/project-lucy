@@ -1,0 +1,793 @@
+{
+  "requirement": "REQ-0176",
+  "scope": "internal service prerequisites only",
+  "formalUat": "NOT RUN",
+  "date": "2026-12-27",
+  "commit": "c4dece9ebd59b6fdfc7b30d4391312dcc538a5ab",
+  "fixture": "isolated temporary SQLite + two tables, one connection + Schema Manifest, Fastify inject and real KTX CLI",
+  "runner": "webui/scripts/verify-semantic-publish-window.ts",
+  "compose": "deploy/compose/docker-compose.g31-lean.yml",
+  "limits": {
+    "cpu": 2,
+    "memoryGiB": 4,
+    "network": "none",
+    "syntheticRole": true,
+    "executionDaemon": false,
+    "publicMcp": false
+  },
+  "runs": [
+    {
+      "project": "lucy-0176-g31-1798347537",
+      "baseImage": "sha256:b2b29017a93b3f57967de6fb0324c3e4b52933ea0a980d246af9f0784bd3769e",
+      "composeExit": 0,
+      "cleanup": "down",
+      "modes": {
+        "handoff": {
+          "logSha256": "cfc59fc6dccd4547017f7876897ea0cb5e2007dcd37fa6f82d870d7100fd7dfe",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_045900_493_d4c466ef",
+              "exportId": "exp_20261227_045900_508_9efebe72",
+              "validationId": "val_1c1292c7-b0a5-4aea-ad4c-1edea40c245f",
+              "batchId": "batch_0b40b190-cc36-4542-902a-b4a6e6859ec1",
+              "planDigest": "eba974caef904198f924de69103b46d549c71ee5b802bbb4a08e5f13db47f2d0",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": false,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "restart_replay",
+              "id": "rel_20261227_045903_860_8974b237",
+              "activation": "confirmed",
+              "execution": "failed",
+              "recovery": false,
+              "status": "published",
+              "terminalRows": 1,
+              "consumedSnapshot": true
+            },
+            {
+              "stage": "replay_guards",
+              "mutations": [
+                "actor",
+                "trigger",
+                "scopeId",
+                "batchId",
+                "planDigest",
+                "idempotencyKey"
+              ],
+              "rejected": 6,
+              "webuiCollision": 409
+            },
+            {
+              "stage": "handoff",
+              "mode": "handoff",
+              "releaseId": "rel_20261227_045903_860_8974b237",
+              "batchId": "batch_0b40b190-cc36-4542-902a-b4a6e6859ec1",
+              "producer": "builder",
+              "consumer": "consumer",
+              "issuer": "issuer",
+              "source": "semantic_batch_consumer",
+              "actorType": "mcp_control_plane",
+              "ticket": "3c196e6d-3b21-4ac8-a8c0-d5d214f13bde",
+              "scopeCount": 3,
+              "accepted": "reindexing",
+              "replay": "published",
+              "activation": "confirmed",
+              "execution": "failed",
+              "sameRelease": true,
+              "revokedReplay": "denied",
+              "saved": 2,
+              "terminalRows": 1
+            },
+            {
+              "stage": "complete",
+              "mode": "handoff"
+            }
+          ]
+        },
+        "drift": {
+          "logSha256": "a0dc57a33b06fe1bc35b054fd2df1adec857be7256c8f53007665d6b44cfe899",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_045921_252_541c3acc",
+              "exportId": "exp_20261227_045921_278_63067379",
+              "validationId": "val_2ed76677-6ff7-41ed-b886-bedfa0f8c00a",
+              "batchId": "batch_174fbb42-2e70-40fe-ab15-60d8123a5971",
+              "planDigest": "cfa5ca511e67d2ec64475cfb2fe85f98674d3c86d0555ed67b7109bb06eaa256",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "accepted",
+              "mode": "drift",
+              "releaseId": "rel_20261227_045926_221_8c5c6e00",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "target_drift",
+              "indexCode": 0,
+              "lock": true
+            },
+            {
+              "stage": "before_unlock",
+              "mode": "drift",
+              "releaseId": "rel_20261227_045926_221_8c5c6e00",
+              "releaseStatus": "promote_failed",
+              "activation": "unconfirmed",
+              "journal": "files_saved",
+              "journalStatus": "recovery_required",
+              "recoveryRequired": true,
+              "terminalRows": 0,
+              "lockPhase": "verify_digest",
+              "contenderBlocked": true
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "drift",
+              "releaseId": "rel_20261227_045926_221_8c5c6e00",
+              "releaseStatus": "promote_failed",
+              "activation": "unconfirmed",
+              "journal": "files_saved",
+              "journalStatus": "recovery_required",
+              "recoveryRequired": true,
+              "terminalRows": 0,
+              "lockPhase": null
+            },
+            {
+              "stage": "retry_blocked",
+              "code": "semantic_recovery_required"
+            },
+            {
+              "stage": "complete",
+              "mode": "drift"
+            }
+          ]
+        },
+        "window": {
+          "logSha256": "ffcd092b2531efc382667d5b29b98411184c5d974cf49ab337794c7cbdcc8b07",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_045943_095_92ff2383",
+              "exportId": "exp_20261227_045943_131_d8ab5746",
+              "validationId": "val_98371ddc-3241-4e93-b2a3-94ba091dd114",
+              "batchId": "batch_a2faa98c-34d5-4c7e-a123-2db4329c2eb6",
+              "planDigest": "6cbf81ec307197af01a06e628addd75876743d328c3387b0ad7dbd8b47c8949e",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "accepted",
+              "mode": "window",
+              "releaseId": "rel_20261227_045949_148_9412f048",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "before_audit",
+              "mode": "window",
+              "releaseId": "rel_20261227_045949_148_9412f048",
+              "releaseStatus": "reindexing",
+              "activation": "unconfirmed",
+              "journal": "files_saved",
+              "journalStatus": "open",
+              "recoveryRequired": false,
+              "terminalRows": 0,
+              "lockPhase": "terminal",
+              "contenderBlocked": true
+            },
+            {
+              "stage": "before_unlock",
+              "mode": "window",
+              "releaseId": "rel_20261227_045949_148_9412f048",
+              "releaseStatus": "published",
+              "activation": "confirmed",
+              "indexCode": 0,
+              "execution": "failed",
+              "journal": "completed",
+              "journalStatus": "completed",
+              "recoveryRequired": false,
+              "terminalRows": 1,
+              "lockPhase": "terminal",
+              "contenderBlocked": true
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "window",
+              "releaseId": "rel_20261227_045949_148_9412f048",
+              "releaseStatus": "published",
+              "activation": "confirmed",
+              "indexCode": 0,
+              "execution": "failed",
+              "journal": "completed",
+              "journalStatus": "completed",
+              "recoveryRequired": false,
+              "terminalRows": 1,
+              "lockPhase": null
+            },
+            {
+              "stage": "manual_after_unlock",
+              "releaseId": "idx_20261227_045955_600_d63d3ca9",
+              "ok": true
+            },
+            {
+              "stage": "complete",
+              "mode": "window"
+            }
+          ]
+        },
+        "failure": {
+          "logSha256": "7c96e2d082460018f0ee8c9cde2270b2b235fa10e8626b8452d1b0fe0c39d8ba",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050016_110_9001eaa2",
+              "exportId": "exp_20261227_050016_227_2cdb1990",
+              "validationId": "val_a53ab2d7-b768-4676-b3aa-75b56534650e",
+              "batchId": "batch_68f68f56-25d3-4adb-97c2-6c55cb81865a",
+              "planDigest": "3656b6abe45363acb2485ecfa4c703171e1618de901941702e5d596a52afbb30",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "accepted",
+              "mode": "failure",
+              "releaseId": "rel_20261227_050021_683_e043ffb2",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "before_audit",
+              "mode": "failure",
+              "releaseId": "rel_20261227_050021_683_e043ffb2",
+              "releaseStatus": "reindexing",
+              "activation": "unconfirmed",
+              "journal": "files_saved",
+              "journalStatus": "open",
+              "recoveryRequired": false,
+              "terminalRows": 0,
+              "lockPhase": "terminal",
+              "contenderBlocked": true
+            },
+            {
+              "stage": "before_unlock",
+              "mode": "failure",
+              "releaseId": "rel_20261227_050021_683_e043ffb2",
+              "releaseStatus": "promote_failed",
+              "activation": "unconfirmed",
+              "indexCode": 0,
+              "journal": "files_saved",
+              "journalStatus": "recovery_required",
+              "recoveryRequired": true,
+              "terminalRows": 0,
+              "lockPhase": "terminal",
+              "contenderBlocked": true
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "failure",
+              "releaseId": "rel_20261227_050021_683_e043ffb2",
+              "releaseStatus": "promote_failed",
+              "activation": "unconfirmed",
+              "indexCode": 0,
+              "journal": "files_saved",
+              "journalStatus": "recovery_required",
+              "recoveryRequired": true,
+              "terminalRows": 0,
+              "lockPhase": null
+            },
+            {
+              "stage": "retry_blocked",
+              "code": "semantic_recovery_required"
+            },
+            {
+              "stage": "complete",
+              "mode": "failure"
+            }
+          ]
+        },
+        "thin": {
+          "logSha256": "91fb88e1f8f6c4895e7025eea8231d45c02bfccde2476f7dd0d27d5f16b3ed7d",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050059_296_874b3f06",
+              "exportId": "exp_20261227_050059_343_d1c6f743",
+              "validationId": "val_6737ca2e-dec7-43be-979c-9446bec486c5",
+              "batchId": "batch_df4aa55e-a480-439c-af9e-17cc5e91d744",
+              "planDigest": "273c76cbe66acaba130afb0b18573d5fe7eb5d4eef9d33119333a41f1d14aabf",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "with_manifest",
+              "validSources": 2
+            },
+            {
+              "stage": "accepted",
+              "mode": "thin",
+              "releaseId": "rel_20261227_050107_797_bb71ab06",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "thin",
+              "releaseId": "rel_20261227_050107_797_bb71ab06",
+              "releaseStatus": "published",
+              "activation": "confirmed",
+              "indexCode": 0,
+              "execution": "failed",
+              "journal": "completed",
+              "journalStatus": "completed",
+              "recoveryRequired": false,
+              "terminalRows": 1,
+              "lockPhase": null
+            },
+            {
+              "stage": "replay",
+              "releaseId": "rel_20261227_050107_797_bb71ab06",
+              "terminalRows": 1,
+              "saved": 2
+            },
+            {
+              "stage": "complete",
+              "mode": "thin"
+            }
+          ]
+        },
+        "volume": {
+          "logSha256": "2fdd511637e79f8927543467b414451c498e4e708495086f90ef108bbce35112",
+          "observations": [
+            {
+              "stage": "baseline",
+              "mode": "volume",
+              "releaseId": "idx_20261227_050129_047_1da74bcb"
+            },
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050129_363_3ffe2af5",
+              "exportId": "exp_20261227_050129_406_f1398365",
+              "validationId": "val_65ad133c-8d32-40fa-91aa-35559baaf1a9",
+              "batchId": "batch_9b9f95d7-51a3-4ce1-b5a2-3d5841fc0eb8",
+              "planDigest": "55601e4f79e3185150ac0525faafc7dedd85e6424c9c472220018a356db28f21",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "impact_observation",
+              "mode": "volume",
+              "before": 2,
+              "after": 3,
+              "digests": [
+                "55601e4f79e3185150ac0525faafc7dedd85e6424c9c472220018a356db28f21",
+                "fbffaea1e22ad363d85b36fd4295eff83cd11ab9c520a9eb6ab090e376218c1f",
+                "74ab9e4c8f40eef6114a5bdc9e822d4ad3fa239a40601a96c1760dbc1a123f36"
+              ],
+              "extra": "semantic-layer/sqlite-demo/_schema/main.yaml",
+              "stale": [
+                409,
+                409
+              ],
+              "intents": 0,
+              "terminalRows": 0,
+              "writes": 0
+            },
+            {
+              "stage": "accepted",
+              "mode": "volume",
+              "releaseId": "rel_20261227_050142_222_ad919751",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "volume",
+              "releaseId": "rel_20261227_050142_222_ad919751",
+              "releaseStatus": "published",
+              "activation": "confirmed",
+              "indexCode": 0,
+              "execution": "failed",
+              "journal": "completed",
+              "journalStatus": "completed",
+              "recoveryRequired": false,
+              "terminalRows": 1,
+              "lockPhase": null
+            },
+            {
+              "stage": "replay",
+              "releaseId": "rel_20261227_050142_222_ad919751",
+              "terminalRows": 1,
+              "saved": 2
+            },
+            {
+              "stage": "complete",
+              "mode": "volume"
+            }
+          ]
+        },
+        "impact": {
+          "logSha256": "c570fc337c4c48236e779ce63a2355cfbde7c5860f99b9a2b398d6b5d94568e1",
+          "observations": [
+            {
+              "stage": "baseline",
+              "mode": "impact",
+              "releaseId": "idx_20261227_050157_300_78ff56b4"
+            },
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050157_339_1db7edc4",
+              "exportId": "exp_20261227_050157_348_827abf70",
+              "validationId": "val_56afa0ed-d309-451c-bd28-9a32b8194d8f",
+              "batchId": "batch_469b1ffd-2afe-4a3b-9464-58bdef1f7485",
+              "planDigest": "a8c6c69e4f77455861843f2e3ad257a9f204bf326fdb73ad708e080c43f4fe65",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "impact_observation",
+              "mode": "impact",
+              "before": 2,
+              "after": 3,
+              "digests": [
+                "a8c6c69e4f77455861843f2e3ad257a9f204bf326fdb73ad708e080c43f4fe65",
+                "83126767188d7229418f333f474e03d1255417147b41ccdaf14419f7530a6224",
+                "e401365aec60440d60dba867c4f6b2c13976bdf6a3e6659b3bfffbd7b34b980d"
+              ],
+              "extra": "semantic-layer/sqlite-demo/_schema/main.yaml",
+              "stale": [
+                409,
+                409
+              ],
+              "intents": 0,
+              "terminalRows": 0,
+              "writes": 0
+            },
+            {
+              "stage": "accepted",
+              "mode": "impact",
+              "releaseId": "rel_20261227_050159_945_ad10418d",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "impact",
+              "releaseId": "rel_20261227_050159_945_ad10418d",
+              "releaseStatus": "published",
+              "activation": "confirmed",
+              "indexCode": 0,
+              "execution": "failed",
+              "journal": "completed",
+              "journalStatus": "completed",
+              "recoveryRequired": false,
+              "terminalRows": 1,
+              "lockPhase": null
+            },
+            {
+              "stage": "replay",
+              "releaseId": "rel_20261227_050159_945_ad10418d",
+              "terminalRows": 1,
+              "saved": 2
+            },
+            {
+              "stage": "complete",
+              "mode": "impact"
+            }
+          ]
+        },
+        "http": {
+          "logSha256": "ce9d6478dde7f462eafc0744f24990578a62673718de74ccefacd90947b63d51",
+          "observations": [
+            {
+              "stage": "check_report",
+              "status": "completed",
+              "operationId": "op_9cc1ad24-d62a-42a5-9da8-e51e5774da65",
+              "missing": 8,
+              "preview": 404
+            },
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050213_848_7329b20c",
+              "exportId": "exp_20261227_050214_774_529550bd",
+              "validationId": "val_98cf0aca-4c54-41fc-9588-d5796622d897",
+              "batchId": "batch_a3ab9057-cbd1-46b9-8a05-4ab2d4993c1e",
+              "planDigest": "fd61ab4f3610a401f69691c5bc9e8dc1ccd9f7ae245d7682500931c9d8ae91e6",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "accepted",
+              "mode": "http",
+              "releaseId": "rel_20261227_050217_354_a5fda279",
+              "status": "reindexing",
+              "validated": 2
+            },
+            {
+              "stage": "after_unlock",
+              "mode": "http",
+              "releaseId": "rel_20261227_050217_354_a5fda279",
+              "releaseStatus": "published",
+              "activation": "confirmed",
+              "indexCode": 0,
+              "execution": "failed",
+              "journal": "completed",
+              "journalStatus": "completed",
+              "recoveryRequired": false,
+              "terminalRows": 1,
+              "lockPhase": null
+            },
+            {
+              "stage": "replay",
+              "releaseId": "rel_20261227_050217_354_a5fda279",
+              "terminalRows": 1,
+              "saved": 2
+            },
+            {
+              "stage": "complete",
+              "mode": "http"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "project": "lucy-0176-g31-1798347753",
+      "baseImage": "sha256:b2b29017a93b3f57967de6fb0324c3e4b52933ea0a980d246af9f0784bd3769e",
+      "composeExit": 0,
+      "cleanup": "down",
+      "modes": {
+        "withdraw": {
+          "logSha256": "b5bd9a1c36ef094d64516b34a5dfa549f5a15b0131b8b277382fd9860ca11435",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050236_534_54d50e71",
+              "exportId": "exp_20261227_050236_542_0bb5cda1",
+              "validationId": "val_a5cfa73d-ae38-48f8-86b3-edc661382d5a",
+              "batchId": "batch_aa1c5d54-6f88-480c-8aa3-423c7b066ad0",
+              "planDigest": "5370901b73e2bcb2162fbe0c2bd281ea2078318aa9076e86a4a3318d6d5a49a2",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": false,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "revoked_during_commit",
+              "mode": "withdraw",
+              "generation": 3,
+              "withdrawnGeneration": 4,
+              "reason": "ops_batch_not_owned",
+              "intents": 0,
+              "writes": 0,
+              "terminalRows": 0,
+              "locked": false
+            },
+            {
+              "stage": "complete",
+              "mode": "withdraw"
+            }
+          ]
+        },
+        "handoff": {
+          "logSha256": "4995cb94a97cb572851bb45a4d29043deac860e42d290d5efbf7e1044ff53563",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_050254_192_57fca480",
+              "exportId": "exp_20261227_050254_205_0d65fa97",
+              "validationId": "val_d51ac7b6-d264-424d-970e-30390813853d",
+              "batchId": "batch_8f2ea681-44bb-40a5-9f00-41f79b6c3631",
+              "planDigest": "5b12547821dc5f3867c4ca29e2b4a7accc8c59546802cdbcc6b110163cd4739b",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": false,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "history",
+              "delegatedReceiptExposed": false,
+              "clientKeyExposed": false
+            },
+            {
+              "stage": "restart_replay",
+              "id": "rel_20261227_050257_767_a228c0ad",
+              "activation": "confirmed",
+              "execution": "failed",
+              "recovery": false,
+              "status": "published",
+              "terminalRows": 1,
+              "consumedSnapshot": true
+            },
+            {
+              "stage": "replay_guards",
+              "mutations": [
+                "actor",
+                "trigger",
+                "scopeId",
+                "batchId",
+                "planDigest",
+                "idempotencyKey"
+              ],
+              "rejected": 6,
+              "webuiCollision": 409
+            },
+            {
+              "stage": "handoff",
+              "mode": "handoff",
+              "releaseId": "rel_20261227_050257_767_a228c0ad",
+              "batchId": "batch_8f2ea681-44bb-40a5-9f00-41f79b6c3631",
+              "producer": "builder",
+              "consumer": "consumer",
+              "issuer": "issuer",
+              "source": "semantic_batch_consumer",
+              "actorType": "mcp_control_plane",
+              "ticket": "7b63812e-4154-4938-a32c-8750fad301c3",
+              "scopeCount": 3,
+              "accepted": "reindexing",
+              "replay": "published",
+              "activation": "confirmed",
+              "execution": "failed",
+              "sameRelease": true,
+              "revokedReplay": "denied",
+              "saved": 2,
+              "terminalRows": 1
+            },
+            {
+              "stage": "complete",
+              "mode": "handoff"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "changesBetweenRuns": "Added withdraw, redacted history projections and checked status+list. No change to durable publication and replay service.",
+  "priorFindings": [
+    "Earlier image lacked tsx. Switched to local image with project dependencies and KTX.",
+    "Fixture string escaping failed in run 1798347512. Corrected script before acceptance.",
+    "First concurrent retest had 267 of 269 passing. Initial teardown and G30 poll deadlines expired. See review."
+  ]
+}

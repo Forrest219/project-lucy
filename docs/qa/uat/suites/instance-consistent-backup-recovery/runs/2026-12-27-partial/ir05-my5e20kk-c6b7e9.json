@@ -1,0 +1,31 @@
+{
+  "task": "ir05-my5e20kk-c6b7e9",
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "revision": "6fff876f76532fbc4777714479a2d7c3c7c0c974",
+  "started": "2026-12-27T05:09:09.092Z",
+  "checks": [
+    {
+      "label": "source ready",
+      "branch": "stale",
+      "at": "2026-12-27T05:09:19.788Z",
+      "restart": false,
+      "ms": 10291
+    },
+    {
+      "label": "source ir_east",
+      "branch": "stale",
+      "at": "2026-12-27T05:09:52.729Z",
+      "status": 200,
+      "code": "table_forbidden",
+      "ms": 1263
+    }
+  ],
+  "result": "FAIL",
+  "stage": "stale ir05-my5e20kk-c6b7e9-source ir_east",
+  "reason": "assertion",
+  "down": [
+    true,
+    true
+  ],
+  "ended": "2026-12-27T05:09:55.553Z"
+}

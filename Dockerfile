@@ -58,7 +58,7 @@ FROM --platform=$TARGETPLATFORM ${LUCY_BASE_REGISTRY}/library/node:22-bookworm-s
 ARG KTX_VERSION=0.16.0
 # Lucy product version (customer-facing). Independent of bundled KTX.
 # Keep in sync with repo-root VERSION; customer image tags use this, not KTX.
-ARG LUCY_VERSION=0.44.2
+ARG LUCY_VERSION=0.45.0
 # TARGETARCH is exposed so future architecture-specific steps (e.g. fetching a
 # KTX binary release) can branch on it without changing the rest of the file.
 ARG TARGETARCH=amd64
@@ -171,9 +171,14 @@ COPY . .
 # read the same identity. The stamp is a file, not an environment variable.
 # Declared here, after the install layers, so a new commit does not rebuild apt,
 # npm, or the KTX runtime. Do not copy these into ENV.
+# Build purpose baked into /usr/share/lucy/build/BUILD_INFO.json. Ordinary
+# entries pass preview; controlled/customer builds must pass unknown explicitly.
+# Any other value fails the build in lucy-build-revision.mjs.
+ARG LUCY_RELEASE_CHANNEL=preview
 ARG LUCY_GIT_SHA=
 ARG LUCY_GIT_DIRTY=
 RUN rm -f /tmp/docker-build-mirrors.sh \
+  && VITE_LUCY_VERSION="${LUCY_VERSION}" node scripts/release/lucy-build-revision.mjs --verify-build-inputs \
   && node scripts/release/lucy-build-revision.mjs \
   && cd webui \
   && LUCY_VERSION="${LUCY_VERSION}" VITE_LUCY_VERSION="${LUCY_VERSION}" npm run build \
@@ -186,6 +191,19 @@ RUN rm -f /tmp/docker-build-mirrors.sh \
   && touch /app/project-template/skills/.gitkeep \
   && mkdir -p /data/lucy \
   && chown -R lucy:lucy /app /data/lucy /home/lucy
+
+# REQ-030-072: authoritative build identity lives in a separate root-owned layer
+# after the /app chown. The /app VERSION and BUILD_REVISION copies remain for
+# compatibility (owned by the app user) and are not authoritative.
+RUN VITE_LUCY_VERSION="${LUCY_VERSION}" node scripts/release/lucy-build-revision.mjs --write-build-identity \
+  && chown 10001:10001 /app/VERSION /app/BUILD_REVISION \
+  && test "$(stat -c '%u:%g:%a' /usr/share/lucy)" = "0:0:555" \
+  && test "$(stat -c '%u:%g:%a' /usr/share/lucy/build)" = "0:0:555" \
+  && test "$(stat -c '%u:%g:%a' /usr/share/lucy/build/VERSION)" = "0:0:444" \
+  && test "$(stat -c '%u:%g:%a' /usr/share/lucy/build/BUILD_REVISION)" = "0:0:444" \
+  && test "$(stat -c '%u:%g:%a' /usr/share/lucy/build/BUILD_INFO.json)" = "0:0:444"
+
+LABEL io.lucy.build.schema=1
 
 ENV HOME=/home/lucy
 

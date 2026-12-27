@@ -206,6 +206,13 @@ export function createChannelAuthorityResolver(
     const authority: OpsToolAuthority = {
       authenticateToken: (hash) => preview.authenticateToken(hash),
       resolveActor: (id) => preview.resolveActor(id),
+      async governanceSnapshot(actor) {
+        const current = await binding.reread();
+        if (!current.ok || !current.activeProof || actor !== userId) return null;
+        const fresh = createSnapshotOpsAuthority(current.snapshot);
+        if (await fresh.authenticateToken(tokenHash) !== actor) return null;
+        return fresh.governanceSnapshot?.(actor) ?? null;
+      },
       async confirmWrite({ actor, tool, targets }) {
         try {
           // 后锁终判：重载当前已选中权威——只读、不取锁（适配器已持锁）。

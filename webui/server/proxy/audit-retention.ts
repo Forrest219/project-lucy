@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 /**
  * REQ-0219 D13 — 以问询为单位的保留清理。
  *
@@ -1041,6 +1042,10 @@ function writeMaintenanceLog(
 export async function runAuditRetention(
   options: AuditRetentionOptions
 ): Promise<AuditRetentionResult> {
+  return guardRecoveryJob("retention", () => retain(options));
+}
+
+async function retain(options: AuditRetentionOptions): Promise<AuditRetentionResult> {
   const database = options.database;
   const now = options.now ?? new Date();
   const retentionDays = options.retentionDays ?? AUDIT_RETENTION_DAYS;

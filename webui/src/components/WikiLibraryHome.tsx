@@ -209,7 +209,16 @@ export function WikiLibraryHome({
           className="pl-wiki-library-empty"
           data-testid="wiki-library-directory-empty"
         >
-          <p>此目录还没有 Markdown 文档。</p>
+          {scopedPages.length === 0 ? (
+            <p>此目录还没有 Markdown 文档。</p>
+          ) : (
+            <>
+              <p>没有符合当前筛选条件的文档。</p>
+              <button className="pl-btn pl-btn--ghost" type="button" onClick={() => onAccessFilterChange?.("all")}>
+                清除筛选
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <ul className="pl-wiki-library-documents" data-testid="wiki-library-documents">

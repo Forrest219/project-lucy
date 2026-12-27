@@ -20,7 +20,11 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
-import { getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
+import { semanticPublishDescriptor } from "./ops-semantic-plan-adapter.js";
+import { roleRecoveryAdapters, roleDescriptors, roleToolNames, invokeDelegatedRole } from "./delegated-role.js";
+import { tokenApplyName, tokenRecoveryAdapter, invokeTokenChange } from "./delegated-token.js";
+import { agentApplyName, agentRecoveryAdapter, invokeAgentChange } from "./delegated-agent.js";
+import { CONTROL_PLANE_TOOLS, getOpsToolSpec, type OpsToolSpec } from "./control-plane.js";
 import {
   runOpsCommit,
   runOpsPreview,
@@ -114,6 +118,9 @@ export function normalizeOpsIdempotencyKey(raw: unknown): string | null {
 }
 
 const ADAPTERS = new Map<string, OpsToolAdapter>([
+  ...roleRecoveryAdapters.map(adapter => [adapter.toolName, adapter] as const),
+  [agentApplyName, agentRecoveryAdapter],
+  [tokenApplyName, tokenRecoveryAdapter],
   [OPS_TOOL_CONNECTION_TABLES, new OpsConnectionTablesAdapter()],
   [OPS_TOOL_SOURCE_IMPORT, new OpsSourceImportAdapter()],
   [OPS_TOOL_SCHEMA_MANIFEST_APPLY, new OpsSchemaManifestApplyAdapter()],
@@ -129,6 +136,7 @@ export function opsAdapterFor(toolName: string): OpsToolAdapter | undefined {
 /** MCP `tools/list` 用的工具描述（只含已登记的控制面工具）。 */
 export function opsToolDescriptors(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
   return [
+    semanticPublishDescriptor,
     {
       name: OPS_TOOL_CONNECTION_TABLES,
       description:
@@ -278,9 +286,9 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
       name: OPS_TOOL_WIKI_CONTENT,
       description:
         "配置助手 Wiki 正文写工具（preview → commit）：upload（对齐 /api/wiki/upload/*）、" +
-        "单篇 create/update（对齐 PUT /api/wiki/:key）、指定版本 restore。不改对象 ACL；" +
+        "单篇 create/update（对齐 PUT /api/wiki/:key）、指定版本 restore。已有文档保留当前读者；" +
         "落盘前全量展开校验（all-or-nothing），任一越界/非法路径/zip-slip/符号链接/版本冲突整批拒绝。" +
-        "新建不存在的 key 必须显式传 expected: null（或 must_not_exist: true）。",
+        "新建需显式传 expected: null（或 must_not_exist: true），allowed_roles 须与所有者预设一致。无预设请由有权管理员在 Wiki 页面预建受限文档。",
       inputSchema: {
         type: "object",
         properties: {
@@ -412,6 +420,45 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         additionalProperties: false
       }
     },
+    ...roleDescriptors(),
+    {
+      name: agentApplyName, description: getOpsToolSpec(agentApplyName)!.description,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        required: ["action", "target_id"],
+        properties: {
+          action: { type: "string", enum: ["toggle", "bind", "constraints"] }, target_id: { type: "string", minLength: 1 },
+          role_ids: { type: "array", items: { type: "string" }, minItems: 1 },
+          constraint: { type: "object", required: ["connection_id", "source", "column", "values"], additionalProperties: false,
+            properties: { connection_id: { type: "string" }, source: { type: "string" }, column: { type: "string" },
+              values: { type: "array", items: { type: "string" }, minItems: 1 } } },
+          enabled: { type: "boolean" }, dry_run: { type: "boolean", default: true },
+          plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
+        }
+      }
+    },
+    {
+      name: tokenApplyName, description: getOpsToolSpec(tokenApplyName)!.description,
+      inputSchema: {
+        type: "object", additionalProperties: false, required: ["action", "target_id"],
+        properties: {
+          action: { type: "string", enum: ["issue", "renew", "revoke"] }, target_id: { type: "string" },
+          token_id: { type: "string" }, expires_at: { type: "string" }, label: { type: "string" },
+          recipient_uid: { type: "string" }, channel_id: { type: "string" }, dry_run: { type: "boolean", default: true },
+          plan_id: { type: "string" }, confirm_digest: { type: "string" }, idempotency_key: { type: "string" }
+        }
+      }
+    },
+    ...CONTROL_PLANE_TOOLS.filter(tool => tool.delegatedRead).map(({ name, description }) => ({
+      name, description,
+      inputSchema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          view: { type: "string", enum: name === "gov_role_read" ? ["list", "detail", "impact"] : ["list", "detail"] },
+          target_id: { type: "string", minLength: 1 }
+        }
+      }
+    })),
     ...probeDescriptors()
   ];
 }
@@ -495,6 +542,8 @@ export type OpsAuthorityActorContextResult =
 export interface OpsToolAuthority {
   /** 快照内复核 token 身份（含吊销）；吊销／未知／快照不可解析 → `null`。 */
   authenticateToken(tokenHash: string): Promise<string | null>;
+  /** Read a verified in-process snapshot. Never serialize this or fall back to disk. */
+  governanceSnapshot?(actor: string): Promise<import("../proxy/identity.js").AccessConfig | null>;
   /** 快照内解析调用者当前已提交的角色 grant；绝不读取运行时 YAML。 */
   resolveActor(userId: string): Promise<OpsAuthorityActorContextResult>;
   /**
@@ -527,6 +576,7 @@ export interface OpsWriteConfirmationInput {
     id: string;
     connectionId: string;
     wikiKey?: string;
+    wikiInitialReaders?: string;
     targetRoles?: readonly string[];
   }>;
 }
@@ -596,6 +646,9 @@ export function createSnapshotOpsAuthority(snapshot: OpsAuthoritySnapshotSource)
   };
 
   return {
+    async governanceSnapshot() {
+      return (await load())?.config ?? null;
+    },
     async authenticateToken(tokenHash) {
       const resolved = await load();
       if (!resolved) return null;
@@ -662,6 +715,9 @@ export function createRefreshingOpsAuthority(reader: {
     return createSnapshotOpsAuthority(source);
   };
   return {
+    async governanceSnapshot(actor) {
+      return (await readCurrent())?.governanceSnapshot?.(actor) ?? null;
+    },
     async authenticateToken(tokenHash) {
       const authority = await readCurrent();
       if (!authority) return null;
@@ -727,6 +783,10 @@ export function createOpsAuthorityGroupRecheck(
 // ─── 调用入口 ─────────────────────────────────────────────────────────────────
 
 export interface OpsToolInvocation {
+  /** Internal, control process only. Never constructed from RPC arguments. */
+  credentialWal?: import("../runtime/wal-credential-port.js").CredentialWalPort;
+  /** Trusted transport metadata. Never accepted from tool arguments or persisted. */
+  tokenHash?: string;
   toolName: string;
   args: Record<string, unknown>;
   userId: string;
@@ -877,10 +937,37 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return opsDeny(`ops_not_granted:${invocation.toolName}`);
   }
 
+  // REQ-0178 CAC-08. The legacy runtime can still resolve the previous
+  // grants while an access commit is unproved. Fence every registered write
+  // (including concepts) without consulting YAML on snapshot-backed runtimes.
+  if (spec.write && !invocation.authority && !invocation.dataPlane) {
+    const { readAccessRecoveryState } = await import("../access-recovery.js");
+    if ((await readAccessRecoveryState(invocation.projectRoot)).required) {
+      return opsDeny("ACCESS_RECOVERY_REQUIRED", { retryable: true }, "访问配置尚待恢复。请在所有者核实恢复结果后，以原操作号重试。");
+    }
+  }
   const args = invocation.args;
   const rootBlocked = rejectConceptRootOverrides(args);
   if (rootBlocked && invocation.toolName.startsWith("lucy_ops_concept_")) {
     return rootBlocked;
+  }
+
+  if (invocation.toolName === semanticPublishDescriptor.name) {
+    const { invokeSemanticPublish } = await import("./ops-semantic-publish.js");
+    return invokeSemanticPublish(invocation, grants, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (roleToolNames.includes(invocation.toolName)) {
+    return invokeDelegatedRole(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (invocation.toolName === tokenApplyName) {
+    return invokeTokenChange(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (invocation.toolName === agentApplyName) {
+    return invokeAgentChange(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
+  if (spec.delegatedRead) {
+    const { readDelegatedGovernance } = await import("./delegated-governance.js");
+    return readDelegatedGovernance(invocation);
   }
 
   // D15 / REQ-0264：只读工具不走 preview/commit，也不要求适配器写路径。
@@ -1083,6 +1170,7 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
   if (dryRun) {
     const preview = await runOpsPreview({
       adapter,
+      grants,
       projectRoot: invocation.projectRoot,
       actor,
       delegatedFrom,

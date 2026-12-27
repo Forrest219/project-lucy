@@ -26,29 +26,45 @@ function fixture(t) {
   const git = (...args) => execFileSync("git", args, { cwd: dir, env, encoding: "utf8" }).trim();
   put(".github/workflows/lucy-release.yml", "docker build --platform linux/amd64 --build-arg TARGETPLATFORM=linux/amd64 --build-arg TARGETARCH=amd64\n");
   put("Dockerfile", "# FROM must use TARGETPLATFORM, never BUILDPLATFORM\nFROM --platform=$TARGETPLATFORM scratch\n");
-  put(".gitignore", "inbox/\n");
+  put(".gitignore", "inbox/\n.fake-*\n");
   put(".dockerignore", "inbox\ndocs/qa\ndocs/reviews\ndocs/plans\ndocs/specs\n");
   put("VERSION", version);
   put("docs/SYSTEM_HANDBOOK.md", "# Handbook");
   put("docs/user-guide/a", "help");
   put("deploy/k8s/helm/lucy/Chart.yaml", 'version: 1.2.3\nappVersion: "9.8.7"\n');
   put("deploy/k8s/helm/lucy/values.yaml", '  bundledKtxVersion: "0.16.0"\n');
-  mkdirSync(join(dir, "scripts/release"), {recursive:true});
+  mkdirSync(join(dir, "scripts/release/offline"), {recursive:true});
   cpSync(join(root, "scripts/release/delivery.py"), join(dir, "scripts/release/delivery.py"));
+  cpSync(join(root, "scripts/release/offline/proof.py"), join(dir, "scripts/release/offline/proof.py"));
   for (const tool of ["node", "npm", "sha256sum", "kubectl"]) put("bin/"+tool, "#!/bin/sh\nexit 95\n");
   put("bin/docker", `#!/bin/sh
 case "$1 $2" in
  "buildx inspect") echo linux/amd64 ;;
  "image ls") exit 0 ;;
- "image inspect") echo '[{"Id":"${id}","Os":"linux","Architecture":"amd64","RepoDigests":["ghcr.io/example/lucy@${digest}"]}]' ;;
- "pull --platform"|"tag ghcr.io/example/lucy@${digest}") exit 0 ;;
- "run --rm")
-  for a; do last=$a; done
-  case "$last" in
-   LUCY_VERSION) echo 9.8.7 ;;
-   /app/BUILD_REVISION) git rev-parse HEAD ;;
+ "image inspect")
+  channel="$(cat .fake-release-channel 2>/dev/null || echo unknown)"
+  dirty="$(cat .fake-git-dirty 2>/dev/null || echo false)"
+  label="$(cat .fake-schema-label 2>/dev/null || echo 1)"
+  revision="$(cat .fake-build-revision 2>/dev/null || git rev-parse HEAD)"
+  echo "[{\\"Id\\":\\"${id}\\",\\"Os\\":\\"linux\\",\\"Architecture\\":\\"amd64\\",\\"RepoDigests\\":[\\"ghcr.io/example/lucy@${digest}\\"],\\"Config\\":{\\"Env\\":[\\"LUCY_VERSION=9.8.7\\"],\\"Labels\\":{\\"io.lucy.build.schema\\":\\"$label\\"}}}]"
+  ;;
+ "create "*) echo cid ;;
+ "cp "*)
+  if [ -e .fake-legacy ]; then exit 1; fi
+  channel="$(cat .fake-release-channel 2>/dev/null || echo unknown)"
+  dirty="$(cat .fake-git-dirty 2>/dev/null || echo false)"
+  revision="$(cat .fake-build-revision 2>/dev/null || git rev-parse HEAD)"
+  case "$2" in
+   cid:/usr/share/lucy/build/VERSION) printf '9.8.7\\n' > "$3" ;;
+   cid:/usr/share/lucy/build/BUILD_REVISION) printf '%s\\n' "$revision" > "$3" ;;
+   cid:/app/VERSION) printf '9.8.7\\n' > "$3" ;;
+   cid:/app/BUILD_REVISION) printf '%s\\n' "$revision" > "$3" ;;
+   cid:/usr/share/lucy/build/BUILD_INFO.json)
+    printf '{"schemaVersion":1,"productVersion":"9.8.7","releaseChannel":"%s","gitSha":"%s","gitDirty":%s}\\n' "$channel" "$revision" "$dirty" > "$3" ;;
    *) exit 1 ;;
   esac ;;
+ "rm -f") exit 0 ;;
+ "pull --platform"|"tag ghcr.io/example/lucy@${digest}") exit 0 ;;
  *) exit 96 ;;
 esac`);
   put("bin/helm", `#!/bin/sh
@@ -61,6 +77,7 @@ esac`);
   put("scripts/release/build-customer-amd64-image.sh", `set -eu
 test "$BUILDER" = lucy-amd64
 test "$KTX_VERSION" = 0.16.0
+test "$LUCY_RELEASE_CHANNEL" = unknown
 test "$IMAGE" = "project-lucy:customer-amd64-9.8.7-20260102-$(git rev-parse --short HEAD)"
 echo synthetic`);
   put("scripts/gates/build-k8s-delivery-package.sh", `set -eu
@@ -71,7 +88,7 @@ import hashlib, json, os, sys, tarfile, subprocess
 out = Path(sys.argv[1]); base = out.parent/out.name[:-7]; base.mkdir()
 info = dict(git=dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),dirty=False),
  image=dict(configId='${id}',indexDigest=None,platformManifestDigest=None,platform='linux/amd64',deliveryMode='offline',
- repository='project-lucy',tag=os.environ['IMAGE'].split(':')[1]),dependencies=dict(lucy='9.8.7',ktx='0.16.0'),
+ repository='project-lucy',tag=os.environ['IMAGE'].split(':')[1],releaseChannel='unknown'),dependencies=dict(lucy='9.8.7',ktx='0.16.0'),
  chart=dict(version='1.2.3',appVersion='9.8.7'))
 (base/'BUILD-INFO.json').write_text(json.dumps(info))
 with tarfile.open(out,'w:gz') as tf:
@@ -104,13 +121,18 @@ PY`);
       .map(name => ({ name, status: "passed", imageDigest: digest }));
     const e = { ident: { gitSha: sha, imageDigest: digest, platform: "linux/amd64", ktxVersion: "0.16.0", chartVersion: "1.2.3" },
       text: `git_sha=${sha}\nmanifest_digest=${digest}\nlucy_version=9.8.7\nktx_version=0.16.0\nplatforms=linux/amd64\nbuild_host=native-amd64-gha\n`,
-      gates };
+      gates,
+      proof: { schemaVersion: 1, productVersion: version, releaseChannel: "unknown", gitSha: sha, gitDirty: false,
+        platform: "linux/amd64", configId: id, digest, repository: "ghcr.io/example/lucy" } };
     mutate(e);
     const base = "inbox/ci-evidence";
     put(base + "/candidate-identity.json", JSON.stringify(e.ident));
     put(base + "/image-identity.txt", e.text);
     put(base + "/image-config-id.txt", id + "\n");
     put(base + "/results/existing-gates.json", JSON.stringify({ gates: e.gates }));
+    const proofPath = join(dir, base, "results/lucy-build-proof.json");
+    if (e.proof !== undefined) put(base + "/results/lucy-build-proof.json", JSON.stringify(e.proof));
+    else rmSync(proofPath, { force: true });
     return join(dir, base);
   }
   return { sha, put, run, get, git, ci, dir };
@@ -142,6 +164,9 @@ test("simulated package, mandatory gates, digest binding, repackage and tamper d
   const folder = "inbox/delivery/"+rev+"/";
   const confirmed = (step, revision=rev) => [step,version,sha,revision,"--confirm",step+":"+sha+":"+revision];
   run(confirmed("build"));
+  assert.deepEqual(get(folder+"build-proof.json"), {
+    schemaVersion: 1, productVersion: version, releaseChannel: "unknown", gitSha: sha, gitDirty: false,
+    platform: "linux/amd64", configId: id, digest: null, repository: "project-lucy" });
   run(confirmed("build"), /exists/);
   run(confirmed("package"), /G0/);
   const gates = get(folder+"gates.json");
@@ -198,6 +223,15 @@ test("import rejects tag refs, foreign evidence and ungated or non-native images
     [/not a pass bound/, e => { e.gates[2].status = "failed"; }],
     [/not a pass bound/, e => { e.gates[4].imageDigest = "sha256:" + "d".repeat(64); }],
     [/not a pass bound/, e => { e.gates.pop(); }],
+    [/incomplete CI evidence|missing/, e => { delete e.proof; }],
+    [/releaseChannel must be unknown/, e => { e.proof.releaseChannel = "preview"; }],
+    [/clean source/, e => { e.proof.gitDirty = true; }],
+    [/gitSha/, e => { e.proof.gitSha = "1".repeat(40); }],
+    [/platform/, e => { e.proof.platform = "linux/arm64"; }],
+    [/configId/, e => { e.proof.configId = "sha256:" + "e".repeat(64); }],
+    [/digest/, e => { e.proof.digest = "sha256:" + "f".repeat(64); }],
+    [/repository/, e => { e.proof.repository = "ghcr.io/other/lucy"; }],
+    [/fields|schemaVersion/, e => { delete e.proof.gitDirty; }],
   ];
   for (const [error, mutate] of cases) run(importArgs(sha, ci(mutate), confirmImport(sha)), error);
 });
@@ -208,7 +242,7 @@ test("G0 rejects a BUILDPLATFORM stage but tolerates the word in comments", t =>
   git("add", ".");
   git("-c", "user.email=test@example.invalid", "-c", "user.name=test", "commit", "-qm", "bad dockerfile");
   const bad = git("rev-parse", "HEAD");
-  const e = ci(x => { x.ident.gitSha = bad; x.text = x.text.replace(sha, bad); });
+  const e = ci(x => { x.ident.gitSha = bad; x.text = x.text.replace(sha, bad); x.proof.gitSha = bad; });
   run(["import", version, bad, rev, "--image", image, "--evidence", e, "--ci-run", "1", ...confirmImport(bad)], /G0/);
 });
 
@@ -244,6 +278,70 @@ test("impact separates keeping the original release, same-commit repack and a ne
   commit();
   assert.equal(run(["impact", version, git("rev-parse", "HEAD"), rev, "--base", previous]).existingRelease, null);
   run(["impact", version, git("rev-parse", "HEAD"), rev, "--base", "bad"], /full SHA/);
+});
+
+test("direct build rejects preview, dirty, legacy and unlabeled image identity", t => {
+  for (const [file, value, error] of [
+    [".fake-release-channel", "preview\n", /releaseChannel must be unknown/],
+    [".fake-git-dirty", "true\n", /gitDirty must be false/],
+    [".fake-legacy", "1\n", /missing build identity file/],
+    [".fake-schema-label", "2\n", /io\.lucy\.build\.schema must be 1/],
+  ]) {
+    const { sha, put, run } = fixture(t);
+    put(file, value);
+    run(["build", version, sha, rev, "--confirm", "build:"+sha+":"+rev], error);
+  }
+});
+
+test("import rejects preview or legacy image identity even when CI proof matches", t => {
+  const preview = fixture(t);
+  const ok = preview.ci();
+  preview.put(".fake-release-channel", "preview\n");
+  preview.run(importArgs(preview.sha, ok, confirmImport(preview.sha)), /releaseChannel must be unknown/);
+  const legacy = fixture(t);
+  const legacyEvidence = legacy.ci();
+  legacy.put(".fake-legacy", "1\n");
+  legacy.run(importArgs(legacy.sha, legacyEvidence, confirmImport(legacy.sha)), /missing build identity file/);
+});
+
+test("legacy receipts stay read-only verifiable but are rejected for new packaging", t => {
+  const { sha, put, run, get, dir } = fixture(t);
+  const folder = "inbox/delivery/"+rev+"/";
+  const confirmed = (step, revision=rev) => [step,version,sha,revision,"--confirm",step+":"+sha+":"+revision];
+  run(confirmed("build"));
+  const gates = get(folder+"gates.json");
+  for (const k of Object.keys(gates.evidence)) gates.evidence[k] = "PASS synthetic/"+k;
+  put(folder+"gates.json", JSON.stringify(gates));
+  run(confirmed("package"));
+  const receipt = get(folder+"image.json");
+  delete receipt.proofSha256;
+  put(folder+"image.json", JSON.stringify(receipt));
+  rmSync(join(dir, folder+"build-proof.json"));
+  const manifest = get(folder+"delivery-manifest.json");
+  delete manifest.proofSha256;
+  put(folder+"delivery-manifest.json", JSON.stringify(manifest));
+  assert.deepEqual(run(["verify",version,sha,rev]), manifest);
+  const next = "20260103-r2";
+  run([...confirmed("package",next),"--reuse",rev], /missing build proof/);
+});
+
+test("controlled build scripts bind clean unknown identity without new bare docker run", () => {
+  const build = readFileSync(join(root, "scripts/release/build-customer-amd64-image.sh"), "utf8");
+  assert.match(build, /LUCY_RELEASE_CHANNEL="unknown"/);
+  assert.match(build, /--build-arg "LUCY_RELEASE_CHANNEL=\$\{LUCY_RELEASE_CHANNEL\}"/);
+  assert.match(build, /requires clean committed source/);
+  assert.match(build, /source changed during controlled build/);
+  const verify = readFileSync(join(root, "scripts/release/verify-customer-image.sh"), "utf8");
+  assert.match(verify, /proof\.py check-image/);
+  assert.match(verify, /requires clean source/);
+  const proofTool = readFileSync(join(root, "scripts/release/offline/proof.py"), "utf8");
+  assert.match(proofTool, /io\.lucy\.build\.schema/);
+  assert.match(proofTool, /\/usr\/share\/lucy\/build/);
+  assert.match(proofTool, /"releaseChannel"/);
+  for (const file of ["scripts/release/delivery.py", "scripts/release/offline/proof.py",
+    "scripts/release/offline/prepare.py", "scripts/release/offline/release.py", "scripts/release/offline/recheck.sh"]) {
+    assert.doesNotMatch(readFileSync(join(root, file), "utf8"), /docker(?:'|")?\s*,?\s*(?:'|")?run(?:'|")?\b/);
+  }
 });
 
 test("offline delivery binds both upgrades, failed-batch reuse and dual publication to reviewed assets", () => {

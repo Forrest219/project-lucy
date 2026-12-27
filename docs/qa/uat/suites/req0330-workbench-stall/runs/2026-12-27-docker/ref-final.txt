@@ -1,0 +1,4 @@
+{'webui-replace: TERM': 1, 'statusCode":503': 17, 'webui-exit': 1, 'confirmed_stall': 2, 'webui-replace: started': 1}
+{"at":"2026-12-27T03:47:16.618Z","kind":"event_loop_stall","stall":3530,"route":"/mcp","inflight":2,"ms":3646}
+{"at":"2026-12-27T03:47:20.463Z","kind":"process_exit","route":"other","inflight":2}
+{"at":"2026-12-27T03:48:48.715Z","kind":"event_loop_stall","stall":2173,"route":"/api/diff","inflight":2,"ms":2384}

@@ -1,0 +1,439 @@
+{
+  "run": "my5dyh5v",
+  "started": "2026-12-27T05:06:23.971Z",
+  "apiTimings": [
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 278.13
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 1901.64
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 57.83
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 1844.37
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 45.77
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 136.61
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 45.17
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 159.39
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 157.14
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 52.43
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 145.99
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 146.48
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5dyh5v/tokens",
+      "status": 200,
+      "ms": 65.12
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 152.19
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5dyh5v/tokens",
+      "status": 200,
+      "ms": 57.78
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 49.1
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 40.63
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 103.25
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 166.96
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/peer_my5dyh5v/tokens",
+      "status": 200,
+      "ms": 59.94
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5dyh5v/tokens/other_my5dyh5v",
+      "status": 200,
+      "ms": 75.84
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5dyh5v/tokens",
+      "status": 200,
+      "ms": 78.76
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 58.27
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 36.51
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 122.21
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5dyh5v/tokens/delegate_my5dyh5v",
+      "status": 200,
+      "ms": 74.15
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/peer_my5dyh5v/tokens/peer_my5dyh5v",
+      "status": 200,
+      "ms": 68.35
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5dyh5v/tokens/alsoLive",
+      "status": 200,
+      "ms": 74.91
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5dyh5v",
+      "status": 200,
+      "ms": 162.19
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5dyh5v",
+      "status": 200,
+      "ms": 129.9
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5dyh5v",
+      "status": 200,
+      "ms": 152.81
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/peer_my5dyh5v",
+      "status": 200,
+      "ms": 120.42
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5dyh5v",
+      "status": 200,
+      "ms": 59.95
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5dyh5v",
+      "status": 200,
+      "ms": 48.34
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5dyh5v",
+      "status": 200,
+      "ms": 67.11
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/writer2_my5dyh5v",
+      "status": 200,
+      "ms": 68.9
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/control_my5dyh5v",
+      "status": 200,
+      "ms": 51.33
+    }
+  ],
+  "checks": [
+    {
+      "check": "other initial",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "unrelated initial",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "token first preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 70.9
+    },
+    {
+      "check": "concurrent token",
+      "code": "ok",
+      "ok": true,
+      "ms": 1363.84
+    },
+    {
+      "check": "ordinary first query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke first preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 93.87
+    },
+    {
+      "check": "revoke before regrant",
+      "code": "ok",
+      "ok": true,
+      "ms": 121.82
+    },
+    {
+      "check": "token access reread",
+      "code": "ok",
+      "ok": true,
+      "ms": 80.56
+    },
+    {
+      "check": "unrelated live",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "token access reread",
+      "code": "ok",
+      "ok": true,
+      "ms": 74.33
+    },
+    {
+      "check": "unrelated live",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "token access reread",
+      "code": "ok",
+      "ok": true,
+      "ms": 83.55
+    },
+    {
+      "check": "unrelated live",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoked key rejected after restart",
+      "who": "first"
+    },
+    {
+      "check": "revoked key rejected after restart",
+      "who": "other_my5dyh5v"
+    },
+    {
+      "check": "grant first preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 66.44
+    },
+    {
+      "check": "concurrent after grant",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 1687.29
+    },
+    {
+      "check": "post grant confirmation",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 62.47
+    },
+    {
+      "check": "replacement writer visible"
+    },
+    {
+      "check": "peer still live",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "second writer visible"
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "reader_my5dyh5v",
+      "also_my5dyh5v",
+      "role_my5dyh5v",
+      "writer2_my5dyh5v",
+      "control_my5dyh5v"
+    ],
+    "agents": [
+      "sales_my5dyh5v",
+      "delegate_my5dyh5v",
+      "other_my5dyh5v",
+      "peer_my5dyh5v"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5dyh5v",
+        "label": "delegate_my5dyh5v"
+      },
+      {
+        "agentId": "other_my5dyh5v",
+        "label": "other_my5dyh5v"
+      },
+      {
+        "agentId": "peer_my5dyh5v",
+        "label": "peer_my5dyh5v"
+      },
+      {
+        "agentId": "other_my5dyh5v",
+        "label": "alsoLive"
+      }
+    ]
+  },
+  "cleanup": [],
+  "front": [
+    {
+      "title": "live key on second member",
+      "ms": 1675,
+      "focus": true,
+      "api_ms": 195,
+      "status": 409,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "ack": null,
+      "preview_ms": 91
+    },
+    {
+      "title": "concurrent token first",
+      "ms": 2128,
+      "focus": true,
+      "api_ms": 1190,
+      "status": 409,
+      "code": "FIRST_GRANT_TOKENS_NOT_REVOKED",
+      "ack": null,
+      "offset_ms": 320,
+      "preview_ms": 126
+    },
+    {
+      "title": "shared first grant failed activation",
+      "ms": 2612,
+      "focus": true,
+      "api_ms": 1951,
+      "status": 500,
+      "code": "ROW_POLICY_SAVE_ROLLED_BACK",
+      "ack": false,
+      "preview_ms": 115
+    },
+    {
+      "title": "concurrent grant first",
+      "ms": 2875,
+      "focus": true,
+      "api_ms": 2021,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "offset_ms": 440,
+      "preview_ms": 278
+    },
+    {
+      "title": "issue live",
+      "ms": 599,
+      "focus": true,
+      "api_ms": 69,
+      "status": 200,
+      "code": "ok",
+      "ack": true,
+      "translationProtected": true
+    },
+    {
+      "title": "revoke live",
+      "ms": 538,
+      "focus": true,
+      "api_ms": 87,
+      "status": 200,
+      "code": "ok",
+      "ack": true
+    }
+  ],
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:06:56.852Z"
+}

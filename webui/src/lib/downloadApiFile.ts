@@ -93,7 +93,7 @@ function clickAnchor(href: string, filename: string): void {
   anchor.remove();
 }
 
-export async function downloadApiFile(href: string, fallbackFilename: string): Promise<DownloadApiFileResult> {
+export async function downloadApiFile(href: string, fallbackFilename: string, sourceFile = false): Promise<DownloadApiFileResult> {
   let response: Response;
   try {
     response = await fetch(href, { credentials: "same-origin" });
@@ -104,7 +104,11 @@ export async function downloadApiFile(href: string, fallbackFilename: string): P
     return { ok: false, message: await failureMessage(response), status: response.status };
   }
 
-  const filename = filenameFromContentDisposition(response.headers.get("content-disposition")) ?? fallbackFilename;
+  const supplied = filenameFromContentDisposition(response.headers.get("content-disposition"));
+  if (sourceFile && (response.status !== 200 || supplied !== fallbackFilename || !/^text\/plain(?:;|$)/i.test(response.headers.get("content-type") ?? ""))) {
+    return { ok: false, message: "文件名或类型与示例源码不符，请重试" };
+  }
+  const filename = supplied ?? fallbackFilename;
   const headers = readExportHeaders(response);
   // D11: the browser's second request (large-file hand-off) carries the same
   // frozen `maxId` bound; the first response headers are read before cancel.
@@ -112,11 +116,21 @@ export async function downloadApiFile(href: string, fallbackFilename: string): P
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > LARGE_DOWNLOAD_BYTES) {
     void response.body?.cancel();
+    if (sourceFile) return { ok: false, message: "示例文件过大，请重试" };
     clickAnchor(finalHref, filename);
     return { ok: true, native: true, filename, ...(headers ? { headers, href: finalHref } : {}) };
   }
 
-  const blob = await response.blob();
+  let blob: Blob;
+  try {
+    blob = await response.blob();
+    if (sourceFile && ((declared > 0 && !response.headers.has("content-encoding") && blob.size !== declared) ||
+        /^\s*</.test(await blob.slice(0, 1024).text()))) {
+      return { ok: false, message: "示例源码不完整或格式异常，请重试" };
+    }
+  } catch {
+    return { ok: false, message: "文件传输中断，请重试" };
+  }
   if (blob.size === 0) return { ok: false, message: "服务端返回了空文件" };
   const url = URL.createObjectURL(blob);
   try {

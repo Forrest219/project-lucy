@@ -59,6 +59,7 @@
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseDocument } from "yaml";
+import { OFF_THREAD_YAML_THRESHOLD_BYTES, parseYamlOffMainThread } from "./yaml-parse-async";
 import { ENABLED_TABLE_NAME_RE } from "../src/lib/enabled-table-identity.js";
 import { resolveContentPaths, type ContentPaths } from "./paths";
 
@@ -214,13 +215,17 @@ export type YamlReadResult =
   | { status: "absent" }
   | { status: "broken"; reason: string };
 
-async function readYamlRecordDetailed(absPath: string): Promise<YamlReadResult> {
+async function readYamlRecordDetailed(absPath: string, offloadLargeYaml = false): Promise<YamlReadResult> {
   let text: string;
   try {
     text = await readFile(absPath, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return { status: "absent" };
     return { status: "broken", reason: `read_failed:${(error as NodeJS.ErrnoException).code ?? "unknown"}` };
+  }
+  if (offloadLargeYaml && Buffer.byteLength(text) >= OFF_THREAD_YAML_THRESHOLD_BYTES) {
+    const jsonValue = await parseYamlOffMainThread(text, { json: true });
+    return { status: "ok", value: valueAsRecord(jsonValue), jsonValue };
   }
   try {
     const doc = parseDocument(text, { prettyErrors: true });
@@ -266,7 +271,8 @@ export interface SemanticPhaseReadContext {
 
 /** Open the read context for one new operation phase. See {@link SemanticPhaseReadContext}. */
 export async function createSemanticPhaseReadContext(
-  projectRoot: string
+  projectRoot: string,
+  options: { offloadLargeYaml?: boolean } = {}
 ): Promise<SemanticPhaseReadContext> {
   const contentPaths = await resolveContentPaths(projectRoot);
   const attempts = new Map<string, Promise<YamlReadResult>>();
@@ -276,7 +282,7 @@ export async function createSemanticPhaseReadContext(
       const key = path.resolve(absPath);
       const inFlight = attempts.get(key);
       if (inFlight) return inFlight;
-      const attempt = readYamlRecordDetailed(key);
+      const attempt = readYamlRecordDetailed(key, options.offloadLargeYaml);
       attempts.set(key, attempt);
       return attempt;
     }

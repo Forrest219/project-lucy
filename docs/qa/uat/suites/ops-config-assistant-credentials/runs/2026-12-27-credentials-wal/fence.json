@@ -1,0 +1,552 @@
+{
+  "run": "my5f287c",
+  "started": "2026-12-27T05:37:18.600Z",
+  "apiTimings": [
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 102.34
+    },
+    {
+      "method": "GET",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 11.24
+    },
+    {
+      "method": "POST",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 35.99
+    },
+    {
+      "method": "POST",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 3040.96
+    },
+    {
+      "method": "POST",
+      "route": "/api/connections/sqlite-demo/schema-structure",
+      "status": 200,
+      "ms": 34.42
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog/assets/validate",
+      "status": 200,
+      "ms": 19.56
+    },
+    {
+      "method": "POST",
+      "route": "/api/catalog/assets/upload",
+      "status": 200,
+      "ms": 63.49
+    },
+    {
+      "method": "PUT",
+      "route": "/api/connections/sqlite-demo/enabled-tables",
+      "status": 200,
+      "ms": 3755.06
+    },
+    {
+      "method": "POST",
+      "route": "/api/semantic-assets/reindex",
+      "status": 200,
+      "ms": 2177.75
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 56.88
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 171.29
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 120.74
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 183.03
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 52.45
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 395.93
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 371.02
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5f287c/tokens",
+      "status": 200,
+      "ms": 87.87
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 326.79
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/sales_my5f287c/tokens",
+      "status": 200,
+      "ms": 96.76
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 272.22
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5f287c/tokens",
+      "status": 200,
+      "ms": 52.96
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 97.5
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 44.21
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 108.82
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 81.29
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 57.62
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 196.81
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5f287c/tokens/delegate_my5f287c",
+      "status": 200,
+      "ms": 190.09
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5f287c/tokens/sales_my5f287c",
+      "status": 200,
+      "ms": 77.45
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5f287c/tokens/other_my5f287c",
+      "status": 200,
+      "ms": 74.79
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5f287c",
+      "status": 200,
+      "ms": 135.3
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5f287c",
+      "status": 200,
+      "ms": 294.44
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5f287c",
+      "status": 200,
+      "ms": 173.68
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5f287c",
+      "status": 200,
+      "ms": 208.15
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5f287c",
+      "status": 200,
+      "ms": 282.06
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5f287c",
+      "status": 200,
+      "ms": 83.56
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5f287c",
+      "status": 200,
+      "ms": 181.62
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5f287c",
+      "status": 200,
+      "ms": 50.22
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5f287c",
+      "status": 200,
+      "ms": 136.75
+    }
+  ],
+  "checks": [
+    {
+      "check": "consumer baseline",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "missing delegation",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 336.89
+    },
+    {
+      "check": "consumer direct denied",
+      "name": "gov_agent_apply"
+    },
+    {
+      "check": "consumer direct denied",
+      "name": "gov_token_apply"
+    },
+    {
+      "check": "prepare concept scan",
+      "code": "ok",
+      "ok": true,
+      "ms": 272.11
+    },
+    {
+      "check": "issue preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 194.55
+    },
+    {
+      "check": "verified issue",
+      "code": "ok",
+      "ok": true,
+      "ms": 289.52
+    },
+    {
+      "check": "initial delivery",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "before",
+      "tokens": 2,
+      "revoked": 0,
+      "pending": 0,
+      "audit": [
+        {
+          "kind": "token_issue",
+          "status": "committed"
+        },
+        {
+          "kind": "token_create",
+          "status": "committed"
+        },
+        {
+          "kind": "agent_create",
+          "status": "committed"
+        }
+      ],
+      "concept": false,
+      "point": false,
+      "used": []
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 228.2
+    },
+    {
+      "check": "revocation store failure",
+      "code": "ops_write_rolled_back",
+      "ok": false,
+      "ms": 331.41
+    },
+    {
+      "check": "no revocation persisted",
+      "tokens": 2,
+      "revoked": 0,
+      "pending": 0,
+      "audit": [
+        {
+          "kind": "token_revoke",
+          "status": "rolled_back"
+        },
+        {
+          "kind": "token_issue",
+          "status": "committed"
+        },
+        {
+          "kind": "token_create",
+          "status": "committed"
+        },
+        {
+          "kind": "agent_create",
+          "status": "committed"
+        }
+      ],
+      "concept": false,
+      "point": false,
+      "used": [
+        "deny-revoke"
+      ]
+    },
+    {
+      "check": "prior key remains live",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 236.65
+    },
+    {
+      "check": "retry with new plan after proved rollback",
+      "code": "ok",
+      "ok": true,
+      "ms": 234.83
+    },
+    {
+      "check": "revoked",
+      "tokens": 1,
+      "revoked": 1,
+      "pending": 0,
+      "audit": [
+        {
+          "kind": "token_revoke",
+          "status": "committed"
+        },
+        {
+          "kind": "token_revoke",
+          "status": "rolled_back"
+        },
+        {
+          "kind": "token_issue",
+          "status": "committed"
+        },
+        {
+          "kind": "token_create",
+          "status": "committed"
+        }
+      ],
+      "concept": false,
+      "point": false,
+      "used": [
+        "deny-revoke"
+      ]
+    },
+    {
+      "check": "terminal fault preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 76.84
+    },
+    {
+      "check": "terminal audit failure",
+      "code": "ops_operation_recovery_required",
+      "ok": false,
+      "ms": 263.09
+    },
+    {
+      "check": "failed terminal and rollback record",
+      "tokens": 1,
+      "revoked": 1,
+      "pending": 1,
+      "audit": [
+        {
+          "kind": "token_issue",
+          "status": "pending"
+        },
+        {
+          "kind": "token_revoke",
+          "status": "committed"
+        },
+        {
+          "kind": "token_revoke",
+          "status": "rolled_back"
+        },
+        {
+          "kind": "token_issue",
+          "status": "committed"
+        }
+      ],
+      "concept": false,
+      "point": true,
+      "used": [
+        "deny-revoke",
+        "terminal",
+        "rollback"
+      ],
+      "delivered": 0
+    },
+    {
+      "check": "retry while pending",
+      "code": "ACCESS_RECOVERY_REQUIRED",
+      "ok": false,
+      "ms": 35.97
+    },
+    {
+      "check": "concept blocked while pending",
+      "code": "ACCESS_RECOVERY_REQUIRED",
+      "ok": false,
+      "ms": 90.01
+    },
+    {
+      "check": "agent change blocked",
+      "code": "ACCESS_RECOVERY_REQUIRED",
+      "ok": false,
+      "ms": 30.7
+    },
+    {
+      "check": "recovered",
+      "tokens": 1,
+      "revoked": 1,
+      "pending": 0,
+      "audit": [
+        {
+          "kind": "token_issue",
+          "status": "rolled_back"
+        },
+        {
+          "kind": "token_revoke",
+          "status": "committed"
+        },
+        {
+          "kind": "token_revoke",
+          "status": "rolled_back"
+        },
+        {
+          "kind": "token_issue",
+          "status": "committed"
+        }
+      ],
+      "concept": false,
+      "point": false,
+      "used": [
+        "deny-revoke",
+        "terminal",
+        "rollback"
+      ]
+    },
+    {
+      "check": "revoked key still refused"
+    },
+    {
+      "check": "prior issue rolled back",
+      "code": "ops_write_rolled_back",
+      "ok": false,
+      "ms": 553.92
+    },
+    {
+      "check": "same concept operation after recovery",
+      "code": "ok",
+      "ok": true,
+      "ms": 473.45
+    },
+    {
+      "check": "legitimate query after recovery",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "unrelated query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "scan",
+      "persistedFiles": 57,
+      "auditFiles": 3,
+      "bytes": 6320811,
+      "hits": 0,
+      "checkedSecrets": 4,
+      "serviceLogBytes": 56955,
+      "rpcReplies": 26
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "role_my5f287c",
+      "reader_my5f287c",
+      "also_my5f287c"
+    ],
+    "agents": [
+      "delegate_my5f287c",
+      "sales_my5f287c",
+      "other_my5f287c"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5f287c",
+        "label": "delegate_my5f287c"
+      },
+      {
+        "agentId": "sales_my5f287c",
+        "label": "sales_my5f287c"
+      },
+      {
+        "agentId": "other_my5f287c",
+        "label": "other_my5f287c"
+      }
+    ]
+  },
+  "cleanup": [],
+  "image": "sha256:75cbe8dc2b98da36674c01e9e36a7a5d4b6df0920343a4650bdb60422d0806ea",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:38:20.791Z"
+}

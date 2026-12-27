@@ -274,3 +274,29 @@ UAT：左栏「待发布变更」无勾选，不知道如何发布；希望先�
 
 ### Notes
 2026-11-02 产品决定：不进 `0.25.0`；纳入 `0.30.0` 需求池。2026-11-07：**已开独立 Spec 与 Plan**（v0.1-draft，待评审；**未授权实现**，本版不改代码）。现行仍整批同步（Spec 123 / 20261030）。
+
+## UX-PUBLISH-WORKBENCH-011 · 读取失败时仍提示无待同步文件并建议直接同步
+
+Status: Verified
+Route: `/publish/workbench`
+Reported: 2026-12-27 · REQ-0322 阶段 0 · `282c0aefb`
+
+### Feedback
+
+浏览器端让 GET /api/diff 返回合成 500。左栏同时显示“无待同步文件”和“变更加载失败”，中栏提示可直接同步。这里没有可信的空清单，与 UX-PUBLISH-WORKBENCH-008 中已返回文件路径的场景不同。未点击同步，不能据此断言后端放行。
+
+### Expected
+
+读取中、读取失败、已确认无变更和有变更分别表述。未知时给出重新核对的路径，不根据空数组引导直接同步。
+
+### Browser Check
+
+对照首次读取失败、重试成功且零变更、存在文件及基线不完整。核对三栏一致、错误出口、动作依据和可恢复性。只读复核不提交发布。
+
+### Evidence
+
+[失败与空结论同屏](../assets/publish-workbench/UX-PUBLISH-WORKBENCH-011.png) · [复现范围及计时](../../reviews/evidence/2026-12-27-v045-ui-interaction-audit/phase0-readouts.json)
+
+**2026-12-27 定点复核**　[四次读取失败后](../assets/publish-workbench/UX-PUBLISH-WORKBENCH-011-cta.png)仍有可用的「同步索引」按钮。未点击，未验证服务端执行结果。复测须覆盖同步入口、详情及无变更时的合法操作。仍为 Open，详见[排查记录](../../reviews/2026-12-27-v045-ui-interaction-audit.md)。
+
+**2026-12-27 复测**　已修复并通过[前台浏览器复核](../../qa/uat/suites/req0214-ui-interactions/runs/2026-12-27-nine-pages/report.md)。

@@ -1,3 +1,4 @@
+import { computeDescriptionDuplicatesLead, extractPageDescription, plainHelpText } from "../shared/help-text.js";
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import path from "node:path";
@@ -53,6 +54,7 @@ export type HelpPage = {
   groupId: string;
   groupTitle: string;
   description: string;
+  descriptionDuplicatesLead?: boolean;
   markdown: string;
   headings: HelpPageHeading[];
   prev: HelpPageLink | null;
@@ -302,39 +304,12 @@ const HELP_GROUP_BLUEPRINTS: readonly GroupBlueprint[] = [
 ];
 
 export function stripMarkdownForSnippet(value: string): string {
-  return value
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^>\s?/gm, "")
-    .replace(/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/gm, " ")
-    .replace(/\|/g, " ")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/__([^_]+)__/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function extractPageDescription(markdown: string, fallbackTitle: string): string {
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-  let inFence = false;
-  for (const raw of lines) {
-    const line = raw.trim();
-    if (FENCE_RE.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence || !line) continue;
-    if (/^#{1,6}\s+/.test(line)) continue;
-    if (line.startsWith("|") || line.startsWith("<!--") || /^-{3,}$/.test(line)) continue;
-    const cleaned = stripMarkdownForSnippet(line);
-    if (cleaned.length >= 8) {
-      return cleaned.length > 140 ? `${cleaned.slice(0, 140)}…` : cleaned;
-    }
-  }
-  return fallbackTitle;
+  // Preserve visible link labels and ordinary routes. Only strip handbook
+  // deep-link templates, never an arbitrary block between two fences.
+  return plainHelpText(value
+    .replace(/\[([^\]]+)\]\(\/help\?section=[\w-]+\)/g, "$1")
+    .replace(/深链地址[：:]\s*```[^\n]*\n\s*\/help\?section=[\w-]+\s*```/g, " ")
+    .replace(/(?:深链(?:地址)?[：:]\s*)?`?\/help\?section=[\w-]+`?[。.;；]?/g, " "));
 }
 
 function buildAiResourcesMarkdown(
@@ -515,12 +490,14 @@ export function buildHelpDocsModel(handbook: HelpHandbook, entryTitle = handbook
       level: s.item.level,
       title: cleanSectionTitle(s.item.title)
     }));
+    const description = extractPageDescription(markdown, raw.title);
     return {
       id: raw.id,
       title: raw.title,
       groupId: raw.groupId,
       groupTitle: raw.groupTitle,
-      description: extractPageDescription(markdown, raw.title),
+      description,
+      descriptionDuplicatesLead: computeDescriptionDuplicatesLead(markdown, description),
       markdown,
       headings,
       prev: null,
@@ -547,12 +524,14 @@ export function buildHelpDocsModel(handbook: HelpHandbook, entryTitle = handbook
     { id: "ai-task-router", level: 3, title: "任务路由表（Task Router）" },
     { id: "ai-guardrails", level: 3, title: "查阅规范与边界" }
   ];
+  const aiDescription = "面向编码工具与自动化脚本的机器可读 Markdown 端点、任务路由表与查阅规范。";
   assembledPages.push({
     id: "ai-resources",
     title: "AI Resources · Agent 文档接入",
     groupId: "ai-resources",
     groupTitle: "AI Resources",
-    description: "面向编码工具与自动化脚本的机器可读 Markdown 端点、任务路由表与查阅规范。",
+    description: aiDescription,
+    descriptionDuplicatesLead: computeDescriptionDuplicatesLead(aiMarkdown, aiDescription),
     markdown: aiMarkdown,
     headings: aiHeadings,
     prev: null,
@@ -803,8 +782,7 @@ function countOccurrences(haystackLower: string, needleLower: string): number {
   return count;
 }
 
-function buildCleanSnippet(body: string, query: string, tokens: string[]): string {
-  const cleaned = stripMarkdownForSnippet(body);
+function buildCleanSnippetFromCleaned(cleaned: string, query: string, tokens: string[]): string {
   const lower = cleaned.toLowerCase();
   const phrase = query.toLowerCase();
   let index = lower.indexOf(phrase);
@@ -855,8 +833,9 @@ export function searchHelpSlicesV2(
   > = [];
 
   for (const slice of slices) {
-    const titleLower = slice.title.toLowerCase();
-    const bodyLower = slice.body.toLowerCase();
+    const titleLower = stripMarkdownForSnippet(slice.title).toLowerCase();
+    const cleanedBody = stripMarkdownForSnippet(slice.body);
+    const bodyLower = cleanedBody.toLowerCase();
     const combinedLower = `${titleLower}\n${bodyLower}`;
 
     if (!tokens.every((token) => combinedLower.includes(token))) continue;
@@ -875,7 +854,7 @@ export function searchHelpSlicesV2(
     ranked.push({
       sectionId: slice.sectionId,
       title: slice.title,
-      snippet: buildCleanSnippet(slice.body, trimmed, tokens),
+      snippet: buildCleanSnippetFromCleaned(cleanedBody, trimmed, tokens),
       ...(slice.pageId ? { pageId: slice.pageId } : {}),
       ...(slice.groupTitle ? { groupTitle: slice.groupTitle } : {}),
       titleExact,

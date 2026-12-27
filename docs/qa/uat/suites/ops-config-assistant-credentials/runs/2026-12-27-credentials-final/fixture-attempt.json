@@ -1,0 +1,197 @@
+{
+  "run": "my5flzcn",
+  "started": "2026-12-27T05:52:40.247Z",
+  "apiTimings": [
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 178.05
+    },
+    {
+      "method": "GET",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 62.58
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 694.15
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 708.96
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 180.38
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 374.84
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 208.88
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 823.79
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 927.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5flzcn/tokens",
+      "status": 200,
+      "ms": 542.13
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 934.24
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/sales_my5flzcn/tokens",
+      "status": 200,
+      "ms": 327.2
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 721.35
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5flzcn/tokens",
+      "status": 200,
+      "ms": 172.56
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5flzcn/tokens/delegate_my5flzcn",
+      "status": 200,
+      "ms": 660.11
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5flzcn/tokens/sales_my5flzcn",
+      "status": 200,
+      "ms": 739.33
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5flzcn/tokens/other_my5flzcn",
+      "status": 200,
+      "ms": 474.92
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5flzcn",
+      "status": 200,
+      "ms": 696.9
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5flzcn",
+      "status": 200,
+      "ms": 754.84
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5flzcn",
+      "status": 200,
+      "ms": 817.43
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5flzcn",
+      "status": 200,
+      "ms": 357.54
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5flzcn",
+      "status": 200,
+      "ms": 745.75
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5flzcn",
+      "status": 200,
+      "ms": 334.75
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5flzcn",
+      "status": 200,
+      "ms": 498.96
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5flzcn",
+      "status": 200,
+      "ms": 278.18
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5flzcn",
+      "status": 200,
+      "ms": 525.98
+    }
+  ],
+  "checks": [],
+  "fixtures": {
+    "roles": [
+      "role_my5flzcn",
+      "reader_my5flzcn",
+      "also_my5flzcn"
+    ],
+    "agents": [
+      "delegate_my5flzcn",
+      "sales_my5flzcn",
+      "other_my5flzcn"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5flzcn",
+        "label": "delegate_my5flzcn"
+      },
+      {
+        "agentId": "sales_my5flzcn",
+        "label": "sales_my5flzcn"
+      },
+      {
+        "agentId": "other_my5flzcn",
+        "label": "other_my5flzcn"
+      }
+    ]
+  },
+  "cleanup": [],
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "failure": {
+    "step": "create agents",
+    "reason": "Command failed: docker compose -f deploy/compose/docker-compose.sqlite-demo.yml -p lucy-ops-178-fin --env-file inbox/uat.env "
+  },
+  "verdict": "FAIL",
+  "finished": "2026-12-27T05:52:57.786Z"
+}

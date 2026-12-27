@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import type Database from "better-sqlite3";
 import { INFERRED_TURN_REBUILD_LOOKBACK_HOURS } from "../proxy/audit.js";
 import {
@@ -228,7 +229,8 @@ export function createInferredTurnMaintainer(deps: MaintainerDeps): InferredTurn
     running = (async () => {
       do {
         rerun = false;
-        await passOnce();
+        await guardRecoveryJob("inferred-turn", passOnce, () => undefined)
+          .catch(() => console.warn("[inferred-turns] pass deferred until the next poll"));
       } while (rerun);
     })().finally(() => {
       running = null;

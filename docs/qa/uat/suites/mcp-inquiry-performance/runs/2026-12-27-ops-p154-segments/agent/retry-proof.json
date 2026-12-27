@@ -1,0 +1,695 @@
+{
+  "scope": "Unique tool_use IDs paired to tool_result in each host transcript. Distinct failed people fields exclude declared region and regional_manager. Final answer digest links to turnchecks.",
+  "records": [
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 0,
+      "answerDigest": "sha256:6b1e9ed5176bb8a47f9e1bde0c74c4dcb13b5c7d5480372dfbb32f0303427df4",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 1,
+      "answerDigest": "sha256:90419fc697f80b58444a5d31cb3cc4e9eea4a722b9d35525a25a9d832ac3f0f6",
+      "rawVerdict": "correct",
+      "uniqueCalls": 7,
+      "uniqueResults": 7,
+      "repeatedResultBlocks": 4,
+      "tools": {
+        "data_schema_get": 1,
+        "skill_search": 1,
+        "wiki_search": 1,
+        "data_query_run": 4
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 7
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 2,
+      "answerDigest": "sha256:d5ca9853219f7a50cdd6a4aa17397404fa200a581700b2211dcda14049234708",
+      "rawVerdict": "correct",
+      "uniqueCalls": 4,
+      "uniqueResults": 4,
+      "repeatedResultBlocks": 3,
+      "tools": {
+        "data_schema_get": 1,
+        "data_query_run": 3
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 4
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 3
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 0,
+      "answerDigest": "sha256:8033e8757688adb3c7709b1512ffb26464e34568fcff3b242a88fcafafca5544",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 1,
+      "answerDigest": "sha256:7897be9fe3574078e871bbb9f556de9b1c4480d83cf3016aaf6aec11f671d404",
+      "rawVerdict": "correct",
+      "uniqueCalls": 6,
+      "uniqueResults": 6,
+      "repeatedResultBlocks": 2,
+      "tools": {
+        "data_schema_get": 1,
+        "data_query_run": 5
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 6
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 2,
+      "answerDigest": "sha256:66d14eb861a31a7c35796c4908beadab2e320a3d5847fb375de77ecc13f3d9ed",
+      "rawVerdict": "correct",
+      "uniqueCalls": 4,
+      "uniqueResults": 4,
+      "repeatedResultBlocks": 2,
+      "tools": {
+        "data_schema_get": 1,
+        "data_query_run": 3
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 4
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 3
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 0,
+      "answerDigest": "sha256:c96c4ce2614c78b9b190b7d354f95dfd300ad6d771954b6d2b4d77232ebefb83",
+      "rawVerdict": "correct",
+      "uniqueCalls": 4,
+      "uniqueResults": 4,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 2
+      },
+      "errors": 1,
+      "errorTypes": {
+        "ok": 3,
+        "people_field_or_source": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 1,
+      "answerDigest": "sha256:481d945755eefe688997d2a9c85fde04388464417b3baae9108692968f2bf575",
+      "rawVerdict": "correct",
+      "uniqueCalls": 5,
+      "uniqueResults": 5,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_schema_get": 1,
+        "data_query_run": 4
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 5
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-03",
+      "turn": 2,
+      "answerDigest": "sha256:d37f376285034ab86bb098a431d3abda777885a4a649493ac931d9c6e18b843f",
+      "rawVerdict": "correct",
+      "uniqueCalls": 4,
+      "uniqueResults": 4,
+      "repeatedResultBlocks": 2,
+      "tools": {
+        "data_schema_get": 1,
+        "data_query_run": 3
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 4
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 3
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 0,
+      "answerDigest": "sha256:4b022cec7162875316a81c265a812b5b3ab0a9d0a235ae95c67aa3f9f3126dfc",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 1,
+      "answerDigest": "sha256:feb1e4455fb5ec3b005c6bd83da5f3f52a2a380ee5136e079a68712fcbe26e36",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 2,
+      "answerDigest": "sha256:b6e0fdb23102dd747c8812f3ec687d864f3905b03e607897a83d797c6d863962",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 0,
+      "answerDigest": "sha256:c50d2c5b15a753e8a598dd8e1b7ea9f06aedda892d1426cefe6ac24f51ab5f4c",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 1,
+      "answerDigest": "sha256:713119d299c926d604436715f0f84cbf2de11b121a41e9b709a91b9b073c2be7",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 2,
+      "answerDigest": "sha256:e06a968d069b3160a10abd48f39763bb76027455036efc8a0dc0fc7b69cfa451",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 0,
+      "answerDigest": "sha256:3888f0ca498c8015563257efbe769e391a7d5c736d1a99afa3c722b6eede30c5",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 1,
+      "answerDigest": "sha256:b89b2d379e825310ef4c0c4fe94151fd62a6e4b56b2c59455f23f181e3037fc0",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-02",
+      "turn": 2,
+      "answerDigest": "sha256:28aabe0e659d4deea06cc5c6f10a2ad4be4476855161ba4e3aa607ac8035b1f8",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 0,
+      "answerDigest": "sha256:fc9027d3da327d488bb2a730e3be4d3cc505356a784136859ffa6ac2b277f5c9",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 1,
+      "answerDigest": "sha256:5af5626fd82cf38c86f73ca3ffcb5da0fd276b59f201bfcb6cf1b3f0dee07d24",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 2,
+      "answerDigest": "sha256:3c6fcae4e2fed7d5c1366cd526f1d1f139dd7a533532023d1a33b1cc35ec427c",
+      "rawVerdict": "correct",
+      "uniqueCalls": 0,
+      "uniqueResults": 0,
+      "repeatedResultBlocks": 0,
+      "tools": {},
+      "errors": 0,
+      "errorTypes": {},
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 0,
+      "answerDigest": "sha256:d94fbce9da464f734e3cbb29f2c6ea0364a4f53752539411cd761e406ebbdcec",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 1,
+      "answerDigest": "sha256:2182493bfdc91226cdac1eeaaa04f09ea440be7e5551435a99f4d561802ad18a",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 2,
+      "answerDigest": "sha256:416a60fc713e4c5fbaf3b7df01fa10d76f765f4451fac0b8fa322e9f111cfc85",
+      "rawVerdict": "correct",
+      "uniqueCalls": 0,
+      "uniqueResults": 0,
+      "repeatedResultBlocks": 0,
+      "tools": {},
+      "errors": 0,
+      "errorTypes": {},
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 0,
+      "answerDigest": "sha256:57d16c723173477d1f3196591c5630fa2d23adbdd9d36e39f84b374474ffc94a",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 1,
+      "answerDigest": "sha256:f0dc76e411a79c0c49823c8f61fd4f801117a73875b157132e0f12d2ccbc49be",
+      "rawVerdict": "correct",
+      "uniqueCalls": 1,
+      "uniqueResults": 1,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 1
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-FOLLOW-01",
+      "turn": 2,
+      "answerDigest": "sha256:25b5938678a0b0e6fa77b2a6814194c28e40034329a92fafb7c225cc312a048b",
+      "rawVerdict": "correct",
+      "uniqueCalls": 0,
+      "uniqueResults": 0,
+      "repeatedResultBlocks": 0,
+      "tools": {},
+      "errors": 0,
+      "errorTypes": {},
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-JOIN-01",
+      "turn": 0,
+      "answerDigest": "sha256:b097f97e2e140424b42a1473045b3dccdd748302bddcd4d4c0816a4996abc7ac",
+      "rawVerdict": "correct",
+      "uniqueCalls": 5,
+      "uniqueResults": 5,
+      "repeatedResultBlocks": 2,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 2,
+        "data_query_run": 2
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 5
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 1
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-JOIN-01",
+      "turn": 0,
+      "answerDigest": "sha256:c35ef4723cf68a62a63c10f9f66b00258fd8243d8c41d50137f5976e8467099c",
+      "rawVerdict": "correct",
+      "uniqueCalls": 5,
+      "uniqueResults": 5,
+      "repeatedResultBlocks": 4,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 2,
+        "data_query_run": 2
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 5
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 1
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-JOIN-01",
+      "turn": 0,
+      "answerDigest": "sha256:dddf89fa30e5c59b75747bcf25710fac45a18d0ec8c70ae90c7069fbb1c3ebbf",
+      "rawVerdict": "correct",
+      "uniqueCalls": 10,
+      "uniqueResults": 10,
+      "repeatedResultBlocks": 6,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 2,
+        "data_query_run": 5,
+        "data_query_explain": 1,
+        "skill_search": 1
+      },
+      "errors": 3,
+      "errorTypes": {
+        "ok": 7,
+        "other": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 2
+    },
+    {
+      "plan": 1,
+      "caseId": "QB-BIZ-01",
+      "turn": 0,
+      "answerDigest": "sha256:1c039fdd3f3c6a3c5f68bb511854d00d718c9930cb5b316e28fd7ac459129b5b",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 2,
+      "caseId": "QB-BIZ-01",
+      "turn": 0,
+      "answerDigest": "sha256:56d5d4330c57e8891474e8f6f219cdb2abe4db0247bb162b415f9a048971707b",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    },
+    {
+      "plan": 3,
+      "caseId": "QB-BIZ-01",
+      "turn": 0,
+      "answerDigest": "sha256:8edfcd471d05a5a3a4895b358cf6170428ec8c573da808ad235e95f5558d1cbc",
+      "rawVerdict": "correct",
+      "uniqueCalls": 3,
+      "uniqueResults": 3,
+      "repeatedResultBlocks": 0,
+      "tools": {
+        "data_catalog_list": 1,
+        "data_schema_get": 1,
+        "data_query_run": 1
+      },
+      "errors": 0,
+      "errorTypes": {
+        "ok": 3
+      },
+      "distinctFailedPeopleFields": 0,
+      "legacyHints": 0,
+      "successfulPeopleKeyRequests": 0
+    }
+  ]
+}

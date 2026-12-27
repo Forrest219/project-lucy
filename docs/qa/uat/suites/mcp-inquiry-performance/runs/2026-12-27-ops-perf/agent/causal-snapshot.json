@@ -1,0 +1,18 @@
+{
+  "source": "dedicated service diagnostics, only WebUI processes observed within each of the two sentinel windows",
+  "webuiReplaced": true,
+  "windowUtc": {
+    "mcp": [
+      "2026-12-27T07:01:56.584Z",
+      "2026-12-27T07:04:49.618Z"
+    ],
+    "agent": [
+      "2026-12-27T07:04:50.855Z",
+      "2026-12-27T07:14:58.951Z"
+    ]
+  },
+  "readExit": 0,
+  "sourceMissing": false,
+  "events": [],
+  "limitation": "Only sampled event_loop_stall reports for the matched process within the two windows. No report does not prove that no stall occurred."
+}

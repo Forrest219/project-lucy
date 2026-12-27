@@ -274,6 +274,12 @@ describe("REQ-0150 compression (SC-05)", () => {
     expect(fullGzip.headers["content-encoding"]).toBe("gzip");
     expect(fullGzip.headers["vary"]).toContain("Accept-Encoding");
 
+    const fullBr = await app.inject({ method: "GET", url: "/api/diff", headers: { "accept-encoding": "br" } });
+    expect(fullBr.statusCode).toBe(200);
+    expect(fullBr.headers["content-encoding"]).toBe("br");
+    const { brotliDecompressSync } = await import("node:zlib");
+    expect(JSON.parse(brotliDecompressSync(fullBr.rawPayload).toString())).toEqual(fullGzip.body);
+
     // An explicit `q=0` rejection is honored (CR F-05).
     const rejected = await request(app.server)
       .get("/api/diff-summary")

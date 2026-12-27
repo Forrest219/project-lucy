@@ -1,0 +1,15 @@
+Compose6 exit 0
+Container lucy-rec-0174-20261227-recovery-run-1b1169ae5c63 Creating
+Container lucy-rec-0174-20261227-recovery-run-1b1169ae5c63 Created
+[trace-evidence] existing audit.sqlite is not in auto_vacuum=INCREMENTAL mode; skipping full VACUUM. New databases will set INCREMENTAL automatically.
+✓ server/__tests__/consistent-recovery.test.ts (17 tests) 6117ms
+✓ returns isolated (with Owner local-login next steps) for missing, invalid, mismatched or newer baselines  325ms
+✓ rejects a stale matching checkpoint and retains a later live revocation, even after restart  367ms
+✓ bounds incomplete acknowledgements and partial SQLite write locks, then resumes writes  488ms
+✓ enforces isolation on a listening MCP proxy and restricts fresh login to a confirmed local owner  1824ms
+✓ drains an independently running proxy participant and fences its writes  461ms
+✓ serves a real MCP consumer before and after the bounded hold, with an explicit retry response in between  361ms
+Test Files  1 passed (1)
+Tests  17 passed (17)
+Start at  23:25:47
+Duration  9.14s (transform 3.45s, setup 104ms, import 2.84s, tests 6.12s, environment 0ms)

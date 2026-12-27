@@ -30,6 +30,7 @@ import {
 } from "../mcp-runtime-state.js";
 import { readProject, resolveProjectRoot } from "../project-read.js";
 import { effectivePermissions, getPolicyRuntimeStatus, isPolicyRuntimeHealthy } from "../proxy/acl.js";
+import { getRequestDuty, guardedRuntimeAction } from "../auth/duty-endpoints.js";
 import { requireOwner, requireOwnerForOps } from "../auth/guard.js";
 import { resolveAuthMode } from "../auth/admins-store.js";
 import { getSemanticExecutionStatus } from "../semantic-execution-status.js";
@@ -542,14 +543,32 @@ export function registerMcpRuntimeRoutes(
   app: FastifyInstance,
   dependencies: McpRuntimeDependencies = {}
 ): void {
-  app.get("/api/admin/mcp-runtime/status", async () => ({
-    ok: true,
-    data: await readMcpRuntimeStatus(dependencies.probeExecutionRuntime)
-  }));
+  app.get("/api/admin/mcp-runtime/status", async request => {
+    const duty = getRequestDuty(request);
+    if (!duty) return { ok: true, data: await readMcpRuntimeStatus(dependencies.probeExecutionRuntime) };
+    // The summary grant never initiates a probe or discloses connection, filesystem or Agent inventory.
+    const allowed = (action:string) => [...new Set(duty.policy.duty_grants.flatMap(g =>
+      g.subject_account_uid === duty.uid && g.scope.object_keys?.includes("mcp-runtime")
+      && g.capabilities.some(c=>c.capability_id === "system.runtime" && c.action === action && c.view === "change")
+        ? g.scope.connection_ids ?? [] : []))];
+    const probe = peekExecutionProbe();
+    const policy = getPolicyRuntimeStatus();
+    return { ok: true, data: {
+      summaryOnly: true, correlationId:request.id,
+      scopedActions:{ canary:allowed("canary"), reload:request.lucyAdmin?.admin?.role === "owner" ? allowed("reload") : [] },
+      endpoint: { upstreamHost: "", upstreamPort: 0 },
+      config: { projectRoot: "", ktxYamlDigest: "", connectionIds: [], updatedAt: "" },
+      catalog: { connectionIds: [], lastByConnection: {} },
+      policy: { policyVersion: policy.policyVersion, healthy: isPolicyRuntimeHealthy(policy),
+        degradedGlobal: policy.degradedGlobal, degradedAgents: [], accessConfigDigest: "", sourceMapVersion: "" },
+      execution: { status: !probe || probe.status === "reachable" ? "unknown" : probe.status,
+        lastCheckedAt: probe?.checkedAt ?? "", lastProbe: probe?.status ?? "unknown" }
+    } };
+  });
 
   app.post<{ Body: Partial<McpRuntimeCanaryInput> }>(
     "/api/admin/mcp-runtime/canary",
-    async (request, reply) => {
+    async (request, reply) => guardedRuntimeAction(request, async () => {
       const connectionId = typeof request.body?.connectionId === "string"
         ? request.body.connectionId.trim()
         : "";
@@ -568,8 +587,12 @@ export function registerMcpRuntimeRoutes(
           ? { sourceName: request.body.sourceName.trim() }
           : {})
       }, dependencies.probeExecutionRuntime);
+      if (getRequestDuty(request)) return {ok:true,data:{
+        connectionId,status:data.status,executionRuntimeAck:data.executionRuntimeAck,decisionReason:data.decisionReason,
+        checks:data.checks.map(({name,status})=>({name,status,detail:""}))
+      }};
       return { ok: true, data };
-    }
+    })
   );
 
   /**
@@ -584,7 +607,7 @@ export function registerMcpRuntimeRoutes(
    */
   app.post<{ Body: { connectionId?: string; reason?: string } }>(
     "/api/admin/mcp-runtime/reload",
-    async (request, reply) => {
+    async (request, reply) => guardedRuntimeAction(request, async () => {
       if ((await resolveAuthMode()) !== "required") {
         await recordReloadAudit(request, {
           outcome: "denied",
@@ -770,11 +793,11 @@ export function registerMcpRuntimeRoutes(
       }
       return {
         ok: true,
-        data: linkage
+        data: getRequestDuty(request) ? { reloadStatus:effectiveResult.reloadStatus, requestId:effectiveResult.requestId } : linkage
           ? { ...effectiveResult, semanticExecutionLinkage: linkage }
           : effectiveResult
       };
-    }
+    })
   );
 
   app.get("/api/admin/semantic-execution/status", async (request, reply) => {

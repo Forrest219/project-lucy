@@ -125,6 +125,8 @@ export interface RecoveryJournalEntry {
   order: number;
   /** Project-root-relative target path. */
   targetPath: string;
+  /** P1-26: an already-saved ledger was relocated without changing its bytes. */
+  migratedFrom?: string;
   /**
    * Which surface this entry describes.
    *
@@ -998,6 +1000,11 @@ function entryLabels(entry: RecoveryJournalEntry): string[] {
   if (overlay) {
     labels.add(`${overlay[1]}.${overlay[2]}`);
     labels.add(overlay[2]!);
+  }
+  const exposure = /^exposure\/([^/]+)\/([^/]+)\.yaml$/.exec(entry.targetPath);
+  if (exposure) {
+    labels.add(`${exposure[1]}.${exposure[2]}`);
+    labels.add(exposure[2]!);
   }
   return [...labels];
 }

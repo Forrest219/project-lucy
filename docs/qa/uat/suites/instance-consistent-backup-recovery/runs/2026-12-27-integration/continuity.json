@@ -1,0 +1,83 @@
+[
+  {
+    "task": "lucy-s5-restore-7614512",
+    "point": "rp_c75eacb0-9611-41f6-9fb0-61718b3c89dc",
+    "digest": "ef630153e4b1027dfa00e2f0a6a17a88571335353a203b80942c7664ddd47ea8",
+    "capture": "complete",
+    "duration_ms": 170
+  },
+  {
+    "checkpoint": "exported",
+    "exported_at": "2026-12-26T23:27:01.494Z"
+  },
+  {
+    "point": "rp_c75eacb0-9611-41f6-9fb0-61718b3c89dc",
+    "task": "lucy-s5-restore-7614512",
+    "restore": "files_verified",
+    "security": "restored",
+    "execution": "pending",
+    "business": "pending",
+    "duration_ms": 100,
+    "next": [
+      "在独立网络启动目标服务，验证执行代次后复问原题。"
+    ]
+  },
+  {
+    "task": "lucy-s5-restore-7614512",
+    "point": "rp_c75eacb0-9611-41f6-9fb0-61718b3c89dc",
+    "phase": "pending_execution",
+    "ownerConfirmed": false,
+    "business": "pending"
+  },
+  {
+    "status": 503
+  },
+  {
+    "point": "rp_c75eacb0-9611-41f6-9fb0-61718b3c89dc",
+    "execution": "verified",
+    "business": "pending"
+  },
+  {
+    "result": "passed",
+    "ms": 2759,
+    "amount": 600,
+    "regions": [
+      "East",
+      "East",
+      "East",
+      "North",
+      "West",
+      "West"
+    ],
+    "managerCount": 3
+  },
+  {
+    "task": "lucy-s5-restore-7614512",
+    "point": "rp_c75eacb0-9611-41f6-9fb0-61718b3c89dc",
+    "phase": "pending_execution",
+    "ownerConfirmed": false,
+    "business": "pending"
+  },
+  {
+    "status": 503
+  },
+  {
+    "point": "rp_c75eacb0-9611-41f6-9fb0-61718b3c89dc",
+    "execution": "verified",
+    "business": "pending"
+  },
+  {
+    "result": "passed",
+    "ms": 1070,
+    "amount": 600,
+    "regions": [
+      "East",
+      "East",
+      "East",
+      "North",
+      "West",
+      "West"
+    ],
+    "managerCount": 3
+  }
+]
