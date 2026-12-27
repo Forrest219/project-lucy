@@ -2,7 +2,7 @@ import { commitEffectivePolicy, resetEffectivePolicyForTests } from "../proxy/ac
 import { markProcessServing, resetProcessDrainForTests } from "../runtime/process-drain.js";
 import { closeAuditDb } from "../proxy/audit.js";
 import { identifyRequestDetailed, invalidateAccessConfigCache } from "../proxy/identity.js";
-import { resetSessionSecretCache, sealSession, SESSION_COOKIE } from "../auth/session.js";
+import { resetSessionSecretCache, sealSession, SESSION_COOKIE, LEGACY_SESSION_COOKIE, SESSION_IDLE_MS } from "../auth/session.js";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createHash } from "node:crypto";
@@ -1090,6 +1090,84 @@ describe("REQ-0174 bounded online writer roster", () => {
       })).rejects.toMatchObject({ code: "RECOVERY_CAPTURE_FAILED" });
       await expect(lstat(path.join(f.outputDir, RECOVERY_MANIFEST_FILE))).rejects.toMatchObject({ code: "ENOENT" });
     } finally { foreign.close(); proxy.close(); control.close(); }
+  });
+
+  it("serves a valid old session while the security database is frozen without extending idle expiry", async () => {
+    const f = await buildSourceFixture();
+    const admins = path.join(f.root, "webui/config/admins.yaml");
+    const hash = await hashPassword(randomUUID());
+    await writeText(admins, JSON.stringify({ admins: [
+      { id: "alice", account_uid: "u1", password_hash: hash, role: "owner", enabled: true },
+      { id: "bob", account_uid: "u2", password_hash: hash, role: "owner", enabled: true }
+    ] }));
+    vi.stubEnv("KTX_PROJECT_ROOT", f.root);
+    vi.stubEnv("LUCY_ADMINS_CONFIG_PATH", admins);
+    vi.stubEnv("LUCY_WEBUI_AUTH", "required");
+    vi.stubEnv("LUCY_WEBUI_SESSION_SECRET", undefined);
+    vi.stubEnv("LUCY_RECOVERY_ONLINE", "1");
+    resetSessionSecretCache();
+    const dbFile = path.join(f.root, ".ktx-ui/security.sqlite");
+    const db = new Database(dbFile, { fileMustExist: true, timeout: 0 });
+    const app = Fastify();
+    registerRecoveryIngress(app, f.root);
+    app.addHook("onRequest", requireWebuiAuthHook);
+    registerAuthRoutes(app);
+    await app.ready();
+    const proxy = await participateInFreeze(f.root, "proxy");
+    const ktx = await registerTestKtx(f.root);
+    try {
+      const now = Math.floor(Date.now() / 1000);
+      const token = async (id: number) => sealSession({
+        v: 2, uid: "u" + id, jti: "jti-" + id, ep: 0, iat: now - 60, exp: now + 600
+      });
+      const alice = await token(1);
+      const cookie = SESSION_COOKIE + "=" + alice;
+      const dual = cookie + "; " + LEGACY_SESSION_COOKIE + "=" + alice;
+      const bob = SESSION_COOKIE + "=" + await token(2);
+      const read = (value: string) => app.inject({ method: "GET", url: "/api/auth/me", headers: { cookie: value } });
+      db.prepare("UPDATE admin_sessions SET absolute_expiry=?, last_seen_at=?").run(Date.now()+600000, Date.now());
+      expect((await read(cookie)).statusCode).toBe(200);
+      const old = Date.now() - 65000;
+      db.prepare("UPDATE admin_sessions SET last_seen_at=?").run(old);
+      db.exec("UPDATE admin_account_state SET status='disabled' WHERE account_uid='u2'");
+      const row = db.prepare("SELECT last_seen_at, revoked_at FROM admin_sessions WHERE account_uid='u1'");
+      const hold = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+      try {
+        expect((await read(cookie)).statusCode).toBe(200);
+        expect(row.get()).toEqual({ last_seen_at: old, revoked_at: null });
+        await hold.lockDatabases([dbFile]);
+        expect(() => db.exec("BEGIN IMMEDIATE")).toThrow(/locked/);
+        for (const header of [cookie, dual]) {
+          const response = await read(header);
+          expect(response.statusCode).toBe(200);
+          expect(response.json().data.me.id).toBe("alice");
+        }
+        expect((await read(bob)).statusCode).toBe(401);
+        expect(row.get()).toEqual({ last_seen_at: old, revoked_at: null });
+        hold.check();
+      } finally { hold.release(); }
+      await vi.waitFor(async () => {
+        expect((await read(cookie)).statusCode).toBe(200);
+        const touched = row.get() as { last_seen_at: number; revoked_at: number | null };
+        expect(touched.last_seen_at).toBeGreaterThan(old);
+        expect(touched.revoked_at).toBeNull();
+      });
+      const expired = Date.now() - SESSION_IDLE_MS - 1000;
+      db.prepare("UPDATE admin_sessions SET last_seen_at=? WHERE account_uid='u1'").run(expired);
+      const expiryHold = await acquireRecoveryFreeze(f.root, Date.now() + 10000, true);
+      try {
+        // Even before SQLite is locked the completed ACK must forbid revocation writes.
+        expect((await read(dual)).statusCode).toBe(503);
+        await expiryHold.lockDatabases([dbFile]);
+        const denied = await read(cookie);
+        expect(denied.statusCode).toBe(503);
+        expect(denied.json().error.code).toBe("AUTH_STATE_UNAVAILABLE");
+        expect(row.get()).toEqual({ last_seen_at: expired, revoked_at: null });
+        expiryHold.check();
+      } finally { expiryHold.release(); }
+      await vi.waitFor(async () => expect((await read(cookie)).statusCode).toBe(401));
+      expect(row.get()).toEqual({ last_seen_at: expired, revoked_at: expect.any(Number) });
+    } finally { await app.close(); proxy.close(); ktx.close(); db.close(); resetSessionSecretCache(); }
   });
 
   it("fences session-creating GET and writes, preserves ordinary reads, then allows retries", async () => {
