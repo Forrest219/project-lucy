@@ -4,7 +4,7 @@ import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { defaultRunProcess } from "../lib/mcp-inquiry-performance-agent.mjs";
-import { createHostToolProof, isLucyQuery } from "../lib/mcp-inquiry-performance-host-proof.mjs";
+import { createHostToolProof, gateHostTurn, isLucyQuery } from "../lib/mcp-inquiry-performance-host-proof.mjs";
 
 const connectionId = "demo-mysql";
 const input = { measures: ["superstore_orders.total_sales"] };
@@ -160,4 +160,18 @@ test("terminal host errors cannot pass and are not attributed to Lucy or classif
     assert.equal(proof.toolErrorCount, 0);
     assert.equal(proof.queries.length, 1);
   }
+});
+
+test("a source receipt cannot green an unmatched answer or erase a failed tool call", () => {
+  const answer = { verdict: "correct", reason: "rows_checked" };
+  assert.equal(gateHostTurn(run(...events), answer, 0).verdict, "correct");
+  assert.equal(gateHostTurn(run(...events), { verdict: "unknown" }, 0).verdict, "unknown");
+  assert.equal(gateHostTurn(run(), answer, 0).reason, "missing_initial_query");
+  assert.equal(gateHostTurn(run(), answer, 2).verdict, "correct");
+  assert.equal(gateHostTurn(run(call("q")), answer, 1).verdict, "unknown");
+  assert.equal(gateHostTurn(run(call("q", "mcp__other__query")), answer, 0).verdict, "wrong");
+  const failed = gateHostTurn(run(call("bad"), reply("bad", "sensitive", { is_error: true }), ...events), answer, 0);
+  assert.equal(failed.verdict, "wrong");
+  assert.equal(failed.summary.verifiedQueries, 1);
+  assert.doesNotMatch(JSON.stringify(failed), /sensitive|total_sales|superstore|demo-mysql|\b99\b/);
 });

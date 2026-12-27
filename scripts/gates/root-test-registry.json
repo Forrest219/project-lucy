@@ -1704,6 +1704,16 @@
       "reason": null
     },
     {
+      "path": "scripts/e2e/__tests__/mcp-inquiry-performance-host-proof.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "uses synthetic in-memory tool receipts and process streams",
+      "command": "node --test scripts/e2e/__tests__/mcp-inquiry-performance-host-proof.test.mjs",
+      "gate": "k8s-static",
+      "gateCommand": "npm run test:e2e-harness",
+      "reason": null
+    },
+    {
       "path": "scripts/e2e/__tests__/mcp-inquiry-performance-soak.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",

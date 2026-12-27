@@ -221,3 +221,20 @@ export function createHostToolProof({ connectionId } = {}) {
 
   return { observe, finish };
 }
+
+// Apply after the answer check. This gate can veto success but can never
+// manufacture an answer, upgrade a verdict or substitute for an SQL oracle.
+export function gateHostTurn(proof, answer, turnIndex) {
+  const { queries, ...receipt } = proof;
+  const summary = { ...receipt, verifiedQueries: queries.length, answerVerdict: answer?.verdict ?? "unknown" };
+  const reject = (verdict, reason) => ({
+    verdict: answer?.verdict === "wrong" ? "wrong" : verdict, reason, summary
+  });
+  if (proof.toolErrorCount) return reject("wrong", "lucy_tool_error");
+  if (!proof.ok) {
+    const wrong = proof.issues.some(code => ["foreign_connection", "external_tool"].includes(code));
+    return reject(wrong ? "wrong" : "unknown", proof.reason);
+  }
+  if (turnIndex === 0 && !queries.length) return reject("unknown", "missing_initial_query");
+  return { verdict: answer?.verdict ?? "unknown", reason: answer?.reason ?? null, summary };
+}

@@ -50,6 +50,7 @@
  *   first token as "not_available". Nothing is ever guessed.
  */
 
+import { gateHostTurn } from "./mcp-inquiry-performance-host-proof.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -953,6 +954,7 @@ export function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }
  */
 async function defaultRunTurn({
   adapterMod,
+  proof,
   probeInfo,
   question,
   workDir,
@@ -983,6 +985,7 @@ async function defaultRunTurn({
     env: { ...invocation.env, [TOKEN_ENV]: token, ...(env ?? {}) },
     timeoutMs,
     onLine: (line) => {
+      proof?.observe(line);
       if (observation !== "detailed") return;
       if (typeof adapterMod.parseStreamEvent !== "function") return;
       const parsed = adapterMod.parseStreamEvent(line);
@@ -1685,9 +1688,11 @@ async function runOneAttempt({
     const startedAtUtc = utcNow();
     if (firstTurnStart == null) firstTurnStart = startedAt;
 
+    const proof = adapterMod.beginProof?.(testCase);
     let turnResult;
     try {
       turnResult = await runTurn({
+        proof,
         adapterMod,
         probeInfo,
         question,
@@ -1773,12 +1778,15 @@ async function runOneAttempt({
     const toolResults = events
       .filter((e) => String(e.type) === "tool_result")
       .map((e) => e.result ?? e.payload ?? e.data ?? null);
-    const oracle = oracleChecker({
+    const verified = proof?.finish();
+    const answer = oracleChecker({
+      ...(verified ? { toolProof: verified } : {}),
       testCase,
       turnIndex,
       finalAnswer: turnResult.finalAnswer ?? "",
       toolResults
     });
+    const oracle = verified ? gateHostTurn(verified, answer, turnIndex) : answer;
     const oracleVerdict = oracle?.verdict ?? "unknown";
 
     if (firstCorrectResultMs === NOT_AVAILABLE) {
@@ -1811,6 +1819,7 @@ async function runOneAttempt({
       exitCode: turnResult.exitCode ?? null,
       oracleVerdict,
       oracleReason: oracle?.reason ?? null,
+      ...(verified ? { toolProof: oracle.summary } : {}),
       finalAnswer
     };
     turnRecords.push(turnRecord);
