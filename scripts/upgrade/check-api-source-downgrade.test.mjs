@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { checkDowngrade, contractFiles } from "./check-api-source-downgrade.mjs";
+
+test("API-source downgrade requires verifiable state and a compatible candidate", t => {
+  const root=mkdtempSync(join(tmpdir(),"lucy-rollback-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const current=join(root,"running"),target=join(root,"candidate"),project=join(root,"data");
+  const run=()=>checkDowngrade({current,target,project});
+  const write=(file,body)=>{ mkdirSync(dirname(file),{recursive:true}); writeFileSync(file,body); };
+  assert.throws(run);
+  write(join(project,"ktx.yaml"),"connections: {}");
+  const acl=join(project,"webui/config/access.yaml");
+  write(acl,"roles: {}");
+  assert.equal(run(),"legacy_without_api_state");
+  write(acl,"roles: { test: { allow: { api_sources: [] } } }");
+  assert.throws(run);
+  write(acl,"roles: {}");
+  write(join(project,".lucy-access/access.sqlite"),"split");
+  assert.throws(run);
+  write(join(project,".ktx-ui/api-sources.sqlite"),"state");
+  for (const file of contractFiles) write(join(current,"webui/server",file),"current");
+  assert.throws(run);
+  for (const file of contractFiles) write(join(target,"webui/server",file),"current");
+  assert.equal(run(),"matching_api_source_contract");
+  write(join(target,"webui/server/proxy/acl.ts"),"legacy");
+  assert.throws(run,/api_source_incompatible/);
+});
