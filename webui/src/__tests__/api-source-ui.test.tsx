@@ -217,3 +217,56 @@ describe("REQ-0207 existing authorization surface", () => {
     expect(requests.find((r) => r.body?.dryRun)?.body.patch.allow).toEqual({ tableSelectors: [], api_sources: [] });
   });
 });
+
+describe("REQ-0207 proof and change control", () => {
+  it("round trips the daily template in approved order and never sends a second request during a save", async () => {
+    let resolveSave!: (result: Response) => void;
+    const waiting = new Promise<Response>((resolve) => { resolveSave = resolve; });
+    const requests = openPage("/connections", (url) => url.endsWith("/drafts") ? waiting : undefined);
+    await click("新建 API 数据源");
+    await click("按日语义问数");
+    const drawer = screen.getByTestId("api-source-drawer");
+    for (const [name, value] of Object.entries({
+      "连接 ID": "sales", "只读操作": "daily_net", "固定路径": "/sales/daily", "接口版本": "v1",
+      "负责人": "Sales", "复核人": "QA", "只读依据": "read only v1", "测试分区": "TEST", "证明期望值": "proof",
+      "合成样本 · from_date": "2026-12-01", "合成样本 · to_date": "2026-12-03"
+    })) fireEvent.change(within(drawer).getByLabelText(name), { target: { value } });
+    fireEvent.change(within(drawer).getByRole("combobox", { name: "批准目标" }), { target: { value: "approved" } });
+    await click("保存草稿");
+    expect(within(drawer).getByRole("button", { name: /保存草稿/ })).toBeDisabled();
+    fireEvent.submit(document.getElementById("api-operation-form")!);
+    const saved = requests.filter((r) => r.url.endsWith("/drafts"));
+    expect(saved).toHaveLength(1);
+    expect(saved[0].body.contract.parameters.map((item: { name: string }) => item.name)).toEqual(["from_date", "to_date", "region"]);
+    expect(saved[0].body.contract.fields.at(-1)).toEqual({ name: "region", internal: true, type: "string", label: "业务区域" });
+    resolveSave(ok(asset));
+    await screen.findByTestId("api-operation-summary");
+  });
+
+  it("requires a separate destructive confirmation and cannot commit after cancel", async () => {
+    const requests = openPage("/connections");
+    await click("查看操作");
+    fireEvent.change(await screen.findByRole("combobox", { name: "变更方式" }), { target: { value: "disable" } });
+    await click("预览停用影响");
+    await click("停用");
+    const dialog = await screen.findByTestId("confirm-dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+    expect(requests.some((r) => r.url.endsWith("/commit"))).toBe(false);
+    expect(requests.some((r) => r.url.endsWith("/validate"))).toBe(false);
+  });
+
+  it("refuses to submit a preview when the user changed the allowed scope during calculation", async () => {
+    let resolveDry!: (result: Response) => void;
+    const waiting = new Promise<Response>((resolve) => { resolveDry = resolve; });
+    const requests = openPage(toolPath, (_url, body) => body?.dryRun ? waiting : undefined);
+    const panel = await grantEditor();
+    const west = await within(panel).findByRole("checkbox", { name: "华西" });
+    fireEvent.click(west);
+    await click("保存权限配置");
+    await waitFor(() => expect(requests.some((r) => r.body?.dryRun)).toBe(true));
+    fireEvent.click(west);
+    resolveDry(ok({ diff: "changed", version: "v1" }));
+    expect(await screen.findByTestId("role-review-confirm")).toBeDisabled();
+    expect(screen.getByTestId("role-permission-review-drawer")).toHaveTextContent("配置已更新");
+  });
+});

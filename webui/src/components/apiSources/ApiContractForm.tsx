@@ -6,7 +6,7 @@ type Parameter = ApiInput["parameters"][number];
 type Field = ApiInput["fields"][number];
 type Scalar = NonNullable<Parameter["value"]>;
 
-const scopeField: Field = { name: "region", label: "业务范围", type: "string", internal: true };
+const scopeField: Field = { name: "region", label: "业务区域", type: "string", internal: true };
 const policy: Parameter = { name: "region", type: "string", source: "policy", in: "query" };
 const defaults: ApiInput = {
   connection_id: "", source: "", target_id: "", method: "GET", path: "",
@@ -35,9 +35,9 @@ export function initialContract(operation?: ImportedOperation, daily = false): A
   };
   return {
     ...defaults, grain: "day", keys: ["day"],
-    parameters: [policy, ...["from_date", "to_date"].map((name): Parameter => ({ name, in: "query", type: "date", source: "user" }))],
-    fields: [scopeField, { name: "day", label: "业务日", type: "date" }, { name: "net_amount", label: "净销售额", type: "decimal", unit: "元" },
-      { name: "orders", label: "订单数", type: "integer", unit: "单" }, { name: "estimated", label: "暂估", type: "boolean" }],
+    parameters: [...["from_date", "to_date"].map((name): Parameter => ({ name, in: "query", type: "date", source: "user" })), policy],
+    fields: [{ name: "day", label: "业务日", type: "date" }, { name: "net_amount", label: "净销售额", type: "decimal", unit: "元" },
+      { name: "orders", label: "订单数", type: "integer", unit: "单" }, { name: "estimated", label: "暂估", type: "boolean" }, scopeField],
     semantic: { dimensions: ["day"], measures: ["net_amount", "orders"], from: "from_date", to: "to_date", estimated: "estimated", max_days: 31 },
     response: { ...defaults.response, data_as_of: "/meta/data_as_of", missing_dates: "/meta/missing_dates" },
   };
