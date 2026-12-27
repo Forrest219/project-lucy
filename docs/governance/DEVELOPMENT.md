@@ -107,14 +107,14 @@
 本机 Docker 环境一律通过 `docker compose -f deploy/compose/<file>.yml [override...]` 启动与关闭，显式指定项目名（`-p <name>` 或 compose 文件 `name:`），与 [`docs/runbooks/deployment-docker.md`](../runbooks/deployment-docker.md)「Compose project name」口径一致。**禁止**用裸 `docker run` 起长驻容器或留下无主容器。
 
 - **一次性 / UAT 容器**：临时命令用 `docker compose run --rm`；验证套件结束后立即 `docker compose ... down`，不留运行中或 Exited 残留。worktree 专属夹具环境（如 `.worktrees/<branch>/deploy/compose/`）在功能收口或 worktree 删除前必须一并 `down` 并清理专属 named volume。
-- **会话结束收口**：每次功能验证会话结束（切任务、下班、`orbctl stop` 前）执行 `docker compose ... down`（保留 named volume）；仅在确认弃用数据时才 `down -v`。
+- **会话结束收口**：每次功能验证会话结束（切任务、下班、停止 Docker 前）执行 `docker compose ... down`（保留 named volume）；仅在确认弃用数据时才 `down -v`。
 - **巡检**：不确定是否有遗留时用 `docker compose ls -a` 与 `docker compose -p <name> ps -a` 检查；不要只 `docker compose stop`——容器会残留为 Exited 状态，容易遗忘。
 ## 夹具档与复用（最低充分档；万表先 check）
 
 UAT／压测造数水位以 [`docs/qa/uat/scale-baseline.md`](../qa/uat/scale-baseline.md) **§0** 为唯一选型 SOT（lean／scale／target-3m／target-10k）。本仓库其余文档与 Agent 规则只放短指针，不维护第二套数字。
 
 - **最低充分档**：套件／Spec 未要求规模前置 → 默认 lean；合同只要 scale／`target-3m` 时**禁止**默认 `ensure:target-10k`。
-- **小批量专属夹具**（几十～百表、特定 Role／RLS）可按套件自建、测后清理；**大规模压测底座**（`target-3m`／`target-10k`）默认复用本机 Docker／OrbStack named volume。
+- **小批量专属夹具**（几十～百表、特定 Role／RLS）可按套件自建、测后清理；**大规模压测底座**（`target-3m`／`target-10k`）默认复用本机 Docker named volume。
 - **先 check、再决定是否 ensure**：跑 `check:target-10k`（等）前确认 `DOCKER_CONTEXT` 与容器名（非默认栈设 `UAT_LUCY_CONTAINER`／`UAT_DEMO_DB_CONTAINER`）。**仅资源行 FAIL**（未挂 2C／4Gi）→ 挂限额 overlay 重建容器并**保留原卷**，严禁因此重灌；**仅数据水位缺口**才 ensure。细则见 scale-baseline §0.3。
 - 新功能 Spec／配对 Plan／UAT fixtures 须声明最低充分夹具档与复用策略（落盘清单第 23 条）。引导 Plan：[`lucy-20261209-fixture-tier-reuse-guidance-plan.md`](../plans/lucy-20261209-fixture-tier-reuse-guidance-plan.md)。
 

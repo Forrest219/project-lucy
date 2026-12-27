@@ -35,7 +35,7 @@ npm run delivery -- plan "$VERSION" "$COMMIT" "$REV"
 npm run delivery -- preflight "$VERSION" "$COMMIT" "$REV"
 ```
 
-`plan` 只读，不会访问 Docker、网络或列举既有制品。`preflight` 另查干净树、文档排除、帮助文件和工具是否在 PATH。另按清单确认原生 amd64 验收机、空间、Docker context、构建器与版本、当前 Latest、升级回退条件。Mac 使用 stock bash 3.2，需安装 Python 3.9+、Node/npm、Docker buildx、Helm、kubectl、sha256sum，按需准备 kind、openssl、gh。脚本检查不能代替人工环境核验。
+`plan` 只读，不会访问 Docker、网络或列举既有制品。`preflight` 另查干净树、文档排除、帮助文件和工具是否在 PATH。另按清单确认原生 amd64 验收机、空间、Docker context、构建器与版本、当前 Latest、升级回退条件。macOS 使用 stock bash 3.2，需安装 Python 3.9+、Node/npm、Docker buildx、Helm、kubectl、sha256sum，按需准备 kind、openssl、gh。脚本检查不能代替人工环境核验。
 
 **停止点**：报告全 SHA、tag、修订、目标平台、构建器、已知风险和拟执行动作，等待委托人明确同意正式生成镜像。记录原文、操作者、时间和授权范围。确认参数只用于防止误操作，不能代替授权。不得将构建授权扩展为封包、推送、上传或服务器操作授权。
 
@@ -78,10 +78,10 @@ npm run delivery -- verify "$VERSION" "$FULL_SHA" "$REV"
 
 | 环境 | 硬件 / 平台 | 用途 |
 |---|---|---|
-| 开发环境 | Apple Silicon Mac（arm64）+ Docker Desktop | 本地开发、demo、冒烟验证、出客户镜像包 |
+| 开发环境 | 本地 Docker 环境（arm64 或 amd64） | 本地开发、demo、冒烟验证、出客户镜像包 |
 | 客户环境 | amd64（x86_64）服务器；部署方式按客户环境确定 | 最终交付与运行；当前已验证的正式交付形态为 Kubernetes |
 
-- **客户镜像是 linux/amd64 单架构**，在 arm64 Mac 上允许 `lucy-amd64` builder + QEMU 跨架构构建，**必须**完整过 G1–G4 硬门禁（ELF 架构门禁不得以元数据代替），禁止 `FROM --platform=$BUILDPLATFORM`，禁止 `docker buildx create --use`（会污染本机 demo 默认 builder）。口径见 [`lucy-customer-amd64-offline-delivery-spec.md`](../specs/lucy-customer-amd64-offline-delivery-spec.md) v0.3+ 与 [`customer-amd64-image-build-checklist.md`](customer-amd64-image-build-checklist.md)。
+- **客户镜像是 linux/amd64 单架构**，在 arm64 主机上允许 `lucy-amd64` builder + QEMU 跨架构构建，**必须**完整过 G1–G4 硬门禁（ELF 架构门禁不得以元数据代替），禁止 `FROM --platform=$BUILDPLATFORM`，禁止 `docker buildx create --use`（会污染本机 demo 默认 builder）。口径见 [`lucy-customer-amd64-offline-delivery-spec.md`](../specs/lucy-customer-amd64-offline-delivery-spec.md) v0.3+ 与 [`customer-amd64-image-build-checklist.md`](customer-amd64-image-build-checklist.md)。
 - **本地脚本必须兼容 stock macOS bash 3.2**（`readarray` / `mapfile` / 负数数组下标均不可用），回归门禁见 `scripts/upgrade/upgrade-lucy.test.mjs`。
 - 单机 compose 栈（`deploy/compose/`）是开发/演示与升级验证环境，**不是**已完成客户验收的交付形态；当前正式客户交付以 [`deploy/k8s/helm/lucy/`](../../deploy/k8s/helm/lucy/) Chart + amd64 镜像为准（契约见 [`deploy/k8s/K8S_CONTRACT.md`](../../deploy/k8s/K8S_CONTRACT.md)）。新增 Docker 或其他客户交付形态前，必须另行补齐交付契约及安装、升级、备份恢复、引导密钥和验收门禁。
 

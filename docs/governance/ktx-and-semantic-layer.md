@@ -46,7 +46,7 @@
 
 ```bash
 # 1. 重建索引（扫盘 → 写 SQLite）
-ktx --project-dir /Users/zhangxingchen/Projects/project-lucy admin reindex
+ktx --project-dir . admin reindex
 
 # 2. 验证（任一即可）
 ktx sl validate superstore_orders           # YAML 语法 + 合并结果合法
@@ -106,7 +106,7 @@ Claude Desktop 的"添加自定义连接器" UI 要求 HTTPS，且 URL 由 Anthr
 | 项 | 值 |
 |---|---|
 | 上游仓库 | https://github.com/kaelio/ktx |
-| 本机 clone | `/Users/zhangxingchen/Projects/ktx` |
+| 本机 clone | `~/Projects/ktx`（任意本地路径） |
 
 何时查阅 KTX 源码：
 
@@ -118,7 +118,7 @@ Claude Desktop 的"添加自定义连接器" UI 要求 HTTPS，且 URL 由 Anthr
 约定与开发优先级：
 
 - 功能开发、缺陷修复、兼容适配和体验优化均以 Lucy 为实施主体；遇到 KTX 相关问题时，优先在 Lucy 的代理层、适配层、配置或文档中解决。
-- 修改 KTX 源码属于**上游变更**，在 `/Users/zhangxingchen/Projects/ktx` 内进行，遵循该仓库自身的协作规则，不在本仓库提交。
+- 修改 KTX 源码属于**上游变更**，在 KTX 的本地 clone（如 `~/Projects/ktx`）内进行，遵循该仓库自身的协作规则，不在本仓库提交。
 - 本仓库只引用 KTX，**不复制** KTX 内部规则 / prompt 到本仓库。
 - **例外（构建期补丁）**：Lucy 镜像构建时可以用 `scripts/runtime/patch-ktx-*` 修改**镜像内已安装的** `@kaelio/ktx` 制品（不是修改 KTX 源码仓库），前提是：代理层／适配层无法解决；补丁幂等、带标记；锚点缺失、命中数不为 1 或 KTX 版本不在受支持列表时**构建失败**；有单测并登记 `root-test-registry.json`；并行向上游提 PR，合入后撤补丁。已有补丁见 `scripts/runtime/patch-ktx-*`（含 REQ-0227 中文检索归一化）。
 - 参考资料：[KTX 源码仓库](https://github.com/Kaelio/ktx) · [KTX Quickstart](https://docs.kaelio.com/ktx/docs/getting-started/quickstart)。
