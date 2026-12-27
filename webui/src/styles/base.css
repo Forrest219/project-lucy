@@ -657,7 +657,7 @@
   }
 
   .pl-help-article-source code {
-    @apply rounded-sm bg-bg-muted px-1.5 py-0.5 font-mono text-[11px] text-fg-default;
+    @apply rounded-sm bg-bg-muted px-1.5 py-0.5 font-mono text-xs text-fg-default;
   }
 
   .pl-help-article-body {
