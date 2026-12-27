@@ -33,6 +33,7 @@ const testState = vi.hoisted(() => ({
 }));
 
 vi.mock("../proxy/audit.js", () => ({
+  attributeInquiryCall: vi.fn(async () => ({ kind: "none" })),
   isTokenRevoked: testState.isTokenRevokedMock,
   writeLog: testState.writeLogMock,
   writeAccessLogSources: testState.writeAccessLogSourcesMock,
@@ -485,6 +486,31 @@ describe("REQ-0307 SC-04/SC-05/SC-06 MCP proxy envelope and repair payload", () 
       })
     });
   }
+
+  it("repairs bare query segments only after ACL and without disclosing possible sources", async () => {
+    await withProxy(async (port) => {
+      const args = {
+        connectionId: "conn-a", measures: ["orders.revenue"],
+        dimensions: [{ field: "orders.region" }, { field: "customers.region" }],
+        segments: ["private_segment_probe"], filters: [{ field: "orders.amount", op: ">", value: 0 }]
+      };
+      const body = await (await callTool(port, "segment-fix", "data_query_run", args)).json() as ProxyBody;
+      expect(body.result?.isError).toBe(true);
+      expect(body.result?.data).toMatchObject({
+        reason: "invalid_arguments", detail_reason: "unqualified_segment", retryable: false,
+        feedback: { category: "input", userAction: expect.stringContaining("source.segment") },
+        recovery: { owner: "asker", action: "fix_input", executionStatus: "not_executed" }
+      });
+      expect(body.result?.content?.[0]?.text).toContain("source.segment");
+      expect(JSON.stringify(body)).not.toMatch(/private_segment_probe|secret_orders|lucy_query|lucy_read_source/);
+      const denied = await (await callTool(port, "segment-deny", "data_query_run", {
+        connectionId: "conn-b", measures: ["invoices.invoice_total"], segments: args.segments
+      }, SINGLE_CONN_TOKEN)).json() as ProxyBody;
+      expect(denied.result?.isError).toBe(true);
+      expect(denied.result?.data?.reason).toMatch(/forbidden/);
+      expect(JSON.stringify(denied)).not.toMatch(/private_segment_probe|unqualified_segment/);
+    });
+  });
 
   it("returns input feedback + fix_input recovery for all new guard codes (SC-01/SC-06)", async () => {
     await withProxy(async (port) => {

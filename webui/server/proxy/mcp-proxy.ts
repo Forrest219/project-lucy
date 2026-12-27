@@ -37,7 +37,7 @@ import {
   resolveUpstreamBodyCaps,
   UpstreamBodyLimitError
 } from "./upstream-body-limit.js";
-import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, type InquiryFeedbackContext } from "./inquiry-feedback.js";
+import { stringifyInquiryResponse, isFailurePayload, classifyLocalReasonCategory, SEGMENT_REPAIR, UNQUALIFIED_SEGMENT, type InquiryFeedbackContext } from "./inquiry-feedback.js";
 import {
   integrationQuestionBudgetExemptEnabled,
   resolveWorkloadClass
@@ -4778,6 +4778,14 @@ export async function sessionListedToolNames(
   return projected;
 }
 
+export function databaseQueryGuide(visible: ReadonlySet<string>, profile: ToolProfile): string {
+  if (profile !== "canonical" || !visible.has("data_query_run")) return "";
+  // Freshness alone can expose data_schema_get, so schema visibility is
+  // insufficient to recommend a definition read.
+  return "\n数据库查询使用已授权定义中的完整名称。measures 使用 source.measure，segments 使用 source.segment。"
+    + "即使定义里只列出分段短名，也要在每个分段前加上所属来源和点号。跨表和追问时保留筛选条件及关联路径。";
+}
+
 async function instructionsForSession(
   identity: Identity,
   sessionId: string | null | undefined,
@@ -4786,7 +4794,7 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text, visible, profile);
+  return filterInstructionToolReferences(text + databaseQueryGuide(visible, profile), visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -9087,6 +9095,7 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let canonicalDatabaseQuery = false;
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
@@ -9145,6 +9154,7 @@ async function handlePostTraced(
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
       const split = splitInquiryCaptureArgs(params?.arguments);
+      canonicalDatabaseQuery = requestToolProfile === "canonical" && rawRequestedTool === "data_query_run";
       if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
@@ -13724,6 +13734,18 @@ async function buildDenialRepairPayload(
         summarizeArgsForAudit(toolName, guard.args)
       );
     }
+  }
+
+  // KTX requires dotted query-time segments. Check only what remains after
+  // single-source qualification, ACL and ambiguity checks. Do not guess an
+  // owner from the catalog or disclose a segment name from the request.
+  if (canonicalDatabaseQuery && toolName === "lucy_query" && queryGuardrailsEnabled()
+    && isPlainRecord(toolArgs) && Array.isArray(toolArgs.segments)
+    && toolArgs.segments.some(segment => typeof segment === "string" && !segment.includes("."))) {
+    await respondInvalidArguments(UNQUALIFIED_SEGMENT, undefined, {
+      detail_reason: "unqualified_segment", repair: SEGMENT_REPAIR, retryable: false, failureDimension: "用法与语义"
+    });
+    return;
   }
 
   // L25-11 §7.2 / D3 — an unresolved semantic write closes the affected Lucy

@@ -10,12 +10,29 @@ import {
   resolveRequestToolProfile,
   translateIncomingToolCall
 } from "../mcp/tool-profile.js";
-import { filterInstructionToolReferences, staticCoreRuleLines } from "../proxy/mcp-proxy.js";
+import { databaseQueryGuide, filterInstructionToolReferences, staticCoreRuleLines } from "../proxy/mcp-proxy.js";
 import { isLucySelfName } from "../proxy/request-client-meta.js";
 
 describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wire Projection", () => {
   beforeEach(() => {
     clearSessionToolProfilesForTest();
+  });
+
+  it("describes qualified segments for database queries without mutating the frozen tool", () => {
+    const visible = new Set(["data_query_run", "data_schema_get"]);
+    expect(databaseQueryGuide(visible, "canonical")).toMatch(/source\.measure.*source\.segment/);
+    expect(databaseQueryGuide(visible, "canonical")).not.toContain("data_schema_get");
+    expect(databaseQueryGuide(visible, "legacy")).toBe("");
+    expect(databaseQueryGuide(new Set(["data_query_run"]), "canonical")).not.toContain("data_schema_get");
+    expect(databaseQueryGuide(new Set(["data_catalog_list"]), "canonical")).toBe("");
+    const segments = { type: "array", items: { type: "string" } };
+    const tool = { name: "lucy_query", inputSchema: { properties: { segments } } };
+    const [query] = projectToolsListForProfile([tool], "canonical");
+    expect(query).toMatchObject({ name: "data_query_run", inputSchema: { properties: {
+      segments: { ...segments, description: expect.stringContaining("source.segment") }
+    } } });
+    expect(projectToolsListForProfile([tool], "legacy")).toEqual([tool]);
+    expect(segments).not.toHaveProperty("description");
   });
 
   it("defaults to canonical profile and validates X-MCP-Tool-Profile header strictly", () => {

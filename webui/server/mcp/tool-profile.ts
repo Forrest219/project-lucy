@@ -150,11 +150,18 @@ export function projectToolsListForProfile(
     const entry = resolved.entry;
     if (!isToolVisibleInRegistry(entry)) continue;
     if (!byCanonical.has(entry.canonicalName)) {
-      byCanonical.set(entry.canonicalName, {
+      const fields = tool.inputSchema?.properties as Record<string, unknown> | undefined;
+      const segments = fields?.segments;
+      const projected = {
         ...tool,
         name: entry.canonicalName,
         description: entry.description || tool.description
-      });
+      };
+      if (entry.canonicalName === "data_query_run" && segments && typeof segments === "object") {
+        const description = "每个分段必须用 source.segment 完整名。将定义中的来源名、点号和分段名拼接后传入，单表也要加前缀。分析指标时分段只作用于同一来源的基础指标。";
+        projected.inputSchema = { ...tool.inputSchema, properties: { ...fields, segments: { ...segments, description } } };
+      }
+      byCanonical.set(entry.canonicalName, projected);
     }
   }
   // Preserve deterministic registry ordering followed by any non-registry passthrough tools
