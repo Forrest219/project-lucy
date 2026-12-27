@@ -55,7 +55,7 @@ function qa() {
       if (!patch || Array.isArray(patch) || typeof patch!=="object" || Object.entries(patch).some(([k,v])=>{
         if (k==="version") return !["V1","V2"].includes(v);
         if (k==="fault") return !faults.includes(v);
-        if (k==="reset") return typeof v!=="boolean";
+        if (k==="reset" || k==="newline") return typeof v!=="boolean";
         return !Object.hasOwn(allowed,k) || invalid(v) || v<allowed[k][0] || v>allowed[k][1];
       })) return reply(res,{ok:false},400);
       const {reset,...changes}=patch;
@@ -95,7 +95,7 @@ function payload(path,args,scope,mode,page) {
     const count=trial ? 1 : mode.total ?? 500;
     const start=(page-1)*width;
     const sliced=Math.max(0,Math.min(width,count-start));
-    rows=Array.from({length:sliced},(_,i)=>({seq:start+i+1,region:scope,text:i===0?"x".repeat(mode.width??1):"x"}));
+    rows=Array.from({length:sliced},(_,i)=>({seq:start+i+1,region:scope,text:i===0?("x".repeat(mode.width??1)+(mode.newline?"\n":"")):"x"}));
     meta.next=start+sliced<count ? "p"+(page+1) : null;
   } else if (path==="/orders/status") {
     const [id,status]=trial ? ["TEST01","测试"] : scope==="华东" ? ["E01","已发货"] : ["W01","待处理"];
@@ -177,8 +177,10 @@ function origin() {
       if ((mode.fault==="503_once" && stats.requests===1) || (mode.fault==="last_503" && page>1)) return reply(res,{ok:false},503);
       if (mode.fault==="bad_json") return res.writeHead(200,{"content-type":"application/json"}).end('{"ok":true,"ok":false}');
       const data=payload(path,args,scope,mode,page);
+      const json=JSON.stringify(data);
+      event.decompressed=Buffer.byteLength(json);
       res.writeHead(200,{"content-type":"application/json","content-encoding":"gzip"});
-      res.end(gzipSync(JSON.stringify(data)));
+      res.end(gzipSync(json));
     } catch { reply(res,{ok:false},400); }
   });
   server.listen(8443,"0.0.0.0");
