@@ -6,8 +6,10 @@ services:
       LUCY_SPLIT_RUNTIME: "1"
       LUCY_SPLIT_WAL_READONLY_TEST: "1"
       LUCY_SPLIT_WAL_WRITE_TEST: "1"
-  # Only the offline restore command is overlaid. Startup and verification
-  # use the unmodified image, including its normal migration checks.
+    # Keep the original migration checks. Replace only joint-row persistence.
+    volumes:
+      - ../../webui/server/access-store/wal-joint-rows.ts:/app/webui/server/access-store/wal-joint-rows.ts:ro
+  # The offline command reinstates WAL on the verified independent copy.
   restore:
     volumes:
       - ../../webui/server/recovery/consistent-recovery.ts:/app/webui/server/recovery/consistent-recovery.ts:ro

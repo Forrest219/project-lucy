@@ -486,6 +486,25 @@ describe("split-wal-write-runtime (REQ-0171 T09 full write integration)", () => 
     }
   });
 
+  it("REQ-0174 retires a restored binding without overwriting a newer imported revocation", async () => {
+    const fixture = await createFixture();
+    try {
+      const { db } = fixture.writer;
+      const port = fixture.runtime.ports.tokens;
+      db.prepare("INSERT INTO revoked_tokens(token_hash,revoked_at,reason) VALUES(?,?,?)")
+        .run(hash(1), T0, "source_cutoff");
+      const change = { op:"revoke" as const, tokenHash:hash(1),
+        expect:{ agentId:"agent-1", issuedAt:T0, expiresAt:null }, reason:"manual_revoke" };
+      const request = { actor:"account:acc-1", actorIsOwner:true, operationId:"revoke-after-restore",
+        requestDigest:sha256Hex("revoke-after-restore"), expectedVersion:1, change };
+      expect(await port.mutateToken(request)).toMatchObject({ status:"committed", ack:{ policyRuntimeAck:true } });
+      expect(db.prepare("SELECT 1 FROM tokens WHERE token_hash=?").get(hash(1))).toBeUndefined();
+      expect((await port.mutateToken(request)).status).toBe("replayed");
+      expect(db.prepare("SELECT revoked_at,reason FROM revoked_tokens WHERE token_hash=?").all(hash(1)))
+        .toEqual([{ revoked_at:T0, reason:"source_cutoff" }]);
+    } finally { await fixture.close(); }
+  });
+
   it("REQ-0174 requires post-restore WAL owner reissue, historical cutoff and activation for one unchanged scope", async () => {
     const fixture = await createFixture();
     try {
