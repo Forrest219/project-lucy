@@ -115,6 +115,7 @@ import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import { runSemanticTableCheck } from "./semantic-checks.js";
 import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
+import { manifestJoinExposureViolations } from "./manifest-join-exposure.js";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
@@ -2826,8 +2827,9 @@ async function collectExposureReferenceViolations(
     );
   }
 
-  if (ledgers.length === 0) return [];
-  return checkExposureReferenceContract({ semanticSources, ledgers });
+  const manifestViolations = await manifestJoinExposureViolations(projectRoot, snapshot.files);
+  if (ledgers.length === 0) return manifestViolations;
+  return [...manifestViolations, ...checkExposureReferenceContract({ semanticSources, ledgers })];
 }
 
 /**
@@ -3666,11 +3668,15 @@ export async function validateSemanticAssets(
       changedSources,
       diff: diffParts.join("\n")
     };
-    await writeSnapshot(projectRoot, snapshot);
+    const conflicts = await manifestJoinExposureViolations(projectRoot, snapshot.files);
+    for (const conflict of conflicts) {
+      errors.push({ code: "CONTRACT_VIOLATION", message: conflict.message, filePath: conflict.filePath });
+    }
+    if (!conflicts.length) await writeSnapshot(projectRoot, snapshot);
   }
 
   return {
-    valid,
+    valid: errors.length === 0,
     validationId,
     files: filePreviews,
     changedSources,

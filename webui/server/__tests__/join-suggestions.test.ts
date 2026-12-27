@@ -5,14 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuditDbForTests } from "../admin/audit.js";
 import { closeAuditDb, getAuditDatabase, writeLog } from "../proxy/audit.js";
 import { summarizeArgsForAudit } from "../proxy/audit-privacy.js";
-import { bootstrapEmptyServingGeneration, fieldExposureUiDir, loadServingGeneration, persistServingGeneration,
+import { bootstrapEmptyServingGeneration, fieldExposureUiDir, ledgerRelPath, loadServingGeneration, persistServingGeneration,
   resetFieldExposureRuntimeForTests, SERVING_GENERATION_FILENAME, sourceKey } from "../proxy/field-exposure.js";
 import { buildTestLedgerText } from "../proxy/field-exposure-publish.js";
 import { decideJoinSuggestion, readJoinSuggestions } from "../join-suggestions.js";
 import { writeJoinCandidates } from "../joins-sidecar.js";
 import { invalidateContentPathsCache } from "../paths.js";
 import { systemActor } from "../security/request-actor.js";
-import { __test, validateSemanticAssets } from "../semantic-assets.js";
+import { __test, publishSemanticAssets, validateSemanticAssets } from "../semantic-assets.js";
 
 const manifest = `tables:
   orders:
@@ -191,4 +191,77 @@ describe("join recommendations on real local files", () => {
     await expect(decideJoinSuggestion(root, scope, current, "accept", actor)).rejects.toMatchObject({ statusCode: 409 });
     expect(await readFile(file, "utf8")).toBe(content);
   });
+});
+
+describe("Manifest join exposure contract", () => {
+  const qualified = manifest.replace("    foreignKeys:", `    joins:
+      - { to: customers, "on": "orders.customer_id = customers.id", relationship: many_to_one, source: formal }
+    foreignKeys:`);
+  const upload = (content: string) => ({ filename: "sales.yaml", content });
+  const trim = (sourceName = "orders", column = "customer_id") => ({
+    filename: sourceName + ".yaml",
+    content: buildTestLedgerText({ connectionId: "retail", schema: "sales", sourceName }, [column])
+  });
+  const validate = (...files: ReturnType<typeof trim>[]) => validateSemanticAssets(root, { files, defaultConnectionId: "retail" });
+
+  it.each([["orders", "customer_id"], ["customers", "id"]])("rejects a ledger-only change on %s after accepting a join", async (table, column) => {
+    await decideJoinSuggestion(root, scope, await decision(), "accept", actor);
+    const result = await validate(trim(table, column));
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContainEqual(expect.objectContaining({
+      code: "CONTRACT_VIOLATION", message: expect.stringContaining(table + "." + column)
+    }));
+    expect(await __test.readSnapshot(root, result.validationId)).toBeFalsy();
+  });
+
+  it("combines incoming files with pending replacements taking precedence over disk", async () => {
+    expect((await validate(trim(), upload(qualified))).valid).toBe(false);
+    expect((await validate(upload(qualified), trim("customers", "id"))).valid).toBe(false);
+    await writeFile(file, qualified);
+    expect((await validate(trim(), upload(manifest))).valid).toBe(true);
+    expect((await validate(trim("orders", "id"))).valid).toBe(true);
+    expect((await validate(trim(), upload(qualified.replace("source: formal", "source: candidate")))).valid).toBe(true);
+    expect((await validate(trim(), upload(qualified.replace(" = customers.id", " IS NULL")))).valid).toBe(true);
+  });
+
+  it("catches a pending reverse equality against an existing target ledger", async () => {
+    const ledger = path.join(root, ledgerRelPath(scope.conn, "customers"));
+    await mkdir(path.dirname(ledger), { recursive: true });
+    await writeFile(ledger, trim("customers", "id").content);
+    const result = await validate(upload(qualified.replace("orders.customer_id = customers.id", "customers.id = orders.customer_id")));
+    expect(result.valid).toBe(false);
+    expect(result.errors[0].message).toContain("customers.id");
+  });
+
+  it("re-checks a ledger-only publish when the Manifest changes after validation", async () => {
+    const initial = await validate(trim());
+    expect(initial.valid).toBe(true);
+    await writeFile(file, qualified);
+    const reindexImpl = vi.fn();
+    await expect(publishSemanticAssets(root, { validationId: initial.validationId, confirmOverwrite: true },
+      { reindexImpl })).rejects.toMatchObject({ code: "VALIDATION_GATE_FAILED", message: expect.stringContaining("orders.customer_id") });
+    expect(reindexImpl).not.toHaveBeenCalled();
+    await expect(readFile(path.join(root, ledgerRelPath(scope.conn, "orders")))).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("reports the manual workbench conflict and stops reindex before activation", async () => {
+    const ledger = path.join(root, ledgerRelPath(scope.conn, "customers"));
+    await mkdir(path.dirname(ledger), { recursive: true });
+    await writeFile(ledger, trim("customers", "id").content);
+    await writeFile(file, qualified);
+    const { buildServer } = await import("../index.js");
+    const app = await buildServer();
+    try {
+      const preview = await app.inject({ method: "POST", url: "/api/validate-changed", payload: {} });
+      expect(preview.statusCode).toBe(200);
+      expect(preview.json().data.results).toContainEqual(expect.objectContaining({
+        table: "orders", validation: expect.objectContaining({ ok: false, stderr: expect.stringContaining("customers.id") })
+      }));
+      const publish = await app.inject({ method: "POST", url: "/api/semantic-assets/reindex", payload: {} });
+      expect(publish.statusCode).toBe(409);
+      expect(publish.json().error).toMatchObject({ code: "VALIDATION_GATE_FAILED", message: expect.stringContaining("customers.id") });
+    } finally {
+      await app.close();
+    }
+  }, 20_000);
 });

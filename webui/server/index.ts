@@ -43,6 +43,7 @@ import {
   type EnabledTableWarning
 } from "./enabled-tables";
 import { isSqlServerDriver, normalizeEnabledTableNames } from "../src/lib/enabled-table-identity.js";
+import { pendingJoinExposureViolations } from "./manifest-join-exposure.js";
 import { decideJoinSuggestion, readJoinSuggestions } from "./join-suggestions.js";
 import { joinCandidatesPath, readJoinCandidates, writeJoinCandidates, type JoinCandidate } from "./joins-sidecar";
 import { formatConnectionErrorMessage } from "./connection-errors";
@@ -2223,7 +2224,8 @@ export function buildServer(options: {
     return { ok: true, data: evidence };
   });
 
-  app.post("/api/validate-changed", async () => {    const projectRoot = await resolveProjectRoot();
+  app.post("/api/validate-changed", async () => {
+    const projectRoot = await resolveProjectRoot();
     // Spec §6 — the validation scope is derived from the SAME content snapshot
     // the list and the confirmation use, not from an in-process set of written
     // files. A file edited outside this process is validated too.
@@ -2242,6 +2244,12 @@ export function buildServer(options: {
           { connectionId: conn, schema, table },
           withContract
         )
+      });
+    }
+    for (const conflict of await pendingJoinExposureViolations(projectRoot, snapshot)) {
+      results.push({
+        conn: conflict.connectionId, schema: conflict.schema, table: conflict.sourceName,
+        validation: { ok: false, exitCode: 1, stdout: "", stderr: conflict.message, issues: [{ message: conflict.message }] }
       });
     }
     return {
@@ -4415,13 +4423,11 @@ export function buildServer(options: {
           // Spec §6 — the confirmation is bound to a content version. The
           // version is re-checked INSIDE the publish window, because the
           // content can change between the confirmation and the submission.
+          const pendingJoins = await readPublishPendingSnapshot(projectRoot, undefined, { bypassCache: true });
           if (confirmedPendingDigest) {
             // REQ-0156 mandatory bypass: the reindex window re-verification is
             // a write gate — re-read every file, never serve a cache hit.
-            const current = await readPublishPendingSnapshot(projectRoot, undefined, {
-              bypassCache: true
-            });
-            if (current.pendingDigest !== confirmedPendingDigest) {
+            if (pendingJoins.pendingDigest !== confirmedPendingDigest) {
               throw new SemanticAssetValidationError(
                 "PUBLISH_CONTENT_VERSION_CHANGED",
                 "待发布内容已变化，本次确认已失效，请重新核对后再提交。",
@@ -4441,6 +4447,11 @@ export function buildServer(options: {
               [],
               409
             );
+          }
+          const conflicts = await pendingJoinExposureViolations(projectRoot, pendingJoins);
+          if (conflicts.length) {
+            throw new SemanticAssetValidationError("VALIDATION_GATE_FAILED", conflicts[0].message,
+              conflicts.map(({ message, filePath }) => ({ code: "CONTRACT_VIOLATION", message, filePath })), 409);
           }
           // Spec §5.3 — capture the content version that is about to be
           // consumed BEFORE the index reads the content root. The baseline is

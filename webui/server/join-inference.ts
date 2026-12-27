@@ -93,7 +93,7 @@ export function parseAuditEdge(sql: string): AuditEdge | undefined {
   return { from: from.table, schema: from.database, key: left[1], to: ref.table, toSchema: ref.database, other: right[1] };
 }
 
-function storedPair(raw: string, from: string, to: string): [string, string] | undefined {
+export function joinColumnPair(raw: string, from: string, to: string): [string, string] | undefined {
   if (raw.length > 1024) return;
   const parsed = parseHiveExpression(raw);
   const pair = parsed.ok && equality(parsed.expr);
@@ -186,7 +186,7 @@ export function inferJoinSuggestions(
   }
   for (const join of source.joins) {
     const target = byName.get(fold(join.to));
-    const pair = storedPair(join.on, source.table, join.to);
+    const pair = joinColumnPair(join.on, source.table, join.to);
     if (pair) add(target, ...pair, "rejected");
   }
   for (const item of stored) {
@@ -194,7 +194,7 @@ export function inferJoinSuggestions(
     if (typeof item.join?.to !== "string" || typeof item.join.on !== "string") continue;
     const target = byName.get(fold(item.join.to));
     if (item.targetSchema !== undefined && item.targetSchema !== target?.schema) continue;
-    const pair = storedPair(item.join.on, source.table, item.join.to);
+    const pair = joinColumnPair(item.join.on, source.table, item.join.to);
     if (pair) add(target, ...pair, item.confidence === "rejected" ? "rejected" : "stored");
   }
   for (const edge of audit) {
