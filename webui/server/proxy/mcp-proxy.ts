@@ -6569,6 +6569,36 @@ function rowCapBatchContextFromDetail(
   };
 }
 
+/** Project only the tool slots produced by acl.buildCatalogExamples. The cached
+ * examples and their source names, JSON arguments and descriptions stay intact. */
+async function projectCatalogExamples(identity: Identity, data: unknown, profile: ToolProfile): Promise<unknown> {
+  if (!isPlainRecord(data) || !Array.isArray(data.examples) || !data.examples.length) return data;
+  // Check the handler before projecting: freshness alone also maps to data_schema_get.
+  const visible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  const query = visible.has("lucy_query") ? formatToolNameForSession("lucy_query", profile) : undefined;
+  const examples = data.examples.flatMap((line: string) => {
+    if (line.startsWith("Call lucy_read_source with {") && line.endsWith(" before choosing fields.")) {
+      if (visible.has("lucy_read_source")) {
+        return [line.replace(/^Call lucy_read_source /, `Call ${formatToolNameForSession("lucy_read_source", profile)} `)];
+      }
+      return query ? [
+        `Use ${query} only with already verified source and field identifiers from authorized definitions. ` +
+        "If a field is unknown, ask for its governed identifier. Do not guess or repeat this catalog request."
+      ] : [];
+    }
+    if (line.startsWith("For questions about ")) {
+      // Anchor at the generated JSON boundary, even if the source itself resembles a tool name.
+      const marker = line.lastIndexOf(', call lucy_query with exactly this shape: {"connectionId":');
+      if (marker >= 0) {
+        const start = marker + ", call ".length;
+        return query ? [line.slice(0, start) + query + line.slice(start + "lucy_query".length)] : [];
+      }
+    }
+    return [line];
+  });
+  return { ...data, examples };
+}
+
 /**
  * REQ-0222 D10：请求级裁剪目录投影中的分区字段。
  * `off`（缺省）→ 去掉 partitionKeys／partitionStatus；`warn` → 保留。
@@ -9593,7 +9623,9 @@ async function handlePostTraced(
     const auditReason = audit?.reason ?? invalidArgumentsReason;
     const auditErrorDetail = audit?.detail ? `${auditReason}: ${audit.detail}` : auditReason;
     const tracked = await trackRejection(traceContext, auditReason);
-    const hint = [baseHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
+    const queryName = formatToolNameForSession("lucy_query", requestToolProfile);
+    const visibleHint = baseHint === LUCY_QUERY_MEASURES_HINT ? baseHint.replace(/^lucy_query /, `${queryName} `) : baseHint;
+    const hint = [visibleHint, tracked.repeated ? REPEAT_REJECTION_HINT : undefined].filter(Boolean).join(" ") || undefined;
     const text = `${data && !invalidArgumentsReason.startsWith("invalid_arguments:") && !QUERY_GUARD_INPUT_REASONS.has(invalidArgumentsReason) ? "Access denied" : "Invalid arguments"}: ${invalidArgumentsReason}${hint ? `. ${hint}` : ""}`;
     const detailReason = typeof data?.detail_reason === "string" ? data.detail_reason : undefined;
     const recovery = toolName === "lucy_query"
@@ -9627,7 +9659,7 @@ async function handlePostTraced(
         traceId
       },
       // 仅保留已授权修复提示；原始理由后缀只进审计。
-      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? "请按 lucy_query 的参数合同补充 measures 或明细字段。" : undefined, hint].filter(Boolean).join(" ") || undefined }
+      { visiblePrefix: [denialCategory === "input" && invalidArgumentsReason === "invalid_arguments:lucy_query:measures_required" ? `请按 ${queryName} 的参数合同补充 measures 或明细字段。` : undefined, hint].filter(Boolean).join(" ") || undefined }
     );
     const fieldDenied = data?.detail_reason === "grain_not_exposed";
     res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
@@ -11865,7 +11897,7 @@ async function buildDenialRepairPayload(
       }
       // REQ-0222 D10：mysql 类型连接在 off 时裁掉 partitionKeys／partitionStatus；warn 时保留（键可见性另由目录构建约束）。
       const projectedData = toolName === "lucy_catalog" || toolName === "kx_catalog"
-        ? await trimCatalogPartitionProjection(identity, data)
+        ? await projectCatalogExamples(identity, await trimCatalogPartitionProjection(identity, data), requestToolProfile)
         : data;
       const serializeStart = performance.now();
       const responseBody = JSON.stringify({

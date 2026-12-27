@@ -206,10 +206,11 @@ async function startProxy(seen: Seen[] = [], options: { publish?: boolean; ledge
   };
 }
 
-async function call(port: number, token: string, id: string, name: string, args?: unknown, session = "sess-1"): Promise<{ text: string; data?: Record<string, unknown>; wire: string; headers: Headers; status: number }> {
+async function call(port: number, token: string, id: string, name: string, args?: unknown, session = "sess-1", profile?: "canonical" | "legacy"): Promise<{ text: string; data?: Record<string, unknown>; wire: string; headers: Headers; status: number }> {
   const res = await fetch(`http://127.0.0.1:${port}/mcp`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "mcp-session-id": session },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "mcp-session-id": session,
+      ...(profile ? { "x-mcp-tool-profile": profile } : {}) },
     body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, ...(args === undefined ? {} : { arguments: args }) } })
   });
   const wire = await res.text();
@@ -479,7 +480,7 @@ defaults:
 });
 
 describe("SC-05 必然被拒的形状在转发前返回", () => {
-  it("无成形拉数要素且缺 measures：Lucy 工具名＋示例，不含 sl_query，不访问上游", async () => {
+  it("无成形拉数要素且缺 measures 时只提示当前会话的查询名，不访问上游", async () => {
     const seen: Seen[] = [];
     const proxy = await startProxy(seen);
     try {
@@ -492,12 +493,17 @@ describe("SC-05 必然被拒的形状在转发前返回", () => {
       ];
       for (const [id, args] of shapes) {
         const out = await call(proxy.port, TOKEN_A, `s05-${id}`, "lucy_query", args);
-        expect(out.text).toContain("lucy_query");
+        expect(out.text).toContain("data_query_run");
+        expect(out.text).not.toContain("lucy_query");
         expect(out.text).toContain("measures");
         expect(out.text).not.toContain("sl_query");
         const row = await auditRow(`s05-${id}`);
         expect(row.error_category).toBe("client_schema_failure");
       }
+      const legacy = await call(proxy.port, TOKEN_A, "legacy-empty", "lucy_query",
+        { connectionId: "mysql-aliyun", measures: [] }, "legacy-session", "legacy");
+      expect(legacy.text).toContain("lucy_query");
+      expect(legacy.text).not.toContain("data_query_run");
       expect(seen.filter((s) => s.toolName === "sl_query")).toHaveLength(0);
     } finally {
       await proxy.close();
