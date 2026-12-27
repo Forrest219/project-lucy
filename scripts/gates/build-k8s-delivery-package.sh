@@ -121,16 +121,9 @@ LUCY_VERSION_PATTERN="${LUCY_VERSION//./\\.}"
   echo "FAIL: image tag must carry Lucy ${LUCY_VERSION}; got: ${IMAGE_REF_TAG}" >&2
   exit 1
 }
-IMAGE_LUCY_VERSION="$(docker run --rm --platform linux/amd64 --entrypoint printenv "${IMAGE_TAG}" LUCY_VERSION || true)"
-[[ "${IMAGE_LUCY_VERSION}" == "${LUCY_VERSION}" ]] || {
-  echo "FAIL: image LUCY_VERSION=${IMAGE_LUCY_VERSION:-<empty>} does not match VERSION=${LUCY_VERSION}" >&2
-  exit 1
-}
-IMAGE_REVISION="$(docker run --rm --platform linux/amd64 --entrypoint cat "${IMAGE_TAG}" /app/BUILD_REVISION | tr -d '[:space:]' || true)"
-[[ "${IMAGE_REVISION}" == "${GIT_FULL}" ]] || {
-  echo "FAIL: image BUILD_REVISION=${IMAGE_REVISION:-<empty>} does not match product commit=${GIT_FULL}" >&2
-  exit 1
-}
+echo "[build-k8s-delivery] verify controlled image identity (schema 1, unknown, clean)"
+python3 -B "${ROOT}/scripts/release/offline/proof.py" check-image \
+  --image "${IMAGE_TAG}" --product-version "${LUCY_VERSION}" --git-sha "${GIT_FULL}"
 if [[ -z "${IMAGE_REPOSITORY}" ]]; then
   if [[ "${IMAGE_TAG}" == *:* ]]; then
     IMAGE_REPOSITORY="${IMAGE_TAG%:*}"
@@ -333,6 +326,7 @@ info = {
         "registryManifestDigest": g("BUILD_INFO_MANIFEST_DIGEST") or None,
         "tarSha256": g("BUILD_INFO_TAR_SHA"),
         "deliveryMode": g("BUILD_INFO_MODE"),
+        "releaseChannel": "unknown",
     },
     "dependencies": {
         "lucy": g("BUILD_INFO_LUCY"),

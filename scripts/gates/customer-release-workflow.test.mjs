@@ -54,7 +54,7 @@ function transitiveNeeds(name, seen = new Set()) {
 }
 
 const stepsText = (job) => (jobs[job].steps ?? []).map((step) => `${step.run ?? ""}\n${step.uses ?? ""}`).join("\n");
-const releaseJobs = Object.keys(jobs).filter((name) => /customer-release|release-package|customer-amd64-native/.test(name));
+const releaseJobs = Object.keys(jobs).filter((name) => /customer-release|release-package|customer-amd64/.test(name));
 
 const gate = (snippet) => spawnSync("bash", ["-c", `source "${REPO_ROOT}/scripts/gates/k8s-gate-lib.sh"; ${snippet}`], { cwd: REPO_ROOT, encoding: "utf8" });
 const DIGEST = `sha256:${"a".repeat(64)}`;
@@ -100,7 +100,12 @@ describe("release workflow cannot produce a customer release without customer-re
     // The only job that pushes before the gate pushes a `candidate-` tag, never a customer tag.
     const native = stepsText("customer-amd64-native");
     assert.match(native, /candidate-amd64-/);
-    assert.ok(!/TAG="customer-/.test(native), "the native job must not mint a customer release tag");
+    assert.ok(!/TAG="customer-/.test(native), "the build job must not mint a customer release tag");
+    assert.ok(!/docker push|login-action|imagetools create/.test(native), "the read-only build job must not log in, push or promote");
+    const candidatePush = stepsText("customer-amd64-push");
+    assert.match(candidatePush, /candidate-amd64-/);
+    assert.ok(!/TAG="customer-|customer-amd64-\$\{/.test(candidatePush), "only the restricted candidate tag is pushed before readiness");
+    assert.ok(!/imagetools create|release:artifacts|lucy-release-artifacts/.test(candidatePush));
   });
 
   it("the readiness job re-verifies with the one verifier and checks the signed archive", () => {
@@ -134,10 +139,17 @@ describe("release workflow cannot produce a customer release without customer-re
 
   it("promotes the tested digest and never rebuilds after the gates", () => {
     const text = stepsText("release-package");
+    const body = JSON.stringify(jobs["release-package"].steps ?? []);
     assert.match(text, /imagetools create/);
     assert.ok(!/docker build(?!x)|buildx build|docker push/.test(text), "release-package must not build or push a new image");
     assert.match(text, /promoted digest .* differs from the tested candidate/);
-    assert.match(text, /customer-amd64-\$\{LUCY_VERSION\}/, "default release tag is the single-arch amd64 form");
+    assert.match(body, /needs\.customer-amd64-push\.outputs\.image_digest/);
+    assert.match(body, /needs\.customer-amd64-push\.outputs\.image_ref/);
+    assert.match(body, /needs\.customer-amd64-push\.outputs\.image_repository/);
+    assert.match(body, /needs\.release-admission\.outputs\.target_name/, "the release tag comes from the admitted route");
+    assert.ok(!/date \+%Y%m%d/.test(text), "the release target date must come from the controlled task start, not the promote job");
+    const admissionScript = readFileSync(path.join(REPO_ROOT, "scripts/release/release-admission.mjs"), "utf8");
+    assert.match(admissionScript, /customer-amd64-\$\{version\}-\$\{runDate\}-\$\{head\.slice\(0, 7\)\}/);
   });
 });
 
@@ -166,15 +178,19 @@ describe("customer image stays linux/amd64 single-arch and G1–G4 are not weake
     assert.deepEqual(offenders, []);
   });
 
-  it("the native job runs G1, G2, G3, G4, G4b and G8 and records each against the candidate digest", () => {
+  it("the native job runs G1, G2, G3, G4, G4b, build identity and G8 and records each against the built config ID", () => {
     const text = stepsText("customer-amd64-native");
     for (const name of ["g1-metadata-arch", "g2-elf-arch", "g3-runtime-smoke", "g4-ktx-version", "g4b-python-runtime", "g8-k8s-contract"]) {
       assert.ok(text.includes(name), `native job does not record ${name}`);
       assert.ok(REQUIRED_EXISTING_GATES.includes(name), `${name} must be a required gate for the verifier`);
     }
+    assert.ok(text.includes("lucy-build-identity"), "native job does not record the unified build identity gate");
     assert.match(text, /assert-image-elf-arch\.sh "\$\{IMAGE_REF\}" amd64/, "ELF architecture is checked, not just metadata");
     assert.match(text, /record-gate-result\.mjs --results-dir release\/results/);
     assert.match(text, /--platform linux\/amd64/);
+    assert.match(text, /--build-arg "LUCY_RELEASE_CHANNEL=unknown"/);
+    assert.match(text, /verify-image --image-ref "\$\{IMAGE_REF\}" --product-version "\$\{LUCY_VERSION\}" --git-sha "\$\{GITHUB_SHA\}" --release-channel unknown/);
+    assert.match(text, /release-build-proof\.mjs write-receipt/);
     assert.ok(!/continue-on-error/.test(JSON.stringify(jobs["customer-amd64-native"])));
   });
 
@@ -296,5 +312,115 @@ describe("the daily/release split cannot be used to walk around the release gate
     assert.ok(!/linux\/arm64/.test(dailyWorkflowText), "arm64 must not appear in the daily pipeline");
     assert.ok(!/linux\/arm64/.test(workflowText), "arm64 must not appear in the customer pipeline");
     assert.ok(!/setup-qemu-action|setup-buildx-action/.test(dailyWorkflowText));
+  });
+});
+
+describe("release admission and the write boundary (Spec §4, PV-10)", () => {
+  const admission = jobs["release-admission"];
+  const admissionStep = admission?.steps?.find((step) => step.id === "admit");
+  const writeCriticalJobs = [
+    "customer-amd64-native",
+    "customer-amd64-push",
+    "real-e2e",
+    "mcp-inquiry-performance-release",
+    "customer-release-readiness",
+    "release-package"
+  ];
+
+  it("classifies read-only first from the protected approval source, never from refs or inputs", () => {
+    assert.ok(admission, "the release workflow must define a read-only release-admission job");
+    assert.equal(admission.permissions.contents, "read");
+    assert.equal(admission.permissions.packages, undefined);
+    assert.equal(admission.permissions.actions, "read");
+    const checkout = admission.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+    assert.equal(checkout.with["fetch-depth"], 0);
+    assert.equal(checkout.with["fetch-tags"], true);
+    assert.equal(checkout.with["persist-credentials"], false);
+    assert.ok(admissionStep?.run?.includes("scripts/release/release-admission.mjs classify"));
+    assert.ok(admissionStep.run.includes("--run-created-at"));
+    assert.equal(admissionStep.env.LUCY_RELEASE_APPROVAL_RECORDS, "${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}");
+    assert.equal(admissionStep.env.MODE, "${{ inputs.mode }}");
+    assert.equal(admissionStep.env.RELEASE_TAG_INPUT, "${{ inputs.release_tag }}");
+    assert.ok(!/\$\{\{\s*inputs\./.test(admissionStep.run), "manual inputs must reach the shell through env only");
+    const approvalEnv = Object.entries(jobs).flatMap(([name, job]) => (job.steps ?? [])
+      .flatMap((step) => Object.entries(step.env ?? {})
+        .filter(([key]) => key === "LUCY_RELEASE_APPROVAL_RECORDS")
+        .map(([, value]) => ({ name, value }))));
+    assert.ok(approvalEnv.length >= 1);
+    for (const entry of approvalEnv) {
+      assert.equal(entry.value, "${{ vars.LUCY_RELEASE_APPROVAL_RECORDS }}", `${entry.name} must read the protected variable, not an input`);
+    }
+    const on = workflow.on ?? workflow[true];
+    assert.equal(Object.keys(on.workflow_dispatch.inputs).some((key) => /approval|records/i.test(key)), false);
+  });
+
+  it("gates every write-capable job on admission success and the admitted write route", () => {
+    for (const name of writeCriticalJobs) {
+      const job = jobs[name];
+      assert.ok(job, `${name} is missing`);
+      assert.ok(needsOf(name).includes("release-admission"), `${name} must explicitly need release-admission`);
+      assert.match(String(job.if ?? ""), /needs\.release-admission\.result == 'success'/, `${name} must require admission success`);
+      assert.match(String(job.if ?? ""), /needs\.release-admission\.outputs\.allowed_write == 'true'/, `${name} must require the admitted write route`);
+      assert.ok(!/always\(/.test(String(job.if ?? "")), `${name} must not use always() to bypass a failed admission`);
+      assert.ok(!("continue-on-error" in job), `${name} must not continue on error`);
+    }
+    assert.ok(needsOf("customer-amd64-push").includes("customer-amd64-native"));
+    assert.ok(needsOf("customer-release-readiness").includes("customer-amd64-push"));
+    assert.ok(needsOf("release-package").includes("customer-amd64-push"));
+  });
+
+  it("verifies the approval and build archive before any registry login, and only pushes the candidate tag", () => {
+    const steps = jobs["customer-amd64-push"].steps;
+    const indexOfRun = (pattern) => steps.findIndex((step) => pattern.test(step.run ?? ""));
+    const approval = indexOfRun(/release-admission\.mjs verify/);
+    const archive = indexOfRun(/release-build-proof\.mjs verify-archive/);
+    const login = steps.findIndex((step) => step.uses?.startsWith("docker/login-action@"));
+    const push = indexOfRun(/docker push "\$\{IMAGE\}"/);
+    const proof = indexOfRun(/release-build-proof\.mjs write/);
+    assert.ok(approval >= 0 && archive >= 0 && login >= 0 && push >= 0 && proof >= 0);
+    assert.ok(approval < login, "the approval must be re-verified before login");
+    assert.ok(archive < login, "the build archive and identity must be verified before login");
+    assert.ok(login < push, "login must precede the push");
+    const pushRun = steps[push].run;
+    assert.ok(pushRun.indexOf("docker push") < pushRun.indexOf("release-build-proof.mjs write"), "the final proof digest is produced only after the push");
+    assert.ok(proof >= 0);
+    const text = stepsText("customer-amd64-push");
+    assert.match(text, /verify-pushed/);
+    assert.match(text, /--out release\/results\/lucy-build-proof\.json/);
+    assert.match(text, /rebind-gates/);
+    assert.match(text, /candidate-amd64-/);
+    assert.ok(!/TAG="customer-|customer-amd64-\$\{/.test(text), "the pre-readiness push job must not mint a customer release tag");
+    assert.equal((text.match(/docker push/g) ?? []).length, 1, "the write job pushes only the verified candidate image once");
+    assert.match(text, /--release-channel unknown/);
+    assert.match(text, /--platform linux\/amd64/);
+    assert.ok(!/continue-on-error/.test(JSON.stringify(jobs["customer-amd64-push"])));
+  });
+
+  it("release-package re-verifies approval, proof and same-digest promotion before writing", () => {
+    const steps = jobs["release-package"].steps;
+    const indexOfRun = (pattern) => steps.findIndex((step) => pattern.test(step.run ?? ""));
+    const approval = indexOfRun(/release-admission\.mjs verify/);
+    const bundle = indexOfRun(/release-build-proof\.mjs verify-bundle/);
+    const login = steps.findIndex((step) => step.uses?.startsWith("docker/login-action@"));
+    const promote = indexOfRun(/imagetools create/);
+    assert.ok(approval >= 0 && bundle >= 0 && login >= 0 && promote >= 0);
+    assert.ok(approval < login);
+    assert.ok(bundle < login);
+    assert.ok(login < promote);
+    const text = stepsText("release-package");
+    assert.match(text, /release-build-proof\.mjs verify-image/);
+    assert.match(text, /promoted digest .* differs from the tested candidate/);
+  });
+
+  it("keeps the build output proof and the read-only build job separated", () => {
+    const build = jobs["customer-amd64-native"];
+    assert.equal(build.permissions.packages, undefined);
+    assert.equal(build.permissions.contents, "read");
+    const buildText = stepsText("customer-amd64-native");
+    assert.match(buildText, /release-build-proof\.mjs write-receipt/);
+    assert.ok(!/docker push|login-action|imagetools create/.test(buildText));
+    assert.equal(build.outputs.config_id, "${{ steps.build.outputs.config_id }}");
+    assert.equal(jobs["customer-amd64-push"].outputs.image_config_id, "${{ steps.push.outputs.config_id }}");
+    assert.match(workflowText, /release\/results\/lucy-build-proof\.json/);
   });
 });

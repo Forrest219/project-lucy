@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 import { runHandbookBaseline } from "./handbook-baseline.mjs";
+import { collectProjectionErrors, createFsTree } from "./version-projection.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const PRODUCT_VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -71,40 +72,15 @@ export function collectVersionGovernanceErrors() {
     return { version, errors };
   }
 
-  const rootPackage = readJson("package.json");
-  const rootLock = readJson("package-lock.json");
   const dockerfile = read("Dockerfile");
-  const compose = YAML.parse(read("docker-compose.yml"));
   const chart = YAML.parse(read("deploy/k8s/helm/lucy/Chart.yaml"));
-  const helmValues = YAML.parse(read("deploy/k8s/helm/lucy/values.yaml"));
-  const viteConfig = read("webui/vite.config.ts");
-  const serverResolver = read("webui/server/lucy-version.ts");
-  const clientVersion = read("webui/src/lib/lucyVersion.ts");
   const releaseArtifacts = read("scripts/release/release-artifacts.mjs");
   const releaseWorkflow = read(".github/workflows/lucy-release.yml");
 
-  const projections = [
-    ["package.json version", rootPackage.version],
-    ["package-lock.json version", rootLock.version],
-    ["package-lock.json packages[''] version", rootLock.packages?.[""]?.version],
-    ["Dockerfile ARG LUCY_VERSION", firstMatch(dockerfile, /^ARG LUCY_VERSION=(\S+)$/m, "Dockerfile ARG LUCY_VERSION")],
-    ["docker-compose build arg", compose.services?.lucy?.build?.args?.LUCY_VERSION?.match(/:-([^}]+)}/)?.[1]],
-    ["Chart.appVersion", String(chart.appVersion)],
-    ["Helm gate LUCY_VERSION", firstMatch(
-      read("scripts/gates/helm-lucy-gate.sh"),
-      /^ +assert_env_value "\$\{render\}" "LUCY_VERSION" "([^"]+)"$/m,
-      "Helm gate LUCY_VERSION"
-    )],
-    ["values lucy.version", String(helmValues.lucy?.version)],
-    ["values image.tag", String(helmValues.image?.tag)],
-    ["Vite fallback", firstMatch(viteConfig, /return "([0-9]+\.[0-9]+\.[0-9]+)";/, "Vite fallback")],
-    ["server fallback", firstMatch(serverResolver, /const FALLBACK = "([0-9]+\.[0-9]+\.[0-9]+)";/, "server fallback")],
-    ["client fallback", firstMatch(clientVersion, /const FALLBACK = "([0-9]+\.[0-9]+\.[0-9]+)";/, "client fallback")]
-  ];
-
-  for (const [label, actual] of projections) {
-    if (actual !== version) errors.push(`${label}=${JSON.stringify(actual)} does not match VERSION=${version}`);
-  }
+  // Shared projection manifest (Spec §2.2): the same field list drives the
+  // opening renderer and the lint, so a newly added projection cannot drift
+  // between the two.
+  errors.push(...collectProjectionErrors(createFsTree(ROOT)).errors);
 
   if (!/SOURCE_BUNDLE_ENTRIES\s*=\s*\[[\s\S]*?"VERSION"/.test(releaseArtifacts)) {
     errors.push("release source bundle does not include repo-root VERSION");
@@ -149,15 +125,6 @@ export function collectVersionGovernanceErrors() {
   if (!hasCurrentChartRow(k8sContract, chart.version, version)) {
     errors.push(
       `K8S_CONTRACT compatibility matrix requires one **Current** row for chart ${chart.version} and product ${version}`
-    );
-  }
-
-  // Root compose must not let a host LUCY_VERSION override the image identity at
-  // runtime — that is how a rebuild can still show an old product version.
-  const composeRuntime = compose.services?.lucy?.environment?.LUCY_VERSION;
-  if (composeRuntime !== undefined) {
-    errors.push(
-      "docker-compose.yml must not set runtime LUCY_VERSION; use the image-baked ENV from the Dockerfile ARG"
     );
   }
 

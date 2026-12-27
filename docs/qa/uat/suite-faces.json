@@ -1984,6 +1984,19 @@
         "reason": "REQ-0317 仅验收 UAT 门禁脚本防 503 洗绿、processRunId 恒定与 unclean_exit_detected == 0 硬红线及静态防回潮门禁，未修改 webui/server/ 或 webui/src/ 产品运行时代码与 MCP 问询执行路径；性能归 UAT-MIP。"
       }
     },
+    "UAT-SUITE-REQ030-072-VERSION-PREVIEW": {
+      "dir": "req030-072-version-preview",
+      "faces": [
+        "webui",
+        "api",
+        "mcp"
+      ],
+      "tier": "strict",
+      "mip": {
+        "status": "exempt",
+        "reason": "一期仅调整版本治理、构建及只读身份展示。纯 MCP 只验证既有问数可用性，不改问询执行链路。若触及代理热路径或问询成本采集，重新分级。"
+      }
+    },
     "UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING": {
       "dir": "req0199-ai-data-pruning-profiling",
       "faces": [

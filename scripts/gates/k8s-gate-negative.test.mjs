@@ -123,6 +123,62 @@ test("kind H3 gate requires distinct N-1 and N config IDs", async () => {
   assert.match(src, /K8S_GATE_N1_REF/);
 });
 
+test("H3 only accepts the clean, pinned pre-VERSION N-1 and rechecks it after builds", async t => {
+  const cwd = await mkdtemp(path.join(tmpdir(), "lucy-kind-source-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const bin = path.join(cwd, "bin");
+  const pinned = "3c4d06719bbc7803f81f861466da1b98fa45b4db";
+  const head = "a".repeat(40);
+  await mkdir(bin);
+  for (const file of ["scripts/gates/k8s-kind-h3-gate.sh", "scripts/gates/k8s-gate-lib.sh",
+    "scripts/release/lucy-build-revision.mjs", "deploy/k8s/gate/values.gate-ci.yaml",
+    "deploy/k8s/gate/values.gate-ci-n1-probes.yaml"]) {
+    await cp(path.join(repoRoot, file), path.join(cwd, file));
+  }
+  await writeFile(path.join(cwd, "deploy/k8s/gate/n1-baseline.txt"), pinned + "\n");
+  await writeFile(path.join(cwd, "VERSION"), "1.2.3\n");
+  const stub = (name, body) => writeFile(path.join(bin, name), "#!/bin/bash\nset -eu\n" + body, { mode: 0o755 });
+  for (const name of ["kind", "kubectl", "helm"]) await stub(name, "exit 0");
+  await stub("git", `
+    case "$3" in
+      worktree)
+        [[ "$4" == add ]] || exit 1
+        mkdir -p "$6/deploy/k8s/helm/lucy"
+        echo "FROM scratch" > "$6/Dockerfile" ;;
+      rev-parse)
+        if [[ "$2" == "$PWD" || "$MODE" == wrong ]]; then echo "$HEAD_SHA"; else echo "$PIN"; fi ;;
+      status)
+        if [[ "$2" != "$PWD" ]]; then
+          if [[ "$MODE" == error ]]; then exit 2; fi
+          if [[ "$MODE" == dirty || ( "$MODE" == drift && -s "$TRACE" ) ]]; then echo " M Dockerfile"; fi
+        fi ;;
+      *) exit 2 ;;
+    esac
+  `);
+  // Stop at image inspection, after both real source captures and rechecks.
+  await stub("docker", 'if [[ "$1" == build ]]; then echo "$*" >> "$TRACE"; else exit 42; fi');
+  for (const mode of ["clean", "wrong", "error", "dirty", "drift", "other"]) {
+    const trace = path.join(cwd, mode);
+    const result = run("bash", ["scripts/gates/k8s-kind-h3-gate.sh"], {
+      cwd, env: { PATH: bin + path.delimiter + process.env.PATH, TMPDIR: cwd, MODE: mode,
+        TRACE: trace, PIN: pinned, HEAD_SHA: head, K8S_GATE_N1_REF: mode === "other" ? "b".repeat(40) : "" }
+    });
+    assert.equal(result.status, mode === "clean" ? 42 : 1, mode + result.stderr);
+    if (mode === "clean") {
+      const builds = (await readFile(trace, "utf8")).trim().split("\n");
+      assert.equal(builds.length, 2);
+      assert.doesNotMatch(builds[0], /LUCY_(VERSION|GIT_|RELEASE_CHANNEL)/);
+      assert.match(builds[1], /LUCY_VERSION=1\.2\.3 .*LUCY_RELEASE_CHANNEL=preview .*LUCY_GIT_SHA=a{40} .*LUCY_GIT_DIRTY=0/);
+    } else {
+      assert.match(result.stderr, {
+        wrong: /HEAD differs/, error: /cannot read N-1 status/, dirty: /unexpected changes in N-1/,
+        drift: /unexpected changes in N-1 recheck/, other: /cannot collect VERSION\/git state from N-1/
+      }[mode]);
+    }
+  }
+});
+
+
 test("daily kind waits for both isolated upgrades and rejects failures or missing rollback evidence", async t => {
   const root = await mkdtemp(path.join(tmpdir(), "lucy-kind-pair-"));
   t.after(() => rm(root, { recursive: true, force: true }));

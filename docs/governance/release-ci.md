@@ -73,7 +73,9 @@ PR 与主干推送由 [ci-scope](../../scripts/gates/ci-scope.mjs) 比较基线�
 | `event-loop-gate` | daily | `npm run gate:event-loop`（SC-13/SC-14 客户规模事件循环回归门禁）；纳入 `ci-required` |
 | `webui-pr-smoke` | daily | Playwright Chromium `@pr-smoke`（含零 `pageerror` 与兜底错误页巡检）；纳入 `ci-required` |
 | `ci-required` | daily | 先验证选择与分片回执，再聚合本 workflow 全部日常 job 的 `needs.*.result`；`if: always()`；**不解析测试总数**；任一依赖不是 `success` 即失败。**尚未**纳入分支保护 |
-| `customer-amd64-native` | release | tag/manual `mode=customer-candidate`；原生 amd64 **单架构**构建候选镜像（`candidate-amd64-…` tag），G1/G2/G3/G4/G4b/G8 结果按候选 digest 记录 |
+| `release-admission` | release | 只读分类，核对 ref、精确提交、接入摘要和有效审批。RC 及诊断不签发镜像写权限 |
+| `customer-amd64-native` | release | 原生 amd64 单架构只读构建，核验身份和原有门禁，保留镜像归档、校验值和本地回执 |
+| `customer-amd64-push` | release | 复核审批、归档、配置及门禁后才登录。仅推 candidate 标签，核对远端清单与拉回的配置 ID，再将相同摘要交给后续门禁 |
 | `real-e2e` | release | tag/manual `mode=customer-candidate`；`[self-hosted, lucy-protected]` runner：同一 digest 部署到隔离单副本 K8s，执行 security / 浏览器 / 真实客户端并签名归档；无该 runner 即不可调度（BLOCKED，不退化为 headless） |
 | `customer-release-readiness` | release | **Required check**：独立复验证据与签名归档；`npm run gate:customer-release` |
 | `ktx-upgrade-compat` | release | manual `mode=ktx-compat` only; runs `npm run compat:ktx-upgrade` |
@@ -158,7 +160,7 @@ StarRocks R1 P1 note:
 
 Tag runs and manual `mode=customer-candidate` runs push one linux/amd64 image to GHCR with `GITHUB_TOKEN`. The image name is `ghcr.io/<namespace>/project-lucy`, where `<namespace>` is `vars.LUCY_IMAGE_NAMESPACE` or, when that variable is unset, the repository owner in lowercase. Pull requests、`main` push、以及对 `release/*` 的手动日常 CI **均不**推镜像；镜像写入须单独授权，且不得用预演冒充正式制品。
 
-`packages: write` 只授予两个 job：`customer-amd64-native`（推 `candidate-` 标签）和 `release-package`（promote 已测试的 digest）。日常 workflow 与类型检查 workflow 一律 `contents: read`，没有任何 registry 写权限。
+`packages: write` 只授予两个 job：`customer-amd64-push`（推 `candidate-` 标签）和 `release-package`（promote 已测试的 digest）。日常 workflow 与类型检查 workflow 一律 `contents: read`，没有任何 registry 写权限。
 
 Leave `LUCY_IMAGE_NAMESPACE` unset unless the token can write that namespace. The old default `kaelio` is denied for this repository.
 

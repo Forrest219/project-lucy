@@ -5,6 +5,14 @@ export function isRecordedCommit(sha: string): boolean {
 }
 
 /**
+ * The exact value eligible for copy. Only a full lowercase 40-hex commit is
+ * copyable; a malformed or suffixed value is never truncated or copied.
+ */
+export function copiableCommit(sha: string | null | undefined): string | null {
+  return typeof sha === "string" && SHA_RE.test(sha) ? sha : null;
+}
+
+/**
  * Visible build commit on 版本信息.
  * Only a full lowercase 40-hex sha is shortened. Anything else is shown as-is
  * so a malformed value never looks like a shortened commit. Missing is unknown.

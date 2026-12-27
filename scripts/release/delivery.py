@@ -14,6 +14,8 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent / "offline"))
+import proof
 CHART = Path("deploy/k8s/helm/lucy")
 BUILDER = "lucy-amd64"
 PLATFORM = "linux/amd64"
@@ -80,6 +82,46 @@ def field(path, key):
 
 def git_blob(commit, rel):
     return subprocess.check_output(["git", "show", f"{commit}:{rel}"], cwd=ROOT)
+
+
+def repository_for(ref):
+    return proof.repository_for(ref)
+
+
+def build_proof_doc(version, commit, config_id, repository, digest):
+    return {"schemaVersion": 1, "productVersion": version, "releaseChannel": "unknown",
+            "gitSha": commit, "gitDirty": False, "platform": PLATFORM,
+            "configId": config_id, "digest": digest, "repository": repository}
+
+
+def expected_proof_context(p, receipt):
+    source = receipt.get("source")
+    if source:
+        require(source.get("configId") == receipt["dockerId"] and
+                re.fullmatch(r"ghcr\.io/[a-z0-9._/-]+@(" + DIGEST + r")", source.get("registryRef", "")),
+                "invalid image source")
+        return repository_for(source["registryRef"]), source["manifestDigest"]
+    return repository_for(receipt["plan"]["image"]), None
+
+
+def validate_build_proof(directory, p, receipt, require_present=False):
+    path = directory / "build-proof.json"
+    recorded = receipt.get("proofSha256")
+    if path.exists():
+        require(path.is_file() and not path.is_symlink() and recorded == sha(path),
+                "build proof mismatch")
+        require(receipt.get("format") == 1 and receipt.get("platform") == PLATFORM and
+                receipt.get("entry") in ("direct-build", "ci-import"),
+                "build receipt format fields are incomplete")
+        doc = read(path)
+        repository, digest = expected_proof_context(p, receipt)
+        proof.validate_proof(doc, product_version=p["version"], git_sha=p["commit"],
+                             config_id=receipt["dockerId"], repository=repository, digest=digest)
+        return doc
+    require(recorded is None, "build proof file missing")
+    require(not require_present,
+            "missing build proof; legacy batch cannot be used for new delivery")
+    return None
 
 
 def short_sha(commit):
@@ -239,10 +281,12 @@ def preflight(p):
 def run_gate(out, name, cmd, p):
     # Never inherit caller-supplied release overrides or a different tag/registry.
     env = os.environ.copy()
-    for key in ("APT_MIRROR", "NPM_REGISTRY", "UV_INDEX_URL", "LUCY_EXPECTED_KTX_VERSION"):
+    for key in ("APT_MIRROR", "NPM_REGISTRY", "UV_INDEX_URL", "LUCY_EXPECTED_KTX_VERSION",
+                "LUCY_RELEASE_CHANNEL"):
         env.pop(key, None)
     env.update(IMAGE=p["image"], BUILD_DATE=p["revision"][:8], BUILDER=BUILDER,
                BUILD_DIR=str(out / "build"), KTX_VERSION=p["ktxVersion"], LUCY_VERSION=p["version"],
+               LUCY_RELEASE_CHANNEL="unknown",
                GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.abbrev", GIT_CONFIG_VALUE_0="8")
     log = out / (name + ".log")
     with log.open("x") as f:
@@ -267,7 +311,15 @@ def build(p, out):
     out.mkdir(parents=True, exist_ok=False)
     write(out / "plan.json", p)
     run_gate(out, "image", ["bash", "scripts/release/build-customer-amd64-image.sh"], p)
-    receipt = {"plan": p, "dockerId": image_id(p["image"]), "logSha256": sha(out / "image.log")}
+    docker_id = image_id(p["image"])
+    proof.check_image(p["image"], product_version=p["version"], git_sha=p["commit"],
+                      expected_config_id=docker_id)
+    write(out / "build-proof.json",
+          build_proof_doc(p["version"], p["commit"], docker_id, repository_for(p["image"]), None))
+    receipt = {"plan": p, "dockerId": docker_id, "logSha256": sha(out / "image.log"),
+               "proofSha256": sha(out / "build-proof.json"),
+               "format": 1, "entry": "direct-build", "platform": PLATFORM, "imageId": docker_id,
+               "digests": {"configId": docker_id}}
     write(out / "image.json", receipt)
     write(out / "gates.json", {"commit": p["commit"], "dockerId": receipt["dockerId"],
                                "evidence": {g: "" for g in GATES}})
@@ -278,11 +330,13 @@ def kv_file(path):
     return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines() if "=" in line)
 
 
-def container_env(ref, name):
-    """Value of one environment variable inside the image ('' when unset). No network, amd64 only."""
-    r = subprocess.run(["docker", "run", "--rm", "--network=none", "--platform", PLATFORM, "--entrypoint", "printenv",
-                        ref, name], cwd=ROOT, capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else ""
+def image_env(info):
+    env = {}
+    for item in info.get("Config", {}).get("Env") or []:
+        if "=" in item:
+            key, value = item.split("=", 1)
+            env[key] = value
+    return env
 
 
 def recipe_g0(commit):
@@ -307,12 +361,14 @@ def import_image(p, out, ref, evidence, run_id):
     require(re.fullmatch(r"[0-9]+", run_id or ""), "--ci-run must be the numeric workflow run id")
     evidence = Path(evidence).resolve()
     files = {name: evidence / name for name in ("candidate-identity.json", "image-identity.txt",
-                                                "image-config-id.txt", "results/existing-gates.json")}
+                                                "image-config-id.txt", "results/existing-gates.json",
+                                                "results/lucy-build-proof.json")}
     require(all(f.is_file() and not f.is_symlink() for f in files.values()), "incomplete CI evidence directory")
     ident = read(files["candidate-identity.json"])
     text = kv_file(files["image-identity.txt"])
     config_id = files["image-config-id.txt"].read_text().strip()
     results = read(files["results/existing-gates.json"])
+    ci_proof = read(files["results/lucy-build-proof.json"])
     require(re.fullmatch(DIGEST, config_id), "invalid CI config ID")
     require(ident["gitSha"] == text["git_sha"] == p["commit"], "CI evidence is for a different product commit")
     require(ident["imageDigest"] == text["manifest_digest"] == digest, "CI evidence is for a different image digest")
@@ -321,6 +377,8 @@ def import_image(p, out, ref, evidence, run_id):
     require(ident["ktxVersion"] == text["ktx_version"] == p["ktxVersion"], "KTX version mismatch")
     require(text["lucy_version"] == p["version"] and ident["chartVersion"] == p["chartVersion"],
             "product or chart version mismatch")
+    proof.validate_proof(ci_proof, product_version=p["version"], git_sha=p["commit"],
+                         config_id=config_id, repository=m.group(1), digest=digest)
     by_name = {g["name"]: g for g in results["gates"]}
     for name in CI_GATES:
         require(name in by_name and by_name[name]["status"] == "passed" and by_name[name]["imageDigest"] == digest,
@@ -333,12 +391,11 @@ def import_image(p, out, ref, evidence, run_id):
     require(info["Os"] + "/" + info["Architecture"] == PLATFORM, "pulled image is not linux/amd64")
     require(any(d.endswith("@" + digest) for d in info.get("RepoDigests", [])), "pulled manifest digest mismatch")
     docker_id = info["Id"]
-    require(docker_id in (config_id, digest), "pulled image does not match the CI config ID")
-    require(container_env(ref, "LUCY_VERSION") == p["version"], "image LUCY_VERSION mismatch")
-    revision = subprocess.run(["docker", "run", "--rm", "--network=none", "--platform", PLATFORM, "--entrypoint", "cat",
-                               ref, "/app/BUILD_REVISION"], cwd=ROOT, capture_output=True, text=True)
-    require(revision.returncode == 0 and revision.stdout.strip() == p["commit"], "image BUILD_REVISION mismatch")
-    require(container_env(ref, "LUCY_GIT_SHA") == "", "LUCY_GIT_SHA must not be baked into the image environment")
+    require(docker_id == config_id, "pulled image does not match the CI config ID")
+    require(not image_env(info).get("LUCY_GIT_SHA"),
+            "LUCY_GIT_SHA must not be baked into the image environment")
+    proof.check_image(ref, product_version=p["version"], git_sha=p["commit"],
+                      expected_config_id=docker_id)
     out.mkdir(parents=True, exist_ok=False)
     write(out / "plan.json", p)
     ci = out / "evidence" / "ci"
@@ -346,6 +403,7 @@ def import_image(p, out, ref, evidence, run_id):
     for rel, src in files.items():
         shutil.copyfile(src, ci / rel)
     (ci / "g0-recipe.txt").write_text(g0, encoding="utf-8")
+    shutil.copyfile(files["results/lucy-build-proof.json"], out / "build-proof.json")
     subprocess.run(["docker", "tag", ref, p["image"]], check=True, cwd=ROOT)
     require(image_id(p["image"]) == docker_id, "tag did not resolve to the pulled image")
     log = out / "image.log"
@@ -354,6 +412,9 @@ def import_image(p, out, ref, evidence, run_id):
                 f"tag {p['image']}\nrepo digests {info.get('RepoDigests')}\nLUCY_VERSION {p['version']}\n"
                 f"BUILD_REVISION {p['commit']}\nLUCY_GIT_SHA unset\n")
     receipt = {"plan": p, "dockerId": docker_id, "logSha256": sha(log),
+               "proofSha256": sha(out / "build-proof.json"),
+               "format": 1, "entry": "ci-import", "platform": PLATFORM, "imageId": docker_id,
+               "digests": {"configId": config_id, "manifestDigest": digest},
                "source": {"registryRef": ref, "manifestDigest": digest, "configId": config_id, "ciRun": run_id,
                           "buildHost": text["build_host"],
                           "evidenceSha256": {rel: sha(ci / rel) for rel in files}}}
@@ -369,13 +430,14 @@ def import_image(p, out, ref, evidence, run_id):
     return receipt
 
 
-def load_receipt(p, source):
+def load_receipt(p, source, require_proof=False):
     r = read(source / "image.json")
     original = r["plan"]
     require(original == plan(p["version"], p["commit"], original["revision"]), "image plan mismatch")
     require(source.name == original["revision"] and sha(source / "image.log") == r["logSha256"],
             "image receipt mismatch")
     require(re.fullmatch(DIGEST, r["dockerId"]), "missing image identity")
+    validate_build_proof(source, p, r, require_present=require_proof)
     gates = read(source / "gates.json")
     require(gates["commit"] == p["commit"] and gates["dockerId"] == r["dockerId"], "wrong gate identity")
     for gate in GATES:
@@ -386,9 +448,11 @@ def load_receipt(p, source):
 
 
 def package(p, out, source):
-    r = load_receipt(p, source)
+    r = load_receipt(p, source, require_proof=True)
     tag = r["plan"]["image"]
     require(image_id(tag) == r["dockerId"], "image tag changed")
+    proof.check_image(tag, product_version=p["version"], git_sha=p["commit"],
+                      expected_config_id=r["dockerId"])
     if source != out:
         out.mkdir(exist_ok=False)
         write(out / "plan.json", dict(p, image=tag))
@@ -469,9 +533,15 @@ def verify(p, out, r):
     ids = [image[k] for k in ("configId", "platformManifestDigest", "indexDigest")]
     require(re.fullmatch(DIGEST, ids[0]) and all(d is None or re.fullmatch(DIGEST, d) for d in ids)
             and r["dockerId"] in ids, "package digest mismatch")
+    if "proofSha256" in r:
+        require(image.get("releaseChannel") == "unknown",
+                "package releaseChannel must be unknown; preview is not deliverable")
+        require(image["configId"] == r["dockerId"], "package config ID mismatch")
     result = dict(plan=dict(p, image=tag), assets=artifacts, image=image, imageRevision=r["plan"]["revision"],
                   dockerId=r["dockerId"], gateRecordSha256=sha(out.parent / r["plan"]["revision"] / "gates.json"),
                   verificationSha256=sha(Path(str(archive)+".verification.json")))
+    if "proofSha256" in r:
+        result["proofSha256"] = r["proofSha256"]
     if packaging is not None:
         result["packagingCommit"] = packaging
     return result
