@@ -851,11 +851,11 @@ export function compareObservationOverhead({
 // real host execution path (never run by the unit tests)
 // ---------------------------------------------------------------------------
 
-function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
+export function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }, spawnProcess = spawn) {
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(command, args, {
+      child = spawnProcess(command, args, {
         cwd,
         env: { ...process.env, ...env },
         stdio: ["ignore", "pipe", "pipe"],
@@ -891,6 +891,18 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       },
       Math.max(1_000, timeoutMs ?? 180_000)
     );
+    // Decode across pipe chunks: UTF-8 characters in answers and returned
+    // dimensions can span chunks. A complete final line need not end in LF.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    function emitLine(line) {
+      if (!line.trim()) return;
+      try {
+        onLine?.(line);
+      } catch {
+        /* an adapter event hook must never break the run */
+      }
+    }
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       buffer += chunk;
@@ -898,13 +910,7 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
       while (index >= 0) {
         const line = buffer.slice(0, index);
         buffer = buffer.slice(index + 1);
-        if (line.trim() !== "") {
-          try {
-            onLine?.(line);
-          } catch {
-            /* an adapter event hook must never break the run */
-          }
-        }
+        emitLine(line);
         index = buffer.indexOf("\n");
       }
     });
@@ -922,8 +928,11 @@ function defaultRunProcess({ command, args, cwd, env, timeoutMs, onLine }) {
         timedOut
       });
     });
-    child.once("exit", (code) => {
+    // exit can precede the last stdout chunk. Keep the original deadline
+    // active until close, when both stdio pipes have been drained.
+    child.once("close", (code) => {
       clearTimeout(timer);
+      emitLine(buffer);
       resolve({
         completed: !timedOut,
         reason: timedOut ? "timed_out" : undefined,
