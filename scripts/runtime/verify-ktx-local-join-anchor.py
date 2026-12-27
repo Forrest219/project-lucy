@@ -65,7 +65,10 @@ assert db.execute(compile_query([returned], filters=["returns.returned = 'Y'"])[
 assert db.execute(compile_query([returned], filters=["orders.ordered_at >= '2020-03-01'"])[1]).fetchall() == [(None, 13)]
 assert db.execute(compile_query([returned], order_by=[dict(field="orders.sales", direction="desc")], limit=1)[1]).fetchall() == [(None, 18)]
 assert compile_query([returned], relationship="one_to_one")[0].anchor_source == "orders"
-# Wiki-required fact segments must keep the measure source as the join root.
+# Wiki-required fact segments compile onto measure filters and must still keep
+# the measure source as the join root. Native planning without the flag does not.
+assert compile_query([returned], enabled=False, measures=["orders.sales", "orders.n_orders"],
+                     segments=["orders.active_rows"])[0].anchor_source == "returns"
 segment_plan, segment_sql = compile_query([returned], measures=["orders.sales", "orders.n_orders"],
                                           segments=["orders.active_rows"])
 assert segment_plan.anchor_source == "orders" and not segment_plan.has_fan_out
