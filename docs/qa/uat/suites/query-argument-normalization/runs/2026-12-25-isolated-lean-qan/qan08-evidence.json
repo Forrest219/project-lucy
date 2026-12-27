@@ -1,0 +1,637 @@
+{
+  "suite": "UAT-SUITE-QUERY-ARGUMENT-NORMALIZATION",
+  "case": "QAN-08",
+  "date": "2026-12-24",
+  "nonce": "ea68a08d",
+  "marker": "UAT-QAN-ea68a08d",
+  "rounds": 3,
+  "checks": [
+    {
+      "id": "qan08.old_client_explicit_shape_same",
+      "ok": true,
+      "detail": {
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "sameRows": true,
+        "sameColumns": true,
+        "sameKeys": true,
+        "legacyMs": 1864,
+        "modernMs": 2779,
+        "legacyDownstream": 1,
+        "modernDownstream": 1
+      }
+    },
+    {
+      "id": "qan08.explicit_3x_value7_one_downstream",
+      "ok": true,
+      "detail": [
+        {
+          "wallMs": 6136,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        },
+        {
+          "wallMs": 2740,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        },
+        {
+          "wallMs": 4032,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        }
+      ]
+    },
+    {
+      "id": "qan08.inferred_3x_value7_one_downstream",
+      "ok": true,
+      "detail": [
+        {
+          "wallMs": 2434,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        },
+        {
+          "wallMs": 2019,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        },
+        {
+          "wallMs": 5372,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        }
+      ]
+    },
+    {
+      "id": "qan08.denial_3x_error_zero_downstream",
+      "ok": true,
+      "detail": [
+        {
+          "wallMs": 97,
+          "isError": true,
+          "downstream": 0
+        },
+        {
+          "wallMs": 93,
+          "isError": true,
+          "downstream": 0
+        },
+        {
+          "wallMs": 136,
+          "isError": true,
+          "downstream": 0
+        }
+      ]
+    },
+    {
+      "id": "qan08.replay_3x_value7_one_downstream",
+      "ok": true,
+      "detail": [
+        {
+          "wallMs": 2225,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        },
+        {
+          "wallMs": 3408,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        },
+        {
+          "wallMs": 4495,
+          "rows": [
+            [
+              7
+            ]
+          ],
+          "downstream": 1
+        }
+      ]
+    }
+  ],
+  "samples": {
+    "explicit": [
+      {
+        "round": 1,
+        "wallMs": 6136,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 6116,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_qan_a_ea68a08d",
+          "measures": [
+            "count(distinct uat_qan_a_ea68a08d.order_id)"
+          ],
+          "filters": [
+            {
+              "field": "uat_qan_a_ea68a08d.region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "wallMs": 2740,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 2709,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_qan_a_ea68a08d",
+          "measures": [
+            "count(distinct uat_qan_a_ea68a08d.order_id)"
+          ],
+          "filters": [
+            {
+              "field": "uat_qan_a_ea68a08d.region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      },
+      {
+        "round": 3,
+        "wallMs": 4032,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 4015,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_qan_a_ea68a08d",
+          "measures": [
+            "count(distinct uat_qan_a_ea68a08d.order_id)"
+          ],
+          "filters": [
+            {
+              "field": "uat_qan_a_ea68a08d.region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      }
+    ],
+    "inferred": [
+      {
+        "round": 1,
+        "wallMs": 2434,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 2407,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "order_count"
+          ],
+          "filters": [
+            {
+              "field": "region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "wallMs": 2019,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 2000,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "order_count"
+          ],
+          "filters": [
+            {
+              "field": "region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      },
+      {
+        "round": 3,
+        "wallMs": 5372,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 5308,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "order_count"
+          ],
+          "filters": [
+            {
+              "field": "region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      }
+    ],
+    "denial": [
+      {
+        "round": 1,
+        "wallMs": 97,
+        "isError": true,
+        "rows": null,
+        "audit": {
+          "duration_ms": 51,
+          "downstream": 0,
+          "attemptCount": 1,
+          "outcome": "denied",
+          "error_category": "validation_failed"
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "order_count"
+          ],
+          "filters": [
+            {
+              "field": "region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "wallMs": 93,
+        "isError": true,
+        "rows": null,
+        "audit": {
+          "duration_ms": 55,
+          "downstream": 0,
+          "attemptCount": 1,
+          "outcome": "denied",
+          "error_category": "validation_failed"
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "order_count"
+          ],
+          "filters": [
+            {
+              "field": "region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      },
+      {
+        "round": 3,
+        "wallMs": 136,
+        "isError": true,
+        "rows": null,
+        "audit": {
+          "duration_ms": 102,
+          "downstream": 0,
+          "attemptCount": 1,
+          "outcome": "denied",
+          "error_category": "validation_failed"
+        },
+        "args": {
+          "connectionId": "demo-mysql",
+          "measures": [
+            "order_count"
+          ],
+          "filters": [
+            {
+              "field": "region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ]
+        }
+      }
+    ],
+    "replay": [
+      {
+        "round": 1,
+        "wallMs": 2225,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 2210,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "measures": [
+            "uat_qan_a_ea68a08d.order_count"
+          ],
+          "filters": [
+            {
+              "field": "uat_qan_a_ea68a08d.region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ],
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_qan_a_ea68a08d"
+        }
+      },
+      {
+        "round": 2,
+        "wallMs": 3408,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 3397,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "measures": [
+            "uat_qan_a_ea68a08d.order_count"
+          ],
+          "filters": [
+            {
+              "field": "uat_qan_a_ea68a08d.region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ],
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_qan_a_ea68a08d"
+        }
+      },
+      {
+        "round": 3,
+        "wallMs": 4495,
+        "isError": false,
+        "rows": [
+          [
+            7
+          ]
+        ],
+        "audit": {
+          "duration_ms": 4486,
+          "downstream": 1,
+          "attemptCount": 1,
+          "outcome": "ok",
+          "error_category": null
+        },
+        "args": {
+          "measures": [
+            "uat_qan_a_ea68a08d.order_count"
+          ],
+          "filters": [
+            {
+              "field": "uat_qan_a_ea68a08d.region",
+              "op": "=",
+              "value": "北辰区"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": ">=",
+              "value": "2026-11-09"
+            },
+            {
+              "field": "uat_qan_a_ea68a08d.order_date",
+              "op": "<",
+              "value": "2026-11-16"
+            }
+          ],
+          "connectionId": "demo-mysql",
+          "sourceName": "uat_qan_a_ea68a08d"
+        }
+      }
+    ]
+  },
+  "compat": {
+    "explicitSourceCount": 7
+  },
+  "ok": true,
+  "failed": []
+}

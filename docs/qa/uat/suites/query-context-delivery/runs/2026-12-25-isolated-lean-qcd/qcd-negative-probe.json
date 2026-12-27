@@ -1,0 +1,146 @@
+{
+  "roleAC_dir": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - "
+  },
+  "roleAC_brief": {
+    "isError": false,
+    "rows": null,
+    "ctx": null,
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - "
+  },
+  "rowDomain_dir": {
+    "isError": true,
+    "rows": null,
+    "ctx": null,
+    "text": "请改用当前角色已授权的来源：uat_qan_a_ea68a08d。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "rowDomain_brief": {
+    "isError": true,
+    "rows": null,
+    "ctx": null,
+    "text": "请改用当前角色已授权的来源：uat_qan_a_ea68a08d。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "roleNone_dir": {
+    "isError": true,
+    "rows": null,
+    "ctx": null,
+    "text": "当前没有可用的合法目标：未找到通过可用性检查的来源。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "roleNone_brief": {
+    "isError": true,
+    "rows": null,
+    "ctx": null,
+    "text": "当前没有可用的合法目标：未找到通过可用性检查的来源。\n当前身份不具备完成本次问询所需的访问权限。本次问询受影响的部分未返回数据结果。下一步：请向负责人员说明本次问询所需的访问权限范围，由其确认后再重新发起问询；若认为判定有误，请将追踪编号交给负责人员核对。"
+  },
+  "invalid_num": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - "
+  },
+  "invalid_empty": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - "
+  },
+  "unknown": {
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - "
+  },
+  "query_pending_backlog": {
+    "isError": false,
+    "rows": [
+      [
+        3
+      ]
+    ],
+    "ctx": {
+      "businessContext": {
+        "items": [
+          {
+            "ref": "uat-qan/skill-qan-morning-ea68a08d",
+            "kind": "skill",
+            "version": "50100a60e0a8",
+            "body": "# 积压晨检规程\n\n统计待处理订单；达到 3 笔即转履约专员复核。\n\n当次标记：UAT-QAN-ea68a08d"
+          }
+        ],
+        "status": "complete"
+      }
+    },
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\","
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "duplicate_task_id": {
+    "first": 200,
+    "second": 200,
+    "secondLabel": "dup2",
+    "secondVersion": 2
+  },
+  "dangling_ref": {
+    "status": 200,
+    "accepted": true
+  },
+  "n3_budget": {
+    "publishStatus": 200,
+    "status": "partial",
+    "itemRefs": [
+      "uat-qan/skill-qan-morning-ea68a08d",
+      "uat-qan/skill-qan-report-ea68a08d"
+    ]
+  },
+  "invalid_task_read_number": {
+    "status": 200,
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 3
+        },
+        {
+          "id": "qcd_dup",
+          "label": "dup2",
+          "scope": "s",
+          "purpose": "p",
+          "version": 2
+        },
+        {
+          "id": "qcd_dangling",
+          "label": "d",
+          "scope": "s",
+          "purpose": "p",
+          "version": 1
+        },
+        {
+          "id": "qcd_n3",
+          "label": "n3",
+          "scope": "s",
+          "purpose": "p",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 覆盖说明：全区汇总\\n  - name: order_date\\n    type: time\\n  - name: "
+  },
+  "invalid_task_read_blank": {
+    "status": 200,
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 3
+        },
+        {
+          "id": "qcd_dup",
+          "label": "dup2",
+          "scope": "s",
+          "purpose": "p",
+          "version": 2
+        },
+        {
+          "id": "qcd_dangling",
+          "label": "d",
+          "scope": "s",
+          "purpose": "p",
+          "version": 1
+        },
+        {
+          "id": "qcd_n3",
+          "label": "n3",
+          "scope": "s",
+          "purpose": "p",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 覆盖说明：全区汇总\\n  - name: order_date\\n    type: time\\n  - name: "
+  },
+  "roleAC_query_pending_brief": {
+    "status": 200,
+    "isError": false,
+    "rows": [
+      [
+        3
+      ]
+    ],
+    "ctx": null,
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysql.dataforai.uat_qan_a_ea68a08d\"}],\"caliber\":{\"measures\":[\"uat_qan_a_ea68a08d.order_count\"],\"dimensio"
+  },
+  "roleAC_read_dir": {
+    "status": 200,
+    "isError": false,
+    "rows": null,
+    "ctx": {
+      "contextTasks": [
+        {
+          "id": "backlog",
+          "label": "积压晨检",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "判断积压是否需要转交复核",
+          "version": 1
+        },
+        {
+          "id": "brief",
+          "label": "履约晨报",
+          "scope": "北辰区 2026-11-09 至 15 日",
+          "purpose": "按履约情况判断当日复核优先级",
+          "version": 3
+        },
+        {
+          "id": "qcd_dup",
+          "label": "dup2",
+          "scope": "s",
+          "purpose": "p",
+          "version": 2
+        },
+        {
+          "id": "qcd_dangling",
+          "label": "d",
+          "scope": "s",
+          "purpose": "p",
+          "version": 1
+        },
+        {
+          "id": "qcd_n3",
+          "label": "n3",
+          "scope": "s",
+          "purpose": "p",
+          "version": 1
+        }
+      ]
+    },
+    "text": "{\"sourceName\":\"uat_qan_a_ea68a08d\",\"yaml\":\"name: uat_qan_a_ea68a08d\\ntable: dataforai.uat_qan_a_ea68a08d\\ngrain:\\n  - order_id\\ncolumns:\\n  - name: order_id\\n    type: string\\n  - name: region\\n    type: string\\n    descriptions:\\n      db: 覆盖说明：全区汇总\\n  - name: order_date\\n    type: time\\n  - name: "
+  },
+  "plain_query_pending_brief": {
+    "status": 200,
+    "isError": false,
+    "rows": [
+      [
+        3
+      ]
+    ],
+    "ctx": null,
+    "text": "{\"answer_verifiability\":{\"schema_version\":\"1\",\"sources\":[{\"connectionId\":\"demo-mysql\",\"schema\":\"dataforai\",\"sourceName\":\"uat_qan_a_ea68a08d\",\"table\":\"dataforai.uat_qan_a_ea68a08d\",\"display\":\"demo-mysql.dataforai.uat_qan_a_ea68a08d\"}],\"caliber\":{\"measures\":[\"uat_qan_a_ea68a08d.order_count\"],\"dimensio"
+  }
+}
