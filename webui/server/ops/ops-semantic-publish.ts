@@ -2,7 +2,7 @@
  * partial-batch executor or an outer publish lock. L25-11 owns all effects. */
 import type Database from "better-sqlite3";
 import { stableJson, computePolicyDigest as digest } from "../config-digest.js";
-import { consumeSemanticBatch, previewBatchConsumption, readSemanticAssetRelease,
+import { consumeSemanticBatch, previewBatchConsumption, readSemanticAssetRelease, retryConsumedBatchIndex,
   type SemanticAssetReleaseRecord } from "../semantic-assets.js";
 import { resolveSemanticInstanceId } from "../semantic-scopes.js";
 import { claimAttemptTransaction, persistTargetProgress, updateAuditById } from "./ops-audit.js";
@@ -142,6 +142,21 @@ export async function invokeSemanticPublish(
   if (!authorized(plan, grants)) return opsDeny("ops_grant_unmatched");
   let claimed = false;
   try {
+    if (args.retry_index) {
+      if (!existing || existing.status !== "pending_activation" || existing.plan.releaseId !== args.retry_index.release_id)
+        return opsDeny("ops_plan_blocked");
+      const record = await retryConsumedBatchIndex(root, identity, {
+        validationId: id, planDigest: args.confirm_digest, idempotencyKey: key,
+        confirmationDigest: plan.receipt.confirmationDigest
+      }, args.retry_index, {
+        verify: failed => {
+          if (loadOperationRow(db, opKey)?.status !== "pending_activation" ||
+              settle(db, opKey, failed).kind !== "pending_activation") throw new Error("retry_operation");
+        },
+        settle: release => { settle(db, opKey, release); }
+      });
+      return opsOk({ ...settle(db, opKey, record), replayed: false });
+    }
     const record = await consumeSemanticBatch(root, identity, {
       validationId: id, planDigest: args.confirm_digest, idempotencyKey: key,
       confirmationDigest: plan.receipt.confirmationDigest

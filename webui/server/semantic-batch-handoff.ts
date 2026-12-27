@@ -28,6 +28,8 @@ export type BatchAuthority = {
   effectiveTargets: string[];
   refs: Array<{ connectionId: string; schema: string; table: string }>;
   candidates: string[];
+  /** Original impact and all candidate bytes. Older receipts are replay-only. */
+  indexDigest?: string;
   expiresAt: string;
 };
 
@@ -160,6 +162,7 @@ export async function authorizeBatchConsumption(
     planDigest: plan.planDigest, instanceId: plan.instanceId, creator: plan.creator,
     creatorUid: plan.creatorUid, effectiveTargets: plan.effectiveTargets,
     refs: plan.refs, candidates: plan.candidates, expiresAt: plan.expiresAt,
+    ...(plan.indexDigest ? { indexDigest: plan.indexDigest } : {}),
     consumer: identity.userId, consumerGeneration: agent.object_generation, issuer: issuer.id,
     delegationId: ticket.delegation_id, dutyDigest: state.policy.digest
   };
