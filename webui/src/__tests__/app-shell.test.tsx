@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AppFrame } from "../app/App";
+import { AppFrame, AppSurface } from "../app/App";
 import { PageHeader } from "../components/PageHeader";
 import { AuthProvider, type AuthStatus } from "../lib/auth";
 import { assertNoForbiddenTerms } from "./forbidden-terms";
@@ -201,8 +201,8 @@ describe("AppFrame shell", () => {
   });
 
   it.each(["open", "required"] as const)("keeps handbook access without an identity in %s mode", async (mode) => {
-    renderAt("/help", { mode, authEnabled: mode === "required", me: null });
-    await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("HelpCenter"));
+    renderAt("/overview", { mode, authEnabled: mode === "required", me: null });
+    await screen.findByTestId("route-page");
     const footer = screen.getByTestId("sidebar-footer");
     expect(within(footer).getByRole("link", { name: "打开系统手册" })).toHaveAttribute("href", "/help");
     expect(within(footer).queryByRole("button")).not.toBeInTheDocument();
@@ -455,11 +455,20 @@ describe("AppFrame shell", () => {
     expect(sidebarFooter.querySelector(".pl-nav-section")).not.toBeInTheDocument();
   });
 
-  it("renders the help route", async () => {
-    renderAt("/help");
-    await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("HelpCenter"));
-    expect(document.querySelector(".pl-app-shell")).toHaveClass("pl-app-shell--help");
-  });
+  it.each(["/help", "/help/quick-start/", "/help?section=admin-break-glass"])(
+    "renders %s outside the management shell without waiting for auth",
+    async path => {
+      const fetch = vi.fn(() => new Promise<Response>(() => {}));
+      vi.stubGlobal("fetch", fetch);
+      render(<MemoryRouter initialEntries={[path]}><AppSurface /></MemoryRouter>);
+      expect(await screen.findByTestId("route-page")).toHaveTextContent("HelpCenter");
+      expect(document.querySelector(".pl-app-shell")).toBeNull();
+      expect(screen.getByRole("link", { name: "返回系统概览" })).toHaveAttribute("href", "/overview");
+      for (const [url] of fetch.mock.calls as unknown as string[][]) {
+        expect(["/api/version", "/api/branding", "/api/auth/status"]).toContain(url);
+      }
+    }
+  );
 
   it("marks source and join pages as semantic asset navigation", async () => {
     renderAt("/sources/mysql-aliyun/dataforai/superstore_orders");

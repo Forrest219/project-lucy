@@ -5,11 +5,11 @@
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0215` |
 | 类型 | `需求`（产品侧体验修复） |
-| 优先级 | `P1`（`v0.40.0` 同列车非核心跟踪；不入五道闸分母） |
-| 阶段 | `S2` |
-| 目标版本 | `v0.40.0` |
-| 授权边界 | **入池 ≠ 立项 ≠ 终稿确权 ≠ 开发授权**。当前只允许文档起草、评审与索引登记；不得修改运行代码。按 `v0.40.0` 同列车非核心准入，波次 1 四条核心底座测试台全绿前不发放开发授权 |
-| 终稿确权 | 2026-12-07，委托人复核通过并明示执行终稿确权（[复核记录](../../reviews/2026-12-07-req0215-help-center-quick-wins-final-review.md)）；**未获开发授权** |
+| 优先级 | `P1`（`v0.45.0` 同列车非核心跟踪；不入五道闸分母） |
+| 阶段 | `S5` |
+| 目标版本 | `v0.45.0` |
+| 授权边界 | 2026-12-27 委托人单独授权五项改动补齐与验证，再与 REQ-0326 集成。旧线四条底座未全绿，保留原判定，本次只对本条单列放行。 |
+| 终稿确权 | 2026-12-07，委托人复核通过并明示执行终稿确权（[复核记录](../../reviews/2026-12-07-req0215-help-center-quick-wins-final-review.md)）；**开发授权已获得，五项功能合同收口** |
 | 配对 Spec／Plan | [Spec](../../specs/lucy-20261207-help-center-quick-wins-spec.md) · [Plan](../../plans/lucy-20261207-help-center-quick-wins-plan.md) |
 
 ## 来源与背景
@@ -32,12 +32,12 @@
 - 不改变三栏布局、导航项、路由、搜索接口或正文信息架构。
 - 不改变指标口径、权限语义或 API。
 - 不直接删除 `llms.txt` 下载能力；迁移入口须同批更新 REQ-0188 受控修订、`download-surfaces.manifest.json` 与测试。
-- 当前不修改运行代码；未来施工须逐项取得终稿确权与开发授权。
+- 五项独立取证，保留原默认页。
 
 ## 关联
 
 - 常青需求池：[docs/backlog/README.md](../README.md)
-- 0.40 发版范围：[docs/releases/v0.40.0-scope.md](../../releases/v0.40.0-scope.md)
+- 0.45 发版范围：[docs/releases/v0.45.0-scope.md](../../releases/v0.45.0-scope.md)
 - Help 反馈台账：[docs/ui-ux-feedback/pages/help.md](../../ui-ux-feedback/pages/help.md)
 - Help Center 体验 Spec：[lucy-20261031-help-center-experience-spec.md](../../specs/lucy-20261031-help-center-experience-spec.md)
 - AI-Native Help Docs Spec：[lucy-20261204-help-center-ai-native-docs-spec.md](../../specs/lucy-20261204-help-center-ai-native-docs-spec.md)
