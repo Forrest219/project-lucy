@@ -1,0 +1,54 @@
+[
+  {
+    "events": 3006,
+    "operations": 1503
+  },
+  {
+    "pid": 233,
+    "run": "1105aaca-25d8-40eb-ba02-9fcb38161fcf",
+    "rows": [
+      {
+        "arm": "1",
+        "verdict": "received_only",
+        "n": 501,
+        "keys": 501
+      },
+      {
+        "arm": "2",
+        "verdict": "before_prepare",
+        "n": 501,
+        "keys": 501
+      },
+      {
+        "arm": "3",
+        "verdict": "prepared_unconfirmed",
+        "n": 501,
+        "keys": 501
+      }
+    ]
+  },
+  {
+    "pid": 227,
+    "run": "90b491a2-7dcb-4433-815e-5fba20a44cf1",
+    "rows": [
+      {
+        "arm": "1",
+        "verdict": "received_only",
+        "n": 501,
+        "keys": 501
+      },
+      {
+        "arm": "2",
+        "verdict": "before_prepare",
+        "n": 501,
+        "keys": 501
+      },
+      {
+        "arm": "3",
+        "verdict": "prepared_unconfirmed",
+        "n": 501,
+        "keys": 501
+      }
+    ]
+  }
+]

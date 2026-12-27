@@ -1,0 +1,131 @@
+{
+  "stack": {
+    "project": "lucy-uat-req0316-iso136-candidate01",
+    "image": "sha256:ff6b0abbad867edf4f8a7ea2d08d888c994a5c302ac0825bcf4da96330b0eaea",
+    "volume": "lucy-uat-req0316-iso136-candidate01_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "before": {
+    "pid": 338,
+    "processRunId": "c60c776b-97b3-42f6-b289-e5d048637919"
+  },
+  "calls": [
+    {
+      "action": "createRole",
+      "status": 200,
+      "ms": 79.50120900000002
+    },
+    {
+      "action": "createAgent",
+      "status": 200,
+      "ms": 55.71070799999998
+    },
+    {
+      "action": "issue",
+      "status": 200,
+      "ms": 22.746415999999954
+    },
+    {
+      "action": "addTool",
+      "status": 200,
+      "ms": 55.91387500000002
+    },
+    {
+      "action": "removeTool",
+      "status": 200,
+      "ms": 66.27662499999997
+    },
+    {
+      "action": "restoreTool",
+      "status": 200,
+      "ms": 50.048167000000035
+    },
+    {
+      "action": "resetTool",
+      "status": 200,
+      "ms": 47.9813750000003
+    },
+    {
+      "action": "deleteAgent",
+      "status": 200,
+      "ms": 41.13433399999985
+    },
+    {
+      "action": "deleteRole",
+      "status": 200,
+      "ms": 29.625
+    }
+  ],
+  "invalid": {
+    "ok": false,
+    "ms": 4.452291000000002,
+    "status": 401,
+    "isError": false,
+    "rowCount": 0,
+    "errorCode": -32001
+  },
+  "pre": {
+    "ok": false,
+    "ms": 20.177915999999982,
+    "status": 200,
+    "isError": true,
+    "rowCount": 0,
+    "errorCode": "tool_forbidden"
+  },
+  "post": {
+    "ok": true,
+    "ms": 404.0785,
+    "status": 200,
+    "isError": false,
+    "rowCount": 1,
+    "errorCode": null
+  },
+  "revoked": {
+    "ok": false,
+    "ms": 12.596916999999962,
+    "status": 200,
+    "isError": true,
+    "rowCount": 0,
+    "errorCode": "tool_forbidden"
+  },
+  "recovery": [
+    {
+      "ok": true,
+      "ms": 349.96966699999996,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 404.1683330000001,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 406.24179200000003,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    }
+  ],
+  "final": {
+    "ok": false,
+    "ms": 15.19900000000007,
+    "status": 200,
+    "isError": true,
+    "rowCount": 0,
+    "errorCode": "tool_forbidden"
+  },
+  "ok": true,
+  "after": {
+    "pid": 338,
+    "processRunId": "c60c776b-97b3-42f6-b289-e5d048637919"
+  }
+}

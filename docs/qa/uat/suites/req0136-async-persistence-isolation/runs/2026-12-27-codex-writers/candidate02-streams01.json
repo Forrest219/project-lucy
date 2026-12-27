@@ -1,0 +1,82 @@
+{
+  "stack": {
+    "project": "lucy-uat-req0316-iso136-candidate02",
+    "image": "sha256:94c8898309753f04099feebfb6c223504f174ef389718c42cc5afe6a4fcf2c54",
+    "volume": "lucy-uat-req0316-iso136-candidate02_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "before": {
+    "pid": 339,
+    "processRunId": "95f01c39-cbde-4000-ba46-f7c19b55adf1"
+  },
+  "stats": {
+    "initialized": 100,
+    "initStatuses": {
+      "200": 100
+    },
+    "notifyStatuses": {
+      "202": 100
+    },
+    "waves": [
+      {
+        "attempted": 100,
+        "statuses": {
+          "200": 100
+        },
+        "arrived": 100,
+        "open": 100,
+        "premature": 0,
+        "aborted": 100,
+        "serverClosed": 100,
+        "startedAt": 1798345000752,
+        "finishedAt": 1798345001522
+      },
+      {
+        "attempted": 100,
+        "statuses": {
+          "200": 100
+        },
+        "arrived": 100,
+        "open": 100,
+        "premature": 0,
+        "aborted": 100,
+        "serverClosed": 100,
+        "startedAt": 1798345001522,
+        "finishedAt": 1798345002315
+      }
+    ],
+    "deleted": 100,
+    "sessions": 100
+  },
+  "recovery": [
+    {
+      "ok": true,
+      "ms": 785.9650000000001,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 372.11458300000004,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 390.4844579999999,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    }
+  ],
+  "after": {
+    "pid": 339,
+    "processRunId": "95f01c39-cbde-4000-ba46-f7c19b55adf1"
+  }
+}

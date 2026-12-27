@@ -1,0 +1,61 @@
+{
+  "reg1": [
+    "FAIL  server/__tests__/question-budget.test.ts > usage actor groups > groups audit rows by actor without using the token label",
+    "Test Files  1 failed | 38 passed (39)",
+    "Tests  1 failed | 394 passed (395)",
+    "Duration  24.92s (transform 7.77s, setup 1.90s, import 2.11s, tests 67.88s, environment 2ms)"
+  ],
+  "reg2": [
+    "Test Files  39 passed (39)",
+    "Tests  395 passed (395)",
+    "Duration  23.17s (transform 5.67s, setup 2.01s, import 2.19s, tests 62.30s, environment 2ms)"
+  ],
+  "reg3": [
+    "Test Files  44 passed (44)",
+    "Tests  429 passed (429)",
+    "Duration  21.41s (transform 4.61s, setup 2.11s, import 1.75s, tests 57.56s, environment 2ms)"
+  ],
+  "reg4": [
+    "Test Files  45 passed (45)",
+    "Tests  457 passed (457)",
+    "Duration  24.32s (transform 4.67s, setup 2.07s, import 2.17s, tests 65.65s, environment 2ms)"
+  ],
+  "reg5": [
+    "Test Files  5 passed (5)",
+    "Tests  71 passed (71)",
+    "Duration  11.79s (transform 2.87s, setup 428ms, import 275ms, tests 14.23s, environment 0ms)"
+  ],
+  "rebuild-red": [
+    "FAIL  server/__tests__/req0136-audit-writer.test.ts > REQ-0136 audit writer > allows timers to release an external write lock during inferred-turn maintenance",
+    "SqliteError: database is locked",
+    "Test Files  1 failed (1)",
+    "Tests  1 failed | 10 skipped (11)",
+    "Duration  1.77s (transform 455ms, setup 116ms, import 596ms, tests 994ms, environment 0ms)"
+  ],
+  "rebuild-test1": [
+    "FAIL  server/__tests__/inferred-turn-sc11-16.test.ts > SC-12 returns the unique inquiry through real detail HTTP and the call presentation",
+    "FAIL  server/__tests__/inferred-turn-watermark-snapshot.test.ts > inferred rebuild watermark (P1-50 id string) > rebuilds a same-timestamp call and a delayed older-timestamp call, and skips a user with no new id",
+    "Test Files  2 failed | 3 passed (5)",
+    "Tests  2 failed | 54 passed (56)",
+    "Duration  8.17s (transform 1.05s, setup 227ms, import 685ms, tests 15.07s, environment 0ms)"
+  ],
+  "cr-red": [
+    "FAIL  server/persistence/writer.test.ts > isolated durable writes > serves a waiting ordinary operation after eight priority batches",
+    "FAIL  server/persistence/writer.test.ts > isolated durable writes > does not traverse or encode a payload after capacity exhaustion",
+    "AssertionError: expected 1 to be +0 // Object.is equality",
+    "Test Files  1 failed (1)",
+    "Tests  2 failed | 5 passed (7)",
+    "Duration  403ms (transform 70ms, setup 110ms, import 89ms, tests 140ms, environment 0ms)"
+  ],
+  "revred": [
+    "FAIL  server/__tests__/audit-release-barrier.test.ts > T07-1 — non-streaming JSON: admitted → prepared → send > checks the committed subject before releasing a prepared response (remove tool=true)",
+    "AssertionError: expected 200 to be 403 // Object.is equality",
+    "Test Files  1 failed (1)",
+    "Tests  1 failed | 1 passed | 16 skipped (18)",
+    "Duration  2.47s (transform 1.30s, setup 119ms, import 32ms, tests 2.25s, environment 0ms)"
+  ],
+  "detector": [
+    "# pass 11",
+    "# fail 0"
+  ]
+}

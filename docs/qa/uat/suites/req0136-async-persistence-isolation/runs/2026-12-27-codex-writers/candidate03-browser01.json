@@ -1,0 +1,164 @@
+{
+  "stack": {
+    "project": "lucy-uat-req0316-iso136-candidate03",
+    "image": "sha256:fb1f4a13d8921e201c7e5f142964e74061d9fb68a096ab92560cf074c1fef432",
+    "volume": "lucy-uat-req0316-iso136-candidate03_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "chrome": "159.0.8154.113",
+  "users": [
+    {
+      "role": "owner",
+      "apis": [
+        {
+          "kind": "turns",
+          "ms": 153.783,
+          "failed": false
+        },
+        {
+          "kind": "detail",
+          "ms": 91.088,
+          "failed": false
+        }
+      ],
+      "errors": 0,
+      "listMs": 288.344375,
+      "foreground": true,
+      "rows": 11,
+      "detailMs": 159.28641599999992,
+      "detailVisible": true,
+      "visibleCalls": 2,
+      "ownerOnly": {
+        "status": 200,
+        "ms": 2.891499999999951
+      },
+      "faultRoute": {
+        "status": 404,
+        "ms": 1.4522500000000491
+      }
+    },
+    {
+      "role": "operator",
+      "apis": [
+        {
+          "kind": "turns",
+          "ms": 10.843,
+          "failed": false
+        },
+        {
+          "kind": "detail",
+          "ms": 3.31,
+          "failed": false
+        }
+      ],
+      "errors": 0,
+      "listMs": 106.29829200000017,
+      "foreground": true,
+      "rows": 11,
+      "detailMs": 109.16079100000002,
+      "detailVisible": true,
+      "visibleCalls": 2,
+      "ownerOnly": {
+        "status": 200,
+        "ms": 2.7590410000000247
+      },
+      "faultRoute": {
+        "status": 404,
+        "ms": 1.5853749999998854
+      }
+    }
+  ],
+  "create": 200,
+  "active": [
+    {
+      "name": "usage",
+      "status": 200,
+      "ms": 97.87195799999995,
+      "ok": true,
+      "dataPresent": true,
+      "asOf": true,
+      "rows": 692,
+      "complete": false
+    },
+    {
+      "name": "export",
+      "status": 200,
+      "ms": 44.27729199999999,
+      "ok": true,
+      "dataPresent": true,
+      "asOf": true,
+      "files": 5
+    },
+    {
+      "name": "export?pack=closure_v1",
+      "status": 200,
+      "ms": 46.414375000000064,
+      "ok": true,
+      "dataPresent": true,
+      "asOf": true,
+      "files": 5
+    }
+  ],
+  "delete": 200,
+  "revoked": [
+    {
+      "name": "usage",
+      "status": 401,
+      "ms": 1.3421249999998963,
+      "ok": false,
+      "error": "AUTH_REQUIRED",
+      "dataPresent": false
+    },
+    {
+      "name": "export",
+      "status": 401,
+      "ms": 0.8902920000000449,
+      "ok": false,
+      "error": "AUTH_REQUIRED",
+      "dataPresent": false
+    },
+    {
+      "name": "export?pack=closure_v1",
+      "status": 401,
+      "ms": 0.7989590000001954,
+      "ok": false,
+      "error": "AUTH_REQUIRED",
+      "dataPresent": false
+    }
+  ],
+  "remaining": [
+    {
+      "name": "usage",
+      "status": 200,
+      "ms": 61.312167000000045,
+      "ok": true,
+      "dataPresent": true,
+      "asOf": true,
+      "rows": 692,
+      "complete": false
+    },
+    {
+      "name": "export",
+      "status": 200,
+      "ms": 46.44800000000009,
+      "ok": true,
+      "dataPresent": true,
+      "asOf": true,
+      "files": 5
+    },
+    {
+      "name": "export?pack=closure_v1",
+      "status": 200,
+      "ms": 48.612249999999676,
+      "ok": true,
+      "dataPresent": true,
+      "asOf": true,
+      "files": 5
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-27T04:31:40.750Z",
+  "node": "v22.23.5",
+  "arch": "arm64",
+  "revision": "f9d08ddeefb649a1d396a71adca0209e98aa1c95",
+  "availableBytes": 12544376832,
+  "fsType": 2435016766,
+  "files": {
+    "/app/webui/server/persistence/write-worker.mjs": "51e670d3d2f84c4fdf2684ed347e4c54912020e223bc8f3d60730e447a320910",
+    "/app/webui/server/proxy/acl.ts": "71f6000c924c58d827a29333abbe4628a3a6c4b53cd786730b92b74c7abd5ff7",
+    "/data/lucy/webui/config/access.yaml": "77448f019bae92dfed81d9096fe108d7a73f31bb0a3b84d6bea81ea6a4a3e2c5",
+    "/data/lucy/data/sqlite-demo-fixture.sqlite": "3a0a7101dd66c06e7b386d0484c84930f7de8ee654d5ba17c05264ab7069cc27"
+  },
+  "ktx": "0.16.0",
+  "memory.peak": "1339863040",
+  "memory.current": "886976512",
+  "memory.max": "4294967296",
+  "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+  "cpu.max": "200000 100000"
+}

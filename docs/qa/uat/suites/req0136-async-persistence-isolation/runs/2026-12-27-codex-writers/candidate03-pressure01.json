@@ -1,0 +1,788 @@
+{
+  "stack": {
+    "project": "lucy-uat-req0316-iso136-candidate03",
+    "image": "sha256:fb1f4a13d8921e201c7e5f142964e74061d9fb68a096ab92560cf074c1fef432",
+    "volume": "lucy-uat-req0316-iso136-candidate03_lucy-sqlite-demo-data",
+    "cpu": "2000000000",
+    "memory": "4294967296"
+  },
+  "before": {
+    "pid": 339,
+    "processRunId": "b37c1e85-9e66-4504-93ba-f8df7cb40427"
+  },
+  "initial": {
+    "events": {
+      "commit": 1,
+      "prepare": 1,
+      "received": 85,
+      "request_admitted": 85,
+      "response_delivered": 85,
+      "response_prepared": 85,
+      "result": 5
+    },
+    "access": 86,
+    "ledgerHigh": 347,
+    "unknown": 0
+  },
+  "hold": {
+    "events": {
+      "commit": 1,
+      "prepare": 1,
+      "received": 185,
+      "request_admitted": 85,
+      "response_delivered": 85,
+      "response_prepared": 85,
+      "result": 5
+    },
+    "access": 86,
+    "ledgerHigh": 447,
+    "unknown": 0
+  },
+  "early": 0,
+  "replies": [
+    {
+      "id": 0,
+      "status": 200,
+      "ms": 380.64474999999993,
+      "valid": true,
+      "operation": "3f1cd75540c220d8a95801d4fb725e86f9893f4f23172c9c3ea8f71f71c7dec0"
+    },
+    {
+      "id": 1,
+      "status": 200,
+      "ms": 383.94883300000004,
+      "valid": true,
+      "operation": "f6b522c16afdf8ea03d7296dbf379267dd656417d199f2bb2920b69df4635ffb"
+    },
+    {
+      "id": 2,
+      "status": 200,
+      "ms": 524.0377500000001,
+      "valid": true,
+      "operation": "75fe73643e89574ff2a26d58a6a8daaf6f19ee7d7d824eee25d7f4979b324350"
+    },
+    {
+      "id": 3,
+      "status": 200,
+      "ms": 524.151542,
+      "valid": true,
+      "operation": "4cfaf28001910503be9ac3af81a01a6ce147799bc9dbf7ad476a1834c786e612"
+    },
+    {
+      "id": 4,
+      "status": 200,
+      "ms": 531.8763749999999,
+      "valid": true,
+      "operation": "611597f04a71d4db191ceb53b5d4e7e6f784aeece0e8f1ee4e2132154fd83bec"
+    },
+    {
+      "id": 5,
+      "status": 200,
+      "ms": 414.21779200000003,
+      "valid": true,
+      "operation": "73f2dff671b450bd79af54bfaa7e5a5fda03bab34287d2f97dd1fddb3821e320"
+    },
+    {
+      "id": 6,
+      "status": 200,
+      "ms": 411.83675000000005,
+      "valid": true,
+      "operation": "412cf11266ba96d08e842e34e5fabdcacb54bbc18384d9d2fe989072ef3529d2"
+    },
+    {
+      "id": 7,
+      "status": 200,
+      "ms": 411.31774999999993,
+      "valid": true,
+      "operation": "1aa8f18c47cae48c03923fa75ce27c47c68b5c8bf27bd904c4e568b3c7059cf5"
+    },
+    {
+      "id": 8,
+      "status": 200,
+      "ms": 414.094916,
+      "valid": true,
+      "operation": "aea3c7188212a4582558010c10d836b124a2b695a6ebfbeada3d166990d6ec2c"
+    },
+    {
+      "id": 9,
+      "status": 200,
+      "ms": 414.18216699999994,
+      "valid": true,
+      "operation": "54232378879033fccec7ea68cbee63bc9d6f24706aabbffe583cbd0826960c88"
+    },
+    {
+      "id": 10,
+      "status": 200,
+      "ms": 418.171291,
+      "valid": true,
+      "operation": "af60b87abc09aae35de095579da3d52b1cbdad1fa1e5bb097b94937eb91a2b89"
+    },
+    {
+      "id": 11,
+      "status": 200,
+      "ms": 434.99408300000005,
+      "valid": true,
+      "operation": "1bf430ae94d147749adcad506e9326742132a85be532daf9dc9f6c7b76a6cc21"
+    },
+    {
+      "id": 12,
+      "status": 200,
+      "ms": 519.0471249999999,
+      "valid": true,
+      "operation": "7d196b421e6b6e976b139a1af62ea1749c85efd5cba3800fe3da0eaec994c104"
+    },
+    {
+      "id": 13,
+      "status": 200,
+      "ms": 440.275708,
+      "valid": true,
+      "operation": "434a0ce197197cc5006b2c5dd126c977e23ce7e80748b470d617fff607592317"
+    },
+    {
+      "id": 14,
+      "status": 200,
+      "ms": 557.4276669999999,
+      "valid": true,
+      "operation": "52d1a496d1fee1380bd8d85d378e7bf484e59391ed13c6bd5489573f87089003"
+    },
+    {
+      "id": 15,
+      "status": 200,
+      "ms": 534.7277919999999,
+      "valid": true,
+      "operation": "0504dd749b223e6b224771463a2c79dbf27bc2eeaff2652466c114eb0128bc40"
+    },
+    {
+      "id": 16,
+      "status": 200,
+      "ms": 425.697166,
+      "valid": true,
+      "operation": "71f842b278bcc9d1b549423973ebdc39302733720e65b9e20388b308492046dd"
+    },
+    {
+      "id": 17,
+      "status": 200,
+      "ms": 560.9634159999999,
+      "valid": true,
+      "operation": "c9fb5e7e6cbaf44953d5daead67ca05247b21e59c52f37057fb387cc57283321"
+    },
+    {
+      "id": 18,
+      "status": 200,
+      "ms": 607.3033340000001,
+      "valid": true,
+      "operation": "f48372b75fe0d93962109ca7a5b69f0a20bb831ce849aa7328aefe24e9959944"
+    },
+    {
+      "id": 19,
+      "status": 200,
+      "ms": 611.5489160000001,
+      "valid": true,
+      "operation": "7122f3137eb5c8d5e0318f445129f14e3f207ac01cc2eecd3baaa9b5e60bf9e7"
+    },
+    {
+      "id": 20,
+      "status": 200,
+      "ms": 607.045875,
+      "valid": true,
+      "operation": "8964f1d872bf9b7af8b2eff1029e68b61026b27b7a05ac6c7f11a4963c83881f"
+    },
+    {
+      "id": 21,
+      "status": 200,
+      "ms": 617.075875,
+      "valid": true,
+      "operation": "28716e7b24b561d74e2f6b572ab234e7fbe6c37bb2b4ff4a632b83dac3c0dd9b"
+    },
+    {
+      "id": 22,
+      "status": 200,
+      "ms": 611.188042,
+      "valid": true,
+      "operation": "10df8ca508ac83f87689e9b8b8364c21d8fe33bb2671d719a578726bd633bd86"
+    },
+    {
+      "id": 23,
+      "status": 200,
+      "ms": 621.2693750000001,
+      "valid": true,
+      "operation": "1b7f9dc0644cc87e90f6b693c0afaab49ca7d46ba3ab97ac3cada64da7980384"
+    },
+    {
+      "id": 24,
+      "status": 200,
+      "ms": 621.5245,
+      "valid": true,
+      "operation": "9d706f695fc536eecc9841a4ce2fd3715628b43c5be0976e0e9ab2ef7f397746"
+    },
+    {
+      "id": 25,
+      "status": 200,
+      "ms": 623.8975829999999,
+      "valid": true,
+      "operation": "52fdbb227232ffbedd0ac8221e25b84c3d6ae71fecaf06d1e94947cf4f5a67c1"
+    },
+    {
+      "id": 26,
+      "status": 200,
+      "ms": 628.001291,
+      "valid": true,
+      "operation": "44a6a2619c8e8e4c8d3030500d1a8a68a7c127fe7df83f0161ab6742f3126a42"
+    },
+    {
+      "id": 27,
+      "status": 200,
+      "ms": 628.1788329999999,
+      "valid": true,
+      "operation": "5c1c81efaacb3b07dd51df9a8c05e0849b9f2ed80ebc23a7e55a17e6f2f24a66"
+    },
+    {
+      "id": 28,
+      "status": 200,
+      "ms": 627.6675419999999,
+      "valid": true,
+      "operation": "685f48755ae69f57a5cd3e5c69671f46677791b12cf6a81bce28056b390d6148"
+    },
+    {
+      "id": 29,
+      "status": 200,
+      "ms": 631.919541,
+      "valid": true,
+      "operation": "488d9bca5812a850abc255687c5374300dc9c5914fe374203d534ceb4ebe1b59"
+    },
+    {
+      "id": 30,
+      "status": 200,
+      "ms": 636.803084,
+      "valid": true,
+      "operation": "cfd926ac76c83db40bc90c22f05647a1c7307b558e6c058894ed608a65fbe536"
+    },
+    {
+      "id": 31,
+      "status": 200,
+      "ms": 640.45025,
+      "valid": true,
+      "operation": "08c960936b4a404ffafc92e948808a4dbc0ec5acc86f1a463ec15b4a8a8d3580"
+    },
+    {
+      "id": 32,
+      "status": 200,
+      "ms": 640.637958,
+      "valid": true,
+      "operation": "e488e53523090020172b6ac8a5009ba9017cd7825a60933216399a43dfa65ece"
+    },
+    {
+      "id": 33,
+      "status": 200,
+      "ms": 640.893583,
+      "valid": true,
+      "operation": "6bab77b0b69ed0e13ff7518a962cde6a7a7d605a439642be4ee2933c5ff666a4"
+    },
+    {
+      "id": 34,
+      "status": 200,
+      "ms": 641.099292,
+      "valid": true,
+      "operation": "754c6542be5fbde1b7e82c30ee9564c2c4a3b5b07f3c35cd4e943ca931a6e6ba"
+    },
+    {
+      "id": 35,
+      "status": 200,
+      "ms": 645.751042,
+      "valid": true,
+      "operation": "2bcd5f61547346d889303ad8bc5bb9af9a9c9c5ab133a55ac600ed54b41923d2"
+    },
+    {
+      "id": 36,
+      "status": 200,
+      "ms": 646.066583,
+      "valid": true,
+      "operation": "6202c900f7e0e381bc495ce2d081f8585b1633500d621a7407a4cd5dcd3111e1"
+    },
+    {
+      "id": 37,
+      "status": 200,
+      "ms": 650.944208,
+      "valid": true,
+      "operation": "90e85a6b4ba9a6318282c8ca6a935d57e01c9d90ab735fd62378f64256175cdb"
+    },
+    {
+      "id": 38,
+      "status": 200,
+      "ms": 646.220834,
+      "valid": true,
+      "operation": "e2ba71aa426bf4c2eb1dbc8214bb216ecacde8d9991e6fbf77847961094731b7"
+    },
+    {
+      "id": 39,
+      "status": 200,
+      "ms": 652.9881250000001,
+      "valid": true,
+      "operation": "e4592e06570e96024d21cf68fd54a15d6e07174863a8fdd4847570556d3e8f2f"
+    },
+    {
+      "id": 40,
+      "status": 200,
+      "ms": 659.015042,
+      "valid": true,
+      "operation": "5b73517f3e5bea09d65c8b2eaebd983855b05f3701c9238c418ef4db3eb87513"
+    },
+    {
+      "id": 41,
+      "status": 200,
+      "ms": 669.867125,
+      "valid": true,
+      "operation": "61ec6bc46ffa06a72c75a9cdb489a8f44b2f3d2a8e83b3fa667a8c5d882d8291"
+    },
+    {
+      "id": 42,
+      "status": 200,
+      "ms": 422.719625,
+      "valid": true,
+      "operation": "4afff2c58a79aee615dba956a78ddba1bbf4630ec8383fa6a9c3f07ee30d4a13"
+    },
+    {
+      "id": 43,
+      "status": 200,
+      "ms": 660.739875,
+      "valid": true,
+      "operation": "5e34835430bfaafc73122d187166ce5d1e8d260ce347d004f6fd6212453e771f"
+    },
+    {
+      "id": 44,
+      "status": 200,
+      "ms": 660.5538750000001,
+      "valid": true,
+      "operation": "3e7fd0d6eaded1f50a1b47fa7acec7686a1c96766619e3a07526bc1e3e15e468"
+    },
+    {
+      "id": 45,
+      "status": 200,
+      "ms": 676.140375,
+      "valid": true,
+      "operation": "8c381b902ba02477052b7dcd6ac4e7eddb7c26fa3c061f8b3c74ebca79df0ea8"
+    },
+    {
+      "id": 46,
+      "status": 200,
+      "ms": 658.443625,
+      "valid": true,
+      "operation": "b7cf99eed456443a89e3ac071d3f0016485e1892e1db4db3c0708dc19cc84f14"
+    },
+    {
+      "id": 47,
+      "status": 200,
+      "ms": 655.412417,
+      "valid": true,
+      "operation": "def430015fca39748990e3d5f9b1cbd933d69233b0d4e2f36aac0f421d596130"
+    },
+    {
+      "id": 48,
+      "status": 200,
+      "ms": 652.2023330000001,
+      "valid": true,
+      "operation": "b03d52cd1d635965bed715dc2908718e42d653be2872d5da3d9e8a82aaec5b3e"
+    },
+    {
+      "id": 49,
+      "status": 200,
+      "ms": 676.64275,
+      "valid": true,
+      "operation": "43026119449e1018320ace00187b2a7a0e997238ea896525ab426d7b04d2377e"
+    },
+    {
+      "id": 50,
+      "status": 200,
+      "ms": 676.358958,
+      "valid": true,
+      "operation": "03979ea69185fe35bb205cd08d2fca3fc9be2ec6206292e1aaac45e00ef21195"
+    },
+    {
+      "id": 51,
+      "status": 200,
+      "ms": 678.759,
+      "valid": true,
+      "operation": "6a1a4767edfa2823b8335b588990da467a0fd0dfc0f8af83870434490f3ec782"
+    },
+    {
+      "id": 52,
+      "status": 200,
+      "ms": 672.594416,
+      "valid": true,
+      "operation": "826209f9d8f368e84f8da8b621bcd5ca3dc237688a445cae874ee8117e85eb50"
+    },
+    {
+      "id": 53,
+      "status": 200,
+      "ms": 678.965083,
+      "valid": true,
+      "operation": "bdc2a1522a60079fadb0f6959fad33646430f5093dba85cbf7e8eaf6c0cb7353"
+    },
+    {
+      "id": 54,
+      "status": 200,
+      "ms": 685.008667,
+      "valid": true,
+      "operation": "f069599a8d9d6e040874df72dbabaf2977b6bdf68c3e90ae488c94b4f4e3ba1b"
+    },
+    {
+      "id": 55,
+      "status": 200,
+      "ms": 684.8266249999999,
+      "valid": true,
+      "operation": "cafe5f881e306ea2103792921e38d5dc1a6902cde6ecc6094351efaf4daae7fc"
+    },
+    {
+      "id": 56,
+      "status": 200,
+      "ms": 679.088708,
+      "valid": true,
+      "operation": "abd7ff8e4653db65dff56fb8cf150e229635e2b17e648539ea3894f571416042"
+    },
+    {
+      "id": 57,
+      "status": 200,
+      "ms": 686.634875,
+      "valid": true,
+      "operation": "3ac6fbb4343b74d1c900f37fc79a1894e1628c3001cf2cb1cb88a6471c779a2a"
+    },
+    {
+      "id": 58,
+      "status": 200,
+      "ms": 686.791708,
+      "valid": true,
+      "operation": "cafbb2cb4a31c389e7018168014772f869dfc590586ea3a468b12ab9f084bc80"
+    },
+    {
+      "id": 59,
+      "status": 200,
+      "ms": 688.3535420000001,
+      "valid": true,
+      "operation": "a96d8118d568b02c031eb1144a15d9e195245d7af446f946c17c5b4a90fd0ddd"
+    },
+    {
+      "id": 60,
+      "status": 200,
+      "ms": 688.5895840000001,
+      "valid": true,
+      "operation": "ca4cc2e92f4671f43ef51eb97126130e6afbc906d94e5087522042e382260929"
+    },
+    {
+      "id": 61,
+      "status": 200,
+      "ms": 524.795333,
+      "valid": true,
+      "operation": "34b250240792cd000b38195cc82c3870e50d7b37bb5d99c23d045185354c9111"
+    },
+    {
+      "id": 62,
+      "status": 200,
+      "ms": 689.943375,
+      "valid": true,
+      "operation": "827f3e124efbb2834cd7735931797a34211cd1ce43b8470f53f9779b2826c4eb"
+    },
+    {
+      "id": 63,
+      "status": 200,
+      "ms": 695.1765,
+      "valid": true,
+      "operation": "02d503835b42ec8945cfc867496dd6ecbd19d7f209c0b93de091b6ad81a36ff4"
+    },
+    {
+      "id": 64,
+      "status": 200,
+      "ms": 697.4489169999999,
+      "valid": true,
+      "operation": "cd245a1c47f50db4203b0df760a326f186fc06b73a094b15a75f6a17d2078a37"
+    },
+    {
+      "id": 65,
+      "status": 200,
+      "ms": 688.677459,
+      "valid": true,
+      "operation": "bf60f937cb7bdcf903716e889bb68fa31ea9ff3f0652e35f719f63a49f8517ee"
+    },
+    {
+      "id": 66,
+      "status": 200,
+      "ms": 718.858166,
+      "valid": true,
+      "operation": "6d293d5dab25eb17b6d8fad545eed09f33c53f947f8c9a79edd89118f71b3c44"
+    },
+    {
+      "id": 67,
+      "status": 200,
+      "ms": 697.6477090000001,
+      "valid": true,
+      "operation": "7df97119a1df638632c4e0c53d5c89576b1dc02499cfb324c4913fd21224800d"
+    },
+    {
+      "id": 68,
+      "status": 200,
+      "ms": 699.818875,
+      "valid": true,
+      "operation": "bcdee48a1a655b9b8d2bc876492906a0888abce0e5f1c9aa4ebbfb5c982bbe65"
+    },
+    {
+      "id": 69,
+      "status": 200,
+      "ms": 699.599208,
+      "valid": true,
+      "operation": "fb73cf001c4d32be6e5118721973ab5b5095ee28aa18d34a20e3eb20b4521b87"
+    },
+    {
+      "id": 70,
+      "status": 200,
+      "ms": 701.707375,
+      "valid": true,
+      "operation": "0595a1089541a8de82727d15d2b682d82883e61872f985e882f6935347e3de38"
+    },
+    {
+      "id": 71,
+      "status": 200,
+      "ms": 701.4605839999999,
+      "valid": true,
+      "operation": "7c59454a3ff9a72ae29430a7265319ce7e6cc8fa498f19a9828b5802454f825f"
+    },
+    {
+      "id": 72,
+      "status": 200,
+      "ms": 703.29725,
+      "valid": true,
+      "operation": "2c67bcd6b81684249ee7843e28d6783fc59a659ecf8154821281e98932f83184"
+    },
+    {
+      "id": 73,
+      "status": 200,
+      "ms": 710.411083,
+      "valid": true,
+      "operation": "2b8681d8197df0a141ec1e3d4d98a204d2199c14fe2d60f87394286f106f73b3"
+    },
+    {
+      "id": 74,
+      "status": 200,
+      "ms": 713.2694999999999,
+      "valid": true,
+      "operation": "878b7feb471f35b330bbe877eb89b2eeb4ed4f71c2f44956ae19769ecd576d41"
+    },
+    {
+      "id": 75,
+      "status": 200,
+      "ms": 713.4605,
+      "valid": true,
+      "operation": "0024f5925751f955a5516add305bdd6b09601a5a7827423abe5fea18363919dc"
+    },
+    {
+      "id": 76,
+      "status": 200,
+      "ms": 713.595292,
+      "valid": true,
+      "operation": "d628b9096bb8b12603c8e5d8abebd78cf248f68a85e3292d14ea81eb0208d6c3"
+    },
+    {
+      "id": 77,
+      "status": 200,
+      "ms": 716.293875,
+      "valid": true,
+      "operation": "347765b69cd4fc0353d0dba79712d053bb8c19ff7d4873de9dd888d7c1cc1b3e"
+    },
+    {
+      "id": 78,
+      "status": 200,
+      "ms": 432.92650000000003,
+      "valid": true,
+      "operation": "5db35f5ffd576cebae09d5f6d6c27148355d85e16c4887c6576e8bf5af8bdd02"
+    },
+    {
+      "id": 79,
+      "status": 200,
+      "ms": 427.496041,
+      "valid": true,
+      "operation": "086c20cc63868fcec6562a12d02f0f97abc4769d579bcb9cfbb7dd07e4e62d94"
+    },
+    {
+      "id": 80,
+      "status": 200,
+      "ms": 427.833375,
+      "valid": true,
+      "operation": "7bc418339cb36c0aed7508fa4d42fb595f906524f016550f305e711a028dd307"
+    },
+    {
+      "id": 81,
+      "status": 200,
+      "ms": 424.515584,
+      "valid": true,
+      "operation": "d6eb3453810932f1a909db873991578cabc2d1019f39ad59be3d44094959960e"
+    },
+    {
+      "id": 82,
+      "status": 200,
+      "ms": 716.315708,
+      "valid": true,
+      "operation": "485c937a8dc3b10480a0b1dbb43a3dc94be6501d24c647550f5ac6390f71948d"
+    },
+    {
+      "id": 83,
+      "status": 200,
+      "ms": 715.979042,
+      "valid": true,
+      "operation": "bfb3d81a4c9b2b3d982ea30388965f9e11e8109fb72c818f9c7b76d929227f56"
+    },
+    {
+      "id": 84,
+      "status": 200,
+      "ms": 725.2965,
+      "valid": true,
+      "operation": "4e4ae1b08e32cb8fa742b6a59cfabb4570dc760173f84d0045e5061627281f6c"
+    },
+    {
+      "id": 85,
+      "status": 200,
+      "ms": 721.866292,
+      "valid": true,
+      "operation": "3e6fb9ccc43e28473210228421f1955f3a41688aa34b194a4fdcb0a631057ccb"
+    },
+    {
+      "id": 86,
+      "status": 200,
+      "ms": 720.294667,
+      "valid": true,
+      "operation": "1e84bb10bef2a5ffddb4c09779f72d5b8744693e7f8590b12114c19243b4e1bb"
+    },
+    {
+      "id": 87,
+      "status": 200,
+      "ms": 723.583959,
+      "valid": true,
+      "operation": "e41d8f3e344ead8d74cdcf22c2b97b5fa8421c997d4ad0cca7739fa413848180"
+    },
+    {
+      "id": 88,
+      "status": 200,
+      "ms": 722.0193750000001,
+      "valid": true,
+      "operation": "20d7693ccb27490826d6af1af61c2ce9de749baca903be4386de49a93f6d3987"
+    },
+    {
+      "id": 89,
+      "status": 200,
+      "ms": 723.757125,
+      "valid": true,
+      "operation": "436c3afd944c85d952eaa792d2b0ef1f7a5d099018b8c4a781a2c2b701f87f55"
+    },
+    {
+      "id": 90,
+      "status": 200,
+      "ms": 725.3522499999999,
+      "valid": true,
+      "operation": "85e82398c0b12540ae6c5bad3b0a185323e117771f5b212e819dd8e92a593a5b"
+    },
+    {
+      "id": 91,
+      "status": 200,
+      "ms": 728.143416,
+      "valid": true,
+      "operation": "103dbc9eaf10dcd8f5d2fccb6d96c1091d856a4830f984336509365208ad14c8"
+    },
+    {
+      "id": 92,
+      "status": 200,
+      "ms": 731.804875,
+      "valid": true,
+      "operation": "6205a3d6fdaa09bc3dc7cb8119d0e9eb07eaecf30a5354874d036c522a2907de"
+    },
+    {
+      "id": 93,
+      "status": 200,
+      "ms": 734.880625,
+      "valid": true,
+      "operation": "fc4cd4d1633d7d807aaf4a29db3a5c35624527442b547012dab2a134057524b1"
+    },
+    {
+      "id": 94,
+      "status": 200,
+      "ms": 532.9824160000001,
+      "valid": true,
+      "operation": "a33909fca119b028a66f34345dead17cb5ae4302d1a71f034ec8da960e70629f"
+    },
+    {
+      "id": 95,
+      "status": 200,
+      "ms": 533.2487920000001,
+      "valid": true,
+      "operation": "29640ac2c8e0ee6478ceaa92ade39f149a882ac6ba7c441158cfdb243bb70c9b"
+    },
+    {
+      "id": 96,
+      "status": 200,
+      "ms": 544.589875,
+      "valid": true,
+      "operation": "5d2b32f517514017a753522052dea7cb88307ef0b0ba55c73a0388168fca3285"
+    },
+    {
+      "id": 97,
+      "status": 200,
+      "ms": 548.193417,
+      "valid": true,
+      "operation": "6daa8650e0c040a829913c9ff28cfc6c26c472d73dbd9c29679d79c7b4c8a81d"
+    },
+    {
+      "id": 98,
+      "status": 200,
+      "ms": 734.5910409999999,
+      "valid": true,
+      "operation": "e3b225306f00dd722db38e42c8667c35331992e2560348d0a91d92e7c89b5cad"
+    },
+    {
+      "id": 99,
+      "status": 200,
+      "ms": 739.247917,
+      "valid": true,
+      "operation": "d908164189a8ff5c634e4d70d23fdd79ff3cacf7eaa70a810b1d73afeec30457"
+    }
+  ],
+  "post": {
+    "events": {
+      "commit": 1,
+      "prepare": 1,
+      "received": 185,
+      "request_admitted": 185,
+      "response_delivered": 185,
+      "response_prepared": 185,
+      "result": 5
+    },
+    "access": 186,
+    "ledgerHigh": 747,
+    "unknown": 0
+  },
+  "recovery": [
+    {
+      "ok": true,
+      "ms": 455.5764589999999,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 375.8995,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    },
+    {
+      "ok": true,
+      "ms": 470.3423749999997,
+      "status": 200,
+      "isError": false,
+      "rowCount": 1,
+      "errorCode": null
+    }
+  ],
+  "after": {
+    "pid": 339,
+    "processRunId": "b37c1e85-9e66-4504-93ba-f8df7cb40427"
+  }
+}

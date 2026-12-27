@@ -1,0 +1,12 @@
+sha256:7214a6400b56e3bcac8b93efd6ec684052260f988a6c28585129cf1a6c9bc151 0 4294967296 2000000000
+c1f9820fd0ebec1fe239015faaf2cc113adfefa0
+2026-12-27T03:56:07.129142575Z [lucy] webui-replace: TERM pid=335
+2026-12-27T03:56:10.122984944Z [process-drain] draining pid=335 inFlight=2
+2026-12-27T03:56:10.357430621Z [process-drain] settled pid=335 inFlight=0
+2026-12-27T03:56:10.588553323Z [lucy] webui-exit: pid=335 generation=000000001 status=0 action=confirmed_stall parentSignal=TERM
+2026-12-27T03:56:10.597306283Z [lucy] webui-replace: started pid=25818 generation=2 reason=confirmed_stall
+2026-12-27T03:57:09.950154268Z [lucy] webui-replace: TERM pid=25818
+2026-12-27T03:57:12.304838225Z [process-drain] draining pid=25818 inFlight=5
+2026-12-27T03:57:12.397538731Z [process-drain] settled pid=25818 inFlight=0
+2026-12-27T03:57:12.561386301Z [lucy] webui-exit: pid=25818 generation=000000002 status=0 action=confirmed_stall parentSignal=TERM
+2026-12-27T03:57:12.565766907Z [lucy] webui-replace: started pid=28172 generation=3 reason=confirmed_stall
