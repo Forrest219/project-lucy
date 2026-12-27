@@ -1,3 +1,4 @@
+import type { ReleasePolicy } from "./response-commit.js";
 import { reserveIngress } from "../persistence/writer.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { digestBody, type ReleaseLedger, type ReleaseOperationContext } from "./ledger.js";
@@ -11,6 +12,7 @@ type Subscription = {
   ledger: ReleaseLedger;
   context: ReleaseOperationContext;
   isCurrent: () => boolean;
+  releasePolicy?: ReleasePolicy;
   onSettled?: () => void;
 };
 
@@ -51,7 +53,10 @@ async function commitFrame(
   try {
     if (!writable(res, parent)) return false;
     const proof = await ledger.prepare(context, { status: 200, bytes: bytes.byteLength, sha256: digestBody(bytes) });
-    if (!proof.ok || !writable(res, parent)) return false;
+    if (!proof.ok) return false;
+    const policy = parent.releasePolicy;
+    if (policy && !policy.current()) await policy.refresh().catch(() => undefined);
+    if (!writable(res, parent) || (policy && !policy.current())) return false;
     // The same authorization barrier wraps the actual write synchronously.
     handoff = await new Promise<boolean>((resolve) => {
       const closed = () => resolve(false);

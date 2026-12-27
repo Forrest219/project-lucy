@@ -33,23 +33,34 @@ export type WriteSliceOffThreadResult = {
   checkpointed: number;
 };
 
-
 export type RebuildStep =
   | { type: "progress"; status: "in_progress" | "complete"; userId: string; watermark: string }
   | { type: "backfill" }
   | { type: "allocate" | "delete_window"; turnIds: string[] }
   | { type: "write_slice"; turns: RebuildTurnWrite[] };
 
-export function rebuildStep<T = void>(dbPath: string, step: RebuildStep): Promise<T> {
-  return runWrite("audit", "audit.rebuild", { dbPath, step });
+type Scope = { userId: string; watermark: string };
+
+export async function rebuildStep<T = void>(dbPath: string, step: RebuildStep, scope: Scope): Promise<T> {
+  const key = "rebuild:" + scope.userId;
+  try {
+    return await runWrite("audit", "audit.rebuild", { dbPath, step }, { key });
+  } catch (error) {
+    if ((error as { writeUnconfirmed?: boolean })?.writeUnconfirmed) {
+      // The user lock covers the ordered read too. The abandoned pass is
+      // never continued. Only a fresh full scan can finish an incomplete pass.
+      await runWrite("audit", "audit.rebuildProof", { dbPath, ...scope }, { key, recovery: true });
+    }
+    throw error;
+  }
 }
 
-export function runDeleteWindowOffThread(dbPath: string, turnIds: string[]) {
-  return rebuildStep<WriteSliceOffThreadResult>(dbPath, { type: "delete_window", turnIds });
+export function runDeleteWindowOffThread(dbPath: string, turnIds: string[], scope: Scope) {
+  return rebuildStep<WriteSliceOffThreadResult>(dbPath, { type: "delete_window", turnIds }, scope);
 }
 
-export function runWriteSliceOffThread(dbPath: string, turns: RebuildTurnWrite[]) {
-  return rebuildStep<WriteSliceOffThreadResult>(dbPath, { type: "write_slice", turns });
+export function runWriteSliceOffThread(dbPath: string, turns: RebuildTurnWrite[], scope: Scope) {
+  return rebuildStep<WriteSliceOffThreadResult>(dbPath, { type: "write_slice", turns }, scope);
 }
 
 /** Explicit teardown for standalone maintenance and restart fixtures. */

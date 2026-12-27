@@ -112,7 +112,7 @@ import {
 } from "../mcp/tool-profile.js";
 import { ensureAttributionJournalBaseline, ensureSkillAuditReady, writeLog, writeConversationTurn, registerInquiry, purgeExpiredConversationTurns, bindPriorSessionCalls, loadBudgetState, saveBudgetState, listBudgetScopes, attributeInquiryCall, inquiryCompareKey, markIngressLive, markIngressSettled, type AccessLogSourceRecord, type AuditAttemptRecord, type IngressKind, type InquiryCaptureAttribution } from "./audit.js";
 import { setLedgerSeqResolver } from "./audit-reconcile.js";
-import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
+import { absoluteDenyOrUnclassifiedReason, allowedToolNames, authorizeAndRewrite, check as aclCheck, bindReleasePolicy, checkToolChannelOnly, committedSourceMap, effectivePermissions, getPolicyRuntimeStatus, hasFullInventoryAccessForIdentity, extractTables, extractSourceRefs, formatIdentityCompilerReason, recheckQueryFieldExposureAfterAdaptation, resolveSourceRefsForTables, kxCatalog, lucyCatalog, permissionSnapshot, type EffectivePermissions, type SourceRef } from "./acl.js";
 import {
   canonicalMetricToolName,
   executeMetricRead,
@@ -15890,6 +15890,9 @@ export function buildProxy(options: BuildProxyOptions = {}) {
       // response-commit buffer (wall-clock → 504). Use the same outbound session
       // resolution as POST tools (client-owned id or Token default after initialize),
       // including Last-Event-ID resume, then keep the durable per-frame gate open.
+      // Control-plane receipts retain their dedicated mutation barrier.
+      const releasePolicy = protocolOnly || shape.tool === "lucy_ops" ? undefined
+        : await bindReleasePolicy(admitted.identity).catch(() => ({ current: () => false, refresh: async () => {} }));
       const subscriptionOwner = upstreamSessionOwner(admitted.identity);
       const subscriptionSessionId = resolveOutboundSession(admitted.identity, req.headers);
       const acceptsSse = normalizeHeader(req.headers.accept)?.split(",")
@@ -15947,7 +15950,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
             if (upstream.statusCode === 200 && type === "text/event-stream") {
               active?.setTimeout(0);
               try {
-                await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, onSettled: options.onOperationSettled });
+                await forwardDurableSubscription(upstream, res, { ledger, context, isCurrent, releasePolicy, onSettled: options.onOperationSettled });
               } finally {
                 recordAudit({
                   ts: new Date().toISOString(),
@@ -15969,7 +15972,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               return;
             }
             installGatedResponseForAdmittedRequest(res, {
-              ledger, context, requestId: null, isCurrent, config: options.responseCommit,
+              ledger, context, requestId: null, isCurrent, releasePolicy, config: options.responseCommit,
               onWorkRegistered: settled => { persistence.settled = settled; },
               onSettled: options.onOperationSettled,
               onHandlerEnd: (handlerBufferBytes) => {
@@ -16018,6 +16021,7 @@ export function buildProxy(options: BuildProxyOptions = {}) {
         context,
         requestId: shape.requestId,
         isCurrent: () => barrier.isCurrent(),
+        releasePolicy,
         config: options.responseCommit,
         onWorkRegistered: settled => {
           persistence.settled = settled;

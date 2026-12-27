@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import { performance } from "node:perf_hooks";
-import { serialize } from "node:v8";
+import { deserialize, serialize } from "node:v8";
 import { resolveProjectRoot } from "../project-read.js";
 
 type Domain = "security" | "audit";
@@ -14,6 +14,30 @@ const contextKey = () =>
 const now = () => performance.now();
 const fault = (code: string, writeUnconfirmed = false) => Object.assign(new Error(code), { code, writeUnconfirmed });
 
+// Fail before serializing a known oversized DTO. Check string and binary
+// content without cloning. The exact encoded size remains authoritative.
+function fitsInput(value: unknown, available: number) {
+  const seen = new WeakSet<object>();
+  function visit(v: unknown, depth: number): boolean {
+    if (--available < 0 || depth > 128) return false;
+    if (typeof v === "string") return (available -= v.length) >= 0;
+    if (!v || typeof v !== "object" || seen.has(v)) return true;
+    seen.add(v);
+    if (ArrayBuffer.isView(v) || v instanceof ArrayBuffer) return (available -= v.byteLength) >= 0;
+    if (v instanceof Map || v instanceof Set) {
+      for (const item of v) if (!visit(item, depth + 1)) return false;
+      return true;
+    }
+    for (const key in v) {
+      if (!Object.hasOwn(v, key)) continue;
+      const field = Object.getOwnPropertyDescriptor(v, key);
+      if (!field || field.get || !visit(field.value, depth + 1)) return false;
+    }
+    return true;
+  }
+  return visit(value, 0);
+}
+
 class Pool {
   count = 0;
   bytes = 0;
@@ -22,6 +46,9 @@ class Pool {
     readonly capacity: number,
     readonly maxBytes: number,
   ) {}
+  available() {
+    return this.count >= this.capacity ? 0 : this.maxBytes - this.bytes;
+  }
   take(bytes: number) {
     if (this.count >= this.capacity || this.bytes + bytes > this.maxBytes) return null;
     this.count++;
@@ -77,6 +104,7 @@ type Job = {
   key?: string;
   payload: Uint8Array;
   size: number;
+  replyLimit: number;
   until: number;
   at: number;
   timer?: NodeJS.Timeout;
@@ -87,7 +115,7 @@ type Job = {
   free: () => void;
 };
 type Reply = { ok: true; value: unknown } | { ok: false; code: string; writeUnconfirmed?: boolean };
-type Message = { id: number; runId?: string; generation?: number; results: Reply[] };
+type Message = { encoded?: Uint8Array[]; id: number; runId?: string; generation?: number; results: Reply[] };
 type Batch = { id: number; jobs: Job[] };
 type Spawn = (domain: Domain, root: string) => Promise<Worker>;
 
@@ -227,6 +255,14 @@ export class WriteLane {
       this.rejected++;
       return Promise.reject(fault("writer_unavailable"));
     }
+    const owner = binding.getStore();
+    const credit = owner?.credits?.[this.domain];
+    const reserved = !owner?.released && credit && !credit.busy ? credit.size : 0;
+    const available = options.recovery ? this.rescue.available() : Math.max(reserved, this.ordinary.available());
+    if (available < 256 || !fitsInput(payload, available - 256)) {
+      this.rejected++;
+      return Promise.reject(fault("writer_capacity"));
+    }
     // Serialize once. Snapshot mutable input before yielding and transfer
     // ownership of an exact-sized buffer, never an entire Node Buffer pool.
     let encoded: Buffer;
@@ -236,7 +272,16 @@ export class WriteLane {
       return Promise.reject(fault("writer_payload_invalid"));
     }
     const exact = encoded.buffer.byteLength === encoded.byteLength;
-    const size = encoded.byteLength * (exact ? 1 : 2) + 256;
+    // Include space for the returned DTO. Budget rows include their durable
+    // idempotency set. Rebuild allocations and security receipts echo input.
+    const echo = this.domain === "security" || kind === "audit.rebuild" || kind === "trace.bundle";
+    const replyLimit =
+      kind === "audit.listBudgetScopes"
+        ? 8 * MiB
+        : kind === "audit.loadBudgetState" || kind === "audit.saveBudgetState"
+          ? MiB
+          : 4096 + (echo ? encoded.byteLength * 2 : 0);
+    const size = encoded.byteLength * (exact ? 1 : 2) + replyLimit + 256;
     const free = this.allocate(size, !!options.recovery);
     if (!free) {
       this.rejected++;
@@ -249,6 +294,7 @@ export class WriteLane {
         key: options.key,
         payload: data,
         size,
+        replyLimit,
         at,
         until: at + ttl,
         expired: false,
@@ -336,16 +382,19 @@ export class WriteLane {
     // work can pass the global FIFO, and only for eight consecutive batches.
     let fast = -1;
     const seen = new Set<string>();
-    if (this.urgentBatches < 8)
-      for (const [i, candidate] of this.queue.entries()) {
-        if (candidate.key && seen.has(candidate.key)) continue;
-        if (candidate.key) seen.add(candidate.key);
-        if (candidate.until <= now()) {
-          this.expire(candidate);
-          return;
-        }
-        if (this.urgent(candidate) && (fast < 0 || candidate.until < this.queue[fast].until)) fast = i;
+    let ordinary = -1;
+    for (const [i, candidate] of this.queue.entries()) {
+      if (candidate.key && seen.has(candidate.key)) continue;
+      if (candidate.key) seen.add(candidate.key);
+      if (candidate.until <= now()) {
+        this.expire(candidate);
+        return;
       }
+      if (this.urgent(candidate)) {
+        if (fast < 0 || candidate.until < this.queue[fast].until) fast = i;
+      } else if (ordinary < 0) ordinary = i;
+    }
+    if (this.urgentBatches >= 8 && ordinary >= 0) fast = ordinary;
     const first = this.queue.splice(Math.max(0, fast), 1)[0];
     this.urgentBatches = this.urgent(first) ? this.urgentBatches + 1 : 0;
     if (
@@ -389,6 +438,7 @@ export class WriteLane {
           generation: this.generation,
           kind: jobs[0].kind,
           data,
+          replyLimits: jobs.map((job) => job.replyLimit),
           until: Math.min(...jobs.map((j) => j.until)),
         },
         data.map((d) => d.buffer as ArrayBuffer),
@@ -427,6 +477,19 @@ export class WriteLane {
       this.active = undefined;
       this.record(this.latency, now() - this.sentAt);
       this.maxServiceMs = Math.max(this.maxServiceMs, now() - this.sentAt);
+      if (this.spawn === start) {
+        try {
+          if (!Array.isArray(msg.encoded) || msg.encoded.length !== jobs.length) throw new Error();
+          msg.results = msg.encoded.map((bytes, i) => {
+            if (!(bytes instanceof Uint8Array) || bytes.byteLength > jobs[i].replyLimit) throw new Error();
+            return deserialize(bytes);
+          });
+        } catch {
+          this.fail(jobs, "writer_reply_invalid", true);
+          this.schedule();
+          return;
+        }
+      }
       if (!Array.isArray(msg.results) || msg.results.length !== jobs.length) {
         this.fail(jobs, "writer_reply_invalid", true);
       } else
@@ -449,7 +512,10 @@ export class WriteLane {
               this.watermark = msg.id;
               if (
                 job.key &&
-                (job.kind === "confirm" || job.kind === "audit.confirmLog" || job.kind === "audit.loadBudgetState")
+                (job.kind === "confirm" ||
+                  job.kind === "audit.confirmLog" ||
+                  job.kind === "audit.rebuildProof" ||
+                  job.kind === "audit.loadBudgetState")
               ) {
                 this.uncertain.delete(job.key);
               }

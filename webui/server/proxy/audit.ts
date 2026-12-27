@@ -4206,9 +4206,10 @@ async function rebuildInferredTurnsUnlocked(
   // 不得改用 MAX(ts)：重建期间插入且 id>ceiling 但 ts≤MAX(ts) 的行不会进快照，
   // 却会被 ts 水位判为已覆盖（FDE R01）。空窗口时 ceilingId=0。
   const watermark = String(ceilingId);
+  const scope = { userId, watermark };
 
   // P1-45 SC-01: 在 DELETE 之前持久化 in_progress，使任意中断后 covered() 返回 false。
-  await rebuildStep(auditDbPath, { type: "progress", status: "in_progress", userId, watermark });
+  await rebuildStep(auditDbPath, { type: "progress", status: "in_progress", userId, watermark }, scope);
 
   // P1-47 SC-01: Split the previously unbounded delete+allocate block so the event loop
   // can yield between chunks. Window-scoped deletes are also chunked by turn id (UAT-RPB
@@ -4218,7 +4219,7 @@ async function rebuildInferredTurnsUnlocked(
   // yield; existing correlation_key numbers are reused via lookupInquiryNo.
   // Spike-shave: window DELETE chunks run off-thread (same worker as write_slice).
   const backfillStartedAt = performance.now();
-  await rebuildStep(auditDbPath, { type: "backfill" });
+  await rebuildStep(auditDbPath, { type: "backfill" }, scope);
   rebuildTrace("backfill_serial", { ms: performance.now() - backfillStartedAt });
   await rest();
 
@@ -4231,7 +4232,7 @@ async function rebuildInferredTurnsUnlocked(
   for (let chunkStart = 0; chunkStart < windowTurnIds.length; chunkStart += REBUILD_ALLOCATE_CHUNK) {
     if (chunkStart > 0) await rest();
     const chunk = windowTurnIds.slice(chunkStart, chunkStart + REBUILD_ALLOCATE_CHUNK);
-    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk);
+    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk, scope);
     deleteWindowMs += offDelete.writeMs;
     rebuildTrace("delete_window", {
       offset: chunkStart,
@@ -4250,7 +4251,7 @@ async function rebuildInferredTurnsUnlocked(
     const chunkStartedAt = performance.now();
     const assignments = await rebuildStep<Array<[string, number]>>(auditDbPath, {
       type: "allocate", turnIds: chunk.map(plan => plan.id)
-    });
+    }, scope);
     for (const [id, inquiryNo] of assignments) assignedInquiry.set(id, inquiryNo);
     const chunkMs = performance.now() - chunkStartedAt;
     allocateMs += chunkMs;
@@ -4280,7 +4281,7 @@ async function rebuildInferredTurnsUnlocked(
     rebuildTrace("prefetch_sources", { offset: start, size: slice.length, ms: prefetchElapsed });
     if (prefetchElapsed >= 20) await rest();
 
-    const off = await runWriteSliceOffThread(auditDbPath, turnWrites);
+    const off = await runWriteSliceOffThread(auditDbPath, turnWrites, scope);
     turns += off.written;
     writeSlicesMs += off.writeMs;
     walCheckpointMs += off.checkpointMs;
@@ -4302,7 +4303,7 @@ async function rebuildInferredTurnsUnlocked(
     await rest();
 
     if (off.busy === 1) {
-      const retry = await runWriteSliceOffThread(auditDbPath, []);
+      const retry = await runWriteSliceOffThread(auditDbPath, [], scope);
       walCheckpointMs += retry.checkpointMs;
       rebuildTrace("wal_checkpoint_retry", {
         offset: start,
@@ -4326,7 +4327,7 @@ async function rebuildInferredTurnsUnlocked(
   }
 
   // P1-45 SC-01: 全部写片成功后标记 complete；covered() 仅当 newest id ≤ ceilingId 时为 true。
-  await rebuildStep(auditDbPath, { type: "progress", status: "complete", userId, watermark });
+  await rebuildStep(auditDbPath, { type: "progress", status: "complete", userId, watermark }, scope);
 
   rebuildTrace("complete", {
     turns,

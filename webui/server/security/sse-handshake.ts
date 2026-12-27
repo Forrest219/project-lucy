@@ -1,3 +1,4 @@
+import type { ReleasePolicy } from "./response-commit.js";
 import type { ServerResponse } from "node:http";
 import { digestBody, type ReleaseLedger, type ReleaseOperationContext } from "./ledger.js";
 import { writeAuditUnavailable } from "./response-commit.js";
@@ -24,6 +25,7 @@ export type SseHandshakeInput = {
   admitted?: true;
   /** False once a narrowing committed after admission (T04-3 barrier). */
   isCurrent: () => boolean;
+  releasePolicy?: ReleasePolicy;
   /** JSON-RPC id echoed in gate-generated errors; `null` when unknown. */
   requestId?: string | number | null;
 };
@@ -67,8 +69,10 @@ export async function openDurableSseHandshake(res: ServerResponse, input: SseHan
     return false;
   }
 
+  const policy = input.releasePolicy;
+  if (policy && !policy.current()) await policy.refresh().catch(() => undefined);
   if (unusable(res)) return refuse("client_closed_before_send");
-  if (!isCurrent()) return refuse("authorization_revoked_after_prepare");
+  if (!isCurrent() || (policy && !policy.current())) return refuse("authorization_revoked_after_prepare");
 
   // Synchronous from here: rechecks done above, nothing before the release.
   try {

@@ -76,6 +76,8 @@ type SendMethods = {
   end: (...args: unknown[]) => unknown;
 };
 
+export type ReleasePolicy = { current(): boolean; refresh(): Promise<void> };
+
 export type GatedResponseInput = {
   ledger: ReleaseLedger;
   context: ReleaseOperationContext;
@@ -83,6 +85,7 @@ export type GatedResponseInput = {
   requestId?: string | number | null;
   /** False once a narrowing committed after admission (T04-3 barrier). */
   isCurrent: () => boolean;
+  releasePolicy?: ReleasePolicy;
   config?: ResponseCommitConfig;
   onAdmissionStopped?: (reason: "client_closed_before_dispatch" | "authorization_revoked") => void;
   /** Called once the operation reached a terminal state (e.g. to schedule projection). */
@@ -430,6 +433,11 @@ class ResponseGate {
         return;
       }
     }
+    const policy = this.input.releasePolicy;
+    if (policy && !policy.current()) {
+      await policy.refresh().catch(() => undefined);
+      if (this.settled) return;
+    }
     if (this.stopForTest("response_before_send")) return;
     // Synchronous from here: recheck, then flush, with nothing in between.
     if (this.res.destroyed || this.res.writableEnded) {
@@ -443,7 +451,7 @@ class ResponseGate {
       void this.terminal("failed", "client_closed_before_send");
       return;
     }
-    if (!this.input.isCurrent()) {
+    if (!this.input.isCurrent() || (policy && !policy.current())) {
       this.fail("authorization_revoked_after_prepare", 403,
         errorBody(this.input.requestId, -32003, "Access denied: authorization_revoked", "authorization_revoked"));
       return;

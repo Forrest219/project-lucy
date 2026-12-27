@@ -345,6 +345,33 @@ describe("T07-1 — non-streaming JSON: admitted → prepared → send", () => {
     expect(readAuditWriteHealth().ledger.state).toBe("unavailable");
   });
 
+  it.each([true, false])("checks the committed subject before releasing a prepared response (remove tool=%s)", async (remove) => {
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    let started!: () => void;
+    const upstream = new Promise<void>(resolve => { started = resolve; });
+    await startUpstream((body, res) => {
+      started();
+      void held.then(() => answerJson(body, res));
+    });
+    const port = await startProxy();
+    const pending = post(port, readSource("t07-policy-swap"));
+    await upstream;
+    const { commitEffectivePolicy } = await import("../proxy/acl");
+    const next = remove ? ACCESS_YAML.replace("        - lucy_read_source\n", "")
+      : ACCESS_YAML.replace("Barrier Agent", "Renamed Agent");
+    await writeFile(path.join(projectRoot, "webui", "config", "access.yaml"), next);
+    await commitEffectivePolicy();
+    release();
+    const probe = await pending;
+    expect(probe.status).toBe(remove ? 403 : 200);
+    if (remove) {
+      expect(probe.body).not.toContain(CANARY);
+      await until(() => phasesOf().includes("response_failed"));
+      expect(phasesOf()).not.toContain("response_delivered");
+    } else expect(probe.body).toContain(CANARY);
+  });
+
   it("does not release content for a request revoked while upstream work is in flight", async () => {
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));

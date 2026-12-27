@@ -98,4 +98,32 @@ describe("isolated durable writes", () => {
     await lane.close();
     await expect(lane.submit("two", {})).rejects.toMatchObject({ code: "writer_unavailable" });
   });
+  it("serves a waiting ordinary operation after eight priority batches", async () => {
+    const { lane, worker } = stub();
+    const jobs = Array.from({ length: 9 }, (_, i) => lane.submit("audit.saveBudgetState", {}, { key: String(i) }));
+    jobs.push(lane.submit("audit.log", {}, { key: "other" }));
+    for (let i = 0; i < jobs.length; i++) {
+      while (worker.sent.length <= i) await new Promise((r) => setImmediate(r));
+      worker.emit("message", { id: worker.sent[i].id, results: [{ ok: true, value: i }] });
+    }
+    await Promise.all(jobs);
+    await lane.close();
+    expect(worker.sent[8].kind).toBe("audit.log");
+  });
+
+  it("does not traverse or encode a payload after capacity exhaustion", async () => {
+    const { lane } = stub();
+    const release = lane.reserve(32 * 1024 ** 2)!;
+    let read = 0;
+    await expect(
+      lane.submit("append", {
+        get body() {
+          read++;
+          return "not inspected";
+        },
+      }),
+    ).rejects.toMatchObject({ code: "writer_capacity" });
+    release();
+    expect(read).toBe(0);
+  });
 });

@@ -1,5 +1,5 @@
 import { parentPort, workerData } from "node:worker_threads";
-import { deserialize } from "node:v8";
+import { serialize, deserialize } from "node:v8";
 import { performance } from "node:perf_hooks";
 import { register } from "tsx/esm/api";
 register();
@@ -41,5 +41,13 @@ parentPort.on("message", async (message) => {
     return;
   }
   const results = await handle(message);
-  parentPort.postMessage({ id: message.id, runId: message.runId, generation: message.generation, results });
+  const encoded = results.map((reply, i) => {
+    const bytes = serialize(reply);
+    if (bytes.byteLength <= message.replyLimits[i]) return bytes;
+    return serialize({ ok: false, code: "writer_reply_capacity", writeUnconfirmed: true });
+  });
+  parentPort.postMessage(
+    { id: message.id, runId: message.runId, generation: message.generation, encoded },
+    encoded.map((item) => item.buffer),
+  );
 });

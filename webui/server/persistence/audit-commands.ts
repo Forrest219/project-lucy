@@ -23,6 +23,17 @@ export async function execute(kind: string, payload: unknown, root: string, rema
   if (left <= 0) throw new Error("audit_writer_deadline");
   audit.configureAuditWriter(watermark, left);
   switch (kind) {
+    case "audit.rebuildProof": {
+      const { dbPath, userId, watermark } = payload as { dbPath: string; userId: string; watermark: string };
+      const db = await audit.getAuditDatabase();
+      if (db.name !== dbPath) throw new Error("rebuild_target_mismatch");
+      const row = db.prepare("SELECT status, watermark FROM inferred_rebuild_state WHERE user_id = ?")
+        .get(userId) as { status: string; watermark: string } | undefined;
+      if (!row || row.watermark !== watermark || !["in_progress", "complete"].includes(row.status)) {
+        throw new Error("rebuild_unverified");
+      }
+      return row.status;
+    }
     case "audit.rebuild": return executeRebuild(await audit.getAuditDatabase(), payload as Parameters<typeof executeRebuild>[1]);
     case "audit.open":
       await audit.openProxyAuditDb();

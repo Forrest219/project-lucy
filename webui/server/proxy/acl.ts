@@ -3979,6 +3979,33 @@ function resolvePinnedAgent(runtime: EffectivePolicySnapshot, identity: Identity
   return resolving;
 }
 
+/**
+ * Bind the subject before dispatch. A policy installation can finish during
+ * the durable prepare, even without a surviving narrowing guard. Keep only
+ * the two digests for long subscriptions. Never load access.yaml at send.
+ */
+export async function bindReleasePolicy(identity: Identity) {
+  const initial = effectivePolicyRef ?? await ensurePolicyRuntime();
+  const resolve = (runtime: EffectivePolicySnapshot) =>
+    runtime.byUserId.get(identity.userId) ?? resolvePinnedAgent(runtime, identity);
+  const original = await resolve(initial);
+  const hash = original.ok ? original.permissions.snapshotHash : null;
+  let version = initial.policyVersion;
+  let degraded = initial.degradedGlobal;
+  return {
+    current: () => effectivePolicyRef?.policyVersion === version && effectivePolicyRef.degradedGlobal === degraded,
+    async refresh() {
+      const runtime = effectivePolicyRef;
+      if (!hash || !runtime || runtime.degradedGlobal || runtime.degradedAgents.has(identity.userId)) return;
+      const next = await resolve(runtime);
+      if (next.ok && next.permissions.snapshotHash === hash) {
+        version = runtime.policyVersion;
+        degraded = false;
+      }
+    }
+  };
+}
+
 export async function permissionSnapshot(identity: Identity): Promise<{
   roleIds: string[];
   hash: string;

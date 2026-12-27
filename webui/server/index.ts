@@ -5238,13 +5238,30 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     displayPrewarm: options.displayPrewarm
   });
   const { app, host, port, timings } = cold;
+  // Recovery can take multiple pages or wait for operator repair. Install
+  // shutdown handling before the first scan so a failed boot can still drain.
+  getProcessDrain().setPersistenceDrain(drainPersistence);
+  // P1-63 — whole-instance drain IPC + signals (parent entrypoint owns shutdown).
+  try {
+    const projectRoot = await resolveProjectRoot();
+    configureProcessDrainIpc(drainIpcPathsForProject(projectRoot));
+    startWatchingParentDrainRequest();
+  } catch (error) {
+    console.warn("[process-drain] IPC configure skipped:", error instanceof Error ? error.message : error);
+  }
+  if (process.env.VITEST !== "true") {
+    installProcessDrainSignalHandlers();
+  }
+
   let retryMs = 250;
-  while (!(await recoverProxyResponseLedger())) {
+  while (!getProcessDrain().isShuttingDown() && !(await recoverProxyResponseLedger())) {
     if (getProcessDrain().isShuttingDown()) throw new Error("startup_interrupted");
     await new Promise(resolve => setTimeout(resolve, retryMs));
     retryMs = Math.min(5000, retryMs * 2);
   }
+  if (getProcessDrain().isShuttingDown()) throw new Error("startup_interrupted");
   await recoverControlProjectionCursor();
+  if (getProcessDrain().isShuttingDown()) throw new Error("startup_interrupted");
   const { projection, stopBackgroundWork } = prepareControlBackgroundWork();
   const { server: proxy, host: proxyHost, port: proxyPort } = buildProxy({
     onOperationSettled: () => projection.trigger()
@@ -5301,18 +5318,6 @@ export async function startServer(options: { displayPrewarm?: boolean } = {}): P
     // webui-exit-monitor records fatal errors before Node terminates.
   } catch (error) {
     console.warn("[runtime-blackbox] init skipped:", error instanceof Error ? error.message : error);
-  }
-
-  // P1-63 — whole-instance drain IPC + signals (parent entrypoint owns shutdown).
-  try {
-    const projectRoot = await resolveProjectRoot();
-    configureProcessDrainIpc(drainIpcPathsForProject(projectRoot));
-    startWatchingParentDrainRequest();
-  } catch (error) {
-    console.warn("[process-drain] IPC configure skipped:", error instanceof Error ? error.message : error);
-  }
-  if (process.env.VITEST !== "true") {
-    installProcessDrainSignalHandlers();
   }
 
   console.log(`Lucy WebUI listening on http://${host}:${port}`);
