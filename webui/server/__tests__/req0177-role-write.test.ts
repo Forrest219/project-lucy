@@ -189,6 +189,12 @@ it("serves the authorized role change through public MCP including the legacy al
     expect(committed).toMatchObject({ result: { data: { role_id: "sales", runtimeAck: true } } });
     expect((await rpc(consumer)).result.tools).toBeDefined();
     expect(await rpc(caller, toolName, body)).toMatchObject({ result: { data: { replayed: true } } });
+    const bindPlan = await rpc(caller, "lucy_ops_row_policy_apply", bind);
+    expect(bindPlan).toMatchObject({ result: { data: { mode: "preview" } } });
+    const approval = bindPlan.result.data;
+    expect(await rpc(caller, rowTool, { ...bind, dry_run: false, plan_id: approval.plan_id,
+      confirm_digest: approval.confirm_digest, idempotency_key: randomUUID() }))
+      .toMatchObject({ result: { data: { action: "bind", runtimeAck: true } } });
   } finally {
     await Promise.all([upstream, proxy].map(server => new Promise<void>(resolve => server.close(() => resolve()))));
   }
