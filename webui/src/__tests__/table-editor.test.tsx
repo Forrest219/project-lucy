@@ -937,6 +937,10 @@ describe("TableEditor", () => {
     fireEvent.click(await screen.findByRole("button", { name: "采纳" }));
     expect(await screen.findByRole("link", { name: "前往发布工作台" })).toHaveAttribute("href", "/review");
     const pending = await screen.findByRole("region", { name: "待发布关联" });
+    const panel = within(screen.getByTestId("joins-inline-panel"));
+    expect(panel.getByText("Schema Manifest", { selector: ".pl-overlay-badge" })).toHaveAttribute("translate", "no");
+    expect(panel.queryByText("Overlay")).not.toBeInTheDocument();
+    expect(within(screen.getByTestId("table-editor-change-review")).getByText("已保存")).toBeInTheDocument();
     expect(within(pending).getByText("superstore_orders.row_id = rows.id").closest(".pl-relation-row")).toHaveTextContent("待发布");
     expect(screen.getByText("当前表还没有正式关联关系。")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "采纳" })).not.toBeInTheDocument();

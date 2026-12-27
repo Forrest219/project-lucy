@@ -1752,10 +1752,14 @@ export function TableEditor() {
     ? buildChangeSummary({ form, importedYamlName, source })
     : [];
   const unknownKeys = source?.model.unknownKeys?.length ?? 0;
-  const hasDraftChanges = Boolean(preview?.diff || importedYaml);
   const hasUnsavedEdits = useMemo(() =>
     Boolean(importedYaml || (source && stableJson(form) !== stableJson(formFromSource(source)))),
     [form, importedYaml, source]);
+  // The preview can normalize empty lists even on a pristine form. An
+  // accepted join has already been saved and is awaiting publication.
+  const hasDraftChanges = source?.pendingJoins?.length
+    ? hasUnsavedEdits
+    : Boolean(preview?.diff || importedYaml);
   return (
     <div className="pl-page-stack notranslate" translate="no">
       <PageHeader
@@ -2030,7 +2034,9 @@ export function TableEditor() {
                       <section className="pl-panel" data-testid="joins-inline-panel">
                         <div className="flex items-center gap-2 mb-2">
                           <p className="pl-panel-title mb-0">关联</p>
-                          <OverlayBadge source={source} />
+                          <span className="pl-overlay-badge notranslate" translate="no" title="采纳的关联保存在表结构中，发布后生效">
+                            Schema Manifest
+                          </span>
                         </div>
                         <p className="pl-notice mb-3">
                           关联声明表间连接方式，支撑跨表问答与分析。可结合外键、成功查询和字段名启发式核对推荐。采纳后保存至表结构，发布后生效。
