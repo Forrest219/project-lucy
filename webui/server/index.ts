@@ -43,6 +43,7 @@ import {
   type EnabledTableWarning
 } from "./enabled-tables";
 import { isSqlServerDriver, normalizeEnabledTableNames } from "../src/lib/enabled-table-identity.js";
+import { decideJoinSuggestion, readJoinSuggestions } from "./join-suggestions.js";
 import { joinCandidatesPath, readJoinCandidates, writeJoinCandidates, type JoinCandidate } from "./joins-sidecar";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import { peekKtxRuntimeStatus, readKtxRuntimeStatusCached } from "./ktx-runtime";
@@ -2700,6 +2701,57 @@ export function buildServer(options: {
     if (asset.filename) reply.header("content-disposition", `attachment; filename="${asset.filename}"`);
     return reply.send(asset.body);
   });
+
+  type JoinRoute = { Params: { conn: string; schema: string; table: string } };
+  const joinRequest = async <T,>(run: () => Promise<T>) => {
+    try {
+      return { ok: true, data: await run() };
+    } catch (error) {
+      // Never propagate an invalid YAML/SQLite payload (or its source text).
+      const { code } = error as { code?: string };
+      if (code?.startsWith("JOIN_") || code === "INVALID_JOIN_DECISION" ||
+        code === "ACTOR_UNRESOLVED" || code === "PUBLISH_COORDINATOR_BUSY") throw error;
+      throw Object.assign(new Error("关联请求未完成，请刷新并核对当前配置。"), {
+        code: "JOIN_REQUEST_FAILED", statusCode: 503
+      });
+    }
+  };
+  app.get<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions", async (request) =>
+    joinRequest(async () => {
+      trustedActorFromRequest(request);
+      return readJoinSuggestions(await resolveProjectRoot(), request.params);
+    })
+  );
+  app.post<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions/keep", async (request) =>
+    joinRequest(async () => decideJoinSuggestion(
+      await resolveProjectRoot(), request.params, request.body, "keep", trustedActorFromRequest(request)
+    ))
+  );
+  app.post<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions/ignore", async (request) =>
+    joinRequest(async () => decideJoinSuggestion(
+      await resolveProjectRoot(), request.params, request.body, "ignore", trustedActorFromRequest(request)
+    ))
+  );
+  app.post<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions/accept", async (request) =>
+    joinRequest(async () => {
+      const { conn, schema, table } = request.params;
+      const projectRoot = await resolveProjectRoot();
+      const result = await decideJoinSuggestion(projectRoot, request.params, request.body, "accept", trustedActorFromRequest(request));
+      if (!("saved" in result)) throw new Error("unexpected join decision");
+      for (const filePath of result.files) writtenFiles.push({ filePath });
+      changedSources.set(`${conn}/${schema}/${table}`, { conn, schema, table });
+      try {
+        const source = await readSource(projectRoot, conn, schema, table);
+        await createTableYamlVersionSnapshot(projectRoot, conn, schema, table, source.rawYaml, {
+          operation: "save", affectedFiles: result.files
+        });
+      } catch {
+        // The manifest and terminal audit were already committed. Do not ask the user to replay the write.
+        return { saved: true, activated: false, warning: "VERSION_SNAPSHOT_FAILED" };
+      }
+      return { saved: true, activated: false };
+    })
+  );
 
   app.get("/api/joins/candidates", async () => {
     const projectRoot = await resolveProjectRoot();

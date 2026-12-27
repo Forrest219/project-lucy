@@ -111,6 +111,7 @@ type FetchHandlers = {
   /** P1-89 D7 — 保存返回零写入（noChanges:true），用于断言诚实提示分支。 */
   noChangesSave?: boolean;
   candidates?: unknown;
+  acceptJoin?: boolean;
   validateResult?: {
     ok: boolean;
     exitCode: number;
@@ -125,8 +126,10 @@ function stubEditorFetch({
   failPreview = false,
   noChangesSave = false,
   candidates,
+  acceptJoin = false,
   validateResult
 }: FetchHandlers = {}) {
+  let accepted = false;
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url === "/api/sources") {
@@ -156,7 +159,24 @@ function stubEditorFetch({
       );
     }
     if (url === "/api/sources/mysql-aliyun/dataforai/superstore_orders" && (!init?.method || init.method === "GET")) {
-      return new Response(JSON.stringify({ ok: true, data: buildSourceDetail() }));
+      const data = buildSourceDetail();
+      if (accepted) Object.assign(data.model, { joins: [{ to: "rows", on: "superstore_orders.row_id = rows.id", relationship: "many_to_one" }] });
+      return new Response(JSON.stringify({ ok: true, data }));
+    }
+    if (url.endsWith("/join-suggestions")) {
+      return new Response(JSON.stringify({ ok: true, data: {
+        revision: "a".repeat(64), auditUnavailable: false, suggestions: accepted ? [] : candidates ?? []
+      } }));
+    }
+    if (url.endsWith("/join-suggestions/keep")) {
+      return new Response(JSON.stringify({ ok: true, data: { kept: true } }));
+    }
+    if (url.endsWith("/join-suggestions/accept")) {
+      if (acceptJoin) {
+        accepted = true;
+        return new Response(JSON.stringify({ ok: true, data: { saved: true, activated: false } }));
+      }
+      return new Response(JSON.stringify({ ok: false, error: { code: "JOIN_REVISION_CONFLICT", message: "冲突" } }), { status: 409 });
     }
     if (url === "/api/joins/candidates" && (!init || init.method === undefined || init.method === "GET")) {
       return new Response(
@@ -853,25 +873,16 @@ describe("TableEditor", () => {
     expect(screen.queryByRole("button", { name: "保留 rows 为候选关联" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "标记 rows 关联不采用" })).not.toBeInTheDocument();
     // Candidates are loaded only when the joins tab is opened.
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith("/join-suggestions"))).toBe(false);
     expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith("/api/joins/candidates"))).toBe(false);
   });
 
   it("inlines join maintenance under the joins tab without leaving the table editor", async () => {
     const fetchMock = stubEditorFetch({
       candidates: [
-        {
-          conn: "mysql-aliyun",
-          schema: "dataforai",
-          fromTable: "superstore_orders",
-          join: {
-            to: "rows",
-            on: "superstore_orders.row_id = rows.row_id",
-            relationship: "many_to_one",
-            source: "candidate"
-          },
-          confidence: "candidate",
-          note: "字段名匹配"
-        }
+        { id: "b".repeat(64), targetSchema: "dataforai", target: "rows",
+          sourceColumn: "row_id", targetColumn: "row_id", relationship: "one_to_many",
+          evidence: ["stored", "naming"], fanOutRisk: true, sampleBased: false }
       ]
     });
     renderEditor();
@@ -884,9 +895,49 @@ describe("TableEditor", () => {
     expect(panel).toHaveTextContent("字段名启发式");
     expect(screen.queryByRole("link", { name: "打开关联关系" })).not.toBeInTheDocument();
     expect(panel).toHaveTextContent("当前表还没有正式关联关系。");
-    expect(await within(panel).findByText("rows")).toBeInTheDocument();
-    expect(within(panel).getByRole("button", { name: "确认写入语义层" })).toBeInTheDocument();
-    expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith("/api/joins/candidates"))).toBe(true);
+    expect(await within(panel).findByText("dataforai.rows")).toHaveAttribute("translate", "no");
+    expect(panel).toHaveTextContent("重复汇总风险");
+    expect(panel).toHaveTextContent("已保留候选");
+    expect(within(panel).getByRole("button", { name: "忽略" })).toBeEnabled();
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).endsWith("/join-suggestions"))).toBe(true);
+    fireEvent.click(within(panel).getByRole("button", { name: "采纳" }));
+    expect(await within(panel).findByRole("alert")).toHaveTextContent("推荐已变化");
+    const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/join-suggestions/accept"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ id: "b".repeat(64), revision: "a".repeat(64) });
+    fireEvent.click(within(panel).getByRole("button", { name: "刷新关联" }));
+    expect(await within(panel).findByText("dataforai.rows")).toBeInTheDocument();
+  });
+
+  it("keeps manual maintenance and candidate retention available and protects drafts before preview", async () => {
+    const fetchMock = stubEditorFetch({
+      failPreview: true, candidates: [{ id: "c".repeat(64), targetSchema: "dataforai", target: "rows",
+        sourceColumn: "row_id", targetColumn: "id", relationship: "many_to_one", evidence: ["naming"] }]
+    });
+    renderEditor();
+    await openManualSemanticEditor();
+    fireEvent.change(await screen.findByDisplayValue("Aggregate order rows for revenue analytics"), { target: { value: "Draft" } });
+    fireEvent.click(screen.getByRole("tab", { name: /^关联/ }));
+    expect(await screen.findByRole("button", { name: "采纳" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "保留为候选" }));
+    expect(await screen.findByText("已保留为候选，尚未写入表结构。")).toBeInTheDocument();
+    const sent = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/join-suggestions/keep"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toEqual({ id: "c".repeat(64), revision: "a".repeat(64) });
+    fireEvent.click(screen.getByRole("button", { name: "手工配置关联" }));
+    expect(await screen.findByRole("dialog", { name: "导入 YAML" })).toBeInTheDocument();
+  });
+
+  it("refreshes accepted joins without losing the publication notice or active tab", async () => {
+    stubEditorFetch({
+      acceptJoin: true, candidates: [{ id: "d".repeat(64), targetSchema: "dataforai", target: "rows",
+        sourceColumn: "row_id", targetColumn: "id", relationship: "many_to_one", evidence: ["naming"] }]
+    });
+    renderEditor();
+    await openManualSemanticEditor();
+    fireEvent.click(screen.getByRole("tab", { name: /^关联/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "采纳" }));
+    expect(await screen.findByRole("link", { name: "前往发布工作台" })).toHaveAttribute("href", "/review");
+    expect(await screen.findByText("superstore_orders.row_id = rows.id")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "采纳" })).not.toBeInTheDocument();
   });
 
   it("shows business-value copy for measures and segments", async () => {

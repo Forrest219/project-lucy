@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { Document, isMap, parseDocument, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
+import { Document, isMap, isSeq, parseDocument, Scalar, YAMLMap, YAMLParseError as YamlSyntaxError, YAMLSeq, type ParsedNode } from "yaml";
 import { readCatalogYaml } from "./catalog-yaml-cache";
 import { computeCompletion } from "./completion";
 import { previewDiff } from "./diff";
@@ -877,7 +877,8 @@ export async function buildSourcePatchPreview(
   conn: string,
   schema: string,
   table: string,
-  patch: TablePatch
+  patch: TablePatch,
+  appendJoin?: Join
 ): Promise<SourcePreview> {
   assertSafeSegment(table, "table");
   const relPath = await resolveSchemaManifestPath(projectRoot, conn, schema);
@@ -888,8 +889,18 @@ export async function buildSourcePatchPreview(
 
   const hasSchemaPatch = patch.tableDescription !== undefined || patch.columns !== undefined || patch.joins !== undefined;
   const files = [];
-  if (hasSchemaPatch) {
+  if (hasSchemaPatch || appendJoin) {
     applyPatch(doc, table, patch);
+    // Recommendation acceptance is append-only. Preserve unrecognized fields,
+    // comments, aliases and the original YAML nodes of existing relations.
+    if (appendJoin) {
+      const node = requireTableNode(doc, table);
+      const joins = node.get("joins", true);
+      const next = joinsNode([appendJoin]);
+      if (joins === undefined) setNodeIn(node, ["joins"], next);
+      else if (isSeq(joins)) joins.add(next.items[0]);
+      else throw new YamlParseError("关联配置格式异常，请先检查表定义。");
+    }
     const schemaProposed = serialize(doc);
     const schemaDiff = previewDiff(text, schemaProposed, relPath);
     if (schemaDiff) {
@@ -976,7 +987,8 @@ export async function writeSourcePatch(
   schema: string,
   table: string,
   patch: TablePatch,
-  actor?: TrustedActor
+  actor?: TrustedActor,
+  resolveJoinUnderLock?: () => Promise<Join>
 ): Promise<SourcePreview> {
   // Lucy v0.25 (L25-11 D4) — the preview is built INSIDE the publish window.
   //
@@ -993,7 +1005,8 @@ export async function writeSourcePatch(
     "semantic_table_save",
     () =>
       withDisplayWriteBarrier(["D"], async (token) => {
-        preview = await buildSourcePatchPreview(projectRoot, conn, schema, table, patch);
+        const appendJoin = await resolveJoinUnderLock?.();
+        preview = await buildSourcePatchPreview(projectRoot, conn, schema, table, patch, appendJoin);
         if (preview.files.length > 0) {
           // Spec 195 §4 — the outer barrier covers the scopes of the files this
           // write really touches. A Manifest write also feeds the permission
@@ -1028,11 +1041,11 @@ export async function writeSourcePatch(
                 changeType: "semantic_table_save",
                 assetKind: "semantic",
                 ...auditActorFields(actor),
-                source: "semantic_layer_patch_api",
+                source: appendJoin ? "join_suggestion_accept" : "semantic_layer_patch_api",
                 targetId: `${conn}:${schema}:${table}`,
                 diff: file.diff,
                 operation: "save"
-              });
+              }, { requireIntent: Boolean(appendJoin) });
             }
             await markRecoveryJournalFilesSaved(projectRoot, journal.journalId);
             // L25-15 — the batch has to reach a terminal state inside the

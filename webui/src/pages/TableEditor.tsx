@@ -15,8 +15,6 @@ import { queryKeys } from "../lib/queryKeys";
 import { toast } from "sonner";
 import type {
   Join,
-  JoinCandidate,
-  JoinCandidatesResponse,
   SourceDetail,
   SourcePreview,
   SourceSaveResponse,
@@ -27,7 +25,8 @@ import type {
   TableYamlVersionSummary,
   ValidationResult
 } from "../lib/types";
-import { RELATIONSHIP_LABELS, tableJoinCandidates } from "./semantic/join-utils";
+import { JoinSuggestions } from "./semantic/JoinSuggestions";
+import { RELATIONSHIP_LABELS } from "./semantic/join-utils";
 import {
   formatValidationFailureToast,
   isNoiseValidationLine,
@@ -1267,39 +1266,6 @@ export function TableEditor() {
     queryFn: () => apiGet<TableYamlVersionDetail>(`${sourceUrl}/versions/${encodeURIComponent(selectedVersionId ?? "")}`),
     enabled: Boolean(source && isVersionPanelOpen && selectedVersionId)
   });
-  const candidatesQuery = useQuery({
-    queryKey: queryKeys.joinCandidates,
-    queryFn: () => apiGet<JoinCandidatesResponse>("/api/joins/candidates"),
-    enabled: Boolean(source && activeSection === "joins")
-  });
-  const writeCandidates = useMutation({
-    mutationFn: (next: JoinCandidate[]) => apiPut<JoinCandidatesResponse>("/api/joins/candidates", { candidates: next }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.joinCandidates });
-      toast.success("候选已保存");
-    },
-    onError: (error) => {
-      toast.error(`保存候选失败：${error instanceof Error ? error.message : "未知错误"}`);
-    }
-  });
-  const confirmJoin = useMutation({
-    mutationFn: (join: Join) =>
-      apiPut(`/api/sources/${encodeURIComponent(conn)}/${encodeURIComponent(schema)}/${encodeURIComponent(table)}`, {
-        dryRun: false,
-        patch: {
-          joins: [...(source?.model.joins ?? []), { ...join, source: "formal" }]
-        }
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.source(conn, schema, table) });
-      toast.success("已写入语义层", { id: "semantic-layer-write" });
-      navigate("/review");
-    },
-    onError: (error) => {
-      toast.error(`确认失败：${error instanceof Error ? error.message : "未知错误"}`);
-    }
-  });
-
   const saveMutation = useMutation({
     mutationFn: (input: SaveInput) => {
       const url = `/api/sources/${encodeURIComponent(conn)}/${encodeURIComponent(schema)}/${encodeURIComponent(table)}`;
@@ -1484,33 +1450,22 @@ export function TableEditor() {
   );
   const selectedVisibleFieldCount = filteredColumnNames.filter((name) => selectedFieldNames.has(name)).length;
 
-  // Track which source we have already initialised the form from. We use the
-  // SourceDetail reference (not just the route key) because the same route
-  // can be re-mounted with a fresh data identity after the first query
-  // resolves — and we only want to wipe the user's edits once, on that
-  // first resolution. Using the route key alone would race with a click
-  // that happened before the query resolved and clobber the user's choice.
-  const lastInitialisedSource = useRef<SourceDetail | null>(null);
-  const isFirstInit = useRef(true);
-
+  // Refresh the baseline after a write without wiping edits made while the request
+  // was in flight, or unmounting the join panel and its publication notice.
+  const lastInitialisedSource = useRef<{ url: string; source: SourceDetail } | null>(null);
   useEffect(() => {
-    if (!source) {
+    if (!source) return;
+    const previous = lastInitialisedSource.current;
+    if (previous?.url === sourceUrl && previous.source === source) return;
+    lastInitialisedSource.current = { url: sourceUrl, source };
+    if (previous?.url === sourceUrl) {
+      const previousForm = stableJson(formFromSource(previous.source));
+      setForm(current => stableJson(current) === previousForm ? formFromSource(source) : current);
       return;
     }
-    if (lastInitialisedSource.current === source) {
-      return;
-    }
-    lastInitialisedSource.current = source;
     setForm(formFromSource(source));
     setSelectedFieldNames(new Set());
-    if (isFirstInit.current) {
-      // First source for this mount — keep the user's current active
-      // section (which may already reflect a click that happened before
-      // the source resolved). Only reset the form-derived state.
-      isFirstInit.current = false;
-    } else {
-      // A different source identity appeared (route change). Reset
-      // everything so the user starts on the overview tab.
+    if (previous) {
       setActiveSection("overview");
       setFieldSearch("");
       setFieldFilterMode("all");
@@ -1528,7 +1483,7 @@ export function TableEditor() {
       setIsVersionPanelOpen(false);
       setSelectedVersionId(null);
     }
-  }, [source]);
+  }, [source, sourceUrl]);
 
   useEffect(() => {
     if (!source || !parsedValues.success || importedYaml) {
@@ -1571,25 +1526,6 @@ export function TableEditor() {
       next.set("tab", section);
     }
     setSearchParams(next, { replace: true });
-  }
-
-  function upsertCandidate(candidate: JoinCandidate) {
-    if (!candidatesQuery.isSuccess) {
-      toast.error("候选列表尚未加载完成，请稍后再试");
-      return;
-    }
-    const allCandidates = candidatesQuery.data?.candidates ?? [];
-    const remaining = allCandidates.filter(
-      (item) =>
-        !(
-          item.conn === candidate.conn &&
-          item.schema === candidate.schema &&
-          item.fromTable === candidate.fromTable &&
-          item.join.to === candidate.join.to &&
-          item.join.on === candidate.join.on
-        )
-    );
-    writeCandidates.mutate([...remaining, candidate]);
   }
 
   function updateColumnDescription(columnName: string, next: string) {
@@ -1817,15 +1753,9 @@ export function TableEditor() {
     : [];
   const unknownKeys = source?.model.unknownKeys?.length ?? 0;
   const hasDraftChanges = Boolean(preview?.diff || importedYaml);
-  const joinCandidates = useMemo(
-    () =>
-      tableJoinCandidates({
-        source,
-        sidecarCandidates: candidatesQuery.data?.candidates ?? []
-      }),
-    [candidatesQuery.data?.candidates, source]
-  );
-
+  const hasUnsavedEdits = useMemo(() =>
+    Boolean(importedYaml || (source && stableJson(form) !== stableJson(formFromSource(source)))),
+    [form, importedYaml, source]);
   return (
     <div className="pl-page-stack notranslate" translate="no">
       <PageHeader
@@ -2103,7 +2033,7 @@ export function TableEditor() {
                           <OverlayBadge source={source} />
                         </div>
                         <p className="pl-notice mb-3">
-                          关联声明表间连接方式，支撑跨表问答与分析。正式关系写入 overlay；候选关系先保存在 sidecar。候选来自字段名启发式，不是强语义推断。
+                          关联声明表间连接方式，支撑跨表问答与分析。可结合外键、成功查询和字段名启发式核对推荐。采纳后保存至表结构，发布后生效。
                         </p>
 
                         <div className="grid gap-4">
@@ -2127,69 +2057,13 @@ export function TableEditor() {
                             </div>
                           </section>
 
-                          <section>
-                            <p className="pl-panel-title">候选关系</p>
-                            <p className="pl-notice mb-2">
-                              以下候选由字段名启发式生成或来自 sidecar，仅供人工确认，不代表已验证的业务关联。
-                            </p>
-                            <div className="grid gap-2">
-                              {joinCandidates.map((candidate) => (
-                                <div
-                                  className="pl-join-row"
-                                  key={`${candidate.join.to}-${candidate.join.on}-${candidate.note ?? ""}`}
-                                >
-                                  <strong className="notranslate" translate="no">
-                                    {candidate.join.to}
-                                  </strong>
-                                  <span className="notranslate" translate="no">
-                                    {candidate.join.on}
-                                  </span>
-                                  <span>{RELATIONSHIP_LABELS[candidate.join.relationship]}</span>
-                                  <div className="flex items-center gap-2 justify-end flex-wrap">
-                                    <button
-                                      type="button"
-                                      className="pl-btn pl-btn--ghost pl-btn--sm"
-                                      disabled={!candidatesQuery.isSuccess || writeCandidates.isPending}
-                                      onClick={() =>
-                                        upsertCandidate({
-                                          ...candidate,
-                                          confidence: "candidate",
-                                          join: { ...candidate.join, source: "candidate" }
-                                        })
-                                      }
-                                    >
-                                      保留为候选
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="pl-btn pl-btn--ghost pl-btn--sm"
-                                      disabled={!candidatesQuery.isSuccess || writeCandidates.isPending}
-                                      onClick={() =>
-                                        upsertCandidate({
-                                          ...candidate,
-                                          confidence: "rejected",
-                                          join: { ...candidate.join, source: "candidate" }
-                                        })
-                                      }
-                                    >
-                                      标记为不采用
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="pl-btn pl-btn--primary pl-btn--sm"
-                                      onClick={() => confirmJoin.mutate(candidate.join)}
-                                      disabled={confirmJoin.isPending}
-                                    >
-                                      确认写入语义层
-                                    </button>
-                                  </div>
-                                </div>
-                              ))}
-                              {joinCandidates.length === 0 ? (
-                                <p className="pl-notice">暂无候选关联关系。</p>
-                              ) : null}
-                            </div>
-                          </section>
+                          <JoinSuggestions
+                            key={sourceUrl}
+                            sourceUrl={sourceUrl}
+                            sourceKey={queryKeys.source(conn, schema, table)}
+                            hasUnsavedChanges={hasUnsavedEdits || saveMutation.isPending || isRestoringVersion}
+                            onManual={() => setIsImportDrawerOpen(true)}
+                          />
                         </div>
                       </section>
                     ) : null}

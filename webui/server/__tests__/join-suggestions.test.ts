@@ -1,0 +1,156 @@
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetAuditDbForTests } from "../admin/audit.js";
+import { closeAuditDb, getAuditDatabase, writeLog } from "../proxy/audit.js";
+import { summarizeArgsForAudit } from "../proxy/audit-privacy.js";
+import { bootstrapEmptyServingGeneration, persistServingGeneration, resetFieldExposureRuntimeForTests, sourceKey } from "../proxy/field-exposure.js";
+import { buildTestLedgerText } from "../proxy/field-exposure-publish.js";
+import { decideJoinSuggestion, readJoinSuggestions } from "../join-suggestions.js";
+import { writeJoinCandidates } from "../joins-sidecar.js";
+import { invalidateContentPathsCache } from "../paths.js";
+import { systemActor } from "../security/request-actor.js";
+import { __test, validateSemanticAssets } from "../semantic-assets.js";
+
+const manifest = `tables:
+  orders:
+    table: sales.orders
+    columns:
+      - { name: id, type: number, pk: true }
+      - { name: customer_id, type: number }
+    foreignKeys:
+      - { fromColumn: customer_id, toTable: customers, toColumn: id, constraintName: customer_fk }
+  customers:
+    table: sales.customers
+    columns:
+      - { name: id, type: number, pk: true }
+`;
+const scope = { conn: "retail", schema: "sales", table: "orders" };
+const actor = systemActor("test-governor");
+let root: string;
+let file: string;
+beforeEach(async () => {
+  root = await mkdtemp(path.join(os.tmpdir(), "lucy-join-"));
+  file = path.join(root, "semantic-layer/retail/_schema/sales.yaml");
+  await mkdir(path.dirname(file), { recursive: true });
+  await writeFile(file, manifest);
+  await writeFile(path.join(root, "ktx.yaml"), `connections:
+  retail:
+    driver: mysql
+    schemas: [sales]
+    enabled_tables: [sales.orders, sales.customers]
+`);
+  vi.stubEnv("KTX_PROJECT_ROOT", root);
+  vi.stubEnv("LUCY_CONTENT_ROOT", ".");
+  vi.stubEnv("LUCY_AUDIT_DB", path.join(root, ".ktx-ui/audit.sqlite"));
+  invalidateContentPathsCache();
+});
+afterEach(async () => {
+  resetAuditDbForTests();
+  closeAuditDb();
+  resetFieldExposureRuntimeForTests();
+  invalidateContentPathsCache();
+  vi.unstubAllEnvs();
+  await rm(root, { recursive: true, force: true, maxRetries: 3 });
+});
+
+async function decision() {
+  const { suggestions, revision } = await readJoinSuggestions(root, scope);
+  return { revision, id: suggestions[0].id };
+}
+
+describe("join recommendations on real local files", () => {
+  it("preserves an explicit FK through full Manifest validation and staging", async () => {
+    const validated = await validateSemanticAssets(root, {
+      files: [{ filename: "sales.yaml", content: manifest }], defaultConnectionId: "retail"
+    });
+    expect(validated.errors).toEqual([]);
+    expect(validated.valid).toBe(true);
+    const staged = await __test.readSnapshot(root, validated.validationId);
+    expect(staged?.files[0].content).toBe(manifest);
+    expect((await readJoinSuggestions(root, scope)).suggestions[0].evidence).toContain("foreign_key");
+  });
+
+  it("reads only unique successful, complete, same-connection query audit records through the native audit writer", async () => {
+    const sql = "SELECT o.id FROM sales.orders o JOIN sales.customers c ON o.customer_id = c.id WHERE c.id = 33688";
+    const log = (id: string, conn: string, outcome: "ok" | "error", extra = 0) => writeLog({
+      ts: new Date().toISOString(), userId: "unit", requestId: id, durationMs: 10,
+      argsSummary: summarizeArgsForAudit("lucy_query", { connectionId: conn, measures: ["orders.sales"] }),
+      tool: "lucy_query", outcome, sqlText: sql, sqlOriginalBytes: Buffer.byteLength(sql) + extra
+    });
+    await log("a", "retail", "ok");
+    await log("b", "retail", "error");
+    await log("c", "other", "ok");
+    await log("d", "retail", "ok", 1);
+    const before = await readJoinSuggestions(root, scope);
+    expect(before.auditUnavailable).toBe(false);
+    expect(before.suggestions[0].evidence).not.toContain("audit_sql");
+    await log("e", "retail", "ok");
+    const result = await readJoinSuggestions(root, scope);
+    expect(result.suggestions[0].evidence).toContain("audit_sql");
+    expect(JSON.stringify(result)).not.toContain("33688");
+  });
+
+  it("removes exposed keys immediately on generation change and rejects stale decisions", async () => {
+    const d = await decision();
+    const serving = bootstrapEmptyServingGeneration("trim");
+    const key = sourceKey("retail", "sales", "orders");
+    serving.expectedSetLoad.set.add(key);
+    serving.expectedSetLoad.expectedSetRequired = true;
+    serving.exposureLedgersBySource.set(key, buildTestLedgerText({ connectionId: "retail", schema: "sales", sourceName: "orders" }, ["customer_id"]));
+    await persistServingGeneration(serving, { projectRoot: root });
+    expect((await readJoinSuggestions(root, scope)).suggestions).toEqual([]);
+    await expect(decideJoinSuggestion(root, scope, d, "accept", actor)).rejects.toMatchObject({ statusCode: 409 });
+    expect(await readFile(file, "utf8")).toBe(manifest);
+  });
+
+  it("retains only the selected edge even after the original signal disappears", async () => {
+    const d = await decision();
+    await expect(decideJoinSuggestion(root, scope, d, "keep", actor)).resolves.toMatchObject({ kept: true });
+    await writeJoinCandidates(root, []);
+    await writeFile(file, manifest.replace(/    foreignKeys:.*?  customers:/s, "  customers:").replaceAll(", pk: true", ""));
+    const stored = await readJoinSuggestions(root, scope);
+    expect(stored.suggestions).toEqual([expect.objectContaining({ id: d.id, relationship: null, evidence: ["stored"] })]);
+    await expect(decideJoinSuggestion(root, scope, { ...d, revision: stored.revision }, "accept", actor))
+      .rejects.toMatchObject({ code: "JOIN_CARDINALITY_UNKNOWN" });
+  });
+
+  it("restores prior decisions when completing the audit fails", async () => {
+    await decideJoinSuggestion(root, scope, await decision(), "keep", actor);
+    const db = await getAuditDatabase();
+    db.exec(`CREATE TRIGGER fail_ignore BEFORE UPDATE ON config_change_log
+      WHEN OLD.source = 'join_suggestion_ignore' AND NEW.write_status = 'committed'
+      BEGIN SELECT RAISE(ABORT, 'terminal unavailable'); END;`);
+    await expect(decideJoinSuggestion(root, scope, await decision(), "ignore", actor)).rejects.toThrow();
+    expect((await readJoinSuggestions(root, scope)).suggestions[0].evidence).toContain("stored");
+    expect(db.prepare("SELECT write_status FROM config_change_log WHERE source = 'join_suggestion_ignore'").get())
+      .toMatchObject({ write_status: "rolled_back" });
+  });
+
+  it("persists an audited ignore independently of legacy sidecar replacement", async () => {
+    const d = await decision();
+    await decideJoinSuggestion(root, scope, d, "ignore", actor);
+    await writeJoinCandidates(root, []);
+    expect((await readJoinSuggestions(root, scope)).suggestions).toEqual([]);
+    const db = await getAuditDatabase();
+    expect(db.prepare("SELECT actor, write_status FROM config_change_log WHERE source = 'join_suggestion_ignore'").get())
+      .toMatchObject({ actor: "test-governor", write_status: "committed" });
+    await writeFile(path.join(root, ".ktx-ui/ignored-joins.json"), "{}");
+    await expect(readJoinSuggestions(root, scope)).rejects.toMatchObject({ code: "JOIN_HISTORY_UNAVAILABLE" });
+  });
+
+  it("re-evaluates under lock, never overwrites concurrent edits and accepts exactly once", async () => {
+    const d = await decision();
+    await expect(decideJoinSuggestion(root, scope, { ...d, on: "arbitrary" }, "accept", actor)).rejects.toMatchObject({ statusCode: 400 });
+    await writeFile(file, manifest + "# concurrent change\n");
+    await expect(decideJoinSuggestion(root, scope, d, "accept", actor)).rejects.toMatchObject({ statusCode: 409 });
+    const current = await decision();
+    await expect(decideJoinSuggestion(root, scope, current, "accept", actor)).resolves.toMatchObject({ saved: true, activated: false });
+    const content = await readFile(file, "utf8");
+    expect(content).toContain("orders.customer_id = customers.id");
+    expect(content).toContain("concurrent change");
+    await expect(decideJoinSuggestion(root, scope, current, "accept", actor)).rejects.toMatchObject({ statusCode: 409 });
+    expect(await readFile(file, "utf8")).toBe(content);
+  });
+});
