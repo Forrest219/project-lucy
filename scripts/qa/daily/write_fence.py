@@ -104,6 +104,13 @@ class Fence:
                        (g.digest(ticket.encode()), route))
             return ticket
 
+    def is_open(self):
+        """A negative pre-dispatch check only. Never grants a write permit."""
+        with self._db() as db:
+            closed = db.execute("SELECT closed FROM gate WHERE rowid=1").fetchone()[0]
+            check(closed in (0, 1), "unknown-state")
+            return closed == 0
+
     def settle(self, route, ticket, state):
         # Only the trusted writer which observed durable COMMIT / ROLLBACK
         # calls this. HTTP return, a disconnect or process death is insufficient.
@@ -254,7 +261,11 @@ class _Request(socketserver.StreamRequestHandler):
             check(len(line) <= 1024 and line.endswith(b"\n"), "invalid-frame")
             msg = json.loads(line, object_pairs_hook=g.unique)
             server = self.server
-            if msg["op"] == "begin" and set(msg) == {"op"}:
+            if "instance" in msg:
+                check(msg.pop("instance") == server.fence.instance, "wrong-gate")
+            if msg == {"op": "check"}:
+                result = {"open": server.fence.is_open()}
+            elif msg["op"] == "begin" and set(msg) == {"op"}:
                 result = {"ticket": server.fence.admit(server.route)}
             elif msg["op"] == "probe" and set(msg) == {"op", "id"}:
                 check(g.valid_hash(msg["id"]), "probe-id")
@@ -299,7 +310,9 @@ def request(root, route, msg):
     check(len(data) <= 1024 and data.endswith(b"\n"), "bad-response")
     reply = json.loads(data, object_pairs_hook=g.unique)
     check(isinstance(reply, dict) and not reply.get("blocked"), "broker-refused")
-    if msg["op"] == "begin":
+    if msg["op"] == "check":
+        check(set(reply) == {"open"} and type(reply["open"]) is bool, "bad-status")
+    elif msg["op"] == "begin":
         check(set(reply) == {"ticket"} and
               (reply["ticket"] is None or g.valid_hash(reply["ticket"])), "bad-ticket")
     elif msg["op"] == "probe":

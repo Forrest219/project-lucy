@@ -43,3 +43,19 @@ else:
 - 只有主控核对恢复或回退安全后方可 `reopen(policy)`。开闸后重新验证原入口写策略与业务读。任何未知结果保留现场，不自动重试或解锁。
 
 本地测试运行 `python3 -B scripts/qa/daily/test_write_fence.py -v`。使用临时私有目录、实际 Unix 套接字和 SQLite 事务，停服日志、时钟及身份为合成输入。通过仅证明协议与负控，不代表真实宿主已接入。
+
+## Lucy 写入中继及隔离测试（2026-12-27）
+
+受信宿主上的 writer_relay.py 连接四个私有 Broker。只将独立的中继目录只读挂载给经审核的应用进程，绝不暴露父目录、原始 Broker、管理 API、密钥或账本。使用固定的只读程序和受信 Python 解释器，运行目录与父目录均须由宿主管理，禁止应用替换、改挂载或与其他实例共享。示例仅用于独立演练，现场仍缺全量覆盖和恢复证明。
+
+```sh
+python3 -B writer_relay.py --root "$FENCE_ROOT" --instance "$INSTANCE_SHA256" \
+  --directory /run/lucy-daily-writer --uid "$LUCY_HOST_UID"
+```
+
+- 独立中继目录启动前须为空。不同 UID 时要求中继服务持有 0711 目录及切换 socket 属主所需权限。同 UID 时允许 0700，仅适合隔离演练或额外有命名空间和挂载隔离的受信环境。四个 socket 模式 0600，归应用映射到宿主的专用 UID 所有。不得与非受信程序共用该身份。重启前须独立核对陈旧 socket 和未决事务，不自动删除或补写。
+- 每个中继连接处理一条不超过 1024 字节的 JSON。采用 Linux SO_PEERCRED 校验 UID，路由由监听端确定，实例由宿主注入。check 仅供分派前快速拒绝，返回 open，不能代替逐事务 begin。finish 仅接受原路由、一次性票据和明确终态。中继拒绝 probe、管理指令、实例覆盖和多余字段。宿主 Broker 仍为最终裁决者。失联可能留下未决记录，不重试写入、不按超时自动结算。
+- 应用设置 LUCY_DAILY_WRITER_DIR 为容器内该目录的绝对路径，LUCY_DAILY_GATEWAY_PEER 为独享、可验证的网关直连 IPv4 地址。禁止在共享地址转换、原始来源不可区分或转发头可伪造对端身份的拓扑中启用。两个变量均缺省时维持现有行为。不能单独启用任一项。
+- 此次接入限受测事务。入口 check 之后仍有并发关闸的可能，必须靠每个持久写点的 begin 拒绝新写。对其他存储、长连接、延迟任务、外部效果及启动迁移仍须逐项提供终态及无旁路证明。四个 socket、成功交易或合成探针均不能证明整站可停机。生产环境未开放挑战入口，中继不代答可信观察者。
+
+隔离环境在仓库根执行 `python3 -B -m unittest discover -s scripts/qa/daily`。在 webui 执行 `LUCY_TEST_DAILY_INTEGRATION=1 npm test -- server/__tests__/req0327-daily-writer.test.ts` 可联测真实业务处理函数和临时宿主进程。需受信 Python 环境具备上述依赖。Mac 的时钟与 HTTP 对端是夹具，Linux 另测真实回环地址，测试中控制面的探针不作为站点证明。
