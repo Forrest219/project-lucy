@@ -37,14 +37,28 @@ export type WriteSliceOffThreadResult = {
   checkpointed: number;
 };
 
+// The SQLite busy timeout is 5s. A writer with no completed job for 30s
+// must be retired. Never race a timeout promise against a live writer.
+const NO_PROGRESS_MS = 30_000;
+
+export class AuditProjectionOutcomeUnknown extends Error {
+  readonly code = "AUDIT_PROJECTION_OUTCOME_UNKNOWN";
+  constructor(readonly operationId: string | null, cause: Error) {
+    super("audit projection outcome unknown; check the original operation before retrying", { cause });
+  }
+}
+
 type Pending = {
   resolve: (value: WriteSliceOffThreadResult) => void;
   reject: (error: Error) => void;
+  interrupted: (cause: Error) => void;
 };
 
 type Writer = {
   worker: Worker;
   pending: Map<number, Pending>;
+  watchdog?: NodeJS.Timeout;
+  stopping?: Error;
 };
 
 let active: Writer | null = null;
@@ -58,14 +72,15 @@ function ensureWriter(): Writer {
   if (active) return active;
   const worker = new Worker(workerFile(), { workerData: auditProjectionSql });
   const pending = new Map<number, Pending>();
-  const writer = { worker, pending };
+  const writer: Writer = { worker, pending };
   active = writer;
 
   // closeAuditDb starts shutdown without waiting. The next writer may already
   // be serving requests when this worker emits error or exit.
   function retire(error: Error): void {
     if (active === writer) active = null;
-    for (const entry of pending.values()) entry.reject(error);
+    clearTimeout(writer.watchdog);
+    for (const entry of pending.values()) entry.interrupted(error);
     pending.clear();
   }
 
@@ -82,11 +97,16 @@ function ensureWriter(): Writer {
     log?: number;
     checkpointed?: number;
   }) => {
-    if (msg?.id == null) return;
+    if (msg?.id == null || writer.stopping) return;
     const entry = pending.get(msg.id);
     if (!entry) return;
     pending.delete(msg.id);
-    if (!pending.size) worker.unref();
+    if (pending.size) writer.watchdog?.refresh();
+    else {
+      clearTimeout(writer.watchdog);
+      writer.watchdog = undefined;
+      worker.unref();
+    }
     if (!msg.ok) {
       const error = msg.code === "audit_tx_abort_failure"
         ? new AuditTestFaultError("audit_tx_abort_failure")
@@ -105,9 +125,12 @@ function ensureWriter(): Writer {
       checkpointed: msg.checkpointed ?? -1
     });
   });
-  worker.on("error", retire);
+  worker.on("error", (error) => {
+    writer.stopping ??= error instanceof Error ? error : new Error(String(error));
+    if (active === writer) active = null;
+  });
   worker.on("exit", (code) => {
-    retire(new Error(`rebuild write worker exited with code ${code}`));
+    retire(writer.stopping ?? new Error(`rebuild write worker exited with code ${code}`));
   });
   return writer;
 }
@@ -118,11 +141,27 @@ function postWorkerJob(
   const id = nextId;
   nextId += 1;
   return new Promise((resolve, reject) => {
-    const { worker, pending } = ensureWriter();
+    const writer = ensureWriter();
+    if (writer.stopping) {
+      reject(writer.stopping);
+      return;
+    }
+    const { worker, pending } = writer;
     worker.ref();
-    pending.set(id, { resolve, reject });
+    pending.set(id, {
+      resolve, reject,
+      interrupted: (cause) => reject(payload.type === "access_log"
+        ? new AuditProjectionOutcomeUnknown(typeof payload.operationId === "string" ? payload.operationId : null, cause)
+        : cause)
+    });
     try {
       worker.postMessage({ id, ...payload });
+      writer.watchdog ??= setTimeout(() => {
+        writer.stopping ??= new Error("audit write worker stalled");
+        // Only exit settles pending jobs. A slow native commit can outlive
+        // terminate(), and its recovery ticket must remain held until then.
+        void worker.terminate().catch(() => {});
+      }, NO_PROGRESS_MS);
     } catch (error) {
       pending.delete(id);
       if (!pending.size) worker.unref();
@@ -134,6 +173,7 @@ function postWorkerJob(
 /** Serialize projection with inferred-turn rebuild writes on the same WAL. */
 export async function runAuditProjectionOffThread(
   dbPath: string,
+  identity: string,
   projection: {
     row: Record<string, unknown>;
     spans: readonly object[];
@@ -141,9 +181,16 @@ export async function runAuditProjectionOffThread(
     abortBeforeCommit: boolean;
   }
 ): Promise<number> {
-  const { accessLogId } = await postWorkerJob({ type: "access_log", dbPath, projection });
+  const operationId = typeof projection.row.operationId === "string" ? projection.row.operationId : null;
+  const { accessLogId } = await postWorkerJob({ type: "access_log", dbPath, identity, projection, operationId })
+    .catch((error) => {
+      if (!(error instanceof AuditProjectionOutcomeUnknown) && error?.code === "AUDIT_PROJECTION_OUTCOME_UNKNOWN") {
+        throw new AuditProjectionOutcomeUnknown(operationId, error);
+      }
+      throw error;
+    });
   if (!Number.isSafeInteger(accessLogId) || !accessLogId || accessLogId < 1) {
-    throw new Error("audit projection did not return a committed row");
+    throw new AuditProjectionOutcomeUnknown(operationId, new Error("missing committed row ID"));
   }
   return accessLogId;
 }
@@ -151,17 +198,19 @@ export async function runAuditProjectionOffThread(
 /** Delete a chunk of inferred turns off the request event loop. */
 export function runDeleteWindowOffThread(
   dbPath: string,
-  turnIds: string[]
+  turnIds: string[],
+  identity?: string
 ): Promise<WriteSliceOffThreadResult> {
-  return postWorkerJob({ type: "delete_window", dbPath, turnIds });
+  return postWorkerJob({ type: "delete_window", dbPath, turnIds, identity });
 }
 
 /** Write turns then PASSIVE checkpoint inside the worker thread. */
 export function runWriteSliceOffThread(
   dbPath: string,
-  turns: RebuildTurnWrite[]
+  turns: RebuildTurnWrite[],
+  identity?: string
 ): Promise<WriteSliceOffThreadResult> {
-  return postWorkerJob({ type: "write_slice", dbPath, turns });
+  return postWorkerJob({ type: "write_slice", dbPath, turns, identity });
 }
 
 export async function closeRebuildWriteWorker(): Promise<void> {

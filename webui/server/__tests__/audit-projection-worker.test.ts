@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -68,4 +68,19 @@ it("deduplicates raced ingress rows and spans and rolls back a rejected span", a
   });
   expect(observer.prepare("SELECT id FROM access_log WHERE operation_id='bad'").get()).toBeUndefined();
   expect(await writeLog(entry("bad"))).toBeGreaterThan(ids[0]!);
+});
+
+it.each([false, true])("refuses an online file replacement, including replay (reopen worker %s)", async (reopen) => {
+  const file = path.join(root, "audit.sqlite");
+  if (reopen) await closeRebuildWriteWorker();
+  await rename(file, file + ".saved");
+  try {
+    await writeFile(file, "");
+    await expect(writeLog(entry("seed"))).rejects.toThrow("replaced before replay");
+    await expect(writeLog(entry("other"))).rejects.toThrow("replaced before write");
+    expect(observer.prepare("SELECT COUNT(*) AS n FROM access_log").get()).toEqual({ n: 1 });
+  } finally {
+    await rename(file + ".saved", file);
+  }
+  expect(await writeLog(entry("other"))).toBe(2);
 });

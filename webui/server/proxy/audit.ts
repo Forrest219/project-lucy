@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import type { AdmitTicket } from "../runtime/process-drain.js";
 import { runCallMonitor } from "../ops/call-monitor-client.js";
@@ -564,6 +565,26 @@ export interface AccessLogSourceRecord {
 }
 
 let db: Database.Database | null = null;
+// Capture the owner's file identity once per open, not once per request.
+// A worker may open its own handle much later (or after a restart).
+const auditFiles = new WeakMap<Database.Database, Promise<string | null>>();
+
+async function auditFileIdentity(file: string): Promise<string | null> {
+  try {
+    const { dev, ino } = await stat(file, { bigint: true });
+    return `${dev}:${ino}`;
+  } catch {
+    return null;
+  }
+}
+
+async function auditWriteTarget(database: Database.Database): Promise<string> {
+  const identity = await auditFiles.get(database);
+  if (!identity || database !== db || !database.open) {
+    throw new Error("audit database closed or identity unavailable");
+  }
+  return identity;
+}
 
 /**
  * audit-trust-2026-10-19-r1 / T03a: audit.sqlite schema version (independent
@@ -1096,6 +1117,7 @@ async function getDb(): Promise<Database.Database> {
     dbPath = path.join(dir, "audit.sqlite");
   }
   db = new Database(dbPath);
+  auditFiles.set(db, auditFileIdentity(dbPath));
   prepareTraceDatabase(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS access_log (
@@ -1698,7 +1720,14 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
   if (entry.operationId) {
     operationIdStmt ??= database.prepare("SELECT id FROM access_log WHERE operation_id = ?");
     const existing = operationIdStmt.get(entry.operationId) as { id: number } | undefined;
-    if (existing) return Number(existing.id);
+    if (existing) {
+      const expected = await auditWriteTarget(database);
+      const current = await auditFileIdentity(database.name);
+      if (current !== expected || db !== database || !database.open) {
+        throw new Error("audit database replaced before replay");
+      }
+      return Number(existing.id);
+    }
   }
   if (entry.permissionSnapshot) {
     if (!snapshotStmt) {
@@ -1921,8 +1950,8 @@ async function writeLogUnfaulted(entry: AccessLogEntry): Promise<number> {
     : null;
   // Resolve ledger sequence and sanitize on the owner. Only acknowledged SQLite
   // commits are visible to callers. A close during an await must not reopen it.
-  if (database !== db || !database.open) throw new Error("audit database closed during write");
-  return runAuditProjectionOffThread(database.name, {
+  const identity = await auditWriteTarget(database);
+  return runAuditProjectionOffThread(database.name, identity, {
     row: rowParams,
     spans: entry.spans ?? [],
     inquiryTurnId,
@@ -3807,6 +3836,7 @@ async function rebuildInferredTurnsUnlocked(
   };
   const rebuildStartedAt = performance.now();
   const auditDbPath = database.name;
+  const identity = await auditWriteTarget(database);
   rebuildTrace("begin", {
     userId,
     write_connection: "rebuild_worker",
@@ -4047,7 +4077,7 @@ async function rebuildInferredTurnsUnlocked(
   for (let chunkStart = 0; chunkStart < windowTurnIds.length; chunkStart += REBUILD_ALLOCATE_CHUNK) {
     if (chunkStart > 0) await rest();
     const chunk = windowTurnIds.slice(chunkStart, chunkStart + REBUILD_ALLOCATE_CHUNK);
-    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk);
+    const offDelete = await runDeleteWindowOffThread(auditDbPath, chunk, identity);
     deleteWindowMs += offDelete.writeMs;
     rebuildTrace("delete_window", {
       offset: chunkStart,
@@ -4106,7 +4136,7 @@ async function rebuildInferredTurnsUnlocked(
     rebuildTrace("prefetch_sources", { offset: start, size: slice.length, ms: prefetchElapsed });
     if (prefetchElapsed >= 20) await rest();
 
-    const off = await runWriteSliceOffThread(auditDbPath, turnWrites);
+    const off = await runWriteSliceOffThread(auditDbPath, turnWrites, identity);
     turns += off.written;
     writeSlicesMs += off.writeMs;
     walCheckpointMs += off.checkpointMs;
@@ -4128,7 +4158,7 @@ async function rebuildInferredTurnsUnlocked(
     await rest();
 
     if (off.busy === 1) {
-      const retry = await runWriteSliceOffThread(auditDbPath, []);
+      const retry = await runWriteSliceOffThread(auditDbPath, [], identity);
       walCheckpointMs += retry.checkpointMs;
       rebuildTrace("wal_checkpoint_retry", {
         offset: start,
