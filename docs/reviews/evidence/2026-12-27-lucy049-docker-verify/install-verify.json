@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "format": "schema1",
+  "errors": [],
+  "warnings": [],
+  "summary": {
+    "format": "schema1",
+    "productVersion": "0.45.0",
+    "releaseChannel": "preview",
+    "gitSha": "c08e3c7522f6c0cf489d0a5c5fcbd9000da41e19",
+    "gitDirty": false,
+    "imageId": "sha256:25b340191bfcd8e3a40561c063480a8634892ed6c2bbb8e315051d3fa09a2a53",
+    "containerId": "e6ad531af3d3867f040212634927e30c50ef245f4ad17f4b2a3fcdc8530eb347"
+  }
+}

@@ -22,7 +22,7 @@
 - 季度 / 版本节奏的回归用例扩展
 
 **不适用**：
-- 临时性 demo 数据（按 Inbox@Projects 默认落盘规则）
+- 临时性 demo 数据（落 `inbox/`，不入库）
 - 治理规则本身（CLAUDE.md / AGENTS.md / DEVELOPMENT.md）
 
 ---

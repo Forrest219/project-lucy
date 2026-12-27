@@ -175,7 +175,6 @@ npm run e2e:qa-regression -- --scenarios all --allow-lab-mutation --tokens-file 
 - 只能改动**隔离**的一次性 lab 实例；绝不对共享或客户实例使用 `--allow-lab-mutation`。工具不会对非本机回环的 MCP 注入状态。
 - token、对照库口令、管理员凭据：只走环境变量或 0600 文件；日志与原始事件流写入前统一脱敏，运行后用扫描确认无 token 泄漏。
 - 报告与日志含业务样例数据：只落 `inbox/`，不入库、不外发。
-- 调试镜像 `project-lucy:debug-main`／`main-0.35.0` 不要删除（见 Docker 重建约定）。
 - 工具不改 Lucy 运行代码；发现的产品缺口登记到需求池，登记 ≠ 开发授权。
 
 ## 10. 建议节奏

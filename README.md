@@ -12,7 +12,7 @@
 | 委托人 | 待确认 |
 | 基于材料 | AGENTS.md、docs/governance/DEVELOPMENT.md、docs/governance/project-overview.md、ktx.yaml、.mcp.json、docs/specs/lucy-skills-mcp-spec.md、skills/、evals/ |
 | 适用范围 | 项目入口说明，供 AI coding agent 理解仓库定位、目录边界与本地运行入口 |
-| 输出位置 | /Users/zhangxingchen/Projects/project-lucy/README.md |
+| 输出位置 | README.md |
 
 ## 两个语境，不要混读
 
