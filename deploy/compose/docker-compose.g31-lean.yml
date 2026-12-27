@@ -1,0 +1,20 @@
+# Isolated test of the existing WebUI maintenance-package path. No production volume.
+services:
+  window:
+    image: ${LUCY_G31_TEST_IMAGE:?Select a local image with ktx, tsx and WebUI dependencies}
+    pull_policy: never
+    network_mode: none
+    cpus: 2
+    mem_limit: 4g
+    working_dir: /app/webui
+    entrypoint: ["node", "--import", "tsx", "scripts/verify-semantic-publish-window.ts"]
+    environment:
+      LUCY_G31_LEAN: "1"
+      LUCY_DEPLOYMENT_MODE: development
+      LUCY_KTX_MCP_RELOAD: "0"
+      POSTHOG_DISABLED: "1"
+      KTX_TELEMETRY_DISABLED: "1"
+    volumes:
+      - ../../webui/server:/app/webui/server:ro
+      - ../../webui/shared:/app/webui/shared:ro
+      - ../../webui/scripts/verify-semantic-publish-window.ts:/app/webui/scripts/verify-semantic-publish-window.ts:ro
