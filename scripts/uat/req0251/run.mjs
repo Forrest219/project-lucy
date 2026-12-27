@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { chromium } from "../../../webui/node_modules/playwright/index.mjs";
 import { reviewTasks } from "./reviews.mjs";
 const stageName = process.argv[2], fresh = stageName === "fresh";
-assert(["prepare", "browser", "verify", "runtime", "abort", "resume", "lifecycle", "fresh", "dual", "usage", "surface"].includes(stageName), "unknown DU stage");
+assert(["prepare", "browser", "verify", "runtime", "abort", "resume", "lifecycle", "fresh", "dual", "usage", "surface", "owner"].includes(stageName), "unknown DU stage");
 const batch = process.env.DU_BATCH ?? "1227";
 assert(/^[a-z0-9]{4,20}$/.test(batch), "isolated DU batch name");
 const project = "lucy-s5-du2-" + batch + (fresh ? "-fresh" : "");
@@ -814,6 +814,11 @@ try {
     await ask(full, truth[0], "full");
     await ask(east, truth[1], "east");
     await ask(none, null, "none");
+  }
+  if (stageName === "owner") {
+    const { ownerDelegation } = await import("./owner.mjs");
+    await ownerDelegation({ run: RUN, open: () => open(ownerCookie, "/admin/accounts", "当前版本"),
+      observed, account, ensureRole, createAgent, mcp, ask, truth, report, step: value => { stage = value; } });
   }
   if (stageName === "browser")
     await activateLegacy();
