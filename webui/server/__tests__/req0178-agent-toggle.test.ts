@@ -433,3 +433,54 @@ it.each(["durable","ack"])("withholds and never regenerates an issue on %s failu
     expect(parse(await readFile(accessPath,"utf8")).users[1].tokens).toHaveLength(1);
   });
 });
+
+it.each([
+  "wide", "helper", "system_catalog_explorer", "lucy_admin", "template_config_operator", "lucy_config",
+  "system_usage_analyst", "lucy_ops_reader", "template_ops_observer", "lucy_ops_probe_reader",
+  "platform-telemetry", "lucy-ops"
+])("blocks privileged candidate and mixed current bindings including %s", async risk => {
+  const { isBuiltinRoleId, isTelemetryConnectionId } = await import("../../src/lib/builtinIds.js");
+  const fixtureAccess = structuredClone(access);
+  const agentActions = ["toggle", "bind", "constraints"];
+  const credentialActions = ["issue", "renew", "revoke"];
+  fixtureAccess.roles.helper.allow.ops = [
+    { ...grant, actions: agentActions },
+    { ...grant, tools: [tokenTool], actions: credentialActions }
+  ];
+  const roleId = isTelemetryConnectionId(risk) ? "observer" : risk;
+  if (!(roleId in fixtureAccess.roles)) {
+    const role = makeRole(["orders"]);
+    if (isTelemetryConnectionId(risk)) role.allow.connections.push(risk);
+    Object.assign(fixtureAccess.roles, { [roleId]: role });
+  }
+  await install([{ ...ticket,
+    scope: { ...scope, role_ids: isBuiltinRoleId(roleId) ? ["sales"] : ["sales", roleId] },
+    capabilities: [
+      ...agentActions.map(action => ({ capability_id: toolName, action, view: "change" })),
+      ...credentialActions.map(action => ({ capability_id: tokenTool, action, view: "change" }))
+    ]
+  }]);
+  await writeFile(accessPath, stringify(fixtureAccess));
+  invalidateAccessConfigCache();
+  const bind = { target_id: "reader", action: "bind", role_ids: ["sales", roleId] };
+  expect((await call(bind)).ok).toBe(false);
+  const prior = await preview();
+  await host(async state => {
+    const issued = await credentialPlan(issue());
+    fixtureAccess.users[1].roles!.push(roleId);
+    const before = stringify(fixtureAccess);
+    await writeFile(accessPath, before);
+    invalidateAccessConfigCache();
+    for (const input of [prior, args, { ...args, enabled: true }, { ...bind, role_ids: ["sales"] },
+      { action: "delete", target_id: "reader" }]) {
+      expect((await call(input)).ok).toBe(false);
+    }
+    const token_id = createHash("sha256").update("reader\0" + otherHash).digest("hex").slice(0, 24);
+    for (const input of [issued, issue(), { target_id: "reader", action: "revoke", token_id },
+      { target_id: "reader", action: "renew", token_id, expires_at: expires(5) }]) {
+      expect((await credential(input)).ok).toBe(false);
+    }
+    expect(state.received).toHaveLength(0);
+    expect((await readFile(accessPath, "utf8")) === before).toBe(true);
+  });
+});

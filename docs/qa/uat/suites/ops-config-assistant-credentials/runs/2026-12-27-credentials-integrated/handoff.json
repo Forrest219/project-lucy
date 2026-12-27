@@ -1,0 +1,544 @@
+{
+  "run": "my5e0n3f",
+  "started": "2026-12-27T05:08:04.971Z",
+  "apiTimings": [
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 285.62
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 164.07
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 51.15
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 134.22
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 182.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5e0n3f/tokens",
+      "status": 200,
+      "ms": 91.91
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 183.95
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/sales_my5e0n3f/tokens",
+      "status": 200,
+      "ms": 77.78
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 162.56
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5e0n3f/tokens",
+      "status": 200,
+      "ms": 66.53
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 169.9
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/next_my5e0n3f/tokens",
+      "status": 200,
+      "ms": 85.02
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins",
+      "status": 200,
+      "ms": 69.65
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 47.6
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 49.59
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/preview",
+      "status": 200,
+      "ms": 56.45
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/commit",
+      "status": 200,
+      "ms": 111.16
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/mcp-runtime/status",
+      "status": 200,
+      "ms": 33.94
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 47.21
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 409,
+      "ms": 36.8
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 46.04
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 409,
+      "ms": 37.97
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 48.18
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/preview",
+      "status": 200,
+      "ms": 30.73
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/commit",
+      "status": 200,
+      "ms": 87.3
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 45.46
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 37.78
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 99.97
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 47.44
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 409,
+      "ms": 37.59
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 51.98
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/preview",
+      "status": 200,
+      "ms": 32.8
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/commit",
+      "status": 200,
+      "ms": 90.26
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 77.38
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/preview",
+      "status": 200,
+      "ms": 43.63
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/duty-policy/commit",
+      "status": 200,
+      "ms": 99.84
+    },
+    {
+      "method": "PATCH",
+      "route": "/api/admin/admins/formermy5e0n3f",
+      "status": 200,
+      "ms": 69.21
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/duty-policy",
+      "status": 200,
+      "ms": 55.23
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/mcp-runtime/status",
+      "status": 401,
+      "ms": 1.48
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5e0n3f/tokens/delegate_my5e0n3f",
+      "status": 200,
+      "ms": 71.96
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 77.92
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 71.79
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 184.31
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 71.88
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 38.54
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 112.46
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/admins/formermy5e0n3f",
+      "status": 200,
+      "ms": 48.19
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5e0n3f/tokens/sales_my5e0n3f",
+      "status": 200,
+      "ms": 59.51
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5e0n3f/tokens/other_my5e0n3f",
+      "status": 200,
+      "ms": 64.37
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/next_my5e0n3f/tokens/next_my5e0n3f",
+      "status": 200,
+      "ms": 56.84
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5e0n3f",
+      "status": 200,
+      "ms": 105.71
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5e0n3f",
+      "status": 200,
+      "ms": 113.11
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5e0n3f",
+      "status": 200,
+      "ms": 114.79
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/next_my5e0n3f",
+      "status": 200,
+      "ms": 105.85
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5e0n3f",
+      "status": 200,
+      "ms": 46.8
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5e0n3f",
+      "status": 200,
+      "ms": 42.26
+    }
+  ],
+  "checks": [
+    {
+      "check": "same key normal query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "independent business",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "individual duties",
+      "scope": [
+        "system.runtime"
+      ],
+      "generation": 51
+    },
+    {
+      "check": "rejected delegation",
+      "code": "DUTY_SUBJECT_NOT_GRANTED"
+    },
+    {
+      "check": "rejected delegation",
+      "code": "DUTY_OPS_NOT_GRANTED"
+    },
+    {
+      "check": "individual duties",
+      "scope": [
+        "system.runtime",
+        "gov_token_apply"
+      ],
+      "generation": 52
+    },
+    {
+      "check": "human alone insufficient",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 37.73
+    },
+    {
+      "check": "rejected delegation",
+      "code": "DUTY_REVOKE_FIRST"
+    },
+    {
+      "check": "bound first preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 46.99
+    },
+    {
+      "check": "individual duties",
+      "scope": [
+        "system.runtime"
+      ],
+      "generation": 54
+    },
+    {
+      "check": "duty withdrawn between preview and commit",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 28.56
+    },
+    {
+      "check": "business retained",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "individual duties",
+      "scope": [
+        "system.runtime",
+        "gov_token_apply"
+      ],
+      "generation": 55
+    },
+    {
+      "check": "old plan after duty restored",
+      "code": "ops_plan_stale",
+      "ok": false,
+      "ms": 31.78
+    },
+    {
+      "check": "reactivated preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 54.4
+    },
+    {
+      "check": "active dual",
+      "code": "ok",
+      "ok": true,
+      "ms": 179.03
+    },
+    {
+      "check": "received query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "departure preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 59.36
+    },
+    {
+      "check": "disabled login",
+      "site": 401,
+      "duties": 0,
+      "delegation": "revoked",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "old delegate no authority",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 37.41
+    },
+    {
+      "check": "former revoked",
+      "existing": 401,
+      "fresh": "rejected"
+    },
+    {
+      "check": "successor needs delegation",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 35.09
+    },
+    {
+      "check": "successor preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 84.25
+    },
+    {
+      "check": "successor takeover",
+      "code": "ok",
+      "ok": true,
+      "ms": 132.61
+    },
+    {
+      "check": "successor business",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "unrelated consumer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "post withdrawal",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "scan",
+      "persistedFiles": 70,
+      "auditFiles": 3,
+      "bytes": 18538534,
+      "hits": 0,
+      "checkedSecrets": 5,
+      "serviceLogBytes": 48911,
+      "rpcReplies": 21
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "role_my5e0n3f",
+      "reader_my5e0n3f"
+    ],
+    "agents": [
+      "delegate_my5e0n3f",
+      "sales_my5e0n3f",
+      "other_my5e0n3f",
+      "next_my5e0n3f"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5e0n3f",
+        "label": "delegate_my5e0n3f"
+      },
+      {
+        "agentId": "sales_my5e0n3f",
+        "label": "sales_my5e0n3f"
+      },
+      {
+        "agentId": "other_my5e0n3f",
+        "label": "other_my5e0n3f"
+      },
+      {
+        "agentId": "next_my5e0n3f",
+        "label": "next_my5e0n3f"
+      }
+    ]
+  },
+  "cleanup": [],
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:08:15.737Z"
+}

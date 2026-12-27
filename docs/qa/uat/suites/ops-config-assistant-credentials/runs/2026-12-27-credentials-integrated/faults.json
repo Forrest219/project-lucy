@@ -1,0 +1,1042 @@
+{
+  "run": "my5duinb",
+  "started": "2026-12-27T05:03:19.271Z",
+  "apiTimings": [
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 73.09
+    },
+    {
+      "method": "GET",
+      "route": "/api/connections",
+      "status": 200,
+      "ms": 28.64
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 213.74
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 280.88
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 70.98
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 185.94
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 56.67
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/roles",
+      "status": 200,
+      "ms": 193.67
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 248.16
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/delegate_my5duinb/tokens",
+      "status": 200,
+      "ms": 97.79
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 187.31
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/sales_my5duinb/tokens",
+      "status": 200,
+      "ms": 66.91
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents",
+      "status": 200,
+      "ms": 151.66
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/agents/other_my5duinb/tokens",
+      "status": 200,
+      "ms": 54.03
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 32.35
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 23.72
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 81.41
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 45.57
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 23.05
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 65.4
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 36.56
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 22.61
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 69.95
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 41.54
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 22.15
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 53.71
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 35.37
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 29.98
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 68.66
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 39.03
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 22.04
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 66
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 33.97
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 27.45
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 73.05
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 35.01
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 18.65
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 59.87
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 40.39
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 27.45
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 79.8
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 56.21
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 26.44
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 89.42
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 56.81
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/preview",
+      "status": 200,
+      "ms": 40.32
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/create/commit",
+      "status": 200,
+      "ms": 149.9
+    },
+    {
+      "method": "GET",
+      "route": "/api/admin/admins/mcp-delegations",
+      "status": 200,
+      "ms": 61.99
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/preview",
+      "status": 200,
+      "ms": 41.41
+    },
+    {
+      "method": "POST",
+      "route": "/api/admin/admins/mcp-delegations/revoke/commit",
+      "status": 200,
+      "ms": 195.61
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5duinb/tokens/delegate_my5duinb",
+      "status": 200,
+      "ms": 362.98
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5duinb/tokens/sales_my5duinb",
+      "status": 200,
+      "ms": 101.76
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5duinb/tokens/other_my5duinb",
+      "status": 200,
+      "ms": 174.29
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/delegate_my5duinb",
+      "status": 200,
+      "ms": 267.53
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/sales_my5duinb",
+      "status": 200,
+      "ms": 176.64
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/agents/other_my5duinb",
+      "status": 200,
+      "ms": 220.48
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/role_my5duinb",
+      "status": 200,
+      "ms": 90.39
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/reader_my5duinb",
+      "status": 200,
+      "ms": 64.2
+    },
+    {
+      "method": "DELETE",
+      "route": "/api/admin/roles/also_my5duinb",
+      "status": 200,
+      "ms": 80.41
+    }
+  ],
+  "checks": [
+    {
+      "check": "prior grants withdrawn",
+      "count": 0
+    },
+    {
+      "check": "consumer baseline",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "missing delegation",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 49.12
+    },
+    {
+      "check": "consumer direct denied",
+      "name": "gov_agent_apply"
+    },
+    {
+      "check": "consumer direct denied",
+      "name": "gov_token_apply"
+    },
+    {
+      "check": "out of scope",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 29.35
+    },
+    {
+      "check": "preview false",
+      "code": "ok",
+      "ok": true,
+      "ms": 60.72
+    },
+    {
+      "check": "withdrawal after preview",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 22.76
+    },
+    {
+      "check": "after rejected commit",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "forbid privileged assignment",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 35.59
+    },
+    {
+      "check": "bind preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 76.19
+    },
+    {
+      "check": "bind",
+      "code": "ok",
+      "ok": true,
+      "ms": 153.91
+    },
+    {
+      "check": "read roles",
+      "code": "ok",
+      "ok": true,
+      "ms": 53.11
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 51.79
+    },
+    {
+      "check": "post binding query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "missing receiver",
+      "code": "private_delivery_unavailable",
+      "ok": false,
+      "ms": 55.74
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 41.61
+    },
+    {
+      "check": "metadata cannot issue",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 22.42
+    },
+    {
+      "check": "metadata cannot revoke",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 23.79
+    },
+    {
+      "check": "issue cannot revoke",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 28.72
+    },
+    {
+      "check": "wrong recipient",
+      "code": "private_delivery_unavailable",
+      "ok": false,
+      "ms": 37.45
+    },
+    {
+      "check": "issue preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 54.24
+    },
+    {
+      "check": "revoke delegation before issue commit",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 36.7
+    },
+    {
+      "check": "issue preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 69.44
+    },
+    {
+      "check": "issue",
+      "code": "ok",
+      "ok": true,
+      "ms": 177.07
+    },
+    {
+      "check": "private delivery result",
+      "delivery": "received",
+      "count": 1
+    },
+    {
+      "check": "alias replay",
+      "code": "ok",
+      "ok": true,
+      "ms": 45.84
+    },
+    {
+      "check": "different recipient conflicts",
+      "code": "IDEMPOTENCY_CONFLICT",
+      "ok": false,
+      "ms": 48.66
+    },
+    {
+      "check": "new recipient first verified question",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "negative access control",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 19.6
+    },
+    {
+      "check": "renew preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 43.98
+    },
+    {
+      "check": "renew",
+      "code": "ok",
+      "ok": true,
+      "ms": 103.25
+    },
+    {
+      "check": "no extension",
+      "code": "invalid_arguments",
+      "ok": false,
+      "ms": 60.87
+    },
+    {
+      "check": "same credential live",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 87.13
+    },
+    {
+      "check": "existing consumer lives through preview",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke",
+      "code": "ok",
+      "ok": true,
+      "ms": 105.02
+    },
+    {
+      "check": "revoked both sessions",
+      "old": 401,
+      "new": "rejected"
+    },
+    {
+      "check": "other consumer",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "persist preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 51.27
+    },
+    {
+      "check": "persist",
+      "code": "ops_write_rolled_back",
+      "ok": false,
+      "ms": 144.81
+    },
+    {
+      "check": "persist replay",
+      "code": "ops_write_rolled_back",
+      "ok": false,
+      "ms": 43.47
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 70.53
+    },
+    {
+      "check": "persist rollback",
+      "mode": "persist",
+      "deliveryCount": 0,
+      "tokenCount": 1,
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "ack preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 62.68
+    },
+    {
+      "check": "ack",
+      "code": "ops_write_rolled_back",
+      "ok": false,
+      "ms": 198.81
+    },
+    {
+      "check": "ack replay",
+      "code": "ops_write_rolled_back",
+      "ok": false,
+      "ms": 52.57
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 49.71
+    },
+    {
+      "check": "ack rollback",
+      "mode": "ack",
+      "deliveryCount": 0,
+      "tokenCount": 1,
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "withdraw preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 82.53
+    },
+    {
+      "check": "withdraw",
+      "code": "ok",
+      "ok": true,
+      "ms": 187.82
+    },
+    {
+      "check": "withdraw result",
+      "delivery": "not_sent",
+      "count": 0
+    },
+    {
+      "check": "withdraw replay",
+      "code": "ok",
+      "ok": true,
+      "ms": 33.88
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 53.77
+    },
+    {
+      "check": "existing consumer lives through preview",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke",
+      "code": "ok",
+      "ok": true,
+      "ms": 161.03
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 100.51
+    },
+    {
+      "check": "swap preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 55.61
+    },
+    {
+      "check": "swap",
+      "code": "ok",
+      "ok": true,
+      "ms": 147.34
+    },
+    {
+      "check": "swap result",
+      "delivery": "not_sent",
+      "count": 0
+    },
+    {
+      "check": "swap replay",
+      "code": "ok",
+      "ok": true,
+      "ms": 34.83
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 48.79
+    },
+    {
+      "check": "existing consumer lives through preview",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke",
+      "code": "ok",
+      "ok": true,
+      "ms": 139.66
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 96.14
+    },
+    {
+      "check": "lost preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 55.21
+    },
+    {
+      "check": "lost",
+      "code": "ok",
+      "ok": true,
+      "ms": 156.28
+    },
+    {
+      "check": "lost result",
+      "delivery": "unconfirmed",
+      "count": 1
+    },
+    {
+      "check": "lost replay",
+      "code": "ok",
+      "ok": true,
+      "ms": 347.99
+    },
+    {
+      "check": "private ACK lost independently verified",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 210.68
+    },
+    {
+      "check": "existing consumer lives through preview",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke",
+      "code": "ok",
+      "ok": true,
+      "ms": 435.67
+    },
+    {
+      "check": "read tokens",
+      "code": "ok",
+      "ok": true,
+      "ms": 174.32
+    },
+    {
+      "check": "replacement preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 82.87
+    },
+    {
+      "check": "explicit reissue after revoke",
+      "code": "ok",
+      "ok": true,
+      "ms": 254.63
+    },
+    {
+      "check": "replacement first query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 60.04
+    },
+    {
+      "check": "existing consumer lives through preview",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "revoke",
+      "code": "ok",
+      "ok": true,
+      "ms": 136.5
+    },
+    {
+      "check": "reject outside whitelist",
+      "code": "ops_grant_unmatched",
+      "ok": false,
+      "ms": 62.64
+    },
+    {
+      "check": "narrow preview",
+      "code": "ok",
+      "ok": true,
+      "ms": 120.11
+    },
+    {
+      "check": "narrow",
+      "code": "ok",
+      "ok": true,
+      "ms": 226.67
+    },
+    {
+      "check": "independent access reread",
+      "roles": [
+        "also_my5duinb"
+      ],
+      "constraints": {
+        "sources": [
+          {
+            "connection": "sqlite-demo",
+            "names": [
+              "orders"
+            ],
+            "predicates": [
+              {
+                "field": "region",
+                "op": "eq",
+                "value": "East"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "check": "personal constraint verified",
+      "region": "East",
+      "rows": 3
+    },
+    {
+      "check": "unrelated query",
+      "rows": 6,
+      "amount": 600
+    },
+    {
+      "check": "durable receipts",
+      "receipts": [
+        {
+          "status": "committed",
+          "action": "token_issue",
+          "op": "b7804d56",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_renew",
+          "op": "93d7fcc2",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_revoke",
+          "op": "a757c406",
+          "scope": true
+        },
+        {
+          "status": "rolled_back",
+          "action": "token_issue",
+          "op": "ca7e975b",
+          "cause": "fixture_write_failure",
+          "scope": true
+        },
+        {
+          "status": "rolled_back",
+          "action": "token_issue",
+          "op": "51b8276a",
+          "cause": "runtime_ack_failed",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_issue",
+          "op": "f8a60008",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_revoke",
+          "op": "d65684ce",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_issue",
+          "op": "d68ef0c4",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_revoke",
+          "op": "2eee3741",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_issue",
+          "op": "4b63a98a",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_revoke",
+          "op": "c7fd4851",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_issue",
+          "op": "7e328887",
+          "scope": true
+        },
+        {
+          "status": "committed",
+          "action": "token_revoke",
+          "op": "23c1a15d",
+          "scope": true
+        }
+      ],
+      "operations": [
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "failed",
+          "attempt": 1
+        },
+        {
+          "status": "failed",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        },
+        {
+          "status": "succeeded",
+          "attempt": 1
+        }
+      ]
+    }
+  ],
+  "fixtures": {
+    "roles": [
+      "role_my5duinb",
+      "reader_my5duinb",
+      "also_my5duinb"
+    ],
+    "agents": [
+      "delegate_my5duinb",
+      "sales_my5duinb",
+      "other_my5duinb"
+    ],
+    "tokens": [
+      {
+        "agentId": "delegate_my5duinb",
+        "label": "delegate_my5duinb"
+      },
+      {
+        "agentId": "sales_my5duinb",
+        "label": "sales_my5duinb"
+      },
+      {
+        "agentId": "other_my5duinb",
+        "label": "other_my5duinb"
+      }
+    ]
+  },
+  "cleanup": [],
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "verdict": "PASS",
+  "finished": "2026-12-27T05:03:58.688Z"
+}
