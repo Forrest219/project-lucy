@@ -10,7 +10,7 @@
 | 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（定版 2026-12-25） |
 | 状态 | S3｜开发授权已获得。v0.3 终稿已确权（2026-12-25 独立对抗评审通过；**Spec §3 发布 MCP S3 开发前置不因 S2 定稿自动关闭**；UAT：NOT RUN）。 |
-| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
+| 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中。导航、客户环境和发布不在本次范围 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) SC-01–14；[UAT-SUITE-OPS-CA-SEMANTIC-PUBLISH](../qa/uat/suites/ops-config-assistant-semantic-publish/suite.md)；当前 NOT RUN |
 | 关联 Spec | [语义发布 Spec](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md) |
 
@@ -22,7 +22,7 @@
 
 Spec §3 四项同时满足；本条不将「关闭依赖」等同开发授权。
 
-[2026-12-27 发布前置独立复验及分项取证合同](../reviews/2026-12-27-req0176-publish-prerequisites.md)记录了已有管理员维护包和 G31 底层发布窗口的实测边界。依赖 Manifest 的精简定义、完整影响集确认、独立消费授权及归因仍待补齐。维持 §3 技术门槛。
+[2026-12-27 发布前置独立复验及分项取证合同](../reviews/2026-12-27-req0176-publish-prerequisites.md)记录了已有管理员维护包和 G31 底层发布窗口的实测边界。[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中。
 
 ## 评审期
 
@@ -58,7 +58,7 @@ Spec §3 四项同时满足；本条不将「关闭依赖」等同开发授权�
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-本次对齐 [Spec §9–11](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md)；S3 已授权，技术前置未关闭，UAT NOT RUN。L25-11 已关闭及其 G30 的报告边界是复用基线，**不打开 W-B**；本条原发布消费门槛仍按 Spec §3 独立核对。
+本次对齐 [Spec §9–11](../specs/lucy-20261203-ops-config-assistant-semantic-publish-spec.md)；S3 已授权，[§3 开发前置复核通过](../reviews/2026-12-27-req0176-publish-service-review.md)，双名适配开发中，UAT NOT RUN。L25-11 已关闭及其 G30 的报告边界是复用基线，**不打开 W-B**；本条原发布消费门槛仍按 Spec §3 独立核对。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|
