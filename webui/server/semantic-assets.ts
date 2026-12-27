@@ -155,7 +155,7 @@ import {
   alignServingGenerationAfterSharedIndexSuccess,
   armSharedIndexMutationBarrier,
   ledgerRelPath,
-  loadServingGeneration,
+  readExposurePublicationBase,
   markUpstreamIndexAdvanced,
   parseLedgerYaml,
   settleSharedIndexMutationBarrier,
@@ -2640,7 +2640,7 @@ export async function activateFieldExposureServingFromSnapshot(
     await alignServingGenerationAfterSharedIndexSuccess({ projectRoot, generationId });
     return;
   }
-  const previous = await loadServingGeneration({ projectRoot, forceReload: true });
+  const previous = await readExposurePublicationBase(projectRoot);
   const ledgers = new Map(previous.exposureLedgersBySource);
   const expected = new Set(previous.expectedSetLoad.set);
   for (const file of exposureFiles) {

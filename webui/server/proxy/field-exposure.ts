@@ -282,7 +282,7 @@ export function parseExpectedSetDocument(
     };
   }
   const generationId = typeof record.generationId === "string" ? record.generationId : null;
-  if (servingGenerationId && generationId && generationId !== servingGenerationId) {
+  if (servingGenerationId && generationId !== servingGenerationId) {
     return {
       state: "unavailable",
       set: new Set(),
@@ -294,7 +294,7 @@ export function parseExpectedSetDocument(
   }
   const expectedSetRequired = record.expectedSetRequired === true;
   const sources = Array.isArray(record.sources) ? record.sources : null;
-  if (!sources) {
+  if (!sources || typeof record.expectedSetRequired !== "boolean") {
     return {
       state: "unavailable",
       set: new Set(),
@@ -306,12 +306,13 @@ export function parseExpectedSetDocument(
   }
   const set = new Set<string>();
   for (const entry of sources) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
     const e = entry as Record<string, unknown>;
     if (
-      typeof e.connectionId !== "string" ||
-      typeof e.schema !== "string" ||
-      typeof e.sourceName !== "string"
+      !e || typeof e !== "object" || Array.isArray(e) ||
+      typeof e.connectionId !== "string" || !e.connectionId.trim() ||
+      typeof e.schema !== "string" || !e.schema.trim() ||
+      typeof e.sourceName !== "string" || !e.sourceName.trim() ||
+      set.has(sourceKey(e.connectionId, e.schema, e.sourceName))
     ) {
       return {
         state: "unavailable",
@@ -434,10 +435,8 @@ export function parseLedgerYaml(
       reason: "ledger_source_mismatch"
     };
   }
-  const excludedRaw = Array.isArray(record.excluded_columns)
-    ? record.excluded_columns.filter((c): c is string => typeof c === "string")
-    : null;
-  if (!excludedRaw) {
+  const excludedRaw = record.excluded_columns;
+  if (!Array.isArray(excludedRaw) || excludedRaw.some(c => typeof c !== "string" || !c.trim())) {
     return {
       excluded: new Set(),
       state: "unavailable",
@@ -672,9 +671,14 @@ export async function readServingGenerationSnapshot(projectRoot?: string): Promi
   try {
     raw = await readFile(filePath, "utf8");
   } catch (err) {
-    return (err as NodeJS.ErrnoException).code === "ENOENT"
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      return unavailableServingGeneration("serving_generation_unreadable");
+    }
+    // D25 bootstrap is trusted only while BOTH durable files are absent.
+    const expected = await loadExpectedSetFromDisk(uiDir, null);
+    return expected.digest === KNOWN_EMPTY_EXPECTED_DIGEST
       ? bootstrapEmptyServingGeneration()
-      : unavailableServingGeneration("serving_generation_unreadable");
+      : unavailableServingGeneration("serving_generation_missing");
   }
   let record: DurableServingRecord;
   try {
@@ -682,7 +686,12 @@ export async function readServingGenerationSnapshot(projectRoot?: string): Promi
   } catch {
     return unavailableServingGeneration("serving_generation_corrupt");
   }
-  if (!record?.generationId || !record.upstreamExecutionGenerationId || !record.admissionMode) {
+  if (typeof record?.generationId !== "string" || !record.generationId.trim() ||
+      typeof record.upstreamExecutionGenerationId !== "string" || !record.upstreamExecutionGenerationId.trim() ||
+      !["OPEN", "STOP_ADMISSION", "DRAINING"].includes(record.admissionMode) ||
+      typeof record.expectedSetRequired !== "boolean" || !record.ledgers ||
+      typeof record.ledgers !== "object" || Array.isArray(record.ledgers) ||
+      Object.values(record.ledgers).some(text => typeof text !== "string")) {
     return unavailableServingGeneration("serving_generation_corrupt");
   }
   // Transition / binding mismatch → keep STOP until recovered (SC-26).
@@ -693,20 +702,41 @@ export async function readServingGenerationSnapshot(projectRoot?: string): Promi
     record = { ...record, admissionMode: "STOP_ADMISSION" };
   }
   const expected = await loadExpectedSetFromDisk(uiDir, record.generationId);
-  // If expectedSetRequired was true historically but file missing → unavailable already.
-  if (record.expectedSetRequired && expected.state === "ready" && !expected.expectedSetRequired && expected.set.size === 0) {
-    // Durable says required but disk returned trusted-empty sentinel (missing file).
+  if (expected.state === "ready" && record.expectedSetRequired !== expected.expectedSetRequired) {
     const unavailable: ExpectedSetLoad = {
       state: "unavailable",
       set: new Set(),
       digest: null,
       generationId: record.generationId,
-      reason: "expected_set_missing",
+      reason: expected.digest === KNOWN_EMPTY_EXPECTED_DIGEST ? "expected_set_missing" : "expected_set_mismatch",
       expectedSetRequired: true
     };
     return buildSnapshotFromDurable(record, unavailable);
   }
   return buildSnapshotFromDurable(record, expected);
+}
+
+/**
+ * Admission transitions rewrite both durable files. Prove the complete previous
+ * set before each write, including failure settlement and a retry from STOP.
+ * Reading an unrelated candidate must never silently discard an active ledger.
+ */
+export async function readExposurePublicationBase(projectRoot?: string): Promise<ActivatedSnapshot> {
+  const snapshot = await readServingGenerationSnapshot(projectRoot);
+  const expected = await loadExpectedSetFromDisk(await fieldExposureUiDir(projectRoot), snapshot.generationId);
+  if (snapshot.expectedSetLoad.state !== "ready" || expected.state !== "ready" ||
+      expected.generationId !== snapshot.generationId || expected.digest !== snapshot.expectedSetLoad.digest ||
+      expected.set.size !== snapshot.exposureLedgersBySource.size ||
+      (expected.set.size > 0 && !expected.expectedSetRequired)) throw new Error(FIELD_EXPOSURE_UNAVAILABLE);
+  for (const key of expected.set) {
+    const [conn, schema, name, extra] = key.split("\0");
+    if (extra !== undefined || !conn || !schema || !name) throw new Error(FIELD_EXPOSURE_UNAVAILABLE);
+    const ledger = loadExposureSet(conn, schema, name, snapshot);
+    if (ledger.state !== "configured" || ledger.digest !== snapshot.exposureDigestPerSource.get(key)) {
+      throw new Error(FIELD_EXPOSURE_UNAVAILABLE);
+    }
+  }
+  return snapshot;
 }
 
 export function pinServingGeneration(snapshot: ActivatedSnapshot): ActivatedSnapshot {
@@ -787,10 +817,7 @@ export async function activateExecutionGenerationStratB(
 export async function forceStopAdmission(
   options: { projectRoot?: string } = {}
 ): Promise<ActivatedSnapshot> {
-  const current = await loadServingGeneration({
-    projectRoot: options.projectRoot,
-    forceReload: true
-  });
+  const current = await readExposurePublicationBase(options.projectRoot);
   const stopped: ActivatedSnapshot = {
     ...current,
     admissionMode: "STOP_ADMISSION"
@@ -817,10 +844,7 @@ export function isUpstreamAheadOfServing(
 export async function markUpstreamIndexAdvanced(
   options: { projectRoot?: string; advancedId?: string } = {}
 ): Promise<ActivatedSnapshot> {
-  const current = await loadServingGeneration({
-    projectRoot: options.projectRoot,
-    forceReload: true
-  });
+  const current = await readExposurePublicationBase(options.projectRoot);
   const advancedId =
     options.advancedId ??
     (isUpstreamAheadOfServing(current)
@@ -849,10 +873,7 @@ export async function markUpstreamIndexAdvanced(
 export async function beginAdmissionDrain(
   options: { projectRoot?: string; waitMs?: number } = {}
 ): Promise<ActivatedSnapshot> {
-  const current = await loadServingGeneration({
-    projectRoot: options.projectRoot,
-    forceReload: true
-  });
+  const current = await readExposurePublicationBase(options.projectRoot);
   const draining: ActivatedSnapshot = {
     ...current,
     admissionMode: "DRAINING"
@@ -884,10 +905,7 @@ export async function beginAdmissionDrain(
 export async function forceResumeAdmission(
   options: { projectRoot?: string } = {}
 ): Promise<ActivatedSnapshot> {
-  const current = await loadServingGeneration({
-    projectRoot: options.projectRoot,
-    forceReload: true
-  });
+  const current = await readExposurePublicationBase(options.projectRoot);
   if (isUpstreamAheadOfServing(current)) {
     return forceStopAdmission(options);
   }
@@ -925,10 +943,7 @@ export async function armSharedIndexMutationBarrier(
 export async function alignServingGenerationAfterSharedIndexSuccess(
   options: { projectRoot?: string; generationId: string }
 ): Promise<ActivatedSnapshot> {
-  const previous = await loadServingGeneration({
-    projectRoot: options.projectRoot,
-    forceReload: true
-  });
+  const previous = await readExposurePublicationBase(options.projectRoot);
   const generationId = options.generationId;
   const next: ActivatedSnapshot = {
     ...previous,
