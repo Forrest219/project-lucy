@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { apiGet } from "../../lib/apiClient";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import { useDebouncedSearchValue, useStableWhilePending } from "../../lib/useDebouncedSearchValue";
 import { PageHeader } from "../../components/PageHeader";
 import { AccessMapCanvas } from "../../components/admin/AccessMapCanvas";
 import { AccessMapLegend, AccessMapLegendMeta } from "../../components/admin/AccessMapLegend";
@@ -77,7 +78,12 @@ function useAccessMapParams(): {
   clearParams: (keys: readonly string[]) => void;
 } {
   const [searchParams, setSearchParams] = useSearchParams();
-  const queryString = useMemo(() => {
+  const rawAgent = searchParams.get("agent") ?? "";
+  const rawConnection = searchParams.get("connection") ?? "";
+  const debouncedAgent = useDebouncedSearchValue(rawAgent);
+  const debouncedConnection = useDebouncedSearchValue(rawConnection);
+  const textPending = rawAgent !== debouncedAgent || rawConnection !== debouncedConnection;
+  const computedQueryString = useMemo(() => {
     const next = new URLSearchParams();
     for (const key of PARAM_KEYS) {
       // Spec 20261105 D13：首屏非法 trust（含空串／重复键）原样发给 API，不得先删改。
@@ -88,11 +94,19 @@ function useAccessMapParams(): {
         }
         continue;
       }
-      const value = searchParams.get(key);
+      const value = key === "agent"
+        ? debouncedAgent
+        : key === "connection"
+          ? debouncedConnection
+          : searchParams.get(key);
       if (value) next.set(key, value);
     }
     return next.toString();
-  }, [searchParams]);
+  }, [searchParams, debouncedAgent, debouncedConnection]);
+  // While the text filter is pending, keep the previous complete query key
+  // (including the old focus/detailOffset it reset) so editing never fires an
+  // intermediate request with unrelated context.
+  const queryString = useStableWhilePending(computedQueryString, textPending);
 
   return {
     queryString,

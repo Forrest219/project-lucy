@@ -53,6 +53,7 @@ import {
 } from "../../lib/adminGovernanceListQueries";
 import { copyTextWithToast } from "../../lib/clipboard";
 import { useUrlMirroredField } from "../../lib/useUrlMirroredField";
+import { useDebouncedStringTuple, useStablePage } from "../../lib/useDebouncedSearchValue";
 import { formatDnfPredicate, RowPolicyDnfPreview, type RowPolicyDnfGrant } from "../../components/admin/RowPolicyDnfPreview";
 import { RowPolicySetupWizard } from "../../components/admin/RowPolicySetupWizard";
 import {
@@ -255,15 +256,25 @@ export function RowPolicyView() {
   const listSourceName = (searchParams.get("listSourceName") ?? "").trim();
   const roleId = (searchParams.get("roleId") ?? "").trim();
   const agentId = (searchParams.get("agentId") ?? "").trim();
-  const restricted = searchParams.get("restricted") === "true";
-  const page = parseAdminListPageParam(searchParams.get("page"));
-  const listFilters = {
-    page,
-    listConnectionId,
-    listSchema,
+  const [debouncedListSourceName, debouncedRoleId, debouncedAgentId] = useDebouncedStringTuple([
     listSourceName,
     roleId,
-    agentId,
+    agentId
+  ] as const);
+  const restricted = searchParams.get("restricted") === "true";
+  const page = parseAdminListPageParam(searchParams.get("page"));
+  const listPending =
+    listSourceName !== debouncedListSourceName
+    || roleId !== debouncedRoleId
+    || agentId !== debouncedAgentId;
+  const queryPage = useStablePage(page, listPending);
+  const listFilters = {
+    page: queryPage,
+    listConnectionId,
+    listSchema,
+    listSourceName: debouncedListSourceName,
+    roleId: debouncedRoleId,
+    agentId: debouncedAgentId,
     restricted
   };
 
@@ -756,7 +767,10 @@ export function RowPolicyView() {
               page={listPage}
               onPageChange={setPage}
               testId="row-policy-view-pagination"
-              busy={listQuery.isFetching}
+              busy={
+                listQuery.isFetching
+                || listPending
+              }
             />
           ) : null}
         </section>

@@ -1231,8 +1231,9 @@ describe("AgentList", () => {
     await waitFor(() => {
       expect(screen.getByTestId("agent-list-location").textContent).toContain("search=Alpha");
     });
-    await waitFor(() => expect(screen.getByTestId("agent-row-a1")).toBeInTheDocument());
-    expect(screen.queryByTestId("agent-row-a2")).not.toBeInTheDocument();
+    // 文本筛选的请求按停顿防抖；URL 仍即时写入（Spec D4）。
+    await waitFor(() => expect(screen.queryByTestId("agent-row-a2")).not.toBeInTheDocument());
+    expect(screen.getByTestId("agent-row-a1")).toBeInTheDocument();
   });
 
   it("shows 清除筛选 button only when a filter is active and clears all filters", async () => {
