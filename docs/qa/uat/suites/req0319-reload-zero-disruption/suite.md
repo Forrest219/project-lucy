@@ -5,12 +5,12 @@
 | 套件编号 | `UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION` |
 | 目录 | `docs/qa/uat/suites/req0319-reload-zero-disruption/` |
 | 对应需求 | [REQ-0319](../../../backlog/entries/REQ-0319-reload-zero-disruption-and-session-resilience.md) |
-| 对应 Spec | [REQ-0319 Spec](../../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.0，S2） |
-| 对应 Plan | [REQ-0319 Plan](../../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.0，S2） |
+| 对应 Spec | [REQ-0319 Spec](../../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.1，S3） |
+| 对应 Plan | [REQ-0319 Plan](../../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.1，S3） |
 | 目标版本 | `v0.45.0` |
 | 验证面 | `api` · `mcp`（`mip linked` 关联 [UAT-MIP](../mcp-inquiry-performance/suite.md)；不改变 WebUI 表面，免浏览器臂） |
 | 门禁协同 | 强制接入 `REQ-0317`（`ed58e5f6`）`process-continuity-gate` / `stability-sentinel --mode=gate` 与 `npm run lint:uat-anti-greenwash` |
-| 状态 | S2｜终稿已确权（NOT RUN，待 `REQ-0316` 合入及 S3 开发授权后执行） |
+| 状态 | S3｜开发授权已获得（NOT RUN；`REQ-0316` 已合入 main，待 0319 实现完成后在隔离 Docker `lean` 执行 `UAT-0319-R0` + `UAT-0319-01`–`05`） |
 
 ## 套件文件
 

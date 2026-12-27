@@ -4,24 +4,24 @@
 | --- | --- |
 | 文档类型 | 常青需求池单条正文（一需一档）。**不是**功能 Spec，**不构成**开发授权 |
 | 稳定 ID | `REQ-0319`（原 S1 草案曾暂编 `REQ-0317`，因 `ed58e5f6` 已先冻结 `REQ-0317` 为 UAT 防洗绿门禁，S2 评审重编为 `REQ-0319`） |
-| 阶段 | `S2`（终稿已确权，待 S3 开发授权；以配对 Spec 头部「阶段」格为唯一事实源） |
+| 阶段 | `S3`（2026-12-27 开发授权已获得；以配对 Spec 头部「阶段」格为唯一事实源） |
 | 优先级 | P0（目标版本 `v0.45.0`） |
 | 领域 | 运行时重载治理 / MCP 代理与会话韧性 / 多管理员变更合批 |
 | 架构对齐 | MCP §6.3 · 治理面 §2.1 · AR-02 |
-| Spec | [REQ-0319 Spec](../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.0，S2） |
-| Plan | [REQ-0319 Plan](../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.0，S2） |
+| Spec | [REQ-0319 Spec](../../specs/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-spec.md)（v1.1，S3） |
+| Plan | [REQ-0319 Plan](../../plans/lucy-20261225-req0319-reload-zero-disruption-and-session-resilience-plan.md)（v1.1，S3） |
 | UAT 套件 | [`UAT-SUITE-REQ0319-RELOAD-ZERO-DISRUPTION`](../../qa/uat/suites/req0319-reload-zero-disruption/suite.md) |
-| 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) |
+| 规划路线图 | [2026-12-25 现场故障修复总纲](../../roadmap/lucy-20261225-field-gap-remediation-program.md) · [2026-12-27 502/503 稳定性收口总纲](../../roadmap/lucy-20261227-502-503-stability-closure-program.md) |
 | 独立终审 | [S2 独立终审记录](../../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
 | 创建日期 | 2026-12-25 |
 
 ## 背景与现场证据
 
-依据 `证据/运维取证-20261225/`（`http-access.slice.jsonl`、`config-change-actors.txt`、`container-7.log`）与 `webui/server/proxy/mcp-proxy.ts`（L11654、L13402、L15365、L15415–15447）及 `webui/server/runtime/mcp-process-work.ts:41-60` 的源码核对，线上 2 小时窗口内出现的 **71 次 HTTP `503`** 已精确定位根因，并非资源打满或数据库宕机，而是配置热重载期间的硬拒绝与流中断机制叠加多管理员并发配置写入所致：
+依据 `证据/运维取证-20261225/`（`http-access.slice.jsonl`、`config-change-actors.txt`、`container-7.log`）与 `webui/server/proxy/mcp-proxy.ts`（现行 main 锚点 L15803、L15853–15883、L11997/L13760/L14613）及 `webui/server/runtime/mcp-process-work.ts:41-61` 的源码核对，线上 2 小时窗口内出现的 **71 次 HTTP `503`** 已精确定位根因，并非资源打满或数据库宕机，而是配置热重载期间的硬拒绝与流中断机制叠加多管理员并发配置写入所致：
 
 1. **热重载硬返回 `503` 且缺失 `Retry-After` 与通用短缓冲**：
    - 71 次 `503` = **69 次 `EXECUTION_RUNTIME_RELOADING`**（`66 GET /mcp` + `3 POST /mcp`：其中 `10:44:51–10:46:04` 因 `manual_reindex` 9 个数据源触发 49 次；`10:50:25–10:50:26` 因 `enabled_tables_update` 更新 `starrocks-prd` 22→26 张表触发 20 次）+ **2–4 次 `SERVICE_DRAINING`**（`11:13:47–11:13:50`）。
-   - `mcp-proxy.ts:15415-15447` 返回 `503` 时仅写入 `{"content-type":"application/json","cache-control":"no-store"}`，虽在 `denied` 对象中已有 `deadlineAt`，却**未下发标准 `Retry-After` 响应头**；既有 `waitForTableReload`（`mcp-process-work.ts:41-60`）仅覆盖 `enabledTables` 触发的 `POST /mcp`（未覆盖 `GET /mcp` 及 `manual_reindex`/`semantic_table_import`/`row_policy_update`/`agent_patch` 等重载），且直接断开存量 `GET /mcp` SSE 长连接，进而诱发级联故障：`44x subscription_closed_before_finish`、`91x clientAborted`，随后引发 `32–54x GET /mcp 404` 会话失效风暴。
+   - `mcp-proxy.ts:15853-15883` 返回 `503` 时仅写入 `{"content-type":"application/json","cache-control":"no-store"}`，虽在 `denied` 对象中已有 `deadlineAt`，却**未下发标准 `Retry-After` 响应头**；既有 `waitForTableReload`（`mcp-process-work.ts:41-61`）仅覆盖 `enabledTables` 触发的 `POST /mcp`（未覆盖 `GET /mcp` 及 `manual_reindex`/`semantic_table_import` 等其他重载），且直接断开存量 `GET /mcp` SSE 长连接，进而诱发级联故障：`44x subscription_closed_before_finish`、`91x clientAborted`，随后引发 `32–54x GET /mcp 404` 会话失效风暴。
 2. **多管理员高频并发写配置引发级联重载**：
    - `config-change-actors.txt` 记录同一窗口内 `local-admin` 与 `lucy_admin` 跨 8 个不同会话哈希并发执行 `manual_reindex`、`schema_add`、4 次 `semantic_table_import`、`enabled_tables_update`、2 次 `row_policy_update` 与 7 次 `agent_patch`，每次写入各自触发执行面重载（`reloadExecutionRuntime`），放大不可用窗口。
 3. **重启/重载后执行状态对齐与 MCP 会话自愈不足**：

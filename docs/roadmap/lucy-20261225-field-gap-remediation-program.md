@@ -13,6 +13,8 @@
 | 独立终审 | [REQ-0316/0319/0318 S2 独立终审与 REQ-0317 协同评审记录](../reviews/2026-12-25-req0316-0319-0318-s2-final-review.md) |
 | 更新日期 | 2026-12-25 |
 
+> 2026-12-27 更新：委托人已授予 `REQ-0319` S3 开发授权；REQ-0319 / REQ-0327 / 腾讯云日测套件的综合收口计划见 [502/503 稳定性收口总纲](lucy-20261227-502-503-stability-closure-program.md)。
+
 ## 背景与跨层根因全景
 
 基于 `20-现场故障与取证` 与 `证据/运维取证-20261225/`（`cgroup.txt`、`clock.txt`、`config-change-actors.txt`、`container-7.log`、`container-8.log`、`deploy.yaml`、`describe-pod.txt`、`docker-entrypoint.sh`、`entrypoint.txt`、`env-redacted.txt`）及 `origin/main`（`0.44.2`）源码对照，现场连续断流、Pod `Exit 143` 重启与 `503`/`404` 风暴由 **4 层叠加问题** 共同引发：
