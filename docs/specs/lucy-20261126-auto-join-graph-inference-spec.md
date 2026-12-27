@@ -3,10 +3,10 @@
 | 元数据 | 内容 |
 |---|---|
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
-| 日期 / 目标版本 | 2026-12-27 / [v0.45.0](../releases/v0.45.0-scope.md) AI-W2 |
+| 日期 / 目标版本 | 2026-12-27 / v0.46.0 AI-W2 |
 | 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 本地镜像保留主表行，[最新执行语义复测](../qa/uat/suites/auto-join-inference/runs/2026-12-27-s5-retest.md)在首次发布后真实 Agent 验收仍未通过，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台 |
+| 状态 | S4.2｜v1.0 本地镜像保留主表行，[最新执行语义复测](../qa/uat/suites/auto-join-inference/runs/2026-12-27-s5-retest.md)在首次发布后真实 Agent 验收仍未通过，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台。2026-12-28 委托人批准目标版本自 `v0.45.0` 推迟至 `v0.46.0` |
 | 授权边界 | 2026-12-27 委托人明确要求按 Spec 拆分多 Agent 分批推进至 S5 并提交，范围限本合同实现、验证与本地提交 |
 | S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
@@ -148,6 +148,8 @@ New terms:
 | SC-10 | 与 REQ-0199 D6 联验，已裁剪列不从任何来源复活，画像过期或缺失不得推定唯一，原候选兼容 |
 
 ## 修订记录
+
+- 2026-12-28 委托人批准目标版本自 v0.45.0 推迟至 v0.46.0；合同设计、阶段 S4.2 与 UAT 结论不变。
 
 - 2026-12-27 S4.1 交付复核，补记原有保留候选和手工配置路径。管理端只读字段暴露代次时复用了共享加载器，按实际差异关联[问询性能验证](../qa/uat/suites/mcp-inquiry-performance/suite.md)。
 

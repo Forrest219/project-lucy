@@ -3,7 +3,7 @@
 | 字段 | 值 |
 |---|---|
 | 套件 ID | `UAT-SUITE-AUTO-JOIN-INFERENCE` |
-| 覆盖需求 | REQ-0116，v0.45.0 AI-W2 |
+| 覆盖需求 | REQ-0116，v0.46.0 AI-W2 |
 | 对应 Spec | [自动关联推断](../../../../specs/lucy-20261126-auto-join-graph-inference-spec.md) |
 | 对应 Plan | [实施计划](../../../../plans/lucy-20261126-auto-join-graph-inference-plan.md) |
 | 验收面 | `strict`，WebUI、管理 API、纯 MCP。MIP linked，按[实现复核](../../../../reviews/2026-12-27-req0116-implementation-review.md)关联[问询性能套件](../mcp-inquiry-performance/suite.md)受影响场景 |
