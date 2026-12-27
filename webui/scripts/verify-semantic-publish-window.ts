@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -12,11 +12,11 @@ import { stringify } from "yaml";
 
 assert.equal(process.env.LUCY_G31_LEAN, "1", "Use docker-compose.g31-lean.yml");
 const mode = process.argv[2] ?? "http";
-assert.ok(["http", "window", "failure", "thin", "impact", "volume", "handoff", "drift", "withdraw"].includes(mode));
+assert.ok(["http", "window", "failure", "thin", "impact", "volume", "handoff", "drift", "withdraw", "mcp", "mcp-recovery", "mcp-index", "mcp-query", "mcp-write", "mcp-manual", "mcp-loss", "mcp-issued", "mcp-revoke"].includes(mode));
 const root = await mkdtemp(path.join(tmpdir(), "lucy-g31-"));
 const audit = path.join(root, ".ktx-ui/audit.sqlite");
 Object.assign(process.env, {
-  HOME: root,
+  HOME: mode === "mcp-query" ? "/home/lucy" : root,
   KTX_PROJECT_ROOT: root,
   LUCY_CONTENT_ROOT: ".",
   LUCY_AUDIT_DB: audit,
@@ -26,30 +26,34 @@ Object.assign(process.env, {
 });
 const conn = "sqlite-demo";
 const tables = ["orders", "people"];
+const withQueries = mode === "mcp-query";
+const indexFailure = mode === "mcp-index" || mode === "mcp-manual";
+const sources = withQueries ? [...tables, "reference"] : tables;
 const content = mode === "volume" ? path.join(root, "config") : root;
 process.env.LUCY_CONTENT_ROOT = content;
 const directory = path.join(content, "semantic-layer", conn);
 const dbFile = path.join(root, "demo.sqlite");
 const overlay = (name: string, edit: boolean) => stringify({
-  name, ...(["thin", "volume"].includes(mode) ? {} : { table: name, columns: [{ name: "id", type: "number", pk: true }] }),
-  grain: ["id"], measures: [{ name: edit ? "new_count" : "old_count", expr: "count(distinct id)" }]
+  name, ...(["thin", "volume"].includes(mode) ? {} : { table: name, columns: [{ name: "id", type: "number" }] }),
+  grain: ["id"], measures: [withQueries ? { name: "order_basis", expr: edit ? "sum(id)" : "count(distinct id)" } :
+    { name: edit ? "new_count" : "old_count", expr: "count(distinct id)" }]
 });
 await mkdir(path.join(directory, "_schema"), { recursive: true });
 await mkdir(path.join(root, "webui/config"), { recursive: true });
 await writeFile(path.join(root, "ktx.yaml"), stringify({
   connections: { [conn]: { driver: "sqlite", engine: "sqlite", wire_protocol: "sqlite",
-    path: dbFile, readonly: true, schemas: ["main"], enabled_tables: tables } },
+    path: dbFile, readonly: true, schemas: ["main"], enabled_tables: sources } },
   storage: { state: "sqlite", search: "sqlite-fts5", git: { author: "test <test@example.com>" } }
 }));
 const db = new Database(dbFile);
-for (const table of tables) {
-  db.exec(`CREATE TABLE ${table} (id INTEGER PRIMARY KEY); INSERT INTO ${table} VALUES (1)`);
+for (const table of sources) {
+  db.exec(`CREATE TABLE ${table} (id INTEGER PRIMARY KEY); INSERT INTO ${table} VALUES (2),(7)`);
   await writeFile(path.join(directory, table + ".yaml"), overlay(table, false));
 }
 db.close();
 await writeFile(path.join(directory, "_schema/main.yaml"), stringify({
-  tables: Object.fromEntries(tables.map(table => [table, {
-    table, columns: [{ name: "id", type: "number", pk: true }]
+  tables: Object.fromEntries(sources.map(table => [table, {
+    table, columns: [{ name: "id", type: "number" }]
   }]))
 }));
 const { buildServer } = await import("../server/index.js");
@@ -86,7 +90,7 @@ async function exercise() {
   await call("admin/admins", { adminId: "reviewer", displayName: "Reviewer", password });
   const other = await call("auth/login", { adminId: "reviewer", password }, 200, "");
   const base = "semantic-assets/";
-  if (mode === "impact" || mode === "volume") {
+  if (mode === "impact" || mode === "volume" || withQueries) {
     // Establish an actual workbench baseline. Without one, ALL files correctly
     // count as pending, including the dependency Manifest.
     const baseline = await call(base + "reindex", {});
@@ -96,10 +100,12 @@ async function exercise() {
   const { scopeId } = await call(base + "scopes", {
     refs: tables.map(table => ({ connectionId: conn, schema: "main", table }))
   });
-  if (mode === "http") {
+  let reportId: string | undefined;
+  if (mode === "http" || mode === "mcp") {
     const task = await call(base + "check", { scopeId }, 202);
     assert.ok(task.taskId && task.operationId && !task.validationId && !task.planDigest);
     assert.equal(task.taskId, task.operationId);
+    reportId = task.taskId;
     let report;
     let missing = 0;
     for (let attempt = 0; attempt < 300; ++attempt) {
@@ -211,22 +217,37 @@ async function exercise() {
     await writeFile(manifest, original);
     assert.equal((await call(plans)).planDigest, planDigest);
   }
-  if (mode === "handoff" || mode === "withdraw") {
+  if (mode === "handoff" || mode === "withdraw" || mode.startsWith("mcp")) {
     const { previewBatchConsumption, consumeSemanticBatch } = await import("../server/semantic-assets.js");
     const { isControlPlaneTool } = await import("../server/ops/control-plane.js");
-    assert.ok(!isControlPlaneTool("gov_semantic_publish") && !isControlPlaneTool("lucy_ops_semantic_publish"));
+    assert.ok(isControlPlaneTool("lucy_ops_semantic_publish"));
     const ownerPassword = randomUUID();
     await call("admin/admins", { adminId: "issuer", displayName: "Issuer", role: "owner", password: ownerPassword });
     const issuer = await call("auth/login", { adminId: "issuer", password: ownerPassword }, 200, "");
-    const identity = { userId: "consumer", tokenHash: "sha256:" + createHash("sha256").update(randomUUID()).digest("hex") };
-    const second = { userId: "other", tokenHash: "sha256:" + createHash("sha256").update(randomUUID()).digest("hex") };
-    // Synthetic role fixture. No production grant, tool registration or role-management claim.
+    const [token, secondToken, plainToken] = [randomUUID(), randomUUID(), randomUUID()];
+    const identity = { userId: "consumer", tokenHash: "sha256:" + createHash("sha256").update(token).digest("hex") };
+    const second = { userId: "other", tokenHash: "sha256:" + createHash("sha256").update(secondToken).digest("hex") };
+    const operator = randomUUID();
+    const { expandTemplate } = await import("../server/admin/role-templates.js");
+    const explorer = "system_catalog_explorer";
+    const wide = expandTemplate(explorer);
+    assert.ok(wide);
+    // Use explicit scoped publishing in addition to the built-in Explorer role.
+    const mixed = mode === "mcp-issued";
     const grant = { tools: ["gov_semantic_publish"], asset_kinds: ["semantic", "publish"], connections: [conn] };
     async function access(grants: typeof grant[], generation = "agent-1") {
       await writeFile(process.env.LUCY_ACCESS_CONFIG_PATH!, stringify({
-        roles: { publisher: { permission_model_version: 2, allow: { tools: [], ops: grants } } },
-        users: [identity, second].map(({ userId, tokenHash }) => ({
-          id: userId, name: userId, role: "publisher", enabled: true,
+        defaults: { deny_tools: [], known_tools: ["lucy_catalog", "lucy_query", "lucy_read_source"] },
+        roles: { ...(mixed ? { [explorer]: wide } : {}),
+          observer: { allow: { tools: [], ops: [{ tools: ["lucy_ops_runtime_status"], asset_kinds: ["governance"], instance_scope: "read_only" }] } },
+          plain: { allow: { tools: ["lucy_catalog", "lucy_query", "lucy_read_source"],
+          connections: [conn], tableSelectors: [{ connection: conn, schema: "main", names: sources }] } }, publisher: { permission_model_version: 2, allow: { tools: [], ops: grants } } },
+        users: [identity, second,
+          { userId: "sysops", tokenHash: "sha256:" + createHash("sha256").update(operator).digest("hex") },
+          { userId: "plain", tokenHash: "sha256:" + createHash("sha256").update(plainToken).digest("hex") }].map(({ userId, tokenHash }) => ({
+          id: userId, name: userId, enabled: true,
+          roles: userId === "plain" ? ["plain"] : userId === "sysops" ? ["observer"] :
+            mixed && userId === "consumer" ? ["observer", explorer, "publisher"] : ["publisher"],
           object_generation: userId === "consumer" ? generation : "other-1",
           tokens: [{ label: "test", hash: tokenHash }]
         }))
@@ -286,9 +307,412 @@ async function exercise() {
       clientKey: request.idempotencyKey }), null);
     assert.equal(terminal.all(validationId).length, 0);
     for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
-    emit("handoff_guards", { registered: false, roleFixture: true, wrongIssuer: 403, wrongBatch: 409,
+    emit("handoff_guards", { registered: true, roleFixture: true, wrongIssuer: 403, wrongBatch: 409,
       wrongConnection: 409, splitGrant: 409, noTicket: true, otherConsumer: true, forgedIdentity: true,
       replacedConsumer: true, revoked: true, changedPolicy: true, newUnrelatedFile: true, claims: 0, writes: 0 });
+    if (mode.startsWith("mcp")) {
+      process.env.KTX_INTERNAL_TOKEN = randomUUID();
+      const { createServer } = await import("node:http");
+      const upstream = createServer(async (req, res) => {
+        const body: Buffer[] = [];
+        for await (const chunk of req) body.push(Buffer.from(chunk));
+        const rpc = JSON.parse(Buffer.concat(body).toString());
+        assert.notEqual(rpc.method, "tools/call");
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ jsonrpc: "2.0", id: rpc.id, result: { tools: [] } }));
+      });
+      const local = async (server: typeof upstream) => {
+        await new Promise<void>(done => server.listen(0, "127.0.0.1", done));
+        return String((server.address() as { port: number }).port);
+      };
+      process.env.LUCY_PROXY_UPSTREAM_HOST = "127.0.0.1";
+      process.env.LUCY_PROXY_UPSTREAM_PORT = withQueries ? "7878" : await local(upstream);
+      if (withQueries) {
+        process.env.KTX_MCP_TOKEN = process.env.KTX_INTERNAL_TOKEN;
+        execFileSync("ktx", ["--project-dir", root, "mcp", "start", "--host", "127.0.0.1", "--port", "7878"],
+          { cwd: root, timeout: 20000, stdio: "ignore" });
+        await delay(1200);
+      }
+      let caller = token;
+      if (mixed) {
+        const route = "admin/agents/consumer/tokens";
+        const params = { label: "issued", expires_at: new Date(Date.now() + 604800000).toISOString() };
+        await call(route, params, 403, other);
+        const issued = await call(route, params, 200, issuer);
+        assert.ok(issued.token && issued.token !== token);
+        caller = issued.token;
+        emit("issuance", { owner: 200, operator: 403, roles: ["observer", explorer, "publisher"] });
+      }
+      const { buildProxy } = await import("../server/proxy/mcp-proxy.js");
+      const { server } = buildProxy();
+      const proxy = "http://127.0.0.1:" + await local(server) + "/mcp";
+      const canonical = "gov_semantic_publish";
+      const legacy = "lucy_ops_semantic_publish";
+      const rpc = async (name: string, args?: object, denied = false, bearer = caller) => {
+        const response = await fetch(proxy, {
+          method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + bearer,
+            "x-mcp-tool-profile": name === legacy ? "legacy" : "canonical" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: randomUUID(), method: args ? "tools/call" : "tools/list",
+            params: args ? { name, arguments: args } : {} })
+        });
+        assert.equal(response.status, 200);
+        const { result } = await response.json();
+        assert.ok(result, "missing MCP response");
+        if (!args) return result.tools.map((t: { name: string }) => t.name);
+        if (!!result.isError !== denied) throw new Error("unexpected tool response: " +
+          String(result.data?.code || result.data?.reason || result.data?.kind || "unknown"));
+        return result.data;
+      };
+      async function ask(source: "orders" | "reference") {
+        const response = await fetch(proxy, {
+          method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + plainToken },
+          body: JSON.stringify({ jsonrpc: "2.0", id: randomUUID(), method: "tools/call",
+            params: { name: "data_query_run", arguments: { connection_id: conn, source: source, measures: [source + ".order_basis"] } } })
+        });
+        const payload = await response.json();
+        const result = payload.result;
+        const code = result?.data?.reason || result?.data?.code || payload.error?.code;
+        const text = String(result?.content?.[0]?.text || "");
+        assert.equal(response.status, 200);
+        assert.ok(result, "MCP query returned a protocol error");
+        if (result.isError) return { code, text };
+        const data = JSON.parse(text);
+        assert.deepEqual(data.headers, ["order_basis"]);
+        assert.equal(data.rows.length, 1);
+        assert.deepEqual(data.rows, result.structuredContent?.rows ?? data.rows);
+        assert.ok(data.answer_verifiability.sources.some((s: { sourceName:string }) => s.sourceName === source));
+        return { value: Number(data.rows[0][0]) };
+      }
+      const oracle = (source: "orders" | "reference", revised: boolean) => {
+        const sql = new Database(dbFile, { readonly: true, fileMustExist: true });
+        try {
+          return Number(sql.prepare("SELECT " + (revised ? "SUM(id)" : "COUNT(DISTINCT id)") + " FROM " + source).pluck().get());
+        } finally { sql.close(); }
+      };
+      async function checkAnswer(source: "orders" | "reference", point: string, revised = false) {
+        const observed = await ask(source);
+        const truth = oracle(source, revised);
+        assert.equal(observed.value, truth, point + " " + source);
+        emit("query", { point, actor: "plain", source, measure: "order_basis", observed: observed.value, independentSql: truth });
+      }
+      try {
+        if (withQueries) {
+          await checkAnswer("orders", "baseline");
+          await checkAnswer("reference", "baseline");
+        }
+        const targets = [{ connection_id: conn, schema: "main", table: "orders" }];
+        const query = { validation_id: validationId, targets, dry_run: true };
+        for (const tool of [canonical, legacy]) {
+          const tools = await rpc(tool);
+          assert.ok(tools.includes(tool), "missing " + tool + " from " + tools.join(","));
+          assert.equal(tools.filter((name: string) => name.endsWith("semantic_publish")).length, 1);
+          assert.ok(!(await rpc(tool, undefined, false, plainToken)).includes(tool));
+          await rpc(tool, query, true, plainToken);
+          await rpc(tool, query, true, secondToken);
+        }
+        if (mixed) {
+          const runtime = "lucy_ops_runtime_status";
+          const diagnostics = await rpc(legacy, undefined, false, operator);
+          assert.ok(diagnostics.includes(runtime));
+          assert.ok(!diagnostics.includes(legacy) && !diagnostics.includes("lucy_query"));
+          await rpc(runtime, {}, false, operator);
+          await rpc(legacy, query, true, operator);
+          await rpc("data_query_run", { connection_id: conn, source: "orders", measures: ["orders.order_basis"] }, true, operator);
+          emit("operator", { diagnostic: true, query: "denied", publish: "denied" });
+        }
+        if (reportId) {
+          await rpc(canonical, { ...query, validation_id: reportId }, true);
+          emit("report_denied", { reportId });
+        }
+        await rpc(canonical, { ...query, actor: "builder" }, true);
+        await rpc(canonical, { ...query, instance_id: instanceId }, true);
+        await rpc(canonical, { ...query, validation_id: "op_" + randomUUID() }, true);
+        await rpc(canonical, { ...query, targets: [{ ...targets[0], table: "foreign" }] }, true);
+        const started = performance.now();
+        const preview = await rpc(legacy, query);
+        const previewMs = Math.round(performance.now() - started);
+        assert.equal(preview.plan_id, validationId);
+        assert.equal(preview.confirm_digest, planDigest);
+        assert.deepEqual(preview.execution_set, latest.effectiveTargets);
+        assert.equal(preview.groups.length, 1);
+        assert.equal(preview.per_target.length, withQueries ? 2 : 3);
+        const commit = { ...query, dry_run: false, plan_id: preview.plan_id, confirm_digest: preview.confirm_digest,
+          authorization_digest: preview.authorization_digest, idempotency_key: request.idempotencyKey };
+        await rpc(canonical, { ...commit, confirm_digest: undefined }, true);
+        await rpc(canonical, { ...commit, confirm_digest: "a".repeat(64) }, true);
+        await rpc(canonical, { ...commit, authorization_digest: "a".repeat(64) }, true);
+        await rpc(canonical, { ...commit, targets: [{ ...targets[0], table: "people" }] }, true);
+        const { getOpsDatabase } = await import("../server/ops/ops-idempotency.js");
+        const localDb = await getOpsDatabase();
+        const rows = () => localDb.prepare("SELECT status FROM ops_operations").all() as Array<{ status: string }>;
+        assert.equal(rows().length, 0);
+        const before = localDb.prepare("SELECT plan_id, expires_at FROM ops_plans").get() as { plan_id: string; expires_at: string };
+        localDb.prepare("UPDATE ops_plans SET expires_at = ?").run("2000-01-01T00:00:00.000Z");
+        assert.equal((await rpc(canonical, commit, true)).code, "ops_plan_expired");
+        localDb.prepare("UPDATE ops_plans SET expires_at = ?").run(before.expires_at);
+        await mkdir(extraDir);
+        await writeFile(path.join(extraDir, "foreign.yaml"), "name: foreign\n");
+        await rpc(canonical, commit, true);
+        await rm(extraDir, { recursive: true });
+        assert.equal(rows().length, 0);
+        emit("mcp_preview", { mode, canonical, legacy, previewMs, planId: preview.plan_id, requested: targets.length,
+          effective: preview.execution_set.length, groups: preview.groups.length, unauthorized: "hidden_and_denied",
+          forgedPrincipal: "denied", wrongTarget: "denied", changedCommit: "denied", expired: "denied", operations: 0 });
+        localDb.exec(`CREATE TRIGGER fail_claim BEFORE INSERT ON config_change_log
+          WHEN NEW.change_type='semantic_batch_publish_target' BEGIN SELECT RAISE(ABORT,'injected claim failure'); END`);
+        await rpc(canonical, commit, true);
+        localDb.exec("DROP TRIGGER fail_claim");
+        assert.equal(rows().length, 0);
+        assert.equal(terminal.all(validationId).length, 0);
+        for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
+        emit("claim_rollback", { mode, operations: 0, writes: 0, terminalRows: 0 });
+        if (mode === "mcp-revoke") {
+          await revoke(current);
+          await rpc(canonical, commit, true);
+          assert.equal(rows().length, 0);
+          for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
+          emit("precommit_revocation", { operations: 0, writes: 0 });
+          reader.close();
+          emit("complete", { mode });
+          return;
+        }
+        if (mode === "mcp-recovery") localDb.exec(`CREATE TRIGGER fail_terminal BEFORE INSERT ON config_change_log
+          WHEN NEW.change_type='semantic_publish_terminal' BEGIN SELECT RAISE(ABORT,'injected terminal failure'); END`);
+        if (mode === "mcp-write") {
+          // Make the formal destination read-only. This is a real rename /
+          // temporary-file failure in an unprivileged container.
+          await chmod(directory, 0o555);
+          let failed;
+          try { failed = await rpc(canonical, commit); }
+          finally { await chmod(directory, 0o755); }
+          assert.equal(failed.kind, "failed");
+          assert.equal(failed.ok, false);
+          assert.equal(failed.release.status, "promote_failed");
+          assert.equal(failed.release.recoveryRequired, false);
+          const same = await rpc(legacy, commit);
+          assert.equal(same.release.id, failed.release.id);
+          assert.equal(same.replayed, true);
+          assert.equal(terminal.all(validationId).length, 0);
+          assert.equal(await readPublishCoordinatorLock(root), null);
+          assert.deepEqual(rows().map(r => r.status), ["failed"]);
+          for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, false));
+          emit("write_refused", { mode, release: failed.release, ok: failed.ok, sameRelease: true, writes: 0, terminalRows: 0 });
+          reader.close();
+          emit("complete", { mode });
+          return;
+        }
+        const systemPath = process.env.PATH;
+        if (indexFailure) {
+          const binary = execFileSync("sh", ["-c", "command -v ktx"], { encoding: "utf8" }).trim();
+          const bin = path.join(root, "fault-bin");
+          await mkdir(bin);
+          await writeFile(path.join(bin, "ktx"), `#!/bin/sh
+if [ "$1 $2" = "admin reindex" ]; then exit 23; fi
+exec "${binary}" "$@"
+`, { mode: 0o700 });
+          process.env.PATH = bin + ":" + process.env.PATH;
+        }
+        const sent = performance.now();
+        async function loseResponse() {
+          // Drop the HTTP connection only after the server has handled the
+          // entire request. The client must resolve the ambiguity via replay.
+          const drop = createServer(async (req, res) => {
+            const chunks = [];
+            for await (const chunk of req) chunks.push(Buffer.from(chunk));
+            const result = await fetch(proxy, {
+              method: "POST", body: Buffer.concat(chunks),
+              headers: { "content-type": "application/json", authorization: "Bearer " + caller }
+            });
+            assert.equal(result.status, 200);
+            await result.arrayBuffer();
+            res.destroy();
+          });
+          try {
+            const url = "http://127.0.0.1:" + await local(drop);
+            await assert.rejects(fetch(url, { method: "POST", body: JSON.stringify({
+              jsonrpc: "2.0", id: randomUUID(), method: "tools/call", params: { name: canonical, arguments: commit }
+            }) }), { name: "TypeError" });
+          } finally { drop.close(); }
+          // Independent test observer only. The next RPC uses the original request.
+          emit("response_lost", { clientReceived: false, operations: rows().length });
+          return JSON.parse(String(localDb.prepare("SELECT result FROM ops_operations").pluck().get()));
+        }
+        const accepted = mode === "mcp-loss" ? await loseResponse() : await rpc(canonical, commit);
+        const acceptMs = Math.round(performance.now() - sent);
+        assert.equal(accepted.kind, "pending_activation");
+        assert.equal(accepted.ok, null);
+        assert.equal(accepted.query_ready, false);
+        assert.equal(accepted.release.status, "reindexing");
+        assert.equal(rows()[0].status, "pending_activation");
+        const auditRows = () => localDb.prepare("SELECT actor,actor_type,delegated_from,write_status FROM config_change_log WHERE request_id=?")
+          .all(accepted.operation_id) as Record<string, string>[];
+        assert.equal(auditRows().length, preview.per_target.length + 1);
+        assert.ok(auditRows().every(r => r.write_status === "pending"));
+        const competing = await app.inject({ method: "POST", url: "/api/semantic-assets/reindex", headers: { cookie: session }, payload: {} });
+        assert.equal(competing.statusCode, 409);
+        emit("mcp_accepted", { mode, acceptMs, releaseId: accepted.release.id, operationId: accepted.operation_id,
+          outcome: accepted.kind, ok: accepted.ok, auditPending: auditRows().length, competitor: competing.statusCode });
+        const deadline = Date.now() + 120_000;
+        while (await readPublishCoordinatorLock(root)) {
+          assert.ok(Date.now() < deadline);
+          await delay(50);
+        }
+        localDb.prepare("UPDATE ops_plans SET expires_at = ?").run("2000-01-01T00:00:00.000Z");
+        const expected = mode === "mcp-recovery" ? "recovery_required" : indexFailure ? "pending_activation" : "succeeded";
+        assert.deepEqual(rows().map(r => r.status), [expected]);
+        const replayAt = performance.now();
+        const replay = await rpc(legacy, commit);
+        const replayMs = Math.round(performance.now() - replayAt);
+        assert.equal(replay.release.id, accepted.release.id);
+        assert.equal(replay.replayed, true);
+        assert.equal(replay.kind, expected);
+        assert.equal(replay.query_ready, false);
+        assert.equal(replay.ok, expected === "succeeded" ? true : null);
+        assert.equal(replay.per_target.length, preview.per_target.length);
+        const auditStatus = expected === "succeeded" ? "committed" : "pending";
+        assert.equal(auditRows().length, preview.per_target.length + 1);
+        assert.ok(auditRows().every(r => r.actor === "consumer" && r.actor_type === "mcp_control_plane" &&
+          r.delegated_from === "issuer" && r.write_status === auditStatus));
+        assert.equal(terminal.all(validationId).length, expected === "succeeded" ? 1 : 0);
+        emit("mcp_replay", { mode, replayMs, release: replay.release, outcome: replay.kind, ok: replay.ok,
+          queryReady: replay.query_ready, sameRelease: true, sameOperation: rows().length === 1, auditStatus,
+          auditRows: auditRows().length, terminalRows: terminal.all(validationId).length });
+        for (const table of tables) assert.equal(await readFile(path.join(directory, table + ".yaml"), "utf8"), overlay(table, true));
+        if (mode === "mcp-loss" || mode === "mcp-recovery") {
+          const child = execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `
+            import {readFileSync,writeSync} from "node:fs";
+            import {parse} from "yaml";
+            import {getOpsDatabase} from "./server/ops/ops-idempotency.ts";
+            import {reconcileSemanticOperations} from "./server/ops/ops-semantic-publish.ts";
+            import {invokeOpsTool} from "./server/ops/ops-tools.ts";
+            const args = JSON.parse(readFileSync(0, "utf8"));
+            const user = parse(readFileSync(process.env.LUCY_ACCESS_CONFIG_PATH, "utf8")).users[0];
+            const projectRoot = process.env.KTX_PROJECT_ROOT;
+            await reconcileSemanticOperations(projectRoot, await getOpsDatabase());
+            const result = await invokeOpsTool({projectRoot, userId:user.id, tokenHash:user.tokens[0].hash,
+              toolName:"lucy_ops_semantic_publish", args});
+            if (!result.ok) throw new Error(result.error.code);
+            const {kind, release, operation_id} = result.data;
+            writeSync(1, "REPLAY " + JSON.stringify({kind, release, operation_id}) + "\\n");
+            process.exit(0);
+          `], { encoding: "utf8", timeout: 60000, input: JSON.stringify(commit) });
+          const afterRestart = JSON.parse(child.split("\n").find(line => line.startsWith("REPLAY "))!.slice(7));
+          assert.deepEqual(afterRestart, { kind: replay.kind, release: replay.release, operation_id: accepted.operation_id });
+          assert.equal(rows().length, 1);
+          emit("restart_verified", afterRestart);
+        }
+        if (indexFailure) {
+          assert.equal(replay.release.status, "reindex_failed");
+          process.env.PATH = systemPath;
+        }
+        if (mode === "mcp-manual") {
+          const summary = await call("diff-summary");
+          assert.ok(summary.complete && summary.pendingDigest);
+          const reindexed = await call(base + "reindex", { pendingDigest: summary.pendingDigest });
+          assert.ok(reindexed.reindex.ok);
+          const after = await rpc(canonical, commit);
+          assert.equal(after.operation_id, accepted.operation_id);
+          assert.equal(after.release.id, accepted.release.id);
+          assert.equal(after.release.status, "reindex_failed");
+          assert.equal(after.kind, "pending_activation");
+          assert.equal(rows().length, 1);
+          await rpc(canonical, { ...commit, retry_index: { release_id: after.release.id, failed_attempt_id: after.release.attemptId } }, true);
+          emit("manual_index", { id: reindexed.id, ok: true, scopeSize: summary.pendingFileCount,
+            sameRelease: reindexed.id === after.release.id, original: after.release.status,
+            outcome: after.kind, pendingAudit: auditRows().filter(r => r.write_status === "pending").length });
+        }
+        if (mode === "mcp-index") {
+          const retry = { release_id: replay.release.id, failed_attempt_id: replay.release.attemptId };
+          const retryArgs = { ...commit, retry_index: retry };
+          await rpc(canonical, { ...retryArgs, retry_index: { ...retry, failed_attempt_id: randomUUID() } }, true);
+          await rpc(canonical, { ...retryArgs, retry_index: { ...retry, release_id: randomUUID() } }, true);
+          await rpc(canonical, { ...retryArgs, idempotency_key: randomUUID() }, true);
+          await rpc(canonical, retryArgs, true, secondToken);
+          await access([{ ...grant, asset_kinds: ["publish"] }]);
+          await rpc(canonical, retryArgs, true);
+          await access([grant]);
+          await mkdir(extraDir);
+          await writeFile(path.join(extraDir, "foreign.yaml"), "name: foreign\n");
+          await rpc(canonical, retryArgs, true);
+          await rm(extraDir, { recursive: true });
+          const target = path.join(directory, "people.yaml");
+          await writeFile(target, overlay("people", false));
+          await rpc(canonical, retryArgs, true);
+          await writeFile(target, overlay("people", true));
+          const again = await rpc(legacy, commit);
+          assert.deepEqual(again.release, replay.release);
+          const { stat } = await import("node:fs/promises");
+          const fileIds = async () => Promise.all(tables.map(async table => {
+            const file = await stat(path.join(directory, table + ".yaml"));
+            return [file.ino, file.mtimeMs];
+          }));
+          const beforeRetry = await fileIds();
+          const retried = await rpc(canonical, retryArgs);
+          assert.equal(retried.kind, "pending_activation");
+          assert.equal(retried.release.id, retry.release_id);
+          assert.notEqual(retried.release.attemptId, retry.failed_attempt_id);
+          assert.equal(retried.operation_id, accepted.operation_id);
+          await rpc(legacy, retryArgs, true);
+          while (await readPublishCoordinatorLock(root)) {
+            assert.ok(Date.now() < deadline);
+            await delay(50);
+          }
+          const active = await rpc(legacy, commit);
+          assert.equal(active.kind, "succeeded");
+          assert.deepEqual(active.release.id, retry.release_id);
+          assert.equal(active.release.attemptId, retried.release.attemptId);
+          assert.equal(active.release.activationStatus, "confirmed");
+          assert.equal(active.operation_id, accepted.operation_id);
+          await rpc(legacy, retryArgs, true);
+          assert.equal(rows().length, 1);
+          assert.ok(auditRows().every(r => r.write_status === "committed"));
+          assert.equal(terminal.all(validationId).length, 1);
+          const history = await readSemanticAssetRelease(root, retry.release_id);
+          assert.equal(history?.failedIndexAttempts?.[0].attemptId, retry.failed_attempt_id);
+          assert.deepEqual(beforeRetry, await fileIds());
+          emit("index_retry", { previous: retry.failed_attempt_id, release: active.release, queryReady: active.query_ready,
+            sameOperation: true, sameFiles: true, duplicate: "denied", wrongIdentity: "denied", changedGrant: "denied",
+            changedFile: "denied", changedScope: "denied", terminalRows: 1, committed: auditRows().length });
+        }
+        if (withQueries) {
+          const stale = await ask("orders");
+          assert.equal(stale.code, "semantic_execution_stale");
+          assert.ok(stale.text?.includes("重试"));
+          emit("query_blocked", { source: "orders", code: stale.code, guidance: true });
+          await checkAnswer("reference", "stale_window");
+          process.env.LUCY_KTX_MCP_RELOAD = "1";
+          const retryRoute = base + "releases/" + accepted.release.id + "/retry-semantic-execution";
+          const cooldown = await app.inject({ method: "POST", url: "/api/" + retryRoute, headers: { cookie: session }, payload: {} });
+          assert.equal(cooldown.statusCode, 429);
+          const wait = Number(cooldown.headers["retry-after"]);
+          assert.ok(wait > 0 && wait <= 60);
+          emit("retry_cooldown", { seconds: wait });
+          await delay(1000 * wait + 100);
+          const retried = await call(retryRoute, {});
+          assert.equal(retried.semanticExecutionStatus, "confirmed", retried.detail?.slice(0,100));
+          assert.equal(retried.releaseId, accepted.release.id);
+          const final = await rpc(canonical, commit);
+          assert.equal(final.query_ready, true);
+          assert.equal(final.release.id, accepted.release.id);
+          emit("query_recovered", { releaseId: retried.releaseId, queryReady: final.query_ready,
+            reloadRequestId: retried.reloadRequestId, confirmed: final.release.semanticExecutionStatus });
+          await checkAnswer("orders", "after_retry", true);
+          await checkAnswer("reference", "after_retry");
+        }
+        await revoke(current);
+        await rpc(canonical, commit, true);
+        emit("revoked_replay", { denied: true });
+        reader.close();
+        emit("complete", { mode });
+        return;
+      } finally {
+        server.closeAllConnections();
+        server.close();
+        upstream.closeAllConnections();
+        upstream.close();
+        if (withQueries) execFileSync("ktx", ["--project-dir", root, "mcp", "stop"], { cwd: root, stdio: "ignore" });
+      }
+    }
     if (mode === "withdraw") {
       // Race a real, pre-confirmed owner revocation against KTX validation.
       // The final check in the write queue must observe the newer authority.
@@ -297,11 +721,19 @@ async function exercise() {
       const { plan_id, confirm_digest } = await call(pathPrefix + "revoke/preview", body, 200, issuer);
       const result = consumeSemanticBatch(root, identity, submit).then(() => "accepted", e => e.code);
       const deadline = Date.now() + 60000;
-      while (!(await readPublishCoordinatorLock(root))) {
+      // Observe one complete lock. The coordinator may be writing a phase
+      // update while the test polls. Never interpret partial JSON as unlocked.
+      let lock;
+      let partialReads = 0;
+      while (!lock) {
         assert.ok(Date.now() < deadline, "publisher failed to reach final validation");
-        await delay(5);
+        try { lock = await readPublishCoordinatorLock(root); }
+        catch (error) {
+          if (!(error instanceof SyntaxError) || ++partialReads > 3) throw error;
+          emit("partial_lock_observation", { partialReads });
+        }
+        if (!lock) await delay(5);
       }
-      const lock = await readPublishCoordinatorLock(root);
       assert.equal(lock?.validationId, validationId);
       const withdrawn = await call(pathPrefix + "revoke/commit",
         { ...body, plan_id, confirm_digest, idempotency_key: randomUUID() }, 200, issuer);
@@ -547,3 +979,6 @@ try {
   await app.close();
   await rm(root, { recursive: true, force: true, maxRetries: 5 });
 }
+// The in-process proxy can retain its upstream session timer after the test.
+// Exit only after all assertions, cleanup and KTX shutdown have succeeded.
+if (mode.startsWith("mcp")) process.exit(0);
