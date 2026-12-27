@@ -100,6 +100,21 @@ async function checkAssistant(context: Context, input: z.infer<typeof create>) {
       const { tools, actions } = result.value as typeof result.value & { actions?: string[] };
       return tools.includes(c.capability_id) && (actions ? actions.includes(c.action) : c.action === "read");
     })) throw new DutyError("DUTY_OPS_NOT_GRANTED", "请先在角色页核准助手的工具和动作权限");
+    if (c.capability_id === "gov_role_apply" || c.capability_id === "gov_row_policy_apply") {
+      const { validRoleCeiling, currentRoleSources } = await import("../ops/delegated-role.js");
+      if (!validRoleCeiling(scope, c.capability_id) || !await currentRoleSources(scope))
+        throw new DutyError("DUTY_CEILING_INVALID", "请逐项列明授权角色、连接、已启用来源（如 main.orders）和可授工具，行策略另需静态模板");
+      const { validateRowPolicyTemplateCatalog } = await import("../admin/row-policy-templates.js");
+      const catalog = validateRowPolicyTemplateCatalog(Reflect.get(snapshot.config, "row_policy_templates"));
+      if (scope.allowed_row_policy_templates?.some(id => !Object.hasOwn(catalog.templates, id)))
+        throw new DutyError("DUTY_CEILING_INVALID", "请先核验静态模板是否已创建且有效");
+      for (const user of users) {
+        const bound = resolveRoleIds(user);
+        if (!bound.ok || (bound.roleIds.some(id => scope.object_keys?.includes(id))
+            && (!scope.agent_ids?.includes(user.id) || bound.roleIds.some(id => !scope.role_ids?.includes(id)))))
+          throw new DutyError("DUTY_CEILING_INVALID", "请列出全部受影响助手及其授权角色");
+      }
+    }
     for (const object_key of scope.object_keys!) {
       if (input.subject_account_uid && !matchesDuty(context.state.policy.duty_grants, input.subject_account_uid, { ...c, object_key }))
         throw new DutyError("DUTY_SUBJECT_NOT_GRANTED", "受托账户缺少与目标匹配的现行职责");

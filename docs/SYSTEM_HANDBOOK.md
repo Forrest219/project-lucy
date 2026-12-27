@@ -3857,6 +3857,8 @@ export LUCY_AGENT_TOKEN="$(cat <PROJECT_ROOT>/.ktx/secrets/lucy-agent-token)"
 | `lucy_ops_semantic_inventory` | 控制面·可观测探针 | 只读语义层 Manifest／overlay 文件计数（ODC）；不含名称、路径或内容 |
 | `lucy_ops_skill_inventory` | 控制面·可观测探针 | 只读 Skill 文件计数（ODC）；不含名称、路径或正文 |
 | `lucy_ops_wiki_inventory` | 控制面·可观测探针 | 只读 Wiki 页面清单元数据（键／目录／更新／ACL 类别等，ODC）；无正文；需 wiki 域授权 |
+| `gov_role_apply` | 控制面·受托授权角色维护 | 仅在受托范围内创建、复制或更新普通窄包授权角色。先预演影响助手与数据范围，再原样附确认信息提交。行策略另行维护。仅支持本地文件权限模式。 |
+| `gov_row_policy_apply` | 控制面·受托行策略绑定 | 仅在受托授权角色的指定表绑定或解绑已批准的静态模板。先预演再确认。模板定义与内联谓词不可修改。仅支持本地文件权限模式。 |
 | `gov_role_read` | 控制面·授权角色 | 查看获授角色的范围与影响。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_row_policy_read` | 控制面·行策略 | 查看获授角色的静态行策略模板引用。须有对应工具授权和所有者委托，不能用于修改 |
 | `gov_agent_apply` | 控制面·助手启停 | 本地文件权限模式下，须有 `toggle` 工具动作及对应目标和完整角色的有效委托。先预演再确认，单次启停一名普通助手。凭据和角色不变，高危助手或不支持的权限存储请由所有者在管理页面办理 |
