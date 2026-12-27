@@ -1,3 +1,4 @@
+import { isPruningTool } from "../governance/pruning-tools.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
 import { buildAccessLogEntry, writeAccessLogEntry } from "../runtime/http-access-log.js";
@@ -9475,7 +9476,10 @@ async function handlePostTraced(
         const visibleDenial = `Access denied: ${errorMsg}${denial?.text ?? ""}${unknownTool?.text ?? ""}${repeatText}`;
         const rawDenialData = denial?.payload ?? unknownTool?.payload ?? probeDenialData ?? {};
         const { unknownTool: _untrustedToolEcho, ...safeDenialData } = rawDenialData;
-        const denialData = { ...safeDenialData, reason: publicFailureCode(errorMsg) };
+        const denialData = {
+        ...safeDenialData, reason: publicFailureCode(errorMsg),
+        ...(isPruningTool(toolName) ? { statusCode: 403, code: "ops_grant_unmatched" } : {})
+      };
         const mappedDenialCategory = classifyLocalReasonCategory(errorMsg);
         const denialCategory: "input" | "governance" | "authorization" = unknownTool
           ? "input"
@@ -9505,7 +9509,7 @@ async function handlePostTraced(
             ].filter(Boolean).join(" ") || undefined
           }
         );
-        res.writeHead(200, { "content-type": "application/json" });
+        res.writeHead(isPruningTool(toolName) ? 403 : 200, { "content-type": "application/json" });
         res.end(responseBody);
         recordRequestAudit({
           ts: new Date().toISOString(),
@@ -11379,7 +11383,10 @@ async function buildDenialRepairPayload(
           data: payload
         }
       }, { origin: "local", reason: envelope.ok ? undefined : envelope.error.code });
-      res.writeHead(200, {
+      const forbidden = isPruningTool(toolName) && !envelope.ok &&
+        /^(ops_not_granted:|ops_grant_unmatched$|ops_actor_unconfirmed$|ops_agent_disabled$)/.test(envelope.error.code);
+      res.writeHead(forbidden ? 403 : 200, {
+        ...(isPruningTool(toolName) ? { "cache-control": "no-store" } : {}),
         "content-type": "application/json",
         "content-length": Buffer.byteLength(responseBody)
       });
@@ -11392,12 +11399,12 @@ async function buildDenialRepairPayload(
         tool: toolName,
         argsSummary,
         ...queryMeta,
-        outcome: isError ? "error" : "ok",
+        outcome: forbidden ? "denied" : isError ? "error" : "ok",
         errorDetail,
         // 控制面信封是**观测到的事实**：ok 表示这次调用走到了执行与结算；
         // 拒绝码若属于「效果发生前」的集合，则本次尝试**未执行**。
         executionEvidence: executionEvidenceFromObservation({
-          authorizationAllowed: true,
+          ...(forbidden ? { authorizationDenied: true } : { authorizationAllowed: true }),
           ...(isError
             ? (isOpsNoEffectDenialCode(envelope.error.code)
               ? { notExecuted: true }

@@ -85,6 +85,10 @@ export const CONTROL_PLANE_TOOL_NAMES = [
   "gov_wiki_access_apply",
   "gov_schema_manifest_apply",
   "gov_source_semantic_get",
+  "gov_field_exposure_get",
+  "gov_field_exposure_set",
+  "gov_table_preview",
+  "gov_table_profile",
   "lucy_ops_diagnose",
 ] as const;
 

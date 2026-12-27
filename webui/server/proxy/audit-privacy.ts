@@ -1,3 +1,4 @@
+import { isPruningTool } from "../governance/pruning-tools.js";
 /**
  * Shared audit privacy helpers (Spec 137).
  * Natural-language redaction + args_summary shaping for access_log.
@@ -740,6 +741,9 @@ export function summarizeArgsForAudit(
   tool: string | undefined,
   args: Record<string, unknown>
 ): Record<string, unknown> {
+  if (isPruningTool(tool)) {
+    return { targetCount: Array.isArray(args.targets) ? args.targets.length : 1, dryRun: args.dryRun === true };
+  }
   const base = filterSensitiveKeys(args);
   if (Object.prototype.hasOwnProperty.call(base, "filters")) {
     base.filters = summarizeFilters(base.filters);

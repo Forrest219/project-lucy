@@ -431,6 +431,7 @@ import { recoverSemanticJournalsAtStartup, isRecoveryRequired, latchSemanticReco
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
 import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from "./admin/access-config.js";
 import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
+import { registerPruningRoutes } from "./governance/pruning-routes.js";
 import { registerSemanticBatchRoutes } from "./semantic-batch-routes.js";
 import { SEMANTIC_BATCH_LIMITS } from "./semantic-limits.js";
 import { SqlServerTableIdentityError } from "./semantic-table-name";
@@ -4977,6 +4978,7 @@ export function buildServer(options: {
   // ★ Lucy v0.25 / L25-11 §8 (D11/D10): the batch loop routes — scope
   // creation, the independent batch check, and the operation polling/cancel.
   registerSemanticBatchRoutes(app);
+  registerPruningRoutes(app, resolveProjectRoot);
 
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);

@@ -221,6 +221,11 @@ export function readRuntimeToolNames(root = ROOT) {
   for (const name of extractObjectArrayNames(controlPlaneText, "CONTROL_PLANE_TOOLS", CONTROL_PLANE_PATH)) {
     names.add(name);
   }
+  if (controlPlaneText.includes("...PRUNING_TOOLS.map(")) {
+    const pruning = "webui/server/governance/pruning-tools.ts";
+    const descriptors = readFileSync(path.join(root, pruning), "utf8");
+    for (const name of extractObjectArrayNames(descriptors, "PRUNING_TOOLS", pruning)) names.add(name);
+  }
   return names;
 }
 

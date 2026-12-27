@@ -1,3 +1,5 @@
+import { denied, dispatchPruning, safeError } from "../governance/pruning-dispatch.js";
+import { isPruningTool, PRUNING_TOOLS } from "../governance/pruning-tools.js";
 /**
  * L25-16 — 控制面工具层（Spec §3.5 / §6.1，S2 第 1 项）。
  *
@@ -412,6 +414,7 @@ export function opsToolDescriptors(): Array<{ name: string; description: string;
         additionalProperties: false
       }
     },
+    ...PRUNING_TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
     ...probeDescriptors()
   ];
 }
@@ -875,6 +878,39 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     (spec.write && !toolGrants.some((grant) => grant.instance_scope !== "read_only"))
   ) {
     return opsDeny(`ops_not_granted:${invocation.toolName}`);
+  }
+
+  if (isPruningTool(invocation.toolName)) {
+    const authority = invocation.authority;
+    const authorize = async (connections: string[]) => {
+      const targets = connections.map(connectionId => ({ connectionId, id: "connection:" + connectionId }));
+      if (!targets.length || !authorizeOpsTargets(grants, spec, targets).ok) throw denied();
+      // The split runtime binds the current token and reloads active grants here.
+      // Repeat at the draft lock and before returning samples to the caller.
+      if (authority?.confirmWrite) {
+        const decision = await authority.confirmWrite({ actor, tool: spec, targets });
+        if (!decision.ok) {
+          if (decision.retryable) throw new Error(OPS_AUTHORITY_UNAVAILABLE);
+          throw denied();
+        }
+      } else {
+        const current = authority
+          ? await authority.resolveActor(invocation.userId)
+          : await resolveOpsActorContext(invocation.userId);
+        if (!current.ok || current.context.actor !== actor ||
+            !authorizeOpsTargets(current.context.grants, spec, targets).ok) throw denied();
+      }
+    };
+    try {
+      return opsOk(await dispatchPruning(
+        { actor, projectRoot: invocation.projectRoot, authorize }, invocation.toolName, invocation.args
+      ));
+    } catch (cause) {
+      const error = safeError(cause);
+      return opsDeny(error.code, {
+        statusCode: error.statusCode, ...(error.conflicts ? { conflicts: error.conflicts } : {})
+      }, error.message);
+    }
   }
 
   const args = invocation.args;

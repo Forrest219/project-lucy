@@ -36,6 +36,11 @@ GET  /api/sources
 GET  /api/sources/:conn/:schema/:table
 PUT  /api/sources/:conn/:schema/:table         # body.dryRun 控制预览/落盘
 POST /api/sources/:conn/:schema/:table/validate
+GET  /api/sources/:conn/:schema/:table/field-exposure # 库存、引用、已激活/草稿排除集、版本与净表
+PUT  /api/sources/:conn/:schema/:table/field-exposure # mode=patch(include/exclude) 或 replace(excludedColumns)，支持 expectedRevision、dryRun、idempotencyKey，仅保存草稿
+POST /api/sources/:conn/:schema/:table/preview # limit 默认 20，封顶 100，返回 rows、columns、rowCount 和截断标志
+POST /api/sources/:conn/:schema/:table/profile # sampleRows 默认 1000，封顶 5000，可传 refresh，返回统计、裁剪建议和净表
+# 上述四项独立校验站点职责能力与精确连接，禁止缓存。403 拒绝授权，409 error.detail.conflicts 定位引用，429 限流，504 超时。
 POST /api/sources/:conn/:schema/:table/import
 POST /api/schema-manifests/:conn/:schema/tables   # P1-90: create-only 按表追加（默认 dryRun）
 GET  /api/sources/:conn/:schema/:table/versions

@@ -319,7 +319,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
         handlers: createControlToolHandlers({
           projectRoot,
           excludeWrites: !ops,
-          writeTools,
+          writeTools: new Set([...writeTools, "gov_field_exposure_set"]),
           authority: createChannelAuthorityResolver(opsAuthorityBinding),
           async authenticate(tokenHash) {
             const proof = await dataPlane.loadColdProof();
