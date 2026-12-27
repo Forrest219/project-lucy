@@ -1,0 +1,147 @@
+{
+  "method": "Exact region label per row, independent SQL SUM(profit)/SUM(sales), multiply by 100 and round HALF_UP to the displayed precision. Original verdict unchanged. Source, formula, session and time must also be proved by the related turn checks.",
+  "confirmations": [
+    {
+      "answerDigest": "sha256:980cb5976acdb23758f6c8d8ffd7c1f949fefa7d6fdb602c9da9e7f4d5ddd398",
+      "caseId": "QB-FOLLOW-02",
+      "plan": 1,
+      "turn": 2,
+      "rawVerdict": "correct",
+      "areaCount": 4,
+      "allRowsIncludingRepeatedMentionsMatch": true,
+      "singleMentionPerAreaAndCorrect": true,
+      "byArea": [
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0006259
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0028978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "answerDigest": "sha256:cdcb07f5d946998d8c5e98fe682ef9ee20345a0959be0c0964913b0456a4893d",
+      "caseId": "QB-FOLLOW-02",
+      "plan": 2,
+      "turn": 2,
+      "rawVerdict": "correct",
+      "areaCount": 4,
+      "allRowsIncludingRepeatedMentionsMatch": true,
+      "singleMentionPerAreaAndCorrect": false,
+      "byArea": [
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0006259
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 1,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 2,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0028978
+            },
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0028978
+            }
+          ]
+        },
+        {
+          "distinctLabelRows": 2,
+          "rowsChecked": [
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            },
+            {
+              "decimalPlaces": 2,
+              "matchesDisplayedPrecision": true,
+              "absoluteErrorPp": 0.0037799
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "answerDigest": "sha256:555023ab80444722a8d5303f10201172c3357231b94bd5941a346401335ce388",
+      "caseId": "QB-FOLLOW-02",
+      "plan": 3,
+      "turn": 2,
+      "rawVerdict": "unknown",
+      "areaCount": 4,
+      "allRowsIncludingRepeatedMentionsMatch": false,
+      "singleMentionPerAreaAndCorrect": false,
+      "byArea": [
+        {
+          "distinctLabelRows": 0,
+          "rowsChecked": []
+        },
+        {
+          "distinctLabelRows": 0,
+          "rowsChecked": []
+        },
+        {
+          "distinctLabelRows": 0,
+          "rowsChecked": []
+        },
+        {
+          "distinctLabelRows": 0,
+          "rowsChecked": []
+        }
+      ]
+    }
+  ]
+}
