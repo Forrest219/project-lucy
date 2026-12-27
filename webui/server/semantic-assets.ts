@@ -3779,7 +3779,11 @@ export async function assertQueryBindAckForSourceWrite(
 /** The service consumes an independently authorized batch, never a UI actor
  * passed through a request body. Only this module can supply the private key. */
 const consumerKey = Symbol("verified batch consumption");
-type Handoff = { identity: ConsumerIdentity; receipt: BatchConsumptionReceipt };
+type ConsumptionHooks = {
+  claim: (releaseId: string) => void;
+  settle: (release: SemanticAssetReleaseRecord) => void;
+};
+type Handoff = { identity: ConsumerIdentity; receipt: BatchConsumptionReceipt; hooks?: ConsumptionHooks };
 
 export async function readBatchAuthority(projectRoot: string, validationId: string): Promise<BatchAuthority> {
   const { rejectHandoff } = await import("./semantic-batch-handoff.js");
@@ -3799,7 +3803,8 @@ export async function readBatchAuthority(projectRoot: string, validationId: stri
   ])].sort();
   return {
     validationId, instanceId, batchId: batch.batchId, scopeId: batch.scopeId,
-    creator: batch.actor, creatorUid: batch.creatorUid, planDigest: batch.planDigest, effectiveTargets
+    creator: batch.actor, creatorUid: batch.creatorUid, planDigest: batch.planDigest, effectiveTargets,
+    refs: batch.refs, candidates: snapshot.files.map(file => file.targetPath).sort(), expiresAt: scope.expiresAt
   };
 }
 
@@ -3842,7 +3847,7 @@ async function replayBatchConsumption(
  * retries need the original receipt, never the consumed validation snapshot. */
 export async function consumeSemanticBatch(
   projectRoot: string, identity: ConsumerIdentity,
-  input: ConsumptionRequest
+  input: ConsumptionRequest, hooks?: ConsumptionHooks | "replayOnly"
 ): Promise<SemanticAssetReleaseRecord> {
   const { rejectHandoff } = await import("./semantic-batch-handoff.js");
   if (!input.idempotencyKey?.trim() || !input.confirmationDigest || !input.planDigest) return rejectHandoff();
@@ -3854,13 +3859,14 @@ export async function consumeSemanticBatch(
     const release = await readSemanticAssetRelease(projectRoot, prior.releaseId);
     return replayBatchConsumption(projectRoot, identity, input, prior, release);
   }
+  if (hooks === "replayOnly") return rejectHandoff();
   const receipt = await previewBatchConsumption(projectRoot, identity, input.validationId);
   if (receipt.confirmationDigest !== input.confirmationDigest || receipt.planDigest !== input.planDigest)
     return rejectHandoff();
   const result = await publishSemanticAssets(projectRoot, {
     validationId: receipt.validationId, planDigest: receipt.planDigest,
     idempotencyKey: input.idempotencyKey, confirmOverwrite: true
-  }, { actor: identity.userId, instanceId, [consumerKey]: { identity, receipt } });
+  }, { actor: identity.userId, instanceId, [consumerKey]: { identity, receipt, hooks } });
   return result.release;
 }
 
@@ -4454,6 +4460,7 @@ export async function publishSemanticAssets(
             return rejectHandoff();
           }
         }
+        handoff?.hooks?.claim(releaseId);
         const outcome = await reserve();
         if (outcome.kind === "replay") {
           // Another request already reserved this key: return its release.
@@ -5162,6 +5169,14 @@ export async function publishSemanticAssets(
         }
       } finally {
         try {
+          if (handoff?.hooks) {
+            try {
+              const current = await readSemanticAssetRelease(projectRoot, releaseId);
+              if (current) handoff.hooks.settle(current);
+            } catch {
+              console.error("[lucy-semantic] 发布回执等待同键重放或启动核实");
+            }
+          }
           if (options.beforeLockRelease) await options.beforeLockRelease();
         } finally {
           try {

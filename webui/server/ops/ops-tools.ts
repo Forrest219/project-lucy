@@ -20,6 +20,7 @@
  * 显式提供即禁止 `getAccessConfig()` YAML 回落，不可用即 fail closed。
  */
 
+import { semanticPublishDescriptor } from "./ops-semantic-plan-adapter.js";
 import { roleRecoveryAdapters, roleDescriptors, roleToolNames, invokeDelegatedRole } from "./delegated-role.js";
 import { tokenApplyName, tokenRecoveryAdapter, invokeTokenChange } from "./delegated-token.js";
 import { agentApplyName, agentRecoveryAdapter, invokeAgentChange } from "./delegated-agent.js";
@@ -135,6 +136,7 @@ export function opsAdapterFor(toolName: string): OpsToolAdapter | undefined {
 /** MCP `tools/list` 用的工具描述（只含已登记的控制面工具）。 */
 export function opsToolDescriptors(): Array<{ name: string; description: string; inputSchema: Record<string, unknown> }> {
   return [
+    semanticPublishDescriptor,
     {
       name: OPS_TOOL_CONNECTION_TABLES,
       description:
@@ -939,6 +941,10 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return rootBlocked;
   }
 
+  if (invocation.toolName === semanticPublishDescriptor.name) {
+    const { invokeSemanticPublish } = await import("./ops-semantic-publish.js");
+    return invokeSemanticPublish(invocation, grants, normalizeOpsIdempotencyKey(args.idempotency_key));
+  }
   if (roleToolNames.includes(invocation.toolName)) {
     return invokeDelegatedRole(invocation, normalizeOpsIdempotencyKey(args.idempotency_key));
   }

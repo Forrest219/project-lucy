@@ -11349,7 +11349,7 @@ async function buildDenialRepairPayload(
     //
     // fail-closed 的两道闸：
     // ① 上面的 ACL 判定已按 `role.allow.ops` 放行或拒绝；未在登记表里的
-    //    `lucy_ops_*`（例如 W-B 的 `lucy_ops_semantic_publish`）在 ACL 阶段
+    //    `lucy_ops_*` 在 ACL 阶段
     //    就被判为 `tool_unclassified:` 并拒绝，不会走到这里。
     // ② 控制面自己的授权判定在 `invokeOpsTool` 内再做一次（工具级 + 逐对象）。
     if (rpcMethod === "tools/call" && toolName && isControlPlaneTool(toolName)) {

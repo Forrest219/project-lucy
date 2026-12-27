@@ -5467,6 +5467,8 @@ async function recoverOpsControlPlane(): Promise<void> {
     const projectRoot = await resolveProjectRoot();
     const database = await getOpsDatabase();
 
+    const { reconcileSemanticOperations } = await import("./ops/ops-semantic-publish.js");
+    await reconcileSemanticOperations(projectRoot, database);
     const recovery = await recoverNonTerminalOperations({
       adapterFor: opsAdapterFor,
       projectRoot,
