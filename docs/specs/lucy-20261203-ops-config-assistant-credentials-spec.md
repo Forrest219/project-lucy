@@ -37,11 +37,11 @@
 
 ## 1. 工具合同
 
-### 1.1 `gov_agent_apply`（兼容别名 `lucy_ops_agent_apply`）与独立只读工具 `gov_agent_read`
+### 1.1 `gov_agent_apply`（兼容别名 `ops_agent_apply`）与独立只读工具 `gov_agent_read`
 
 | 项 | 合同 |
 |---|---|
-| 等价与改造锚点 | `/api/admin/agents`、详情绑定／启停／个人行限制（`main @ 2a8feae9` 代码锚点：`webui/server/admin/agents.ts`、`webui/server/admin/all-enabled-wide-package.ts`、`webui/server/admin/req0161-first-grant.ts`、`webui/server/proxy/agent-constraints.ts`、`webui/server/access-recovery.ts`）。S3 同步在 `tool-registry.ts` 与 `control-plane.ts` 登记规范写工具 `gov_agent_apply`（别名 `lucy_ops_agent_apply`，逐动作显式拆分 `actions: ["bind" | "toggle" | "constraints"]`）与独立只读工具 `gov_agent_read`（别名 `ops_agent_read`） |
+| 等价与改造锚点 | `/api/admin/agents`、详情绑定／启停／个人行限制（`main @ 2a8feae9` 代码锚点：`webui/server/admin/agents.ts`、`webui/server/admin/all-enabled-wide-package.ts`、`webui/server/admin/req0161-first-grant.ts`、`webui/server/proxy/agent-constraints.ts`、`webui/server/access-recovery.ts`）。S3 同步在 `tool-registry.ts` 与 `control-plane.ts` 登记规范写工具 `gov_agent_apply`（别名 `ops_agent_apply`，逐动作显式拆分 `actions: ["bind" | "toggle" | "constraints"]`）与独立只读工具 `gov_agent_read`（别名 `ops_agent_read`） |
 | 窄绑定与个人行限制 Schema 边界 | 仅数据面窄包，且目标 Agent、候选完整角色集、显式动作均在明确委托上限内：持完整 `allow.ops` grant（含显式 `actions` 子集，缺 `actions` 一律 fail-closed）的配置助手可预演／提交；不能只凭 Ops 标签或工具可见性放行。**个人行限制现网边界**：现网 `User.constraints`（`agent-constraints.ts:134-179`）仅支持内联 v1 `predicates`、**不支持模板引用**。因此 v0.45.0 C3 冻结为：仅当委托显式允许且仅限于「委托白名单 `(connection, source, column, allowed_values_subset)` 内的等值／`IN` 收窄（或 S3 扩展 `template_ref` 后仅绑定白名单静态行策略模板展开的 v1 谓词）」时才可修改 `constraints`，严禁任意 SQL 谓词或放宽既有 `constraints` |
 | 高危绑定、混合角色启停与内置保护 | 目标 Agent 完整已提交或候选角色集中**任一**角色涉及全启用表等价宽包（**强制使用 `rolesTouchAllEnabledWidePackage` `some` 语义，禁止沿用Wave-1 修复前 `agents.ts:2909-2915, 3450-3456` 的 `every` 语义导致 `[宽包, 窄包]` 混合角色绕过启停／删除门禁**）、控制面写授权、或 [REQ-0262 v0.4 (S5)](lucy-20261212-system-contracts-decodenaming-spec.md) §2.3 冻结内置高权／遥测角色及 `ROLE_TEMPLATES` 高权保留 ID（`system_catalog_explorer`/`lucy_admin`、`template_config_operator`/`lucy_config`、`system_usage_analyst`/`lucy_ops_reader`、`template_ops_observer`/`lucy_ops_probe_reader` 及含 `platform-telemetry`/`lucy-ops` 的角色，迁移窗内新旧双 ID 等价拦截）：本 MCP 工具一律拒绝，给所有者既有 WebUI 治理路径；站点 Admin 标签不产生高危 MCP 例外 |
 | 校验 | 共同提交窗口；过渡期允许 data+ops 同 Agent；`allow.ops` 校验改造对齐 REQ-0177 §1.1 |
@@ -130,7 +130,7 @@ New terms: None（「配置助手」「授权角色」「站点角色」沿用 �
 
 ### 7.2 最小委托、只读与凭据安全顺序
 
-1. 独立只读工具 `gov_agent_read`（别名 `ops_agent_read`）与 `gov_token_read`（别名 `ops_token_read`）只返回获授 Agent 的脱敏绑定／启停／凭据元数据，不返回 Token 明文、完整 hash、不可见 Role／grant 或写确认；与各写动作分授。写工具规范名冻结为 `gov_agent_apply`（别名 `lucy_ops_agent_apply`）与 `gov_token_apply`（别名 `lucy_ops_token_issue`），在 `allow.ops` 中通过白名单 `actions` 字段逐动作授权。
+1. 独立只读工具 `gov_agent_read`（别名 `ops_agent_read`）与 `gov_token_read`（别名 `ops_token_read`）只返回获授 Agent 的脱敏绑定／启停／凭据元数据，不返回 Token 明文、完整 hash、不可见 Role／grant 或写确认；与各写动作分授。写工具规范名冻结为 `gov_agent_apply`（别名 `ops_agent_apply`）与 `gov_token_apply`（别名 `lucy_ops_token_issue`），在 `allow.ops` 中通过白名单 `actions` 字段逐动作授权。
 2. 普通委托沿 [REQ-0177 §8.2.1](lucy-20261203-ops-config-assistant-access-governance-spec.md) 消费 [REQ-0251 v0.2 (S2)](lucy-20261212-ops-duty-separation-spec.md) 同一 `admins.yaml`／`duty_policy.mcp_delegations` 权威扩展及 Owner 创建／撤销动作，共享统一规范化 `duty_policy.digest`、乐观 CAS（`expected_generation` + `revision`）、`revoke`+`create` 变更口径及**零僵尸委托交集裁决**（仅经 0251 明确核验无已绑定 WebUI 账户时可省略 `subject_account_uid`，已有绑定则与现行 `duty_grants` 实时取交集，后续绑定变化使旧委托失效）。C3 只特化目标 Agent／可创建的规范 ID 范围、可绑定的完整 Role 集与个人行限制白名单收窄规则（见 §1.1）；issuer account_uid、显式 delegate_agent_id、可选 subject_account_uid、完整 capability/action/view、scope、有效期和 revision 沿同一 Schema，不另存第二份。不得从请求、同名账户或 `delegated_from` 推导委托，不能签超出目标合法授权的凭据；`issue`/`renew`/`revoke`/`bind`/`toggle`/`constraints` 分别验显式 `actions`，不能由一项推出其余项。每次同时满足受托 Agent 自身完整 `allow.ops` grant 与当前委托，缺任一则不写。
 3. 预演及共同提交窗口内都重读目标 Agent **完整**已提交／候选角色集；任一角色涉高危宽包（`some` 语义，非 `every`）、控制面写、REQ-0262 内置高权／遥测角色（含双 ID 别名）或 `lucy-ops` 连接时，MCP 拒绝并给 Owner WebUI 下一步，即使调用者自称 Admin 也不放行。停用、删除等可等效吊销／恢复高危 Agent 的动作沿既有所有者门禁，不绕到普通生命周期接口。
 4. 预演不创建凭据、不交明文；确认绑定目标、动作、候选角色／行限制、委托与授权版本（含补齐 `revoke` 预览）。提交先权威复核，再复用 0161 共同提交／恢复记录与 §1.2 冻结的单轨唯一幂等权威（WAL `idempotency_keys` 或 legacy `ops_operations`）及确定性键映射。仅在持久终态与 `runtimeAck === true` 均完成后，**首次 `issue` 私有成功响应**交付一次明文；`renew` 只延展 `expires_at` 不产生明文；回包丢失后的同键同指纹重放只回原脱敏回执（含 `token_id`、`token_display_hint` 与 `plaintext_already_delivered: true`）及下一步，同键异参返回 `409 IDEMPOTENCY_CONFLICT`，严禁回显／重生 Token。需要新凭据时须按既有合法 `revoke` ＋ 新 `idempotency_key` 重新 `issue` 处理，不用同幂等键制造第二把钥匙。

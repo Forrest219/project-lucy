@@ -545,6 +545,8 @@ export async function writeAccessConfigFileWithAuditClosure(
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     guardSync?: AccessWriteGuardSync;
+    /** Recheck a delegated writer immediately before the first file effect. */
+    beforeFileWrite?: () => Promise<void>;
     /**
      * P1-75 — synchronous hook run on any failure BEFORE the rollback / recovery
      * gate touches disk or runtime, so read eligibility is withdrawn first.
@@ -585,6 +587,8 @@ async function writeAccessConfigFileWithAuditClosureInner(
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     onFailureBeforeRollback?: () => void;
     guardSync?: AccessWriteGuardSync;
+    /** Recheck a delegated writer immediately before the first file effect. */
+    beforeFileWrite?: () => Promise<void>;
   },
   writerPermit: WriterPermit
 ): Promise<AccessConfigWriteResult> {
@@ -987,6 +991,10 @@ async function writeAccessConfigFileWithAuditClosureInner(
         requirePermit();
         if (!evaluateRuntimeAck(candidateStatus, expectedDigest)) {
           throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
+        }
+        if (options.beforeFileWrite) {
+          await options.beforeFileWrite();
+          requirePermit();
         }
         markPublishDurableBoundary(projectRoot, "access_file_write");
         await auditedWriteFile(

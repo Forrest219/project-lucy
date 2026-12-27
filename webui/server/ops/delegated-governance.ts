@@ -25,7 +25,7 @@ type Reader = {
 const denied = () => opsDeny("ops_grant_unmatched", undefined, "请联系所有者核对工具、委托及目标范围。");
 const unavailable = () => opsDeny("ops_authority_unavailable", { retryable: true }, "暂时无法核实授权，请稍后重试。");
 
-function ordinaryRoles(config: AccessConfig, agent: AccessConfig["users"][number], scope: Scope) {
+export function ordinaryRoles(config: AccessConfig, agent: AccessConfig["users"][number], scope: Scope) {
   const roles = resolveRoleIds(agent);
   if (!roles.ok || agent.allow || !roles.roleIds.length) return null;
   return roles.roleIds.every(id => scope.role_ids?.includes(id) && ordinaryRole(config, id)) ? roles.roleIds : null;

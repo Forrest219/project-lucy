@@ -358,6 +358,7 @@ async function writeAccessYaml(
     sessionId?: string | null;
     expectedVersion?: string;
     idempotencyKey?: string;
+    beforeFileWrite?: () => Promise<void>;
   },
   committedAgent?: YamlUser
 ): Promise<AgentAccessWriteResult> {
@@ -473,6 +474,7 @@ async function writeAccessYamlInBarrier(
     sessionId?: string | null;
     expectedVersion?: string;
     idempotencyKey?: string;
+    beforeFileWrite?: () => Promise<void>;
   },
   committedAgent?: YamlUser,
   onFailureBeforeRollback?: () => void
@@ -495,6 +497,7 @@ async function writeAccessYamlInBarrier(
   const result = await writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_agents_api",
     kind: "agent_save",
+    beforeFileWrite: audit?.beforeFileWrite,
     expectedVersion: audit?.expectedVersion,
     onFailureBeforeRollback,
     onCommitted: async (previousRaw) => {
@@ -526,6 +529,39 @@ async function writeAccessYamlInBarrier(
     ...result,
     after: result.status === "committed" ? capturedAfter : undefined
   };
+}
+
+/** Shared with the single-target MCP lifecycle writer. No role, token or
+ * constraints changes can enter through this function. The caller holds the
+ * policy and access write windows from preparation through the final guard. */
+export async function prepareAgentToggle(config: YamlAccessConfig, existing: YamlUser, enabled: boolean) {
+  const roles = resolveRoleIds(existing);
+  if (!roles.ok || roleSetHasControlPlaneWriteBinding(config, roles.roleIds)) return null;
+  const updated = { ...existing, enabled };
+  const candidate = { ...config, users: config.users.map(user => user.id === existing.id ? updated : user) };
+  if (enabled && !(await validateReenableRowPolicies(candidate, updated)).ok) return null;
+  const gate = evaluateAccessGovernanceGate(await buildAgentGateInput({
+    targetKind: "agent", targetId: existing.id, oldUser: existing, newUser: updated,
+    oldRoleOverrides: config.roles, newRoleOverrides: candidate.roles,
+    callsLast7d: (await getStats(existing)).businessCallsLast7d ?? 0
+  }));
+  if (gate.decision !== "allow" && gate.decision !== "warn") return null;
+  const firstGrant = await enforceFirstGrantRevocationInvariant({
+    previousConfig: config, candidateConfig: candidate,
+    agents: [{ agentId: existing.id, previousRoleIds: roles.roleIds, candidateRoleIds: roles.roleIds, tokens: existing.tokens }]
+  });
+  if (!firstGrant.ok) return null;
+  const persist = async (projectRoot: string, audit: {
+    actor: string; requestId: string; expectedVersion: string; beforeFileWrite: () => Promise<void>;
+    delegationId: string; issuerUid: string; subjectUid?: string;
+  }) => writeAccessYaml(projectRoot, candidate, {
+    ...audit, enabled: true, changeType: "agent_patch", targetId: existing.id,
+    oldSummary: { enabled: existing.enabled !== false },
+    newSummary: { enabled, delegation_id: audit.delegationId, issuer_account_uid: audit.issuerUid,
+      subject_account_uid: audit.subjectUid ?? null },
+    actorType: "mcp_control_plane", source: "mcp:gov_agent_apply"
+  });
+  return { persist, warnings: gate.findings.map(finding => finding.code).sort() };
 }
 
 async function finishConfirmedAgentWrite(

@@ -31,8 +31,8 @@ describe("ABSOLUTE_DENY_TOOL_NAMES parity with acl.ts ABSOLUTE_DENY_TOOLS", () =
 });
 
 describe("CONTROL_PLANE_TOOL_NAMES parity with control-plane.ts", () => {
-  it("excludes delegated reads under both catalog names and keeps ordinary query available", () => {
-    for (const suffix of ["role_read", "row_policy_read", "agent_read", "token_read"]) {
+  it("excludes delegated tools under both catalog names and keeps ordinary query available", () => {
+    for (const suffix of ["role_read", "row_policy_read", "agent_read", "agent_apply", "token_read"]) {
       const alias = KNOWN_TOOLS.find(t => t.name === "ops_" + suffix);
       expect(alias?.canonicalName).toBe("gov_" + suffix);
       expect(isControlPlaneCandidate(alias!)).toBe(true);
