@@ -21,7 +21,7 @@ export function classifyPublicEntrySurface(method: string, url: string): PublicE
   const m = method.toUpperCase();
   if (m === "GET") {
     if (pathOnly === "/" || pathOnly.startsWith("/assets/")) return "A_static";
-    if (pathOnly === "/api/branding" || pathOnly === "/api/branding/logo") return "A_static";
+    if (pathOnly === "/api/branding" || pathOnly === "/api/branding/logo" || pathOnly === "/api/public/start") return "A_static";
     if (pathOnly === "/api/auth/status") return "B_session";
   }
   if (m === "POST") {
