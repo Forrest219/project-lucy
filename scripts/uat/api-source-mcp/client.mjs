@@ -145,7 +145,7 @@ export async function call(alias,name,args,options){
 }
 export async function qa(patch){
   const res=await fetch("http://127.0.0.1:"+(gov?59237:59207)+"/"+(patch?"mode":"stats"),{
-    method:patch?"POST":"GET",redirect:"error",headers:{...json,authorization:"Bearer "+read("qa-key")},
+    method:patch?"POST":"GET",redirect:"error",headers:{...json,connection:"close",authorization:"Bearer "+read("qa-key")},
     body:patch?JSON.stringify(patch):undefined,signal:AbortSignal.timeout(5000)});
   if(!res.ok) throw Error("fixture control "+res.status);
   return res.json();
