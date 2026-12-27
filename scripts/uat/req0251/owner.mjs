@@ -12,6 +12,13 @@ export async function ownerDelegation({ run, open, observed, account, ensureRole
   await editor.locator("summary").filter({ hasText: "配置助手任务" }).click();
   await editor.getByLabel("受托变更 · 停用或启用助手").check();
   await editor.getByRole("button", { name: "清空业务工具" }).click();
+  await editor.locator("#role-id-input").fill("invalid.role");
+  const invalidStart = performance.now();
+  await editor.getByRole("button", { name: "保存权限配置" }).click();
+  await editor.getByText(/角色标识必须匹配/).first().waitFor();
+  assert(await editor.getByLabel("受托变更 · 停用或启用助手").isChecked());
+  await observed(editor, "invalid role kept draft", invalidStart);
+  await editor.locator("#role-id-input").fill(role);
   const start = performance.now();
   await editor.getByRole("button", { name: "保存权限配置" }).click();
   const confirmRole = editor.getByTestId("role-review-confirm");
@@ -79,14 +86,14 @@ export async function ownerDelegation({ run, open, observed, account, ensureRole
   assert(await preview.isDisabled());
   await panel.getByLabel("目标范围").fill(target);
   const confirm = page.getByRole("button", { name: "确认提交", exact: true });
-  const checkDialog = async (kind, button) => {
+  const checkDialog = async (kind, button, keys = [actor, target, reader, "停用或启用助手"]) => {
     step(kind + " preview");
     const t = performance.now();
     await button.click();
     await confirm.waitFor();
     await observed(page, kind + " preview", t);
     const summary = await page.getByRole("dialog").innerText();
-    for (const key of [actor, target, reader, "停用或启用助手"]) assert(summary.includes(key), "missing impact " + key);
+    for (const key of keys) assert(summary.includes(key), "missing impact " + key);
     step(kind + " commit");
     const start = performance.now();
     const response = page.waitForResponse(r => r.url().endsWith("/mcp-delegations/" + kind + "/commit"));
@@ -110,4 +117,47 @@ export async function ownerDelegation({ run, open, observed, account, ensureRole
   await invoke({ ...toggle, plan_id: plan.plan_id, confirm_digest: plan.confirm_digest,
     idempotency_key: randomUUID(), dry_run: false }, false, "revoked before confirmation");
   await ask(consumer, truth[0], "same identity after withdrawal");
+  // C2 uses distinct principals. The owner never lends the writer a cookie.
+  const writer = "writer_" + run, manager = "editor_" + run;
+  const buyer = "buyer_" + run, sales = "sales_" + run;
+  const source = "sqlite-demo";
+  const narrow = (name, tool) => ({ permission_model_version: 2, allow: { connections: [source],
+    tableSelectors: [{connection:source, schema:"main", names:[name], row_access:"all"}], tools:[tool] } });
+  await ensureRole(manager, { allow: {ops:[{tools:["gov_role_apply"],asset_kinds:["governance"],actions:["update"]}]} });
+  await ensureRole(sales, narrow("people", "data_schema_get"));
+  await createAgent(writer, [manager]);
+  await createAgent(buyer, [sales]);
+  const edit = await mcp(writer), read = await mcp(buyer);
+  await ask(read, null, "C2 before grant");
+  step("C2 owner delegation");
+  await tasks.selectOption({ label: "受托变更 · 修改授权角色" });
+  await panel.getByLabel("目标范围").fill(sales);
+  await panel.getByLabel("全部受影响的助手标识").fill(buyer);
+  for (const [i, name, operation] of [[0,"people","data_schema_get"],[1,"orders","data_query_run"]]) {
+    if (i) await panel.getByRole("button", { name: "增加一行" }).click();
+    await panel.getByLabel("连接标识").nth(i).fill(source);
+    await panel.getByPlaceholder("main.orders").nth(i).fill("main." + name);
+    await panel.getByLabel("工具标识").nth(i).fill(operation);
+  }
+  await panel.getByLabel("受托助手标识").fill(writer);
+  await panel.getByLabel("核验受托关系").selectOption("unbound");
+  await panel.getByLabel("有效期至").fill(new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  const keys = [writer, sales, buyer, "修改授权角色", "main.orders","data_query_run"];
+  await checkDialog("create", preview, keys);
+  const change = {action:"update", target_id:sales, role:narrow("orders","data_query_run")};
+  step("C2 preview and commit");
+  const reviewed = await edit.call("gov_role_apply", change);
+  assert(!reviewed.isError, reviewed.data?.code ?? reviewed.data?.reason);
+  const {plan_id, confirm_digest, per_target} = reviewed.data;
+  assert.deepEqual(per_target[0].after.affected_agent_ids, [buyer]);
+  const applied = await edit.call("lucy_ops_role_apply", {...change, plan_id, confirm_digest,
+    dry_run:false, idempotency_key:randomUUID()});
+  assert(!applied.isError && applied.data.runtimeAck && applied.data.operation_state==="succeeded",
+    applied.data?.reason ?? applied.data?.code);
+  await ask(read, truth[0], "C2 same identity after write");
+  await checkDialog("revoke", panel.getByRole("button", { name:"撤销委托" }), keys);
+  const blocked = await edit.call("gov_role_apply", {...change, role:narrow("people","data_schema_get")});
+  assert(blocked.isError && !blocked.transportError && !blocked.data?.plan_id);
+  report.checks.push({label:"C2 after withdrawal",reason:blocked.data?.reason ?? blocked.data?.code});
+  await ask(read, truth[0], "C2 after writer withdrawal");
 }

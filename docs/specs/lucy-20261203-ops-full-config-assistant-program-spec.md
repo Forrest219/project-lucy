@@ -20,7 +20,7 @@
 | 字段 | 内容 |
 |---|---|
 | 阶段 | **S3** |
-| 状态 | S3｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0176 与 0178 S3，0177 S4.1（集成待复验）。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
+| 状态 | S3｜开发授权已获得。v0.5 [终审](../reviews/2026-12-25-req0182-s2-independent-review.md)。0175 S5（PASS WITH FINDINGS），0177 S5（单体 PASS），0176 与 0178 S3。伞形无独立实现或 UAT，未满足完整助手宣称条件。 |
 | 稳定 ID | REQ-0182（REQ-0174 单独承接实例恢复） |
 | 关联需求 | [REQ-0182](../backlog/entries/REQ-0182-ops-full-config-assistant-mcp.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-full-config-assistant-program-plan.md) |

@@ -8,8 +8,8 @@
 | 原 S2 文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
-| 状态 | S4.1｜开发授权已获得（v0.4）。单体文件权限模式已接入受托角色新建、复制、修改与静态行策略绑定及解绑。首轮公共调用的连接字段映射已修复，集成候选待复验。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
-| 授权边界 | 2026-12-25 S2 后已获 S3 开发授权。[Wave-3 工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)仅覆盖部分服务端路径，正式 UAT 未执行 |
+| 状态 | S5｜v0.4。单体授权角色与静态行策略通过[同镜像验收](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md)。UAT PASS |
+| 授权边界 | 2026-12-25 已获开发授权，2026-12-27 获批继续开发和隔离验收。单体授权角色与静态行策略通过[同镜像验收](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md) |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) SC-01–19；[UAT-SUITE-OPS-CA-ACCESS](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)；当前 NOT RUN |
 | 关联 Spec | [授权面 Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |
 
@@ -32,7 +32,10 @@ Wave-1 已补强手工全表宽包判定、行模板管理、保留标识与顶�
 
 ## 浏览器验证
 
-不适用：本轮无新增 WebUI 交互实施；豁免仅指不改现有页面，后续既定 SC 的浏览器回归仍必做，本次不执行浏览器或 UAT。SC-10 须真实前台浏览器＋即时计时，页面与 API 耗时分列；缺证不得 PASS（见套件环境节）。
+- 路由：/admin/roles/new、/admin/roles/:roleId
+- 视口：1920×1080
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14
+- 证据：docs/reviews/2026-12-27-req0177-browser.md
 
 ## 验收
 
@@ -51,7 +54,7 @@ Wave-1 已补强手工全表宽包判定、行模板管理、保留标识与顶�
 
 ## v0.45.0／P1-A：文档差集与后续实施设计
 
-以 [Spec §8](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md)（v0.4）为新增权威合同。当前阶段为 **S3 开发中**，UAT 维持 `NOT RUN`。未具备委托、运行确认及相应治理入口前，不开放受托写操作。
+以 [Spec §8](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md)（v0.4）为新增权威合同。当前为 S5，单体文件权限 UAT PASS。未具备委托、运行确认及相应治理入口前，不开放受托写操作。
 
 | 核心用户／总纲映射 | Before → After／计划承接 |
 |---|---|
@@ -70,7 +73,7 @@ Wave-1 已补强手工全表宽包判定、行模板管理、保留标识与顶�
 
 最低充分档 **lean**，复用named volume，专属A/T1、B/T2及交叉负控、窄／宽包、共享Role多Agent夹具；水位引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)。后续Day-0先普通追加与越界拒绝后合法成交，再补竞态／故障恢复。既有角色页SC-10真实前台浏览器＋即时计时，与API分列；增量用例随套件映射，本次不执行。
 
-Owner 委托增量与 REQ-0251 使用同一交互／权威设计：未来先以真实前台 `/admin/accounts` 完成空 duty Owner 创建委托并计时，再以无 WebUI 会话的受托 Agent 纯 MCP 正向维护，最后由 Owner 撤销并计时；覆盖无 ops grant、有 grant 无委托、伪造 UID／Agent 映射及撤销旧预演负控。仅明确核验无绑定时可省略 subject_account_uid。页面／API 耗时分列；本次不创建委托、不执行浏览器或 UAT。
+Owner 委托增量与 REQ-0251 使用同一交互／权威设计：本轮先以真实前台 `/admin/accounts` 完成空 duty Owner 创建委托并计时，再以无 WebUI 会话的受托 Agent 纯 MCP 正向维护，最后由 Owner 撤销并计时；覆盖无 ops grant、有 grant 无委托、伪造 UID／Agent 映射及撤销旧预演负控。仅明确核验无绑定时可省略 subject_account_uid。页面／API 耗时分列；详见表头同镜像验收。
 
 风险补充：以请求自报委托或任意SQL谓词猜测上限会导致权限放大，SC-16必须负控；委托撤回／引用Agent变化须让旧预演失效，SC-18证明。功能完成仍须原SC-01–14与增量SC-15–19真实证据，文档校验不能替代。
 

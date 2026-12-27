@@ -20,8 +20,8 @@
 
 | 字段 | 内容 |
 |---|---|
-| 阶段 | S4.1 |
-| 状态 | S4.1｜开发授权已获得（v0.4）。单体文件权限模式已接入受托角色新建、复制、修改与静态行策略绑定及解绑。首轮公共调用的连接字段映射已修复，集成候选待复验。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 阶段 | S5 |
+| 状态 | S5｜v0.4。单体授权角色与静态行策略通过[同镜像验收](../qa/uat/suites/ops-config-assistant-access-governance/runs/2026-12-27-lean/report.md)。UAT PASS |
 | 关联需求 | [REQ-0177](../backlog/entries/REQ-0177-ops-config-assistant-access-governance.md) |
 | 关联 Plan | [实施计划](../plans/lucy-20261203-ops-config-assistant-access-governance-plan.md) |
 | 产品线 | [REQ-0182 Program](lucy-20261203-ops-full-config-assistant-program-spec.md) |
@@ -110,10 +110,43 @@ row_policy_apply：同等门禁
 
 不增删导航。文案若改角色页说明，不触发 IA 结构确认。
 
-## 交互合同豁免
+## 交互合同
 
-- 原因：不改变用户可见 WebUI 表面；MCP 包装既有角色权限 API；SC-10 为既有 `/admin/roles` 回归。
-- 不改变：角色列表、详情、预览确认控件与文案。
+- 路由：/admin/roles/new、/admin/roles/:roleId
+- 基准页：/admin/agents
+- 一件事：所有者明确授予或撤回助手的动作，再在账户管理中另行限定委托范围与有效期
+- 状态：首访：定位配置助手任务；空：未选动作不授权；加载：等待对应角色或工具可用；错误：保留草稿可重试；0 条：不适用：任务是固定选项，没有结果筛选；成功：确认后读取新授权；部分：不适用：一次保存一个完整角色
+- 主动作：保存权限配置为表单唯一 primary，不做批量签发或自动委托
+- 决定信息：区分登录账户和授权角色，核对工具、动作、业务范围及首次获写处置
+- 术语：已登记的授权角色、登录账户、配置助手和凭证
+- 台账：无新台账
+- 状态维度：保存与实际问数分别核对，同一状态维度不得互相否定
+
+## 元素清单
+
+- E1｜/admin/roles/new｜首访｜角色表单｜选择助手任务
+- E2｜/admin/roles/new｜空｜角色表单｜保持未选择或核对既有角色
+- E3｜/admin/roles/new｜加载｜角色表单｜等待角色和工具就绪
+- E4｜/admin/roles/new｜错误｜角色表单｜草稿可改正并重试
+- E5｜/admin/roles/new｜成功｜角色表单｜确认后读取结果
+- E6｜/admin/roles/new｜主动作｜角色表单｜先预演后确认
+- E7｜/admin/roles/new｜决定信息｜角色表单｜角色及其任务或数据范围
+- E8｜/admin/roles/:roleId｜首访｜角色表单｜选择助手任务
+- E9｜/admin/roles/:roleId｜空｜角色表单｜保持未选择或核对既有角色
+- E10｜/admin/roles/:roleId｜加载｜角色表单｜等待角色和工具就绪
+- E11｜/admin/roles/:roleId｜错误｜角色表单｜草稿可改正并重试
+- E12｜/admin/roles/:roleId｜成功｜角色表单｜确认后读取结果
+- E13｜/admin/roles/:roleId｜主动作｜角色表单｜先预演后确认
+- E14｜/admin/roles/:roleId｜决定信息｜角色表单｜角色及其任务或数据范围
+
+## 交互评审
+
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
 ## 7. Terminology Compliance
 
@@ -173,7 +206,7 @@ persist through existing coordinator -> runtime confirmation/recovery -> origina
 | SC-18 | Owner 撤销委托或在预演后改变委托／Role／引用 Agent，旧提交拒绝并可按新合法授权重新预演；委托写入／撤销按 0251 同文件 `generation`/`digest` CAS 与运行确认恢复，业务写按 0161 共同恢复围栏；回包丢失、持久化／运行确认／重启故障不复活已撤委托，原合法 Token 热读与无关问数不被错误回收 |
 | SC-19 | 同人组合两职责包不放大委托，分人时互不继承；显式获授 Explorer 与已有 data+ops 单钥仍合法；首次／扩权／失权重授按完整有效写权全集处理，不因新增工具另算首次 |
 
-最低充分档 **lean**，复用现有卷，专属 A/T1、B/T2、交叉拒绝、窄／宽包与共享 Role 多 Agent 小夹具；引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不重灌万表。后续先 Day-0 普通追加读范围、宽包负控与原消费者成交，再补竞态恢复；SC-10 的既有角色页回归仍真实前台浏览器＋即时计时，与 API 分列。现有 SC-01–14 原义不改，本轮增量尚未执行，测试台仍 NOT RUN。
+最低充分档 **lean**，复用现有卷，专属 A/T1、B/T2、交叉拒绝、窄／宽包与共享 Role 多 Agent 小夹具；引用 [scale-baseline §0](../qa/uat/scale-baseline.md#0-环境档位选型leanscale)，不重灌万表。后续先 Day-0 普通追加读范围、宽包负控与原消费者成交，再补竞态恢复；SC-10 的既有角色页回归仍真实前台浏览器＋即时计时，与 API 分列。现有 SC-01–14 原义不改，测试台记录单体范围 PASS。
 
 ### 8.4 2026-12-27 评估补遗 · 首次委托与人员变更（F01、F02、F07、F09）
 
