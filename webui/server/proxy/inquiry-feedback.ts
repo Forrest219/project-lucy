@@ -16,6 +16,8 @@
  * - 动作只走**精确表查找**；不得用子串匹配猜测动作语义。
  * - 任何内部异常都退回**最小固定中文**反馈，绝不抛出。
  */
+import { aggregateHints } from "./aggregate-recovery.js";
+
 
 /** 失败类别（Spec §2.2）。 */
 export type InquiryFailureCategory =
@@ -1082,7 +1084,13 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
   if (explicitOrigin(context.origin) === "local") {
     const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
     const normReason = normalizeReason(context.reason);
-    if (normReason === "begin_not_available" && !conflict && actionKind(recovery?.action) === "none" && actionKind(nextStep?.action) === "none") {
+    if ((rawReason === "aggregate_self_reference" || rawReason === "aggregate_missing_source"
+      || rawReason === "aggregate_missing_column") && !conflict && category === "input"
+      && recovery?.action === "fix_input" && executionStatus === "failed") {
+      const hint = aggregateHints[rawReason];
+      feedback.userMessage = hint.message;
+      feedback.userAction = withTrace(hint.action, traceId);
+    } else if (normReason === "begin_not_available" && !conflict && actionKind(recovery?.action) === "none" && actionKind(nextStep?.action) === "none") {
       feedback.userMessage = "当前未启用问询上报。";
       feedback.impact = "本次上报未提交，已有授权查询仍可使用。";
       feedback.userAction = withTrace("可直接使用当前身份已获授权的数据工具继续原问询，无需先启用问询上报。", traceId);

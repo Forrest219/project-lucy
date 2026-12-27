@@ -1,3 +1,4 @@
+import { aggregateFailureReason, aggregateHints } from "./aggregate-recovery.js";
 import { freezeDenied, permitsMcp, recoveryDenied, recoveryIngress } from "../recovery/admission.js";
 import { preserveDorisDetailRows } from "./doris-detail-compile.js";
 import { registerInFlight, unregisterInFlight } from "../runtime/in-flight-requests.js";
@@ -2008,8 +2009,16 @@ function semanticQueryInputProperties(maxLimit: number) {
 
   return {
     connectionId: { type: "string" },
-    measures: { type: "array", items: measureRef },
-    dimensions: { type: "array", items: semanticFieldRef },
+    measures: {
+      type: "array",
+      description: 'Use "source.measure" from the visible schema. For an ad hoc aggregate use {"expr":"sum(source.amount)","name":"amount_sum"}. Substitute exact source and column identifiers, never display labels. Use a distinct output name. Each expression must reference its source even if source is set above. For row counts use a declared row-count measure or count(source.non_null_key).',
+      items: measureRef
+    },
+    dimensions: {
+      type: "array",
+      description: 'Group by exact schema identifiers, e.g. [{"field":"source.event_date","granularity":"month"}]. Do not sort by a time-grain alias.',
+      items: semanticFieldRef
+    },
     filters: { anyOf: [filterRef, { type: "array", items: filterRef }] },
     segments: { type: "array", items: { type: "string", minLength: 1 } },
     order_by: {
@@ -4399,6 +4408,7 @@ export function staticCoreRuleLines(options: {
     "- To count rows, never write `count(*)` / `count(1)` without a source. Use `source.row_count` when the source declares that measure; otherwise use `count(source.column)` on a primary-key or non-null column. Measure names need the source prefix too: `source.row_count`, not `row_count`.",
     "- For detail/row retrieval, `lucy_query` may omit business measures when `dimensions` and/or `filters`/`segments` are present; the server expands the source grain into dimensions and injects a technical `_detail_row_count` so results stay at row grain (REQ-0124). `_meta.lucy.detailMode.mode=grain_row_projection` discloses the adaptation (not a business caliber). Legacy aggregate technical projection requires `LUCY_QUERY_DETAIL_TECHNICAL_PROJECTION=1`. For metric analysis, pass real business measures.",
     "- In `lucy_query.measures`, use string semantic measure keys when the measure exists. Use `{expr,name}` objects only for ad hoc aggregate expressions.",
+    '- Use exact field identifiers from the visible schema, not display labels. Each expression needs its own source even with a top-level source or dimensions. For example {"expr":"sum(source.amount)","name":"amount_sum"} uses a distinct output name to avoid self-reference. Never order by a time-grain alias. For a follow-up retain the verified identifiers, filters and grain unless the question changes them.',
     "- In `lucy_query.dimensions` and `lucy_query.order_by`, use object entries such as `{field:\"source.field\"}`; do not use bare string arrays.",
     "- `lucy_query.filters` supports string filters and structured filters such as `{field:\"source.field\",op:\"contains\",value:\"<entity keyword>\"}`. Prefer semantic segments such as `source.segment` for common filters when available.",
     "- Some clients may serialize the whole `filters` value as JSON text; the MCP gateway strictly restores that compatibility shape. Do not generate it deliberately. `orderBy` is accepted only as an alias for canonical `order_by`; conflicting aliases fail closed.",
@@ -8029,12 +8039,19 @@ async function writeLucySemanticResponse(
 
   // A local failure already carries the reader's decision, including the
   // deliberate absence of recovery on revocation. Never infer a KTX retry.
-  const recovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
+  const observedRecovery = toolName === "lucy_query" && !options.directRawDetailAdapter ? recoveryForUpstreamResponse({
     payload: observedUpstreamPayload,
     upstreamStatus: upstreamHttpStatus,
     notExecuted: Boolean(compilerReason),
     traceId
   }) : undefined;
+  // Keep local, authorization, dialect, transport and unknown-execution decisions authoritative.
+  const aggregateReason = observedRecovery?.executionStatus === "failed" && upstreamHttpStatus === 200
+    && !semanticFailureContext && !dialectClassification && !options.directRead
+    ? aggregateFailureReason(observedUpstreamPayload, toolArgs) : undefined;
+  const recovery: DetailRecovery | undefined = aggregateReason && observedRecovery
+    ? { ...observedRecovery, owner: "asker", action: "fix_input", hint: aggregateHints[aggregateReason].action }
+    : observedRecovery;
   if (recovery) {
     const rewritten = withRecovery(body, recovery);
     if (rewritten !== body) {
@@ -8045,6 +8062,7 @@ async function writeLucySemanticResponse(
 
   const finalized = finalizeDecodedFailure(body, semanticFailureContext ?? {
     origin: "upstream",
+    ...(aggregateReason ? { category: "input" as const, reason: aggregateReason } : {}),
     ...(dialectClassification ? { category: dialectClassification.owner === "governance" ? "governance" : "input" } : {}),
     traceId
   }, semanticDialectRecovery ?? recovery, semanticDialectRetryable, Boolean(semanticDialectRecovery), upstreamHttpStatus >= 400);
@@ -10600,8 +10618,9 @@ async function buildDenialRepairPayload(
       const responseBody = jsonRpcToolResult(requestId, JSON.stringify({
         reason: countStop.reason,
         repair: countStop.repair,
-        failureDimension: countStop.failureDimension
-      }), { isError: true });
+        failureDimension: countStop.failureDimension,
+        traceId
+      }), { isError: true, feedback: { origin: "local", reason: countStop.reason, traceId } });
       res.writeHead(200, { "content-type": "application/json", "content-length": Buffer.byteLength(responseBody) });
       res.end(responseBody);
       recordRequestAudit({
