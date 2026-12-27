@@ -932,6 +932,15 @@ async function invokeOpsToolInner(invocation: OpsToolInvocation): Promise<OpsEnv
     return opsDeny(`ops_not_granted:${invocation.toolName}`);
   }
 
+  // REQ-0178 CAC-08. The legacy runtime can still resolve the previous
+  // grants while an access commit is unproved. Fence every registered write
+  // (including concepts) without consulting YAML on snapshot-backed runtimes.
+  if (spec.write && !invocation.authority && !invocation.dataPlane) {
+    const { readAccessRecoveryState } = await import("../access-recovery.js");
+    if ((await readAccessRecoveryState(invocation.projectRoot)).required) {
+      return opsDeny("ACCESS_RECOVERY_REQUIRED", { retryable: true }, "访问配置尚待恢复。请在所有者核实恢复结果后，以原操作号重试。");
+    }
+  }
   const args = invocation.args;
   const rootBlocked = rejectConceptRootOverrides(args);
   if (rootBlocked && invocation.toolName.startsWith("lucy_ops_concept_")) {
