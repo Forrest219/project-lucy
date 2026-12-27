@@ -33,7 +33,8 @@ def inspect():
     checks = {label: private(path, stat.S_ISDIR) for label, path in (
         ('install', HOME), ('config', CONFIG), ('control', STATE), ('runtime', RUN),
         ('scratch', STATE/'scratch'), ('fence', fence))}
-    for module in ('host', 'observer', 'write_fence', 'backup', 'restore_guard'):
+    for module in ('host', 'observer', 'write_fence', 'backup', 'restore_guard',
+                   'media_restore', 'media_preflight', 'site_writer'):
         checks[module] = private(HOME/(module+'.py'))
     for label, path in (('policy', CONFIG/'policy.json'), ('admission', fence/'admission.sqlite')):
         checks[label] = private(path) and path.stat().st_size > 0
@@ -43,6 +44,14 @@ def inspect():
     checks['siteCollector'] = private(collector) and bool(collector.stat().st_mode & stat.S_IXUSR)
     for route in ('gateway', 'direct-http', 'direct-mcp', 'background'):
         checks[route] = private(fence/(route+'.sock'), stat.S_ISSOCK)
+    # These are the independent providers, separate from the admission
+    # brokers above. The off-host verifier returns a signed receipt, not a
+    # local service socket.
+    for role in ('ci', 'operator', 'checks', 'recovery', 'gateway', 'direct-http',
+                 'direct-mcp', 'background', 'offhost'):
+        checks['publicKey/'+role] = private(CONFIG/('site-'+role+'.pub'), size=32)
+        if role != 'offhost':
+            checks['provider/'+role] = private(RUN/('site-'+role+'.sock'), stat.S_ISSOCK)
     checks['observerSocket'] = private(RUN/'observer.sock', stat.S_ISSOCK)
     checks['dataDirectory'] = DATA.is_dir()
     checks['host'] = sys.platform == 'linux' and os.geteuid() == 0

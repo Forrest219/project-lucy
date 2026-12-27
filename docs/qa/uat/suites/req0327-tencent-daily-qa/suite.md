@@ -28,3 +28,5 @@ SC-01–08 仅验宿主编排与日测质量。真实腾讯云实例只做经授
 [2026-12-27 本地单项演练](runs/2026-12-27/local-rehearsal/report.md) 完成 SQLite 写锁、加密封存与恢复、隔离 Docker 原卷回退和重新换版。未执行腾讯云实际切换，完整套件 NOT RUN。
 
 [三项保障 CR 与实测](runs/2026-12-27/guard-integration/report.md) 记录两端隔离联测、旧版业务 RED 和现场升级 BLOCKED。完整 UAT NOT RUN。
+
+[三项 P0 复验](runs/2026-12-27/p0-gates/report.md) 的现场前置检查为 BLOCKED。旧服务审计接口 RED，完整 UAT NOT RUN。

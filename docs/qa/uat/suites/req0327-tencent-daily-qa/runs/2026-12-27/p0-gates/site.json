@@ -1,0 +1,165 @@
+{
+  "start": {
+    "running": true,
+    "container": "51eac6d5c830",
+    "image": "f86d2e95f879",
+    "started": "2026-12-26T09:29:45.082066811Z",
+    "generation": 5,
+    "fresh": true,
+    "pidPresent": true,
+    "logs15min": {
+      "abnormal": 0,
+      "auditTurns503": 39,
+      "other5xx": 0,
+      "readyz503": [],
+      "responses": 550,
+      "status502": 0,
+      "status503": 39,
+      "truncated": false
+    },
+    "restarts": 0,
+    "oom": false
+  },
+  "end": {
+    "running": true,
+    "container": "51eac6d5c830",
+    "image": "f86d2e95f879",
+    "started": "2026-12-26T09:29:45.082066811Z",
+    "generation": 5,
+    "fresh": true,
+    "pidPresent": true,
+    "logs15min": {
+      "abnormal": 0,
+      "auditTurns503": 39,
+      "other5xx": 0,
+      "readyz503": [],
+      "responses": 802,
+      "status502": 0,
+      "status503": 39,
+      "truncated": false
+    },
+    "restarts": 0,
+    "oom": false
+  },
+  "sameProcess": true,
+  "sourceMatch": {
+    "admin/audit.ts": {
+      "6f59e66d6": true,
+      "8baf8e9ab": false
+    },
+    "admin/audit-inquiry-trace-query-core.ts": {
+      "6f59e66d6": true,
+      "8baf8e9ab": false
+    },
+    "admin/audit-inquiry-trace-read.ts": {
+      "6f59e66d6": true,
+      "8baf8e9ab": false
+    },
+    "admin/audit-trace-read-worker-client.ts": {
+      "6f59e66d6": true,
+      "8baf8e9ab": false
+    },
+    "admin/audit-trace-read-worker.mjs": {
+      "6f59e66d6": true,
+      "8baf8e9ab": false
+    },
+    "runtime/heavy-work-capacity.ts": {
+      "6f59e66d6": true,
+      "8baf8e9ab": false
+    }
+  },
+  "inventory": {
+    "missingOrUnsafe": [
+      "admission",
+      "background",
+      "backup",
+      "backup.key",
+      "config",
+      "control",
+      "direct-http",
+      "direct-mcp",
+      "fence",
+      "gateway",
+      "install",
+      "media_preflight",
+      "media_restore",
+      "observer",
+      "observer.key",
+      "observer.pub",
+      "observerSocket",
+      "policy",
+      "provider/background",
+      "provider/checks",
+      "provider/ci",
+      "provider/direct-http",
+      "provider/direct-mcp",
+      "provider/gateway",
+      "provider/operator",
+      "provider/recovery",
+      "publicKey/background",
+      "publicKey/checks",
+      "publicKey/ci",
+      "publicKey/direct-http",
+      "publicKey/direct-mcp",
+      "publicKey/gateway",
+      "publicKey/offhost",
+      "publicKey/operator",
+      "publicKey/recovery",
+      "restore_guard",
+      "runtime",
+      "scratch",
+      "siteCollector",
+      "site_writer",
+      "write_fence"
+    ],
+    "result": "BLOCKED",
+    "switchAuthorized": false
+  },
+  "mediaFirst": {
+    "reason": "inventory-incomplete-or-unsupported",
+    "result": "BLOCKED",
+    "switchAuthorized": false,
+    "uat": "NOT RUN"
+  },
+  "mediaFinal": {
+    "capacity": {
+      "archiveFsFreeBytes": 18252955648,
+      "archiveFsNeededBytes": 10728061926,
+      "blockers": [
+        "shared-space",
+        "archive-directory",
+        "private-empty-scratch",
+        "backup-key-metadata",
+        "prestop-snapshot",
+        "cryptography-version"
+      ],
+      "logicalBytes": 5228974539,
+      "oneArchiveUpperBytes": 5229796851,
+      "scratchFsFreeBytes": 18252955648,
+      "scratchFsNeededBytes": 10732630934,
+      "sharedFs": true,
+      "sharedFsNeededBytes": 21192257404,
+      "sharedShortfallBytes": 2939301756
+    },
+    "cryptography": "41.0.7",
+    "inventory": {
+      "dataBytes": 5228837737,
+      "directories": 165,
+      "files": 1352,
+      "metadataBytes": 136802,
+      "records": 7831
+    },
+    "liveReadOnly": false,
+    "result": "BLOCKED",
+    "switchAuthorized": false,
+    "uat": "NOT RUN",
+    "unverified": [
+      "scratch-encryption",
+      "key-escrow",
+      "storage-freeze",
+      "external-consistency",
+      "independent-restore",
+      "runtime-budget"
+    ]
+  }
+}

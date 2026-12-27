@@ -141,3 +141,5 @@ TQ-01–16 逐项取证通过，真实升级、同版、恢复、独立漏跑核
 ## 2026-12-27 升级保障验收进展
 
 [三项保障 CR 与实测](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/guard-integration/report.md) 记录本机和腾讯云隔离联测、旧服务 503 及预检阻断。S3，实际切换未执行，完整 UAT NOT RUN。
+
+[三项 P0 复验](../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/p0-gates/report.md) 含审计查询对照、写入适配和异机恢复校验。实际写入接入、恢复介质与旧版业务仍未通过，未停服。
