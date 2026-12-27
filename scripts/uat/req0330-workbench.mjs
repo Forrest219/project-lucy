@@ -27,20 +27,43 @@ export function validDiff(body, changed, expectedDigest) {
       m.wikiChanges[0].changeType === "added" && m.wikiChanges[0].title === wikiTitle));
 }
 
+export function validValidation(body, expectedDigest) {
+  const d = body?.data;
+  return body?.ok === true && d?.baselineState === "ready" &&
+    /^[a-f0-9]{64}$/.test(expectedDigest) && d.pendingDigest === expectedDigest &&
+    Array.isArray(d.results) && d.results.length === 0;
+}
+
 export function verify(rows) {
-  assert.deepEqual(rows.map(r => r.scenario), ["empty", "wiki"]);
+  assert.deepEqual(rows.map(r => r.scenario), ["empty", "wiki", "validate-wiki"]);
   const identity = rows[0].before;
   assert.ok(identity?.pid > 0 && identity.startedAtMs > 0 && identity.generation > 0 && identity.runId);
-  assert.ok(rows[0].end <= rows[1].start, "scenarios must run in order");
+  assert.ok(rows[0].end <= rows[1].start && rows[1].end <= rows[2].start, "scenarios must run in order");
+  assert.notEqual(rows[0].digest, rows[1].digest);
+  assert.equal(rows[1].digest, rows[2].digest);
+  assert.equal(rows[2].resultsCount, 0);
   for (const r of rows) {
     assert.ok([r.start, r.end, r.received, r.sent, r.lag, r.ticks].every(Number.isFinite));
     assert.deepEqual(r.before, identity);
     assert.deepEqual(r.after, identity);
-    assert.ok(r.status === 200 && r.valid === true, r.scenario + " diff failed");
+    const validation = r.scenario === "validate-wiki";
+    assert.equal(r.endpoint, validation ? "POST /api/validate-changed" : "GET /api/diff");
+    assert.match(r.digest, /^[a-f0-9]{64}$/);
+    assert.ok(r.status === 200 && r.valid === true, r.scenario + " failed");
     assert.ok(r.start <= r.received && r.received < r.sent && r.sent <= r.end && r.end - r.start < deadline);
     assert.ok(r.lag >= 0 && r.lag < lagLimit && r.ticks > 0, r.scenario + " event loop stalled");
     assert.equal(r.sampleCount, r.samples.length);
+    // A validation faster than a single sampling interval may finish before a
+    // complete group fits inside. Require a healthy bracket and a concurrent
+    // attempt even then. Both diff requests and longer POSTs still need overlap.
     let previous = r.start;
+    if (validation) {
+      assert.ok(r.samples.length >= 3);
+      const first = r.samples[0];
+      assert.ok(first.every(p => p.start >= rows[1].end && p.end <= r.start && r.start - p.end < interval));
+      assert.ok(r.samples[1].every(p => p.start >= r.start && p.start < r.end));
+      previous = first[0].start;
+    }
     let covered = false;
     for (const group of r.samples) {
       assert.deepEqual(group.map(p => p.name), probes);
@@ -57,7 +80,8 @@ export function verify(rows) {
       if (group.every(p => p.start >= r.received && p.end <= r.sent)) covered = true;
       previous = Math.max(...group.map(p => p.end));
     }
-    assert.ok(covered && r.samples.at(-1).every(p => p.start >= r.end), "missing overlap or final sample");
+    assert.ok(covered || (validation && r.end - r.start < interval), "missing overlap");
+    assert.ok(r.samples.at(-1).every(p => p.start >= r.end), "missing final sample");
   }
 }
 
@@ -65,7 +89,9 @@ async function request(base, name, budget) {
   const start = now();
   let status = 0, body;
   try {
-    const res = await fetch(base + "/api/" + name, { redirect: "error", signal: AbortSignal.timeout(budget) });
+    const post = name === "validate-changed" ?
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" } : {};
+    const res = await fetch(base + "/api/" + name, { ...post, redirect: "error", signal: AbortSignal.timeout(budget) });
     status = res.status;
     if (res.headers.get("content-type")?.includes("application/json")) body = await res.json();
     else await res.body?.cancel();
@@ -86,8 +112,12 @@ async function sample(base) {
 
 async function measure(base, server, identity, scenario, digest) {
   const row = { scenario, before: identity(), samples: [], lag: 0, ticks: 0 };
+  const validation = scenario === "validate-wiki";
+  const name = validation ? "validate-changed" : "diff";
+  if (validation) row.samples.push(await sample(base));
   const observe = (req, res) => {
-    if (req.url !== "/api/diff") return;
+    if (req.url !== "/api/" + name) return;
+    row.endpoint = req.method + " " + req.url;
     row.received = now();
     res.once("finish", () => { row.sent = now(); });
   };
@@ -100,14 +130,17 @@ async function measure(base, server, identity, scenario, digest) {
     row.ticks++;
   }, 10);
   try {
-    const diff = request(base, "diff", deadline).then(({ start, end, status, body }) => {
-      Object.assign(row, { start, end, status, valid: validDiff(body, scenario === "wiki", digest) });
+    const pending = request(base, name, deadline).then(({ start, end, status, body }) => {
+      const valid = validation ? validValidation(body, digest) : validDiff(body, scenario === "wiki", digest);
+      Object.assign(row, { start, end, status, valid });
+      if (/^[a-f0-9]{64}$/.test(body?.data?.pendingDigest)) row.digest = body.data.pendingDigest;
+      if (validation && Array.isArray(body?.data?.results)) row.resultsCount = body.data.results.length;
     });
     while (!row.end) {
       row.samples.push(await sample(base));
-      if (!row.end) await Promise.race([wait(interval), diff]);
+      if (!row.end) await Promise.race([wait(interval), pending]);
     }
-    await diff;
+    await pending;
     row.samples.push(await sample(base));
     // Include a final heartbeat spanning the response, even on total starvation.
     while (last <= row.end) await wait(10);
@@ -147,6 +180,10 @@ async function run(root, rows) {
       const snapshot = await readPublishPendingSnapshot(root);
       assert.deepEqual(snapshot.changes.map(c => c.logicalPath), scenario === "wiki" ? [wikiPath] : []);
       rows.push(await measure(base, app.server, identity, scenario, snapshot.pendingDigest));
+      // PublishWorkbench auto-validates a pending version after the list loads.
+      if (scenario === "wiki" && rows.at(-1).valid) {
+        rows.push(await measure(base, app.server, identity, "validate-wiki", snapshot.pendingDigest));
+      }
     }
   } finally {
     await app.close();
