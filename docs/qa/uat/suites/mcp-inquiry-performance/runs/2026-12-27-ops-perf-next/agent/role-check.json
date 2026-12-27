@@ -1,0 +1,37 @@
+{
+  "role": {
+    "tools": [
+      "lucy_catalog",
+      "connection_list",
+      "lucy_query",
+      "lucy_begin_question",
+      "lucy_continue_question"
+    ],
+    "connections": 1,
+    "sources": 3
+  },
+  "errors": [
+    {
+      "tool": "lucy_query",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "delivery_status": "unknown",
+      "error_category": "validation_failed",
+      "duration_ms": 19,
+      "sql_sent": null,
+      "traceDigest": "91c28e5aa03b5d8fec97ca0b5ea9282a5495e2208c5b78125ecb927a2922a934"
+    },
+    {
+      "tool": "lucy_query",
+      "authorization_status": "allowed",
+      "execution_status": "not_executed",
+      "delivery_status": "unknown",
+      "error_category": "client_schema_failure",
+      "duration_ms": 1,
+      "sql_sent": null,
+      "traceDigest": "3ff5be060befa068176a7e0e0a6609551bd843420d111ce56230f1d9b5136a16"
+    }
+  ],
+  "caseId": "QB-FOLLOW-01",
+  "plan": 1
+}
