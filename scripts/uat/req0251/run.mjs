@@ -5,14 +5,17 @@ import assert from 'node:assert/strict';
 import { chromium } from "../../../webui/node_modules/playwright/index.mjs";
 import { reviewTasks } from "./reviews.mjs";
 const stageName = process.argv[2], fresh = stageName === "fresh";
-assert(["prepare", "browser", "verify", "runtime", "abort", "resume", "lifecycle", "fresh", "dual", "usage", "surface", "owner"].includes(stageName), "unknown DU stage");
+assert(["prepare", "browser", "verify", "runtime", "abort", "resume", "lifecycle", "fresh", "dual", "usage", "surface", "owner", "publish"].includes(stageName), "unknown DU stage");
 const batch = process.env.DU_BATCH ?? "1227";
 assert(/^[a-z0-9]{4,20}$/.test(batch), "isolated DU batch name");
 const project = "lucy-s5-du2-" + batch + (fresh ? "-fresh" : "");
 const dir = "inbox/du2-secrets", WEBUI = "http://127.0.0.1:55541", MCP = "http://127.0.0.1:57941/mcp", CONTAINER = project + "-lucy-1";
 const inspect = (pattern) => execFileSync("docker", ["inspect", "--format", pattern, CONTAINER], { encoding: "utf8" }).trim();
 assert.equal(inspect('{{index .Config.Labels "com.docker.compose.project"}}'), project);
-assert.equal(inspect('{{.Config.Image}}'), "project-lucy:ops-s5-du2");
+const expectedTag = process.env.LUCY_SQLITE_DEMO_IMAGE ?? "project-lucy:ops-s5-du2";
+assert(["project-lucy:ops-s5-du2","project-lucy:ops-s5-casp"].includes(expectedTag));
+assert.equal(inspect('{{.Config.Image}}'), expectedTag);
+assert.equal(inspect('{{.Image}}'), execFileSync("docker",["image","inspect","--format","{{.Id}}",expectedTag],{encoding:"utf8"}).trim());
 for (const [inside, outside] of [["5174", "55541"], ["7879", "57941"]]) {
   assert.equal(execFileSync("docker", ["port", CONTAINER, inside + "/tcp"], { encoding: "utf8" }).trim(), "127.0.0.1:" + outside);
 }
@@ -814,6 +817,15 @@ try {
     await ask(full, truth[0], "full");
     await ask(east, truth[1], "east");
     await ask(none, null, "none");
+  }
+  if (stageName === "publish") {
+    const { publish } = await import("./publish.mjs");
+    await publish({ run: RUN, open: (path, ready) => open(ownerCookie, path, ready), api, observed, createAgent, mcp,
+      ask, truth, report, step: value => { stage = value; }, get: async path => {
+        const r = await fetch(WEBUI + path, {headers:{cookie:ownerCookie},redirect:"error"});
+        assert.equal(r.status,200);
+        return Buffer.from(await r.arrayBuffer());
+      } });
   }
   if (stageName === "owner") {
     const { ownerDelegation } = await import("./owner.mjs");

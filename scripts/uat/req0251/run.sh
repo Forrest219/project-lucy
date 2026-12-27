@@ -8,6 +8,7 @@ export DU_BATCH
 export LUCY_SQLITE_DEMO_WEBUI_HOST_PORT=127.0.0.1:55541
 export LUCY_SQLITE_DEMO_PROXY_HOST_PORT=127.0.0.1:57941
 export LUCY_SQLITE_DEMO_IMAGE=project-lucy:ops-s5-du2
+if [[ "${1:-}" == "publish" ]]; then export LUCY_SQLITE_DEMO_IMAGE=project-lucy:ops-s5-casp; fi
 export LUCY_SQLITE_DEMO_SECRET_DIR="$PWD/inbox/du2-secrets"
 export COMPOSE_PARALLEL_LIMIT=1
 mkdir -p "$LUCY_SQLITE_DEMO_SECRET_DIR"
@@ -33,8 +34,8 @@ run_duty_fixture() (
     node scripts/uat/req0251/run.mjs "$stage"
   done
 )
-if [[ "${1:-}" == "owner" ]]; then
-  run_duty_fixture prepare owner
+if [[ "${1:-}" == "owner" || "${1:-}" == "publish" ]]; then
+  run_duty_fixture prepare "$1"
   exit 0
 fi
 run_duty_fixture prepare browser verify lifecycle runtime abort resume dual usage surface

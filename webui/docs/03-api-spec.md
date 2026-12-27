@@ -1736,3 +1736,9 @@ type WikiUploadAccessSelection =
 - `GET /api/metrics?operation_id=<id>` 仅供原主体查回。每次按现有职责重新检查原目标的回执读取权或完整维护权限。所有者身份不会自动取得其他人的回执。
 - `GET /api/metrics?operation_id=<id>&recovery=inspect` 核对未决变更。仅当操作、跨域写入记录、代次与文件前后像均可核对时，按当前权限返回 `receipt.recovery_actions`。接手人看不到原人的身份、指标标识、导入行或原动作集合。此请求不执行恢复。
 - 具备全部目标和来源所需权限的接手人可继续完成或还原。所有者接手其他人的操作时只能还原。经确认后提交 `POST /api/metrics?operation_id=<id>&recovery=complete` 或 `recovery=rollback`，请求体为 `{}`。服务端在锁内重新核权。未获授、无法核实或已结束的跨人接手不返回原回执。预演有效期只约束首次认领。
+
+## 受托语义批次（REQ-0176）
+
+`gov_semantic_publish` 和兼容名 `lucy_ops_semantic_publish` 共用同一操作。限本机文件权威。每个受影响连接必须有同时覆盖工具、连接、`semantic` 与 `publish` 两类资产的授权。另由所有者委托 `semantic.publish / consume / change`，范围只含一个 `object_keys` 项（暂存计划的 `validationId:planDigest`）与完整 `connection_ids`。校验报告不能代替暂存计划。
+
+预演提交 `validation_id` 和非空 `targets`（各含 `connection_id`、`schema` 和 `table`）。核对完整影响后保持原参数，另加 `dry_run: false`、原 `plan_id`、`confirm_digest`、`authorization_digest` 及一次生成的 `idempotency_key`。受理后沿用原键和相同参数复核，不缩小实际执行集。先处理 `recovery_required`，遇到 `pending_activation` 或执行层正在重载时等待并复查。实际问数还要核对 `query_ready`、发布记录和原用户复问。来源筛选和 CSV 均使用 `mcp_publish` 对应的助手发布。
