@@ -1908,3 +1908,70 @@ describe("REQ-0173 SC-04: 启用表投影与批量更新的匹配／规范化访
     expect(out).toEqual(["keep.this_one", "bidm.dbo.hs_sy_company_metric"]);
   });
 });
+
+describe("REQ-0199 quick preview on enabled and candidate tables", () => {
+  const root = "/api/sources/mysql-aliyun/dbo/orders";
+  const snapshot = {
+    connectionId: "mysql-aliyun", schema: "dbo", sourceName: "orders",
+    inventoryColumns: [{ name: "debug", type: "text", referenced: false }],
+    activeExcluded: [], draftExcluded: [], references: [], hasDraft: false, revision: "rev1"
+  };
+  const ok = (data: unknown) => new Response(JSON.stringify({ok: true, data}));
+  function setup(handlers: HandlerMap) {
+    const { fetchMock } = stubWhitelistFetch({
+      ...defaultHandlers({
+        physicalNamesByConnection: { "mysql-aliyun": { "dataforai.superstore_returns": "dbo.orders" } }
+      }),
+      ["GET " + root + "/field-exposure"]: () => ok(snapshot),
+      ...handlers
+    });
+    renderWhitelist();
+    return fetchMock;
+  }
+
+  it("E10 E12 E14–E18 opens only on demand, keeps table selection separate and saves a physical draft", async () => {
+    const put = vi.fn(() => ok({ activated: false, dryRun: false,
+      results:[{ ...snapshot, draftExcluded: ["debug"], hasDraft:true, revision:"rev2" }] }));
+    const fetch = setup({
+      ["POST " + root + "/preview"]: () =>
+        ok({ columns:["debug"], rows:[["one"]], rowCount:300, rowCountEstimated:true, truncated:true }),
+      ["PUT " + root + "/field-exposure"]: put
+    });
+    const quick = await screen.findByTestId("adpp-quick-mysql-aliyun-dbo-orders");
+    expect(screen.getAllByRole("button", { name:"快速探查" })).toHaveLength(3);
+    expect(fetch.mock.calls.some(([path]) => String(path).startsWith(root))).toBe(false);
+    const selected = screen.getByRole("checkbox", { name: "选择 superstore_returns" });
+    fireEvent.click(selected);
+    fireEvent.click(quick);
+    const drawer = within(await screen.findByTestId("adpp-drawer"));
+    expect(await drawer.findByTestId("adpp-preview-ready")).toHaveTextContent("估算 300 行");
+    expect(drawer.getByTestId("adpp-truncated")).toBeInTheDocument();
+    expect(drawer.getByText(/业务暴露裁剪 ≠ 列级安全/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".pl-btn--primary")).toHaveLength(1);
+    fireEvent.change(drawer.getByTestId("adpp-search"), { target:{ value:"missing" } });
+    fireEvent.click(within(drawer.getByTestId("adpp-zero")).getByText("清除筛选"));
+    fireEvent.click(drawer.getByRole("switch", { name: "字段暴露 debug" }));
+    fireEvent.click(drawer.getByRole("button", { name:"保存裁剪草稿" }));
+    expect(await drawer.findByTestId("adpp-saved")).toHaveTextContent("发布工作台");
+    expect(put).toHaveBeenCalledWith({mode:"replace", expectedRevision:"rev1", excludedColumns:["debug"], dryRun:false},
+      expect.anything());
+    expect(selected).toBeChecked();
+    expect(fetch.mock.calls.some(([path, init]) => String(path).endsWith("/enabled-tables") && init?.method === "PUT")).toBe(false);
+  });
+
+  it("E11 E13 recovers a failed preview as a genuine zero-row result and confirms dirty dismissal", async () => {
+    let requests = 0;
+    setup({ ["POST " + root + "/preview"]: () => requests++ === 0
+      ? new Response(JSON.stringify({ok:false,error:{code:"PROFILING_TIMEOUT",message:"private"}}), {status:504})
+      : ok({ columns:["debug"], rows:[], rowCount:0, rowCountEstimated:false, truncated:false }) });
+    fireEvent.click(await screen.findByTestId("adpp-quick-mysql-aliyun-dbo-orders"));
+    expect(await screen.findByTestId("adpp-preview-error")).toHaveTextContent("探查超时");
+    fireEvent.click(screen.getByRole("button", {name:"重试"}));
+    expect(await screen.findByTestId("adpp-preview-empty")).toHaveTextContent("当前表为 0 行");
+    fireEvent.click(screen.getByTestId("adpp-toggle-debug"));
+    fireEvent.click(screen.getByRole("button", { name:"关闭" }));
+    expect(await screen.findByText("放弃未保存的裁剪修改？")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name:"放弃修改" }));
+    expect(screen.queryByTestId("adpp-drawer")).not.toBeInTheDocument();
+  });
+});

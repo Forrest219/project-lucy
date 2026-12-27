@@ -25,6 +25,8 @@ import type {
   TableYamlVersionSummary,
   ValidationResult
 } from "../lib/types";
+import { ExposureCell, FieldControls, NoMatchingFields, ProfileCell } from "./semantic/FieldPruning";
+import { physicalTableScope, useFieldPruning, type FieldPruning } from "./semantic/useFieldPruning";
 import { JoinSuggestions } from "./semantic/JoinSuggestions";
 import { RELATIONSHIP_LABELS } from "./semantic/join-utils";
 import {
@@ -576,6 +578,7 @@ function TableDescriptionEditor({
 }
 
 function FieldRow({
+  pruning,
   sourceColumn,
   description,
   selected,
@@ -583,6 +586,7 @@ function FieldRow({
   onAdoptAi,
   onSelectedChange
 }: {
+  pruning: FieldPruning;
   sourceColumn: SourceDetail["model"]["columns"][number];
   description: string;
   selected: boolean;
@@ -626,6 +630,8 @@ function FieldRow({
           </div>
         </div>
       </td>
+      {pruning.exposure.value && <td><ExposureCell state={pruning} name={sourceColumn.name} /></td>}
+      {pruning.profile.value && <td><ProfileCell state={pruning} name={sourceColumn.name} /></td>}
       <td className="pl-field-col-db">
         {hasDb ? (
           <p className="pl-description-text" title={db}>
@@ -1237,6 +1243,8 @@ export function TableEditor() {
   const source = sourceQuery.data;
   const [form, setForm] = useState<EditorForm>(EMPTY_FORM);
   const [activeSection, setActiveSection] = useState<EditorSection>(initialTab);
+  const physical = source && physicalTableScope(conn, schema, table, source.model.qualifiedName);
+  const pruning = useFieldPruning(physical?.url ?? "", activeSection === "columns");
   const [fieldSearch, setFieldSearch] = useState("");
   const [fieldFilterMode, setFieldFilterMode] = useState<FieldFilterMode>("all");
   const [selectedFieldNames, setSelectedFieldNames] = useState<Set<string>>(() => new Set());
@@ -1415,6 +1423,7 @@ export function TableEditor() {
   const filteredColumns = useMemo(() => {
     const keyword = fieldSearch.trim().toLowerCase();
     return form.columns.filter((column) => {
+      if (pruning.accepted && !pruning.accepted.has(column.name)) return false;
       const sourceColumn = columnsByName.get(column.name);
       if (fieldFilterMode === "missingHuman" && column.description.trim()) {
         return false;
@@ -1442,7 +1451,10 @@ export function TableEditor() {
         .toLowerCase();
       return haystack.includes(keyword);
     });
-  }, [columnsByName, fieldFilterMode, fieldSearch, form.columns]);
+  }, [columnsByName, fieldFilterMode, fieldSearch, form.columns, pruning.accepted]);
+  const inventoryOnly = [...pruning.fields.values()].filter(field => !columnsByName.has(field.name) &&
+    fieldFilterMode === "all" && (!pruning.accepted || pruning.accepted.has(field.name)) &&
+    field.name.toLowerCase().includes(fieldSearch.trim().toLowerCase()));
 
   const filteredColumnNames = useMemo(
     () => filteredColumns.map((column) => column.name),
@@ -1802,7 +1814,9 @@ export function TableEditor() {
               >
                 校验
               </button>
-              <button className="pl-btn pl-btn--primary" disabled={saveMutation.isPending} form="table-editor-form" type="submit">
+              <button className={clsx("pl-btn", activeSection === "columns" && pruning.exposure.value
+                ? "pl-btn--secondary" : "pl-btn--primary")}
+                disabled={saveMutation.isPending} form="table-editor-form" type="submit">
                 {saveMutation.isPending ? "保存中..." : "保存"}
               </button>
               <RowMoreMenu
@@ -1946,17 +1960,17 @@ export function TableEditor() {
                     ) : null}
 
                     {activeSection === "columns" ? (
-                      <section className="pl-panel">
-                        <div className="flex items-center justify-between gap-3 mb-2">
+                      <section className="pl-panel" data-testid="adpp-fields">
+                        <FieldControls key={physical?.url} state={pruning} />
+                        <div className="my-2 flex flex-wrap items-center justify-between gap-3">
                           <p className="pl-notice mb-0">
-                            表格展示 PK/类型/可空性与 AI 建议。Human 初始仅载入 descriptions.human，点击「采纳 AI 描述」才会把 AI 文本写进 Human。勾选字段后可批量采纳 AI 描述。
-                            {" "}
-                            字段列表保留全量库存；字段暴露开关随待发布进入发布激活后才对 <span className="notranslate" translate="no">Agent</span> 数据面生效。
-                            业务暴露裁剪 ≠ 列级安全：字段暴露控制 <span className="notranslate" translate="no">Agent</span> 数据面可见与可查范围，不提供列级 ACL／脱敏／按角色分列。
+                            勾选字段可批量采纳 AI 描述。人工描述单独通过页首「保存」写入，保存草稿只更改字段暴露。
                           </p>
                           <label className="pl-field-search shrink-0">
                             <span className="sr-only">搜索字段</span>
-                            <input className="pl-input" value={fieldSearch} onChange={(event) => setFieldSearch(event.target.value)} placeholder="搜索字段" />
+                            <input className="pl-input" data-testid="adpp-search"
+                              onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }}
+                              value={fieldSearch} onChange={(event) => setFieldSearch(event.target.value)} placeholder="搜索字段" />
                           </label>
                         </div>
                         <div className="pl-field-batch-toolbar" data-testid="field-batch-toolbar">
@@ -2000,6 +2014,8 @@ export function TableEditor() {
                                   <span className="sr-only">选择（批量采纳）</span>
                                 </th>
                                 <th scope="col">字段名</th>
+                                {pruning.exposure.value && <th scope="col">字段暴露</th>}
+                                {pruning.profile.value && <th scope="col">字段画像 · 样例值</th>}
                                 <th scope="col">物理注释 (DB)</th>
                                 <th scope="col">AI 建议描述</th>
                                 <th scope="col">人工描述 (Human)</th>
@@ -2014,6 +2030,7 @@ export function TableEditor() {
                                 return (
                                   <FieldRow
                                     key={column.name}
+                                    pruning={pruning}
                                     sourceColumn={sourceColumn}
                                     description={column.description}
                                     selected={selectedFieldNames.has(column.name)}
@@ -2023,9 +2040,22 @@ export function TableEditor() {
                                   />
                                 );
                               })}
+                              {inventoryOnly.map(field => <tr key={field.name}>
+                                <td />
+                                <td className="notranslate" translate="no">{field.name} · {field.type}</td>
+                                <td><ExposureCell state={pruning} name={field.name} /></td>
+                                {pruning.profile.value && <td><ProfileCell state={pruning} name={field.name} /></td>}
+                                <td colSpan={3}>仅在物理库存中，暂无语义描述。</td>
+                              </tr>)}
                             </tbody>
                           </table>
-                          {filteredColumns.length === 0 ? <p className="pl-notice">没有匹配字段。</p> : null}
+                          {!filteredColumns.length && !inventoryOnly.length &&
+                            (!!form.columns.length || !!pruning.fields.size) &&
+                            <NoMatchingFields onClear={() => {
+                              setFieldSearch("");
+                              setFieldFilterMode("all");
+                              pruning.setFilter("all");
+                            }} />}
                         </div>
                       </section>
                     ) : null}
