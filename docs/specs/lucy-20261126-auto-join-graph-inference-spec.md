@@ -6,7 +6,7 @@
 | 日期 / 目标版本 | 2026-12-27 / [v0.45.0](../releases/v0.45.0-scope.md) AI-W2 |
 | 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
 | 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 语义发现已修复，[同模型复验](../qa/uat/suites/auto-join-inference/runs/2026-12-27-agent-comparison.md)仍有超时、工具来源与真值缺口，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台 |
+| 状态 | S4.2｜v1.0 本地镜像保留主表行，[执行语义与同模型复测](../qa/uat/suites/auto-join-inference/runs/2026-12-27-execution-fix.md)中真实 Agent 验收仍未通过，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台 |
 | 授权边界 | 2026-12-27 委托人明确要求按 Spec 拆分多 Agent 分批推进至 S5 并提交，范围限本合同实现、验证与本地提交 |
 | S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
