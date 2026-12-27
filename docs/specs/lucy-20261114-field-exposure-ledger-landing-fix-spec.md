@@ -5,9 +5,9 @@
 | 文档类型 / 版本 | 事故修复／优化合同／**v1.0** |
 | 日期 / 目标版本 | 2026-11-14（2026-12-25 S2 定稿）／原产品线 `0.30.0`；现作 `v0.45.0` `REQ-0199` Wave 0 独立先合硬前置 |
 | 功能编号 / 优先级 | **P1-26**／REQ-030-047／**P1**（P0-A 伴生事故修复；**不入核心分母**） |
-| 阶段 | S3 |
+| 阶段 | S4.1 |
 | 架构对齐 | 治理面 §2 · 治理面 §3 |
-| 状态 | S3｜开发授权已获得（2026-12-27 委托人要求四项按 Spec 分批推进至 S5 并提交），v1.0 独立迁移与隔离，复测 NOT RUN |
+| 状态 | S4.1｜开发授权已获得，2026-12-27 初测 f909b44b2 后补充混合恢复与待激活迁移。最终代码候选 fecea23cd，专项复测进行中。 |
 | 决策来源 | Wave B UAT [`2026-11-14-claude-macmini-p0-wave-b`](../qa/uat/suites/semantic-source-field-exposure/runs/2026-11-14-claude-macmini-p0-wave-b.md)：KTX `@kaelio/ktx 0.16.0` 将 `semantic-layer/<conn>/_exposure/<source>.yaml` 当作同名 source overlay 装载 → publish `reindex_failed`；台账期间该连接**全部**查数失败 |
 | 父合同 | [P0-A 字段暴露 Spec](lucy-20261107-semantic-source-field-exposure-spec.md)（D3 备选落点；§1.3 未核实项已实测证伪） |
 | S2 终审 | [2026-12-25 S2 独立终审记录](../reviews/2026-12-25-p126-s2-independent-review.md)（READY） |
