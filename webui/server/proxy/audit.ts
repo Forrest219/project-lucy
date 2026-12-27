@@ -1,8 +1,10 @@
 import { workerData } from "node:worker_threads";
 import { runWrite, closeWriter } from "../persistence/writer.js";
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import type { AdmitTicket } from "../runtime/process-drain.js";
 import { runCallMonitor } from "../ops/call-monitor-client.js";
@@ -35,7 +37,7 @@ import {
   type TraceSpanRow
 } from "./audit-trace-span.js";
 import { resolveLedgerSeq } from "./audit-reconcile.js";
-import { AuditTestFaultError, auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
+import { auditTestFaultsEnabled, consumeAuditTxAbortFailure, enterAuditTestProjectionWrite } from "./audit-test-faults.js";
 import { encodeCostCaptureJson, draftFromAuditObservation, type CostObservedCapture } from "./question-cost-capture.js";
 import { ensureModelUsageFactsSchema } from "./model-usage-facts.js";
 import type { CostCaptureDraft } from "./question-cost-contract.js";
@@ -562,8 +564,26 @@ export interface AccessLogSourceRecord {
 }
 
 let db: Database.Database | null = null;
-let spanInsertStmt: Database.Statement | null = null;
-let inquiryAccessClassStmt: Database.Statement | null = null;
+// Capture the owner's file identity once per open, not once per request.
+// A worker may open its own handle much later (or after a restart).
+const auditFiles = new WeakMap<Database.Database, Promise<string | null>>();
+
+async function auditFileIdentity(file: string): Promise<string | null> {
+  try {
+    const { dev, ino } = await stat(file, { bigint: true });
+    return `${dev}:${ino}`;
+  } catch {
+    return null;
+  }
+}
+
+async function auditWriteTarget(database: Database.Database): Promise<string> {
+  const identity = await auditFiles.get(database);
+  if (!identity || database !== db || !database.open) {
+    throw new Error("audit database closed or identity unavailable");
+  }
+  return identity;
+}
 
 /**
  * audit-trust-2026-10-19-r1 / T03a: audit.sqlite schema version (independent
@@ -838,15 +858,6 @@ const TRACE_SPAN_DDL = `
   CREATE INDEX IF NOT EXISTS idx_ats_stage_ts ON access_trace_span(stage, started_at_ms);
 `;
 
-const SPAN_INSERT_SQL = `
-  INSERT INTO access_trace_span
-    (span_id, trace_id, access_log_id, parent_span_id, seq, stage, started_at_ms, duration_ms,
-     status, reason_code, reason_param, error_category, attrs_json, derivation_version)
-  VALUES
-    (@spanId, @traceId, @accessLogId, @parentSpanId, @seq, @stage, @startedAtMs, @durationMs,
-     @status, @reasonCode, @reasonParam, @errorCategory, @attrsJson, @derivationVersion)
-`;
-
 export type AuditSqliteStatus = {
   /** 服务单例连接上 `PRAGMA foreign_keys` 的实际值。 */
   foreignKeys: boolean;
@@ -931,10 +942,7 @@ export async function closeAuditDb(): Promise<void> {
       db.close();
     } catch {}
     db = null;
-    insertStmt = null;
     operationIdStmt = null;
-    spanInsertStmt = null;
-    inquiryAccessClassStmt = null;
     auditSqliteStatus = { foreignKeys: false, foreignKeyChildren: [], foreignKeyViolations: null };
     sourceInsertStmt = null;
     snapshotStmt = null;
@@ -1136,6 +1144,7 @@ async function getDb(): Promise<Database.Database> {
     dbPath = path.join(dir, "audit.sqlite");
   }
   db = new Database(dbPath, inAuditWriter ? { timeout: writerRemainingMs() } : {});
+  auditFiles.set(db, auditFileIdentity(dbPath));
   try {
     initializeAuditSchema(db, dbPath);
     await ensureAsOfBaseline(db);
@@ -1655,7 +1664,6 @@ export function assertOpsEvidenceViewsSafe(database: Database.Database): void {
   }
 }
 
-let insertStmt: Database.Statement | null = null;
 let operationIdStmt: Database.Statement | null = null;
 let snapshotStmt: Database.Statement | null = null;
 
@@ -1732,7 +1740,18 @@ export async function writeLog(
   // REQ-0219 Wf — test-only projection fault gate; inert unless the fault switch is on.
   const settleTestFault = await enterAuditTestProjectionWrite(entry.operationId);
   try {
-    return await enqueueLog(entry, sources);
+    return await guardRecoveryJob("audit-log", async () => {
+      const database = await getDb();
+      const expected = await auditWriteTarget(database);
+      const current = await auditFileIdentity(database.name);
+      if (current !== expected || db !== database || !database.open) {
+        const existing = entry.operationId
+          ? database.prepare("SELECT id FROM access_log WHERE operation_id = ?").get(entry.operationId)
+          : undefined;
+        throw new Error(existing ? "audit database replaced before replay" : "audit database replaced before write");
+      }
+      return enqueueLog(entry, sources);
+    });
   } finally {
     settleTestFault();
   }
@@ -4091,7 +4110,9 @@ async function rebuildInferredTurnsUnlocked(
   for (let pageIndex = 0; ; pageIndex += 1) {
     if (pageIndex > 0) await rest();
     const startedAt = performance.now();
-    const page = loadPage.all(userId, cutoff, ceilingId, cursorTs, cursorTs, cursorId, pageSize) as ClusterLogRow[];
+    // Seek the (user_id, ts) index to the last page rather than rescanning
+    // from the 30-day cutoff. The id predicate still handles tied timestamps.
+    const page = loadPage.all(userId, cursorTs || cutoff, ceilingId, cursorTs, cursorTs, cursorId, pageSize) as ClusterLogRow[];
     const elapsedMs = performance.now() - startedAt;
     readPagesMs += elapsedMs;
     readPageCount += 1;

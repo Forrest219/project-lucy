@@ -1,3 +1,4 @@
+import { registerRecoveryIngress } from "./recovery/admission.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -46,8 +47,12 @@ import { isSqlServerDriver, normalizeEnabledTableNames } from "../src/lib/enable
 import { joinCandidatesPath, readJoinCandidates, writeJoinCandidates, type JoinCandidate } from "./joins-sidecar";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import { peekKtxRuntimeStatus, readKtxRuntimeStatusCached } from "./ktx-runtime";
-import { resolveLucyVersion } from "./lucy-version.js";
-import { loadRuntimeRevision } from "./lucy-revision.js";
+import {
+  resolveLucyIdentity,
+  toPublicLucyIdentity,
+  type LucyIdentityOptions,
+  type LucyProcessIdentity
+} from "./lucy-version.js";
 import { reindexProject, validateSource, testConnection, type ValidationResult } from "./ktx";
 import { applyColumnTypeContractToValidation } from "./publish-gate";
 import {
@@ -83,6 +88,7 @@ import {
   updateConnectionEndpoint,
   updateSqliteConnectionPath
 } from "./project";
+import { migrateLegacyExposureLedgers } from "./exposure-migration.js";
 import { loadContentPaths, resolveContentPaths } from "./paths";
 // P0-1 问题类型口径绑定（Spec v0.9 O1）。
 import {
@@ -298,6 +304,7 @@ import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
+import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
 import { ActorUnresolvedError, auditActorFields, trustedActorFromRequest } from "./security/request-actor.js";
 import { assertStartupPolicy, resolveCookieSecure } from "./auth/deployment-mode.js";
@@ -393,6 +400,7 @@ import {
   assertQueryBindAckForSourceWrite,
   type SemanticAssetPublishRequest,
   type SemanticAssetReleaseListQuery,
+  type SemanticAssetReleaseRecord,
   type SemanticAssetReleaseTrigger,
   type SemanticAssetValidateRequest,
   persistSemanticBatchSnapshot
@@ -424,7 +432,7 @@ import {
   runDetailReadinessSelfCheck
 } from "./detail-readiness-runtime.js";
 import { exportSemanticAssetPackage, recordSemanticAssetExport } from "./semantic-asset-export.js";
-import { recoverSemanticJournalsAtStartup, isRecoveryRequired } from "./semantic-recovery-journal.js";
+import { recoverSemanticJournalsAtStartup, isRecoveryRequired, latchSemanticRecoveryAdmission } from "./semantic-recovery-journal.js";
 import { setInMemoryRecoveryRequiredSync, verifyAccessRecoveryOnStartup } from "./access-recovery.js";
 import { rebuildNarrowingGuardsFromAudit, reconcileInterruptedAccessWrite } from "./admin/access-config.js";
 import { markWebuiReadyForSupervisor } from "./runtime/authorization-write-liveness.js";
@@ -449,7 +457,7 @@ import {
 import {
   buildPublishHistoryCsvRows,
   formatPublishHistoryExportFilenameStamp,
-  projectPublicRelease
+  projectPublicRelease as projectReleaseStatus
 } from "../src/lib/publishHistoryLabels.js";
 import {
   buildSemanticRestorePackage,
@@ -980,7 +988,8 @@ const CONTENT_LAYOUT_TTL_MS = 30_000;
  */
 async function collectDependencyDiagnostics(
   signal: AbortSignal,
-  uatTrigger?: { opId: string; steps: DiagnosticStepHold["steps"]; holdMs: number }
+  uatTrigger: { opId: string; steps: DiagnosticStepHold["steps"]; holdMs: number } | undefined,
+  identity: LucyProcessIdentity
 ): Promise<DiagnosticData> {
   const policy = getPolicyRuntimeStatus();
   const reusedLayout = contentLayoutCache?.value && Date.now() - contentLayoutCache.at < CONTENT_LAYOUT_TTL_MS
@@ -1000,14 +1009,14 @@ async function collectDependencyDiagnostics(
   const policyHealthy = isPolicyRuntimeHealthy(policy);
   const executionHardFailure = ["stale", "unavailable", "error"].includes(io.execution.status);
   const healthy = policyHealthy && ktxRuntime.ready && !executionHardFailure;
-  const productVersion = resolveLucyVersion();
   return {
     status: healthy ? "ok" : "degraded",
     ...(resolveCookieSecure().insecureTestProfile ? { insecureTestProfile: true } : {}),
-    productVersion,
-    lucyVersion: productVersion,
-    ...loadRuntimeRevision(),
-    bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown",
+    productVersion: identity.productVersion,
+    lucyVersion: identity.lucyVersion,
+    gitSha: identity.gitSha,
+    gitDirty: identity.gitDirty,
+    bundledKtxVersion: identity.bundledKtxVersion,
     ktxRuntime: {
       ready: ktxRuntime.ready,
       status: ktxRuntime.status,
@@ -1131,6 +1140,8 @@ const SPLIT_GOVERNANCE_READ = /^\/api\/admin\/(roles|agents)(?:\/[A-Za-z0-9_-]+)
 const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_ADDITIONAL_READS = [
+  // Owner delegation setup reads the same WAL Agent snapshot as C3.
+  /^\/api\/admin\/admins(?:\/(?:duty-policy|mcp-delegations))?$/,
   /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
   /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
   /^\/api\/admin\/tokens$/,
@@ -1148,6 +1159,8 @@ const SPLIT_WAL_ADDITIONAL_READS = [
 ];
 const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
   POST: [
+    /^\/api\/admin\/admins\/duty-policy\/(?:resume|abort)$/,
+    /^\/api\/admin\/admins\/mcp-delegations\/(?:create|revoke)\/(?:preview|commit)$/,
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
@@ -1178,6 +1191,8 @@ export function buildServer(options: {
   splitWalRoleWrite?: import("./runtime/split-wal-role-write.js").SplitWalRoleWritePort;
   splitWalWrite?: import("./runtime/split-wal-write-runtime.js").SplitWalWriteRuntimePorts;
   hivePublicationRuntime?: import("./runtime/wal-ops-dependency-runtime.js").WalOpsDependencyRuntime;
+  /** Test seam for the frozen process identity sources (REQ-030-072 T4). */
+  buildIdentity?: LucyIdentityOptions;
 } = {}) {
   assertStartupPolicy(); // invalid mode, Chart-mode override or insecure customer cookie refuses to start
   // REQ-0289 R4 / SC-05a — request URL sanitizer at logger creation (first access record on):
@@ -1189,6 +1204,7 @@ export function buildServer(options: {
       }
     }
   });
+  registerRecoveryIngress(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
@@ -1246,14 +1262,13 @@ export function buildServer(options: {
     });
   }
   // Capture process identity once at server build so probe handlers never read VERSION/git.
-  // REQ-0262 SC-04: productVersion and lucyVersion share the single VERSION source.
-  const productVersion = resolveLucyVersion();
-  const processIdentity = {
-    productVersion,
-    lucyVersion: productVersion,
-    ...loadRuntimeRevision(),
-    bundledKtxVersion: process.env.LUCY_BUNDLED_KTX_VERSION ?? "unknown"
-  };
+  // REQ-0262 SC-04 + REQ-030-072 §3.1/§3.2: one frozen snapshot feeds both probes.
+  const identityOptions: LucyIdentityOptions = options.buildIdentity ?? {};
+  const processIdentity = resolveLucyIdentity({
+    ...identityOptions,
+    warn: identityOptions.warn ?? ((message: string) => console.warn(message))
+  });
+  const publicProcessIdentity = Object.freeze(toPublicLucyIdentity(processIdentity));
 
   // Global access log hooks — registered before auth hooks (note: splitReadOnlyTest hooks
   // above are registered earlier) so they capture 401/403 rejections.
@@ -1325,7 +1340,7 @@ export function buildServer(options: {
         throw new WorkloadCapacityBusyError();
       }
       try {
-        return await collectDependencyDiagnostics(signal, uatTrigger);
+        return await collectDependencyDiagnostics(signal, uatTrigger, processIdentity);
       } finally {
         admission.release();
         release?.();
@@ -1521,6 +1536,7 @@ export function buildServer(options: {
   });
 
   app.addHook("onRequest", requireWebuiAuthHook);
+  registerDutyHooks(app);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
     // REQ-0262 SC-02: conflicting X-Gateway-* / x-lucy-* headers fail closed (names only, never values).
@@ -1624,19 +1640,18 @@ export function buildServer(options: {
       ok: true,
       data: {
         ...data,
-        // SC-04: both keys always present and equal, sourced from the single VERSION fact.
-        productVersion: typeof data.productVersion === "string" ? data.productVersion : processIdentity.productVersion,
-        lucyVersion: typeof data.lucyVersion === "string" ? data.lucyVersion : processIdentity.lucyVersion,
         ...observability,
         policySync: readPolicySyncHealthSnapshot(),
-        ...(detailReadiness ? { detailReadiness } : {})
+        ...(detailReadiness ? { detailReadiness } : {}),
+        // REQ-030-072 §3.2: frozen process identity overrides diagnostic data.
+        ...publicProcessIdentity
       },
       diagnostics
     };
   });
 
   app.get("/api/version", async () => {
-    return { ok: true, data: { ...processIdentity } };
+    return { ok: true, data: { ...publicProcessIdentity } };
   });
 
   // Test seam: same instance the probe routes close over (avoids ESM dual-bind flakes).
@@ -2325,7 +2340,7 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/wiki", async () => {
+  app.get("/api/wiki", async (request) => {
     const projectRoot = await resolveProjectRoot();
     // One aggregate response: every row carries its authorization status and
     // the Role / Agent configuration is read exactly once (Spec 193 §6.1).
@@ -2340,8 +2355,7 @@ export function buildServer(options: {
     return {
       ok: true,
       data: {
-        pages,
-        directories,
+        ...visibleWiki(request, pages, directories),
         role_channel_version: snapshot.role_channel_version
       }
     };
@@ -2675,7 +2689,7 @@ export function buildServer(options: {
       expected_version: request.body?.expected_version
     };
     const preview = request.body?.dryRun === false
-      ? await writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request))
+      ? await guardedWikiSave(request, contentOnly => writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request), contentOnly))
       : await previewWikiWrite(projectRoot, request.params.key, writeInput);
     if (request.body?.dryRun === false) {
       writtenFiles.push({ filePath: preview.filePath });
@@ -2728,8 +2742,12 @@ export function buildServer(options: {
       }
     }
     const data = await readHelpPage(rawId);
-    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}`)) return reply;
-    return { ok: true, data };
+    // JSON and raw Markdown used to share a validator. Keep the original
+    // Markdown tag and bind JSON to the envelope actually sent over the wire.
+    const body = JSON.stringify({ ok: true, data });
+    const digest = createHash("sha256").update(body).digest("hex");
+    if (applyHelpEtag(request, reply, `${data.etag}:${data.id}:json-v2:${digest}`)) return reply;
+    return reply.type("application/json; charset=utf-8").send(body);
   });
 
   app.get("/api/help/llms.txt", async (request, reply) => {
@@ -3927,6 +3945,7 @@ export function buildServer(options: {
             exportId: staged.exportId,
             instanceId,
             actor,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
             candidateDigest: staged.candidateDigest,
             planDigest: staged.planDigest,
             refs: staged.refs,
@@ -3953,6 +3972,9 @@ export function buildServer(options: {
           recovery: { recoveryRequired: false, activationStatus: "unknown" },
           details: {
             batchId: staged.batchId,
+            validationId: staged.validationId,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
+            instanceId,
             exportId: staged.exportId,
             status: staged.status,
             overwriteSet: staged.overwriteSet,
@@ -4079,6 +4101,13 @@ export function buildServer(options: {
     }
   });
 
+  // Keep delegated authority and the consumer's replay key on the server.
+  function projectPublicRelease(record: SemanticAssetReleaseRecord) {
+    if (!record.consumption && record.trigger !== "mcp_publish") return projectReleaseStatus(record);
+    const { consumption: _receipt, idempotencyKey: _clientKey, ...publicRecord } = record;
+    return projectReleaseStatus(publicRecord);
+  }
+
   function parseReleaseListQuery(q: {
     since?: string;
     until?: string;
@@ -4092,6 +4121,7 @@ export function buildServer(options: {
     const trigger =
       q.trigger === "webui_publish" ||
       q.trigger === "webui_manual_reindex" ||
+      q.trigger === "mcp_publish" ||
       q.trigger === "webui_restore"
         ? (q.trigger as SemanticAssetReleaseTrigger)
         : undefined;
@@ -4887,7 +4917,7 @@ export function buildServer(options: {
 
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);
-  registerAdminAccountRoutes(app);
+  registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);
@@ -4969,7 +4999,7 @@ export function buildServer(options: {
         opId,
         steps: input.steps,
         holdMs: input.holdMs
-      }).catch(() => undefined).finally(() => clearTimeout(cleanup));
+      }, processIdentity).catch(() => undefined).finally(() => clearTimeout(cleanup));
       return { opId };
     },
     setBackgroundEnabled: (enabled) => diagnosticSnapshot.setBackgroundEnabledForUat(enabled),
@@ -5154,6 +5184,14 @@ async function startColdControlPlane(options: {
   // window in which the API accepted writes on an unverified target.
   const auditStartupSince = performance.now();
   await recoverSemanticJournals();
+  // Move legacy ledgers only after journals referring to the old paths settle.
+  try {
+    const projectRoot = await resolveProjectRoot();
+    if (!(await isRecoveryRequired(projectRoot))) await migrateLegacyExposureLedgers(projectRoot);
+  } catch {
+    latchSemanticRecoveryAdmission();
+    console.error("[lucy-semantic] exposure migration needs verification; writes closed until repaired and restarted");
+  }
 
   // ★ Lucy v0.25 / L25-16 §6.2 (F6-01 / G33): the control plane's non-terminal
   // convergence entry. The operations that the previous process left in a
@@ -5482,6 +5520,8 @@ async function recoverOpsControlPlane(): Promise<void> {
     const projectRoot = await resolveProjectRoot();
     const database = await getOpsDatabase();
 
+    const { reconcileSemanticOperations } = await import("./ops/ops-semantic-publish.js");
+    await reconcileSemanticOperations(projectRoot, database);
     const recovery = await recoverNonTerminalOperations({
       adapterFor: opsAdapterFor,
       projectRoot,

@@ -1,0 +1,297 @@
+{
+  "formalKeys": [
+    "superstore_orders.order_id = superstore_returns.order_id",
+    "superstore_orders.region = superstore_people.region"
+  ],
+  "fixtureCount": 60,
+  "turns": [
+    {
+      "plan": 1,
+      "turn": 0,
+      "answerDigest": "sha256:6d039191e851b6de9c5d7ae2a8d456667e5afd90d89d5f0e935ad06d43c18505",
+      "distinctQueryResponses": 2,
+      "duplicateTransportEvents": 0,
+      "intermediateErrors": 0,
+      "returnsKeyReceiptMatchesAll60": false,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": false
+    },
+    {
+      "plan": 1,
+      "turn": 1,
+      "answerDigest": "sha256:9050805909aa3e2b72e2207c2ee4f5fc38a585246c20b40f58d7f48c625a2fb6",
+      "distinctQueryResponses": 6,
+      "duplicateTransportEvents": 2,
+      "intermediateErrors": 4,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": false,
+      "batches": {
+        "sizes": [
+          30,
+          30
+        ],
+        "grouping": {
+          "year": 2
+        },
+        "distinctSets": 2,
+        "overlap": 0,
+        "missing": 0,
+        "extra": 0,
+        "matchSourceIds": true,
+        "allRowsMatchPerBatchSqlTruth": true,
+        "allValuesInActualSql": true
+      },
+      "partitionProof": {
+        "year": {
+          "inputSizes": [
+            30,
+            30
+          ],
+          "disjointPairsCoveringAll60": [
+            [
+              30,
+              30
+            ]
+          ],
+          "supplementalSmallProbes": []
+        }
+      }
+    },
+    {
+      "plan": 1,
+      "turn": 2,
+      "answerDigest": "sha256:4951782d65cc99e5e4e5c7258c52afb120249c6d454f6fff8eadebe27e05d21d",
+      "distinctQueryResponses": 6,
+      "duplicateTransportEvents": 5,
+      "intermediateErrors": 1,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": true,
+      "batches": {
+        "sizes": [
+          30,
+          30
+        ],
+        "grouping": {
+          "region": 2
+        },
+        "distinctSets": 2,
+        "overlap": 0,
+        "missing": 0,
+        "extra": 0,
+        "matchSourceIds": true,
+        "allRowsMatchPerBatchSqlTruth": true,
+        "allValuesInActualSql": true
+      },
+      "partitionProof": {
+        "region": {
+          "inputSizes": [
+            30,
+            30
+          ],
+          "disjointPairsCoveringAll60": [
+            [
+              30,
+              30
+            ]
+          ],
+          "supplementalSmallProbes": []
+        }
+      }
+    },
+    {
+      "plan": 2,
+      "turn": 0,
+      "answerDigest": "sha256:357998b65bbc038dcdef9756fde86a273db1cc684ced73061fc7517fcef7cfac",
+      "distinctQueryResponses": 3,
+      "duplicateTransportEvents": 0,
+      "intermediateErrors": 1,
+      "returnsKeyReceiptMatchesAll60": false,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": false
+    },
+    {
+      "plan": 2,
+      "turn": 1,
+      "answerDigest": "sha256:66eff19c89730dbe7d90f0df2791f3ab6d885aa7b8a83e8419ad50c8feae593e",
+      "distinctQueryResponses": 3,
+      "duplicateTransportEvents": 0,
+      "intermediateErrors": 1,
+      "returnsKeyReceiptMatchesAll60": false,
+      "ordersReturnsJoin": true,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": true,
+      "ordersReturnsCase": true,
+      "allReturnedSalesInReceipt": true,
+      "returnedByRegionDirect": false,
+      "managerRelation": false
+    },
+    {
+      "plan": 2,
+      "turn": 2,
+      "answerDigest": "sha256:ccd19e527adb91122e48317063f117ca45e750cb793a9ac284adebcd608a80c5",
+      "distinctQueryResponses": 2,
+      "duplicateTransportEvents": 0,
+      "intermediateErrors": 3,
+      "returnsKeyReceiptMatchesAll60": false,
+      "ordersReturnsJoin": true,
+      "ordersPeopleJoin": true,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": true,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": true,
+      "managerRelation": true
+    },
+    {
+      "plan": 3,
+      "turn": 0,
+      "answerDigest": "sha256:8cd2bcaece2917e9c0fde77b2639e05e685dfee950a04b80bcb4c6486f0fa08b",
+      "distinctQueryResponses": 3,
+      "duplicateTransportEvents": 0,
+      "intermediateErrors": 0,
+      "returnsKeyReceiptMatchesAll60": false,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": false
+    },
+    {
+      "plan": 3,
+      "turn": 1,
+      "answerDigest": "sha256:47f61a8206bb189e34405290a1091a857b43b559f1acf27dc3e8ac01e2084bad",
+      "distinctQueryResponses": 10,
+      "duplicateTransportEvents": 4,
+      "intermediateErrors": 4,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": false,
+      "batches": {
+        "sizes": [
+          3,
+          30,
+          30,
+          30,
+          30
+        ],
+        "grouping": {
+          "total": 3,
+          "category": 2
+        },
+        "distinctSets": 3,
+        "overlap": 3,
+        "missing": 0,
+        "extra": 0,
+        "matchSourceIds": true,
+        "allRowsMatchPerBatchSqlTruth": true,
+        "allValuesInActualSql": true
+      },
+      "partitionProof": {
+        "category": {
+          "inputSizes": [
+            30,
+            30
+          ],
+          "disjointPairsCoveringAll60": [
+            [
+              30,
+              30
+            ]
+          ],
+          "supplementalSmallProbes": []
+        },
+        "total": {
+          "inputSizes": [
+            3,
+            30,
+            30
+          ],
+          "disjointPairsCoveringAll60": [
+            [
+              30,
+              30
+            ]
+          ],
+          "supplementalSmallProbes": [
+            3
+          ]
+        }
+      }
+    },
+    {
+      "plan": 3,
+      "turn": 2,
+      "answerDigest": "sha256:c565c6ec8568e219141137011c26140ff01348e836676a746fcf0cd57a0925a8",
+      "distinctQueryResponses": 5,
+      "duplicateTransportEvents": 16,
+      "intermediateErrors": 14,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": true,
+      "batches": {
+        "sizes": [
+          30,
+          30
+        ],
+        "grouping": {
+          "region": 2
+        },
+        "distinctSets": 2,
+        "overlap": 0,
+        "missing": 0,
+        "extra": 0,
+        "matchSourceIds": true,
+        "allRowsMatchPerBatchSqlTruth": true,
+        "allValuesInActualSql": true
+      },
+      "partitionProof": {
+        "region": {
+          "inputSizes": [
+            30,
+            30
+          ],
+          "disjointPairsCoveringAll60": [
+            [
+              30,
+              30
+            ]
+          ],
+          "supplementalSmallProbes": []
+        }
+      }
+    }
+  ]
+}

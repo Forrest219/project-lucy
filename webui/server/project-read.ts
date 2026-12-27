@@ -15,7 +15,7 @@ import { schemaInferredFromEnabledTable } from "../src/lib/enabled-table-identit
 
 export { ProjectError } from "./project-error.js";
 
-export { resolveProjectRoot, type ProjectOptions } from "./project-root.js";
+export { configuredProjectRoot, resolveProjectRoot, type ProjectOptions } from "./project-root.js";
 
 export function valueAsRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};

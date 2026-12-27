@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PREVIEW_MARKER, PREVIEW_TEXT } from "./version-projection.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -57,6 +58,30 @@ function normalize(text) {
     .trim();
 }
 
+function countOccurrences(text, needle) {
+  return text.split(needle).length - 1;
+}
+
+function validatePreviewPlaceholder(ledger, version, ledgerRel) {
+  const errors = [];
+  if (!ledger || typeof ledger !== "object") return errors;
+  const fail = (message) => errors.push(`${ledgerRel}: 预览占位${message}`);
+  if (ledger.productVersion !== version) fail(`productVersion 必须为 ${version}`);
+  if (ledger.releaseTag !== `v${version}`) fail(`releaseTag 必须为 v${version}`);
+  if (ledger.commit !== "PENDING") fail("commit 必须保留 PENDING");
+  if (ledger.releasedAt !== null) fail("releasedAt 必须为 null");
+  if (ledger.deliveryPackage !== null) fail("deliveryPackage 必须为 null");
+  if (!Array.isArray(ledger.runs) || ledger.runs.length !== 0) fail("runs 必须为空数组");
+  if (!Array.isArray(ledger.gates) || ledger.gates.length !== 0) fail("gates 必须为空数组");
+  if (typeof ledger.noDeliveryReason !== "string" || ledger.noDeliveryReason.trim() === "") {
+    fail("noDeliveryReason 必须说明开发中且无交付");
+  }
+  const notesValid = (Array.isArray(ledger.notes) && ledger.notes.length > 0)
+    || (typeof ledger.notes === "string" && ledger.notes.trim() !== "");
+  if (!notesValid) fail("notes 必须说明开发中且无交付");
+  return errors;
+}
+
 function tagDeref(root, tag) {
   try {
     return execFileSync("git", ["rev-parse", `${tag}^{}`], {
@@ -83,17 +108,34 @@ export function collectConsistencyErrors(root = ROOT) {
   }
 
   // 2. CHANGELOG 段
-  if (!exists(root, "CHANGELOG.md")) {
+  const changelogText = exists(root, "CHANGELOG.md") ? readText(root, "CHANGELOG.md") : null;
+  let previewSection = false;
+  if (changelogText === null) {
     errors.push("缺少 CHANGELOG.md");
   } else {
-    const section = changelogSection(readText(root, "CHANGELOG.md"), version);
+    const headingRe = new RegExp(`^## ${escapeRe(version)}[ \\t]*$`, "gm");
+    const headings = [...changelogText.matchAll(headingRe)];
+    if (headings.length > 1) {
+      errors.push(`CHANGELOG.md \`## ${version}\` 段重复（必须唯一纯数字二级标题）`);
+    }
+    const section = changelogSection(changelogText, version);
     if (section === null) {
       errors.push(`CHANGELOG.md 缺少 \`## ${version}\` 段（发版前必须补，release notes 的源）`);
     }
-
-    // 4. release notes 文件（若存在）必须与 CHANGELOG 段一致
+    previewSection = section !== null && section.includes(PREVIEW_MARKER);
     const notesRel = `docs/releases/v${version}-release-notes.md`;
-    if (section !== null && exists(root, notesRel)) {
+    if (previewSection) {
+      if (countOccurrences(changelogText, PREVIEW_MARKER) !== 1) {
+        errors.push(`CHANGELOG.md 预览标记 ${PREVIEW_MARKER} 必须唯一`);
+      }
+      if (!section.includes(PREVIEW_TEXT)) {
+        errors.push(`CHANGELOG.md \`## ${version}\` 预览段必须包含「${PREVIEW_TEXT}」`);
+      }
+      if (exists(root, notesRel)) {
+        errors.push(`${notesRel} 不得为预览开发中生成正式 release notes 文件`);
+      }
+    } else if (section !== null && exists(root, notesRel)) {
+      // 4. release notes 文件（若存在）必须与 CHANGELOG 段一致
       const notes = normalize(readText(root, notesRel));
       if (notes !== normalize(section)) {
         errors.push(
@@ -114,6 +156,9 @@ export function collectConsistencyErrors(root = ROOT) {
     } catch (error) {
       errors.push(`${ledgerRel} 不是合法 JSON：${error instanceof Error ? error.message : String(error)}`);
       ledger = null;
+    }
+    if (previewSection && ledger) {
+      errors.push(...validatePreviewPlaceholder(ledger, version, ledgerRel));
     }
     if (ledger && typeof ledger.commit === "string" && ledger.commit !== "PENDING") {
       const deref = tagDeref(root, `v${version}`);

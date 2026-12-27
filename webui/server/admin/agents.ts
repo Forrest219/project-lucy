@@ -358,6 +358,7 @@ async function writeAccessYaml(
     sessionId?: string | null;
     expectedVersion?: string;
     idempotencyKey?: string;
+    beforeFileWrite?: () => Promise<void>;
   },
   committedAgent?: YamlUser
 ): Promise<AgentAccessWriteResult> {
@@ -473,6 +474,7 @@ async function writeAccessYamlInBarrier(
     sessionId?: string | null;
     expectedVersion?: string;
     idempotencyKey?: string;
+    beforeFileWrite?: () => Promise<void>;
   },
   committedAgent?: YamlUser,
   onFailureBeforeRollback?: () => void
@@ -495,6 +497,7 @@ async function writeAccessYamlInBarrier(
   const result = await writeAccessConfigFileWithAuditClosure(projectRoot, ACCESS_YAML_REL, content, audit, {
     source: audit?.source ?? "admin_agents_api",
     kind: "agent_save",
+    beforeFileWrite: audit?.beforeFileWrite,
     expectedVersion: audit?.expectedVersion,
     onFailureBeforeRollback,
     onCommitted: async (previousRaw) => {
@@ -526,6 +529,59 @@ async function writeAccessYamlInBarrier(
     ...result,
     after: result.status === "committed" ? capturedAfter : undefined
   };
+}
+
+/** Caller must hold both access and delegation windows. Append one AND group
+ * instead of replacing predicates, including predicates outside this delegation. */
+export async function prepareDelegatedAgent(config: YamlAccessConfig, existing: YamlUser, patch: {
+  enabled?: boolean; role_ids?: string[];
+  constraint?: { connection_id: string; source: string; column: string; values: string[] };
+}) {
+  const roles = resolveRoleIds(existing);
+  if (!roles.ok || roleSetHasControlPlaneWriteBinding(config, roles.roleIds)) return null;
+  const updated = { ...existing };
+  if (patch.enabled !== undefined) updated.enabled = patch.enabled;
+  if (patch.role_ids) {
+    const valid = await validateRoleSetForWrite(config, patch.role_ids);
+    if (!valid.ok || roleSetHasControlPlaneWriteBinding(config, valid.ids)) return null;
+    applyRoleSet(updated, valid.ids);
+  }
+  if (patch.constraint) {
+    const c = patch.constraint;
+    const prior = updated.constraints === undefined ? { sources: [] } : updated.constraints;
+    if (!parseAgentConstraintsShape(prior).ok && updated.constraints !== undefined) return null;
+    const predicate = c.values.length === 1 ? { field: c.column, op: "eq", value: c.values[0] } :
+      { field: c.column, op: "in", values: c.values };
+    updated.constraints = { sources: [...(prior as {sources: unknown[]}).sources,
+      { connection: c.connection_id, names: [c.source], predicates: [predicate] }] };
+  }
+  const candidate = { ...config, users: config.users.map(user => user.id === existing.id ? updated : user) };
+  const next = resolveRoleIds(updated);
+  if (!next.ok || (patch.enabled !== false && !(await validateReenableRowPolicies(candidate, updated)).ok)) return null;
+  const gate = evaluateAccessGovernanceGate(await buildAgentGateInput({
+    targetKind: "agent", targetId: existing.id, oldUser: existing, newUser: updated,
+    oldRoleOverrides: config.roles, newRoleOverrides: candidate.roles,
+    callsLast7d: (await getStats(existing)).businessCallsLast7d ?? 0
+  }));
+  if (gate.decision !== "allow" && gate.decision !== "warn") return null;
+  const firstGrant = await enforceFirstGrantRevocationInvariant({
+    previousConfig: config, candidateConfig: candidate,
+    agents: [{ agentId: existing.id, previousRoleIds: roles.roleIds, candidateRoleIds: next.roleIds, tokens: existing.tokens }]
+  });
+  if (!firstGrant.ok) return null;
+  const persist = async (projectRoot: string, audit: {
+    actor: string; requestId: string; expectedVersion: string; beforeFileWrite: () => Promise<void>;
+    delegationId: string; issuerUid: string; subjectUid?: string;
+  }) => writeAccessYaml(projectRoot, candidate, {
+    ...audit, enabled: true, changeType: "agent_patch", targetId: existing.id,
+    oldSummary: { enabled: existing.enabled !== false, role_ids: roles.roleIds, constrained: !!existing.constraints },
+    newSummary: { enabled: updated.enabled !== false, role_ids: next.roleIds, constrained: !!updated.constraints, delegation_id: audit.delegationId, issuer_account_uid: audit.issuerUid,
+      subject_account_uid: audit.subjectUid ?? null },
+    actorType: "mcp_control_plane", source: "mcp:gov_agent_apply"
+  });
+  return { persist, updated, after: { enabled: updated.enabled !== false, role_ids: next.roleIds,
+    ...(patch.constraint ? { appended_constraint: patch.constraint } : {}),
+    warnings: gate.findings.map(finding => finding.code).sort() } };
 }
 
 async function finishConfirmedAgentWrite(

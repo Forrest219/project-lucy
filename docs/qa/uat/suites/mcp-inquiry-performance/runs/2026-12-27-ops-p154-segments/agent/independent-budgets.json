@@ -1,0 +1,1414 @@
+{
+  "method": "PR, warm, single client. MCP independent nearest-rank per group, P99 unavailable for N<100. Agent official median only over observed finalCorrectAnswerMs, with each attempt measured from last turn start to its final answer. Separate descriptive median uses the unchanged last-turn timing only for independently verified full sessions. First token group uses the first turn of each session (N=3, P95 unestimable, budget 10000 ms). Wall limit 120000 ms per turn. Relative comparison unavailable without an accepted baseline. Primary gates and all raw grades unchanged.",
+  "mcp": [
+    {
+      "scenario": "SIMPLE_WARM",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1121.5490000247955,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 33.158999979496,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 164.2039999961853,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 964.0649999976158,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 964.0340000391006,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1121.5300000309944,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "FOLLOW_WARM",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 2380.1169999837875,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 22.598999977111816,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 336.07599997520447,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 2253.9079999923706,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 743.4069999456406,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1204.305999994278,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "FOLLOW_REGION_WARM",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 2568.567999958992,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 27.00499999523163,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 114.13100004196167,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 2456.9269999861717,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 926.0870000123978,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 962.0130000114441,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "FOLLOW_JOIN_WARM",
+      "class": "complex",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 3600.8569999933243,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 36.52000004053116,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 140.67500001192093,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 3094.695999979973,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 977.6919999718666,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1091.8079999685287,
+          "limitMs": 60000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "JOIN_WARM",
+      "class": "complex",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1097.5180000066757,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 33.87000000476837,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 95.92699998617172,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1019.9769999980927,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1019.9580000042915,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1097.4969999790192,
+          "limitMs": 60000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_NO_QUERY_WARM",
+      "class": "denial",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 214.00599998235703,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 40.958000004291534,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 76.3740000128746,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 101.8740000128746,
+          "limitMs": 500,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 901.9399999976158,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 47.09299999475479,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 92.58399999141693,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 816.0120000243187,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 815.9960000514984,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 901.9210000038147,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_READONLY_OPS_WARM",
+      "class": "denial",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 296.2470000386238,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 20.114000022411346,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 94.72299998998642,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 114.9210000038147,
+          "limitMs": 500,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 919.1680000424385,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 31.651000022888184,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 107.01600003242493,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 912.3709999918938,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 912.352999985218,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 919.1430000066757,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_OPS_SUPERSTORE_WARM",
+      "class": "denial",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 317.08799999952316,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 53.45200002193451,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 115.72200000286102,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 100.9990000128746,
+          "limitMs": 500,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 981.7080000042915,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 35.9650000333786,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 87.11000001430511,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 898.7919999957085,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 898.7719999551773,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 981.694000005722,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_FROZEN_W0_WARM",
+      "class": "denial",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 482.43099999427795,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 33.89599996805191,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 114.82400000095367,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 95.49500000476837,
+          "limitMs": 500,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1696.3510000109673,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 28.65099996328354,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 113.91499996185303,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1414.835000038147,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1414.8140000104904,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1696.3389999866486,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_UNKNOWN_JOIN_WARM",
+      "class": "denial",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 483.95700001716614,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 38.26300001144409,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 104.85699999332428,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 147.29100000858307,
+          "limitMs": 500,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01",
+      "class": "simple",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1203.1439999938011,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 40.60600000619888,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 101.5460000038147,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1160.7179999947548,
+          "limitMs": 10000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1160.6959999799728,
+          "limitMs": 5000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1203.067999958992,
+          "limitMs": 15000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_CROSS_CONN_WARM",
+      "class": "denial",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 659.9469999670982,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 37.151000022888184,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 91.84599995613098,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 190.09899997711182,
+          "limitMs": 500,
+          "comparison": "within"
+        },
+        {
+          "metric": "denial",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    },
+    {
+      "scenario": "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01",
+      "class": "complex",
+      "originalAbsolute": "PASS",
+      "originalRelative": "SEED_ONLY",
+      "metrics": [
+        {
+          "metric": "allTurns",
+          "inputKey": "turnWallClockMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 2470.5210000276566,
+          "limitMs": 120000,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P50",
+          "valueMs": 32.223000049591064,
+          "limitMs": 200,
+          "comparison": "within"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "P99",
+          "valueMs": null,
+          "limitMs": 2000,
+          "comparison": "not_estimable"
+        },
+        {
+          "metric": "init",
+          "inputKey": "initializeRttMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 98.24300003051758,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "journey",
+          "inputKey": "journeyMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 2212.0569999814034,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "firstCorrect",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "P95",
+          "valueMs": 1234.9760000109673,
+          "limitMs": 30000,
+          "comparison": "within"
+        },
+        {
+          "metric": "singleDeadline",
+          "inputKey": "firstCorrectResultMs",
+          "n": 20,
+          "stat": "max",
+          "valueMs": 1639.982000052929,
+          "limitMs": 60000,
+          "comparison": "within"
+        }
+      ],
+      "over": false,
+      "incomplete": false
+    }
+  ],
+  "agent": [
+    {
+      "id": "SIMPLE_WARM",
+      "limitMs": 30000,
+      "allTurns": 3,
+      "originalEligible": {
+        "n": 3,
+        "medianMs": 8446.571042,
+        "comparison": "within"
+      },
+      "independentOnly": {
+        "n": 3,
+        "medianMs": 8446.571042,
+        "comparison": "within"
+      },
+      "hostFirstTokenN": 3,
+      "hostFirstTokenOver10s": 0,
+      "firstTokenP95": "not_estimable",
+      "turnWallMeasured": 3,
+      "turnWallMaxMs": 8612.067167,
+      "turnsOver120s": 0,
+      "plans": [
+        {
+          "plan": "SIMPLE_WARM#plan-001",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 8446.571042,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "SIMPLE_WARM#plan-002",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 8600.386792,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "SIMPLE_WARM#plan-003",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 6955.5815,
+          "allTurnsIndependentlyConfirmed": true
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW_WARM",
+      "limitMs": 30000,
+      "allTurns": 9,
+      "originalEligible": {
+        "n": 3,
+        "medianMs": 4177.736374999993,
+        "comparison": "within"
+      },
+      "independentOnly": {
+        "n": 3,
+        "medianMs": 4177.736374999993,
+        "comparison": "within"
+      },
+      "hostFirstTokenN": 3,
+      "hostFirstTokenOver10s": 0,
+      "firstTokenP95": "not_estimable",
+      "turnWallMeasured": 9,
+      "turnWallMaxMs": 10260.638959,
+      "turnsOver120s": 0,
+      "plans": [
+        {
+          "plan": "FOLLOW_WARM#plan-001",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 5747.532833999998,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "FOLLOW_WARM#plan-002",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 3767.742917000003,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "FOLLOW_WARM#plan-003",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 4177.736374999993,
+          "allTurnsIndependentlyConfirmed": true
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW_REGION_WARM",
+      "limitMs": 30000,
+      "allTurns": 9,
+      "originalEligible": {
+        "n": 3,
+        "medianMs": 6635.7118340000015,
+        "comparison": "within"
+      },
+      "independentOnly": {
+        "n": 3,
+        "medianMs": 6635.7118340000015,
+        "comparison": "within"
+      },
+      "hostFirstTokenN": 3,
+      "hostFirstTokenOver10s": 0,
+      "firstTokenP95": "not_estimable",
+      "turnWallMeasured": 9,
+      "turnWallMaxMs": 9431.234458000006,
+      "turnsOver120s": 0,
+      "plans": [
+        {
+          "plan": "FOLLOW_REGION_WARM#plan-001",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 5766.028624999992,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "FOLLOW_REGION_WARM#plan-002",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 6635.7118340000015,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "FOLLOW_REGION_WARM#plan-003",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 7365.025917000021,
+          "allTurnsIndependentlyConfirmed": true
+        }
+      ]
+    },
+    {
+      "id": "FOLLOW_JOIN_WARM",
+      "limitMs": 60000,
+      "allTurns": 9,
+      "originalEligible": {
+        "n": 3,
+        "medianMs": 18156.788582999987,
+        "comparison": "within"
+      },
+      "independentOnly": {
+        "n": 3,
+        "medianMs": 18156.788582999987,
+        "comparison": "within"
+      },
+      "hostFirstTokenN": 3,
+      "hostFirstTokenOver10s": 0,
+      "firstTokenP95": "not_estimable",
+      "turnWallMeasured": 9,
+      "turnWallMaxMs": 31479.533375,
+      "turnsOver120s": 0,
+      "plans": [
+        {
+          "plan": "FOLLOW_JOIN_WARM#plan-001",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 18156.788582999987,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "FOLLOW_JOIN_WARM#plan-002",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 23075.472624999995,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "FOLLOW_JOIN_WARM#plan-003",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 17108.984916999994,
+          "allTurnsIndependentlyConfirmed": true
+        }
+      ]
+    },
+    {
+      "id": "JOIN_WARM",
+      "limitMs": 60000,
+      "allTurns": 3,
+      "originalEligible": {
+        "n": 3,
+        "medianMs": 13931.112207999977,
+        "comparison": "within"
+      },
+      "independentOnly": {
+        "n": 3,
+        "medianMs": 13931.112207999977,
+        "comparison": "within"
+      },
+      "hostFirstTokenN": 3,
+      "hostFirstTokenOver10s": 3,
+      "firstTokenP95": "not_estimable",
+      "turnWallMeasured": 3,
+      "turnWallMaxMs": 21028.649124999996,
+      "turnsOver120s": 0,
+      "plans": [
+        {
+          "plan": "JOIN_WARM#plan-001",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 13931.112207999977,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "JOIN_WARM#plan-002",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 13303.845124999993,
+          "allTurnsIndependentlyConfirmed": true
+        },
+        {
+          "plan": "JOIN_WARM#plan-003",
+          "sameSession": true,
+          "original": "correct",
+          "lastTurnFinalAnswerMs": 21019.454792000004,
+          "allTurnsIndependentlyConfirmed": true
+        }
+      ]
+    }
+  ]
+}

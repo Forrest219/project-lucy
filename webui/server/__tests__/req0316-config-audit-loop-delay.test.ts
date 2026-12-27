@@ -1,41 +1,15 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
 import { makeDiff } from "../admin/access-config.js";
-import { beginConfigAuditIntent, completeConfigAuditTerminal } from "../admin/config-audit-write.js";
-import { getAuditDb } from "../admin/audit.js";
 import { parseAccessYamlDocument, stringifyAccessYamlDocument } from "../yaml-parse-async.js";
 
-const ORIGINAL_ROOT = process.env.KTX_PROJECT_ROOT;
-const tempDirs: string[] = [];
-
-afterEach(async () => {
-  if (ORIGINAL_ROOT === undefined) delete process.env.KTX_PROJECT_ROOT;
-  else process.env.KTX_PROJECT_ROOT = ORIGINAL_ROOT;
-  while (tempDirs.length > 0) {
-    const dir = tempDirs.pop();
-    if (dir) await rm(dir, { recursive: true, force: true });
-  }
-});
-
-async function measureLoopDelay(work: () => Promise<void>): Promise<number> {
-  let maxDelayMs = 0;
-  let last = performance.now();
-  const timer = setInterval(() => {
-    const now = performance.now();
-    maxDelayMs = Math.max(maxDelayMs, now - last - 10);
-    last = now;
-  }, 10);
-  try {
-    await work();
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    await new Promise<void>((resolve) => setTimeout(resolve, 20));
-  } finally {
-    clearInterval(timer);
-  }
-  return maxDelayMs;
-}
+const webui = fileURLToPath(new URL("../../", import.meta.url));
+const probe = fileURLToPath(new URL("./fixtures/req0316-config-audit-probe.ts", import.meta.url));
 
 function largeAccessYaml(): string {
   const lines = ["users: []", "roles:"];
@@ -73,34 +47,32 @@ describe("REQ-0316 config audit must not stall the event loop", () => {
     expect(diff.length).toBeGreaterThan(256 * 1024);
 
     const projectRoot = await mkdtemp(path.join(os.tmpdir(), "lucy-0316-audit-delay-"));
-    tempDirs.push(projectRoot);
-    await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
-    await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
-    process.env.KTX_PROJECT_ROOT = projectRoot;
-    await getAuditDb();
+    try {
+      await mkdir(path.join(projectRoot, ".ktx-ui"), { recursive: true });
+      await writeFile(path.join(projectRoot, "ktx.yaml"), "connections: {}\n", "utf8");
+      await writeFile(path.join(projectRoot, "fixture.json"), JSON.stringify({ newYaml, diff }));
 
-    let intentId: number | undefined;
-    const delayMs = await measureLoopDelay(async () => {
-      const intent = await beginConfigAuditIntent(
-        projectRoot,
-        "webui/config/access.yaml",
-        {
-          enabled: true,
-          changeType: "role_create",
-          assetKind: "governance",
-          actor: "uat",
-          diff
+      // Keep the YAML worker, fixture heap and Vitest transforms off the measured
+      // event loop. A single fresh Node process runs both real writes on its main thread.
+      const { stdout } = await promisify(execFile)(process.execPath, ["--import", "tsx", probe], {
+        cwd: webui,
+        env: {
+          ...process.env,
+          KTX_PROJECT_ROOT: projectRoot,
+          LUCY_CONTENT_ROOT: "",
+          LUCY_AUDIT_DB: path.join(projectRoot, ".ktx-ui", "audit.sqlite")
         },
-        { newText: newYaml }
-      );
-      intentId = intent.intentId;
-      await completeConfigAuditTerminal(intentId, {
-        writeStatus: "committed",
-        diff
+        timeout: 29_000
       });
-    });
-
-    expect(intentId).toEqual(expect.any(Number));
-    expect(delayMs).toBeLessThan(50);
+      const result = JSON.parse(stdout.trim());
+      console.info("REQ-0316 config audit heartbeat", result);
+      expect(result.diffLength).toBe(diff.length);
+      expect(result.intentId).toEqual(expect.any(Number));
+      expect(result.writeStatus).toBe("committed");
+      expect(result.ticks).toBeGreaterThan(0);
+      expect(result.maxDelayMs, stdout.trim()).toBeLessThan(50);
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
   }, 30_000);
 });

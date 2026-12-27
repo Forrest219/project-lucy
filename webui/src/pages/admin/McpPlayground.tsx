@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Button, requestConfirm } from "../../components/ui";
+import { AsyncRegion } from "../../components/AsyncRegion";
 import { PageHeader } from "../../components/PageHeader";
 import { McpRuntimeStatusPanel } from "../../components/McpRuntimeStatusPanel";
 import { apiGet, apiPost } from "../../lib/apiClient";
@@ -139,7 +141,7 @@ export function McpPlayground() {
     mutationFn: (connection: string) =>
       apiPost<McpRuntimeCanaryResult>("/api/admin/mcp-runtime/canary", {
         connectionId: connection,
-        ...(agentId ? { agentId } : {}),
+        ...(agentId && !runtimeQuery.data?.summaryOnly ? { agentId } : {}),
         mode: "connection"
       }),
     onSuccess: () => {
@@ -151,6 +153,7 @@ export function McpPlayground() {
   const reloadMutation = useMutation({
     mutationFn: () =>
       apiPost<McpRuntimeReloadResult>("/api/admin/mcp-runtime/reload", {
+        ...(runtimeQuery.data?.summaryOnly ? { connectionId } : {}),
         reason: "user_confirmed"
       }),
     onSuccess: () => {
@@ -190,7 +193,7 @@ export function McpPlayground() {
     setSearchParams(params, { replace: true });
   }
 
-  const enabledAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.enabled);
+  const enabledAgents = agentsQuery.isSuccess ? agentsQuery.data.agents.filter((agent) => agent.enabled) : [];
   const selectedAgent = enabledAgents.find((agent) => agent.id === agentId);
   const permissions = permissionsQuery.data;
   const connections = useMemo(
@@ -309,6 +312,36 @@ export function McpPlayground() {
   const previewTone = preview?.allowed ? "success" : "danger";
   const liveConnected = Boolean(live && live.decisionReason === "allowed" && live.httpStatus < 400);
 
+  if (runtimeQuery.data?.summaryOnly) {
+    const { scopedActions,correlationId } = runtimeQuery.data;
+    const choices = [...new Set([...(scopedActions?.canary ?? []),...(scopedActions?.reload ?? [])])];
+    const busy = runtimeCanaryMutation.isPending || reloadMutation.isPending;
+    return <div className="pl-page-stack" data-testid="mcp-playground-page">
+      <PageHeader title={<span translate="no">MCP 调试台</span>} description="按职责查看运行摘要。主动检查仅验证执行层，不会读取业务行。" />
+      <section className="pl-panel grid gap-3">
+        <h2 className="font-semibold">运行摘要</h2>
+        <p>权限策略{policyDegraded ? "需要复核" : "正常"}。执行层{execution?.status === "unknown" ? "尚未核实" : "需要复核"}。</p>
+        <p>如需进一步处理，请把关联号 <span translate="no">{correlationId}</span> 交给有检查职责的运维人员。重载需由另获授权的所有者执行。</p>
+        {choices.length>0 && <div className="flex flex-wrap items-center gap-3">
+          <label>连接 <select className="pl-input" translate="no" disabled={busy} value={connectionId} onChange={e=>{
+            setConnectionId(e.target.value); runtimeCanaryMutation.reset(); reloadMutation.reset();
+          }}><option value="">选择获授连接</option>{choices.map(id=><option key={id}>{id}</option>)}</select></label>
+          {scopedActions?.canary.includes(connectionId) && <Button variant="primary" disabled={busy}
+            onClick={()=>runtimeCanaryMutation.mutate(connectionId)}>主动检查连接</Button>}
+          {isOwner && scopedActions?.reload.includes(connectionId) && <Button variant="danger-ghost" disabled={busy} onClick={async ()=>{
+            if (await requestConfirm({title:"确认重载执行层",description:"重载影响整个实例的执行层。请先核对正在进行的问数。",
+              impactItems:[connectionId],tone:"danger",confirmLabel:"确认重载"})) reloadMutation.mutate();
+          }}>重载执行层</Button>}
+        </div>}
+        {canaryResult && <p role="status">主动检查结果 · {canaryResult.status === "pass" ? "已通过" :
+          canaryResult.status === "blocked" ? "缺少该连接的查询证据，请联系获授权的问数人复核。" : "需要复核，请联系运维人员。"}</p>}
+        {reloadMutation.data && <p role="status">{reloadMutation.data.reloadStatus === "succeeded" ?
+          "已重载，请由原问数人验证。" : "未确认重载，请核对运行状态。"}</p>}
+        {runtimeError && <p role="alert">{runtimeError}</p>}
+      </section>
+    </div>;
+  }
+
   return (
     <div className="pl-page-stack" data-testid="mcp-playground-page">
       <PageHeader
@@ -321,25 +354,34 @@ export function McpPlayground() {
       />
 
       <section className="pl-panel">
-        <label className="grid max-w-md gap-1.5 text-sm">
-          <span className="notranslate" translate="no">Agent</span>
-          <select
-            className="pl-input notranslate"
-            translate="no"
-            value={selectedAgent ? agentId : ""}
-            data-testid="mcp-playground-agent"
-            onChange={(event) => chooseAgent(event.target.value)}
-          >
-            <option value="" className="notranslate" translate="no">
-              选择 Agent
-            </option>
-            {enabledAgents.map((agent) => (
-              <option key={agent.id} value={agent.id}>
-                {agent.name || agent.id} ({agent.id})
-              </option>
-            ))}
-          </select>
-        </label>
+        <AsyncRegion status={agentsQuery.status} label="Agent 清单" error={agentsQuery.error}
+          onRetry={() => void agentsQuery.refetch()}>
+          {enabledAgents.length === 0 ? (
+            <p className="pl-notice" data-testid="mcp-playground-no-agent">
+              当前没有可用的 <span className="notranslate" translate="no">Agent</span>，请联系管理员确认。
+            </p>
+          ) : (
+            <label className="grid max-w-md gap-1.5 text-sm">
+              <span className="notranslate" translate="no">Agent</span>
+              <select
+                className="pl-input notranslate"
+                translate="no"
+                value={selectedAgent ? agentId : ""}
+                data-testid="mcp-playground-agent"
+                onChange={(event) => chooseAgent(event.target.value)}
+              >
+                <option value="" className="notranslate" translate="no">
+                  选择 Agent
+                </option>
+                {enabledAgents.map((agent) => (
+                  <option key={agent.id} value={agent.id}>
+                    {agent.name || agent.id} ({agent.id})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </AsyncRegion>
 
         {selectedAgent ? (
           <div className="mt-4 grid gap-4">

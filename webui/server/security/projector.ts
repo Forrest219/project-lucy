@@ -1,4 +1,5 @@
 import path from "node:path";
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import type Database from "better-sqlite3";
 import { projectionSchedulerPaused } from "../proxy/audit-test-faults.js";
 import type { SecurityStore } from "./store.js";
@@ -594,7 +595,8 @@ export function createProjectionScheduler(deps: ProjectionSchedulerDeps): Projec
     running = (async () => {
       do {
         rerun = false;
-        await pass();
+        await guardRecoveryJob("security-projector", pass, () => undefined)
+          .catch(() => deps.onStatus?.(unavailableStatus()));
       } while (rerun);
     })().finally(() => {
       running = null;

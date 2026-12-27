@@ -145,7 +145,7 @@ describe("REQ-0291 filter field validation (catalog + segments)", () => {
     }
   });
 
-  it("rejects a non-existent column (bare or qualified) and points to lucy_read_source / lucy_catalog", () => {
+  it("rejects a non-existent column (bare or qualified) and points to visible source definitions", () => {
     const bare = guardQuery({
       connectionId: "demo-mysql",
       sourceName: "retention_summary_full",
@@ -158,8 +158,8 @@ describe("REQ-0291 filter field validation (catalog + segments)", () => {
       data: { reason: "invalid_filter_field", retryable: false, sourceName: "retention_summary_full" }
     });
     if (bare.action === "stop") {
-      expect(bare.repair).toContain("lucy_read_source");
-      expect(bare.repair).toContain("lucy_catalog");
+      expect(bare.repair).toContain("停止猜测");
+      expect(bare.repair).toContain("本会话 tools/list");
     }
 
     const qualified = guardQuery({
@@ -351,7 +351,8 @@ describe("REQ-0279/0291 deterministic errors stay input errors (no upstream_erro
       expect(feedback.userAction).not.toContain("retry_same_request");
       if (reason === "invalid_filter_field") {
         expect(feedback.userMessage).toContain("字段");
-        expect(feedback.userAction).toContain("lucy_read_source");
+        expect(feedback.userAction).toContain("停止猜测");
+        expect(feedback.userAction).not.toMatch(/lucy_read_source|lucy_catalog/);
       } else {
         expect(feedback.userMessage).toContain("segment");
         expect(feedback.userAction).toContain("segments");

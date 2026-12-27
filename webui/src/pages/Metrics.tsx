@@ -2,10 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, RefreshCw, Search, Upload } from "lucide-react";
 import type {
   MetricBindingStatus,
-  MetricGovernanceStatus,
-  MetricItem
+  MetricGovernanceStatus
 } from "../../shared/metric-schema";
+import { metricActions } from "../../shared/metric-actions";
 import {
+  metricMutation,
+  metricReceipt,
+  type MetricReceipt,
+  type MetricRow,
+  type MetricMutation,
   createMetricApi,
   deleteMetricApi,
   fetchMetricBindingOptions,
@@ -18,11 +23,11 @@ import {
   type MetricListResponse,
   type MetricUpsertPayload
 } from "../lib/metrics-api";
-import { userFacingApiErrorMessage } from "../lib/apiClient";
+import { ApiError, userFacingApiErrorMessage } from "../lib/apiClient";
 import { useAuthOptional } from "../lib/auth";
 import { MetricDrawer } from "../components/metrics/MetricDrawer";
 import { MetricImportModal } from "../components/metrics/MetricImportModal";
-import { AsyncRegion, Button, DataGridShell, EmptyState, PageHeader, StatusPill } from "../components/ui";
+import { requestConfirm, AsyncRegion, Button, DataGridShell, EmptyState, PageHeader, StatusPill } from "../components/ui";
 
 const GOVERNANCE_META: Record<
   MetricGovernanceStatus,
@@ -54,10 +59,33 @@ function formatUpdatedAt(value: string): string {
 export function Metrics() {
   const auth = useAuthOptional();
   // Spec 02 O2 = A: Admin (owner or open mode) read/write; Ops (operator) read-only browse.
-  const canEdit =
+  const canEditByRole =
     !auth?.status || auth.status.mode === "open" || auth.status.me?.role === "owner";
 
   const [data, setData] = useState<MetricListResponse | null>(null);
+  const scoped = data?.duty_actions !== undefined;
+  const canEdit = scoped ? !data?.duty_read_only : canEditByRole && !data?.duty_read_only;
+  const canCreate = scoped ? data?.duty_actions?.includes("draft.create") : canEdit;
+  const canImport = scoped ? data?.duty_actions?.includes("draft.import") : canEdit;
+  const editable = (row:MetricRow) => scoped
+    ? !!row.duty_actions?.some(a => !["draft.create","draft.import","receipt.read"].includes(a))
+    : canEdit;
+  const [operationId,setOperationId] = useState("");
+  const [receipt,setReceipt] = useState<MetricReceipt | null>(null);
+  const actorLabel = [auth?.status?.me?.displayName, data?.duty_actor_uid].filter(Boolean).join(" · ");
+  const importProgress = receipt?.partial_io_receipt ?? receipt?.import_receipt;
+  const [operationError,setOperationError] = useState("");
+  const [checking,setChecking] = useState<"read" | "inspect" | "complete" | "rollback" | null>(null);
+  const operationRequest = useRef(0);
+  const selectOperation = (id: string) => {
+    operationRequest.current++;
+    setOperationId(id);
+    setChecking(null);
+    setReceipt(null);
+    setOperationError("");
+  };
+  const pendingDraft = useRef<{ fingerprint:string; key:string } | null>(null);
+  const bindingRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bindingOptions, setBindingOptions] = useState<MetricBindingOptions | null>(null);
@@ -75,7 +103,7 @@ export function Metrics() {
   // Drawer & Import modal state
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<"create" | "edit">("create");
-  const [activeMetric, setActiveMetric] = useState<MetricItem | null>(null);
+  const [activeMetric, setActiveMetric] = useState<MetricRow | null>(null);
   const [importOpen, setImportOpen] = useState(false);
 
   const loadHealth = useCallback(async () => {
@@ -101,18 +129,20 @@ export function Metrics() {
     // Health is independently retryable and never delays the catalog's primary path.
     void loadHealth();
     try {
-      const [listRes, bindRes] = await Promise.all([
-        fetchMetrics(),
-        fetchMetricBindingOptions().catch(() => ({
-          connections: [],
-          degraded: true,
-          message: "语义层候选项暂不可用，仍可保存纯口径草稿。"
-        }))
-      ]);
+      const listRes = await fetchMetrics();
+      const bindRes = listRes.duty_actions ? null : await fetchMetricBindingOptions().catch(() => ({
+        connections: [], degraded:true, message:"语义层候选项暂不可用，仍可保存纯口径草稿。"
+      }));
       setData(listRes);
       setBindingOptions(bindRes);
       return true;
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 403 || err.status === 401 || err.code.startsWith("DUTY_"))) {
+        setData(null);
+        setBindingOptions(null);
+        setDrawerOpen(false);
+        setImportOpen(false);
+      }
       setError(userFacingApiErrorMessage(err));
       return false;
     } finally {
@@ -159,20 +189,120 @@ export function Metrics() {
     setSearchDraft("");
   };
 
+  const loadBindingContext = useCallback((targetDomain:string,targetName:string,metricId?:string) => {
+    const ticket = ++bindingRequest.current;
+    setBindingOptions(null);
+    if (!targetDomain || !targetName) return;
+    void fetchMetricBindingOptions(metricId ? {metricId} : {targetDomain,targetName}).then(options => {
+      if (bindingRequest.current === ticket) setBindingOptions(options);
+    }).catch(() => {
+      if (bindingRequest.current === ticket) setBindingOptions({ connections:[], degraded:true,
+        message:"暂时无法提供该指标的来源候选，仍可保存纯口径草稿。" });
+    });
+  },[]);
+
+  const checkOperation = async (action: "read" | "inspect" | "complete" | "rollback" = "read") => {
+    const id = operationId.trim();
+    if (!id || checking) return;
+    const ticket = ++operationRequest.current;
+    if (action === "complete" || action === "rollback") {
+      if (receipt?.operation_id !== id || receipt.status !== "recovery_required") return;
+      if (!receipt.recovery_actions?.includes(action)) return;
+      const confirmed = await requestConfirm({
+        title: action === "complete" ? "继续完成变更？" : "还原变更前的指标？",
+        description: "请核对操作号和影响范围。接手他人的变更时，请先与交接人确认，此处不显示他人的指标明细。",
+        impactItems: [id, ...receipt.targets],
+        confirmLabel: action === "complete" ? "确认继续" : "确认还原"
+      });
+      if (!confirmed || ticket !== operationRequest.current) return;
+    }
+    setChecking(action);
+    setReceipt(null);
+    setOperationError("");
+    try {
+      const result = await metricReceipt(id, action === "read" ? undefined : action);
+      if (ticket !== operationRequest.current) return;
+      if (result.receipt.operation_id !== id) throw new Error("操作号未匹配，请重新核对。");
+      setReceipt(result.receipt);
+      if (["completed","not_applied"].includes(result.receipt.status)) await loadData();
+    } catch (err) {
+      if (ticket === operationRequest.current) setOperationError(userFacingApiErrorMessage(err));
+    } finally {
+      if (ticket === operationRequest.current) setChecking(null);
+    }
+  };
+
+  const mutate = async (input:MetricMutation) => {
+    const candidate = input.body;
+    const ordinary = candidate && candidate.governance.status === "draft" &&
+      (!activeMetric ? candidate.binding?.status === "unbound" :
+        activeMetric.governance.status === "draft" && activeMetric.name === candidate.name && activeMetric.domain === candidate.domain &&
+        (candidate.binding === undefined || JSON.stringify(candidate.binding) === JSON.stringify(activeMetric.binding)));
+    if (ordinary) {
+      const fingerprint = JSON.stringify(input);
+      if (pendingDraft.current && pendingDraft.current.fingerprint !== fingerprint)
+        throw new Error("上一条草稿结果未知。请先按原内容重试，核对清单后再修改。");
+      const key = pendingDraft.current?.key ?? crypto.randomUUID();
+      pendingDraft.current = {fingerprint,key};
+      let response;
+      try {
+        response = await metricMutation(input,undefined,key);
+      } catch (err) {
+        if (err instanceof ApiError && err.httpStatus && err.httpStatus < 500) {
+          pendingDraft.current = null;
+          throw err;
+        }
+        throw new Error("草稿结果暂未确认。保留原内容再次保存可按同一操作核实结果。");
+      }
+      pendingDraft.current = null;
+      if (response.receipt) {
+        selectOperation(response.receipt.operation_id);
+        setReceipt(response.receipt);
+      }
+      if (response.receipt?.status !== "completed")
+        throw new Error("草稿尚未确认，请查回操作 " + (response.receipt?.operation_id ?? key));
+      return;
+    }
+    const { preview } = await metricMutation(input);
+    if (!preview) throw new Error("没有收到预演结果，请重新核对。");
+    if (preview.impact.high && !await requestConfirm({
+      title:"确认指标变更",
+      description:"请核对操作人、变更范围和动作。指标字典变更不会自动发布语义资产。",
+      impactItems:[actorLabel, ...preview.targets, preview.required_actions.map(a => metricActions[a]).join("、"), preview.operation_id],
+      confirmLabel:"确认提交"
+    })) throw new Error("已取消提交，编辑内容已保留。");
+    selectOperation(preview.operation_id);
+    const ticket = operationRequest.current;
+    let result;
+    try { result = await metricMutation(input,preview); }
+    catch (err) {
+      if (err instanceof ApiError && err.httpStatus && err.httpStatus < 500) throw err;
+      try { result = await metricReceipt(preview.operation_id); }
+      catch { throw new Error("未确认变更结果，请先查回操作 " + preview.operation_id + "，勿重复提交。"); }
+    }
+    if (result.receipt && ticket === operationRequest.current) setReceipt(result.receipt);
+    if (result.receipt?.status !== "completed")
+      throw new Error("操作尚未完成，请先核实回执。操作号 " + preview.operation_id);
+  };
+
   const openCreateDrawer = () => {
+    if (scoped) loadBindingContext("","");
     setDrawerMode("create");
     setActiveMetric(null);
     setDrawerOpen(true);
   };
 
-  const openEditDrawer = (metric: MetricItem) => {
+  const openEditDrawer = (metric: MetricRow) => {
+    if (scoped) loadBindingContext(metric.domain,metric.name,metric.id);
     setDrawerMode("edit");
     setActiveMetric(metric);
     setDrawerOpen(true);
   };
 
   const handleSave = async (payload: MetricUpsertPayload, currentId?: string) => {
-    if (currentId) {
+    if (scoped) {
+      await mutate({ original:currentId, body:payload, revision:activeMetric?.base_revision });
+    } else if (currentId) {
       await updateMetricApi(currentId, payload);
     } else {
       await createMetricApi(payload);
@@ -181,7 +311,8 @@ export function Metrics() {
   };
 
   const handleDelete = async (id: string) => {
-    await deleteMetricApi(id);
+    if (scoped) await mutate({ original:id,revision:activeMetric?.base_revision });
+    else await deleteMetricApi(id);
     await loadData();
   };
 
@@ -246,9 +377,9 @@ export function Metrics() {
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
-            {canEdit ? (
+            {canCreate || canImport ? (
               <>
-                <Button
+                {canImport && <Button
                   variant="secondary"
                   size="sm"
                   onClick={() => setImportOpen(true)}
@@ -256,8 +387,8 @@ export function Metrics() {
                 >
                   <Upload className="h-3.5 w-3.5" />
                   导入 Excel / CSV
-                </Button>
-                <Button
+                </Button>}
+                {canCreate && <Button
                   variant="primary"
                   size="sm"
                   onClick={openCreateDrawer}
@@ -265,7 +396,7 @@ export function Metrics() {
                 >
                   <Plus className="h-3.5 w-3.5" />
                   新建指标
-                </Button>
+                </Button>}
               </>
             ) : null}
           </div>
@@ -301,7 +432,46 @@ export function Metrics() {
         </div>
       ) : null}
 
+      {scoped && <div className="mb-3 grid gap-1 text-sm text-fg-muted" data-testid="metric-duty-summary">
+        <p>当前操作人 <span translate="no">{actorLabel}</span></p>
+        <p>可浏览范围 <span translate="no">{data?.duty_scopes?.join("、")}</span></p>
+        <p>获授动作 {data?.duty_actions?.map(action => metricActions[action]).join("、") || "仅浏览"}。每个指标按实际范围核对。</p>
+      </div>}
+      {(scoped || operationId || error) && <details className="mb-3 text-sm text-fg-muted" open={operationId ? true : undefined}>
+        <summary className="cursor-pointer">核对指标变更回执</summary>
+        <p id="metric-operation-help" className="mt-2">
+          填写操作号查回本人的结果。处理未完成的变更前，请先核对恢复权限。接手他人的变更时只显示可执行的操作，核对不会修改指标。
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input aria-label="操作号" aria-describedby="metric-operation-help" className="pl-input max-w-sm"
+            value={operationId} translate="no" placeholder="填写操作号" disabled={!!checking}
+            onChange={e => selectOperation(e.target.value)} />
+          <Button size="sm" variant="secondary" loading={checking === "read"} aria-describedby="metric-operation-help"
+            disabled={!!checking || !operationId.trim()} onClick={() => void checkOperation()}>查回本人结果</Button>
+          <Button size="sm" variant="secondary" loading={checking === "inspect"} aria-describedby="metric-operation-help"
+            disabled={!!checking || !operationId.trim()} onClick={() => void checkOperation("inspect")}>核对恢复权限</Button>
+          {receipt?.status === "recovery_required" && <>
+            {receipt.recovery_actions?.includes("complete") &&
+              <Button size="sm" disabled={!!checking} onClick={() => void checkOperation("complete")}>继续完成</Button>}
+            {receipt.recovery_actions?.includes("rollback") &&
+              <Button size="sm" variant="danger" disabled={!!checking} onClick={() => void checkOperation("rollback")}>还原变更</Button>}
+          </>}
+        </div>
+        {checking && <p role="status" className="mt-2">{checking === "read" || checking === "inspect" ? "正在核对操作…" : "正在处理变更，请勿重复提交。"}</p>}
+        {receipt && <p role="status" className="mt-2">{!importProgress && receipt.targets.length > 0 && <span translate="no">{receipt.targets.join("、")} · </span>}{receipt.required_actions?.length ? receipt.required_actions.map(a => metricActions[a]).join("、") + " · " : ""}{receipt.next}</p>}
+        {importProgress && <div className="mt-2 max-h-56 overflow-auto">
+          <table aria-label="指标导入分组回执" className="pl-data-grid">
+            <thead><tr><th>业务域</th><th>源行</th><th>指标标识</th><th>实际结果</th></tr></thead>
+            <tbody>{importProgress.rows.map((r,index) => <tr key={index}>
+              <td translate="no">{r.domain || "—"}</td><td>{r.row}</td><td translate="no">{r.id || "—"}</td>
+              <td>{{ written:"已写入",failed:"写入失败",pending:"待核实",not_written:"未写入" }[r.writeStatus ?? "not_written"]}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+        {operationError && <p role="alert" className="mt-2">{operationError}</p>}
+      </details>}
       {/* Partial-error banner (E7) */}
+      {data?.duty_read_only && <p className="text-sm text-fg-muted">仅显示已获授的指标。当前仅可查看，变更请联系所有者核对维护职责。</p>}
       {data && data.errors.length > 0 ? (
         <div
           role="status"
@@ -405,19 +575,19 @@ export function Metrics() {
           <EmptyState
             kind="no-data"
             data-testid="metrics-empty-no-data"
-            title="还没有登记业务指标"
-            description="可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。"
+            title={scoped ? "获授范围内暂无指标" : "还没有登记业务指标"}
+            description={scoped ? "请核对上方可浏览范围。需要其他业务域或维护权限时，请联系所有者分配职责。" : "可以先新建一条纯业务口径草稿，或通过 Excel / CSV 模板批量导入现有指标字典。"}
             action={
-              canEdit ? (
+              canCreate || canImport ? (
                 <div className="flex items-center justify-center gap-2">
-                  <Button variant="primary" size="sm" onClick={openCreateDrawer}>
+                  {canCreate && <Button variant="primary" size="sm" onClick={openCreateDrawer}>
                     <Plus className="h-3.5 w-3.5" />
                     新建第一个指标
-                  </Button>
-                  <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
+                  </Button>}
+                  {canImport && <Button variant="secondary" size="sm" onClick={() => setImportOpen(true)}>
                     <Upload className="h-3.5 w-3.5" />
                     导入 Excel / CSV
-                  </Button>
+                  </Button>}
                 </div>
               ) : undefined
             }
@@ -451,9 +621,11 @@ export function Metrics() {
               <tbody>
                 {filteredItems.map((item) => {
                   const gov = GOVERNANCE_META[item.governance.status];
-                  const bind = BINDING_META[item.binding.status];
+                  const bind = "binding_restricted" in item
+                    ? { ...BINDING_META[item.binding.status], label: "来源范围未获授" }
+                    : BINDING_META[item.binding.status];
                   const rowIssues = issuesByMetricId.get(item.id) ?? [];
-                  const hasBrokenLink = rowIssues.some((i) => i.code !== "METRIC_SYNONYM_CONFLICT");
+                  const hasBrokenLink = rowIssues.some((i) => i.code !== "METRIC_SYNONYM_CONFLICT" && i.code !== "METRIC_BINDING_UNVERIFIED");
                   const hasSynonymConflict = rowIssues.some((i) => i.code === "METRIC_SYNONYM_CONFLICT");
                   return (
                     <tr
@@ -514,7 +686,7 @@ export function Metrics() {
                                 tone="warning"
                                 size="xs"
                                 title={rowIssues
-                                  .filter((i) => i.code !== "METRIC_SYNONYM_CONFLICT")
+                                  .filter((i) => i.code !== "METRIC_SYNONYM_CONFLICT" && i.code !== "METRIC_BINDING_UNVERIFIED")
                                   .map((i) => i.message)
                                   .join("；")}
                                 data-testid={`metric-broken-link-${item.id}`}
@@ -577,7 +749,7 @@ export function Metrics() {
                             openEditDrawer(item);
                           }}
                         >
-                          {canEdit ? "编辑" : "查看"}
+                          {editable(item) ? "编辑" : "查看"}
                         </Button>
                       </td>
                     </tr>
@@ -593,19 +765,22 @@ export function Metrics() {
         open={drawerOpen}
         mode={drawerMode}
         metric={activeMetric}
+        actions={activeMetric?.duty_actions ?? data?.duty_actions}
         domains={data?.domains ?? []}
         bindingOptions={bindingOptions}
-        readOnly={!canEdit}
+        readOnly={activeMetric ? !editable(activeMetric) : !canCreate}
+        onContextChange={scoped ? loadBindingContext : undefined}
         onClose={() => setDrawerOpen(false)}
         onSave={handleSave}
-        onDelete={canEdit ? handleDelete : undefined}
+        onDelete={(scoped ? activeMetric?.duty_actions?.includes("delete") : canEdit) ? handleDelete : undefined}
       />
 
-      {canEdit ? (
+      {canImport ? (
         <MetricImportModal
           open={importOpen}
           domains={data?.domains ?? []}
           onClose={() => setImportOpen(false)}
+          onInterrupted={selectOperation}
           onImported={async () => {
             if (!(await loadData())) throw new Error("刷新指标清单失败，请关闭弹窗后重试。");
           }}

@@ -1,3 +1,4 @@
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { randomUUID } from "node:crypto";
 import { lstat } from "node:fs/promises";
 import path from "node:path";
@@ -81,14 +82,14 @@ function installExitHandlers(projectRoot: string, stop: () => Promise<unknown>):
   process.once("SIGINT", close);
 }
 
-function scheduleTraceMaintenance(): () => Promise<void> {
+function scheduleTraceMaintenance(projectRoot: string): () => Promise<void> {
   let running: Promise<unknown> | undefined;
   let stopped = false;
   function schedule() {
     if (running || stopped) return;
-    running = withBackgroundSlot(async () => {
+    running = withBackgroundSlot(() => guardRecoveryJob("trace-maintenance", async () => {
       if (!stopped) await purgeTraceEvidence(null, { chunkSize: 10, maxRowsPerChunk: 100, incrementalVacuumPages: 0 });
-    }, { maxAttempts: 1, retryMs: 0 }).catch(() => console.warn("[trace-maintenance] audit maintenance deferred"))
+    }, () => undefined, projectRoot), { maxAttempts: 1, retryMs: 0 }).catch(() => console.warn("[trace-maintenance] audit maintenance deferred"))
       .finally(() => { running = undefined; });
   }
   const timer = setInterval(schedule, 60_000);
@@ -109,14 +110,15 @@ function confirmColdWalActivation(projectRoot: string, ipcDirectory: string, exp
   const settled = (async () => {
     while (!signal.aborted) {
       if (await confirmCurrentWalPolicy(client, expected, signal).catch(() => false)) {
-        const writer = await openPrivateAccessWriter(projectRoot);
-        try {
-          if (!signal.aborted && recordWalRuntimeAck(writer.db, {
-            operationId: expected.operationId, activePolicyRev: expected.rev
-          })) return;
-        } finally {
-          writer.close();
-        }
+        const acknowledged = await guardRecoveryJob("wal-activation", async () => {
+          const writer = await openPrivateAccessWriter(projectRoot);
+          try {
+            return !signal.aborted && recordWalRuntimeAck(writer.db, {
+              operationId: expected.operationId, activePolicyRev: expected.rev
+            });
+          } finally { writer.close(); }
+        }, () => null, projectRoot);
+        if (acknowledged) return;
       }
       await wait(1_000, undefined, { signal, ref: false });
     }
@@ -141,7 +143,7 @@ function confirmWritePortWalActivation(port: SplitWalRoleWritePort): () => Promi
   const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(60_000)]);
   const settled = (async () => {
     while (!signal.aborted) {
-      if (await port.reconcilePendingReceipt().catch(() => false)) return;
+      if (await guardRecoveryJob("wal-activation", () => port.reconcilePendingReceipt(), () => false).catch(() => false)) return;
       await wait(1_000, undefined, { signal, ref: false });
     }
   })().catch(() => {
@@ -164,7 +166,7 @@ function monitorSplitWalWriteActivation(runtime: SplitWalWriteRuntime): () => Pr
     let pendingSince: number | undefined;
     let warned = false;
     while (!signal.aborted) {
-      if (await runtime.reconcilePendingAuthority().catch(() => false)) {
+      if (await guardRecoveryJob("wal-activation", () => runtime.reconcilePendingAuthority(), () => false).catch(() => false)) {
         pendingSince = undefined;
         warned = false;
       } else {
@@ -299,7 +301,8 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     },
     beforeListen: async () => {
       const ops = splitWalWrite?.ops;
-      const writeTools = new Set(WAVE_A_OPS_WRITE_TOOL_NAMES);
+      const credentialWal = splitWalWrite?.credentialWal;
+      const writeTools = new Set([...WAVE_A_OPS_WRITE_TOOL_NAMES, ...(credentialWal ? ["gov_agent_apply", "gov_token_apply"] : [])]);
       const opsAuthorityBinding = await bindControlOpsAuthority({
         reader: dataPlane,
         ...(splitWalWrite ? { confirmActive: splitWalWrite.confirmActive } : {})
@@ -319,6 +322,9 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
             return active.ok ? active.identity.userId : null;
           },
           dispatch(invocation) {
+            if (credentialWal && ["gov_agent_apply", "gov_token_apply"].includes(invocation.toolName)) {
+              return invokeOpsTool({ ...invocation, credentialWal });
+            }
             if (!ops || !writeTools.has(invocation.toolName)) return invokeOpsTool(invocation);
             const { currentAccessConfig, runGuardedDependencyChange } = ops.hookForInvocation(invocation);
             const dataPlane = { currentAccessConfig, runGuardedDependencyChange };
@@ -335,7 +341,7 @@ async function runControl(projectRoot: string, ipcDirectory: string): Promise<vo
     await Promise.allSettled([closeControlPeer?.(), dataPlane.close()]);
     throw error;
   });
-  const stopTraceMaintenance = scheduleTraceMaintenance();
+  const stopTraceMaintenance = scheduleTraceMaintenance(projectRoot);
   const stopWalConfirmation = coldRevision
     ? splitWalWrite ? monitorSplitWalWriteActivation(splitWalWrite)
       : splitWalRoleWrite ? confirmWritePortWalActivation(splitWalRoleWrite)
@@ -361,6 +367,7 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
     socketPath: path.join(ipcDirectory, "control.sock"), timeoutMs: 3_000
   }));
   let activeRevision: number | undefined;
+  let walInstallId: symbol | undefined;
   /** Monotonic switch generation for legacy YAML authority (no policyRevision). */
   let legacySwitchSeq = 0;
   const epoch = randomUUID();
@@ -375,8 +382,10 @@ async function runProxy(projectRoot: string, ipcDirectory: string): Promise<void
         snapshot.policyRevision.deps.enabledTablesDigest !== prepared.enabledTablesDigest)) return false;
     const config = parseAccessConfigText(snapshot.raw);
     const nextIdentityResolver = createConfirmedBearerResolver(config, snapshot.revokedTokens.map((record) => record.tokenHash));
-    const installed = installConfirmedAclPreparation(config, prepared);
+    const installed = installConfirmedAclPreparation(config, prepared,
+      snapshot.policyRevision ? { rev: snapshot.policyRevision.rev, previous: walInstallId } : undefined);
     if (!installed.ok) return false;
+    walInstallId = installed.walInstallId;
     for (const guard of snapshot.guards) putNarrowingGuard(guard);
     identify = nextIdentityResolver;
     activeRevision = snapshot.policyRev;

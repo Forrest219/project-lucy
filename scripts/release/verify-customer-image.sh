@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Same G1-G4d/G8 at build time and after restoring the sealed image.
+# Same G1-G4e/G8 at build time and after restoring the sealed image.
 set -Eeuo pipefail
 cd "$(dirname "$0")/../.."
 IMAGE="${1:?image}"
@@ -8,6 +8,10 @@ KTX_VERSION="${3:?ktx}"
 GIT_FULL="${4:?commit}"
 LUCY_GIT_DIRTY="${5:-0}"
 [[ "$GIT_FULL" =~ ^[0-9a-f]{40}$ && "$KTX_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+[[ "$LUCY_GIT_DIRTY" == "0" ]] || {
+  echo "FAIL: controlled customer image requires clean source (GIT_DIRTY=${LUCY_GIT_DIRTY})" >&2
+  exit 1
+}
 
 echo "[build-customer-amd64] gate G1 metadata"
 meta="$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')"
@@ -74,7 +78,6 @@ echo "  ok product version"
 
 echo "[build-customer-amd64] gate G4d source revision file"
 expected_revision="${GIT_FULL}"
-[[ "${LUCY_GIT_DIRTY}" == "1" ]] && expected_revision="${GIT_FULL}-dirty"
 img_revision="$(docker run --rm --platform linux/amd64 --entrypoint cat "$IMAGE" /app/BUILD_REVISION | tr -d '[:space:]' || true)"
 echo "  BUILD_REVISION=${img_revision}"
 [[ "${img_revision}" == "${expected_revision}" ]] || {
@@ -87,6 +90,11 @@ img_revision_env="$(docker run --rm --platform linux/amd64 --entrypoint printenv
   exit 1
 }
 echo "  ok source revision"
+
+echo "[build-customer-amd64] gate G4e build identity schema 1 (unknown, root-owned directory)"
+python3 -B scripts/release/offline/proof.py check-image \
+  --image "$IMAGE" --product-version "$LUCY_VERSION" --git-sha "$GIT_FULL"
+echo "  ok build identity"
 
 echo "[build-customer-amd64] gate G8 image K8s contract (image-only, no Helm)"
 bash scripts/gates/g8-image-k8s-contract-gate.sh "${IMAGE}"

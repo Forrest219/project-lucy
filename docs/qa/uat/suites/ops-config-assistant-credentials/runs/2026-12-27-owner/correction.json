@@ -1,0 +1,358 @@
+{
+  "image": "sha256:70b9c8f35e238450860c23ea39ed33a59b3f9801192314f6d2dfe705e3167828",
+  "phase": "owner",
+  "start": "2026-12-27T05:11:56.564Z",
+  "end": "2026-12-27T05:12:05.862Z",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "outcome": "passed",
+  "checks": [
+    {
+      "label": "original question",
+      "ms": 535,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "role without delegation",
+      "ok": false,
+      "reason": "ops_grant_unmatched",
+      "ms": 37
+    },
+    {
+      "label": "outside target",
+      "ok": false,
+      "reason": "ops_grant_unmatched",
+      "ms": 19
+    },
+    {
+      "label": "delegated preview",
+      "ok": true,
+      "ms": 34
+    },
+    {
+      "label": "revoked before confirmation",
+      "ok": false,
+      "reason": "ops_grant_unmatched",
+      "ms": 25
+    },
+    {
+      "label": "same identity after withdrawal",
+      "ms": 730,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "C2 before grant",
+      "ms": 68,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "label": "C2 same identity after write",
+      "ms": 570,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "C2 after withdrawal",
+      "reason": "ops_grant_unmatched"
+    },
+    {
+      "label": "C2 after writer withdrawal",
+      "ms": 1168,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    }
+  ],
+  "foreground": [
+    {
+      "label": "/admin/roles/new",
+      "elapsed": 206,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          62
+        ],
+        [
+          "/api/branding",
+          8
+        ],
+        [
+          "/api/connections",
+          8
+        ]
+      ]
+    },
+    {
+      "label": "invalid role kept draft",
+      "elapsed": 66,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": []
+    },
+    {
+      "label": "role preview",
+      "elapsed": 102,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles",
+          28
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          11
+        ]
+      ]
+    },
+    {
+      "label": "role saved",
+      "elapsed": 206,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles",
+          159
+        ]
+      ]
+    },
+    {
+      "label": "/admin/accounts",
+      "elapsed": 877,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          4
+        ],
+        [
+          "/api/branding",
+          20
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          9
+        ],
+        [
+          "/api/admin/admins/duty-policy",
+          31
+        ],
+        [
+          "/api/admin/admins",
+          16
+        ]
+      ]
+    },
+    {
+      "label": "create preview",
+      "elapsed": 111,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/create/preview",
+          30
+        ]
+      ]
+    },
+    {
+      "label": "create active",
+      "elapsed": 76,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/create/commit",
+          38
+        ]
+      ]
+    },
+    {
+      "label": "revoke preview",
+      "elapsed": 38,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/duty-policy",
+          19
+        ],
+        [
+          "/api/admin/admins/mcp-delegations/revoke/preview",
+          7
+        ]
+      ]
+    },
+    {
+      "label": "revoke active",
+      "elapsed": 73,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/revoke/commit",
+          32
+        ]
+      ]
+    },
+    {
+      "label": "create preview",
+      "elapsed": 64,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/duty-policy",
+          28
+        ],
+        [
+          "/api/admin/admins/mcp-delegations/create/preview",
+          24
+        ]
+      ]
+    },
+    {
+      "label": "create active",
+      "elapsed": 76,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/create/commit",
+          38
+        ]
+      ]
+    },
+    {
+      "label": "revoke preview",
+      "elapsed": 39,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/duty-policy",
+          29
+        ],
+        [
+          "/api/admin/admins/mcp-delegations/revoke/preview",
+          12
+        ]
+      ]
+    },
+    {
+      "label": "revoke active",
+      "elapsed": 91,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/admins/mcp-delegations/revoke/commit",
+          49
+        ]
+      ]
+    }
+  ]
+}

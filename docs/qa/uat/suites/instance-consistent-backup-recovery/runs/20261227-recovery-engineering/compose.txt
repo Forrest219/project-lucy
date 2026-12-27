@@ -1,0 +1,25 @@
+Compose exit 1
+Container lucy-rec-0174-20261227-recovery-run-b011a03d0c5c Creating
+Container lucy-rec-0174-20261227-recovery-run-b011a03d0c5c Created
+[trace-evidence] existing audit.sqlite is not in auto_vacuum=INCREMENTAL mode; skipping full VACUUM. New databases will set INCREMENTAL automatically.
+✓ captures a private consistent bundle, excludes sensitive/rebuildable carriers, and restores with a matched baseline  892ms
+✓ fails closed on corrupted digests, unsupported schema, incomplete manifest, and non-empty targets  794ms
+✓ returns isolated (with Owner local-login next steps) for missing, invalid, mismatched or newer baselines  1117ms
+✓ blocks capture while a pending .metric-move-*.json journal exists and succeeds once it clears  788ms
+✓ revokes 100% of imported sessions, bumps every session epoch, and never reopens bootstrap  765ms
+× captures uncheckpointed WAL rows through db.backup rather than copying the hot database file 4414ms
+✓ rejects a stale matching checkpoint and retains a later live revocation, even after restart  1373ms
+✓ captures legacy permissions and publication state and rejects missing digest or stale grants  2428ms
+× bounds incomplete acknowledgements and partial SQLite write locks, then resumes writes 7860ms
+✓ does not sign missing required databases or a source with a busy writer  1963ms
+✓ enforces isolation on a listening MCP proxy and restricts fresh login to a confirmed local owner  6250ms
+✓ returns the same complete point and restore receipt on retry without overwriting a target  379ms
+✓ drains an independently running proxy participant and fences its writes  589ms
+FAIL  server/__tests__/consistent-recovery.test.ts > REQ-0174 consistent recovery point > captures uncheckpointed WAL rows through db.backup rather than copying the hot database file
+ConsistentRecoveryError: 一致恢复点捕获失败：recovery_freeze_deadline
+FAIL  server/__tests__/consistent-recovery.test.ts > REQ-0174 recovery boundary > bounds incomplete acknowledgements and partial SQLite write locks, then resumes writes
+Error: Test timed out in 5000ms.
+Test Files  1 failed (1)
+Tests  2 failed | 11 passed (13)
+Start at  23:09:57
+Duration  36.43s (transform 7.60s, setup 349ms, import 6.27s, tests 29.63s, environment 0ms)

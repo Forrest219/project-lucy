@@ -42,12 +42,17 @@ function projectArg(argv: string[]): string | undefined {
   return inline?.slice("--project=".length);
 }
 
-export async function resolveProjectRoot(options: ProjectOptions = {}): Promise<string> {
+/** The HTTP shell may need to check access policy before ktx.yaml is seeded. */
+export function configuredProjectRoot(options: ProjectOptions = {}): string | undefined {
   const argv = options.argv ?? process.argv.slice(2);
   const env = options.env ?? process.env;
   const explicit = options.projectRoot ?? projectArg(argv) ?? env.KTX_PROJECT_ROOT;
-  if (explicit) {
-    const root = path.resolve(explicit);
+  return explicit ? path.resolve(explicit) : undefined;
+}
+
+export async function resolveProjectRoot(options: ProjectOptions = {}): Promise<string> {
+  const root = configuredProjectRoot(options);
+  if (root) {
     if (!(await hasKtxYaml(root))) {
       throw new ProjectError(`Project root ${root} does not contain ktx.yaml`);
     }

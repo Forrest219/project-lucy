@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   allocateInquiryNo,
+  allocateInquiryNos,
   backfillInquirySerials,
   ensureInquirySerialSchema,
   lookupInquiryNo,
@@ -170,4 +171,21 @@ describe("backfillInquirySerials", () => {
       db.close();
     }
   });
+});
+
+it("assigns one serial per distinct key in order, rolling back the whole rebuild chunk", () => {
+  const db = openDb();
+  try {
+    const existing = allocateInquiryNo(db, "existing");
+    const keys = ["new", "existing", "new", "last"];
+    const expected = [existing + 1, existing, existing + 1, existing + 2];
+    expect(() => db.transaction(() => {
+      expect(allocateInquiryNos(db, keys)).toEqual(expected);
+      throw new Error("abort chunk");
+    })()).toThrow("abort chunk");
+    expect(lookupInquiryNo(db, "new")).toBeNull();
+    expect(allocateInquiryNos(db, keys)).toEqual(expected);
+  } finally {
+    db.close();
+  }
 });

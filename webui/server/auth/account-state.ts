@@ -51,7 +51,16 @@ type ClaimsValidation =
   | { kind: "none" }
   | { kind: "unavailable" };
 
-async function validateSessionClaims(claims: SessionClaims, store: SecurityStore): Promise<ClaimsValidation> {
+declare module "fastify" {
+  interface FastifyRequest {
+    /** Set by the online recovery gate only on otherwise read-only requests. */
+    lucySessionWrite?: () => (() => void) | "frozen" | null;
+  }
+}
+
+async function validateSessionClaims(
+  claims: SessionClaims, store: SecurityStore, request: FastifyRequest
+): Promise<ClaimsValidation> {
   const jtiHash = hashSessionJti(claims.jti);
   const validation = store.validateSession(jtiHash);
   if (!validation.ok) return { kind: "unavailable" };
@@ -63,7 +72,10 @@ async function validateSessionClaims(claims: SessionClaims, store: SecurityStore
   const now = Date.now();
   if (now - session.lastSeenAt >= SESSION_IDLE_MS) {
     // Idle expiry is final: revoke so a later clock change cannot revive the cookie.
-    return store.revokeSession(jtiHash).ok ? { kind: "none" } : { kind: "unavailable" };
+    const leave = request.lucySessionWrite?.();
+    if (leave === null || leave === "frozen") return { kind: "unavailable" };
+    try { return store.revokeSession(jtiHash).ok ? { kind: "none" } : { kind: "unavailable" }; }
+    finally { leave?.(); }
   }
 
   let admin: WebuiAdminRecord | undefined;
@@ -74,8 +86,15 @@ async function validateSessionClaims(claims: SessionClaims, store: SecurityStore
   }
   if (!admin || !admin.enabled) return { kind: "none" };
 
-  if (now - session.lastSeenAt >= TOUCH_INTERVAL_MS && !store.touchSession(jtiHash).ok) {
-    return { kind: "unavailable" };
+  if (now - session.lastSeenAt >= TOUCH_INTERVAL_MS) {
+    // A frozen read may use the existing valid session but cannot extend its
+    // idle deadline. A later request will check expiry again before touching.
+    const leave = request.lucySessionWrite?.();
+    if (leave === null) return { kind: "unavailable" };
+    if (leave !== "frozen") {
+      try { if (!store.touchSession(jtiHash).ok) return { kind: "unavailable" }; }
+      finally { leave?.(); }
+    }
   }
   return { kind: "ok", admin };
 }
@@ -115,7 +134,7 @@ export async function authenticateSession(request: FastifyRequest): Promise<Auth
     }
     const store = await openStore();
     if (!store) return { kind: "unavailable" };
-    const result = await validateSessionClaims(canonicalClaims, store);
+    const result = await validateSessionClaims(canonicalClaims, store, request);
     if (result.kind === "unavailable") return { kind: "unavailable" };
     if (result.kind === "none") return { kind: "conflict" };
     return { kind: "ok", claims: canonicalClaims, admin: result.admin };
@@ -132,7 +151,7 @@ export async function authenticateSession(request: FastifyRequest): Promise<Auth
 
   const store = await openStore();
   if (!store) return { kind: "unavailable" };
-  const result = await validateSessionClaims(claims, store);
+  const result = await validateSessionClaims(claims, store, request);
   if (result.kind === "unavailable") return { kind: "unavailable" };
   if (result.kind === "none") return { kind: "none" };
   return { kind: "ok", claims, admin: result.admin };

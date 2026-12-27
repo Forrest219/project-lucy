@@ -566,9 +566,12 @@ describe("CommandPalette", () => {
     });
     const option = screen.getByTestId("command-palette-option-help-center");
     expect(option).toHaveTextContent("系统手册");
+    expect(option).toHaveAttribute("href", "/help");
+    expect(option).toHaveAttribute("target", "_blank");
+    expect(option).toHaveAttribute("rel", "noopener noreferrer");
     fireEvent.click(option);
     expect(screen.queryByTestId("command-palette")).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("HelpCenter"));
+    await waitFor(() => expect(screen.getByTestId("route-page")).toHaveTextContent("Onboarding"));
   });
 
   it("surfaces high-frequency create actions for Token / Agent / Role", async () => {

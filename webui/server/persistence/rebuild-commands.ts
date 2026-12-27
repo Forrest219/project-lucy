@@ -1,10 +1,9 @@
 import type Database from "better-sqlite3";
 import type { RebuildStep } from "../proxy/audit-rebuild-write.js";
 import {
-  allocateInquiryNo,
+  allocateInquiryNos,
   bumpMembershipGeneration,
   ensureBackfillBeforeAllocate,
-  lookupInquiryNo,
 } from "../admin/audit-inquiry-serial.js";
 
 // The caller still owns the user lock, read ceiling, slice sizes and yields.
@@ -37,7 +36,10 @@ export function executeRebuild(db: Database.Database, command: { dbPath: string;
         for (const id of step.turnIds) {
           changed += links.run(id).changes;
           changed += turns.run(id).changes;
-          if (step.type === "allocate") numbers.push([id, lookupInquiryNo(db, id) ?? allocateInquiryNo(db, id)]);
+        }
+        if (step.type === "allocate") {
+          const serials = allocateInquiryNos(db, step.turnIds);
+          step.turnIds.forEach((id, index) => numbers.push([id, serials[index]!]));
         }
         if (changed > 0) bumpMembershipGeneration(db);
         return numbers;

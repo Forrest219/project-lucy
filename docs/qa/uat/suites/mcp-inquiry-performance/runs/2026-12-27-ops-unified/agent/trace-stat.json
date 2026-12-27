@@ -1,0 +1,14 @@
+{
+  "entries": 33,
+  "traces": 129,
+  "matched": 129,
+  "categories": {
+    "qualified__no_error": 51,
+    "other__no_error": 27,
+    "other__error": 6,
+    "other__column_missing": 3,
+    "column_missing_other": 3,
+    "other__measure_no_source": 4
+  },
+  "diskErrorLines": 0
+}

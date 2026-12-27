@@ -1,0 +1,672 @@
+{
+  "source": "Local dedicated service logs restricted to 07:08:00-07:08:58 UTC with only matched process lifecycle and request events. Sentinel values cover adjacent periods. Service response time and probe time are different clocks. No raw requests, tool inputs, tokens or session identifiers.",
+  "state": {
+    "startedAt": "2026-12-27T07:01:45.802411123Z",
+    "oomKilled": false,
+    "restartCount": 0,
+    "health": "healthy"
+  },
+  "timeoutMs": 8000,
+  "window": [
+    {
+      "ts": "2026-12-27T07:07:51.459Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "sameAsInitialProcess": true,
+      "health": {
+        "status": 200,
+        "ms": 2
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2,
+        "ok": true,
+        "dataStatus": "degraded"
+      }
+    },
+    {
+      "ts": "2026-12-27T07:08:06.513Z",
+      "flags": [
+        "status_degraded"
+      ],
+      "sameAsInitialProcess": true,
+      "health": {
+        "status": 200,
+        "ms": 3
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4,
+        "ok": true,
+        "dataStatus": "degraded"
+      }
+    },
+    {
+      "ts": "2026-12-27T07:08:21.531Z",
+      "flags": [
+        "health_down"
+      ],
+      "sameAsInitialProcess": null,
+      "health": {
+        "status": 0,
+        "ms": 18,
+        "error": "fetch failed"
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3,
+        "ok": true,
+        "dataStatus": "degraded"
+      }
+    },
+    {
+      "ts": "2026-12-27T07:08:36.554Z",
+      "flags": [
+        "status_degraded",
+        "restart_uptime_reset",
+        "process_run_id_changed",
+        "unclean_exit_detected"
+      ],
+      "sameAsInitialProcess": false,
+      "health": {
+        "status": 200,
+        "ms": 11
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 10,
+        "ok": true,
+        "dataStatus": "degraded"
+      }
+    },
+    {
+      "ts": "2026-12-27T07:08:51.598Z",
+      "flags": [
+        "status_degraded",
+        "process_run_id_changed",
+        "unclean_exit_detected"
+      ],
+      "sameAsInitialProcess": false,
+      "health": {
+        "status": 200,
+        "ms": 14
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 7,
+        "ok": true,
+        "dataStatus": "degraded"
+      }
+    },
+    {
+      "ts": "2026-12-27T07:09:06.669Z",
+      "flags": [
+        "status_degraded",
+        "process_run_id_changed",
+        "unclean_exit_detected"
+      ],
+      "sameAsInitialProcess": false,
+      "health": {
+        "status": 200,
+        "ms": 3
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 1,
+        "ok": true,
+        "dataStatus": "degraded"
+      }
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-27T07:08:01.917414362Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:01.917715362Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.3401249999878928
+    },
+    {
+      "at": "2026-12-27T07:08:02.376388956Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/health"
+    },
+    {
+      "at": "2026-12-27T07:08:02.391401512Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/health",
+      "status": 200,
+      "ms": 15.22280700004194
+    },
+    {
+      "at": "2026-12-27T07:08:03.904786923Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:03.905100214Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.2547080000513233
+    },
+    {
+      "at": "2026-12-27T07:08:05.903346964Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:05.903505172Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.18708299996796995
+    },
+    {
+      "at": "2026-12-27T07:08:06.513781744Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/health"
+    },
+    {
+      "at": "2026-12-27T07:08:06.514420451Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/readyz"
+    },
+    {
+      "at": "2026-12-27T07:08:06.514435076Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/readyz",
+      "status": 200,
+      "ms": 0.21291599998949096
+    },
+    {
+      "at": "2026-12-27T07:08:06.514614618Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/health",
+      "status": 200,
+      "ms": 0.8134570000111125
+    },
+    {
+      "at": "2026-12-27T07:08:07.910221407Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:07.910533489Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.20383299997774884
+    },
+    {
+      "at": "2026-12-27T07:08:09.907485950Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:09.907805032Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.26995699998224154
+    },
+    {
+      "at": "2026-12-27T07:08:11.917792761Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:11.918194969Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.33758300001500174
+    },
+    {
+      "at": "2026-12-27T07:08:13.915936261Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:13.916142386Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.2572490000165999
+    },
+    {
+      "at": "2026-12-27T07:08:15.919556459Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:15.919572876Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.5187080000177957
+    },
+    {
+      "at": "2026-12-27T07:08:17.922476909Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:17.922511742Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 1.4284559999941848
+    },
+    {
+      "at": "2026-12-27T07:08:19.913400505Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:19.917269457Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 1.9128710000077263
+    },
+    {
+      "at": "2026-12-27T07:08:21.534132640Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/health"
+    },
+    {
+      "at": "2026-12-27T07:08:21.541732793Z",
+      "event": "incoming",
+      "pid": 252,
+      "route": "/api/readyz"
+    },
+    {
+      "at": "2026-12-27T07:08:21.542656125Z",
+      "event": "completed",
+      "pid": 252,
+      "route": "/api/readyz",
+      "status": 200,
+      "ms": 0.533041000016965
+    },
+    {
+      "at": "2026-12-27T07:08:21.908170511Z",
+      "event": "SIGBUS reported for WebUI pid 252"
+    },
+    {
+      "at": "2026-12-27T07:08:21.908846135Z",
+      "event": "WebUI pid 252 generation 1 exited 135 unexpected_exit parentSignal none"
+    },
+    {
+      "at": "2026-12-27T07:08:21.913836584Z",
+      "event": "webui-exit evidence unavailable"
+    },
+    {
+      "at": "2026-12-27T07:08:22.008411665Z",
+      "event": "budget denied unexpected_exit"
+    },
+    {
+      "at": "2026-12-27T07:08:22.677031632Z",
+      "event": "ENOSPC writing ktx-reload.capability.tmp.2"
+    },
+    {
+      "at": "2026-12-27T07:08:24.075120500Z",
+      "event": "budget denied cooldown_elapsed"
+    },
+    {
+      "at": "2026-12-27T07:08:26.135408930Z",
+      "event": "WebUI pid 20355 generation 2 started cooldown_elapsed"
+    },
+    {
+      "at": "2026-12-27T07:08:27.924175264Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:27.929890420Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 4.857741000000033
+    },
+    {
+      "at": "2026-12-27T07:08:29.907032916Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:29.907661665Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.4889160000002448
+    },
+    {
+      "at": "2026-12-27T07:08:31.904381626Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:31.904738917Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.2632080000003043
+    },
+    {
+      "at": "2026-12-27T07:08:32.605923951Z",
+      "event": "queryLog",
+      "level": 30,
+      "pid": 198
+    },
+    {
+      "at": "2026-12-27T07:08:33.148076354Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/health"
+    },
+    {
+      "at": "2026-12-27T07:08:33.150108475Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/health",
+      "status": 200,
+      "ms": 1.8889960000005885
+    },
+    {
+      "at": "2026-12-27T07:08:33.320599711Z",
+      "event": "queryLog",
+      "level": 50,
+      "pid": 198
+    },
+    {
+      "at": "2026-12-27T07:08:33.906274411Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:33.906769160Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.25645799999983865
+    },
+    {
+      "at": "2026-12-27T07:08:35.905180159Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:35.905583117Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.27625000000080036
+    },
+    {
+      "at": "2026-12-27T07:08:36.562956313Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/health"
+    },
+    {
+      "at": "2026-12-27T07:08:36.563875894Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/readyz"
+    },
+    {
+      "at": "2026-12-27T07:08:36.566463765Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/readyz",
+      "status": 200,
+      "ms": 0.9947059999994963
+    },
+    {
+      "at": "2026-12-27T07:08:36.566476515Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/health",
+      "status": 200,
+      "ms": 3.1279109999995853
+    },
+    {
+      "at": "2026-12-27T07:08:37.903940991Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:37.904281282Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.23595800000111922
+    },
+    {
+      "at": "2026-12-27T07:08:39.905920359Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:39.906613441Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.6049990000010439
+    },
+    {
+      "at": "2026-12-27T07:08:41.911230763Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:41.912434386Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.7615399999995134
+    },
+    {
+      "at": "2026-12-27T07:08:43.904429188Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:43.904988979Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.4222489999992831
+    },
+    {
+      "at": "2026-12-27T07:08:45.940708620Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:45.941574410Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.2192079999986163
+    },
+    {
+      "at": "2026-12-27T07:08:47.908818507Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:47.909239881Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.24641600000177277
+    },
+    {
+      "at": "2026-12-27T07:08:49.915741033Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:49.916728281Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.5330410000024131
+    },
+    {
+      "at": "2026-12-27T07:08:51.600094887Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/health"
+    },
+    {
+      "at": "2026-12-27T07:08:51.604484046Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/readyz"
+    },
+    {
+      "at": "2026-12-27T07:08:51.604518754Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/readyz",
+      "status": 200,
+      "ms": 0.9837479999987409
+    },
+    {
+      "at": "2026-12-27T07:08:51.612727906Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/health",
+      "status": 200,
+      "ms": 12.273686000000453
+    },
+    {
+      "at": "2026-12-27T07:08:51.908217584Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:51.908540501Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.22145799999998417
+    },
+    {
+      "at": "2026-12-27T07:08:53.909263829Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:53.909603037Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.2739580000015849
+    },
+    {
+      "at": "2026-12-27T07:08:55.911806904Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:55.912657945Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.6152489999985846
+    },
+    {
+      "at": "2026-12-27T07:08:57.917417599Z",
+      "event": "incoming",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress"
+    },
+    {
+      "at": "2026-12-27T07:08:57.917430974Z",
+      "event": "completed",
+      "pid": 20355,
+      "route": "/api/internal/liveness-progress",
+      "status": 200,
+      "ms": 0.645873000001302
+    }
+  ],
+  "readUtc": "2026-12-27T07:10:44.934154+00:00",
+  "memoryEventsAtRead": {
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0
+  },
+  "filesystemAtRead": {
+    "sizeKiB": 17104896,
+    "usedKiB": 14391868,
+    "availableKiB": 2713028
+  }
+}

@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { changelogSection, collectConsistencyErrors } from "./release-consistency.mjs";
+import { PREVIEW_MARKER, PREVIEW_TEXT } from "./version-projection.mjs";
+import { planRelease, validateCutoverApproval } from "./release-runner.mjs";
 
 function setup(files) {
   const dir = mkdtempSync(path.join(tmpdir(), "rel-cons-"));
@@ -66,4 +70,299 @@ test("VERSION 非 X.Y.Z → 错误", () => {
   const dir = setup({ VERSION: "v1.2\n" });
   const errors = collectConsistencyErrors(dir);
   assert.ok(errors.some((e) => e.includes("严格 X.Y.Z")), JSON.stringify(errors));
+});
+
+// ---------------------------------------------------------------------------
+// REQ-030-072 §2.2.3/2.2.4: preview placeholder consistency and release:plan
+// cutover preflight (approval comes from a trusted file, never a flag).
+// ---------------------------------------------------------------------------
+
+function previewLedger(overrides = {}) {
+  return {
+    productVersion: "1.2.3",
+    releaseTag: "v1.2.3",
+    commit: "PENDING",
+    releasedAt: null,
+    deliveryPackage: null,
+    runs: [],
+    gates: [],
+    noDeliveryReason: "预览开发中，尚未发布，无交付包。",
+    notes: ["预览开发中"],
+    ...overrides
+  };
+}
+
+const PREVIEW_CHANGELOG = `# Changelog\n\n---\n\n## 1.2.3\n\n${PREVIEW_MARKER}\n\n${PREVIEW_TEXT}。\n\n---\n`;
+
+test("preview placeholder consistency accepts the exact placeholder and rejects forged or incomplete states", () => {
+  const good = setup({
+    VERSION: "1.2.3\n",
+    "CHANGELOG.md": PREVIEW_CHANGELOG,
+    "docs/releases/v1.2.3.json": JSON.stringify(previewLedger(), null, 2)
+  });
+  assert.deepEqual(collectConsistencyErrors(good), []);
+
+  const withNotes = setup({
+    VERSION: "1.2.3\n",
+    "CHANGELOG.md": PREVIEW_CHANGELOG,
+    "docs/releases/v1.2.3.json": JSON.stringify(previewLedger(), null, 2),
+    "docs/releases/v1.2.3-release-notes.md": "## 1.2.3\n\nfinal\n"
+  });
+  assert.ok(collectConsistencyErrors(withNotes).some((e) => e.includes("不得为预览开发中生成正式 release notes")));
+
+  for (const [label, overrides] of [
+    ["commit", { commit: "a".repeat(40) }],
+    ["releasedAt", { releasedAt: "2026-12-27" }],
+    ["deliveryPackage", { deliveryPackage: { name: "x" } }],
+    ["runs", { runs: [{ id: "1" }] }],
+    ["gates", { gates: [{ name: "x" }] }],
+    ["noDeliveryReason", { noDeliveryReason: "" }],
+    ["notes", { notes: [] }],
+    ["productVersion", { productVersion: "1.2.4" }]
+  ]) {
+    const dir = setup({
+      VERSION: "1.2.3\n",
+      "CHANGELOG.md": PREVIEW_CHANGELOG,
+      "docs/releases/v1.2.3.json": JSON.stringify(previewLedger(overrides), null, 2)
+    });
+    const errors = collectConsistencyErrors(dir);
+    assert.ok(errors.some((e) => e.includes("预览占位")), `${label}: ${JSON.stringify(errors)}`);
+  }
+
+  const duplicateMarker = setup({
+    VERSION: "1.2.3\n",
+    "CHANGELOG.md": `# Changelog\n\n---\n\n## 1.2.3\n\n${PREVIEW_MARKER}\n${PREVIEW_MARKER}\n\n${PREVIEW_TEXT}。\n\n---\n`,
+    "docs/releases/v1.2.3.json": JSON.stringify(previewLedger(), null, 2)
+  });
+  assert.ok(collectConsistencyErrors(duplicateMarker).some((e) => e.includes("预览标记") && e.includes("唯一")));
+
+  const missingText = setup({
+    VERSION: "1.2.3\n",
+    "CHANGELOG.md": `# Changelog\n\n---\n\n## 1.2.3\n\n${PREVIEW_MARKER}\n\n---\n`,
+    "docs/releases/v1.2.3.json": JSON.stringify(previewLedger(), null, 2)
+  });
+  assert.ok(collectConsistencyErrors(missingText).some((e) => e.includes(PREVIEW_TEXT)));
+
+  const duplicateHeading = setup({
+    VERSION: "1.2.3\n",
+    "CHANGELOG.md": `${PREVIEW_CHANGELOG}\n## 1.2.3\n\nold\n`,
+    "docs/releases/v1.2.3.json": JSON.stringify(previewLedger(), null, 2)
+  });
+  assert.ok(collectConsistencyErrors(duplicateHeading).some((e) => e.includes("重复")));
+});
+
+const RUNNER_SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "release-runner.mjs");
+
+function git(repo, ...args) {
+  const result = spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });
+  assert.equal(result.status, 0, `git ${args.join(" ")} failed: ${result.stdout}${result.stderr}`);
+  return result.stdout.trim();
+}
+
+function makeRunnerRepo(t, {
+  status = "切版中",
+  preview = false,
+  notes = true,
+  scope = true,
+  tag = false,
+  ledgerCommit = "PENDING"
+} = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "lucy-runner-fixture-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const files = {
+    VERSION: "1.2.3\n",
+    "CHANGELOG.md": preview
+      ? `# Changelog\n\n---\n\n## 1.2.3\n\n${PREVIEW_MARKER}\n\n${PREVIEW_TEXT}。\n\n---\n`
+      : "# Changelog\n\n---\n\n## 1.2.3\n\nFinalized notes.\n\n---\n",
+    "docs/releases/v1.2.3.json": JSON.stringify({
+      productVersion: "1.2.3",
+      releaseTag: "v1.2.3",
+      commit: ledgerCommit,
+      releasedAt: null,
+      deliveryPackage: null,
+      runs: [],
+      gates: [],
+      noDeliveryReason: "开线占位",
+      notes: ["占位"]
+    }, null, 2) + "\n"
+  };
+  if (scope) {
+    files["docs/releases/v1.2.3-scope.md"] = `# v1.2.3 范围单\n\n| 元数据 | 内容 |\n|---|---|\n| 开发目标线 | main |\n| 开发目标版本 | 1.2.3 |\n| 目标状态 | ${status} |\n`;
+  }
+  if (notes && !preview) {
+    files["docs/releases/v1.2.3-release-notes.md"] = "## 1.2.3\n\nFinalized notes.\n";
+  }
+  for (const [rel, content] of Object.entries(files)) {
+    const full = path.join(dir, rel);
+    mkdirSync(path.dirname(full), { recursive: true });
+    writeFileSync(full, content, "utf8");
+  }
+  git(dir, "init", "-q", "--template=", "-b", "main");
+  git(dir, "config", "user.name", "Lucy Runner Fixture");
+  git(dir, "config", "user.email", "fixture@example.invalid");
+  git(dir, "config", "commit.gpgsign", "false");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "fixture");
+  const head = git(dir, "rev-parse", "HEAD");
+  git(dir, "remote", "add", "origin", "https://github.com/example/project-lucy.git");
+  if (tag) git(dir, "tag", "v1.2.3", head);
+  return { dir, head };
+}
+
+function approvalFileFor(t, head, overrides = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), "lucy-approval-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "cutover-approval.json");
+  const record = {
+    schemaVersion: 1,
+    approvalId: "REL-APPROVAL-1",
+    repository: "https://github.com/example/project-lucy",
+    line: "main",
+    version: "1.2.3",
+    commit: head,
+    action: "cutover",
+    targetName: "v1.2.3",
+    expiresAt: "2099-01-01T00:00:00Z",
+    ...overrides
+  };
+  writeFileSync(file, JSON.stringify(record, null, 2), "utf8");
+  return file;
+}
+
+test("release:plan on an unconnected line preserves old checks and warns it cannot prove the new target", (t) => {
+  const fixture = makeRunnerRepo(t, { scope: false, notes: false });
+  const result = planRelease("1.2.3", fixture.dir);
+  assert.equal(result.exitCode, 0, JSON.stringify(result));
+  assert.equal(result.connected, false);
+  assert.ok(result.warnings.some((warning) => warning.includes("未接入")));
+  assert.ok(result.checks.some((check) => check.name === "version-target" && check.detail.includes("未接入")));
+});
+
+test("release:plan connected line requires cutover state, no preview, matching notes, clean tree and valid approval", (t) => {
+  const fixture = makeRunnerRepo(t);
+  const approval = approvalFileFor(t, fixture.head);
+  const ready = planRelease("1.2.3", fixture.dir, { approvalFile: approval });
+  assert.equal(ready.exitCode, 0, JSON.stringify(ready));
+  assert.equal(ready.connected, true);
+  assert.equal(ready.approvalId, "REL-APPROVAL-1");
+  assert.equal(ready.writePermission, false);
+
+  const expectedBlockers = [
+    [{ status: "开发中" }, /目标状态/],
+    [{ preview: true, notes: false }, /预览标记/],
+    [{ notes: false }, /发布说明/],
+    [{ tag: true }, /PENDING/]
+  ];
+  for (const [options, pattern] of expectedBlockers) {
+    const dirFixture = makeRunnerRepo(t, options);
+    const approvalForThis = approvalFileFor(t, dirFixture.head);
+    const result = planRelease("1.2.3", dirFixture.dir, { approvalFile: approvalForThis });
+    assert.equal(result.exitCode, 1, JSON.stringify(result));
+    assert.ok(result.blockers.some((blocker) => pattern.test(blocker)), `${JSON.stringify(options)}: ${JSON.stringify(result.blockers)}`);
+  }
+
+  // Dirty worktree blocks preflight.
+  writeFileSync(path.join(fixture.dir, "dirty.txt"), "dirty\n");
+  const dirty = planRelease("1.2.3", fixture.dir, { approvalFile: approval });
+  assert.equal(dirty.exitCode, 1);
+  assert.ok(dirty.blockers.some((blocker) => blocker.includes("工作区不干净")));
+});
+
+test("cutover approval is validated from a trusted file outside the repo; user flags cannot bypass it", (t) => {
+  const fixture = makeRunnerRepo(t);
+  const missing = planRelease("1.2.3", fixture.dir);
+  assert.equal(missing.exitCode, 1, JSON.stringify(missing));
+  assert.ok(missing.blockers.some((blocker) => blocker.includes("批准文件")));
+
+  const deltas = [
+    { commit: "b".repeat(40) },
+    { version: "1.2.4" },
+    { line: "release/1.2" },
+    { action: "candidate" },
+    { targetName: "v1.2.4" },
+    { repository: "https://github.com/other/project-lucy" },
+    { expiresAt: "2000-01-01T00:00:00Z" },
+    { revoked: true },
+    { issuedAt: "2099-01-01T00:00:00Z" },
+    { extraFlag: true }
+  ];
+  for (const delta of deltas) {
+    const file = approvalFileFor(t, fixture.head, delta);
+    const result = planRelease("1.2.3", fixture.dir, { approvalFile: file });
+    assert.equal(result.exitCode, 1, `${JSON.stringify(delta)}: ${JSON.stringify(result)}`);
+    assert.ok(result.blockers.some((blocker) => blocker.includes("批准记录")), `${JSON.stringify(delta)}: ${JSON.stringify(result.blockers)}`);
+  }
+
+  const revokeAt = approvalFileFor(t, fixture.head, { revoked: false, revokedAt: "2026-12-27T00:00:00Z" });
+  assert.equal(planRelease("1.2.3", fixture.dir, { approvalFile: revokeAt }).exitCode, 1);
+
+  const wide = approvalFileFor(t, fixture.head);
+  chmodSync(wide, 0o666);
+  const wideResult = planRelease("1.2.3", fixture.dir, { approvalFile: wide });
+  assert.equal(wideResult.exitCode, 1);
+  assert.ok(wideResult.blockers.some((blocker) => blocker.includes("权限过宽")));
+
+  const inside = path.join(fixture.dir, "approval.json");
+  writeFileSync(inside, readFileSync(approvalFileFor(t, fixture.head), "utf8"));
+  const insideResult = planRelease("1.2.3", fixture.dir, { approvalFile: inside });
+  assert.equal(insideResult.exitCode, 1);
+  assert.ok(insideResult.blockers.some((blocker) => blocker.includes("不得位于待验 ref 的工作树内")), JSON.stringify(insideResult.blockers));
+  rmSync(inside);
+
+  // Direct validator rejects symlink approval files too.
+  const target = approvalFileFor(t, fixture.head);
+  const linkDir = mkdtempSync(path.join(tmpdir(), "lucy-approval-link-"));
+  t.after(() => rmSync(linkDir, { recursive: true, force: true }));
+  const link = path.join(linkDir, "approval.json");
+  spawnSync("ln", ["-s", target, link]);
+  const linkResult = validateCutoverApproval({
+    root: fixture.dir, approvalFile: link, version: "1.2.3", line: "main", head: fixture.head
+  });
+  assert.equal(linkResult.ok, false);
+  assert.ok(linkResult.errors.some((error) => error.includes("非符号链接")));
+
+  // CLI accepts only the trusted file path/env; a boolean-like flag exits 2.
+  const flagAttempt = spawnSync(process.execPath, [RUNNER_SCRIPT, "plan", "1.2.3", "--repo", fixture.dir, "--approve"], { encoding: "utf8" });
+  assert.equal(flagAttempt.status, 2);
+  assert.match(flagAttempt.stderr, /不接受放行 flag/);
+  const viaEnv = spawnSync(process.execPath, [RUNNER_SCRIPT, "plan", "1.2.3", "--repo", fixture.dir], {
+    encoding: "utf8",
+    env: { ...process.env, LUCY_RELEASE_APPROVAL_FILE: target }
+  });
+  assert.equal(viaEnv.status, 0, viaEnv.stdout + viaEnv.stderr);
+  assert.match(viaEnv.stdout, /READY/);
+  assert.match(viaEnv.stdout, /不授予写权限/);
+});
+
+test("cutover approval also accepts a unique formal-release record from the protected approval document shape", (t) => {
+  const fixture = makeRunnerRepo(t);
+  const dir = mkdtempSync(path.join(tmpdir(), "lucy-approval-doc-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "approval-doc.json");
+  writeFileSync(file, JSON.stringify({
+    schemaVersion: 1,
+    lines: [],
+    approvals: [{
+      approvalId: "2026-12-27-main-1.2.3-cutover",
+      repository: "example/project-lucy",
+      line: "main",
+      version: "1.2.3",
+      commit: fixture.head,
+      action: "formal-release",
+      targetName: "v1.2.3",
+      validFrom: "2020-01-01T00:00:00Z",
+      expiresAt: "2099-01-01T00:00:00Z",
+      revoked: false
+    }]
+  }, null, 2));
+  const result = planRelease("1.2.3", fixture.dir, { approvalFile: file });
+  assert.equal(result.exitCode, 0, JSON.stringify(result));
+  assert.equal(result.approvalId, "2026-12-27-main-1.2.3-cutover");
+
+  // Ambiguous approvals are rejected.
+  const ambiguous = JSON.parse(readFileSync(file, "utf8"));
+  ambiguous.approvals.push({ ...ambiguous.approvals[0], approvalId: "second" });
+  writeFileSync(file, JSON.stringify(ambiguous));
+  const blocked = planRelease("1.2.3", fixture.dir, { approvalFile: file });
+  assert.equal(blocked.exitCode, 1, JSON.stringify(blocked));
 });

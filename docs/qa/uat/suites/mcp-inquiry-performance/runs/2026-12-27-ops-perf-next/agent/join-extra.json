@@ -1,0 +1,145 @@
+{
+  "method": "Supplemental verification only. Exclude the three-key exploratory probe from the first total, verify all six nonoverlapping groups of ten, match SQL grouping and totals against the 60 returned order IDs, and verify separate manager and region mapping with the two declared join conditions. No reinterpretation of the original runner.",
+  "observations": [
+    {
+      "plan": 1,
+      "turn": 1,
+      "answerDigest": "sha256:8f3108bd89b6f64bf599bfd7b5ab444f512dfb786e79a8dec462b9ee88175f12",
+      "distinctQueryResponses": 10,
+      "duplicateTransportEvents": 6,
+      "intermediateErrors": 3,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": false,
+      "batches": {
+        "sizes": [
+          3,
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "grouping": {
+          "total": 7
+        },
+        "distinctSets": 7,
+        "overlap": 3,
+        "missing": 0,
+        "extra": 0,
+        "matchSourceIds": true,
+        "allRowsMatchPerBatchSqlTruth": true,
+        "allValuesInActualSql": true
+      },
+      "partitionProof": {
+        "total": {
+          "inputSizes": [
+            3,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ],
+          "disjointPairsCoveringAll60": [],
+          "supplementalSmallProbes": [
+            3,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ]
+        }
+      },
+      "sixDisjointTenKeyBatchesCoverAll60": true,
+      "threeKeyProbeExcluded": 1,
+      "matchedPreviousBatches": true
+    },
+    {
+      "plan": 1,
+      "turn": 2,
+      "answerDigest": "sha256:bd352edd10e64ee386f4b510a6a1ab1cb28bd53b6d2d02fe097e33dccc228436",
+      "distinctQueryResponses": 10,
+      "duplicateTransportEvents": 9,
+      "intermediateErrors": 2,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": false,
+      "ordersPeopleJoin": false,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": true,
+      "batches": {
+        "sizes": [
+          10,
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "grouping": {
+          "region": 6
+        },
+        "distinctSets": 6,
+        "overlap": 0,
+        "missing": 0,
+        "extra": 0,
+        "matchSourceIds": true,
+        "allRowsMatchPerBatchSqlTruth": true,
+        "allValuesInActualSql": true
+      },
+      "partitionProof": {
+        "region": {
+          "inputSizes": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ],
+          "disjointPairsCoveringAll60": [],
+          "supplementalSmallProbes": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ]
+        }
+      },
+      "sixDisjointTenKeyBatchesCoverAll60": true,
+      "threeKeyProbeExcluded": 0,
+      "matchedPreviousBatches": true
+    },
+    {
+      "plan": 2,
+      "turn": 2,
+      "answerDigest": "sha256:5d8cc48b0f36d1b0b68b5ff10c554c5d8e556c1ef730432e57c65526bd81c4d3",
+      "distinctQueryResponses": 4,
+      "duplicateTransportEvents": 0,
+      "intermediateErrors": 1,
+      "returnsKeyReceiptMatchesAll60": true,
+      "ordersReturnsJoin": true,
+      "ordersPeopleJoin": true,
+      "ordersReturnsSubquery": false,
+      "ordersReturnsCase": false,
+      "allReturnedSalesInReceipt": false,
+      "returnedByRegionDirect": false,
+      "managerRelation": true,
+      "allFourManagerSalesWithBothDeclaredKeys": true
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "method": "Exact region, exact associated manager and amount from independent SQL on the same line, in any column order. Excludes missing replies.",
+  "checks": [
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 1,
+      "turn": 2,
+      "answerDigest": "sha256:bd352edd10e64ee386f4b510a6a1ab1cb28bd53b6d2d02fe097e33dccc228436",
+      "fourDistinctAreasWithManagerAndSalesOnSameRow": true,
+      "count": 4
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 2,
+      "turn": 2,
+      "answerDigest": "sha256:5d8cc48b0f36d1b0b68b5ff10c554c5d8e556c1ef730432e57c65526bd81c4d3",
+      "fourDistinctAreasWithManagerAndSalesOnSameRow": true,
+      "count": 4
+    },
+    {
+      "caseId": "QB-FOLLOW-03",
+      "plan": 3,
+      "turn": 2,
+      "answerDigest": "sha256:63f89634e706322fdb5c121876e8d02f152128965f5c70210f1ccce9eb913bd8",
+      "fourDistinctAreasWithManagerAndSalesOnSameRow": false,
+      "count": 0
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 1,
+      "turn": 0,
+      "answerDigest": "sha256:67922945259272395a07d4e41fc77c7e684ddc393bff84d615c5cb159bece766",
+      "fourDistinctAreasWithManagerAndSalesOnSameRow": true,
+      "count": 4
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 2,
+      "turn": 0,
+      "answerDigest": "sha256:d73a3151058350847c99c051393179c590716ddab0a86745643763a3977952e8",
+      "fourDistinctAreasWithManagerAndSalesOnSameRow": true,
+      "count": 4
+    },
+    {
+      "caseId": "QB-JOIN-01",
+      "plan": 3,
+      "turn": 0,
+      "answerDigest": "sha256:bf44ec5347dde8b2cfe85f88ea2d60f0054718ffd5417995566e63cb27d075cf",
+      "fourDistinctAreasWithManagerAndSalesOnSameRow": true,
+      "count": 4
+    }
+  ]
+}

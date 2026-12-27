@@ -2,6 +2,7 @@
  * P1-47 W1: off-thread inferred-turn write_slice + PASSIVE checkpoint.
  * Keeps better-sqlite3 sync I/O off the Fastify event loop so livez can answer.
  */
+import { guardRecoveryJob } from "../recovery/guard-job.js";
 import { closeWriter, runWrite } from "../persistence/writer.js";
 
 export type RebuildTurnWrite = {
@@ -43,6 +44,10 @@ export type RebuildMarker = { status: string; watermark: string | null; updated_
 type Scope = { userId: string; watermark: string };
 
 export async function rebuildStep<T = void>(dbPath: string, step: RebuildStep, scope: Scope): Promise<T> {
+  return guardRecoveryJob("audit-rebuild", () => rebuildStepUnfrozen(dbPath, step, scope));
+}
+
+async function rebuildStepUnfrozen<T = void>(dbPath: string, step: RebuildStep, scope: Scope): Promise<T> {
   const key = "rebuild:" + scope.userId;
   // The first UPSERT can time out before the marker even exists. Snapshot its
   // preimage under the user lock, on the same ordered connection. A later

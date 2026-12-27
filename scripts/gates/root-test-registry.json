@@ -1154,11 +1154,31 @@
       "reason": null
     },
     {
+      "path": "scripts/release/release-admission.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; synthetic approval records and Git stubs only",
+      "command": "node --test scripts/release/release-admission.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
       "path": "scripts/release/release-artifacts.test.mjs",
       "runner": "node --test",
       "environment": "deterministic",
       "sideEffects": "writes only under a temporary directory",
       "command": "node --test scripts/release/release-artifacts.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/release/release-build-proof.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "writes only under a temporary directory; stub Docker CLI only",
+      "command": "node --test scripts/release/release-build-proof.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
@@ -2039,6 +2059,26 @@
       "environment": "deterministic",
       "sideEffects": "writes access configuration only under a temporary directory",
       "command": "node --test scripts/upgrade/migrate-implicit-sensitive-prefix.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/__tests__/p154-readonly.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "reads demo and compatibility YAML and mutates only in-memory role fixtures",
+      "command": "node --test scripts/uat/__tests__/p154-readonly.test.mjs",
+      "gate": "workflow-contracts",
+      "gateCommand": "npm run test:root-contracts",
+      "reason": null
+    },
+    {
+      "path": "scripts/uat/req0251/reviews.test.mjs",
+      "runner": "node --test",
+      "environment": "deterministic",
+      "sideEffects": "compares synthetic duty grants and migration tasks in memory",
+      "command": "node --test scripts/uat/req0251/reviews.test.mjs",
       "gate": "workflow-contracts",
       "gateCommand": "npm run test:root-contracts",
       "reason": null
