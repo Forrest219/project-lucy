@@ -175,6 +175,7 @@ export class WriteLane {
     const pending = this.active?.jobs ?? [];
     return {
       generation: this.generation,
+      threadId: this.worker?.threadId ?? null,
       reconnects: this.reconnects,
       frozenKeys: this.uncertain.size,
       queueMs: distribution(this.queueLatency),
@@ -446,7 +447,10 @@ export class WriteLane {
             const result = r.value as { ok?: boolean } | null;
             if (result?.ok !== false && (job.kind !== "confirm" || result?.ok === true)) {
               this.watermark = msg.id;
-              if (job.key && (job.kind === "confirm" || job.kind === "audit.loadBudgetState")) {
+              if (
+                job.key &&
+                (job.kind === "confirm" || job.kind === "audit.confirmLog" || job.kind === "audit.loadBudgetState")
+              ) {
                 this.uncertain.delete(job.key);
               }
             } else this.failures++;
@@ -483,6 +487,7 @@ export class WriteLane {
   }
   close(budgetMs = 5000) {
     if (this.draining) return this.draining;
+    if (!this.worker && !this.launch && !this.active && !this.queue.length) return Promise.resolve();
     this.closeFailed = false;
     this.draining = new Promise<void>((resolve, reject) => {
       const deadline = setTimeout(

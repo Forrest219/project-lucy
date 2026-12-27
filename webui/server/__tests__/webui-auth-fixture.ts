@@ -64,7 +64,7 @@ export async function createAuthFixture(options: { secret: "env" | "file" }): Pr
   else delete process.env.LUCY_WEBUI_SESSION_SECRET;
   resetAdminsCache();
   resetSessionSecretCache();
-  closeSecurityStore();
+  await closeSecurityStore();
 
   const hashes = new Map<string, string>();
   const hashOf = async (password: string) => {
@@ -101,7 +101,7 @@ export async function createAuthFixture(options: { secret: "env" | "file" }): Pr
       return doc.admins ?? [];
     },
     async restore() {
-      closeSecurityStore();
+      await closeSecurityStore();
       for (const key of ENV_KEYS) {
         if (saved[key] === undefined) delete process.env[key];
         else process.env[key] = saved[key];
@@ -141,7 +141,7 @@ export async function startLucy(): Promise<RunningLucy> {
  */
 export async function restartLucy(running: RunningLucy): Promise<RunningLucy> {
   await running.stop();
-  closeSecurityStore();
+  await closeSecurityStore();
   resetAdminsCache();
   resetSessionSecretCache();
   return startLucy();

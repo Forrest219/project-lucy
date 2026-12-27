@@ -1754,7 +1754,20 @@ async function enqueueLog(entry: AccessLogEntry, sources: AccessLogSourceRecord[
     slowBasis: slow.slowBasis ?? undefined
   };
   const abort = auditTestFaultsEnabled() && consumeAuditTxAbortFailure(entry.operationId);
-  return runWrite("audit", "audit.log", [entry, sources, abort], { key: entry.operationId });
+  try {
+    return await runWrite("audit", "audit.log", [entry, sources, abort], { key: entry.operationId });
+  } catch (error) {
+    // Reconcile after the old writer has replied or exited. A successful proof
+    // never resumes the rejected caller or replays downstream business work.
+    if (entry.operationId && (error as { writeUnconfirmed?: boolean })?.writeUnconfirmed) {
+      void runWrite<number>("audit", "audit.confirmLog", [entry, sources], {
+        key: entry.operationId, recovery: true
+      }).then(id => {
+        if (!id) console.warn("[lucy-audit] unconfirmed access log absent");
+      }).catch(() => console.warn("[lucy-audit] access log confirmation unavailable"));
+    }
+    throw error;
+  }
 }
 
 function sourceIdentity(source: AccessLogSourceRecord): string {
@@ -1775,7 +1788,9 @@ function assertSameSources(database: Database.Database, id: number, expected: Ac
   }
 }
 
-export async function persistLog(entry: AccessLogEntry, sources: AccessLogSourceRecord[], abort: boolean): Promise<number> {
+export async function persistLog(
+  entry: AccessLogEntry, sources: AccessLogSourceRecord[], abort: boolean, confirmOnly = false
+): Promise<number> {
   if (!inAuditWriter) throw new Error("audit_writer_required");
   const database = await getDb();
   if (!insertStmt) {
@@ -2034,6 +2049,9 @@ export async function persistLog(entry: AccessLogEntry, sources: AccessLogSource
         return existing.id;
       }
     }
+    // Zero is never a valid access-log row id. Do not create an absent row
+    // or append any sources while resolving an uncertain commit.
+    if (confirmOnly) return 0;
     if (entry.permissionSnapshot) {
       if (!snapshotStmt) {
         snapshotStmt = database.prepare(`
@@ -2068,7 +2086,7 @@ export async function persistLog(entry: AccessLogEntry, sources: AccessLogSource
     }
     return accessLogId;
   });
-  return writeAll.immediate();
+  return confirmOnly ? writeAll.deferred() : writeAll.immediate();
 }
 
 /** Ensures the idempotent access-log migration completed before returning Skill bodies. */

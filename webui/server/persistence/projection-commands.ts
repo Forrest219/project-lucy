@@ -11,10 +11,12 @@ import {
 let targetIdentity: string | undefined;
 
 export async function execute(kind: string, payload: unknown, root: string, remainingMs: number): Promise<unknown> {
-  const store = await getProjectionSource(root).catch(() => undefined);
-  configureAuditWriter(() => readSequence(root), remainingMs);
-  setLedgerSeqResolver(async () => readSequence(root));
   const started = performance.now();
+  const store = await getProjectionSource(root).catch(() => undefined);
+  const left = remainingMs - (performance.now() - started);
+  if (left <= 0) throw new Error("projection_writer_deadline");
+  configureAuditWriter(() => readSequence(root), left);
+  setLedgerSeqResolver(async () => readSequence(root));
   const db = await getAuditDatabase();
   const remaining = Math.floor(remainingMs - (performance.now() - started));
   if (remaining <= 0) throw new Error("projection_writer_deadline");

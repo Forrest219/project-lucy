@@ -33,6 +33,20 @@ afterEach(async () => {
 });
 
 describe("REQ-0136 audit writer", () => {
+  it("reads uncertain parent and source sets without replaying absent or conflicting writes", async () => {
+    const { runWrite } = await import("../persistence/writer.js");
+    const confirm = (item: AccessLogEntry, rows: AccessLogSourceRecord[]) =>
+      runWrite("audit", "audit.confirmLog", [item, rows], { key: item.operationId, recovery: true });
+    expect(await confirm(entry, [source])).toBe(0);
+    const id = await writeLog(entry, [source, source]);
+    expect(await confirm(entry, [source, source])).toBe(id);
+    await expect(confirm(entry, [source])).rejects.toMatchObject({ code: "audit_source_mismatch" });
+    await expect(confirm({ ...entry, tool: "other" }, [source, source])).rejects.toMatchObject({ code: "audit_log_mismatch" });
+    const db = await getAuditDatabase();
+    expect(db.prepare("SELECT count(*) AS n FROM access_log").get()).toEqual({ n: 1 });
+    expect(db.prepare("SELECT count(*) AS n FROM access_log_sources").get()).toEqual({ n: 2 });
+  });
+
   it("takes the ledger watermark after obtaining the SQLite writer lock, without blocking timers", async () => {
     const opened = openSecurityStore(root);
     if (!opened.ok) throw new Error(opened.reason);

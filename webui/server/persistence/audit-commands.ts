@@ -27,6 +27,11 @@ export async function execute(kind: string, payload: unknown, root: string, rema
       return audit.lastForeignKeyCheckMs();
     case "audit.baseline": return audit.ensureAttributionJournalBaseline();
     case "audit.sqliteStatus": return audit.getAuditSqliteStatus();
+    case "audit.confirmLog": {
+      const [entry, sources] = payload as Parameters<typeof audit.persistLog>;
+      if (!entry.operationId) throw new Error("audit_operation_required");
+      return audit.persistLog(entry, sources, false, true);
+    }
     case "audit.log": return audit.persistLog(...payload as Parameters<typeof audit.persistLog>);
     case "audit.ensureSkillAuditReady": return audit.ensureSkillAuditReady(...payload as Parameters<typeof audit.ensureSkillAuditReady>);
     case "audit.loadBudgetState": return audit.loadBudgetState(...payload as Parameters<typeof audit.loadBudgetState>);

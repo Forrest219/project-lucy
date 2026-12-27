@@ -165,7 +165,7 @@ describe("usage actor groups", () => {
   const previousAccess = process.env.LUCY_ACCESS_CONFIG_PATH;
 
   afterEach(async () => {
-    closeAuditDb();
+    await closeAuditDb();
     invalidateAccessConfigCache();
     if (previousAudit === undefined) delete process.env.LUCY_AUDIT_DB;
     else process.env.LUCY_AUDIT_DB = previousAudit;
@@ -177,7 +177,7 @@ describe("usage actor groups", () => {
   it("groups audit rows by actor without using the token label", async () => {
     dir = await mkdtemp(path.join(os.tmpdir(), "lucy-usage-"));
     process.env.LUCY_AUDIT_DB = path.join(dir, "audit.sqlite");
-    closeAuditDb();
+    await closeAuditDb();
     const base = { ts: new Date().toISOString(), userId: "agent_1", tool: "lucy_query", durationMs: 10 };
     await writeLog({ ...base, requestId: "person", outcome: "ok", actorId: "person-1", actorKind: "person", tokenLabel: "测试2" });
     await writeLog({ ...base, requestId: "agent", outcome: "ok", client: "Python-urllib/3.11", tokenLabel: "测试2" });
@@ -195,7 +195,7 @@ describe("usage actor groups", () => {
     dir = await mkdtemp(path.join(os.tmpdir(), "lucy-actor-"));
     process.env.LUCY_AUDIT_DB = path.join(dir, "audit.sqlite");
     process.env.LUCY_ACCESS_CONFIG_PATH = path.join(dir, "access.yaml");
-    closeAuditDb();
+    await closeAuditDb();
     invalidateAccessConfigCache();
     const token = "actor-test-token";
     const hash = `sha256:${createHash("sha256").update(token).digest("hex")}`;

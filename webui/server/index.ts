@@ -1455,7 +1455,7 @@ export function buildServer(options: {
   app.addHook("onClose", async () => {
     stopSelfHeal();
     await Promise.all([closeWriter("security"), closeWriter("audit")]);
-    closeSecurityStore();
+    await closeSecurityStore();
     stopOwnReconciler();
     stopProbeInvalidation();
     probeScheduler.close();
