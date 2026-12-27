@@ -5,7 +5,7 @@ import { parse, stringify } from "yaml";
 import { createAuthFixture, type AuthFixture } from "./webui-auth-fixture.js";
 import { createEmptyAuditDbStub } from "./helpers/audit-db-stub.js";
 import { recordConfigChange } from "../admin/audit.js";
-import { loadAdminsConfig } from "../auth/admins-store.js";
+import { loadAdminsConfig, withAdminsWrite } from "../auth/admins-store.js";
 import {
   dutyState, matchesDuty, resolveDelegations, sealPolicy, storeDutyState, withdrawAccountDuty, type DutyGrant
 } from "../auth/duty-policy.js";
@@ -60,16 +60,19 @@ describe("REQ-0251 standalone policy authority", () => {
   let fixture: AuthFixture;
   let app: FastifyInstance;
   let actor: string;
+  let afterIdentity: (() => void) | undefined;
   let beforeOutput: (() => Promise<void>) | undefined;
   beforeEach(async () => {
     fixture = await createAuthFixture({ secret: "env" });
     await fixture.writeAdmins(roster);
     actor = "owner";
     beforeOutput = undefined;
+    afterIdentity = undefined;
     app = Fastify();
     app.addHook("onRequest", async req => {
       const admin = (await loadAdminsConfig({ fresh: true })).admins.find(a => a.id === actor)!;
       req.lucyAdmin = { admin, session: { uid: admin.account_uid } as SessionClaims, stateUnavailable: false, authMode: "required" };
+      afterIdentity?.();
     });
     registerDutyHooks(app);
     registerDutyRoutes(app);
@@ -247,6 +250,48 @@ describe("REQ-0251 standalone policy authority", () => {
     expect(result.json().data).toMatchObject({ summaryOnly:true, config:{ connectionIds:[], projectRoot:"" } });
     expect(probe).not.toHaveBeenCalled();
     await server.close();
+  });
+  it("denies an expired plan without writing and accepts a new preview", async () => {
+    const body = await preview();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 300_001);
+    try {
+      expect((await post(base + "/commit", body)).json().error.code).toBe("DUTY_PLAN_STALE");
+      expect(recordConfigChange).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
+    expect((await get(base)).json().data.mode).toBe("legacy");
+    await activate();
+  });
+  it("checks the Owner again inside the write queue after a competing demotion", async () => {
+    const body = await preview();
+    let signal!: () => void;
+    const identityRead = new Promise<void>(resolve => { signal = resolve; });
+    afterIdentity = signal;
+    const competing = withAdminsWrite(async () => {
+      await identityRead;
+      await fixture.writeAdmins(roster.map(row => {
+        if (row.id === "owner") return { ...row, role: "operator" as const };
+        if (row.id === "ops") return { ...row, role: "owner" as const };
+        return row;
+      }));
+    });
+    const [response] = await Promise.all([post(base + "/commit", body), competing]);
+    expect(response.statusCode).toBe(403);
+    expect(response.json().error.code).toBe("OWNER_REQUIRED");
+    expect(recordConfigChange).not.toHaveBeenCalled();
+    actor = "ops";
+    expect((await get(base)).json().data.mode).toBe("legacy");
+  });
+  it("coalesces concurrent retries to one policy publication and one acknowledgement", async () => {
+    const body = await preview();
+    const replies = await Promise.all([post(base + "/commit", body), post(base + "/commit", body)]);
+    expect(replies.map(r => r.statusCode)).toEqual([200, 200]);
+    const receipts = replies.map(r => r.json().data);
+    expect(receipts.filter(r => r.replayed)).toHaveLength(1);
+    expect(receipts[0].operation_id).toBe(receipts[1].operation_id);
+    expect(recordConfigChange).toHaveBeenCalledTimes(2);
+    expect((await get(base)).json().data.generation).toBe(1);
   });
   it("rechecks before sensitive output after concurrent revocation", async () => {
     await activate();
