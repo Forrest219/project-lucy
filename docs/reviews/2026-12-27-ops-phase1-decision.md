@@ -2,7 +2,11 @@
 
 2026-12-27 上海时间 · [首次集成记录](2026-12-27-ops-s5-integration.md) · [测试台](../qa/uat/INDEX.md)
 
-## 阶段变化
+## 最新裁决
+
+2026-12-27 第二轮，[职责分授本体复验](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du3/report.md)与[问数纠错复验](../qa/uat/suites/mcp-aggregate-recovery/runs/2026-12-27-aggregate/report.md)完成。REQ-0251 本体进入 S5，原八项中 0175、0251、0253 为 S5。REQ-0329 是本次新增的独立修复。保留[远端检查停止条件及复盘](2026-12-27-pr262-ci-followup.md)。
+
+## 首轮阶段变化
 
 八项中本轮新增一项 S5。REQ-0253 在独立候选完成指标维护合同，REQ-0175 沿用原有 S5。REQ-0251 在验收中暴露真实连续问数失败，登记 S4.2。REQ-0174、0176、0177、0178、0182 仍在 S3。
 

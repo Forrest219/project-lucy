@@ -6,7 +6,7 @@
 | 版本 | v0.2 |
 | 日期 | 2026-12-25 |
 | 架构对齐 | MCP §6.3 · AUTH-01 · AUTH-02 · AUTH-03 · AUTH-04 · AUTH-05 · AUTH-06 · AUTH-07 · AUTH-08 · 治理面 §2 · AR-01 · AR-02 · AR-03 · AR-04 · AR-05 · ADJ-004 · ADJ-005 |
-| 状态 | S4.2｜v0.2。职责交接、诊断隔离与重启恢复已实测。本体功能路径已核对，关联真实问数首链未完成。有限委托跨条联验另列。[裁决](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
+| 状态 | S5｜v0.2。职责分授本体完成交接、撤权、审计恢复和真实追问复核。有限委托跨条联验另列。[联合裁决](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du3/report.md) |
 | 本次优化计划版本 | v0.45.0 |
 | 本次优化批次 | P0 |
 | 评估补遗 | [收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · [UAT 套件](../qa/uat/suites/ops-duty-separation/suite.md) · [本体实测](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |

@@ -27,7 +27,7 @@ run_duty_fixture() (
   fi
   trap 'compose_duty down' EXIT
   compose_duty up -d --no-build --pull never
-  curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused \
+  curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused --retry-all-errors \
     http://127.0.0.1:55541/api/readyz >/dev/null
   for stage in "$@"; do
     node scripts/uat/req0251/run.mjs "$stage"

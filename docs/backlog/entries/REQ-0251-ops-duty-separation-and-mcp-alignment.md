@@ -6,12 +6,12 @@
 | 稳定 ID | `REQ-0251` |
 | 类型 | 需求 |
 | 优先级 | P0（MCP P0 文档批次） |
-| 阶段 | S4.2｜v0.2。职责交接及重启恢复已实测。本体功能路径已核对，关联真实问数首链未完成。 |
+| 阶段 | S5｜v0.2。职责分授本体完成复验，有限委托另列。 |
 | 目标版本 | v0.45.0（计划标签） |
 | 配对制品 | [Spec](../../specs/lucy-20261212-ops-duty-separation-spec.md) · [Plan](../../plans/lucy-20261212-ops-duty-separation-plan.md) |
 | 设计依据 | [MCP 能力体系总纲 §3](../../design/design-2026-12-11-mcp-capability-architecture-spec.md) · [OPS 能力地图](../../design/design-2026-12-11-ops-agent-read-cud-capability-map.md) |
 | 授权边界 | 2026-12-27 委托人批准整体开发、隔离验收及集成，以 S5 为目标。开发授权已获得，保留语义发布技术前置。导航、客户环境和发布不在本次范围 |
-| 测试台 | [套件](../../qa/uat/suites/ops-duty-separation/suite.md) · [FAIL](../../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) |
+| 测试台 | [套件](../../qa/uat/suites/ops-duty-separation/suite.md) · [FAIL](../../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) · [联合复验](../../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du3/report.md) |
 
 ## 来源与背景
 

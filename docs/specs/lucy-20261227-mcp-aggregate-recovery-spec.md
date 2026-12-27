@@ -6,8 +6,8 @@
 | 稳定 ID | REQ-0329 |
 | 版本 | v1.0 |
 | 台账号 | 无 |
-| 阶段 | S3 |
-| 状态 | S3｜[独立终审](../reviews/2026-12-27-req0329-s2.md)通过，开发授权已获得 |
+| 阶段 | S5 |
+| 状态 | S5｜[独立终审](../reviews/2026-12-27-req0329-s2.md)通过，开发授权已获得。聚合纠错及计时保真已完成。[复验记录](../qa/uat/suites/mcp-aggregate-recovery/runs/2026-12-27-aggregate/report.md) |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 |
 | 授权边界 | 2026-12-27 委托人启动解除职责分授真实问数阻断，限 Lucy 查询纠错、证据保真和隔离验收 |
 | 验收 | [需求](../backlog/entries/REQ-0329-mcp-aggregate-recovery.md) · [Spec](../specs/lucy-20261227-mcp-aggregate-recovery-spec.md) · [Plan](../plans/lucy-20261227-mcp-aggregate-recovery-plan.md) · [UAT](../qa/uat/suites/mcp-aggregate-recovery/suite.md) |

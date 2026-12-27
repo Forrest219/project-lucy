@@ -6,7 +6,7 @@
 | 标签 | `contract-stack` `gate-gap` `ux-regression` |
 | 环境 | 本机验收 Compose，MySQL 8.4，Lucy `a3ae397fb`，Claude Code 2.1.346 |
 | 相关 | [职责分授验收](../qa/uat/suites/ops-duty-separation/runs/2026-12-27-du2/decision.md) · [性能合同](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
-| 状态 | open |
+| 状态 | 已复验 · [REQ-0329](../qa/uat/suites/mcp-aggregate-recovery/runs/2026-12-27-aggregate/report.md) |
 
 ## 1. 症状与影响
 
@@ -32,3 +32,7 @@
 ## 6. 后续动作
 
 由问询代理维护人复核 Lucy 的临时度量校验和脱敏错误反馈。以相同题组、引擎、模型与权限重新跑连续追问，核对首轮答案、后续计算和拒绝对照。未修改 KTX，未据此变更查询合同或放行职责分授。
+
+## 复验结论
+
+旧版对照已确认，裸字段异名仍缺来源，带来源的同名和异名均成功。Lucy 对匹配的执行失败给出保留原函数、限定字段及更新别名的提示。未修改 KTX。原题 15 次对话 33 轮均能核实，保留其他中间错误与降级告警。
