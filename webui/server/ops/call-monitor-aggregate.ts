@@ -36,7 +36,7 @@ function parseJsonObject(value: string | null): Record<string, unknown> | null {
   }
 }
 
-export function aggregateCalls(database: Database.Database, job: CallMonitorJob): CallMonitorSnapshot {
+export function aggregateCalls(database: Database.Database, job: CallMonitorJob, parentPid: number): CallMonitorSnapshot {
   const { range, now, thresholds } = job;
   const slowMs = thresholds.p95LatencyMs;
   const plan = callMonitorWindow(range, now);
@@ -83,7 +83,11 @@ export function aggregateCalls(database: Database.Database, job: CallMonitorJob)
   let sampleCount = 0;
   let toolBytes = 0;
   let failureBytes = 0;
+  let scanned = 0;
   for (const row of rows) {
+    // A synchronous iteration defers the IPC disconnect event. Also stop
+    // when the OS has reparented this process after a supervisor kill.
+    if ((++scanned & 1023) === 0 && process.ppid !== parentPid) throw new Error("parent exited");
     if (classifyUsage({
       tool: row.tool,
       outcome: row.outcome,

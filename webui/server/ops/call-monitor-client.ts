@@ -1,4 +1,5 @@
-import { Worker } from "node:worker_threads";
+import { fork, type ChildProcess } from "node:child_process";
+import { boundedNodeChildEnv } from "../runtime/bounded-child-env.js";
 import type { AdmitTicket } from "../runtime/process-drain.js";
 import type { CallMonitorRange, CallMonitorSnapshot } from "../proxy/audit.js";
 
@@ -30,7 +31,7 @@ let active = 0;
 type WorkerResult = { ok: true; data: CallMonitorSnapshot } | { ok: false; limit: boolean };
 
 // No waiting queue: resolving a path and starting a worker both consume a slot.
-// Client settlement is independent of exit (native SQLite can delay terminate()).
+// Client settlement is independent of process exit, even inside native SQLite.
 export function runCallMonitor(
   prepare: () => Promise<CallMonitorJob>,
   signal?: AbortSignal,
@@ -48,7 +49,7 @@ export function runCallMonitor(
     });
     ticket?.registerSettle(() => stopped);
     const deadline = performance.now() + TIMEOUT_MS;
-    let worker: Worker | undefined;
+    let worker: ChildProcess | undefined;
     let settled = false;
     const abort = () => finish();
     const timer = setTimeout(() => finish("CALL_MONITOR_TIMEOUT"), TIMEOUT_MS);
@@ -62,8 +63,11 @@ export function runCallMonitor(
       else if (data) resolve(data);
       else reject(new CallMonitorError(code));
 
-      if (worker) void worker.terminate().catch(() => undefined);
-      else release();
+      if (!worker) release();
+      else if (worker.pid && worker.exitCode === null && worker.signalCode === null) {
+        // The reader owns no writes. Never wait for a busy SQLite step to yield.
+        worker.kill("SIGKILL");
+      }
     }
 
     if (signal?.aborted) return abort();
@@ -71,21 +75,27 @@ export function runCallMonitor(
     void Promise.resolve().then(prepare).then(job => {
       if (settled) return;
       if (performance.now() >= deadline) return finish("CALL_MONITOR_TIMEOUT");
-      worker = new Worker(new URL("./call-monitor-worker.mjs", import.meta.url), {
-        workerData: job,
-        execArgv: [],
-        resourceLimits: { maxOldGenerationSizeMb: 256 }
+      // Node's parent --max-old-space-size can override a worker_thread's
+      // resourceLimits. A new V8 process with no inherited NODE_OPTIONS enforces
+      // the limit even when the supervisor has set a larger parent budget.
+      worker = fork(new URL("./call-monitor-worker.mjs", import.meta.url), [], {
+        env: boundedNodeChildEnv({ TMPDIR: process.env.TMPDIR }, 256),
+        execArgv: ["--max-old-space-size=256", "--max-semi-space-size=1"],
+        serialization: "advanced",
+        stdio: ["ignore", "ignore", "ignore", "ipc"]
       });
-      worker.once("exit", () => {
+      // close also fires for a failed spawn with no PID and no exit event.
+      worker.once("close", () => {
         release();
         if (!settled) finish();
       });
-      worker.once("error", abort);
-      worker.once("messageerror", abort);
+      worker.on("error", abort);
+      worker.once("disconnect", abort);
       worker.once("message", (message: WorkerResult) => {
         if (message?.ok) finish(undefined, message.data);
         else finish(message?.limit ? "CALL_MONITOR_LIMIT" : "CALL_MONITOR_UNAVAILABLE");
       });
+      worker.send({ job, parentPid: process.pid }, error => { if (error) abort(); });
     }).catch(abort);
   });
 }
