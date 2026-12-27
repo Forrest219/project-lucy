@@ -4,7 +4,7 @@
 |---|---|
 | 文档类型 / 版本 | 实施 Plan / v1.1 · 2026-12-27 |
 | 需求／目标 | [REQ-0326](../backlog/entries/REQ-0326-help-center-major-upgrade.md) · P1 · v0.45.0 非核心跟踪 |
-| 状态 | S4.1｜v1.1 开发授权已获得，代码已交付 |
+| 状态 | S5｜v1.1 开发授权已获得，功能合同已收口 · [S5 验收](../reviews/2026-12-27-req0326-s5.md) |
 | 授权边界 | 独立子站设计已获批准。2026-12-27 委托人授权实施，REQ-0215 单独补齐与验证后集成。不改管理导航，不发布。 |
 | 架构对齐 | AUTH-01 · AUTH-06 · MCP §6.3 · ADJ-004 · ADJ-005 · AR-04 |
 | 验收 | [Spec](../specs/lucy-20261227-help-center-major-upgrade-spec.md) SC-01–13 · [HC-R0、HC-01–13](../qa/uat/suites/req0326-help-center-major-upgrade/cases.md) · [审阅](../reviews/2026-12-27-req0326-help-subsite-v11-review.md) |
@@ -46,7 +46,7 @@ W1a 与 REQ-0215 分支可分别开发，不互相代签。W1a 保留现有下�
 - 路由：/help、/help/:pageId
 - 视口：1440×900
 - 状态：E1、E2、E3、E4、E5、E6、E7、E8、E9、E10、E11、E12、E13、E14、E15、E16、E17、E18
-- 证据：docs/reviews/2026-12-27-req0326-help-subsite-browser.md
+- 证据：docs/reviews/2026-12-27-req0326-s5.md
 
 ## 补充视口与计时
 
@@ -54,7 +54,7 @@ W1a 与 REQ-0215 分支可分别开发，不互相代签。W1a 保留现有下�
 
 ## 开发交接
 
-W1a 为 `738900e94`，REQ-0215 独立交付为 `44cca72f6`，两者合并后门户切换前回滚点为 `55ee3f08f`。W2a、W2b 已实施。W2c 参考[开发验证](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)，首次正式跑次冷开回退已返工，待复验。2026-12-27 委托人授权 HC-10 由三个隔离 Claude Code 会话独立扮演。
+W1a 为 `738900e94`，REQ-0215 独立交付为 `44cca72f6`，两者合并后门户切换前回滚点为 `55ee3f08f`。W2a、W2b 已实施。W2c 参考[开发验证](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-dev/report.md)，首次正式跑次冷开回退已返工，[正式复验](../qa/uat/suites/req0326-help-center-major-upgrade/runs/2026-12-27-7f96155c1/report.md)通过。2026-12-27 委托人授权 HC-10 由三个隔离 Claude Code 会话独立扮演。
 
 ## 完成定义
 

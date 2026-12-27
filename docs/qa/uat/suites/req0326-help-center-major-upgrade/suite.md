@@ -4,11 +4,11 @@
 |---|---|
 | 需求 | [REQ-0326](../../../../backlog/entries/REQ-0326-help-center-major-upgrade.md) · v0.45.0 非核心 |
 | 合同 | [Spec](../../../../specs/lucy-20261227-help-center-major-upgrade-spec.md) · [Plan](../../../../plans/lucy-20261227-help-center-major-upgrade-plan.md) |
-| 状态 | S4.1｜v1.1 开发授权已获得，代码已交付。NOT RUN |
+| 状态 | S5｜v1.1 开发授权已获得，功能合同已收口。UAT PASS |
 | 入口 | [用例](cases.md) · [夹具](fixtures.md) · [INDEX](../../INDEX.md) |
 | 验收面 | strict，webui、api、mcp。仅帮助面改版，mip exempt，保留纯 MCP 对照。匿名 HTTP 检索单列，不冒充 MCP 手册能力。 |
 
-[本地开发验证与待验清单](runs/2026-12-27-dev/report.md) · [前台检查](../../../../reviews/2026-12-27-req0326-help-subsite-browser.md)。首轮 1860925c8 实测 FAIL，冷开搜索框中位数 373 ms，基线 82 ms。S4.2 修复后回 S4.1，待复验。
+[本地开发验证与待验清单](runs/2026-12-27-dev/report.md) · [前台检查](../../../../reviews/2026-12-27-req0326-help-subsite-browser.md)。首轮 1860925c8 实测 FAIL，冷开搜索框中位数 373 ms，基线 82 ms。S4.2 修复后回 S4.1，[7f96155c1 正式复验](runs/2026-12-27-7f96155c1/report.md)通过。HC-10 为授权代理首访。
 
 ## 准入与退出
 
