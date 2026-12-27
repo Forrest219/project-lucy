@@ -2,12 +2,13 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 功能 Spec / v0.2-draft |
+| 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 日期 / 目标版本 | 2026-12-27 / [v0.45.0](../releases/v0.45.0-scope.md) AI-W2 |
 | 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
-| 阶段 | S1 |
-| 状态 | S1｜v0.2-draft，待独立终审，UAT NOT RUN |
+| 阶段 | S2 |
+| 状态 | S2｜v1.0 终稿已确权，UAT NOT RUN |
 | 授权边界 | 委托人要求分批推进至 S5 并提交。完成独立终审和 S3 登记后开工 |
+| S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
 | 配对计划 | [Plan](../plans/lucy-20261126-auto-join-graph-inference-plan.md) |
 | 测试台 | [UAT-SUITE-AUTO-JOIN-INFERENCE](../qa/uat/suites/auto-join-inference/suite.md) |
@@ -138,6 +139,8 @@ New terms:
 | SC-10 | 与 REQ-0199 D6 联验，已裁剪列不从任何来源复活，画像过期或缺失不得推定唯一，原候选兼容 |
 
 ## 修订记录
+
+- 2026-12-27 v1.0 独立终审通过，冻结单一持锁点、独立拒绝存储、外键和画像实证门槛。
 
 - 2026-12-27 v0.2-draft，按 0.45 范围和真实写路径修订，补齐基数、风险、可见性与并发职责。
 - 2026-11-26 v0.1-draft，提出外键、审计、命名三路关联推荐和人工采纳。

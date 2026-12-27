@@ -2,10 +2,11 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | 分阶段实施计划 / v0.2-draft |
+| 文档类型 / 版本 | 分阶段实施计划 / v1.0 |
 | 日期 / 功能编号 | 2026-12-27／REQ-0116（P1，v0.45.0 AI-W2） |
-| 状态 | S1｜v0.2-draft，待独立终审，UAT NOT RUN |
+| 状态 | S2｜v1.0 终稿已确权，UAT NOT RUN |
 | 授权边界 | 委托人要求分批推进至 S5 并提交。完成独立终审和 S3 登记后开工 |
+| S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
 | 验收 | [Spec](../specs/lucy-20261126-auto-join-graph-inference-spec.md) SC-01–SC-10 · [UAT](../qa/uat/suites/auto-join-inference/suite.md) |
 | 依赖 | [REQ-0199 D6](../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md) · [多表门闩](../specs/lucy-20261107-source-ambiguity-gate-spec.md) |
