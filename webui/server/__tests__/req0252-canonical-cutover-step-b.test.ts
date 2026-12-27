@@ -73,6 +73,20 @@ describe("REQ-0252 Wave 3 (Step B) — Canonical Cutover, Header Validation & Wi
     expect(legacyPreserved.map((t) => t.name)).toEqual(legacyList.map((t) => t.name));
   });
 
+  it("keeps qualified query syntax on the wire without advertising unavailable source reads", () => {
+    const query = { name: "lucy_query", description: "legacy", inputSchema: { required: ["connectionId"] } };
+    for (const read of [[], [{ name: "lucy_freshness" }], [{ name: "lucy_read_source" }]]) {
+      const tools = [query, ...read];
+      const projected = projectToolsListForProfile(tools, "canonical");
+      const wire = projected.find(tool => tool.name === "data_query_run")!;
+      expect(wire.inputSchema).toEqual(query.inputSchema);
+      expect(wire.description).toContain('measures=["source.metric"]');
+      expect(wire.description).toContain('dimensions=[{"field":"source.field"}]');
+      expect(wire.description?.includes("data_schema_get")).toBe(read[0]?.name === "lucy_read_source");
+      expect(projectToolsListForProfile(tools, "legacy")).toEqual(tools);
+    }
+  });
+
   it("translates canonical calls to internal handlers, enforces data_schema_get sources[] 1..4, and rejects conflicts", () => {
     const q = translateIncomingToolCall("data_query_run", { source_name: "orders" });
     expect(q.ok).toBe(true);

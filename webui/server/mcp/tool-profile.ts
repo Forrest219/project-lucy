@@ -119,6 +119,16 @@ const REGISTRY_BY_CANONICAL = new Map<string, ToolRegistryEntry>(
   TOOL_REGISTRY.map((entry) => [entry.canonicalName, entry])
 );
 
+// The registry summary replaces the legacy handler description on the wire.
+// Keep query syntax next to the callable schema, even if the client omits
+// initialize instructions. Do not advertise a discovery grant the role lacks.
+const QUERY_GUIDE =
+  '执行受控语义查询。使用已确认的 connectionId 和语义键，所有字段均带来源前缀。' +
+  '优先直接使用已声明的指标 measures=["source.metric"]，不要把它改写成 SQL 或对指标重复聚合。' +
+  '按需分组 dimensions=[{"field":"source.field"}]，跨表时在同一次查询中使用各自来源的键，由语义层关联。' +
+  '时间区间用 filters 中两个 {field,op,value} 条件，起点 gte，终点 lt。' +
+  '追问保留未变的范围和口径。已有结果足以回答时直接作答，比较时写明基期、变化量和变化率，保留足够精度。';
+
 /**
  * Projects a session's authorized tool definitions to the requested wire profile.
  * - `legacy`: preserves legacy names untouched (R1 frozen compatibility).
@@ -136,6 +146,7 @@ export function projectToolsListForProfile(
       return true;
     });
   }
+  const canReadSource = tools.some(tool => tool.name === "lucy_read_source");
   const byCanonical = new Map<string, WireToolDef>();
   const passthrough: WireToolDef[] = [];
   for (const tool of tools) {
@@ -153,7 +164,9 @@ export function projectToolsListForProfile(
       byCanonical.set(entry.canonicalName, {
         ...tool,
         name: entry.canonicalName,
-        description: entry.description || tool.description
+        description: entry.canonicalName === "data_query_run"
+          ? QUERY_GUIDE + (canReadSource ? " 未知语义键先用 data_schema_get 逐个读取来源的定义。" : "")
+          : entry.description || tool.description
       });
     }
   }
