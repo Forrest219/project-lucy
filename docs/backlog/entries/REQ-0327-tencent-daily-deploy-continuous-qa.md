@@ -18,3 +18,5 @@
 [Spec](../../specs/lucy-20261227-tencent-daily-deploy-continuous-qa-spec.md) · [Plan](../../plans/lucy-20261227-tencent-daily-deploy-continuous-qa-plan.md) · [验收](../../qa/uat/suites/req0327-tencent-daily-qa/suite.md)（NOT RUN）。不涉及正式出包、发布、产品运行逻辑或导航变更。
 
 [独立终审记录](../../reviews/2026-12-27-req0327-tencent-daily-s2.md) · 终稿已确权，[首次手动实测](../../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/manual-01/report.md)旧版检查 RED，已自恢复，未晋升。
+
+[首次接入与大表复验](../../qa/uat/suites/req0327-tencent-daily-qa/runs/2026-12-27/first-entry/report.md) 记录三线并行授权和后续保留旧服务的决定。只读检查包已安装，真实写入覆盖和独立恢复仍阻断。隔离复现旧版排队 503，主干合成复测通过。S3，未切换，完整 UAT NOT RUN。
