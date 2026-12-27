@@ -1306,7 +1306,10 @@ export interface EffectiveCapability {
   rowGrant: RowGrant;
 }
 
+import { compileBranches, type Branch } from "../modules/api-sources/branches.js";
+
 export interface EffectivePermissions {
+  apiBranches?: Branch[];
   roleIds: string[];
   tools: string[];
   tables: string[];
@@ -2835,7 +2838,7 @@ async function compileRole(
   // L25-16 — 控制面维度与数据面维度相互独立：只声明 `allow.ops` 的**纯控制面角色**
   // 必须能编译成功（`allow.tools` 为空是合法的）。两个维度都为空才是无效声明。
   const hasOpsDimension = Array.isArray(role.allow.ops) && role.allow.ops.length > 0;
-  if ((roleTools.length === 0 && !hasOpsDimension) || roleTools.includes("*")) {
+  if ((roleTools.length === 0 && !hasOpsDimension && !Array.isArray(role.allow.api_sources)) || roleTools.includes("*")) {
     recordStep({ status: "failed", code: "role_resolution_failed", stage: "role_declaration" });
     return failed;
   }
@@ -3396,6 +3399,11 @@ async function resolveEffectivePermissions(
     ...compiledRoles.filter((role) => !role.hasSelectors).flatMap((role) => role.declaredConnections)
   ]);
   const deniedTools = uniqueSorted(compiledRoles.flatMap((role) => role.deniedTools));
+  // Physical predicates cannot be translated to arbitrary upstream operations.
+  // Do not silently drop personal constraints or substitute table grants.
+  const apiBranches = selected.hasConstraints ? [] : compileBranches(roleSet.roleIds.flatMap(
+    id => config.roles?.[id]?.allow?.api_sources ?? []
+  ), policy.denyTools);
   const rolesJson = Object.fromEntries(roleSet.roleIds.map((roleId) => [roleId, config.roles?.[roleId]]));
   const resolvedJson = {
     tools,
@@ -3420,6 +3428,7 @@ async function resolveEffectivePermissions(
     ok: true,
     permissions: makePermissions({
       roleIds: [...roleSet.roleIds],
+      ...(apiBranches.length ? { apiBranches } : {}),
       tools,
       tables,
       connections,
@@ -4754,6 +4763,15 @@ export function hasMetricQaSurface(permissions: EffectivePermissions): boolean {
   ) || permissions.capabilities.some((capability) => DATA_PLANE_TOOL_SET.has(capability.tool));
 }
 
+export async function apiPermissionBranches(identity: Identity): Promise<Branch[]> {
+  if (process.env.LUCY_API_SOURCES_ENABLED !== "1" || isAccessRecoveryRequired()) return [];
+  const runtime = await acquirePolicyRuntimeForQuery();
+  if (runtime === "policy_runtime_preparing" || runtime.degradedGlobal) return [];
+  const result = await effectivePermissions(identity);
+  if (runtime !== effectivePolicyRef || !result.ok || result.permissions.legacyAllow) return [];
+  return result.permissions.apiBranches ?? [];
+}
+
 export async function allowedToolNames(identity: Identity): Promise<string[]> {
   // Spec 98 §8.2 — listTools must use committed EffectivePolicy (same as authorizeAndRewrite).
   const runtime = await ensurePolicyRuntime();
@@ -4787,7 +4805,7 @@ export async function allowedToolNames(identity: Identity): Promise<string[]> {
   const fullInventory = await hasFullInventoryAccess(resolved.permissions, runtime);
 
   const listed = uniqueSorted([...tools, ...opsTools].filter((tool) => {
-    if (absoluteDenyOrUnclassifiedReason(tool)) return false;
+    if (tool === "data_api_run" || absoluteDenyOrUnclassifiedReason(tool)) return false;
     if (!policy.knownTools.has(tool) || policy.denyTools.has(tool)) return false;
     // Spec 98 §8.5 — global degrade hides DataPlane / data Meta from listTools; Wiki may remain.
     if (runtime.degradedGlobal && isDegradedBlockedTool(tool)) return false;

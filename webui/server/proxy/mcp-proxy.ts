@@ -280,6 +280,10 @@ import { lookupFinalRows } from "./agent-constraints.js";
 import { resolveRlsAnalyticalFlags } from "./scoped-sql-literal.js";
 import { buildRlsGuardContext } from "./rls-guard-context.js";
 import { TurnCorrelationRegistry } from "./turn-correlation.js";
+import { apiRoute, apiViews, apiAuditInput, runApiCall, type Route as ApiRoute } from "../modules/api-sources/mcp.js";
+import { includeApiTools, toolsFor } from "../modules/api-sources/discovery.js";
+import { QueryError } from "../modules/api-sources/query.js";
+import { startApiSourceRuntime } from "../modules/api-sources/store.js";
 import { splitInquiryCaptureArgs, type InquiryCapture } from "./inquiry-capture.js";
 import { beginAuditWrite, completeAuditWrite, failAuditWrite } from "./audit-write-health.js";
 import { TraceRequestContext, currentTrace, currentTraceContext, runWithTrace } from "./audit-trace-context.js";
@@ -2305,6 +2309,7 @@ async function shouldHideBeginQuestion(
  * 非问数身份不在本条范围，沿用既有 ACL（SC-47 合同不变）。
  */
 const BILLED_DATA_TOOL_NAMES = new Set([
+  "data_api_run", "data_query_run",
   "lucy_query",
   "lucy_read_source",
   "lucy_freshness",
@@ -4754,6 +4759,7 @@ export async function sessionListedToolNames(
   profile: ToolProfile = "canonical"
 ): Promise<Set<string>> {
   const rawVisible = new Set(await allowedToolNames(identity).catch(() => [] as string[]));
+  for (const name of toolsFor(await apiViews(identity, profile))) rawVisible.add(name);
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, undefined).catch(() => ({ hideBegin: true, canRegister: false }));
   if (beginVisibility.hideBegin) rawVisible.delete(BEGIN_QUESTION_TOOL);
   if (beginVisibility.canRegister) rawVisible.add(BEGIN_QUESTION_TOOL);
@@ -4774,7 +4780,10 @@ async function instructionsForSession(
 ): Promise<string | undefined> {
   if (!text) return text;
   const visible = await sessionListedToolNames(identity, sessionId, profile);
-  return filterInstructionToolReferences(text, visible, profile);
+  const api = profile==="canonical" && (await apiViews(identity,profile)).length
+    ? "\nAPI 数据源先查 data_catalog_list 和 data_schema_get，按获授模式调用。多范围须选 scope_id。回答保留来源、业务范围、上游声明的截止时间、暂估及缺口，不把请求时刻当水位。用户输入按隐私设置记录。"
+    : "";
+  return filterInstructionToolReferences(text+api, visible, profile);
 }
 
 function instructionsInjectionEnabled(): boolean {
@@ -8422,6 +8431,8 @@ async function localToolsListPayload(
   profile: ToolProfile = "canonical"
 ): Promise<Record<string, unknown>> {
   const visibleTools = new Set(await allowedToolNames(identity));
+  const apiList=await apiViews(identity,profile);
+  for(const name of toolsFor(apiList)) visibleTools.add(name);
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
   if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
@@ -8431,7 +8442,7 @@ async function localToolsListPayload(
   const rawTools = localToolBuilders(resolveQueryLimitPolicy(identity.workloadClass))
     .filter((local) => visibleTools.has(local.name))
     .map((local) => local.build()) as WireToolDef[];
-  const tools = projectToolsListForProfile(rawTools, profile);
+  const tools = includeApiTools(projectToolsListForProfile(rawTools, profile),apiList);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -8493,6 +8504,8 @@ async function writeToolsListResponse(
     };
   }
   const visibleTools = new Set(await allowedToolNames(identity));
+  const apiList=await apiViews(identity,profile);
+  for(const name of toolsFor(apiList)) visibleTools.add(name);
   // REQ-0218 D2：inactive 且「可登记」时列出 begin；其余非 active 情形维持隐藏。
   const beginVisibility = await resolveBeginListVisibility(identity, sessionId, turnId);
   if (beginVisibility.hideBegin) visibleTools.delete(BEGIN_QUESTION_TOOL);
@@ -8507,7 +8520,7 @@ async function writeToolsListResponse(
     const applyProfileProjection = (envelope: Record<string, unknown>): Record<string, unknown> => {
       const result = envelope.result as { tools?: WireToolDef[] } | undefined;
       if (result && Array.isArray(result.tools)) {
-        return { ...envelope, result: { ...result, tools: projectToolsListForProfile(result.tools, profile) } };
+        return { ...envelope, result: { ...result, tools: includeApiTools(projectToolsListForProfile(result.tools, profile),apiList) } };
       }
       return envelope;
     };
@@ -9037,6 +9050,7 @@ async function handlePostTraced(
   const revalidateSemanticRead = async (): Promise<{ code: string; message: string } | null> =>
     runSemanticReadRevalidation();
 
+  let apiCall: ApiRoute | undefined;
   let requestToolProfile: ToolProfile = "canonical";
   const profileCheck = resolveRequestToolProfile(sessionId, req.headers[MCP_TOOL_PROFILE_HEADER]);
   if (!profileCheck.ok) {
@@ -9094,8 +9108,18 @@ async function handlePostTraced(
       const params = parsed.params as Record<string, unknown> | undefined;
       const rawRequestedTool = canonicalMetricToolName(params?.name as string | undefined);
       // REQ-0218 D5：入参解析后、任何摘要／指纹／ACL／规范化／日志／转发之前分流。
-      const split = splitInquiryCaptureArgs(params?.arguments);
-      if (rawRequestedTool) {
+      if (typeof rawRequestedTool==="string") {
+        apiCall=await apiRoute(identity,requestToolProfile,rawRequestedTool,params?.arguments,body);
+      }
+      let input = params?.arguments;
+      if (apiCall && input && typeof input==="object" && "follow_up" in input) {
+        const {follow_up,...rest}=input;
+        input={...rest,followUp:follow_up};
+      }
+      const split = splitInquiryCaptureArgs(input);
+      if (apiCall) {
+        toolName=apiCall.tool;
+      } else if (rawRequestedTool) {
         const translated = translateIncomingToolCall(rawRequestedTool, split.execArgs);
         if (!translated.ok) {
           toolName = rawRequestedTool;
@@ -9131,19 +9155,19 @@ async function handlePostTraced(
       if (toolArgs !== params?.arguments && params) {
         params.arguments = toolArgs;
       }
-      setAuditExecArgs(toolArgs);
+      setAuditExecArgs(apiCall ? apiAuditInput(apiCall,toolArgs) : toolArgs);
       const args = params?.arguments as Record<string, unknown> | undefined;
       if (args) {
         // Keep only a safe subset of args for logging (Spec 137 — no raw question)
-        argsSummary = summarizeArgsForAudit(toolName, args);
+        argsSummary = apiCall ? {kind:"api"} : summarizeArgsForAudit(toolName, args);
       }
       traceContext.rejection = {
         identityId: identity.userId,
         tool: toolName ?? "",
-        args: toolArgs ?? null,
+        args: apiCall ? null : toolArgs ?? null,
         sessionScope: sessionId || "default"
       };
-      const rawQueryAudit = queryAuditMeta(toolArgs, toolName);
+      const rawQueryAudit = queryAuditMeta(apiCall ? undefined : toolArgs, toolName);
       const { queryTables: extractedQueryTables, ...safeQueryMeta } = rawQueryAudit;
       queryMeta = safeQueryMeta;
       queryTables = extractedQueryTables ?? [];
@@ -9159,7 +9183,7 @@ async function handlePostTraced(
     sources?: SourceRef[]
   ) => {
     if (toolArgs !== undefined || argsSummary !== undefined) {
-      setAuditExecArgs(toolArgs ?? parsedRpc?.params);
+      setAuditExecArgs(apiCall ? apiAuditInput(apiCall,toolArgs) : toolArgs ?? parsedRpc?.params);
     }
     // Spec 173 v0.3 / 2026-10-19 audit-trust: attribution is frozen at admission (line 3004-3014 below).
     // No re-resolution at write time. effective_* and original_* must already be set on entry.
@@ -9452,9 +9476,10 @@ async function handlePostTraced(
       : null;
     const preRegisterBegin = preBeginVisibility?.canRegister === true;
     const preBudgetEscape = toolName === "lucy_continue_question"
-      && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]));
+      && budgetEscapeToolReachable(await sessionListedToolNames(identity,sessionId,requestToolProfile));
     if (!preRegisterBegin && !preBudgetEscape) {
-      const preChannel = await checkToolChannelOnly(identity, toolName);
+      const preChannel = apiCall ? {allowed:apiCall.channel,reason:apiCall.channel?"allowed":"tool_forbidden"}
+        : await checkToolChannelOnly(identity, toolName);
       if (!preChannel.allowed) {
         circuitAttempt.permit?.cancel();
         const errorMsg = preChannel.reason ?? "denied";
@@ -10102,7 +10127,7 @@ async function writeCertifiedRouteResponse(
     const compiledBudget = await effectivePermissions(identity).catch(() => null);
     const allowedTools = compiledBudget && compiledBudget.ok ? (compiledBudget.permissions.tools ?? []) : [];
     // P1-74 / D7：计费问数身份即使未显式授予 continue，也按数据问数能力获得逃生可达。
-    const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
+    const canContinue = !!apiCall || allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
     const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
     // T03b P2：certified-route 与既有入口共用同一 legacy 兜底作用域；
     // stable 模式由 identityKey/sessionId 覆盖，fallbackScope 不参与。
@@ -10709,9 +10734,9 @@ async function buildDenialRepairPayload(
     // P1-74 / D7：计费问数身份在预算开启时可达逃生工具 —— 不新增数据权限，
     // 仅放宽 `lucy_continue_question` 本工具的调用闸门（wiki-only 等非问数
     // 身份仍走既有 ACL，SC-47 合同不变）。
-    const decision = registerBeginForCall
+    const decision = apiCall?.channel || registerBeginForCall
       ? { allowed: true as const, reason: "allowed" }
-      : toolName === "lucy_continue_question" && budgetEscapeToolReachable(await allowedToolNames(identity).catch(() => [] as string[]))
+      : toolName === "lucy_continue_question" && budgetEscapeToolReachable(await sessionListedToolNames(identity,sessionId,requestToolProfile))
       ? { allowed: true as const, reason: "allowed" }
       : await aclCheck(identity, toolName, toolArgs, bindMcpAuthorizationRefs);
     if (decision.allowed) {
@@ -11457,7 +11482,7 @@ async function buildDenialRepairPayload(
       const compiledBudget = await effectivePermissions(identity).catch(() => null);
       const allowedTools = compiledBudget && compiledBudget.ok ? (compiledBudget.permissions.tools ?? []) : [];
       // P1-74 / D7：计费问数身份即使未显式授予 continue，也按数据问数能力获得逃生可达。
-      const canContinue = allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
+      const canContinue = !!apiCall || allowedTools.includes("lucy_continue_question") || allowedTools.includes("*") || budgetEscapeToolReachable(allowedTools);
       const canBegin = allowedTools.includes("lucy_begin_question") || allowedTools.includes("*");
       const identityKeyForBudget = budgetIdentityKey(identity.userId, identity.tokenHashPrefix ?? "");
       const consumeOpts = {
@@ -11764,6 +11789,65 @@ async function buildDenialRepairPayload(
           }
         });
       }
+    }
+
+    if (apiCall) {
+      const handler = trace.start("local_handler");
+      const outcome = await runApiCall(apiCall, toolArgs ?? {}, {
+        identity, session: sessionId, requestId, traceId, signal: readWait.signal,
+        deadlineMs: Math.min(start+8000, readWait.budgetDeadlineMonoMs === undefined
+          ? Infinity : Date.now()+readWait.budgetDeadlineMonoMs-questionBudget.monoNow()),
+        current: () => !res.destroyed && !res.writableEnded && readWait.budgetCurrent?.() !== false &&
+          !["DRAINING","STOPPING","STOPPED"].includes(getProcessLifecyclePhase()),
+        checkBinding: async () => {
+          // A physical-source binding cannot be satisfied by an API operation.
+          const bound = await checkCaliberBindingGate({
+            identity, identityKey: budgetIdentityKey(identity.userId,identity.tokenHashPrefix??""),
+            sessionId: requestMeta.lucySessionId, toolName:"lucy_query", args:{api_source:true}
+          });
+          return bound.kind==="allow";
+        },
+        database: async () => {
+          if (catalogWorkActive + detachedCatalogBuilds() >= (catalogWorkTestHooks.capacity ?? CATALOG_WORK_MAX_CONCURRENT)) {
+            throw new QueryError("source_busy");
+          }
+          catalogWorkActive++;
+          try {
+            const data = await cachedLucyCatalog(identity,{signal:readWait.signal});
+            return (await trimCatalogPartitionProjection(identity,data) as typeof data).sources;
+          } finally { catalogWorkActive--; }
+        },
+        send: (body,done) => {
+          if (res.destroyed || res.writableEnded || res.headersSent) { done(false); return; }
+          let settled=false;
+          function settle(ok:boolean) {
+            if(settled) return;
+            settled=true;
+            done(ok && res.statusCode===200);
+          }
+          res.once("finish",()=>settle(true));
+          res.once("close",()=>settle(false));
+          res.writeHead(200,{"content-type":"application/json","content-length":Buffer.byteLength(body)});
+          res.end(body);
+        }
+      });
+      const failed=!!outcome.reason;
+      if (failed && activeBudgetTicket) activeBudgetTicket.failedKind="tool_is_error";
+      handler.end({status:failed?"error":"ok",reasonCode:failed?"execution_unavailable":"allowed",attrs:{handler:"api_source"}});
+      recordRequestAudit({
+        ts:new Date().toISOString(),userId:identity.userId,client:identity.client,tool:toolName,
+        argsSummary:{...argsSummary,apiAttempts:outcome.attempts}, outcome:failed?"error":"ok",
+        errorDetail:outcome.reason,durationMs:Date.now()-start,responseBytes:outcome.bytes,
+        executionEvidence:executionEvidenceFromObservation(failed
+          ? (outcome.attempts?{failed:true}:{notExecuted:true}):{authorizationAllowed:true,executed:true}),
+        requestId, ...requestMeta, ...(await auditMeta(identity,outcome.reason??"allowed"))
+      });
+      recordMcpTraceForTool({
+        traceId,identity,toolName,status:failed?"error":"ok",startedAt:new Date(start).toISOString(),
+        turnId:requestMeta.lucyTurnId??null,sessionId:requestMeta.lucySessionId??null,requestId,argsSummary,
+        allowed:!failed,reason:outcome.reason??"allowed",policySource:"access_policy"
+      });
+      return;
     }
 
     if (toolName === "connection_list" || toolName === "lucy_catalog" || toolName === "kx_catalog") {
@@ -16151,6 +16235,12 @@ export function buildProxy(options: BuildProxyOptions = {}) {
     }
   });
 
+  // Keep the pre-existing database path available on API authority failure.
+  const apiRuntime = startApiSourceRuntime().catch(() => {
+    console.warn("[api-sources] 直连运行时未就绪，拒绝直连查询");
+    return null;
+  });
+  server.once("close", () => { void apiRuntime.then(stop => stop?.()); });
   server.once("close", () => stopCapacityWatcher?.());
   return { server, host, port };
 }

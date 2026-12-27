@@ -60,7 +60,7 @@ export interface ToolRegistryEntry {
   readonly minLegacyGrant: readonly string[];
   readonly legacyAliases: readonly LegacyAliasSpec[];
   readonly budgetTier: BudgetTier;
-  readonly conditional?: "frozen_detail" | "begin_question_flag" | "metrics_flag" | "data_modeling_flag";
+  readonly conditional?: "frozen_detail" | "begin_question_flag" | "metrics_flag" | "data_modeling_flag" | "api_sources_flag";
   readonly connectionScoped?: boolean;
   readonly ownerOnly?: boolean;
   readonly write?: boolean;
@@ -135,6 +135,16 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = [
     operationNamespaceId: "op.data.schema.get",
     accessGrade: "prepare",
     tableTouching: true
+  },
+  {
+    capabilityId: "cap.data.api.run",
+    canonicalName: "data_api_run",
+    title: "执行 API 只读操作",
+    description: "按定义中的业务参数执行获授权的只读操作。先读取数据源定义，按需选择范围。",
+    domain: "data", toolClass: "DataPlane", minLegacyGrant: ["data_api_run"], legacyAliases: [],
+    budgetTier: "query", conditional: "api_sources_flag",
+    paramWhitelistMap: { connection_id: [], source: [], parameters: [], fields: [], scope_id: [] },
+    operationNamespaceId: "op.data.api.run", accessGrade: "query"
   },
   {
     capabilityId: "cap.data.query.run",
@@ -858,6 +868,7 @@ export function canonicalToolsByAccessGrade(grade: ToolAccessGrade): readonly st
 
 export interface ToolRegistryVisibilityOptions {
   readonly dataModelingEnabled?: boolean;
+  readonly apiSourcesEnabled?: boolean;
 }
 
 /**
@@ -874,6 +885,9 @@ export function isToolVisibleInRegistry(
       ? resolveToolOrAlias(entryOrName)?.entry
       : entryOrName;
   if (!entry) return false;
+  if (entry.conditional === "api_sources_flag") {
+    return options?.apiSourcesEnabled ?? (typeof process !== "undefined" && process.env.LUCY_API_SOURCES_ENABLED === "1");
+  }
   if (entry.conditional === "data_modeling_flag") {
     return options?.dataModelingEnabled ?? isDataModelingEnabled();
   }

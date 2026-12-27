@@ -23,10 +23,11 @@ import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
 
 describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Migration", () => {
   it("registers 28 active canonical entries when data_modeling is disabled and 29 when enabled, passing fail-closed startup validation", () => {
-    expect(TOOL_REGISTRY.length).toBe(29);
-    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(29);
-    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(28);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(29);
+    expect(TOOL_REGISTRY.length).toBe(30);
+    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(30);
+    expect(getActiveToolRegistry({ dataModelingEnabled:true, apiSourcesEnabled:true })).toHaveLength(30);
+    expect(getActiveToolRegistry({ dataModelingEnabled: false, apiSourcesEnabled:false }).length).toBe(28);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true, apiSourcesEnabled:false }).length).toBe(29);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: true })).toBe(true);
     expect(validateToolRegistry(TOOL_REGISTRY)).toEqual({ ok: true, errors: [] });
