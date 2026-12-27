@@ -51,6 +51,50 @@ export function monthRow(payload,month,expected) {
   return matched;
 }
 
+// Direct margin projection and grouping by return status are both valid
+// forms of the owner queries. Match every group, including non-returns.
+function checkedSql(p){
+  if(p.connectionId!=="demo-mysql"||!Array.isArray(p.headers)||!Array.isArray(p.rows)||
+    p.totalRows!==undefined&&p.totalRows!==p.rows.length||
+    !p.rows.every(r=>Array.isArray(r)&&r.length===p.headers.length))return "";
+  const sql=String(p.sql).replace(/[\s\x60]/g,"").toLowerCase().replaceAll("dataforai.","");
+  return sql.includes("groupby")&&!/;|--|union|\/\*/.test(sql)?sql:"";
+}
+const equalNumber=(a,b)=>a!=null&&Math.abs(Number(a)-b)<1e-6;
+export function directMargin(p,truth) {
+  const sql=checkedSql(p);
+  if(!sql.includes("fromsuperstore_orders")||sql.includes("join")||
+    !sql.includes("order_date>='2025-11-01'")||
+    !(sql.includes("order_date<='2025-11-30'")||sql.includes("order_date<'2025-12-01'"))||
+    !sql.includes("superstore_orders.regionasregion")||
+    !sql.includes("sum(superstore_orders.profit)/nullif(sum(superstore_orders.sales),0)asprofit_margin"))return false;
+  const region=p.headers.indexOf("region"),margin=p.headers.indexOf("profit_margin");
+  return p.rows.length===truth.region.length&&truth.region.every(t=>
+    p.rows.some(r=>r[region]===t.region&&equalNumber(r[margin],t.margin)));
+}
+
+export function returnGroups(p,truth,byManager) {
+  const sql=checkedSql(p);
+  if(!sql.includes("superstore_returns.returnedasreturned")||!sql.includes("joinsuperstore_orders")||
+    !/superstore_returns\.order_id=superstore_orders\.order_id|superstore_orders\.order_id=superstore_returns\.order_id/.test(sql))return false;
+  const sales=p.headers.findIndex(h=>typeof h==="string"&&/^[\p{L}\p{N}_]+$/u.test(h)&&
+    [",","from"].some(end=>sql.includes("sum(superstore_orders.sales)as"+h.toLowerCase()+end)));
+  const returned=p.headers.indexOf("returned"),manager=p.headers.indexOf("regional_manager");
+  if(!byManager)return sql.includes("fromsuperstore_returns")&&!sql.includes("superstore_people")&&
+    p.rows.length===1&&p.rows[0][returned]==="是"&&equalNumber(p.rows[0][sales],truth.returned[0].sales);
+  if(!sql.includes("fromsuperstore_people")||!sql.includes("joinsuperstore_returns")||
+    !sql.includes("superstore_people.regional_managerasregional_manager")||
+    !/superstore_people\.region=superstore_orders\.region|superstore_orders\.region=superstore_people\.region/.test(sql))return false;
+  // Only this seed has one distinct manager per region. If that changes,
+  // a manager-only dimension no longer suffices to reconstruct the groups.
+  if(new Set(truth.join.map(t=>t.manager)).size!==truth.join.length||p.rows.length!==2*truth.join.length)return false;
+  return truth.join.every(all=>{
+    const subset=truth.path.find(r=>r.region===all.region&&r.manager===all.manager);
+    return subset&&[["是",subset.sales],[null,all.sales-subset.sales]].every(([state,total])=>
+      p.rows.some(r=>r[manager]===all.manager&&r[returned]===state&&equalNumber(r[sales],total)));
+  });
+}
+
 function run() {
   const prior=readFileSync(process.argv[4],"utf8");
   const samples=[];
@@ -62,6 +106,12 @@ function run() {
       turns[0].payloads.some(p=>monthRow(p,"2025-11",truth.nov[0].sales)))equivalents.push("november_grouped_row");
     if(questionRef==="QB-FOLLOW-01"&&verdict.failures.includes("december_query")&&
       turns[1].payloads.some(p=>monthRow(p,"2025-12",truth.dec[0].sales)))equivalents.push("december_grouped_row");
+    if(questionRef==="QB-FOLLOW-02"&&verdict.failures.includes("margin_query")&&
+      turns[2].payloads.some(p=>directMargin(p,truth)))equivalents.push("direct_margin");
+    if(questionRef==="QB-FOLLOW-03"&&verdict.failures.includes("returns_query")&&
+      turns[1].payloads.some(p=>returnGroups(p,truth,false)))equivalents.push("returned_group");
+    if(questionRef==="QB-FOLLOW-03"&&verdict.failures.includes("return_manager_query")&&
+      turns[2].payloads.some(p=>returnGroups(p,truth,true)))equivalents.push("manager_return_groups");
     samples.push({scenarioId,sample,discovery,equivalents});
   },process.argv[5]);
   if(!isDeepStrictEqual(report,JSON.parse(prior))||samples.length!==15)throw Error("prior_mismatch");

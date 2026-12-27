@@ -35,9 +35,11 @@ node --test "$dir/mip-agent-supplement.test.mjs"
 node "$dir/mip-agent-supplement.mjs" "$logs/agent6a.log" "$logs/agent6a-progress.log" "$logs/main-replay.json"
 ```
 
-第三个文件为前述初判。针对旧 5b 再加第四参数（原工作目录的 basename）。仅当全部 15 个样本与原初判逐项相同时才输出旁证。此步骤不改初判、失败数或时钟。按[原题 §4](../../../docs/specs/lucy-20261118-mcp-upgrade-question-bank-spec.md)，环比要求同指标、同会话与独立复算，区域追问要求月份和分组延续。原题未限定展示小数位或只能用 SQL WHERE 取月份。另核对以下两种情况。
+第三个文件为前述初判。针对旧 5b 再加第四参数（原工作目录的 basename）。仅当全部 15 个样本与原初判逐项相同时才输出旁证。此步骤不改初判、失败数或时钟。按[原题 §4](../../../docs/specs/lucy-20261118-mcp-upgrade-question-bank-spec.md)，环比要求同指标、同会话与独立复算，区域追问要求月份和分组延续。原题未限定展示小数位或只能用 SQL WHERE 取月份。另核对以下情况。
 
 - 环比仅报一位小数时，方向、舍入值和 [checkTurnOracle](../../e2e/lib/mcp-inquiry-performance-chain-executor.mjs) 的数值容差均须成立。
 - 月份取自分组时，检查订单日期按月分组表达式、唯一目标年月、同一行的销售额聚合列和独立真值，重复月份与不完整回执不计。
+- 利润率直接投影比值时，核验同月同区的 `SUM(profit)/NULLIF(SUM(sales),0)` 和所有组真值。
+- 以退货为锚点按状态分组时，核对退货与订单的声明键及退货销售额。末轮按负责人和退货状态分组时，先证明夹具中每个负责人唯一对应一个区域，再核对两条声明关联、各区已退货销售额及未退货销售额（总额减退货额），包括 SQL NULL 分组。
 
 `discovery` 记录目录、读定义调用次数，以及目录成功回执和查询错误中只出现旧读定义工具名的次数。这些计数不证明其他工具不可用，也不能单独确定失败根因。

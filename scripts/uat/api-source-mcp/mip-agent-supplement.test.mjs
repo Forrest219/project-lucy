@@ -1,7 +1,7 @@
 import { unpack } from "./mip-agent-replay.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { roundedChange, monthRow } from "./mip-agent-supplement.mjs";
+import { roundedChange, monthRow, directMargin, returnGroups } from "./mip-agent-supplement.mjs";
 
 test("MoM with one decimal must satisfy both rounding and the owner tolerance with the right direction",()=>{
   assert.equal(roundedChange("环比下降 30.1%",100,69.91),true);
@@ -47,4 +47,39 @@ test("discovery counters distinguish legacy-only hints, canonical hints and actu
   add("assistant",[{type:"text",text:"answer"}]);
   assert.deepEqual(unpack(records.join("\n"),{turns:[{text:"request"}]},"model:fixed",0,1000,4).discovery,
     {catalogCalls:2,schemaCalls:1,legacyOnlyCatalogHints:1,legacyOnlyQueryErrorHints:1});
+});
+
+test("direct regional margin must use the declared window, ratio and all region values",()=>{
+  const truth={region:[{region:"East",margin:0.42},{region:"West",margin:-0.1}]};
+  const p={connectionId:"demo-mysql",headers:["region","profit_margin"],rows:[["West",-0.1],["East",0.42]],
+    sql:"SELECT superstore_orders.region AS region, SUM(superstore_orders.profit)/NULLIF(SUM(superstore_orders.sales),0) AS profit_margin "+
+      "FROM superstore_orders WHERE order_date>='2025-11-01' AND order_date<'2025-12-01' GROUP BY region"};
+  assert.ok(directMargin(p,truth));
+  for(const mutate of [p=>p.rows.pop(),p=>p.rows[0][1]=0.1,p=>p.sql=p.sql.replace("SUM","AVG"),
+    p=>p.sql=p.sql.replace("2025-11","2024-11")]){
+    const copy=structuredClone(p);
+    mutate(copy);
+    assert.equal(directMargin(copy,truth),false);
+  }
+});
+
+test("declared returns and manager joins require both return states and unambiguous manager keys",()=>{
+  const truth={returned:[{sales:100}],join:[{region:"East",manager:"A",sales:300}],path:[{region:"East",manager:"A",sales:100}]};
+  const select="SELECT superstore_returns.returned AS returned,SUM(superstore_orders.sales) AS sales";
+  const key="superstore_returns.order_id=superstore_orders.order_id";
+  const first={connectionId:"demo-mysql",headers:["returned","sales"],rows:[["是",100]],
+    sql:select+" FROM superstore_returns LEFT JOIN superstore_orders ON "+key+" GROUP BY returned"};
+  const last={connectionId:"demo-mysql",headers:["returned","sales","regional_manager"],rows:[["是",100,"A"],[null,200,"A"]],
+    sql:select+",superstore_people.regional_manager AS regional_manager FROM superstore_people "+
+      "LEFT JOIN superstore_orders ON superstore_people.region=superstore_orders.region "+
+      "LEFT JOIN superstore_returns ON "+key+" GROUP BY regional_manager,returned"};
+  assert.ok(returnGroups(first,truth,false));
+  assert.ok(returnGroups(last,truth,true));
+  for(const mutate of [p=>p.rows.pop(),p=>p.rows[1][1]=199,p=>p.rows[1][0]="是",p=>p.rows[0][2]="B",
+    p=>p.sql=p.sql.replace(key,"1=1"),p=>p.sql=p.sql.replace("superstore_orders.region","superstore_orders.id")]){
+    const copy=structuredClone(last);
+    mutate(copy);
+    assert.equal(returnGroups(copy,truth,true),false);
+  }
+  assert.equal(returnGroups({...first,rows:[[null,100]]},truth,false),false);
 });
