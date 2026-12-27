@@ -1,0 +1,34 @@
+{
+  "fixture": {
+    "seed": 20261113,
+    "days": 30,
+    "rows": 115000,
+    "users": 67,
+    "tables": 183,
+    "reportedEvery": 500
+  },
+  "sc13": {
+    "pass": true,
+    "turnsP95Ms": 10,
+    "samples": [
+      10,
+      6,
+      5,
+      5,
+      5,
+      5,
+      5,
+      6,
+      5,
+      4
+    ]
+  },
+  "sc14": {
+    "pass": true,
+    "livezMaxMs": 19,
+    "livezP99Ms": 13,
+    "livezSamples": 7468,
+    "displaySnapshotBusy": 0
+  },
+  "measuredAt": "2026-12-27T04:04:52.322Z"
+}

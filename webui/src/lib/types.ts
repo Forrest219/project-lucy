@@ -1322,6 +1322,7 @@ export type RoleAllowConfig = {
 
 /** L25-16 / REQ-0161 — `allow.ops[]` 单条 grant 的线上形状。 */
 export type RoleOpsGrant = {
+  actions?: string[];
   wiki_keys?: string[];
   wiki_path_prefixes?: string[];
   allowed_target_roles?: string[];

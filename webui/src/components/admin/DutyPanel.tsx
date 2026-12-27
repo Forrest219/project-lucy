@@ -7,8 +7,11 @@ import { apiGet, apiPost } from "../../lib/apiClient";
 import { AsyncRegion } from "../AsyncRegion";
 import { Button, requestConfirm } from "../ui";
 
+import { blankLimit, buildLimits, list, writeTasks, type Limits } from "../../lib/delegationLimits";
+import { DelegationLimits } from "./DelegationLimits";
+
 type Tuple = { capability_id: string; action: string; view: string };
-type Scope = { instance_read?: true; connection_ids?: string[]; object_keys?: string[];
+type Scope = Limits & { instance_read?: true; object_keys?: string[];
   role_ids?: string[]; agent_ids?: string[]; allowed_row_policy_templates?: string[] };
 type Grant = { grant_id: string; revision: number; subject_account_uid: string; capabilities: Tuple[]; scope: Scope };
 type Delegation = { delegation_id: string; revision: number; delegate_agent_id: string; capabilities: Tuple[];
@@ -53,7 +56,8 @@ const choices = [
   ["知识治理 · 查看版本", "wiki.content", "versions", "history", "wiki"],
   ["数据治理 · 查看实例连接清单", "webui.connections", "get", "full", "instance"],
   ["数据治理 · 查看连接表清单", "webui.connections.:connId.tables", "get", "full", "connection"],
-  ["数据治理 · 查看表语义", "webui.sources.:conn.:schema.:table", "get", "full", "connection"]
+  ["数据治理 · 查看表语义", "webui.sources.:conn.:schema.:table", "get", "full", "connection"],
+  ...writeTasks
 ] as const;
 function describe(t: Tuple) {
   return choices.find(([, c, a, v]) => c === t.capability_id && a === t.action && v === t.view)?.[0]
@@ -66,12 +70,12 @@ function describeScope(scope: Scope) {
     scope.connection_ids?.length && "连接 " + scope.connection_ids.join("、"),
     scope.agent_ids?.length && "助手 " + scope.agent_ids.join("、"),
     scope.role_ids?.length && "授权角色 " + scope.role_ids.join("、"),
+    scope.allowed_sources?.map(r => [r.connection_id, r.source, r.capability].join(" / ")).join("、"),
+    scope.allowed_constraints?.map(r => [r.connection_id, r.source, r.column, r.allowed_values.join("、")].join(" / ")).join("，"),
     scope.allowed_row_policy_templates?.length && "行策略模板 " + scope.allowed_row_policy_templates.join("、")
   ];
   return parts.filter(Boolean).join(" · ");
 }
-const list = (text: string) => [...new Set(text.split(/[,，]/).map(item => item.trim()).filter(Boolean))];
-
 export function DutyPanel({ actor }: { actor: string }) {
   const query = useQuery({
     queryKey: ["duty-policy", actor],
@@ -94,6 +98,7 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
   const [connection, setConnection] = useState("");
   const [roleText, setRoles] = useState("");
   const [agentText, setAgents] = useState("");
+  const [rows, setRows] = useState(() => [blankLimit()]);
   const [templates, setTemplates] = useState("");
   const [agent, setAgent] = useState("");
   const [expiry, setExpiry] = useState("");
@@ -117,13 +122,18 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
   const roles = list(roleText);
   const agents = list(agentText);
   const mcp = kind === "role" || kind === "agent";
+  const writing = mcp && view === "change";
+  const roleWrite = writing && kind === "role";
+  const limits = roleWrite || action === "constraints" ? buildLimits(rows, action === "constraints") : {};
+  const needsTemplate = capability_id === "gov_row_policy_apply";
   const scope: Scope = kind === "instance" ? { instance_read: true }
     : kind === "runtime" ? { object_keys:["mcp-runtime"], connection_ids:target }
     : kind === "connection" ? { connection_ids:target } : {
     object_keys: target,
     ...(kind === "source" ? { connection_ids: list(connection) } : {}),
     ...(mcp ? {
-      role_ids: kind === "role" ? target : roles, agent_ids: kind === "agent" ? target : agents,
+      ...limits,
+      role_ids: kind === "role" ? [...new Set([...target, ...roles])] : roles, agent_ids: kind === "agent" ? target : agents,
       allowed_row_policy_templates: list(templates)
     } : {})
   };
@@ -132,7 +142,8 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
       const parts = key.split("|");
       return parts.length === 4 && parts.every(Boolean) && parts[0] === connection.trim();
     })))
-    && (kind !== "agent" || roles.length > 0));
+    && (kind !== "agent" || roles.length > 0) && limits !== null
+    && (!needsTemplate || list(templates).length > 0));
   const edit = (next: Grant[]) => {
     setDraft({ generation: draft?.generation ?? policy.generation, grants: next });
     setStopped([]);
@@ -238,19 +249,27 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
         </select></label>
         <label>工作任务 <select className="pl-input" value={choice} onChange={e => {
           setChoice(Number(e.target.value)); setScope(""); setConnection(""); setRoles(""); setAgents(""); setTemplates("");
+          setRows([blankLimit()]); setRelationship(""); setExpiry(""); setAgent("");
         }}>{choices.map(([text], i) => <option key={text} value={i}>{text}</option>)}</select></label>
       </div>
       {kind === "runtime" && <p>填写连接标识，另授同一账户查看运行状态即可在调试台操作。重载会影响整个执行层，仅可交给所有者。</p>}
       {kind !== "instance" && <label>目标范围（逗号分隔）
-        <input className="pl-input" value={scopeText} onChange={e => setScope(e.target.value)}
+        <input className="pl-input" translate="no" value={scopeText} onChange={e => setScope(e.target.value)}
           placeholder={kind === "runtime" || kind === "connection" ? "连接标识" : kind === "wiki" ? "wiki/finance/" : kind === "metric" ? "sales/ 或 sales/revenue" : kind === "source" ? "sqlite-demo|main|orders|orders" : kind === "agent" ? "目标助手标识" : "目标授权角色标识"} />
       </label>}
       {kind === "source" && <p>从实际来源选择规范来源键，按 <span className="notranslate" translate="no">连接|Schema|来源名称|物理表</span> 填写。每次只选一个连接，键的第一项须与下方连接一致。同一条授权同时限定连接和来源，列出与查看需分别授予。</p>}
       {kind === "source" && <label>来源连接<input className="pl-input" value={connection} onChange={e => setConnection(e.target.value)} /></label>}
       {mcp && <div className="grid gap-2">
-        {kind === "agent" ? <label>允许核对的完整授权角色集合<input className="pl-input" value={roleText} onChange={e => setRoles(e.target.value)} /></label>
-          : <label>允许查看影响的助手标识<input className="pl-input" value={agentText} onChange={e => setAgents(e.target.value)} /></label>}
-        {capability_id === "gov_row_policy_read" && <label>可查看的行策略模板<input className="pl-input" value={templates} onChange={e => setTemplates(e.target.value)} /></label>}
+        {writing && <p>先到<Link className="underline" to="/admin/roles">角色权限</Link>核对受托助手已获的工具和动作。此处仅限定可代办的范围，不能授予助手管理自身的权限。</p>}
+        {action === "issue" && <p>签发前须核实接收人和私有通道。普通会话不交付凭证明文。</p>}
+        {kind === "agent" ? <label>{writing ? "全部现有及候选授权角色标识" : "允许核对的完整授权角色集合"}<input translate="no" className="pl-input" value={roleText} onChange={e => setRoles(e.target.value)} /></label>
+          : <label>{writing ? "全部受影响的助手标识" : "允许查看影响的助手标识"}<input translate="no" className="pl-input" value={agentText} onChange={e => setAgents(e.target.value)} /></label>}
+        {roleWrite && <label>其他关联授权角色标识（含复制来源及受影响助手的其他角色）<input translate="no" className="pl-input" value={roleText} onChange={e => setRoles(e.target.value)} /></label>}
+        {(needsTemplate || capability_id === "gov_row_policy_read" || roleWrite) && <label>{writing ? "允许使用的行策略模板" : "可查看的行策略模板"}<input translate="no" className="pl-input" value={templates} onChange={e => setTemplates(e.target.value)} /></label>}
+        {(roleWrite || action === "constraints") && <DelegationLimits personal={action === "constraints"} rows={rows} onChange={setRows} />}
+        {limits === null && <p role="status">请填写每行的全部字段，同一组合只填一次。</p>}
+        {needsTemplate && !list(templates).length && <p>请指定行策略模板。</p>}
+        <p>如助手绑定了登录账户，先将对应任务加入账户职责并保存。无绑定时可直接展开下方的委托助手。</p>
       </div>}
       <div><Button disabled={!current || !scopeReady || (action === "reload" && current.role !== "owner")} onClick={() => edit([...grants, {
         grant_id: crypto.randomUUID(), revision: 1, subject_account_uid: uid, scope, capabilities
@@ -286,17 +305,23 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
         <Button disabled={!draft} onClick={() => { setDraft(null); setStopped([]); setReviewed([]); setMessage(""); void reload(); }}>放弃草稿</Button>
       </div>
       <details>
-        <summary className="cursor-pointer font-medium">委托助手 · 仅核对获授对象</summary>
-        <p>先选择上方的受托核对任务。到<Link className="underline" to="/admin/agents">助手管理</Link>核对实际身份和已授工具。同一绑定可分别授予多项任务。更换绑定前须撤销全部原委托。</p>
+        <summary className="cursor-pointer font-medium">委托助手 · 按任务和范围授权</summary>
+        <p>先选择上方的受托核对或受托变更任务。到<Link className="underline" to="/admin/agents">助手管理</Link>核对实际身份和已授工具。同一绑定可分别授予多项任务。更换绑定前须撤销全部原委托。</p>
         {mcp && <div className="grid gap-2">
-          <label>受托助手标识<input className="pl-input" value={agent} onChange={e => { setAgent(e.target.value); setRelationship(""); }} /></label>
+          <p translate="no" className="break-all">{title} · {scopeReady ? describeScope(scope) : "请先补全任务范围"}</p>
+          {writing && kind === "agent" && target.includes(agent.trim()) && <p role="alert">受托助手不能变更自身，请另选助手。</p>}
+          <label>受托助手标识<input translate="no" className="pl-input" list="enabled-delegates" value={agent} onChange={e => { setAgent(e.target.value); setRelationship(""); }} />
+            <datalist id="enabled-delegates">
+              {policy.agents.filter(a => a.enabled && !(writing && kind === "agent" && target.includes(a.id)))
+                .map(a => <option key={a.id} value={a.id} translate="no" />)}
+            </datalist></label>
           <label>核验受托关系<select className="pl-input" value={relationship} onChange={e => setRelationship(e.target.value)}>
             <option value="">尚未核验</option>
             <option value="bound">已核验绑定到上方所选登录账户</option>
             <option value="unbound">已核验该助手无绑定登录账户</option>
           </select></label>
           <label>有效期至（本地时间）<input type="datetime-local" className="pl-input" value={expiry} onChange={e => setExpiry(e.target.value)} /></label>
-          <div><Button disabled={!agent.trim() || !relationship || (relationship === "bound" && !current) || !scopeReady || !expiry || !!draft}
+          <div><Button disabled={!agent.trim() || (writing && kind === "agent" && target.includes(agent.trim())) || !relationship || (relationship === "bound" && !current) || !scopeReady || !expiry || !!draft}
             onClick={() => void review("mcp-delegations/create", {
               expected_policy_generation: policy.generation, delegate_agent_id: agent.trim(), relationship,
               ...(relationship === "bound" ? { subject_account_uid: uid } : {}), capabilities, scope, expires_at: new Date(expiry).toISOString()
@@ -306,7 +331,7 @@ function Editor({ actor, policy, reload }: { actor: string; policy: Policy; relo
           <span translate="no" className="break-all">{d.delegate_agent_id} · {d.subject_account_uid ? account(d.subject_account_uid) : "无绑定"} · {d.capabilities.map(describe).join("、")} · {describeScope(d.scope)} · {d.expires_at}</span>
           <Button variant="danger-ghost" disabled={!!draft} onClick={() => void review("mcp-delegations/revoke", {
             expected_policy_generation: policy.generation, delegation_id: d.delegation_id, expected_revision: d.revision
-          }, [d.delegate_agent_id, describeScope(d.scope), "撤销后不能继续代办此项工作。"])}>撤销委托</Button>
+          }, [d.delegate_agent_id, d.capabilities.map(describe).join("、"), describeScope(d.scope), "撤销后不能继续代办此项工作。"])}>撤销委托</Button>
         </div>)}
       </details>
     </fieldset>

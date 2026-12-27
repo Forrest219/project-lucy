@@ -22,11 +22,11 @@ import { accessGrade, accessGradeSql } from "../proxy/usage-classification.js";
 import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
 
 describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Migration", () => {
-  it("registers 33 active canonical entries when data_modeling is disabled and 34 when enabled, passing fail-closed startup validation", () => {
-    expect(TOOL_REGISTRY.length).toBe(34);
-    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(34);
-    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(33);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(34);
+  it("registers 36 active canonical entries when data_modeling is disabled and 37 when enabled, passing fail-closed startup validation", () => {
+    expect(TOOL_REGISTRY.length).toBe(37);
+    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(37);
+    expect(getActiveToolRegistry({ dataModelingEnabled: false }).length).toBe(36);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true }).length).toBe(37);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: true })).toBe(true);
     expect(validateToolRegistry(TOOL_REGISTRY)).toEqual({ ok: true, errors: [] });

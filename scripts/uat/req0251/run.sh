@@ -33,6 +33,10 @@ run_duty_fixture() (
     node scripts/uat/req0251/run.mjs "$stage"
   done
 )
+if [[ "${1:-}" == "owner" ]]; then
+  run_duty_fixture prepare owner
+  exit 0
+fi
 run_duty_fixture prepare browser verify lifecycle runtime abort resume dual usage surface
 project="$project-fresh"
 run_duty_fixture fresh

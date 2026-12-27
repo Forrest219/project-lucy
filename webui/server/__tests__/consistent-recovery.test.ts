@@ -938,6 +938,44 @@ describe("REQ-0174 admission on restart", () => {
     expect(await ingress?.state?.()).toBe(false);
   });
 
+  it("partitions only unchanged reader credentials against a fresh independent checkpoint", async () => {
+    const f = await buildSourceFixture();
+    await rm(path.join(f.root, ".lucy-access"), { recursive: true });
+    const hashes = [1,2,3].map(() => "sha256:" + createHash("sha256").update(randomUUID()).digest("hex"));
+    const users = hashes.map((hash,i) => ({ id:"reader"+i, object_generation:randomUUID(), enabled:true,
+      role:i === 2 ? "manager" : "user", tokens:[{ label:"one", hash }] }));
+    const config = { roles:{
+      user:{ allow:{ tools:["data_query_run"] } },
+      manager:{ allow:{ tools:["data_query_run"], ops:[{tools:["gov_role_read"]}] } }
+    }, users };
+    const file = path.join(f.root,"webui/config/access.yaml");
+    const install = () => writeText(file,JSON.stringify(config));
+    await install();
+    await captureConsistentRecoveryPoint({ projectRoot:f.root, outputDir:f.outputDir, taskId:"partition" });
+    await exportSecurityBaseline({ projectRoot:f.root, outputPath:f.baselinePath });
+    users[1].enabled = false;
+    await install();
+    const restore = (dir:string) => restoreToIndependentVolume({bundleDir:f.outputDir, targetProjectRoot:path.join(f.base,dir),
+      currentAuthorityRoot:f.root,baselinePath:f.baselinePath});
+    expect((await restore("stale")).status).toBe("isolated");
+    await exportSecurityBaseline({ projectRoot:f.root, outputPath:f.baselinePath });
+    expect((await restore("partial")).status).toBe("partial");
+    const target = path.join(f.base,"partial");
+    const state = await readRecoveryAdmission(target);
+    expect(state.phase).toBe("pending_execution");
+    expect(state.partialReaders).toEqual([hashes[0]]);
+    expect(permitsMcp(state,hashes[0])).toBe(false);
+    const gate = {...state,phase:"verified" as const};
+    expect(permitsMcp(gate,hashes[0])).toBe(true);
+    for (const rejected of [hashes[1],hashes[2],undefined]) expect(permitsMcp(gate,rejected)).toBe(false);
+    await expect(verifyRecoveryExecution(target,f.root)).rejects.toThrow("recovery_execution_unconfirmed");
+    config.roles.user.allow.tools.push("data_schema_get");
+    await install();
+    await expect(verifyRecoveryExecution(target,f.root)).rejects.toThrow("recovery_authority_changed");
+    await exportSecurityBaseline({ projectRoot:f.root, outputPath:f.baselinePath });
+    expect((await restore("shared")).status).toBe("isolated");
+  });
+
   it("rejects a forged verified label and detects authority drift in the original delegation after restore", async () => {
     const f = await buildSourceFixture();
     await captureConsistentRecoveryPoint({ projectRoot: f.root, outputDir: f.outputDir, taskId: "stale-delegation" });

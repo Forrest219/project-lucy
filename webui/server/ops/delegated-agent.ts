@@ -7,7 +7,7 @@ import { readAccessYaml, runInAccessPublishWindow, ACCESS_YAML_REL } from "../ad
 import { rolesTouchAllEnabledWidePackage, widePackageOptionsFromConnections } from "../admin/all-enabled-wide-package.js";
 import { readAccessRecoveryState } from "../access-recovery.js";
 import { loadAdminsConfig, withAdminsWrite } from "../auth/admins-store.js";
-import { delegationSnapshot } from "../auth/duty-policy.js";
+import { delegationSnapshot, dutyId } from "../auth/duty-policy.js";
 import { readConnections } from "../project.js";
 import { computeAccessConfigDigest, getPolicyRuntimeStatus, resolveRoleIds } from "../proxy/acl.js";
 import { isTokenRevoked } from "../proxy/audit.js";
@@ -22,19 +22,34 @@ import { recoverPending } from "./ops-recovery.js";
 import type { OpsToolInvocation } from "./ops-tools.js";
 
 export const agentApplyName = "gov_agent_apply";
-const requestSchema = z.object({
-  action: z.literal("toggle"), target_id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/), enabled: z.boolean(),
-  dry_run: z.boolean().default(true), plan_id: z.string().min(1).optional(),
+export const targetId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+export const confirmation = {
+  target_id: targetId, dry_run: z.boolean().default(true), plan_id: z.string().min(1).optional(),
   confirm_digest: z.string().min(1).optional(), idempotency_key: z.string().optional()
+};
+const constraint = z.object({
+  connection_id: dutyId, source: dutyId, column: dutyId, values: z.array(dutyId).min(1).max(100)
 }).strict();
-type Toggle = z.infer<typeof requestSchema>;
-const denied = () => opsDeny("ops_grant_unmatched", undefined, "请联系所有者核对受托助手、启停权限和目标角色。高危操作请由所有者在管理页面办理。");
+const requestSchema = z.discriminatedUnion("action", [
+  z.object({ ...confirmation, action: z.literal("toggle"), enabled: z.boolean() }).strict(),
+  z.object({ ...confirmation, action: z.literal("bind"), role_ids: z.array(targetId).min(1).max(100) }).strict(),
+  z.object({ ...confirmation, action: z.literal("constraints"), constraint }).strict()
+]);
+type Change = z.infer<typeof requestSchema>;
+type CredentialTarget = { target_id: string; action: "issue" | "renew" | "revoke" };
+function change(target: Change) {
+  if (target.action === "toggle") return { enabled: target.enabled };
+  if (target.action === "bind") return { role_ids: [...target.role_ids].sort() };
+  return { constraint: target.constraint };
+}
+const denied = () => opsDeny("ops_grant_unmatched", undefined, "请联系所有者核对受托助手、操作权限和目标角色。高危操作请由所有者在管理页面办理。");
 const stale = () => opsDeny("ops_plan_stale", undefined, "目标、委托或授权已变化，请重新预演。");
 const unavailable = () => opsDeny("ops_authority_unavailable", { retryable: true }, "暂时无法确认权限或操作结果，请用原操作号复核。");
 
-async function authorize(input: OpsToolInvocation, target: Toggle) {
+export async function authorizeAgent(input: OpsToolInvocation, target: Change | CredentialTarget) {
+  const name = ["issue", "renew", "revoke"].includes(target.action) ? "gov_token_apply" : agentApplyName;
   const { projectRoot, userId, tokenHash } = input;
-  if (input.toolName !== agentApplyName || !tokenHash || userId === target.target_id || input.authority || input.dataPlane) return null;
+  if (input.toolName !== name || !tokenHash || userId === target.target_id || input.authority || input.dataPlane) return null;
   if (await resolveAccessConfigPath() !== path.resolve(projectRoot, ACCESS_YAML_REL)) return null;
   const access = await readAccessYaml(projectRoot);
   const config = access.config as AccessConfig;
@@ -42,10 +57,11 @@ async function authorize(input: OpsToolInvocation, target: Toggle) {
   const targets = access.config.users.filter(user => user.id === target.target_id);
   if (!subject || config.users.filter(user => user.id === userId).length !== 1 || targets.length !== 1) return null;
   const agent = targets[0];
+  if (agent.delegated_from || (name === "gov_token_apply" && !agent.object_generation)) return null;
   const assigned = resolveRoleIds(subject);
   if (!assigned.ok) return null;
-  const grants = collectOpsGrants(config, assigned.roleIds);
-  if (!matchOpsGrantForTarget(grants, getOpsToolSpec(agentApplyName)!, "").matched) return null;
+  const grants = collectOpsGrants(config, assigned.roleIds).filter(g => g.actions?.includes(target.action));
+  if (!matchOpsGrantForTarget(grants, getOpsToolSpec(name)!, "").matched) return null;
 
   const wide = widePackageOptionsFromConnections(await readConnections(projectRoot));
   if (!wide.businessConnectionIds.length) return null;
@@ -55,22 +71,32 @@ async function authorize(input: OpsToolInvocation, target: Toggle) {
   if (!principal.ok || principal.identity.userId !== userId) return null;
   const policy = delegationSnapshot(admins);
   const tickets = policy.authorize(subject, {
-    capability_id: agentApplyName, action: "toggle", view: "change", object_key: agent.id
+    capability_id: name, action: target.action, view: "change", object_key: agent.id
   });
   for (const ticket of tickets) {
     if (!ticket.scope.agent_ids?.includes(agent.id)) continue;
     const roles = ordinaryRoles(config, agent as AccessConfig["users"][number], ticket.scope);
     if (!roles || rolesTouchAllEnabledWidePackage(access.config.roles, roles, wide)) continue;
+    if (target.action === "bind") {
+      const candidate = ordinaryRoles(config, { ...agent, role: undefined, roles: target.role_ids }, ticket.scope);
+      if (!candidate || new Set(target.role_ids).size !== target.role_ids.length ||
+          rolesTouchAllEnabledWidePackage(access.config.roles, candidate, wide)) continue;
+    }
+    if (target.action === "constraints") {
+      const c = target.constraint;
+      if (!ticket.scope.allowed_constraints?.some(rule => rule.connection_id === c.connection_id &&
+        rule.source === c.source && rule.column === c.column && c.values.every(v => rule.allowed_values.includes(v)))) continue;
+    }
     const binding = planDigestOf({ actor: userId, generation: subject.object_generation, target: agent.id,
       target_generation: agent.object_generation, delegation: ticket.delegation_id, revision: ticket.revision });
     const proof = planDigestOf({ binding, policy: policy.stamp, version: access.version, wide,
-      enabled: target.enabled, action: target.action });
-    return { access, grants, agent, roles, proof, binding, ticket, delegatedFrom: ticket.subject_account_uid ?? null };
+      action: target.action });
+    return { access, grants, agent, roles, proof, binding, ticket, stamp: policy.stamp, delegatedFrom: ticket.subject_account_uid ?? null };
   }
   return null;
 }
 
-type Verified = NonNullable<Awaited<ReturnType<typeof authorize>>>;
+export type Verified = NonNullable<Awaited<ReturnType<typeof authorizeAgent>>>;
 const audit = { filePath: "ops/agent-lifecycle", changeType: "agent_toggle", assetKind: "governance" as const };
 const requestId = (ctx: OpsGroupContext) => "agent-toggle:" + planDigestOf(ctx.executionId);
 
@@ -87,16 +113,18 @@ async function verifiedTerminal(ctx: OpsGroupContext): Promise<"succeeded" | "fa
   const { config } = await readAccessYaml(ctx.projectRoot);
   const status = getPolicyRuntimeStatus();
   const agent = config.users.find(user => user.id === ctx.members[0].id);
-  if (!agent || (agent.enabled !== false) !== ctx.members[0].payload.enabled || status.degradedGlobal ||
+  const payload = ctx.members[0].payload;
+  if (!agent || (payload.expected ? planDigestOf(agent) !== payload.expected :
+      (agent.enabled !== false) !== payload.enabled) || status.degradedGlobal ||
       status.accessConfigDigest !== computeAccessConfigDigest(config as AccessConfig)) return "unknown";
   return "succeeded";
 }
 
 type Prepared = {
   input: OpsToolInvocation;
-  target: Toggle;
+  target: Change;
   auth: Verified;
-  preparedWrite: NonNullable<Awaited<ReturnType<typeof import("../admin/agents.js").prepareAgentToggle>>>;
+  preparedWrite: NonNullable<Awaited<ReturnType<typeof import("../admin/agents.js").prepareDelegatedAgent>>>;
 };
 
 function adapterFor(prepared?: Prepared): OpsToolAdapter {
@@ -111,12 +139,13 @@ function adapterFor(prepared?: Prepared): OpsToolAdapter {
       const { auth, target } = prepared;
       const id = auth.agent.id;
       return {
-        perTarget: [{ id, groupId: "toggle", connectionId: "", writeSet: ["agent_lifecycle"],
-          payload: { proof: auth.proof, binding: auth.binding, enabled: target.enabled },
+        perTarget: [{ id, groupId: target.action, connectionId: "", writeSet: ["agent_lifecycle"],
+          payload: { proof: auth.proof, binding: auth.binding, action: target.action, input: planDigestOf(change(target)),
+            expected: planDigestOf(prepared.preparedWrite.updated) },
           before: { enabled: auth.agent.enabled !== false, role_ids: auth.roles },
-          after: { enabled: target.enabled, role_ids: auth.roles, warnings: prepared.preparedWrite.warnings }, blockers: [],
+          after: prepared.preparedWrite.after, blockers: [],
           audit: { ...audit, targetId: id } }],
-        groups: [{ id: "toggle", memberIds: [id], sharedFiles: ["agent_lifecycle"] }]
+        groups: [{ id: target.action, memberIds: [id], sharedFiles: ["agent_lifecycle"] }]
       };
     },
     async executeGroup(ctx) {
@@ -128,13 +157,13 @@ function adapterFor(prepared?: Prepared): OpsToolAdapter {
           delegationId: auth.ticket.delegation_id, issuerUid: auth.ticket.issuer_account_uid, subjectUid: auth.ticket.subject_account_uid,
           actor: ctx.actor, requestId: requestId(ctx), expectedVersion: auth.access.version,
           beforeFileWrite: async () => {
-            if ((await authorize(input, target))?.proof !== auth.proof) throw new Error("ops_plan_stale");
+            if ((await authorizeAgent(input, target))?.proof !== auth.proof) throw new Error("ops_plan_stale");
           }
         });
         reversible = result.status === "rolled_back" || result.status === "guard_sync_unavailable";
         if (result.status !== "committed" || !result.runtimeAck) throw new Error();
         ctx.setEffectPhase(auth.agent.id, "activated");
-        return { enabled: target.enabled, runtimeAck: true };
+        return { action: target.action, runtimeAck: true };
       } catch {
         throw new Error(reversible ? "ops_write_rolled_back" : "ops_recovery_required");
       }
@@ -151,7 +180,7 @@ function adapterFor(prepared?: Prepared): OpsToolAdapter {
 
 export const agentRecoveryAdapter = adapterFor();
 
-export async function invokeAgentToggle(input: OpsToolInvocation, key: string | null) {
+export async function invokeAgentChange(input: OpsToolInvocation, key: string | null) {
   const parsed = requestSchema.safeParse(input.args);
   if (!parsed.success) return opsDeny("invalid_arguments");
   const target = parsed.data;
@@ -159,7 +188,7 @@ export async function invokeAgentToggle(input: OpsToolInvocation, key: string | 
   // Split deployments must use an access WAL writer. No disk fallback.
   if (input.authority || input.dataPlane) return opsDeny("ACCESS_CONTROL_WRITER_UNAVAILABLE", undefined, "请由授权人员在管理页面办理。");
   const run = async () => {
-    const auth = await authorize(input, target);
+    const auth = await authorizeAgent(input, target);
     if (!auth) return denied();
     const base = { projectRoot: input.projectRoot, actor: input.userId, delegatedFrom: auth.delegatedFrom };
     const tool = getOpsToolSpec(agentApplyName)!;
@@ -173,7 +202,8 @@ export async function invokeAgentToggle(input: OpsToolInvocation, key: string | 
       const plan = stored?.plan as unknown as OpsPlan | undefined;
       if (!plan || plan.actor !== base.actor || plan.toolName !== agentApplyName) return denied();
       if (plan.planId !== target.plan_id || plan.perTarget.length !== 1 ||
-          plan.perTarget[0].id !== target.target_id || plan.perTarget[0].payload.enabled !== target.enabled)
+          plan.perTarget[0].id !== target.target_id || plan.perTarget[0].payload.action !== target.action ||
+          plan.perTarget[0].payload.input !== planDigestOf(change(target)))
         return opsDeny("ops_idempotency_conflict");
       if (plan.planDigest !== stored?.planDigest || computePlanDigest(plan) !== plan.planDigest ||
           target.confirm_digest !== plan.planDigest) return opsDeny("ops_confirm_digest_mismatch");
@@ -200,14 +230,12 @@ export async function invokeAgentToggle(input: OpsToolInvocation, key: string | 
       if (unresolved) return opsDeny("ops_operation_recovery_required", undefined, "请先用原操作号核对该助手的变更结果。");
       if (plan.perTarget[0].payload.proof !== auth.proof || Date.parse(plan.expiresAt) <= Date.now()) return stale();
     }
-    if ((auth.agent.enabled !== false) === target.enabled) return opsDeny("ops_no_change");
-    const { prepareAgentToggle } = await import("../admin/agents.js");
-    const preparedWrite = await prepareAgentToggle(auth.access.config, auth.agent, target.enabled);
+    if (target.action === "toggle" && (auth.agent.enabled !== false) === target.enabled) return opsDeny("ops_no_change");
+    const { prepareDelegatedAgent } = await import("../admin/agents.js");
+    const preparedWrite = await prepareDelegatedAgent(auth.access.config, auth.agent, change(target));
     if (!preparedWrite) return denied();
-    if (!target.dry_run && planDigestOf(confirmedAfter) !== planDigestOf({
-      enabled: target.enabled, role_ids: auth.roles, warnings: preparedWrite.warnings
-    })) return stale();
-    if ((await authorize(input, target))?.proof !== auth.proof) return stale();
+    if (!target.dry_run && planDigestOf(confirmedAfter) !== planDigestOf(preparedWrite.after)) return stale();
+    if ((await authorizeAgent(input, target))?.proof !== auth.proof) return stale();
     const adapter = adapterFor({ input, target, auth, preparedWrite });
     if (target.dry_run) return runOpsPreview({ ...base, request: input.args, adapter });
     return runOpsCommit({ ...commit, adapter });
@@ -221,9 +249,10 @@ export async function invokeAgentToggle(input: OpsToolInvocation, key: string | 
     if (summary.operation_state !== "succeeded") return opsDeny(
       summary.operation_state === "failed" ? "ops_write_rolled_back" : "ops_operation_recovery_required",
       undefined, "操作未确认，请由所有者核对原操作回执。");
-    return opsOk({ operation_state: "succeeded", agent_id: target.target_id, enabled: target.enabled,
+    return opsOk({ operation_state: "succeeded", agent_id: target.target_id, action: target.action, ...change(target),
       runtimeAck: true, replayed: summary.replayed === true,
       message: summary.replayed ? "这是原操作回执，当前状态请另行核对。"
+        : target.action !== "toggle" ? "助手权限已更新，请由本人核对业务范围。"
         : target.enabled ? "助手已启用，请由本人用原凭据验证业务访问。" : "助手已停用，原凭据未吊销。" });
   } catch {
     return unavailable();

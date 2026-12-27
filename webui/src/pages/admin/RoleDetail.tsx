@@ -1,3 +1,4 @@
+import { applyRoleActions, assistantTasks, editableActions } from "../../lib/delegatedRoleActions";
 import { useRolesAgentDraftGuard } from "../../lib/useRolesAgentDraftGuard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -878,7 +879,17 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
    * Lucy v0.25 (L25-14 §3.2) — the candidate Role the final-row preview is
    * computed from. It is the in-memory draft, never the committed configuration.
    */
-  const rowPolicyPreviewRole = useMemo(() => serializeDraft(draft), [draft]);
+  const storedActions = detailOpsGrants.flatMap(g => editableActions(g) ?? []);
+  const selectedActions = draft.assistantActions ?? storedActions;
+  const editableAssistant = canManageConfigCopy && (mode === "create" ||
+    (mode === "edit" && detail?.source === "yaml" && !isLucyConfigRoleId(detail.id)));
+  const changes = assistantTasks.filter(t => selectedActions.includes(t.id) !== storedActions.includes(t.id))
+    .map(t => (selectedActions.includes(t.id) ? "新增 " : "撤回 ") + t.label);
+  const rowPolicyPreviewRole = useMemo(() => {
+    const role = serializeDraft(draft);
+    if (draft.assistantActions) role.allow.ops = applyRoleActions(detail?.role.allow.ops ?? [], draft.assistantActions);
+    return role;
+  }, [draft, detail]);
   const tables = draft.scope.mode === "names" ? draft.scope.tables : [];
   const rowPolicyPreviewTables = useMemo(
     () => tables.filter((table) =>
@@ -1237,7 +1248,12 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       && (detail?.role.allow.tableSelectors?.length ?? 0) === 0
       && (detail?.role.allow.connections?.length ?? 0) === 0
       && detail?.role.allow.source_scope !== "catalog_bound";
-    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit });
+    if (draft.assistantActions && !editableAssistant) {
+      toast.error("助手授权只允许所有者维护，请重新核对身份。");
+      return;
+    }
+    const assistantOnly = !!draft.assistantActions?.length && draft.scope.mode === "names" && !draft.scope.tables.length;
+    const validation = validateDraft(draft, migrationBlocked, { allowEmptyGrantableTools: pureConfigRoleEdit || assistantOnly });
     if (validation) {
       setActiveSection(validation.section);
       toast.error(validation.message);
@@ -1278,6 +1294,9 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
         };
       }
       payload.allow.ops = ops;
+    }
+    if (draft.assistantActions) {
+      payload.allow.ops = applyRoleActions(payload.allow.ops ?? detailOpsGrants, draft.assistantActions);
     }
     const draftHash = rolePermissionDraftHash(draft);
     if (mode === "create") createMutation.mutate({ dryRun: true, roleId: draft.roleId, payload, draftHash, impact });
@@ -1660,6 +1679,28 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                   ) : null}
                 </>
               ) : null}
+              {editableAssistant && (
+                <details className="rounded-md border border-border-default p-3 text-sm">
+                  <summary className="cursor-pointer font-medium">配置助手任务（已选 {selectedActions.length} 项）</summary>
+                  <p className="my-2">仅所有者可授予。角色决定可用动作，还需在账户管理中单独委托目标和期限。首次获得写权限或失去全部写权限后重授，请先吊销旧凭证，完成授权后重新签发。</p>
+                  {detailOpsGrants.some(g => !editableActions(g)) &&
+                    <p className="text-fg-muted">下方授权摘要中的其他授权会保留。带连接范围或包含多种工具的授权不在此处编辑。</p>}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {assistantTasks.map(t => <label className="flex items-center gap-2" key={t.id}>
+                      <input type="checkbox" checked={selectedActions.includes(t.id)} onChange={e => {
+                        const next = e.target.checked ? [...selectedActions, t.id] : selectedActions.filter(id => id !== t.id);
+                        const unchanged = next.length === storedActions.length && next.every(id => storedActions.includes(id));
+                        updateDraft({ ...draft, assistantActions: unchanged ? undefined : next });
+                      }} />
+                      {t.label}
+                    </label>)}
+                  </div>
+                  {mode === "create" && selectedActions.length > 0 && draft.tools.length > 0 &&
+                    <p className="mt-2">当前还选有 {draft.tools.length} 项业务工具。
+                      <button type="button" className="pl-btn pl-btn--ghost" onClick={() => updateDraft({ ...draft, tools: [] })}>清空业务工具</button>
+                    </p>}
+                </details>
+              )}
               {detailOpsGrants.length > 0 ? (
                 <section className="grid gap-2 rounded-md border border-border-default p-3" aria-label="控制面授权摘要" data-testid="role-ops-summary">
                   <h3 className="text-sm font-semibold">控制面授权</h3>
@@ -1674,6 +1715,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
                       <li key={`${grant.tools.join(",")}-${index}`}>
                         <p className="font-medium"><code className="notranslate" translate="no">{grant.tools.join("、")}</code></p>
                         <p className="mt-1 text-fg-muted">资产种类：<code className="notranslate" translate="no">{grant.asset_kinds.join("、")}</code></p>
+                        {grant.actions?.length ? <p>授权动作 <code className="notranslate" translate="no">{grant.actions.join("、")}</code></p> : null}
                         {paths.length ? (
                           <p className="mt-1 text-fg-muted">授权文档和目录 <code className="notranslate" translate="no">{paths.join("、")}</code></p>
                         ) : (
@@ -1814,6 +1856,7 @@ export function RoleDetail({ mode: initialMode }: { mode?: "create" } = {}) {
       <RolePermissionReviewDrawer
         open={Boolean(review)}
         impact={review?.impact ?? impact}
+        assistantChanges={review?.kind === "delete" ? undefined : changes}
         diff={review?.diff ?? ""}
         proposedYaml={review?.proposedYaml}
         controlPlaneCopy={review?.kind === "copy" && (review.payload?.allow.ops?.length ?? 0) > 0

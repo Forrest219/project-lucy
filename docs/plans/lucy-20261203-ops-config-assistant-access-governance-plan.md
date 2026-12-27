@@ -8,7 +8,7 @@
 | 原 S2 文档授权 | 委托人批准 0.45 第二批套件补齐缺口并终稿确权；仅修订设计与后续验证计划，不发运行开发授权，不实施、不执行 UAT |
 | 评估补遗 | [2026-12-27 收口前评估](../reviews/2026-12-27-ops-governance-recovery-preclosure-assessment.md) · 本次仅修订设计与验收口径，保留历史阶段与证据，不新增运行授权 |
 | 撰写日期 | 2026-12-03（v0.4 修订：2026-12-25） |
-| 状态 | S3｜开发授权已获得（v0.4）。已接入角色和行策略受托只读工具及兼容别名。角色写入与模板绑定、共同提交和恢复待完成。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
+| 状态 | S4.1｜开发授权已获得（v0.4）。单体文件权限模式已接入受托角色新建、复制、修改与静态行策略绑定及解绑。首轮公共调用的连接字段映射已修复，集成候选待复验。[集成裁决](../reviews/2026-12-27-ops-s5-integration.md)。正式 UAT **NOT RUN** |
 | 授权边界 | 2026-12-25 S2 后已获 S3 开发授权。[Wave-3 工程核验](../reviews/2026-12-25-v045-batch2-s3-wave3-uat-evidence.md)仅覆盖部分服务端路径，正式 UAT 未执行 |
 | 验收 | [Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) SC-01–19；[UAT-SUITE-OPS-CA-ACCESS](../qa/uat/suites/ops-config-assistant-access-governance/suite.md)；当前 NOT RUN |
 | 关联 Spec | [授权面 Spec](../specs/lucy-20261203-ops-config-assistant-access-governance-spec.md) |
