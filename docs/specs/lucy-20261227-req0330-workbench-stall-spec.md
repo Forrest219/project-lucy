@@ -55,3 +55,7 @@ return existingReadWithEvidenceAndImpact()
 - 主进程传受信 projectRoot、解析后的 configDir 和快照。子进程使用固定根与最小环境，无令牌、账户、端口继承，不重用上次任务。父进程先取文件证据，子进程结果提交前绕过缓存复验文件集合、摘要与基线代次、状态，父进程再核对内容根，发现漂移返回冲突。提供乐观一致性，不主张消除瞬时改回或复验后的并发写入。子进程复核不改变主进程扫描缓存。写入前原有校验保留。
 - 双向任务 JSON 各 ≤8 MiB，HTTP 体 ≤32 MiB，单文件仍按 8 MiB。主进程限制证据累计量。断开、超时、排空终止任务，等待进程关闭后释放。非业务异常只允许固定错误消息，ok 为 false，error 含 code、message。PUBLISH_DIFF_ 前缀下 BUSY 429、CHANGED 409、LIMIT 422、UNAVAILABLE 503、TIMEOUT 504。断开不回包。忙或故障后重试，冲突刷新重读，容量失败须给出缩减范围的处置路径。破损清单保留 blocking 和 complete=false，不暴露原始异常。
 - CI 仅证明临时 HTTP 控制面、探针业务判据与进程身份，未启动 KTX。Docker 实栈另验 KTX、MySQL、前台与纯 MCP。CR 指代码审查，MIP local 指按本次管理读风险进行局部 MCP 并发对照。失败留档，不放宽预算。
+
+## 同页自动校验补测
+
+工作台取得非空差异后自动调用 POST /api/validate-changed。该管理读仅对现存 overlay 建索引，单次请求内共享，异步解析大 YAML，保留逐表 KTX 校验。不能识别目标或范围不完整时显式失败。
