@@ -1,0 +1,1991 @@
+{
+ "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+ "project": "lucy-ai-adpp-1227a",
+ "build": "sha256:d92f58f7135fddc685cf55a795a5ae5a094de4f7c60a21cb2234faf55065340e",
+ "schema": "Transport rows contain method and path or actor and tool, HTTP status, elapsed ms and reason code.",
+ "phases": {
+  "r0": {
+   "at": "2026-12-27T06:24:56.338Z",
+   "end": "2026-12-27T06:24:59.302Z",
+   "sha256": "b4b63ddd999f3a5b0bf8efc26f58c9c4df477b6a0e7e41f6d9f97f7e88c5fa2e",
+   "http": [
+    [
+     "GET health",
+     200,
+     18,
+     ""
+    ],
+    [
+     "POST auth/bootstrap",
+     409,
+     8,
+     "ADMINS_ALREADY_CONFIGURED"
+    ],
+    [
+     "POST auth/login",
+     200,
+     57,
+     ""
+    ],
+    [
+     "POST admin/agents/demo_agent/tokens",
+     200,
+     61,
+     ""
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     200,
+     117,
+     ""
+    ],
+    [
+     "DELETE admin/agents/demo_agent/tokens/a-1798352696319",
+     200,
+     41,
+     ""
+    ]
+   ],
+   "mcp": [
+    [
+     "demo_agent initialize",
+     200,
+     42,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     34,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     1908,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     23,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     21,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     526,
+     ""
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    },
+    {
+     "id": "query",
+     "source": "superstore_orders",
+     "dimension": false,
+     "rows": 1,
+     "upstreamMs": 1908,
+     "totalMs": 2076,
+     "denied": false,
+     "count": 1000
+    },
+    {
+     "id": "query",
+     "source": "wide_orders_profile",
+     "dimension": false,
+     "rows": 1,
+     "upstreamMs": 526,
+     "totalMs": 581,
+     "denied": false,
+     "count": 180030000
+    }
+   ]
+  },
+  "privileges": {
+   "at": "2026-12-27T06:26:12.475Z",
+   "end": "2026-12-27T06:26:13.617Z",
+   "sha256": "5833284a8f2d11acc903ece739632febe365b19ded4a2d6cd825ad077492a5b9",
+   "http": [
+    [
+     "GET health",
+     200,
+     14,
+     ""
+    ],
+    [
+     "POST auth/login",
+     200,
+     40,
+     ""
+    ],
+    [
+     "POST admin/agents/demo_agent/tokens",
+     200,
+     37,
+     ""
+    ],
+    [
+     "POST admin/agents/adpp_ops/tokens",
+     200,
+     42,
+     ""
+    ],
+    [
+     "POST admin/agents/adpp_narrow/tokens",
+     200,
+     25,
+     ""
+    ],
+    [
+     "POST admin/agents/adpp_gov/tokens",
+     200,
+     26,
+     ""
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     403,
+     4,
+     "ops_grant_unmatched"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     403,
+     2,
+     "ops_grant_unmatched"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/preview",
+     403,
+     5,
+     "ops_grant_unmatched"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/profile",
+     403,
+     1,
+     "ops_grant_unmatched"
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     403,
+     2,
+     "ops_grant_unmatched"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     403,
+     5,
+     "ops_grant_unmatched"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/preview",
+     403,
+     5,
+     "ops_grant_unmatched"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/profile",
+     403,
+     4,
+     "ops_grant_unmatched"
+    ],
+    [
+     "GET sources/adpp-pg/adpp_pg/wide_orders_profile/field-exposure",
+     403,
+     2,
+     "ops_grant_unmatched"
+    ],
+    [
+     "PUT sources/adpp-pg/adpp_pg/wide_orders_profile/field-exposure",
+     403,
+     6,
+     "ops_grant_unmatched"
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/preview",
+     403,
+     2,
+     "ops_grant_unmatched"
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/profile",
+     403,
+     2,
+     "ops_grant_unmatched"
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     200,
+     41,
+     ""
+    ],
+    [
+     "DELETE admin/agents/demo_agent/tokens/a-1798352772460",
+     200,
+     22,
+     ""
+    ],
+    [
+     "DELETE admin/agents/adpp_ops/tokens/a-1798352772460",
+     200,
+     16,
+     ""
+    ],
+    [
+     "DELETE admin/agents/adpp_narrow/tokens/a-1798352772460",
+     200,
+     37,
+     ""
+    ],
+    [
+     "DELETE admin/agents/adpp_gov/tokens/a-1798352772460",
+     200,
+     47,
+     ""
+    ]
+   ],
+   "mcp": [
+    [
+     "demo_agent initialize",
+     200,
+     15,
+     ""
+    ],
+    [
+     "demo_agent tools/list",
+     200,
+     19,
+     ""
+    ],
+    [
+     "demo_agent gov_field_exposure_get",
+     403,
+     22,
+     "ops_not_granted"
+    ],
+    [
+     "demo_agent gov_field_exposure_set",
+     403,
+     22,
+     "ops_not_granted"
+    ],
+    [
+     "demo_agent gov_table_preview",
+     403,
+     13,
+     "ops_not_granted"
+    ],
+    [
+     "demo_agent gov_table_profile",
+     403,
+     12,
+     "ops_not_granted"
+    ],
+    [
+     "adpp_ops initialize",
+     200,
+     10,
+     ""
+    ],
+    [
+     "adpp_ops tools/list",
+     200,
+     15,
+     ""
+    ],
+    [
+     "adpp_ops gov_field_exposure_get",
+     403,
+     13,
+     "ops_not_granted"
+    ],
+    [
+     "adpp_ops gov_field_exposure_set",
+     403,
+     21,
+     "ops_not_granted"
+    ],
+    [
+     "adpp_ops gov_table_preview",
+     403,
+     13,
+     "ops_not_granted"
+    ],
+    [
+     "adpp_ops gov_table_profile",
+     403,
+     14,
+     "ops_not_granted"
+    ],
+    [
+     "adpp_narrow initialize",
+     200,
+     10,
+     ""
+    ],
+    [
+     "adpp_narrow tools/list",
+     200,
+     16,
+     ""
+    ],
+    [
+     "adpp_narrow gov_field_exposure_get",
+     403,
+     19,
+     "ops_grant_unmatched"
+    ],
+    [
+     "adpp_narrow gov_field_exposure_set",
+     403,
+     13,
+     "ops_grant_unmatched"
+    ],
+    [
+     "adpp_narrow gov_table_preview",
+     403,
+     11,
+     "ops_grant_unmatched"
+    ],
+    [
+     "adpp_narrow gov_table_profile",
+     403,
+     11,
+     "ops_grant_unmatched"
+    ],
+    [
+     "adpp_gov initialize",
+     200,
+     9,
+     ""
+    ],
+    [
+     "adpp_gov tools/list",
+     200,
+     18,
+     ""
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    },
+    {
+     "id": "tools",
+     "actor": "demo_agent",
+     "found": 0
+    },
+    {
+     "id": "tools",
+     "actor": "adpp_ops",
+     "found": 0
+    },
+    {
+     "id": "tools",
+     "actor": "adpp_narrow",
+     "found": 4
+    },
+    {
+     "id": "tools",
+     "actor": "adpp_gov",
+     "found": 4
+    }
+   ]
+  },
+  "unsupported": {
+   "at": "2026-12-27T06:26:13.658Z",
+   "end": "2026-12-27T06:26:13.834Z",
+   "sha256": "aced34d7cbd549a2ef947c376ddd00074470957b75e8693f8f643552229f02b5",
+   "http": [
+    [
+     "GET health",
+     200,
+     13,
+     ""
+    ],
+    [
+     "POST auth/login",
+     200,
+     64,
+     ""
+    ],
+    [
+     "POST sources/adpp_hive/sales/orders/preview",
+     501,
+     5,
+     "PROFILING_ENGINE_UNSUPPORTED"
+    ],
+    [
+     "POST sources/adpp_hive/sales/orders/profile",
+     501,
+     5,
+     "PROFILING_ENGINE_UNSUPPORTED"
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    }
+   ]
+  },
+  "readchecks": {
+   "at": "2026-12-27T06:26:13.889Z",
+   "end": "2026-12-27T06:26:26.863Z",
+   "sha256": "625996f27033fa6d7199a49de9788e8274e35e8694bccce1a705b12dc1b62bdb",
+   "http": [
+    [
+     "GET health",
+     200,
+     26,
+     ""
+    ],
+    [
+     "POST auth/login",
+     200,
+     45,
+     ""
+    ],
+    [
+     "POST admin/agents/adpp_gov/tokens",
+     200,
+     62,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/preview",
+     200,
+     384,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/preview",
+     200,
+     284,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/empty_orders_profile/preview",
+     200,
+     184,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/profile",
+     200,
+     1230,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/profile",
+     200,
+     14,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/profile",
+     200,
+     729,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/candidate_orders_profile/preview",
+     200,
+     190,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/preview",
+     200,
+     192,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/preview",
+     200,
+     205,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/empty_orders_profile/preview",
+     200,
+     225,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/profile",
+     200,
+     290,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/profile",
+     200,
+     15,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/wide_orders_profile/profile",
+     200,
+     545,
+     ""
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/candidate_orders_profile/preview",
+     200,
+     168,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/wide_orders_profile/preview",
+     200,
+     279,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/wide_orders_profile/preview",
+     200,
+     230,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/empty_orders_profile/preview",
+     200,
+     175,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/wide_orders_profile/profile",
+     200,
+     595,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/wide_orders_profile/profile",
+     200,
+     10,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/wide_orders_profile/profile",
+     200,
+     595,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/candidate_orders_profile/preview",
+     200,
+     164,
+     ""
+    ],
+    [
+     "DELETE admin/agents/adpp_gov/tokens/a-1798352773862",
+     200,
+     34,
+     ""
+    ]
+   ],
+   "mcp": [
+    [
+     "adpp_gov initialize",
+     200,
+     16,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     248,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     174,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_profile",
+     200,
+     3445,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     239,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     226,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_profile",
+     200,
+     568,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     228,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     145,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_profile",
+     200,
+     711,
+     ""
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    },
+    {
+     "id": "preview",
+     "connection": "adpp-mysql",
+     "rows": 71,
+     "rowCount": 266,
+     "estimated": true,
+     "truncated": true,
+     "max": 512,
+     "size": 257448
+    },
+    {
+     "id": "profile",
+     "connection": "adpp-mysql",
+     "rows": 1000,
+     "cache": [
+      false,
+      true
+     ],
+     "ncol": 15,
+     "ncandidate": 11,
+     "unique": true,
+     "refs": [
+      "order_id",
+      "customer_id",
+      "region",
+      "order_amount"
+     ]
+    },
+    {
+     "id": "preview",
+     "connection": "adpp-pg",
+     "rows": 71,
+     "rowCount": 6000,
+     "estimated": true,
+     "truncated": true,
+     "max": 512,
+     "size": 257595
+    },
+    {
+     "id": "profile",
+     "connection": "adpp-pg",
+     "rows": 1000,
+     "cache": [
+      false,
+      true
+     ],
+     "ncol": 15,
+     "ncandidate": 11,
+     "unique": true,
+     "refs": [
+      "order_id",
+      "region",
+      "order_amount"
+     ]
+    },
+    {
+     "id": "preview",
+     "connection": "adpp-sqlite",
+     "rows": 71,
+     "rowCount": 6000,
+     "estimated": true,
+     "truncated": true,
+     "max": 512,
+     "size": 257449
+    },
+    {
+     "id": "profile",
+     "connection": "adpp-sqlite",
+     "rows": 1000,
+     "cache": [
+      false,
+      true
+     ],
+     "ncol": 15,
+     "ncandidate": 11,
+     "unique": true,
+     "refs": [
+      "order_id",
+      "region",
+      "order_amount"
+     ]
+    }
+   ]
+  },
+  "budget": {
+   "at": "2026-12-27T06:26:26.911Z",
+   "end": "2026-12-27T06:26:40.830Z",
+   "sha256": "e252807ce5a8a35fd53666fa20838acfd1df48dba05723fcee731f634a51af02",
+   "http": [
+    [
+     "GET health",
+     200,
+     15,
+     ""
+    ],
+    [
+     "POST auth/login",
+     200,
+     38,
+     ""
+    ],
+    [
+     "POST admin/agents/demo_agent/tokens",
+     200,
+     28,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/empty_orders_profile/preview",
+     429,
+     16,
+     "PROFILING_BUSY"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/slow_orders_profile/preview",
+     504,
+     5020,
+     "PROFILING_TIMEOUT"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/empty_orders_profile/preview",
+     200,
+     183,
+     ""
+    ],
+    [
+     "POST sources/adpp-sqlite/main/empty_orders_profile/preview",
+     429,
+     27,
+     "PROFILING_BUSY"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/slow_orders_profile/profile",
+     504,
+     8032,
+     "PROFILING_TIMEOUT"
+    ],
+    [
+     "POST sources/adpp-pg/adpp_pg/slow_orders_profile/profile",
+     504,
+     8034,
+     "PROFILING_TIMEOUT"
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/empty_orders_profile/preview",
+     200,
+     150,
+     ""
+    ],
+    [
+     "DELETE admin/agents/demo_agent/tokens/a-1798352786894",
+     200,
+     37,
+     ""
+    ]
+   ],
+   "mcp": [
+    [
+     "demo_agent initialize",
+     200,
+     20,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     17,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     1020,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     36,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     28,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     475,
+     ""
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    },
+    {
+     "id": "query",
+     "source": "superstore_orders",
+     "dimension": false,
+     "rows": 1,
+     "upstreamMs": 1020,
+     "totalMs": 1067,
+     "denied": false,
+     "count": 1000
+    },
+    {
+     "id": "query",
+     "source": "superstore_orders",
+     "dimension": false,
+     "rows": 1,
+     "upstreamMs": 475,
+     "totalMs": 556,
+     "denied": false,
+     "count": 1000
+    },
+    {
+     "id": "pressure",
+     "passed": true,
+     "results": [
+      {
+       "check": "initial-idle",
+       "pass": true
+      },
+      {
+       "check": "same-connection-engine-active",
+       "pass": true
+      },
+      {
+       "check": "same-connection-busy",
+       "pass": true,
+       "status": 429,
+       "ms": 16
+      },
+      {
+       "check": "same-connection-livez",
+       "pass": true,
+       "status": 200,
+       "ms": 4
+      },
+      {
+       "check": "same-connection-mcp",
+       "pass": true,
+       "status": 200,
+       "ms": 1067
+      },
+      {
+       "check": "same-connection-mysql-timeout",
+       "pass": true,
+       "status": 504,
+       "ms": 5020,
+       "timeout": true,
+       "chineseHint": true
+      },
+      {
+       "check": "same-connection-engine-released",
+       "pass": true
+      },
+      {
+       "check": "same-connection-recovery",
+       "pass": true,
+       "status": 200,
+       "ms": 183
+      },
+      {
+       "check": "global-engine-active",
+       "pass": true
+      },
+      {
+       "check": "global-busy",
+       "pass": true,
+       "status": 429,
+       "ms": 28
+      },
+      {
+       "check": "global-livez",
+       "pass": true,
+       "status": 200,
+       "ms": 4
+      },
+      {
+       "check": "global-mcp",
+       "pass": true,
+       "status": 200,
+       "ms": 556
+      },
+      {
+       "check": "global-mysql-timeout",
+       "pass": true,
+       "status": 504,
+       "ms": 8032,
+       "timeout": true,
+       "chineseHint": true
+      },
+      {
+       "check": "global-postgres-timeout",
+       "pass": true,
+       "status": 504,
+       "ms": 8035,
+       "timeout": true,
+       "chineseHint": true
+      },
+      {
+       "check": "global-engine-released",
+       "pass": true
+      },
+      {
+       "check": "global-recovery",
+       "pass": true,
+       "status": 200,
+       "ms": 150
+      }
+     ]
+    }
+   ]
+  },
+  "drafts": {
+   "at": "2026-12-27T06:26:40.872Z",
+   "end": "2026-12-27T06:26:48.596Z",
+   "sha256": "0aa6119921d1308405b7a929bea9f6a6b7293a0b6749753e13b145e14f036181",
+   "http": [
+    [
+     "GET health",
+     200,
+     13,
+     ""
+    ],
+    [
+     "POST auth/login",
+     200,
+     34,
+     ""
+    ],
+    [
+     "POST admin/agents/adpp_gov/tokens",
+     200,
+     25,
+     ""
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     200,
+     22,
+     ""
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     409,
+     11,
+     "FIELD_EXPOSURE_REFERENCED"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     409,
+     17,
+     "FIELD_EXPOSURE_REFERENCED"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     409,
+     14,
+     "FIELD_EXPOSURE_REFERENCED"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     409,
+     14,
+     "FIELD_EXPOSURE_REFERENCED"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     409,
+     14,
+     "FIELD_EXPOSURE_REFERENCED"
+    ],
+    [
+     "PUT sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     409,
+     15,
+     "FIELD_EXPOSURE_REFERENCED"
+    ],
+    [
+     "POST admin/agents/demo_agent/tokens",
+     200,
+     19,
+     ""
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     200,
+     19,
+     ""
+    ],
+    [
+     "POST validate-changed",
+     200,
+     18,
+     ""
+    ],
+    [
+     "POST semantic-assets/reindex",
+     200,
+     1080,
+     ""
+    ],
+    [
+     "GET semantic-assets/releases/idx_20261227_062642_202_26fb1f8e/status",
+     200,
+     2,
+     ""
+    ],
+    [
+     "POST sources/adpp-mysql/adpp_mysql/wide_orders_profile/profile",
+     200,
+     264,
+     ""
+    ],
+    [
+     "GET sources/adpp-mysql/adpp_mysql/wide_orders_profile/field-exposure",
+     200,
+     24,
+     ""
+    ],
+    [
+     "POST validate-changed",
+     200,
+     11,
+     ""
+    ],
+    [
+     "POST semantic-assets/reindex",
+     200,
+     1065,
+     ""
+    ],
+    [
+     "GET semantic-assets/releases/idx_20261227_062646_897_6d54b84d/status",
+     200,
+     2,
+     ""
+    ],
+    [
+     "DELETE admin/agents/adpp_gov/tokens/a-1798352800858",
+     200,
+     24,
+     ""
+    ],
+    [
+     "DELETE admin/agents/demo_agent/tokens/a-1798352800858",
+     200,
+     18,
+     ""
+    ]
+   ],
+   "mcp": [
+    [
+     "adpp_gov initialize",
+     200,
+     10,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     7,
+     ""
+    ],
+    [
+     "demo_agent lucy_read_source",
+     200,
+     46,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     12,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     15,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     435,
+     ""
+    ],
+    [
+     "adpp_gov gov_field_exposure_set",
+     200,
+     31,
+     ""
+    ],
+    [
+     "adpp_gov gov_field_exposure_set",
+     200,
+     21,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     8,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     15,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     364,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     11,
+     ""
+    ],
+    [
+     "demo_agent lucy_read_source",
+     200,
+     39,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     9,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     16,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     22,
+     "field_not_exposed"
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     13,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     16,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     415,
+     ""
+    ],
+    [
+     "adpp_gov gov_field_exposure_get",
+     200,
+     23,
+     ""
+    ],
+    [
+     "adpp_gov gov_field_exposure_get",
+     200,
+     20,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     11,
+     ""
+    ],
+    [
+     "demo_agent lucy_begin_question",
+     200,
+     20,
+     ""
+    ],
+    [
+     "demo_agent lucy_query",
+     200,
+     505,
+     ""
+    ],
+    [
+     "demo_agent initialize",
+     200,
+     21,
+     ""
+    ],
+    [
+     "demo_agent lucy_read_source",
+     200,
+     37,
+     ""
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    },
+    {
+     "id": "discovery",
+     "exposed": true,
+     "seen": true,
+     "ok": true
+    },
+    {
+     "id": "query",
+     "source": "wide_orders_profile",
+     "dimension": "raw_etl_batch_id",
+     "rows": 3,
+     "upstreamMs": 435,
+     "totalMs": 469,
+     "denied": false
+    },
+    {
+     "id": "query",
+     "source": "wide_orders_profile",
+     "dimension": "raw_etl_batch_id",
+     "rows": 3,
+     "upstreamMs": 364,
+     "totalMs": 395,
+     "denied": false
+    },
+    {
+     "id": "publication",
+     "idRelease": "idx_20261227_062642_202_26fb1f8e",
+     "exit": 0,
+     "ok": true,
+     "baseline": "ready",
+     "activation": "confirmed",
+     "status": "published"
+    },
+    {
+     "id": "discovery",
+     "exposed": false,
+     "seen": false,
+     "ok": true
+    },
+    {
+     "id": "ledger",
+     "expected": true,
+     "legacy": false
+    },
+    {
+     "id": "query",
+     "source": "wide_orders_profile",
+     "dimension": "raw_etl_batch_id",
+     "upstreamMs": 22,
+     "totalMs": 56,
+     "denied": true
+    },
+    {
+     "id": "query",
+     "source": "wide_orders_profile",
+     "dimension": false,
+     "rows": 1,
+     "upstreamMs": 415,
+     "totalMs": 456,
+     "denied": false,
+     "count": 180030000
+    },
+    {
+     "id": "browser-reverse"
+    },
+    {
+     "id": "publication",
+     "idRelease": "idx_20261227_062646_897_6d54b84d",
+     "exit": 0,
+     "ok": true,
+     "baseline": "ready",
+     "activation": "confirmed",
+     "status": "published"
+    },
+    {
+     "id": "query",
+     "source": "wide_orders_profile",
+     "dimension": "raw_etl_batch_id",
+     "rows": 3,
+     "upstreamMs": 505,
+     "totalMs": 546,
+     "denied": false
+    },
+    {
+     "id": "discovery",
+     "exposed": true,
+     "seen": true,
+     "ok": true
+    }
+   ]
+  },
+  "audit": {
+   "at": "2026-12-27T06:26:48.639Z",
+   "end": "2026-12-27T06:26:49.858Z",
+   "sha256": "f5866c010a28e6bae3874a88a591444ac12e2d57b2ac365ee69dd32a0f3b7981",
+   "http": [
+    [
+     "GET health",
+     200,
+     14,
+     ""
+    ],
+    [
+     "POST auth/login",
+     200,
+     37,
+     ""
+    ],
+    [
+     "POST admin/agents/adpp_gov/tokens",
+     200,
+     33,
+     ""
+    ],
+    [
+     "DELETE admin/agents/adpp_gov/tokens/a-1798352808624",
+     200,
+     22,
+     ""
+    ]
+   ],
+   "mcp": [
+    [
+     "adpp_gov initialize",
+     200,
+     9,
+     ""
+    ],
+    [
+     "adpp_gov gov_table_preview",
+     200,
+     13,
+     "invalid_arguments"
+    ]
+   ],
+   "observations": [
+    {
+     "id": "instance",
+     "git": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+     "dirty": false,
+     "ktx": true,
+     "status": "ok"
+    },
+    {
+     "id": "audit",
+     "config_change_log": {
+      "records": 285,
+      "tools": [
+       "gov_field_exposure_get",
+       "gov_field_exposure_set",
+       "gov_table_preview",
+       "gov_table_profile"
+      ],
+      "leak": false,
+      "denied": 90
+     },
+     "access_log": {
+      "records": 78,
+      "tools": [
+       "gov_field_exposure_get",
+       "gov_field_exposure_set",
+       "gov_table_preview",
+       "gov_table_profile"
+      ],
+      "leak": false,
+      "denied": 36
+     }
+    }
+   ]
+  }
+ },
+ "browser": [
+  {
+   "run": "37cf7a435-1798352714851-fields-edit-only",
+   "reportSha256": "e206403f7b964e23b427ec84e1e392c1ccd9027e78942de44038a2de905ed683",
+   "chrome": "159.0.8154.113",
+   "mode": "edit-only",
+   "surface": "fields",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     185,
+     true
+    ],
+    [
+     "open",
+     857,
+     true
+    ],
+    [
+     "preview-denied",
+     56,
+     true
+    ],
+    [
+     "profile-denied",
+     47,
+     true
+    ],
+    [
+     "save-without-probe",
+     816,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "source",
+     "GET",
+     200,
+     9,
+     null
+    ],
+    [
+     "source",
+     "PUT",
+     200,
+     11,
+     true
+    ],
+    [
+     "field-exposure",
+     "GET",
+     200,
+     561,
+     null
+    ],
+    [
+     "preview",
+     "POST",
+     403,
+     15,
+     null
+    ],
+    [
+     "profile",
+     "POST",
+     403,
+     15,
+     null
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     16,
+     null
+    ],
+    [
+     "field-exposure",
+     "PUT",
+     200,
+     525,
+     false
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     6,
+     null
+    ]
+   ],
+   "screenshots": 2
+  },
+  {
+   "run": "37cf7a435-1798352723550-drawer-edit-only",
+   "reportSha256": "7706cc85cacd8e33948247d2d8065b62579cd9b72e05bdaa40e61f3947107706",
+   "chrome": "159.0.8154.113",
+   "mode": "edit-only",
+   "surface": "drawer",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     165,
+     true
+    ],
+    [
+     "open",
+     1321,
+     true
+    ],
+    [
+     "auto-preview-denied",
+     1346,
+     true
+    ],
+    [
+     "save-without-probe",
+     819,
+     true
+    ],
+    [
+     "host-leave-confirmation",
+     65,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "field-exposure",
+     "GET",
+     200,
+     982,
+     null
+    ],
+    [
+     "preview",
+     "POST",
+     403,
+     11,
+     null
+    ],
+    [
+     "field-exposure",
+     "PUT",
+     200,
+     740,
+     false
+    ]
+   ],
+   "screenshots": 3
+  },
+  {
+   "run": "37cf7a435-1798352730584-fields-denied",
+   "reportSha256": "3729fc4bb8645044986a48b3523b2fffe69b2cfe747a6bc18b926795184fd74a",
+   "chrome": "159.0.8154.113",
+   "mode": "denied",
+   "surface": "fields",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     168,
+     true
+    ],
+    [
+     "denied",
+     60,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "source",
+     "GET",
+     200,
+     22,
+     null
+    ],
+    [
+     "field-exposure",
+     "GET",
+     403,
+     11,
+     null
+    ]
+   ],
+   "screenshots": 1
+  },
+  {
+   "run": "37cf7a435-1798352732140-drawer-denied",
+   "reportSha256": "c67e1f577b7da01c736408044d494bff2c0753d2261f790a47623d8dab799694",
+   "chrome": "159.0.8154.113",
+   "mode": "denied",
+   "surface": "drawer",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     155,
+     true
+    ],
+    [
+     "denied",
+     59,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "field-exposure",
+     "GET",
+     403,
+     11,
+     null
+    ]
+   ],
+   "screenshots": 1
+  },
+  {
+   "run": "37cf7a435-1798352733636-fields-inspect",
+   "reportSha256": "e9062a53acd76b508e8f70f057ada0a5e4306ffe0ba0f2b4af92692e94a5c81b",
+   "chrome": "159.0.8154.113",
+   "mode": "inspect",
+   "surface": "fields",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     145,
+     true
+    ],
+    [
+     "open",
+     870,
+     true
+    ],
+    [
+     "preview",
+     333,
+     true
+    ],
+    [
+     "profile",
+     818,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "source",
+     "GET",
+     200,
+     14,
+     null
+    ],
+    [
+     "source",
+     "PUT",
+     200,
+     8,
+     true
+    ],
+    [
+     "field-exposure",
+     "GET",
+     200,
+     730,
+     null
+    ],
+    [
+     "preview",
+     "POST",
+     200,
+     266,
+     null
+    ],
+    [
+     "profile",
+     "POST",
+     200,
+     318,
+     null
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     10,
+     null
+    ]
+   ],
+   "screenshots": 4
+  },
+  {
+   "run": "37cf7a435-1798352737231-drawer-inspect",
+   "reportSha256": "8590367cd73b4e2fdab7f847a8aebb73a0c71ed99df28da8fd409c056c579d9a",
+   "chrome": "159.0.8154.113",
+   "mode": "inspect",
+   "surface": "drawer",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     294,
+     true
+    ],
+    [
+     "open",
+     1316,
+     true
+    ],
+    [
+     "preview",
+     1320,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "field-exposure",
+     "GET",
+     200,
+     892,
+     null
+    ],
+    [
+     "preview",
+     "POST",
+     200,
+     321,
+     null
+    ]
+   ],
+   "screenshots": 3
+  },
+  {
+   "run": "37cf7a435-1798352740396-fields-mixed",
+   "reportSha256": "9612123e105292c2de8a4153799bb14b269ab03994353e650c35ab46e59d819a",
+   "chrome": "159.0.8154.113",
+   "mode": "mixed",
+   "surface": "fields",
+   "complete": true,
+   "browser": [
+    [
+     "legacy-navigation",
+     176,
+     true
+    ],
+    [
+     "fields-before-header-save",
+     1323,
+     true
+    ],
+    [
+     "legacy-save",
+     5281,
+     true
+    ],
+    [
+     "leave-confirmation",
+     33,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "source",
+     "GET",
+     200,
+     14,
+     null
+    ],
+    [
+     "source",
+     "PUT",
+     200,
+     12,
+     true
+    ],
+    [
+     "field-exposure",
+     "GET",
+     200,
+     889,
+     null
+    ],
+    [
+     "source",
+     "PUT",
+     200,
+     5225,
+     false
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     21,
+     null
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     21,
+     null
+    ],
+    [
+     "source",
+     "PUT",
+     200,
+     6,
+     true
+    ]
+   ],
+   "screenshots": 3
+  },
+  {
+   "run": "37cf7a435-1798352804197-fields-reverse",
+   "reportSha256": "fd13a55e0d368f97dd5bbe8458a9ec39703c054e70e42640718d7659d9689259",
+   "chrome": "159.0.8154.113",
+   "mode": "reverse",
+   "surface": "fields",
+   "complete": true,
+   "browser": [
+    [
+     "navigation",
+     184,
+     true
+    ],
+    [
+     "open",
+     136,
+     true
+    ],
+    [
+     "preview",
+     227,
+     true
+    ],
+    [
+     "profile",
+     56,
+     true
+    ],
+    [
+     "draft",
+     107,
+     true
+    ]
+   ],
+   "api": [
+    [
+     "source",
+     "GET",
+     200,
+     8,
+     null
+    ],
+    [
+     "field-exposure",
+     "GET",
+     200,
+     41,
+     null
+    ],
+    [
+     "source",
+     "PUT",
+     200,
+     6,
+     true
+    ],
+    [
+     "preview",
+     "POST",
+     200,
+     166,
+     null
+    ],
+    [
+     "profile",
+     "POST",
+     200,
+     16,
+     null
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     5,
+     null
+    ],
+    [
+     "field-exposure",
+     "PUT",
+     200,
+     32,
+     false
+    ],
+    [
+     "source",
+     "GET",
+     200,
+     5,
+     null
+    ]
+   ],
+   "screenshots": 5
+  }
+ ]
+}

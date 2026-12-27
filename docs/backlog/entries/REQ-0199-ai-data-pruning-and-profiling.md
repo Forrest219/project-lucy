@@ -6,7 +6,7 @@
 | 稳定 ID | `REQ-0199` |
 | 类型 | `需求` |
 | 优先级 | `P1`（拟规划 `0.45` 列车；**不入 0.40 核心分母**） |
-| 阶段 | S4.1 |
+| 阶段 | S4.2 |
 | 目标版本 | `v0.45.0`（`0.45-AI-W1` 第一顺位 `P1-0`） |
 | 授权边界 | 2026-12-27 委托人指示 #266 合并复测通过后推进 REQ-0199 与 REQ-0116 至 S5 并本地提交，保持原有导航。 |
 
@@ -95,9 +95,9 @@
 
 ## 关联
 
-- 配对 Spec：[REQ-0199 Spec](../../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S4.1｜v1.0`，已裁定 `OQ-1`–`OQ-3` 全选方案 A，并按冻名令定名为 `gov_field_exposure_get`／`gov_field_exposure_set`／`gov_table_preview`／`gov_table_profile`）
-- 配对 Plan：[REQ-0199 Plan](../../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S4.1｜v1.0`）
-- S2 独立终审：[2026-12-25-req0199-s2-independent-review.md](../../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） · UAT 套件：[`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)（`NOT RUN`）
+- 配对 Spec：[REQ-0199 Spec](../../specs/lucy-20261225-req0199-ai-data-pruning-and-profiling-spec.md)（`S4.2｜v1.0`，已裁定 `OQ-1`–`OQ-3` 全选方案 A，并按冻名令定名为 `gov_field_exposure_get`／`gov_field_exposure_set`／`gov_table_preview`／`gov_table_profile`）
+- 配对 Plan：[REQ-0199 Plan](../../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S4.2｜v1.0`）
+- S2 独立终审：[2026-12-25-req0199-s2-independent-review.md](../../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） · UAT 套件：[`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)（`FAIL`）
 - 字段暴露父 Spec（P0-A）：[lucy-20261107-semantic-source-field-exposure-spec.md](../../specs/lucy-20261107-semantic-source-field-exposure-spec.md)
 - 字段暴露落点修复（P1-26，硬前置）：[lucy-20261114-field-exposure-ledger-landing-fix-spec.md](../../specs/lucy-20261114-field-exposure-ledger-landing-fix-spec.md)（`S5｜v1.0`，[S2 终审](../../reviews/2026-12-25-p126-s2-independent-review.md)）
 - 完整配置助手 MCP（伞形）：[REQ-0182](REQ-0182-ops-full-config-assistant-mcp.md) · 语义发布 MCP：[REQ-0176](REQ-0176-ops-config-assistant-semantic-publish.md)
