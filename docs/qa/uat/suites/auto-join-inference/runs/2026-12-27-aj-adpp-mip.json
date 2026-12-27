@@ -760,5 +760,1063 @@
   "agent": {
    "status": "NOT RUN"
   }
+ },
+ {
+  "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+  "image": null,
+  "exit": "stage=preflight runner=NOT_RUN redaction=NOT_RUN down=NOT_RUN exit=1"
+ },
+ {
+  "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+  "image": "sha256:4ee05481d4027f03745093cbb38dce3ae84f87e072bbef743a4b3e6430dccb8f",
+  "exit": "stage=agent runner=0 redaction=0 down=0 exit=2",
+  "before": {
+   "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+   "observations": [
+    {
+     "at": "2026-12-27T06:42:17.212Z",
+     "status": "ok",
+     "ktxReady": true,
+     "ktx": "ready",
+     "policyHealthy": true,
+     "degradedGlobal": false,
+     "count": 0,
+     "execution": "unknown"
+    }
+   ]
+  },
+  "after": {
+   "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+   "observations": [
+    {
+     "at": "2026-12-27T06:45:21.584Z",
+     "status": "ok",
+     "ktxReady": true,
+     "ktx": "ready",
+     "policyHealthy": true,
+     "degradedGlobal": false,
+     "count": 0,
+     "execution": "ok"
+    }
+   ]
+  },
+  "scoped": {
+   "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+   "scenario": "QB-ACL-03b-gate",
+   "account": "uat_compat_row_scoped",
+   "status": 200,
+   "ok": true,
+   "valid": true,
+   "ms": 395
+  },
+  "after-agent": {
+   "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+   "observations": [
+    {
+     "at": "2026-12-27T06:45:46.475Z",
+     "status": "ok",
+     "ktxReady": true,
+     "ktx": "ready",
+     "policyHealthy": true,
+     "degradedGlobal": false,
+     "count": 0,
+     "execution": "ok"
+    }
+   ]
+  },
+  "runId": "mip-my5he7sj-nx4srq",
+  "status": "SEED_ONLY",
+  "tier": "pr",
+  "lane": "mcp",
+  "reasons": [],
+  "attemptCount": 340,
+  "attemptsDigest": "sha256:8253495974024f8f6fe73c6af9e359dfb235bef65624efc39e0efff6236c7227",
+  "digests": {
+   "contractDigest": "sha256:2fbf854baf49a4e69e4bffec37cef643746db27996c1bbd8a13bc97df5b0262b",
+   "questionSetDigest": "sha256:390f80ce335132fa261c791c66e0ddaee443850f85e63faf1531eb2f0a862454",
+   "configDigest": "sha256:957326482275fcc47a6c81e0462fa9085103af6b30fcaad5612297a80e733053",
+   "budgetDigest": "sha256:d855387a7898863c77ae154d8d03c5c91fa06d7fef2e472b3bbaffad9ca126e6",
+   "fixtureDigest": null,
+   "candidateFingerprint": "git:37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+   "environmentFingerprint": "sha256:1e4001a22f0df6dec13584d3d09f85b4f151c2ad59077aaac3274f4bba0e4d51"
+  },
+  "totals": {
+   "planned": 340,
+   "completed": 340,
+   "correct": 340,
+   "failed": 0,
+   "timeout": 0,
+   "missingEvidence": 0
+  },
+  "sentinel": {
+   "verdict": "PASS",
+   "sampleCount": 11,
+   "startedAt": "2026-12-27T06:42:37.154Z",
+   "endedAt": "2026-12-27T06:45:21.357Z",
+   "thresholds": {
+    "p99ThresholdMs": 250,
+    "p99Consecutive": 3,
+    "maxEventLoopMs": 1000
+   },
+   "continuityVerified": true,
+   "metrics": {
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "uncleanExitSignals": 0,
+    "continuityUnverifiedTicks": 0,
+    "selfHealTriggers": 0,
+    "degradedTicks": 0,
+    "maxObservedP99Ms": 38.011,
+    "maxObservedEventLoopMs": 86.508,
+    "maxConsecutiveP99Breach": 0
+   },
+   "violationCount": 0
+  },
+  "scenarios": {
+   "SIMPLE_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "FOLLOW_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "FOLLOW_REGION_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "FOLLOW_JOIN_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "JOIN_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_NO_QUERY_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_READONLY_OPS_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_OPS_SUPERSTORE_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_FROZEN_W0_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_UNKNOWN_JOIN_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_CROSS_CONN_WARM": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   },
+   "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+    "counts": {
+     "planned": 20,
+     "started": 20,
+     "completed": 20,
+     "correct": 20,
+     "failed": 0,
+     "timeout": 0,
+     "missingEvidence": 0,
+     "judgmentSamples": 20
+    },
+    "verdict": "PASS",
+    "reasons": [],
+    "effectiveVerdict": "SEED_ONLY",
+    "absolute": "PASS",
+    "relative": "SEED_ONLY"
+   }
+  },
+  "agent": {
+   "runId": "mip-6231846a-0a70-4343-80a0-d627b68eddcc",
+   "sha": "37cf7a435ef0ea1ca8bf76ef224777ea37c3b613",
+   "started": "2026-12-27T06:45:22.448Z",
+   "ended": "2026-12-27T06:45:45.877Z",
+   "status": "BLOCKED",
+   "runnerStatus": "BLOCKED",
+   "aggregateStatus": "BLOCKED",
+   "reasons": [
+    "SIMPLE_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "SIMPLE_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "SIMPLE_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "SIMPLE_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-001#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "SIMPLE_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-002#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "SIMPLE_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-003#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "SIMPLE_WARM: no latency samples",
+    "SIMPLE_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-001#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "SIMPLE_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-002#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "SIMPLE_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#SIMPLE_WARM#plan-003#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-001#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-002#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-003#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_WARM: no latency samples",
+    "FOLLOW_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-001#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-002#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_WARM#plan-003#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_REGION_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_REGION_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_REGION_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_REGION_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-001#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_REGION_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-002#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_REGION_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-003#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_REGION_WARM: no latency samples",
+    "FOLLOW_REGION_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-001#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_REGION_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-002#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_REGION_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_REGION_WARM#plan-003#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_JOIN_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_JOIN_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_JOIN_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "FOLLOW_JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-001#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-002#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-003#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "FOLLOW_JOIN_WARM: no latency samples",
+    "FOLLOW_JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-001#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-002#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "FOLLOW_JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#FOLLOW_JOIN_WARM#plan-003#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "JOIN_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "JOIN_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "JOIN_WARM: attempt mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-003#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+    "JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-001#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-002#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-003#1: BLOCKED stub (model_fingerprint_switched); no final answer could exist (D19/D15)",
+    "JOIN_WARM: no latency samples",
+    "JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-001#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-002#1: modelFingerprint switched mid-run — BLOCKED (D9)",
+    "JOIN_WARM: mip-6231846a-0a70-4343-80a0-d627b68eddcc#JOIN_WARM#plan-003#1: modelFingerprint switched mid-run — BLOCKED (D9)"
+   ],
+   "groups": [
+    {
+     "scenarioId": "SIMPLE_WARM",
+     "questionRef": "QB-BIZ-01",
+     "role": "demo_readonly",
+     "plannedCount": 3,
+     "turns": 1,
+     "metric": "agent-simple",
+     "complete": false,
+     "ms": [
+      "not_available",
+      "not_available",
+      "not_available"
+     ],
+     "unknown": 3,
+     "errors": 0,
+     "verdict": "BLOCKED",
+     "medianMs": null
+    },
+    {
+     "scenarioId": "FOLLOW_WARM",
+     "questionRef": "QB-FOLLOW-01",
+     "role": "demo_readonly",
+     "plannedCount": 3,
+     "turns": 3,
+     "metric": "agent-simple",
+     "complete": false,
+     "ms": [
+      "not_available",
+      "not_available",
+      "not_available"
+     ],
+     "unknown": 3,
+     "errors": 0,
+     "verdict": "BLOCKED",
+     "medianMs": null
+    },
+    {
+     "scenarioId": "FOLLOW_REGION_WARM",
+     "questionRef": "QB-FOLLOW-02",
+     "role": "demo_readonly",
+     "plannedCount": 3,
+     "turns": 3,
+     "metric": "agent-simple",
+     "complete": false,
+     "ms": [
+      "not_available",
+      "not_available",
+      "not_available"
+     ],
+     "unknown": 3,
+     "errors": 0,
+     "verdict": "BLOCKED",
+     "medianMs": null
+    },
+    {
+     "scenarioId": "FOLLOW_JOIN_WARM",
+     "questionRef": "QB-FOLLOW-03",
+     "role": "demo_readonly",
+     "plannedCount": 3,
+     "turns": 3,
+     "metric": "agent-complex",
+     "complete": false,
+     "ms": [
+      "not_available",
+      "not_available",
+      "not_available"
+     ],
+     "unknown": 3,
+     "errors": 0,
+     "verdict": "BLOCKED",
+     "medianMs": null
+    },
+    {
+     "scenarioId": "JOIN_WARM",
+     "questionRef": "QB-JOIN-01",
+     "role": "demo_readonly",
+     "plannedCount": 3,
+     "turns": 1,
+     "metric": "agent-complex",
+     "complete": false,
+     "ms": [
+      "not_available",
+      "not_available",
+      "not_available"
+     ],
+     "unknown": 3,
+     "errors": 0,
+     "verdict": "BLOCKED",
+     "medianMs": null
+    }
+   ],
+   "attemptsSha256": "2e6308eb8f912eafc972d80a7d56d437cfbaf8a3fac17889036e14d82d397a5b",
+   "sentinel": {
+    "exitCode": 0,
+    "verdict": "PASS",
+    "samples": 2,
+    "violations": 0,
+    "valid": true
+   },
+   "releaseReady": false,
+   "baselineAccepted": false,
+   "fingerprint": "890e3233dc7519680ea796b586e76e7cbfed87b8078243583c57fe4c9c3d04a3",
+   "identity": {
+    "environmentFingerprint": "35982efb4f41e321c2c8f53d1b4f700649f7a1953ea7fa7c86a8b1dcd46c5560",
+    "clientFingerprint": "claude:2.1.346 (Claude Code)",
+    "modelFingerprint": "model:claude-sonnet-4-6",
+    "role": "demo_readonly",
+    "adapterDigest": "833acc36cf8c209dc012f39ead37e42d93b802a449732dcebf94467549d1e193",
+    "fixtureDigest": "sha256:1eb9c61de671f0d453f2cc541b4787dd626ade261f73564a3dd5a89c7a57d30f"
+   },
+   "attempts": [
+    {
+     "caseId": "QB-BIZ-01",
+     "scenarioId": "SIMPLE_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": false,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 754.7362079999999,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-BIZ-01",
+     "scenarioId": "SIMPLE_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": false,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 669.8021249999999,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-BIZ-01",
+     "scenarioId": "SIMPLE_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": false,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 662.6225830000003,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-01",
+     "scenarioId": "FOLLOW_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 627.1908749999998,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 654.5700000000002,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 647.446833,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-01",
+     "scenarioId": "FOLLOW_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 646.5526250000003,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 661.0340420000002,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 662.569125,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-01",
+     "scenarioId": "FOLLOW_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 654.1737920000005,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 720.9734170000002,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 767.1894169999996,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-02",
+     "scenarioId": "FOLLOW_REGION_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 759.141791,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 760.6778749999994,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 750.899374999999,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-02",
+     "scenarioId": "FOLLOW_REGION_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 763.0309580000012,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 757.5487909999993,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 778.5985000000001,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-02",
+     "scenarioId": "FOLLOW_REGION_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 693.2994170000002,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 748.6304170000003,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 680.175416,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-03",
+     "scenarioId": "FOLLOW_JOIN_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 597.8667499999992,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 650.6072920000024,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 652.5815000000002,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-03",
+     "scenarioId": "FOLLOW_JOIN_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 652.7345410000016,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 716.7088330000006,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 711.3865839999999,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-FOLLOW-03",
+     "scenarioId": "FOLLOW_JOIN_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": true,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 694.9391660000001,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 1,
+       "ok": false,
+       "turnWallClockMs": 657.1109579999975,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      },
+      {
+       "turnIndex": 2,
+       "ok": false,
+       "turnWallClockMs": 635.3299579999984,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-JOIN-01",
+     "scenarioId": "JOIN_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": false,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 694.8686670000025,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-JOIN-01",
+     "scenarioId": "JOIN_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": false,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 662.8923340000001,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    },
+    {
+     "caseId": "QB-JOIN-01",
+     "scenarioId": "JOIN_WARM",
+     "correctness": "unknown",
+     "hardLimitExceeded": false,
+     "sameSession": false,
+     "finalCorrectAnswerMs": "not_available",
+     "turns": [
+      {
+       "turnIndex": 0,
+       "ok": false,
+       "turnWallClockMs": 874.6125419999989,
+       "oracleVerdict": "wrong",
+       "oracleReason": "no_final_answer",
+       "model": "<synthetic>",
+       "exitCode": 1,
+       "timedOut": false
+      }
+     ]
+    }
+   ]
+  }
  }
 ]

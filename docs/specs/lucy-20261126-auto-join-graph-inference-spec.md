@@ -5,8 +5,8 @@
 | 文档类型 / 版本 | 功能 Spec / v1.0 |
 | 日期 / 目标版本 | 2026-12-27 / [v0.45.0](../releases/v0.45.0-scope.md) AI-W2 |
 | 功能编号 / 优先级 | [REQ-0116](../backlog/entries/REQ-0116-auto-join-graph-inference.md) / P1 |
-| 阶段 | S4.2 |
-| 状态 | S4.2｜v1.0 修复后复验中，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台 |
+| 阶段 | S4.1 |
+| 状态 | S4.1｜v1.0 修复后复验中，[实现复核](../reviews/2026-12-27-req0116-implementation-review.md)，验收结论见测试台 |
 | 授权边界 | 2026-12-27 委托人明确要求按 Spec 拆分多 Agent 分批推进至 S5 并提交，范围限本合同实现、验证与本地提交 |
 | S2 终审 | [独立终审 READY](../reviews/2026-12-27-req0116-s2-independent-review.md) |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · AUTH-02 |
