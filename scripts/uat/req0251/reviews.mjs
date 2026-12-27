@@ -1,8 +1,10 @@
+import { isDeepStrictEqual } from "node:util";
+
 // Isolated UAT only. Use with a known fixture in which every unassigned task may be explicitly stopped.
 export function reviewTasks(policy, grants) {
   if (!policy.migration_tasks) return {};
   const task_checks = policy.migration_tasks.filter(t => !t.prior_grant_id ||
-    !grants.some(g=>g.grant_id===t.prior_grant_id && JSON.stringify(g)===JSON.stringify(
+    !grants.some(g=>g.grant_id===t.prior_grant_id && isDeepStrictEqual(g,
       policy.duty_grants.find(old=>old.grant_id===t.prior_grant_id)
     ))
   ).map(t=>({

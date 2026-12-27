@@ -6,9 +6,12 @@ import { execFileSync } from "node:child_process";
 import { chromium } from "../../webui/node_modules/playwright/index.mjs";
 import { McpClient, createMList } from "./ior-lib.mjs";
 import {captureProcessContinuityContainer,evaluateProcessContinuity} from "./lib/process-continuity-gate.mjs";
+import { reviewTasks } from "./req0251/reviews.mjs";
 import assert from "node:assert/strict";
 const env=process.env;
-const project="lucy-ops-s5-dm3-1227", CONTAINER=project+"-lucy-1";
+const project=env.DM_UAT_PROJECT ?? "lucy-ops-s5-dm3-1227";
+assert.match(project,/^lucy-ops-s5-dm[0-9]+-[0-9]{4}$/);
+const CONTAINER=project+"-lucy-1";
 const base="http://127.0.0.1:55543",mcp="http://127.0.0.1:57943/mcp";
 const docker=(...args)=>execFileSync("docker",args,{encoding:"utf8"});
 const inspect=JSON.parse(docker("inspect","--format","{{json .NetworkSettings.Ports}}",CONTAINER));
@@ -55,21 +58,6 @@ function grant(role,keys,actions=[],id=role,extra=read){
 function meta(role){
  return {...grant(role,[],[],role+"_src",["list","read"].map(action=>({capability_id:"source.metadata",action,view:"metric_binding"}))),
  scope:{object_keys:["sqlite-demo|main|orders|orders"],connection_ids:["sqlite-demo"]}};
-}
-// Isolated UAT only. Use with a known fixture in which every unassigned task may be explicitly stopped.
-function reviewTasks(policy, grants) {
-  if (!policy.migration_tasks) return {};
-  const task_checks = policy.migration_tasks.filter(t => !t.prior_grant_id ||
-    !grants.some(g=>g.grant_id===t.prior_grant_id && JSON.stringify(g)===JSON.stringify(
-      policy.duty_grants.find(old=>old.grant_id===t.prior_grant_id)
-    ))
-  ).map(t=>({
-    task_id:t.task_id, stop_remaining:true,
-    grant_ids:grants.filter(g => g.capabilities.some(a=>t.capabilities.some(b=>
-      a.capability_id===b.capability_id && a.action===b.action && a.view===b.view
-    ))).map(g=>g.grant_id).sort()
-  }));
-  return {task_checks,...(policy.mode==='legacy'?{acknowledged_unavailable_digest:policy.unavailable_digest}:{})};
 }
 async function assign(extra=[],draft=["draft.create","draft.update","draft.import"],lead=all){
  const p=await owner(policy);
