@@ -1,0 +1,158 @@
+[
+ {
+  "security": {
+   "generation": 1,
+   "threadId": 12,
+   "reconnects": 0,
+   "frozenKeys": 0,
+   "queueMs": {
+    "n": 46,
+    "p50": 0.5655009999973117,
+    "p95": 41.961787000000186,
+    "p99": 83.31103099999746
+   },
+   "serviceMs": {
+    "n": 35,
+    "p50": 38.9720279999965,
+    "p95": 141.85611599999538,
+    "p99": 578.172806999999
+   },
+   "lastConfirmed": 35,
+   "paused": false,
+   "depth": 0,
+   "running": 0,
+   "unconfirmed": 0,
+   "timeouts": 0,
+   "late": 0,
+   "rejected": 0,
+   "failures": 0,
+   "forced": 0,
+   "slots": 0,
+   "bytes": 0,
+   "peakBytes": 1577342,
+   "recoverySlots": 0,
+   "recoveryBytes": 0,
+   "maxWaitMs": 83.31103099999746,
+   "maxServiceMs": 578.1767650000002,
+   "oldestMs": 0
+  },
+  "audit": {
+   "generation": 1,
+   "threadId": 2,
+   "reconnects": 0,
+   "frozenKeys": 0,
+   "queueMs": {
+    "n": 120,
+    "p50": 0.7488769999981741,
+    "p95": 1029.5459580000024,
+    "p99": 1266.4791389999955
+   },
+   "serviceMs": {
+    "n": 120,
+    "p50": 31.99896699999954,
+    "p95": 240.81262900000002,
+    "p99": 755.7048649999997
+   },
+   "lastConfirmed": 120,
+   "paused": false,
+   "depth": 0,
+   "running": 0,
+   "unconfirmed": 0,
+   "timeouts": 0,
+   "late": 0,
+   "rejected": 0,
+   "failures": 0,
+   "forced": 0,
+   "slots": 0,
+   "bytes": 0,
+   "peakBytes": 51390816,
+   "recoverySlots": 0,
+   "recoveryBytes": 0,
+   "maxWaitMs": 1431.8864059999978,
+   "maxServiceMs": 1123.7862250000035,
+   "oldestMs": 0
+  }
+ },
+ {
+  "security": {
+   "generation": 1,
+   "threadId": 12,
+   "reconnects": 0,
+   "frozenKeys": 0,
+   "queueMs": {
+    "n": 256,
+    "p50": 8.097857000000658,
+    "p95": 883.1310709999962,
+    "p99": 993.6159340000013
+   },
+   "serviceMs": {
+    "n": 157,
+    "p50": 27.911456000001635,
+    "p95": 91.14447300000757,
+    "p99": 201.50185499999498
+   },
+   "lastConfirmed": 157,
+   "paused": false,
+   "depth": 0,
+   "running": 0,
+   "unconfirmed": 0,
+   "timeouts": 0,
+   "late": 0,
+   "rejected": 0,
+   "failures": 0,
+   "forced": 0,
+   "slots": 0,
+   "bytes": 0,
+   "peakBytes": 26214400,
+   "recoverySlots": 0,
+   "recoveryBytes": 0,
+   "maxWaitMs": 993.6986840000027,
+   "maxServiceMs": 401.25162499999715,
+   "oldestMs": 0
+  },
+  "audit": {
+   "generation": 1,
+   "threadId": 2,
+   "reconnects": 0,
+   "frozenKeys": 0,
+   "queueMs": {
+    "n": 256,
+    "p50": 1132.9519549999968,
+    "p95": 1982.1642010000069,
+    "p99": 1994.028317999997
+   },
+   "serviceMs": {
+    "n": 256,
+    "p50": 18.789388000004692,
+    "p95": 79.79785600000469,
+    "p99": 138.03394300000218
+   },
+   "lastConfirmed": 363,
+   "paused": false,
+   "depth": 0,
+   "running": 0,
+   "unconfirmed": 0,
+   "timeouts": 52,
+   "lastTimeout": {
+    "phase": "execution",
+    "queueMs": 1990.9042259999987,
+    "dispatchMs": 0.6250440000003437,
+    "loadMs": 1.4546709999995073,
+    "replyMs": 0.3129590000025928,
+    "executeMs": 25.436698999998043
+   },
+   "late": 21,
+   "rejected": 0,
+   "failures": 0,
+   "forced": 0,
+   "slots": 0,
+   "bytes": 0,
+   "peakBytes": 838871399,
+   "recoverySlots": 0,
+   "recoveryBytes": 0,
+   "maxWaitMs": 1998.3767550000048,
+   "maxServiceMs": 1882.497195,
+   "oldestMs": 0
+  }
+ }
+]

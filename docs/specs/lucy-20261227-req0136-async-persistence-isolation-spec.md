@@ -6,15 +6,15 @@
 | 稳定 ID | REQ-0136 |
 | 台账号 | 无 |
 | 版本 | v1.0 |
-| 阶段 | S4.1 |
-| 状态 | S4.1｜开发授权已获得，验收进行中，Day-0 尚未通过 |
+| 阶段 | S4.2 |
+| 状态 | S4.2｜开发授权已获得，验收返工，Day-0 尚未通过 |
 | 优先级 | P0，目标版本待排期 |
 | 授权边界 | 2026-12-27 委托人批准 S3，按本合同实施、独立代码审查与隔离验收。未授权发布或部署。 |
 | 架构对齐 | MCP §6.3 · AUTH-02 · AUTH-06 · AUTH-08 · AUTH-11 · 治理面 §4 · AR-01 · AR-02 · AR-03 |
 | 关联 | [需求](../backlog/entries/REQ-0136-audit-trace-async-writer-and-tiering.md) · [Spec](../specs/lucy-20261227-req0136-async-persistence-isolation-spec.md) · [Plan](../plans/lucy-20261227-req0136-async-persistence-isolation-plan.md) |
 | 验收 | [UAT-SUITE-REQ0136-ASYNC-PERSISTENCE-ISOLATION](../qa/uat/suites/req0136-async-persistence-isolation/suite.md) · SC-01 至 SC-10 · [专项 MIP](../qa/uat/suites/mcp-inquiry-performance/suite.md) |
 | 夹具档 | lean 小批量自建，联验按[规模基线 §0](../qa/uat/scale-baseline.md)复用已有卷 |
-| 开发与复验 | [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 BLOCKED](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-day0.md) · 保留审计长锁、在途撤权与自然到期三次 FAIL 及复验记录。 |
+| 开发与复验 | [集成 CR](../reviews/2026-12-27-req0136-cr.md) · [实栈 FAIL](../qa/uat/suites/req0136-async-persistence-isolation/runs/2026-12-27-codex-streams.md) · 保留历史三次 FAIL、过载换代和断连流水缺口及复验记录。 |
 | 独立终审 | [三项独立终审通过](../reviews/2026-12-27-req0136-s2.md) |
 
 ## 闭口层级

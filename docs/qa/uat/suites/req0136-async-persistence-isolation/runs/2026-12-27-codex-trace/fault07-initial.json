@@ -1,0 +1,48 @@
+{
+  "node": "v22.23.5",
+  "arch": "arm64",
+  "testing": true,
+  "security": {
+    "version": "3.53.2",
+    "mode": "600",
+    "journal": "wal",
+    "schema": 4,
+    "quickCheck": "ok",
+    "events": [
+      {
+        "phase": "commit",
+        "n": 1
+      },
+      {
+        "phase": "prepare",
+        "n": 1
+      },
+      {
+        "phase": "result",
+        "n": 1
+      }
+    ],
+    "high": 3,
+    "duplicateTerminals": 0
+  },
+  "audit": {
+    "version": "3.53.2",
+    "mode": "644",
+    "journal": "wal",
+    "schema": 0,
+    "quickCheck": "ok",
+    "access_log": 0,
+    "access_log_sources": 0,
+    "question_budget_state": null,
+    "question_budget_idempotency": null,
+    "security_operation_projection": 2,
+    "security_projection_cursor": 1,
+    "cursor": [
+      {
+        "last_seq": 3
+      }
+    ],
+    "unknown": 0,
+    "orphans": 0
+  }
+}

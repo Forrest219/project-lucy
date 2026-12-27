@@ -1,0 +1,72 @@
+{
+  "node": "v22.23.5",
+  "arch": "arm64",
+  "testing": true,
+  "security": {
+    "version": "3.53.2",
+    "mode": "600",
+    "journal": "wal",
+    "schema": 4,
+    "quickCheck": "ok",
+    "events": [
+      {
+        "phase": "commit",
+        "n": 1
+      },
+      {
+        "phase": "interrupted",
+        "n": 1504
+      },
+      {
+        "phase": "prepare",
+        "n": 1
+      },
+      {
+        "phase": "received",
+        "n": 1592
+      },
+      {
+        "phase": "request_admitted",
+        "n": 1090
+      },
+      {
+        "phase": "response_delivered",
+        "n": 85
+      },
+      {
+        "phase": "response_failed",
+        "n": 3
+      },
+      {
+        "phase": "response_prepared",
+        "n": 588
+      },
+      {
+        "phase": "result",
+        "n": 5
+      }
+    ],
+    "high": 4869,
+    "duplicateTerminals": 0
+  },
+  "audit": {
+    "version": "3.53.2",
+    "mode": "644",
+    "journal": "wal",
+    "schema": 0,
+    "quickCheck": "ok",
+    "access_log": 81,
+    "access_log_sources": 46,
+    "question_budget_state": 5,
+    "question_budget_idempotency": 94,
+    "security_operation_projection": 1598,
+    "security_projection_cursor": 1,
+    "cursor": [
+      {
+        "last_seq": 4869
+      }
+    ],
+    "unknown": 0,
+    "orphans": 0
+  }
+}
