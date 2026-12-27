@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { setTimeout as pause } from "node:timers/promises";
-import { reconciliation, negativeControls, rejectStaleExecution } from "./reconcile.mjs";
+import { reconciliation, negativeControls, rejectStaleExecution, sessionContrast } from "./reconcile.mjs";
 import assert from "node:assert/strict";
 
 const { IR_IMAGE, IR_REVISION, IR_IMAGE_ID } = process.env;
@@ -109,7 +109,7 @@ function login(first=false) {
   assert(result.body.ok&&result.cookie);
   cookie=result.cookie;secrets.push(cookie);
 }
-const accounts=["ir_east","ir_south","ir_departed","ir_revoke","ir_ops"];
+const accounts=["ir_east","ir_south","ir_departed","ir_revoke","ir_ops",...(takeover?["ir_narrow"]:[])];
 const issued=new Map();
 const label="ir-synthetic";
 function seed(){
@@ -152,9 +152,13 @@ function seed(){
     `));
   }
   stage="operator provisioning";
-  for(const region of ["East","South"]){
-    const roleId="ir_"+region.toLowerCase()+"_role";
-    const role={permission_model_version:2,allow:{connections:[connection],tools:["data_query_run","data_schema_get","data_catalog_list"],
+  // Create the narrower role before capture. Later change only one Agent's
+  // binding, never the shared Role generation required for local admission.
+  for(const name of ["East","South",...(takeover?["Metadata"]:[])]){
+    const region=name==="Metadata"?"East":name;
+    const roleId=name==="Metadata"?"ir_metadata":"ir_"+region.toLowerCase()+"_role";
+    const tools=[...(name==="Metadata"?[]:["data_query_run"]),"data_schema_get","data_catalog_list"];
+    const role={permission_model_version:2,allow:{connections:[connection],tools,
       tableSelectors:[{connection,schema:"main",names:["ir_sales"],row_access:"scoped",
         row_policy:{predicates:[{field:"region",op:"eq",value:region}]}}]}};
     const preview=checked("POST","admin/roles/preview-row-policy",{roleId,role,operation:"role.create",confirmationOnly:true,
@@ -283,6 +287,14 @@ function inspectRedaction(surface, text){
 function inspectLogs(area) {
   inspectRedaction(area===source?"source logs":"target logs",
     docker(compose(area,"logs","--no-color",area===source?"lucy":"runtime")));
+}
+function compareConnections(area,operation,token){
+  stage="held and fresh MCP "+operation;
+  const before=performance.now();
+  const facts=safeResult(docker(runtime(area,"node","--input-type=commonjs","-e",
+    "("+sessionContrast.toString()+")(require).then(x=>console.log(JSON.stringify(x)))"),
+    JSON.stringify({operation,cookie,token,marker:resultMarker})));
+  observe(stage,{...facts,ms:nr(performance.now()-before)});
 }
 function reconcileTarget(){
   stage="target independent history";
@@ -455,9 +467,8 @@ async function globalTest(ownerUid,oldCookie,keepSource=false) {
     confirm();
     probe(recovery,"ir_east",false,token);
     probe(recovery,"ir_east",true);
-    stage="retire replacement";
-    request("DELETE",issue+"/"+payload.label);
-    observe(stage);
+    compareConnections(recovery,"replacement",token);
+    observe("retire replacement");
     probe(recovery,"ir_east","retired",token);
     inspectLogs(recovery);
     rec("stop","runtime");
@@ -524,9 +535,13 @@ async function scenario(){
   stage="local change";
   await start(source);
   login();
-  checked("PATCH","admin/agents/ir_departed",{dryRun:false,patch:{enabled:false}});
-  checked("DELETE","admin/agents/ir_revoke/tokens/"+label);
-  if(takeover){
+  if(!takeover){
+    checked("PATCH","admin/agents/ir_departed",{dryRun:false,patch:{enabled:false}});
+    checked("DELETE","admin/agents/ir_revoke/tokens/"+label);
+  }else{
+    for(const [operation,id] of [["disable","ir_departed"],["revoke","ir_revoke"],["narrow","ir_narrow"]]){
+      compareConnections(source,operation,issued.get(id));
+    }
     stage="invalidate captured session";
     const logout=api(source,"POST","auth/logout",undefined,{cookie:capturedCookie});
     assert(logout.body?.ok);
@@ -586,7 +601,7 @@ async function scenario(){
   rec("stop","runtime");readerOff();
   stage="retire synthetic credentials";
   await start(source);login();
-  for(const id of ["ir_south","ir_departed","ir_ops"])checked("DELETE","admin/agents/"+id+"/tokens/"+label);
+  for(const id of ["ir_south","ir_departed","ir_ops",...(full?["ir_narrow"]:[])])checked("DELETE","admin/agents/"+id+"/tokens/"+label);
   observe(stage);
   if(full){inspectLogs(source);inspectRedaction("report",JSON.stringify(report));}
 }

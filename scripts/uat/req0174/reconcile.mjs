@@ -178,11 +178,16 @@ export async function negativeControls(require,stale) {
     if(stale){
       const result=await restore(original,current,checkpoint);
       if(result.status!=="isolated")throw Error("ir_stale_release");
+      const assertScope=(binding,dir)=>{
+        const roles=new Set([...(binding?.roles??[]),...(binding?.role?[binding.role]:[])]);
+        if(roles.size!==1||!roles.has(dir===current?"ir_metadata":"ir_east_role"))throw Error("ir_scope_binding");
+      };
       const read=(dir,rel)=>{
         const db=new DB(path.join(dir,rel),{readonly:true,fileMustExist:true});
         try {
           const hashes=db.prepare("SELECT token_hash FROM revoked_tokens ORDER BY token_hash").pluck().all();
           if(rel.startsWith(".lucy-access")){
+            assertScope(JSON.parse(db.prepare("SELECT bindings FROM agents WHERE agent_id='ir_narrow'").pluck().get()),dir);
             if(dir===current&&db.prepare("SELECT enabled FROM agents WHERE agent_id='ir_departed'").pluck().get()!==0)throw Error("ir_disable");
             if(dir===current&&db.prepare("SELECT policy_rev FROM authority_metadata").pluck().get()<=
                 JSON.parse(fs.readFileSync(checkpoint)).authority.policy_revision)throw Error("ir_revision");
@@ -192,8 +197,11 @@ export async function negativeControls(require,stale) {
       };
       const wal=fs.existsSync(path.join(current,".lucy-access/access.sqlite"));
       if(!wal){
-        const users=require("yaml").parse(fs.readFileSync(current+"/webui/config/access.yaml","utf8")).users;
-        if(users.find(u=>u.id==="ir_departed")?.enabled!==false)throw Error("ir_disable");
+        for(const dir of [original,current,target]){
+          const users=require("yaml").parse(fs.readFileSync(dir+"/webui/config/access.yaml","utf8")).users;
+          assertScope(users.find(u=>u.id==="ir_narrow"),dir);
+          if(dir===current&&users.find(u=>u.id==="ir_departed")?.enabled!==false)throw Error("ir_disable");
+        }
       }
       let added=0;
       for(const rel of [".ktx-ui/audit.sqlite",...(wal?[".lucy-access/access.sqlite"]:[])]){
@@ -202,7 +210,7 @@ export async function negativeControls(require,stale) {
         added+=live.filter(hash=>!old.includes(hash)).length;
       }
       if(!added)throw Error("ir_missing_revocation");
-      return {stalePairIsolated:true,disabled:true,newDenialsRetained:added,revisionAdvanced:wal||undefined};
+      return {stalePairIsolated:true,disabled:true,narrowBindingChanged:true,newDenialsRetained:added,revisionAdvanced:wal||undefined};
     }
     const wrong=tmp+"/wrong";
     fs.mkdirSync(wrong+"/.ktx-ui",{recursive:true,mode:0o700});
@@ -217,7 +225,12 @@ export async function negativeControls(require,stale) {
         else fs.unlinkSync(copy+"/"+name);
       }
       try {await restore(name?copy:original,name?current:wrong,checkpoint);}
-      catch(error) {rejected[label]=error.code;}
+      catch(error) {
+        // A refusal for an unrelated missing reference is not proof of
+        // instance binding. Likewise assert the exact corrupted path.
+        if(name?!error.message.endsWith(name):!error.message.includes("同实例来源"))throw Error("ir_wrong_cause_"+label);
+        rejected[label]=error.code;
+      }
       const expected=name?"RECOVERY_BUNDLE_INTEGRITY_FAILED":"RECOVERY_RESTORE_FAILED";
       if(rejected[label]!==expected||fs.existsSync(target))throw Error("ir_negative_"+label);
       if(name)fs.rmSync(copy,{recursive:true});
@@ -243,4 +256,105 @@ export function rejectStaleExecution(require) {
     }
   } finally {fs.writeFileSync(file,original);}
   return {priorGenerationRejected:true,phase:state().phase};
+}
+
+// IR-04. Everything, including both MCP session ids and the administration
+// cookie, lives in one short-lived process on the synthetic source. Compare
+// the original MCP session before and after a real WebUI change with a new
+// TCP connection established only after the change has committed.
+export async function sessionContrast(require) {
+  const http=require("node:http");
+  const {token,cookie,operation,marker}=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+  const need=(ok,why)=>{if(!ok)throw Error("ir_contrast_"+why);};
+  const changes={
+    disable:["PATCH","ir_departed",{dryRun:false,patch:{enabled:false}}],
+    revoke:["DELETE","ir_revoke/tokens/ir-synthetic"],
+    replacement:["DELETE","ir_east/tokens/ir-new"],
+    narrow:["PATCH","ir_narrow",{dryRun:false,patch:{roles:["ir_metadata"]}}]
+  };
+  const agents=[];
+  function client() {
+    const agent=new http.Agent({keepAlive:true,maxSockets:1});
+    agents.push(agent);
+    let session,seq=0;
+    async function rpc(method,params) {
+      const payload=JSON.stringify({jsonrpc:"2.0",id:method.startsWith("notifications/")?undefined:++seq,method,params});
+      return new Promise((resolve,reject)=>{
+        const request=http.request({host:"127.0.0.1",port:7879,path:"/mcp",method:"POST",agent,
+          headers:{authorization:"Bearer "+token,"content-type":"application/json",
+            "content-length":Buffer.byteLength(payload),accept:"application/json, text/event-stream",
+            ...(session?{"mcp-session-id":session}:{})}},res=>{
+          let data="";
+          res.setEncoding("utf8");
+          res.on("data",part=>{data+=part;});
+          res.once("error",reject);
+          res.once("end",()=>{
+            try{
+              if(method==="initialize")session=res.headers["mcp-session-id"];
+              const text=data.trim();
+              const json=text.startsWith("{")?JSON.parse(text):text.split("\n").filter(s=>s.startsWith("data:"))
+                .map(s=>JSON.parse(s.slice(5).trim())).at(-1);
+              resolve({status:res.statusCode,json,socket:request.socket,markerSeen:data.includes(marker)});
+            }catch(error){reject(error);}
+          });
+        });
+        request.setTimeout(20000,()=>request.destroy(Error("ir_contrast_timeout")));
+        request.once("error",reject);
+        request.end(payload);
+      });
+    }
+    return {
+      async init(){
+        const response=await rpc("initialize",{protocolVersion:"2025-03-26",capabilities:{},clientInfo:{name:"ir04",version:"1"}});
+        if(response.status===200){
+          need(session&&response.json?.result,"initialize");
+          await rpc("notifications/initialized",{});
+        }
+        return response;
+      },
+      query:()=>rpc("tools/call",{name:"lucy_query",arguments:{connectionId:"sqlite-demo",
+        measures:["ir_sales.net_amount","ir_sales.raw_count"],dimensions:[{field:"ir_sales.result_tag"}]}}),
+      list:()=>rpc("tools/list",{})
+    };
+  }
+  async function denied(c,result) {
+    const body=result.json?.result;
+    need(!result.markerSeen&&!body?.data?.rows?.length&&!body?.structuredContent?.rows?.length,"result_leak");
+    if(operation!=="narrow"){
+      const isolated=operation==="replacement"&&result.status===503&&result.json?.error?.code==="RECOVERY_ISOLATED";
+      need(isolated||[401,403].includes(result.status),"credential_"+result.status);
+      return {status:result.status,denied:true};
+    }
+    const list=await c.list();
+    const names=list.json?.result?.tools?.map(t=>t.name)??[];
+    const queryVisible=names.some(t=>["data_query_run","lucy_query"].includes(t));
+    const visible=names.some(t=>["data_catalog_list","lucy_catalog","data_schema_get","lucy_read_source"].includes(t));
+    need(list.status===200&&visible&&!queryVisible,"narrow_list");
+    need(result.status===403||result.status===200&&(body?.isError===true||result.json?.error?.code===-32601),"narrow_query");
+    return {status:result.status,denied:true,queryRemoved:true,metadataRetained:true};
+  }
+  try {
+    const held=client();
+    need((await held.init()).status===200,"before_init");
+    const initial=await held.query(),data=initial.json?.result;
+    const rows=data?.structuredContent?.rows??data?.data?.rows;
+    need(initial.status===200&&Array.isArray(rows)&&rows.length===1,"before_rows");
+    const values=Object.values(rows[0]);
+    need(values.includes(marker)&&JSON.stringify(values.filter(x=>x!==marker).map(Number).sort((a,b)=>a-b))==="[3,100]","before_truth");
+    const [method,endpoint,payload]=changes[operation];
+    const response=await fetch("http://127.0.0.1:5174/api/admin/agents/"+endpoint,{
+      method,headers:{cookie,...(payload?{"content-type":"application/json"}:{})},
+      body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)
+    });
+    const result=await response.json();
+    need(response.ok&&result?.ok,"write_"+response.status);
+    const changeAt=new Date().toISOString();
+    const retry=await held.query();
+    const old=await denied(held,retry);
+    const fresh=client(),init=await fresh.init();
+    need(init.socket!==initial.socket&&init.socket!==retry.socket,"new_socket");
+    const current=await denied(fresh,init.status===200?await fresh.query():init);
+    return {operation,originalTruth:true,changeAt,originalSession:old,
+      sameTcpSocket:initial.socket===retry.socket,newConnection:current,distinctTcpSocket:true};
+  }finally{for(const agent of agents)agent.destroy();}
 }
