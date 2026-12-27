@@ -130,41 +130,59 @@ export function registerReloadSseSubscription(res: ServerResponse, onNotify?: ()
   return unregister;
 }
 
-export function notifyReloadSseSubscriptions(input: {
+type ReloadSseNoticeInput = {
   reason: string;
   retryAfterMs?: number;
   generation?: number;
-}): number {
-  let notified = 0;
+};
+
+function writeReloadSseNotice(
+  res: ServerResponse,
+  onNotify: (() => void) | undefined,
+  input: ReloadSseNoticeInput
+): boolean {
+  if (res.destroyed || res.writableEnded) {
+    sseSubscriptions.delete(res);
+    return false;
+  }
+  if (!res.headersSent) return false;
   const retryAfterMs = Math.max(1, Math.round(input.retryAfterMs ?? 1_000));
   const payload = {
     reason: input.reason,
     retryAfterMs,
     ...(typeof input.generation === "number" ? { generation: input.generation } : {})
   };
-  for (const [res, onNotify] of [...sseSubscriptions.entries()]) {
-    if (res.destroyed || res.writableEnded) {
-      sseSubscriptions.delete(res);
-      continue;
-    }
-    if (!res.headersSent) continue;
-    try {
-      const frame = `event: lucy_runtime_reload\nretry: ${retryAfterMs}\ndata: ${JSON.stringify(payload)}\n\n`;
-      res.write(frame, (error) => {
-        if (error || res.destroyed) {
-          sseSubscriptions.delete(res);
-          res.destroy();
-          return;
-        }
-        onNotify?.();
-        notified += 1;
-        res.end();
-      });
-    } catch {
-      sseSubscriptions.delete(res);
-    }
+  try {
+    const frame = `event: lucy_runtime_reload\nretry: ${retryAfterMs}\ndata: ${JSON.stringify(payload)}\n\n`;
+    res.write(frame, (error) => {
+      if (error || res.destroyed) {
+        sseSubscriptions.delete(res);
+        res.destroy();
+        return;
+      }
+      onNotify?.();
+      res.end();
+    });
+    return true;
+  } catch {
+    sseSubscriptions.delete(res);
+    return false;
   }
-  return notified;
+}
+
+export function notifyReloadSseSubscriptions(input: ReloadSseNoticeInput): number {
+  let scheduled = 0;
+  for (const [res, onNotify] of [...sseSubscriptions.entries()]) {
+    if (writeReloadSseNotice(res, onNotify, input)) scheduled += 1;
+  }
+  return scheduled;
+}
+
+/** Re-check one stream after its handshake: a reload may have started while
+ * headers were not sent yet and the bulk notify could not write the frame. */
+export function notifyReloadSseSubscription(res: ServerResponse, input: ReloadSseNoticeInput): boolean {
+  if (!sseSubscriptions.has(res)) return false;
+  return writeReloadSseNotice(res, sseSubscriptions.get(res), input);
 }
 
 export function noteReload503Rejection(): void {

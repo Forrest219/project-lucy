@@ -376,6 +376,23 @@ export function readMaxInquiryNo(db: Database.Database): number {
   }
 }
 
+/**
+ * Force the `(ts, duration_ms)` covering index on wide `access_log` tables.
+ * SQLite 3.53's planner can otherwise pick `idx_al_ts` (non-covering) for
+ * window scans that also read `duration_ms`, turning a few ms into a full
+ * 4GB-table row lookup per request. Only emit the hint when the index exists.
+ */
+function tsDurationIndexHint(database: Database.Database): string {
+  try {
+    const found = database
+      .prepare("SELECT 1 AS found FROM sqlite_master WHERE type = 'index' AND name = 'idx_al_ts_duration' LIMIT 1")
+      .get();
+    return found ? "INDEXED BY idx_al_ts_duration" : "";
+  } catch {
+    return "";
+  }
+}
+
 type DeliveryInfo = {
   outcome: TraceDeliveryOutcome;
   state: TraceDeliveryState;
@@ -958,13 +975,14 @@ export function loadWindowCallCountsFor(
   user: string | null
 ): { totalCallsInWindow: number; slowCallsInFilter: number } {
   try {
+    const indexHint = tsDurationIndexHint(database);
     if (p95Ms > 0 && slowSince === totalSince && !user) {
       // Single covering pass over idx_al_ts_duration(ts, duration_ms).
       const row = database
         .prepare(
           `SELECT COUNT(*) AS total_cnt,
                   COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS slow_cnt
-             FROM access_log WHERE ts >= ?`
+             FROM access_log ${indexHint} WHERE ts >= ?`
         )
         .get(p95Ms, totalSince) as { total_cnt?: number; slow_cnt?: number } | undefined;
       return {
@@ -973,7 +991,7 @@ export function loadWindowCallCountsFor(
       };
     }
     const totalRow = database
-      .prepare("SELECT COUNT(*) AS cnt FROM access_log WHERE ts >= ?")
+      .prepare(`SELECT COUNT(*) AS cnt FROM access_log ${indexHint} WHERE ts >= ?`)
       .get(totalSince) as { cnt: number };
     const totalCallsInWindow = Number(totalRow?.cnt ?? 0);
     if (p95Ms <= 0) return { totalCallsInWindow, slowCallsInFilter: 0 };
@@ -995,7 +1013,7 @@ export function loadWindowCallCountsFor(
     const slowRow = database
       .prepare(
         `SELECT COALESCE(SUM(CASE WHEN duration_ms > ? THEN 1 ELSE 0 END), 0) AS cnt
-           FROM access_log WHERE ts >= ?`
+           FROM access_log ${indexHint} WHERE ts >= ?`
       )
       .get(p95Ms, slowSince) as { cnt: number };
     return { totalCallsInWindow, slowCallsInFilter: Number(slowRow?.cnt ?? 0) };
@@ -2391,13 +2409,16 @@ export function p95LatencyMs(database: Database.Database, hours: number, asOfMs:
   }
   let value = 0;
   try {
+    const indexHint = tsDurationIndexHint(database);
     const since = new Date(asOfMs - hours * 3_600_000).toISOString();
-    const countRow = database.prepare("SELECT COUNT(*) AS count FROM access_log WHERE ts >= ?").get(since) as { count: number };
+    const countRow = database
+      .prepare(`SELECT COUNT(*) AS count FROM access_log ${indexHint} WHERE ts >= ?`)
+      .get(since) as { count: number };
     const count = countRow?.count ?? 0;
     if (count > 0) {
       const offset = Math.min(count - 1, Math.ceil(count * 0.95) - 1);
       const row = database
-        .prepare("SELECT duration_ms FROM access_log WHERE ts >= ? ORDER BY duration_ms ASC LIMIT 1 OFFSET ?")
+        .prepare(`SELECT duration_ms FROM access_log ${indexHint} WHERE ts >= ? ORDER BY duration_ms ASC LIMIT 1 OFFSET ?`)
         .get(since, offset) as { duration_ms: number } | undefined;
       value = row?.duration_ms ?? 0;
     }

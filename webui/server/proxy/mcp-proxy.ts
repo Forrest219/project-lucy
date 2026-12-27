@@ -35,10 +35,12 @@ import {
   trackMcpResponseCommit,
   trackMcpUpstreamWork,
   registerReloadSseSubscription,
+  notifyReloadSseSubscription,
   noteReload503Rejection,
-  currentMcpReloadGeneration
+  currentMcpReloadGeneration,
+  currentMcpReloadWindow
 } from "../runtime/mcp-process-work.js";
-import { sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
+import { computeRetryAfterMs, sendUnavailableWithRetryAfter } from "../runtime/unavailable-retry-after.js";
 import {
   MCP_SESSION_EXPIRED,
   MCP_SESSION_EXPIRED_ACTION,
@@ -16453,13 +16455,24 @@ export function buildProxy(options: BuildProxyOptions = {}) {
               active?.setTimeout(0);
               let reloadGraceful = false;
               registerReloadSseSubscription(res, () => { reloadGraceful = true; });
+              const notifyIfReloading = () => {
+                const window = currentMcpReloadWindow();
+                if (!window) return;
+                notifyReloadSseSubscription(res, {
+                  reason: EXECUTION_RUNTIME_RELOADING,
+                  retryAfterMs: computeRetryAfterMs(window.deadlineAt),
+                  generation: currentMcpReloadGeneration()
+                });
+              };
+              notifyIfReloading();
               try {
                 await forwardDurableSubscription(upstream, res, {
                   ledger,
                   context,
                   isCurrent,
                   onSettled: options.onOperationSettled,
-                  isGracefulReload: () => reloadGraceful
+                  isGracefulReload: () => reloadGraceful,
+                  onHandshakeOpen: notifyIfReloading
                 });
               } finally {
                 recordAudit({

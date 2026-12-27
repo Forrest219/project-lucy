@@ -98,4 +98,20 @@ describe("REQ-0319 reload admission queue and SSE drain", () => {
     expect(await pending).toBe("draining");
     lease.release("failed");
   });
+
+  it("re-checks a stream after handshake when reload starts before headers are sent", () => {
+    markProcessServing();
+    const res = fakeResponse();
+    const mutable = res as unknown as { headersSent: boolean };
+    mutable.headersSent = false;
+    let notified = 0;
+    work.registerReloadSseSubscription(res, () => { notified += 1; });
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(false);
+    expect(res.writes).toHaveLength(0);
+    mutable.headersSent = true;
+    expect(work.notifyReloadSseSubscription(res, { reason: work.EXECUTION_RUNTIME_RELOADING })).toBe(true);
+    expect(res.writes.join("")).toContain("event: lucy_runtime_reload");
+    expect(notified).toBe(1);
+    expect(res.writableEnded).toBe(true);
+  });
 });

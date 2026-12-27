@@ -28,7 +28,12 @@ const SECOND_ADMIN_PASSWORD = process.env.UAT_SECOND_ADMIN_PASSWORD || "req0319-
 const BOOTSTRAP_TOKEN_FILE = process.env.UAT_BOOTSTRAP_TOKEN_FILE || "";
 const FULL_TOKEN = process.env.UAT_FULL_TOKEN || "lucy-sqlite-demo-full-token";
 const CONNECTION_ID = "sqlite-demo";
-const COMPOSE = ["compose", "-f", "deploy/compose/docker-compose.sqlite-demo.yml", "-p", PROJECT];
+const COMPOSE = [
+  "compose",
+  "-f", "deploy/compose/docker-compose.sqlite-demo.yml",
+  "-f", "deploy/compose/docker-compose.customer-stability.yml",
+  "-p", PROJECT
+];
 const results = [];
 const session = { cookie: "" };
 const secondSession = { cookie: "" };
@@ -388,34 +393,42 @@ async function main() {
   });
 
   await record("UAT-0319-01", async () => {
+    const beforeLogs = compose(["logs", "--no-color", "lucy"]);
+    const beforeCoalesced = coalescedRecords(beforeLogs);
     const sseSinks = await Promise.all(handshakeSessions.slice(0, 20).map(async (sessionId) => {
       const sink = { status: 0, text: "" };
       sink.stream = await openSse(sessionId, sink);
       return sink;
     }));
     await sleep(300);
+    const writePromise = api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
+      method: "PUT",
+      body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
+    });
+    // Let the 1500ms coalescer debounce open the reload window before the
+    // 30 POSTs arrive, so they genuinely exercise reload admission buffering.
+    await sleep(1700);
     const posts = Array.from({ length: 30 }, (_, index) => mcp(FULL_TOKEN, handshakeSessions[index % 20], "tools/list", {}));
-    const writes = (async () => {
-      await sleep(20);
-      return api(`/api/connections/${CONNECTION_ID}/enabled-tables`, {
-        method: "PUT",
-        body: JSON.stringify({ enabledTables: ["orders"], dryRun: false })
-      });
-    })();
-    const write = await writes;
     const responses = await Promise.all(posts);
+    const write = await writePromise;
     await sleep(500);
     for (const sink of sseSinks) sink.stream.controller.abort();
     await Promise.allSettled(sseSinks.map((sink) => sink.stream.task));
+    const afterLogs = compose(["logs", "--no-color", "lucy"]);
+    const newCoalesced = coalescedRecords(afterLogs).slice(beforeCoalesced.length);
+    const bufferedRequestsReleased = newCoalesced.reduce((sum, record) => sum + (record.bufferedRequestsReleased ?? 0), 0);
     const continuityAfter = await captureProcessContinuityHttp({ baseUrl: WEB, cookie: session.cookie, sinceMs: continuityBefore.serverNowMs ?? Date.now() });
     const continuity = evaluateProcessContinuity(continuityBefore, continuityAfter);
     const violations = continuity.violations;
     const failures503 = responses.filter((response) => response.status === 503).length;
     const failuresOther = responses.filter((response) => response.status !== 200 && response.status !== 503).length;
+    const failedResult = responses.filter((response) => !response.body?.result).length;
     const reloadEvents = sseSinks.filter((sink) => sink.text.includes("event: lucy_runtime_reload")).length;
     assert(write.status === 200, `reload write failed: HTTP ${write.status} ${write.text.slice(0, 200)}`);
     assert(failures503 === 0, `${failures503}/30 POST got 503 during short reload`);
     assert(failuresOther === 0, `${failuresOther}/30 POST got non-200`);
+    assert(failedResult === 0, `${failedResult}/30 POST missing tools/list result`);
+    assert(bufferedRequestsReleased > 0, `bufferedRequestsReleased=${bufferedRequestsReleased} (expected > 0)`);
     assert(sseSinks.every((sink) => sink.status === 200), `SSE statuses: ${JSON.stringify(sseSinks.map((sink) => sink.status))}`);
     assert(reloadEvents === 20, `reloadEvents=${reloadEvents}/20`);
     assert(violations.length === 0, `process continuity violations: ${JSON.stringify(violations)}`);
@@ -423,7 +436,7 @@ async function main() {
       method: "PUT",
       body: JSON.stringify({ enabledTables: ["orders", "people"], dryRun: false })
     });
-    return { posts: 30, posts503: failures503, sse: 20, sse200: sseSinks.filter((sink) => sink.status === 200).length, reloadEvents, processRunId: continuityAfter.processRunId, violations: violations.length };
+    return { posts: 30, posts503: failures503, bufferedRequestsReleased, sse: 20, sse200: sseSinks.filter((sink) => sink.status === 200).length, reloadEvents, processRunId: continuityAfter.processRunId, violations: violations.length };
   });
 
   await record("UAT-0319-03", async () => {

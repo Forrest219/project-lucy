@@ -30,8 +30,11 @@ if (!isMainThread && workerData?.probe === "req0314-timing") {
   Database.prototype.prepare = function (sql) {
     const statement = prepare.call(this, sql);
     const i = category(sql);
-    // Restricted to this CLI worker's first synthetic read-only ledger.
-    const inject = workerData.inject && this.readonly && this.name === workerData.ledger && i === 2;
+    // Restricted to this CLI worker's first synthetic read-only database.
+    // 180ms per read keeps the negative control above the 8s Worker deadline
+    // even after the event path was optimized down to a single batch.
+    const inject = workerData.inject && this.readonly &&
+      (this.name === workerData.ledger || this.name.endsWith("audit.sqlite"));
     for (const key of ["all", "get"]) {
       const read = statement[key];
       statement[key] = function (...args) {
