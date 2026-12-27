@@ -1,0 +1,53 @@
+{
+  "exitCode": 0,
+  "events": [
+    {
+      "observedAt": "2026-12-27T06:03:57.148+00:00",
+      "lane": "mcp",
+      "stallMs": 1485,
+      "rssMb": 494.2,
+      "inFlightCount": 0,
+      "suppressedCount": 0
+    },
+    {
+      "observedAt": "2026-12-27T06:04:08.036+00:00",
+      "lane": "mcp",
+      "stallMs": 3954,
+      "rssMb": 494.2,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 4204,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:04:19.677+00:00",
+      "lane": "mcp",
+      "stallMs": 1794,
+      "rssMb": 477.6,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 2124,
+      "suppressedCount": 2,
+      "topRouteCategory": "mcp"
+    },
+    {
+      "observedAt": "2026-12-27T06:05:13.676+00:00",
+      "lane": "mcp",
+      "stallMs": 1812,
+      "rssMb": 478.1,
+      "inFlightCount": 0,
+      "suppressedCount": 2
+    },
+    {
+      "observedAt": "2026-12-27T06:08:17.037+00:00",
+      "lane": "agent",
+      "stallMs": 1421,
+      "rssMb": 386.5,
+      "inFlightCount": 1,
+      "topInFlightElapsedMs": 8884,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    }
+  ],
+  "source": "dedicated volume causal-diagnostics.jsonl, processRunId matched to each sentinel",
+  "limitation": "250ms polling. Stall detection has a 10s cooldown. In-flight count is capped at 10 and does not prove the cause of a delay."
+}
