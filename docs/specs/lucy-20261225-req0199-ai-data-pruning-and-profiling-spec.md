@@ -5,15 +5,15 @@
 | 文档名称 | 面向 AI 的数据修剪闭环与字段／行级快速数据探查（WebUI + Ops MCP 同构）Spec |
 | 文档类型 / 版本 | Spec / v1.0 |
 | 稳定 ID | `REQ-0199`（[需求正文](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md)） |
-| 阶段 | S4.1 |
+| 阶段 | S4.2 |
 | 撰写日期 | 2026-12-25 |
 | 目标版本 | `v0.45.0`（`0.45-AI-W1` 第一顺位 `P1-0`；为下游 `REQ-0116` CoModel／Join 推断提供净表与字段画像上游） |
 | 架构对齐 | 治理面 §2 · 治理面 §3 · MCP §1.6 · MCP §6.1 · AUTH-02 |
-| 状态 | S4.1｜v1.0 候选交付验证。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 已集成草稿、画像、双端鉴权与两个既有入口，等待隔离候选验收。 |
+| 状态 | S4.2｜v1.0 联验失败返工中。[P1-26](https://github.com/Forrest219/project-lucy/pull/266) 已独立合入，02-R、03、04 复测通过。 首轮回归 252/255。修复发布锁竞争与审计夹具，按 B1 补齐非等值关联负例。补核损坏台账和策略引用。 |
 | 授权边界 | 2026-12-27 委托人指示 #266 合并复测通过后推进 REQ-0199 与 REQ-0116 至 S5 并本地提交，保持原有导航。 |
 | S2 终审 | [2026-12-25 S2 独立终审记录](../reviews/2026-12-25-req0199-s2-independent-review.md)（READY） |
-| 配对计划 | [Plan](../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S4.1｜v1.0`） |
-| 测试台 | [`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)（`NOT RUN`） |
+| 配对计划 | [Plan](../plans/lucy-20261225-req0199-ai-data-pruning-and-profiling-plan.md)（`S4.2｜v1.0`） |
+| 测试台 | [`UAT-SUITE-REQ0199-AI-DATA-PRUNING-PROFILING`](../qa/uat/suites/req0199-ai-data-pruning-profiling/suite.md)（`FAIL`） |
 | 基于材料 | [REQ-0199 需求正文](../backlog/entries/REQ-0199-ai-data-pruning-and-profiling.md) · [AI 准确率飞轮路线图 v0.2](../roadmap/lucy-20261206-ai-accuracy-flywheel-roadmap.md)（`P1-0`） · [P0-A 字段暴露 Spec](lucy-20261107-semantic-source-field-exposure-spec.md) · [P1-26 台账落点修复 Spec](lucy-20261114-field-exposure-ledger-landing-fix-spec.md) · [REQ-0251 职责分授 Spec](lucy-20261212-ops-duty-separation-spec.md) · [REQ-0176 语义发布 MCP 正文](../backlog/entries/REQ-0176-ops-config-assistant-semantic-publish.md) · [REQ-0116 自动 Join 推断 Spec](lucy-20261126-auto-join-graph-inference-spec.md) |
 
 ## 闭口层级

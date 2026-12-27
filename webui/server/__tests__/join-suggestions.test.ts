@@ -93,11 +93,15 @@ describe("join recommendations on real local files", () => {
     await log("e", "retail", "ok");
     // A string prefilter is not proof of a valid edge. Do not let 256 false
     // positives consume the 2,000-record window before reaching the valid pair.
-    for (let i = 0; i < 256; i++) await writeLog({
-      ts: new Date().toISOString(), userId: "unit", requestId: "miss" + i, durationMs: 10,
-      argsSummary: summarizeArgsForAudit("lucy_query", { connectionId: "retail", measures: ["orders.sales"] }),
-      tool: "lucy_query", outcome: "ok", sqlText: "SELECT joined_at FROM orders", sqlOriginalBytes: 28
-    });
+    // Populate the same 256 distinct misses through the native writer in bounded
+    // batches. Each batch drains before the next, and all writes precede the read.
+    for (let offset = 0; offset < 256; offset += 16) {
+      await Promise.all(Array.from({ length: 16 }, (_, index) => writeLog({
+        ts: new Date().toISOString(), userId: "unit", requestId: "miss" + (offset + index), durationMs: 10,
+        argsSummary: summarizeArgsForAudit("lucy_query", { connectionId: "retail", measures: ["orders.sales"] }),
+        tool: "lucy_query", outcome: "ok", sqlText: "SELECT joined_at FROM orders", sqlOriginalBytes: 28
+      })));
+    }
     const result = await readJoinSuggestions(root, scope);
     expect(result.suggestions[0].evidence).toContain("audit_sql");
     expect(JSON.stringify(result)).not.toContain("33688");
@@ -260,7 +264,17 @@ describe("Manifest join exposure contract", () => {
     expect((await validate(trim(), upload(manifest))).valid).toBe(true);
     expect((await validate(trim("orders", "id"))).valid).toBe(true);
     expect((await validate(trim(), upload(qualified.replace("source: formal", "source: candidate")))).valid).toBe(true);
-    expect((await validate(trim(), upload(qualified.replace(" = customers.id", " IS NULL")))).valid).toBe(true);
+    // REQ-0199 B1 applies to every explicit reference, even when AJ would
+    // never infer a relationship from that expression.
+    const nonEquality = qualified.replace(" = customers.id", " IS NULL");
+    const blocked = await validate(trim(), upload(nonEquality));
+    expect(blocked.valid).toBe(false);
+    expect(blocked.errors).toContainEqual(expect.objectContaining({
+      code: "CONTRACT_VIOLATION",
+      filePath: "semantic-layer/retail/_schema/sales.yaml",
+      message: expect.stringMatching(/orders\.customer_id.*tables\.orders\.joins\[0\]\.on/)
+    }));
+    expect((await validate(trim(), upload(nonEquality.replace("orders.customer_id", "orders.id")))).valid).toBe(true);
   });
 
   it("rejects creation, removal, modification and early promotion of private drafts via full Manifest uploads", async () => {

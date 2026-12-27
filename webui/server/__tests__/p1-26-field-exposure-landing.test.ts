@@ -85,11 +85,15 @@ async function waitForReleaseTerminal(
   projectRoot: string,
   releaseId: string
 ) {
+  const { readPublishCoordinatorLock } = await import("../publish-coordinator.js");
   const deadline = Date.now() + 10_000;
   let last = null;
   while (Date.now() < deadline) {
     last = await readRelease(projectRoot, releaseId);
-    if (last && last.status === "published" && last.activationStatus === "confirmed") {
+    // Terminal status precedes the journal and consumption receipt. A restore
+    // may start only after the previous publisher has finished that work.
+    if (last?.status === "published" && last.activationStatus === "confirmed" &&
+        await readPublishCoordinatorLock(projectRoot) === null) {
       return last;
     }
     if (last && (last.status === "reindex_failed" || last.status === "promote_failed")) {
@@ -97,7 +101,7 @@ async function waitForReleaseTerminal(
     }
     await new Promise((r) => setTimeout(r, 30));
   }
-  return last;
+  throw new Error("Release did not finish and release its publish lock within 10s");
 }
 
 describe("P1-26 (REQ-030-047) — field exposure ledger landing under <contentRoot>/exposure/", () => {
