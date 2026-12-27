@@ -174,8 +174,10 @@ import {
   contextBlocksVersionFromCapabilities,
   getSessionContextBlocks,
   loadTasks,
+  readSemanticMeasureDescription,
   resolveContextTask,
   setSessionContextBlocks,
+  type ContextTask,
   type ContextTaskObjectBody
 } from "./context-delivery.js";
 import { parseDocument } from "yaml";
@@ -3699,13 +3701,21 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   if (!args || typeof args !== "object" || Array.isArray(args)) {
     return `invalid_arguments:${toolName}:arguments_object_required`;
   }
+  const record = args as Record<string, unknown>;
+  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
+  // 必须在 lucy_read_source 的严格校验早返回之前执行，否则该工具会绕过校验。
+  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
+    const value = record.contextTask;
+    if (typeof value !== "string" || value.trim().length === 0) {
+      return `invalid_arguments:${toolName}:context_task_invalid`;
+    }
+  }
   // REQ-0282 §3.4.1 — `lucy_read_source` runs the full strict validator
   // (required aliases, blank/null/non-string, conflicting keys, `nameKind`).
   if (toolName === "lucy_read_source") {
     const validation = validateAndNormalizeReadSourceInput(args);
     return validation.ok ? undefined : validation.reason;
   }
-  const record = args as Record<string, unknown>;
   if (!hasNonEmptyStringField(record, ["connectionId", "connection_id", "connection"])) {
     return `invalid_arguments:${toolName}:connection_required`;
   }
@@ -3713,14 +3723,6 @@ function validateLucyToolArgs(toolName: string, args: unknown): string | undefin
   if (toolName === "lucy_read_source" || toolName === "lucy_freshness") {
     if (!hasNonEmptyStringField(record, ["sourceName", "source_name", "source", "table"])) {
       return `invalid_arguments:${toolName}:source_required`;
-    }
-  }
-
-  // REQ-030-114 — contextTask：可选非空字符串；格式错误沿原参数校验路径拒绝。
-  if ((toolName === "lucy_read_source" || toolName === "lucy_query") && "contextTask" in record) {
-    const value = record.contextTask;
-    if (typeof value !== "string" || value.trim().length === 0) {
-      return `invalid_arguments:${toolName}:context_task_invalid`;
     }
   }
 
@@ -7521,25 +7523,33 @@ function contextBodyFingerprint(body: string): string {
   return createHash("sha256").update(body).digest("hex").slice(0, 12);
 }
 
-/** 语义度量描述：读 `<contentRoot>/semantic-layer/<conn>/<source>.yaml` 中该度量的 description。 */
-async function readSemanticMeasureDescription(
-  contentRoot: string,
-  connectionId: string,
-  sourceName: string,
-  ref: string
-): Promise<string | null> {
-  try {
-    const measureName = ref.startsWith(`${sourceName}.`) ? ref.slice(sourceName.length + 1) : ref;
-    const raw = await readFile(path.join(contentRoot, "semantic-layer", connectionId, `${sourceName}.yaml`), "utf8");
-    const doc = parseDocument(raw);
-    const measures = doc.toJS()?.measures as Array<Record<string, unknown>> | undefined;
-    if (!Array.isArray(measures)) return null;
-    const measure = measures.find((m) => m && m.name === measureName);
-    const description = measure && typeof measure.description === "string" ? measure.description : null;
-    return description && description.trim() ? description : null;
-  } catch {
-    return null;
+/** 目录仅暴露当前身份有权发现且引用存在的任务（逐对象独立发现权限，不泄露隐藏任务）。 */
+async function filterDiscoverableContextTasks(input: {
+  identity: Identity;
+  tasks: ContextTask[];
+  contentRoot: string;
+  connectionId: string;
+  sourceName: string;
+}): Promise<ContextTask[]> {
+  const visible: ContextTask[] = [];
+  for (const task of input.tasks) {
+    if (!Array.isArray(task.objects) || task.objects.length === 0) continue;
+    let ok = true;
+    for (const object of task.objects) {
+      if (object.kind === "wiki") {
+        const { decision } = await canAccessWikiKey(input.identity, object.ref, "discover");
+        if (!decision.allowed) { ok = false; break; }
+      } else if (object.kind === "skill") {
+        const skill = await getSkillByUri(`lucy-skill://${object.ref}`, undefined, undefined, { fresh: true });
+        if (!skill || !(await canAccessSkill(input.identity, skill, "discover")).allowed) { ok = false; break; }
+      } else {
+        const body = await readSemanticMeasureDescription(input.contentRoot, input.connectionId, input.sourceName, object.ref);
+        if (body === null) { ok = false; break; }
+      }
+    }
+    if (ok) visible.push(task);
   }
+  return visible;
 }
 
 /**
@@ -7581,8 +7591,9 @@ async function maybeAppendContextDelivery(input: {
     if (resolved.kind === "ok") {
       const items: ContextDeliveryItem[] = [];
       let unavailable = false;
+      let timedOut = false;
       for (const object of resolved.task.objects) {
-        if (Date.now() > deadline) return input.currentBody;
+        if (Date.now() > deadline) { timedOut = true; break; }
         if (object.kind === "wiki") {
           const { page, decision } = await canAccessWikiKey(input.identity, object.ref);
           if (!decision.allowed || !page) { unavailable = true; break; }
@@ -7599,15 +7610,28 @@ async function maybeAppendContextDelivery(input: {
           items.push({ ref: object.ref, kind: "semantic", version: contextBodyFingerprint(body), body });
         }
       }
-      if (unavailable) return input.currentBody;
-      const built = buildBusinessContextBlock(items);
-      if (!built.block) return input.currentBody;
-      return appendBlockToResult(input.currentBody, built.block);
+      if (timedOut || Date.now() > deadline) {
+        // 已获授权任务正文超时：按正文状态处理，省略新增内容，不得回退返回目录。
+        return input.currentBody;
+      }
+      if (!unavailable) {
+        const built = buildBusinessContextBlock(items);
+        if (built.block) return appendBlockToResult(input.currentBody, built.block);
+      }
+      // 任务不可用（无正文权/引用缺失等）：按省略任务处理（query→原响应；read_source→按发现权限的目录）。
     }
 
     if (input.toolName !== "lucy_read_source") return input.currentBody;
-    const directory = buildDirectoryBlock(tasks);
-    if (!directory.block || Date.now() > deadline) return input.currentBody;
+    const visibleTasks = await filterDiscoverableContextTasks({
+      identity: input.identity,
+      tasks,
+      contentRoot,
+      connectionId: first.connectionId,
+      sourceName: first.sourceName
+    });
+    if (Date.now() > deadline) return input.currentBody;
+    const directory = buildDirectoryBlock(visibleTasks);
+    if (!directory.block || directory.bytes > CONTEXT_DELIVERY_BUDGETS.B_BYTES) return input.currentBody;
     return appendBlockToResult(input.currentBody, directory.block);
   } catch {
     return input.currentBody;

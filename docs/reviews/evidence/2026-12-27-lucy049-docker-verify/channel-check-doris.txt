@@ -1,0 +1,3 @@
+DORIS_ALLOWED_IN_ROWS=["order_items","orders","v_order_items","v_orders"]
+DORIS_LEGACY_ALLOWED=["order_items","orders"]
+DORIS_REJECTED: Unsupported catalog statement
