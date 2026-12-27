@@ -122,6 +122,10 @@ test("PR diagnostic pair preserves all attempts, 120s hard limit, no P95, no for
   const pair=compare(a,b);
   assert.equal(pair.relativeGate,"BLOCKED");
   assert.equal(pair.pairs.length,5);
+  const revised={...b,fixtureDigest:"sha256:"+"3".repeat(64)};
+  assert.throws(()=>compare(a,revised),/fingerprint_mismatch/);
+  assert.throws(()=>compare({...a,fixtureDigest:"sha256:"+"5".repeat(64)},revised),/fingerprint_mismatch/);
+  assert.equal(compare({...a,fixtureDigest:revised.fixtureDigest},revised).pairs.length,5);
   const row=pair.pairs[0].candidate;
   assert.equal(row.overHardLimit,1);
   assert.equal(row.allAttemptJourney.sampleCount,3);

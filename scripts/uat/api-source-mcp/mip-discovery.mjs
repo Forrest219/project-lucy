@@ -54,7 +54,7 @@ if(schema?.isError){
 }
 const hasSchema=!!schema&&!schema.isError&&JSON.stringify(schema).includes(source);
 const registered=names.includes("data_schema_get");
-const report={at:new Date().toISOString(),candidate:health.gitSha,role:cases[0].identities[0].role,
+const report={at:new Date().toISOString(),candidate:health.gitSha,questionBankRole:cases[0].identities[0].role,
   registered,hasSchema,denial,query:names.includes("data_query_run"),api:names.includes("data_api_run"),
   catalogOk:!catalog.isError&&text.includes(source),catalogMentionsLegacySchema:text.includes("lucy_read_source"),
   catalogMentionsCanonicalSchema:text.includes("data_schema_get"),

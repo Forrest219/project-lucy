@@ -29,6 +29,7 @@ function summarize(batch,scenarioId){
 }
 export function compare(main,candidate) {
   const checks=["client","model","questionBankSha256","scenarioSha256","seedSha256","queriesSha256"];
+  if(main.fixtureDigest||candidate.fixtureDigest)checks.push("fixtureDigest");
   requireEvidence(checks.every(k=>main[k]&&main[k]===candidate[k]),"fingerprint_mismatch");
   requireEvidence(main.runId!==candidate.runId&&main.candidate!==candidate.candidate,"same_run_or_revision");
   const seen=new Set();

@@ -24,3 +24,9 @@ LUCY_0207_SCHEMA_FIXTURE=1 LUCY_DEMO_WEBUI_HOST_PORT=55217 \
 标准输出只有一行脱敏 JSON。字段 `fixtureDigest` 等于导出的 `schemaFixtureFingerprint`，使用 SHA-256 计算版本、隔离项目及正负两份声明（身份、角色、凭据引用、连接、表范围与工具）。它独立于题库、基础配置和 MySQL 种子指纹，不包含凭据或凭据哈希。本次预期值为 `sha256:ed9c95a66361dca011cbf6bfc5d6dbfac3b039c94271877596309e6532dd37d1`。
 
 `verified` 只证明访问配置和本机凭据文件一致。采样前按真实身份核对 Public MCP 的 `tools/list` 与直接调用，验证低权仍拒绝读定义、正向只读三表且未扩大其他权限。两侧按相同口径预热。任一处不一致需保留阻断。离线负控运行 `node --test scripts/uat/api-source-mcp/mip-schema-fixture.test.mjs`，不接触容器或模型。
+
+## 与配对脚本的衔接
+
+设置 `umask 077`，用上述命令的输出文件作为 `LUCY_0207_FIXTURE_RECEIPT`。在相同环境下执行 `node "$runner/scripts/uat/api-source-mcp/mip-schema-boundary.mjs"`，将标准输出保存为 `LUCY_0207_BOUNDARY_RECEIPT`。仅在同一候选上取得 `verified=true`、相同夹具摘要、边界 `status=PASS` 及独立采样授权后，使用这两个指向私有文件的环境变量执行[宿主采样](mip-agent-replay.md)。脚本同时需要 `LUCY_0207_SCHEMA_FIXTURE=1`、原 `UAT_MCP_PERF_TOKEN_FILE`、私有副本 `UAT_COMPAT_TOKEN_FILE` 及固定模型。新凭据仅用于已核实的单身份、单连接、三表内的 PR 正向题。原身份仍单独走拒绝和恢复。每侧分别保存并核验版本、边界和问数文件。
+
+缺失指纹的历史跑次可彼此对照。单侧新增指纹或两侧新指纹不同会被比较器拒绝。题目、声明关联判据、查询真值及时间上限沿用原合同。仅有主干与候选相对样本不构成已接受的发布基线。

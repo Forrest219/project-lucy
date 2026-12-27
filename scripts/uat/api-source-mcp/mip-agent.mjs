@@ -26,6 +26,21 @@ function read(file){
 }
 const compatData=read(env.UAT_COMPAT_TOKEN_FILE);
 const compat=compatData.tokens??compatData;
+// The revision is restricted to the five PR positive scenarios. The
+// original readonly fixtures and their rejection controls are untouched.
+let fixtureDigest;
+if(env.LUCY_0207_SCHEMA_FIXTURE==="1"){
+  const {schemaFixtureFingerprint}=await import("./mip-schema-fixture.mjs");
+  const receipt=read(env.LUCY_0207_FIXTURE_RECEIPT);
+  const boundary=read(env.LUCY_0207_BOUNDARY_RECEIPT);
+  if(!/^sha256:[0-9a-f]{64}$/.test(schemaFixtureFingerprint)||
+     receipt.project!=="lucy0207-mip"||receipt.candidate!==h.gitSha||!receipt.verified||
+     receipt.fixtureDigest!==schemaFixtureFingerprint||boundary.candidate!==h.gitSha||
+     boundary.status!=="PASS"||!compat.COMPAT_TOKEN_SCHEMA_MYSQL||
+     compat.COMPAT_TOKEN_SCHEMA_MYSQL===compat.COMPAT_TOKEN_READONLY)
+    throw Error("unverified test identity");
+  fixtureDigest=schemaFixtureFingerprint;
+}
 const roster=buildFormalRoster(read(env.UAT_MCP_PERF_TOKEN_FILE),compat);
 const host=formalHost(env);
 if(host.modelFingerprint!=="model:"+model) throw Error("host preflight model mismatch");
@@ -33,6 +48,14 @@ const contract=loadScenarioContract(),questionBank=loadQuestionBank();
 const selection=selectScenarios({contract,trigger:"pr"});
 const scenarios=selection.scenarios.filter(s=>s.lane==="agent+mcp"||s.lane==="agent");
 if(scenarios.length!==5 || scenarios.some(s=>s.sampleFloors?.pr?.agent!==3)) throw Error("unexpected PR sample plan");
+if(fixtureDigest&&scenarios.some(s=>{
+  const item=questionBank.cases.find(c=>c.id===s.questionRef);
+  return !item||item.identities?.length!==1||item.identities[0].expect?.outcome!=="allow"||
+    item.identities[0].tokenRef!=="env:COMPAT_TOKEN_READONLY"||
+    item.connectionIds?.length!==1||item.connectionIds[0]!=="demo-mysql"||
+    !item.sources?.length||!item.sources.every(source=>
+      ["superstore_orders","superstore_returns","superstore_people"].includes(source));
+}))throw Error("unexpected schema fixture scope");
 // Limit this authorization to one attempt per planned sample, including on
 // provider errors. Multi-turn follow-ups share their attempt directory.
 const adapter=host.detection.ready[0].adapter.mod;
@@ -49,19 +72,20 @@ adapter.buildInvocation=args=>{
 };
 const runId="api-0207-pr-"+randomUUID();
 const workDir=mkdtempSync(join(tmpdir(),"api-0207-pr-"));
-console.log(JSON.stringify({runId,workDir:basename(workDir),started:new Date().toISOString(),commit:h.gitSha,client:host.clientFingerprint,model:host.modelFingerprint}));
+console.log(JSON.stringify({runId,fixtureDigest,workDir:basename(workDir),started:new Date().toISOString(),commit:h.gitSha,client:host.clientFingerprint,model:host.modelFingerprint}));
 const results=await runAgentPerformanceJourneys({
   contract:{...contract,scenarios},questionBank,runId,workDir,tier:"pr",samplesPerScenario:3,
   mcpUrl:"http://127.0.0.1:57217/mcp",selectedClientId:"claude-code",env,identities:roster.identities,
-  environment:"lucy0207-mip",digests:{candidateFingerprint:"git:"+h.gitSha},
-  tokenForCase:({identities})=>resolveTokenRef(identities?.find(i=>i.expect?.outcome==="allow")?.tokenRef,compat).token,
+  environment:"lucy0207-mip",digests:{fixtureDigest,candidateFingerprint:"git:"+h.gitSha},
+  tokenForCase:({identities})=>fixtureDigest?compat.COMPAT_TOKEN_SCHEMA_MYSQL:resolveTokenRef(identities?.find(i=>i.expect?.outcome==="allow")?.tokenRef,compat).token,
   tokenForIdentity:id=>roster.tokens[id],
   deps:{detection:host.detection,oracleChecker:({testCase,turnIndex,finalAnswer,toolResults})=>
     turnIndex===0&&!toolResults.length?{verdict:"unknown",reason:"missing real MCP tool result"}:
     checkTurnOracle(testCase.oracle,finalAnswer)}
 });
-const lines=results.attempts.map(({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,mcpCalls,turns})=>
+const lines=results.attempts.map(({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,finalCorrectAnswerMs,mcpCalls,turns})=>
   ({scenarioId,attemptId,correctness,outcome,errorClass,journeyWallClockMs,turnWallClockMs,firstCorrectResultMs,
+    finalCorrectAnswerMs,milestones:turns?.map(({firstObservableMs,firstTokenMs,finalAnswerMs})=>({firstObservableMs,firstTokenMs,finalAnswerMs})),
     calls:mcpCalls?.filter(event=>event.kind==="tool").length,
     turnTimes:turns?.map(t=>t.turnWallClockMs),turnOracles:turns?.map(turn=>turn.oracleVerdict),modelMatches:turns?.map(turn=>turn.model===model)}));
 console.log(JSON.stringify({status:results.status,ended:new Date().toISOString(),attempts:lines}));

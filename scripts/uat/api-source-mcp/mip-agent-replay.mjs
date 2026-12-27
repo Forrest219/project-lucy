@@ -178,7 +178,8 @@ export function evaluate(onSample, fallback=oldWorkDir){
     }
   });
   const status=attempts.some(a=>a.outcome==="FAIL")?"FAIL":attempts.every(a=>a.outcome==="matched")?"matched":"BLOCKED";
-  return {status,runId:header.runId,candidate:header.commit,client:header.client,model:header.model,
+  if(header.fixtureDigest!==undefined)check(/^sha256:[a-f0-9]{64}$/.test(header.fixtureDigest),"fixture_unbound");
+  return {status,...(header.fixtureDigest?{fixtureDigest:header.fixtureDigest}:{}),runId:header.runId,candidate:header.commit,client:header.client,model:header.model,
     originalStatus:["PASS","FAIL","BLOCKED"].includes(results.status)?results.status:"unknown",
     agentSha256:digest(agent),progressSha256:digest(progress),questionBankSha256:digest(bank),
     scenarioSha256:digest(contract),seedSha256:truth.seedSha256,queriesSha256:truth.queriesSha256,
