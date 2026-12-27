@@ -115,6 +115,7 @@ import { StarRocksIdentifierQuoteError } from "./starrocks-identifier-scan";
 import { runSemanticTableCheck } from "./semantic-checks.js";
 import { changedFiles } from "./diff.js";
 import { ForbiddenPathError } from "./fs-safe";
+import { manifestJoinExposureViolations } from "./manifest-join-exposure.js";
 import { reindexProject, validateSource, type Issue, type ValidationResult } from "./ktx";
 import { reloadCatalog } from "./catalog-reload";
 import { isExposureLedgerRelPath } from "./content-mirror.js";
@@ -228,6 +229,7 @@ export type SemanticAssetErrorCode =
    * The batch keeps its pending range; the operator must re-check.
    */
   | "PUBLISH_CONTENT_VERSION_CHANGED"
+  | "PUBLISH_EVIDENCE_MISSING"
   /**
    * P0-1（O1 §4.1③／§4.1⑦）—— 口径绑定候选校验失败或注册表提交失败。绑定是
    * 整批同步的适用消费者之一：它失败 → 整批不得宣称成功，绑定基线不得推进。
@@ -646,7 +648,7 @@ function newReleaseId(): string {
   return `rel_${formatTimestamp(new Date())}_${randomUUID().slice(0, 8)}`;
 }
 
-function newManualReindexId(): string {
+export function newManualReindexId(): string {
   return `idx_${formatTimestamp(new Date())}_${randomUUID().slice(0, 8)}`;
 }
 
@@ -1991,6 +1993,8 @@ export async function readSemanticAssetRelease(
 }
 
 export type ManualReindexInput = {
+  /** Server-reserved id shared with a promotion recovery journal. */
+  reservedReleaseId?: string;
   actor?: string;
   force: boolean;
   reindex: SemanticAssetReindexRecord;
@@ -2133,7 +2137,7 @@ export async function recordManualReindex(
   const ok = input.reindex.ok;
   const changedSources = input.changedSources ?? [];
   const record: SemanticAssetReleaseRecord = {
-    id: newManualReindexId(),
+    id: input.reservedReleaseId ?? newManualReindexId(),
     createdAt,
     actor: input.actor ?? "local-admin",
     status: ok ? "published" : "reindex_failed",
@@ -2840,8 +2844,9 @@ async function collectExposureReferenceViolations(
     );
   }
 
-  if (ledgers.length === 0) return [];
-  return checkExposureReferenceContract({ semanticSources, ledgers });
+  const manifestViolations = await manifestJoinExposureViolations(projectRoot, snapshot.files);
+  if (ledgers.length === 0) return manifestViolations;
+  return [...manifestViolations, ...checkExposureReferenceContract({ semanticSources, ledgers })];
 }
 
 /**
@@ -3686,11 +3691,15 @@ export async function validateSemanticAssets(
       changedSources,
       diff: diffParts.join("\n")
     };
-    await writeSnapshot(projectRoot, snapshot);
+    const conflicts = await manifestJoinExposureViolations(projectRoot, snapshot.files);
+    for (const conflict of conflicts) {
+      errors.push({ code: "CONTRACT_VIOLATION", message: conflict.message, filePath: conflict.filePath });
+    }
+    if (!conflicts.length) await writeSnapshot(projectRoot, snapshot);
   }
 
   return {
-    valid,
+    valid: errors.length === 0,
     validationId,
     files: filePreviews,
     changedSources,

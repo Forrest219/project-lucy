@@ -428,6 +428,7 @@ export type SourcesResponse = {
 
 export type SourceDetail = {
   model: TableModel;
+  pendingJoins?: Join[];
   rawYaml: string;
   completion: CompletionStatus;
 };

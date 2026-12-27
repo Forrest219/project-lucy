@@ -1,0 +1,36 @@
+{
+  "at": "2026-12-27T03:41:52.480Z",
+  "version": "0.16.0",
+  "source": "Installed KTX Node projectManifestEntry + composeOverlay, Python SourceLoader.load_all",
+  "results": [
+    {
+      "phase": "clean",
+      "nodeTargets": [
+        "channels"
+      ],
+      "pythonTargets": [
+        "channels"
+      ]
+    },
+    {
+      "phase": "draft",
+      "nodeTargets": [
+        "channels"
+      ],
+      "pythonTargets": [
+        "channels"
+      ]
+    },
+    {
+      "phase": "active",
+      "nodeTargets": [
+        "channels",
+        "customers"
+      ],
+      "pythonTargets": [
+        "channels",
+        "customers"
+      ]
+    }
+  ]
+}

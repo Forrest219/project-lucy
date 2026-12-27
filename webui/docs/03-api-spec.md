@@ -71,6 +71,10 @@ GET  /api/wiki/access/batches/:operationId
 GET  /api/diff
 POST /api/validate-changed
 
+GET  /api/sources/:conn/:schema/:table/join-suggestions
+POST /api/sources/:conn/:schema/:table/join-suggestions/keep
+POST /api/sources/:conn/:schema/:table/join-suggestions/ignore
+POST /api/sources/:conn/:schema/:table/join-suggestions/accept
 GET  /api/joins/candidates                       # .ktx-ui sidecar
 PUT  /api/joins/candidates
 
@@ -1666,3 +1670,10 @@ type WikiUploadAccessSelection =
 - 本端点不改变 `/api/health` 的主服务健康定义：`degraded` 只表示通知队列或发信异常。
 - S2 起具备发送能力：投递由 outbox worker 异步执行，**本轮请求不等待 SMTP**。SMTP 服务器接受信件**不等于**最终送达收件箱——Lucy 只记录 SMTP 提交结果，不追踪退信、阅读或外部投递回执。
 - 不提供重新发送同一行的写接口；owner 通过状态接口与单行查询观察 `queued`／`sending`／`sent`／`dead`。
+
+
+## REQ-0116 关联推荐
+
+WebUI 管理身份读取 `GET /api/sources/:conn/:schema/:table/join-suggestions`，返回 `data.{revision,suggestions,auditUnavailable}`。最多 20 条，每条含 `id,target,targetSchema,sourceColumn,targetColumn,evidence,relationship,sampleBased,fanOutRisk`。审计不可用只影响对应来源，暴露集不可用返回 503。无权限或同名歧义不回退到客户端猜测。
+
+同路径追加 `/keep`、`/ignore` 或 `/accept` 后 POST，仅收 `{id,revision}`。服务端在协调锁内重新取数，过期或无效边返回 409 并要求刷新。未知基数不允许直接采纳。保留候选返回 `{kept:true}`，忽略返回 `{ignored:true}`，均独立于旧的候选列表写入。采纳沿源维护管线追加到 Schema Manifest，返回 `{saved:true,activated:false}`。若版本快照创建失败，仍返回已保存并附 `warning=VERSION_SNAPSHOT_FAILED`。需继续在发布工作台验证并激活。失败先刷新核对，不自动重试写请求。

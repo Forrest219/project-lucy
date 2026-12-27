@@ -1,0 +1,2036 @@
+{
+  "candidate": "809222da3edc482a77112b64d6ac7a3455eb446b",
+  "events": [
+    {
+      "at": "2026-12-27T03:35:44.644Z",
+      "phase": "baseline",
+      "id": "instance",
+      "gitSha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:35:46.191Z",
+      "phase": "baseline",
+      "id": "enabled",
+      "added": true,
+      "written": true,
+      "enabled": 15,
+      "policy": true,
+      "executionAck": true,
+      "pending": false
+    },
+    {
+      "at": "2026-12-27T03:35:46.242Z",
+      "phase": "baseline",
+      "id": "AJ-08-oracle",
+      "counts": [
+        2,
+        100,
+        3,
+        300
+      ]
+    },
+    {
+      "at": "2026-12-27T03:35:46.354Z",
+      "phase": "baseline",
+      "id": "AJ-01-db",
+      "source": "information_schema.KEY_COLUMN_USAGE",
+      "table": "fkorders",
+      "foreignKeys": [
+        {
+          "fromColumn": "fkcustomer_id",
+          "toTable": "fkcustomers",
+          "toColumn": "id",
+          "toDb": "dataforai",
+          "constraintName": "aj_customer"
+        }
+      ],
+      "oldHash": "4ba1f5d00d397c1855f10ffc3d9be66387de2afcfbd61ca097d9aaebd7e00ff0",
+      "newHash": "4799ac676a681eca61a5f858e48d4b9a95480f6f359d1210d5078998b292f40c"
+    },
+    {
+      "at": "2026-12-27T03:35:46.358Z",
+      "phase": "baseline",
+      "id": "AJ-01-append-dry",
+      "status": 422,
+      "code": "SCHEMA_APPEND_UNKNOWN_KEY"
+    },
+    {
+      "at": "2026-12-27T03:35:46.376Z",
+      "phase": "baseline",
+      "id": "AJ-01-FK-validate",
+      "valid": true,
+      "errors": [],
+      "kind": "schemaManifest",
+      "target": "semantic-layer/aj-fk/_schema/dataforai.yaml",
+      "digest": "4799ac676a681eca61a5f858e48d4b9a95480f6f359d1210d5078998b292f40c"
+    },
+    {
+      "at": "2026-12-27T03:35:48.826Z",
+      "phase": "baseline",
+      "id": "AJ-01-FK-publish",
+      "release": "rel_20261227_033546_380_87df0752",
+      "status": "published",
+      "activation": "confirmed",
+      "exit": 0
+    },
+    {
+      "at": "2026-12-27T03:35:48.993Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/aj-fk/dataforai/fkorders/join-suggestions",
+      "status": 200,
+      "ms": 75
+    },
+    {
+      "at": "2026-12-27T03:35:49.064Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/aj-fk/dataforai/fkcustomers/join-suggestions",
+      "status": 200,
+      "ms": 69
+    },
+    {
+      "at": "2026-12-27T03:35:49.064Z",
+      "phase": "baseline",
+      "id": "AJ-01-foreign",
+      "manifestHash": "4799ac676a681eca61a5f858e48d4b9a95480f6f359d1210d5078998b292f40c",
+      "forward": [
+        {
+          "id": "5aee41b276a282a51b5725bebf0af32cb97039918be51601ab4cd1c0090a8866",
+          "target": "fkcustomers",
+          "targetSchema": "dataforai",
+          "sourceColumn": "fkcustomer_id",
+          "targetColumn": "id",
+          "relationship": "many_to_one",
+          "sampleBased": false,
+          "fanOutRisk": false,
+          "evidence": [
+            "foreign_key",
+            "naming"
+          ]
+        }
+      ],
+      "reverse": [
+        {
+          "id": "bd8e1598f48f50081707e00d9f2d3bb6faf2e7d92906dc84938129e0608ac0d6",
+          "target": "fkorders",
+          "targetSchema": "dataforai",
+          "sourceColumn": "id",
+          "targetColumn": "fkcustomer_id",
+          "relationship": "one_to_many",
+          "sampleBased": false,
+          "fanOutRisk": true,
+          "evidence": [
+            "foreign_key"
+          ]
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T03:35:49.154Z",
+      "phase": "baseline",
+      "id": "AJ-01-clean-validate",
+      "valid": true,
+      "errors": [],
+      "kind": "schemaManifest",
+      "target": "semantic-layer/aj-fk/_schema/dataforai.yaml",
+      "digest": "4ba1f5d00d397c1855f10ffc3d9be66387de2afcfbd61ca097d9aaebd7e00ff0"
+    },
+    {
+      "at": "2026-12-27T03:35:51.558Z",
+      "phase": "baseline",
+      "id": "AJ-01-clean-publish",
+      "release": "rel_20261227_033549_157_a562a58d",
+      "status": "published",
+      "activation": "confirmed",
+      "exit": 0
+    },
+    {
+      "at": "2026-12-27T03:35:51.713Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/aj-fk/dataforai/fkorders/join-suggestions",
+      "status": 200,
+      "ms": 72
+    },
+    {
+      "at": "2026-12-27T03:35:51.713Z",
+      "phase": "baseline",
+      "id": "AJ-01-name-only",
+      "suggestions": [
+        {
+          "id": "5aee41b276a282a51b5725bebf0af32cb97039918be51601ab4cd1c0090a8866",
+          "target": "fkcustomers",
+          "targetSchema": "dataforai",
+          "sourceColumn": "fkcustomer_id",
+          "targetColumn": "id",
+          "relationship": "many_to_one",
+          "sampleBased": false,
+          "fanOutRisk": false,
+          "evidence": [
+            "naming"
+          ]
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T03:35:53.705Z",
+      "phase": "baseline",
+      "id": "MCP-none-single",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 1,
+      "amount100": true,
+      "customer1": false,
+      "outcome": "ok",
+      "multi": false,
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 1448,
+      "totalMs": 1590,
+      "audit": {
+        "id": 4,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 0,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:35:54.688Z",
+      "phase": "baseline",
+      "id": "MCP-none-joined",
+      "isError": true,
+      "reason": "upstream_error",
+      "rows": 0,
+      "amount100": false,
+      "customer1": false,
+      "outcome": "error",
+      "multi": true,
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 545,
+      "totalMs": 657,
+      "audit": {
+        "id": 8,
+        "outcome": "error",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "failed",
+        "decision_reason": "upstream_error",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 0,
+        "has_join": null,
+        "full_sql": null,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:35:54.696Z",
+      "phase": "baseline",
+      "id": "AJ-03-sidecar",
+      "before": 0,
+      "after": 32
+    },
+    {
+      "at": "2026-12-27T03:35:54.859Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions",
+      "status": 200,
+      "ms": 80
+    },
+    {
+      "at": "2026-12-27T03:35:54.932Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions",
+      "status": 200,
+      "ms": 73
+    },
+    {
+      "at": "2026-12-27T03:35:54.933Z",
+      "phase": "baseline",
+      "id": "AJ-09-sorted",
+      "count": 20,
+      "stable": true,
+      "rank": [
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored",
+        "stored"
+      ]
+    },
+    {
+      "at": "2026-12-27T03:35:54.936Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions",
+      "status": 401,
+      "ms": 2,
+      "code": "AUTH_REQUIRED"
+    },
+    {
+      "at": "2026-12-27T03:35:54.939Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/ignore",
+      "status": 401,
+      "ms": 2,
+      "code": "AUTH_REQUIRED"
+    },
+    {
+      "at": "2026-12-27T03:35:54.940Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/accept",
+      "status": 401,
+      "ms": 1,
+      "code": "AUTH_REQUIRED"
+    },
+    {
+      "at": "2026-12-27T03:35:55.023Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/ignore",
+      "status": 409,
+      "ms": 82,
+      "code": "JOIN_REVISION_CONFLICT"
+    },
+    {
+      "at": "2026-12-27T03:35:55.024Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/ignore",
+      "status": 400,
+      "ms": 2,
+      "code": "INVALID_JOIN_DECISION"
+    },
+    {
+      "at": "2026-12-27T03:35:55.028Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/aj-fk/dataforai/slots/join-suggestions/ignore",
+      "status": 404,
+      "ms": 4,
+      "code": "JOIN_SOURCE_UNKNOWN"
+    },
+    {
+      "at": "2026-12-27T03:35:55.107Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/accept",
+      "status": 409,
+      "ms": 78,
+      "code": "JOIN_REVISION_CONFLICT"
+    },
+    {
+      "at": "2026-12-27T03:35:55.109Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/accept",
+      "status": 400,
+      "ms": 1,
+      "code": "INVALID_JOIN_DECISION"
+    },
+    {
+      "at": "2026-12-27T03:35:55.112Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/aj-fk/dataforai/slots/join-suggestions/accept",
+      "status": 404,
+      "ms": 3,
+      "code": "JOIN_SOURCE_UNKNOWN"
+    },
+    {
+      "at": "2026-12-27T03:35:55.293Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions",
+      "status": 200,
+      "ms": 72
+    },
+    {
+      "at": "2026-12-27T03:35:55.373Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/ignore",
+      "status": 200,
+      "ms": 80
+    },
+    {
+      "at": "2026-12-27T03:35:55.533Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions/accept",
+      "status": 409,
+      "ms": 76,
+      "code": "JOIN_REVISION_CONFLICT"
+    },
+    {
+      "at": "2026-12-27T03:35:55.696Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/slots/join-suggestions",
+      "status": 200,
+      "ms": 83
+    },
+    {
+      "at": "2026-12-27T03:35:55.772Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/negative/join-suggestions",
+      "status": 200,
+      "ms": 75
+    },
+    {
+      "at": "2026-12-27T03:35:55.844Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/items/join-suggestions",
+      "status": 200,
+      "ms": 73
+    },
+    {
+      "at": "2026-12-27T03:35:55.845Z",
+      "phase": "baseline",
+      "id": "AJ-03-05-race",
+      "before": {
+        "manifest": "bf3b1a60dd7aec85a54c71ac2775e6b1ba967e258fd3081804f9064068c0b432",
+        "ignored": null,
+        "candidates": "c8e1913925e8808c6edb9dbf70a2bef382ba6d94bdb149ca4b5b6a7d4b691ddb"
+      },
+      "after": {
+        "manifest": "bf3b1a60dd7aec85a54c71ac2775e6b1ba967e258fd3081804f9064068c0b432",
+        "ignored": "5e048e8b832083eefd20f6eedc9ebb843e62b265b45f64e2df29c7c78f4b14b9",
+        "candidates": "c8e1913925e8808c6edb9dbf70a2bef382ba6d94bdb149ca4b5b6a7d4b691ddb"
+      },
+      "ignoreMs": 80,
+      "staleAcceptMs": 76,
+      "conflict": "JOIN_REVISION_CONFLICT",
+      "legacyCount": 33,
+      "refreshRevision": "55ff3ec3cc21a9961791cd07a67a2d79f2e667a24f4efe7cf30556f4415f379f"
+    },
+    {
+      "at": "2026-12-27T03:35:55.917Z",
+      "phase": "baseline",
+      "id": "AJ-05-audit",
+      "rows": [
+        {
+          "id": 9,
+          "actor_type": "ui_admin",
+          "source": "join_suggestion_ignore",
+          "operation": "ignore",
+          "write_status": "committed",
+          "target_id": "demo-mysql:dataforai:slots:00be990063ea311fa6728351bd007cab8194d1104de0b045ac4a5d8925ed5e8d"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T03:35:56.054Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 200,
+      "ms": 75
+    },
+    {
+      "at": "2026-12-27T03:35:56.054Z",
+      "phase": "baseline",
+      "id": "AJ-01-orders",
+      "revision": "3196291e1697aec99973a49a98f545b496312f6de925304fed2c4caae307cdd2",
+      "suggestions": [
+        {
+          "id": "9fb7b0a45134b1acb95d59905f95aa481560628ca81063ae18491f48b6a5d0ec",
+          "target": "customers",
+          "targetSchema": "dataforai",
+          "sourceColumn": "customer_id",
+          "targetColumn": "id",
+          "relationship": "many_to_one",
+          "sampleBased": false,
+          "fanOutRisk": false,
+          "evidence": [
+            "naming"
+          ]
+        },
+        {
+          "id": "34e7bcf43f60480d1c97119cb95e1c521cf71c9b8baabb36a55e444a7fddfaa3",
+          "target": "unkeyed",
+          "targetSchema": "dataforai",
+          "sourceColumn": "customer_id",
+          "targetColumn": "id",
+          "relationship": null,
+          "sampleBased": false,
+          "fanOutRisk": true,
+          "evidence": [
+            "stored"
+          ]
+        },
+        {
+          "id": "fe8c005c365e0c4388c9cdc0bed241e93ddccf957c71c21417a431c75efbf07b",
+          "target": "items",
+          "targetSchema": "dataforai",
+          "sourceColumn": "id",
+          "targetColumn": "order_id",
+          "relationship": "one_to_many",
+          "sampleBased": false,
+          "fanOutRisk": true,
+          "evidence": [
+            "stored"
+          ]
+        }
+      ],
+      "auditUnavailable": false,
+      "stamp": {
+        "manifest": "bf3b1a60dd7aec85a54c71ac2775e6b1ba967e258fd3081804f9064068c0b432",
+        "ignored": "5e048e8b832083eefd20f6eedc9ebb843e62b265b45f64e2df29c7c78f4b14b9",
+        "candidates": "741d9d53f1b9a5e802dbdb69708633b0a6aa2feedd4f874c01779bce888c9978"
+      }
+    },
+    {
+      "at": "2026-12-27T03:35:56.127Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/profiles/join-suggestions",
+      "status": 200,
+      "ms": 73
+    },
+    {
+      "at": "2026-12-27T03:35:56.221Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions/accept",
+      "status": 409,
+      "ms": 94,
+      "code": "JOIN_CARDINALITY_UNKNOWN"
+    },
+    {
+      "at": "2026-12-27T03:35:56.221Z",
+      "phase": "baseline",
+      "id": "AJ-08-cardinality",
+      "single": "one_to_one",
+      "forward": "many_to_one",
+      "reverse": "one_to_many",
+      "unknown": null,
+      "risk": true,
+      "unknownRejected": 409
+    },
+    {
+      "at": "2026-12-27T03:35:56.312Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/negative/join-suggestions",
+      "status": 200,
+      "ms": 90
+    },
+    {
+      "at": "2026-12-27T03:35:56.393Z",
+      "phase": "baseline",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/nomatch/join-suggestions",
+      "status": 200,
+      "ms": 81
+    },
+    {
+      "at": "2026-12-27T03:35:56.393Z",
+      "phase": "baseline",
+      "id": "AJ-03-negative",
+      "negative": [],
+      "empty": []
+    },
+    {
+      "at": "2026-12-27T03:35:57.272Z",
+      "phase": "baseline",
+      "id": "MCP-unaccepted-single",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 1,
+      "amount100": true,
+      "customer1": false,
+      "outcome": "ok",
+      "multi": false,
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 385,
+      "totalMs": 519,
+      "audit": {
+        "id": 12,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 0,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:35:58.188Z",
+      "phase": "baseline",
+      "id": "MCP-unaccepted-joined",
+      "isError": true,
+      "reason": "upstream_error",
+      "rows": 0,
+      "amount100": false,
+      "customer1": false,
+      "outcome": "error",
+      "multi": true,
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 472,
+      "totalMs": 587,
+      "audit": {
+        "id": 16,
+        "outcome": "error",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "failed",
+        "decision_reason": "upstream_error",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 0,
+        "has_join": null,
+        "full_sql": null,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:35:58.381Z",
+      "phase": "baseline",
+      "id": "AJ-R0-ready",
+      "digest": "bf3b1a60dd7aec85a54c71ac2775e6b1ba967e258fd3081804f9064068c0b432",
+      "singleAndDoubleEquivalent": true,
+      "requiresBrowser": true
+    },
+    {
+      "at": "2026-12-27T03:35:58.381Z",
+      "phase": "baseline",
+      "id": "complete",
+      "elapsed": 13753,
+      "checksFailed": 0
+    },
+    {
+      "at": "2026-12-27T03:36:06.597Z",
+      "phase": "race",
+      "id": "instance",
+      "gitSha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:36:06.916Z",
+      "phase": "race",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 200,
+      "ms": 79
+    },
+    {
+      "at": "2026-12-27T03:36:06.995Z",
+      "phase": "race",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 200,
+      "ms": 78
+    },
+    {
+      "at": "2026-12-27T03:36:08.267Z",
+      "phase": "race",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions/accept",
+      "status": 409,
+      "ms": 135,
+      "code": "JOIN_REVISION_CONFLICT"
+    },
+    {
+      "at": "2026-12-27T03:36:08.400Z",
+      "phase": "race",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 200,
+      "ms": 75
+    },
+    {
+      "at": "2026-12-27T03:36:08.400Z",
+      "phase": "race",
+      "id": "AJ-05-manifest-race",
+      "before": "bf3b1a60dd7aec85a54c71ac2775e6b1ba967e258fd3081804f9064068c0b432",
+      "afterEdit": "1c7c09a67c6e5c060b53dd9d48b0931c911e61704777dda3e2aaa3b7b268dc2b",
+      "unchangedOnConflict": true,
+      "editMs": 944,
+      "conflictMs": 135,
+      "code": "JOIN_REVISION_CONFLICT"
+    },
+    {
+      "at": "2026-12-27T03:36:09.540Z",
+      "phase": "race",
+      "id": "AJ-05-manifest-restored",
+      "semanticDigest": "edc7a9e32698c0ee1f16aa98299c565c6e5e920135bf4f2e84e993c2d5c35f9d",
+      "manifest": "90f21c914a800fe5caaf10edf2ab19b8b53cfd5e9d35220cb443dacbdc79a086"
+    },
+    {
+      "at": "2026-12-27T03:36:09.540Z",
+      "phase": "race",
+      "id": "complete",
+      "elapsed": 2960,
+      "checksFailed": 0
+    },
+    {
+      "at": "2026-12-27T03:36:14.594Z",
+      "phase": "damaged",
+      "id": "instance",
+      "gitSha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:36:14.830Z",
+      "phase": "damaged",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 200,
+      "ms": 84
+    },
+    {
+      "at": "2026-12-27T03:36:14.958Z",
+      "phase": "damaged",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 503,
+      "ms": 6,
+      "code": "JOIN_HISTORY_UNAVAILABLE"
+    },
+    {
+      "at": "2026-12-27T03:36:14.966Z",
+      "phase": "damaged",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions/accept",
+      "status": 503,
+      "ms": 8,
+      "code": "JOIN_HISTORY_UNAVAILABLE"
+    },
+    {
+      "at": "2026-12-27T03:36:14.972Z",
+      "phase": "damaged",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions/ignore",
+      "status": 503,
+      "ms": 6,
+      "code": "JOIN_HISTORY_UNAVAILABLE"
+    },
+    {
+      "at": "2026-12-27T03:36:15.032Z",
+      "phase": "damaged",
+      "id": "AJ-05-damage",
+      "original": {
+        "manifest": "90f21c914a800fe5caaf10edf2ab19b8b53cfd5e9d35220cb443dacbdc79a086",
+        "ignored": "5e048e8b832083eefd20f6eedc9ebb843e62b265b45f64e2df29c7c78f4b14b9",
+        "candidates": "741d9d53f1b9a5e802dbdb69708633b0a6aa2feedd4f874c01779bce888c9978"
+      },
+      "corrupt": {
+        "manifest": "90f21c914a800fe5caaf10edf2ab19b8b53cfd5e9d35220cb443dacbdc79a086",
+        "ignored": "80216967918172c414065ee096341fad4d00bcb845dd1aec3488920a24fe3c16",
+        "candidates": "741d9d53f1b9a5e802dbdb69708633b0a6aa2feedd4f874c01779bce888c9978"
+      },
+      "unchanged": true
+    },
+    {
+      "at": "2026-12-27T03:36:15.144Z",
+      "phase": "damaged",
+      "id": "complete",
+      "elapsed": 565,
+      "checksFailed": 0
+    },
+    {
+      "at": "2026-12-27T03:36:29.930Z",
+      "phase": "pressure",
+      "id": "instance",
+      "gitSha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:36:36.994Z",
+      "phase": "pressure",
+      "id": "AJ-07-pressure",
+      "attempts": 176,
+      "partial": 88,
+      "ok": 176
+    },
+    {
+      "at": "2026-12-27T03:36:36.994Z",
+      "phase": "pressure",
+      "id": "complete",
+      "elapsed": 7081,
+      "checksFailed": 0
+    },
+    {
+      "at": "2026-12-27T03:37:47.259Z",
+      "phase": "hidden",
+      "id": "instance",
+      "gitSha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:37:47.768Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-context",
+      "accepted": true,
+      "manifest": "333ab708314fa8bf8916f65fd4a50cc5ab2caa0e46628938ed6d14012eaf12a2",
+      "grainId": true,
+      "measureId": true,
+      "exposureHashes": [
+        null,
+        null,
+        null,
+        null,
+        "b39bc62159bddf3260a033adaa00495be0e9407d41d6aefcd40a476007b58107"
+      ],
+      "mode": "validate only"
+    },
+    {
+      "at": "2026-12-27T03:37:47.788Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-check",
+      "tag": "source",
+      "table": "orders",
+      "column": "customer_id",
+      "neutralOverlay": false,
+      "expected": "deny",
+      "status": 200,
+      "valid": true,
+      "staged": true,
+      "joinEvidence": false,
+      "errors": [],
+      "ok": false
+    },
+    {
+      "at": "2026-12-27T03:37:47.814Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-check",
+      "tag": "target",
+      "table": "customers",
+      "column": "id",
+      "neutralOverlay": false,
+      "expected": "observe",
+      "status": 200,
+      "valid": true,
+      "staged": true,
+      "joinEvidence": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "at": "2026-12-27T03:37:47.828Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-check",
+      "tag": "target-isolated",
+      "table": "customers",
+      "column": "id",
+      "neutralOverlay": true,
+      "expected": "deny",
+      "status": 200,
+      "valid": false,
+      "staged": true,
+      "joinEvidence": false,
+      "errors": [
+        {
+          "code": "OVERLAY_MISSING_TABLE",
+          "path": "customers.yaml",
+          "mentionsJoin": false,
+          "mentionsTarget": false
+        }
+      ],
+      "ok": false
+    },
+    {
+      "at": "2026-12-27T03:37:47.840Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-check",
+      "tag": "source-clear",
+      "table": "orders",
+      "column": null,
+      "neutralOverlay": false,
+      "expected": "allow",
+      "status": 200,
+      "valid": true,
+      "staged": true,
+      "joinEvidence": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "at": "2026-12-27T03:37:47.855Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-check",
+      "tag": "target-clear",
+      "table": "customers",
+      "column": null,
+      "neutralOverlay": true,
+      "expected": "allow",
+      "status": 200,
+      "valid": false,
+      "staged": true,
+      "joinEvidence": false,
+      "errors": [
+        {
+          "code": "OVERLAY_MISSING_TABLE",
+          "path": "customers.yaml",
+          "mentionsJoin": false,
+          "mentionsTarget": false
+        }
+      ],
+      "ok": false
+    },
+    {
+      "at": "2026-12-27T03:37:47.869Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-check",
+      "tag": "unrelated",
+      "table": "nomatch",
+      "column": "label",
+      "neutralOverlay": false,
+      "expected": "allow",
+      "status": 200,
+      "valid": true,
+      "staged": true,
+      "joinEvidence": false,
+      "errors": [],
+      "ok": true
+    },
+    {
+      "at": "2026-12-27T03:37:47.993Z",
+      "phase": "hidden",
+      "id": "AJ-hidden-summary",
+      "accepted": true,
+      "checks": [
+        {
+          "tag": "source",
+          "ok": false
+        },
+        {
+          "tag": "target",
+          "ok": true
+        },
+        {
+          "tag": "target-isolated",
+          "ok": false
+        },
+        {
+          "tag": "source-clear",
+          "ok": true
+        },
+        {
+          "tag": "target-clear",
+          "ok": false
+        },
+        {
+          "tag": "unrelated",
+          "ok": true
+        }
+      ],
+      "unchanged": true
+    },
+    {
+      "at": "2026-12-27T03:37:47.994Z",
+      "phase": "hidden",
+      "id": "stopped",
+      "reason": "hidden_validation_mismatch",
+      "where": "15:53)",
+      "checksFailed": 0
+    },
+    {
+      "at": "2026-12-27T03:37:56.586Z",
+      "phase": "post",
+      "id": "instance",
+      "gitSha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+      "dirty": false,
+      "status": "ok",
+      "ktx": true
+    },
+    {
+      "at": "2026-12-27T03:37:56.824Z",
+      "phase": "post",
+      "id": "AJ-04-manifest",
+      "before": "bf3b1a60dd7aec85a54c71ac2775e6b1ba967e258fd3081804f9064068c0b432",
+      "after": "333ab708314fa8bf8916f65fd4a50cc5ab2caa0e46628938ed6d14012eaf12a2",
+      "preservedDigest": "edc7a9e32698c0ee1f16aa98299c565c6e5e920135bf4f2e84e993c2d5c35f9d",
+      "added": {
+        "to": "customers",
+        "on": "orders.customer_id = customers.id",
+        "relationship": "many_to_one",
+        "source": "formal"
+      }
+    },
+    {
+      "at": "2026-12-27T03:37:56.978Z",
+      "phase": "post",
+      "id": "http",
+      "method": "POST",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions/accept",
+      "status": 409,
+      "ms": 87,
+      "code": "JOIN_REVISION_CONFLICT"
+    },
+    {
+      "at": "2026-12-27T03:37:57.052Z",
+      "phase": "post",
+      "id": "http",
+      "method": "GET",
+      "path": "sources/demo-mysql/dataforai/orders/join-suggestions",
+      "status": 200,
+      "ms": 74
+    },
+    {
+      "at": "2026-12-27T03:37:57.183Z",
+      "phase": "post",
+      "id": "AJ-05-audit",
+      "rows": [
+        {
+          "id": 14,
+          "actor_type": "ui_admin",
+          "source": "join_suggestion_accept",
+          "operation": "save",
+          "write_status": "committed",
+          "target_id": "demo-mysql:dataforai:orders"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T03:37:58.167Z",
+      "phase": "post",
+      "id": "MCP-draft-single",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 1,
+      "amount100": true,
+      "customer1": false,
+      "outcome": "ok",
+      "multi": false,
+      "signals": [],
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 513,
+      "totalMs": 622,
+      "audit": {
+        "id": 20,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 0,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:37:58.995Z",
+      "phase": "post",
+      "id": "MCP-draft-joined",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 2,
+      "amount100": true,
+      "customer1": true,
+      "outcome": "ok",
+      "multi": true,
+      "signals": [],
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 424,
+      "totalMs": 528,
+      "audit": {
+        "id": 24,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 1,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:37:58.995Z",
+      "phase": "post",
+      "id": "AJ-06-draft",
+      "baseline": {
+        "isError": true,
+        "reason": "upstream_error",
+        "rows": 0,
+        "amount100": false,
+        "customer1": false,
+        "outcome": "error"
+      },
+      "unaccepted": {
+        "isError": true,
+        "reason": "upstream_error",
+        "rows": 0,
+        "amount100": false,
+        "customer1": false,
+        "outcome": "error"
+      },
+      "pending": {
+        "isError": false,
+        "reason": "allowed",
+        "rows": 2,
+        "amount100": true,
+        "customer1": true,
+        "outcome": "ok"
+      },
+      "equivalent": false
+    },
+    {
+      "at": "2026-12-27T03:37:58.995Z",
+      "phase": "post",
+      "id": "AJ-06-draft",
+      "result": "FAIL"
+    },
+    {
+      "at": "2026-12-27T03:37:59.010Z",
+      "phase": "post",
+      "id": "AJ-06-publish-validation",
+      "count": 0,
+      "failures": [],
+      "digest": "72a717071ed423415fbcbffc0619fe0eb2b0f8edaabc40b85f9e67d7f9235206",
+      "baseline": "ready"
+    },
+    {
+      "at": "2026-12-27T03:38:00.159Z",
+      "phase": "post",
+      "id": "AJ-06-publish-storage",
+      "observations": [
+        {
+          "prefix": "config/",
+          "manifest": [
+            "channels",
+            "customers"
+          ],
+          "overlay": []
+        },
+        {
+          "prefix": "runtime/",
+          "manifest": [
+            "channels"
+          ],
+          "overlay": []
+        },
+        {
+          "prefix": "",
+          "manifest": [
+            "channels",
+            "customers"
+          ],
+          "overlay": []
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T03:38:00.161Z",
+      "phase": "post",
+      "id": "AJ-06-publish-activation",
+      "release": "idx_20261227_033800_034_8cc6df86",
+      "exit": 0,
+      "ok": true,
+      "baseline": "ready",
+      "activation": "confirmed",
+      "status": "published"
+    },
+    {
+      "at": "2026-12-27T03:38:00.976Z",
+      "phase": "post",
+      "id": "MCP-active-single",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 1,
+      "amount100": true,
+      "customer1": false,
+      "outcome": "ok",
+      "multi": false,
+      "signals": [],
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 339,
+      "totalMs": 472,
+      "audit": {
+        "id": 28,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 0,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:38:01.750Z",
+      "phase": "post",
+      "id": "MCP-active-joined",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 2,
+      "amount100": true,
+      "customer1": true,
+      "outcome": "ok",
+      "multi": true,
+      "signals": [],
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 349,
+      "totalMs": 464,
+      "audit": {
+        "id": 32,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 1,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:38:02.862Z",
+      "phase": "post",
+      "id": "AJ-06-rollback-validation",
+      "count": 0,
+      "failures": [],
+      "digest": "fddb5c9e0f863e6c896111f06d122ea97dc9f459e7eac5c4421bf3cfeb808d7d",
+      "baseline": "ready"
+    },
+    {
+      "at": "2026-12-27T03:38:03.996Z",
+      "phase": "post",
+      "id": "AJ-06-rollback-storage",
+      "observations": [
+        {
+          "prefix": "config/",
+          "manifest": [
+            "channels"
+          ],
+          "overlay": []
+        },
+        {
+          "prefix": "runtime/",
+          "manifest": [
+            "channels"
+          ],
+          "overlay": []
+        },
+        {
+          "prefix": "",
+          "manifest": [
+            "channels"
+          ],
+          "overlay": []
+        }
+      ]
+    },
+    {
+      "at": "2026-12-27T03:38:04.000Z",
+      "phase": "post",
+      "id": "AJ-06-rollback-activation",
+      "release": "idx_20261227_033803_887_0b6285c1",
+      "exit": 0,
+      "ok": true,
+      "baseline": "ready",
+      "activation": "confirmed",
+      "status": "published"
+    },
+    {
+      "at": "2026-12-27T03:38:04.727Z",
+      "phase": "post",
+      "id": "MCP-rollback-single",
+      "isError": false,
+      "reason": "allowed",
+      "rows": 1,
+      "amount100": true,
+      "customer1": false,
+      "outcome": "ok",
+      "multi": false,
+      "signals": [],
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 331,
+      "totalMs": 444,
+      "audit": {
+        "id": 36,
+        "outcome": "ok",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "succeeded",
+        "decision_reason": "allowed",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 1,
+        "has_join": 0,
+        "full_sql": 1,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:38:05.685Z",
+      "phase": "post",
+      "id": "MCP-rollback-joined",
+      "isError": true,
+      "reason": "upstream_error",
+      "rows": 0,
+      "amount100": false,
+      "customer1": false,
+      "outcome": "error",
+      "multi": true,
+      "signals": [
+        "missing"
+      ],
+      "toolCalls": 2,
+      "queryCount": 1,
+      "queryMs": 517,
+      "totalMs": 617,
+      "audit": {
+        "id": 40,
+        "outcome": "error",
+        "sql_sent": "unknown",
+        "sql_exec": "unknown",
+        "execution_status": "failed",
+        "decision_reason": "upstream_error",
+        "upstream": "sent",
+        "attempts": 1,
+        "has_sql": 0,
+        "has_join": null,
+        "full_sql": null,
+        "connection_id": "demo-mysql"
+      }
+    },
+    {
+      "at": "2026-12-27T03:38:05.770Z",
+      "phase": "post",
+      "id": "AJ-06-comparison",
+      "restored": "edc7a9e32698c0ee1f16aa98299c565c6e5e920135bf4f2e84e993c2d5c35f9d",
+      "equivalent": true,
+      "before": {
+        "isError": true,
+        "reason": "upstream_error",
+        "rows": 0,
+        "amount100": false,
+        "customer1": false,
+        "outcome": "error"
+      },
+      "after": {
+        "isError": true,
+        "reason": "upstream_error",
+        "rows": 0,
+        "amount100": false,
+        "customer1": false,
+        "outcome": "error"
+      }
+    },
+    {
+      "at": "2026-12-27T03:38:05.770Z",
+      "phase": "post",
+      "id": "stopped",
+      "reason": "wrong_query_result",
+      "where": "15:53)",
+      "checksFailed": 1
+    }
+  ],
+  "browser": [
+    {
+      "start": 1798342569745,
+      "fixture": "nomatch",
+      "action": "read",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/demo-mysql/dataforai/nomatch",
+          "method": "GET",
+          "ms": 9,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/nomatch/join-suggestions",
+          "method": "GET",
+          "ms": 85,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/nomatch",
+          "method": "PUT",
+          "ms": 14,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 161,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "join-tab",
+          "ms": 219,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 0,
+      "empty": 1,
+      "risk": 0,
+      "unknownDisabled": 0,
+      "hasError": false,
+      "reasons": 0,
+      "partial": 0,
+      "complete": true
+    },
+    {
+      "start": 1798342571202,
+      "fixture": "orders",
+      "action": "interrupt",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "GET",
+          "ms": 10,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "PUT",
+          "ms": 32,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders/join-suggestions",
+          "method": "GET",
+          "ms": 120,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 108,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "loading",
+          "ms": 30,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "request-aborted",
+          "ms": 826,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "retry",
+          "ms": 247,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 3,
+      "empty": 0,
+      "risk": 2,
+      "unknownDisabled": 1,
+      "hasError": false,
+      "reasons": 1,
+      "partial": 0,
+      "complete": true
+    },
+    {
+      "start": 1798342573448,
+      "fixture": "profiles",
+      "action": "read",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles",
+          "method": "GET",
+          "ms": 11,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles/join-suggestions",
+          "method": "GET",
+          "ms": 98,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles",
+          "method": "PUT",
+          "ms": 8,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 101,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "join-tab",
+          "ms": 218,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 1,
+      "empty": 0,
+      "risk": 0,
+      "unknownDisabled": 0,
+      "hasError": false,
+      "reasons": 0,
+      "partial": 0,
+      "complete": true
+    },
+    {
+      "start": 1798342590065,
+      "fixture": "profiles",
+      "action": "read",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles",
+          "method": "GET",
+          "ms": 39,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles/join-suggestions",
+          "method": "GET",
+          "ms": 30,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 194,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "join-tab",
+          "ms": 124,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 1,
+      "empty": 0,
+      "risk": 0,
+      "unknownDisabled": 0,
+      "hasError": false,
+      "reasons": 0,
+      "partial": 1,
+      "complete": true
+    },
+    {
+      "start": 1798342591342,
+      "fixture": "profiles",
+      "action": "read",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles",
+          "method": "GET",
+          "ms": 14,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/profiles/join-suggestions",
+          "method": "GET",
+          "ms": 37,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 143,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "join-tab",
+          "ms": 105,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 1,
+      "empty": 0,
+      "risk": 0,
+      "unknownDisabled": 0,
+      "hasError": false,
+      "reasons": 0,
+      "partial": 1,
+      "complete": true
+    },
+    {
+      "start": 1798342604546,
+      "fixture": "orders",
+      "action": "accept",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "GET",
+          "ms": 13,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders/join-suggestions",
+          "method": "GET",
+          "ms": 139,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "PUT",
+          "ms": 29,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders/join-suggestions/accept",
+          "method": "POST",
+          "ms": 168,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "GET",
+          "ms": 7,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "GET",
+          "ms": 19,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders/join-suggestions",
+          "method": "GET",
+          "ms": 127,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "PUT",
+          "ms": 6,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders",
+          "method": "GET",
+          "ms": 10,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/demo-mysql/dataforai/orders/join-suggestions",
+          "method": "GET",
+          "ms": 89,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 149,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "join-tab",
+          "ms": 197,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "accept",
+          "ms": 819,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 3,
+      "empty": 0,
+      "risk": 2,
+      "unknownDisabled": 1,
+      "hasError": false,
+      "reasons": 1,
+      "partial": 0,
+      "after": 2,
+      "reloaded": true,
+      "complete": true
+    },
+    {
+      "start": 1798342660551,
+      "fixture": "fkorders",
+      "action": "operate",
+      "target": "customers",
+      "api": [
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders",
+          "method": "GET",
+          "ms": 4,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders/join-suggestions",
+          "method": "GET",
+          "ms": 89,
+          "status": 200
+        },
+        {
+          "dryRun": true,
+          "path": "/api/sources/aj-fk/dataforai/fkorders",
+          "method": "PUT",
+          "ms": 5,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders/join-suggestions/keep",
+          "method": "POST",
+          "ms": 583,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders",
+          "method": "GET",
+          "ms": 3,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders/join-suggestions",
+          "method": "GET",
+          "ms": 73,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders/join-suggestions/ignore",
+          "method": "POST",
+          "ms": 91,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders",
+          "method": "GET",
+          "ms": 3,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders/join-suggestions",
+          "method": "GET",
+          "ms": 75,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders",
+          "method": "GET",
+          "ms": 0,
+          "status": 200
+        },
+        {
+          "path": "/api/sources/aj-fk/dataforai/fkorders/join-suggestions",
+          "method": "GET",
+          "ms": 87,
+          "status": 200
+        }
+      ],
+      "browser": [
+        {
+          "label": "navigation",
+          "ms": 103,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "join-tab",
+          "ms": 218,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "manual",
+          "ms": 34,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "keep-delayed",
+          "ms": 837,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "label": "ignore",
+          "ms": 195,
+          "focused": true,
+          "visible": "visible",
+          "width": 1920,
+          "height": 1080
+        }
+      ],
+      "errors": [],
+      "browserVersion": "159.0.8154.113",
+      "candidates": 1,
+      "empty": 0,
+      "risk": 0,
+      "unknownDisabled": 0,
+      "hasError": false,
+      "reasons": 1,
+      "partial": 0,
+      "disabled": 3,
+      "conflict": {
+        "ms": 215,
+        "focused": true
+      },
+      "refresh": true,
+      "reloaded": true,
+      "complete": true
+    }
+  ],
+  "controls": {
+    "sha": "809222da3edc482a77112b64d6ac7a3455eb446b",
+    "scope": {
+      "conn": "demo-mysql",
+      "schema": "dataforai",
+      "table": "orders"
+    },
+    "at": "2026-12-27T03:35:42.388Z",
+    "provenance": "isolated synthetic negative controls, actual audit writer and service, no Docker/API claim",
+    "observations": [
+      {
+        "name": "one positive",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "duplicate request",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "failure",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "other connection",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "truncated",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "compound condition",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "unresolved alias",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "subquery",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "other schema",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "multi statement",
+        "rows": 1,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "second independent positive",
+        "rows": 1,
+        "audit": true,
+        "auditUnavailable": false
+      },
+      {
+        "name": "identical physical table under two semantic names",
+        "rows": 0,
+        "audit": false,
+        "auditUnavailable": false
+      },
+      {
+        "name": "same semantic table in two schemas",
+        "rows": 0,
+        "audit": false,
+        "auditUnavailable": false
+      }
+    ],
+    "modules": {
+      "webui/server/join-inference.ts": "f24c4f3ef33fcd6aef9800d1e75d632380c4cfdb7ff9173d59f6d195c1729a8c",
+      "webui/server/join-suggestions.ts": "e9826812d2a57cfc40f8a0f13504f068a45c476d105090df563cad89e039a637",
+      "webui/server/join-audit-worker.mjs": "c66f6b89e90dd5d7fed6bc5edc9f8950d49e974a691a9754c244a775db70419b",
+      "webui/server/proxy/audit.ts": "06864b1438996204f78f704007f9ef907c5320e4de8e7f7982e76f4596a169e3",
+      "webui/server/proxy/audit-privacy.ts": "816dcab3c77011f1ce7fbcf6f7aa05f9915445722d2be85ae8cc5497dfbc2d94"
+    },
+    "result": "PASS"
+  }
+}

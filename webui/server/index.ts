@@ -43,6 +43,9 @@ import {
   type EnabledTableWarning
 } from "./enabled-tables";
 import { isSqlServerDriver, normalizeEnabledTableNames } from "../src/lib/enabled-table-identity.js";
+import { preparePendingJoins } from "./pending-join-publish.js";
+import { pendingJoinExposureViolations } from "./manifest-join-exposure.js";
+import { decideJoinSuggestion, readJoinSuggestions } from "./join-suggestions.js";
 import { joinCandidatesPath, readJoinCandidates, writeJoinCandidates, type JoinCandidate } from "./joins-sidecar";
 import { formatConnectionErrorMessage } from "./connection-errors";
 import { peekKtxRuntimeStatus, readKtxRuntimeStatusCached } from "./ktx-runtime";
@@ -385,6 +388,7 @@ import {
   readSemanticAssetRelease,
   readSemanticAssetReleases,
   recordManualReindex,
+  newManualReindexId,
   updateReleaseRecord,
   reconcilePublishWorkbenchAttempts,
   SemanticAssetValidationError,
@@ -2308,6 +2312,23 @@ export function buildServer(options: {
       }
       throw new PublishDiffError("UNAVAILABLE");
     }
+    for (const conflict of await pendingJoinExposureViolations(projectRoot, snapshot)) {
+      results.push({
+        conn: conflict.connectionId, schema: conflict.schema, table: conflict.sourceName,
+        validation: { ok: false, exitCode: 1, stdout: "", stderr: conflict.message, issues: [{ message: conflict.message }] }
+      });
+    }
+    // Manifest-only changes have no overlay validator. Report each verified
+    // pending source without masking an existing failure for the same table.
+    const prepared = await preparePendingJoins(projectRoot, snapshot);
+    for (const target of prepared?.targets ?? []) {
+      if (!results.some(r => r.conn === target.conn && r.schema === target.schema && r.table === target.table)) {
+        results.push({
+          ...target,
+          validation: { ok: true, exitCode: 0, stdout: "", stderr: "", issues: [] }
+        });
+      }
+    }
     return {
       ok: true,
       data: {
@@ -2766,6 +2787,57 @@ export function buildServer(options: {
     return reply.send(asset.body);
   });
 
+  type JoinRoute = { Params: { conn: string; schema: string; table: string } };
+  const joinRequest = async <T,>(run: () => Promise<T>) => {
+    try {
+      return { ok: true, data: await run() };
+    } catch (error) {
+      // Never propagate an invalid YAML/SQLite payload (or its source text).
+      const { code } = error as { code?: string };
+      if (code?.startsWith("JOIN_") || code === "INVALID_JOIN_DECISION" ||
+        code === "ACTOR_UNRESOLVED" || code === "PUBLISH_COORDINATOR_BUSY") throw error;
+      throw Object.assign(new Error("关联请求未完成，请刷新并核对当前配置。"), {
+        code: "JOIN_REQUEST_FAILED", statusCode: 503
+      });
+    }
+  };
+  app.get<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions", async (request) =>
+    joinRequest(async () => {
+      trustedActorFromRequest(request);
+      return readJoinSuggestions(await resolveProjectRoot(), request.params);
+    })
+  );
+  app.post<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions/keep", async (request) =>
+    joinRequest(async () => decideJoinSuggestion(
+      await resolveProjectRoot(), request.params, request.body, "keep", trustedActorFromRequest(request)
+    ))
+  );
+  app.post<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions/ignore", async (request) =>
+    joinRequest(async () => decideJoinSuggestion(
+      await resolveProjectRoot(), request.params, request.body, "ignore", trustedActorFromRequest(request)
+    ))
+  );
+  app.post<JoinRoute>("/api/sources/:conn/:schema/:table/join-suggestions/accept", async (request) =>
+    joinRequest(async () => {
+      const { conn, schema, table } = request.params;
+      const projectRoot = await resolveProjectRoot();
+      const result = await decideJoinSuggestion(projectRoot, request.params, request.body, "accept", trustedActorFromRequest(request));
+      if (!("saved" in result)) throw new Error("unexpected join decision");
+      for (const filePath of result.files) writtenFiles.push({ filePath });
+      changedSources.set(`${conn}/${schema}/${table}`, { conn, schema, table });
+      try {
+        const source = await readSource(projectRoot, conn, schema, table);
+        await createTableYamlVersionSnapshot(projectRoot, conn, schema, table, source.rawYaml, {
+          operation: "save", affectedFiles: result.files
+        });
+      } catch {
+        // The manifest and terminal audit were already committed. Do not ask the user to replay the write.
+        return { saved: true, activated: false, warning: "VERSION_SNAPSHOT_FAILED" };
+      }
+      return { saved: true, activated: false };
+    })
+  );
+
   app.get("/api/joins/candidates", async () => {
     const projectRoot = await resolveProjectRoot();
     return {
@@ -2778,7 +2850,8 @@ export function buildServer(options: {
     Body: { candidates?: JoinCandidate[] };
   }>("/api/joins/candidates", async (request) => {
     const projectRoot = await resolveProjectRoot();
-    const data = await writeJoinCandidates(projectRoot, request.body?.candidates ?? []);
+    const data = await withPublishCoordinator("semantic_table_save", () =>
+      writeJoinCandidates(projectRoot, request.body?.candidates ?? []), { projectRoot });
     writtenFiles.push({ filePath: joinCandidatesPath() });
     return {
       ok: true,
@@ -4427,13 +4500,11 @@ export function buildServer(options: {
           // Spec §6 — the confirmation is bound to a content version. The
           // version is re-checked INSIDE the publish window, because the
           // content can change between the confirmation and the submission.
+          const pendingJoins = await readPublishPendingSnapshot(projectRoot, undefined, { bypassCache: true });
           if (confirmedPendingDigest) {
             // REQ-0156 mandatory bypass: the reindex window re-verification is
             // a write gate — re-read every file, never serve a cache hit.
-            const current = await readPublishPendingSnapshot(projectRoot, undefined, {
-              bypassCache: true
-            });
-            if (current.pendingDigest !== confirmedPendingDigest) {
+            if (pendingJoins.pendingDigest !== confirmedPendingDigest) {
               throw new SemanticAssetValidationError(
                 "PUBLISH_CONTENT_VERSION_CHANGED",
                 "待发布内容已变化，本次确认已失效，请重新核对后再提交。",
@@ -4454,15 +4525,26 @@ export function buildServer(options: {
               409
             );
           }
-          // Spec §5.3 — capture the content version that is about to be
-          // consumed BEFORE the index reads the content root. The baseline is
-          // advanced from THIS capture, never from a disk read after the
-          // index returned.
-          const consumption = await beginPublishConsumptionEvidence(
-            projectRoot,
-            attemptId,
-            "pending"
-          );
+          const conflicts = await pendingJoinExposureViolations(projectRoot, pendingJoins);
+          if (conflicts.length) {
+            throw new SemanticAssetValidationError("VALIDATION_GATE_FAILED", conflicts[0].message,
+              conflicts.map(({ message, filePath }) => ({ code: "CONTRACT_VIOLATION", message, filePath })), 409);
+          }
+          const publicationId = newManualReindexId();
+          const joinPromotion = await preparePendingJoins(projectRoot, pendingJoins, {
+            actor: actorIdFromRequest(request), operationId: attemptId, releaseId: publicationId
+          });
+          if (joinPromotion && !confirmedPendingDigest) {
+            throw new SemanticAssetValidationError(
+              "PUBLISH_CONTENT_VERSION_CHANGED",
+              "关联待发布，请先重新校验并确认本次待发布内容。",
+              [], 409
+            );
+          }
+          // Ordinary reindex keeps its existing path. When a pending edge is
+          // promoted, evidence must describe the bytes KTX will actually read.
+          let consumption = joinPromotion ? null :
+            await beginPublishConsumptionEvidence(projectRoot, attemptId, "pending");
           // REQ-0148 — 基线推进前按单源度量定义计算确认集：before=基线 blob，
           // after=当前盘面。无定义且无描述变化的重载不得触碰执行层。
           const executionSets = await computeManualReindexExecutionSets(projectRoot);
@@ -4493,8 +4575,20 @@ export function buildServer(options: {
           let admissionSettled = false;
           let reindex: { exitCode: number; stdout: string; stderr: string };
           try {
+            if (joinPromotion) {
+              await joinPromotion.promote();
+              consumption = await beginPublishConsumptionEvidence(projectRoot, attemptId, publicationId);
+              if (!consumption) {
+                throw new SemanticAssetValidationError(
+                  "PUBLISH_EVIDENCE_MISSING", "无法记录待发布关联，已中止本次重建。", [], 409
+                );
+              }
+            }
             reindex = await reindexProject(projectRoot, { force });
           } catch (error) {
+            // A failed rollback must leave admission closed and the journal
+            // available for recovery. Never reopen from a finally block.
+            await joinPromotion?.rollback();
             await settleSharedIndexMutationBarrier({
               projectRoot,
               outcome: "index_failed"
@@ -4502,6 +4596,7 @@ export function buildServer(options: {
             admissionSettled = true;
             throw error;
           }
+          if (reindex.exitCode !== 0) await joinPromotion?.rollback();
           const finishedAt = new Date().toISOString();
           const reindexRecord = {
             ok: reindex.exitCode === 0,
@@ -4523,10 +4618,14 @@ export function buildServer(options: {
             .filter((file) => file.kind === "caliber_binding")
             .map((file) => file.logicalPath);
           const pending = await describePendingReleaseAssets(projectRoot, {
-            filePaths: [...consumedFiles.map((file) => file.filePath), ...bindingFilePaths],
-            sources: consumedSourceEntries.map(([, source]) => source)
+            filePaths: [...new Set([
+              ...consumedFiles.map((file) => file.filePath), ...bindingFilePaths,
+              ...(joinPromotion?.targets ?? []).map(t => `semantic-layer/${t.conn}/_schema/${t.schema}.yaml`)
+            ])],
+            sources: [...consumedSourceEntries.map(([, source]) => source), ...(joinPromotion?.targets ?? [])]
           });
           const historyRecord = await recordManualReindex(projectRoot, {
+            reservedReleaseId: publicationId,
             actor: actorIdFromRequest(request),
             force,
             startedAt,
@@ -4589,6 +4688,7 @@ export function buildServer(options: {
               activationStatus: "confirmed"
             });
 
+            await joinPromotion?.commit();
             const consumed = new Set(consumedFiles);
             for (let index = writtenFiles.length - 1; index >= 0; index -= 1) {
               if (consumed.has(writtenFiles[index])) writtenFiles.splice(index, 1);

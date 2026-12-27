@@ -193,6 +193,8 @@ Chrome / Edge / 浏览器翻译插件可能会篡改 DOM 文本，造成专业�
 | Dimension | 维度 | Dimension | 维数 | 分析分组或切片字段 |
 | Measure | 度量 | Measure | 指标混用 | 语义模型内的聚合表达式；当面向业务用户时优先叫“指标” |
 | Segment | 分群 | Segment | 片段 | 可复用过滤条件 |
+| Suggested Join | 推荐关联 | — | 自动确认 | REQ-0116 同连接内供治理方核实的候选关系 |
+| Fan-out Risk | 重复汇总风险 | — | 已自动去重 | REQ-0116 提醒治理方核对跨表汇总粒度 |
 | Join | 关联 | Join | 加入、连接表 | 表之间的 join 关系 |
 | Semantic Validate | 校验 | 结构校验 | 裸 Validate 作主标签/主徽章（如「Validate 未通过」） | 表工作台 Header「校验」与变更审阅状态；针对已保存语义层（Spec 110）；发布工作台校验摘要同用（Spec 115） |
 | Validation Issue | 校验问题 | 问题详情 | 仅 Exit Code / 仅 FAIL 作为失败主信息 | `ValidationResult.issues[].message` 可读列表（Spec 110 / 115） |
