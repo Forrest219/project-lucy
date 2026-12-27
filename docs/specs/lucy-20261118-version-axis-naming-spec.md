@@ -2,498 +2,277 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Spec / **v0.3-draft** |
-| 日期 / 目标版本 | 2026-11-18／产品线 `0.30.0`（分支 `lucy-v0.30`） |
-| 功能编号 / 优先级 | **P1-51**／REQ-030-072（发版治理；不入核心分母） |
-| 台账号 | REQ-030-072 |
-| 阶段 | S1 |
-| 状态 | S1｜**v0.3-draft。仅方案落盘：不含运行代码、镜像与 CI 改动；未获开发授权；待 Codex 交叉审阅与委托人终稿确权。测试台 not_registered；不入核心分母；≠ 可上线**（≠ S2：终稿未确权） |
-| 决策来源 | 委托人 2026-11-18：大／小版本分工方案；批准评审升版；同日确认采纳「`rc.N`＋交付主键、不把候选写成 `0.31`／正式 `X.Y.Z`」；追加诉求——**开发态候选号不得人工定义，每次出镜像自动分配，并支持后期追溯与客户私有化分叉精确定位**。**仍不进入开发** |
-| 评审依据 | 2026-11-18 对话评审；现场证据 [`docs/lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md`](../lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md)；交付仓 [Forrest219/lucy-customer-delivery](https://github.com/Forrest219/lucy-customer-delivery) Releases（含 `lucy-k8s-integration-20261117-r1`） |
-| 适用范围 | 产品线分支命名、合并前候选镜像标签、定稿发布标签、构建修订、**客户交付仓发布后追溯**、**私有化部署分叉定位**、相关台账与门禁口径 |
-| 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」；[`AGENTS.md`](../../AGENTS.md)「部署方式与版本制品解耦（全局原则）」 |
-| 关联现状文档 | [`docs/governance/version-matrix.md`](../governance/version-matrix.md) §1.1／§1.2；[`docs/SYSTEM_HANDBOOK.md`](../SYSTEM_HANDBOOK.md) §版本；[`docs/releases/README.md`](../releases/README.md) |
+| 文档类型 / 版本 | Spec / v1.0 终稿，2026-12-27 |
+| 台账号 | REQ-030-072（历史别名 P1-51）· [需求正文](../backlog/entries/REQ-030-072-version-axis-naming.md) · [Plan](../plans/lucy-20261118-version-axis-naming-plan.md) |
+| 目标版本 | 第一阶段 P0，随 [v0.45.0 预览](../releases/v0.45.0-scope.md) 跟踪。第二阶段 P1，版本待定。均不入核心分母 |
+| 阶段 | S2 |
+| 状态 | S2｜第一阶段 v1.0 终稿已确权，未获开发授权。第二阶段另审 |
+| 决策来源 | 2026-12-27 委托人同意分期并要求借鉴 Codex 优化套件，推进定稿。[终审](../reviews/2026-12-27-req030-072-phase1-final-review.md) |
+| 验收登记 | [UAT-SUITE-REQ030-072-VERSION-PREVIEW](../qa/uat/suites/req030-072-version-preview/suite.md)，NOT RUN。lean，mip.exempt。仅构建与只读展示，风险变化时复判 |
 
-### Changelog
+## 版本沿革与分期
 
-| 版本 | 变更 |
-|---|---|
-| v0.1-draft | 初稿。给出四轴分工与命名规约、生命周期、落地范围与验收标准。只做方案，终稿未确权，开发未授权 |
-| v0.2-draft | 按委托人批准的评审修订：补交付修订号别名与交付仓追溯合同（§2.4／§4.6／SC-09–SC-11）；收紧候选用途边界；修正定稿后 hotfix 过渡口径（不再默认挤占开线 rc）；增 OQ-7／OQ-8；同步交互豁免与阶段划分。**仍不进入开发** |
-| v0.3-draft | 委托人确认采纳「`rc.N`＋交付主键」方案（否决候选用 `0.31`／正式 `X.Y.Z`）；新增 **自动分配候选号**（§4.2.1／R10，禁止人工起号）；强化 **私有化分叉定位**（§4.7／SC-12–SC-13）；OQ-1／OQ-7 闭合为已决；OQ-8 升为默认倾向并写进分叉定位依赖。同日补入总账 **P1-51／REQ-030-072**（此前仅有 Spec／Plan，未入池）。**仍不进入开发** |
+2026-11-18 的 v0.1 至 v0.3 将产品号、候选号、构建修订与对外交付主键分开，已选定候选用 `rc.N`、交付用 `lucy-k8s-integration-YYYYMMDD-rN`、禁止人工给镜像候选起号。保留[完整 v0.3 设计、历史现场和 SC-01–13](https://github.com/Forrest219/project-lucy/blob/eb00bfe3b262aa063791fc5d0e478f2e08c71203/docs/specs/lucy-20261118-version-axis-naming-spec.md)。
+
+v0.4 按[现行主干规则](../governance/DEVELOPMENT.md#trunk-and-release)替换旧分支和任务顺序。日常合入 main 只代表集成。第一阶段解决从开发目标到安装显示的差异，第二阶段接手候选、晋级和交付。原 SC 编号保留，第一阶段独立使用 PV 编号，旧稿的开线分支、自动定稿和交互豁免均失效。
 
 ## 闭口层级
 
 - 层级：功能合同
-- 本条承诺：四轴互不代用、交付包可双向定位、候选号与交付主键自动分配、私有化分叉可判定分叉点（逐条如下）。
-  1. 产品线号（分支号）、合并前候选版本号、定稿产品版本号、构建修订四者互不代用、互不覆盖；任一构建镜像仅凭标签即可判定「合并前候选」或「定稿发布」，并定位到唯一提交。
-  2. 任一已发客户交付包，可在源码候选／定稿台账与交付仓索引之间双向定位到：交付主键、完整 40-hex、钉死的镜像 digest、包 SHA256、是否 `productionReady`、取代关系。
-  3. **开发态候选号与交付主键由出包流水线自动分配**，人不选号、不改号；同一次成功出包写入镜像身份、源码台账与（若发放）交付索引。
-  4. 客户私有化部署现场，仅凭运行中实例可读身份（或镜像 label／`BUILD_REVISION`），可定位到源码提交，并判定相对产品线 tip／定稿 tag 的**分叉点**（共同祖先与领先／落后提交）。
-- 本条出口：SC-01–SC-13。
-- 不在本条出口：0.30 功能本身是否做够；定稿号是否升到 `1.0.0`；补丁位 hotfix 规则的最终批准（见 §11 OQ-4）；`v0.2.0`／`v2.0.0` 历史 tag 与 Release 的处置；历史镜像 tag／digest 的改写（只允许补追溯卡，见 §5.5）；客户私有仓**内容**的托管（本条只要求身份可定位，不要求托管客户 fork 源码）。
-- 上线关系：本条收口不表示可上线
+- 本条承诺：开线一次，数字投影一致。日常 Docker 构建能辨认预览阶段与提交，既有数字接口兼容。接入 §4 保护的入口在发布写入前拦截错误目标和事件。
+- 本条出口：第一阶段 PV-01 至 PV-12 逐项取证，含真实安装、版本页与合法用户可用性。第二阶段另审，单独记录阶段结果，不因一期通过就宣称整条需求完成。
+- 不在本条出口：自动 RC、正式晋级证据、客户交付、旧包追溯、全量发布回归、真实标签推送、Latest 或生产部署。
+- 上线关系：本条收口不表示可上线。
+
+## 1. 从安装现场追到版本源
+
+2026-12-27 核对 `origin/main@eb00bfe3b262aa063791fc5d0e478f2e08c71203`。自 `v0.44.2` 对应提交 `6f59e66d6` 后已有 228 个提交，根 `VERSION` 仍为 `0.44.2`。两个本机测试容器的 `/api/version` 分别报 `4ae148409` 和 `0f920acb8`，两个数字字段均为 `0.44.2`。这是定位样本，不指认某一客户安装。当前投影检查能在旧值一致时通过。
+
+| 位置（以上述提交为准） | 已有行为 | 对设计的影响 |
+|---|---|---|
+| [升级脚本](../../scripts/upgrade/upgrade-lucy.sh#L286)、[demo Compose](../../deploy/compose/docker-compose.demo.yml#L11)、[Dockerfile](../../Dockerfile#L61) | 脚本读 VERSION，demo 传 SHA 与 dirty，未显式传产品号时使用 Dockerfile 默认值 | 所有入口从同一数字源取值，并验镜像最终结果。只重建旧提交无法升号 |
+| [版本治理](../../scripts/release/lucy-version-governance.mjs#L86)、[制品台账](../../scripts/release/release-ledger.mjs#L34) | 数字投影和发布条目分别校验 | 增加独立的目标比对，保留纯数字校验与历史记录 |
+| [构建修订](../../scripts/release/lucy-build-revision.mjs)、[版本解析](../../webui/server/lucy-version.ts#L20) | SHA 已有文件，产品号优先读取运行环境 | 新镜像把产品号与阶段绑定到同一构建，运行参数不可重标 |
+| [服务进程](../../webui/server/index.ts#L1248)、[两个接口](../../webui/server/index.ts#L1612)、[版本页](../../webui/src/pages/admin/VersionInfo.tsx#L20) | 进程已有身份快照，页面消费 health，先 productVersion 后 lucyVersion | 只在启动时解析，一份快照供两个接口，页面不再探测其他服务 |
+| [发布工作流](../../.github/workflows/lucy-release.yml#L23)、[标签校验](../../scripts/release/lucy-version-governance.mjs#L42) | v* 可能先推候选镜像，随后才拒绝 vX.Y.Z-rc.N | 将事件分流提前到写入前。GitHub 预览与镜像候选号分开 |
+
+### 1.1 从 Codex 借鉴的规则
+
+对照 openai/codex 的固定源码快照。以下是设计依据，不给 Lucy 增加上游运行依赖。
+
+| 上游可核查的做法 | Lucy 的选择 |
+|---|---|
+| [开发树的 Cargo 版本](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/codex-rs/Cargo.toml#L183-L184)可用 0.0.0，[发布任务](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/.github/workflows/rust-release.yml#L29-L68)校验标签与源码版本 | Lucy 要支持从 main 直接安装 Docker。每条线开线时写一次实际目标数字，每次构建另记来源和阶段。保留原数字接口，不引入 0.0.0 或第二套 alpha 编号 |
+| [预发布分流](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/.github/workflows/rust-release.yml#L1538-L1569)和[数字序比较](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/.github/scripts/releases.py#L22-L57)分别处理预览资格和最新版本 | 一期在写入前区分日常 Preview、GitHub 预览标签和受控构建。安装提示无权改变发布指针 |
+| [先发布平台依赖](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/.github/workflows/rust-release.yml#L1724-L1744)，[最后更新预览入口](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/.github/workflows/rust-release.yml#L1954-L2001)，[检查前进方向](https://github.com/openai/codex/blob/2a755237a77d340c532f0c107531beb5405f61b5/.github/scripts/npm_alpha_tag.py#L12-L44) | 二期才考虑可移动入口。按实际制品摘要复用已验收候选，先核对依赖与证据，再决定是否更新指针。相同源码也不能推断二进制相同 |
+
+## 2. 第一阶段的版本事实
+
+运行身份分三项。根 `VERSION` 给出产品号（X.Y.Z，三段非负十进制整数，除零外无前导零），构建入口给出阶段，源码快照给出完整提交与本地修改标志。正式发布、客户用途和 Latest 各需独立证据。下文 0.45.0 是拟开线示例，未对现有仓库登记机器字段。
+
+### 2.1 目标、基线与允许的变更
+
+发版负责人在受控的 `docs/releases/vX.Y.Z-scope.md` 头表登记三个唯一字段。开发目标线仅取 main 或 release/X.Y，开发目标版本须与文件名一致，目标状态取待开线、开发中、切版中、已结束。每线最多一条待开线和一条活动记录（开发中或切版中），保留全部结束记录。未标注的历史范围单不参与推导。首次用独立计划 PR 从已发版数字接入，接入标志由受保护基线的登记历史确定，禁止删标退回旧模式。未接入线沿用原检查并显式提示未接入，不能证明新目标。格式残缺、重复、不可证的基线或标签集一律阻断相关合入和制品准入。
+
+比较已核准的目标线基线 B 与候选树 H。使用基线的检查器和白名单重算，不能由 H 自行放宽。按下表自上而下分类，变更按实际字段与文件内容判断，标题、分支命名和用户参数不能选择类别。
+
+| 类别 | B → H 唯一允许的转换 | 不符合时 |
+|---|---|---|
+| 计划 | 单独增加或修正待开线三字段，必要时只增对应范围单索引行。仅有一条待开线时允许经复审将其改为已结束并标记撤销原因，保留记录 | 同批改产品号或业务、重复登记、跨线均拒绝。待开线本身不参与构建 |
+| 开线 | B 已有唯一匹配待开线，无活动版本，上一版已完成或有明确终止记录。H 与 §2.2 渲染结果逐字相同，目标转开发中 | 拒绝同 PR 自证、已占用正式 tag 或发行记录、数字不递增和额外改动。维护线只升同 X.Y 补丁 |
+| 切版准备或撤销 | 仅开发中 → 切版中，移除预览占位、审定同号变更段和发布说明，保留 PENDING。未打标签且审批已作废时可经复审逆转并恢复预览标识 | 切版中冻结产品变化，修复须先撤销。已有标签不得倒退 |
+| 发布取证或结束 | 仅对应版本台账的实际提交、日期、跑次、门禁、交付、原因与说明字段及同号变更段、发布说明和范围单证据行。切版中有匹配 tag 与发布回执后转已结束。放弃活动版本须有独立终止记录，保留占号与失败事实 | 拒绝更改既有身份、删除失败证据或夹带产品变化。未结束前不开放下一版 |
+| 纯文档 | 仅普通说明、评审、验收记录，不含上述保留区、构建输入、生成源、脚本或工作流 | 涉及保留区但不精确匹配转换即拒绝 |
+| 其他及混合差异 | 按产品变更处理，仅在该线开发中且未打正式标签、数字及目标恒定、预览标记保留时允许。未来待开线不阻断本版开发 | 旧号已发而尚未开线时阻断，给出所需计划或开线 PR。紧急维护走独立维护线 |
+
+- PR 按目标实际合并基线与拟合并树检查，确认合并父提交及分支 tip 一致。基线前移重跑，若启用合并队列须覆盖 merge_group。受保护分支 push 对比 before 和 after，拒绝缺对象、改史和未能复算的转换。定时、手动只核指定不可变提交的状态一致性，tag 按 §4。禁止只凭运行分支或最新 tag 猜目标。
+- **旧交付保护**。[离线控制器](../../scripts/release/offline/control.py#L83)复用也要求 main tip 不动。启用前由发布负责人清点仍依赖 main 的跑次。新 prepare 前先冻结 main 合入并记录源 SHA、跑次、负责人、尚需的操作，排空已放行的合入后复核 tip。冻结覆盖包括机制、计划、证据和文档的所有合入，直到所需 repack、publish、verify、latest 分别完成、明确不适用或获准终止。记录保存在分支外受保护的发布操作记录中，由同一负责人串行批准冻结与最终合入，合入前复核冻结记录和 tip，状态未知暂停。禁止绕过分支保护。无法落实互斥时不得接入或启动绑定 main 的批次。CI 快照本身不能保证互斥，意外前移时原控制器继续拒绝，禁止改写旧 SHA。
+- 已安装实例和旧工作树不随计划变化。维护线有独立的 B 和 H，不随业务回流导入其版本提交。尚未接入的维护线不读取 main 目标。
+
+### 2.2 开线工具与发布就绪
+
+`npm run version:open -- 0.45.0 --line main --base <sha>` 只生成供审查的补丁，`--dry-run` 仅输出路径、摘要和检查结果。工具核对干净源、受保护远端 tip、完整标签与指定 B，禁止隐式拉取、提交、写 tag 或推送。已应用的完整结果对照原 B 和预期树复验后返回零差异。部分应用、未知编辑或过期基线须停下重新生成。
+
+1. **同一份字段清单用于渲染和 lint**。覆盖 VERSION、根 package.json、package-lock.json 顶层与根包、Dockerfile、根 Compose、Vite 和服务端与客户端回退、Helm gate、Chart.appVersion、values 的 lucy.version 和 image.tag。demo、split 和 CI 检查传参链。逐字段解析，锚点缺失或重复失败。
+2. **现行示例**。核对 `deploy/k8s/examples/instance.{install,upgrade}.{http,https}.example.json` 四份 values.lucy.version。Helm 的 values.local-test、values.customer.example、values.k3s-test 各自更新 lucy.version 和含产品号的 image.tag。同步 K8S_CONTRACT 当前行、Helm README 与 UPGRADE、Chart 当前说明、手册数字基线、版本矩阵和发布索引。Preview 说明另列。不得全仓替换、改 Chart.version、KTX、历史发行或包装例外。
+3. **开线占位**。仅新建同号 `docs/releases/vX.Y.Z.json`，productVersion 为 X.Y.Z，releaseTag 为预期 vX.Y.Z，commit 为 PENDING，releasedAt、deliveryPackage 为 null，runs、gates 为空数组，noDeliveryReason 与 notes 说明开发中且无交付。CHANGELOG 更新本线当前数字，并按原分隔线新增唯一纯数字二级标题（如 `## 0.45.0`），正文含唯一 `<!-- lucy:preview -->` 及「预览开发中，尚未发布」。不得生成正式 notes 文件或伪造通过。
+4. **发布预检**。日常 lint:release-consistency 允许该占位，当前版存在的 notes 仍须与变更段一致。对历史 notes 仅核对开线前后摘要不变，不追溯要求旧版全部同文。已接入线的 release:plan 除原检查外要求切版中、无预览标记、对应变更段和说明一致、工作树与标签查询均成功、§4 切版批准与当前 HEAD 一致。否则 BLOCKED 并列明缺项。预标签 PENDING 合法。READY 仅允许继续人工停止点，不授予写权限。
+5. **生成与恢复**。以 B、目标、渲染器版本为键，在隔离私有目录生成完整补丁与前后树摘要，临时索引试应用、复验并落盘后，以同文件系统的独占原子发布为完成点。并发者只读核对既有完整输出。中断前的私有临时文件不参与后续选择，完成后中断复验复用。损坏或异内容冲突保留并停止。只在新建、独占的干净短分支工作树按 B 校验应用，不写调用者工作树。应用中断时保留现场，另开干净工作树再验完整差异，禁止自动覆盖、回滚他人编辑或全树 reset。
+
+## 3. 构建、读取与展示
+
+### 3.1 镜像与安装
+
+宿主在 Docker 上下文外核对目标和源码，传入 VERSION、40 位小写 gitSha、gitDirty 和构建用途。[.dockerignore](../../.dockerignore#L38) 已排除范围单。普通入口仅接受原始 0 或 1，缺值、非法值、Git 状态采集失败或构建期间源变化必须重取。允许本地修改，记录实际快照，不据此宣称可复现。受控源按批准 SHA 独立检出，校验源树、构建上下文及允许的生成输入，不信任传入的干净标志。构建参数、上下文 VERSION、前端注入值与最终镜像逐一对拍，缓存键覆盖全部身份字段。
+
+| 入口 | 阶段与准入 |
+|---|---|
+| 已开线的普通 Docker、升级、demo、split 和非发布 CI | preview。自行检出 tag 重建也只算普通构建。旧源自建不可冒充新目标 |
+| 受控正式或客户候选 | 合法记录写 unknown，展示数字与「阶段未记录」。一期不判断 Stable。另凭 §4 的受控证明决定能否复用 |
+| 旧镜像或直接启动 | 无新格式迹象时沿用原数字与修订解析，阶段 unknown。安装侧仅为已登记的历史制品放行旧格式 |
+| 新格式缺失或损坏 | 运行侧按下列优先级保守降级并启动时脱敏告警一次。安装、复用和交付拒绝 |
+
+- 最终层在对 /app 的 chown 之后写入 `/usr/share/lucy/build/`，目录及祖先由 root 持有，UID 10001 无权写入、替换、删除或通过链接绕过。内含 VERSION、原格式 BUILD_REVISION 与 BUILD_INFO.json（仅 schemaVersion=1、productVersion、releaseChannel、gitSha、gitDirty 布尔值）。保留 /app/VERSION 与 /app/BUILD_REVISION 兼容副本，不作为新格式权威。镜像配置另声明 schema=1，构建回执独立记录预期格式、入口、源、平台、镜像 ID 及可得的摘要类型和值。镜像不内嵌自身摘要。
+- 新目录存在时只读其正规文件。数字优先合法 VERSION，缺损再取合法构建记录数字，两者皆无则拒绝启动并明确诊断。修订以独立合法修订为准，缺损或不一致时隐藏不可证提交并沿用未知值。任一必需文件无效、字段冲突或 schema 未知均降为 unknown。环境变量与有效记录冲突只告警，不重标。若整目录被遮蔽，运行端仅能按旧格式降级，安装端仍按独立预期检出缺失，不能据此认可旧格式。
+- 安装比对期望源、回执、镜像配置、实际 ID、挂载、两份兼容副本、权威文件和双接口。任何缺项、遮蔽、伪造、跳过健康验证或旧容器未重建均不得记安装成功。并发项目的镜像名、初始化服务与主服务引用、端口及卷按项目隔离，同项目引用同一镜像 ID。重启和复用数据卷不改变身份。
+
+### 3.2 API 合同
+
+保留 [REQ-0238](../../webui/server/__tests__/api-version-route.test.ts) 的公开只读 GET 和 [REQ-0262](../../webui/server/__tests__/req0262-wave-p1-contracts.test.ts#L444) 双写语义。启动时冻结一份身份，`/api/version` 和 `/api/health` 的 data 同源，在诊断数据之后覆盖身份。请求不因本功能读文件、执行 Git 或联网。不改其他探针、health 判断、鉴权、缓存及响应包络。
+
+| 字段 | 一期含义 |
+|---|---|
+| productVersion、lucyVersion | 必有且相等的纯数字三段字符串 |
+| gitSha、gitDirty、bundledKtxVersion | 保留原类型和未知值约定。KTX 独立 |
+| releaseChannel | preview 或 unknown |
+| candidateVersion | 固定 null，不分配候选号 |
+| displayVersion | preview 显示 `0.45.0 Preview`，unknown 仅数字。只作展示，不参与比较、选包或发布 |
+
+禁止公开分支名、路径、操作者、客户名、仓库地址和原始错误。双接口之外的[问询成本记录](../../webui/server/proxy/question-cost-capture.ts#L339)仍可能读环境变量，不作版本证据。一期不改问询路径。
+
+### 3.3 用户看见什么
+
+- 页面只消费原 health 请求。保留产品数字节点，旁列 Preview，读屏顺序为「产品版本 0.45.0 Preview」。只在三项新增字段齐备、与规范数字及阶段相符时显示预览。旧接口优先合法 productVersion，缺失才读 lucyVersion，提示「阶段未记录」。双键冲突保留合法主键并提示「版本信息不一致」。非法数字、部分新增字段、未知枚举、非空候选号或显示串冲突均不展示 Preview。主键非法时不引用前端回退，未取得可信数字时明确提示。
+- 按[原页面合同](lucy-20261030-version-info-identity-spec.md) SC-05／06／08 保留 12 位短码、查看与复制完整 40 位、独立 KTX 行。页面继续隐藏 dirty，API 和运维证据保留。提交未知不允许复制。
+- 同地址重新加载、重新进入或重试期间清除旧身份和复制反馈。失败仅显示错误与重试，不得把缓存标为当前。仅最近一次有效响应可恢复身份和复制，迟到请求不得覆盖。复制失败原位说明且可重试。
+
+## 4. 发布入口边界
+
+按[双通道约定](../roadmap/lucy-20261211-github-releases-dual-channel.md)，源码仓正式和预览的 annotated tag 与 GitHub Release 只由委托人 xingchen 决定并操作。流水线对 RC 只读，不影响委托人单独手动登记预览。
+
+| 对象 | 示例 | 编号来源与用途 |
+|---|---|---|
+| 普通安装 | `0.45.0 Preview` ＋ SHA | 不起号，识别运行实例 |
+| GitHub Pre-release | `v0.45.0-rc.2` | 委托人手工选号，记录源码切口，不替代 Latest |
+| 镜像候选（二期） | `0.45.0-rc.7` | 流水线分配，绑定制品摘要。不能沿用或反推 GitHub 的 N |
+| GitHub 正式版 | `v0.45.0` | 只代表正式源码发布，客户用途另验 |
+
+**接入边界**。[GitHub 按事件关联的提交或 ref 选取工作流版本](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows#workflow-triggers)。本节的零写保证只覆盖实际运行已审工作流与检查器的事件。每条线先记录首个接入提交、受信任的工作流和检查器内容摘要、仓库及允许来源。批准记录独立保存，不在待验 ref 中声明。提交须包含该线接入基线，实际加载的工作流及其依赖须与获准摘要相符。仅凭祖先关系不能放行回退过工作流的提交。
+
+委托人在创建标签或调度前，按拟用的解引用提交核对上述清单。旧 ref、旧跑次重跑、撤回检查器或来源未知时停止操作，改在包含已审机制的提交重新核准，保留原标签。旧 ref 直接触发时可能执行旧写任务，不能承诺只读。投用前由仓库与制品管理员清点旧工作流的 token、密钥、包写权限和历史重跑路径，记录哪些入口已被外部权限边界阻断。不能隔离的历史入口不得作为支持路径，禁止对其打预览或手动调度。若要求仓库全历史零写，须先由目标仓库或制品侧拒绝旧身份并验证，单靠新 YAML 或人工清单不能提供此保证。
+
+受保护的只读前置任务以真实事件、解引用后的提交、来源线和批准记录输出唯一类别、数字、SHA、用途与允许的目标名。缺失、歧义或参数冲突均拒绝。写任务必须显式依赖前置成功，禁止跳过、取消或 always 条件绕行。
+
+| 事件与输入 | 允许动作 |
+|---|---|
+| PR、普通构建、workflow_dispatch 的 diagnostics 或 ktx-compat（含 tag ref） | 只读诊断或本地测试。手动 release_tag 无法提升权限 |
+| 任意 vX.Y.Z-rc.N ref，N 为正整数 | 最多只读，手动候选拒绝。禁止登录发布仓库、推候选、晋级、出包、发布 Release 或移动 Latest |
+| push 精确 vX.Y.Z | 只接受受保护正式 annotated 标签，解引用提交与批准的切版源、版本、线、目标名完全一致。已接入线另须满足 §2.2 的切版条件，标签创建后改验该标签精确指向，保留既有批准与门禁 |
+| 手动 customer-candidate | 仅核准的受保护分支和实际提交，已接入线限活动版本。目标为空时生成 `customer-amd64-X.Y.Z-YYYYMMDD-<SHA前7位>`，非空须精确等于同一结果。日期取受控任务开始时 UTC 日，重试沿用原值。禁止 tag ref、裸数字、正式名、跨平台名、错日期或错 SHA |
+| 其他 v*、未知输入、脏受控源、来源不可证 | 不签发发布写权限，不登录、不推送、不上传、不晋级 |
+
+1. **批准来源**。切版准备合入后，发布负责人在分支外受保护的发布审批记录绑定仓库、线、版本、精确 40 位提交、动作、目标名、有效期与审批标识。手动候选单独审批。受信任检查器从受保护来源只读复核有效性，拒绝 PR 输入自证、撤销、过期和错用。禁止在提交内自填其自身 SHA。未接入线仍执行原切版预检，发布写入仍须满足事件和来源限制。
+2. **先验后写**。只读阶段按受控快照构建并核验本地 ID、平台、格式、数字、修订、干净与预期 unknown。凭受保护跑次把校验结果与镜像归档摘要绑定。写任务复核审批和归档，恢复同一 ID 后才登录推送。按目标仓库解析远端清单摘要，核实平台清单引用的配置 ID 及拉回结果，记录各摘要类型。后续测试和晋级只用该不可变引用。认证前失败为零写，推送后失败保留失败证据且禁止后续晋级。内部只读测试报告与发布写入分别计数。
+3. **复用**。CI 导入、直接客户构建、离线 prepare 与恢复、recheck、repack、打包、发布前复查均从受信任跑次或受控离线记录复取同一证明并核对实际制品。离线本地镜像记录配置 ID 与归档校验值，涉及仓库才要求相应清单摘要。不得混用摘要。仅凭 unknown、重标的 Preview、伪造环境或缺字段的旧跑次均不得新发。保留旧包按原证据只读核验与回滚，接入前清点在途批次。遵守既有客户交付停止点。一期不新增可移动指针或正式身份凭据。
+4. **跨入口差异**。上表七位短码仅限 GitHub 手动候选。离线交付保留 [delivery.py](../../scripts/release/delivery.py#L162) 的批次日期与八位短码，由批准的完整提交及修订重算。直接构建对指定入口重算完整目标名。离线调度逐步绑定模式、main 当前 SHA、批次、来源跑次与对应确认，保留原有指纹及 Latest 前值校验。repack 可按旧规则从失败跑次的成功候选恢复，要求新批次号和候选证明完整。所有入口核实完整 SHA，短码只用作名称。
+
+## 核心流程（伪代码）
+
+```text
+classify(B, H, line):
+    require trusted_base_and_complete_refs(B, line)
+    require merge_allowed_by_release_freeze(line)
+    kind = match_exact_transitions_or_product(B, H)
+    if kind == open: require H == render(B, unique_pending(B, line))
+    require allowed(kind, B, H, line) and projections_consistent(H)
+
+open(B, target):
+    if verified_complete_replay(B, target): return no_changes
+    require clean_current(B) and approved_pending(B, target)
+    patch = render_and_verify_in_private_index(B, target)
+    if dry_run: return describe(patch)
+    return publish_patch_once_or_compare(patch)
+
+build(event, source):
+    route = classify_before_write(event)
+    if route == invalid: stop()
+    if route == diagnostic: return read_only_checks()
+    require verify_source_and_inputs(source, route)
+    image = build_once(preview if ordinary(route) else unknown)
+    verify_local_identity(image, expected_from_source)
+    if controlled(route): require bound_proof_before_each_effect(image, route)
+
+start():
+    identity = freeze(resolve_once_with_legacy_fallback())
+    version.data = identity
+    health.data = overlay_identity_after_diagnostics(identity)
+```
+
+## 受影响画像
+
+依据[四画像](../governance/user-personas.md)。版本提示不改变导航、权限、数据查询和报告入口。
+
+| 画像 | 原体验 | 目标体验 | 判定 | 依据 | 补偿 |
+|---|---|---|---|---|---|
+| P1 问数方 | 纯 MCP 无需管理账号，报告可直接打开 | 继续按原身份使用 | 问数面＝，报告面＝ | PV-11，未改 Live Report 固定 URL | — |
+| P2 治理方 | 现有角色可查版本 | 仍按原角色进入，语义与授权操作不变 | 语义口径面＝，权限授权面＝ | PV-08、11，未改语义编辑或 ACL | — |
+| P3 运维方 | 旧数字无法说明阶段，获准后可直接准备交付 | 双接口可查，合入及交付新增冻结和证明复核 | 运行观察面↑，交付运维面↓，整体↓ | PV-03–07、10、12 | 有宿主时按 §2.1 结束或经批准终止旧批次，重取基线和审批走受控入口。错装切回已验镜像。PV-03、10、12 |
+| P4 管理层 | 验收记录容易混淆预览与正式放行 | 可核对安装和发布依据，业务结果本身不变 | 口径质量面↑，业务结果面＝，整体＝ | PV-08、10，未变更指标计算或业务报告 | — |
+
+P3 交付运维面因新增协调步骤按最差口径复核。判定不违反主路径可用性原则。已安装服务与普通预览不需要在线审批。受控交付保留明确的解冻、重新核准、合法手动候选与原镜像回退路径。实施前须把责任人、确认入口、记录位置和异常恢复写入发版与交付手册，现场不可达则停止投用，PV-03、10、12 不通过不得收口。
 
 ## Terminology Compliance
 
-This feature follows `webui/docs/00-product-terminology-standard.md`.
+This feature follows [webui/docs/00-product-terminology-standard.md](../../webui/docs/00-product-terminology-standard.md).
 
-New terms: 产品线号（分支号）、候选版本（rc.N）、定稿版本、构建修订、**交付修订号／交付主键（deliveryId）**、**deployPin digest**。均为发版／交付治理术语。
+New terms: Preview（预览构建）、阶段未记录、版本信息不一致。实施时登记。版本、标记、SHA、KTX 使用 notranslate 与 translate="no"，状态可读且不只靠颜色。
 
-- 前四者默认**不**进入 WebUI 用户可见营销文案。
-- **默认（OQ-8＝(a)，委托人 2026-11-18 诉求「私有化可精确定位分叉」所依赖）**：获开发授权后，`deliveryId`、`candidateVersion`（若有）、完整构建修订与钉死 digest 作为「版本信息」页／`/api/health` 的**只读运维字段**；文案须用既有「版本信息」语义，不得把候选号写成「已发布」。
+## Design System Compliance
 
-## 交互合同豁免
+### Referenced Specs
 
-- 原因：编号与追溯为主；本条不改变用户可见 WebUI 表面，仅追加只读运维字段（OQ-8）。
-- 不改变：页面路由、组件、按钮、布局；既有 `/api/health`／`/api/version`／「版本信息」字段形状。授权后只允许追加只读字段，既有字段语义不变，须独立 Task 与回归，不得夹带功能改动。
+[页面规范](../../webui/docs/design-system/25-new-page-blueprint.md) 与[现有版本页](../../webui/src/pages/admin/VersionInfo.tsx)。
 
-## 1. 背景与现状事实
+### What This Change Follows
 
-### 1.1 分支与版本实测（2026-11-18，`git branch -a` / `git log` / `git show <ref>:VERSION`）
+沿用 PageHeader、现有身份块、只读状态和复制按钮。无导航、页签或编辑入口变化。
 
-| 引用 | `VERSION` | tip 提交 / 日期 | 状态 |
-|---|---|---|---|
-| `lucy-v0.30`（当前分支） | `0.30.0` | `6cc0029c` / 2026-11-18 | 开发中；**无** `v0.30.0` tag；有预 tag 台账占位 `docs/releases/v0.30.0.json`（`commit=PENDING`，`deliveryPackage=null`） |
-| `origin/main` | `0.25.0` | `2536a7cb` / 2026-11-07 | 含 `v0.25.0` tag 提交 `e84c9ed4`；落后 `lucy-v0.30` 117 提交 |
-| 本地 `main` | `0.20.0` | `99f8c2e1` / 2026-10-24 | **落后 `origin/main` 324 提交**；本地读到的「main 是 0.20.0」是假象 |
-| `lucy-v0.25` | `0.25.0` | `9c78b0e3` / 2026-11-10 | tip 提交**未**并入 `origin/main`；但已是 `lucy-v0.30` 的祖先 |
-| `lucy-v2.0` | `2.0.0` | `edac5830` / 2026-10-24 | 已废止切线的残留分支 |
-| `origin/release/lucy-upgrade-ready-M` | `0.20.0` | `b6a0c03c` / 2026-11-03 | 早期升级准备分支，落后 4 提交 |
+### Exceptions (If Any)
 
-拓扑事实：`main` → `lucy-v0.25` → `lucy-v0.30` 是**祖先链**，不是平级分支。`lucy-v0.25` 的 tip 落在 `origin/main` 之后，因此 0.30 合并 main 时会连带带上 0.25 尾段修复。
+无组件规范例外。
 
-### 1.2 「多次小幅发版」的真实形态：有事实、无编号、无台账位置
+### Follow-up Needed
 
-1. `VERSION` 在 `lucy-v0.30` 上自开线起**未再变动**——`git log --follow -- VERSION` 只有一条 `387664a9 chore(version): open lucy-v0.30 product line at 0.30.0`。
-2. 因此分支上每一次出包都带**同一个版本段 `0.30.0`**，彼此只能靠 `<YYYYMMDD>-<sha7>` 区分。
-3. 实证撞车：2026-11-17 部署到云端演示机／客户升级路径的镜像是 `customer-amd64-0.30.0-20261117-abb38913`（错题本与交付仓 Release `lucy-k8s-integration-20261117-r1`）。它与将来的定稿镜像 `customer-amd64-0.30.0-<date>-<sha7>` **版本段完全相同**，而且带的是 `customer-` 前缀，同时 `productionReady` 仍为 false。
-4. 源码台账：`docs/releases/v0.30.0.json` 仅为预 tag 占位（`deliveryPackage=null`），**未**回填已发交付包；候选台账目录尚不存在。
-5. 结论：合并前的每次交付都能被追溯到**提交**，但无法被引用为一个**与定稿不撞车的版本号**，源码台账与交付仓也未对齐——这就是「乱」的实质。
+开发时完成术语登记、设计系统检查和前台实测。
 
-### 1.3 交付仓追溯乱点（2026-11-18 对照 [lucy-customer-delivery Releases](https://github.com/Forrest219/lucy-customer-delivery/releases)）
+交互合同适用
 
-| 编号 | 乱点 | 事实 | 后果 |
-|---|---|---|---|
-| D-1 | 同产品版本多包 | `0.30.0` 同时对应 `20261113-r1` 与 `20261117-r1`（及更早包） | 按「Lucy 0.30.0」搜不到唯一交付物 |
-| D-2 | 三套 tag 不对齐 | GH Release `lucy-k8s-integration-20261117-r1` ≠ 构建 tag `customer-amd64-0.30.0-20261117-abb38913` ≠ 私有仓短 tag `…/lucy-runtime:20261117-r1` | 集群里只见短 tag 时，难回指构建全名与源码 |
-| D-3 | digest 三角未钉死 | Release 并列 Config ID／Platform manifest／Index／image ID，未标明部署钉哪一个 | 验收与排障对拍口径漂移 |
-| D-4 | 无跨 Release 机器索引 | 信息写在长 Markdown body；仓库无统一 `DELIVERY_INDEX` | 排障靠人工翻页，难在 1 分钟内定位 |
-| D-5 | 源码台账与交付仓脱节 | 源码 `v0.30.0.json` 仍 `deliveryPackage=null`；交付仓已发多包 | 「仓库里有没有这包」与「客户现场跑哪包」两套叙事 |
+## 交互合同
 
-### 1.4 三个与编号无关、但必须一并处理的乱点
+- 路由：/admin/version
+- 基准页：/admin/tokens
+- 一件事：识别运行版本及预览阶段，复制构建提交供排查
+- 状态：首访：从系统设置进入并读取现有健康接口；空：无版本数据时说明未取得版本；加载：显示正在加载版本信息；错误：原位提示请求失败，清空旧身份和复制，提供重试；0 条：不适用：单实例无列表；成功：产品号旁展示 Preview 和实际提交；部分：阶段缺失或字段冲突时说明原因，保留可确认的信息
+- 主动作：不做 primary，沿用次级复制与重试按钮，不做升级、发布或状态切换
+- 决定信息：产品数字、预览或未知状态、构建提交、随包 KTX，缩写提交可查看及复制完整值
+- 术语：产品版本、构建提交、随包 KTX 沿用既有术语，Preview、阶段未记录、版本信息不一致为本条新增
+- 台账：无新台账
+- 状态维度：同一状态维度不得互相否定，阶段未知时不同时出现 Preview 或正式版标识
 
-| 编号 | 乱点 | 事实 | 后果 |
-|---|---|---|---|
-| R-1 | 本地 `main` 与 `origin/main` 不同步 | 本地 `main` 落后 324 提交，`VERSION` 仍为 `0.20.0` | 任何基于本地 `main` 的版本判断都不可信 |
-| R-2 | `lucy-v0.25` 尾段未并入 main | `9c78b0e3`（2026-11-10）不在 `origin/main` 内，但是 `lucy-v0.30` 的祖先 | 0.30 合并 main 时会连带交付 0.25 尾段修复；合并叙述必须写明 |
-| R-3 | CI 触发面缺口 | `.github/workflows/lucy-ci.yml` 的 `on.push.branches` 只有 `main` 与 `lucy-v0.25`（TEMPORARY），**没有 `lucy-v0.30`** | 合并前镜像所在分支没有日常门禁背书 |
+## 元素清单
 
-### 1.5 既有门禁的硬约束（本方案必须落在约束内）
+- E1｜/admin/version｜首访｜页头｜系统设置中仍可打开版本信息
+- E2｜/admin/version｜空｜身份块｜说明未取得版本，无虚构默认号
+- E3｜/admin/version｜加载｜身份块｜显示加载文本，无上次实例的标记
+- E4｜/admin/version｜错误｜身份块｜显示错误原因，重试成功后消失
+- E5｜/admin/version｜成功｜产品版本｜数字与 Preview 相邻，随包 KTX 独立
+- E6｜/admin/version｜部分｜身份块｜缺阶段和字段矛盾分开说明，未知提交无复制按钮
+- E7｜/admin/version｜主动作｜提交行｜可复制完整提交，反馈成功或失败，不复制后缀
+- E8｜/admin/version｜决定信息｜提交行｜合法提交展示前十二位，悬停可核全值，不展示工作树状态
 
-| 门禁 / 文档 | 约束 | 对本方案的影响 |
-|---|---|---|
-| `npm run lint:version`（`scripts/release/lucy-version-governance.mjs`） | `VERSION` 必须是纯数字 `X.Y.Z`；11 处投影必须与它**逐字相等** | 候选小版本**不能**写进 `VERSION` |
-| `npm run lint:release-ledger` | 当前 `VERSION` 必须有对应台账条目；一版一条；`productionReady` 需要 UX 记录 | 候选版本**不能**占用 `docs/releases/vX.Y.Z.json` |
-| 镜像 tag 正则 | `isCustomerImageRefForVersion`／`isReleaseTagForVersion` 面向 `customer-…` | 候选 tag 须用 `candidate-` 前缀，不进入发布命名空间 |
-| `docs/SYSTEM_HANDBOOK.md` §版本 | 补丁段在矩阵另定规则前保持 `0` | 补丁位不能拿来当开线期「小版本」 |
-| `docs/releases/README.md` | 台账扫描 `readdirSync` **非递归** | 候选台账放 `docs/releases/candidates/` 不会被误扫 |
+## 交互评审
 
-## 2. 决策摘要
+- Q1 主任务能否从页头和主工作区开始，而不必先读 Spec：通过
+- Q2 PageHeader 是否满足按钮规范 §3 第 8 条，其他 action group 是否各自最多一个 primary，并且与「不做」不冲突：通过
+- Q3 空、错误、0 条是否在面板内写明原因；不适用是否写了原因：通过
+- Q4 决定信息是否足够；截断或隐藏时能否看见原因：通过
+- Q5 控件是否与基准页同一套；新模式是否指向已存在的设计系统章节：通过
+- Q6 用户可见术语是否已登记，或已写在本 Spec 的 Terminology Compliance：通过
 
-**一句话：大版本＝合并 main 时锁定的产品线号（同分支名，如 `0.30`）；开发态候选＝`X.Y.Z-rc.N`（**出包自动分配，禁止人工起号**，不写进 `VERSION`）；对外主键＝自动分配的 `lucy-k8s-integration-YYYYMMDD-rN`；定稿才产出 `customer-`；追溯靠交付索引＋钉死 digest＋运行时只读身份，支撑私有化分叉定位。**
+## 5. 第一阶段验收标准
 
-**已决（委托人 2026-11-18）**
-
-| 议题 | 决定 |
+| 编号 | 必须可复现的判据 |
 |---|---|
-| 合并 main 的身份 | 大版本／产品线号，与分支名对齐（`0.30`、`0.35`…） |
-| 合并前镜像身份 | 开发态候选 `0.30.0-rc.N`＋交付主键；**不是** `0.31`／正式 `X.Y.Z` |
-| 谁分配候选号 | **流水线自动**；人不定义、不手改序列 |
-| 追溯底线 | 后期可查；私有化现场可精确定位分叉（共同祖先） |
-
-### 2.1 四轴分工表
-
-| 轴 | 名称 | 形态 | 载体（SSOT） | 谁定 / 何时变 | 语义 | 禁止 |
-|---|---|---|---|---|---|---|
-| **大版本** | 产品线号（分支号） | `X.Y`（现 `0.30`） | 分支名 `lucy-vX.Y` ＋ `VERSION` 的 `X.Y` 段 | 开线时一次性决定 | 「这批能力属于哪一代产品」 | 不得中途改分支号 |
-| **小版本** | 候选版本（合并前镜像） | `X.Y.Z-rc.N` | 根文件 `CANDIDATE_VERSION` ＋ 镜像 tag 段 ＋ `docs/releases/candidates/` | **每次成功出候选镜像由流水线自动 N+1**（见 §4.2.1） | 「这是合并前的第几个候选」 | 不得人工起号／跳号／改号；不得带 `customer-`；不得打 `v*`；不得 `productionReady`；不得写进 `VERSION` |
-| **定稿版本** | 产品版本 | `X.Y.Z` | `VERSION` ＋ Chart／values 投影 ＋ `vX.Y.Z` tag ＋ `docs/releases/vX.Y.Z.json` | 合并到 main 后锁定 | 「这是可交付的正式版本」 | 不得复用已发号；定稿前不得宣称可上线 |
-| **构建修订** | 构建修订（**不是版本**） | 40-hex commit | `/app/BUILD_REVISION`、`/api/health.data.gitSha` | 每次构建自动产生 | 「具体是哪一次构建」 | 不得当版本用；不表达大小序 |
-
-### 2.2 交付修订号（别名轴，不是第五个产品版本）
-
-| 项 | 口径 |
-|---|---|
-| 形态 | 交付主键 `deliveryId`＝`lucy-k8s-integration-YYYYMMDD-rN`（与现行交付仓 Release tag 同形） |
-| 回答 | 「客户／现场领到的是哪一包」——**对外口头与工单的默认主键**（OQ-7 默认 (a)） |
-| 与 rc 关系 | 每个发出的合并前交付包必须在候选台账与交付索引中同时写：`candidateVersion`（`X.Y.Z-rc.N`）与 `deliveryId`；二者互为别名，禁止只记一侧 |
-| 与定稿关系 | 定稿交付包仍用 `deliveryId`；另绑 `productVersion`＋`vX.Y.Z`；不得再用新的开线期 `rc.N` 冒充定稿 |
-| 私有仓短 tag | 必须与 `deliveryId` 的日期－修订段同形或可机械推导（例：`…/lucy-runtime:20261117-r1` ↔ `lucy-k8s-integration-20261117-r1`） |
-
-### 2.3 命名形态
-
-| 对象 | 现状 | 建议 |
-|---|---|---|
-| 产品线分支 | `lucy-v0.30` | 不变 |
-| **合并前镜像** | `customer-amd64-0.30.0-20261117-abb38913`（与定稿撞版本段） | `candidate-amd64-0.30.0-rc.N-<YYYYMMDD>-<sha7>` |
-| **定稿镜像** | `customer-amd64-0.30.0-<date>-<sha7>` | 不变（**只有**定稿 tag 路径能产出 `customer-`） |
-| 定稿 tag | `v0.30.0` | 不变 |
-| 对外交付主键 | `lucy-k8s-integration-20261117-r1` | **保留**为短期对外主键；与 `rc.N` 双向别名 |
-| 候选台账 | 无 | `docs/releases/candidates/0.30.0-rc.N.json`（含 `deliveryId`） |
-| 候选 SSOT | 无 | 仓库根 `CANDIDATE_VERSION` |
-| 交付仓索引 | 无（仅 Release Markdown） | `Forrest219/lucy-customer-delivery` 根（或约定路径）`DELIVERY_INDEX.json` ＋ 每包 `delivery-manifest.json` |
-
-### 2.4 可判定规则
-
-- **R1 前缀即语义**：`customer-` 只由定稿 tag 路径产出；合并前镜像一律 `candidate-`。
-- **R2 候选号单调**：合并前镜像 tag 必须含 `-rc.N`，同产品线内单调 +1，不复用、不跳回。
-- **R3 候选不是发布**：候选不写进 `VERSION`、不占顶层 `docs/releases/vX.Y.Z.json`、不打 `v*`、不得 `productionReady`。
-- **R4 定稿四步**：合并 main → annotated tag `vX.Y.Z` → 台账＋UX → tag run 产出 `customer-amd64-…`。
-- **R5 序关系**：`X.Y.Z-rc.1 < … < X.Y.Z`；交付修订号只表达发放次序，**不**单独充当产品版本大小序。
-- **R6 修订不参与大小序**：构建修订只定位构建。
-- **R7 对外主键**：工单／现场沟通默认引用 `deliveryId`；需要源码序时再展开为 `rc.N` 或定稿 `X.Y.Z`。
-- **R8 双向指针**：源码候选／定稿台账 ↔ 交付仓 index／manifest 必须互指；缺一侧视为追溯合同未闭合。
-- **R9 deployPin**：每个交付包只钉死**一种**镜像 digest 为 `deployPin`；其余 digest 标 `alsoKnown`，不得并列争锋。
-- **R10 自动起号**：候选 `rc.N` 与（若发放）`deliveryId` 的修订序号**只能**由出包／发放流水线根据已存在台账／索引单调分配；禁止在 PR 说明、口头约定或手工改 `CANDIDATE_VERSION` 来「定义下一版是几」。手工改号视为门禁失败。
-- **R11 身份入库**：一次成功候选构建必须在同一流水线步骤内写齐——镜像 tag／label、`CANDIDATE_VERSION` 提交回仓库（或等价机器状态）、候选台账行、完整 40-hex；若同步发放交付仓，同步写 `deliveryId` 与 index。禁止「先出镜像、稍后再补号」。
-
-## 3. 目标与非目标
-
-**目标**
-
-1. 给「合并前镜像」可引用、单调、与定稿不撞号的源码候选编号。
-2. 让「候选还是定稿」成为标签层面可判定事实。
-3. 大版本（分支号）保持不变；合并 main 时锁定定稿。
-4. 保留门禁语义：`VERSION`＝产品身份、镜像 tag＝制品身份、commit＝构建身份。
-5. **候选号与交付主键自动分配**，人不定义。
-6. 「客户在跑哪一包」可从交付索引或运行时字段约 1 分钟定位到 commit 与 digest。
-7. 私有化部署可精确定位相对产品线／定稿的**分叉点**。
-
-**非目标**
-
-1. 不改 `0.30` 功能范围，本草案轮次**不动任何运行代码**（委托人 2026-11-18 明示）。
-2. 不在本条内决定 `1.0.0` 的产品含义。
-3. 不回溯改写既有 tag／Release／digest 历史事实。
-4. 不改 `docs/releases/` 既有定稿台账**文件格式**（候选目录与交付索引为新增）。
-5. 不在本条内最终批准补丁位规则（OQ-4）；只规定未批前的过渡口径（§5.4）。
-6. 不托管客户私有 fork 的源码内容；只保证**身份与分叉点可计算**（在供应方仍持有对应 commit 对象或等价镜像内 revision 时）。
-
-## 4. 四轴与交付追溯细则
-
-### 4.1 大版本＝产品线号（分支号）
-
-- **形态**：`X.Y`。当前 `0.30`，分支 `lucy-v0.30`。
-- **它回答**：这批能力属于哪一代产品。
-- **变更条件**：只在新开产品线时变更；新线从**最新的 `origin/main`** 开。
-- **现状符合度**：本轴无需改动。
-
-### 4.2 小版本＝候选版本（合并前镜像）
-
-- **形态**：`X.Y.Z-rc.N`，N 从 1 递增。
-- **载体**：`CANDIDATE_VERSION`；镜像 tag 段；`docs/releases/candidates/X.Y.Z-rc.N.json`。
-- **候选台账必填**：`productVersion`、`candidateVersion`、`deliveryId`（若已发交付包）、分支、完整 40-hex、`imageBuildTag`、`deployPin`（种类＋值）、包 SHA256（若有）、门禁摘要、用途、`productionReady: false`、`customerDeliveryReleaseUrl`（若有）、`productLineRef`（如 `lucy-v0.30`）、`mergeBaseWithMain`（出包时相对 `origin/main` 的 merge-base，40-hex，可空但推荐）。
-- **用途边界（收紧，相对 v0.1）**：
-  - **默认可用于**：内部验证、演示机、升级演练机。
-  - **不得**作为客户正式交付物、不得写入对外「已发布」叙事、不得进 `docs/releases/ux/`。
-  - **进入客户生产／准生产**：必须另有「受控候选放行」记录（用途、回滚点、`productionReady=false`、私有仓 tag、批准人）；无该记录不得把候选当现场默认包。
-  - 11-17 事故表明：带 `customer-` 前缀且进现网的未定稿包会被当成「0.30 已发」——本条用前缀分流＋用途边界同时堵住。
-
-### 4.2.1 自动分配（禁止人工定义候选号）
-
-**原则**：开发态候选号是**构建副作用**，不是产品经理／发布经理填写的字段。
-
-**候选 `rc.N` 算法（源码仓）**
-
-1. 出包 job 以当前产品线分支为输入；读取已存在的 `docs/releases/candidates/X.Y.Z-rc.*.json` 与根 `CANDIDATE_VERSION`。
-2. `N = max(已存在 N, CANDIDATE_VERSION 中的 N, 0) + 1`；写回 `CANDIDATE_VERSION=X.Y.Z-rc.N`。
-3. 用该 N 生成镜像 tag、台账文件名与（可选）镜像 label；**同一 job 内**提交台账＋`CANDIDATE_VERSION`（或通过受控 bot 提交），失败则整次出包失败、不推送「无号」镜像。
-4. 并发：同一产品线同时只允许一个「分配＋发布」临界区（CI concurrency group 或文件锁）；抢锁失败则重试或失败，禁止两 job 分到同一 N。
-5. **禁止**：在 issue／聊天里约定「这次叫 rc.5」；禁止手工编辑 `CANDIDATE_VERSION` 后跳过分配器；禁止复用失败构建已占用但未入库的 N（失败且未入库则可回收，须在分配器状态机写明）。
-
-**交付主键 `deliveryId` 算法（发放到交付仓时）**
-
-1. `YYYYMMDD`＝发放日（UTC 或约定 Asia/Shanghai，写死一种）。
-2. `rN`＝当日 index 内已有同前缀最大 N＋1（跨产品线共用日历序号即可；或按 `productVersion` 分桶——实现时选一种并钉死）。
-3. 生成 `lucy-k8s-integration-YYYYMMDD-rN`；写入 manifest／index／回填源码台账。
-4. 同样禁止人工「指定 r3」；人只触发「发放」，不填号。
-
-**人允许做的事**：触发出包／发放、填写用途与受控放行元数据（非号码）、查阅追溯。  
-**人不允许做的事**：选择或修改 `rc.N`／`rN`。
-
-### 4.3 定稿版本＝产品版本
-
-- **形态**：`X.Y.Z`。当前 `0.30.0`。
-- **锁定时机**：合并到 main 之后；定稿不是改号，而是给已有号打 tag 与台账。
-- **交付回填**：定稿台账的 `deliveryPackage` 必须在发出客户包后回填（digest、包 SHA、`deliveryId`、交付仓 URL）；不得长期保持「现场已发、台账 null」。
-
-### 4.4 构建修订（不是版本）
-
-- **形态**：40-hex；可见文本前 12 位；完整值在 `/app/BUILD_REVISION` 与 `/api/health.data.gitSha`。
-- **禁止**用 commit 比版本新旧。
-
-### 4.5 分工边界速查
-
-| 场景 | 用哪个号 | 不用什么号 |
-|---|---|---|
-| 「这批功能属于哪一代产品？」 | 产品线号 `0.30` | commit、rc.N、deliveryId |
-| 「源码仓第几个合并前候选？」 | `0.30.0-rc.N` | 仅 deliveryId（可作别名查找） |
-| 「客户／工单说领了哪一包？」 | **deliveryId** | 单独的 `VERSION` |
-| 「能不能对外说『0.30 已发布』？」 | 定稿 `0.30.0` ＋ `v*` tag ＋台账 | rc.N、未回填的占位台账 |
-| 「现场构建对应哪个提交？」 | 构建修订（40-hex） | 任何版本号单独 |
-| 「两个**定稿**包哪个更新？」 | 产品版本序 | commit 时间戳、deliveryId 日期臆断 |
-| 「两个**候选／发放**包哪个更新？」 | 同线 `rc.N` 序；或同产品线下 delivery 发放记录的取代链 | 把 deliveryId 当 SemVer |
-
-### 4.6 交付仓追溯合同
-
-**适用范围**：[Forrest219/lucy-customer-delivery](https://github.com/Forrest219/lucy-customer-delivery)（及未来同等角色的客户交付发布面）。
-
-**最低要求**
-
-1. **索引**：维护机器可读 `DELIVERY_INDEX.json`（路径可在交付仓 README 钉死）。每条至少含：
-
-| 字段 | 含义 |
-|---|---|
-| `deliveryId` | 对外主键 |
-| `productVersion` | `X.Y.Z` |
-| `candidateVersion` | `X.Y.Z-rc.N` 或定稿后的 `null` |
-| `channel` | `pre-ga-candidate`／`ga`／`post-ga-hotfix-candidate` |
-| `sourceCommit40` | 完整 40-hex |
-| `imageBuildTag` | 构建全名 tag |
-| `registryRetag` | 私有仓短 tag（若有） |
-| `deployPin` | `{ kind, digest }`，仅一种钉死 |
-| `alsoKnownDigests` | 可选数组 |
-| `packageSha256` | 外层包 |
-| `chartVersion` | Chart 包版本 |
-| `productionReady` | boolean |
-| `supersedes`／`supersededBy` | 取代链 |
-| `sourceLedgerPath` | 源码仓相对路径（候选或定稿台账） |
-
-2. **每包附件**：GitHub Release **必须**附 `delivery-manifest.json`（与 index 单条同构），不得只依赖 Release body Markdown。
-3. **README 顶栏**：固定两行——「当前推荐 deliveryId」与「上一稳定回滚 deliveryId」，并链到 index。
-4. **digest 口径**：文档与验收脚本只对拍 `deployPin`；禁止口头混用三种 sha256 而不声明种类。
-5. **历史包**：已发 `customer-amd64-0.30.0-*` 合并前包**不改** tag／digest；在源码 `docs/releases/candidates/` **与**交付 index **各补追溯卡**（channel=`pre-ga-candidate`，注明非定稿、对应 GH Release、是否被取代）。
-
-**排障标准路径**
-
-```text
-集群 image / 短 tag
-  →（若有）/api/health.deliveryId 或镜像 label
-  → DELIVERY_INDEX / delivery-manifest
-  → sourceCommit40 + deployPin + sourceLedgerPath
-  → 源码台账 / git show
-```
-
-### 4.7 私有化部署与分叉精确定位
-
-**诉求**：客户私有化部署后，即使现场改过 values／旁路补丁／甚至基于交付包衍生私有镜像，供应方仍能回答「相对官方产品线，分叉点在哪」。
-
-**最低身份（须打进候选与定稿镜像）**
-
-| 字段 | 来源 | 用途 |
-|---|---|---|
-| `BUILD_REVISION`／`gitSha` | 已有 | 精确定位构建提交（40-hex） |
-| `productVersion` | `VERSION` | 产品线定稿号意图 |
-| `candidateVersion` | 自动 `rc.N`（定稿镜像可空或固定标 GA） | 开发态序号 |
-| `deliveryId` | 自动（若曾发放） | 对外主键 |
-| `imageBuildTag` | 构建全名 | 与 registry 对拍 |
-| `productLineRef` | 如 `lucy-v0.30` | 所属产品线分支 |
-
-以上在 OQ-8 落地后经 `/api/health` 与「版本信息」只读暴露；镜像 OCI label／`/app` 内元数据文件作为离线兜底（集群无法打 health 时仍可读）。
-
-**分叉定位算法（供应方侧，只读）**
-
-```text
-现场 revision = 从 health / 镜像文件读到的 40-hex
-对照 ref =
-  若已定稿且现场 productVersion 有 vX.Y.Z tag → 该 tag
-  否则 → origin/lucy-vX.Y tip（或台账记录的 productLineRef）
-分叉点 = git merge-base(现场 revision, 对照 ref)   # 若对象在供应方 git 中可得
-领先 = 对照 ref 有而现场没有的提交
-落后／私有 = 现场有而对照 ref 没有的提交
-```
-
-- 若现场 revision **不在**供应方 git 对象库：仍可用 `deliveryId`／`deployPin` 证明「基于哪一包」；分叉点记为「基于 deliveryId＝… 的私有衍生，对象不可达」，不得假装算出版本序。
-- 台账在出包时记录 `mergeBaseWithMain`（可选增强），便于 main 已快进后仍解释「当时相对 main 的位置」。
-- **不要求**客户开放私有 git；定位输入只来自运行中身份或镜像元数据＋供应方持有的官方历史。
-
-## 5. 生命周期与落地形态
-
-### 5.1 开线
-
-1. 从最新 `origin/main` 开分支 `lucy-vX.Y`。
-2. `VERSION` 置 `X.Y.0`；`CANDIDATE_VERSION` 置 `X.Y.0-rc.0`（尚无候选）。
-3. `npm run lint:version` 确认 11 处投影一致。
-
-### 5.2 开发期出包（合并前镜像）
-
-1. **触发出包**（人只点「构建／发放」，不填号）。
-2. 分配器按 §4.2.1 自动得到 `X.Y.Z-rc.N`，写回 `CANDIDATE_VERSION`＋候选台账（含 `mergeBaseWithMain`、完整 40-hex）。
-3. 构建并推送 `candidate-amd64-X.Y.Z-rc.N-<YYYYMMDD>-<sha7>`；写入镜像 label／元数据（§4.7）。
-4. 若发放到交付仓：分配器自动生成 `deliveryId`、写 manifest、更新 `DELIVERY_INDEX`、回填双向指针；`channel=pre-ga-candidate`。
-5. **不**打 `v*`、**不**进顶层定稿台账、**不**声明 `productionReady`。
-6. 任一步失败：不留下「半套号」（无台账的已推送候选 tag 须在 job 失败处理里删除或标记作废）。
-
-### 5.3 定稿
-
-1. 功能闭口通过 → 合并到 `main`。
-2. annotated tag `vX.Y.Z`。
-3. 写／回填 `docs/releases/vX.Y.Z.json` 与 UX 记录。
-4. tag run 产出 `customer-amd64-X.Y.Z-<YYYYMMDD>-<sha7>`。
-5. 交付仓发 GA 包：`channel=ga`，`candidateVersion=null`，回填定稿台账 `deliveryPackage`。
-6. `CHANGELOG.md` Unreleased 段转正。
-
-### 5.4 定稿后的同线修复（hotfix）
-
-- **目标态（OQ-4＝(a)）**：补丁位 `X.Y.(Z+1)` 真发布（完整台账＋tag＋UX），**不进**开线期 rc 序列。
-- **未批准 OQ-4 前的过渡（相对 v0.1 修正）**：
-  - **禁止**把定稿后紧急包挤进开线期 `rc.N` 序列冒充「还没定稿」。
-  - 允许发放 `channel=post-ga-hotfix-candidate` 的交付包：仍用新的 `deliveryId`，镜像前缀按当时授权（默认可继续 `candidate-` 直至补丁位获批），台账显式写明「定稿后临时包、非 SemVer 升版」。
-  - 一旦 OQ-4＝(a) 获批，后续修复改走 `X.Y.(Z+1)` 真发布。
-
-### 5.5 现状对齐（阶段 0）
-
-- R-1／R-2／R-3：同 v0.1（main 同步、0.25 尾段归属、CI 触发面）。
-- D-1…D-5：为已发 `20261113-r1`／`20261117-r1` 等补源码候选追溯卡＋交付 index 条目（不改历史 tag／digest）。
-- 明确：`docs/releases/v0.30.0.json` 占位≠已发布；已发交付包不得假装已被该台账覆盖。
-
-## 6. 核心流程（伪代码）
-
-```text
-function 自动分配候选号(productLine):
-    lock(productLine)
-    n = max(已入库 rc, 读 CANDIDATE_VERSION, 0) + 1
-    写 CANDIDATE_VERSION = product + "-rc." + n
-    写 candidates/{product}-rc.{n}.json 骨架（commit、mergeBaseWithMain…）
-    unlock
-    return CANDIDATE_VERSION   # 人不得传入 n
-
-function 选择镜像标签(branch, commit, purpose):
-    line = branch 去掉 "lucy-v" 前缀
-    product = 读取("VERSION")
-
-    if purpose 是 "定稿发布":
-        assert 已合并 main 且存在 "v" + product
-        return "customer-amd64-" + product + "-" + date + "-" + sha7(commit)
-
-    candidate = 自动分配候选号(line)   # 禁止读取「人手填的下一号」
-    assert product 主版本段 == line
-    return "candidate-amd64-" + candidate + "-" + date + "-" + sha7(commit)
-
-function 发放交付包(image_tag, channel):
-    deliveryId = 自动分配 "lucy-k8s-integration-" + YYYYMMDD + "-r" + (当日最大+1)
-    deployPin = 钉死一种 digest
-    写 delivery-manifest.json 与 DELIVERY_INDEX.json
-    回填源码台账 .deliveryId
-    assert productionReady == false 若 channel != "ga"
-    return deliveryId
-
-function 排障定位(runtime_hint):
-    row = 查 DELIVERY_INDEX 或 源码台账
-    return row.sourceCommit40, row.deployPin, row.sourceLedgerPath
-
-function 分叉定位(runtime_revision, productLineRef):
-    base = merge-base(runtime_revision, 对照 ref(productLineRef))
-    return base, ahead_commits, private_only_commits
-```
-
-## 7. 落地范围
-
-### 阶段 0｜现状对齐（先止损；可含只读／文档追溯卡）
-
-- 本地 `main` ↔ `origin/main`；0.25 尾段归属；CI 触发面待批清单。
-- 历史交付包双向追溯卡（源码 `candidates/` 说明＋交付仓 index 草案字段表）；**不改**历史 tag／digest。
-
-### 阶段 1｜编号机制＋自动分配器落地（需开发授权）
-
-- `CANDIDATE_VERSION`、`docs/releases/candidates/`、镜像 tag 正则与门禁、发布工作流 `candidate-`／`customer-` 分流。
-- **分配器**：出包 job 自动 `rc.N`（§4.2.1）；concurrency 锁；禁止手工改号门禁；身份入库同 job（R11）。
-
-### 阶段 1b｜交付仓追溯＋自动 `deliveryId`（需开发授权；可与阶段 1 并行）
-
-- 交付仓 `DELIVERY_INDEX.json`、Release 附 `delivery-manifest.json`、README 顶栏、`deployPin`；源码台账强制 `deliveryId`。
-- **发放时自动**分配 `YYYYMMDD-rN`，人不填号。
-
-### 阶段 2｜文档与手册口径对齐
-
-- `version-matrix`／`SYSTEM_HANDBOOK`／`K8S_CONTRACT`／`releases/README`；交付仓 README；分叉定位 runbook 短节。
-
-### 阶段 2b｜运行时交付身份（OQ-8＝(a) 默认；需开发授权）
-
-- 构建写入 §4.7 字段（label／`/app` 元数据）；`/api/health` 与「版本信息」追加只读字段；回归锁既有字段不变。
-
-### 阶段 3｜0.30 定稿
-
-- 按 §5.3；交付仓 GA 包与定稿台账 `deliveryPackage` 回填同次完成。
-
-## 8. 验收标准
-
-| 编号 | 验收项 | 判定方式 |
-|---|---|---|
-| SC-01 | 任一构建镜像仅凭 tag 可判定候选／定稿 | `candidate-amd64-…-rc.N-…` vs `customer-amd64-…` |
-| SC-02 | 同线候选号单调、不复用 | 候选台账序号连续 |
-| SC-03 | 候选不写进 `VERSION` | `lint:version`；11 处投影相等 |
-| SC-04 | 候选不占顶层发布台账 | `lint:release-ledger`；顶层无 `*-rc.*.json` |
-| SC-05 | 候选不被 release tag 正则接受 | `isReleaseTagForVersion(candidate-…)=false` |
-| SC-06 | `customer-` 只由定稿路径产出 | 门禁可拦 |
-| SC-07 | 构建修订可定位 | `gitSha` 与 `/app/BUILD_REVISION` 一致为 40-hex |
-| SC-08 | 序关系自洽 | `rc.1 < rc.2 < 定稿` |
-| SC-09 | 任一已发交付包 1 分钟内可定位 | 凭 `deliveryId` 或 index：产品版本、rc 或 GA、40-hex、`deployPin`、包 SHA256、`productionReady`、取代链、源码台账路径均非空（历史补卡允许 `productionReady=false`） |
-| SC-10 | 源码台账 ↔ 交付仓双向指针 | 任一侧有 `deliveryId` 则另一侧可反查；缺一侧失败 |
-| SC-11 | 候选进客户生产须有受控放行记录 | 无记录则用途字段不得为「客户生产」；抽查 11-17 类包须标 `pre-ga-candidate` |
-| SC-12 | 候选号／交付主键自动分配，禁止人工定义 | 连续两次出包 N 单调 +1；分配器单测覆盖并发与失败回收；对「手改 `CANDIDATE_VERSION` 后出包」门禁失败；出包参数不允许传入 `rc`／`rN` |
-| SC-13 | 私有化分叉可定位 | 给定含 §4.7 身份的现场实例（或镜像元数据）：能得出 `sourceCommit40`；在对象可达时给出 `merge-base` 与 ahead／private-only 摘要；对象不可达时明确「基于 deliveryId＝… 的私有衍生」而非静默失败 |
-
-## 9. 关联与风险
-
-**关联**
-
-- [`docs/governance/version-matrix.md`](../governance/version-matrix.md) §1.1
-- [`docs/governance/release-ci.md`](../governance/release-ci.md)
-- [`docs/releases/README.md`](../releases/README.md)
-- [`docs/SYSTEM_HANDBOOK.md`](../SYSTEM_HANDBOOK.md)、`deploy/k8s/K8S_CONTRACT.md`
-- [`AGENTS.md`](../../AGENTS.md)「部署方式与版本制品解耦」
-- 交付仓 [Forrest219/lucy-customer-delivery](https://github.com/Forrest219/lucy-customer-delivery)
-- 错题 [`docs/lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md`](../lessons/2026-11-17-k8s-upgrade-event-loop-readiness-timeout.md)
-
-**风险**
-
-| 风险 | 后果 | 缓解 |
-|---|---|---|
-| 历史 `customer-amd64-0.30.0-*` 与定稿撞版本段 | 现场混淆 | 追溯卡＋新规则 `candidate-`；历史不改 |
-| `rc.N` 与 `YYYYMMDD-rN` 双编号无别名 | 排障更乱 | R7／R8；台账强制双写 |
-| 候选进现网无放行记录 | 重复 11-17 叙事混乱 | §4.2 收紧＋SC-11 |
-| 人工起号／口头约定 rc | 序列漂移、无法追溯 | R10／R11／SC-12；出包参数禁传号 |
-| 并发出包抢同一 N | 撞号 | CI concurrency／锁；分配器单测 |
-| 定稿后 hotfix 挤占 rc | 语义崩溃 | §5.4 过渡改走 `post-ga-hotfix-candidate` |
-| digest 多值并列 | 对拍失败 | R9 `deployPin` |
-| 交付仓只有 Markdown | 难检索 | 阶段 1b index＋manifest |
-| 现场无运行时身份 | 私有化分叉难算 | 阶段 2b（OQ-8＝(a)）＋镜像内元数据兜底 |
-| 现场 revision 不在供应方 git | 无法算 merge-base | §4.7：退化为「基于 deliveryId 的私有衍生」 |
-| 补丁位规则悬空 | 真发布路径不清 | OQ-4；过渡口径已写明 |
-| 本地 `main` 不同步 | 误判 | 阶段 0；判断以 `origin/main` 为准 |
-
-## 10. 分阶段交付
-
-| 阶段 | 内容 | 产出 | 前置 |
-|---|---|---|---|
-| 0 | 现状对齐＋历史追溯卡（文档） | main 同步口径；0.25 归属；CI 待批清单；历史包双端追溯说明 | 无 |
-| 1 | 源码候选编号＋**自动分配器** | `CANDIDATE_VERSION`、candidates／、门禁、工作流、分配锁 | 开发授权＋D-1 |
-| 1b | 交付仓追溯＋**自动 deliveryId** | `DELIVERY_INDEX`、manifest、README 顶栏、台账联动 | 开发授权＋D-4 |
-| 2 | 文档口径＋分叉定位短 runbook | matrix／handbook／K8S／releases README | 阶段 1 |
-| 2b | 运行时／镜像内身份（私有化分叉依赖） | health／版本信息／label | 开发授权＋D-5（默认 (a)） |
-| 3 | 0.30 定稿 | tag、台账、UX、`customer-` 镜像、GA 交付回填 | 阶段 1／1b／2＋D-3 |
-
-## 11. 待审阅项
-
-| 编号 | 议题 | 选项 | 状态／决定 |
-|---|---|---|---|
-| OQ-1 | 小版本形态 | (a) `X.Y.Z-rc.N`｜(b) 补丁位递增｜(c) 仅交付 `rN` | **已决 (a)**（委托人 2026-11-18 确认；否决候选用 `0.31`／正式 `X.Y.Z`） |
-| OQ-2 | 合并前是否禁用 `customer-` | (a) 禁用｜(b) 允许但带 `-rc.N` | **建议 (a)**（待终稿一并确认） |
-| OQ-3 | 候选 SSOT | (a) 根 `CANDIDATE_VERSION`｜(b) 只放 candidates／ | **建议 (a)**（分配器需要单值） |
-| OQ-4 | 补丁位 hotfix | (a) `0.30.1` 真发布｜(b) 继续冻 Z=0 | **倾向 (a)**。未批前走 §5.4，**不**挤占开线 rc |
-| OQ-5 | 候选 UX 走查 | (a) 不需要｜(b) 需要 | **建议 (a)** |
-| OQ-6 | `lucy-v0.25` 归宿 | (a) 只接 hotfix｜(b) 彻底归档 | 待定；矩阵现行 (a) |
-| OQ-7 | 对外交付主键 | (a) `lucy-k8s-integration-YYYYMMDD-rN`｜(b) 对外改挂 `rc.N` | **已决 (a)**（委托人确认工单／现场用交付主键；rc 为源码序） |
-| OQ-8 | 运行时暴露交付身份 | (a) health／版本信息＋镜像元数据｜(b) 只靠交付仓 index | **默认 (a)**（私有化分叉定位依赖；须开发授权后实现） |
-| OQ-9 | 自动分配时区／当日 rN 分桶 | (a) Asia/Shanghai 日历＋全局当日序号｜(b) UTC｜(c) 按 productVersion 分桶 | **建议 (a)**；实现前钉死一种 |
+| PV-01 | 用上一版全部投影一致、下一目标已确认的夹具，旧 lint 可过，新检查拒绝误作下一版。目标未批准、重复、缺基线、同 PR 自证、降级和跨线均拒绝。合法维护线补丁与主干互不干扰 |
+| PV-02 | dry-run 无写入，实际模拟开线全投影一致，同号唯一 PENDING 和纯数字变更段。预览一致性通过但切版 BLOCKED，批准后切版可用，复跑零差异，无 tag、提交、外部写或历史变更。逐项破坏投影均被定位 |
+| PV-03 | 并发生成、落盘前后崩溃、校验失败、并发编辑和基线前移可恢复或停在明确冲突，既有改动不丢，残缺状态不能通过 |
+| PV-04 | 同一开线源经普通 demo、split 与 CI 本地构建，数字、阶段、SHA 对拍。旧层热缓存切换版本或提交仍刷新，缺 SHA、错号、采集失败及非法 dirty 被拒 |
+| PV-05 | 两个不同提交安装均显示目标 Preview 且可区分。仅本地修改仍可用，但正式候选拒绝。容器重启、复用卷、宿主伪造环境不改变有效身份 |
+| PV-06 | 双接口新增字段同值，两个数字相等，KTX 独立，旧客户端可读。诊断快照滞后、降级或并发轮询不改版本，启动后请求无额外 I/O，公开范围不扩大 |
+| PV-07 | 旧文件缺失、新文件损坏、修订不符、非法通道、数字冲突和旧接口逐案验证 §3 的降级与拒绝，无正式版误报 |
+| PV-08 | 真实预览安装前台验证 E1、E5、E7、E8，数字无 v，提交复制正确。新旧服务端兼容，保留翻译防御 |
+| PV-09 | 前台复现 E2、E3、E4、E6 及重试、复制失败和刷新，记录导航、可用与 API 耗时，故障模拟单列 |
+| PV-10 | §4 新旧工作流分别测试。接入后的 RC 及非法输入外部写计数为零，旧工作流保留可达风险与拒绝操作记录，合法正式和手动路径保留原门禁与同摘要晋级，导入和离线复用复查来源，不实际发布 |
+| PV-11 | 无管理账号的合法纯 MCP 用户仍可完成一次只读问数。原有管理页访问、未授权拒绝、公开 GET 和探针行为均保持 |
+| PV-12 | 旧实例留在旧号，新实例重建才更新。切回原镜像后数字、提交、阶段随镜像恢复，复用卷与业务数据不变。部署错误镜像时对拍失败 |
+
+验收步骤见[用例](../qa/uat/suites/req030-072-version-preview/cases.md)，每项须同时满足本表与相应小节。
+
+## 6. 第二阶段保留范围
+
+沿用 v0.3 的 SC-01–08（候选命名、隔离、序关系和修订）、SC-09–11（交付双向反查、用途放行、历史追溯卡）、SC-12（自动分配）、SC-13（私有化分叉）。保留原验收目标与历史证据，以下细节留待独立设计和授权。
+
+- 候选专用流水线按产品号自动分配单调 `rc.N`，与日常 Preview 分开。定义并发锁、幂等重试、失败占号和恢复。不得以手工 GitHub 预览号代替镜像分配器。
+- 正式状态须有与实际部署 digest、版本和提交绑定的可验证晋级记录。复用已验收镜像，无需重建。离线、凭据缺失或摘要不符不能宣称正式版。晋级、客户可用和 Latest 分别判定。
+- 交付主键自动分配，保留源码台账与交付索引、manifest 双向指针、制品摘要类型、包校验值、取代链、用途和回滚。私有分叉按可达对象给出共同祖先和差异，不可达时仅报告可证明的来源。历史包不重打、不移动标签。
+- 若设 Preview 和 Latest 指针，按通道分别串行，在全套依赖、制品、证据齐备后持锁重读并条件更新。按产品数字元组与候选号数值比较（10 大于 9）。同号同摘要幂等，同号异摘要、读取失败、过期写入均停止。迟到的旧构建只保留历史，回退另行批准。正式选定较早候选时按实际获准摘要验证，不要求它恰好是最后一次预览，也不跨通道自动推进。

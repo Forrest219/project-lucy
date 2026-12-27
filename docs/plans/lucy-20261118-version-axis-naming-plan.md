@@ -2,190 +2,125 @@
 
 | 元数据 | 内容 |
 |---|---|
-| 文档类型 / 版本 | Plan / **v0.3-draft** |
-| 日期 / 目标版本 | 2026-11-18／产品线 `0.30.0`（分支 `lucy-v0.30`） |
-| 状态 | S1｜**v0.3-draft。方案稿：Task 全部未开工；未获开发授权；未改运行代码、镜像与 CI。终稿未确权。总账 P1-51／REQ-030-072；测试台 not_registered；不入核心分母；≠ 可上线** |
-| 授权边界 | **本 Plan 当前只授权「读代码与只读核实」以及本轮对 Spec／Plan 文档本身的修订**。任何写运行代码、改镜像标签逻辑、改 CI、改 `VERSION` 投影、改交付仓自动化的动作，须委托人先终稿确权并**单独**开发授权 |
-| 验收 | 见 §「验收」（SC-01–SC-13 与阶段 0 对齐事实） |
-| 配对 Spec | [`docs/specs/lucy-20261118-version-axis-naming-spec.md`](../specs/lucy-20261118-version-axis-naming-spec.md) **v0.3-draft** |
-| 落位依据 | [`docs/governance/DEVELOPMENT.md`](../governance/DEVELOPMENT.md)「Spec 落位规则」「功能闭口与发布取证」；[`AGENTS.md`](../../AGENTS.md)「部署方式与版本制品解耦（全局原则）」 |
+| 文档类型 / 版本 | Plan / v1.0 终稿，2026-12-27 |
+| 台账号 | REQ-030-072（P1-51）· [正文](../backlog/entries/REQ-030-072-version-axis-naming.md) · [配对 Spec](../specs/lucy-20261118-version-axis-naming-spec.md) |
+| 状态 | S2｜第一阶段 v1.0 终稿已确权，未获开发授权。第二阶段另审 |
+| 授权边界 | 本轮只改设计与关联文档。不改 VERSION、代码、工作流、镜像、正式台账或运行实例。不执行开线命令、标签推送、发布或部署 |
+| 验收 | [UAT-SUITE-REQ030-072-VERSION-PREVIEW](../qa/uat/suites/req030-072-version-preview/suite.md) · PV-01 至 PV-12，NOT RUN。[终审](../reviews/2026-12-27-req030-072-phase1-final-review.md) |
+| 目标版本 | 第一期 P0，拟随 v0.45.0 预览跟踪。第二期 P1，版本待定。非核心 |
+| 夹具与性能 | lean，复用专用隔离卷，缺失时只初始化一次。mip.exempt，实施前与合入前按实际变更复核 |
 
-### Changelog
+## 1. 目标与依赖
 
-| 版本 | 变更 |
-|---|---|
-| v0.1-draft | 初稿。配合 Spec v0.1-draft 落盘 Task 分解、验收与回滚口径；全部 Task 未开工 |
-| v0.2-draft | 对齐 Spec v0.2-draft：新增 Task 0b／1b／2b（交付仓追溯与可选运行时字段）；收紧候选用途与定稿后 hotfix 过渡；验收扩至 SC-09–SC-11；裁决点增 D-4／D-5。**仍不进入开发** |
-| v0.3-draft | 对齐 Spec v0.3：OQ-1／OQ-7 已决；Task 1／1b 强制**自动分配器**（禁人工起号）；Task 2b 默认要做（私有化分叉）；验收 SC-12／SC-13。**仍不进入开发** |
+让已完成开线的日常 Docker 安装显示目标数字与 Preview。只改变构建及只读身份展示，不改询问执行链路。先在临时仓库证明工具正确，再通过单独的版本 PR 切换产品号。验收必须分清「机制已具备」「已在目标线开线」「运行实例已更新」。
 
-## 1. 目标（Context for Developer）
+v0.4 取代[旧计划](https://github.com/Forrest219/project-lucy/blob/eb00bfe3b262aa063791fc5d0e478f2e08c71203/docs/plans/lucy-20261118-version-axis-naming-plan.md)的 0.30 施工顺序。第一阶段不等待候选分配器，也不将其纳入开线命令。目标基线为 main，另用临时维护线做隔离对照，不创建真实维护分支。
 
-**问题**：
+## 2. 开工前置
 
-1. 0.30 开发期多次出包共用 `VERSION=0.30.0` 与 `customer-` 前缀，与将来定稿撞版本段（实证 `customer-amd64-0.30.0-20261117-abb38913`／交付 `20261117-r1`）。
-2. 交付仓 [lucy-customer-delivery](https://github.com/Forrest219/lucy-customer-delivery) 缺机器可读索引；源码台账与交付仓脱节。
-3. 开发态号码若靠人定义，易漏记、撞号；私有化现场难精确定位分叉。
+1. **设计复核**。以 Spec §1 的源码和 Codex 对照为起点，复核最新主干、投影、交付入口、REQ-0238、REQ-0262 及旧页面合同。若审批来源、冻结机制或允许的候选入口与现场不符，先修订合同再投用。禁止用可编辑参数代替受保护记录。
+2. **授权**。独立终审与开发授权分开。按[v0.45 范围单](../releases/v0.45.0-scope.md)核对 0.40 核心五道闸锁仓前置。实施须单独授权，明确是否覆盖 CI、发布及离线脚本。开线、受保护分支配置、实际发布、客户制品和 Latest 各自另行确认。
 
-**目标**：四轴＋交付主键别名；**出包自动分配** `rc.N`／`deliveryId`；标签可判定候选／定稿；交付索引＋运行时身份支撑追溯与私有化分叉定位。
+3. **现场前置**。以当时最新 origin/main 开独立工作树。核对目标线、已发布 tag、历史台账、现有制品身份与基线测试。记录实际源 SHA、平台、Compose 项目、隔离端口与卷，不预填未来提交、镜像或 digest。若开线前产品号已推进，重新核对目标，禁止机械执行 0.45.0 示例。
+4. **运行边界**。仅使用隔离本机 Compose，显式项目名和 `deploy/compose/` 下文件，一次任务用 run --rm，结束 down 保留卷。禁止清卷、覆盖共享 demo 标签或复用其他任务运行容器。发布路径以临时仓库和拦截外部写的测试替身验证，不使用真实发布凭据。
 
-**产出**：自动分配器 ＋ 编号／门禁 ＋ 交付仓追溯 ＋ 运行时／镜像身份 ＋ 文档 ＋（另授权后）0.30 定稿。
+## 3. 第一阶段任务与交付顺序
 
-**不在本 Plan 范围**：0.30 功能代码；`1.0.0` 产品含义；改写历史 tag／digest；托管客户私有 fork 源码；本轮实现任何运行代码。
+以下各项均为待执行。任务编号用于跟踪依赖，不要求每项单独创建 PR。机制、计划登记和实际版本切换分开评审。
 
-## 2. 开工前置（Non-negotiable boundaries）
+### T1 基线与测试先行
 
-1. **不改 `VERSION` 语义**；候选永不写入 11 处投影。
-2. **不占用**顶层 `docs/releases/vX.Y.Z.json`；候选只进 `docs/releases/candidates/`。
-3. **不改历史事实**；只补追溯卡。
-4. **候选不得冒充发布**；无受控放行不得标客户生产。
-5. **`customer-` 只由定稿 tag 路径产出**。
-6. **不碰 0.30 功能代码**。
-7. **不单方面启用补丁位**；未批 OQ-4 前走 `post-ga-hotfix-candidate`，不挤占开线 rc。
-8. **未获开发授权不改运行代码／CI／交付仓自动化**。
-9. **对外主键**＝`deliveryId`（OQ-7 已决）；台账双写 `candidateVersion`↔`deliveryId`。
-10. **每个交付包只钉一种 `deployPin` digest**。
-11. **禁止人工定义／传入 `rc.N` 或当日 `rN`**；号码只给出包／发放分配器产生（Spec §4.2.1／R10）。
-12. **成功出包必须同 job 身份入库**（R11）；失败不得留下无台账的已推送候选号。
+- 建立最小 Git 夹具。旧提交、正式标签与台账一致，后续提交已变更代码却仍为旧数字。模拟 main、已接入和未接入的 release/X.Y、PR 合并提交及浅克隆缺对象。
+- 先复现旧投影检查通过、目标错位，再增加目标检查失败用例。锁定旧版双键、公开 GET、诊断快照、提交复制、旧版隐藏 dirty、客户候选合法路径及错误 tag 拒绝。
+- 产出为基线对照和预期失败清单。不可将测试替身输出当作真实安装结果。
 
-**开工裁决点**（须委托人明示才可进入对应 Task 的写操作）：
+### T2 目标解析、开线工具及恢复
 
-| 裁决 | 内容 | 阻塞的 Task |
+- 复用[版本治理](../../scripts/release/lucy-version-governance.mjs)的数字解析。实现 Spec §2.1 的 B/H 分类表。分别测试未接入、首次登记、待开线、开发中、切版中、已结束和撤销。保留区按字段精确匹配，无法证明文档豁免的按产品变更处理。机器字段不能被候选分支自证。
+- 新增 `npm run version:open -- <X.Y.Z> --line <line> --base <sha> [--dry-run]`，默认仅产出独立补丁。共享 §2.2 的渲染和 lint 清单，覆盖四份实例 JSON、三份 Helm 示例、手册数字行、CHANGELOG、[占位台账](../../scripts/release/release-ledger.mjs)和历史负控。
+- 私有临时索引复验后独占发布补丁。注入生成中断、完成后中断、竞争、损坏、应用失败、第三方编辑和重复执行。验原工作树始终不变，任何不完整输出不能消费。另在一次性干净工作树校验应用。
+- 扩展 [release-consistency](../../scripts/release/release-consistency.mjs) 与 [release-runner](../../scripts/release/release-runner.mjs)，预览一致性与正式切版预检各自设正负例。冻结批准在准备 PR 之后绑定源，不把 PENDING 作为唯一判据。
+
+### T3 Docker 构建身份与安装核验
+
+- 核对 Dockerfile、.dockerignore、根 Compose、[demo](../../deploy/compose/docker-compose.demo.yml)、[普通升级](../../scripts/upgrade/upgrade-lucy.sh)、[split](../../scripts/demo/upgrade-demo-split.sh)、CI 和现有离线出包入口。逐入口登记产品号、SHA、dirty、构建用途的取值与默认值。demo 及 split 补足显式传参，构建阶段对拍上下文 VERSION，不接受不同的宿主覆盖。
+- 检查 [H3 的 N 与 N−1](../../scripts/gates/k8s-kind-h3-gate.sh#L148) 构建调用。分别从各自源码树取 VERSION、SHA、状态，拒绝状态采集失败。旧格式按原约定验，不给旧镜像补造新身份。N−1 已采用新格式时同样显式传参。
+- 在升级、split、[p0-smoke](../../scripts/gates/p0-smoke.mjs#L259) 和[修订写入器](../../scripts/release/lucy-build-revision.mjs)入口检查原值，禁止提前将异常转成干净。构建前对拍 VERSION 和前端值，最终 chown 后在独立 root 目录写三文件，保留兼容副本。输出 schema 标签与独立构建回执，验证应用 UID 不能替换。
+- 普通入口仅 preview。受控入口以已批提交的隔离快照构建，显式写 unknown，保留原摘要晋级。不得用调用参数直接取得受控资格。
+
+- 安装核验比较预期源、最终镜像 ID、实际容器引用、文件和接口。发现本地标签漂移、旧容器未重建或卷遮蔽时明确报出差异，阻断验收，禁止修改运行中的版本记录。为测试入口提供隔离的镜像名与 Compose 项目，保留缓存和卷。
+- 验证普通开发构建可含本地变更，受控候选使用真实源状态检查，不能只相信用户传入的 dirty=0。无法证明来源则停止候选步骤。
+
+### T4 双接口与旧镜像
+
+- 在 [服务端解析器](../../webui/server/lucy-version.ts) 与 [进程身份初始化](../../webui/server/index.ts#L1248) 统一新旧解析，新增字段只在公开白名单里投影。健康响应合并诊断数据后以进程快照为准，版本路由直接返回同一快照。禁止请求路径重新读盘或访问注册表。
+- 测试 api-version-route、lucy-version、req0262-wave-p1-contracts、memory-probe-diagnostics 及响应白名单。缺字段、旧快照、非法数据、伪造环境、降级、公开 GET 正例及 POST、相似路由负例均须覆盖。同步现行接口说明与示例，不放宽其他探针断言。
+
+### T5 版本页、帮助和兼容
+
+- 在 [VersionInfo](../../webui/src/pages/admin/VersionInfo.tsx)、[数字格式化](../../webui/src/lib/lucyVersion.ts)、[提交格式化](../../webui/src/lib/lucyRevision.ts) 实现 E1–E8。保留产品数字节点，另放状态文本。未取得数据和错误均不猜版本。复制使用原始合法 SHA，不复制后缀。
+- 维持[原页面合同](../specs/lucy-20261030-version-info-identity-spec.md)隐藏 dirty。锁住旧接口、双键冲突、合法与非法 SHA、KTX、复制反馈和翻译防御。对同址重装、旧缓存、刷新失败、迟到响应、重试和复制动作测状态互斥。
+
+- 同步术语、手册、版本矩阵与帮助。区分产品版本、预览阶段、构建来源和正式放行，无导航或权限变更。
+
+### T6 CI 与发布写入前置检查
+
+- [日常 CI](../../.github/workflows/lucy-ci.yml) 运行版本投影与目标比对，覆盖仅改范围单、构建脚本、版本和台账的差异。纳入受影响检查与聚合判定，不能因路径筛选跳过关键校验。PR、push、定时与手动分别按 Spec §2.1 取源。当前 push 仅 main，维护线接入时补等价校验。若启用合并队列须接入对应事件。基线变化按最终合并树复核。
+- 建立 Spec §4 分线接入清单和标签／调度前复核步骤。对照历史工作流和已接入工作流的任务可达图，记录旧入口的写权限风险和实际隔离范围，不能将旧 ref 列作已保护。
+- [发布工作流](../../.github/workflows/lucy-release.yml) 先由只读任务分类，再按允许列表控制 customer-amd64-native、real-e2e、mcp-inquiry-performance-release、customer-release-readiness、release-package 及所有可能写包的入口。检查 dependencies、if、always 和手动输入，避免上游跳过时下游误跑。签发写权限、登录、推镜像之前必须已有允许判定。保留手工 diagnostics 和兼容性检查的只读语义。
+- 将 customer-amd64-native 的构建和本地核验拆到只读前置任务。传递受保护的镜像归档及证明，只在通过的写任务恢复、验 ID、登录、推送。校验 registry 清单至配置的关联，再按不可变引用测试与晋级。同步 §4 事件表、手动目标约束和已有工作流合同断言。
+- 同一准入检查覆盖 scripts/release 下的 build-customer-amd64-image.sh、delivery.py 导入、offline/control.py、prepare.py、recheck.sh 及复用、验证、发布路径，覆盖 verify-customer-image 与 [打包](../../scripts/gates/build-k8s-delivery-package.sh)。旧包按原证据只读验证和回滚，不能凭旧证明新发。
+- 使用离线事件夹具断言已接入工作流的 rc.N、错误数字、污染输入或未识别事件均不能触达发布写入。允许的正式和手动候选仍须经过既有门禁，不放宽正式 tag 正则，不重建已验收的 digest。区分内部测试报告与外部制品写入。
+- 同步 [命令与 CI 映射](../governance/test-layers-and-release-gates.md)、[发版流程](../runbooks/lucy-release-train-workflow.md)、[双通道说明](../roadmap/lucy-20261211-github-releases-dual-channel.md)及现有脚本测试。补交付 SOP 中冻结、解冻、复核和异常恢复的责任人与入口。涉及发布行为的调整须明确纳入授权范围。
+
+### T7 投用顺序与首次开线
+
+0. **合入前**。在任何 main 变动前先落实 Spec §2.1 的旧批次清点、冻结和串行复核，包含机制 PR 本身。明确负责人与记录权限，演练 prepare 和合入竞态、获准解冻后的真实操作顺序，以及旧 ref 被排除后改用获准源的路径。无法辨认活动批次时停止。保护配置未实证不得宣称可投用。
+1. **机制验证**。T1–T6 在隔离仓库模拟完整开线，按下表执行 Day-0。禁止把临时目标提交带入机制 PR。首次部署检查器时，对未接入的既有线保留原校验，明确报告尚未接入，拒绝据此出具新目标的验收结论。
+2. **登记计划**。获计划登记确认后，单独登记拟开线的目标线、版本和待开线状态。首次接入以当前已发版台账为旧基线。已接入线不得删除全部状态字段以退回未接入。开线工具只读已合入的登记。
+3. **独立版本 PR**。核准开线目标及基线后在全新短分支 dry-run、审查文件清单、生成补丁，在独占工作树验证应用并复验。提交只含 §2.2 清单。若此时目标已发布或基线变化则停止复核。无标签、无自动发布。
+4. **真实安装验证**。在授权的隔离环境以实际开线后提交重建并验收，保留旧镜像对照。回填跑次与实际身份，原有部署不会自动变化。若只完成模拟，在报告中明确真实开线和安装未验，不可据此宣称现场已修复。
+
+## 4. 验收与证据
+
+先执行约 5–10 分钟 Day-0，覆盖原错位、目标阻断、健康接口和成功路径，再做完整矩阵。按[用例](../qa/uat/suites/req030-072-version-preview/cases.md)逐项执行，以下均未执行。
+
+| Spec | 任务 | 验证与须留证据 |
 |---|---|---|
-| D-1 | 采纳四轴＋`candidate-`＋自动 `X.Y.Z-rc.N`（OQ-1 已决） | Task 1 |
-| D-2 | OQ-4 补丁位规则 | Task 2 补丁段落；影响 Task 1b channel 枚举说明 |
-| D-3 | 0.30 定稿时点与合并窗口 | Task 3 |
-| D-4 | 采纳交付仓追溯合同（index／manifest／`deployPin`／双向指针） | Task 1b |
-| D-5 | OQ-8 运行时／镜像身份（**默认 (a)**，私有化分叉依赖） | Task 2b |
-| D-6 | OQ-9 自动分配时区／当日 rN 分桶 | Task 1／1b 分配器实现细节 |
+| PV-01 | T1、T2、T6 | 旧 lint 绿但新目标失败的同一提交，主干与维护线的允许／拒绝表和基线 SHA |
+| PV-02 | T2、T7 | dry-run 与实际路径、各投影逐项负例、PENDING 台账、第二次零差异、历史文件摘要 |
+| PV-03 | T2 | 并发及原子发布前后故障注入，补丁与树摘要、并发外部编辑保留、过期基线拒绝 |
+| PV-04 | T3、T7 | demo、split、CI 本地镜像，热缓存换号换提交，版本和修订文件与构建参数对照 |
+| PV-05 | T3、T4 | 两个提交、一个本地变更、伪造环境及重启，镜像 ID、容器 ID 和双接口快照 |
+| PV-06 | T4 | 双键等值与类型、旧客户端、并发及滞后诊断、无新增请求 I/O、公开路径正反例 |
+| PV-07 | T3–T5 | 缺失、损坏与冲突矩阵，脱敏诊断、制品校验失败及旧镜像仍可用证据 |
+| PV-08 | T5、T7 | E1、E5、E7、E8 前台截图、复制值与计时，真实预览与旧后端分别记录 |
+| PV-09 | T5 | E2、E3、E4、E6 前台故障与恢复截图、错误反馈、计时，注明模拟方式 |
+| PV-10 | T6 | 各事件任务可达图、模拟外部写计数、合法路径摘要相等及错误输入首个拒绝点 |
+| PV-11 | T4–T6 | 合法纯 MCP 只读问数、无额外管理登录、原管理页权限与探针访问矩阵，留脱敏回执 |
+| PV-12 | T3、T7 | 旧版→预览→原镜像回切，记录各次镜像引用、接口、卷及业务样本一致性，错装负例 |
 
-## 3. Task 分解
-
-> **本轮（v0.3-draft 文档修订）不执行下列 Task 的写操作。** 下列分解供终稿确权与开发授权后使用。
-
-### Task 0｜现状对齐（文档／同步；不依赖 D-1）
-
-- **Files**：`docs/releases/README.md`、`docs/governance/release-ci.md`（文档）；git 快进本地 `main`（无文件内容改动）
-- **Step 1**：本地 `main` 快进到 `origin/main`。
-- **Step 2**：写明 0.25 尾段随 0.30 交付、祖先关系。
-- **Step 3**：CI 触发面缺口列入待批（改 workflow 须开发授权，归 Task 1）。
-- **Expected**：`origin/main` 的 `VERSION`＝`0.25.0`；README 能一句话说清归属。
-- **Commit**（授权后）：`docs(webui): record 0.25 tail ownership and main sync state`
-
-### Task 0b｜历史交付追溯卡（文档；可先于 D-1，建议与 D-4 口径一致）
-
-- **Files（源码仓）**：`docs/releases/candidates/README.md`；为 `20261113-r1`／`20261117-r1` 等各补一份追溯 JSON／Markdown（字段对齐 Spec §4.6，允许 `imageBuildTag` 仍为历史 `customer-amd64-…`）
-- **Files（交付仓，授权后）**：`DELIVERY_INDEX.json` 初值（可先手工）；README 顶栏「当前推荐／上一回滚」
-- **Step 1**：从 GH Releases 摘录 deliveryId、40-hex、三类 digest（选定一种为 `deployPin` 并注明其余 `alsoKnown`）、包 SHA、Chart、`productionReady=false`、取代关系。
-- **Step 2**：源码卡与交付 index 互指 `sourceLedgerPath`／`customerDeliveryReleaseUrl`。
-- **Step 3**：注明 `docs/releases/v0.30.0.json` 占位≠覆盖这些包。
-- **Expected**：SC-09／SC-10 对历史包可用人工查表满足；不改任何历史 tag／digest。
-- **Commit**（授权后）：`docs(webui): backfill pre-ga delivery traceback cards for 0.30`
-
-### Task 1｜候选版本机制＋自动分配器（需 D-1、D-6＋开发授权）
-
-- **Files**：根 `CANDIDATE_VERSION`；`docs/releases/candidates/`；分配器模块（建议 `scripts/release/candidate-version-allocator.mjs`＋test）；`lucy-version-governance.mjs`（+test）；`release-ledger.mjs`（+test）；`.github/workflows/lucy-release.yml`（concurrency group）；必要时 `lucy-ci.yml` 触发面
-- **Step 1–5**：`CANDIDATE_VERSION`、候选正则、门禁、`candidate-` tag、测试（同前）。
-- **Step 6**：实现 Spec §4.2.1 分配器：`N=max+1`；出包参数**不得**接收 `rc`／`n`；手改 `CANDIDATE_VERSION` 与台账不一致则失败。
-- **Step 7**：同 job 写台账（含 `mergeBaseWithMain`、40-hex）并回写 `CANDIDATE_VERSION`；失败回滚／不推无号镜像（R11）。
-- **Step 8**：候选台账 schema：已发放则必填 `deliveryId`。
-- **Expected**：SC-01–SC-08、SC-12；lint／相关 test 全绿；非 tag 路径不产 `customer-`。
-- **Commit**：`feat(webui): auto-allocate candidate rc and gate image tags`
-
-### Task 1b｜交付仓追溯＋自动 deliveryId（需 D-4、D-6＋开发授权；可与 Task 1 并行）
-
-- **Files（交付仓）**：`DELIVERY_INDEX.json`、`README.md`、`delivery-manifest.json` 模板；发放分配器／校验
-- **Files（源码仓）**：台账字段说明；`docs/releases/README.md`；可选 schema 校验
-- **Step 1**：落地 Spec §4.6；README 顶栏两行。
-- **Step 2**：发放时**自动**分配 `YYYYMMDD-rN`（人不填号）；Release 必须附 manifest。
-- **Step 3**：钉死 `deployPin` 种类。
-- **Step 4**：私有仓短 tag ↔ `deliveryId` 机械推导。
-- **Expected**：SC-09／SC-10／SC-12（delivery 侧）。
-- **Commit**：分仓提交；源码侧例 `docs(webui): require deliveryId linkage in candidate ledgers`
-
-### Task 2｜文档与手册口径对齐（需 D-1、D-2）
-
-- **Files**：`docs/governance/version-matrix.md`、`docs/SYSTEM_HANDBOOK.md`、`deploy/k8s/K8S_CONTRACT.md`、`docs/releases/README.md`、`docs/governance/release-ci.md`
-- **Step 1–4**：同 v0.1，并增补：交付修订号别名、`deployPin`、受控候选放行、§5.4 过渡口径。
-- **Expected**：`lint:version` 通过；四处文档与 Spec 一致。
-- **Commit**：`docs(webui): align version matrix and delivery traceback contract`
-
-### Task 2b｜运行时／镜像内身份（私有化分叉；需 D-5 默认 (a)＋开发授权）
-
-- **Files**：构建写入 label／`/app` 元数据；`/api/health` 与版本信息 server／client；组件测试；短 runbook（分叉定位命令）
-- **Step 1**：写入 Spec §4.7 字段（`BUILD_REVISION` 已有；补 `deliveryId`／`candidateVersion`／`imageBuildTag`／`productLineRef` 等）；未发放则 `deliveryId=unknown`，不得编造。
-- **Step 2**：health／版本信息**追加**只读字段；既有字段语义不变。
-- **Step 3**：文档化 `merge-base` 分叉定位步骤（供应方侧）；对象不可达时的降级文案。
-- **Step 4**：测试：旧字段锁定；SC-13 用夹具 revision 跑通「可达／不可达」两分支。
-- **Expected**：SC-07、SC-13；现场可读身份或镜像内兜底。
-- **Commit**：`feat(webui): expose delivery identity for private-deploy fork location`
-
-### Task 3｜0.30 定稿（需 D-3＋开发授权）
-
-- **Files**：`docs/releases/v0.30.0.json`（回填）、UX、release notes、`CHANGELOG.md`；交付仓 GA Release＋index
-- **Step 1–5**：同 v0.1 定稿链。
-- **Step 6**：同次回填 `deliveryPackage`（含 `deliveryId`、`deployPin`、包 SHA）并更新交付 index `channel=ga`。
-- **Expected**：tag、台账、UX、`customer-` 镜像、交付回填一致；不得再出现「现场已发、台账 null」。
-- **Commit**：`docs(spec): land v0.30.0 release ledger and tag`
-
-## 4. 验收
-
-### 4.1 Final Verification Checklist
-
-- [ ] SC-01 … SC-08（同 Spec §8）
-- [ ] SC-09 已发交付包 1 分钟定位（含历史补卡）
-- [ ] SC-10 双向指针
-- [ ] SC-11 候选进生产须有受控放行记录
-- [ ] SC-12 自动分配；出包不可传号；手改号门禁红
-- [ ] SC-13 私有化分叉定位（可达／不可达两分支）
-- [ ] 阶段 0：main 同步口径；0.25 归属；CI 待批清单已登记
-- [ ] OQ-1／OQ-7 已决；OQ-8／OQ-9 裁决已写入手册
-
-### 4.2 门禁命令（开发授权后的实现阶段）
-
-```bash
-npm run lint:version
-npm run lint:version:test
-npm run lint:release-ledger
-npm run lint:release-ledger:test
-npm run lint:spec-docs
-```
+实施后运行 `npm run lint:version`、`lint:version:test`、`lint:release-ledger`、`lint:release-ledger:test`、`lint:release-consistency`、`lint:release-consistency:test`、release-runner 正反例、`gate:k8s-static`、对应工作流契约和前后端定向测试、WebUI 构建与 `lint:design-system`。追加新增工具、镜像、事件分流的正负用例。不得仅凭 lint 代替安装。
 
 ## 浏览器验证
 
-不适用：本条只涉版本号命名与交付追溯，不改变用户可见 WebUI 表面，无浏览器验收步骤。仅当 Task 2b 开工时，按 DEVELOPMENT 浏览器约束对「版本信息」页做最小只读核对（非移动窄屏）。
+- 路由：/admin/version
+- 视口：1440×900
+- 状态：E1、E2、E3、E4、E5、E6、E7、E8
+- 证据：未执行
 
-## 6. 完成定义
+## 5. 完成定义
 
-1. Spec／Plan 经交叉审阅；本 v0.3-draft 已纳入自动分配与私有化分叉诉求。
-2. 委托人终稿确权，并明示开发授权（可分批：D-1／D-4／D-5／D-3）。
-3. 已授权 Task 完成且对应 SC 勾选；五道 lint 命令在实现阶段全绿。
-4. 0.30 定稿产物齐备且交付仓 GA 回填完成（若走到 Task 3）。
-5. `version-matrix`／handbook／K8S_CONTRACT／交付仓 README 与实现一致。
+- 使用真实前台桌面浏览器，从系统设置导航与直接刷新各取样。逐项记录导航起点、primaryReady（身份块可读且适用按钮可用，失败场景为错误可读）、health 与 version 各自 API 耗时。version 独立探测，不给页面新增请求。保留路由、视口、实际提交、截图、复制结果、异常恢复与分项判定。未执行、受阻、失败原样登记。
+- PV-01 至 PV-12 逐项有可复核证据。模拟、CI 与真实实例分列；测试台跑次、索引、需求池、开发台和勾连表按实际状态同步。阶段一验收只代表本阶段，不直接关闭整条 REQ，不代表已发布或可上线。
+- 第二阶段保留原 SC-01–13、候选分配与恢复、交付主键、源码和交付仓双向反查、离线摘要晋级与私有化分叉。进入前单独修订、评审并取得开发授权。第一阶段不写分配器、晋级凭据或交付仓。
 
-## 7. 风险
+## 6. 风险与回退
 
-| 风险 | 影响 | 回滚 / 缓解 |
-|---|---|---|
-| rc 与 deliveryId 无别名 | 排障乱 | 强制双写；OQ-7 已决 |
-| 人工起号 | 序列漂移 | R10／SC-12；参数禁传号 |
-| 并发抢同一 N | 撞号 | concurrency／锁；分配器单测 |
-| 候选进现网无放行记录 | 重复 11-17 | Spec §4.2＋SC-11 |
-| 定稿后 hotfix 挤占 rc | 语义崩 | §5.4；禁开线 rc 承接 post-GA |
-| digest 多值 | 对拍失败 | `deployPin` |
-| 交付仓只有 Markdown | 难检索 | Task 1b |
-| 无运行时身份 | 私有化分叉难 | Task 2b 默认 |
-| 现场对象不在供应方 git | 无法 merge-base | §4.7 降级文案 |
-| 扩治理正则误伤定稿 | 门禁异常 | 新增函数＋回归 |
-| 本地 main 不同步 | 误判 | 以 `origin/main` 为准 |
-
-## 8. Reviewer Checklist
-
-- [ ] Spec／Plan 四轴、自动分配、deliveryId、分叉定位一致
-- [ ] 候选永不进 `VERSION` 11 处投影
-- [ ] 出包／发放 API **无**人工传号参数
-- [ ] 候选 tag 不被 `isReleaseTagForVersion` 接受
-- [ ] `docs/releases/candidates/` 不被顶层 ledger 误扫
-- [ ] SC-09–SC-13 有对应 Task
-- [ ] 历史包只补卡、不改 tag／digest
-- [ ] OQ-1／OQ-7 已决；OQ-4 过渡不挤占开线 rc
-- [ ] 本轮是否仍无运行代码／CI／镜像改动（v0.3-draft 文档轮次应为是）
+| 风险 | 处置 |
+|---|---|
+| 错把计划当实际身份 | 页面只认当前服务端，开线检查对比受保护基线。计划改动不会重标旧制品 |
+| 版本文件部分写入或冲突 | 仅复用完整补丁，冲突停写，禁止覆盖并发变更。合并前废弃有问题的差异，合并后经纠正 PR 整组修复 |
+| 误伤维护、旧客户端或客户候选 | 保留兼容与合法路径对照，分支独立。出错时停用受影响的制品路径，修正分流后再验证，不绕过原门禁 |
+| 展示回归或误报正式版 | 保留旧数字字段，阶段不可信时不作正式推断。必要时回退展示变更并复验双接口 |
+| 错装或需回滚 | 仅在隔离测试项目切回已记录旧镜像，复用原卷，不移动已发 tag 或改写已发台账。生产回退另行授权 |
