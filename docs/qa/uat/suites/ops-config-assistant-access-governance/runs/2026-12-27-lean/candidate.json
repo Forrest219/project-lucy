@@ -1,0 +1,1142 @@
+{
+  "image": "sha256:75cbe8dc2b98da36674c01e9e36a7a5d4b6df0920343a4650bdb60422d0806ea",
+  "start": "2026-12-27T05:35:26.142Z",
+  "finished": "2026-12-27T05:37:03.204Z",
+  "revision": "a97c29ac7ef53a2810c3fe23099c646838be3870",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "checks": [
+    {
+      "label": "09 owner audit",
+      "audit": [
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        }
+      ]
+    },
+    {
+      "label": "19 explicit Explorer",
+      "ms": 3010,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 no inherited write",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 41
+    },
+    {
+      "label": "17 operator cannot authorize",
+      "status": 403
+    },
+    {
+      "label": "19 old key before first write",
+      "ms": 561,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend"
+      ],
+      "status": 409
+    },
+    {
+      "label": "19 durable revocation",
+      "status": 401,
+      "denied": true
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 new key after first write",
+      "ms": 431,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend",
+        "caa_maintain"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 existing writer expanded without key churn",
+      "ms": 939,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_maintain"
+      ],
+      "status": 409
+    },
+    {
+      "label": "19 durable revocation",
+      "status": 401,
+      "denied": true
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_maintain"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 re-granted fresh key",
+      "ms": 844,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "R0 original metadata",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 109
+    },
+    {
+      "label": "R0 no orders yet",
+      "ms": 50,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "tool_forbidden"
+    },
+    {
+      "label": "19 original dual credential",
+      "ms": 997,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "16 no delegation",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 43
+    },
+    {
+      "label": "01 no tool grant",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 25
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_OPS_NOT_GRANTED"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_CEILING_INVALID"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_CEILING_INVALID"
+    },
+    {
+      "label": "owner create",
+      "generation": 1,
+      "replayed": true,
+      "operation": "dc1505d38ddd",
+      "stamp": "917bfdbce314"
+    },
+    {
+      "label": "owner create",
+      "generation": 2,
+      "replayed": true,
+      "operation": "3e6b7eb43276",
+      "stamp": "c6c6ffc5711e"
+    },
+    {
+      "label": "16 two incomplete grants cannot combine",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 24
+    },
+    {
+      "label": "owner revoke",
+      "generation": 3,
+      "replayed": true,
+      "operation": "53d9ba62d602",
+      "stamp": "f3d094078892"
+    },
+    {
+      "label": "owner revoke",
+      "generation": 4,
+      "replayed": true,
+      "operation": "4080fcff4a3d",
+      "stamp": "ad57667213bd"
+    },
+    {
+      "label": "owner create",
+      "generation": 5,
+      "replayed": true,
+      "operation": "365670f6fb57",
+      "stamp": "4c3b7165cdea"
+    },
+    {
+      "label": "16 preview within duration",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 135,
+      "plan": "8e1e4e47b8ac",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "16 expired approval forbidden",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 63
+    },
+    {
+      "label": "owner revoke",
+      "generation": 6,
+      "replayed": true,
+      "operation": "1331732e8314",
+      "stamp": "71d509f28f6d"
+    },
+    {
+      "label": "18 pending grant unavailable",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 323
+    },
+    {
+      "label": "18 pending after restart",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 782
+    },
+    {
+      "label": "18 unrelated business access during interrupted delegation",
+      "ms": 1791,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "18 resumed delegation",
+      "generation": 7,
+      "stamp": "bf5f2c4cc551",
+      "operation": "d8bdf96d6e82"
+    },
+    {
+      "label": "owner create",
+      "generation": 8,
+      "replayed": true,
+      "operation": "7518ce4d757c",
+      "stamp": "035b4a76db9c"
+    },
+    {
+      "label": "15 separate reader",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 161
+    },
+    {
+      "label": "15 reader cannot write",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 54
+    },
+    {
+      "label": "15 writer cannot list",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 53
+    },
+    {
+      "label": "03 manual wide",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 62
+    },
+    {
+      "label": "04 control grant",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 55
+    },
+    {
+      "label": "05 unknown",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 67
+    },
+    {
+      "label": "06 unauthorized cross",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 58
+    },
+    {
+      "label": "16 self",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 66
+    },
+    {
+      "label": "17 admin claim",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 66
+    },
+    {
+      "label": "17 reserved lucy_admin",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 31
+    },
+    {
+      "label": "17 reserved system_catalog_explorer",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 25
+    },
+    {
+      "label": "17 reserved lucy_ops_reader",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 33
+    },
+    {
+      "label": "17 reserved system_usage_analyst",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 42
+    },
+    {
+      "label": "17 reserved lucy_config",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 94
+    },
+    {
+      "label": "17 reserved template_config_operator",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 52
+    },
+    {
+      "label": "17 reserved lucy_ops_probe_reader",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 31
+    },
+    {
+      "label": "17 reserved template_ops_observer",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 32
+    },
+    {
+      "label": "17 telemetry lucy-ops",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 54
+    },
+    {
+      "label": "17 telemetry platform-telemetry",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 82
+    },
+    {
+      "label": "09 unchanged denied target",
+      "digest": "37aa844ac9d4"
+    },
+    {
+      "label": "18 preview before role revision",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 159,
+      "plan": "e06c7a5c0e59",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "18 changed role rejected",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 41
+    },
+    {
+      "label": "18 preview before reference change",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 141,
+      "plan": "dd6cf5a903e4",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "18 changed reference rejected",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 56
+    },
+    {
+      "label": "18 preview before withdrawal",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 189,
+      "plan": "95ff6d2fbbd1",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "owner revoke",
+      "generation": 9,
+      "replayed": true,
+      "operation": "5b7d840204ef",
+      "stamp": "ca2cf3e0e630"
+    },
+    {
+      "label": "18 withdrawn old plan",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 58
+    },
+    {
+      "label": "18 other data stays live",
+      "ms": 2190,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "owner create",
+      "generation": 10,
+      "replayed": true,
+      "operation": "a8b0746f9f4c",
+      "stamp": "db1c0551ddae"
+    },
+    {
+      "label": "18 replaced delegation",
+      "succeeded": false,
+      "code": "ops_plan_stale",
+      "ms": 71
+    },
+    {
+      "label": "02 authorized preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 175,
+      "plan": "9444dc8ad703",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": [
+          "PERMISSION_EXPANSION_NON_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "label": "02 confirmed after restart",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 1116
+    },
+    {
+      "label": "18 lost response replay",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 84
+    },
+    {
+      "label": "02 independent detail",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 217
+    },
+    {
+      "label": "11 original token in scope",
+      "ms": 1254,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "08 second original token",
+      "ms": 1169,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "06 second tuple",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 173
+    },
+    {
+      "label": "06 cross still refused",
+      "ms": 136,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "capability_forbidden"
+    },
+    {
+      "label": "07 unlisted",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 114
+    },
+    {
+      "label": "07 definition",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 46
+    },
+    {
+      "label": "07 inline",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 41
+    },
+    {
+      "label": "07 params",
+      "succeeded": false,
+      "code": "invalid_arguments",
+      "ms": 32
+    },
+    {
+      "label": "07 bind preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 162,
+      "plan": "174e2eb3f562",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": "east"
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "label": "07 bound",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 288
+    },
+    {
+      "label": "07 scoped",
+      "ms": 1397,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "08 shared scope",
+      "ms": 1187,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "07 template lookup",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 59
+    },
+    {
+      "label": "07 bypass unbind",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 35
+    },
+    {
+      "label": "07 unbind preview",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 89,
+      "plan": "c335ed070468",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": null
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "label": "07 unbound",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 219
+    },
+    {
+      "label": "07 restored",
+      "ms": 632,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "11 cross after restore",
+      "ms": 66,
+      "expected": null,
+      "actual": [],
+      "denied": true,
+      "reason": "capability_forbidden"
+    },
+    {
+      "label": "owner revoke",
+      "generation": 11,
+      "replayed": true,
+      "operation": "051b4ef8aa31",
+      "stamp": "72014dad1a16"
+    },
+    {
+      "label": "owner revoke",
+      "generation": 12,
+      "replayed": true,
+      "operation": "128fc3afdb09",
+      "stamp": "8771224c0983"
+    },
+    {
+      "label": "15 read delegation removed",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 44
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_SUBJECT_NOT_GRANTED"
+    },
+    {
+      "label": "16 bound duty revision",
+      "generation": 13,
+      "count": 1
+    },
+    {
+      "label": "owner create",
+      "generation": 14,
+      "replayed": true,
+      "operation": "2a5910efad34",
+      "stamp": "1e19b605e0f6"
+    },
+    {
+      "label": "denied create",
+      "code": "DUTY_REVOKE_FIRST"
+    },
+    {
+      "label": "16 valid linked basis",
+      "succeeded": true,
+      "code": "ok",
+      "ms": 168,
+      "plan": "8a432c11fa7d",
+      "after": {
+        "tools": [
+          "data_query_run"
+        ],
+        "sources": [
+          {
+            "connection_id": "sqlite-demo",
+            "source": "main.orders",
+            "template": "east"
+          }
+        ],
+        "affected_agent_ids": [
+          "caa_partner",
+          "caa_reader"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "label": "16 bound duty revision",
+      "generation": 15,
+      "count": 0
+    },
+    {
+      "label": "16 withdrawn underlying duty",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 46
+    },
+    {
+      "label": "owner revoke",
+      "generation": 16,
+      "replayed": true,
+      "operation": "15429e8caa7b",
+      "stamp": "be8b6945cac0"
+    },
+    {
+      "label": "18 no revival after restart",
+      "succeeded": false,
+      "code": "ops_grant_unmatched",
+      "ms": 225
+    },
+    {
+      "label": "18 original consumer after restart",
+      "ms": 823,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "18 original dual after restart",
+      "ms": 779,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "09 native audit",
+      "audit": [
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        },
+        {
+          "source": "admin_roles_api",
+          "actor_type": "ui_admin",
+          "change_type": "role_patch",
+          "write_status": "committed"
+        },
+        {
+          "source": "mcp:gov_role_apply",
+          "actor_type": "mcp_control_plane",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "mcp:gov_row_policy_apply",
+          "actor_type": "mcp_control_plane",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        },
+        {
+          "source": "mcp:gov_row_policy_apply",
+          "actor_type": "mcp_control_plane",
+          "change_type": "row_policy_update",
+          "write_status": "committed"
+        }
+      ]
+    }
+  ],
+  "foreground": [
+    {
+      "label": "/admin/roles/new",
+      "elapsed": 388,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          74
+        ],
+        [
+          "/api/branding",
+          56
+        ],
+        [
+          "/api/connections",
+          10
+        ]
+      ]
+    },
+    {
+      "label": "/admin/roles/caa_wide?tab=overview",
+      "elapsed": 278,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          66
+        ],
+        [
+          "/api/branding",
+          22
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          31
+        ],
+        [
+          "/api/connections",
+          9
+        ],
+        [
+          "/api/admin/authorization-summary/role/caa_wide",
+          63
+        ]
+      ]
+    },
+    {
+      "label": "10 injected preparation timeout",
+      "elapsed": 88,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide/context-access",
+          74
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          5
+        ]
+      ]
+    },
+    {
+      "label": "10 review",
+      "elapsed": 108,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          64
+        ],
+        [
+          "/api/admin/ui-usage/page-view",
+          20
+        ]
+      ]
+    },
+    {
+      "label": "17 confirmed wide role",
+      "elapsed": 231,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/admin/roles/caa_wide",
+          202
+        ]
+      ]
+    },
+    {
+      "label": "10 re-read",
+      "elapsed": 170,
+      "injected": 0,
+      "visible": true,
+      "focus": true,
+      "viewport": [
+        1920,
+        1080
+      ],
+      "api": [
+        [
+          "/api/auth/status",
+          42
+        ],
+        [
+          "/api/branding",
+          9
+        ],
+        [
+          "/api/admin/roles/caa_wide",
+          23
+        ],
+        [
+          "/api/connections",
+          12
+        ],
+        [
+          "/api/admin/authorization-summary/role/caa_wide",
+          16
+        ]
+      ]
+    }
+  ],
+  "result": "PASS",
+  "cleaned": [
+    "caa_rekey",
+    "caa_explorer",
+    "caa_view",
+    "caa_writer",
+    "caa_partner",
+    "caa_reader",
+    "caa_extend",
+    "caa_wide",
+    "caa_inspect",
+    "caa_maintain",
+    "caa_people",
+    "caa_sales",
+    "east",
+    "caa_operator"
+  ],
+  "project": "lucy-s5-caa-179834971562507"
+}

@@ -336,3 +336,31 @@ describe("REQ-0171 T05 — composable ACL preparation port", () => {
     expect(acl.policyRoleGenerationMemoSizeForTests()).toBe(0);
   });
 });
+
+it("advances only a verified WAL predecessor, rejecting duplicate, stale and intervening compiles", async () => {
+  projectRoot = await makeProject();
+  process.env.KTX_PROJECT_ROOT = projectRoot;
+  const { acl } = await loadAcl();
+  const next = parse(ACCESS_YAML);
+  next.users[0].name = "Changed by authority";
+  await acl.commitSplitReadOnlyPolicy(ACCESS_YAML);
+  const a = acl.captureCommittedAclPreparation()!;
+  await acl.commitSplitReadOnlyPolicy(JSON.stringify(next));
+  const b = acl.captureCommittedAclPreparation()!;
+  expect(a.accessConfigDigest).not.toBe(b.accessConfigDigest);
+  acl.resetEffectivePolicyForTests();
+  const first = acl.installConfirmedAclPreparation(parse(ACCESS_YAML), a, { rev: 3 });
+  if (!first.ok) throw Error(first.reason);
+  expect(first.walInstallId).toBeDefined();
+  const previous = first.walInstallId;
+  for (const invalid of [undefined, { rev: 4 }, { previous, rev: 3 }, { previous: Symbol(), rev: 4 }]) {
+    expect(acl.installConfirmedAclPreparation(next, b, invalid)).toMatchObject({ ok: false });
+  }
+  const second = acl.installConfirmedAclPreparation(next, b, { rev: 4, previous });
+  if (!second.ok) throw Error(second.reason);
+  expect(acl.installConfirmedAclPreparation(parse(ACCESS_YAML), a, { rev: 5, previous })).toMatchObject({ ok: false });
+  await acl.commitSplitReadOnlyPolicy(JSON.stringify(next));
+  expect(acl.installConfirmedAclPreparation(parse(ACCESS_YAML), a, { rev: 5, previous: second.walInstallId }))
+    .toMatchObject({ ok: false });
+  expect(acl.getPolicyRuntimeStatus().accessConfigDigest).toBe(b.accessConfigDigest);
+});

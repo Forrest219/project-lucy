@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -205,6 +205,13 @@ describe("racs idempotency claim (SC-09)", () => {
 });
 
 describe("GET /api/admin/access-write-status/:operationId (SC-12)", () => {
+  it("checks the explicit project's admins before ktx.yaml exists even in open mode", async () => {
+    await writeFile(path.join(projectRoot, "webui", "config", "admins.yaml"), "admins: [", "utf8");
+    const response = await app.inject({ method: "GET", url: `/api/admin/access-write-status/${OPERATION_ID}` });
+    expect(response.statusCode).toBe(503);
+    expect(response.json().error.code).toBe("DUTY_UNAVAILABLE");
+  });
+
   it("returns committed outcome through the HTTP surface", async () => {
     const receipt = sampleReceipt();
     await seedIntent(OPERATION_ID, receipt, "committed");

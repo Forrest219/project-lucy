@@ -1,0 +1,55 @@
+# Overlay for deploy/compose/docker-compose.req0174-recovery.yml.
+# All test material stays in private named volumes. No published ports.
+services:
+  prepare:
+    image: ${LUCY_RECOVERY_TEST_IMAGE:?}
+    network_mode: none
+    pull_policy: never
+    user: "0:0"
+    volumes: ["source:/data/lucy", "archive:/backup", "private:/ir-secret", "../../examples/sqlite-demo/fixture:/ir-fixture:ro"]
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        for dir in /data/lucy /backup /ir-secret; do
+          test -z "$$(ls -A "$$dir")"
+          chown 10001:10001 "$$dir"
+          chmod 0700 "$$dir"
+        done
+        mkdir -p /data/lucy/config /data/lucy/.ktx /data/lucy/.ktx-ui /data/lucy/data
+        cp /ir-fixture/sqlite-demo-fixture.sqlite /data/lucy/data/
+        node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))' > /ir-secret/bootstrap
+        chown -R 10001:10001 /data/lucy /ir-secret
+  lucy:
+    image: ${LUCY_RECOVERY_TEST_IMAGE:?}
+    network_mode: none
+    pull_policy: never
+    cpus: 2
+    mem_limit: 4g
+    volumes:
+      - source:/data/lucy
+      - archive:/backup
+      - type: volume
+        source: private
+        target: /ir-secret
+        read_only: true
+      - ../../scripts/uat/req0174/online-probe.mjs:/app/webui/online-probe.mjs:ro
+    environment:
+      LUCY_RECOVERY_ONLINE: "1"
+      KTX_PROJECT_ROOT: /data/lucy
+      LUCY_TEMPLATE_ROOT: /app/examples/sqlite-demo/project-template
+      LUCY_CONTENT_ROOT: /data/lucy/config
+      LUCY_DEPLOYMENT_MODE: customer
+      LUCY_WEBUI_TEST_PROFILE: "1"
+      LUCY_WEBUI_BOOTSTRAP_TOKEN_FILE: /ir-secret/bootstrap
+      LUCY_WEBUI_COOKIE_SECURE: "0"
+      LUCY_WEBUI_HOST: 127.0.0.1
+      LUCY_PROXY_HOST: 127.0.0.1
+      LUCY_WEBUI_PORT: "5174"
+      LUCY_PROXY_PORT: "7879"
+      LUCY_PROXY_UPSTREAM_HOST: 127.0.0.1
+      LUCY_PROXY_UPSTREAM_PORT: "7878"
+      POSTHOG_DISABLED: "1"
+volumes:
+  archive:
+  private:

@@ -16,6 +16,12 @@
  * - 动作只走**精确表查找**；不得用子串匹配猜测动作语义。
  * - 任何内部异常都退回**最小固定中文**反馈，绝不抛出。
  */
+import { fieldDiscoveryAction } from "./field-discovery-action.js";
+import { aggregateHints } from "./aggregate-recovery.js";
+
+
+export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
+export const SEGMENT_REPAIR = "核对已授权定义，在 segments 的每个短名前加上所属来源和点号，改为 source.segment 后再查询。保留原有筛选和关联。分析指标时请核实分段与基础指标的来源一致。无法确认时请联系数据治理方。";
 
 export const UNQUALIFIED_SEGMENT = "invalid_arguments:lucy_query:unqualified_segment";
 export const SEGMENT_REPAIR = "从已授权的定义核对分段所属来源，在 segments 中使用 source.segment 完整名。该来源须提供本次查询的基础指标。保留原有筛选和关联，无法确认时请联系数据治理方。";
@@ -1099,7 +1105,13 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
   if (explicitOrigin(context.origin) === "local") {
     const rawReason = typeof context.reason === "string" ? context.reason.trim() : "";
     const normReason = normalizeReason(context.reason);
-    if (normReason === "begin_not_available" && !conflict && actionKind(recovery?.action) === "none" && actionKind(nextStep?.action) === "none") {
+    if ((rawReason === "aggregate_self_reference" || rawReason === "aggregate_missing_source"
+      || rawReason === "aggregate_missing_column") && !conflict && category === "input"
+      && recovery?.action === "fix_input" && executionStatus === "failed") {
+      const hint = aggregateHints[rawReason];
+      feedback.userMessage = hint.message;
+      feedback.userAction = withTrace(hint.action, traceId);
+    } else if (normReason === "begin_not_available" && !conflict && actionKind(recovery?.action) === "none" && actionKind(nextStep?.action) === "none") {
       feedback.userMessage = "当前未启用问询上报。";
       feedback.impact = "本次上报未提交，已有授权查询仍可使用。";
       feedback.userAction = withTrace("可直接使用当前身份已获授权的数据工具继续原问询，无需先启用问询上报。", traceId);
@@ -1219,7 +1231,7 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.category = "input";
       feedback.userMessage = "filters 中引用了当前来源不存在的字段名，查询在执行前被拦截。";
       feedback.impact = "本次查询未下发至下游引擎，不影响已授权数据的正常查询。";
-      feedback.userAction = withTrace("请先调用 lucy_read_source 或 lucy_catalog 查看该来源的可用列名，修正 filters[].field 后再发起 lucy_query。", traceId);
+      feedback.userAction = withTrace(fieldDiscoveryAction("filters[].field"), traceId);
     } else if (normReason === "filter_field_is_segment") {
       feedback.category = "input";
       feedback.userMessage = "filters 中引用了语义 segment 名称；segment 不能作为过滤字段使用。";
@@ -1234,12 +1246,12 @@ function buildFeedbackUnsafe(context: InquiryFeedbackContext): InquiryFeedback {
       feedback.category = "input";
       feedback.userMessage = "measures 中引用了目标来源未声明的指标名，查询在执行前被拦截。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
-      feedback.userAction = withTrace("请先调用 lucy_read_source 或 lucy_catalog 查看该来源已声明的指标名（measures），修正 measures 后再发起 lucy_query。", traceId);
+      feedback.userAction = withTrace(fieldDiscoveryAction("measures"), traceId);
     } else if (normReason === "invalid_dimension_field") {
       feedback.category = "input";
       feedback.userMessage = "dimensions 中引用了目标来源不存在的维度列，查询在执行前被拦截。";
       feedback.impact = "本次查询在执行前被拦截，未返回数据结果，不影响已授权数据源的合规查询。";
-      feedback.userAction = withTrace("请先调用 lucy_read_source 或 lucy_catalog 查看该来源的可用列名，修正 dimensions[].field 后再发起 lucy_query。", traceId);
+      feedback.userAction = withTrace(fieldDiscoveryAction("dimensions[].field"), traceId);
     } else if (normReason === "measures_expr_subquery_forbidden") {
       feedback.category = "input";
       feedback.userMessage = "measures 中的自定义表达式（expr）包含子查询（SELECT），查询在执行前被拦截。";

@@ -40,6 +40,7 @@
  */
 
 import path from "node:path";
+import { createCredentialWalPort, type CredentialWalPort } from "./wal-credential-port.js";
 import { serialize } from "node:v8";
 import type { YamlAccessConfig, YamlUser } from "../admin/access-config.js";
 import { roleSetHasControlPlaneWriteBinding } from "../admin/req0161-first-grant.js";
@@ -138,6 +139,7 @@ export type SplitWalWriteRuntimePorts = Readonly<{
 export type SplitWalWriteRuntime = Readonly<{
   ports: SplitWalWriteRuntimePorts;
   ops?: WalOpsDependencyRuntime;
+  credentialWal?: CredentialWalPort;
   /**
    * `bindControlOpsAuthority` write-profile confirmation: true only when the
    * checked markers are BOTH the exact durable committed+acked receipt with
@@ -1178,7 +1180,9 @@ export function createSplitWalWritePorts(deps: SplitWalWriteRuntimeDeps): SplitW
 
   return {
     ports: { roles, agents, tokens, templates },
-    ...(ops ? { ops } : {}),
+    ...(ops ? { ops, credentialWal: createCredentialWalPort({
+      writer, service, readConsistentState, nextEpoch: () => ++writerEpoch
+    }) } : {}),
     confirmActive,
     async reconcilePendingAuthority(): Promise<boolean> {
       if (closed) return false;

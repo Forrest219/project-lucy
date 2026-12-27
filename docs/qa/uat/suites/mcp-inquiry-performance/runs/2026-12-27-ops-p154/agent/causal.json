@@ -1,0 +1,17 @@
+{
+  "exitCode": 0,
+  "events": [
+    {
+      "observedAt": "2026-12-27T08:44:13.466+00:00",
+      "lane": "agent",
+      "stallMs": 1095,
+      "rssMb": 427.5,
+      "inFlightCount": 2,
+      "topInFlightElapsedMs": 3419,
+      "suppressedCount": 0,
+      "topRouteCategory": "mcp"
+    }
+  ],
+  "source": "dedicated volume causal-diagnostics.jsonl, processRunId matched to each sentinel",
+  "limitation": "250ms polling. Stall detection has a 10s cooldown. In-flight count is capped at 10 and does not prove the cause of a delay."
+}

@@ -1,0 +1,1658 @@
+{
+  "method": "Read-only df -kP snapshots on host private workspace and the matching Lucy container /data volume every ~15s. Values are available KiB. Null denotes no running container or a failed sample. Not dedicated quotas, and samples cannot exclude shorter changes. Health and readiness measured independently by the original companion sentinel in each lane. UTC timestamps. No inference about unsampled periods.",
+  "disk": [
+    {
+      "utc": "2026-12-27T08:35:20Z",
+      "hostKiB": 9219812,
+      "dataKiB": null
+    },
+    {
+      "utc": "2026-12-27T08:35:35Z",
+      "hostKiB": 9025080,
+      "dataKiB": 8349100
+    },
+    {
+      "utc": "2026-12-27T08:35:50Z",
+      "hostKiB": 9049396,
+      "dataKiB": 8302920
+    },
+    {
+      "utc": "2026-12-27T08:36:05Z",
+      "hostKiB": 9082124,
+      "dataKiB": 8336748
+    },
+    {
+      "utc": "2026-12-27T08:36:20Z",
+      "hostKiB": 8794424,
+      "dataKiB": 8336748
+    },
+    {
+      "utc": "2026-12-27T08:36:35Z",
+      "hostKiB": 8652032,
+      "dataKiB": 8163112
+    },
+    {
+      "utc": "2026-12-27T08:36:50Z",
+      "hostKiB": 8430532,
+      "dataKiB": 8113284
+    },
+    {
+      "utc": "2026-12-27T08:37:06Z",
+      "hostKiB": 8266092,
+      "dataKiB": 8113284
+    },
+    {
+      "utc": "2026-12-27T08:37:21Z",
+      "hostKiB": 8285656,
+      "dataKiB": 8006324
+    },
+    {
+      "utc": "2026-12-27T08:37:36Z",
+      "hostKiB": 8256412,
+      "dataKiB": 8006324
+    },
+    {
+      "utc": "2026-12-27T08:37:51Z",
+      "hostKiB": 8007408,
+      "dataKiB": 8005620
+    },
+    {
+      "utc": "2026-12-27T08:38:06Z",
+      "hostKiB": 7765256,
+      "dataKiB": 8005620
+    },
+    {
+      "utc": "2026-12-27T08:38:21Z",
+      "hostKiB": 8526188,
+      "dataKiB": 7806604
+    },
+    {
+      "utc": "2026-12-27T08:38:36Z",
+      "hostKiB": 8377744,
+      "dataKiB": 7806604
+    },
+    {
+      "utc": "2026-12-27T08:38:51Z",
+      "hostKiB": 8367980,
+      "dataKiB": 7775576
+    },
+    {
+      "utc": "2026-12-27T08:39:07Z",
+      "hostKiB": 8293996,
+      "dataKiB": 7775576
+    },
+    {
+      "utc": "2026-12-27T08:39:22Z",
+      "hostKiB": 8289016,
+      "dataKiB": 7748332
+    },
+    {
+      "utc": "2026-12-27T08:39:37Z",
+      "hostKiB": 8291464,
+      "dataKiB": 7748332
+    },
+    {
+      "utc": "2026-12-27T08:39:52Z",
+      "hostKiB": 8242252,
+      "dataKiB": 7734428
+    },
+    {
+      "utc": "2026-12-27T08:40:07Z",
+      "hostKiB": 8046836,
+      "dataKiB": 7631144
+    },
+    {
+      "utc": "2026-12-27T08:40:22Z",
+      "hostKiB": 7763456,
+      "dataKiB": 7561004
+    },
+    {
+      "utc": "2026-12-27T08:40:37Z",
+      "hostKiB": 7694512,
+      "dataKiB": 7549248
+    },
+    {
+      "utc": "2026-12-27T08:40:52Z",
+      "hostKiB": 7786312,
+      "dataKiB": 6842692
+    },
+    {
+      "utc": "2026-12-27T08:41:08Z",
+      "hostKiB": 7697260,
+      "dataKiB": 6893380
+    },
+    {
+      "utc": "2026-12-27T08:41:23Z",
+      "hostKiB": 7478980,
+      "dataKiB": 6685812
+    },
+    {
+      "utc": "2026-12-27T08:41:38Z",
+      "hostKiB": 7380496,
+      "dataKiB": 6646436
+    },
+    {
+      "utc": "2026-12-27T08:41:53Z",
+      "hostKiB": 8297140,
+      "dataKiB": 6567140
+    },
+    {
+      "utc": "2026-12-27T08:42:08Z",
+      "hostKiB": 8259052,
+      "dataKiB": 6567140
+    },
+    {
+      "utc": "2026-12-27T08:42:23Z",
+      "hostKiB": 8312724,
+      "dataKiB": 6361996
+    },
+    {
+      "utc": "2026-12-27T08:42:38Z",
+      "hostKiB": 8265616,
+      "dataKiB": 6361996
+    },
+    {
+      "utc": "2026-12-27T08:42:54Z",
+      "hostKiB": 8028884,
+      "dataKiB": 7645768
+    },
+    {
+      "utc": "2026-12-27T08:43:09Z",
+      "hostKiB": 8003096,
+      "dataKiB": 7645768
+    },
+    {
+      "utc": "2026-12-27T08:43:24Z",
+      "hostKiB": 7763752,
+      "dataKiB": 7415516
+    },
+    {
+      "utc": "2026-12-27T08:43:39Z",
+      "hostKiB": 7593940,
+      "dataKiB": 7415516
+    },
+    {
+      "utc": "2026-12-27T08:43:55Z",
+      "hostKiB": 7756236,
+      "dataKiB": 7399684
+    },
+    {
+      "utc": "2026-12-27T08:44:11Z",
+      "hostKiB": 6381128,
+      "dataKiB": 7399684
+    },
+    {
+      "utc": "2026-12-27T08:44:26Z",
+      "hostKiB": 6776072,
+      "dataKiB": 7378960
+    },
+    {
+      "utc": "2026-12-27T08:44:41Z",
+      "hostKiB": 6670216,
+      "dataKiB": 7310712
+    },
+    {
+      "utc": "2026-12-27T08:44:56Z",
+      "hostKiB": 6532380,
+      "dataKiB": 6082548
+    },
+    {
+      "utc": "2026-12-27T08:45:13Z",
+      "hostKiB": 6763824,
+      "dataKiB": 6082548
+    },
+    {
+      "utc": "2026-12-27T08:45:28Z",
+      "hostKiB": 6752740,
+      "dataKiB": 5954860
+    },
+    {
+      "utc": "2026-12-27T08:45:43Z",
+      "hostKiB": 7556052,
+      "dataKiB": 5913332
+    },
+    {
+      "utc": "2026-12-27T08:45:58Z",
+      "hostKiB": 7534696,
+      "dataKiB": 5895620
+    },
+    {
+      "utc": "2026-12-27T08:46:13Z",
+      "hostKiB": 7409016,
+      "dataKiB": 5906272
+    },
+    {
+      "utc": "2026-12-27T08:46:28Z",
+      "hostKiB": 7381400,
+      "dataKiB": 5906272
+    },
+    {
+      "utc": "2026-12-27T08:46:44Z",
+      "hostKiB": 7271600,
+      "dataKiB": 5700124
+    },
+    {
+      "utc": "2026-12-27T08:46:59Z",
+      "hostKiB": 7222164,
+      "dataKiB": 5434480
+    },
+    {
+      "utc": "2026-12-27T08:47:14Z",
+      "hostKiB": 7171020,
+      "dataKiB": 6753880
+    },
+    {
+      "utc": "2026-12-27T08:47:29Z",
+      "hostKiB": 7258680,
+      "dataKiB": 6781756
+    },
+    {
+      "utc": "2026-12-27T08:47:44Z",
+      "hostKiB": 7219676,
+      "dataKiB": 6781756
+    },
+    {
+      "utc": "2026-12-27T08:47:59Z",
+      "hostKiB": 7216324,
+      "dataKiB": 6789784
+    },
+    {
+      "utc": "2026-12-27T08:48:15Z",
+      "hostKiB": 7098984,
+      "dataKiB": 6789784
+    },
+    {
+      "utc": "2026-12-27T08:48:30Z",
+      "hostKiB": 7173848,
+      "dataKiB": 6723928
+    },
+    {
+      "utc": "2026-12-27T08:48:45Z",
+      "hostKiB": 7147356,
+      "dataKiB": 6730716
+    },
+    {
+      "utc": "2026-12-27T08:49:01Z",
+      "hostKiB": 7182196,
+      "dataKiB": 6694832
+    },
+    {
+      "utc": "2026-12-27T08:49:16Z",
+      "hostKiB": 7127204,
+      "dataKiB": 6694832
+    }
+  ],
+  "health": [
+    {
+      "utc": "2026-12-27T08:36:01.994Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 9
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 8
+      },
+      "eventLoop": {
+        "p99Ms": 28.951,
+        "maxMs": 79.495
+      }
+    },
+    {
+      "utc": "2026-12-27T08:36:17.067Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 14
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 10
+      },
+      "eventLoop": {
+        "p99Ms": 26.558,
+        "maxMs": 79.495
+      }
+    },
+    {
+      "utc": "2026-12-27T08:36:32.091Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 4
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 27.689,
+        "maxMs": 79.495
+      }
+    },
+    {
+      "utc": "2026-12-27T08:36:47.117Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 4
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2
+      },
+      "eventLoop": {
+        "p99Ms": 29.557,
+        "maxMs": 80.347
+      }
+    },
+    {
+      "utc": "2026-12-27T08:37:02.129Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 12
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 12
+      },
+      "eventLoop": {
+        "p99Ms": 28.852,
+        "maxMs": 80.347
+      }
+    },
+    {
+      "utc": "2026-12-27T08:37:17.189Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 28.852,
+        "maxMs": 80.347
+      }
+    },
+    {
+      "utc": "2026-12-27T08:37:32.205Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 4
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2
+      },
+      "eventLoop": {
+        "p99Ms": 28.852,
+        "maxMs": 80.347
+      }
+    },
+    {
+      "utc": "2026-12-27T08:37:47.227Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 5
+      },
+      "eventLoop": {
+        "p99Ms": 28.852,
+        "maxMs": 80.347
+      }
+    },
+    {
+      "utc": "2026-12-27T08:38:02.245Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 4
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 31.654,
+        "maxMs": 77.464
+      }
+    },
+    {
+      "utc": "2026-12-27T08:38:17.343Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 37
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 16
+      },
+      "eventLoop": {
+        "p99Ms": 31.654,
+        "maxMs": 77.464
+      }
+    },
+    {
+      "utc": "2026-12-27T08:38:32.438Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 11
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 36.176,
+        "maxMs": 77.464
+      }
+    },
+    {
+      "utc": "2026-12-27T08:38:47.477Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 6
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 37.487,
+        "maxMs": 77.464
+      }
+    },
+    {
+      "utc": "2026-12-27T08:39:02.491Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 7
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2
+      },
+      "eventLoop": {
+        "p99Ms": 50.987,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:39:17.580Z",
+      "lane": "mcp",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 24
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 13
+      },
+      "eventLoop": {
+        "p99Ms": 42.795,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:39:23.023Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 11
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 12
+      },
+      "eventLoop": {
+        "p99Ms": 42.795,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:39:38.104Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 4
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2
+      },
+      "eventLoop": {
+        "p99Ms": 42.795,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:39:53.127Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 5
+      },
+      "eventLoop": {
+        "p99Ms": 42.795,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:40:08.150Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 5
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 30.753,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:40:23.193Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 66
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 53
+      },
+      "eventLoop": {
+        "p99Ms": 28.705,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:40:38.382Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 26
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 17
+      },
+      "eventLoop": {
+        "p99Ms": 28.705,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:40:53.435Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 12
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 6
+      },
+      "eventLoop": {
+        "p99Ms": 27.951,
+        "maxMs": 90.046
+      }
+    },
+    {
+      "utc": "2026-12-27T08:41:08.461Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 30.507,
+        "maxMs": 63.537
+      }
+    },
+    {
+      "utc": "2026-12-27T08:41:23.494Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 65
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 19
+      },
+      "eventLoop": {
+        "p99Ms": 30.196,
+        "maxMs": 63.537
+      }
+    },
+    {
+      "utc": "2026-12-27T08:41:38.898Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 19
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 31.179,
+        "maxMs": 69.337
+      }
+    },
+    {
+      "utc": "2026-12-27T08:41:53.953Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 25
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 18
+      },
+      "eventLoop": {
+        "p99Ms": 30.818,
+        "maxMs": 105.185
+      }
+    },
+    {
+      "utc": "2026-12-27T08:42:09.013Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 20
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 10
+      },
+      "eventLoop": {
+        "p99Ms": 30.769,
+        "maxMs": 105.185
+      }
+    },
+    {
+      "utc": "2026-12-27T08:42:24.063Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 22
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 10
+      },
+      "eventLoop": {
+        "p99Ms": 30.769,
+        "maxMs": 105.185
+      }
+    },
+    {
+      "utc": "2026-12-27T08:42:39.292Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 14
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 13
+      },
+      "eventLoop": {
+        "p99Ms": 30.769,
+        "maxMs": 110.69
+      }
+    },
+    {
+      "utc": "2026-12-27T08:42:54.353Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 30.769,
+        "maxMs": 110.69
+      }
+    },
+    {
+      "utc": "2026-12-27T08:43:09.375Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 29.819,
+        "maxMs": 110.69
+      }
+    },
+    {
+      "utc": "2026-12-27T08:43:24.430Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 60
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 21
+      },
+      "eventLoop": {
+        "p99Ms": 37.88,
+        "maxMs": 110.69
+      }
+    },
+    {
+      "utc": "2026-12-27T08:43:39.661Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 37
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 15
+      },
+      "eventLoop": {
+        "p99Ms": 37.88,
+        "maxMs": 110.69
+      }
+    },
+    {
+      "utc": "2026-12-27T08:43:54.805Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 22
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 12
+      },
+      "eventLoop": {
+        "p99Ms": 37.88,
+        "maxMs": 110.69
+      }
+    },
+    {
+      "utc": "2026-12-27T08:44:09.850Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 18
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 12
+      },
+      "eventLoop": {
+        "p99Ms": 54.952,
+        "maxMs": 262.668
+      }
+    },
+    {
+      "utc": "2026-12-27T08:44:25.116Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 23
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 14
+      },
+      "eventLoop": {
+        "p99Ms": 48.038,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:44:40.207Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 19
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 10
+      },
+      "eventLoop": {
+        "p99Ms": 38.47,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:44:55.289Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 4
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 37.88,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:45:10.309Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 8
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2
+      },
+      "eventLoop": {
+        "p99Ms": 31.162,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:45:25.395Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 17
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 11
+      },
+      "eventLoop": {
+        "p99Ms": 31.162,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:45:40.498Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 21
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 12
+      },
+      "eventLoop": {
+        "p99Ms": 31.162,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:45:55.563Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded",
+        "event_loop_max"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 2
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 31.162,
+        "maxMs": 1191.182
+      }
+    },
+    {
+      "utc": "2026-12-27T08:46:10.573Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 5
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 5
+      },
+      "eventLoop": {
+        "p99Ms": 28.557,
+        "maxMs": 601.358
+      }
+    },
+    {
+      "utc": "2026-12-27T08:46:25.605Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 2
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 2
+      },
+      "eventLoop": {
+        "p99Ms": 30.212,
+        "maxMs": 601.358
+      }
+    },
+    {
+      "utc": "2026-12-27T08:46:40.856Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 12
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 6
+      },
+      "eventLoop": {
+        "p99Ms": 31.883,
+        "maxMs": 711.459
+      }
+    },
+    {
+      "utc": "2026-12-27T08:46:55.899Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 16
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 7
+      },
+      "eventLoop": {
+        "p99Ms": 29.802,
+        "maxMs": 711.459
+      }
+    },
+    {
+      "utc": "2026-12-27T08:47:10.928Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 18
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 8
+      },
+      "eventLoop": {
+        "p99Ms": 29.802,
+        "maxMs": 711.459
+      }
+    },
+    {
+      "utc": "2026-12-27T08:47:26.000Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 9
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 29.802,
+        "maxMs": 711.459
+      }
+    },
+    {
+      "utc": "2026-12-27T08:47:41.160Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 19
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 6
+      },
+      "eventLoop": {
+        "p99Ms": 33.915,
+        "maxMs": 711.459
+      }
+    },
+    {
+      "utc": "2026-12-27T08:47:56.218Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 13
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 14
+      },
+      "eventLoop": {
+        "p99Ms": 34.177,
+        "maxMs": 711.459
+      }
+    },
+    {
+      "utc": "2026-12-27T08:48:11.251Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 10
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 3
+      },
+      "eventLoop": {
+        "p99Ms": 47.809,
+        "maxMs": 192.807
+      }
+    },
+    {
+      "utc": "2026-12-27T08:48:26.282Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 58
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 9
+      },
+      "eventLoop": {
+        "p99Ms": 40.075,
+        "maxMs": 192.807
+      }
+    },
+    {
+      "utc": "2026-12-27T08:48:41.592Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 9
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 7
+      },
+      "eventLoop": {
+        "p99Ms": 37.618,
+        "maxMs": 192.807
+      }
+    },
+    {
+      "utc": "2026-12-27T08:48:56.627Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 6
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 6
+      },
+      "eventLoop": {
+        "p99Ms": 40.239,
+        "maxMs": 203.686
+      }
+    },
+    {
+      "utc": "2026-12-27T08:49:11.698Z",
+      "lane": "agent",
+      "flags": [
+        "status_degraded"
+      ],
+      "health": {
+        "status": 200,
+        "ms": 6
+      },
+      "readyz": {
+        "status": 200,
+        "ms": 4
+      },
+      "eventLoop": {
+        "p99Ms": 40.239,
+        "maxMs": 568.852
+      }
+    }
+  ],
+  "hostLoad": [
+    {
+      "utc": "2026-12-27T08:35:20Z",
+      "one": 10.36,
+      "five": 9.37,
+      "fifteen": 6.59
+    },
+    {
+      "utc": "2026-12-27T08:35:35Z",
+      "one": 10.48,
+      "five": 9.44,
+      "fifteen": 6.66
+    },
+    {
+      "utc": "2026-12-27T08:35:50Z",
+      "one": 9.9,
+      "five": 9.37,
+      "fifteen": 6.69
+    },
+    {
+      "utc": "2026-12-27T08:36:05Z",
+      "one": 9.22,
+      "five": 9.24,
+      "fifteen": 6.68
+    },
+    {
+      "utc": "2026-12-27T08:36:20Z",
+      "one": 8.58,
+      "five": 9.1,
+      "fifteen": 6.68
+    },
+    {
+      "utc": "2026-12-27T08:36:35Z",
+      "one": 9.16,
+      "five": 9.2,
+      "fifteen": 6.76
+    },
+    {
+      "utc": "2026-12-27T08:36:50Z",
+      "one": 9.58,
+      "five": 9.28,
+      "fifteen": 6.83
+    },
+    {
+      "utc": "2026-12-27T08:37:06Z",
+      "one": 8.56,
+      "five": 9.07,
+      "fifteen": 6.79
+    },
+    {
+      "utc": "2026-12-27T08:37:21Z",
+      "one": 8.74,
+      "five": 9.08,
+      "fifteen": 6.84
+    },
+    {
+      "utc": "2026-12-27T08:37:36Z",
+      "one": 9.08,
+      "five": 9.14,
+      "fifteen": 6.9
+    },
+    {
+      "utc": "2026-12-27T08:37:51Z",
+      "one": 9.28,
+      "five": 9.17,
+      "fifteen": 6.94
+    },
+    {
+      "utc": "2026-12-27T08:38:06Z",
+      "one": 9.43,
+      "five": 9.21,
+      "fifteen": 7.0
+    },
+    {
+      "utc": "2026-12-27T08:38:21Z",
+      "one": 10.37,
+      "five": 9.43,
+      "fifteen": 7.11
+    },
+    {
+      "utc": "2026-12-27T08:38:36Z",
+      "one": 11.1,
+      "five": 9.63,
+      "fifteen": 7.23
+    },
+    {
+      "utc": "2026-12-27T08:38:51Z",
+      "one": 10.92,
+      "five": 9.65,
+      "fifteen": 7.28
+    },
+    {
+      "utc": "2026-12-27T08:39:07Z",
+      "one": 10.65,
+      "five": 9.65,
+      "fifteen": 7.32
+    },
+    {
+      "utc": "2026-12-27T08:39:22Z",
+      "one": 10.09,
+      "five": 9.57,
+      "fifteen": 7.33
+    },
+    {
+      "utc": "2026-12-27T08:39:37Z",
+      "one": 9.14,
+      "five": 9.4,
+      "fifteen": 7.3
+    },
+    {
+      "utc": "2026-12-27T08:39:52Z",
+      "one": 9.39,
+      "five": 9.43,
+      "fifteen": 7.35
+    },
+    {
+      "utc": "2026-12-27T08:40:07Z",
+      "one": 9.28,
+      "five": 9.41,
+      "fifteen": 7.39
+    },
+    {
+      "utc": "2026-12-27T08:40:22Z",
+      "one": 9.86,
+      "five": 9.55,
+      "fifteen": 7.48
+    },
+    {
+      "utc": "2026-12-27T08:40:37Z",
+      "one": 10.79,
+      "five": 9.78,
+      "fifteen": 7.6
+    },
+    {
+      "utc": "2026-12-27T08:40:52Z",
+      "one": 10.67,
+      "five": 9.79,
+      "fifteen": 7.64
+    },
+    {
+      "utc": "2026-12-27T08:41:08Z",
+      "one": 10.12,
+      "five": 9.71,
+      "fifteen": 7.65
+    },
+    {
+      "utc": "2026-12-27T08:41:23Z",
+      "one": 10.18,
+      "five": 9.74,
+      "fifteen": 7.69
+    },
+    {
+      "utc": "2026-12-27T08:41:38Z",
+      "one": 11.05,
+      "five": 9.96,
+      "fifteen": 7.81
+    },
+    {
+      "utc": "2026-12-27T08:41:53Z",
+      "one": 12.88,
+      "five": 10.43,
+      "fifteen": 8.01
+    },
+    {
+      "utc": "2026-12-27T08:42:08Z",
+      "one": 13.31,
+      "five": 10.64,
+      "fifteen": 8.13
+    },
+    {
+      "utc": "2026-12-27T08:42:23Z",
+      "one": 12.73,
+      "five": 10.64,
+      "fifteen": 8.17
+    },
+    {
+      "utc": "2026-12-27T08:42:38Z",
+      "one": 12.18,
+      "five": 10.62,
+      "fifteen": 8.21
+    },
+    {
+      "utc": "2026-12-27T08:42:54Z",
+      "one": 13.34,
+      "five": 10.96,
+      "fifteen": 8.37
+    },
+    {
+      "utc": "2026-12-27T08:43:09Z",
+      "one": 14.27,
+      "five": 11.28,
+      "fifteen": 8.53
+    },
+    {
+      "utc": "2026-12-27T08:43:24Z",
+      "one": 15.96,
+      "five": 11.8,
+      "fifteen": 8.76
+    },
+    {
+      "utc": "2026-12-27T08:43:39Z",
+      "one": 17.51,
+      "five": 12.34,
+      "fifteen": 9.01
+    },
+    {
+      "utc": "2026-12-27T08:43:55Z",
+      "one": 18.96,
+      "five": 12.91,
+      "fifteen": 9.27
+    },
+    {
+      "utc": "2026-12-27T08:44:11Z",
+      "one": 16.71,
+      "five": 12.71,
+      "fifteen": 9.26
+    },
+    {
+      "utc": "2026-12-27T08:44:26Z",
+      "one": 16.05,
+      "five": 12.75,
+      "fifteen": 9.33
+    },
+    {
+      "utc": "2026-12-27T08:44:41Z",
+      "one": 14.61,
+      "five": 12.58,
+      "fifteen": 9.33
+    },
+    {
+      "utc": "2026-12-27T08:44:56Z",
+      "one": 14.18,
+      "five": 12.6,
+      "fifteen": 9.39
+    },
+    {
+      "utc": "2026-12-27T08:45:13Z",
+      "one": 14.16,
+      "five": 12.65,
+      "fifteen": 9.48
+    },
+    {
+      "utc": "2026-12-27T08:45:28Z",
+      "one": 16.08,
+      "five": 13.11,
+      "fifteen": 9.7
+    },
+    {
+      "utc": "2026-12-27T08:45:43Z",
+      "one": 15.19,
+      "five": 13.06,
+      "fifteen": 9.74
+    },
+    {
+      "utc": "2026-12-27T08:45:58Z",
+      "one": 13.95,
+      "five": 12.89,
+      "fifteen": 9.74
+    },
+    {
+      "utc": "2026-12-27T08:46:13Z",
+      "one": 15.2,
+      "five": 13.21,
+      "fifteen": 9.91
+    },
+    {
+      "utc": "2026-12-27T08:46:28Z",
+      "one": 13.8,
+      "five": 13.0,
+      "fifteen": 9.89
+    },
+    {
+      "utc": "2026-12-27T08:46:44Z",
+      "one": 12.87,
+      "five": 12.84,
+      "fifteen": 9.89
+    },
+    {
+      "utc": "2026-12-27T08:46:59Z",
+      "one": 13.59,
+      "five": 12.99,
+      "fifteen": 9.99
+    },
+    {
+      "utc": "2026-12-27T08:47:14Z",
+      "one": 12.58,
+      "five": 12.8,
+      "fifteen": 9.98
+    },
+    {
+      "utc": "2026-12-27T08:47:29Z",
+      "one": 13.72,
+      "five": 13.03,
+      "fifteen": 10.11
+    },
+    {
+      "utc": "2026-12-27T08:47:44Z",
+      "one": 14.6,
+      "five": 13.26,
+      "fifteen": 10.24
+    },
+    {
+      "utc": "2026-12-27T08:47:59Z",
+      "one": 13.8,
+      "five": 13.15,
+      "fifteen": 10.25
+    },
+    {
+      "utc": "2026-12-27T08:48:15Z",
+      "one": 14.86,
+      "five": 13.44,
+      "fifteen": 10.41
+    },
+    {
+      "utc": "2026-12-27T08:48:30Z",
+      "one": 13.41,
+      "five": 13.19,
+      "fifteen": 10.37
+    },
+    {
+      "utc": "2026-12-27T08:48:45Z",
+      "one": 14.21,
+      "five": 13.4,
+      "fifteen": 10.5
+    },
+    {
+      "utc": "2026-12-27T08:49:01Z",
+      "one": 14.46,
+      "five": 13.5,
+      "fifteen": 10.58
+    },
+    {
+      "utc": "2026-12-27T08:49:16Z",
+      "one": 13.42,
+      "five": 13.31,
+      "fifteen": 10.57
+    }
+  ]
+}

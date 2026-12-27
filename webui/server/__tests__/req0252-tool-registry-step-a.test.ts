@@ -22,12 +22,14 @@ import { accessGrade, accessGradeSql } from "../proxy/usage-classification.js";
 import { KNOWN_TOOLS } from "../admin/mcp-tools.js";
 
 describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Migration", () => {
-  it("registers 28 active canonical entries when data_modeling is disabled and 29 when enabled, passing fail-closed startup validation", () => {
-    expect(TOOL_REGISTRY.length).toBe(30);
-    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(30);
-    expect(getActiveToolRegistry({ dataModelingEnabled:true, apiSourcesEnabled:true })).toHaveLength(30);
-    expect(getActiveToolRegistry({ dataModelingEnabled: false, apiSourcesEnabled:false }).length).toBe(28);
-    expect(getActiveToolRegistry({ dataModelingEnabled: true, apiSourcesEnabled:false }).length).toBe(29);
+  it("registers 37 active canonical entries when data_modeling and api sources are disabled and 39 when both are enabled, passing fail-closed startup validation", () => {
+    expect(TOOL_REGISTRY.length).toBe(39);
+    expect(ALL_REGISTERED_CANONICAL_TOOLS.length).toBe(39);
+    expect(getActiveToolRegistry({ dataModelingEnabled:true, apiSourcesEnabled:true })).toHaveLength(39);
+    expect(getActiveToolRegistry({ dataModelingEnabled: false, apiSourcesEnabled:false }).length).toBe(37);
+    expect(getActiveToolRegistry({ dataModelingEnabled: true, apiSourcesEnabled:false }).length).toBe(38);
+    expect(isToolVisibleInRegistry("data_api_run", { apiSourcesEnabled: false })).toBe(false);
+    expect(isToolVisibleInRegistry("data_api_run", { apiSourcesEnabled: true })).toBe(true);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: false })).toBe(false);
     expect(isToolVisibleInRegistry("data_handoff_prepare", { dataModelingEnabled: true })).toBe(true);
     expect(validateToolRegistry(TOOL_REGISTRY)).toEqual({ ok: true, errors: [] });
@@ -72,6 +74,17 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(denyResult.errors.some((e) => e.includes("alias_overlaps_absolute_deny"))).toBe(true);
   });
 
+  it.each([
+    ["ops_semantic_publish", "gov_semantic_publish"],
+    ["ops_role_apply", "gov_role_apply"],
+    ["ops_row_policy_apply", "gov_row_policy_apply"],
+    ["ops_token_issue", "gov_token_apply"]
+  ])("only accepts the approved neutral alias %s for %s", (alias, canonical) => {
+    expect(resolveToolOrAlias(alias)?.entry.canonicalName).toBe(canonical);
+    expect(operationNamespaceForTool(alias)).toBe(operationNamespaceForTool(canonical));
+    expect(resolveToolOrAlias(`lucy_${alias}`)).toBeUndefined();
+  });
+
   it("resolves canonical & legacy aliases, shares cross-alias idempotency namespace, and formats per session profile", () => {
     const viaCanonical = resolveToolOrAlias("data_query_run");
     const viaLegacy = resolveToolOrAlias("lucy_query");
@@ -80,6 +93,8 @@ describe("REQ-0252 Wave 2 (Step A) — Declarative ToolRegistry & 5-Consumer Mig
     expect(canonicalizeToolName("lucy_query")).toBe("data_query_run");
     expect(canonicalizeToolName("kx_catalog")).toBe("data_catalog_list");
     expect(canonicalizeToolName("lucy_ops_connection_tables")).toBe("gov_connection_tables_apply");
+    expect(canonicalizeToolName("ops_semantic_publish")).toBe("gov_semantic_publish");
+    expect(operationNamespaceForTool("ops_semantic_publish")).toBe(operationNamespaceForTool("gov_semantic_publish"));
     expect(canonicalizeToolName("lucy_ops_source_import")).toBe("gov_source_semantic_apply");
 
     // Cross-alias idempotency namespace must be identical for canonical and legacy alias

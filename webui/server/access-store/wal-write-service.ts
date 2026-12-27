@@ -15,6 +15,7 @@ import {
 import { parseAccessConfigText } from "../proxy/identity.js";
 import { GUARD_SCHEMA_VERSION, type NarrowingGuard } from "../runtime/authorization-write-liveness.js";
 import { stringifySafe } from "../yaml-safe.js";
+import { delegatedReceipt, type DelegatedReceipt } from "./wal-delegated-receipt.js";
 import { commitGuardedWalChange, type WalDataPlaneActivation } from "./guarded-wal-commit.js";
 import type { PolicyDependencies } from "./policy-revisions.js";
 import { readWalAccessDocument } from "./wal-document.js";
@@ -44,6 +45,8 @@ export interface WalWriteAuthorization {
 }
 
 export interface WalWriteOperation {
+  /** Server-sealed, C3 only. No request body or raw token enters the receipt. */
+  readonly delegated?: DelegatedReceipt;
   /** RACS client operation id (idempotency identity). */
   readonly operationId: string;
   /** sha256-hex of the canonical request envelope; binds actor + payload exactly. */
@@ -485,7 +488,19 @@ export function createWalAccessWriteService(
     if (operation.expectedResultDigest !== undefined && operation.expectedResultDigest !== candidateDigest) {
       return refuse(operationId, "result_digest_mismatch");
     }
-    const change = { ...prepared.change, accessConfigDigest: candidateDigest };
+    let delegated: DelegatedReceipt | undefined;
+    if (operation.delegated !== undefined) {
+      const parsed = delegatedReceipt.safeParse(operation.delegated);
+      const tokens = jointInput.tokens;
+      if (!parsed.success || !authorization.actor.startsWith("mcp:") || authorization.actorIsOwner ||
+          jointInput.roles.length || jointInput.agents.length !== 1 ||
+          jointInput.agents[0].agentId !== parsed.data.target || jointInput.agents[0].op !== "upsert" ||
+          (["issue", "renew", "revoke"].includes(parsed.data.action)
+            ? tokens.length !== 1 || tokens[0].op !== parsed.data.action || !parsed.data.token
+            : tokens.length !== 0 || parsed.data.token !== undefined)) return refuse(operationId, "invalid_input");
+      delegated = parsed.data;
+    }
+    const change = { ...prepared.change, accessConfigDigest: candidateDigest, delegated };
     const analyzeStarted = performance.now();
     const analysis = await ports.analyzeNarrowing({ before: snapshot.document, after: prepared.projectedDocument })
       .catch((): WalNarrowingGuardContent => FAIL_CLOSED_ALL_UNVERIFIED);

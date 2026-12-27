@@ -61,7 +61,11 @@ function EndpointFallbackNotice({ endpointInfo }: { endpointInfo?: McpEndpointIn
 
 /** Spec 14 §0.3 — the token is ready to use only when the runtime acknowledged the write. */
 function TokenRuntimeNotice({ runtimeAck }: { runtimeAck: boolean | undefined }) {
-  if (runtimeAck === true) return null;
+  if (runtimeAck === true) return (
+    <p className="pl-notice" data-testid="token-handoff-next">
+      凭据已签发。请通过私密渠道交给接收人，由本人确认领取。问数用户请用新凭据完成首次问数，其他用户请验证获授工具。核对结果后才算接入成功。
+    </p>
+  );
   return (
     <div className="pl-error" role="alert" data-testid="token-runtime-unconfirmed">
       <span className="notranslate" translate="no">Token</span> 已写入，但运行态策略未确认生效，此 <span className="notranslate" translate="no">Token</span> 暂时可能无法使用。请先查看策略降级提示或稍后重新核验，再交给使用者。
@@ -268,7 +272,7 @@ export function NewToken() {
           }
           description={
             <>
-              <span className="notranslate" translate="no">⚠</span> 关闭后无法再次查看 token 明文。请立即复制保存，或将下方配置交给 <span className="notranslate" translate="no">Agent</span> 使用者。
+              <span className="notranslate" translate="no">⚠</span> 关闭后无法再次查看凭据明文。请立即安全保存，勿粘贴到聊天或工单中。
             </>
           }
         />
@@ -279,7 +283,7 @@ export function NewToken() {
           <div className="text-xs text-fg-muted">
             <span>所属 <span className="notranslate" translate="no">Agent</span>：<span className="font-mono notranslate" translate="no">{targetUserId}</span></span>
             {" · "}
-            <span>标签：{generatedToken.label}</span>
+            <span>标签：<span className="notranslate" translate="no">{generatedToken.label}</span></span>
             {generatedToken.device_name ? (
               <>
                 {" · "}
@@ -419,7 +423,7 @@ export function NewToken() {
   return (
     <div className="pl-page-stack max-w-xl">
       <PageHeader
-        title={routeUserId ? <>为 {routeUserId} 创建新 <span className="notranslate" translate="no">Token</span></> : <>签发新 <span className="notranslate" translate="no">Token</span></>}
+        title={routeUserId ? <>为 <span className="notranslate" translate="no">{routeUserId}</span> 创建新 <span className="notranslate" translate="no">Token</span></> : <>签发新 <span className="notranslate" translate="no">Token</span></>}
         backAction={
           routeUserId ? (
             <Link to={`/admin/agents/${routeUserId}`} className="pl-page-header-back">
@@ -543,7 +547,8 @@ export function NewToken() {
         </button>
         <button
           type="button"
-          className="pl-btn pl-btn--primary"
+          className="pl-btn pl-btn--primary notranslate"
+          translate="no"
           onClick={handleGenerate}
           disabled={mutation.isPending || (!routeUserId && !selectedUserId)}
         >

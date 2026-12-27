@@ -1,0 +1,239 @@
+{
+  "initialDirectChecks": 22,
+  "batchConfirmed": 0,
+  "stillNeedsReview": 11,
+  "turns": 33,
+  "checks": [
+    {
+      "planItem": "SIMPLE_WARM#plan-001",
+      "turn": 0,
+      "answerDigest": "sha256:fab8dcfda63ada4bbf3d49166d54c427eb20bd1f1275e2efc89250da83356cad",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "SIMPLE_WARM#plan-002",
+      "turn": 0,
+      "answerDigest": "sha256:745e9590bfdad56007f2a593f5b08b627a6000fa59970027816689ba8e33659c",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "SIMPLE_WARM#plan-003",
+      "turn": 0,
+      "answerDigest": "sha256:a0acc56725f634920f21fda890e0e1774134f583144ab7e604b1383f1d76fc16",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-001",
+      "turn": 0,
+      "answerDigest": "sha256:3404b5645a9a19cc0dde9484b630eb90378bdb3203015fdee6b020b69d633570",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-001",
+      "turn": 1,
+      "answerDigest": "sha256:e47449b0342902b465e45f59c713c27471c0c3450d837fe63958491cef04f734",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-001",
+      "turn": 2,
+      "answerDigest": "sha256:587703d60ae553725236bd8147e99c02e4bc1a408979434b424df4e3c623428a",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-002",
+      "turn": 0,
+      "answerDigest": "sha256:0db419114daeba97e0792bd150d2c80f1c52435750673711f8b7a3759896bd7e",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-002",
+      "turn": 1,
+      "answerDigest": "sha256:2b756d563978556c4702a84222efe8c94876ab7ea4368b8d753c3d3efe267f74",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-002",
+      "turn": 2,
+      "answerDigest": "sha256:3471e76ffe4bbf1c9717825aa9222bc226ed43ddd438dcc449a3466c5c7c5d07",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-003",
+      "turn": 0,
+      "answerDigest": "sha256:0879182ea2b02246deb952bd43b930e9efa013c355fd2092fb57f745c84d5c5b",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-003",
+      "turn": 1,
+      "answerDigest": "sha256:fb8a29c246277bf0330fe1256fbf11b0f474d70b2030c5beccfe55cbeb8d1aaf",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_WARM#plan-003",
+      "turn": 2,
+      "answerDigest": "sha256:2e4cdbcba982a465c88467cde528a522d93d8daff5e91263a76fde37f2a50542",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-001",
+      "turn": 0,
+      "answerDigest": "sha256:de22cd930321853b30d9dad363cf5ad88d2529870ded5347334b5d8fc9e2aa46",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-001",
+      "turn": 1,
+      "answerDigest": "sha256:95a9917a60a6cdfca61631bd8852ee93024971601dcbe9b9d340fa2d56411f15",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-001",
+      "turn": 2,
+      "answerDigest": "sha256:ef0a277e5452c1ff5ada539162ee25cf2a3bde1176daab17bb798afe48916e82",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-002",
+      "turn": 0,
+      "answerDigest": "sha256:75532da5c82c66d62f2b242a55a2825f122e24ba954ba42e614c7eff00f1e730",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-002",
+      "turn": 1,
+      "answerDigest": "sha256:4a0dfc1d1ec4b78dc0bd4b78ca196d34b41a5f3bf4c26b1d09a1a6d7063538f6",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-002",
+      "turn": 2,
+      "answerDigest": "sha256:98c979117f65c6a1e4340feca77169ed1ee518e119f63e359605932a04fda0c9",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-003",
+      "turn": 0,
+      "answerDigest": "sha256:a3c66c98fa3e09bb32bef9080100c4d86944d5cd0242deddcf72611dca973031",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-003",
+      "turn": 1,
+      "answerDigest": "sha256:b5187993d48ef5102cd20d7326fd9cce0c067a46e0f008ecafb2e0d91266f997",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_REGION_WARM#plan-003",
+      "turn": 2,
+      "answerDigest": "sha256:e0e1e4545995ade2a47bce69a3b268fa2d0d445ec8e3142958c2a3d58771fc91",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-001",
+      "turn": 0,
+      "answerDigest": "sha256:d4e7f9316e5a37c6e25dbd355471530984eaa03cdc411a50176a59a0d53889bb",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-001",
+      "turn": 1,
+      "answerDigest": "sha256:13260ddd0d4b7d4a4f169e9a388bfcb8d36df8c1131df2b2a892fbb4b71fef83",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-001",
+      "turn": 2,
+      "answerDigest": "sha256:9e1ee883c55ec24a26ac5447b2331e4471298d200b00b7b035cd6e3cddbcfd3b",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-002",
+      "turn": 0,
+      "answerDigest": "sha256:ea47c5f8fd5ac80a59ce7b6555deaa0a844130385bb0a0b82bfba83b6d30a918",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-002",
+      "turn": 1,
+      "answerDigest": "sha256:01799c74945c91ac1be3636a24cc7b471414be8f80f2ea55f7e725a474618dc3",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-002",
+      "turn": 2,
+      "answerDigest": "sha256:de0111ad280908c7fdc3e34198c45006da47add9768f41cd577fa7fd44395932",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-003",
+      "turn": 0,
+      "answerDigest": "sha256:b39a3e3836c586fd375f11f220158d804b9291bf528a8e966bfef4d05eb3fa25",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-003",
+      "turn": 1,
+      "answerDigest": "sha256:3ad44677c703bccfaf288e49b171678f5cf1dfa8eda6b40283be796375e4701a",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "FOLLOW_JOIN_WARM#plan-003",
+      "turn": 2,
+      "answerDigest": "sha256:4827b68768d83bb8e653342f6b5d55796d01d02e800133922cc4516b66ddd9c1",
+      "initial": "needs_review",
+      "additionalFinding": "needs_review"
+    },
+    {
+      "planItem": "JOIN_WARM#plan-001",
+      "turn": 0,
+      "answerDigest": "sha256:d638070db283855fee702a15f79bfc22ebbeb3a949a4a993bbaf95f7e0d9b669",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "JOIN_WARM#plan-002",
+      "turn": 0,
+      "answerDigest": "sha256:187ccd36e64b05e1d6bb428c4d5e2ddbd158c5f36bda8fb9a1777755f42d9bcd",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    },
+    {
+      "planItem": "JOIN_WARM#plan-003",
+      "turn": 0,
+      "answerDigest": "sha256:fbd968e5bcb5e6205f6e4949b6803ba9c9b5f71901d45dd45ae399a5f55cd53e",
+      "initial": "confirmed",
+      "additionalFinding": "confirmed"
+    }
+  ]
+}

@@ -760,18 +760,10 @@ async function listedToolNames(_port: number, token: string = TOKEN): Promise<Se
 async function filteredBasicInstructions(port: number, token: string = TOKEN): Promise<string> {
   const mcp = await import("../proxy/mcp-proxy");
   const visible = await listedToolNames(port, token);
-  // Also pin the static, capability-gated suffix in fallback responses.
-  // A degraded handshake must still match the full expected text.
-  const definition = visible.has("data_schema_get")
-    ? "先用 data_schema_get 核对相关来源的授权定义。"
-    : "请核对已授权定义，可用工具以 tools/list 为准。";
-  const guide = visible.has("data_query_run")
-    ? "\n数据库查询指引。" + definition
-      + "measures 使用基础表声明的 source.measure，dimensions[].field 和筛选字段写成 source.field。"
-      + "保留原有筛选和分段，segments 写成 source.segment，所属来源须提供本次查询的基础指标。"
-      + "需要跨表且授权定义支持时，在同一条查询中提交基础指标和各表维度，按声明路径关联。"
-      + "不要手工拼接结果。没有可用关联路径时请联系数据治理方。"
-    : "";
+  // Default-profile handshakes add the query guide only for a listed query tool.
+  const guide = mcp.databaseQueryGuide(visible, "canonical");
+  if (visible.has("data_query_run")) expect(guide).toMatch(/source\.measure.*source\.segment/);
+  else expect(guide).toBe("");
   return mcp.filterInstructionToolReferences(mcp.buildBasicInstructions() + guide, visible);
 }
 

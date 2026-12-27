@@ -23,6 +23,7 @@
  */
 import { Worker } from "node:worker_threads";
 import type Database from "better-sqlite3";
+import { admitAuditTask } from "./audit-worker-recovery.js";
 
 export const ACCESS_CLASS_INDEX_NAME = "idx_al_access_class_ts";
 export const TS_DURATION_INDEX_NAME = "idx_al_ts_duration";
@@ -182,17 +183,59 @@ export function ensureAuditTraceIndexes(
   database: Database.Database,
   explicitPath?: string
 ): void {
+  const dbPath = explicitPath ?? (database as unknown as { name?: string }).name ?? "";
+  const isMemory = !dbPath || dbPath === ":memory:" || Boolean((database as unknown as { memory?: boolean }).memory);
+  if (!isMemory && process.env.LUCY_RECOVERY_ONLINE === "1") {
+    if (scheduledPaths.has(dbPath)) return;
+    scheduledPaths.add(dbPath);
+    void admitIndexes(database, dbPath);
+    return;
+  }
   if (!tableExists(database, "access_log")) return;
   const missing = missingTraceIndexes(database);
   if (missing.length === 0) return;
-  const dbPath = explicitPath ?? (database as unknown as { name?: string }).name ?? "";
-  const isMemory = !dbPath || dbPath === ":memory:" || Boolean((database as unknown as { memory?: boolean }).memory);
   if (isMemory || !exceedsSmallThreshold(database)) {
     createIndexesSynchronously(database, missing);
     return;
   }
   if (scheduledPaths.has(dbPath)) return;
   scheduledPaths.add(dbPath);
+  startIndexWorker(dbPath, missing);
+}
+
+async function admitIndexes(database: Database.Database, dbPath: string): Promise<void> {
+  if (!database.open) {
+    scheduledPaths.delete(dbPath);
+    return;
+  }
+  const release = await admitAuditTask("audit-index");
+  if (!release) {
+    // Keep a single pending path. Do not re-open a replaced/closed database.
+    setTimeout(() => void admitIndexes(database, dbPath), 1000).unref();
+    return;
+  }
+  let delegated = false;
+  try {
+    if (!database.open || !tableExists(database, "access_log")) return;
+    const missing = missingTraceIndexes(database);
+    if (!missing.length) return;
+    if (!exceedsSmallThreshold(database)) {
+      createIndexesSynchronously(database, missing);
+      return;
+    }
+    startIndexWorker(dbPath, missing, release);
+    delegated = true;
+  } catch {
+    console.warn("[audit-index-maintenance] cannot prepare background indexes");
+  } finally {
+    if (!delegated) {
+      scheduledPaths.delete(dbPath);
+      release();
+    }
+  }
+}
+
+function startIndexWorker(dbPath: string, missing: AuditTraceIndexDefinition[], release?: () => void) {
   const indexNames = missing.map((definition) => definition.name);
   const startedAt = Date.now();
   console.log(
@@ -203,6 +246,7 @@ export function ensureAuditTraceIndexes(
       workerData: { dbPath, indexNames },
       execArgv: []
     });
+    if (release) worker.once("exit", release);
     worker.unref();
     worker.once(
       "message",
@@ -230,7 +274,6 @@ export function ensureAuditTraceIndexes(
       }
     );
     worker.once("error", (error) => {
-      scheduledPaths.delete(dbPath);
       console.warn(
         `[audit-index-maintenance] worker error: ${error instanceof Error ? error.message : String(error)}`
       );
@@ -242,6 +285,7 @@ export function ensureAuditTraceIndexes(
       }
     });
   } catch (error) {
+    release?.();
     scheduledPaths.delete(dbPath);
     console.warn(
       `[audit-index-maintenance] spawn failed: ${error instanceof Error ? error.message : String(error)}`

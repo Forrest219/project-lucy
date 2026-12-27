@@ -1,0 +1,162 @@
+{
+  "agentRunId": "du-a425833f-9a24-4c9f-a94e-8d148d552dd2",
+  "pairedMcpRunId": "mip-my5fwwna-158tjn",
+  "mcpStatus": "FAIL",
+  "mcpSamples": 340,
+  "mcpExpected": 340,
+  "mcpSentinel": "FAIL",
+  "agentStatus": "FAIL",
+  "agentRecomputed": "FAIL",
+  "sha": "5e129ce0a93486d14e55972d1c9602eacf276430",
+  "image": "sha256:3f7b947adcb767d30c91d6f5a20741da2d02d400eab3a7172c8ed45c909fff9a",
+  "client": "claude:2.1.346 (Claude Code)",
+  "model": "model:DeepSeek-Flash",
+  "attempts": 15,
+  "turns": 33,
+  "answersReceived": 32,
+  "verifiedByRunner": 30,
+  "directIndependentConfirmations": 26,
+  "batchConfirmations": 2,
+  "independentConfirmations": 28,
+  "unconfirmed": 5,
+  "firstTokenSamples": 32,
+  "maxTurnWallClockMs": 180019.59054200002,
+  "over120s": 2,
+  "groups": [
+    {
+      "id": "SIMPLE_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 9,
+      "singleSession": true,
+      "medianMs": 14496.0295,
+      "maxMs": 15534.297625000001,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 3,
+      "oracleOK": 9,
+      "answers": 9,
+      "toolResults": 16,
+      "singleSession": true,
+      "medianMs": 4355.846208000003,
+      "maxMs": 4440.997834000009,
+      "verdict": "PASS",
+      "reasons": []
+    },
+    {
+      "id": "FOLLOW_REGION_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 1,
+      "oracleOK": 7,
+      "answers": 9,
+      "toolResults": 26,
+      "singleSession": true,
+      "medianMs": 13381.746583,
+      "maxMs": 13381.746583,
+      "verdict": "BLOCKED",
+      "reasons": [
+        "attempt du-a425833f-9a24-4c9f-a94e-8d148d552dd2#FOLLOW_REGION_WARM#plan-001#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)",
+        "attempt du-a425833f-9a24-4c9f-a94e-8d148d552dd2#FOLLOW_REGION_WARM#plan-002#1: receipt missing statusCode/timestamp or audit not reconciled; missing evidence (D21⑤)"
+      ]
+    },
+    {
+      "id": "FOLLOW_JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 9,
+      "correct": 2,
+      "oracleOK": 8,
+      "answers": 8,
+      "toolResults": 56,
+      "singleSession": true,
+      "medianMs": 86727.98185399998,
+      "maxMs": 121630.39749999996,
+      "verdict": "FAIL",
+      "reasons": [
+        "attempt du-a425833f-9a24-4c9f-a94e-8d148d552dd2#FOLLOW_JOIN_WARM#plan-002#1: slow without error beyond the hard line is FAIL (D21③)",
+        "attempt du-a425833f-9a24-4c9f-a94e-8d148d552dd2#FOLLOW_JOIN_WARM#plan-003#1: Lucy-side error cannot PASS and cannot be relabeled providerError (D21④)",
+        "turnWallClockMs 121791.34649999999 > 120000 hard limit",
+        "turnWallClockMs 180019.59054200002 > 120000 hard limit",
+        "agent complex warm final answer median 86727.98185399998ms exceeds 60000ms"
+      ]
+    },
+    {
+      "id": "JOIN_WARM",
+      "expected": 3,
+      "attempts": 3,
+      "deterministic": 20,
+      "mismatches": [],
+      "turns": 3,
+      "correct": 3,
+      "oracleOK": 3,
+      "answers": 3,
+      "toolResults": 17,
+      "singleSession": true,
+      "medianMs": 20879.59929199994,
+      "maxMs": 25584.909791999962,
+      "verdict": "PASS",
+      "reasons": []
+    }
+  ],
+  "traceSummary": {
+    "answerDigestsMatched": 32,
+    "timeouts": 1,
+    "toolErrors": 129,
+    "issuesByTurnCase": {
+      "QB-FOLLOW-03": 7,
+      "QB-FOLLOW-02": 3,
+      "QB-JOIN-01": 3,
+      "QB-BIZ-01": 1
+    },
+    "toolErrorsWithoutTrace": 0,
+    "records": 129,
+    "errors": {
+      "client_schema_failure": 7,
+      "validation_failed": 107,
+      "upstream_failed": 15
+    },
+    "publicFeedback": {
+      "other": 115,
+      "missing_column": 2,
+      "failed_unconfirmed": 10,
+      "unsupported_sort": 1,
+      "count_without_source": 1
+    },
+    "includingAvailableList": 0,
+    "authorizationCounts": {
+      "allowed": 128,
+      "unknown": 1
+    }
+  },
+  "agentSentinel": {
+    "verdict": "FAIL",
+    "sampleCount": 59,
+    "continuityVerified": true,
+    "httpErrors": 0,
+    "loginFailures": 0,
+    "restartSignals": 0,
+    "maxObservedP99Ms": 149.815,
+    "maxObservedEventLoopMs": 3865.051
+  },
+  "scope": "PR selector only. Absolute and median observations. No accepted reference baseline and no formal P95 claim."
+}

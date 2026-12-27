@@ -1,0 +1,1816 @@
+{
+  "requirement": "REQ-0176",
+  "date": "2026-12-27",
+  "scope": "CASP Public MCP, W-B; role issuance UI tracked separately",
+  "compose": "deploy/compose/docker-compose.g31-lean.yml",
+  "script": "webui/scripts/verify-semantic-publish-window.ts",
+  "cpu": 2,
+  "memoryGiB": 4,
+  "network": "none",
+  "fixture": "Temporary SQLite and file-backed authority; local HTTP proxy only",
+  "actors": {
+    "builder": "UI builder",
+    "issuer": "UI owner",
+    "reviewer": "UI non-owner",
+    "consumer": "MCP delegate",
+    "other": "MCP same role without ticket",
+    "plain": "MCP query",
+    "sysops": "MCP diagnostic only"
+  },
+  "runs": [
+    {
+      "project": "lucy-0176-g31-1798348939",
+      "baseImage": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+      "candidate": "57207211007a18a460cec58e20662cf49f844814",
+      "composeExit": 0,
+      "down": true,
+      "cases": {
+        "mcp-loss": {
+          "logSha256": "863d029d0bd69b97c31927acdaa6f5af8b4d622fbfabddb9f3036ce8fba9a43d",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052223_343_891b7985",
+              "exportId": "exp_20261227_052223_369_0eb02368",
+              "validationId": "val_ec791d79-889b-4fad-9a11-d7c2ce32b623",
+              "batchId": "batch_b4166c8b-d9b9-40ca-ae57-23ab250e6355",
+              "planDigest": "c0f2159528c50252b11d92074a16ba417740056824619304491d8a938c3982bd",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-loss",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 33,
+              "planId": "val_ec791d79-889b-4fad-9a11-d7c2ce32b623",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-loss",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "response_lost",
+              "clientReceived": false,
+              "operations": 1
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-loss",
+              "acceptMs": 1697,
+              "releaseId": "rel_20261227_052231_308_cd0e1d90",
+              "operationId": "40f531cb091f63f6d7ffb2251ea9c782fb41063b939f1c07077d8b88fd013dfd",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-loss",
+              "replayMs": 34,
+              "release": {
+                "id": "rel_20261227_052231_308_cd0e1d90",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "outcome": "succeeded",
+              "ok": true,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "committed",
+              "auditRows": 4,
+              "terminalRows": 1
+            },
+            {
+              "stage": "restart_verified",
+              "kind": "succeeded",
+              "release": {
+                "id": "rel_20261227_052231_308_cd0e1d90",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "operation_id": "40f531cb091f63f6d7ffb2251ea9c782fb41063b939f1c07077d8b88fd013dfd"
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-loss"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp-recovery": {
+          "logSha256": "86e8a48a385025b334b184fa84c811a448d002c4f5de45751bf7187d7e40d009",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052238_581_98e6c505",
+              "exportId": "exp_20261227_052238_593_e045c7aa",
+              "validationId": "val_3a176301-024e-4ad3-a8c2-9d6dfc8d448d",
+              "batchId": "batch_c5eac91a-3425-471b-9f7c-234e85dbb5aa",
+              "planDigest": "56dda7071a48a25a8df794a2219a1c01dc2bea76760972e2fb31808a516245e7",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-recovery",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 44,
+              "planId": "val_3a176301-024e-4ad3-a8c2-9d6dfc8d448d",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-recovery",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-recovery",
+              "acceptMs": 1756,
+              "releaseId": "rel_20261227_052245_687_6287340c",
+              "operationId": "a20d652788984a19ffdf3aeb12853384bd5e2f3faf6bbe965ecf7150965a6cf9",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-recovery",
+              "replayMs": 87,
+              "release": {
+                "id": "rel_20261227_052245_687_6287340c",
+                "status": "promote_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": true
+              },
+              "outcome": "recovery_required",
+              "ok": null,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "pending",
+              "auditRows": 4,
+              "terminalRows": 0
+            },
+            {
+              "stage": "restart_verified",
+              "kind": "recovery_required",
+              "release": {
+                "id": "rel_20261227_052245_687_6287340c",
+                "status": "promote_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": true
+              },
+              "operation_id": "a20d652788984a19ffdf3aeb12853384bd5e2f3faf6bbe965ecf7150965a6cf9"
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-recovery"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp": {
+          "logSha256": "c74df41f45b8088ae741ba5fe84fcedf324e7cb89533a6b0480c60ed3ce98244",
+          "observations": [
+            {
+              "stage": "check_report",
+              "status": "completed",
+              "operationId": "op_213517d4-5f9b-4953-963f-f21089c6cae1",
+              "missing": 10,
+              "preview": 404
+            },
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052254_528_1000f749",
+              "exportId": "exp_20261227_052255_721_f7e6278b",
+              "validationId": "val_b1f4549f-96e1-4ce5-a711-1480bc84ac0f",
+              "batchId": "batch_e105d8f4-1113-4dd6-be18-8b2783a13150",
+              "planDigest": "b4bede549e8877d9408b70bca9daaf81211045b0638fad2e1e7a5dca8f579dfc",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "report_denied",
+              "reportId": "op_213517d4-5f9b-4953-963f-f21089c6cae1"
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 30,
+              "planId": "val_b1f4549f-96e1-4ce5-a711-1480bc84ac0f",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp",
+              "acceptMs": 2431,
+              "releaseId": "rel_20261227_052303_316_a523833c",
+              "operationId": "6686825d21d16f109354bf023e67caa9d2d62cb9f3ce4824bd3c03b3cf722a6e",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp",
+              "replayMs": 147,
+              "release": {
+                "id": "rel_20261227_052303_316_a523833c",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "outcome": "succeeded",
+              "ok": true,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "committed",
+              "auditRows": 4,
+              "terminalRows": 1
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp-revoke": {
+          "logSha256": "8ed6305c58056eaeee5e40afa4dca775698044fc6ada24384ec555c3604bc649",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052312_427_bd92291c",
+              "exportId": "exp_20261227_052312_458_9da5867c",
+              "validationId": "val_916dad6b-698b-416f-ae79-ce801390837b",
+              "batchId": "batch_0653208c-9ad4-4c2e-b1af-7ad7d1c9fecd",
+              "planDigest": "a68697ba2c2357f2aebb5bb38003d5f0593e9dbec9bee91b76838faca4531758",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-revoke",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 45,
+              "planId": "val_916dad6b-698b-416f-ae79-ce801390837b",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-revoke",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "precommit_revocation",
+              "operations": 0,
+              "writes": 0
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-revoke"
+            }
+          ],
+          "result": "assertions_complete"
+        }
+      }
+    },
+    {
+      "project": "lucy-0176-g31-1798348942",
+      "baseImage": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+      "candidate": "57207211007a18a460cec58e20662cf49f844814",
+      "composeExit": 0,
+      "down": true,
+      "cases": {
+        "mcp-issued": {
+          "logSha256": "99985f0a711527e8989b10fe5019a1d21ac7ee7e2610c63f09d276e528f1348b",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052227_444_a674a576",
+              "exportId": "exp_20261227_052227_477_396493a5",
+              "validationId": "val_5b9ea6cf-931f-4728-bf4e-7715b96a4b70",
+              "batchId": "batch_8ef1a166-ff13-4841-82cb-f2e71a66ddf4",
+              "planDigest": "e537103f6f62c438254bc366a5faebc893bd1d91c967516f8c96388d22462449",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "issuance",
+              "owner": 200,
+              "operator": 403,
+              "roles": [
+                "observer",
+                "system_catalog_explorer",
+                "publisher"
+              ]
+            },
+            {
+              "stage": "operator",
+              "diagnostic": true,
+              "query": "denied",
+              "publish": "denied"
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-issued",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 49,
+              "planId": "val_5b9ea6cf-931f-4728-bf4e-7715b96a4b70",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-issued",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-issued",
+              "acceptMs": 1621,
+              "releaseId": "rel_20261227_052233_886_14dd7643",
+              "operationId": "dc5a884a13f1db53454453b4e6f68c2461fb938b408daa7884bef5d2d4d1f375",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-issued",
+              "replayMs": 53,
+              "release": {
+                "id": "rel_20261227_052233_886_14dd7643",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "outcome": "succeeded",
+              "ok": true,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "committed",
+              "auditRows": 4,
+              "terminalRows": 1
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-issued"
+            }
+          ],
+          "result": "assertions_complete"
+        }
+      }
+    },
+    {
+      "project": "lucy-0176-g31-1798348962",
+      "baseImage": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+      "candidate": "57207211007a18a460cec58e20662cf49f844814",
+      "composeExit": 0,
+      "down": true,
+      "cases": {
+        "mcp-query": {
+          "logSha256": "84e7133783c8ce64fe0c847ca5dfd2fd4af8a501262c00c3c1b39fca802f8999",
+          "observations": [
+            {
+              "stage": "baseline",
+              "mode": "mcp-query",
+              "releaseId": "idx_20261227_052248_630_7257b393"
+            },
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052248_712_7fd1df26",
+              "exportId": "exp_20261227_052248_765_72de457d",
+              "validationId": "val_095dba5c-e954-4fb9-94c0-1baf41c032c0",
+              "batchId": "batch_b283c605-7d5c-40b5-8942-5c351371ace6",
+              "planDigest": "03c8b487cae6d492efa29f5d27948244eb580f562516804d81f079b9fed42f02",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "query",
+              "point": "baseline",
+              "actor": "plain",
+              "source": "orders",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "query",
+              "point": "baseline",
+              "actor": "plain",
+              "source": "reference",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-query",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 61,
+              "planId": "val_095dba5c-e954-4fb9-94c0-1baf41c032c0",
+              "requested": 1,
+              "effective": 2,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-query",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-query",
+              "acceptMs": 2018,
+              "releaseId": "rel_20261227_052303_051_d0332438",
+              "operationId": "2aa37338201f1bb368db30298bf39ae3b036bd6135f044e8e1ce7f11c356c01f",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 3,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-query",
+              "replayMs": 157,
+              "release": {
+                "id": "rel_20261227_052303_051_d0332438",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "outcome": "succeeded",
+              "ok": true,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "committed",
+              "auditRows": 3,
+              "terminalRows": 1
+            },
+            {
+              "stage": "query_blocked",
+              "source": "orders",
+              "code": "semantic_execution_stale",
+              "guidance": true
+            },
+            {
+              "stage": "query",
+              "point": "stale_window",
+              "actor": "plain",
+              "source": "reference",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "retry_cooldown",
+              "seconds": 59
+            },
+            {
+              "stage": "query_recovered",
+              "releaseId": "rel_20261227_052303_051_d0332438",
+              "queryReady": true,
+              "reloadRequestId": "ser-2b317989-2a35-4be8-8fdd-1441b69a8f7f",
+              "confirmed": "confirmed"
+            },
+            {
+              "stage": "query",
+              "point": "after_retry",
+              "actor": "plain",
+              "source": "orders",
+              "measure": "order_basis",
+              "observed": 9,
+              "independentSql": 9
+            },
+            {
+              "stage": "query",
+              "point": "after_retry",
+              "actor": "plain",
+              "source": "reference",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-query"
+            }
+          ],
+          "result": "assertions_complete"
+        }
+      }
+    },
+    {
+      "project": "lucy-0176-g31-1798349019",
+      "baseImage": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+      "candidate": "57207211007a18a460cec58e20662cf49f844814",
+      "composeExit": 0,
+      "down": true,
+      "cases": {
+        "mcp-index": {
+          "logSha256": "020a2c7e351d266238c6d39d33c66bd8e614e6541b305f9949ecce631b2913d3",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052342_379_7822a1d0",
+              "exportId": "exp_20261227_052342_393_e4fbd6f5",
+              "validationId": "val_f3d24787-5fe0-46c8-86f9-7106c4ae58e7",
+              "batchId": "batch_96de65fb-8802-4f5c-9cc0-83cd26bba792",
+              "planDigest": "87ce9cd9d08ff908189df48b86984723b6e69485efc205f334d3034af5098f7d",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-index",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 40,
+              "planId": "val_f3d24787-5fe0-46c8-86f9-7106c4ae58e7",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-index",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-index",
+              "acceptMs": 1430,
+              "releaseId": "rel_20261227_052348_132_457114cc",
+              "operationId": "5475d81053a274013c08763d549a4d801d935b4abd1db77370a3c0e6d35a9da3",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-index",
+              "replayMs": 24,
+              "release": {
+                "id": "rel_20261227_052348_132_457114cc",
+                "status": "reindex_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": false
+              },
+              "outcome": "pending_activation",
+              "ok": null,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "pending",
+              "auditRows": 4,
+              "terminalRows": 0
+            },
+            {
+              "stage": "manual_index",
+              "id": "idx_20261227_052352_266_d37e9342",
+              "ok": true,
+              "scopeSize": 3,
+              "sameRelease": false,
+              "original": "reindex_failed",
+              "outcome": "pending_activation",
+              "pendingAudit": 4
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-index"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp-write": {
+          "logSha256": "e09ac849fb1a54c451e4b252121f61c618d8325abb1b8858a12cb2fc79981cb4",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052357_937_afdd4f69",
+              "exportId": "exp_20261227_052357_987_615bbe32",
+              "validationId": "val_5e2630b3-a881-467d-9d91-e82cf667ee5c",
+              "batchId": "batch_6cfec639-6f7e-4164-afe4-27d013a82482",
+              "planDigest": "7e4a49ca349f5c512d76b1f5c1c0a29c5e25db7049ec62e385ab12cffd32403e",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-write",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 90,
+              "planId": "val_5e2630b3-a881-467d-9d91-e82cf667ee5c",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-write",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "write_refused",
+              "mode": "mcp-write",
+              "release": {
+                "id": "rel_20261227_052403_883_9ca02edc",
+                "status": "promote_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": false
+              },
+              "ok": false,
+              "sameRelease": true,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-write"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "handoff": {
+          "logSha256": "2a29e93143ed98b085d4495da8d8b7e8c8569ce0851bd2656564f901a79df6be",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052407_741_49c6782c",
+              "exportId": "exp_20261227_052407_774_96d77169",
+              "validationId": "val_78cffc87-3428-4a48-81b1-1222fa955f67",
+              "batchId": "batch_d11d3a6a-9afc-4e0b-bd17-bf66980d2544",
+              "planDigest": "b28fc368fd14f179a5c122e511a813302016d88175e0bedcc6f59debbefd8eb2",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "history",
+              "delegatedReceiptExposed": false,
+              "clientKeyExposed": false
+            },
+            {
+              "stage": "restart_replay",
+              "id": "rel_20261227_052411_726_b07c61a3",
+              "activation": "confirmed",
+              "execution": "failed",
+              "recovery": false,
+              "status": "published",
+              "terminalRows": 1,
+              "consumedSnapshot": true
+            },
+            {
+              "stage": "replay_guards",
+              "mutations": [
+                "actor",
+                "trigger",
+                "scopeId",
+                "batchId",
+                "planDigest",
+                "idempotencyKey"
+              ],
+              "rejected": 6,
+              "webuiCollision": 409
+            },
+            {
+              "stage": "handoff",
+              "mode": "handoff",
+              "releaseId": "rel_20261227_052411_726_b07c61a3",
+              "batchId": "batch_d11d3a6a-9afc-4e0b-bd17-bf66980d2544",
+              "producer": "builder",
+              "consumer": "consumer",
+              "issuer": "issuer",
+              "source": "semantic_batch_consumer",
+              "actorType": "mcp_control_plane",
+              "ticket": "8da3c116-c1f7-4f72-84e6-4f922d2412f6",
+              "scopeCount": 3,
+              "accepted": "reindexing",
+              "replay": "published",
+              "activation": "confirmed",
+              "execution": "failed",
+              "sameRelease": true,
+              "revokedReplay": "denied",
+              "saved": 2,
+              "terminalRows": 1
+            },
+            {
+              "stage": "complete",
+              "mode": "handoff"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "withdraw": {
+          "logSha256": "e11d71cfe1b7a9334f476527e9ab11db9dd57ca276609cf0d95b73908791a11b",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052425_512_f7c6bffa",
+              "exportId": "exp_20261227_052425_536_7ac4aba2",
+              "validationId": "val_84b809bf-9bb2-4854-82fc-ff8f508c88cc",
+              "batchId": "batch_2651dfa7-8bc3-4043-ba14-9bd2854e9b61",
+              "planDigest": "4eba9b9d5507dd09b28ce55315f71c2d0d6bbec28a84eafe0d45dd1c85d61a90",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "revoked_during_commit",
+              "mode": "withdraw",
+              "generation": 3,
+              "withdrawnGeneration": 4,
+              "reason": "ops_batch_not_owned",
+              "intents": 0,
+              "writes": 0,
+              "terminalRows": 0,
+              "locked": false
+            },
+            {
+              "stage": "complete",
+              "mode": "withdraw"
+            }
+          ],
+          "result": "assertions_complete"
+        }
+      },
+      "notes": "Pre-fix mcp-index manually reindexed under a separate id. Failed to settle original operation. Now retained as mcp-manual control."
+    },
+    {
+      "project": "lucy-0176-g31-1798349167",
+      "baseImage": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+      "candidate": "91f97e2e7846b886ad18f09a9d0e299474fae917",
+      "composeExit": 0,
+      "down": true,
+      "cases": {
+        "mcp-index": {
+          "logSha256": "408c18b77e1a16d4c64c4f379852ace0a4ae4046e8cf96cf3bf942ac30a7adeb",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052629_025_000f12f3",
+              "exportId": "exp_20261227_052629_054_b16b1041",
+              "validationId": "val_2a3f6c54-4ba5-4286-8d89-a8d60c85010f",
+              "batchId": "batch_7c367055-4aae-4d35-a259-c2cd843c1963",
+              "planDigest": "90d575e786d42cae4d5bf6ebf0611d034f8b5c4327eedf51fe32c0adb0ef50d7",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-index",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 92,
+              "planId": "val_2a3f6c54-4ba5-4286-8d89-a8d60c85010f",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-index",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-index",
+              "acceptMs": 2041,
+              "releaseId": "rel_20261227_052637_455_3ee7d62c",
+              "operationId": "4ed29eaacdf166a330d868ac5b2cb1651d1b7d5ac0a765d3836f0fc7bd9dc7e6",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-index",
+              "replayMs": 62,
+              "release": {
+                "id": "rel_20261227_052637_455_3ee7d62c",
+                "attemptId": "att_8b561085-1693-4b08-8ff0-3e4338f0ff11",
+                "status": "reindex_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": false
+              },
+              "outcome": "pending_activation",
+              "ok": null,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "pending",
+              "auditRows": 4,
+              "terminalRows": 0
+            },
+            {
+              "stage": "index_retry",
+              "previous": "att_8b561085-1693-4b08-8ff0-3e4338f0ff11",
+              "release": {
+                "id": "rel_20261227_052637_455_3ee7d62c",
+                "attemptId": "att_fcbf7848-8821-4715-9a0a-b0cf53b917b1",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "queryReady": false,
+              "sameOperation": true,
+              "sameFiles": true,
+              "duplicate": "denied",
+              "wrongIdentity": "denied",
+              "changedGrant": "denied",
+              "changedFile": "denied",
+              "changedScope": "denied",
+              "terminalRows": 1,
+              "committed": 4
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-index"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp-manual": {
+          "logSha256": "f98d71b42a989e17134fc8b910763bd5c384445297d81d895461b7ed38f2df82",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_052648_392_8637aed0",
+              "exportId": "exp_20261227_052648_412_8933fbe5",
+              "validationId": "val_2e5a1429-6f76-45d3-808f-c813fd118aad",
+              "batchId": "batch_79586676-7e9b-4211-816f-730ff7733f3c",
+              "planDigest": "94a2346f348fa04621afb16853b8c9d74132fc605cd8309bde49599c3fa8af32",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-manual",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 76,
+              "planId": "val_2e5a1429-6f76-45d3-808f-c813fd118aad",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-manual",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-manual",
+              "acceptMs": 2788,
+              "releaseId": "rel_20261227_052657_602_acd75dab",
+              "operationId": "7035c665a1147469310be658b1f92d56f0aa726f1a40868399401e9ab7980cdb",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 4,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-manual",
+              "replayMs": 147,
+              "release": {
+                "id": "rel_20261227_052657_602_acd75dab",
+                "attemptId": "att_2c1cf99b-125d-4a85-ab35-509f115a069c",
+                "status": "reindex_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": false
+              },
+              "outcome": "pending_activation",
+              "ok": null,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "pending",
+              "auditRows": 4,
+              "terminalRows": 0
+            },
+            {
+              "stage": "manual_index",
+              "id": "idx_20261227_052703_888_e40619d7",
+              "ok": true,
+              "scopeSize": 3,
+              "sameRelease": false,
+              "original": "reindex_failed",
+              "outcome": "pending_activation",
+              "pendingAudit": 4
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-manual"
+            }
+          ],
+          "result": "assertions_complete"
+        }
+      },
+      "notes": "Precommit workspace of this revision. After the run, narrowed the TypeScript callback shape and removed the unused claim callback and identity from index-only scheduling."
+    },
+    {
+      "project": "lucy-0176-g31-1798349263",
+      "baseImage": "sha256:ebff47c134755b5822dc65a6731abe3e5d6f8e3d98ae53a7ccf12fa9354e2fbb",
+      "candidate": "91f97e2e7846b886ad18f09a9d0e299474fae917",
+      "composeExit": 1,
+      "down": true,
+      "cases": {
+        "mcp-query": {
+          "logSha256": "6e8b590a750dae71c45d8c86c1c103b8fd63e7b3973a9bd97393b4cbdaf4ad4e",
+          "observations": [
+            {
+              "stage": "baseline",
+              "mode": "mcp-query",
+              "releaseId": "idx_20261227_053127_582_b76d975a"
+            },
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_053127_701_9bf79031",
+              "exportId": "exp_20261227_053127_720_f7357b37",
+              "validationId": "val_11c49b15-d401-4cb7-ac2a-3927411db32e",
+              "batchId": "batch_daf073a2-0d42-480d-841b-d48f2f3344bf",
+              "planDigest": "eff3e24100df3beec86d613e8955d38b2de9c7a602e72dc91167822823cd7662",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "query",
+              "point": "baseline",
+              "actor": "plain",
+              "source": "orders",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "query",
+              "point": "baseline",
+              "actor": "plain",
+              "source": "reference",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-query",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 68,
+              "planId": "val_11c49b15-d401-4cb7-ac2a-3927411db32e",
+              "requested": 1,
+              "effective": 2,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-query",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "mcp_accepted",
+              "mode": "mcp-query",
+              "acceptMs": 1899,
+              "releaseId": "rel_20261227_053145_492_c8df7c0d",
+              "operationId": "34d8cac6c4acd5010f048084ceec22efa74127a3c801557f55fad2769515b8cc",
+              "outcome": "pending_activation",
+              "ok": null,
+              "auditPending": 3,
+              "competitor": 409
+            },
+            {
+              "stage": "mcp_replay",
+              "mode": "mcp-query",
+              "replayMs": 73,
+              "release": {
+                "id": "rel_20261227_053145_492_c8df7c0d",
+                "attemptId": "att_07890ded-8d4f-4087-a345-bb344020a571",
+                "status": "published",
+                "activationStatus": "confirmed",
+                "semanticExecutionStatus": "failed",
+                "recoveryRequired": false
+              },
+              "outcome": "succeeded",
+              "ok": true,
+              "queryReady": false,
+              "sameRelease": true,
+              "sameOperation": true,
+              "auditStatus": "committed",
+              "auditRows": 3,
+              "terminalRows": 1
+            },
+            {
+              "stage": "query_blocked",
+              "source": "orders",
+              "code": "semantic_execution_stale",
+              "guidance": true
+            },
+            {
+              "stage": "query",
+              "point": "stale_window",
+              "actor": "plain",
+              "source": "reference",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "retry_cooldown",
+              "seconds": 59
+            },
+            {
+              "stage": "query_recovered",
+              "releaseId": "rel_20261227_053145_492_c8df7c0d",
+              "queryReady": true,
+              "reloadRequestId": "ser-cfb8adab-4af3-4f23-a075-af76a9ccce9b",
+              "confirmed": "confirmed"
+            },
+            {
+              "stage": "query",
+              "point": "after_retry",
+              "actor": "plain",
+              "source": "orders",
+              "measure": "order_basis",
+              "observed": 9,
+              "independentSql": 9
+            },
+            {
+              "stage": "query",
+              "point": "after_retry",
+              "actor": "plain",
+              "source": "reference",
+              "measure": "order_basis",
+              "observed": 2,
+              "independentSql": 2
+            },
+            {
+              "stage": "revoked_replay",
+              "denied": true
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-query"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp-write": {
+          "logSha256": "1c826b5101728c4e5f8ed6561b026c181474e9e640fb7366709ca236bb271c37",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_053256_209_c04cd63e",
+              "exportId": "exp_20261227_053256_216_a7c25217",
+              "validationId": "val_d582bcf1-035e-4fb2-a4a9-8e8e1052b7b1",
+              "batchId": "batch_e1ec78ee-fcf6-4009-9136-8525014f1a5e",
+              "planDigest": "d3f02e5fed54e68aa5761cf108dfb5715b0053acb1c0c7e2f37df71d086104a4",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-write",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 31,
+              "planId": "val_d582bcf1-035e-4fb2-a4a9-8e8e1052b7b1",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-write",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "write_refused",
+              "mode": "mcp-write",
+              "release": {
+                "id": "rel_20261227_053300_965_3893a6f7",
+                "attemptId": "att_65f713b3-3bf8-4949-acd6-e0c73363c9ca",
+                "status": "promote_failed",
+                "activationStatus": "unconfirmed",
+                "semanticExecutionStatus": "unknown",
+                "recoveryRequired": false
+              },
+              "ok": false,
+              "sameRelease": true,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-write"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "mcp-revoke": {
+          "logSha256": "fdc552f7df7d2b47ad9750c4e4663c6640405c8db38fb89c1d371e9ae815c443",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_053305_476_a7bcc3a9",
+              "exportId": "exp_20261227_053305_501_695ce2b4",
+              "validationId": "val_562df8e0-8607-4ee9-b09e-aa762b3d52bd",
+              "batchId": "batch_7453a3f6-7291-4c10-abd3-b07da94df00c",
+              "planDigest": "f367a12b88f6633543e0190a105458fe3fb683f0380714f042eac614cbdce2e7",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            },
+            {
+              "stage": "mcp_preview",
+              "mode": "mcp-revoke",
+              "canonical": "gov_semantic_publish",
+              "legacy": "lucy_ops_semantic_publish",
+              "previewMs": 46,
+              "planId": "val_562df8e0-8607-4ee9-b09e-aa762b3d52bd",
+              "requested": 1,
+              "effective": 3,
+              "groups": 1,
+              "unauthorized": "hidden_and_denied",
+              "forgedPrincipal": "denied",
+              "wrongTarget": "denied",
+              "changedCommit": "denied",
+              "expired": "denied",
+              "operations": 0
+            },
+            {
+              "stage": "claim_rollback",
+              "mode": "mcp-revoke",
+              "operations": 0,
+              "writes": 0,
+              "terminalRows": 0
+            },
+            {
+              "stage": "precommit_revocation",
+              "operations": 0,
+              "writes": 0
+            },
+            {
+              "stage": "complete",
+              "mode": "mcp-revoke"
+            }
+          ],
+          "result": "assertions_complete"
+        },
+        "withdraw": {
+          "logSha256": "5fcb0307c338cb2c2ef117dcecc46cc8522cd09a8694209f48b92ec66eeb5b2e",
+          "observations": [
+            {
+              "stage": "staged",
+              "scopeId": "scope_20261227_053317_733_9c24e083",
+              "exportId": "exp_20261227_053317_756_f510f90d",
+              "validationId": "val_fd74f5a9-733e-4839-b150-218994fe80f7",
+              "batchId": "batch_bceeb3da-a8d5-404e-bce4-b1210126e59c",
+              "planDigest": "a0f759f26437e60b5eed19644c522b7b9e6914f735d136f628505324be519758",
+              "candidates": 2
+            },
+            {
+              "stage": "preview_guards",
+              "differentSession": 403,
+              "differentInstance": 403
+            },
+            {
+              "stage": "submit_guards",
+              "wrongSessionWithForgedActor": 403,
+              "wrongInstance": 403
+            },
+            {
+              "stage": "handoff_guards",
+              "registered": true,
+              "roleFixture": true,
+              "wrongIssuer": 403,
+              "wrongBatch": 409,
+              "wrongConnection": 409,
+              "splitGrant": 409,
+              "noTicket": true,
+              "otherConsumer": true,
+              "forgedIdentity": true,
+              "replacedConsumer": true,
+              "revoked": true,
+              "changedPolicy": true,
+              "newUnrelatedFile": true,
+              "claims": 0,
+              "writes": 0
+            }
+          ],
+          "result": "FAIL",
+          "reason": "Unexpected end of JSON input while observing the coordinator a second time before revocation. No revocation result."
+        }
+      }
+    }
+  ],
+  "runFailuresBeforeAcceptance": [
+    {
+      "id": "1798348254",
+      "result": "image selection failed; local test image subsequently verified"
+    },
+    {
+      "id": "1798348456",
+      "result": "query baseline rejected; synthetic overlay had unsupported pk attribute"
+    },
+    {
+      "id": "1798348493",
+      "result": "diagnostic only; invalid column property confirmed"
+    },
+    {
+      "id": "1798348516",
+      "result": "diagnostic only; offline environment did not support a fresh HOME"
+    },
+    {
+      "id": "1798348554",
+      "result": "diagnostic only; daemon restart timed out without init"
+    },
+    {
+      "id": "1798348616",
+      "result": "successful SQL comparison, idle shutdown required compose down; clean exit rechecked separately"
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+{
+  "mcp-index": [
+    {
+      "stage": "staged",
+      "scopeId": "scope_20261227_053503_928_ff13bbaa",
+      "exportId": "exp_20261227_053503_942_9851260f",
+      "validationId": "val_78aa02fd-6821-4f85-b9f8-99684b054d09",
+      "batchId": "batch_ba4a4cf2-0f00-49c6-b0e0-55c6d4b14e5f",
+      "planDigest": "4982fb1abfa9cb5f57ceeb026230c04de128834fc3ff666757fdac787cbcff98",
+      "candidates": 2
+    },
+    {
+      "stage": "preview_guards",
+      "differentSession": 403,
+      "differentInstance": 403
+    },
+    {
+      "stage": "submit_guards",
+      "wrongSessionWithForgedActor": 403,
+      "wrongInstance": 403
+    },
+    {
+      "stage": "handoff_guards",
+      "registered": true,
+      "roleFixture": true,
+      "wrongIssuer": 403,
+      "wrongBatch": 409,
+      "wrongConnection": 409,
+      "splitGrant": 409,
+      "noTicket": true,
+      "otherConsumer": true,
+      "forgedIdentity": true,
+      "replacedConsumer": true,
+      "revoked": true,
+      "changedPolicy": true,
+      "newUnrelatedFile": true,
+      "claims": 0,
+      "writes": 0
+    },
+    {
+      "stage": "mcp_preview",
+      "mode": "mcp-index",
+      "canonical": "gov_semantic_publish",
+      "legacy": "lucy_ops_semantic_publish",
+      "previewMs": 45,
+      "planId": "val_78aa02fd-6821-4f85-b9f8-99684b054d09",
+      "requested": 1,
+      "effective": 3,
+      "groups": 1,
+      "unauthorized": "hidden_and_denied",
+      "forgedPrincipal": "denied",
+      "wrongTarget": "denied",
+      "changedCommit": "denied",
+      "expired": "denied",
+      "operations": 0
+    },
+    {
+      "stage": "claim_rollback",
+      "mode": "mcp-index",
+      "operations": 0,
+      "writes": 0,
+      "terminalRows": 0
+    },
+    {
+      "stage": "mcp_accepted",
+      "mode": "mcp-index",
+      "acceptMs": 1329,
+      "releaseId": "rel_20261227_053509_513_e6d7b51e",
+      "operationId": "82574733663413f5dae40504163bd149d697cc2d07c9aece452e6209211984dd",
+      "outcome": "pending_activation",
+      "ok": null,
+      "auditPending": 4,
+      "competitor": 409
+    },
+    {
+      "stage": "mcp_replay",
+      "mode": "mcp-index",
+      "replayMs": 22,
+      "release": {
+        "id": "rel_20261227_053509_513_e6d7b51e",
+        "attemptId": "att_9c946875-b7ab-4616-9a19-bc969dde8e3c",
+        "status": "reindex_failed",
+        "activationStatus": "unconfirmed",
+        "semanticExecutionStatus": "unknown",
+        "recoveryRequired": false
+      },
+      "outcome": "pending_activation",
+      "ok": null,
+      "queryReady": false,
+      "sameRelease": true,
+      "sameOperation": true,
+      "auditStatus": "pending",
+      "auditRows": 4,
+      "terminalRows": 0
+    },
+    {
+      "stage": "index_retry",
+      "previous": "att_9c946875-b7ab-4616-9a19-bc969dde8e3c",
+      "release": {
+        "id": "rel_20261227_053509_513_e6d7b51e",
+        "attemptId": "att_7c57e788-8644-4731-8919-666060232c4d",
+        "status": "published",
+        "activationStatus": "confirmed",
+        "semanticExecutionStatus": "failed",
+        "recoveryRequired": false
+      },
+      "queryReady": false,
+      "sameOperation": true,
+      "sameFiles": true,
+      "duplicate": "denied",
+      "wrongIdentity": "denied",
+      "changedGrant": "denied",
+      "changedFile": "denied",
+      "changedScope": "denied",
+      "terminalRows": 1,
+      "committed": 4
+    },
+    {
+      "stage": "revoked_replay",
+      "denied": true
+    },
+    {
+      "stage": "complete",
+      "mode": "mcp-index"
+    }
+  ],
+  "mcp-manual": [
+    {
+      "stage": "staged",
+      "scopeId": "scope_20261227_053532_934_05371e69",
+      "exportId": "exp_20261227_053532_957_7b686542",
+      "validationId": "val_1e19cafe-16a8-404f-a5b4-26279aaca3d9",
+      "batchId": "batch_6c8db5bd-a00c-4147-830e-8558e663d59e",
+      "planDigest": "e2d8328b13dd007b0fdd1bd4cceee1c5d79a15f8b72ee8906ed41e0da132f947",
+      "candidates": 2
+    },
+    {
+      "stage": "preview_guards",
+      "differentSession": 403,
+      "differentInstance": 403
+    },
+    {
+      "stage": "submit_guards",
+      "wrongSessionWithForgedActor": 403,
+      "wrongInstance": 403
+    },
+    {
+      "stage": "handoff_guards",
+      "registered": true,
+      "roleFixture": true,
+      "wrongIssuer": 403,
+      "wrongBatch": 409,
+      "wrongConnection": 409,
+      "splitGrant": 409,
+      "noTicket": true,
+      "otherConsumer": true,
+      "forgedIdentity": true,
+      "replacedConsumer": true,
+      "revoked": true,
+      "changedPolicy": true,
+      "newUnrelatedFile": true,
+      "claims": 0,
+      "writes": 0
+    },
+    {
+      "stage": "mcp_preview",
+      "mode": "mcp-manual",
+      "canonical": "gov_semantic_publish",
+      "legacy": "lucy_ops_semantic_publish",
+      "previewMs": 52,
+      "planId": "val_1e19cafe-16a8-404f-a5b4-26279aaca3d9",
+      "requested": 1,
+      "effective": 3,
+      "groups": 1,
+      "unauthorized": "hidden_and_denied",
+      "forgedPrincipal": "denied",
+      "wrongTarget": "denied",
+      "changedCommit": "denied",
+      "expired": "denied",
+      "operations": 0
+    },
+    {
+      "stage": "claim_rollback",
+      "mode": "mcp-manual",
+      "operations": 0,
+      "writes": 0,
+      "terminalRows": 0
+    },
+    {
+      "stage": "mcp_accepted",
+      "mode": "mcp-manual",
+      "acceptMs": 1416,
+      "releaseId": "rel_20261227_053540_568_409e43a5",
+      "operationId": "16fd84cd35ef8143e5b82070edbff32bc752ed1a7d3a2b3d3990aa037557e42d",
+      "outcome": "pending_activation",
+      "ok": null,
+      "auditPending": 4,
+      "competitor": 409
+    },
+    {
+      "stage": "mcp_replay",
+      "mode": "mcp-manual",
+      "replayMs": 55,
+      "release": {
+        "id": "rel_20261227_053540_568_409e43a5",
+        "attemptId": "att_96f7299c-8833-4c8b-8105-1c1062b8e97a",
+        "status": "reindex_failed",
+        "activationStatus": "unconfirmed",
+        "semanticExecutionStatus": "unknown",
+        "recoveryRequired": false
+      },
+      "outcome": "pending_activation",
+      "ok": null,
+      "queryReady": false,
+      "sameRelease": true,
+      "sameOperation": true,
+      "auditStatus": "pending",
+      "auditRows": 4,
+      "terminalRows": 0
+    },
+    {
+      "stage": "manual_index",
+      "id": "idx_20261227_053543_984_77ac4a04",
+      "ok": true,
+      "scopeSize": 3,
+      "sameRelease": false,
+      "original": "reindex_failed",
+      "outcome": "pending_activation",
+      "pendingAudit": 4
+    },
+    {
+      "stage": "revoked_replay",
+      "denied": true
+    },
+    {
+      "stage": "complete",
+      "mode": "mcp-manual"
+    }
+  ],
+  "withdraw": [
+    {
+      "stage": "staged",
+      "scopeId": "scope_20261227_053515_096_aad0a2a7",
+      "exportId": "exp_20261227_053515_107_09868334",
+      "validationId": "val_30d7169f-7ba1-4813-a03f-c8cd981e4ad6",
+      "batchId": "batch_05d8a9ab-7a64-40dd-96f7-a8d2fd6d6b0c",
+      "planDigest": "487867241f219ca739c79fe90388de50b4d7d7bca72428c1cf3e287aff436aae",
+      "candidates": 2
+    },
+    {
+      "stage": "preview_guards",
+      "differentSession": 403,
+      "differentInstance": 403
+    },
+    {
+      "stage": "submit_guards",
+      "wrongSessionWithForgedActor": 403,
+      "wrongInstance": 403
+    },
+    {
+      "stage": "handoff_guards",
+      "registered": true,
+      "roleFixture": true,
+      "wrongIssuer": 403,
+      "wrongBatch": 409,
+      "wrongConnection": 409,
+      "splitGrant": 409,
+      "noTicket": true,
+      "otherConsumer": true,
+      "forgedIdentity": true,
+      "replacedConsumer": true,
+      "revoked": true,
+      "changedPolicy": true,
+      "newUnrelatedFile": true,
+      "claims": 0,
+      "writes": 0
+    },
+    {
+      "stage": "revoked_during_commit",
+      "mode": "withdraw",
+      "generation": 3,
+      "withdrawnGeneration": 4,
+      "reason": "ops_batch_not_owned",
+      "intents": 0,
+      "writes": 0,
+      "terminalRows": 0,
+      "locked": false
+    },
+    {
+      "stage": "complete",
+      "mode": "withdraw"
+    }
+  ]
+}

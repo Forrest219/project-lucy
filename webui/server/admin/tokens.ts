@@ -545,7 +545,7 @@ async function writeGateTrace(
  * `getAuditDb`); the gate then classifies the Token as P0/P2 only based on
  * its own inputs.
  */
-async function agentCallsLast7d(userId: string): Promise<number> {
+export async function agentCallsLast7d(userId: string): Promise<number> {
   try {
     const db = await getAuditDb();
     const row = db

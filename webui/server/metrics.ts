@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, lstat } from "node:fs/promises";
 import path from "node:path";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import {
@@ -11,7 +11,12 @@ import {
 } from "../shared/metric-schema.js";
 import { actorIdFromRequest, requireOwnerForOps } from "./auth/guard.js";
 import { readCatalogYaml } from "./catalog-yaml-cache.js";
-import { checkMetricCatalogHealth, clearMetricHealthCache } from "./metric-checks.js";
+import { availableActions, authorized, metricRevision } from "./metric-candidate.js";
+import { metricOperation, recoverMetricOperations } from "./metric-operations.js";
+import { loadDutyPolicy } from "./auth/duty-policy.js";
+import { getRequestDuty } from "./auth/duty-endpoints.js";
+import { canReadMetric, hasMetricChannel, metadataRights, projectCatalog, projectMetric } from "./metric-duty.js";
+import { checkMetricCatalogHealth, scopedMetricHealth, clearMetricHealthCache } from "./metric-checks.js";
 import {
   bulkUpsertDraftMetrics,
   createMetric,
@@ -204,13 +209,23 @@ export function validateBindingOptionQuery(query: {
  * On any unexpected error, degrades cleanly to `{ connections: [], degraded: true }`.
  * Internal telemetry connections are excluded (REQ-0253).
  */
-export async function readBindingOptions(projectRoot: string): Promise<BindingOptionsResponse> {
+export async function readBindingOptions(projectRoot: string, allowed?:ReturnType<typeof metadataRights>, list = true): Promise<BindingOptionsResponse> {
   try {
     const paths = await resolveContentPaths(projectRoot);
     const semanticRoot = paths.semanticLayer;
+    const granted = allowed?.catalog(list);
+    async function namedEntries(dir: string, names?: Iterable<string>) {
+      if (!names) return readdir(dir, {withFileTypes:true});
+      const entries = [];
+      for (const name of names) {
+        const stat = await lstat(path.join(dir,name)).catch(() => null);
+        if (stat) entries.push({name, isFile:()=>stat.isFile(), isDirectory:()=>stat.isDirectory()});
+      }
+      return entries;
+    }
     let connEntries;
     try {
-      connEntries = await readdir(semanticRoot, { withFileTypes: true });
+      connEntries = await namedEntries(semanticRoot, granted?.keys());
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return { connections: [], degraded: false };
@@ -232,8 +247,9 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
       const connId = connDir.name;
       const connPath = path.join(semanticRoot, connId);
       const schemaDir = path.join(connPath, "_schema");
-      const schemaEntries = await readdir(schemaDir, { withFileTypes: true }).catch(() => []);
-      const overlayEntries = await readdir(connPath, { withFileTypes: true }).catch(() => []);
+      if (granted && !(await lstat(schemaDir).catch(() => null))?.isDirectory()) continue;
+      const schemaEntries = await namedEntries(schemaDir, granted?.get(connId)).catch(() => []);
+      const overlayEntries = granted ? [] : await readdir(connPath, { withFileTypes: true }).catch(() => []);
       const overlayFileSet = new Set(
         overlayEntries
           .filter((entry) => entry.isFile() && entry.name.endsWith(".yaml") && !entry.name.startsWith("."))
@@ -256,8 +272,13 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
           a.localeCompare(b)
         )) {
           const tableRec = asRecord(tableVal);
+          if (allowed && (typeof tableRec.table !== "string" ||
+            !allowed(connId, schemaName + "." + tableName, "read", tableRec.table) ||
+            (list && !allowed(connId, schemaName + "." + tableName, "list", tableRec.table)))) continue;
           let overlayRec: Record<string, unknown> = {};
-          if (overlayFileSet.has(`${tableName}.yaml`)) {
+          if (granted ? !tableName.startsWith(".") && !/[\\/]/.test(tableName) &&
+            (await lstat(path.join(connPath, tableName+".yaml")).catch(() => null))?.isFile()
+            : overlayFileSet.has(`${tableName}.yaml`)) {
             try {
               overlayRec = asRecord(
                 await readCatalogYaml(path.join(connPath, `${tableName}.yaml`), { json: true })
@@ -314,7 +335,30 @@ export async function readBindingOptions(projectRoot: string): Promise<BindingOp
   }
 }
 
+function dutyDenied(reply: FastifyReply) {
+  return reply.code(403).send({ ok: false, error: { code: "METRIC_DUTY_REQUIRED",
+    message: "请联系所有者分配指标职责，再重试原任务。" } });
+}
+
+async function metadataFor(duty: NonNullable<ReturnType<typeof getRequestDuty>>) {
+  const { loadSourceMapSnapshot } = await import("./proxy/acl.js");
+  return metadataRights(duty, await loadSourceMapSnapshot({ fresh: true }).catch(() => null));
+}
+
+function restrictedFailure(reply: FastifyReply) {
+  return reply.code(503).send({ ok: false, error: { code: "METRIC_UNAVAILABLE",
+    message: "暂时无法核对指标，请稍后重试。" } });
+}
+
 export function registerMetricRoutes(app: FastifyInstance): void {
+  app.addHook("onReady",async () => {
+    try {
+      if (await recoverMetricOperations(await resolveProjectRoot()) === false)
+        app.log.warn("Metric recovery requires explicit review. Unstable reads and new writes are blocked.");
+    } catch {
+      app.log.warn("Metric operation recovery is unavailable. Check the committed generation before retrying.");
+    }
+  });
   // 1. GET /api/metrics — list & filter metrics (Admin & Ops read)
   app.get<{
     Querystring: {
@@ -326,13 +370,18 @@ export function registerMetricRoutes(app: FastifyInstance): void {
   }>("/api/metrics", async (request, reply) => {
     try {
       const projectRoot = await resolveProjectRoot();
-      const catalog = await loadMetricCatalog(projectRoot);
+      const duty = getRequestDuty(request);
+      if (duty && (Object.hasOwn(request.query,"operation_id") || Object.hasOwn(request.query,"recovery"))) return metricOperation(request,reply);
+      if (duty && !hasMetricChannel(duty, "list")) return dutyDenied(reply);
+      const raw = await loadMetricCatalog(projectRoot);
+      const catalog = duty ? projectCatalog(raw, duty, "list", await metadataFor(duty)) : raw;
 
       const domainFilter = request.query.domain?.trim() || "";
       const statusFilter = request.query.status?.trim() as MetricGovernanceStatus | "" | undefined;
       const bindingFilter = request.query.bindingStatus?.trim() as MetricBindingStatus | "" | undefined;
       const q = request.query.q?.trim().toLowerCase() || "";
 
+      const originalItems = duty ? new Map(raw.metrics.map(m => [m.id,m])) : null;
       const counts = {
         total: catalog.metrics.length,
         certified: catalog.metrics.filter((m) => m.governance.status === "certified").length,
@@ -368,13 +417,22 @@ export function registerMetricRoutes(app: FastifyInstance): void {
       return reply.send({
         ok: true,
         data: {
-          items,
+          items: duty ? items.map(m => ({...m,
+            base_revision:metricRevision(originalItems!.get(m.id)!), duty_actions:availableActions(duty,m.id)
+          })) : items,
           domains: catalog.domains,
+          ...(duty ? { duty_actor_uid: duty.uid,
+            duty_scopes: [...new Set(duty.policy.duty_grants.filter(g =>
+              g.subject_account_uid === duty.uid && g.capabilities.some(c => c.capability_id === "metric.read" && c.action === "list")
+            ).flatMap(g => g.scope.object_keys ?? []))],
+            duty_read_only: !availableActions(duty).some(a => a !== "receipt.read"), duty_actions: availableActions(duty) } : {}),
           counts,
           errors: catalog.errors
         }
       });
     } catch (error) {
+      if (error instanceof MetricStoreError && error.code === "METRIC_READ_UNSTABLE") return sendMetricError(reply,error);
+      if (getRequestDuty(request) && !(error instanceof MetricStoreError && error.statusCode === 400)) return restrictedFailure(reply);
       return sendMetricError(reply, error);
     }
   });
@@ -384,22 +442,50 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     Querystring: { metricId?: string; targetDomain?: string; targetName?: string };
   }>("/api/metrics/binding-options", async (request, reply) => {
     try {
-      validateBindingOptionQuery(request.query ?? {});
+      const duty = getRequestDuty(request);
+      const { metricId, targetDomain, targetName } = validateBindingOptionQuery(request.query ?? {});
+      if (duty) {
+        const target = metricId ? parseMetricId(metricId) : targetDomain && targetName ? { domain: targetDomain, name: targetName } : null;
+        if (!target || (metricId && (targetDomain || targetName))) {
+          return reply.code(400).send({ ok: false, error: { code: "METRIC_CONTEXT_REQUIRED", message: "请指定一个指标。" } });
+        }
+        const id = target.domain + "." + target.name;
+        if (!canReadMetric(duty, "get", target) && !authorized(duty,"draft.create",id)
+          && !authorized(duty,"binding.apply",id)) return dutyDenied(reply);
+      }
       const projectRoot = await resolveProjectRoot();
-      const data = await readBindingOptions(projectRoot);
+      const data = await readBindingOptions(projectRoot, duty ? await metadataFor(duty) : undefined);
+      if (duty) {
+        const allowed = await metadataFor(duty);
+        data.connections = data.connections.flatMap(c => {
+          const sources = c.sources.filter(s => allowed(c.connection, s.source, "list") && allowed(c.connection, s.source));
+          return sources.length ? [{ connection: c.connection, sources }] : [];
+        });
+        if (data.message) data.message = "候选来源暂不可用，请稍后重试。";
+      }
       return reply.send({ ok: true, data });
     } catch (error) {
+      if (error instanceof MetricStoreError && error.code === "METRIC_READ_UNSTABLE") return sendMetricError(reply,error);
+      if (getRequestDuty(request) && !(error instanceof MetricStoreError && error.statusCode === 400)) return restrictedFailure(reply);
       return sendMetricError(reply, error);
     }
   });
 
   // 2b. GET /api/metrics/health — non-blocking static link & synonym health check (Admin & Ops read)
-  app.get("/api/metrics/health", async (_request, reply) => {
+  app.get("/api/metrics/health", async (request, reply) => {
     try {
       const projectRoot = await resolveProjectRoot();
-      const data = await checkMetricCatalogHealth(projectRoot);
+      const duty = getRequestDuty(request);
+      if (duty && !hasMetricChannel(duty, "health")) return dutyDenied(reply);
+      const allowed = duty ? await metadataFor(duty) : undefined;
+      const data = duty && allowed ? scopedMetricHealth(
+        projectCatalog(await loadMetricCatalog(projectRoot), duty, "health", allowed).metrics,
+        (await readBindingOptions(projectRoot, allowed, false)).connections)
+        : await checkMetricCatalogHealth(projectRoot);
       return reply.send({ ok: true, data });
     } catch (error) {
+      if (error instanceof MetricStoreError && error.code === "METRIC_READ_UNSTABLE") return sendMetricError(reply,error);
+      if (getRequestDuty(request) && !(error instanceof MetricStoreError && error.statusCode === 400)) return restrictedFailure(reply);
       return sendMetricError(reply, error);
     }
   });
@@ -408,7 +494,13 @@ export function registerMetricRoutes(app: FastifyInstance): void {
   app.get<{ Params: { id: string } }>("/api/metrics/:id", async (request, reply) => {
     try {
       const projectRoot = await resolveProjectRoot();
-      const item = await getMetricById(projectRoot, request.params.id);
+      const duty = getRequestDuty(request);
+      if (duty && (Object.hasOwn(request.query as object,"operation_id") || Object.hasOwn(request.query as object,"recovery")))
+        return metricOperation(request,reply,request.params.id);
+      const target = parseMetricId(request.params.id);
+      const raw = !duty || (target && canReadMetric(duty, "get", target)) ?
+        await getMetricById(projectRoot, request.params.id) : null;
+      const item = raw && duty ? projectMetric(raw, await metadataFor(duty)) : raw;
       if (!item) {
         return reply.status(404).send({
           ok: false,
@@ -418,8 +510,11 @@ export function registerMetricRoutes(app: FastifyInstance): void {
           }
         });
       }
+      if (duty && raw) reply.header("etag",metricRevision(raw));
       return reply.send({ ok: true, data: { item } });
     } catch (error) {
+      if (error instanceof MetricStoreError && error.code === "METRIC_READ_UNSTABLE") return sendMetricError(reply,error);
+      if (getRequestDuty(request) && !(error instanceof MetricStoreError && error.statusCode === 400)) return restrictedFailure(reply);
       return sendMetricError(reply, error);
     }
   });
@@ -428,6 +523,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
   app.post<{
     Body: MetricItemInput & { domain_display_name?: string };
   }>("/api/metrics", async (request, reply) => {
+    if (getRequestDuty(request)) return metricOperation(request,reply);
     if (!(await requireOwnerForOps(request, reply, "仅管理员可新建或编辑指标"))) return;
     try {
       const projectRoot = await resolveProjectRoot();
@@ -448,6 +544,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     Params: { id: string };
     Body: MetricItemInput & { domain_display_name?: string };
   }>("/api/metrics/:id", async (request, reply) => {
+    if (getRequestDuty(request)) return metricOperation(request,reply,request.params.id);
     if (!(await requireOwnerForOps(request, reply, "仅管理员可新建或编辑指标"))) return;
     try {
       const projectRoot = await resolveProjectRoot();
@@ -465,6 +562,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
 
   // 6. DELETE /api/metrics/:id — delete metric (Admin write only; retains empty domain file)
   app.delete<{ Params: { id: string } }>("/api/metrics/:id", async (request, reply) => {
+    if (getRequestDuty(request)) return metricOperation(request,reply,request.params.id);
     if (!(await requireOwnerForOps(request, reply, "仅管理员可删除指标"))) return;
     try {
       const projectRoot = await resolveProjectRoot();
@@ -482,6 +580,7 @@ export function registerMetricRoutes(app: FastifyInstance): void {
     {
       bodyLimit: METRIC_IMPORT_MAX_BYTES,
       onRequest: async (request, reply) => {
+        if (request.lucyAdmin?.session?.uid && (await loadDutyPolicy(await resolveProjectRoot())).mode === "enforced") return;
         await requireOwnerForOps(request, reply, "仅管理员可批量导入指标");
       },
       errorHandler(error, _request, reply) {
@@ -500,7 +599,9 @@ export function registerMetricRoutes(app: FastifyInstance): void {
       }
     },
     async (request, reply) => {
-      if (!(await requireOwnerForOps(request, reply, "仅管理员可批量导入指标"))) return;
+      const duty = getRequestDuty(request);
+      if (!duty && !(await requireOwnerForOps(request, reply, "仅管理员可批量导入指标"))) return;
+      if (duty && !availableActions(duty).includes("draft.import")) return dutyDenied(reply);
       try {
         const body = asRecord(request.body);
         const allowedKeys = ["csv", "rows", "dryRun", "conflictPolicy", "allowPartial", "previewToken", "contextFingerprint"];
@@ -524,6 +625,10 @@ export function registerMetricRoutes(app: FastifyInstance): void {
         const rows = hasRows ? normalizedMetricRows(body.rows as unknown[]) : legacyMetricCsvRows(body.csv as string);
         const dryRun = body.dryRun !== false;
         const conflictPolicy: MetricBulkUpsertPolicy = body.conflictPolicy === "overwrite_draft_only" ? "overwrite_draft_only" : "skip";
+        if (duty) return metricOperation(request,reply,undefined,{
+          rows,conflictPolicy,allowPartial:body.allowPartial === true,requirePreviewToken:hasRows,
+          previewToken:body.previewToken as string | undefined,contextFingerprint:body.contextFingerprint as string | undefined
+        });
         const projectRoot = await resolveProjectRoot();
         try {
           const result = await bulkUpsertDraftMetrics(projectRoot, rows, {

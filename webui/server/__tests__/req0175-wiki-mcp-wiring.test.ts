@@ -36,6 +36,7 @@ const ACCESS_YAML = `roles:
       ops:
         - tools:
             - gov_wiki_content_apply
+          wiki_initial_readers: { roles: [wiki_reader], version: v1, approved_by: owner }
           asset_kinds:
             - wiki
           wiki_path_prefixes:

@@ -1,0 +1,63 @@
+[
+  {
+    "run": "my5dao59",
+    "started": "2026-12-27T04:47:53.277Z",
+    "failure": {
+      "step": "assignment",
+      "reason": "/api/admin/admins/mcp-delegations/create/preview: HTTP 400 DUTY_INVALID"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T04:48:12.926Z",
+    "cleanup": [],
+    "digest": "caa67815bc6149ffe303a504bdbeafaedfaf06a13f0e1eabc6bac12358e67861"
+  },
+  {
+    "run": "my5dbmvi",
+    "started": "2026-12-27T04:48:38.286Z",
+    "failure": {
+      "step": "private receiver",
+      "reason": "private channel unavailable"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T04:48:46.881Z",
+    "cleanup": [],
+    "digest": "f154408ae2804536fe197794145c42e239c4363511fe0d724d1486899bd76641"
+  },
+  {
+    "run": "my5dc7de",
+    "started": "2026-12-27T04:49:04.850Z",
+    "failure": {
+      "step": "lost",
+      "reason": "fetch failed"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T04:49:29.382Z",
+    "cleanup": [],
+    "digest": "94f8caea013d0b011295926e6cf4abfcd5d8fd007017c34141fbfb1ea909e60f"
+  },
+  {
+    "run": "my5dd36a",
+    "started": "2026-12-27T04:49:46.066Z",
+    "failure": {
+      "step": "issue",
+      "reason": "missing private delivery ACK"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T04:49:54.877Z",
+    "cleanup": [],
+    "digest": "4d14626663990dcd8d0498f787ac21a59e9f6cb25470622258a233e14fb54796"
+  },
+  {
+    "run": "my5df093",
+    "started": "2026-12-27T04:51:15.591Z",
+    "failure": {
+      "step": "first grant with live key",
+      "error": "AssertionError",
+      "reason": "unrevoked key permitted"
+    },
+    "verdict": "FAIL",
+    "finished": "2026-12-27T04:51:25.987Z",
+    "cleanup": [],
+    "digest": "6708173aa108ce387a6ced9a5c1d8fa1c87ee1dc532f55934e5e2057778e4100"
+  }
+]

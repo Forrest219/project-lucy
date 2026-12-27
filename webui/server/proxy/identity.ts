@@ -71,6 +71,7 @@ interface RoleConfig {
 }
 
 interface UserConfig {
+  object_generation?: string;
   id: string;
   name?: string;
   enabled?: boolean;

@@ -1,0 +1,419 @@
+{
+  "start": "2026-12-27T04:58:52.731Z",
+  "finished": "2026-12-27T04:59:18.415Z",
+  "result": "REISSUE_ONLY",
+  "revision": "58589036d6a27ff2ad57d3d62653d9e79565a1d8",
+  "image": "sha256:4f222e3fcd72a618c6528a0335134e79df8daccc298eed31fd80e2be90232c6b",
+  "project": "lucy-s5-caa-179834751442240",
+  "limits": [
+    "2000000000",
+    "4294967296"
+  ],
+  "checks": [
+    {
+      "label": "19 explicit Explorer",
+      "ms": 4024,
+      "expected": [
+        6,
+        600
+      ],
+      "actual": [
+        6,
+        600
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 no inherited write",
+      "succeeded": false,
+      "code": "ops_not_granted",
+      "ms": 64
+    },
+    {
+      "label": "17 operator cannot authorize",
+      "status": 403
+    },
+    {
+      "label": "19 old key before first write",
+      "ms": 1544,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend"
+      ],
+      "status": 409
+    },
+    {
+      "label": "19 durable revocation",
+      "status": 401,
+      "denied": true
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 new key after first write",
+      "ms": 1279,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_extend",
+        "caa_maintain"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 existing writer expanded without key churn",
+      "ms": 1526,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_maintain"
+      ],
+      "status": 409
+    },
+    {
+      "label": "19 durable revocation",
+      "status": 401,
+      "denied": true
+    },
+    {
+      "label": "19 owner role assignment",
+      "roles": [
+        "sqlite_east",
+        "caa_maintain"
+      ],
+      "status": 200
+    },
+    {
+      "label": "19 re-granted fresh key",
+      "ms": 1177,
+      "expected": [
+        3,
+        300
+      ],
+      "actual": [
+        3,
+        300
+      ],
+      "denied": false
+    }
+  ],
+  "requests": [
+    [
+      "GET",
+      "/api/connections",
+      200,
+      7.4
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      11.62
+    ],
+    [
+      "POST",
+      "/api/connections",
+      200,
+      2656.88
+    ],
+    [
+      "POST",
+      "/api/connections/sqlite-demo/schema-structure",
+      200,
+      32.25
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/validate",
+      200,
+      46.1
+    ],
+    [
+      "POST",
+      "/api/catalog/assets/upload",
+      200,
+      30.77
+    ],
+    [
+      "PUT",
+      "/api/connections/sqlite-demo/enabled-tables",
+      200,
+      1498.76
+    ],
+    [
+      "POST",
+      "/api/semantic-assets/reindex",
+      200,
+      1180.1
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      21.37
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      53.63
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      25.86
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      67.49
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      19.44
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      66.26
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      22.51
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      55.69
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      21.98
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      68.08
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      76.92
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      179.8
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      88.9
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      69
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      7.5
+    ],
+    [
+      "POST",
+      "/api/admin/row-policy/templates",
+      200,
+      54.45
+    ],
+    [
+      "GET",
+      "/api/admin/roles",
+      200,
+      25.8
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      82.16
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_explorer/tokens",
+      200,
+      43.25
+    ],
+    [
+      "POST",
+      "/api/admin/admins",
+      200,
+      126.5
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      403,
+      44.01
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      79.39
+    ],
+    [
+      "POST",
+      "/api/admin/roles",
+      200,
+      141.26
+    ],
+    [
+      "POST",
+      "/api/admin/agents",
+      200,
+      182.37
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_rekey/tokens",
+      200,
+      36
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      409,
+      277.52
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey/tokens/{label}",
+      200,
+      125.26
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      509.64
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_rekey/tokens",
+      200,
+      3390.35
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      405.52
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      594.84
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      409,
+      79.61
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey/tokens/{label}",
+      200,
+      99.49
+    ],
+    [
+      "PATCH",
+      "/api/admin/agents/caa_rekey",
+      200,
+      325.25
+    ],
+    [
+      "POST",
+      "/api/admin/agents/caa_rekey/tokens",
+      200,
+      102.16
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_explorer/tokens/{label}",
+      200,
+      163.4
+    ],
+    [
+      "DELETE",
+      "/api/admin/agents/caa_rekey/tokens/{label}",
+      200,
+      88.62
+    ]
+  ]
+}

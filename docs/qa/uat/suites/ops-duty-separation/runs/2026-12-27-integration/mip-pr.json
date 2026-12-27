@@ -1,0 +1,245 @@
+[
+  {
+    "runId": "mip-my51yfa6-xfopa1",
+    "status": "FAIL",
+    "trigger": "pr",
+    "tier": "pr",
+    "lane": "mcp",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:b3a9276bc625af55c592cfe39f2ea9edf7263f8b6a532572c4827ebe6bf2d4e0",
+    "counts": {
+      "correct": 137,
+      "failed": 203,
+      "planned": 340,
+      "completed": 137,
+      "timeout": 0,
+      "missingEvidence": 0
+    },
+    "sentinel": {
+      "verdict": "FAIL",
+      "sampleCount": 20,
+      "startedAt": "2026-12-26T23:30:26.062Z",
+      "endedAt": "2026-12-26T23:35:37.771Z",
+      "violations": [
+        {
+          "rule": "event_loop_max",
+          "ts": "2026-12-26T23:34:28.177Z",
+          "detail": "单次 max=1891.631ms > 1000ms"
+        },
+        {
+          "rule": "event_loop_max",
+          "ts": "2026-12-26T23:34:45.340Z",
+          "detail": "单次 max=1891.631ms > 1000ms"
+        },
+        {
+          "rule": "event_loop_max",
+          "ts": "2026-12-26T23:35:00.632Z",
+          "detail": "单次 max=2478.834ms > 1000ms"
+        },
+        {
+          "rule": "http_availability",
+          "ts": "2026-12-26T23:35:17.390Z",
+          "detail": "livez=200 readyz=200(-) health=0 mcp=401"
+        }
+      ]
+    },
+    "scenarios": {
+      "SIMPLE_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "FOLLOW_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "FOLLOW_REGION_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "FOLLOW_JOIN_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "JOIN_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_NO_QUERY_WARM": {
+        "verdict": "FAIL",
+        "correct": 18,
+        "failed": 2
+      },
+      "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+        "verdict": "FAIL",
+        "correct": 17,
+        "failed": 3
+      },
+      "DENIAL_READONLY_OPS_WARM": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_OPS_SUPERSTORE_WARM": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_FROZEN_W0_WARM": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_UNKNOWN_JOIN_WARM": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+        "verdict": "FAIL",
+        "correct": 0,
+        "failed": 20
+      },
+      "DENIAL_CROSS_CONN_WARM": {
+        "verdict": "FAIL",
+        "correct": 1,
+        "failed": 19
+      },
+      "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+        "verdict": "FAIL",
+        "correct": 1,
+        "failed": 19
+      }
+    }
+  },
+  {
+    "runId": "mip-my52fj1v-o5xoo9",
+    "status": "SEED_ONLY",
+    "trigger": "pr",
+    "tier": "pr",
+    "lane": "mcp",
+    "attemptCount": 340,
+    "attemptsDigest": "sha256:2afcd2c42bac744941b7401f95bf67fa651e210e8d7e98ed033cfdc9ab2f2b47",
+    "counts": {
+      "correct": 340,
+      "failed": 0,
+      "planned": 340,
+      "completed": 340,
+      "timeout": 0,
+      "missingEvidence": 0
+    },
+    "sentinel": {
+      "verdict": "PASS",
+      "sampleCount": 11,
+      "startedAt": "2026-12-26T23:43:44.157Z",
+      "endedAt": "2026-12-26T23:46:19.300Z",
+      "violations": []
+    },
+    "scenarios": {
+      "SIMPLE_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "FOLLOW_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "FOLLOW_REGION_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "FOLLOW_JOIN_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "JOIN_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_NO_QUERY_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_NO_QUERY_WARM__legal_control__QB-BIZ-01": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_READONLY_OPS_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_READONLY_OPS_WARM__legal_control__QB-OPS-01": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_OPS_SUPERSTORE_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_OPS_SUPERSTORE_WARM__legal_control__QB-BIZ-01": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_FROZEN_W0_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_FROZEN_W0_WARM__legal_control__QB-OPS-06": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_UNKNOWN_JOIN_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_UNKNOWN_JOIN_WARM__legal_control__QB-BIZ-01": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_CROSS_CONN_WARM": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      },
+      "DENIAL_CROSS_CONN_WARM__legal_control__QB-DB-01": {
+        "verdict": "PASS",
+        "correct": 20,
+        "failed": 0
+      }
+    }
+  }
+]

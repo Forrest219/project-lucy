@@ -9,6 +9,7 @@
  * Callers must hold a `submitHeavyWork("audit_trace_read")` permit.
  */
 import { Worker } from "node:worker_threads";
+import { admitAuditTask, holdAuditTask } from "./audit-worker-recovery.js";
 import type {
   CanonicalFilters,
   TraceCoreOutcome,
@@ -131,6 +132,30 @@ export function spawnAuditTraceReadWorker(
   workerInput: AuditTraceReadWorkerInput,
   options: { signal?: AbortSignal; timeoutMs?: number; maxOldGenerationSizeMb?: number } = {}
 ): AuditTraceReadWorkerHandle {
+  if (process.env.LUCY_RECOVERY_ONLINE !== "1") return dispatchTraceRead(workerInput, options);
+  const admitted = admitAuditTask("audit-read").then(release => {
+    if (!release) throw new AuditTraceReadOverloadedError();
+    try {
+      if (options.signal?.aborted) {
+        throw Object.assign(new Error("audit trace read aborted"), { code: "HEAVY_WORK_ABORTED", statusCode: 499 });
+      }
+      return dispatchTraceRead(workerInput, options, release);
+    } catch (error) {
+      release();
+      throw error;
+    }
+  });
+  return {
+    result: admitted.then(handle => handle.result),
+    settled: () => admitted.then(handle => handle.settled(), () => undefined)
+  };
+}
+
+function dispatchTraceRead(
+  workerInput: AuditTraceReadWorkerInput,
+  options: { signal?: AbortSignal; timeoutMs?: number; maxOldGenerationSizeMb?: number },
+  release?: () => void
+): AuditTraceReadWorkerHandle {
   const timeoutMs = options.timeoutMs ?? auditTraceReadWorkerTimeoutMs();
   const maxOldGenerationSizeMb = options.maxOldGenerationSizeMb ?? auditTraceReadWorkerMaxHeapMb();
   const jobId = `trace-read-${++jobSeq}`;
@@ -179,6 +204,7 @@ export function spawnAuditTraceReadWorker(
   }
 
   const worker = slot.worker;
+  const readClosed = release && holdAuditTask(worker, release);
 
   const terminateWorker = (): void => {
     if (isWarmWorker) {
@@ -235,6 +261,7 @@ export function spawnAuditTraceReadWorker(
         });
         return;
       }
+      readClosed?.(); // The warm worker closes both SQLite handles before responding.
       finishWarmSuccess();
       finish(() => resultResolve?.(outcome));
       settledResolve?.();
@@ -279,7 +306,13 @@ export function spawnAuditTraceReadWorker(
   worker.on("message", onMessage);
   worker.on("error", onError);
   worker.on("exit", onExit);
-  worker.postMessage({ jobId, job: workerInput });
+  try {
+    worker.postMessage({ jobId, job: workerInput, requireClosed: Boolean(release) });
+  } catch (error) {
+    terminateWorker();
+    finish(() => resultReject?.(error));
+    return { result, settled: () => settledPromise };
+  }
 
   const failAborted = (): void => {
     terminateWorker();

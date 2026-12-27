@@ -1,3 +1,4 @@
+import { registerRecoveryIngress } from "./recovery/admission.js";
 import { createReadStream } from "node:fs";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
@@ -304,6 +305,7 @@ import { buildAdminOpenApiDocument } from "./admin/openapi-document.js";
 import { registerOidcRoutes } from "./auth/oidc-routes.js";
 import { registerBrandingRoutes } from "./branding.js";
 import { classifyPublicEntrySurface, publicEntryHeavyWorkCounters, runAsPublicEntry } from "./public-entry-surface.js";
+import { registerDutyHooks, visibleWiki, guardedWikiSave } from "./auth/duty-endpoints.js";
 import { actorIdFromRequest, requireWebuiAuthHook } from "./auth/guard.js";
 import { ActorUnresolvedError, auditActorFields, trustedActorFromRequest } from "./security/request-actor.js";
 import { assertStartupPolicy, resolveCookieSecure } from "./auth/deployment-mode.js";
@@ -397,6 +399,7 @@ import {
   assertQueryBindAckForSourceWrite,
   type SemanticAssetPublishRequest,
   type SemanticAssetReleaseListQuery,
+  type SemanticAssetReleaseRecord,
   type SemanticAssetReleaseTrigger,
   type SemanticAssetValidateRequest,
   persistSemanticBatchSnapshot
@@ -453,7 +456,7 @@ import {
 import {
   buildPublishHistoryCsvRows,
   formatPublishHistoryExportFilenameStamp,
-  projectPublicRelease
+  projectPublicRelease as projectReleaseStatus
 } from "../src/lib/publishHistoryLabels.js";
 import {
   buildSemanticRestorePackage,
@@ -1137,6 +1140,8 @@ const SPLIT_WAL_ROLE_DESCRIPTION_WRITE = /^\/api\/admin\/roles\/[A-Za-z0-9_-]+$/
 const SPLIT_WAL_SUMMARY = /^\/api\/admin\/authorization-summary\/(agent|role)\/[A-Za-z0-9_-]+$/;
 const SPLIT_WAL_ADDITIONAL_READS = [
   /^\/api\/admin\/api-sources(?:\/(?:operations\/)?[a-zA-Z0-9_-]+)?$/,
+  // Owner delegation setup reads the same WAL Agent snapshot as C3.
+  /^\/api\/admin\/admins(?:\/(?:duty-policy|mcp-delegations))?$/,
   /^\/api\/admin\/roles\/[A-Za-z0-9_-]+\/context-access$/,
   /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/effective-permissions$/,
   /^\/api\/admin\/tokens$/,
@@ -1156,6 +1161,8 @@ const SPLIT_WAL_MUTATIONS: Record<string, RegExp[]> = {
   PUT: [/^\/api\/admin\/api-sources\/[a-zA-Z0-9_-]+\/draft$/],
   POST: [
     /^\/api\/admin\/api-sources\/(?:drafts|import|[a-zA-Z0-9_-]+\/(?:validate|preview|commit))$/,
+    /^\/api\/admin\/admins\/duty-policy\/(?:resume|abort)$/,
+    /^\/api\/admin\/admins\/mcp-delegations\/(?:create|revoke)\/(?:preview|commit)$/,
     /^\/api\/admin\/(roles|agents)$/,
     /^\/api\/admin\/roles\/(?:_preview|[A-Za-z0-9_-]+\/copy)$/,
     /^\/api\/admin\/agents\/[A-Za-z0-9_-]+\/tokens(?:\/[^/]+\/renew)?$/,
@@ -1198,6 +1205,7 @@ export function buildServer(options: {
       }
     }
   });
+  registerRecoveryIngress(app);
   markProbeCacheOwner(); // REQ-0228 A2: this process owns the in-memory last-probe results.
   if (options.splitReadOnlyTest) {
     app.addHook("onRequest", (request, reply, done) => {
@@ -1524,6 +1532,7 @@ export function buildServer(options: {
   });
 
   app.addHook("onRequest", requireWebuiAuthHook);
+  registerDutyHooks(app);
 
   app.setErrorHandler((error: SupportedError, request, reply) => {
     // REQ-0262 SC-02: conflicting X-Gateway-* / x-lucy-* headers fail closed (names only, never values).
@@ -2327,7 +2336,7 @@ export function buildServer(options: {
     };
   });
 
-  app.get("/api/wiki", async () => {
+  app.get("/api/wiki", async (request) => {
     const projectRoot = await resolveProjectRoot();
     // One aggregate response: every row carries its authorization status and
     // the Role / Agent configuration is read exactly once (Spec 193 §6.1).
@@ -2342,8 +2351,7 @@ export function buildServer(options: {
     return {
       ok: true,
       data: {
-        pages,
-        directories,
+        ...visibleWiki(request, pages, directories),
         role_channel_version: snapshot.role_channel_version
       }
     };
@@ -2677,7 +2685,7 @@ export function buildServer(options: {
       expected_version: request.body?.expected_version
     };
     const preview = request.body?.dryRun === false
-      ? await writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request))
+      ? await guardedWikiSave(request, contentOnly => writeWiki(projectRoot, request.params.key, writeInput, trustedActorFromRequest(request), contentOnly))
       : await previewWikiWrite(projectRoot, request.params.key, writeInput);
     if (request.body?.dryRun === false) {
       writtenFiles.push({ filePath: preview.filePath });
@@ -3933,6 +3941,7 @@ export function buildServer(options: {
             exportId: staged.exportId,
             instanceId,
             actor,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
             candidateDigest: staged.candidateDigest,
             planDigest: staged.planDigest,
             refs: staged.refs,
@@ -3959,6 +3968,9 @@ export function buildServer(options: {
           recovery: { recoveryRequired: false, activationStatus: "unknown" },
           details: {
             batchId: staged.batchId,
+            validationId: staged.validationId,
+            creatorUid: request.lucyAdmin?.admin?.account_uid,
+            instanceId,
             exportId: staged.exportId,
             status: staged.status,
             overwriteSet: staged.overwriteSet,
@@ -4085,6 +4097,13 @@ export function buildServer(options: {
     }
   });
 
+  // Keep delegated authority and the consumer's replay key on the server.
+  function projectPublicRelease(record: SemanticAssetReleaseRecord) {
+    if (!record.consumption && record.trigger !== "mcp_publish") return projectReleaseStatus(record);
+    const { consumption: _receipt, idempotencyKey: _clientKey, ...publicRecord } = record;
+    return projectReleaseStatus(publicRecord);
+  }
+
   function parseReleaseListQuery(q: {
     since?: string;
     until?: string;
@@ -4098,6 +4117,7 @@ export function buildServer(options: {
     const trigger =
       q.trigger === "webui_publish" ||
       q.trigger === "webui_manual_reindex" ||
+      q.trigger === "mcp_publish" ||
       q.trigger === "webui_restore"
         ? (q.trigger as SemanticAssetReleaseTrigger)
         : undefined;
@@ -4893,7 +4913,7 @@ export function buildServer(options: {
 
   app.get("/api/openapi.json", async () => buildAdminOpenApiDocument());
   registerAuthRoutes(app);
-  registerAdminAccountRoutes(app);
+  registerAdminAccountRoutes(app, options.splitWalWrite?.agents);
   registerOidcRoutes(app);
   registerBrandingRoutes(app);
   registerResponseCompression(app);
@@ -5474,6 +5494,8 @@ async function recoverOpsControlPlane(): Promise<void> {
     const projectRoot = await resolveProjectRoot();
     const database = await getOpsDatabase();
 
+    const { reconcileSemanticOperations } = await import("./ops/ops-semantic-publish.js");
+    await reconcileSemanticOperations(projectRoot, database);
     const recovery = await recoverNonTerminalOperations({
       adapterFor: opsAdapterFor,
       projectRoot,

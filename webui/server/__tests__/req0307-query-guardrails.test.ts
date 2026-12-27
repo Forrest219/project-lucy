@@ -138,8 +138,8 @@ describe("REQ-0307 SC-01/SC-03 local semantic-list guardrails", () => {
         }
       });
       if (guard.action === "stop") {
-        expect(guard.repair).toContain("lucy_read_source");
-        expect(guard.repair).toContain("lucy_catalog");
+        expect(guard.repair).toContain("停止猜测");
+        expect(guard.repair).toContain("本会话 tools/list");
       }
     }
   });
@@ -168,7 +168,7 @@ describe("REQ-0307 SC-01/SC-03 local semantic-list guardrails", () => {
         }
       });
       if (guard.action === "stop") {
-        expect(guard.repair).toContain("lucy_read_source");
+        expect(guard.repair).toContain("停止猜测");
         expect(guard.repair).toContain("measures");
       }
     }
@@ -512,7 +512,7 @@ describe("REQ-0307 SC-04/SC-05/SC-06 MCP proxy envelope and repair payload", () 
             recovery: { action: "fix_input", executionStatus: "not_executed" }
           });
           const legacy = await (await callTool(port, "compat-" + reason, "lucy_query", args)).json() as ProxyBody;
-          expect(legacy.result?.data?.repair).toContain("lucy_read_source");
+          expect(legacy.result?.data?.repair).toContain("tools/list");
         }
       }
       const denied = await (await callTool(port, "private", "data_query_run", {
@@ -522,6 +522,7 @@ describe("REQ-0307 SC-04/SC-05/SC-06 MCP proxy envelope and repair payload", () 
       expect(JSON.stringify(denied)).not.toMatch(/同一条查询|data_schema_get/);
     });
   });
+
 
   it("repairs bare query segments only after ACL and without disclosing possible sources", async () => {
     await withProxy(async (port) => {

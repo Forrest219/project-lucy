@@ -242,6 +242,7 @@ export interface YamlRole {
 
 /** L25-16 — `allow.ops[]` 的单条 grant（Spec §3.2.1）。 */
 export interface YamlOpsGrant {
+  actions?: string[];
   tools: string[];
   asset_kinds: string[];
   connections?: string[];
@@ -252,6 +253,7 @@ export interface YamlOpsGrant {
   wiki_path_prefixes?: string[];
   /** REQ-0175 — `gov_wiki_access_apply` 可变更的目标角色上限。 */
   allowed_target_roles?: string[];
+  wiki_initial_readers?: import("../ops/ops-grants.js").WikiInitialReaders;
 }
 
 export interface YamlAccessConfig {
@@ -421,7 +423,7 @@ async function writeAccessYamlInBarrier(
   config: YamlAccessConfig,
   audit?: AccessConfigAuditIntent,
   guardSync?: AccessWriteGuardSync,
-  writeOptions?: { content?: string }
+  writeOptions?: { content?: string; beforeFileWrite?: () => Promise<void> }
 ): Promise<AccessConfigWriteResult> {
   const toWrite: YamlAccessConfig = {
     ...config,
@@ -438,6 +440,7 @@ async function writeAccessYamlInBarrier(
     source: audit?.source ?? "admin_access_config_api",
     expectedVersion: audit?.expectedVersion,
     guardSync: resolveAccessWriteGuardSync(guardSync),
+    beforeFileWrite: writeOptions?.beforeFileWrite,
     onCommitted: async () => {
       // REQ-0143 narrowing is applied inside the shared audit closure after guard activation.
       const { recordCommittedAccessWrite } = await import("./row-policy-recovery-runtime.js");
@@ -544,6 +547,8 @@ export async function writeAccessConfigFileWithAuditClosure(
     expectedVersion?: string;
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     guardSync?: AccessWriteGuardSync;
+    /** Recheck a delegated writer immediately before the first file effect. */
+    beforeFileWrite?: () => Promise<void>;
     /**
      * P1-75 — synchronous hook run on any failure BEFORE the rollback / recovery
      * gate touches disk or runtime, so read eligibility is withdrawn first.
@@ -584,6 +589,8 @@ async function writeAccessConfigFileWithAuditClosureInner(
     onCommitted?: (previousRaw: string | undefined) => Promise<void>;
     onFailureBeforeRollback?: () => void;
     guardSync?: AccessWriteGuardSync;
+    /** Recheck a delegated writer immediately before the first file effect. */
+    beforeFileWrite?: () => Promise<void>;
   },
   writerPermit: WriterPermit
 ): Promise<AccessConfigWriteResult> {
@@ -986,6 +993,10 @@ async function writeAccessConfigFileWithAuditClosureInner(
         requirePermit();
         if (!evaluateRuntimeAck(candidateStatus, expectedDigest)) {
           throw new Error("runtime_ack_failed: 运行态策略未确认本次写入");
+        }
+        if (options.beforeFileWrite) {
+          await options.beforeFileWrite();
+          requirePermit();
         }
         markPublishDurableBoundary(projectRoot, "access_file_write");
         await auditedWriteFile(
