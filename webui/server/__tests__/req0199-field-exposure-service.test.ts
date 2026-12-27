@@ -81,7 +81,9 @@ describe("REQ-0199 D1 — governed exposure drafts", () => {
     expect(vi.mocked(readSchemaColumns)).not.toHaveBeenCalled();
     const before = await getFieldExposure(ctx(), orders);
     expect(before.hasDraft).toBe(false);
-    expect(before.exposedColumns.length).toBe(9);
+    expect(before.inventoryColumns).toHaveLength(9);
+    expect(before.exposedColumns).toHaveLength(8);
+    expect(before.exposedColumns.map(c => c.name)).not.toContain("Empty");
     expect(before.inventoryColumns.some(c => c.name === "tech")).toBe(true);
     const dry = await setFieldExposureDraft(ctx(), { dryRun: true, targets: [patch] });
     expect(dry.results[0].diff).toEqual({ added: ["Empty"], removed: [] });
@@ -96,6 +98,26 @@ describe("REQ-0199 D1 — governed exposure drafts", () => {
     await expect(readFile(file("exposure/demo/purchase.yaml"))).rejects.toMatchObject({ code: "ENOENT" });
     await expect(setFieldExposureDraft(ctx(), { targets: [{ ...patch, expectedRevision: before.revision }] }))
       .rejects.toMatchObject({ code: "FIELD_EXPOSURE_REVISION_CHANGED" });
+  });
+
+  it("keeps Manifest and overlay visibility separate from ledger drafts in every net projection", async () => {
+    await put(manifest, inventory.replace("name: Empty", "name: Empty, visibility: hidden"));
+    await put("config/semantic-layer/demo/orders.yaml", `name: orders
+table: sales.orders
+columns: [{name: TECH, type: string, visibility: hidden}]
+`);
+    const request = { targets: [{ ...patch, exclude: ["region"] }], idempotencyKey: "visibility" };
+    const read = await getFieldExposure(ctx(), orders);
+    const dry = await setFieldExposureDraft(ctx(), { ...request, dryRun: true });
+    const saved = await setFieldExposureDraft(ctx(), request);
+    const replay = await setFieldExposureDraft(ctx(), request);
+    for (const view of [read, dry.results[0], saved.results[0], replay.results[0]]) {
+      expect(view.inventoryColumns).toHaveLength(9);
+      expect(view.exposedColumns.map(c => c.name)).toEqual(["ID", "customer_id", "amount", "region", "org", "city", "brand"]);
+      expect(view.activeExcluded).toEqual([]);
+    }
+    expect(saved.results[0].draftExcluded).toEqual(["region"]);
+    expect(saved.results[0].diff).toEqual({ added: ["region"], removed: [] });
   });
 
   it("reports exact non-secret reference locations for both join ends, policies, measures, dimensions and caliber", async () => {

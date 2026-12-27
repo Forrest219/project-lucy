@@ -96,11 +96,15 @@ function snapshot(scope: TableScope, state: State, columns: Inventory) {
   const draftExcluded = state.draftExcluded.map(display);
   const active = new Set(activeExcluded);
   const draft = new Set(draftExcluded);
+  // Visibility is a separate semantic constraint. Keep the full inventory and
+  // ledger diffs editable, but never feed hidden fields to Join inference.
+  const hidden = new Set(state.hiddenColumns);
   return {
     connectionId, schema, sourceName, inventoryColumns, activeExcluded, draftExcluded,
     hasDraft: state.currentText !== null && state.currentText !== state.activeText,
     diff: { added: draftExcluded.filter(c => !active.has(c)), removed: activeExcluded.filter(c => !draft.has(c)) },
-    references, revision: revision(state), exposedColumns: inventoryColumns.filter(c => !active.has(c.name))
+    references, revision: revision(state),
+    exposedColumns: inventoryColumns.filter(c => !active.has(c.name) && !hidden.has(fold(c.name)))
   };
 }
 
