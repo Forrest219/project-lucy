@@ -162,10 +162,10 @@ describe("MCP admission gate (T04-1)", () => {
   afterEach(async () => {
     await new Promise<void>((resolve) => proxyServer?.close(() => resolve()));
     await new Promise<void>((resolve) => upstreamServer.close(() => resolve()));
-    try {
-      const { closeAuditDb } = await import("../proxy/audit.js");
-      closeAuditDb();
-    } catch {}
+    const { closeAuditDb } = await import("../proxy/audit.js");
+    const { closeSecurityStore } = await import("../security/instance.js");
+    await closeAuditDb();
+    await closeSecurityStore();
     for (const key of ENV_KEYS) {
       if (saved[key] === undefined) delete process.env[key];
       else process.env[key] = saved[key];
@@ -297,9 +297,18 @@ describe("MCP admission gate (T04-1)", () => {
     });
 
     it("writes denied audit rows with the denial reason", async () => {
+      const { readAuditWriteHealth } = await import("../proxy/audit-write-health.js");
+      const before = readAuditWriteHealth();
       await rpc("resources/read", { uri: SKILL_URI }, tokens.disabled);
       await rpc("tools/list", {}, tokens.badRole);
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      // Direct denials complete their audit projection asynchronously. A fixed
+      // sleep is neither a commit receipt nor proof of a missing record.
+      await vi.waitFor(() => {
+        const health = readAuditWriteHealth();
+        expect(health.pendingWrites).toBe(0);
+        expect(health.successfulWrites - before.successfulWrites).toBe(2);
+      }, { interval: 10, timeout: 2000 });
+      expect(readAuditWriteHealth().failedWrites).toBe(before.failedWrites);
       const { getAuditDb } = await import("../admin/audit.js");
       const db = await getAuditDb();
       const rows = db
