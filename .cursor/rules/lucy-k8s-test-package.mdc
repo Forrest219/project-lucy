@@ -1,5 +1,5 @@
 ---
-description: 在 Mac 上构建 K8s 待测包、或讨论客户 K8s 平滑升级出包时遵循的原则。Mac 可以构建 linux/amd64 镜像；G4/G4b 的 ktx 执行放在 amd64 原生环境；待测包不交给客户。
+description: 构建 K8s 待测包、或讨论客户 K8s 平滑升级出包时遵循的原则。arm64 构建机可以构建 linux/amd64 镜像；G4/G4b 的 ktx 执行放在 amd64 原生环境；待测包不交给客户。
 alwaysApply: false
 ---
 

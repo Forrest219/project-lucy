@@ -1,0 +1,81 @@
+{
+  "startedAt": "2026-12-27T14:55:16.936Z",
+  "steps": [
+    {
+      "step": "auth",
+      "at": "2026-12-27T14:55:17.018Z",
+      "status": 200,
+      "ok": true,
+      "hasCookie": true
+    },
+    {
+      "step": "create-connection:lucy049-doris-real",
+      "at": "2026-12-27T14:55:19.146Z",
+      "status": 200,
+      "ok": true,
+      "written": true,
+      "testStatus": "ok",
+      "testMessage": "Connection test passed: lucy049-doris-real\nDriver: mysql\nStatus: ok",
+      "error": null
+    },
+    {
+      "step": "live-schemas:lucy049-doris-real",
+      "at": "2026-12-27T14:55:19.837Z",
+      "status": 200,
+      "ok": true,
+      "schemas": [
+        "dm_doris_real"
+      ]
+    },
+    {
+      "step": "schema-structure-list:lucy049-doris-real",
+      "at": "2026-12-27T14:55:19.873Z",
+      "status": 200,
+      "ok": true,
+      "ms": 35,
+      "tableCount": 4,
+      "columnCount": 0,
+      "namesOnly": true,
+      "tables": [
+        "order_items",
+        "orders",
+        "v_order_items",
+        "v_orders"
+      ],
+      "hasOrders": true,
+      "hasView": true,
+      "error": null
+    },
+    {
+      "step": "schema-structure-columns:lucy049-doris-real",
+      "at": "2026-12-27T14:55:19.994Z",
+      "status": 200,
+      "ok": true,
+      "ms": 121,
+      "tableCount": 2,
+      "columnCount": 8,
+      "yamlHasAmount": true,
+      "yamlHasQty": true,
+      "error": null
+    },
+    {
+      "step": "live-tables:lucy049-doris-real",
+      "at": "2026-12-27T14:55:20.022Z",
+      "status": 200,
+      "ok": true,
+      "ms": 28,
+      "tableCount": 4,
+      "tables": [
+        "order_items",
+        "orders",
+        "v_order_items",
+        "v_orders"
+      ],
+      "readChannel": "metadata",
+      "channelReason": null,
+      "matchesList": true
+    }
+  ],
+  "finishedAt": "2026-12-27T14:55:20.022Z",
+  "ok": true
+}
