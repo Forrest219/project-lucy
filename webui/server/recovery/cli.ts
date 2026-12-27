@@ -62,7 +62,7 @@ async function main() {
     case "status": {
       if (values.target) {
         const state = await currentRecoveryAdmission(values.target);
-        return { task: state.task, point: state.point, phase: state.phase, ownerConfirmed: !!state.owner, business: "pending" };
+        return { task: state.task, point: state.point, phase: state.phase, ...(state.partialReaders ? { scope: "partial" } : {}), ownerConfirmed: !!state.owner, business: "pending" };
       }
       const task = required(values.task);
       const ledger = await readFile(path.join(required(values.source), RECOVERY_TASK_LEDGER_REL), "utf8");

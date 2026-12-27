@@ -23,6 +23,7 @@ import { resolveMetricsDir } from "../metric-store.js";
 import { resolveContentPaths } from "../paths.js";
 import { readOrCreateSemanticInstanceId } from "../semantic-release-snapshots.js";
 
+import { unchangedReaders } from "./partial-admission.js";
 import { walRestoreBoundary, sameReplacementScope, archiveOperationEpoch, requireSettledWriters, auditBoundary, verifyReplacement, accessAuthority, externalReferences, LEGACY_ACCESS, mergeDenials, optionalFile, verifyCurrentOwner, WAL_ACCESS } from "./authority.js";
 import { ADMISSION_DIR, ADMISSION_FILE, recoveryRuntimeBoot, readRecoveryAdmission, type RecoveryAdmission } from "./admission.js";
 import { acquireRecoveryFreeze, FREEZE_DATABASE } from "./write-freeze.js";
@@ -172,7 +173,7 @@ export type SecurityBaselineVerdict =
   | { status: "mismatch"; path: string; detail: string };
 
 export type RestoreToIndependentVolumeResult = {
-  status: "restored" | "isolated";
+  status: "restored" | "isolated" | "partial";
   reason?: string;
   message?: string;
   nextSteps?: string[];
@@ -1491,6 +1492,19 @@ export async function restoreToIndependentVolume(input: {
       restored: restoredSummary
     });
 
+    // Only relax a local mismatch when the independent checkpoint exactly
+    // matches the current source, including all global denials and account epochs.
+    if (authority && current && baselineVerdict.status === "mismatch" &&
+        current.authority.mode === "legacy" && restoredSummary.authority.mode === "legacy" &&
+        stableJson({ ...current, authority: { ...current.authority, digest: "" } }) ===
+          stableJson({ ...restoredSummary, authority: { ...restoredSummary.authority, digest: "" } })) {
+      const fresh = await compareSecurityBaseline({ baselinePath: input.baselinePath, manifest, current, restored: current });
+      if (fresh.status === "matched") {
+        const hashes = await unchangedReaders(targetAbs, authority).catch(() => []);
+        if (hashes.length) admission.partialReaders = hashes;
+      }
+    }
+
     // Zero-resurrection guard #2: offline SQL revokes every imported session,
     // bumps every account session_epoch, and keeps bootstrap consumed.
     const restoreTs = Date.now();
@@ -1499,7 +1513,7 @@ export async function restoreToIndependentVolume(input: {
     if (authority && current && stableJson(current) !== stableJson(await computeSecurityStateSummary(authority))) {
       throw new ConsistentRecoveryError("RECOVERY_RESTORE_FAILED", "准入期间当前安全权威已变更。", 409);
     }
-    admission.phase = baselineVerdict.status === "matched" ? "pending_execution" : "isolated";
+    admission.phase = baselineVerdict.status === "matched" || admission.partialReaders ? "pending_execution" : "isolated";
     admission.targetDigest = sha256(stableJson(await computeSecurityStateSummary(targetAbs)));
     requireSettledWriters(targetAbs);
     admission.restoreEpoch = archiveOperationEpoch(targetAbs, admission.instance, admission.point);
@@ -1510,8 +1524,11 @@ export async function restoreToIndependentVolume(input: {
     if (admission.phase === "pending_execution") admission.sourceDigest = sha256(stableJson(current));
     const isolation = baselineVerdict.status === "matched" ? undefined : baselineIsolationReason(baselineVerdict);
     admission.receipt = {
-      status: isolation ? "isolated" : "restored",
-      ...(isolation ? {
+      status: admission.partialReaders ? "partial" : isolation ? "isolated" : "restored",
+      ...(admission.partialReaders ? {
+        reason: "partial_readers_only", message: "仅部分原有只读身份通过安全核对，执行层尚待验证。",
+        nextSteps: ["验证执行代次后仅用已核准的原身份复问。其他身份保持隔离，请补齐授权并在独立空卷重新恢复。"]
+      } : isolation ? {
         reason: isolation.reason, message: isolation.message,
         nextSteps: admission.owner ? [...ISOLATED_OWNER_RECOVERY_NEXT_STEPS] : [
           "目标仍处于隔离状态，缺少已独立确认的当前本地密码 Owner。请安全负责人核验后再执行受控恢复。"
@@ -1580,6 +1597,8 @@ export async function verifyRecoveryExecution(target: string, currentAuthority: 
              state.targetDigest !== before || currentDigest !== state.sourceDigest) {
     throw new Error("recovery_authority_changed");
   }
+  if (state.partialReaders && (state.replacement || !state.partialReaders.length ||
+      stableJson(await unchangedReaders(target, source)) !== stableJson(state.partialReaders))) throw new Error("recovery_scope_changed");
   const proof = await readPublishAuthority(target);
   if (proof.state !== "proven" || !await optionalFile(path.join(target, ".ktx-ui/ktx-ready"))) {
     throw new Error("recovery_execution_unconfirmed");
@@ -1612,5 +1631,5 @@ export async function verifyRecoveryExecution(target: string, currentAuthority: 
   state.phase = "verified";
   state.generation = proof.servingGenerationId;
   await writePrivateFileAtomic(path.join(target, ADMISSION_FILE), JSON.stringify(state));
-  return { point: state.point, execution: "verified", business: "pending" };
+  return { point: state.point, execution: "verified", business: "pending", ...(state.partialReaders ? { security: "partial" } : {}) };
 }

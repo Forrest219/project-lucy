@@ -29,6 +29,7 @@ export type RecoveryAdmission = {
   targetDigest?: string;
   targetAuthority?: string;
   imported?: string[];
+  partialReaders?: string[];
   replacement?: string;
   generation?: string;
 };
@@ -69,6 +70,9 @@ export async function readRecoveryAdmission(root: string): Promise<RecoveryAdmis
       !["restoring", "isolated", "pending_execution", "verified"].includes(state.phase) ||
       (state.phase === "verified" && (!state.generation || !state.targetDigest ||
         (!state.sourceDigest && !state.replacement)))) throw new Error("recovery_state_invalid");
+  if ((state.receipt?.status === "partial") !== !!state.partialReaders ||
+      (state.partialReaders && (state.replacement || !Array.isArray(state.partialReaders) || !state.partialReaders.length ||
+        state.partialReaders.some(h => !state.imported?.includes(h))))) throw new Error("recovery_partial_invalid");
   if (state.phase !== "restoring") {
     const epoch = await latestRestore(root);
     if (!epoch || epoch.restore_epoch !== state.restoreEpoch || epoch.point !== state.point ||
@@ -102,6 +106,13 @@ export async function currentRecoveryAdmission(root: string, verifiedBoot?: { bi
   // target ACL even when the external source did not change. Once admitted,
   // let the normal live authorization mechanisms handle subsequent local edits.
   const binding = JSON.stringify([state.point, state.restoreEpoch, state.runtimeBoot, state.targetAuthority, state.sourceDigest]);
+  if (state.partialReaders) {
+    const { unchangedReaders } = await import("./partial-admission.js");
+    if (state.targetDigest !== await recoverySecurityDigest(root) ||
+        JSON.stringify(await unchangedReaders(root, source)) !== JSON.stringify(state.partialReaders)) {
+      return { ...state, phase: "isolated" };
+    }
+  }
   if (verifiedBoot?.binding !== binding) {
     const { accessAuthority } = await import("./authority.js");
     if (state.targetAuthority !== (await accessAuthority(root)).summary.digest) {
@@ -189,6 +200,7 @@ export async function recoveryIngress(ingress: Ingress, projectRoot?: string): P
 
 export function permitsMcp(state: RecoveryAdmission | false | null, hash: string | undefined): boolean {
   if (state === null) return true;
+  if (state && state.partialReaders) return state.phase === "verified" && !!hash && state.partialReaders.includes(hash);
   return !!state && state.phase === "verified" && (state.replacement
     ? hash === state.replacement && !state.imported?.includes(hash)
     : !!state.sourceDigest);
@@ -211,7 +223,7 @@ export function registerRecoveryIngress(app: FastifyInstance, projectRoot?: stri
       "/api/branding", "/api/branding/logo", "/api/auth/status", "/api/auth/logout"].includes(route)) return;
     const state = await gate.state();
     if (state === null) return;
-    if (state && state.phase === "verified" && !state.replacement) return;
+    if (state && state.phase === "verified" && !state.replacement && !state.partialReaders) return;
     if (state && state.owner && state.phase !== "restoring") {
       const actor = req.lucyAdmin?.admin;
       if (route === "/api/auth/login" && (req.body as {adminId?: string})?.adminId === state.owner.id) return;
